@@ -68,6 +68,14 @@ PRODUCERS = [
     #: board. It reads the duration ledger and the hook, and calls `git log`.
     ("why_is_the_board_getting_slower_2026-11-23.py",
      "board cost: 113 boards, 0 over 3 h, growth per day, and the day-level share"),
+    ("what_the_boards_own_table_says_2026-11-23.py", []),
+    #: ADDED 2026-11-24 with entries B220 to B233. It reads the task list and the
+    #: ticket store and spawns no pytest, so the board can execute it. Its guard
+    #: `bench/tests/test_the_both_nets_census_decides_2026-11-23.py` drives
+    #: `classify()` on constructed cases; this entry additionally proves the
+    #: producer still RUNS end to end, which a guard over injected inputs cannot.
+    ("the_decisions_closed_on_both_nets_2026-11-23.py",
+     "the decisions closed on both nets: 291 DONE, 48 asking, 16 unresolved"),
 ]
 
 
@@ -759,3 +767,63 @@ def test_the_denominator_falsifier_shows_rate_invariance():
     assert "Upheld in both directions" in r.stdout, (
         "the falsifier no longer reports the anti-vacuity arm, so a fix that "
         "returned 0 opportunities for everything would pass it")
+
+
+# ===========================================================================
+# THE BOTH-NETS CENSUS MUTATION HARNESS, added 2026-11-24.
+#
+# `scripts/the_both_nets_census_mutations_2026-11-23.py` is NOT in PRODUCERS and
+# must never be: it drives pytest, and this file already states in its own words
+# that a producer driving pytest must not be nested inside the board. It is run
+# by hand and smoke-tested here, exactly as the snapshot harness above is.
+# ===========================================================================
+
+_CENSUS_HARNESS = "the_both_nets_census_mutations_2026-11-23.py"
+
+
+def test_the_census_mutation_harness_answers_help_without_working():
+    """`--help` must describe the script and run no mutation."""
+    r = _run(_CENSUS_HARNESS, "--help")
+    assert r.returncode == 0, r.stdout[-600:] + r.stderr[-400:]
+    low = r.stdout.lower()
+    assert "mutation" in low or "bite" in low, (
+        "the help text does not say what the script does")
+    assert "RED" not in r.stdout and "BASELINE" not in r.stdout, (
+        "`--help` ran the measurement; a help flag must not spend a board's worth "
+        "of pytest invocations")
+
+
+def test_the_census_harness_lists_its_mutations_without_running_them():
+    r = _run(_CENSUS_HARNESS, "--list")
+    assert r.returncode == 0, r.stdout[-600:] + r.stderr[-400:]
+    assert "BASELINE" not in r.stdout, "`--list` ran the baseline"
+    assert r.stdout.count("\n") >= 6, (
+        f"`--list` named fewer than 6 mutations:\n{r.stdout}")
+
+
+def test_the_census_harness_anchors_still_match_its_subject():
+    """DERIVED FROM THE SUBJECT, never from a typed list.
+
+    An anchor that silently stops matching makes the harness report a HARNESS
+    FAILURE for that mutation, and a reader skimming the tally sees a smaller
+    denominator rather than a defect. This pins the anchors against the file
+    they mutate, which is the only thing that can detect the drift.
+    """
+    import importlib.util
+    h = S / _CENSUS_HARNESS
+    assert h.is_file(), f"the census mutation harness is missing: {h}"
+    spec = importlib.util.spec_from_file_location("_censusmut", h)
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    assert m.SUBJECT.is_file(), f"the harness points at a missing subject: {m.SUBJECT}"
+    assert m.GUARD.is_file(), f"the harness points at a missing guard: {m.GUARD}"
+    subject = m.SUBJECT.read_text(encoding="utf-8")
+    missing = [label for label, find, _r, _w in m.MUTATIONS if subject.count(find) != 1]
+    assert not missing, (
+        f"{len(missing)} mutation anchor(s) do not match their subject exactly "
+        f"once, so the harness would report a HARNESS FAILURE and the tally would "
+        f"shrink rather than go red: {missing}")
+    assert len(m.MUTATIONS) >= 6, (
+        f"the harness declares only {len(m.MUTATIONS)} mutations; it covered 6 "
+        f"decision points when written and a drop means a property stopped "
+        f"being checked")

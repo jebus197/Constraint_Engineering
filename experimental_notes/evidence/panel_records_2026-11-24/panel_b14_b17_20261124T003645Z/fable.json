@@ -1,0 +1,232 @@
+{
+  "model": "fable",
+  "route": "claude_cli",
+  "ok": true,
+  "chars": 13122,
+  "tool_calls": [
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"pwd && ls && git -C . rev-parse --show-toplevel 2>/dev/null && git log --oneline -5 2>/dev/null\", \"description\": \"Show working directory and repo top-level\"}",
+      "t_offset_s": 5.367
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sha256sum scripts/was_this_batch_reviewed_2026-11-22.py scripts/what_the_boards_own_table_says_2026-11-23.py scripts/close_an_entry_2026-11-02.py .cdsfl_tmp/precommit_durations.jsonl bench/tests/test_the_spoken_copy_is_not_older_than_its_record_2026-11-13.py 2>&1; ls .cdsfl_tmp/ 2>/dev/null | head -30\", \"description\": \"Verify artefact digests against brief stamps\"}",
+      "t_offset_s": 9.842
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"ls scripts/ | head -60; echo ---; ls experimental_notes/ | head -40; echo ---; ls bench/ | head; echo ---; ls -d bench/logs/*/ 2>/dev/null | head\", \"description\": \"Survey scripts, notes, bench layout\"}",
+      "t_offset_s": 36.522
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"ls -a | head; echo ---; grep -n \\\"harvest\\\" .gitignore | head -20; echo ---; python3 -c \\\"print('py ok')\\\"\", \"description\": \"Check for .git, .gitignore harvest rules\"}",
+      "t_offset_s": 39.08
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"ls -d .git 2>&1; sed -n '40,80p' .gitignore\", \"description\": \"Read gitignore harvest region\"}",
+      "t_offset_s": 42.772
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'EOF'\\nimport os, fnmatch, hashlib\\nroot='bench/logs'\\nhits=[]\\nfor dirpath, dirs, fns in os.walk(root):\\n    if '_harvest' in dirpath and os.sep+'files'+os.sep in dirpath+os.sep:\\n        for fn in fns:\\n            p=os.path.join(dirpath,fn)\\n            hits.append(p)\\nprint(\\\"total files under harvest files/ subtrees:\\\", len(hits))\\nimport re\\nnegs=[]\\nfor p in hits:\\n",
+      "t_offset_s": 64.683
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"timeout 300 python3 scripts/what_the_boards_own_table_says_2026-11-23.py 2>&1 | tail -50\", \"description\": \"Run the Q2 producer script\"}",
+      "t_offset_s": 67.373
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'EOF'\\nimport subprocess, tempfile, os, pathlib\\ntmp=tempfile.mkdtemp()\\nsubprocess.run(['git','init','-q',tmp],check=True)\\nold_rules=\\\"\\\"\\\"bench/logs/**\\n!bench/logs/**/\\n!bench/logs/**/*report*.json\\n!bench/logs/**/runner_state.json\\n!bench/logs/**/*.PROVENANCE.jsonl\\n!bench/logs/*.PROVENANCE.jsonl\\nbench/logs/*/sandbox_harvest/**/files/bench/logs/**\\nbench/logs/*/workt",
+      "t_offset_s": 102.449
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"head -60 scripts/what_the_boards_own_table_says_2026-11-23.py\", \"description\": \"Read Q2 producer header for usage\"}",
+      "t_offset_s": 103.423
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"mkdir -p .git && sed -n '60,130p' scripts/what_the_boards_own_table_says_2026-11-23.py && grep -n \\\"argparse\\\\|add_argument\\\\|durations-log\\\\|def main\\\\|def durations\\\" scripts/what_the_boards_own_table_says_2026-11-23.py\", \"description\": \"Read producer CLI and durations function\"}",
+      "t_offset_s": 112.671
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n '60,260p' scripts/what_the_boards_own_table_says_2026-11-23.py\", \"description\": \"Read rest of Q2 producer\"}",
+      "t_offset_s": 116.642
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'EOF'\\nimport importlib.util, pathlib, sys\\np=pathlib.Path(\\\"scripts/what_the_boards_own_table_says_2026-11-23.py\\\")\\nspec=importlib.util.spec_from_file_location(\\\"wb\\\", p); m=importlib.util.module_from_spec(spec); spec.loader.exec_module(m)\\nm._is_root=lambda c:(c/\\\"bench\\\").is_dir() and (c/\\\"hooks\\\").is_dir()   # sandbox has no .git; marker relaxed, nothing else touched\\",
+      "t_offset_s": 128.172
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"ls -la \\\"$TMPDIR\\\" 2>/dev/null | grep -i cdsfl_board | head; ls /tmp | grep -i cdsfl | head; find . -name \\\"*.log\\\" -newer .gitignore -path \\\"*board*\\\" 2>/dev/null | head\", \"description\": \"Look for earlier board logs with durations tables\"}",
+      "t_offset_s": 133.579
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"ls -laS \\\"$TMPDIR\\\" 2>/dev/null | grep -i cdsfl_board | head -5; for f in $(ls -S \\\"$TMPDIR\\\"/cdsfl_board_*.log 2>/dev/null | head -3); do echo \\\"== $f\\\"; head -2 \\\"$f\\\"; done\", \"description\": \"Inspect largest host board log leftovers\"}",
+      "t_offset_s": 137.452
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'EOF'\\nimport importlib.util, pathlib, glob\\nspec=importlib.util.spec_from_file_location(\\\"_rd\\\", \\\"scripts/which_tests_outlive_the_global_timeout_2026-10-18.py\\\")\\nrd=importlib.util.module_from_spec(spec); spec.loader.exec_module(rd)\\nimport os\\nt=os.environ.get(\\\"TMPDIR\\\",\\\"/tmp\\\")\\nfor lg in sorted(glob.glob(t+\\\"/cdsfl_board_*.log\\\")):\\n    rows=rd.read_durations(pathli",
+      "t_offset_s": 141.713
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'EOF'\\nimport importlib.util, pathlib\\np=pathlib.Path(\\\"scripts/what_the_boards_own_table_says_2026-11-23.py\\\")\\nspec=importlib.util.spec_from_file_location(\\\"wb\\\", p); m=importlib.util.module_from_spec(spec); spec.loader.exec_module(m)\\nm._is_root=lambda c:(c/\\\"bench\\\").is_dir() and (c/\\\"hooks\\\").is_dir()\\nm.main([\\\"--durations-log\\\", \\\".cdsfl_tmp/board_durations_20261124",
+      "t_offset_s": 150.212
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'EOF'\\nimport importlib.util, pathlib, re\\np=pathlib.Path(\\\"scripts/what_the_boards_own_table_says_2026-11-23.py\\\")\\nspec=importlib.util.spec_from_file_location(\\\"wb\\\", p); m=importlib.util.module_from_spec(spec); spec.loader.exec_module(m)\\nm._is_root=lambda c:(c/\\\"bench\\\").is_dir() and (c/\\\"hooks\\\").is_dir()\\nrepo=pathlib.Path(\\\".\\\").resolve()\\ng=m.guard_classes(repo)\\nn",
+      "t_offset_s": 165.279
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"what_the_boards_own_table_says\\\" bench/tests/test_todays_producers_run_2026-11-22.py | head -3; python3 -c \\\"\\nfrom mpmath import mpf\\nprint('385.68/3206.49 =', mpf('385.68')/mpf('3206.49'))\\nprint('implied earlier 25-row total =', mpf('385.68')/mpf('0.405454'))\\nprint('310.17/929.92 =', mpf('310.17')/mpf('929.92'))\\nprint('310.17/3249.95 =', mpf('310.17')/mpf('3249.95'))\\\"\"",
+      "t_offset_s": 174.098
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"ls scripts/do_the_two_decision_surfaces_agree_2026-11-01.py && grep -rn \\\"B197\\\\|B218\\\" experimental_notes/ --include=\\\"*.md\\\" -l | head -5; grep -rln \\\"NEEDS HIS RULING\\\" experimental_notes | head -5\", \"description\": \"Locate decision surface script and entries store\"}",
+      "t_offset_s": 192.715
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'EOF'\\nimport importlib.util, pathlib\\nspec=importlib.util.spec_from_file_location(\\\"dd\\\",\\\"scripts/do_the_two_decision_surfaces_agree_2026-11-01.py\\\")\\nm=importlib.util.module_from_spec(spec)\\ntry:\\n    spec.loader.exec_module(m)\\nexcept SystemExit as e:\\n    print(\\\"SystemExit:\\\",e)\\nimport inspect\\nprint([n for n,_ in inspect.getmembers(m, inspect.isfunction)][:20])\\ntr",
+      "t_offset_s": 198.712
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n '1,80p' scripts/do_the_two_decision_surfaces_agree_2026-11-01.py\", \"description\": \"Read decision surfaces script\"}",
+      "t_offset_s": 214.057
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"Decisions that need you\\\" -r scripts/morning_report_build_2026-10-12.py | head; grep -n \\\"OPEN\\\\|DONE\\\\|def build\\\\|board\\\\|entries\\\" scripts/morning_report_build_2026-10-12.py | head -40\", \"description\": \"Check morning report decision population source\"}",
+      "t_offset_s": 224.469
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -rn \\\"def tid_of\\\" scripts/ bench/ | head; grep -rln \\\"pf:\\\\|qs:\\\" scripts/*.py | head -8; grep -rn \\\"append\\\" scripts/*ticket* 2>/dev/null | head\", \"description\": \"Locate ticket store and tid_of\"}",
+      "t_offset_s": 231.729
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n '380,460p' bench/ticket_store.py; grep -n \\\"MERGED\\\\|REOPEN\\\\|reopen\\\\|CLOSED\\\\|def record\\\\|def open\\\\|def close\\\\|STATES\\\\|status\\\" bench/ticket_store.py | head -40\", \"description\": \"Read tid_of and ticket store states\"}",
+      "t_offset_s": 255.637
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n '940,1135p' bench/ticket_store.py; sed -n '490,530p' bench/ticket_store.py; grep -n \\\"def reopen\\\" bench/ticket_store.py\", \"description\": \"Read new_ticket dedup logic, Ticket fields, reopen guard\"}",
+      "t_offset_s": 271.974
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n '1804,1860p' bench/ticket_store.py; grep -n \\\"_note_alias\\\\b\\\" bench/ticket_store.py | head -3; sed -n '/def _note_alias/,/^    def /p' bench/ticket_store.py | head -40\", \"description\": \"Read reopen() and _note_alias\"}",
+      "t_offset_s": 286.019
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"TASKLIST\\\" scripts/task_list_markers.py | head -3; python3 - <<'EOF'\\nimport re,pathlib,sys\\nsys.path.insert(0,\\\"scripts\\\")\\nimport task_list_markers as tlm\\nprint(\\\"tasklist path:\\\", tlm.TASKLIST if hasattr(tlm,'TASKLIST') else '?')\\nrows=list(tlm.parse_entries())\\nby={r.ident:r for r in rows}\\nfor b in [\\\"B197\\\",\\\"B216\\\",\\\"B172\\\",\\\"B179\\\",\\\"B178\\\",\\\"B170\\\",\\\"B215\\\",\\\"B206\\",
+      "t_offset_s": 339.755
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'EOF'\\nimport json, numpy as np\\nfrom scipy import stats as st\\nrows=[json.loads(l) for l in open(\\\".cdsfl_tmp/precommit_durations.jsonl\\\") if l.strip()]\\nprint(\\\"rows:\\\",len(rows)); print(\\\"keys:\\\",sorted(rows[0].keys()))\\nprint(rows[0]); print(rows[-1])\\nEOF\", \"description\": \"Inspect precommit durations jsonl schema\"}",
+      "t_offset_s": 341.658
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'EOF'\\nimport sys; sys.path.insert(0,\\\"scripts\\\")\\nimport task_list_markers as tlm, inspect, re, pathlib\\nsrc=inspect.getsource(tlm)\\nm=re.search(r'TASKLIST\\\\s*=.*', src)\\nprint(m.group(0) if m else \\\"no TASKLIST var\\\")\\nrows=list(tlm.parse_entries())\\nby={r.ident:r for r in rows}\\nfor b in [\\\"B197\\\",\\\"B179\\\",\\\"B172\\\",\\\"B206\\\"]:\\n    r=by[b]\\n    body=getattr(r,'body',None",
+      "t_offset_s": 354.817
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"ls bench/tests/ | grep -i \\\"qc\\\\|burndown\\\\|spoken\\\" ; python3 -m pytest bench/tests/test_task_list_burndown_2026-09-11.py::TestTheListTerminates::test_the_process_is_subcritical -q -p no:cacheprovider 2>&1 | tail -5\", \"description\": \"Run branching-ratio guard targeted\"}",
+      "t_offset_s": 370.869
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'EOF'\\nimport json, numpy as np\\nfrom scipy import stats as st\\nrows=[json.loads(l) for l in open(\\\".cdsfl_tmp/precommit_durations.jsonl\\\") if l.strip()]\\ndet=[r for r in rows if r[\\\"seconds\\\"]>=120]\\nprint(\\\"n rows\\\", len(rows), \\\"determinate(>=120s):\\\", len(det))\\nxs=np.array([r[\\\"seconds\\\"] for r in det], float)\\ndef tint(a):\\n    n=len(a); m=a.mean(); se=a.std(ddof=1)/",
+      "t_offset_s": 378.146
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 -m pytest bench/tests/test_task_list_burndown_2026-09-11.py::TestTheListTerminates::test_the_process_is_subcritical -q -rs -p no:cacheprovider 2>&1 | tail -6; python3 scripts/task_list_burndown_2026-09-11.py 2>&1 | tail -15\", \"description\": \"Get skip reason and run burndown producer\"}",
+      "t_offset_s": 388.669
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 -m pytest bench/tests/test_qc_declares_its_cost_2026-11-13.py bench/tests/test_the_spoken_copy_is_not_older_than_its_record_2026-11-13.py -q -rs -p no:cacheprovider 2>&1 | tail -8\", \"description\": \"Run B172 guard and A3 failing guard targeted\"}",
+      "t_offset_s": 405.017
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'EOF'\\nfrom mpmath import mp, mpf, sqrt\\nmp.dps=30\\nz=mpf('1.959963984540054')\\ndef wilson(k,n):\\n    p=mpf(k)/n\\n    den=1+z*z/n\\n    ctr=p+z*z/(2*n)\\n    rad=z*sqrt(p*(1-p)/n+z*z/(4*n*n))\\n    return ((ctr-rad)/den,(ctr+rad)/den)\\nfor k,n in [(68,332),(8,8),(0,8),(8,25),(7,25)]:\\n    lo,hi=wilson(k,n); print(f\\\"Wilson {k}/{n}: [{float(lo):.6f}, {float(hi):.6f}]\\\")\\nfrom ",
+      "t_offset_s": 426.995
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"which wolframscript >/dev/null 2>&1 && wolframscript -code 'z=1.959963984540054; k=68; n=332; p=k/n; {lo,hi}={(p+z^2/(2n)-z*Sqrt[p(1-p)/n+z^2/(4n^2)])/(1+z^2/n),(p+z^2/(2n)+z*Sqrt[p(1-p)/n+z^2/(4n^2)])/(1+z^2/n)}; N[{lo,hi},6]' 2>&1 || echo \\\"wolframscript absent\\\"\", \"description\": \"Wolfram second check on Wilson 68/332\"}",
+      "t_offset_s": 433.409
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"class TicketStore\\\\|def __init__\\\\|KINDS =\\\" bench/ticket_store.py | head; sed -n '/class TicketStore/,/def __init__/p' bench/ticket_store.py | head -30\", \"description\": \"Read TicketStore constructor\"}",
+      "t_offset_s": 453.124
+    },
+    {
+      "name": "Write",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_w4zbtn4w/repo/bench/tests/test_a_split_entrys_ticket_is_a_new_tid_2026-11-24.py\", \"content\": \"\\\"\\\"\\\"A split entry's live ask takes a NEW tid; it never re-opens the closed one.\\n\\nWHY THIS EXISTS. The free panel round of 2026-11-24 (batches 14-16 brief, Q6)\\nasked what ticket form a SPLIT entry takes when its origin",
+      "t_offset_s": 479.288
+    },
+    {
+      "name": "Write",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_w4zbtn4w/repo/bench/tests/test_a_split_entrys_ticket_is_a_new_tid_2026-11-24.py\", \"content\": \"\\\"\\\"\\\"A split entry's live ask takes a NEW tid; it never re-opens the closed one.\\n\\nWHY THIS EXISTS. The free panel round of 2026-11-24 (batches 14-16 brief, Q6)\\nasked what ticket form a SPLIT entry takes when its origin",
+      "t_offset_s": 496.886
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat > bench/tests/test_a_split_entrys_ticket_is_a_new_tid_2026-11-24.py <<'PYEOF'\\n\\\"\\\"\\\"A split entry's live ask takes a NEW tid; it never re-opens the closed one.\\n\\nWHY THIS EXISTS. The free panel round of 2026-11-24 (batches 14-16 brief, Q6)\\nasked what ticket form a SPLIT entry takes when its original entry is DONE and\\nits original ticket is terminal -- the 8 live asks of B17, B",
+      "t_offset_s": 513.879
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat > scripts/does_a_bytes_keyed_cache_pay_2026-11-24.py <<'PYEOF'\\n#!/usr/bin/env python3\\n\\\"\\\"\\\"Does a bytes-keyed producer cache pay, and what does it get WRONG?\\n\\nDESTINATION `scripts/`. Written 2026-11-24 for the free-panel round on\\nbatches 14-16, question Q4 (entry B218's proposed fix shape).\\n\\nWHAT IT MEASURES, each by the instrument that defines it:\\n\\n  * L -- the mandator",
+      "t_offset_s": 559.276
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"head -1 .cdsfl_tmp/board_durations_20261124T002834Z.log; wc -c < .cdsfl_tmp/board_durations_20261124T002834Z.log; grep -c \\\"what_the_boards_own_table_says\\\" <<<\\\"$(python3 -c \\\"\\nimport re,pathlib\\nt=pathlib.Path('scripts/what_the_boards_own_table_says_2026-11-23.py').read_text()\\nprint('reads-external:', bool(re.search(r'read_text\\\\(|\\\\.glob\\\\(', t)))\\\")\\\"; python3 -c \\\"\\nimport re,p",
+      "t_offset_s": 570.561
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 -c \\\"\\nfrom scipy import stats as st\\nci=st.binomtest(48,291).proportion_ci(method='wilson')\\nprint('48/291 =', 48/291, 'Wilson [%.6f, %.6f]'%(ci.low,ci.high))\\\"\", \"description\": \"Verify Q3 Wilson interval\"}",
+      "t_offset_s": 575.505
+    }
+  ],
+  "n_tool_calls": 42,
+  "stopped_reason": null,
+  "tool_iterations": null,
+  "elapsed_s": 685.6,
+  "response": "All execution complete. Panel answer follows.\n\n---\n\n# Seat verdicts \u2014 batches 14/15/16, free panel, 2026-11-24\n\nAll 5 artefact stamps reproduce byte-for-byte (`sha256sum`, matched against the brief's table). The staged sandbox carries no `.git`; every claim below that needed history says so.\n\n## Q1 \u2014 the widened `files/**` rule\n\n**verdict** REFUTED, narrowly, on your own refutation condition \u2014 and the widening should still land.\n\n**reasoning** I enumerated every file under harvest `files/` subtrees (2,235 files; 47 match a negation pattern) and compared each against its canonical path by sha256. Then I ran both rule sets through real `git check-ignore` in a throwaway repository. The refuting file is:\n\n`bench/logs/fingerprint_ladder_review_2026-10-05/sandbox_harvest/cc2/attempt-1/files/.scratch/ps/synthetic_run/x_report.json`\n\nIts canonical path does not exist; it exists nowhere else in the repository. Its name matches `!bench/logs/**/*report*.json`, so under the OLD rules it was **visible** (check-ignore: visible) and under the widened rule it is **IGNORED**. It is a seat-*written* artefact \u2014 exactly the class the 2026-09-30 comment says is not a duplicate. Your verified claim covered `seat_falsifier_2026-11-23.py`, which matches no negation; the uncovered case is a seat-written file whose *name happens to match a negation pattern*. Materiality is low (a synthetic-run fixture), and if it is among the 24 already-tracked paths it stays tracked \u2014 unverifiable here without `.git`. The 14 harvest copies of `morning_report_decisions.json` that differ from the current canonical bytes are point-in-time snapshots of a then-tracked state, recoverable from history: not refutations.\n\n**evidence** Inline enumeration + sha256 comparison; `git check-ignore -q` under both rule sets in a throwaway repo (OLD visible \u2192 NEW IGNORED for the named file; the 3 canonical artefact classes stay visible under both).\n\n**what_would_refute_me** Show `x_report.json` is among the 24 tracked harvest paths (then nothing is hidden), or that `.scratch/**` artefacts are categorically non-evidence by a committed ruling.\n\n## Q2 \u2014 the producer's figures\n\n**verdict** SOUND, with one figure stale by self-reference: **161, not 160**, distinct dated producers.\n\n**reasoning** I ran `what_the_boards_own_table_says_2026-11-23.py` (with `_is_root` relaxed in-process only, because the sandbox lacks the `.git` marker the script deliberately requires). 68/332 = 0.204819 Wilson [0.164902, 0.251489] \u2713; 12/332 \u2713; 19/332 with 8 walking \u2713; 18/18 invoking \u2713. The dated-producer count prints **161**: the delta is the script registering *itself* at `bench/tests/test_todays_producers_run_2026-11-22.py:71` (guard mtime 2026-11-23T23:18:39 \u2014 the same second as the script's own stamp). The producer that produced \"160\" was then added to the set it counts. Not a defect; the brief's number is pre-registration. Arithmetic: 385.68/3206.49 = 0.120281 \u2713 (mpmath); 385.68/0.405454 implies a 951.23 s table, consistent. The Wilson interval re-derives from the closed form in mpmath and from Wolfram Language (local kernel): [0.164902, 0.251489]. Lower-bound labelling is honest: the share-of-board line prints \"(LOWER bound: top rows only)\" and the LIMITS paragraph restates it. One immaterial note: the line \"share of the rows read: 0.405454\" is a share of *seconds within* the 25 rows; the row-count share (8/25 = 0.32) sits on the adjacent line. Noted under \u00a78; does not block.\n\n**evidence** Producer executed against `.cdsfl_tmp/board_durations_20261124T002834Z.log`; mpmath closed-form Wilson; `wolframscript` (Wolfram Language attribution); contributor trace of the dated set.\n\n**what_would_refute_me** A board guard deriving its population at runtime without matching `RUNTIME`'s five calls (e.g. via `pathlib.Path.walk` or `scandir`) \u2014 I did not sweep for those spellings.\n\n## Q3 \u2014 the 8 unreachable decisions\n\n**verdict** SOUND; the split is the right repair; no better one found.\n\n**reasoning** `derived()` executed returns exactly your 8 \u2014 B94, B143, B154, B160, B170, B186, B190, B197 \u2014 none of the live-DONE 8. The structural cause is `morning_report_build_2026-10-12.py:94-98`: the population is \"Every task-list entry not DONE or WITHDRAWN\", so a DONE entry's ask is unreachable by construction, not by predicate failure. The split mechanism is *demonstrated, not speculative*: B94 \u2014 itself a split from B91 \u2014 appears in `derived()` today. Widening `derived()` to DONE is refuted by your own measurement (3 predicates defeated; 8-of-11 required reading); per-entry OPEN splits re-enter the surface's existing population with zero new predicate surface. One addition: each split entry must carry a `spoken_heading` in `morning_report_decisions.json`, or the surfaces script's own doc says it \"cannot be checked\". The ticket form is Q6's.\n\n**evidence** Executed `do_the_two_decision_surfaces_agree_2026-11-01.py:derived()`; read `morning_report_build_2026-10-12.py:94-98`; Wilson 48/291 = [0.126727, 0.211901] re-derived \u2713.\n\n**what_would_refute_me** A surface outside `derived()`/spoken that he reads and that lists DONE asks. I found none; both surfaces join on the same generator.\n\n## Q4 \u2014 the producer cache\n\n**verdict** The pre-check is free (**q\\* = 8.74\u00d710\u207b\u2075**) \u2014 but the bytes-only key is **unsound for 138 of the 159 present producers**, so as proposed it does not pay: its hits are precisely the attempts on which it is wrong.\n\n**reasoning** Delivered and ran `scripts/does_a_bytes_keyed_cache_pay_2026-11-24.py`: L = 0.027112 s (conservative sha256 over all 159 dated producers present under `scripts/`; 2 of the 161 named are not there), B = 310.17 s (live board's table, real reader), q\\* = L/B = 8.74e-05, second-routed through mpmath. So your first refutation condition fails \u2014 hash cost is negligible. Your second succeeds, massively: **138/159 = 0.867925, Wilson [0.806524, 0.911966]** of dated producers reach state outside their own bytes. Named counterexamples: `what_the_boards_own_table_says_2026-11-23.py` itself (reads every board guard file and the durations log \u2014 its 68/332 moves when `bench/tests/` moves while its bytes do not) and `was_this_batch_reviewed_2026-11-22.py` (invokes git). These producers are measurements *of the tree*; per commit, \"bytes unchanged\" is the common case while \"inputs unchanged\" is the rare one, so the cache converts the guard property \"the figure still reproduces\" into \"the figure reproduced once\" \u2014 functionally a removal, which the additive standard refuses. The simplest *sufficient* variant: key on (producer bytes, tree state). That hits only on a re-run of an unchanged tree \u2014 exactly A3's failed-board-retry scenario, worth ~310\u2013386 s per retry \u2014 and is sound by construction. Per-producer declared input sets would be 161 declarations nothing enforces: not simplest-sufficient.\n\n**evidence** `scripts/does_a_bytes_keyed_cache_pay_2026-11-24.py` (written, executed; output quoted above).\n\n**what_would_refute_me** Show the EXTERNAL regex over-counts materially \u2014 a producer matching it whose reads are all of its own file. The scan is conservative in the safe direction; spot-checks found none.\n\n## Q5 \u2014 should anything in batches 15/16 not land?\n\n**verdict** Hold **B197's closure** as drafted. The rest: no contrary evidence.\n\n**reasoning** B197's entry carries `[NEEDS YOUR RULING]` and its ask sits on the decision surface *now* \u2014 `derived()` lists it (\"WHETHER THE BRANCHING RATIO REACHING 1 AS A POINT ESTIMATE \u2026 CHANGES YOUR 2026-11-08 RULING\"). Closing it on R = 0.940439 discharges the measurement half while the ruling half is live \u2014 manufacturing, in the same commit that proposes splitting the other 8, a **ninth instance of the exact two-concerns-one-identity class this round diagnoses**. The stated condition \"NEEDS HIS RULING\" still holds, which is your own refutation criterion. Additionally R = 0.940439 is unverifiable here: `scripts/task_list_burndown_2026-09-11.py` refuses without git history and the guard SKIPS (both executed). If R < 1 genuinely moots the ask, close it *with* an explicit lapsed-by-premise disposition of its decision row \u2014 not silently. Other items: B172's guard is on the board and green (`test_qc_declares_its_cost_2026-11-13.py` passed targeted); the A3 remedy evidently ran \u2014 `test_the_spoken_copy_is_not_older_than_its_record_2026-11-13.py` passes in this staged tree (16/16 across both files); B179's 3-state falsification is recorded in the entry and not re-runnable here (live pids); B170's 7-commit narrowing needs git \u2014 unverified, not contradicted; B178 floors and the B215 cy amendment are consistent with their stated instruments.\n\n**evidence** Targeted pytest runs named above; `derived()` output; burndown producer refusal.\n\n**what_would_refute_me** Show B197's decision row is removed or marked lapsed by the same amendment that closes it \u2014 then the hold is withdrawn.\n\n## Q6 \u2014 ticket form for a split\n\n**verdict** **(b), as a `qs`** \u2014 a new tid minted through `propose()` under the split entry's own task reference, citing the closed tid in its verbatim; the closed ticket untouched. Decided by execution, not preference.\n\n**reasoning** Delivered `bench/tests/test_a_split_entrys_ticket_is_a_new_tid_2026-11-24.py` \u2014 **4/4 green** against the real `bench/ticket_store.py`: (1) (a) via `propose` is impossible \u2014 same kind + task_ref returns `settled-already`, which the store's contract forbids treating as new work; (2) (a) via `reopen` is founder-only \u2014 any other caller raises, so (a) is not even in the assistant's candidate set, and REOPENED on the old tid would put the live ask back under an identity whose resolution *truthfully* records the build \u2014 recreating the diagnosed defect; (3) your invited refutation fails by computation: `tid_of` digests kind\u2016task_ref and *excludes the text*, so (a) and (b) are provably inequivalent, and the provenance citation inside the verbatim is identity-stable; (4) no duplicate-pair risk \u2014 a new task_ref trips `_distinct` at every absorption tier (`created`, tested), and the store's cross-kind subject filter was built so a settled `pf` cannot declare a new `qs` settled \u2014 its own comment calls `qs`-blocked-by-`pf` \"his exact pair\". Kind is `qs` because every live half is a question for him; B141's closed `qs` is the exhibit for why it must be live. The amendment on each original entry (your proposal) is what routes a future harvester of the old entry to `settled-already` + `_note_alias` instead of a 96th duplicate pair. I do not rule on the split-versus-close convention; that is his.\n\n**evidence** `bench/tests/test_a_split_entrys_ticket_is_a_new_tid_2026-11-24.py`, 4 passed, 0.26 s. Wilson 8/8 [0.675592, 1.0] and 0/8 [0, 0.324408] re-derived \u2713.\n\n**what_would_refute_me** A committed ruling that split asks must stay under the original reference \u2014 then only founder `reopen()` serves, and the test's case 2 documents the refusal he would have to issue.\n\n## Addendum\n\n**A1** \u2014 the two boards **agree**: producer rows 8/25 vs 7/25, Fisher exact p = 1.0; time shares 0.4055 vs 0.3335, same direction. A 25-row table bounds the whole-board producer share **from below only**: whole-board producer seconds \u2265 top-25 producer seconds, so share \u2265 310.17/3249.95 = 0.0954. It gives no upper bound \u2014 each unlisted producer case is bounded only by the smallest listed row, and with ~160 parametrised cases the unobserved tail is material. Both briefs say \"at least\": honest.\n\n**A2** \u2014 reproduced to 6 dp (all three means and t-intervals; numpy/scipy). The answer to your estimator question is **trend, not window**: OLS over the 116 determinate rows gives slope **17.37 s/attempt**, r = 0.829, p = 1.6\u00d710\u207b\u00b3\u2070; next-attempt forecast 3108 s (full-series) to 3192 s (last-20 trend, slope 26.3 s/attempt \u2014 the slope itself is growing). Under a linear trend any trailing-window mean is biased low by slope\u00d7(w\u22121)/2 \u2014 \u2248165 s for last-20, \u224878 s for last-10. Since B218 establishes the growth is structural (every measurement adds a producer), nonstationarity is the model: A4's 50.92 min is the last-10 *mean*, i.e. a **floor** for the next board, whose trend expectation is ~51.8\u201353.2 min.\n\n**A3/A4** \u2014 the spoken-copy guard is green in this staged tree (executed), consistent with the remedy having run before staging. A4's one-board merge strengthens the Q5 hold: B197's closure now rides with infrastructure he is waiting on, so getting its decision-row disposition right costs a sentence now versus a reopened entry later.\n\n## Files delivered (for harvest)\n\n- `bench/tests/test_a_split_entrys_ticket_is_a_new_tid_2026-11-24.py` \u2014 4 passed, executed in place.\n- `scripts/does_a_bytes_keyed_cache_pay_2026-11-24.py` \u2014 executed in place against the live board log.\n\nSandbox scaffolding note: the Q2 producer was run with `_is_root` relaxed *in-process only* (no file edited) because this sandbox has no `.git`; its on-disk marker choice is correct for the real repo and my Q4 producer documents why it uses a three-directory marker instead. Wolfram was used once, as second falsifier, and computed (local Wolfram Engine; result attributed to Wolfram Language).",
+  "t_start_epoch": 1795480802.34938,
+  "t_end_epoch": 1795481487.918029,
+  "attempts": [
+    {
+      "attempt": 1,
+      "path": "/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_w4zbtn4w/repo",
+      "built": false
+    }
+  ]
+}

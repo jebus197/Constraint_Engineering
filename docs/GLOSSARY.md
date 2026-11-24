@@ -315,6 +315,31 @@ Ratio of novel findings to raw findings per round. Captures information that gam
 
 Non-Homogeneous Poisson Process model used to estimate gamma (convergence parameter). Applied to cumulative novel finding counts across rounds. Log-log regression over canonical novelty counts. Named after J.T. Duane (1964).
 
+### Durations retention
+
+The block in `hooks/pre-commit`, between the markers `>>> CDSFL durations
+retention` and `<<< CDSFL durations retention`, that copies pytest's
+`--durations` table out of the board log before the hook deletes it. It writes
+`.cdsfl_tmp/board_durations_<stamp>.log`, whose first line stamps the run as
+`# board <stamp> guards=<count> exit=<code>`.
+
+It exists because the table had no retained reader. Entry B207 exported
+`--durations=25` to feed
+`scripts/which_tests_outlive_the_global_timeout_2026-10-18.py:read_durations`,
+which takes a FILE PATH -- while the hook wrote the table into a log it removed
+1 line after reading it into a shell variable. Measured 2026-11-23: **0 retained
+durations artefacts existed from any board since B207 landed.** The table did
+reach standard error through the log follower, so it survived only when a caller
+happened to redirect; a plain `git commit` lost it to the terminal.
+
+The block contains no pipe and no `||`, deliberately.
+`bench/tests/test_the_board_verdict_reaches_the_refusal_2026-11-17.py` lifts the
+whole board region, strips comments and refuses either form, because a POSIX
+shell reports the LAST pipeline element's status and a bare `|| true` swallows a
+verdict -- this project has lost an exit code to that twice. It cannot fail a
+commit: the exit code is already captured above it, the shell is not in `-e`
+mode, and the block's last statement is an `unset` that always succeeds.
+
 ### Emergence
 
 When multiple agents work under structured falsification, the composite system's cognitive yield Y exceeds any individual's. Formalised in Mathematical Appendix Section 8.2. Strong emergence condition: Y_composite exceeds Y_union plus z times sigma-hat.

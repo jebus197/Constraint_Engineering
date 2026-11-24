@@ -1,6 +1,6 @@
 # Recovery Protocol
 
-Last updated: 23 November 2026 18:47 GMT — state files only; the narrative below is hand-maintained and carries its own dates. This stamp is NOT a content date.
+Last updated: 24 November 2026 02:31 GMT — state files only; the narrative below is hand-maintained and carries its own dates. This stamp is NOT a content date.
 
 How to rebuild full working context from the repository alone after a
 session loss, compaction event, or fresh start with a new model instance.
@@ -27,7 +27,175 @@ session loss, compaction event, or fresh start with a new model instance.
 
 ---
 
-## SESSION STATE — 2026-11-23 20:30 GMT (READ THIS FIRST)
+## SESSION STATE — 2026-11-24 01:14 GMT (READ THIS FIRST)
+
+**HEAD is `15e5f283` and this batch is STAGED, NOT COMMITTED.** It merges what were
+batches 14 and 15 into 1 commit, on a measurement: the trend-fitted next-board
+forecast is 3108.0 s = 51.80 min, so a board saved is about 52 min of an 8-core
+machine. Producer: `scripts/what_the_commit_gate_actually_costs_over_time_2026-11-08.py`.
+
+**WHAT IS IN IT.** The durations retention block in `hooks/pre-commit`, now with
+its FIRST LIVE PASS — `.cdsfl_tmp/board_durations_20261124T002834Z.log`, stamped
+`guards=332 exit=1`, parsed by the real reader, with the hook's own board log
+confirmed deleted — against 3 synthetic boards and no real one before. 3 widened
+`.gitignore` harvest rules. A new producer `what_the_boards_own_table_says_2026-11-23.py`.
+The both-nets census `the_decisions_closed_on_both_nets_2026-11-23.py` with its
+guard (24 tests) and its mutation harness (6 of 6 RED, baseline GREEN, subject
+restored sha256-identical). 7 task-list amendments. 2 new entries, B218 the
+board's per-guard growth and B219 a write outside the repository refusing a
+commit. 6 entries CLOSED across all 3 surfaces through
+`scripts/close_an_entry_2026-11-02.py` — B170, B172, B179, B197, B206, B216.
+Glossary and cost documentation for the board.
+
+**THE FREE PANEL ROUND RAN AND ITS FINDINGS WERE TESTED, NOT ADOPTED.** Round
+`panel_b14_b17_20261124T003645Z`, both free seats, 901.5 s, mirrored to
+`experimental_notes/evidence/panel_records_2026-11-24/` and seat files preserved
+to `experimental_notes/seat_evidence/`. **5 findings confirmed by independent
+re-derivation:** the dated-producer count is 161 and not 160; the durations
+attribution was 2.9981x LOW, a whole-board floor of 0.286134 rather than
+0.095438, and B218 was corrected before landing; `_is_root` required `.git` so
+the producer could not run in the sandbox built to review it, now a 3rd directory
+marker; `tid_of` collides across the anchor and task_ref namespaces, reproduced
+to the digit, with a measured live scope of 3 strings and 0 double-origin tids;
+and a linear trend beats every trailing window on held-out boards, MAE 121.4 s
+against 280.2 s. **1 hold adopted:** a seat refused B197's closure because its
+ask was LIVE on the surface he reads, confirmed by running `derived()`, so it was
+closed through the tool that disposes of its decision row and `derived()` now
+returns 7 without it. **1 refutation tested and set aside:** the widened ignore
+rule does reach a unique seat-written fixture, but that file is tracked in HEAD
+and `.gitignore` never untracks, and seat evidence is preserved OUTSIDE the
+harvest tree where the rule cannot reach it — verified VISIBLE.
+
+**MY OWN DEFECTS THIS BATCH, both caught by instruments and both repaired.** A
+direct marker flip is NOT a close: it left 4 authored detail rows orphaned and
+`close_an_entry` then REFUSED to act on an already-DONE entry, so the 4 markers
+were restored from HEAD and re-closed properly. And a decision heading that
+carries no entry code is invisible as a code: B219 rendered as *A WRITE
+OUTSIDE...* and `derived()` parsed its code as `A`, because the `title` field's
+convention is `Bnnn - sentence` and mine was a shouted headline.
+
+**THE SUITE FIGURES FOR THIS BATCH, each with the command that produces it.**
+The new census guard and its 3 harness tests return **24 passed** under
+`python3 -m pytest -q -p no:cacheprovider bench/tests/test_the_both_nets_census_decides_2026-11-23.py`.
+The panel-records mirror guard returns **13 passed** under
+`python3 -m pytest -q -p no:cacheprovider bench/tests/test_panel_records_are_preserved_2026-09-11.py`,
+after `scripts/mirror_panel_records_2026-09-11.py` brought the round to 187 of
+187 mirrored; before that mirror it was **3 failed**. The bounded pre-board
+ladder of 13 guards returned **11 failed** and 1509 passed in 81.04 s = 1.3506
+min, every failure repaired before the board was started -- against batch 14's
+own board, which spent 3249.95 s = 54.17 min to report **1 failed** out of 5567
+passed. That ratio is the ladder's whole argument: 1.35 min to find 11 defects
+against 54.17 min to find 1. The mutation harness
+`scripts/the_both_nets_census_mutations_2026-11-23.py` returns 6 of 6 RED with a
+GREEN baseline and restores its subject sha256-identical.
+
+**NEXT, IN ORDER.** The pre-board ladder, then 1 board, then the commit. After
+that: the 13 splits B220 to B233 with B228 the finding, the seats' delivered
+producer cache as its OWN batch because it changes what a board runs, and the
+`tid_of` namespace defect as its own entry.
+
+## SESSION STATE — 2026-11-23 23:19 GMT  [HISTORICAL — the block above supersedes it]
+
+**SESSION STATE — 2026-11-23 23:18 GMT (READ THIS FIRST).** **BATCH 13 LANDED as `15e5f283`** on `sim/shakedown-2026-09-29`, 40 files, and
+is PUSHED — the branch is 0 behind and 0 ahead of origin, so nothing exists on
+this machine alone. Its board returned **5567 passed, 22 skipped, 2 xfailed, 0
+failed in 3098 s = 51.63 min** — a BOARD figure, not the suite: re-derive the
+deciding subset with `python3 scripts/which_guards_does_this_commit_risk_2026-11-22.py
+--paths-only` and run it with `python3 -m pytest -q -p no:cacheprovider` against
+those paths, and read the per-board cost history with
+`python3 scripts/what_the_commit_gate_actually_costs_over_time_2026-11-08.py`.
+Its FIRST board refused at 53:26 on 6 failures, all 6 bookkeeping about artefacts
+this session produced and none in the batch's code. Read HEAD live with
+`git log --oneline -1`.
+
+**★ THE FIRST BOARD REFUSED AND NOT 1 FAILURE TOUCHED THE BATCH'S CODE, WHICH IS
+THE FINDING RATHER THAN THE INCONVENIENCE.** 6 failures across 4 guard files,
+5561 passed, 3206.49 s. All 4 guard files DERIVE THEIR POPULATIONS AT RUNTIME,
+and what moved was 3 panel directories and 1 memory file written during the
+session — 1 of them at 21:59 while the board ran from 21:12, which is my own
+2026-11-02 rule broken. Repaired by MECHANISM and not by hand: panel
+preservation taken to 186 of 186 through
+`scripts/mirror_panel_records_2026-09-11.py`, the memory-exclusions ledger
+regenerated LAST through `scripts/refresh_memory_ledger_2026-11-07.py`, and
+`what_his_twenty_nine_rulings_actually_say_2026-11-08.py` back to exit 0. Index
+and tree verified sha-identical before boarding, so the commit records the bytes
+the board tested.
+
+**★ THE BOARD-COST QUESTION IS ANSWERED AND THE ADVISORY IS REFUTED ON ITS
+CENTRAL NUMBER.** Over 114 determinate ledger runs the longest commit board EVER
+recorded is 3313 s = 55.22 min and **0 reached 3 hours**; the 3.13 h figure is
+the FULL SUITE of 18,419 tests, whose own output still reads `18 failed, 18385
+passed, 49 skipped, 2 xfailed, 1 error in 11273.03s (3:07:53)`. 2 different
+instruments and only 1 gates commits. **THE FIGURE THAT GOVERNS PLANNING AND HAD
+NEVER BEEN PINNED: the gate REFUSES 55 of 114 = 0.482456**, Wilson [0.392806,
+0.573250], so landing 1 batch costs 1.932203 boards = 66.7596 min, not 34.5510.
+Producer: `scripts/what_the_commit_gate_actually_costs_over_time_2026-11-08.py`.
+
+**BOTH FREE SEATS CONVERGED ON HIS OWN QUESTION AND TESTING FOUND A GAP IN WHAT
+THEY AGREED.** Before always; after conditionally, on a COMPUTED digest. cc2's
+supporting figure reproduced exactly on an independent run: **68 of 332 board
+guards = 0.204819**, Wilson [0.164902, 0.251489], derive their subject set at
+runtime, so a diff-derived ladder selects 0 guards for a new member of such a
+population. **BUT BOTH PROPOSED A TREE DIGEST AND TONIGHT'S TRIGGER WAS NOT IN
+THE TREE**: the failing guard reads a 405-file directory under the home folder,
+outside the repository, so a tree digest would have reported no change and
+skipped a needed post-board. The refinement is RECORDED AND NOT BUILT, because
+changing when a gate refuses is a change to the gate. Record:
+`experimental_notes/Panel_Board_Policy_FULL_RECORD_2026-11-23.md`, 114,820 bytes,
+both replies verbatim; companion
+`experimental_notes/Board_Policy_The_Answer_2026-11-23.md`; spoken copy
+`Board_Policy_The_Answer_2026-11-23.txt`.
+
+**★ THE PER-GUARD COST GROWTH NOW HAS A NAMED MECHANISM, WHICH THE PREVIOUS
+BLOCK RECORDED AS NOT ESTABLISHED.** 18 on-board guard files invoke producer
+scripts, 18 of 18, Wilson [0.824121, 1.000000], naming 160 dated producers
+between them. Of the refused board's 25 slowest tests, **8 are producer
+executions at 385.68 s = 6.4280 min**, 0.405454 of the top-25 total and at least
+0.120281 of the whole board; the 3 costliest rows are 88.18 s, 85.06 s and
+78.32 s, all producer executions. It is STRUCTURAL, not a defect:
+`measured-rate-travels-with-its-script` requires a producer per figure and
+`test_an_unreached_producer_set_cannot_grow_2026-11-08.py` refuses an unreached
+one, so board cost grows LINEARLY in the number of measurements this project has
+ever made. That also explains why caching the `scripts/` walk saved only 10.25 s
+— the cost is executing what the directory holds, not walking it.
+
+**2 OPEN ENTRIES RESOLVED ON EXECUTED EVIDENCE AND NEITHER NEEDS HIM.** B197,
+the task list's branching point estimate: re-run gives **R = 0.940439** over 300
+added against 319 closed, down from the 1.033088 it was raised on, so the
+condition has REVERTED and the guard's `R < 1.0` predicate passes. A suspected
+contradiction was checked and there is none — the producer's `SUBCRITICAL` label
+is the conservative interval form while the guard asserts the point estimate,
+both correct and both documented. B216, the pre-board ladder: ANSWERED IN THE
+NEGATIVE by the 68 of 332 figure and confirmed by tonight's refusal selecting 0
+of 4. B172, qc's cost declaration, is BUILT AND ENFORCED — the `--with-suite`
+gate is live at `scripts/cdsfl_qc.py:265` and
+`test_qc_declares_its_cost_2026-11-13.py` IS on the board — so its marker is
+merely stale.
+
+**B170 IS NARROWER THAN ITS OWN TEXT AND THE REAL EXPOSURE IS 7 COMMITS.** The
+branch is 645 ahead of main and 1 behind, a 54.33-day gap, but it IS pushed:
+638 commits are on GitHub and **7 exist on this machine only**, batch 12 among
+them. 1 push after batch 13 lands closes it.
+
+**3 OF 9 GUARDS NAMED BY OPEN ENTRIES ARE OFF THE GATE**, 0.666667 on board,
+Wilson [0.354202, 0.879416]. 2 should be added after timing —
+`test_the_preboard_evidence_matches_the_tree_2026-11-23.py` at 21 tests, written
+today and so inside B103's cutoff, and `test_blocker_triage_2026-09-10.py` at 38.
+**THE 3rd IS A DELIBERATE DECISION AND NOT AN OVERSIGHT**:
+`test_task_list_burndown_2026-09-11.py` carries the branching-ratio alarm he
+asked on 2026-11-11 to stop repeating, and a commit gate is its
+maximum-repetition placement. The measurement stays, taken and reported on a
+full suite, so nothing is removed.
+
+**RESUME POINTER.** 1. Read batch 13's board verdict; land or repair. 2. Push, 1
+push for 8 commits. 3. `sv`. 4. Batch 14, 6 code items, plan at
+`batch14_ready_to_apply.md` in the session scratchpad — the durations retention
+takes cc2's INLINE block on `simplicity-default`, since the pin-count
+measurement I proposed as the discriminator was measured and does NOT
+discriminate, both options disturbing the same 6 pins. 5. Batch 15, 7 record
+items. 6. Then the remaining runway to the bounded orchestrator run.
+
+## SESSION STATE — 2026-11-23 20:30 GMT [HISTORICAL — the block above supersedes it]
 
 **HEAD:** `fa687fda batch 12: B212 closed at 0 of 837, and 2 panel proposals adopted after testing`
 **Stamped:** 2026-11-23T20:25:44+00:00
@@ -92,7 +260,7 @@ p = 2.251202e-22 and R^2 = 0.5753.
 
 ## SESSION STATE — 2026-11-23 18:47 GMT [HISTORICAL — the block above supersedes it]
 
-**SESSION STATE — 2026-11-23 18:47 GMT (READ THIS FIRST).** Batch 11 LANDED as `40b00160` on `sim/shakedown-2026-09-29`. **Batch 12 is STAGED, PANEL-REVIEWED, and NOT YET COMMITTED** — its first board refused at 47:55 on 5 failures, all 5 since repaired. Read HEAD live with `git log --oneline -1`.
+**SESSION STATE — 2026-11-23 18:47 GMT [HISTORICAL].** Batch 11 LANDED as `40b00160` on `sim/shakedown-2026-09-29`. **Batch 12 is STAGED, PANEL-REVIEWED, and NOT YET COMMITTED** — its first board refused at 47:55 on 5 failures, all 5 since repaired. Read HEAD live with `git log --oneline -1`.
 
 **WHAT BATCH 12 CONTAINS.** Entry B212, the help-flag repair that regressed, is CLOSED at **0 of 839 scripts on the working tree under both direct invocation and `python3 -m`** — where the September repair had it. Entry B215 records the joint panel round. 2 panel proposals were adopted after being tested: cc2's fixer change, whose diagnosis that all 6 declined files use `from pathlib import Path` was confirmed before adoption, and cc2's DIFFERENTIAL FALSIFIER rule, now `scripts/a_falsifier_must_disagree_with_itself_2026-11-23.py`.
 

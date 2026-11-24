@@ -369,6 +369,54 @@ name the series. The gate is implemented at `bench/reference_runner_v3.py:2833-3
 
 ## Cost Estimates
 
+### What a board costs, and how to find out
+
+The commit gate runs a SUBSET of the suite -- the `GUARDS` list in
+`hooks/pre-commit`, 332 files -- and not the suite entire. Re-derive the
+deciding subset for a given change with
+`python3 scripts/which_guards_does_this_commit_risk_2026-11-22.py --paths-only`
+and run it with `python3 -m pytest -q -p no:cacheprovider` against those paths.
+
+PER-BOARD COST comes from the project's own ledger, read by
+`python3 scripts/what_the_commit_gate_actually_costs_over_time_2026-11-08.py`.
+Re-run it rather than quoting a figure: the ledger gains a row per board, so
+every number goes stale immediately, and only the ROW COUNTS are monotone -- the
+mean of 34.8682 min and the refusal rate of 0.482759 can both fall, so neither
+can be pinned as a floor.
+
+As of 2026-11-24 the ledger holds 145 rows, 116 determinate at the 120 s floor,
+with a longest-ever board of 3313 s = 55.22 min and a refusal rate of 56 of 116
+= 0.482759, Wilson [0.393844, 0.572779]. A refusal rate near 0.5 means landing
+1 batch takes about 1.933333 boards -- the exact value is the rational 29/15,
+and numpy agrees with SymPy to 2.220e-16.
+
+★ 2 MEANS, AND THEY ANSWER DIFFERENT QUESTIONS. The LIFETIME mean of
+34.8682 min answers what the gate HAS cost. The TRAILING-10 window of
+50.9217 min answers what the NEXT board will cost, and it is 1.4604 times the
+lifetime figure. Multiplied through the 1.933333 boards, landing 1 batch costs
+67.4119 min on the lifetime mean against **98.4486 min in the current regime**,
+interval [84.01, 119.19] min over the Wilson bounds on the refusal rate. Quoting
+the lifetime figure for a plan therefore understates it by 31.0366 min per
+batch, in the direction that makes the plan look cheaper than it is. Use the
+window for planning and say which one you used.
+
+PER-GUARD ATTRIBUTION comes from the retained durations file described above,
+read with `--durations` on
+`scripts/which_tests_outlive_the_global_timeout_2026-10-18.py`. Before that
+retention existed the attribution was impossible, which is why the cause of the
+board's growth was recorded as unestablished for weeks.
+
+★ A BOARD'S REMAINING TIME MUST NOT BE ESTIMATED FROM THE PROGRESS BAR,
+which read 78 per cent at 33 min of a board that ran 53.
+The guards that execute producer scripts sort LATE in collection order -- mean
+normalised position 0.708795 against 0.5 for uniform, Mann-Whitney
+p = 1.468508e-03, Kolmogorov-Smirnov p = 2.941795e-03 -- so the expensive tests
+run last. Measured on the board of 2026-11-23: 0.2544 min per percent over the
+first 60 per cent against 1.0520 over the last stretch, a tail **4.134x slower
+per percent**. At 78 per cent a linear reading predicts about 35 min total
+against a real 53. The `cy` watchdog's stall detector is BYTE-based rather than
+percentage-based for this reason, and should stay so.
+
 API costs vary by experiment length. Rough estimates for a 20-round experiment:
 
 - OpenRouter (Codex + ChatGPT): varies by model pricing

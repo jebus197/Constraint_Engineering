@@ -218,8 +218,20 @@ def main(argv=None) -> int:
               f"board(s) = {d['boards_per_commit']:.4f} boards per commit")
         print(f"    refused {d['refused']} of {d['boards']} = {d['refusal_rate']:.6f}, "
               f"Wilson [{d['wilson'][0]:.6f}, {d['wilson'][1]:.6f}]")
-        print(f"    a refusal rate r predicts 1/(1-r) boards per commit = "
-              f"{1.0/(1.0-d['refusal_rate']):.4f} if every board were necessary")
+        #: ★ 1/(1-r) IS UNDEFINED AT r = 1 AND THAT IS A REACHABLE WINDOW, NOT a
+        #: theoretical one. On 2026-11-24 this script crashed with
+        #: ZeroDivisionError because the day's window held 1 determinate board and
+        #: that board refused, giving r = 1.000000 exactly. A fail-safe must not be
+        #: recorded as a fact, so the undefined case SAYS it is undefined rather
+        #: than printing a large number that reads like an estimate.
+        if d["refusal_rate"] >= 1.0:
+            print(f"    a refusal rate r predicts 1/(1-r) boards per commit = "
+                  f"UNDEFINED: every board in this window refused, so the "
+                  f"expectation is unbounded and {d['boards']} board(s) is too "
+                  f"few to estimate it")
+        else:
+            print(f"    a refusal rate r predicts 1/(1-r) boards per commit = "
+                  f"{1.0/(1.0-d['refusal_rate']):.4f} if every board were necessary")
 
     print("\n  ★ WHAT IS NOT ESTABLISHED, AND IT IS THE PART THAT MATTERS.")
     print("    The growth is real. Its CAUSE is not identified. The leading")
