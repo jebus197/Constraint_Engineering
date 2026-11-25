@@ -1,0 +1,87 @@
+#!/usr/bin/env python3
+"""Falsify the rewritten loader probe on 4 arms, by pointing it at crafted bytes.
+
+The 381,464,176-byte binary cannot be mutated, so the SUBJECT swapped is the
+path the probe reads. Each arm states what the probe MUST say.
+"""
+from __future__ import annotations
+
+import importlib.util
+import pathlib
+import sys
+import tempfile
+
+REPO = pathlib.Path(__file__).resolve().parent
+for p in ("/Users/georgejackson/Developer_Projects/Constraint_Engineering",):
+    if p not in sys.path:
+        sys.path.insert(0, p)
+
+T = pathlib.Path("/Users/georgejackson/Developer_Projects/Constraint_Engineering"
+                 "/bench/tests/test_the_runway_is_measured_against_its_own_refusal_2026-11-08.py")
+
+ARMS = [
+    ("1 LIVE BINARY (control)", None, "PASS"),
+    ("2 anchor absent, bundle restructured",
+     b'var somethingElse="OTHER.md",a=1,b=2;', "FAIL: LOST ITS SUBJECT"),
+    ("3 character limit genuinely raised",
+     b'var F_="MEMORY.md",l6=200,u_e=50000,$0s=4;', "FAIL: character limit moved"),
+    ("4 line limit genuinely raised",
+     b'var F_="MEMORY.md",l6=500,u_e=25000,$0s=4;', "FAIL: line limit moved"),
+    ("5 two declarations, ambiguous",
+     b'var F_="MEMORY.md",l6=200,u_e=25000;var G="MEMORY.md",x=9,y=8;',
+     "FAIL: matched 2 distinct pairs"),
+    ("6 legacy route DISAGREES with the anchor",
+     b'var F_="MEMORY.md",l6=200,u_e=25000;var PRe=9999,fie=200;',
+     "FAIL: 2 routes disagree"),
+]
+
+
+def run_arm(label: str, payload: bytes | None, expect: str) -> bool:
+    spec = importlib.util.spec_from_file_location(f"probe_{abs(hash(label))}", T)
+    m = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = m
+    spec.loader.exec_module(m)
+    tmp = None
+    if payload is not None:
+        fd, name = tempfile.mkstemp(suffix=".exe")
+        tmp = pathlib.Path(name)
+        tmp.write_bytes(payload)
+        m.BINARY = tmp
+    cls = m.TestTheLoaderLimitsAreNotOursToRaise()
+    try:
+        cls.test_the_constants_still_match_the_installed_binary()
+        got, msg = "PASS", ""
+    except AssertionError as e:
+        got, msg = "FAIL", str(e).splitlines()[0][:150]
+    except BaseException as e:                              # noqa: BLE001
+        got, msg = f"{type(e).__name__}", str(e)[:150]
+    finally:
+        if tmp is not None:
+            tmp.unlink(missing_ok=True)
+    ok = (got == "PASS") == expect.startswith("PASS")
+    if ok and got == "FAIL":
+        key = expect.split(":", 1)[1].strip().lower()
+        hay = msg.lower()
+        probe = {"lost its subject": "lost its subject",
+                 "character limit moved": "character limit moved",
+                 "line limit moved": "line limit moved",
+                 "matched 2 distinct pairs": "distinct constant",
+                 "2 routes disagree": "disagree"}[key]
+        ok = probe in hay
+    print(f"  {'OK  ' if ok else 'MISS'} arm {label}")
+    print(f"        expected {expect}")
+    print(f"        got      {got}  {msg}")
+    return ok
+
+
+def main() -> int:
+    print("FALSIFYING THE REWRITTEN LOADER PROBE")
+    print()
+    results = [run_arm(*a) for a in ARMS]
+    print()
+    print(f"  {sum(results)} of {len(results)} arms behaved as specified")
+    return 0 if all(results) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

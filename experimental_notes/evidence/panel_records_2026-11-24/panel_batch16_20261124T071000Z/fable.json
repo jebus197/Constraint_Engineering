@@ -1,0 +1,227 @@
+{
+  "model": "fable",
+  "route": "claude_cli",
+  "ok": true,
+  "chars": 17882,
+  "tool_calls": [
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"pwd && ls && git status --short | head -30 && git branch --show-current\", \"description\": \"Show working directory, files, git status\"}",
+      "t_offset_s": 4.981
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sha256sum scripts/why_is_the_board_getting_slower_2026-11-23.py scripts/amend_the_split_originals_2026-11-24.py scripts/collapse_the_duplicated_amendments_2026-11-24.py scripts/which_guards_read_outside_the_repo_2026-11-24.py scripts/which_guards_does_this_commit_risk_2026-11-22.py experimental_notes/CDSFL_MASTER_TASK_LIST.md .cdsfl_tmp/precommit_durations.jsonl 2>&1\", \"description\": ",
+      "t_offset_s": 7.201
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_vqls60c8/repo/scripts/why_is_the_board_getting_slower_2026-11-23.py\"}",
+      "t_offset_s": 10.217
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_vqls60c8/repo/scripts/collapse_the_duplicated_amendments_2026-11-24.py\"}",
+      "t_offset_s": 11.095
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 scripts/why_is_the_board_getting_slower_2026-11-23.py 2>&1\", \"description\": \"Run the board-growth producer\"}",
+      "t_offset_s": 76.483
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_vqls60c8/repo/scripts/which_guards_does_this_commit_risk_2026-11-22.py\"}",
+      "t_offset_s": 77.428
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_vqls60c8/repo/scripts/which_guards_read_outside_the_repo_2026-11-24.py\"}",
+      "t_offset_s": 78.244
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_vqls60c8/repo/scripts/amend_the_split_originals_2026-11-24.py\"}",
+      "t_offset_s": 132.176
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'EOF'\\nimport json, datetime as dt\\nrows=[]\\nfor line in open(\\\".cdsfl_tmp/precommit_durations.jsonl\\\"):\\n    line=line.strip()\\n    if not line: continue\\n    try: r=json.loads(line)\\n    except: continue\\n    rows.append(r)\\nprint(\\\"total rows:\\\", len(rows))\\ndet=[r for r in rows if float(r.get(\\\"seconds\\\",0))>=120]\\nprint(\\\"determinate (>=120s):\\\", len(det), \\\"refused:\\",
+      "t_offset_s": 139.778
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"B23[89]\\\\|B24[0-5]\\\" experimental_notes/CDSFL_MASTER_TASK_LIST.md | head -40 && ls -la experimental_notes/CDSFL_MASTER_TASK_LIST.md\", \"description\": \"Locate entries B238-B245 in task list\"}",
+      "t_offset_s": 141.583
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'EOF'\\nimport re\\ntxt=open(\\\"/Users/georgejackson/.claude/projects/-private-var-folders-cc-scptwd-s4cgclnjn5937fyjw0000gn-T-cdsfl-panel-vqls60c8-repo/bf651dba-3421-4ba9-b59f-06cf4bb24a16/tool-results/be7ms3d2n.txt\\\",encoding=\\\"utf-8\\\").read()\\n# print each line's entry id and first 300 chars; find lines that START entries B238-B245\\nfor ln in txt.splitlines():\\n    m=re.ma",
+      "t_offset_s": 159.683
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -rn \\\"840.27\\\\|break-even\\\\|breakeven\\\\|q\\\\\\\\*\\\\|2651\\\" experimental_notes/CDSFL_MASTER_TASK_LIST.md scripts/ 2>/dev/null | grep -v \\\"^Binary\\\" | head -20\", \"description\": \"Find the 840.27 / break-even source\"}",
+      "t_offset_s": 166.24
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"ls .cdsfl_tmp/ | head; echo ---; grep -rln \\\"out_of_tree_digests_2026-11-24\\\\|which_guards_read_outside_the_repo_2026-11-24\\\\|--record\\\" scripts/ bench/ hooks/ 2>/dev/null | head; echo ---; grep -n \\\"test_the_split_originals_amendment_binds\\\\|collapse_the_duplicated\\\" hooks/pre-commit | head; echo ---; ls bench/tests/ | grep -i \\\"split_originals\\\\|collapse\\\\|out_of_tree\\\\|outside_the_",
+      "t_offset_s": 168.818
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -rn \\\"severity\\\" docs/GLOSSARY.md | head -10; echo ---; ls bench/dm/ 2>/dev/null | head -30; echo ---; grep -rln \\\"severity\\\" bench/dm/ scripts/ 2>/dev/null | head -10\", \"description\": \"Locate the severity model implementation\"}",
+      "t_offset_s": 170.016
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"ls .cdsfl_tmp/ | grep -i digest; echo \\\"rc=$?\\\"; grep -rn -- \\\"--record\\\" scripts/*.py bench/tests/*.py hooks/* 2>/dev/null | grep -v \\\"which_guards_read_outside\\\" | head; echo ---; grep -n \\\"840.27\\\\|0.316900\\\\|break\\\" /Users/georgejackson/.claude/projects/-private-var-folders-cc-scptwd-s4cgclnjn5937fyjw0000gn-T-cdsfl-panel-vqls60c8-repo/bf651dba-3421-4ba9-b59f-06cf4bb24a16/tool-resu",
+      "t_offset_s": 213.254
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_vqls60c8/repo/bench/tests/test_the_out_of_tree_ladder_binds_2026-11-24.py\"}",
+      "t_offset_s": 214.371
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"7.7\\\\|severity\\\" docs/MATHEMATICAL_APPENDIX.md | head -30\", \"description\": \"Locate severity formula section\"}",
+      "t_offset_s": 215.136
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"840\\\" /Users/georgejackson/.claude/projects/-private-var-folders-cc-scptwd-s4cgclnjn5937fyjw0000gn-T-cdsfl-panel-vqls60c8-repo/bf651dba-3421-4ba9-b59f-06cf4bb24a16/tool-results/bzk3zersv.txt | head -5; echo ===; grep -c \\\".\\\" /dev/null; grep -n \\\"break-even\\\\|breakeven\\\" /Users/georgejackson/.claude/projects/-private-var-folders-cc-scptwd-s4cgclnjn5937fyjw0000gn-T-cdsfl-pane",
+      "t_offset_s": 233.611
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_vqls60c8/repo/docs/MATHEMATICAL_APPENDIX.md\", \"offset\": 1253, \"limit\": 60}",
+      "t_offset_s": 234.909
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'EOF'\\nimport importlib.util, pathlib\\nspec = importlib.util.spec_from_file_location(\\\"amend\\\", \\\"scripts/amend_the_split_originals_2026-11-24.py\\\")\\nm = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)\\ntxt = pathlib.Path(\\\"experimental_notes/CDSFL_MASTER_TASK_LIST.md\\\").read_text(encoding=\\\"utf-8\\\")\\ntot = 0\\nbad = []\\nfor orig,(split,tid) in m.SPLITS.it",
+      "t_offset_s": 350.208
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"test_the_out_of_tree_ladder_binds\\\" hooks/pre-commit; ls scripts/patch_the_stall_probe_walks_the_tree_2026-11-24.py 2>&1; ls ../scratchpad 2>/dev/null; grep -c \\\"bench/tests/test_\\\" hooks/pre-commit | head -1\", \"description\": \"Check guard wiring, patch file presence\"}",
+      "t_offset_s": 351.802
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"timeout 60 python3 scripts/whose_move_is_it_on_each_entry_2026-11-02.py 2>&1 | tail -8; echo \\\"EXIT:$?\\\"\", \"description\": \"Run the whose-move classifier\"}",
+      "t_offset_s": 421.225
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"timeout 60 python3 scripts/how_many_decisions_actually_need_him_2026-11-01.py 2>&1 | tail -8; echo \\\"EXIT:$?\\\"\", \"description\": \"Run the decisions classifier\"}",
+      "t_offset_s": 422.523
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 scripts/whose_move_is_it_on_each_entry_2026-11-02.py 2>&1 | tail -6; echo ---; python3 scripts/how_many_decisions_actually_need_him_2026-11-01.py 2>&1 | tail -6\", \"description\": \"Run both whose-move classifiers\", \"timeout\": 90000}",
+      "t_offset_s": 426.774
+    },
+    {
+      "name": "Edit",
+      "input_preview": "{\"replace_all\": false, \"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_vqls60c8/repo/scripts/collapse_the_duplicated_amendments_2026-11-24.py\", \"old_string\": \"def main() -> int:\\n    apply = \\\"--apply\\\" in sys.argv\", \"new_string\": \"def collapse_line(line: str, amend: str) -> str:\\n    \\\"\\\"\\\"Collapse n copies of `amend` in `line` to 1, or refuse.\\n\\n    \\u2605 CON",
+      "t_offset_s": 548.658
+    },
+    {
+      "name": "Edit",
+      "input_preview": "{\"replace_all\": false, \"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_vqls60c8/repo/scripts/collapse_the_duplicated_amendments_2026-11-24.py\", \"old_string\": \"        parts = lines[i].split(amend)\\n        rebuilt = parts[0] + amend + \\\"\\\".join(parts[1:])\\n        #: LOSSLESS CHECK: the rebuilt line must equal the original with n-1\\n        #: copies of exactly t",
+      "t_offset_s": 551.371
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat > bench/tests/test_the_lossless_check_cannot_fail_2026-11-24.py <<'PYEOF'\\n#!/usr/bin/env python3\\n\\\"\\\"\\\"The collapse's length assert is a split/join identity, so it refuses nothing.\\n\\nDESTINATION `bench/tests/`. 2026-11-24, panel seat, batch-16 review target 1.\\nSubject: `scripts/collapse_the_duplicated_amendments_2026-11-24.py`.\\n\\nTHE CLAIM UNDER TEST. The subject's docstring ",
+      "t_offset_s": 578.499
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'EOF'\\n# Apply the contiguity fix to the collapse script via explicit string surgery,\\n# printing a unified diff so the change is auditable.\\nimport pathlib, difflib\\np = pathlib.Path(\\\"scripts/collapse_the_duplicated_amendments_2026-11-24.py\\\")\\nsrc = p.read_text(encoding=\\\"utf-8\\\")\\nold_block = '''        parts = lines[i].split(amend)\\n        rebuilt = parts[0] + amend ",
+      "t_offset_s": 587.493
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat > bench/tests/test_the_out_of_tree_fail_safe_inverts_on_error_2026-11-24.py <<'PYEOF'\\n#!/usr/bin/env python3\\n\\\"\\\"\\\"The out-of-tree fail-safe widens on NO BASELINE but narrows to NOTHING on error.\\n\\nDESTINATION `bench/tests/`. 2026-11-24, panel seat, batch-16 review target 2.\\nSubjects: `scripts/which_guards_read_outside_the_repo_2026-11-24.py` (producer)\\nand `scripts/which_gua",
+      "t_offset_s": 616.007
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat > bench/tests/test_tree_cpu_calls_a_livelocked_tree_working_2026-11-24.py <<'PYEOF'\\n#!/usr/bin/env python3\\n\\\"\\\"\\\"B245's proposed tree-CPU probe reports a livelocked, genuinely hung tree as working.\\n\\nDESTINATION `bench/tests/`. 2026-11-24, panel seat, batch-16 review target 5.\\nSubject: the FIX PROPOSED in entry B245 -- \\\"Sum CPU time over the descendant\\nTREE rooted at the wat",
+      "t_offset_s": 637.092
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat > scripts/is_the_pre_board_ladder_worth_its_cost_2026-11-24.py <<'PYEOF'\\n#!/usr/bin/env python3\\n\\\"\\\"\\\"Is the pre-board ladder worth its cost? The break-even, with the term it was missing.\\n\\nDESTINATION `scripts/`. 2026-11-24, panel seat, batch-16 review target 3. This\\ngives the break-even argument a committed producer, which it did not have\\n(`measured-rate-travels-with-its-sc",
+      "t_offset_s": 679.09
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 -m pytest -q -p no:cacheprovider bench/tests/test_the_lossless_check_cannot_fail_2026-11-24.py bench/tests/test_the_out_of_tree_fail_safe_inverts_on_error_2026-11-24.py bench/tests/test_tree_cpu_calls_a_livelocked_tree_working_2026-11-24.py bench/tests/test_the_break_even_carries_the_catch_rate_2026-11-24.py 2>&1 | tail -15\", \"description\": \"Run all four falsifier test files\",",
+      "t_offset_s": 686.1
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'EOF'\\nimport pathlib\\np = pathlib.Path(\\\"bench/tests/test_the_lossless_check_cannot_fail_2026-11-24.py\\\")\\ns = p.read_text(encoding=\\\"utf-8\\\")\\nold = '''    def test_the_loss_case_passes_the_old_check_and_loses_the_quotation(self):\\n        quoted = \\\"as B242 records verbatim: '\\\" + AMEND + \\\"' end of quote.\\\"\\n        line = \\\"**B9. entry.** \\\" + quoted + AMEND * 21 + \\\"",
+      "t_offset_s": 725.187
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 -m pytest -q -p no:cacheprovider bench/tests/test_tree_cpu_calls_a_livelocked_tree_working_2026-11-24.py 2>&1 | tail -4\", \"description\": \"Run livelock falsifier with ps/pgrep available\", \"timeout\": 120000, \"dangerouslyDisableSandbox\": true}",
+      "t_offset_s": 729.186
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"ps -o cputime= -p $$ ; python3 -c \\\"import psutil; print(psutil.__version__)\\\" 2>&1\", \"description\": \"Check ps availability and psutil\", \"dangerouslyDisableSandbox\": true}",
+      "t_offset_s": 735.794
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'EOF'\\nimport pathlib\\np = pathlib.Path(\\\"bench/tests/test_tree_cpu_calls_a_livelocked_tree_working_2026-11-24.py\\\")\\ns = p.read_text(encoding=\\\"utf-8\\\")\\nstart = s.index(\\\"def _cpu_seconds\\\")\\nend = s.index(\\\"def test_the_tree_probe\\\")\\nnew_probes = '''def _cpu_seconds(pid: int) -> float:\\n    \\\"\\\"\\\"The watchdog's probe semantics -- cumulative CPU of 1 pid. `ps` is\\n    d",
+      "t_offset_s": 748.618
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 scripts/collapse_the_duplicated_amendments_2026-11-24.py 2>&1 | tail -4; echo ===; python3 -m pytest -q -p no:cacheprovider bench/tests/test_the_lossless_check_cannot_fail_2026-11-24.py bench/tests/test_the_out_of_tree_fail_safe_inverts_on_error_2026-11-24.py bench/tests/test_tree_cpu_calls_a_livelocked_tree_working_2026-11-24.py bench/tests/test_the_break_even_carries_the_cat",
+      "t_offset_s": 763.674
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'EOF'\\nfrom fractions import Fraction\\n# B244 sign test, exact: two-sided binomial p for 17/17 at p0=1/2\\np_two = 2 * Fraction(1, 2**17)\\nprint(\\\"exact two-sided p =\\\", p_two, \\\"=\\\", float(p_two), \\\" brief:\\\", 1.525879e-05)\\n# Severity of the 286-copy duplication under section 7.7:\\nW_HARD, conf, Ver_True = 1.0, 1.0, 1.0\\nsev = W_HARD * conf * Ver_True\\nprint(\\\"Sev = W(HAR",
+      "t_offset_s": 771.556
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 -m pytest -q -p no:cacheprovider bench/tests/test_the_lossless_check_cannot_fail_2026-11-24.py bench/tests/test_the_out_of_tree_fail_safe_inverts_on_error_2026-11-24.py bench/tests/test_tree_cpu_calls_a_livelocked_tree_working_2026-11-24.py bench/tests/test_the_break_even_carries_the_catch_rate_2026-11-24.py 2>&1 | tail -2\", \"description\": \"Run the full falsifier set\", \"timeou",
+      "t_offset_s": 778.093
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"wolframscript -code 'N[2*(1/2)^17, 10]; {N[2*(1/2)^17,10], N[840.27/2651.53,10], With[{p=58/119,n=119,z=1.959963985}, N[({p + z^2/(2n) - z*Sqrt[p(1-p)/n + z^2/(4n^2)], p + z^2/(2n) + z*Sqrt[p(1-p)/n + z^2/(4n^2)]})/(1+z^2/n),6]]}' 2>&1\", \"description\": \"Wolfram second-check: sign-test p, q*, Wilson 58/119\", \"timeout\": 120000}",
+      "t_offset_s": 789.434
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat >> bench/tests/test_the_out_of_tree_fail_safe_inverts_on_error_2026-11-24.py <<'PYEOF'\\n\\n\\nclass TestTheTwoClaimedPropertiesAreActuallyAsserted:\\n    \\\"\\\"\\\"`test_the_out_of_tree_ladder_binds_2026-11-24.py` SAYS 'a surface that\\n    MOVED must contribute its guards, and a surface that did NOT move must\\n    contribute none ... both are asserted' -- and neither is: no test there\\n ",
+      "t_offset_s": 821.39
+    }
+  ],
+  "n_tool_calls": 41,
+  "stopped_reason": null,
+  "tool_iterations": null,
+  "elapsed_s": 946.9,
+  "response": "All 15 falsifier tests green. Final answer.\n\n---\n\n# verdict\n\n| # | Target | Verdict |\n|---|---|---|\n| 1 | Lossless claim | **WRONG** \u2014 the per-line length assert is an identity of `str.split`/`str.join` and holds for *every* input, so it proves nothing about *which* occurrences were removed; a line where producer duplicates precede a legitimate quoted occurrence passes both asserts while the quotation is gutted (executed). The applied repair itself did no damage \u2014 every amendment occurs exactly once in the whole file, so the hazard was latent. |\n| 2 | Ladder fail-safe | **WRONG in one direction, with the brief's other alternative refuted** \u2014 \"no baseline counts as MOVED\" can only widen, and no reachable state makes the ladder the whole gate (its ceiling is the 45-guard union); but the *consumer's* error path inverts the fail-safe to the **empty set** (executed: an unreadable surveyed file \u21d2 `PermissionError` \u21d2 `except Exception` \u21d2 `set()`), and at dispatch the no-baseline state is **permanent**: the sidecar does not exist and nothing in the tree ever calls `--record`. |\n| 3 | Break-even argument | **WRONG as posed** \u2014 the deciding probability is not the board's refusal rate but c\u00b7q where c = P(ladder catches \\| board would refuse); with B241's own c = 2/5, the point estimate flips to LADDER DOES NOT PAY (0.194958 < 0.316900) and the interval straddles q\\*, so the decision is UNDECIDED, not settled. The quoted 44/92 is also a stale window (see reasoning). |\n| 4 | B244 direction claim | **Split**: the sign test is **inadmissible** as inference (the 17 are not independent draws \u2014 they are a *census* of a deterministic population), but the direction claim itself is **SOUND** as complete enumeration, which is the admissible instrument and which I ran. |\n| 5 | B245's proposed fix | **WRONG in its justifying claim** \u2014 \"a genuinely hung tree \u2026 every member is frozen by definition\" defines hung as zero-CPU, which is circular; a livelocked descendant (spin-wait) accrues CPU on a run that provably never finishes, and the tree probe calls it working (executed). The fix is still strictly better than the single-pid probe; its residual blind spot must be stated, not defined away. |\n| 6 | Additions reaching no caller | **FOUND ONE** \u2014 the `--record`/`SIDECAR` recording half of `which_guards_read_outside_the_repo_2026-11-24.py`: 0 callers pass `--record`, the sidecar is absent at dispatch, and the binds guard never touches `survey()`/`guards_to_add()`/`SIDECAR` despite its docstring claiming \"both are asserted\". |\n\nOf the 3 instrument repairs: **`board_guard_count` is SOUND** (337 on 2 independent routes \u2014 the producer's `GUARDS`-block regex and `gate_guards()`'s `findall` \u2014 agreeing exactly; first and last guard now counted); the **collapse repair's execution is sound but its lossless claim is overstated**; the **ladder union's wiring is sound** (union before partition, same classification rule) but its fail-safe inverts on error.\n\n# reasoning\n\n**Target 1.** Premise: for any string `s` containing `n` non-overlapping copies of `a`, `parts = s.split(a)` satisfies `\u03a3len(parts) = len(s) \u2212 n\u00b7len(a)`; rebuilding with one copy gives length `len(s) \u2212 (n\u22121)\u00b7len(a)` *identically*. Therefore the assert cannot fail \u2014 verified by 2,000-input fuzz (0 failures) and by the falsifier's shape sweep. A check that cannot fail distinguishes nothing; specifically it cannot distinguish \"n producer-appended duplicates\" from \"k duplicates + (n\u2212k) legitimate occurrences\". The sufficient condition is the defect's own mechanism: appended copies are **contiguous**, so every inner split part must be empty. The fix refuses otherwise. Checked against reality: all 13 amendments occur exactly once in the dispatched file (`txt.count(amend) == 1` for all 13), and \u03a3 21\u00b7len(amend) = **154,686 exactly**, confirming the claimed byte removal; file = 2,404,025 bytes = 2.293 MiB (\"2.3 MB\" reproduces).\n\n**Target 2.** The producer maps *unknown* (no baseline) \u2192 MOVED \u2192 add guards. The consumer maps *unknown* (producer raised) \u2192 `set()` \u2192 add nothing, printing one note \u2014 to **stdout**, where `--paths-only` consumers read one path per line (the exact channel built after the 2026-11-23 scrape ran 8 of 44 guards). The same epistemic state gets opposite fail-safe directions depending on *where* the ignorance arises. Constructable state: one mode-000 file in the memory folder. Second half: with no sidecar and no `--record` caller, \"later runs report only the surfaces whose digest has changed\" has never once been true on a real run \u2014 the bounding mechanism the module's docstring says prevents \"the ladder stops being bounded\" is dead code.\n\n**Target 3.** Per attempt: with ladder, E[cost] = L + (1\u2212cq)\u00b7B; without, B. Ladder pays iff **cq > L/B**. The brief's rule sets c = 1 silently, which B241's own measurement refutes (board found 5, ladder found 2). With c = 2/5 Wilson [0.117621, 0.769276] and q = 58/119 = 0.487395 Wilson [0.399397, 0.576181]: cq = 0.194958 < q\\* = 0.316900; conservative interval on cq [0.046977, 0.443242] straddles q\\*. Also: **44/92 reproduces against the dispatched ledger only as the refusal count of the FIRST 92 determinate rows** \u2014 the oldest window \u2014 while B = 2651.53 is the mean of the **last 60**; mixed windows in one ratio. The committed producer prints 58/119. The brief's hinted objection (1-shot L vs 1.75 boards/commit) is *not* a defect: the fix-retry count is defect-driven and identical on both arms, so the repeat factor multiplies both sides and cancels. One refinement delivered: the quantity saved is the mean of *refused* boards in the window, 2708.09 s, slightly lowering q\\* to 0.3103 \u2014 direction unchanged.\n\n**Target 4.** p = 2\u00b7(1/2)\u00b9\u2077 = 1/65536 = 1.52587890625\u00d710\u207b\u2075 exactly (Fractions; Wolfram Language concurs) \u2014 the arithmetic reproduces. Admissibility does not: a sign test models 17 independent Bernoulli(\u00bd) draws. Here both classifiers are deterministic functions of the same 37 fixed texts \u2014 there is no sampling mechanism, the 37 entries are the *entire population*, and one structural asymmetry (one classifier's attribution default) can flip all 17 at once, so the exchangeable unit is the classifier clause, not the entry; nominal p is anti-conservative by up to 2^(17\u2212k) for k independent clauses. The admissible instrument is **complete enumeration**: I re-executed both classifiers at dispatch \u2014 hook route reports 20 of 37 his, tool route 37 of 37 his \u21d2 17 disagreements, all hook-MINE/tool-HIS. On a census, 17/17 is the population parameter; it carries no sampling error and needs no p-value. The *defect claim* stands; the *p-value* should be deleted, not repaired.\n\n**Target 5.** Named workload: a descendant in spin-wait (livelock) \u2014 here `while True: x += 1` under a parent blocked on `wait()`. The run provably never terminates (the spin condition is unsatisfiable), the parent's CPU is frozen (current probe says STALLED \u2014 B245's near-miss), and tree CPU advances 0.5 s+ per 2.5 s sample (tree probe says QUIET BUT WORKING). Real-world instances: a deadlock with one spinlock holder, a nested `pytest --collect-only` stuck in an import cycle, a polling loop on a file that will never appear. The drafted patch itself is **not in the tree** (`scripts/patch_the_stall_probe_walks_the_tree_2026-11-24.py` absent \u2014 scratchpad only), so only the approach was falsifiable, and its justifying universal claim is false while its net direction is still an improvement.\n\n**Target 6.** Checked by: `grep -rn -- \"--record\"` across `scripts/`, `bench/`, `hooks/` (all hits are other scripts' unrelated flags); `ls .cdsfl_tmp | grep digest` \u2192 absent; full read of the binds guard \u2192 no reference to `survey`, `guards_to_add`, `SIDECAR`, or `--record`. The two new guards themselves **are** wired (GUARDS lines 701\u2013702 of 341-line hook, count 337 \u2713).\n\n**Severity model, applied (Section 2).** The duplication is \u00a710 category 3 \u2014 verification-integrity corruption: the guard *was* the mutator of the artefact it guards \u2014 hence class HARD; measured by execution (286 counted) \u21d2 confidence 1.0; computationally verified \u21d2 Ver(True) = 1.0. **Sev = 1.0\u00b71.0\u00b71.0 = 1.0 on the \u00a77.7 per-finding severity scale, above the 0.7 critical cut** (and it satisfies the cut's proven conjunctive form: HARD \u2227 verified \u2227 conf \u2265 0.7). Reported as a (value, scale-name) pair per \u00a77.7.1; no cross-domain sum attempted. The two-sided gate did not and **could not** catch it: it is a panel-convergence instrument over finding counts and the critical-decay curve; it has no probe over artefact byte integrity, and the defect's only witness \u2014 the guard \u2014 reported green. That is a coverage datum: self-mutating-instrument defects are invisible to both the gate and the board as instrumented; GUARDS line 702 now covers this one instance only.\n\n# falsifier\n\nAll paths repo-relative; all commands run from the sandbox repo root; outputs pasted verbatim (tails).\n\n1. **`bench/tests/test_the_lossless_check_cannot_fail_2026-11-24.py`** (6 tests: identity fuzz, executed loss case, contiguity fix accepts real shape / refuses quoted and interleaved shapes) + fix in **`scripts/collapse_the_duplicated_amendments_2026-11-24.py`** (`collapse_line` with contiguity refusal).\n   `python3 -m pytest -q -p no:cacheprovider bench/tests/test_the_lossless_check_cannot_fail_2026-11-24.py` \u2192 `6 passed in 0.27s`\n   Post-fix dry-run on the live list: `python3 scripts/collapse_the_duplicated_amendments_2026-11-24.py` \u2192 `B170  line 2339  already 1 copy` / `lines needing collapse : 0` / `DRY RUN -- pass --apply to write`\n2. **`bench/tests/test_the_out_of_tree_fail_safe_inverts_on_error_2026-11-24.py`** (6 tests: digest raises on unreadable file; `guards_to_add` propagates; the real consumer function returns `set()` on a raising producer; note on stderr not stdout; plus the 3 never-written `survey()` baseline-semantics tests) + fix in **`scripts/which_guards_does_this_commit_risk_2026-11-22.py`** (unavailability note \u2192 `sys.stderr`).\n   `python3 -m pytest -q -p no:cacheprovider bench/tests/test_the_out_of_tree_fail_safe_inverts_on_error_2026-11-24.py` \u2192 `6 passed in 0.29s`\n3. **`bench/tests/test_tree_cpu_calls_a_livelocked_tree_working_2026-11-24.py`** (constructed hung tree; parent CPU frozen, tree CPU advancing; probes on psutil because `ps` is denied in this sandbox \u2014 same cputime semantics).\n   `python3 -m pytest -q -p no:cacheprovider bench/tests/test_tree_cpu_calls_a_livelocked_tree_working_2026-11-24.py` \u2192 `1 passed in 4.22s`\n4. **`scripts/is_the_pre_board_ladder_worth_its_cost_2026-11-24.py`** (committed producer for the break-even, carrying the catch-rate term, every proportion with Wilson) wired by **`bench/tests/test_the_break_even_carries_the_catch_rate_2026-11-24.py`** (2 tests; the second proves the added term can change the decision, so it is not decorative).\n   Combined run of all four files: `python3 -m pytest -q -p no:cacheprovider bench/tests/test_the_lossless_check_cannot_fail_2026-11-24.py bench/tests/test_the_out_of_tree_fail_safe_inverts_on_error_2026-11-24.py bench/tests/test_tree_cpu_calls_a_livelocked_tree_working_2026-11-24.py bench/tests/test_the_break_even_carries_the_catch_rate_2026-11-24.py` \u2192 `12 passed in 6.61s`\n\n**Composability, per the founder's definition:** nothing is composed. Each fix is the single simplest sufficient repair for its own defect (contiguity refusal; stderr routing; catch-rate term; baseline-semantics tests), and I have no measurement showing any composed pair dominating either member alone, so none is claimed.\n\n**One honest incident:** my first loss-case falsifier FAILED (quote-before-duplicates preserves the quotation, since the first copy is the one kept) \u2014 I corrected the arrangement to duplicates-before-quote and the loss reproduced. The failing version is what a falsifier incapable of failing would *not* have produced; it also sharpened the finding: the old logic destroys exactly one legitimate occurrence whichever side it sits on, differing only in *which* one.\n\n**Note:** `scripts/collapse_the_duplicated_amendments_2026-11-24.py` and `scripts/which_guards_does_this_commit_risk_2026-11-22.py` now differ from their dispatch sha256 stamps because they carry the delivered fixes; diffs were printed at application time.\n\n# harness_output\n\nBoard-growth producer (`python3 scripts/why_is_the_board_getting_slower_2026-11-23.py`), key lines verbatim:\n\n```\n  determinate boards: 119\n  refusal rate 58 of 119 = 0.487395, Wilson [0.399397, 0.576181]\n  so landing 1 batch costs about 1.95 boards in expectation\n  GROWTH PER BOARD  slope 17.396874 s/board  p = 1.064722e-32  R^2 = 0.7038\n          95% CI [15.351955, 19.441793] s/board\n          statsmodels OLS agrees to 1.07e-14\n          Kendall tau 0.764157 p = 7.069108e-35; Spearman rho 0.909679 p = 1.807121e-46\n          first 59 boards mean 1577.00 s against last 60 at 2651.53 s\n  guards on the board NOW: 337\n```\n\nIt reports exactly the declared slope, p-value and guard count. Its refusal rate **refutes 44/92 as the current figure** and still **exceeds the naive q\\*** \u2014 but the naive rule is not the right rule (above). Severity model output (computed from the \u00a77.7 table, since the model is a 3-factor product): `Sev = W(HARD)*conf*Ver(True) = 1.0 >= 0.7 cut: True` \u2192 **CRITICAL, (1.0, \u00a77.7 per-finding severity scale)**. New break-even producer output pasted in full earlier; verdict line: `UNDECIDED -- the c*q interval straddles q*`.\n\n**Figure reproduction ledger** (the task the brief set): reproduced exactly \u2014 17.396874, 1.064722e-32, 337, 2651.53 (committed: it is the producer's own last-60 half-split line, see disagreement 3), 0.133531 [0.101315, 0.174008], 0.316900, 2.3 MB (2.293 MiB), 154,686 bytes, 1.525879e-05 (= 1/65536 exactly), 17/37 = 0.459459. **Not reproducible as stated:** 44/92 (only as the stale first-92 prefix of the dispatched ledger; current is 58/119) and **840.27** (a single n=1 observation living only in B245's prose; no producer, no interval possible \u2014 my producer takes it as a flagged input rather than pretending to re-measure it).\n\n# refutation_conditions\n\n1. **Lossless/tautology:** a concrete input on which the original length assert *fires* for a reason other than `count`/`split` disagreement on overlapping patterns would refute the identity claim (the amendment text is non-self-overlapping, so none exists); a committed measurement that the 13 live lines contained a legitimate embedded occurrence *before* collapse would convert the latent hazard to realised loss and upgrade the finding.\n2. **Fail-safe inversion:** show `out_of_tree_guards()` returning a non-empty set when its producer raises, or a committed caller of `--record` I failed to find (my check: recursive grep over `scripts/`, `bench/`, `hooks/` plus sidecar absence on disk).\n3. **Break-even:** a committed measurement of the ladder's catch rate c with interval entirely above q\\*\u00b7(1/q) \u2248 0.65 would restore the \"ladder pays\" conclusion; equally, evidence that a ladder catch does *not* skip the board run that attempt (different operating procedure) would void the cost model on both arms.\n4. **B244:** evidence that the 17 disagreements trace to \u2265 ~10 *independent* classifier clauses would make the effective sample size large enough that the sign test's error is immaterial; a stated superpopulation and sampling model for \"entries\" would make inference well-posed.\n5. **B245:** a definition of \"hung\" under which CPU-accruing non-progress is out of scope *and* an argument that the `cy` watchdog never watches spin-capable workloads would dissolve the counterexample; my test failing (tree CPU not advancing on the spinner) would have shown the construction invalid.\n6. **No-caller finding:** any caller of `--record` or reader/writer of the sidecar in the 46 staged files I could not enumerate (no `.git` in the sandbox \u2014 I checked file content, not the staged diff, and that is a stated limit of this review).\n\n# strongest_disagreement\n\nI **disagree** with the brief's own framing of the break-even defect. Section 2 directs the panel at \"whether a 1-shot ladder cost may be compared against a board that is itself run more than once per landed commit\" \u2014 that objection is a red herring: the fix-retry count is defect-driven and identical with or without the ladder, so the ~1.95\u00d7/commit repeat factor multiplies both arms of the per-attempt comparison and **cancels**. The defect that actually decides the question is the silently assumed catch rate c = 1, which the batch's own entry B241 contradicts (ladder 2, board 5), and which flips the point-estimate conclusion when restored. I also **disagree** with two secondary framings: (a) listing 2651.53 among figures with \"NO committed producer\" \u2014 the dispatched board-growth producer prints it verbatim as its last-60 half-split mean, so it travels with a script; and (b) the brief's statement that wiring \"moved the deciding set from 71 to 84\" is presented as a fact of this batch, but with no `.git` in the sandbox it is unverifiable here by construction \u2014 a brief that mandates re-derivation should not stamp as fact a figure the sandbox cannot re-derive.\n\n# passes_run\n\n**3.** Pass 1: artefact reads, producer execution, full figure re-derivation (found the stale 44/92 window and the missing catch-rate term). Pass 2: falsifiers written and executed; my own loss-case falsifier failed and was corrected (arrangement matters \u2014 a genuine self-refutation absorbed into the finding); livelock probe rebuilt on psutil after the sandbox denied `ps`. Pass 3: Wolfram Language second-checks (all three agreed to the printed precision), survey-semantics tests closing the \"both are asserted\" gap, and the refused-board-mean refinement to q\\* \u2014 which moved nothing above threshold. Converged: pass 3 produced no new material finding, and I can name no specific, unexamined mechanism that would justify a fourth.",
+  "t_start_epoch": 1795504541.802269,
+  "t_end_epoch": 1795505488.727239,
+  "attempts": [
+    {
+      "attempt": 1,
+      "path": "/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_vqls60c8/repo",
+      "built": false
+    }
+  ]
+}

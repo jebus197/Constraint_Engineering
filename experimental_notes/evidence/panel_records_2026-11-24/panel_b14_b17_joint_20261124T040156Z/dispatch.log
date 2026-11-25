@@ -1,0 +1,53 @@
+panel (0 of 2 seats paid): the suite record is NOT green (exit code 1, 18 failed), but this round has 0 paid seats, so there is no spend to protect. Proceeding.
+=== maths panel — 2 dispatched seats + CC1 ===
+    PAID seats:   (brief 46,803 chars, about 11,700 tokens each)
+    free seats: cc2, fable (Max subscription)
+    star topology: JOINT round; 0 answered sibling(s) on the same brief, all declared
+    joint-round debt: 1 owed, and this IS a joint round carrying its parent's replies verbatim -- proceeding
+    artefact stamp: already present, left as it is
+    topology recorded: joint round, blind_of=none, joint_of=['panel_b14_b17_20261124T003645Z'], stagger=20s -> topology.json
+    aliveness probe: asking 2 seat(s) to print Ready!, up to 3 attempts each, serialised
+[04:03:12]   [claude-cli:opus] done (4.1s, 6 chars)
+[04:03:17]   [claude-cli:fable] done (4.6s, 6 chars)
+      cc2: ALIVE  (4.12s, answered on attempt 1 of 3)
+      fable: ALIVE  (4.56s, answered on attempt 1 of 3)
+    cc2 confined to its own copy: /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lsjmsq27/repo
+    fable confined to its own copy: /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_1al1em2_/repo
+    fable: staggered start in 20s
+[04:03:54] [panel] working directory: /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lsjmsq27/repo
+[04:03:54] [panel] working directory: /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lsjmsq27/repo
+[04:03:54]   [claude-cli:opus] attempt 1 in /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lsjmsq27/repo
+[04:04:14] [panel] working directory: /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_1al1em2_/repo
+[04:04:14] [panel] working directory: /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_1al1em2_/repo
+[04:04:14]   [claude-cli:fable] attempt 1 in /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_1al1em2_/repo
+[04:04:45]   [claude-cli:opus] attempt 1: 10 tool call(s) at 51s
+[04:06:08]   [claude-cli:fable] attempt 1: 10 tool call(s) at 114s
+[04:06:15]   [claude-cli:opus] attempt 1: 20 tool call(s) at 141s
+[04:08:31]   [claude-cli:fable] attempt 1: 20 tool call(s) at 257s
+[04:08:52]   [claude-cli:opus] attempt 1: 30 tool call(s) at 298s
+[04:10:57]   [claude-cli:fable] attempt 1: 30 tool call(s) at 403s
+[04:12:08]   [claude-cli:opus] attempt 1: 40 tool call(s) at 494s
+[04:12:21]   [claude-cli:fable] attempt 1: 40 tool call(s) at 487s
+[04:14:28]   [claude-cli:opus] 42 tool call(s) this attempt, 42 in total
+[04:14:28]   [claude-cli:opus] done (634.3s, 13539 chars)
+    preserved the prior attempt as cc2.tools.attempt1.json.txt (a re-dispatch must not erase what it replaces)
+  [cc2] ok=True chars=13539 tools=42 634.3s
+[04:16:38]   [claude-cli:fable] attempt 1: 50 tool call(s) at 744s
+[04:19:12]   [claude-cli:fable] attempt 1: 60 tool call(s) at 898s
+[04:21:00]   [claude-cli:fable] 61 tool call(s) this attempt, 61 in total
+[04:21:00]   [claude-cli:fable] done (1005.8s, 7761 chars)
+    preserved the prior attempt as fable.tools.attempt1.json.txt (a re-dispatch must not erase what it replaces)
+  [fable] ok=True chars=7761 tools=61 1005.8s
+[04:21:00] [panel] working directory: (inherited — repo)
+    seats proposed edits to 8 file(s) IN THE COPY -> /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/logs/panel_b14_b17_joint_20261124T040156Z/seat_proposals.diff (untested; not applied)
+    canonical tree unchanged (7900 tracked files re-hashed)
+    harvest preserved 4 seat-written file(s) to experimental_notes/seat_evidence/panel_b14_b17_joint_20261124T040156Z/cc2 -- they exist nowhere else a clone can reach
+    harvest preserved 1 seat-written file(s) to experimental_notes/seat_evidence/panel_b14_b17_joint_20261124T040156Z/fable -- they exist nowhere else a clone can reach
+    harvested 2378462 byte(s) of seat-written files into /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/logs/panel_b14_b17_joint_20261124T040156Z/sandbox_harvest
+    2 sandbox copy/copies KEPT, not deleted. They are listed in /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/logs/panel_b14_b17_joint_20261124T040156Z/sandbox_manifest.json.
+    To remove them when you are finished with them: re-run with PANEL_REAP_SANDBOXES=1, or rm -rf /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lsjmsq27/repo /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_1al1em2_/repo
+
+  2/2 responded. Logs: /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/logs/panel_b14_b17_joint_20261124T040156Z
+  completion barrier: round wall 1025.8s, slowest fable, total idle 391.5s (0.1908 of available seat-time), saving against serial 0.3745
+    cc2: start +0.0s, ran 634.3s, then idle 391.5s waiting on the round
+    fable: start +20.0s, ran 1005.8s, then idle 0.0s waiting on the round

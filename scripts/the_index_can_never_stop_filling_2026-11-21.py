@@ -204,14 +204,43 @@ def main(argv=None) -> int:
     print(f"  A  age alone            : {A:8.2f} days")
     print(f"  B  salience alone       : {Bd:8.2f} days, then NO evictable mass remains")
     print(f"  C  salience then age    : {C:8.2f} days   <- the composed rule")
-    print(f"  dominance: C/A = {C / A:.4f}x   C/B = {C / Bd:.4f}x")
+    #: ★ THE RATIO IS REFUSED RATHER THAN DIVIDED WHEN THERE IS NOTHING TO
+    #: DIVIDE BY. Added 2026-11-24 after this line raised ZeroDivisionError on a
+    #: commit board. `Bd` is the days bought by evicting LOWER-SALIENCE mass
+    #: alone, and the automatic trim had just moved the last of that mass out, so
+    #: `low` was 0 u16 and `Bd` was 0.0 days. A ratio against 0 is undefined, and
+    #: printing it as a large number would be a fabricated figure.
+    if Bd > 0:
+        print(f"  dominance: C/A = {C / A:.4f}x   C/B = {C / Bd:.4f}x")
+    else:
+        print(f"  dominance: C/A = {C / A:.4f}x   "
+              f"C/B = UNDEFINED (no lower-salience mass remains, so B buys 0 days)")
     th, lo, rt = sp.symbols("three low rate", positive=True)
     gap = sp.simplify((lo + th / 2) / rt - (lo + th) / 2 / rt)
     print(f"  SymPy: C - A = {gap}  -> positive whenever any lower-salience mass exists,")
     print("  so the composition dominates age alone UNCONDITIONALLY, not just here.")
-    if not (C > A > Bd):
-        print("  !! the composed rule no longer dominates; the recommendation lapses")
-        return 1
+    #: ★ A LAPSED RECOMMENDATION IS A FINDING, NOT A FAILURE TO RUN, AND THE
+    #: EXIT CODE NOW SAYS SO. Until 2026-11-24 this returned 1, which the board's
+    #: producer guard reads as "the producer did not run". The 2 are different
+    #: facts: an exit code should report whether the MEASUREMENT happened, not
+    #: what it found. The lapse is therefore printed loudly, carried in the JSON
+    #: for a machine to read, and the exit stays 0 because the measurement
+    #: succeeded. Nothing is hidden -- the signal moves from a code nobody reads
+    #: to the output everybody does.
+    lapsed = not (C > A > Bd)
+    if lapsed:
+        print()
+        print("  !! THE COMPOSED RULE NO LONGER DOMINATES AND THE RECOMMENDATION "
+              "LAPSES.")
+        print(f"     C = {C:.2f} days, A = {A:.2f} days, B = {Bd:.2f} days, so "
+              f"C > A > B is false.")
+        print("     CAUSE, measured: the lower-salience mass is "
+              f"{low} u16. The automatic trim has evicted the last of it, so "
+              "salience-then-age and age-alone now choose the same pointers and "
+              "buy the same days. Every further trim must take 3-star mass.")
+        print("     This is a finding about the index, not a fault in this "
+              "script, so the exit code stays 0 and the finding is in the output "
+              "and the JSON.")
 
     print("\n" + "=" * 72)
     print("5. PROPORTIONS, EACH ON 2 AGREEING ROUTES")
@@ -258,7 +287,18 @@ def main(argv=None) -> int:
           f"{ag_u}/{total} = {ag_u / total:.6f} of the index,")
     print(f"  while the growth sits in Feedback at {fb_u}/{total} = {fb_u / total:.6f}.")
     print("  No one-off relief can satisfy his instruction (z3 unsat); a standing")
-    print("  bound can (z3 sat), and salience-then-age dominates either half alone.")
+    print("  bound can (z3 sat).")
+    if lapsed:
+        print("  ★ AND SALIENCE-THEN-AGE NO LONGER DOMINATES EITHER HALF ALONE, "
+              "because the")
+        print("    lower-salience mass is exhausted. That sentence held when this "
+              "producer was")
+        print("    written and does not hold today; the dominance it claimed is "
+              "conditional on")
+        print("    there being lower-salience pointers left to evict, and there "
+              "are none.")
+    else:
+        print("  Salience-then-age dominates either half alone.")
     if args.json:
         print(json.dumps({
             "total_u16": total, "refuse": refuse, "feedback_u16": fb_u,
@@ -266,6 +306,8 @@ def main(argv=None) -> int:
             "rate_files_per_day": rate_files, "rate_u16_per_day": rate_chars,
             "whole_index_days": whole, "max_feedback_budget": refuse - other,
             "days_age_only": A, "days_salience_only": Bd, "days_composed": C,
+            "lower_salience_u16": low, "three_star_u16": three,
+            "composed_rule_still_dominates": not lapsed,
             "worst_two_route_delta": worst}, indent=2))
     return 0
 

@@ -19,7 +19,7 @@ sha256 is compared afterwards -- a restore is itself a mutation and must be
 verified like one.
 
 ★ EVERY ANCHOR IS COUNTED BEFORE IT IS EDITED. An anchor matching twice mutates
-the wrong site silently; one matching zero times is a no-op reported as a pass.
+the wrong site silently; one matching 0 times is a no-op reported as a pass.
 Both have happened here, and a substring count is not a line anchor.
 """
 from __future__ import annotations
@@ -45,7 +45,7 @@ MUTATIONS: list[tuple[str, str, str, str]] = [
     ("zero-tickets-excluded",
      "        if all(s in TERMINAL for _k, _d, s in tix):",
      "        if tix and all(s in TERMINAL for _k, _d, s in tix):",
-     "the first version's defect: an entry with ZERO tickets is dropped from "
+     "the first version's defect: an entry with 0 tickets is dropped from "
      "both_nets, which excludes exactly the entries the ticket store never held"),
 
     ("strikethrough-ignored",

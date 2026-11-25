@@ -91,7 +91,19 @@ def main():
     spec.loader.exec_module(mod)
 
     lst = repo / "experimental_notes" / "CDSFL_MASTER_TASK_LIST.md"
-    line = mod.summarise(lst)
+    # ★ GUARDED 2026-11-24, AND THE DOCSTRING'S COST MODEL IS WHY. This call was
+    # the ONLY unguarded one in main(), while `open_roster` below has had its own
+    # guard all along. So a task-list parse error did not cost "one absent
+    # context line" as MUST ALWAYS EXIT 0 promises -- it fell through to the outer
+    # swallow and cost the WHOLE context: [tasks], [entries] and every [goal]
+    # line, 3812 characters, silently. Measured: appending an amendment on its
+    # OWN line between an entry's body and its marker severs the two, so
+    # `summarise`'s state counts stop summing to the entry count and it asserts.
+    # 396 entries against 395 counted states, for about 40 minutes, invisibly.
+    try:
+        line = mod.summarise(lst)
+    except Exception:                      # noqa: BLE001 -- see MUST ALWAYS EXIT 0
+        line = "(task list unreadable; the roster and goal below are unaffected)"
     ctx = f"[tasks] {line}"
 
     # ★ EVERY OPEN ENTRY WITH A SHORT DESCRIPTOR, 2026-11-10, HIS INSTRUCTION
@@ -149,5 +161,19 @@ def main():
 try:
     main()
 except Exception:
-    pass
+    # ★ THE SWALLOW STAYS AND THE SILENCE DOES NOT. MUST ALWAYS EXIT 0 is right:
+    # a hook that blocks a prompt is worse than a missing line. But on 2026-11-24
+    # a total failure here cost the whole injected context for about 40 minutes
+    # and NOTHING recorded it, which is this project's own rule that a swallowed
+    # exception is not a record. The write is itself wrapped, so a failure to
+    # record still cannot break a turn.
+    try:
+        import datetime                                   # noqa: PLC0415
+        import traceback                                  # noqa: PLC0415
+        _log = pathlib.Path.home() / ".claude" / "task_list_pulse_errors.log"
+        with _log.open("a", encoding="utf-8") as _fh:
+            _fh.write(f"\n=== {datetime.datetime.now().astimezone().isoformat()} ===\n")
+            _fh.write(traceback.format_exc())
+    except Exception:                      # noqa: BLE001 -- see MUST ALWAYS EXIT 0
+        pass
 sys.exit(0)

@@ -1,6 +1,6 @@
 # Recovery Protocol
 
-Last updated: 24 November 2026 02:31 GMT — state files only; the narrative below is hand-maintained and carries its own dates. This stamp is NOT a content date.
+Last updated: 24 November 2026 10:58 GMT — state files only; the narrative below is hand-maintained and carries its own dates. This stamp is NOT a content date.
 
 How to rebuild full working context from the repository alone after a
 session loss, compaction event, or fresh start with a new model instance.
@@ -27,7 +27,100 @@ session loss, compaction event, or fresh start with a new model instance.
 
 ---
 
-## SESSION STATE — 2026-11-24 01:14 GMT (READ THIS FIRST)
+## SESSION STATE — 2026-11-24 06:21 GMT (READ THIS FIRST)
+
+**HEAD is `b968c85c` on `sim/shakedown-2026-09-29`, which IS batch 14+15 and IS
+committed. 1 commit is UNPUSHED, deliberately.** The splits batch and the batch
+after it are in the working tree: 25 files staged, 7 modified, and 7 untracked
+files that belong to this batch. **No board has run since the work below landed,
+so the next step is to re-stage and re-board.**
+
+**THE SPLITS BATCH'S 8 BOARD FAILURES ARE ALL FIXED.** Its first board refused
+with 8 failures reducing to 4 root causes: panel records unmirrored, B228's body
+carrying a literal `NEEDS HIS RULING` while describing other entries, the newly
+unreached producer, and a shouted amendment template. All 4 are repaired and
+their instruments agree.
+
+★ **A DEFECT OF MINE DID REAL DAMAGE TO THE TASK LIST AND IS REPAIRED. READ THIS
+BEFORE TRUSTING ANY AMENDMENT COUNT.** `scripts/amend_the_split_originals_2026-11-24.py`
+resolved its target from `__file__` rather than the working directory, so
+`bench/tests/test_the_split_originals_amendment_binds_2026-11-24.py` -- which
+chdir's into a temporary tree -- edited the LIVE master task list on every run.
+Its rerun check compounded it: the probe was the shouted `SPLIT OUT AS ... ON
+2026-11-24` while the template had been de-shouted, so it could never match and
+each run appended another copy. **286 copies across 13 entries, 22 apiece, where
+13 belong.** Repaired losslessly by
+`scripts/collapse_the_duplicated_amendments_2026-11-24.py`: 13 lines, 154,686
+bytes removed, asserted per line by length arithmetic. Both producers now resolve
+CODE location from `__file__` and DATA location from the cwd first. Recorded as
+entry B243's sibling B242 and as a memory file. **The tell was in the output: the
+producer printed `written: 13` while the temporary file contained none of them.**
+
+**THE TASK LIST IS CLEAN, VERIFIED BY ITS OWN PARSER.** 243 codes, B1 to B243,
+**0 gaps**; 387 entries parsed with **0 at state None**; the footer exactly once;
+**0 violations of the 3-line window**, meaning every entry line is followed by its
+own marker; and **0 contradictory state/status pairs**. 2,391,925 bytes,
+2,556 lines.
+
+**6 ENTRIES LANDED THIS BATCH AND ALL 6 REACH ALL 7 SURFACES** of
+`scripts/raise_an_entry_2026-11-02.py`: B238 the blind round's 0 disagreements,
+B239 an open entry's measurement as a snapshot, B240 the orphaned memory-index
+pointers, B241 the ladder blind outside the repository, B242 the guard that wrote
+to the file it guards, and B243 the 15 memory files reachable by no route. B238,
+B239 and B243 are OPEN with authored detail; B240, B241 and B242 are DONE with
+their tickets CLOSED against a verification. **4 amendments also landed inline**
+on B104, B189, B190 and B218.
+
+**THE GATE IS AT 337 GUARDS AND ITS OWN COUNTER WAS WRONG UNTIL THIS SESSION.**
+`board_guard_count` matched whole-file lines, so the FIRST guard -- which shares
+its line with `GUARDS="` -- and the LAST -- which carries the closing quote --
+never matched: **334 real guards were reported as 332**, and every figure derived
+from that count was 2 short. It now counts from the `GUARDS` block. The 3 new
+guards of this batch were NOT on the board at all when found, and are now on it.
+
+**THE PRE-BOARD LADDER RAN AND PAID FOR ITSELF, AND ITS FIGURES ARE RE-RUNNABLE.**
+Derive the set with `python3 scripts/which_guards_does_this_commit_risk_2026-11-22.py
+--paths-only`, then run `python3 -m pytest -q -p no:cacheprovider bench/tests/`
+against it. On 2026-11-24 the ladder returned **6 failed, 2560 passed**, 2 skipped
+in 840.27 s (14:00) over 84 guards, against a board whose last 60 runs average
+2651.53 s. Break-even is the ladder's cost over the board's, 840.27 / 2651.53 =
+0.316900, and the gate's measured refusal rate is 44 of 92 boards = 0.478261,
+Wilson [0.379121, 0.579143], Clopper-Pearson [0.372970, 0.584990] on 2 routes
+agreeing to 1.110e-16 — the lower bound alone beats break-even, so the ladder
+pays and this run saved about 30.2 minutes. **2 of its 6 failures were timing
+artefacts of a file edited while it ran and pass in isolation**; the other 4
+reduced to 3 causes, all fixed. For comparison the preceding splits board
+reported **8 failed, 5633 passed** in 3076.72 s and the full suite reported
+**18,385 passed, 18 failed** in 11,273.03 s; the board-cost producer is
+`scripts/why_is_the_board_getting_slower_2026-11-23.py`.
+
+**12 OF 12 MUTATIONS TURN THEIR GUARD RED**, every subject restored
+byte-identically, and the live task list byte-unchanged through all 12
+(`scripts/the_three_new_guards_mutations_2026-11-24.py`).
+
+**THE MEMORY INDEX IS FULLY RECALLABLE AND NEARLY FULL.** B240's fix split the
+heading line, and measured with the loader's own `_memory_index_pointers` once
+per line: **165 of 165 pointers registered, 0 orphaned**, 0 over the 150-character
+one-line rule. **It stands at 23,785 characters of a 25,000 limit, 0.9514 of it,
+with refusal at 24,500 -- 715 characters of headroom.** B243's 15 missing
+pointers need about 1,875, so they cannot be added to the loaded index; B159
+already carries the 2 options for making room and that decision is his.
+
+**THE BOARD IS STILL GETTING SLOWER AND THE FIGURE NOW HAS A PRODUCER.**
+`scripts/why_is_the_board_getting_slower_2026-11-23.py` now reports the slope per
+BOARD beside the slope per DAY: over 119 determinate rows, **17.396874 s per
+board**, p = 1.064722e-32, 95% interval [15.351955, 19.441793], Kendall tau
+0.764157 and Spearman rho 0.909679 agreeing, which is about 29.0 minutes added
+per 100 boards. **Re-run it before quoting any of those; the ledger is
+unversioned and gains a row per board, and 6 of these figures moved while this
+batch was being written.**
+
+**STILL HIS, AND UNCHANGED BY THIS BATCH:** the privacy finding delivered as
+`PRIVACY_FINDING_FOR_HIM_2026-11-24.md`; B219's digest half; B188's read of the
+layer-3 repository instance; B235's branch question; the CLI selection B173
+defers; and B159's memory-index headroom options. **The push stays held.**
+
+## SESSION STATE — 2026-11-24 01:14 GMT  [HISTORICAL — the block above supersedes it]
 
 **HEAD is `15e5f283` and this batch is STAGED, NOT COMMITTED.** It merges what were
 batches 14 and 15 into 1 commit, on a measurement: the trend-fitted next-board

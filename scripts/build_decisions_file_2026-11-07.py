@@ -53,11 +53,44 @@ STANDARD = re.compile(r"additive|simplest sufficient|composab", re.I)
 
 
 def _load(path: pathlib.Path, name: str):
+    """Load a module from an explicit path, leaving `sys.modules` as it was if it fails.
+
+    ★ WHY THE try/except, AND IT COST A 53-MINUTE COMMIT BOARD. The name must be
+    registered BEFORE `exec_module` -- dataclasses and any self-reference during
+    execution need it -- but this function used to leave it registered when
+    execution FAILED. `entry_states(root)` calls it with `root / "scripts" /
+    "task_list_markers.py"`, so calling it with a temporary root whose file does
+    not exist registered an EMPTY, NEVER-EXECUTED module under the real name
+    `task_list_markers` and then raised. Its caller swallows the exception and
+    returns {}, which is correct behaviour and made the pollution silent.
+
+    THE COST, MEASURED. `bench/tests/test_his_copy_carries_the_entrys_status_
+    2026-11-21.py::test_an_unreadable_task_list_costs_a_flag_and_not_the_file`
+    passes a `tmp_path`. 333 guards later in the same pytest process,
+    `scripts/the_decisions_closed_on_both_nets_2026-11-23.py:entries` does a bare
+    `import task_list_markers`, gets the cached empty shell, and raises
+    `AttributeError: module 'task_list_markers' has no attribute 'parse_entries'`.
+    It passed in isolation and on a 93-guard ladder, and failed on 2 full boards
+    of 2026-11-24 -- an order-dependent failure that no narrower run reproduces.
+    Replicated directly: after a failed load the name IS in `sys.modules` holding
+    0 public attributes.
+
+    A PREVIOUS MODULE IS RESTORED, not merely dropped, because a bare pop would
+    leave a correctly-loaded `task_list_markers` absent where it had been present.
+    """
     sys.path.insert(0, str(REPO / "scripts"))
     spec = importlib.util.spec_from_file_location(name, path)
     mod = importlib.util.module_from_spec(spec)
+    previous = sys.modules.get(name)
     sys.modules[name] = mod
-    spec.loader.exec_module(mod)
+    try:
+        spec.loader.exec_module(mod)
+    except BaseException:
+        if previous is not None:
+            sys.modules[name] = previous
+        else:
+            sys.modules.pop(name, None)
+        raise
     return mod
 
 

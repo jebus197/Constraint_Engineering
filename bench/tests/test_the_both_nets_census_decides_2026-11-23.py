@@ -68,7 +68,7 @@ def corpus() -> tuple[dict, dict, dict]:
         "A5": f"**[~~NEEDS HIS RULING~~]**~~ superseded~~ and closed.",
         # unresolved, but a ticket is still OPEN -> NOT both_nets
         "A6": f"{ASK} on the bound. Nothing follows.",
-        # unresolved with ZERO tickets -> both_nets AND no_ticket
+        # unresolved with 0 tickets -> both_nets AND no_ticket
         "A7": f"{ASK} on the window. Nothing follows.",
         # a BARE `HIS RULING` with no qualifier is NOT a resolution (B89)
         "A8": f"{ASK} on the cut. The matter still sits with HIS RULING pending.",
@@ -162,7 +162,7 @@ class TestTheSecondNet:
     def test_zero_tickets_is_included_and_flagged(self, got):
         """`all([])` is True, and that is deliberate: nothing holds this entry."""
         assert "A7" in got["both_nets"], (
-            "an entry with ZERO tickets was EXCLUDED from both_nets. That is the "
+            "an entry with 0 tickets was EXCLUDED from both_nets. That is the "
             "first version's defect: `if tix and all(...)` dropped exactly the "
             "entries the ticket store has no row for, which is the worst case")
         assert "A7" in got["no_ticket"]

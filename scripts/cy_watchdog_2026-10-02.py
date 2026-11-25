@@ -275,6 +275,110 @@ def _cpu_seconds(pid: int | None) -> float | None:
     return secs + days * 86400
 
 
+#: ★ THE PROBE MUST MATCH WHERE THE WORK IS, ADDED 2026-11-24 (entries B245, B248).
+#: `_cpu_seconds` above reads 1 pid. A `pytest` parent that has handed its work
+#: to a nested collection sits frozen while a GRANDCHILD burns CPU, so the
+#: single-pid probe reports no progress on a healthy run. Measured: parent
+#: 1:13.82 unchanged across 3 s, grandchild 0:20.99 -> 0:22.64 in the same 3 s,
+#: and the run was silent for 884.68 s against a 900 s threshold -- a margin of
+#: 15.32 s from a false alarm on healthy work.
+#:
+#: ★ THE JUSTIFICATION THIS COMMENT FIRST CARRIED WAS CIRCULAR AND IS WITHDRAWN.
+#: It read: "a hung tree has every member frozen by construction, so this can
+#: only stop missing real progress -- it cannot invent any." That DEFINES hung as
+#: consuming 0 CPU, which is the conclusion it was used to support. Both free
+#: panel seats refuted it independently on 2026-11-24 and measuring confirmed
+#: them: a LIVELOCKED tree -- a parent blocked for ever on a child spin-waiting
+#: on a condition that never becomes true -- advances tree CPU at 0.9575
+#: CPU-seconds per wall second while its log stays a fixed point, so this probe
+#: calls it WORKING and the single-pid probe correctly calls it STALLED.
+#:
+#: SO THIS IS A TRADE-OFF, NOT A STRICT IMPROVEMENT, AND THE SCORES ARE:
+#: over the 3 run shapes this project actually produces -- a nested collection,
+#: a livelocked tree, and a panel seat that is 1 long-lived child -- the
+#: single-pid reading is right on 1 of 3 and this tree sum on 2 of 3, wrong only
+#: on livelock. It is adopted because 2 of 3 beats 1 of 3 and because the shape
+#: it fixes is the one observed in this repository, NOT because it cannot be
+#: fooled.
+#:
+#: 3 CANDIDATE SIGNALS FOR THE LIVELOCK GAP WERE MEASURED AND ALL 3 FAILED, so
+#: do not re-walk them: descendant TURNOVER calls a healthy panel seat stalled
+#: (0 of 2 pids churn over 21 s); CONTEXT SWITCHES give a spinner 2,802 against
+#: 7,793 for I/O-bound work, a ratio of 2.78, because `top` conflates voluntary
+#: with involuntary and a CPU-bound process is preempted on every timer tick;
+#: and CPU RATE separates the wrong pair, since a healthy nested collection is
+#: CPU-bound at close to 1.0 just as a spinner is. Entry B248 carries the
+#: figures.
+_MAX_TREE = 256
+_MAX_DEPTH = 8
+
+
+def _descendants(pid: int | None) -> "list[int]":
+    """The pid and every descendant, breadth-first and bounded."""
+    if not pid:
+        return []
+    out = [int(pid)]
+    frontier = [int(pid)]
+    depth = 0
+    while frontier and depth < _MAX_DEPTH and len(out) < _MAX_TREE:
+        nxt: list[int] = []
+        for p in frontier:
+            try:
+                r = subprocess.run(["pgrep", "-P", str(p)],
+                                   capture_output=True, text=True, timeout=10)
+            except (OSError, subprocess.SubprocessError):
+                continue
+            for tok in (r.stdout or "").split():
+                try:
+                    c = int(tok)
+                except ValueError:
+                    continue
+                if c not in out and len(out) < _MAX_TREE:
+                    out.append(c)
+                    nxt.append(c)
+        frontier = nxt
+        depth += 1
+    return out
+
+
+#: ★ THE TOTAL MUST BE MONOTONE, AND A PLAIN SUM IS NOT. Measured 2026-11-24 on
+#: a live healthy run: sampling every 2 s over 11 windows, a naive sum of the
+#: tree's CURRENT cpu values FELL twice -- by 20.48 s and by 6.24 s -- because a
+#: child exited between samples and took its accumulated cpu out of the total. A
+#: decrease reads as no progress, so the repair manufactured 2 false stalls of
+#: its own on a run that was working. This project already records that a floor
+#: is only available on a MONOTONE quantity; this is the same defect in a
+#: different counter.
+#:
+#: SO EACH PID'S LAST KNOWN VALUE IS CARRIED FORWARD. The high-water mark per
+#: pid never decreases, so the tree total never decreases, and a departing
+#: process leaves its contribution behind instead of removing it. Pid reuse could
+#: in principle overstate a total; that is the direction that cannot cause a
+#: FALSE STALL, which is the failure this probe exists to avoid.
+_TREE_CPU_HIGH_WATER: "dict[int, float]" = {}
+
+
+def _cpu_seconds_tree(pid: int | None) -> float | None:
+    """Monotone cumulative CPU of the pid AND every descendant, or None.
+
+    None only when NOTHING in the tree could be read, which means the tree is
+    gone -- a different condition from "no progress" and handled by the caller's
+    own liveness check.
+    """
+    seen = False
+    for q in _descendants(pid):
+        v = _cpu_seconds(q)
+        if v is not None:
+            seen = True
+            prev = _TREE_CPU_HIGH_WATER.get(q, 0.0)
+            if v > prev:
+                _TREE_CPU_HIGH_WATER[q] = v
+    if not seen:
+        return None
+    #: sum over every pid ever seen in THIS tree's history, not only the living
+    return sum(_TREE_CPU_HIGH_WATER.values())
+
+
 def _read_pid(pid_file: pathlib.Path | None) -> int | None:
     if not pid_file or not pid_file.is_file():
         return None
@@ -550,7 +654,7 @@ def probe(log: pathlib.Path, pid: int | None, offset: int, last_size: int,
 
     stalled_for = now - last_change
     if stalled_for > stall_s:
-        cpu = _cpu_seconds(pid)
+        cpu = _cpu_seconds_tree(pid)
         advanced = (cpu is not None and last_cpu is not None
                     and cpu > last_cpu + 0.5)
         if not advanced and cpu is not None:
@@ -563,7 +667,7 @@ def probe(log: pathlib.Path, pid: int | None, offset: int, last_size: int,
             # start. A second is affordable because a stall candidate is rare
             # by construction.
             time.sleep(1.0)
-            again = _cpu_seconds(pid)
+            again = _cpu_seconds_tree(pid)
             if again is not None and again > cpu + 0.02:
                 advanced = True
                 last_cpu, cpu = cpu, again
@@ -581,7 +685,7 @@ def probe(log: pathlib.Path, pid: int | None, offset: int, last_size: int,
                            + ". SILENCE IS NOT SUCCESS — pause, diagnose, "
                              "repair, resume.")
         last_change = now      # report once per stall window, not every tick
-    return offset, last_size, last_change, rounds, False, _cpu_seconds(pid), events
+    return offset, last_size, last_change, rounds, False, _cpu_seconds_tree(pid), events
 
 
 #: THE PULSE FILE, ADDED 2026-11-02, AND IT EXISTS FOR A GATE TO READ.
@@ -735,7 +839,7 @@ def main() -> int:
     started = last_beat = time.time()
     rounds = _round_count(log, outcome_dir)
     ended = False
-    last_cpu = _cpu_seconds(pid)
+    last_cpu = _cpu_seconds_tree(pid)
 
     stop = {"now": False}
     for sig in (signal.SIGTERM, signal.SIGINT):

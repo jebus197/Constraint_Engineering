@@ -79,6 +79,21 @@ def _spoken_pair() -> tuple[pathlib.Path | None, pathlib.Path | None]:
     return (repo[-1] if repo else None), (desk[-1] if desk else None)
 
 
+def _producer_unreadable(returncode: int) -> str | None:
+    #: Surface 7 parses the agreement producer's TEXT. Return the reason
+    #: that text may NOT be read, or None when it may.
+    #:
+    #: EXTRACTED SO IT CAN BE CALLED RATHER THAN INSPECTED, 2026-11-24. The
+    #: branch this replaces sat inline inside `check`, which runs 5 further
+    #: subprocesses, so the only route to exercising it was to drive the
+    #: whole composite. A decision a guard cannot reach cheaply tends not to
+    #: get tested at all, and this one reported PASS on a false reason.
+    if returncode == 0:
+        return None
+    return (f"the agreement producer exited {returncode}, so its decision "
+            f"set could not be read -- UNCHECKED, not satisfied")
+
+
 def check(ident: str) -> list[tuple[str, bool, str]]:
     out: list[tuple[str, bool, str]] = []
     sys.path.insert(0, str(REPO / "scripts"))
@@ -242,7 +257,21 @@ def check(ident: str) -> list[tuple[str, bool, str]]:
             "spoken file")[0]
         rendered = set(re.findall(r"^\s+([A-Z0-9]+)\s+->", blob, re.M))
         r = rows.get(ident)
-        if ident not in rendered:
+        #: A FAILED PRODUCER IS NOT AN ANSWER -- 2026-11-24, and this surface
+        #: reported PASS for every entry because of it. Measured with the report
+        #: generator refusing: the producer exited 1 with 0 characters on STDOUT
+        #: and 1,453 of traceback on STDERR, the pattern above recovered 0 entry
+        #: codes from it, and the `ident not in rendered` branch below then
+        #: declared that no agreement was owed. A positive control recovers 2 of
+        #: 2 codes from a healthy blob, so the 0 was the crash and not the
+        #: pattern. A green verdict whose stated reason is false is worse than a
+        #: loud failure, so the EXIT CODE is read before the text.
+        unreadable = _producer_unreadable(g.returncode)
+        if unreadable is not None:
+            out.append((
+                "7. the entry-text producer agrees it is a decision", False,
+                unreadable))
+        elif ident not in rendered:
             out.append((
                 "7. the entry-text producer agrees it is a decision", True,
                 f"SKIPPED: the generator does not render {ident} as a decision, "

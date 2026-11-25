@@ -63,7 +63,7 @@ def _repo_root() -> pathlib.Path:
     printed figures as current. Re-pointed by hand it finds 112 rows,
     matching `what_the_commit_gate_actually_costs_over_time_2026-11-08.py`
     exactly, so the logic was always sound and only the path was wrong.
-    3rd instance of this shape in one session
+    3rd instance of this shape in 1 session
     (`feedback_a_probes_location_can_manufacture_the_failure_2026-11-02`).
     """
     for base in (pathlib.Path(__file__).resolve(), pathlib.Path.cwd().resolve()):
@@ -114,13 +114,22 @@ def determinate_rows():
 def board_guard_count(text: str | None = None) -> int:
     """Guards on the board, counted from the hook rather than typed."""
     t = text if text is not None else HOOK.read_text()
-    return sum(1 for l in t.splitlines()
-               if re.fullmatch(r"bench/tests/test_[A-Za-z0-9_-]+\.py", l.strip()))
+    #: ★ COUNT FROM THE `GUARDS` BLOCK, NOT FROM WHOLE-FILE LINES.
+    #: A first version matched each stripped line of the hook, so the
+    #: FIRST guard -- which shares its line with `GUARDS="` -- and the
+    #: LAST -- which carries the closing quote -- never matched. 334
+    #: real guards were reported as 332, and every figure derived from
+    #: this count was 2 short. Measured 2026-11-24 at lines 366 and 699.
+    m = re.search(r'GUARDS="(.*?)"', t, re.S)
+    if m is None:
+        return 0
+    return sum(1 for l in m.group(1).splitlines()
+               if re.fullmatch(r"bench/tests/test_[A-Za-z0-9_.-]+\.py", l.strip()))
 
 
 
 def day_share(rows, day: str | None = None) -> dict:
-    """What fraction of ONE calendar day went to boards, and was it wasteful?
+    """What fraction of 1 calendar day went to boards, and was it wasteful?
 
     THE FOUNDER'S ACTUAL CONCERN, and it had no producer. The brief quoted
     `11.03 h of 17.53 h = 0.629305`, `1.75 boards per commit` and a refusal rate
@@ -208,6 +217,43 @@ def main(argv=None) -> int:
           f"{lr.slope + 1.96*lr.stderr:.4f}] min/day")
     print(f"          statsmodels OLS agrees to {agree:.2e}")
     assert agree < 1e-9, f"the 2 regression routes disagree by {agree}"
+
+    #: ★ THE SAME GROWTH PER BOARD, ADDED 2026-11-24 FOR ENTRY B218. A per-DAY
+    #: slope conflates how much slower each board got with how many were run that
+    #: day; a batch pays per BOARD, so this is the figure a planner needs and the
+    #: one B218 quoted without a producer.
+    xb = np.arange(len(secs), dtype=float)
+    lrb = sstats.linregress(xb, secs)
+    olsb = sm.OLS(secs, sm.add_constant(xb)).fit()
+    agreeb = abs(olsb.params[1] - lrb.slope)
+    print(f"\n  GROWTH PER BOARD  slope {lrb.slope:.6f} s/board  "
+          f"p = {lrb.pvalue:.6e}  R^2 = {lrb.rvalue**2:.4f}")
+    print(f"          95% CI [{lrb.slope - 1.96*lrb.stderr:.6f}, "
+          f"{lrb.slope + 1.96*lrb.stderr:.6f}] s/board")
+    print(f"          statsmodels OLS agrees to {agreeb:.2e}")
+    assert agreeb < 1e-9, f"the 2 per-board regression routes disagree by {agreeb}"
+    print(f"          so about {lrb.slope * 100 / 60:.1f} min added per 100 boards")
+
+    #: RANK TESTS BESIDE THE REGRESSION. A slope assumes a straight line; a
+    #: monotone rise does not. If these 2 families disagreed, the line would be the
+    #: wrong model and the slope alone would mislead.
+    tau, ptau = sstats.kendalltau(xb, secs)
+    rho, prho = sstats.spearmanr(xb, secs)
+    print(f"          Kendall tau {tau:.6f} p = {ptau:.6e}; "
+          f"Spearman rho {rho:.6f} p = {prho:.6e}")
+    if not (ptau < 0.05 and lrb.pvalue < 0.05):
+        print("          ★ THE 2 FAMILIES DISAGREE: the straight line is the wrong "
+              "model here and the slope must not be quoted on its own")
+
+    #: THE PLAINEST STATEMENT, FOR A READER WHO DISTRUSTS BOTH: compare halves.
+    half = len(secs) // 2
+    if half >= 2:
+        first, last = secs[:half], secs[half:]
+        u, pu = sstats.mannwhitneyu(first, last, alternative="less")
+        print(f"          first {len(first)} boards mean {first.mean():.2f} s against "
+              f"last {len(last)} at {last.mean():.2f} s")
+        print(f"          difference {last.mean() - first.mean():.2f} s; "
+              f"Mann-Whitney U = {u:.1f}, p = {pu:.6e}")
     print(f"\n  guards on the board NOW: {board_guard_count()}")
     d = day_share(rows)
     if d.get("boards"):

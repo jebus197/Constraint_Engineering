@@ -1,0 +1,132 @@
+{
+  "model": "fable",
+  "elapsed_s": 453.6,
+  "tool_calls": 23,
+  "calls": [
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 -c \\\"import importlib.util,sys;s=importlib.util.spec_from_file_location('e','bench/experiment_11_orchestrator.py');m=importlib.util.module_from_spec(s);sys.modules['e']=m;s.loader.exec_module(m);import pprint;pprint.pprint(m.IDENTITY_CHECKS)\\\"; sha256sum bench/experiment_11_orchestrator.py bench/tests/test_the_preflight_refuses_an_unregistered_seat_2026-11-02.py; grep -n \\\"IDE",
+      "t_offset_s": 4.499
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_n1qvozc0/repo/bench/experiment_11_orchestrator.py\", \"offset\": 2530, \"limit\": 195}",
+      "t_offset_s": 7.726
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"Fable\\\\|fable\\\\|IDENTITY\\\\|compliance\\\\|COMPLIANCE\\\" bench/tests/test_the_preflight_refuses_an_unregistered_seat_2026-11-02.py | head -50; ls bench/tests | grep -i \\\"preflight\\\\|identity\\\\|compliance\\\" ; which wolframscript\"}",
+      "t_offset_s": 8.729
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -rln \\\"IDENTITY_CHECKS\\\\|STRUCTURED_FIELDS\\\\|run_preflight\\\" --include=*.py . | head -20; grep -rn \\\"label=\\\\\\\"Fable\\\\\\\"\\\\|label=\\\\\\\"CC2\\\\\\\"\\\\|\\\\\\\"Fable\\\\\\\"\\\" bench/experiment_11_orchestrator.py | head; grep -n \\\"def load_default_config\\\" -A60 bench/experiment_11_orchestrator.py | grep -n \\\"label\\\\|model_id\\\\|role\\\" | head -30\"}",
+      "t_offset_s": 12.057
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 200,250p bench/experiment_11_orchestrator.py; grep -rl \\\"IDENTITY_CHECKS\\\\|STRUCTURED_FIELDS\\\\|run_preflight\\\" bench scripts 2>/dev/null | grep -v \\\"\\\\.pyc\\\" | head -20; ls experiments 2>/dev/null | head; find . -path ./node_modules -prune -o -name \\\"*preflight*\\\" -print 2>/dev/null | grep -v \\\"\\\\.pyc\\\\|tests/\\\" | head -20\"}",
+      "t_offset_s": 16.266
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd bench/logs; ls -d */ | wc -l; find . -name \\\"preflight_*.json\\\" | wc -l; python3 - <<'E'\\nimport json,glob,collections\\nc=collections.Counter(); ex={}\\nfor p in sorted(glob.glob('**/preflight_*.json',recursive=True)):\\n    try: d=json.load(open(p))\\n    except Exception as e: c['bad']+=1; continue\\n    lab=d.get('model') or d.get('label') or p.split('preflight_')[1].split('_')[0]\\n",
+      "t_offset_s": 59.083
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_n1qvozc0/repo; python3 - <<'E'\\nimport json,glob,collections,importlib.util,sys\\ns=importlib.util.spec_from_file_location('e','bench/experiment_11_orchestrator.py');m=importlib.util.module_from_spec(s);sys.modules['e']=m;s.loader.exec_module(m)\\nT=m.IDENTITY_CHECKS\\ndef passes(lab,r,acc=None):\\n    c=T[lab]; r=r.l",
+      "t_offset_s": 74.723
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"^def save_output\\\" -A22 bench/experiment_11_orchestrator.py | head -40; grep -n \\\"run_preflight\\\\|compliance_response\\\" bench/launch_exp40.py bench/run_exp36_evidence.py bench/tools/sim_dispatch_shim.py | head -20; python3 - <<'E'\\nimport json,glob,collections\\nc=collections.Counter()\\nfor p in glob.glob('bench/logs/**/*.json',recursive=True)[:20000]:\\n    try: d=json.load(o",
+      "t_offset_s": 97.176
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat > /tmp/gate_measure.py <<'E'\\nimport json,glob,collections,re,sys,importlib.util\\ns=importlib.util.spec_from_file_location('e','bench/experiment_11_orchestrator.py');m=importlib.util.module_from_spec(s);sys.modules['e']=m;s.loader.exec_module(m)\\nF=m.STRUCTURED_FIELDS\\ndef cur(t): u=t.upper(); return sum(f in u for f in F)\\ndef anch(t):\\n    n=0\\n    for f in F:\\n        pat=r\\\"(?",
+      "t_offset_s": 112.351
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"mkdir -p /tmp/fable_scratch && mv /tmp/gate_measure.py /tmp/fable_scratch/ && PYTHONPATH=. python3 /tmp/fable_scratch/gate_measure.py\"}",
+      "t_offset_s": 114.016
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat > /tmp/fable_scratch/gm2.py <<'E'\\nimport json,glob,collections,re,sys\\nF=[\\\"VERDICT\\\",\\\"EVIDENCE\\\",\\\"CONSTRAINT_CLASS\\\",\\\"CONFIDENCE\\\",\\\"STRONGEST_OBJECTION\\\",\\\"RESPONSE\\\"]\\ndef cur(t): u=t.upper(); return sum(f in u for f in F)\\ndef anch(t):\\n    return sum(bool(re.search(r\\\"(?mi)^[ \\\\t>*#\\\\-\\\\d.\\\\)]*\\\"+f.replace(\\\"_\\\",r\\\"[_ ]\\\")+r\\\"\\\\**[ \\\\t]*[:\\\\-\\u2014]\\\",t)) for f in F)\\ntot",
+      "t_offset_s": 123.342
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat > /tmp/fable_scratch/gm3.py <<'E'\\nimport json,glob,re\\nF=[\\\"VERDICT\\\",\\\"EVIDENCE\\\",\\\"CONSTRAINT_CLASS\\\",\\\"CONFIDENCE\\\",\\\"STRONGEST_OBJECTION\\\",\\\"RESPONSE\\\"]\\ndef anch(t):\\n    return sum(bool(re.search(r\\\"(?mi)^[ \\\\t>*#\\\\-\\\\d.\\\\)]*\\\"+f.replace(\\\"_\\\",r\\\"[_ ]\\\")+r\\\"\\\\**[ \\\\t]*[:\\\\-\\u2014]\\\",t)) for f in F)\\ndef cur(t): u=t.upper(); return sum(f in u for f in F)\\nn=0\\nfor p in sorte",
+      "t_offset_s": 138.773
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat > /tmp/fable_scratch/gm4.py <<'E'\\nimport json,glob,re,collections\\nF=[\\\"VERDICT\\\",\\\"EVIDENCE\\\",\\\"CONSTRAINT_CLASS\\\",\\\"CONFIDENCE\\\",\\\"STRONGEST_OBJECTION\\\",\\\"RESPONSE\\\"]\\ndef hits(t): return [f for f in F if re.search(r\\\"(?mi)^[ \\\\t>*#\\\\-\\\\d.\\\\)]*\\\"+f.replace(\\\"_\\\",r\\\"[_ ]\\\")+r\\\"\\\\**[ \\\\t]*[:\\\\-\\u2014]\\\",t)]\\ndef cur(t): u=t.upper(); return sum(f in u for f in F)\\nc=collections.Co",
+      "t_offset_s": 156.262
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_n1qvozc0/repo; python3 - <<'E'\\nfrom statsmodels.stats.proportion import proportion_confint as pc\\nfrom scipy.stats import norm\\nfrom scipy.optimize import brentq\\nimport math\\ndef wil(k,n,z=norm.ppf(.975)):\\n    p=k/n; c=(p+z*z/(2*n))/(1+z*z/n); h=z*math.sqrt(p*(1-p)/n+z*z/(4*n*n))/(1+z*z/n); return c-h,c+h\\ndef ",
+      "t_offset_s": 190.165
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"/Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tools/wolfram_gate/serial/wolframscript -code 'N[q /. Solve[(2/5 - q)^2 == InverseCDF[NormalDistribution[], 0.975]^2 q (1 - q)/5, q], 10]' 2>&1 | head -5\", \"timeout\": 90000}",
+      "t_offset_s": 191.663
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_n1qvozc0/repo; ls -la bench/experiment_11_orchestrator.py; python3 - <<'E'\\nfrom pathlib import Path\\np=Path('bench/experiment_11_orchestrator.py'); s=p.read_text()\\nold_a='''STRUCTURED_FIELDS = [\\n    \\\"VERDICT\\\", \\\"EVIDENCE\\\", \\\"CONSTRAINT_CLASS\\\",\\n    \\\"CONFIDENCE\\\", \\\"STRONGEST_OBJECTION\\\", \\\"RESPONSE\\\",\\n]\\n",
+      "t_offset_s": 215.564
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_n1qvozc0/repo; cat > bench/tests/test_the_compliance_gate_reads_labels_2026-11-24.py <<'E'\\n\\\"\\\"\\\"The preflight's 2 detectors, driven through `run_preflight` itself.\\n\\nWritten 2026-11-24 in the joint round of `panel_batch16_landed_2026-11-24`\\n(`fable` seat). Every reply marked REAL is quoted verbatim from a reco",
+      "t_offset_s": 247.059
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_n1qvozc0/repo; timeout 100 python3 -m pytest -q -p no:cacheprovider bench/tests/test_the_compliance_gate_reads_labels_2026-11-24.py bench/tests/test_the_preflight_refuses_an_unregistered_seat_2026-11-02.py 2>&1 | tail -15\", \"timeout\": 110000}",
+      "t_offset_s": 371.731
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_n1qvozc0/repo; cat /private/tmp/claude-501/-private-var-folders-cc-scptwd-s4cgclnjn5937fyjw0000gn-T-cdsfl-panel-n1qvozc0-repo/cf05cb42-39b8-43cb-bf21-9c9a6e4f506c/tasks/b747k9jty.output | tail -5; python3 -m pytest -q -p no:cacheprovider bench/tests/test_the_compliance_gate_reads_labels_2026-11-24.py bench/tests/t",
+      "t_offset_s": 375.714
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_n1qvozc0/repo; PYTHONPATH=. python3 /tmp/fable_scratch/gm5.py; sha256sum bench/experiment_11_orchestrator.py | cut -c1-16; wc -c bench/experiment_11_orchestrator.py; cat /private/tmp/claude-501/-private-var-folders-cc-scptwd-s4cgclnjn5937fyjw0000gn-T-cdsfl-panel-n1qvozc0-repo/cf05cb42-39b8-43cb-bf21-9c9a6e4f506c/t",
+      "t_offset_s": 380.902
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_n1qvozc0/repo; cat > /tmp/fable_scratch/gm5.py <<'E'\\nimport json,glob\\nimport bench.experiment_11_orchestrator as m\\nF=m.STRUCTURED_FIELDS\\nsub=lambda t: sum(f in t.upper() for f in F)>=4\\nlab=lambda t: len(m.structured_fields_labelled(t))>=4\\nR=[]\\nfor p in glob.glob('bench/logs/**/*.json',recursive=True):\\n    ",
+      "t_offset_s": 386.785
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_n1qvozc0/repo; PYTHONPATH=. python3 - <<'E'\\nimport json,glob,collections\\nimport bench.experiment_11_orchestrator as m\\nc=collections.Counter()\\nfor p in glob.glob('bench/logs/**/*.json',recursive=True):\\n    try: d=json.load(open(p))\\n    except Exception: continue\\n    if not(isinstance(d,dict) and 'phase' in d",
+      "t_offset_s": 401.742
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_n1qvozc0/repo; python3 - <<'E'\\nfrom pathlib import Path\\np=Path('bench/experiment_11_orchestrator.py'); s=p.read_text()\\nold='''    of which 344 carry fewer than 4 labelled fields (232 carry none); this\\n    function admits 4, all 6-of-6 replies from experiment_11, and the same 4 are\\n    the only replies in the ",
+      "t_offset_s": 415.403
+    }
+  ],
+  "attempts": 1,
+  "per_attempt": [
+    {
+      "attempt": 1,
+      "elapsed_s": 453.6,
+      "tool_calls": 23,
+      "cwd": "/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_n1qvozc0/repo",
+      "write_confinement": "sandbox-exec: writes to the canonical tree denied"
+    }
+  ]
+}

@@ -149,6 +149,85 @@ def guards_naming(repo: pathlib.Path, code: list[str]) -> set[str]:
     return hit
 
 
+
+#: ★ THE DEGRADED-PATH FALLBACK, AND WHY IT IS DUPLICATED ON PURPOSE.
+#: If the out-of-tree producer cannot even be IMPORTED, it cannot supply its own
+#: surface table, so a fallback derived from it is empty -- which is exactly the
+#: silent narrowing both free panel seats found on 2026-11-24. These tokens are
+#: therefore held HERE, and `bench/tests/test_the_out_of_tree_ladder_binds_2026-11-24.py`
+#: asserts they equal the producer's `SURFACES` tokens, so the duplication is
+#: CHECKED rather than hoped for. A declared fallback that can drift is not a
+#: fallback; a declared fallback that cannot exist removes the layer entirely.
+_FALLBACK_OUT_OF_TREE_TOKENS = (
+    "MEMORY.md",
+    ".claude/projects",
+    "CDSFL_tts",
+    "CDSFL_MASTER_TASK_LIST.md",
+    "CDSFL_Agent_Operational_Plan.md",
+)
+
+
+def out_of_tree_guards() -> "set[str]":
+    """Guards whose SUBJECT lies outside the repository and whose surface moved.
+
+    ★ THE LADDER'S SECOND INPUT, AND WITHOUT IT THE LADDER IS STRUCTURALLY BLIND.
+    Everything else here is derived from the STAGED DIFF, so a guard reading the
+    memory index, the spoken folder or either Desktop mirror has no diff entry
+    and cannot be selected however much its subject changed. Measured 2026-11-24:
+    45 of 337 guards = 0.133531, Wilson [0.101315, 0.174008], read at least 1
+    out-of-tree surface. Entry B241.
+
+    It calls `scripts/which_guards_read_outside_the_repo_2026-11-24.py:guards_to_add`
+    rather than re-deriving the set, because a caller that re-derives a
+    population a helper defines gets a different answer. A missing or broken
+    producer yields the empty set and the ladder still runs: this widens the
+    ladder, it must never be able to stop it.
+    """
+    import importlib.util
+    src = REPO / "scripts" / "which_guards_read_outside_the_repo_2026-11-24.py"
+    if not src.is_file():
+        return set()
+    m = None
+    try:
+        spec = importlib.util.spec_from_file_location("_out_of_tree_ladder", src)
+        m = importlib.util.module_from_spec(spec)
+        sys.modules["_out_of_tree_ladder"] = m
+        spec.loader.exec_module(m)
+        return set(m.guards_to_add())
+    except Exception as exc:
+        #: ★ THE ERROR PATH MUST WIDEN, NEVER NARROW. Found by BOTH free panel
+        #: seats on 2026-11-24. The first version returned `set()` here, so a
+        #: raising producer -- an unreadable surface is enough -- inverted the
+        #: stated fail-safe: "no baseline counts as MOVED" can only widen, but
+        #: an EXCEPTION silently contributed nothing. That is the opposite of
+        #: fail-safe, and it is silent.
+        #:
+        #: So on error we fall back to the WIDEST answer this input can give:
+        #: every guard that names any out-of-tree surface, which is the same set
+        #: the no-baseline state produces. The ceiling is unchanged -- 45 of 337
+        #: guards, 0.133531, Wilson [0.101315, 0.174008] -- so this cannot make
+        #: the ladder the whole gate; it can only refuse to go quiet.
+        #:
+        #: AND THE NOTE GOES TO stderr, not stdout: stdout is consumed by
+        #: `--paths-only` callers as a guard list, so a note there would be read
+        #: as a path.
+        #: derive the widest set from the tokens THIS file owns, so a producer
+        #: that cannot even import still cannot make this input go quiet.
+        board = board_guards(REPO)
+        widest = set()
+        for tok in _FALLBACK_OUT_OF_TREE_TOKENS:
+            for g in sorted(board):
+                try:
+                    if tok in (REPO / g).read_text(encoding="utf-8", errors="replace"):
+                        widest.add(g)
+                except OSError:
+                    continue
+        print(f"  (out-of-tree input degraded: {exc.__class__.__name__}: {exc}; "
+              f"falling back to the widest set, {len(widest)} guard(s))",
+              file=sys.stderr)
+        return widest
+
+
 def main(argv=None) -> int:
     import argparse
     ap = argparse.ArgumentParser(description=__doc__)
@@ -164,6 +243,10 @@ def main(argv=None) -> int:
         return 0
 
     naming = guards_naming(REPO, code)
+    #: ★ UNION THE 2 INPUTS BEFORE PARTITIONING, so an out-of-tree guard is
+    #: classified as deciding or advisory by the same rule as any other.
+    out_of_tree = out_of_tree_guards()
+    naming |= out_of_tree
     board = board_guards(REPO)
     deciding = sorted((naming & board) - CONTAINS_THE_BOARD)
     advisory = sorted(naming - board - CONTAINS_THE_BOARD)
@@ -192,6 +275,7 @@ def main(argv=None) -> int:
     print(f"  staged files                  : {len(files)}")
     print(f"  of those, behaviour-changing  : {len(code)}")
     print(f"  guards naming one of them     : {len(naming)}")
+    print(f"  of those, from OUTSIDE the diff: {len(out_of_tree)}  (out-of-tree surfaces)")
     print(f"  DECIDING (also on the gate)   : {len(deciding)}")
     print(f"  advisory (NOT on the gate)    : {len(advisory)}")
     if skipped:

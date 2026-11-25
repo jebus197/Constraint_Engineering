@@ -104,14 +104,82 @@ class TestTheLoaderLimitsAreNotOursToRaise:
         """★ READ FROM THE THING THAT ENFORCES THEM, not from our record of it.
         This is the assertion that stops a future reading of his ruling raising
         the loader figure: if the binary ever does raise it, this test tells us
-        rather than us guessing."""
+        rather than us guessing.
+
+        ★ REWRITTEN 2026-11-25 BECAUSE THE PROBE LOST ITS SUBJECT AND SAID THE
+        LIMIT HAD MOVED. The binary was re-installed at 2026-11-24T21:34 and
+        re-minified. The old probe read `PRe=(\\d+)` and `fie=(\\d+)` --
+        MINIFIER-GENERATED identifiers, which change on any release -- so both
+        match sets went EMPTY and the assertion reported `the loader's character
+        limit moved: set()`. The limits had not moved: the same declaration now
+        reads `F_="MEMORY.md",l6=200,u_e=25000`, still 200 and still 25000. An
+        empty match set is the probe failing, not the world changing, and
+        reporting one as the other is the `a grep verdict cannot see its subject
+        removed` failure that this project measured at 310 of 311.
+
+        SO 2 THINGS CHANGED, AND THE SECOND MATTERS MORE THAN THE FIRST.
+        1. The anchor is now the SEMANTIC string `"MEMORY.md"` rather than a
+           minified name. Measured on the installed binary: `"MEMORY.md"` occurs
+           9 times, and exactly 1 of those 9 is followed by 2 numeric constant
+           assignments, so the anchored pattern matches ONCE and yields
+           (200, 25000).
+        2. An empty match is now its OWN failure with its own message. Nothing
+           is removed: the old identifier route is KEPT as a cross-check, and
+           where it still matches it must AGREE, so a future bundle that happens
+           to restore those names cannot silently disagree with the anchor.
+
+        PRODUCER FOR EVERY FIGURE ABOVE, and the falsifier for this rewrite:
+        `scripts/falsify_the_loader_probe_2026-11-25.py`. The 381,464,176-byte
+        binary cannot be mutated, so it swaps the PATH the probe reads and drives
+        6 arms: the live binary must PASS; an absent anchor must fail saying the
+        probe lost its subject; a raised character limit and a raised line limit
+        must each fail naming which one moved; 2 rival declarations must fail as
+        ambiguous; and a legacy identifier contradicting the anchor must fail as
+        2 routes disagreeing. 6 of 6 behaved as specified.
+        """
         if not BINARY.is_file():
             pytest.skip(f"the installed binary is not at {BINARY}")
         data = BINARY.read_bytes()
-        chars = {m.group(1) for m in re.finditer(rb"PRe=(\d+)", data)}
-        lines = {m.group(1) for m in re.finditer(rb"fie=(\d+)", data)}
-        assert chars == {b"25000"}, f"the loader's character limit moved: {chars}"
-        assert lines == {b"200"}, f"the loader's line limit moved: {lines}"
+
+        #: lines first, then chars -- the declaration order in the bundle.
+        anchored = re.compile(
+            rb'"MEMORY\.md",\s*[A-Za-z_$][\w$]*=(\d+),\s*[A-Za-z_$][\w$]*=(\d+)')
+        found = anchored.findall(data)
+        assert found, (
+            "THE PROBE LOST ITS SUBJECT -- this is not a claim that any limit "
+            "moved. No `\"MEMORY.md\",<id>=<n>,<id>=<n>` declaration was found "
+            f"in {BINARY}. The bundle has been restructured, so this probe must "
+            "be re-derived from the installed binary before it can say anything "
+            "about the loader's limits. Do NOT read a silent probe as agreement.")
+        assert len(set(found)) == 1, (
+            f"the anchored pattern matched {len(set(found))} distinct constant "
+            f"pairs {sorted(set(found))}, so it no longer identifies ONE "
+            f"declaration and cannot say which governs the memory index")
+        lines_b, chars_b = found[0]
+        assert chars_b == b"25000", (
+            f"the loader's character limit moved to {chars_b.decode()} "
+            f"(was 25000), read from the anchored declaration in {BINARY}")
+        assert lines_b == b"200", (
+            f"the loader's line limit moved to {lines_b.decode()} (was 200), "
+            f"read from the anchored declaration in {BINARY}")
+
+        #: THE OLD ROUTE, KEPT AS A CROSS-CHECK AND NOT AS A REQUIREMENT. These
+        #: names are minifier output, so their ABSENCE is uninformative; their
+        #: DISAGREEMENT would not be.
+        legacy_chars = {m.group(1) for m in re.finditer(rb"PRe=(\d+)", data)}
+        legacy_lines = {m.group(1) for m in re.finditer(rb"fie=(\d+)", data)}
+        if legacy_chars:
+            assert legacy_chars == {chars_b}, (
+                f"the anchored declaration says the character limit is "
+                f"{chars_b.decode()} but the legacy identifier says "
+                f"{sorted(x.decode() for x in legacy_chars)}; 2 routes into the "
+                f"same binary disagree, so one of them is reading the wrong site")
+        if legacy_lines:
+            assert legacy_lines == {lines_b}, (
+                f"the anchored declaration says the line limit is "
+                f"{lines_b.decode()} but the legacy identifier says "
+                f"{sorted(x.decode() for x in legacy_lines)}; 2 routes into the "
+                f"same binary disagree, so one of them is reading the wrong site")
 
     def test_our_constants_do_not_exceed_the_loader(self, sv):
         """Exceeding it would not enlarge the index; it would let the loader

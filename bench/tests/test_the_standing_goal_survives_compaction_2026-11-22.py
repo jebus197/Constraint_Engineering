@@ -202,3 +202,77 @@ def test_the_live_hook_and_the_repo_copy_are_the_same_file():
         "hooks/task_list_pulse.py and ~/.claude/hooks/task_list_pulse.py have "
         "diverged -- re-link with: ln -f hooks/task_list_pulse.py "
         "~/.claude/hooks/task_list_pulse.py")
+
+
+# ------------------------------------------------- the cost of silence, 2026-11-24
+#
+# ★ WHY THESE 2 TESTS EXIST, AND IT COST THE GOAL ABOUT 40 MINUTES OF REAL TURNS.
+# The hook's contract is MUST ALWAYS EXIT 0, and it states the price: "the cost of
+# silence is one absent context line". That was true of its 4 INNER swallows and
+# FALSE of its outer one. `mod.summarise(lst)` was the only unguarded call in
+# `main()`, while `open_roster` beside it had a guard all along -- so a task-list
+# parse error fell through to `except Exception: pass` and cost the WHOLE injected
+# context: [tasks], [entries] and every [goal] line, 3812 characters, with nothing
+# recorded anywhere.
+#
+# The trigger was mundane: an AMENDMENT appended on its OWN LINE between an entry's
+# body and its `<!-- task: ... -->` marker severs the two, so `summarise`'s state
+# counts stop summing to the entry count and it asserts -- 396 entries against 395
+# counted states. B248's amendment is INLINE on its body line and works; mine was
+# not. Neither half was detectable from the hook's output, because its output was
+# empty and its exit code was 0.
+
+
+def _fake_repo(tmp_path, task_list_text):
+    """A minimal tree the live hook will accept, with a task list we control."""
+    (tmp_path / "scripts").mkdir()
+    (tmp_path / "experimental_notes").mkdir()
+    (tmp_path / "scripts" / "task_list_markers.py").write_text(
+        (REPO / "scripts" / "task_list_markers.py").read_text(), encoding="utf-8")
+    (tmp_path / "experimental_notes" / "CDSFL_MASTER_TASK_LIST.md").write_text(
+        task_list_text, encoding="utf-8")
+    (tmp_path / "experimental_notes" / "THE_STANDING_GOAL.md").write_text(
+        (REPO / "experimental_notes" / "THE_STANDING_GOAL.md").read_text(),
+        encoding="utf-8")
+    return tmp_path
+
+
+SEVERED = (
+    "# list\n\n"
+    "**B1. AN ENTRY WHOSE MARKER IS SEVERED FROM ITS BODY.** Added 2026-11-24.\n"
+    "**AMENDMENT to B1, on its own line, which is the defect.** Added 2026-11-24.\n"
+    "<!-- task: B1 | state: OPEN | status: TESTED | evidence: x.py -->\n"
+)
+
+
+@pytest.mark.skipif(not LIVE.is_file(), reason="no live hook on this machine")
+def test_an_unreadable_task_list_costs_ONE_LINE_not_the_whole_context(tmp_path):
+    """The docstring's own cost model, now true of the outer path as well."""
+    repo = _fake_repo(tmp_path, SEVERED)
+    proc = _run_hook(repo)
+    assert proc.returncode == 0, proc.stderr
+    assert proc.stdout.strip(), (
+        "the hook emitted NOTHING on an unreadable task list, which is the "
+        "2026-11-24 defect: a parse error cost the whole context, not one line")
+    ctx = json.loads(proc.stdout)["hookSpecificOutput"]["additionalContext"]
+    assert ctx.startswith("[tasks] "), ctx[:120]
+    assert "[goal]" in ctx, (
+        "the standing goal did not survive an unreadable task list. The goal is "
+        "the one line that must outlive every other failure here, because a "
+        "compaction discards the conversation and not the instruction")
+
+
+@pytest.mark.skipif(not LIVE.is_file(), reason="no live hook on this machine")
+def test_a_total_failure_leaves_a_RECORD_and_still_exits_zero(tmp_path):
+    """A swallowed exception is not a record. The swallow stays; the silence goes."""
+    src = LIVE.read_text()
+    assert "task_list_pulse_errors.log" in src, (
+        "the outer swallow records nothing, so a total failure of this hook is "
+        "indistinguishable from success -- which is how 3812 characters of "
+        "context went missing for about 40 minutes on 2026-11-24")
+    # the recording write must itself be guarded, or recording could break a turn
+    tail = src[src.index("try:\n    main()"):]
+    assert tail.count("except Exception") >= 2, (
+        "the sidecar write is not itself wrapped; a failure to RECORD a failure "
+        f"would then block a prompt, which MUST ALWAYS EXIT 0 forbids\n{tail}")
+    assert "sys.exit(0)" in tail, "the hook must still exit 0 on every path"

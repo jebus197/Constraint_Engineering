@@ -7,7 +7,7 @@ WHY THIS EXISTS. `measured-rate-travels-with-its-script` holds that a rate,
 proportion or count may be cited only if the script producing it is committed
 alongside it. Entries B218, the board's per-guard cost growing with every
 measurement, and B219, a write outside the repository refusing a commit, each
-quote figures that were produced by ad-hoc commands during one session. Without
+quote figures that were produced by ad-hoc commands during 1 session. Without
 this file they are claims ABOUT evidence rather than evidence.
 
 WHAT IT DOES NOT DO, stated rather than implied. It does not re-run a board.
@@ -54,7 +54,7 @@ def _is_root(c: pathlib.Path) -> bool:
 def repo_root(start: pathlib.Path | None = None) -> pathlib.Path:
     """Walk up for a MARKER, from this file and then from the working directory.
 
-    NEVER `parents[N]`: 3 scripts in one session resolved their root by counting
+    NEVER `parents[N]`: 3 scripts in 1 session resolved their root by counting
     path components and 1 of them measured an EMPTY SET from a directory that
     did not exist. The CWD fallback matters because a marker walk from
     `__file__` presumes the file already sits inside the tree, which is true at

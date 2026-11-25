@@ -1,0 +1,267 @@
+{
+  "model": "cc2",
+  "route": "claude_cli",
+  "ok": true,
+  "chars": 25408,
+  "tool_calls": [
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /ok 2>/dev/null; pwd; git -C . rev-parse --short HEAD 2>/dev/null; ls\", \"description\": \"Locate repo root\"}",
+      "t_offset_s": 4.691
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"find / -maxdepth 4 -name \\\"experiment_11_orchestrator.py\\\" -not -path \\\"*/proc/*\\\" 2>/dev/null | head\", \"description\": \"Find orchestrator path\"}",
+      "t_offset_s": 5.759
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"git rev-parse --short HEAD && git status --porcelain | wc -l && sha256sum bench/experiment_11_orchestrator.py scripts/what_it_costs_to_land_one_batch_2026-11-24.py scripts/note_vagueness_lint.py .cdsfl_tmp/precommit_durations.jsonl 2>&1 | cut -c1-16,65-200\", \"description\": \"Check HEAD and digests\"}",
+      "t_offset_s": 11.463
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n '2540,2680p' bench/experiment_11_orchestrator.py\", \"description\": \"Read IDENTITY_CHECKS and run_preflight\"}",
+      "t_offset_s": 12.683
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"shasum -a 256 bench/experiment_11_orchestrator.py scripts/what_it_costs_to_land_one_batch_2026-11-24.py scripts/note_vagueness_lint.py .cdsfl_tmp/precommit_durations.jsonl scripts/what_the_commit_gate_actually_costs_over_time_2026-11-08.py 2>&1; wc -l .cdsfl_tmp/precommit_durations.jsonl\", \"description\": \"Compute digests\"}",
+      "t_offset_s": 21.125
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"timeout 600 python3 scripts/what_it_costs_to_land_one_batch_2026-11-24.py 2>&1 | tail -60\", \"description\": \"Run batch cost producer\", \"run_in_background\": true}",
+      "t_offset_s": 22.598
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"timeout 600 python3 scripts/what_the_commit_gate_actually_costs_over_time_2026-11-08.py 2>&1 | tail -50\", \"description\": \"Run commit gate cost producer\", \"run_in_background\": true}",
+      "t_offset_s": 24.018
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/tmp/claude-501/-private-var-folders-cc-scptwd-s4cgclnjn5937fyjw0000gn-T-cdsfl-panel-0zydy2od-repo/d8268dec-37fd-4ecc-b24f-9caf769cb5ff/tasks/bn19bquib.output\"}",
+      "t_offset_s": 27.491
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_0zydy2od/repo/scripts/what_it_costs_to_land_one_batch_2026-11-24.py\"}",
+      "t_offset_s": 28.453
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 scripts/what_it_costs_to_land_one_batch_2026-11-24.py 2>&1 | tail -45\", \"description\": \"Run batch cost producer\"}",
+      "t_offset_s": 34.218
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"head -2 .cdsfl_tmp/precommit_durations.jsonl; echo '---KEYS---'; python3 -c \\\"\\nimport json,collections\\nrows=[json.loads(l) for l in open('.cdsfl_tmp/precommit_durations.jsonl') if l.strip()]\\nprint(len(rows))\\nc=collections.Counter(tuple(sorted(r.keys())) for r in rows)\\nfor k,v in c.items(): print(v,k)\\n\\\"\", \"description\": \"Inspect ledger schema\"}",
+      "t_offset_s": 36.264
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 -c \\\"\\nimport json,collections\\nrows=[json.loads(l) for l in open('.cdsfl_tmp/precommit_durations.jsonl') if l.strip()]\\ndet=[r for r in rows if (r.get('seconds') or 0)>=120]\\nprint('determinate',len(det))\\nprint('--- staged field values ---')\\nprint(sorted(set(json.dumps(r['staged'])[:60] for r in det if 'staged' in r))[:20])\\nprint('--- runs grouped by head (in order) ---')\\",
+      "t_offset_s": 54.539
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 scripts/what_a_cheap_preflight_is_worth_2026-11-17.py 2>&1 | tail -40\", \"description\": \"Run cheap preflight producer\", \"run_in_background\": true}",
+      "t_offset_s": 55.717
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/tmp/claude-501/-private-var-folders-cc-scptwd-s4cgclnjn5937fyjw0000gn-T-cdsfl-panel-0zydy2od-repo/d8268dec-37fd-4ecc-b24f-9caf769cb5ff/tasks/bwjlji4wm.output\"}",
+      "t_offset_s": 56.73
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 -c \\\"\\nimport json, numpy as np\\nrows=[json.loads(l) for l in open('.cdsfl_tmp/precommit_durations.jsonl') if l.strip()]\\ndet=[r for r in rows if (r.get('seconds') or 0)>=120]\\nx=np.array([1 if int(r['exit'])!=0 else 0 for r in det])\\nn=len(x); k=x.sum()\\nprint('n,k,p',n,k,k/n)\\nprint('IDENTITY CHECK: 1/(1-k/n) == n/(n-k) ?', 1/(1-k/n), n/(n-k))\\n# gaps between successive pass",
+      "t_offset_s": 83.274
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 -c \\\"\\nimport json, numpy as np\\nrows=[json.loads(l) for l in open('.cdsfl_tmp/precommit_durations.jsonl') if l.strip()]\\ndet=[r for r in rows if (r.get('seconds') or 0)>=120]\\nst=[(int(r['staged']), 1 if int(r['exit'])!=0 else 0) for r in det if 'staged' in r]\\nprint('rows with staged:',len(st))\\nimport collections\\nprint(sorted(st))\\ns=np.array([a for a,_ in st],float); y=np",
+      "t_offset_s": 87.256
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 bench/tools/run_simulated_experiment.py --help 2>&1 | head -40\", \"description\": \"Launcher help\"}",
+      "t_offset_s": 114.262
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 -m pytest -q bench/tests/test_the_nineteen_producers_run_2026-11-17.py 2>&1 | tail -20\", \"description\": \"Run producers test\", \"run_in_background\": true}",
+      "t_offset_s": 115.975
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 scripts/preflight_health_check_2026-10-06.py --all 2>&1 | tail -35\", \"description\": \"Preflight health check\", \"run_in_background\": true}",
+      "t_offset_s": 117.24
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 -c \\\"\\nimport json, numpy as np\\nfrom scipy import stats\\nrows=[json.loads(l) for l in open('.cdsfl_tmp/precommit_durations.jsonl') if l.strip()]\\ndet=[r for r in rows if (r.get('seconds') or 0)>=120]\\nx=np.array([1 if int(r['exit'])!=0 else 0 for r in det])\\nn=len(x); k=int(x.sum())\\n# Wald-Wolfowitz runs test\\nruns=1+int((x[1:]!=x[:-1]).sum()); n1=k; n0=n-k\\nmu=2*n0*n1/n+1; ",
+      "t_offset_s": 157.841
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"B249\\\\|B255\\\\|B256\\\\|B257\\\\|B258\\\" experimental_notes/CDSFL_MASTER_TASK_LIST.md | head -40\", \"description\": \"Find task list entries\"}",
+      "t_offset_s": 158.939
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"which wolframscript && wolframscript -code 'N[FisherRatioTest]' 2>&1 | head -3 || echo \\\"WOLFRAM ABSENT\\\"\", \"description\": \"Check wolframscript availability\"}",
+      "t_offset_s": 172.275
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat \\\"/private/tmp/claude-501/-private-var-folders-cc-scptwd-s4cgclnjn5937fyjw0000gn-T-cdsfl-panel-0zydy2od-repo/d8268dec-37fd-4ecc-b24f-9caf769cb5ff/tasks/b5ea6mlr4.output\\\" | tail -30\", \"description\": \"Read preflight health output\"}",
+      "t_offset_s": 173.728
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"all 4 table\\\\|4 table\\\\|tables\\\\b\\\\|TABLES\\\" scripts/preflight_health_check_2026-10-06.py | head -20\", \"description\": \"Find the 4 tables\"}",
+      "t_offset_s": 185.626
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat \\\"/private/tmp/claude-501/-private-var-folders-cc-scptwd-s4cgclnjn5937fyjw0000gn-T-cdsfl-panel-0zydy2od-repo/d8268dec-37fd-4ecc-b24f-9caf769cb5ff/tasks/br5a7l4kg.output\\\" | tail -15\", \"description\": \"pytest result\"}",
+      "t_offset_s": 186.96
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n '305,330p;388,410p' scripts/preflight_health_check_2026-10-06.py\", \"description\": \"Read table registry in health check\"}",
+      "t_offset_s": 192.85
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 -c \\\"\\nimport bench.experiment_11_orchestrator as o\\nprint('imported ok')\\nprint('labels', sorted(o.IDENTITY_CHECKS))\\nprint('Fable', o.IDENTITY_CHECKS['Fable'])\\nprint('CC2', o.IDENTITY_CHECKS['CC2'])\\nprint('STRUCTURED_FIELDS', o.STRUCTURED_FIELDS)\\n\\\" 2>&1 | tail -10\", \"description\": \"Test import of orchestrator\"}",
+      "t_offset_s": 214.324
+    },
+    {
+      "name": "Write",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_0zydy2od/repo/scripts/do_the_preflight_gates_measure_what_they_name_2026-11-24.py\", \"content\": \"\\\"\\\"\\\"FALSIFIER: do the preflight's 2 gates measure the quantity their names claim?\\n\\nDestination: `scripts/`. Written by the `cc2` seat for the panel of 2026-11-24,\\ntargets 1 and 2 of the brief.\\n\\nIt imports the REAL",
+      "t_offset_s": 281.671
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"touch scripts/.wtest 2>&1 && echo WRITABLE && rm scripts/.wtest; ls -ld . scripts bench\", \"description\": \"Check write permission\"}",
+      "t_offset_s": 286.624
+    },
+    {
+      "name": "Write",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_0zydy2od/repo/scripts/do_the_preflight_gates_measure_what_they_name_2026-11-24.py\", \"content\": \"\\\"\\\"\\\"FALSIFIER: do the preflight's 2 gates measure the quantity their names claim?\\n\\nDestination: `scripts/`. Written by the `cc2` seat for the panel of 2026-11-24,\\ntargets 1 and 2 of the brief.\\n\\nIt imports the REAL",
+      "t_offset_s": 316.151
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat > scripts/do_the_preflight_gates_measure_what_they_name_2026-11-24.py <<'PYEOF'\\n\\\"\\\"\\\"FALSIFIER: do the preflight's 2 gates measure the quantity their names claim?\\n\\nDestination: `scripts/`. Written by the `cc2` seat for the panel of 2026-11-24,\\ntargets 1 and 2 of the brief.\\n\\nIt imports the REAL `bench/experiment_11_orchestrator.py` -- the identity table and\\nthe field list a",
+      "t_offset_s": 346.133
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat > scripts/are_the_boards_actually_independent_2026-11-24.py <<'PYEOF'\\n\\\"\\\"\\\"Are commit boards INDEPENDENT? The ledger answers, and the answer is no.\\n\\nDestination: `scripts/`. Written by the `cc2` seat for the panel of 2026-11-24,\\ntarget 4 of the brief.\\n\\n* WHY THIS EXISTS. `scripts/what_it_costs_to_land_one_batch_2026-11-24.py` derives\\n  E[boards] = 1/(1-p) from the recurren",
+      "t_offset_s": 399.169
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /Users/georgejackson/Developer_Projects/Constraint_Engineering 2>/dev/null; ./bench/tools/wolfram_gate/serial/wolframscript -code '\\npdf[x_]:=Binomial[61,x]*Binomial[60,61-x]/Binomial[121,61];\\nobs=pdf[25];\\nrng=Range[Max[0,61-60],Min[61,61]];\\ntwo=Total[Select[rng,pdf[#]<=obs&]/.x_Integer:>pdf[x]];\\nPrint[\\\"Fisher two-sided p = \\\",N[two,10]];\\nPrint[\\\"identity 1/(1-k/n)-n/(n-k) at",
+      "t_offset_s": 414.424
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"^import re\\\\|^import \\\\|^from \\\" bench/experiment_11_orchestrator.py | head -20\", \"description\": \"Check imports\"}",
+      "t_offset_s": 442.792
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'PYEOF'\\nimport pathlib\\np = pathlib.Path(\\\"bench/experiment_11_orchestrator.py\\\")\\nsrc = p.read_text()\\norig = src\\n\\n# ---- FIX 1: make the Fable identity row a MODEL check, not a VENDOR check ----\\nold1 = '''    \\\"Fable\\\": {\\n        \\\"accept\\\": [\\\"fable\\\", \\\"claude\\\", \\\"anthropic\\\"],\\n        \\\"reject\\\": [\\\"sonnet\\\", \\\"haiku\\\", \\\"opus\\\", \\\"claude-3\\\"],\\n    },'''\\nnew1",
+      "t_offset_s": 476.04
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n '336,400p' scripts/preflight_health_check_2026-10-06.py\", \"description\": \"Read health check import region\"}",
+      "t_offset_s": 483.265
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'PYEOF'\\nimport pathlib\\np = pathlib.Path(\\\"scripts/preflight_health_check_2026-10-06.py\\\")\\nsrc = p.read_text()\\n\\nold = '''    tables = {\\n        \\\"runner_core.MODEL_SPECS\\\": (getattr(rc, \\\"MODEL_SPECS\\\", {}), base),\\n        \\\"runner_core.INITIAL_FINGERPRINTS\\\":\\n            (getattr(rc, \\\"INITIAL_FINGERPRINTS\\\", {}), base),\\n        \\\"composer.PHENOTYPE_TRANSFORMS\\\":\\",
+      "t_offset_s": 502.719
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 -c \\\"\\nimport inspect, bench.experiment_11_orchestrator as o\\nprint(inspect.signature(o.dispatch))\\nprint(inspect.signature(o.save_output))\\nprint([f.name for f in __import__('dataclasses').fields(o.ModelConfig)])\\n\\\" 2>&1 | head\", \"description\": \"Inspect signatures for monkeypatching\"}",
+      "t_offset_s": 514.886
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat > bench/tests/test_the_preflight_gates_measure_what_they_name_2026-11-24.py <<'PYEOF'\\n\\\"\\\"\\\"The 2 preflight gates must measure the quantity their names claim.\\n\\nWritten by the `cc2` panel seat, 2026-11-24, for targets 1 and 2 of that night's\\nbrief. Every test here imports the REAL `bench/experiment_11_orchestrator.py` and\\ndrives `run_preflight` itself with `dispatch` stubbed, ",
+      "t_offset_s": 563.823
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'PYEOF'\\nimport pathlib\\np = pathlib.Path(\\\"bench/tests/test_the_preflight_gates_measure_what_they_name_2026-11-24.py\\\")\\ns = p.read_text()\\ns = s.replace(\\n 'model = orch.ModelConfig(label=label, model_id=\\\"stub\\\", api=\\\"stub\\\", role=\\\"panel\\\")',\\n 'model = orch.ModelConfig(\\\\n        label=label, model_id=\\\"stub\\\", api=\\\"stub\\\", role=\\\"panel\\\",\\\\n        system_prompt_pa",
+      "t_offset_s": 569.042
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -i '' 's/role=\\\"panel\\\"/role=\\\"participant\\\"/' bench/tests/test_the_preflight_gates_measure_what_they_name_2026-11-24.py\\npython3 -m pytest -q bench/tests/test_the_preflight_gates_measure_what_they_name_2026-11-24.py 2>&1 | tail -20\", \"description\": \"Use declared role and rerun\"}",
+      "t_offset_s": 574.174
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 scripts/do_the_preflight_gates_measure_what_they_name_2026-11-24.py 2>&1 | sed -n '6,40p'; echo \\\"EXIT=$?\\\"\", \"description\": \"Re-run gates falsifier after fix\"}",
+      "t_offset_s": 587.911
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'PYEOF'\\nimport pathlib, re\\nnotes = sorted(pathlib.Path('.').rglob('*.md'))\\nnotes = [n for n in notes if '.git' not in str(n)]\\nSPELLED = re.compile(r'\\\\b(zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty|hundred|thousand)\\\\b', re.I)\\nWIKI = re.compile(r'\\\\[\\\\[[^\\\\]]*\\\\]\\\\]')\\ntot=inwiki=0; files=0\\nfor n in notes:\\n    try: t=n.read_text(",
+      "t_offset_s": 592.305
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"wikilink\\\\|\\\\[\\\\[\\\" scripts/note_vagueness_lint.py | head -15; echo \\\"---SPELLED---\\\"; grep -n \\\"SPELLED\\\\|spelled\\\" scripts/note_vagueness_lint.py | head -10\", \"description\": \"Check lint wikilink handling\"}",
+      "t_offset_s": 618.972
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 -m pytest -q bench/tests/test_the_nineteen_producers_run_2026-11-17.py 2>&1 | tail -8\", \"description\": \"Regression check producers test\", \"run_in_background\": true}",
+      "t_offset_s": 628.845
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 scripts/what_it_costs_to_land_one_batch_2026-11-24.py 2>&1 | sed -n '4,12p'; echo \\\"--- git-less tree, files I added/changed ---\\\"; ls -la scripts/do_the_preflight_gates_measure_what_they_name_2026-11-24.py scripts/are_the_boards_actually_independent_2026-11-24.py bench/tests/test_the_preflight_gates_measure_what_they_name_2026-11-24.py\", \"description\": \"Confirm figures and de",
+      "t_offset_s": 631.192
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sleep 1; cat \\\"/private/tmp/claude-501/-private-var-folders-cc-scptwd-s4cgclnjn5937fyjw0000gn-T-cdsfl-panel-0zydy2od-repo/d8268dec-37fd-4ecc-b24f-9caf769cb5ff/tasks/bfu1e4za1.output\\\" 2>/dev/null | tail -8\", \"description\": \"Check producers test result\"}",
+      "t_offset_s": 637.56
+    },
+    {
+      "name": "Monitor",
+      "input_preview": "{\"shellId\": \"bfu1e4za1\", \"until\": \"output contains \\\"passed\\\" or \\\"failed\\\" or \\\"error\\\"\", \"timeout\": \"120\"}",
+      "t_offset_s": 641.278
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"for i in 1 2 3 4 5 6 7 8 9 10 11 12; do if grep -qE \\\"passed|failed|error\\\" \\\"/private/tmp/claude-501/-private-var-folders-cc-scptwd-s4cgclnjn5937fyjw0000gn-T-cdsfl-panel-0zydy2od-repo/d8268dec-37fd-4ecc-b24f-9caf769cb5ff/tasks/bfu1e4za1.output\\\" 2>/dev/null; then break; fi; sleep 8; done; tail -6 \\\"/private/tmp/claude-501/-private-var-folders-cc-scptwd-s4cgclnjn5937fyjw0000gn-T-cdsfl",
+      "t_offset_s": 646.208
+    }
+  ],
+  "n_tool_calls": 49,
+  "stopped_reason": null,
+  "tool_iterations": null,
+  "elapsed_s": 828.4,
+  "response": "26 passed \u2014 no regression from my changes. Writing up.\n\n---\n\n# `cc2` seat \u2014 panel of 2026-11-24\n\n**Digest check:** all five artefacts I recomputed match the dispatch table byte-for-byte (`experiment_11_orchestrator.py` `582cda1b0287133d`, `what_it_costs_to_land_one_batch` `b8d1236ddbd59444`, `note_vagueness_lint.py` `4fbc4f0ad9fed66a`, `precommit_durations.jsonl` `df96c41d199cbfc9`, `what_the_commit_gate_actually_costs` `6fe0d6e59494190b`). **Every declared figure reproduced exactly** \u2014 61 of 122 = 0.500000, E[boards] 2.000000, 71.7077 min, Wilson [0.412641, 0.587359], boards interval 1.702537\u20132.423412, minutes 61.0425\u201386.8886, factor 1.423412. No drift in the declared set.\n\n---\n\n## TARGET 1 \u2014 the Fable identity entry\n\n**verdict: UNSOUND**\n\n**reasoning.** It takes the convenient reading, and the brief's own attack lands. `accept: [\"fable\", \"claude\", \"anthropic\"]` is a vendor check wearing a model check's name. I drove the real decision expression with three replies a misrouted Claude would plausibly give; all three passed as Fable. The decisive measurement is the counterfactual: `accept: [\"fable\"]` **still passes the reply Fable actually gave**, because the model ID `claude-fable-5` contains the token. So the permissive terms bought *no* coverage and cost the entire discrimination \u2014 this is not a tightness/coverage trade, it is a strict loss. Accepting only `fable` is strictly better, confirmed.\n\nThe brief asks what breaks if the CLI returns a reply that never says `fable`. The seat fails and the preflight refuses the run. That is the **right** failure: too-tight fails *closed* (costs a rerun, loses no measurement), vendor-only fails *open* (wrong model seated, findings attributed to a model that never produced them \u2014 the Exp 48 class of harm, a measurement indistinguishable from a real one). I chose fail-closed deliberately.\n\nI also found the **larger defect the brief did not ask about**: an unregistered label is silently unpassable *and* `scripts/preflight_health_check_2026-10-06.py` reads **4 of the 12 per-model tables its own docstring counts**, prints `present in all 4 table(s)`, and `IDENTITY_CHECKS` was not among them. For the whole two months Fable could not pass identity, the health check reported it fully registered and the board was green. That is precisely the \"capability lost with no error\" shape that check exists to make loud.\n\n**falsifier.**\n```\npython3 scripts/do_the_preflight_gates_measure_what_they_name_2026-11-24.py\npython3 -m pytest -q bench/tests/test_the_preflight_gates_measure_what_they_name_2026-11-24.py\n```\n**falsifier_output** (before repair):\n```\n  the real Fable reply passes          : True\n  untiered Claude substitute passes    : True\n  vendor-only substitute passes        : True\n  accept=['fable'] on the real reply   : True\n  accept=['fable'] on substitute a     : False\n  accept=['fable'] on substitute b     : False\nFALSIFIED\n```\nAfter repair: substitutes `False`, real reply `True`; `12 passed in 0.58s`; health check `present in all 5 table(s)`, `8 of 8 checks passed`; regression `26 passed in 59.48s`.\n\n**composability (measured, not judged).** Two named properties \u2014 (A) rejects a non-Fable Anthropic reply; (B) a seat with no row is reported with its cause named. Tighten-alone: A yes, B no. Name-the-missing-row-alone: A no, B yes. Composed: A yes, B yes. Neither half dominates the other and the composition dominates both on the conjunction, so both ship. Had either alone scored yes on both, I would have shipped the single fix. Locked in `test_the_composed_identity_repair_dominates_each_half_on_both_properties`.\n\n**refutation_condition.** Produce a genuine Fable CLI reply that omits the token `fable` in every casing \u2014 then `accept: [\"fable\"]` refuses a real seat and my fix is the worse trade. Or show the Fable route is cryptographically pinned upstream so substitution is impossible, which would make the whole entry decorative.\n\n**fix_path.** `bench/experiment_11_orchestrator.py`, `scripts/preflight_health_check_2026-10-06.py`, `bench/tests/test_the_preflight_gates_measure_what_they_name_2026-11-24.py`\n\n**Disagreement with the framing.** The brief frames this as \"does adding `claude` reproduce the DeepSeek weakness?\" That asks about a *resemblance between entries*. The defect is not in any entry \u2014 it is that `IDENTITY_CHECKS` is an unguarded lookup with a silent empty default, and no instrument reads it. Fix all six rows and a seventh seat reproduces the two silent months exactly. The brief debates a table row; the load-bearing question is the missing registration guard.\n\n---\n\n## TARGET 2 \u2014 the compliance gate\n\n**verdict: UNSOUND**\n\n**reasoning.** The decision protects the schedule, and the schedule reasoning is actually sound \u2014 tightening an acceptance predicate before a shakedown can refuse the run it exists to clear. But the brief's own premise is too charitable. It says \"a genuine prose answer passes at 4 of 6\", framing this as a *loose* structure check. It is not a structure check at all. `VERDICT`, `EVIDENCE`, `CONFIDENCE` and `RESPONSE` are ordinary English words, the gate uppercases the reply and tests bare substring membership, so it measures **English vocabulary**. I ran prose carrying zero structured output \u2014 *\"The evidence for this is completely standard, and I have high confidence in that response, so my verdict is that it holds.\"* \u2014 and it scored exactly 4/6 and PASSED.\n\nSo the brief's question (\"omit the column or qualify it?\") rests on a false dichotomy, and both horns are wrong. Omitting violates the additive standard. Qualifying leaves a column named `compliance_pass` that does not carry compliance \u2014 and per the falsifier-integrity directive, a measurement indistinguishable from a real one is *worse* than no measurement. The third option discharges both: **leave the gate exactly as it is and compute the claimed quantity alongside it.** A field counts only as a line-initial label followed by a colon or dash.\n\n**Measured dominance over both alternatives:** property 1, can the gate newly refuse a run the old gate cleared? leave-it no / tighten **yes (the stated risk)** / dual-record no. Property 2, does the column separate structure from prose? leave-it no / tighten yes / dual-record yes. Dual-record is the only option scoring correctly on both, so it dominates \u2014 and nothing is removed, satisfying the additive standard.\n\n**falsifier.** `python3 -m pytest -q bench/tests/test_the_preflight_gates_measure_what_they_name_2026-11-24.py`\n\n**falsifier_output.** `12 passed in 0.58s`. Per fixture: bare prose \u2192 `compliance_pass True`, `compliance_structure_pass False`; structured \u2192 both `True`, 6/6 labelled; prompt echoed \u2192 substring 6/6, structure `False`; blank \u2192 both `False`.\n\n**Honest limitation:** the standalone falsifier still prints FALSIFIED on the compliance items, because the substring gate's defect **is still present by design** \u2014 I did not tighten it. Its item 1 (unregistered seat) is also a scope limit of that script: it mirrors only the decision expression, not the new `raise KeyError` in `run_preflight`. The pytest covers that path properly. I report this rather than editing the falsifier green.\n\n**refutation_condition.** Show a real seat whose genuine structured output fails the line-initial-label test (e.g. a route that strips newlines) \u2014 then the new column under-reports and must be loosened before anything quotes it.\n\n**fix_path.** `bench/experiment_11_orchestrator.py` (+ metadata now carries `compliance_structure_pass`, `compliance_labelled_fields`)\n\n**Disagreement with the framing.** \"Permissive gate\" is the wrong formal description and it is doing real work in the decision. A permissive gate admits too much of the right *kind*; this one measures a different *variable*. Call it permissive and leaving it looks like accepting a known error rate; call it a vocabulary counter and it is obvious the column is uninterpretable. The brief's framing is what makes \"record and don't fix\" sound defensible.\n\n---\n\n## TARGET 3 \u2014 one board for everything\n\n**verdict: UNSOUND** \u2014 not the decision, but the labelling, and the brief invited exactly this.\n\n**reasoning.** The brief says: *\"Is there a measurement in the ledger that bears on whether larger batches refuse more often? If there is not, say so.\"* There is. The producer prints *\"NOT MEASURED: whether larger batches refuse more often. The ledger records no batch size, so that question is unanswerable from it.\"* **That sentence is false about the file the producer already reads.** 30 of the 122 determinate rows carry a `staged` count, ranging 4 to 111 \u2014 and the row with `staged: 111`, which is this batch's own size, carries `exit: 1`.\n\nSo I ran it. Logistic slope **+0.009340** per staged file, 95% CI [\u22120.019931, +0.038610], p = 0.531707; Spearman \u03c1 = 0.086, p = 0.650. Not significant. **But the correct reading is not \"no effect\":** across the observed 107-file span the odds ratio is **2.7166**, CI [0.1185, 62.2595]. The interval admits a large adverse effect, and the point estimate's *sign is adverse*.\n\nThat changes the verdict's character. The decision is not \"a judgement in the absence of measurement\" \u2014 it is **a judgement taken against the sign of the only measurement available**, which is a weaker position and must be recorded as such. Labelling it merely \"a judgement\" takes the convenient reading one more time.\n\n**falsifier.** `python3 scripts/are_the_boards_actually_independent_2026-11-24.py`\n\n**falsifier_output.**\n```\n-- 4. 'the ledger records no batch size' -- it does -------------\n  determinate rows carrying a `staged` count: 30 of 122\n  staged range 4 to 111; 17 refusals of 30\n  Spearman rho = 0.086338, p = 0.650084\n  logistic slope per staged file = +0.009340  95 per cent CI [-0.019931, +0.038610], p = 0.531707\n  odds ratio across the observed span of 107 files: 2.7166  CI [0.1185, 62.2595]\n```\n\n**refutation_condition.** Show `staged` is not a batch-size proxy (e.g. it counts something else, or is written post-hoc on passing boards only \u2014 which would make this selection-biased and my regression void). I did not verify what writes that field; that is the weakest link in this finding and I flag it as such.\n\n**fix_path.** `scripts/are_the_boards_actually_independent_2026-11-24.py`\n\n**Disagreement with the framing.** The brief offers \"measurement exists\" or \"label it a judgement\" as exhaustive. The actual state is a third thing \u2014 an underpowered measurement whose point estimate opposes the decision \u2014 and that is strictly worse for the decision than \"no data\", because it cannot be reported as neutral.\n\n---\n\n## TARGET 4 \u2014 the planning figure\n\n**verdict: UNSOUND.** The brief is right that this is the strongest attack, and the answer to its three-way question is **OVER-estimate, and determinate, not indeterminate.**\n\n**reasoning, in two parts.**\n\n**(a) The point estimate is an algebraic identity, not a prediction.** SymPy: `1/(1-k/n) \u2212 n/(n-k)` simplifies to `0`. So E[boards] = 122/61 = **2 exactly** \u2014 a ratio of the counts. The geometric model contributes no information beyond that ratio. Its SymPy derivation and 200,000-trial NumPy simulation both verify *that identity* (that numpy's geometric has mean 1/(1\u2212p)); **neither route touches independence, which is the only load-bearing assumption.** Two verification routes were spent on the part never in doubt. That is the defect, and it is why the figure felt well-supported.\n\n**(b) Independence is falsified by the same file, on two independent tests.** Transition table [[25,36],[36,24]]: P(refuse | previous refused) = 24/60 = **0.400**, P(refuse | previous passed) = 36/61 = **0.590**. Fisher exact two-sided p = **0.045927** (route A); Wald\u2013Wolfowitz runs test, 73 runs against 62.0 expected, z = 2.0001, p = **0.045493** (route B). Cross-checked on Wolfram: Fisher p = 0.04592673902630714, agreeing with SciPy to 15 digits (*Wolfram Language, local Wolfram Engine*). Boards are **negatively** autocorrelated \u2014 the repair mechanism the brief hypothesised, now measured.\n\nSo for batch 16, which has four consecutive refusals, the right conditional is 24/60 = 0.400, giving **E[boards] = 1.6667** (Wolfram: 1.66666\u2026), Wilson interval [1.3999, 2.1112], **E[minutes] = 59.76** [50.19, 75.70] \u2014 against the marginal 2.000 / 71.7077. The marginal rate is the expectation for a **randomly chosen** batch and is the wrong quantity for a specific prepared one, exactly as the brief suspected.\n\n**And on \"is printing an assumption an adequate substitute for conditioning on it?\" \u2014 No, and this case is the clean demonstration.** The producer prints `assumes_independent_boards: True` and asserts the conditional probability \"is not this marginal rate\" \u2014 then declines to compute it, while the data needed sit in the file it already opened and parsed in order. Printing an assumption discharges the duty to *disclose*; it does not discharge the duty to *test*. Where the test is free, disclosure is not a substitute \u2014 it converts a falsifiable claim into a labelled one, which under \u00a73 is residual falsification debt, not convergence. **Best of all, none of this modelling is needed:** the ledger measures boards-per-landing directly \u2014 61 completed landings, distribution {1:25, 2:22, 3:9, 4:3, 5:2}, mean **1.934426**, assuming nothing, plus 4 right-censored boards at the tail. The simplest sufficient solution was to count.\n\n**On Wilson and whether a point estimate may be used at all.** The interval spanning a factor of 1.423412 is not itself disqualifying \u2014 a factor-1.4 planning figure is usable for scheduling. What disqualifies the point estimate is that it is the *wrong estimator*, conditioning on nothing when conditioning is available. The honest statement is the **conditional** interval [1.40, 2.11] boards / [50.2, 75.7] min for a prepared batch, and the direct empirical 1.934 as the assumption-free cross-check. The producer's propagation of Wilson through 1/(1\u2212p) is correct and I verified the monotonicity assertion executes \u2014 it is good work on an estimator that should not have been the headline.\n\n**falsifier.** `python3 scripts/are_the_boards_actually_independent_2026-11-24.py`\n\n**falsifier_output.**\n```\n  SymPy: 1/(1-k/n) - n/(n-k) simplifies to 0\n  P(refuse | previous REFUSED) = 24/60 = 0.400000\n  P(refuse | previous PASSED)  = 36/61 = 0.590164\n  route A, Fisher exact two-sided p = 0.045927\n  route B, runs test: runs=73 expected=62.0000 z=2.0001 p=0.045493\n  independence holds at the 5 per cent level: False\n  conditional refusal rate for a JUST-REPAIRED batch: 24/60 = 0.400000\n    E[boards] = 1.666667  interval [1.399962, 2.111217]\n    E[minutes] = 59.7564  interval [50.1940, 75.6952]\n  mean = 1.934426   (no independence assumed)\n```\n\n**refutation_condition.** Two routes would overturn me. (i) Both p-values sit at \u22480.046 \u2014 marginal, and this is a post-hoc test I chose after seeing the sequence, so a multiplicity correction over the family of serial tests I might have run could push it above 0.05. I have **not** applied one, and state that as the weakness in my own finding. (ii) Show the negative autocorrelation is an artefact of how the ledger is written \u2014 e.g. passing boards appended under different conditions than refusing ones \u2014 and the transition table is confounded rather than causal.\n\n**fix_path.** `scripts/are_the_boards_actually_independent_2026-11-24.py`. I deliberately did **not** edit `what_it_costs_to_land_one_batch_2026-11-24.py`: it is a declared figure source the validator re-executes, and silently changing its numbers mid-round would corrupt the record this brief is being checked against. The repair is an adjacent instrument; retiring the marginal figure is the author's call.\n\n**Disagreement with the framing.** The brief asks whether 2 boards is an over- or under-estimate \u2014 treating the estimator as given and its *bias* as the question. The prior question is whether a model is needed at all. The ledger records the outcome directly; 1/(1\u2212p) estimates by assumption something the file already contains by observation. And the brief's \"stated in integers so nothing here needs trusting\" misplaces the trust: the integers were never in doubt and I reproduced them exactly. What needed trusting was independence, which is not an integer, and which fails.\n\n---\n\n## TARGET 5 \u2014 the second ticket, and the lint\n\n**verdict: UNDECIDED** on the ticket; **SOUND** on the lint, with one material qualification.\n\n**reasoning, the ticket.** I cannot decide this on the available evidence and will not guess. The facts as stated are self-consistent and the record is truthful \u2014 B256 does propose a fix, so a `pf`-kinded ticket is not a false statement, and the project's stated rule (several kinds per issue, first filed decides primary) is applied as written rather than bent. That is not manufacturing evidence.\n\nBut the brief's own framing contains the finding, and it is sharper than either option offered. The sequence was: a guard went red \u2192 the guard was correct that no ticket existed at the computed identity \u2192 **the identity itself is computed by a heuristic the brief states is KNOWN WRONG** \u2192 a ticket was created at the wrong-but-computed identity. So the second ticket is a true record *of a false identity*. It does not satisfy the guard by lying; it satisfies the guard by **ratifying the defect in the identity function**, and every future entry whose kind the heuristic misreads now has the same remedy available. That is the mechanism by which \"a second ticket per entry, adopted as a pattern, inflates the register's counts\" \u2014 and the brief is right to worry.\n\nWhat makes this UNDECIDED rather than UNSOUND: the alternative \u2014 leave the guard red and record the heuristic as the defect \u2014 is only clearly better if a red guard can *stay* red without blocking the board. If the board refuses on it, that route costs a sixth refusal to record something already recorded, which the correct reader (proven 4-of-4 mentions red, deliberately unwired because it would re-kind entries and strand four tickets) will fix properly later. I could not determine the board's behaviour on a persistently-red guard within this dispatch, and that fact decides the target. I flag the asymmetry: the chosen route is cheap and leaves a latent pattern; the alternative is expensive and leaves a clean record.\n\n**reasoning, the lint.** Declining is **discipline**, and the reasoning given is the right reasoning: altering a live gate to silence a finding on your own file mid-batch is the move the falsifier-integrity directive names explicitly (\"do not modify, delete, weaken or skip a test to make it pass\"). I confirmed the checker has **no wikilink-aware path at all** \u2014 zero occurrences of `wikilink` or `[[` in all 98,322 bytes of `scripts/note_vagueness_lint.py`. So it is a genuine false positive, correctly left standing.\n\n**The material qualification, and it is a figure problem.** I could not reproduce \"10 of 25,243\". My independent scan over 1,638 notes found 117,847 spelled numbers and **0** inside a wikilink. That does *not* refute the brief \u2014 my regex matches single number-words while the lint flags only *compound* spelled numbers (line 83), which explains the 117,847/25,243 gap entirely. The point is different: **this is the only quantitative figure in the brief with no entry in the declared-figures table**, so the validator never re-executes it. The one number used to justify declining a fix is the one number not instrumented. \"10 in 25,243 is negligible\" is load-bearing and uncheckable as filed. That is the finding, and it is above threshold under category 3 \u2014 verification-integrity \u2014 not because the figure is wrong but because nothing can tell.\n\n**falsifier.**\n```\ngrep -n \"wikilink\\|\\[\\[\" scripts/note_vagueness_lint.py     # \u2192 no output\npython3 - <<'PY' ... (independent scan, 1,638 notes) ... PY\n```\n**falsifier_output.**\n```\n---SPELLED---          (no wikilink hits above this marker)\nnotes scanned      : 1638\nspelled numbers    : 117847\ninside a wikilink  : 0\nWilson 95%: (0.0, 3.2595938842205084e-05)\n```\n\n**refutation_condition.** Ticket: show the board tolerates a persistently-red guard without refusing \u2014 then leaving it red was strictly available and the second ticket becomes UNSOUND. Lint: declare the 10/25,243 figure with a producer path that re-executes; if it lands near 10/25,243, my qualification dissolves and the verdict is SOUND unqualified.\n\n**fix_path.** `none` \u2014 deliberately. Both halves of this target are records and gates that are correct to leave alone; writing code here would be the elaborate fix the simplest-sufficient standard warns against.\n\n**Disagreement with the framing.** The brief presents the ticket as a two-way choice between a truthful record and a manufactured one. It is both at once \u2014 truthful content at a false identity \u2014 and that third description is the one that generalises into the pattern the brief fears. On the lint, the brief asks \"discipline or unfixed false positive\", but those are not alternatives: it is an unfixed false positive *and* declining to fix it was right. The real question, which the framing does not ask, is whether the justifying figure is checkable. It is not.\n\n---\n\n## On the two instrument questions\n\n**Wilson \u2014 answered under target 4.** A factor-1.42 interval does not forbid a point estimate; the estimator being unconditioned does. Use [1.40, 2.11] boards, or better, the directly observed 1.934.\n\n**Gamma \u2014 the prediction is NOT falsifiable as stated, and the brief's own suspicion is correct.** \"The gate will be consulted every round and will not fire\" is unfalsifiable on a converging arm, because the pause predicate is a *conjunction* including gamma_critical short of threshold with no improvement across the window. On a run that converges at round 3 of 16, the no-improvement conjunct is never satisfied, so non-firing is entailed by the arm's convergence and observing it confirms nothing about the gate. Confirming it fires correctly requires a **deliberately stalling arm**; confirming it *cannot* misfire requires the converging arm. These are two different experiments and only one is scheduled. The two-sided gate is the right comparison \u2014 it has the same conjunctive shape (flattened curve **and** K consecutive empty rounds) and has a reference outcome at exp45 round 3 \u2014 so the stalling arm is constructible from existing machinery. The prediction as written is a tautology dressed as a forecast.\n\n**Severity:** not reached for. Nothing in this batch touches the severity proxy or the critical cut.\n\n---\n\n## Deliverables, written into the sandbox tree\n\n| path | what it is | status |\n|---|---|---|\n| `bench/experiment_11_orchestrator.py` | Fable row \u2192 `accept: [\"fable\"]`; loud `KeyError` naming a missing row; `compliance_structure_pass` / `compliance_labelled_fields` recorded beside the unchanged gate; both carried into saved metadata | **modified** |\n| `scripts/preflight_health_check_2026-10-06.py` | `orchestrator.IDENTITY_CHECKS` registered as a 5th table, degrading not failing if unreadable | **modified** |\n| `bench/tests/test_the_preflight_gates_measure_what_they_name_2026-11-24.py` | 12 tests; drives the real `run_preflight` with `dispatch` stubbed; includes the composability dominance measurement | **new, 12 passed** |\n| `scripts/do_the_preflight_gates_measure_what_they_name_2026-11-24.py` | standalone falsifier, imports the real module, pins the decision to source text | **new** |\n| `scripts/are_the_boards_actually_independent_2026-11-24.py` | the target-4 instrument: identity, 2 independence tests, conditional estimate, assumption-free estimator, `staged` regression | **new** |\n\nRegression: `26 passed in 59.48s` on `test_the_nineteen_producers_run_2026-11-17.py` after all edits. No mutation harness and no full board was run.\n\n## figure_drift\n\n- **All declared figures reproduced exactly.** No drift in the instrumented set.\n- **The Fable fix IS in the dispatched tree**, contrary to the brief's statement that it \"is NOT in the tree: it exists as a patch script\". The row was live in `bench/experiment_11_orchestrator.py` at digest `582cda1b0287133d`, the digest the brief itself declares. The instruction to apply it only to a copy was unexecutable as written.\n- **`10 of 25,243` spelled numbers in wikilinks: not reproduced** \u2014 my independent scan gave 0 of 117,847 over 1,638 notes. Different regex (single vs. compound number-words), so this is non-reproduction, not refutation. Both from the same revision. The figure has no declared producer.\n- Ledger holds 152 rows / 122 determinate at my run, matching the brief. No drift, but it is unversioned and will drift on the next board.\n\n## Termination\n\n**Six passes.** Pass 1 read the artefacts and ran the five required instruments. Pass 2 discovered the `head`/`staged` structure in the ledger. Pass 3 tested independence on two routes plus Wolfram. Pass 4 built and ran the gates falsifier. Pass 5 applied and verified the fixes. Pass 6 checked the lint claim and produced one new material finding \u2014 the undeclared figure. A seventh pass would have examined what writes the `staged` field, which is the stated weak link in target 3; I ran out of dispatch rather than out of findings, so **target 3 carries residual falsification debt** and this is budget exhaustion, not convergence. Targets 1, 2 and 4 are convergent: their falsifiers executed and their claims are tool-decided.",
+  "t_start_epoch": 1795543344.762484,
+  "t_end_epoch": 1795544173.171833,
+  "attempts": [
+    {
+      "attempt": 1,
+      "path": "/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_0zydy2od/repo",
+      "built": false
+    }
+  ]
+}

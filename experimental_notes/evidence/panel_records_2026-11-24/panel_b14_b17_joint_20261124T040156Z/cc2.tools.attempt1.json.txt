@@ -1,0 +1,227 @@
+{
+  "model": "opus",
+  "elapsed_s": 634.3,
+  "tool_calls": 42,
+  "calls": [
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd ~ 2>/dev/null; pwd; ls; echo \\\"---\\\"; ls -d */ 2>/dev/null | head -40\", \"description\": \"Orient in sandbox\"}",
+      "t_offset_s": 17.64
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"find / -maxdepth 4 -name \\\"cdsfl*\\\" -o -maxdepth 4 -name \\\"bench\\\" -type d 2>/dev/null | head -20\", \"description\": \"Locate repo\"}",
+      "t_offset_s": 18.717
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"pwd && ls | head -40 && echo \\\"--- git?\\\" && ls -a | grep -i git\", \"description\": \"Inspect staged sandbox repo\"}",
+      "t_offset_s": 24.292
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"ls -d /Users/georgejackson/Developer_Projects/* 2>/dev/null | head -30\", \"description\": \"List developer projects\"}",
+      "t_offset_s": 25.032
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"ls bench/tests | wc -l && ls bench/tests | grep -c '2026-11-2' ; echo \\\"--- 11-24 files:\\\"; ls -la bench/tests | grep '2026-11-24'; echo \\\"--- scripts 11-24:\\\"; ls -la scripts | grep '2026-11-24'\", \"description\": \"Check for landed 2026-11-24 artefacts\"}",
+      "t_offset_s": 30.676
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -rn \\\"^## B2[23][0-9]\\\" --include=*.md . 2>/dev/null | tail -30\", \"description\": \"Find task entries B220+\"}",
+      "t_offset_s": 32.125
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"ls -d /Users/georgejackson/Desktop/*/ 2>/dev/null | head -40; echo \\\"---\\\"; ls /Users/georgejackson/Desktop | head -40\", \"description\": \"List Desktop\"}",
+      "t_offset_s": 39.113
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"ls bench/tests | grep -i -E 'producer_cache|split_entry' ; echo \\\"---tasklist:\\\"; ls *.md docs/*.md 2>/dev/null | head; echo \\\"---\\\"; grep -rln \\\"B215\\\" --include=\\\"*.md\\\" . | head\", \"description\": \"Check sandbox for blind-round deliverables and task list\"}",
+      "t_offset_s": 40.678
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lsjmsq27/repo; ls -la experimental_notes/CDSFL_MASTER_TASK_LIST.md; grep -c \\\"^### B\\\" experimental_notes/CDSFL_MASTER_TASK_LIST.md; grep -o \\\"^### B[0-9]*\\\" experimental_notes/CDSFL_MASTER_TASK_LIST.md | tail -25\", \"description\": \"Check sandbox task list entries\"}",
+      "t_offset_s": 49.804
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"ls -la /Users/georgejackson/Desktop/CDSFL_MASTER_TASK_LIST.md; grep -o \\\"^### B[0-9]*\\\" /Users/georgejackson/Desktop/CDSFL_MASTER_TASK_LIST.md 2>/dev/null | tail -25\", \"description\": \"Check desktop task list\"}",
+      "t_offset_s": 51.085
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lsjmsq27/repo; grep -n \\\"B237\\\\|B236\\\\|B220\\\" experimental_notes/CDSFL_MASTER_TASK_LIST.md | head -20\", \"description\": \"Locate B220-B237 in task list\"}",
+      "t_offset_s": 55.545
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lsjmsq27/repo; grep -oE \\\"^#+ *\\\\**B[0-9]+\\\" experimental_notes/CDSFL_MASTER_TASK_LIST.md | tail -5; echo \\\"=== head of file\\\"; head -40 experimental_notes/CDSFL_MASTER_TASK_LIST.md\", \"description\": \"Inspect task list structure\"}",
+      "t_offset_s": 57.509
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lsjmsq27/repo\\necho \\\"=== producer cache files anywhere (excl logs):\\\"\\nfind . -path ./bench/logs -prune -o -name \\\"*producer_cache*\\\" -print 2>/dev/null\\nfind . -path ./bench/logs -prune -o -name \\\"*split_entry*\\\" -print 2>/dev/null\\nfind . -path ./bench/logs -prune -o -name \\\"*2026-11-24*\\\" -print 2>/dev/null | ",
+      "t_offset_s": 75.89
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lsjmsq27/repo\\necho \\\"=== gitignore harvest lines:\\\"; grep -n \\\"harvest\\\" .gitignore\\necho \\\"=== B197 state:\\\"; grep -o \\\"task: B197 | state: [A-Z]* | status: [A-Z]*\\\" experimental_notes/CDSFL_MASTER_TASK_LIST.md\\necho \\\"=== states of the 8:\\\"; for b in B17 B44 B57 B141 B182 B185 B194 B204 B197 B216 B218 B219; do ",
+      "t_offset_s": 79.214
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lsjmsq27/repo\\npython3 - <<'EOF'\\nimport re\\nt=open('experimental_notes/CDSFL_MASTER_TASK_LIST.md',encoding='utf-8').read()\\nfor n in range(220,238):\\n    m=re.search(r'\\\\*\\\\*B%d\\\\.(.{0,210})'%n,t,re.S)\\n    mk=re.search(r'<!-- task: B%d \\\\| ([^>]*)-->'%n,t)\\n    print(n, (m.group(1).replace('\\\\n',' ')[:200] if m ",
+      "t_offset_s": 90.416
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lsjmsq27/repo\\necho \\\"=== B197 mentions outside its own entry:\\\"; grep -n \\\"B197\\\" experimental_notes/CDSFL_MASTER_TASK_LIST.md | awk '{print NR\\\": \\\"substr($0,1,160)}' | head -20\\necho \\\"=== B197 amendment / entry excerpt:\\\"; python3 - <<'EOF'\\nimport re\\nt=open('experimental_notes/CDSFL_MASTER_TASK_LIST.md',enco",
+      "t_offset_s": 104.725
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lsjmsq27/repo\\npython3 - <<'EOF'\\nt=open('experimental_notes/CDSFL_MASTER_TASK_LIST.md',encoding='utf-8').read()\\ni=t.find('**AMENDMENT to B197')\\nprint(t[i:i+3000])\\nEOF\", \"description\": \"Read B197 amendment\"}",
+      "t_offset_s": 109.859
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lsjmsq27/repo\\npython3 - <<'EOF'\\nt=open('experimental_notes/CDSFL_MASTER_TASK_LIST.md',encoding='utf-8').read()\\ni=t.find('**B218.')\\nseg=t[i:i+6000]\\nprint(seg)\\nEOF\", \"description\": \"Read B218 as landed\"}",
+      "t_offset_s": 118.902
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lsjmsq27/repo\\npython3 - <<'EOF'\\nimport json,collections\\nrows=[json.loads(l) for l in open('bench/tickets/tickets.jsonl',encoding='utf-8') if l.strip()]\\nprint(\\\"total rows\\\",len(rows))\\nprint(\\\"keys sample\\\",sorted(rows[-1].keys()))\\n# find tickets for B220..B237\\nwant={f\\\"B{n}\\\" for n in range(220,238)}\\nseen=",
+      "t_offset_s": 138.428
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lsjmsq27/repo\\npython3 - <<'EOF'\\nimport importlib.util,sys,pathlib\\nsys.path.insert(0,'.')\\nspec=importlib.util.spec_from_file_location(\\\"wg\\\",\\\"scripts/which_guards_does_this_commit_risk_2026-11-22.py\\\")\\nm=importlib.util.module_from_spec(spec); spec.loader.exec_module(m)\\nimport inspect\\nprint([n for n in dir(m",
+      "t_offset_s": 141.333
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lsjmsq27/repo\\npython3 - <<'EOF'\\nimport json\\nrows=[json.loads(l) for l in open('bench/tickets/tickets.jsonl',encoding='utf-8') if l.strip()]\\nfor r in rows:\\n    if r.get('task_ref') in ('B220','B235') :\\n        print({k:v for k,v in r.items() if v not in ('',None,[],{})})\\n        print('---')\\nEOF\", \"descript",
+      "t_offset_s": 152.246
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lsjmsq27/repo\\npython3 - <<'EOF'\\nimport importlib.util,sys,pathlib,json\\nspec=importlib.util.spec_from_file_location(\\\"wg\\\",\\\"scripts/which_guards_does_this_commit_risk_2026-11-22.py\\\")\\nm=importlib.util.module_from_spec(spec); spec.loader.exec_module(m)\\ng=m.board_guards(pathlib.Path('.'))\\n# newest by mtime\\nim",
+      "t_offset_s": 155.717
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lsjmsq27/repo\\npython3 - <<'EOF'\\nimport re,json\\nt=open('experimental_notes/CDSFL_MASTER_TASK_LIST.md',encoding='utf-8').read()\\n# find entries that declare themselves a split\\nent=re.findall(r'\\\\*\\\\*B(\\\\d+)\\\\.(.{0,4000}?)(?=<!-- task: B)',t,re.S)\\nsplits={}\\nfor n,body in ent:\\n    m=re.search(r'SPLIT (?:OUT )?O",
+      "t_offset_s": 184.749
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lsjmsq27/repo\\ntimeout 300 python3 scripts/do_the_two_decision_surfaces_agree_2026-11-01.py 2>&1 | tail -30\", \"description\": \"Run the decision-surface comparator\"}",
+      "t_offset_s": 186.137
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lsjmsq27/repo\\npython3 scripts/do_the_two_decision_surfaces_agree_2026-11-01.py 2>&1 | tail -25\", \"description\": \"Run decision-surface comparator\"}",
+      "t_offset_s": 201.908
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lsjmsq27/repo\\npython3 - <<'EOF'\\nimport re,pathlib,json\\n# independent third route: which dated producers read state outside their own bytes?\\nscripts=sorted(p for p in pathlib.Path('scripts').glob('*.py') if re.search(r'_\\\\d{4}-\\\\d{2}-\\\\d{2}\\\\.py$',p.name))\\nprint(\\\"dated scripts present:\\\",len(scripts))\\nPAT={\\",
+      "t_offset_s": 208.191
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lsjmsq27/repo\\npython3 - <<'EOF'\\nimport re,pathlib,collections\\nsrc=pathlib.Path('scripts/what_the_boards_own_table_says_2026-11-23.py').read_text()\\n# reuse the module's own DATED regex if present\\nm=re.search(r'DATED\\\\s*=\\\\s*re\\\\.compile\\\\((.+?)\\\\)\\\\n',src,re.S)\\nprint(\\\"DATED def:\\\",m.group(1)[:160] if m else ",
+      "t_offset_s": 226.876
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lsjmsq27/repo\\npython3 - <<'EOF'\\nimport importlib.util,pathlib,re,collections\\nspec=importlib.util.spec_from_file_location(\\\"wb\\\",'scripts/what_the_boards_own_table_says_2026-11-23.py')\\nmod=importlib.util.module_from_spec(spec); spec.loader.exec_module(mod)\\nspec2=importlib.util.spec_from_file_location(\\\"wg\\\",'s",
+      "t_offset_s": 240.251
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"touch scripts/.writetest_$$ && echo WRITABLE && rm scripts/.writetest_$$\", \"description\": \"Check sandbox writability\"}",
+      "t_offset_s": 262.784
+    },
+    {
+      "name": "Write",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lsjmsq27/repo/scripts/does_a_split_ticket_name_its_original_2026-11-24.py\", \"content\": \"#!/usr/bin/env python3\\n\\\"\\\"\\\"Does a split entry's ticket name the entry it was split out of?\\n\\nWHY THIS EXISTS. Q6 of panel round `panel_b14_b17_20261124T003645Z` asked what\\nthe correct ticket form is for an entry split out o",
+      "t_offset_s": 297.994
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat > scripts/does_a_split_ticket_name_its_original_2026-11-24.py <<'PYEOF'\\n#!/usr/bin/env python3\\n\\\"\\\"\\\"Does a split entry's ticket name the entry it was split out of?\\n\\nWHY THIS EXISTS. Q6 of panel round `panel_b14_b17_20261124T003645Z` asked what\\nthe correct ticket form is for an entry split out of a DONE entry whose own\\nticket is terminal. Both free seats answered form (b) --",
+      "t_offset_s": 324.769
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lsjmsq27/repo\\npython3 - <<'EOF'\\nimport pathlib,re\\np=pathlib.Path('scripts/does_a_split_ticket_name_its_original_2026-11-24.py')\\ns=p.read_text()\\nold='''def splits(task_list_text: str, floor: int = 0) -> dict:\\n    \\\"\\\"\\\"Map each split entry's number to the number it was split out of.\\\"\\\"\\\"\\n    out = {}\\n    f",
+      "t_offset_s": 348.649
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lsjmsq27/repo\\ncat > bench/tests/test_a_split_ticket_names_its_original_2026-11-24.py <<'PYEOF'\\n\\\"\\\"\\\"The split-provenance producer runs, and what it asserts is an invariant.\\n\\nWHAT THIS GUARD DOES AND DELIBERATELY DOES NOT DO. It executes\\n`scripts/does_a_split_ticket_name_its_original_2026-11-24.py` -- so the\\",
+      "t_offset_s": 374.861
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lsjmsq27/repo\\ncat > scripts/which_predicate_decides_a_producers_input_closure_2026-11-24.py <<'PYEOF'\\n#!/usr/bin/env python3\\n\\\"\\\"\\\"The 2 free seats' producer-closure counts differ by their PREDICATE, not\\nby the world, and this script shows it by computing both on one population.\\n\\nWHY THIS EXISTS. In round `p",
+      "t_offset_s": 415.32
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lsjmsq27/repo\\ncat > bench/tests/test_which_predicate_decides_a_producers_input_closure_2026-11-24.py <<'PYEOF'\\n\\\"\\\"\\\"The closure-predicate producer runs, and its 2 predicates nest.\\n\\nWHAT IS GATED AND WHAT IS ONLY REPORTED. Gated: the producer executes, the\\npopulation is non-empty, and the wider channel set ca",
+      "t_offset_s": 434.207
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lsjmsq27/repo\\necho \\\"=== x_report recorded anywhere outside logs/seat_evidence?\\\"\\ngrep -rn \\\"x_report\\\" --include=\\\"*.md\\\" experimental_notes/*.md resources/*.md 2>/dev/null | head -5\\necho \\\"=== _LEGACY_STATUSES sites:\\\"\\ngrep -rn \\\"_LEGACY_STATUSES\\\" --include=\\\"*.py\\\" bench scripts 2>/dev/null | head -10\\nech",
+      "t_offset_s": 448.135
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lsjmsq27/repo\\nwhich wolframscript >/dev/null 2>&1 && wolframscript -code 'k=3; n=14; z=Quantile[NormalDistribution[0,1],0.975]; p=k/n; d=1+z^2/n; c=p+z^2/(2 n); h=z Sqrt[p(1-p)/n+z^2/(4 n^2)]; N[{(c-h)/d,(c+h)/d},8]' ; echo \\\"exit=$?\\\"\", \"description\": \"Wolfram second falsifier on the Wilson interval\"}",
+      "t_offset_s": 450.747
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lsjmsq27/repo\\necho \\\"=== task-list mentions of the widened rule:\\\"\\ngrep -c \\\"files/\\\\*\\\\*\\\" experimental_notes/CDSFL_MASTER_TASK_LIST.md\\ngrep -o \\\"B2[0-9][0-9]\\\\. [A-Z][^*]\\\\{0,90\\\\}\\\" experimental_notes/CDSFL_MASTER_TASK_LIST.md | grep -i \\\"ignore\\\\|harvest\\\" | head -5\\necho \\\"=== sha256 of the 5 dispatch stam",
+      "t_offset_s": 473.149
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lsjmsq27/repo\\ngrep -n \\\"PROD\\\\|INVOKES\\\\|producer_rows\\\\|producer_s\\\" scripts/what_the_boards_own_table_says_2026-11-23.py | head -30\\necho \\\"=== run durations on the live board log:\\\"\\npython3 - <<'EOF'\\nimport importlib.util,pathlib\\nspec=importlib.util.spec_from_file_location(\\\"wb\\\",'scripts/what_the_boards_ow",
+      "t_offset_s": 482.389
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lsjmsq27/repo\\nf=$(find bench/logs/panel_b14_b17_20261124T003645Z -path \\\"*files/scripts/what_the_boards_own_table_says_2026-11-23.py\\\" 2>/dev/null | head -1)\\necho \\\"harvest copy: $f\\\"\\nif [ -n \\\"$f\\\" ]; then shasum -a 256 \\\"$f\\\" | cut -c1-16; diff \\\"$f\\\" scripts/what_the_boards_own_table_says_2026-11-23.py | hea",
+      "t_offset_s": 494.261
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lsjmsq27/repo\\necho \\\"=== any committed script producing the content-route figure?\\\"\\ngrep -rln \\\"0.286134\\\\|929.92\\\\|2.9981\\\" scripts bench/tests bench/*.py 2>/dev/null | head\\necho \\\"=== content-route mention in any script:\\\"\\ngrep -rn \\\"content route\\\\|content_route\\\" scripts bench/tests 2>/dev/null | head -5\\n",
+      "t_offset_s": 507.432
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lsjmsq27/repo\\necho \\\"=== register.py around 145-155:\\\"; sed -n '144,156p' scripts/register.py\\necho \\\"=== does any task_ref on the identity path carry a task: prefix?\\\"\\npython3 - <<'EOF'\\nimport json,collections\\nrows=[json.loads(l) for l in open('bench/tickets/tickets.jsonl',encoding='utf-8') if l.strip()]\\ntr=",
+      "t_offset_s": 550.182
+    }
+  ],
+  "attempts": 1,
+  "per_attempt": [
+    {
+      "attempt": 1,
+      "elapsed_s": 634.3,
+      "tool_calls": 42,
+      "cwd": "/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lsjmsq27/repo",
+      "write_confinement": "sandbox-exec: writes to the canonical tree denied"
+    }
+  ]
+}

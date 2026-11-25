@@ -315,6 +315,24 @@ B20 is built, not blocked on work. Its own entry records 4 of 4 components built
 
 **Parked by `scripts/blocker_triage.py`, which classified it NOT BLOCKING: no distinctive term to match against the entries.** No fuller description was supplied at triage time, so this body is the classifier's own reason. Pass `--detail` to say more.
 
+## B246 fix edits hooks/pre-commit, the live commit gate, and must amend test_the_out_of_tree_ladder_binds_2026-11-24.py which fails when --record gains a caller; a change to when a live gate refuses needs free-panel exposure, and the batch 16 panel round is live on other targets
+
+*Parked 2026-11-24T13:14:05+00:00.*
+
+**Parked by `scripts/blocker_triage.py`, which classified it NOT BLOCKING: no entry declares a dependency on it; it is mentioned but nothing is waiting.** **WHAT THE WORK IS.** Entry B246 asks that the digest of each surface outside the repository be recorded where the board's guards have PASSED, not where they were merely selected. Its amendment of 2026-11-24T08:26:54 reduced the repair from 2 clauses to 1, and that reduction is now verified by execution rather than by reasoning: the board invokes `$GUARDS` unfiltered at `hooks/pre-commit` line 1246, so every guard naming every surface runs in any board that runs at all; and `exit`, the board's own verdict, is present in **151 of 151** rows of the gate's duration ledger. Both of the amendment's stated refutation conditions were run and neither fires. So the fix is 1 clause: write the digests at the point the hook knows the board exited 0.
+
+**WHY IT IS PARKED RATHER THAN BUILT.** The repair edits `hooks/pre-commit`, the live commit gate, and must in the same change amend `bench/tests/test_the_out_of_tree_ladder_binds_2026-11-24.py`, which deliberately FAILS the moment `--record` acquires a caller so the gap cannot be closed without the record being updated. This project's rule is that anything changing when a live gate refuses goes to a free panel regardless of size, because a wrong gate change is not visible until it refuses something it should not. At triage a free panel round was live on other targets and a commit board was pending, so slipping an unreviewed gate edit into that changeset would have put it under a verdict it had not been reviewed for.
+
+**WHAT IT COSTS TO LEAVE IT, AND THE DIRECTION OF THE ERROR MATTERS.** The out-of-tree input returns the same 45 guards on every run, which OVER-selects and wastes ladder time rather than under-selecting and letting a refusal through. A constant wearing a detector's description is the cheaper failure of the 2, and the guard pinning the unreached state is what keeps it visible.
+
+**NOTHING IS ASKED OF YOU HERE.** It is recorded so the deferral is not invisible, and it is the first item of the next batch.
+
+## the claude CLI OAuth session has expired so both free panel seats fail their aliveness probe and no panel round can run
+
+*Parked 2026-11-24T21:31:17+00:00.*
+
+**Parked by `scripts/blocker_triage.py`, which classified it NOT BLOCKING: no distinctive term to match against the entries.** No fuller description was supplied at triage time, so this body is the classifier's own reason. Pass `--detail` to say more.
+
 ---
 
 # Settled — kept for the record, not for his attention (38)

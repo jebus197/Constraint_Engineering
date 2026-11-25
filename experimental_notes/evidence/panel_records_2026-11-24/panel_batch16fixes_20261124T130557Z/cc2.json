@@ -1,0 +1,212 @@
+{
+  "model": "cc2",
+  "route": "claude_cli",
+  "ok": true,
+  "chars": 23582,
+  "tool_calls": [
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /ANONYMIZED/path 2>/dev/null || pwd; git rev-parse --short HEAD 2>/dev/null; git status --porcelain 2>/dev/null | head -40\", \"description\": \"Orient: cwd, HEAD, status\"}",
+      "t_offset_s": 6.305
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"pwd; ls\", \"description\": \"List cwd\"}",
+      "t_offset_s": 6.464
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"git rev-parse --short HEAD; echo \\\"---status---\\\"; git status --porcelain | head -40; echo \\\"---stamps---\\\"; sha256sum .cdsfl_tmp/precommit_durations.jsonl scripts/what_a_cheap_preflight_is_worth_2026-11-17.py bench/tests/test_the_nineteen_producers_run_2026-11-17.py scripts/build_decisions_file_2026-11-07.py bench/tests/test_a_failed_load_leaves_no_shell_2026-11-24.py scripts/record_",
+      "t_offset_s": 11.936
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"timeout 300 python3 scripts/what_a_cheap_preflight_is_worth_2026-11-17.py 2>&1 | tail -70; echo \\\"EXIT=$?\\\"\", \"description\": \"Run the preflight producer\"}",
+      "t_offset_s": 17.436
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat scripts/what_a_cheap_preflight_is_worth_2026-11-17.py\", \"description\": \"Read preflight producer source\"}",
+      "t_offset_s": 18.505
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 scripts/what_a_cheap_preflight_is_worth_2026-11-17.py; echo \\\"EXIT=$?\\\"\", \"description\": \"Run preflight producer\"}",
+      "t_offset_s": 21.386
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 scripts/record_the_failing_set_2026-11-22.py --help; echo \\\"EXIT=$?\\\"\", \"description\": \"Run failing-set --help\"}",
+      "t_offset_s": 22.065
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'EOF'\\nimport json, pathlib, numpy as np\\nL=pathlib.Path(\\\".cdsfl_tmp/precommit_durations.jsonl\\\")\\nrows=[]\\nfor line in L.read_text().splitlines():\\n    line=line.strip()\\n    if not line: continue\\n    try: r=json.loads(line)\\n    except Exception: continue\\n    s=r.get(\\\"seconds\\\")\\n    if isinstance(s,(int,float)) and float(s)>=120: rows.append(r)\\nprint(\\\"determinate ",
+      "t_offset_s": 58.116
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n '1,120p' scripts/build_decisions_file_2026-11-07.py\", \"description\": \"Read build_decisions_file head\"}",
+      "t_offset_s": 59.199
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 -m pytest -q -p no:cacheprovider bench/tests/test_a_failed_load_leaves_no_shell_2026-11-24.py 2>&1 | tail -15; echo \\\"---\\\"; python3 -m pytest -q -p no:cacheprovider bench/tests/test_the_nineteen_producers_run_2026-11-17.py 2>&1 | tail -15\", \"description\": \"Run both guard test files\"}",
+      "t_offset_s": 79.618
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat bench/tests/test_a_failed_load_leaves_no_shell_2026-11-24.py\", \"description\": \"Read new load guard\"}",
+      "t_offset_s": 80.226
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"def entry_states\\\" -A 30 scripts/build_decisions_file_2026-11-07.py\", \"description\": \"Read entry_states\"}",
+      "t_offset_s": 138.222
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"TestThePreflightArithmeticHolds\\\" -A 95 bench/tests/test_the_nineteen_producers_run_2026-11-17.py\", \"description\": \"Read the rewritten preflight guard class\"}",
+      "t_offset_s": 139.256
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_zflfmh4n/repo\\nP=scripts/what_a_cheap_preflight_is_worth_2026-11-17.py\\ncp $P /tmp/P.bak\\npython3 - <<'EOF'\\nimport pathlib\\np=pathlib.Path(\\\"scripts/what_a_cheap_preflight_is_worth_2026-11-17.py\\\")\\ns=p.read_text()\\nold=\\\"    return cost_s / (mean_board_s * refusal_rate)\\\"\\nassert old in s\\ns=s.replace(old,\\\"    ",
+      "t_offset_s": 167.792
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_zflfmh4n/repo\\nP=scripts/what_a_cheap_preflight_is_worth_2026-11-17.py\\ncp $P /tmp/P.bak\\npython3 -c \\\"\\nimport pathlib\\np=pathlib.Path('$P'); s=p.read_text()\\ns=s.replace('    return cost_s / (mean_board_s * refusal_rate)','    return cost_s / (mean_board_s * (1.0 - refusal_rate))')\\np.write_text(s)\\\"\\necho \\\"===",
+      "t_offset_s": 192.939
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_zflfmh4n/repo; grep -rn \\\"gamma\\\" docs/GLOSSARY.md 2>/dev/null | head -20; echo \\\"=== files ===\\\"; grep -rln \\\"gamma\\\" bench/dm/ scripts/ 2>/dev/null | head -20\", \"description\": \"Locate gamma definition\"}",
+      "t_offset_s": 194.468
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_zflfmh4n/repo; grep -n \\\"def .*gamma\\\\|MIN_\\\\|min_rounds\\\\|enough data\\\" bench/dm/_convergence.py | head -40; echo \\\"=== glossary 760-775 ===\\\"; sed -n '760,775p' docs/GLOSSARY.md\", \"description\": \"Find gamma estimator and data sufficiency check\"}",
+      "t_offset_s": 208.364
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_zflfmh4n/repo; ls scripts/ | grep -iE \\\"2026-11-2[0-9]\\\" | head -40; echo \\\"=== B218 ===\\\"; grep -rln \\\"B218\\\" scripts/ bench/tests/ experimental_notes/ 2>/dev/null | head -10\", \"description\": \"Find recent scripts and B218 references\"}",
+      "t_offset_s": 210.225
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_zflfmh4n/repo; python3 scripts/why_is_the_board_getting_slower_2026-11-23.py 2>&1 | tail -60; echo \\\"EXIT=$?\\\"\", \"description\": \"Run the board-slowdown producer\"}",
+      "t_offset_s": 216.733
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_zflfmh4n/repo; sed -n '395,470p' bench/dm/_convergence.py\", \"description\": \"Read estimate_gamma\"}",
+      "t_offset_s": 217.958
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_zflfmh4n/repo; grep -rln \\\"per.guard\\\\|per_guard\\\\|consecutive fast\\\\|seconds_per_guard\\\" scripts/ bench/tests/ 2>/dev/null | head -15\", \"description\": \"Find per-guard / fast-board instrument\"}",
+      "t_offset_s": 232.308
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_zflfmh4n/repo; python3 - <<'EOF'\\nimport json, pathlib, numpy as np\\nfrom scipy import stats\\nrows=[]\\nfor line in pathlib.Path(\\\".cdsfl_tmp/precommit_durations.jsonl\\\").read_text().splitlines():\\n    line=line.strip()\\n    if not line: continue\\n    try: r=json.loads(line)\\n    except Exception: continue\\n    s=r",
+      "t_offset_s": 242.312
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_zflfmh4n/repo; grep -rn \\\"fast\\\" scripts/why_is_the_board_getting_slower_2026-11-23.py bench/tests/test_the_nineteen_producers_run_2026-11-17.py 2>/dev/null | head -20; echo \\\"=== other ===\\\"; grep -rn \\\"FAST\\\\|s/guard\\\\|per-guard\\\" scripts/what_the_boards_own_table_says_2026-11-23.py 2>/dev/null | head -20\", \"des",
+      "t_offset_s": 261.979
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_zflfmh4n/repo; python3 - <<'EOF'\\n# TARGET 2 PROBE: does the repair protect the SUCCESS path, where a root-specific\\n# file loads FINE under the GLOBAL name `task_list_markers`?\\nimport importlib.util, pathlib, sys, tempfile\\nROOT = pathlib.Path(\\\".\\\").resolve()\\nspec = importlib.util.spec_from_file_location(\\\"bdf",
+      "t_offset_s": 270.799
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_zflfmh4n/repo; grep -rnE \\\"FAST_|fast_board|2 consecutive|two consecutive|consecutive_fast\\\" scripts/ bench/ 2>/dev/null | grep -iv \\\"test_the_nineteen\\\" | head -20; echo \\\"=== B251/B255 ===\\\"; grep -rln \\\"B251\\\\|B255\\\" scripts/ bench/tests/ 2>/dev/null | head\", \"description\": \"Last search for fast-board criterion",
+      "t_offset_s": 305.075
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_zflfmh4n/repo; python3 - <<'EOF'\\nimport json,pathlib,numpy as np\\nrows=[json.loads(l) for l in pathlib.Path(\\\".cdsfl_tmp/precommit_durations.jsonl\\\").read_text().splitlines() if l.strip()]\\ng=[r for r in rows if isinstance(r.get(\\\"seconds\\\"),(int,float)) and r[\\\"seconds\\\"]>=120\\n   and isinstance(r.get(\\\"guards\\\"",
+      "t_offset_s": 312.225
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_zflfmh4n/repo/scripts/build_decisions_file_2026-11-07.py\", \"offset\": 742, \"limit\": 15}",
+      "t_offset_s": 333.808
+    },
+    {
+      "name": "Edit",
+      "input_preview": "{\"replace_all\": false, \"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_zflfmh4n/repo/scripts/build_decisions_file_2026-11-07.py\", \"old_string\": \"    A failure to read returns {} so a missing marker file costs a\\n    flag and never the file.\\n    \\\"\\\"\\\"\\n    try:\\n        tlm = _load(root / \\\"scripts\\\" / \\\"task_list_markers.py\\\", \\\"task_list_markers\\\")\\n        re",
+      "t_offset_s": 346.652
+    },
+    {
+      "name": "Edit",
+      "input_preview": "{\"replace_all\": false, \"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_zflfmh4n/repo/scripts/build_decisions_file_2026-11-07.py\", \"old_string\": \"    try:\\n        tlm = _load(root / \\\"scripts\\\" / \\\"task_list_markers.py\\\", \\\"task_list_markers\\\")\\n        return {e.ident: (e.state, e.status) for e in tlm.parse_entries()}\\n    except Exception:\\n        return {}\", ",
+      "t_offset_s": 358.273
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_zflfmh4n/repo\\npython3 - <<'PYEOF'\\nimport pathlib\\np = pathlib.Path(\\\"scripts/build_decisions_file_2026-11-07.py\\\")\\ns = p.read_text(encoding=\\\"utf-8\\\")\\nold = '''    try:\\n        tlm = _load(root / \\\"scripts\\\" / \\\"task_list_markers.py\\\", \\\"task_list_markers\\\")\\n        return {e.ident: (e.state, e.status) for e",
+      "t_offset_s": 375.626
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_zflfmh4n/repo\\ncat > bench/tests/test_a_root_scoped_load_never_takes_the_global_name_2026-11-24.py <<'PYEOF'\\n\\\"\\\"\\\"A SUCCESSFUL load from a non-repository root must not take the global name.\\n\\nWritten 2026-11-24 by the `fable` panel seat, guarding the extension of that\\ndate's `_load` repair in `scripts/build_de",
+      "t_offset_s": 408.445
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_zflfmh4n/repo\\ncp scripts/build_decisions_file_2026-11-07.py /tmp/B.fixed\\npython3 - <<'PYEOF'\\nimport pathlib,re\\np=pathlib.Path(\\\"scripts/build_decisions_file_2026-11-07.py\\\"); s=p.read_text()\\ns=s.replace('        tlm = _load(root / \\\"scripts\\\" / \\\"task_list_markers.py\\\", name)',\\n            '        tlm = _lo",
+      "t_offset_s": 420.583
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_zflfmh4n/repo\\ncat > bench/tests/test_the_preflight_cross_check_actually_decides_2026-11-24.py <<'PYEOF'\\n\\\"\\\"\\\"The pre-flight producer's 2nd arithmetic route must be ASSERTED, not printed.\\n\\nWritten 2026-11-24 by the `fable` panel seat.\\n\\n\\u2605 WHAT WAS MEASURED, AND IT IS A MUTATION RESULT RATHER THAN A READI",
+      "t_offset_s": 465.009
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_zflfmh4n/repo\\nP=scripts/what_a_cheap_preflight_is_worth_2026-11-17.py\\ncp $P /tmp/P.bak\\npython3 -c \\\"\\nimport pathlib\\np=pathlib.Path('$P'); s=p.read_text()\\ns=s.replace('    return cost_s / (mean_board_s * refusal_rate)','    return cost_s / (mean_board_s * (1.0 - refusal_rate))')\\np.write_text(s)\\\"\\necho \\\"###",
+      "t_offset_s": 477.609
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_zflfmh4n/repo\\npython3 - <<'PYEOF'\\nimport pathlib\\np=pathlib.Path(\\\"scripts/what_a_cheap_preflight_is_worth_2026-11-17.py\\\"); s=p.read_text(encoding=\\\"utf-8\\\")\\n\\nold = \\\"\\\"\\\"    d = np.array([float(r[\\\"seconds\\\"]) for r in rows])\\n    refused = sum(1 for r in rows if r.get(\\\"exit\\\") not in (0, None))\\n    n = le",
+      "t_offset_s": 524.913
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_zflfmh4n/repo\\necho \\\"### committed preflight guard class with BOTH my fixes in:\\\"\\npython3 -m pytest -q -p no:cacheprovider bench/tests/test_the_nineteen_producers_run_2026-11-17.py -k TestThePreflightArithmeticHolds 2>&1 | tail -3\\necho \\\"### my 2 new guard files + the committed load guard:\\\"\\npython3 -m pytest ",
+      "t_offset_s": 535.48
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"which wolframscript 2>&1; wolframscript -code '{1044.15/0.882379, 0.495868*2302.92, (1044.15/0.882379)/(0.495868*2302.92), (1044.15/0.882379)/(0.495868*2137.75)}' 2>&1 | head -5\", \"description\": \"Wolfram second check of headroom arithmetic\"}",
+      "t_offset_s": 537.121
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_zflfmh4n/repo\\npython3 - <<'EOF'\\nfrom statsmodels.stats.proportion import proportion_confint\\nfor k in (2,3):\\n    lo,hi=proportion_confint(k,5,method=\\\"wilson\\\")\\n    print(\\\"catch %d of 5 = %.6f  Wilson [%.6f, %.6f]\\\"%(k,k/5,lo,hi))\\n    for nm,be in [(\\\"narrow uncorrected\\\",0.115693),(\\\"narrow corrected\\\",0.10",
+      "t_offset_s": 587.785
+    }
+  ],
+  "n_tool_calls": 38,
+  "stopped_reason": null,
+  "tool_iterations": null,
+  "elapsed_s": 713.8,
+  "response": "Three passes run. Writing up.\n\n---\n\n# Panel reply \u2014 `fable`, batch 16 joint round, 2026-11-24\n\n**Sandbox has no `.git`.** `git show HEAD:...` cannot run here, so I could not read any pre-repair revision. Everything below is measured against the dispatched tree, whose 7 digests I recomputed and which match the stamp table exactly.\n\nWolfram ran (local kernel, exit 0, numeric output) and is cited where used.\n\n---\n\n## TARGET 1\n\n- **`target`** \u2014 1\n- **`verdict`** \u2014 UNSOUND\n- **`reasoning`** \u2014 The repair fixes the right conflation and then substitutes a quantity that is wrong in **two independent ways, both pointing toward the verdict being restored**. (a) **The catch rate is a third object's.** 3-of-5 is the *derived ladder's*; the producer itself says so. It is applied **identically to both candidates**, yet 16 files \u2287 4 files, so `catch_wide \u2265 catch_narrow` by monotonicity. One number for a set and its subset is incoherent independently of how well it is estimated \u2014 so the answer to \"is that a flattering substitution?\" is **yes, and worse than the brief admits**: not merely weakly estimated, but measured on neither candidate. (b) **The denominator is the wrong expectation.** Catching a refusal skips a board *that would have refused*, so the saving is `E[dur | refused]`, not `E[dur]`. Measured over 121 rows: refused 2302.92 s, passed 1975.30 s, all 2137.75 s \u2014 refusals run **longer** here, so every break-even was overstated. Both biases push the same way as the conclusion. The derivation `L + (1\u2212rc)B < B \u27fa c > L/(rB)` is correct; only the `B` plugged in is wrong. **Verdict direction survives** (wide 0.914363 still \u226b 0.6) \u2014 but the producer's *expiry* claim does not: corrected headroom is **1.0362**, not the printed **1.1163**, a **3.2\u00d7 overstatement** of how much growth remains before the wide verdict flips. **What a viability predicate should compare against: nothing, in this producer.** A threshold needs a catch rate measured *prospectively on the same subset*; none exists, and n=5 post-hoc on a different subset cannot supply one. So yes \u2014 **no threshold comparison belongs here.** Report break-even with its interval and stop; that is the quantity that needs no catch-rate estimate, which the producer's own docstring already argues.\n- **`falsifier`** \u2014 `python3 scripts/what_a_cheap_preflight_is_worth_2026-11-17.py` (before/after patch) and `wolframscript -code '{1044.15/0.882379, 0.495868*2302.92, (1044.15/0.882379)/(0.495868*2302.92), (1044.15/0.882379)/(0.495868*2137.75)}'`\n- **`falsifier_output`** \u2014 pre-patch: `break-even 0.115693` / `0.985008`; `must reach 1183.33 s against 1060.04 s today, a further factor of 1.1163`. Post-patch: `mean board GIVEN REFUSED 2302.92 s`; `break-even 0.107396` / `0.914363`; `against 1141.94 s today, a further factor of 1.0362`. Wolfram Language (local Wolfram Engine): `{1183.3350521714592, 1141.94433456, 1.0362458277157682, 1.1163097843822696}`.\n- **`refutation_condition`** \u2014 A measurement showing refused boards are *shorter* than passed boards (reversing bias b), **or** a prospective catch rate measured on the 4-file subset itself. If the 16 files are not a superset of the 4, the monotonicity argument in (a) dies \u2014 the producer never names either file list, so I could not check this, and it is the weakest link in my own answer.\n- **`fix_path`** \u2014 `scripts/what_a_cheap_preflight_is_worth_2026-11-17.py` (refusal-conditional denominator)\n- **`figure_drift`** \u2014 `1060.04 s` \u2192 **`1141.94 s`** once the denominator is corrected (same revision, same ledger). Ledger row count 121, not the 92 in `cc2`'s quoted window.\n\n---\n\n## TARGET 2\n\n- **`target`** \u2014 2\n- **`verdict`** \u2014 UNSOUND\n- **`reasoning`** \u2014 Restoring is the *right* answer to the failure path, and the 6-case guard is good work (the `BaseException`/`SystemExit` case is a real catch). But the brief's own third question answers itself in the affirmative, **and I executed it**: `entry_states(root)` loads a root-specific file under the global name `task_list_markers`, and on the **success** path no cleanup clause runs because nothing failed. With a tmp root holding a 3-line `parse_entries` returning `[]`, `entry_states(tmp)` returned `{}` \u2014 *indistinguishable from the failure return* \u2014 and `sys.modules['task_list_markers']` became the tmp file, with a later bare `import task_list_markers` answering with the impostor. This is **worse than the defect repaired**: the absent-file route crashed with `AttributeError`; this route returns wrong entries with no symptom. The committed guard's `test_the_real_module_name_survives_a_bad_root` covers only the absent case. On the brief's other two questions: restoring does **not** mask anything a caller needs, because `entry_states` swallows the exception anyway \u2014 the information was already gone before `sys.modules` was touched; and popping would **not** have exposed a legitimate double-registration either, since a genuine double-registration lands on the success path, which neither popping nor restoring touches. Secondary, below my materiality threshold and **not** fixed: `_load` leaks one `sys.path` entry per call (grew by 5 over 5 calls) \u2014 duplicate identical entries change resolution not at all, only lookup cost.\n- **`falsifier`** \u2014 `python3 -m pytest -q -p no:cacheprovider bench/tests/test_a_root_scoped_load_never_takes_the_global_name_2026-11-24.py` run against pre-fix and post-fix code\n- **`falsifier_output`** \u2014 Pre-fix: `3 failed, 1 passed in 0.23s`. Post-fix: `4 passed in 0.34s`. Committed guard unaffected: `6 passed in 0.19s`. **Unplanned corroboration:** during the pre-fix run *pytest's own reporting plugin* broke on the poisoned name \u2014 `could not map failures to task-list entries: cannot import name 'unsupported_done_entries' from 'task_list_markers' (/private/.../pytest-8060/test_two_different_foreign_roo0/b/scripts/task_list_markers.py)`. The defect reached a third consumer live, inside the run that was testing for it.\n- **`refutation_condition`** \u2014 Evidence that no caller ever passes a `root` that both differs from `REPO` and holds a `scripts/task_list_markers.py`. I did not audit every call site; if the success path is unreachable in practice, this drops to a latent defect and the committed repair is sufficient.\n- **`fix_path`** \u2014 `scripts/build_decisions_file_2026-11-07.py` (root-scoped module name; the global name is **kept** when `root is REPO`, so the production path is byte-identical and the committed restore stays as the failure-path defence) and `bench/tests/test_a_root_scoped_load_never_takes_the_global_name_2026-11-24.py`\n- **`figure_drift`** \u2014 none\n\n---\n\n## TARGET 3\n\n- **`target`** \u2014 3\n- **`verdict`** \u2014 UNSOUND \u2014 vacuous with respect to the arithmetic, which is what the class is named for\n- **`reasoning`** \u2014 I applied the brief's own mutation test and **the class survived a semantic inversion**. Replacing `cost_s / (mean_board_s * refusal_rate)` with `(1.0 - refusal_rate)` \u2014 the **pass** rate where the **refusal** rate belongs \u2014 left all 5 tests green. **Derived, so the blind spot is bounded rather than anecdotal:** the two costs are fixed, so `wide/narrow = 1044.15/122.64 = 8.5139` under any denominator; the asserted verdict pair needs `narrow \u2264 0.230724` and `wide > 0.882379`, i.e. `narrow \u2208 (0.103640, 0.230724]`. True value 0.115693 \u27f9 **any multiplicative denominator error in (0.8958\u00d7, 1.9942\u00d7) passes every assertion** \u2014 a factor-of-two blind spot, and the inversion lands at 0.9836\u00d7 inside it. Answering the brief's question directly: of the 5, **four assert nothing about arithmetic at all** (`REACHABILITY`/`VIABILITY` present, `DRIFT:` present, `a further factor of` present, `NOT MEASURED:` present, both `point opposite ways` lines present \u2014 all survive any wrong computation that keeps the headings). The fifth pins exact verdict strings, which is the drift the rewrite claims to have removed: it was **relocated and documented, not removed**. And the docstring's claim that \"the arithmetic is cross-checked on 2 routes\" is among \"WHAT IS ASSERTED HERE\" is **false** \u2014 no test reads it. The sting: **the producer's sympy route detected the mutant** (`agrees to 1.61e-02` against `5.33e-11` clean, 8 orders of magnitude) and **nothing read it**. That is the founder's named failure mode \u2014 an addition nothing reaches, this project's record being 11 such defects against 0 harmful removals.\n- **`falsifier`** \u2014 mutate `break_even`, then `python3 -m pytest -q -p no:cacheprovider bench/tests/test_the_nineteen_producers_run_2026-11-17.py -k TestThePreflightArithmeticHolds` and `... bench/tests/test_the_preflight_cross_check_actually_decides_2026-11-24.py`\n- **`falsifier_output`** \u2014 Committed class vs mutant: `5 passed, 18 deselected in 7.37s`. My guard vs mutant: `1 failed, 2 passed in 1.50s` \u2192 `test_the_two_routes_agree_to_float_noise`. Both green unmutated: `13 passed in 2.01s`. Producer digest restored to `7e78d04fda39b75f` before patching.\n- **`refutation_condition`** \u2014 A test in that class that fails under *any* denominator error inside (0.8958\u00d7, 1.9942\u00d7). If one exists and I misread it, the class is not vacuous. I read all 5 and ran the mutation rather than relying on the reading.\n- **`fix_path`** \u2014 `bench/tests/test_the_preflight_cross_check_actually_decides_2026-11-24.py`\n- **`figure_drift`** \u2014 none\n\n**Composability, as the founder defines it.** The named property is *detects a wrong break-even formula*. **Guard alone: kills the mutant** (measured). Producer-side exit enforcement alone would also kill it. Composed: still one kill \u2014 **no measured advantage over the single fix, so I delivered the single fix only.** Separately, my T1 and T3 fixes *do* compose with a measured advantage on a *different* named property \u2014 *margin on the pessimistic claim*. At `cc2`/my blind figure of 2-of-5 (Wilson lower 0.117621), the uncorrected narrow break-even 0.115693 clears it by **1.6%**; corrected, 0.107396 clears it by **8.7%**. The T1 correction makes the verdict the T3 guard protects **5\u00d7 more robust**, and the committed class stays green with both in (`5 passed, 18 deselected in 7.97s`) \u2014 so the pair is justified, not merely coexistent.\n\n---\n\n## TARGET 4\n\n- **`target`** \u2014 4\n- **`verdict`** \u2014 SOUND on the contamination; the \"per-guard\" framing is the weak part\n- **`reasoning`** \u2014 **Flagging is sufficient, and that is a measurement, not a courtesy.** Excluding board attempt 4 moves Kendall tau from **+0.4532 (p = 4.009e-04)** to **+0.4339 (p = 9.446e-04)** and Spearman from +0.6670 to +0.6415. The conclusion is unchanged, so the row is not load-bearing and the honest flag is the right call \u2014 and the contaminated row ranks **25th of 29**, not 29th, so it is not even the extreme point. Had exclusion flipped the sign or crossed p = 0.05, the row would have had to come out. On the second question: within the window the *recording* is constant (all 29 rows carry `guards`), so the trend is distinguishable from a recording change \u2014 but it is **not distinguishable from the plain duration trend**, and that is the defect in the framing. `guards` moves 330 \u2192 339, a **2.7%** range, while `seconds` moves far more; consequently `seconds` tau is **+0.4828** against per-guard **+0.4532**. Normalising by a quantity that varies 2.7% is near-inert, so \"the board's per-guard cost grows\" carries essentially no information beyond \"the board gets slower,\" which `why_is_the_board_getting_slower_2026-11-23.py` already establishes at p = 2.697e-34 on 121 rows. B218 as worded claims more than its instrument separates.\n- **`falsifier`** \u2014 `scipy.stats.kendalltau` / `spearmanr` over `seconds/guards`, `guards` and `seconds` for the 29 rows of `.cdsfl_tmp/precommit_durations.jsonl` carrying a `guards` field, with and without the final row\n- **`falsifier_output`** \u2014 `rows with guards: 29 of 121 (24.0%)`; `window: 2026-11-22T17:41:07Z -> 2026-11-24T11:52:24Z`; `per-guard Kendall tau +0.4532 p=4.009e-04`; `guards count Kendall tau +0.7411 p=6.406e-07`; `seconds Kendall tau +0.4828 p=1.479e-04`; excluding last row `per-guard Kendall tau +0.4339 p=9.446e-04`; `contaminated row per-guard 9.6224 ; rank 25 of 29`\n- **`refutation_condition`** \u2014 Exclusion flipping the sign or pushing p above 0.05 would force the row out. A window in which `guards` varies widely (say 100 \u2192 400) would make the per-guard normalisation informative and rescue the framing.\n- **`fix_path`** \u2014 none (the contamination needs no code change; the framing needs a wording change to B218, which is the founder's to make)\n- **`figure_drift`** \u2014 Brief says attempt 4 **\"ran 340 guards\"**; the ledger row for `b968c85c` records **`guards: 339`**, while `why_is_the_board_getting_slower_2026-11-23.py` prints `guards on the board NOW: 340`. Same revision, two values \u2014 a 340-guard board recorded as 339, or a guard added after the row was written.\n\n---\n\n## TARGET 5\n\n- **`target`** \u2014 5\n- **`verdict`** \u2014 UNDECIDED\n- **`reasoning`** \u2014 **The artefact is not in the dispatched tree.** `grep -rnE \"FAST_|fast_board|2 consecutive|two consecutive|consecutive_fast\"` over `scripts/` and `bench/` returns no pre-registered per-guard threshold and no two-consecutive-boards criterion; `why_is_the_board_getting_slower_2026-11-23.py` prints no per-guard figure and no `fast` cut. I will not rule on code I cannot read, and the brief instructs me to run the producer rather than accept its numbers. **On the substance, as described, the worry is correct and I can bound it.** Per-guard cost over all 29 recorded boards spans **8.0181 to 10.0091 s/guard** (median 8.8822, 5th percentile 8.0785). At any threshold at or below the historical minimum, **0 of 29** boards qualify; the Clopper\u2013Pearson 95% upper bound on a single board qualifying is **0.119445**, so two consecutive is bounded by **0.014267** under independence. **And independence is the optimistic assumption.** The measured trend is *upward* (tau +0.4532), so P(falling below the all-time minimum) **decreases as data accumulates**: the criterion is made progressively less satisfiable by the very trend it was written to falsify. A test whose power is driven toward zero by its own alternative hypothesis is not a replacement for a test with no power \u2014 it is the same defect with a longer horizon.\n- **`falsifier`** \u2014 `grep -rnE \"FAST_|fast_board|2 consecutive|two consecutive|consecutive_fast\" scripts/ bench/`; then `proportion_confint(0, 29, method=\"beta\")` over the per-guard series\n- **`falsifier_output`** \u2014 grep: no per-guard threshold or two-consecutive criterion in `scripts/` or `bench/`. `n=29 min=8.0181 p5=8.0785 median=8.8822 max=10.0091 s/guard`; `T=8.0181 ... 0 of 29 historical boards below it`; `0 of 29 ... Clopper-Pearson [0.000000, 0.119445] -> P(2 consecutive) <= 0.014267`\n- **`refutation_condition`** \u2014 Producing the criterion's source would move this to SOUND or UNSOUND immediately. If the pre-registered figure sits *above* 8.0181 \u2014 say at the median \u2014 the criterion is ordinarily satisfiable and my bound does not apply. If it is expressed as a *relative* cut (e.g. below the trailing 10-board mean) rather than an absolute one, the trend argument dissolves entirely.\n- **`fix_path`** \u2014 none\n- **`figure_drift`** \u2014 The brief says \"run the producer and read its own range\"; **no dispatched producer prints a per-guard range.** I computed it from the ledger directly: 8.0181\u201310.0091 s/guard, n = 29 of 121 rows.\n\n---\n\n## REQUIRED SECTION 4 \u2014 refutation conditions\n\nStated per target above, in `refutation_condition`. The two I consider genuinely exposed: Target 1 depends on 16 files \u2287 4 files, which **neither the producer nor the brief states** and I could not verify; Target 2 depends on some caller actually passing a foreign root that holds a task-list file, which I did not audit.\n\n---\n\n## Disagreement with the brief's own framing\n\n**Target 1.** The brief frames this as a trade between a well-estimated and a weakly-estimated quantity \u2014 \"I used a weakly-estimated quantity to restore a verdict.\" That framing concedes too little and so points at the wrong repair. The defect is not that n = 5 is small; it is that the quantity belongs to **a third object** and is applied to a set and its own subset at the same value. A sample of 500 measured on the derived ladder would be equally inadmissible for the 4-file subset. Framing it as an estimation-quality problem invites the fix \"get more data,\" when the correct fix is \"measure the right object or drop the comparison.\"\n\n**Target 2.** The brief asks three questions and buries the decisive one third. \"Is the root defect that `entry_states(root)` loads a root-specific module under a global name at all\" is not a coda to the restore-versus-pop debate \u2014 it **subsumes** it. Restore and pop are two answers to a question that should not arise. I disagree with any ordering that makes the naming defect the afterthought, because that ordering is what let a repair ship covering six failure cases and zero success cases.\n\n**Target 3.** The brief asks \"which of those assertions survives the producer being rewritten to compute something **wrong**.\" That phrasing suggests the answer is a subset. Measured, it is **near-total**: four of five assert nothing about arithmetic, and the fifth has a factor-of-two blind spot. More importantly the brief does not ask the question its own evidence raises \u2014 *why did the working second route not decide?* The producer computes the mutant-killer and discards it. That is a bigger finding than the guard's vacuity and the brief's framing has no slot for it.\n\n**Target 4.** The brief asks whether flagging is \"sufficient or must the row come out,\" as if that were a matter of principle. It is a matter of measurement, and I made it: exclusion moves tau by 0.019. My disagreement is with the implied standard \u2014 contamination that does not move the conclusion is correctly flagged, and a rule requiring removal regardless would discard evidence to buy an appearance of rigour, which is the inverse of the additive standard.\n\n**Target 5.** The brief says \"run the producer and read its own range.\" No dispatched producer prints that range. Instructing a seat to read a figure off an instrument that does not emit it is the same category as the finding under review: a check nobody executes. I had to compute the range from the ledger, which means the brief's own evidential route was untested before dispatch.\n\n**What would have made me agree** where I did not: for Target 1, a stated superset relation plus a prospectively measured catch rate for the 4-file subset; for Target 3, one assertion on the sympy agreement \u2014 which is exactly the fix I delivered, and it is three lines.\n\n---\n\n## REQUIRED SECTION 7 \u2014 the joint half\n\n**On `cc2`'s reply.** The quoted excerpts are from a *different* target set (B244 classifiers, a sign test on 17 of 17, `scripts/is_the_pre_board_ladder_worth_its_cost_2026-11-24.py`) \u2014 that is the `panel_b14_b17` round, not batch 16's targets 1\u20135. So the excerpts do not bear on target 1 as this brief numbers it, and I say so rather than manufacture a convergence. **What does transfer is `cc2`'s method, and it changed how I worked this round.** Its core move \u2014 *\"17 of 17 in one direction is not an observation; it is an algebraic consequence of B being constant,\"* so *\"the alternative is unfalsifiable and its p-value measures nothing\"* \u2014 is structurally identical to what I found on target 3: a verdict that is an algebraic consequence of fixed inputs rather than a measurement. I derived the (0.8958\u00d7, 1.9942\u00d7) blind band instead of merely reporting the surviving mutant **because** that excerpt demonstrates that showing a test *cannot* discriminate beats showing it *failed once*. Credit where due. I also adopt its declared-substitution discipline: my `ps`-free equivalent is the no-`.git` disclosure at the top.\n\n**On my own blind reply, which is the one that moves a verdict.** My blind round derived the same cost model the repaired producer uses \u2014 `E[cost] = L + (1\u2212cq)\u00b7B`, pays iff `cq > L/B` \u2014 and flagged that \"the brief's rule sets c = 1 silently,\" which is precisely the reachability/viability conflation this repair addresses. **So the repair's direction is one I independently reached, and I now agree with it more than I did blind.** But I measured the ladder at **2 of 5**, and the repaired producer uses **3 of 5**, both cited to the same ladder. One of those is wrong and the brief does not acknowledge the discrepancy. **I tested whether it matters, and it does not:** at 2-of-5 (Wilson [0.117621, 0.769276]) both candidates keep their verdicts at both bounds, so my blind figure would not have overturned the repair's conclusion. **That refutes my own expectation** \u2014 I ran it expecting the narrow subset's pessimistic claim to collapse at 2-of-5, and it survives, with 1.6% margin uncorrected and 8.7% corrected. I record the discrepancy as an unresolved provenance question, not as a defect in the verdict, and it is the one place where my blind position got *weaker* on contact with the evidence.\n\n**Target 1 verdict, unchanged at UNSOUND, by a different route than blind.** Blind, I objected to `c = 1`. The repair fixes that. I now object to the *replacement* \u2014 wrong object, and the wrong expectation in the denominator. Nothing in either reply moved me off UNSOUND, but the reason is new and the old reason is now satisfied, which is the only honest form an unchanged verdict can take here.\n\n---\n\n## REQUIRED SECTION 6 \u2014 Termination\n\n**Three passes.** Pass 1 ran the dispatched instruments and the ledger. Pass 2 was adversarial: the break-even mutation, the `_load` success-path probe, the per-guard exclusion test. Pass 3 built and falsified the fixes both ways. A fourth pass surfaced only the `sys.path` leak, which I measured (grew by 5 over 5 calls) and judged **below** the \u00a76 real-world-consequence threshold \u2014 duplicate identical `sys.path` entries change resolution not at all \u2014 so I did not fix it and I am not reporting it as material. That is the diminishing-returns stop: one pass, one immaterial observation.\n\n**Three UNSOUND, one SOUND-with-a-framing-objection, one UNDECIDED.** The three repairs are not goalpost-moves in intent \u2014 each identifies a real defect and moves in the right direction. Two of them stop short of the defect's actual boundary: target 2's repair covers six failure cases and zero success cases on the same function, and target 3's rewrite relocates a drifting assertion while leaving a factor-of-two arithmetic blind spot that the producer's own second instrument already detects. Target 1's repair trades a reachability error for a cross-object substitution, and its stated expiry headroom is 3.2\u00d7 too generous.\n\n**Four files written into the sandbox tree at their real paths:**\n\n| path | what |\n|---|---|\n| `scripts/build_decisions_file_2026-11-07.py` | root-scoped module name in `entry_states`; global name retained for `root is REPO`, so the production path is byte-identical and the committed restore is kept |\n| `bench/tests/test_a_root_scoped_load_never_takes_the_global_name_2026-11-24.py` | 4 tests; fails 3/4 pre-fix, passes 4/4 post-fix |\n| `scripts/what_a_cheap_preflight_is_worth_2026-11-17.py` | refusal-conditional denominator; corrects the stated expiry headroom 1.1163 \u2192 1.0362 |\n| `bench/tests/test_the_preflight_cross_check_actually_decides_2026-11-24.py` | 3 tests; kills the mutant that all 5 committed assertions passed |\n\nAll green together (`13 passed`), and the committed guard class stays green with both producer fixes in (`5 passed, 18 deselected`). Nothing was disabled, weakened, skipped or removed.",
+  "t_start_epoch": 1795525815.450994,
+  "t_end_epoch": 1795526529.287297,
+  "attempts": [
+    {
+      "attempt": 1,
+      "path": "/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_zflfmh4n/repo",
+      "built": false
+    }
+  ]
+}

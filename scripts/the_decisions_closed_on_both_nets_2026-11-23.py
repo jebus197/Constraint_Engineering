@@ -56,9 +56,21 @@ TERMINAL = frozenset({"CLOSED", "WITHDRAWN", "MERGED"})
 
 
 def repo_root() -> pathlib.Path:
+    #: ★ `.git` WAS A CONJUNCT HERE AND A PANEL SEAT FOUND IT BY EXECUTION,
+    #: 2026-11-24. A panel sandbox is a staged COPY with no `.git`, so this
+    #: producer exited 2 with "cannot locate the repository root by marker" in
+    #: the one place a seat reviews it -- and the guard that gates it,
+    #: `test_the_both_nets_census_decides_2026-11-23.py`, failed 1 of 21 there.
+    #:
+    #: THE SAME DEFECT WAS FIXED IN THE SIBLING PRODUCER
+    #: `what_the_boards_own_table_says_2026-11-23.py` EARLIER THE SAME NIGHT and
+    #: this copy was missed, which is this project's own recorded failure of a
+    #: correction landing in 1 file and not its sibling. A 3rd DIRECTORY marker
+    #: replaces it: `scripts/` is present in a staged copy and `.git` is not.
     for origin in (pathlib.Path(__file__).resolve(), pathlib.Path.cwd().resolve()):
         for c in [origin, *origin.parents]:
-            if (c / "bench").is_dir() and (c / "hooks").is_dir() and (c / ".git").exists():
+            if ((c / "bench").is_dir() and (c / "hooks").is_dir()
+                    and (c / "scripts").is_dir()):
                 return c
     raise SystemExit("cannot locate the repository root by marker")
 
@@ -151,7 +163,7 @@ def classify(E: dict, S: dict, T: dict) -> dict:
         unresolved.append(i)
         tix = T.get(i, [])
         #: ★ NO `tix and` HERE, DELIBERATELY. `all([])` is True, so an entry
-        #: with ZERO tickets is INCLUDED -- and it is the worst case, because
+        #: with 0 tickets is INCLUDED -- and it is the worst case, because
         #: the ticket store is the second net and such an entry has no row
         #: there at all. The first version read `if tix and all(...)`, which
         #: EXCLUDED exactly the entries nothing holds anywhere. Not realised on

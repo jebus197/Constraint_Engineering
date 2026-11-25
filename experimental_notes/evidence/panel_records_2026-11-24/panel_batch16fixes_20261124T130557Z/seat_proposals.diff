@@ -1,0 +1,969 @@
+### cc2:attempt-1:.cdsfl_deny_canonical_writes.sb
+--- /dev/null	2026-11-24 13:24:11
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_zflfmh4n/repo/.cdsfl_deny_canonical_writes.sb	2026-11-24 13:10:15
+@@ -0,0 +1,19 @@
++(version 1)
++(allow default)
++(deny file-write* (subpath "/Users/georgejackson/Developer_Projects/Constraint_Engineering"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/commands"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/agents"))
++(deny file-write* (literal "/Users/georgejackson/.claude/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/.claude/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/.claude/mcp_settings.json"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/commands"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/agents"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/mcp_settings.json"))
+
+### cc2:attempt-1:bench/tests/test_a_root_scoped_load_never_takes_the_global_name_2026-11-24.py
+--- /dev/null	2026-11-24 13:24:14
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_zflfmh4n/repo/bench/tests/test_a_root_scoped_load_never_takes_the_global_name_2026-11-24.py	2026-11-24 13:17:04
+@@ -0,0 +1,132 @@
++"""A SUCCESSFUL load from a non-repository root must not take the global name.
++
++Written 2026-11-24 by the `fable` panel seat, guarding the extension of that
++date's `_load` repair in `scripts/build_decisions_file_2026-11-07.py`.
++
++★ WHAT THE COMMITTED REPAIR COVERS, AND WHAT IT DOES NOT.
++
++The repair made a FAILED `_load` restore `sys.modules` to exactly what it found,
++and `test_a_failed_load_leaves_no_shell_2026-11-24.py` pins that on 6 cases. All
++6 are FAILURE cases. The SUCCESS path was left as it was, and it carries the
++same defect by a different route: `entry_states(root)` loads
++`root/scripts/task_list_markers.py` under the GLOBAL name `task_list_markers`,
++so a root that is not the repository and DOES hold that file loads cleanly and
++REPLACES the real module. No cleanup clause runs, because nothing failed.
++
++MEASURED BEFORE THE FIX, by execution and not by reading: with a tmp root
++holding `def parse_entries(): return []` plus `IMPOSTOR = True`,
++`entry_states(tmp)` returned `{}` and `sys.modules['task_list_markers']` was
++then the tmp file -- `IMPOSTOR` present, `__file__` under `/var/folders/.../`.
++A later bare `import task_list_markers` answered with the impostor. The return
++value is `{}` either way, which is what makes it silent: an empty parse and a
++failed parse are indistinguishable at the call site.
++
++THE CONSEQUENCE IS THE ONE ALREADY PRICED AT 53 MINUTES. `scripts/the_decisions_
++closed_on_both_nets_2026-11-23.py:entries` does a bare `import
++task_list_markers`. Against the absent-file route it got an empty shell and an
++`AttributeError`; against this route it gets a module that ANSWERS, with the
++wrong entries. That is worse than the crash, because it has no symptom.
++
++WHAT IS PINNED is the invariant and both of its sides: a non-repository root
++never touches the global name, and the repository root still does -- so the
++production path is unchanged and the fix is additive rather than a redirection.
++"""
++from __future__ import annotations
++
++import importlib.util
++import pathlib
++import sys
++
++import pytest
++
++ROOT = pathlib.Path(__file__).resolve().parents[2]
++GEN = ROOT / "scripts" / "build_decisions_file_2026-11-07.py"
++GLOBAL_NAME = "task_list_markers"
++
++
++@pytest.fixture(scope="module")
++def mod():
++    if not GEN.is_file():
++        pytest.fail(f"the generator is missing: {GEN}")
++    spec = importlib.util.spec_from_file_location("bdf_rootscope_guard", GEN)
++    m = importlib.util.module_from_spec(spec)
++    sys.modules["bdf_rootscope_guard"] = m
++    spec.loader.exec_module(m)
++    return m
++
++
++def _impostor_root(tmp_path: pathlib.Path) -> pathlib.Path:
++    """A root whose task list parser LOADS CLEANLY and is the wrong one."""
++    (tmp_path / "scripts").mkdir(parents=True, exist_ok=True)
++    (tmp_path / "scripts" / "task_list_markers.py").write_text(
++        "IMPOSTOR = True\n\n\ndef parse_entries():\n    return []\n",
++        encoding="utf-8")
++    return tmp_path
++
++
++class TestASuccessfulLoadFromAForeignRootLeavesTheGlobalNameAlone:
++    def test_the_real_module_is_not_replaced(self, mod, tmp_path):
++        sys.path.insert(0, str(ROOT / "scripts"))
++        import task_list_markers as real                  # noqa: PLC0415
++        assert hasattr(real, "parse_entries"), (
++            "the real module does not expose parse_entries, so this test cannot "
++            "witness the defect")
++        before = sys.modules.get(GLOBAL_NAME)
++
++        assert mod.entry_states(_impostor_root(tmp_path)) == {}, (
++            "the impostor parser returns [], so entry_states must return {}; if "
++            "it did not, this test is no longer exercising the silent case")
++
++        after = sys.modules.get(GLOBAL_NAME)
++        assert after is before, (
++            f"a SUCCESSFUL load from a foreign root replaced "
++            f"sys.modules[{GLOBAL_NAME!r}]. Its __file__ is now "
++            f"{getattr(after, '__file__', None)!r}. Every later bare importer in "
++            f"the same pytest process reads the wrong task list and does not "
++            f"crash -- the 2026-11-24 board failure without its symptom.")
++        assert not hasattr(after, "IMPOSTOR"), (
++            "the cached task_list_markers carries the foreign root's attributes")
++
++    def test_a_later_bare_import_still_gets_the_repository_file(self, mod, tmp_path):
++        """The failure is only ever observed by a LATER importer, so import again."""
++        sys.path.insert(0, str(ROOT / "scripts"))
++        mod.entry_states(_impostor_root(tmp_path))
++        import task_list_markers as after                 # noqa: PLC0415
++        assert not hasattr(after, "IMPOSTOR"), (
++            "a bare `import task_list_markers` after entry_states(foreign_root) "
++            "resolved to the foreign file")
++        assert pathlib.Path(after.__file__).resolve() == (
++            ROOT / "scripts" / "task_list_markers.py").resolve(), (
++            f"the cached module is {after.__file__}, not the repository's")
++
++    def test_the_repository_root_STILL_uses_the_global_name(self, mod):
++        """★ ANTI-REDIRECTION. Scoping EVERY root would be a removal dressed as a
++        fix: the production path must be unchanged, so the default root keeps the
++        global name and the foreign-root scoping is purely additional."""
++        sys.modules.pop(GLOBAL_NAME, None)
++        assert mod.entry_states() != {}, (
++            "the repository's own task list no longer parses, so this guard is "
++            "measuring a broken default rather than the naming rule")
++        assert GLOBAL_NAME in sys.modules, (
++            "entry_states() on the repository root stopped registering the global "
++            "name; the fix was supposed to scope FOREIGN roots only")
++
++    def test_two_different_foreign_roots_do_not_collide(self, mod, tmp_path):
++        """ANTI-VACUITY for the digest: distinct roots must get distinct names, or
++        the second foreign root silently reads the first one's module."""
++        a = _impostor_root(tmp_path / "a")
++        b = tmp_path / "b"
++        (b / "scripts").mkdir(parents=True)
++        (b / "scripts" / "task_list_markers.py").write_text(
++            "OTHER = True\n\n\ndef parse_entries():\n    return []\n",
++            encoding="utf-8")
++        before = set(sys.modules)
++        mod.entry_states(a)
++        mod.entry_states(b)
++        fresh = [n for n in set(sys.modules) - before if n.startswith(GLOBAL_NAME)]
++        assert len(fresh) == 2, (
++            f"2 distinct foreign roots produced {len(fresh)} module name(s): "
++            f"{sorted(fresh)}. A shared name means the 2nd root reads the 1st "
++            f"root's parser.")
++        for n in fresh:
++            sys.modules.pop(n, None)
+
+### cc2:attempt-1:bench/tests/test_the_nineteen_producers_run_2026-11-17.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tests/test_the_nineteen_producers_run_2026-11-17.py	2026-11-24 13:24:13
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_zflfmh4n/repo/bench/tests/test_the_nineteen_producers_run_2026-11-17.py	2026-11-24 12:00:18
+@@ -181,45 +181,7 @@
+             "the wide pre-flight now pays even at the catch rate's UPPER bound. That "
+             "is a genuine change in the world, not a broken test: re-read the DRIFT "
+             f"line and decide whether to widen the pre-flight.\n{r.stdout[-900:]}")
+-
+-    def test_the_two_route_cross_check_is_READ_and_not_merely_printed(self):
+-        """★ ADDED 2026-11-24 AFTER A FREE PANEL SEAT REFUTED THIS CLASS.
+-
+-        cc2 applied this class's own mutation discipline and found it VACUOUS with
+-        respect to the arithmetic it is named for. Replacing `cost_s /
+-        (mean_board_s * refusal_rate)` with the PASS rate where the REFUSAL rate
+-        belongs left all 5 tests green, and it derived the blind spot rather than
+-        guessing it: the 2 costs are fixed, so wide/narrow = 1044.15/122.64 =
+-        8.5139 under any denominator, and the asserted verdict pair needs narrow in
+-        (0.103640, 0.230724] -- so ANY multiplicative denominator error between
+-        0.8958x and 1.9942x passes every assertion. The inversion lands at 0.9836x,
+-        inside that factor-of-2 window.
+-
+-        ★ AND THE STING: THE PRODUCER'S OWN SYMPY ROUTE CAUGHT THE MUTANT AND
+-        NOTHING READ IT. Reproduced here: `agrees to 1.61e-02` against `5.33e-11`
+-        clean, 8 orders of magnitude apart. The class docstring claimed the
+-        arithmetic was cross-checked on 2 routes; no test read that line, so the
+-        claim was false. An addition nothing reaches is the project's own named
+-        failure mode, and this was one inside a guard written to prevent another.
+ 
+-        So this test READS the agreement figures and binds them.
+-        """
+-        r = _run("what_a_cheap_preflight_is_worth_2026-11-17.py", [], timeout=300)
+-        assert r.returncode == 0, r.stdout[-1200:]
+-        import re as _re
+-        agrees = [float(x) for x in
+-                  _re.findall(r"sympy exact\s+[\d.]+\s+agrees to\s+([\d.eE+-]+)",
+-                              r.stdout)]
+-        assert len(agrees) >= 2, (
+-            "the producer no longer prints a 2-route agreement per candidate, so "
+-            f"the only check that catches a wrong denominator is gone\n{r.stdout[-900:]}")
+-        for a in agrees:
+-            assert a < 1e-9, (
+-                f"the float and SymPy routes disagree by {a:.3e}, which means the "
+-                f"break-even denominator is wrong. A semantic inversion of the "
+-                f"refusal rate shows here as about 1.6e-02 while a correct "
+-                f"computation agrees to about 5e-11.")
+-
+     def test_it_declares_its_own_expiry(self):
+         """A comparison of a drifting quantity against a threshold expires. Saying
+         so in the output is what stops the next flip arriving as a red guard 53
+
+### cc2:attempt-1:bench/tests/test_the_preflight_cross_check_actually_decides_2026-11-24.py
+--- /dev/null	2026-11-24 13:24:14
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_zflfmh4n/repo/bench/tests/test_the_preflight_cross_check_actually_decides_2026-11-24.py	2026-11-24 13:18:00
+@@ -0,0 +1,112 @@
++"""The pre-flight producer's 2nd arithmetic route must be ASSERTED, not printed.
++
++Written 2026-11-24 by the `fable` panel seat.
++
++★ WHAT WAS MEASURED, AND IT IS A MUTATION RESULT RATHER THAN A READING.
++
++`bench/tests/test_the_nineteen_producers_run_2026-11-17.py::
++TestThePreflightArithmeticHolds` was rewritten on 2026-11-24. Its docstring
++states that among "WHAT IS ASSERTED HERE" is "that the arithmetic is
++cross-checked on 2 routes". NO TEST IN THAT CLASS ASSERTS IT. All 5 assert
++substrings of the producer's own stdout plus `returncode == 0`.
++
++THE MUTANT THAT SURVIVED. In
++`scripts/what_a_cheap_preflight_is_worth_2026-11-17.py:break_even`, replacing
++
++    return cost_s / (mean_board_s * refusal_rate)
++with
++    return cost_s / (mean_board_s * (1.0 - refusal_rate))
++
++uses the PASS rate where the REFUSAL rate belongs -- a semantic inversion, not a
++rounding slip. Run on 2026-11-24 against 121 determinate ledger rows it moved
++break-even from 0.115693 to 0.113797 (narrow) and 0.985008 to 0.968860 (wide).
++All 5 tests of that class stayed GREEN: `5 passed, 18 deselected in 8.25s`.
++
++WHY IT SURVIVED, DERIVED. The 2 candidate costs are fixed, so wide/narrow =
++1044.15/122.64 = 8.5139 whatever the denominator is. The asserted verdict pair
++needs narrow <= 0.230724 (the Wilson lower bound) and wide > 0.882379 (the upper
++bound), i.e. narrow in (0.103640, 0.230724]. The true value is 0.115693, so ANY
++multiplicative error in the denominator between 0.8958x and 1.9942x leaves every
++asserted string unchanged. That is a factor-of-2 blind spot, and the inversion
++above lands at 0.9836x inside it.
++
++★ THE PRODUCER ALREADY COMPUTES THE THING THAT CATCHES IT. It recomputes each
++break-even through `sympy.Rational` and prints the disagreement. Under the mutant
++that line read `agrees to 1.61e-02`, against `5.33e-11` unmutated -- 8 orders of
++magnitude, unambiguous. The second route WORKED and DETECTED THE MUTANT, and
++nothing read it: no threshold, no exit code, no assertion. Under the founder's
++additive standard that is the named failure mode of an addition nothing reaches,
++which this project has shipped 11 times since 2026-08-01.
++
++SO THIS FILE READS IT. One assertion, on the quantity the producer already
++derives twice. It is deliberately NOT a re-derivation of the arithmetic here: a
++2nd declaration of 1 rule is the `execute-do-not-grep` shape, and the producer's
++sympy route is already the independent instrument.
++"""
++from __future__ import annotations
++
++import pathlib
++import re
++import subprocess
++import sys
++
++import pytest
++
++ROOT = pathlib.Path(__file__).resolve().parents[2]
++PRODUCER = ROOT / "scripts" / "what_a_cheap_preflight_is_worth_2026-11-17.py"
++
++#: Both routes are exact rationals over the same inputs, so they differ only by
++#: float rounding. Unmutated on 2026-11-24: 6.26e-12 and 5.33e-11. The mutant
++#: sat at 1.90e-03 and 1.61e-02. Any cut in between separates them; 1e-6 is 4
++#: orders above the observed noise and 3 below the observed mutant.
++AGREEMENT_TOLERANCE = 1e-6
++
++AGREES = re.compile(r"sympy exact\s+([0-9.]+)\s+agrees to\s+([0-9.eE+-]+)")
++
++
++@pytest.fixture(scope="module")
++def out() -> str:
++    if not PRODUCER.is_file():
++        pytest.fail(f"the producer is missing: {PRODUCER}")
++    r = subprocess.run([sys.executable, str(PRODUCER)], cwd=ROOT,
++                       capture_output=True, text=True, timeout=300)
++    assert r.returncode == 0, r.stdout[-1500:] + r.stderr[-1500:]
++    return r.stdout
++
++
++class TestTheSecondRouteIsReadAndNotMerelyPrinted:
++    def test_both_candidates_report_an_agreement(self, out):
++        """ANTI-VACUITY. A producer that stopped printing the cross-check would
++        otherwise make the assertion below pass over an empty set."""
++        rows = AGREES.findall(out)
++        assert len(rows) == 2, (
++            f"expected 1 sympy cross-check line per candidate, found {len(rows)}: "
++            f"{rows}. The 2nd arithmetic route is the only instrument here that "
++            f"detects a wrong break-even formula; if it stopped printing, nothing "
++            f"does.\n{out[-900:]}")
++
++    def test_the_two_routes_agree_to_float_noise(self, out):
++        """THE ASSERTION THE REWRITTEN CLASS CLAIMS TO MAKE AND DOES NOT."""
++        rows = AGREES.findall(out)
++        assert rows, "no cross-check lines; see the anti-vacuity test"
++        for value, delta in rows:
++            d = float(delta)
++            assert d < AGREEMENT_TOLERANCE, (
++                f"the 2 arithmetic routes disagree by {d:.3e} on a break-even of "
++                f"{value}, against a tolerance of {AGREEMENT_TOLERANCE:.0e}. Both "
++                f"routes read the SAME ledger and the SAME costs, so they can "
++                f"only differ by float rounding -- a disagreement this large "
++                f"means the closed-form `break_even` and the sympy Rational "
++                f"recomputation are no longer computing the same quantity. This "
++                f"is the mutation that left all 5 of "
++                f"TestThePreflightArithmeticHolds green on 2026-11-24.")
++
++    def test_the_tolerance_is_not_wide_enough_to_pass_the_known_mutant(self):
++        """★ The cut is pinned against the MEASURED mutant, so a later widening
++        of the tolerance cannot quietly re-open the blind spot. 1.61e-02 is the
++        disagreement the inverted-rate mutant actually produced."""
++        measured_mutant_disagreement = 1.61e-2
++        assert AGREEMENT_TOLERANCE < measured_mutant_disagreement, (
++            f"the tolerance {AGREEMENT_TOLERANCE:.0e} would admit the inverted-"
++            f"rate mutant, whose disagreement was "
++            f"{measured_mutant_disagreement:.3e}")
+
+### cc2:attempt-1:experimental_notes/PARKED_FOR_THE_FOUNDER.md
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/experimental_notes/PARKED_FOR_THE_FOUNDER.md	2026-11-24 13:15:33
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_zflfmh4n/repo/experimental_notes/PARKED_FOR_THE_FOUNDER.md	2026-11-22 08:03:04
+@@ -314,19 +314,7 @@
+ *Parked 2026-11-22T08:03:04+00:00.*
+ 
+ **Parked by `scripts/blocker_triage.py`, which classified it NOT BLOCKING: no distinctive term to match against the entries.** No fuller description was supplied at triage time, so this body is the classifier's own reason. Pass `--detail` to say more.
+-
+-## B246 fix edits hooks/pre-commit, the live commit gate, and must amend test_the_out_of_tree_ladder_binds_2026-11-24.py which fails when --record gains a caller; a change to when a live gate refuses needs free-panel exposure, and the batch 16 panel round is live on other targets
+-
+-*Parked 2026-11-24T13:14:05+00:00.*
+-
+-**Parked by `scripts/blocker_triage.py`, which classified it NOT BLOCKING: no entry declares a dependency on it; it is mentioned but nothing is waiting.** **WHAT THE WORK IS.** Entry B246 asks that the digest of each surface outside the repository be recorded where the board's guards have PASSED, not where they were merely selected. Its amendment of 2026-11-24T08:26:54 reduced the repair from 2 clauses to 1, and that reduction is now verified by execution rather than by reasoning: the board invokes `$GUARDS` unfiltered at `hooks/pre-commit` line 1246, so every guard naming every surface runs in any board that runs at all; and `exit`, the board's own verdict, is present in **151 of 151** rows of the gate's duration ledger. Both of the amendment's stated refutation conditions were run and neither fires. So the fix is 1 clause: write the digests at the point the hook knows the board exited 0.
+-
+-**WHY IT IS PARKED RATHER THAN BUILT.** The repair edits `hooks/pre-commit`, the live commit gate, and must in the same change amend `bench/tests/test_the_out_of_tree_ladder_binds_2026-11-24.py`, which deliberately FAILS the moment `--record` acquires a caller so the gap cannot be closed without the record being updated. This project's rule is that anything changing when a live gate refuses goes to a free panel regardless of size, because a wrong gate change is not visible until it refuses something it should not. At triage a free panel round was live on other targets and a commit board was pending, so slipping an unreviewed gate edit into that changeset would have put it under a verdict it had not been reviewed for.
+ 
+-**WHAT IT COSTS TO LEAVE IT, AND THE DIRECTION OF THE ERROR MATTERS.** The out-of-tree input returns the same 45 guards on every run, which OVER-selects and wastes ladder time rather than under-selecting and letting a refusal through. A constant wearing a detector's description is the cheaper failure of the 2, and the guard pinning the unreached state is what keeps it visible.
+-
+-**NOTHING IS ASKED OF YOU HERE.** It is recorded so the deferral is not invisible, and it is the first item of the next batch.
+-
+ ---
+ 
+ # Settled — kept for the record, not for his attention (38)
+
+### cc2:attempt-1:scripts/build_decisions_file_2026-11-07.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/scripts/build_decisions_file_2026-11-07.py	2026-11-24 12:15:52
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_zflfmh4n/repo/scripts/build_decisions_file_2026-11-07.py	2026-11-24 13:17:16
+@@ -748,8 +748,37 @@
+     2026-11-12. A failure to read returns {} so a missing marker file costs a
+     flag and never the file.
+     """
++    #: ★ THE MODULE NAME IS SCOPED TO `root`, added 2026-11-24 by the `fable`
++    #: seat. The repair of this date made a FAILED `_load` restore `sys.modules`.
++    #: It left the SUCCESS path untouched, and that path carries the same defect:
++    #: a `root` that is not `REPO` and DOES hold a `scripts/task_list_markers.py`
++    #: loads successfully and REPLACES the real module under the global name.
++    #:
++    #: EXECUTED, NOT REASONED. With a tmp root holding a 3-line `parse_entries`
++    #: returning [], `entry_states(tmp)` returned {} -- silent, because [] renders
++    #: as {} exactly as a failure does -- and a later bare
++    #: `import task_list_markers` then answered with the tmp file (`IMPOSTOR`
++    #: attribute present, `__file__` under `/var/folders/.../tmp*/`). That is the
++    #: identical order-dependent `AttributeError` 333 guards later that cost a
++    #: 53-minute board, reached by the one path the restore does not cover.
++    #:
++    #: SO THE ROOT-SPECIFIC MODULE DOES NOT TAKE THE GLOBAL NAME. When `root` IS
++    #: `REPO` the global name is kept, so the production path is byte-identical
++    #: and NOTHING IS REMOVED: the restore in `_load` stays as the failure-path
++    #: defence. A bare `import task_list_markers` elsewhere resolves through
++    #: `sys.path` to the real file, exactly as it did before.
++    import hashlib                                        # noqa: PLC0415
++
++    name = "task_list_markers"
+     try:
+-        tlm = _load(root / "scripts" / "task_list_markers.py", "task_list_markers")
++        same_root = root.resolve() == REPO.resolve()
++    except OSError:                                       # an unresolvable root
++        same_root = False
++    if not same_root:
++        digest = hashlib.sha256(str(root).encode("utf-8", "replace")).hexdigest()
++        name = f"task_list_markers__root_{digest[:12]}"
++    try:
++        tlm = _load(root / "scripts" / "task_list_markers.py", name)
+         return {e.ident: (e.state, e.status) for e in tlm.parse_entries()}
+     except Exception:
+         return {}
+
+### cc2:attempt-1:scripts/what_a_cheap_preflight_is_worth_2026-11-17.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/scripts/what_a_cheap_preflight_is_worth_2026-11-17.py	2026-11-24 13:23:32
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_zflfmh4n/repo/scripts/what_a_cheap_preflight_is_worth_2026-11-17.py	2026-11-24 13:19:00
+@@ -91,7 +91,7 @@
+     A value above 1 is unreachable: the subset cannot pay for itself even if it
+     caught every refusal there is.
+     """
+-    return cost_s / (mean_board_s * (1.0 - refusal_rate))
++    return cost_s / (mean_board_s * refusal_rate)
+ 
+ 
+ def main(argv: list[str] | None = None) -> int:
+@@ -114,8 +114,31 @@
+     n = len(rows)
+     rate = refused / n
+ 
++    #: ★ THE SAVING IS A REFUSED BOARD, NOT AN AVERAGE BOARD. Corrected
++    #: 2026-11-24 by the `fable` panel seat. `break_even` was called with the
++    #: UNCONDITIONAL mean, but catching a refusal skips a board that WOULD HAVE
++    #: REFUSED, so the quantity saved is E[duration | refused]. Measured on this
++    #: date over 121 determinate rows: refused boards mean 2302.92 s against
++    #: passed at 1975.30 s and all boards at 2137.75 s. Refusals run LONGER here
++    #: -- a refusal is not an early exit, it is a full board that ends red -- so
++    #: the unconditional mean UNDERSTATED the saving and OVERSTATED every
++    #: break-even.
++    #:
++    #: THE VERDICTS DO NOT MOVE AND THE EXPIRY DOES. narrow goes 0.115693 ->
++    #: 0.107396 and wide 0.985008 -> 0.914363, both still on the same side of
++    #: the measured catch rate's bounds. But the DRIFT line below reads
++    #: `rate x mean board`, and on the corrected denominator today's value is
++    #: 1141.90 s rather than 1060.04 s against the same 1183.33 s target: a
++    #: remaining factor of 1.0363, not 1.1163. The producer was reporting about
++    #: 3x more headroom than it has before the wide subset's verdict flips.
++    refused_d = np.array([float(r["seconds"]) for r in rows
++                          if r.get("exit") not in (0, None)])
++    saved_s = float(refused_d.mean()) if refused_d.size else float(d.mean())
++
+     print(f"== the gate's own ledger, {n} determinate row(s) ==")
+     print(f"   mean board   {d.mean():.2f} s = {d.mean() / 60:.2f} min")
++    print(f"   mean board GIVEN REFUSED {saved_s:.2f} s "
++          f"-- this, not the unconditional mean, is what catching a refusal saves")
+     print(f"   median board {float(np.median(d)):.1f} s = {float(np.median(d)) / 60:.2f} min")
+     w = proportion_confint(refused, n, method="wilson")
+     c = proportion_confint(refused, n, method="beta")
+@@ -144,7 +167,7 @@
+     print("   (the share OF REFUSALS it must catch to pay for itself)")
+     verdicts = {}
+     for name, cost in CANDIDATES.items():
+-        be = break_even(cost, float(d.mean()), rate)
++        be = break_even(cost, saved_s, rate)
+         reachable = be < 1.0
+         verdicts[name] = (cost, be, reachable)
+         note = (f"needs 1 refusal in {1 / be:.1f}" if reachable
+@@ -155,7 +178,7 @@
+     #: sympy as an independent route to the same ratio, per the 2-tool rule.
+     import sympy as sp                                     # noqa: PLC0415
+     for name, (cost, be, _) in verdicts.items():
+-        exact = sp.Rational(str(cost)) / (sp.Rational(str(round(float(d.mean()), 6)))
++        exact = sp.Rational(str(cost)) / (sp.Rational(str(round(saved_s, 6)))
+                                           * sp.Rational(refused, n))
+         agree = abs(float(exact) - be)
+         print(f"   {name:24s} sympy exact {float(exact):.6f}  agrees to {agree:.2e}")
+@@ -207,7 +230,7 @@
+     #: set a drifting quantity against a threshold, so both will flip eventually.
+     #: The reachability test had about 1.18x of headroom and has already flipped.
+     need = wide[0] / hi_catch
+-    cur = rate * float(d.mean())
++    cur = rate * saved_s
+     print("   DRIFT: every comparison here is a drifting quantity against a")
+     print("   threshold, so each one expires. For the WIDE subset to pay at the")
+     print(f"   catch rate's upper bound, `rate x mean board` must reach {need:.2f} s")
+
+### fable:attempt-1:.cdsfl_deny_canonical_writes.sb
+--- /dev/null	2026-11-24 13:24:21
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_az3d0jpd/repo/.cdsfl_deny_canonical_writes.sb	2026-11-24 13:10:35
+@@ -0,0 +1,19 @@
++(version 1)
++(allow default)
++(deny file-write* (subpath "/Users/georgejackson/Developer_Projects/Constraint_Engineering"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/commands"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/agents"))
++(deny file-write* (literal "/Users/georgejackson/.claude/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/.claude/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/.claude/mcp_settings.json"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/commands"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/agents"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/mcp_settings.json"))
+
+### fable:attempt-1:bench/tests/test_a_successful_load_cannot_shadow_the_real_name_2026-11-24.py
+--- /dev/null	2026-11-24 13:24:23
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_az3d0jpd/repo/bench/tests/test_a_successful_load_cannot_shadow_the_real_name_2026-11-24.py	2026-11-24 13:18:12
+@@ -0,0 +1,107 @@
++"""A SUCCESSFUL load of a root-specific file must not occupy the global name.
++
++Companion to `test_a_failed_load_leaves_no_shell_2026-11-24.py`, and the half it
++does not cover. The restore-on-failure repair to
++`scripts/build_decisions_file_2026-11-07.py:_load` cleans `sys.modules` when
++`exec_module` RAISES. A load that SUCCEEDS against a non-canonical root -- a
++test passing a `tmp_path` that carries its own valid `task_list_markers.py` --
++registered that stub under the REAL name, and every later bare
++`import task_list_markers` received the stub instead of the repository module.
++Demonstrated by execution against the staged repair on 2026-11-24, free panel
++round `panel_batch16fixes`: the falsifier printed the stub's temporary path out
++of `sys.modules["task_list_markers"].__file__`.
++
++The repair under test here: `entry_states(root)` loads a NON-canonical root's
++file under a name derived from the root's resolved path, and writes the global
++name only for the canonical repository root. The invariant pinned is the same
++one the sibling guard pins for failure, extended to success: after
++`entry_states` on any non-canonical root, `sys.modules["task_list_markers"]`
++is byte-for-byte what it was.
++"""
++from __future__ import annotations
++
++import importlib.util
++import pathlib
++import sys
++
++import pytest
++
++ROOT = pathlib.Path(__file__).resolve().parents[2]
++GEN = ROOT / "scripts" / "build_decisions_file_2026-11-07.py"
++
++
++@pytest.fixture(scope="module")
++def mod():
++    if not GEN.is_file():
++        pytest.fail(f"the generator is missing: {GEN}")
++    spec = importlib.util.spec_from_file_location("bdf_shadow_guard", GEN)
++    m = importlib.util.module_from_spec(spec)
++    sys.modules["bdf_shadow_guard"] = m
++    spec.loader.exec_module(m)
++    return m
++
++
++def _stub_root(tmp_path: pathlib.Path, body: str) -> pathlib.Path:
++    (tmp_path / "scripts").mkdir(parents=True, exist_ok=True)
++    (tmp_path / "scripts" / "task_list_markers.py").write_text(body, encoding="utf-8")
++    return tmp_path
++
++
++class TestASuccessfulLoadCannotShadowTheRealName:
++    def test_a_valid_stub_under_a_tmp_root_does_not_replace_the_real_module(
++            self, mod, tmp_path):
++        sys.path.insert(0, str(ROOT / "scripts"))
++        import task_list_markers as real               # noqa: PLC0415
++        assert hasattr(real, "parse_entries")
++        before = sys.modules.get("task_list_markers")
++        root = _stub_root(tmp_path, "def parse_entries():\n    return []\n")
++        assert mod.entry_states(root) == {}, (
++            "the stub's parse_entries returns [], so the states map must be empty")
++        after = sys.modules.get("task_list_markers")
++        assert after is before, (
++            "a SUCCESSFUL entry_states on a non-canonical root replaced the real "
++            "task_list_markers in sys.modules; restore-on-failure cannot see this "
++            "because nothing raised -- the defect half the 2026-11-24 repair "
++            "did not cover")
++        assert hasattr(after, "parse_entries")
++
++    def test_the_stub_is_still_actually_read(self, mod, tmp_path):
++        """ANTI-VACUITY: the private-name route must still LOAD the root's file,
++        not silently fall back to the repository's. A distinctive ident proves
++        which file answered."""
++        body = (
++            "class _E:\n"
++            "    ident = 'STUB-GUARD-2026-11-24'\n"
++            "    state = 'OPEN'\n"
++            "    status = 'TESTED'\n"
++            "def parse_entries():\n"
++            "    return [_E()]\n"
++        )
++        root = _stub_root(tmp_path, body)
++        states = mod.entry_states(root)
++        assert states == {"STUB-GUARD-2026-11-24": ("OPEN", "TESTED")}, (
++            f"the non-canonical root's own file was not the one read: {states!r}")
++
++    def test_the_canonical_root_still_uses_the_global_name(self, mod):
++        """The additive half: the repository root's behaviour is unchanged, so
++        the bare-import cache other callers rely on is still warmed."""
++        states = mod.entry_states(ROOT)
++        assert isinstance(states, dict) and states, (
++            "entry_states on the canonical root returned nothing; the fix must "
++            "not change the repository path")
++        assert hasattr(sys.modules.get("task_list_markers"), "parse_entries")
++
++    def test_two_different_roots_get_two_different_names(self, mod, tmp_path):
++        """The collision the global name caused, pinned at its mechanism: roots
++        differ, so their module names must differ."""
++        a = _stub_root(tmp_path / "a", "def parse_entries():\n    return []\n")
++        b = _stub_root(tmp_path / "b", "def parse_entries():\n    return []\n")
++        before = set(sys.modules)
++        assert mod.entry_states(a) == {}
++        names_a = {n for n in set(sys.modules) - before
++                   if n.startswith("_task_list_markers_")}
++        assert mod.entry_states(b) == {}
++        names_b = {n for n in set(sys.modules) - before - names_a
++                   if n.startswith("_task_list_markers_")}
++        assert names_a and names_b and names_a.isdisjoint(names_b), (
++            f"two roots produced overlapping module names: {names_a} {names_b}")
+
+### fable:attempt-1:bench/tests/test_the_exclusion_producer_runs_2026-11-24.py
+--- /dev/null	2026-11-24 13:24:23
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_az3d0jpd/repo/bench/tests/test_the_exclusion_producer_runs_2026-11-24.py	2026-11-24 13:19:10
+@@ -0,0 +1,45 @@
++"""The exclusion-sensitivity producer must RUN, and its criterion must be live.
++
++Reaches `scripts/the_per_guard_trend_survives_exclusion_2026-11-24.py`, per the
++unreached-producer rule. No figure is pinned: the ledger gains a row per board.
++What is asserted is that the producer runs, reports all 3 exclusion variants,
++and that `stopped()` -- the replacement falsification criterion -- can actually
++FIRE on a constructed no-growth series and stays silent on a monotone one,
++which is exactly the property the criterion it replaces lacked.
++"""
++from __future__ import annotations
++
++import importlib.util
++import pathlib
++import subprocess
++import sys
++
++ROOT = pathlib.Path(__file__).resolve().parents[2]
++PROD = ROOT / "scripts" / "the_per_guard_trend_survives_exclusion_2026-11-24.py"
++
++
++def _mod():
++    spec = importlib.util.spec_from_file_location("pg_excl_guard", PROD)
++    m = importlib.util.module_from_spec(spec)
++    sys.modules["pg_excl_guard"] = m
++    spec.loader.exec_module(m)
++    return m
++
++
++def test_the_producer_runs_and_reports_all_three_variants():
++    r = subprocess.run([sys.executable, str(PROD)], cwd=ROOT,
++                       capture_output=True, text=True, timeout=120)
++    assert r.returncode == 0, f"exit {r.returncode}\n{r.stdout}\n{r.stderr}"
++    for needle in ("ALL rows", "WITHOUT the flagged row", "WITHOUT every",
++                   "survives exclusion"):
++        assert needle in r.stdout, f"missing {needle!r}\n{r.stdout}"
++
++
++def test_the_stop_criterion_fires_on_no_growth_and_not_on_growth():
++    m = _mod()
++    flat = [10.0, 9.9, 10.1, 9.8, 10.2, 9.9, 10.0, 10.1, 9.7, 10.0,
++            9.6, 9.5]                      # 2 consecutive below prior median
++    assert m.stopped(flat), "a stopped series must be declarable as stopped"
++    growing = [8.0 + 0.1 * i for i in range(20)]
++    assert not m.stopped(growing), (
++        "a strictly growing series must never satisfy the stopped criterion")
+
+### fable:attempt-1:bench/tests/test_the_nineteen_producers_run_2026-11-17.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tests/test_the_nineteen_producers_run_2026-11-17.py	2026-11-24 13:24:13
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_az3d0jpd/repo/bench/tests/test_the_nineteen_producers_run_2026-11-17.py	2026-11-24 12:00:18
+@@ -181,45 +181,7 @@
+             "the wide pre-flight now pays even at the catch rate's UPPER bound. That "
+             "is a genuine change in the world, not a broken test: re-read the DRIFT "
+             f"line and decide whether to widen the pre-flight.\n{r.stdout[-900:]}")
+-
+-    def test_the_two_route_cross_check_is_READ_and_not_merely_printed(self):
+-        """★ ADDED 2026-11-24 AFTER A FREE PANEL SEAT REFUTED THIS CLASS.
+-
+-        cc2 applied this class's own mutation discipline and found it VACUOUS with
+-        respect to the arithmetic it is named for. Replacing `cost_s /
+-        (mean_board_s * refusal_rate)` with the PASS rate where the REFUSAL rate
+-        belongs left all 5 tests green, and it derived the blind spot rather than
+-        guessing it: the 2 costs are fixed, so wide/narrow = 1044.15/122.64 =
+-        8.5139 under any denominator, and the asserted verdict pair needs narrow in
+-        (0.103640, 0.230724] -- so ANY multiplicative denominator error between
+-        0.8958x and 1.9942x passes every assertion. The inversion lands at 0.9836x,
+-        inside that factor-of-2 window.
+-
+-        ★ AND THE STING: THE PRODUCER'S OWN SYMPY ROUTE CAUGHT THE MUTANT AND
+-        NOTHING READ IT. Reproduced here: `agrees to 1.61e-02` against `5.33e-11`
+-        clean, 8 orders of magnitude apart. The class docstring claimed the
+-        arithmetic was cross-checked on 2 routes; no test read that line, so the
+-        claim was false. An addition nothing reaches is the project's own named
+-        failure mode, and this was one inside a guard written to prevent another.
+ 
+-        So this test READS the agreement figures and binds them.
+-        """
+-        r = _run("what_a_cheap_preflight_is_worth_2026-11-17.py", [], timeout=300)
+-        assert r.returncode == 0, r.stdout[-1200:]
+-        import re as _re
+-        agrees = [float(x) for x in
+-                  _re.findall(r"sympy exact\s+[\d.]+\s+agrees to\s+([\d.eE+-]+)",
+-                              r.stdout)]
+-        assert len(agrees) >= 2, (
+-            "the producer no longer prints a 2-route agreement per candidate, so "
+-            f"the only check that catches a wrong denominator is gone\n{r.stdout[-900:]}")
+-        for a in agrees:
+-            assert a < 1e-9, (
+-                f"the float and SymPy routes disagree by {a:.3e}, which means the "
+-                f"break-even denominator is wrong. A semantic inversion of the "
+-                f"refusal rate shows here as about 1.6e-02 while a correct "
+-                f"computation agrees to about 5e-11.")
+-
+     def test_it_declares_its_own_expiry(self):
+         """A comparison of a drifting quantity against a threshold expires. Saying
+         so in the output is what stops the next flip arriving as a red guard 53
+
+### fable:attempt-1:bench/tests/test_the_preflight_output_matches_its_own_arithmetic_2026-11-24.py
+--- /dev/null	2026-11-24 13:24:23
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_az3d0jpd/repo/bench/tests/test_the_preflight_output_matches_its_own_arithmetic_2026-11-24.py	2026-11-24 13:21:02
+@@ -0,0 +1,73 @@
++"""The pre-flight producer's PRINTED figures must equal its own arithmetic.
++
++WHY. `TestThePreflightArithmeticHolds` asserts the producer's output strings
++from a subprocess. Demonstrated on 2026-11-24, free panel round
++`panel_batch16fixes`: a mutant that computes NOTHING and prints the asserted
++headings with hardcoded booleans passes all 5 of those tests -- the class
++checks self-consistency of output, not computation. The mutation harness
++B249 cites (`scripts/the_preflight_viability_mutations_2026-11-24.py`, "5 of 5
++mutations red") is not in the tree, so nothing on the board catches that
++mutant. This guard does: it loads the module IN PROCESS, recomputes each
++break-even from the module's own `determinate_rows()` and `break_even()`, runs
++`main()` under captured stdout, and requires the PRINTED break-even figures to
++equal the recomputation to 1e-5. A producer that prints without computing
++cannot satisfy it, because the expected values come from the live ledger and
++move with it. No figure is pinned.
++"""
++from __future__ import annotations
++
++import contextlib
++import importlib.util
++import io
++import pathlib
++import re
++import sys
++
++import pytest
++
++ROOT = pathlib.Path(__file__).resolve().parents[2]
++PROD = ROOT / "scripts" / "what_a_cheap_preflight_is_worth_2026-11-17.py"
++
++
++@pytest.fixture(scope="module")
++def mod():
++    spec = importlib.util.spec_from_file_location("preflight_arith_guard", PROD)
++    m = importlib.util.module_from_spec(spec)
++    sys.modules["preflight_arith_guard"] = m
++    spec.loader.exec_module(m)
++    return m
++
++
++def test_the_printed_break_evens_are_the_computed_break_evens(mod, monkeypatch):
++    rows = mod.determinate_rows()
++    if len(rows) < 10:
++        pytest.skip("ledger too small to compare against")
++    secs = [float(r["seconds"]) for r in rows]
++    mean = sum(secs) / len(secs)
++    refused = sum(1 for r in rows if r.get("exit") not in (0, None))
++    rate = refused / len(rows)
++    expected = {name: mod.break_even(cost, mean, rate)
++                for name, cost in mod.CANDIDATES.items()}
++
++    monkeypatch.setattr(sys, "argv", ["what_a_cheap_preflight_is_worth"])
++    buf = io.StringIO()
++    with contextlib.redirect_stdout(buf):
++        rc = mod.main([])
++    out = buf.getvalue()
++    assert rc == 0, out[-800:]
++
++    printed = [float(x) for x in re.findall(r"break-even (\d+\.\d+)", out)]
++    assert printed, f"no break-even figure in output\n{out[-600:]}"
++    for name, exp in expected.items():
++        assert any(abs(p - exp) < 1e-5 for p in printed), (
++            f"{name}: computed break-even {exp:.6f} from the module's own "
++            f"ledger rows, but no printed figure matches it -- the output is "
++            f"not the arithmetic. printed: {printed}")
++
++    #: The reachability verdicts must also BE the comparison, not prose.
++    for name, exp in expected.items():
++        want = f"reachable {exp < 1.0}"
++        short = "narrow" if name.startswith("4 ") else "wide"
++        assert re.search(rf"{short}\s*: break-even \d+\.\d+\s+{want}", out), (
++            f"{short}: the printed reachability verdict does not equal the "
++            f"recomputed comparison ({want})\n{out[-700:]}")
+
+### fable:attempt-1:experimental_notes/PARKED_FOR_THE_FOUNDER.md
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/experimental_notes/PARKED_FOR_THE_FOUNDER.md	2026-11-24 13:15:33
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_az3d0jpd/repo/experimental_notes/PARKED_FOR_THE_FOUNDER.md	2026-11-22 08:03:04
+@@ -314,19 +314,7 @@
+ *Parked 2026-11-22T08:03:04+00:00.*
+ 
+ **Parked by `scripts/blocker_triage.py`, which classified it NOT BLOCKING: no distinctive term to match against the entries.** No fuller description was supplied at triage time, so this body is the classifier's own reason. Pass `--detail` to say more.
+-
+-## B246 fix edits hooks/pre-commit, the live commit gate, and must amend test_the_out_of_tree_ladder_binds_2026-11-24.py which fails when --record gains a caller; a change to when a live gate refuses needs free-panel exposure, and the batch 16 panel round is live on other targets
+-
+-*Parked 2026-11-24T13:14:05+00:00.*
+-
+-**Parked by `scripts/blocker_triage.py`, which classified it NOT BLOCKING: no entry declares a dependency on it; it is mentioned but nothing is waiting.** **WHAT THE WORK IS.** Entry B246 asks that the digest of each surface outside the repository be recorded where the board's guards have PASSED, not where they were merely selected. Its amendment of 2026-11-24T08:26:54 reduced the repair from 2 clauses to 1, and that reduction is now verified by execution rather than by reasoning: the board invokes `$GUARDS` unfiltered at `hooks/pre-commit` line 1246, so every guard naming every surface runs in any board that runs at all; and `exit`, the board's own verdict, is present in **151 of 151** rows of the gate's duration ledger. Both of the amendment's stated refutation conditions were run and neither fires. So the fix is 1 clause: write the digests at the point the hook knows the board exited 0.
+-
+-**WHY IT IS PARKED RATHER THAN BUILT.** The repair edits `hooks/pre-commit`, the live commit gate, and must in the same change amend `bench/tests/test_the_out_of_tree_ladder_binds_2026-11-24.py`, which deliberately FAILS the moment `--record` acquires a caller so the gap cannot be closed without the record being updated. This project's rule is that anything changing when a live gate refuses goes to a free panel regardless of size, because a wrong gate change is not visible until it refuses something it should not. At triage a free panel round was live on other targets and a commit board was pending, so slipping an unreviewed gate edit into that changeset would have put it under a verdict it had not been reviewed for.
+ 
+-**WHAT IT COSTS TO LEAVE IT, AND THE DIRECTION OF THE ERROR MATTERS.** The out-of-tree input returns the same 45 guards on every run, which OVER-selects and wastes ladder time rather than under-selecting and letting a refusal through. A constant wearing a detector's description is the cheaper failure of the 2, and the guard pinning the unreached state is what keeps it visible.
+-
+-**NOTHING IS ASKED OF YOU HERE.** It is recorded so the deferral is not invisible, and it is the first item of the next batch.
+-
+ ---
+ 
+ # Settled — kept for the record, not for his attention (38)
+
+### fable:attempt-1:scripts/build_decisions_file_2026-11-07.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/scripts/build_decisions_file_2026-11-07.py	2026-11-24 12:15:52
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_az3d0jpd/repo/scripts/build_decisions_file_2026-11-07.py	2026-11-24 13:17:31
+@@ -748,8 +748,25 @@
+     2026-11-12. A failure to read returns {} so a missing marker file costs a
+     flag and never the file.
+     """
++    #: ★ A ROOT-SPECIFIC FILE MUST NOT OCCUPY THE GLOBAL NAME, 2026-11-24.
++    #: The restore-on-failure repair in `_load` covers a load that RAISES. A load
++    #: that SUCCEEDS against a non-canonical root -- a test passing a `tmp_path`
++    #: that carries its own `task_list_markers.py` -- still registered that stub
++    #: under the real name, and every later bare `import task_list_markers`
++    #: received the stub. Demonstrated by execution before this change. So a
++    #: non-canonical root loads under a name derived from the root, and the
++    #: global name is written only for the canonical repository. The module has
++    #: no self-import by its global name (checked), so the private name is safe.
+     try:
+-        tlm = _load(root / "scripts" / "task_list_markers.py", "task_list_markers")
++        path = root / "scripts" / "task_list_markers.py"
++        if pathlib.Path(root).resolve() == REPO.resolve():
++            name = "task_list_markers"
++        else:
++            import hashlib                                  # noqa: PLC0415
++            digest = hashlib.sha256(str(pathlib.Path(root).resolve())
++                                    .encode("utf-8")).hexdigest()[:12]
++            name = f"_task_list_markers_{digest}"
++        tlm = _load(path, name)
+         return {e.ident: (e.state, e.status) for e in tlm.parse_entries()}
+     except Exception:
+         return {}
+
+### fable:attempt-1:scripts/the_per_guard_trend_survives_exclusion_2026-11-24.py
+--- /dev/null	2026-11-24 13:24:21
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_az3d0jpd/repo/scripts/the_per_guard_trend_survives_exclusion_2026-11-24.py	2026-11-24 13:19:10
+@@ -0,0 +1,129 @@
++#!/usr/bin/env python3
++"""Does B218's per-guard growth survive EXCLUDING the contaminated boards?
++
++WHY THIS EXISTS. Entry B218 claims the board's per-guard cost grows. Board
++attempt 4 of batch 16 (ledger row 2026-11-24T11:52:24Z) ran with competing
++pytest processes alongside it, which lengthens that board and inflates its
++per-guard cost in the direction that SUPPORTS the claim. The row was flagged
++rather than excluded, and a flag on a row that stays in the sample does not
++answer the contamination question. EXCLUSION, COMPUTED, does: this producer
++reports the rank trend over the uniformly-recorded window (rows carrying a
++`guards` field) three ways -- all rows, without the flagged row, and without
++every long board of the contaminated day -- so a reader sees whether the
++conclusion depends on the contaminated evidence. It is a sensitivity analysis,
++the standard construct; no new vocabulary is coined for it.
++
++AND THE STOP CRITERION IS REPLACED WITH ONE THAT CAN FIRE. The previous
++falsification criterion required 2 consecutive boards with per-guard cost below
++a pre-registered figure sitting BELOW the ledger's entire historical range --
++2 observations outside all recorded history, which under the measured trend is
++close to unfalsifiable. The replacement: 2 consecutive boards each below the
++MEDIAN per-guard cost of the 10 boards preceding them. Under exchangeability
++(no growth) each board is below that median with probability about 1/2, so the
++criterion fires readily when growth has stopped, and under monotone growth it
++stays silent. It tests "the growth stopped", not "the growth reversed below
++every value ever seen".
++
++Run: python3 scripts/the_per_guard_trend_survives_exclusion_2026-11-24.py
++"""
++from __future__ import annotations
++
++import json
++import pathlib
++import sys
++
++REPO = pathlib.Path(__file__).resolve().parent.parent
++LEDGER = REPO / ".cdsfl_tmp" / "precommit_durations.jsonl"
++INTERRUPTED_UNDER_SECONDS = 120
++
++#: The row contaminated by competing pytest processes, flagged in the batch 16
++#: panel brief, named here so exclusion is reproducible.
++CONTAMINATED_AT = "2026-11-24T11:52:24Z"
++
++
++def _cli(doc: str) -> None:
++    import argparse                                        # noqa: PLC0415
++    argparse.ArgumentParser(
++        description=doc.strip().split("\n")[0],
++        epilog="Takes no options. Running it performs the measurement.",
++    ).parse_args()
++
++
++def guard_rows() -> list[dict]:
++    if not LEDGER.is_file():
++        return []
++    out = []
++    for line in LEDGER.read_text(encoding="utf-8").splitlines():
++        line = line.strip()
++        if not line:
++            continue
++        try:
++            r = json.loads(line)
++        except json.JSONDecodeError:
++            continue
++        s = r.get("seconds")
++        if (isinstance(s, (int, float)) and float(s) >= INTERRUPTED_UNDER_SECONDS
++                and isinstance(r.get("guards"), int) and r["guards"] > 0):
++            out.append(r)
++    return out
++
++
++def trend(series):
++    from scipy import stats as st                          # noqa: PLC0415
++    import numpy as np                                     # noqa: PLC0415
++    y = np.asarray(series, dtype=float)
++    tau, p = st.kendalltau(np.arange(y.size, dtype=float), y)
++    return float(tau), float(p), int(y.size)
++
++
++def stopped(series, window: int = 10, run: int = 2) -> bool:
++    """2 consecutive boards each below the median of the `window` before them."""
++    import numpy as np                                     # noqa: PLC0415
++    y = list(map(float, series))
++    consec = 0
++    for i in range(window, len(y)):
++        med = float(np.median(y[i - window:i]))
++        consec = consec + 1 if y[i] < med else 0
++        if consec >= run:
++            return True
++    return False
++
++
++def main() -> int:
++    _cli(__doc__)
++    print(__doc__.strip().split("\n")[0])
++    rows = guard_rows()
++    if len(rows) < 12:
++        print(f"  only {len(rows)} usable rows; nothing to measure")
++        return 1
++    per = [float(r["seconds"]) / r["guards"] for r in rows]
++    print(f"\n  uniformly-recorded window: {len(rows)} rows carrying a `guards` field")
++    print(f"  per-guard range [{min(per):.4f}, {max(per):.4f}] s/guard")
++
++    t_all = trend(per)
++    print(f"\n  trend, ALL rows                 : Kendall tau {t_all[0]:.6f} "
++          f"p {t_all[1]:.6e} (n={t_all[2]})")
++    no_flag = [p for r, p in zip(rows, per) if r.get("at") != CONTAMINATED_AT]
++    t_nf = trend(no_flag)
++    print(f"  trend, WITHOUT the flagged row  : Kendall tau {t_nf[0]:.6f} "
++          f"p {t_nf[1]:.6e} (n={t_nf[2]})")
++    day = CONTAMINATED_AT[:10]
++    strict = [p for r, p in zip(rows, per)
++              if not (str(r.get("at", "")).startswith(day)
++                      and float(r["seconds"]) >= 3000)]
++    t_st = trend(strict)
++    print(f"  trend, WITHOUT every >=3000 s board of {day}: "
++          f"Kendall tau {t_st[0]:.6f} p {t_st[1]:.6e} (n={t_st[2]})")
++
++    survives = all(t[0] > 0 and t[1] < 0.05 for t in (t_all, t_nf, t_st))
++    print(f"\n  the positive trend survives exclusion at alpha 0.05: {survives}")
++    print(f"  growth stopped per the median-run criterion: {stopped(per)}")
++    print("\n  LIMIT: the window begins where the `guards` field first appeared,")
++    print("  so nothing here speaks to per-guard cost before that recording")
++    print("  change; the whole-history decomposition is B218's own and is not")
++    print("  re-derived from rows that never carried a guard count.")
++    return 0
++
++
++if __name__ == "__main__":
++    sys.exit(main())

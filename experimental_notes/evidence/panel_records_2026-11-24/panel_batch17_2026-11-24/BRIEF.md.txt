@@ -1,0 +1,179 @@
+# PANEL BRIEF — batch 17: a fail-open guard surface, a producer that died, and 13 authored decisions
+
+Round: free seats only, `cc2` and `fable`. `PANEL_ONLY` is unset. 2026-11-24.
+
+## REVISION WARNING, READ BEFORE REPRODUCING ANYTHING
+
+HEAD is `b968c85c`. Everything below is STAGED AND UNCOMMITTED. A producer run in
+this tree executes the REPAIRED code while `git show HEAD:<path>` shows the
+broken code. Where a figure matters, RUN THE PRODUCER AND QUOTE WHAT YOU SAW; do
+not accept a number typed here. Figures read from
+`.cdsfl_tmp/precommit_durations.jsonl` drift by a row per board, so report a
+drift as a drift rather than as an error.
+
+## REQUIRED SECTION 1 — The question
+
+**Are these repairs correct, and is the new guard capable of failing?** Paths:
+
+- `scripts/do_the_two_decision_surfaces_agree_2026-11-01.py` — repaired producer
+- `scripts/raise_an_entry_2026-11-02.py` — repaired reader, surface 7
+- `bench/tests/test_a_crashed_producer_cannot_report_green_2026-11-24.py` — new guard
+- `experimental_notes/data/morning_report_decisions.json` — 13 authored blocks
+
+## REQUIRED SECTION 2 — Use the harness
+
+**Form your answer by RUNNING these, not by describing them.**
+
+    python3 scripts/do_the_two_decision_surfaces_agree_2026-11-01.py; echo "exit $?"
+    python3 -m pytest -q bench/tests/test_a_crashed_producer_cannot_report_green_2026-11-24.py
+    python3 scripts/raise_an_entry_2026-11-02.py --entry B264
+    git show HEAD:scripts/do_the_two_decision_surfaces_agree_2026-11-01.py | sed -n '53,63p'
+
+<!-- figure: family share of board 6 problems | scripts/what_refused_board_six_2026-11-24.py | 0.939759 -->
+<!-- figure: Wilson lower bound on that share | scripts/what_refused_board_six_2026-11-24.py | 0.866616 -->
+<!-- figure: Wilson upper bound on that share | scripts/what_refused_board_six_2026-11-24.py | 0.973997 -->
+<!-- figure: the 2 Wilson routes agree | scripts/what_refused_board_six_2026-11-24.py | 0.00e+00 -->
+<!-- figure: Wilson upper bound on 0 false refusals in 8 tests | scripts/what_refused_board_six_2026-11-24.py | 0.324408 -->
+
+## THE INSTRUMENT THAT BEARS ON THIS, AND WHAT IT SHOULD TELL YOU
+
+**A GUARD IS A DETECTOR, SO JUDGE IT ON SENSITIVITY AND SPECIFICITY RATHER THAN
+ON WHETHER IT IS GREEN.** Surface 7 failed on SENSITIVITY: presented with a
+crashed producer, a state it exists to catch, it reported PASS. Its specificity
+was never in question, because it refused almost nothing. The repair necessarily
+moves both, and the question for you is which way and by how much.
+
+**WILSON is the instrument, and it is used twice here, for 2 different
+populations — say whether either use is sound.**
+
+First, the cause attribution. The board of 2026-11-24 refused with 83 problems
+across 17 guard files, of which 78 trace to 1 upstream omission: 0.939759 with a
+Wilson 95 per cent interval of [0.866616, 0.973997], 2 routes agreeing to 0.00e+00.
+**ATTACK THAT FIGURE.** The classification into 1 family is mine and post-hoc, the
+83 are not independent because many share a producer, and a Wilson interval
+assumes independent Bernoulli trials. State whether the interval means anything
+over correlated failures, and if it does not, say what the right summary is.
+
+Second, the guard's own power. 8 tests cannot establish a false-refusal rate at
+all: the Wilson upper bound on 0 observed false refusals in 8 trials is 0.324408,
+which is to say almost nothing is excluded. **So do not treat a green run of this
+guard as evidence of specificity**, and say in your verdict whether you are
+claiming the repair is correct or merely that it is not yet observed to be wrong.
+
+**WHAT gamma DOES NOT TELL YOU HERE, stated so it is not reached for.** gamma is
+this project's decay-curve measure of diminishing returns, and it governs
+convergence and the guard-ladder economics. It has no bearing on whether a single
+detector fails open, and a verdict invoking it would be decoration rather than
+evidence.
+
+## REQUIRED SECTION 3 — Produce a fix, and test it
+
+A finding without a fix is incomplete. **A fix without a runnable falsifier you
+have EXECUTED is a hypothesis.** Report the exact command and the output.
+
+**Deliver every fix as a FILE written INTO the sandbox tree at its real path.** A
+fix described in prose is not delivered; 2 earlier rounds returned 0 source files
+while both seats reported writing working code.
+
+**COMPOSABILITY, as the founder defines it.** 2 repairs are in play. Compose them
+ONLY on a DEMONSTRATED advantage over either alone, where the demonstration is a
+MEASUREMENT. Reporting merely that they compose, conflict or are independent is
+the weak non-interference reading his definition explicitly excludes.
+
+### TARGET 1 — is the fail-open repair real, or did I misread a guard?
+
+Surface 7 of the entry raiser parses the agreement producer's TEXT for entry
+codes. With the producer crashing it recovered 0 codes from 1,453 characters of
+traceback and reported PASS, stating that the generator does not render the entry
+as a decision so no agreement is owed. The repair reads the EXIT CODE first.
+
+**ATTACK IT.** Is an exit other than 0 really the right discriminator, or does the
+producer have a legitimate failing exit that should still allow the text to be
+parsed? Does refusing on any exit other than 0 now make surface 7 unsatisfiable
+in some state the previous code handled? And is the extracted helper reached by
+exactly 1 caller, or did I leave the inline branch behind as well?
+
+### TARGET 2 — is the producer's new exit 5 a real distinction or a new confusion?
+
+The producer now raises a typed refusal and returns 5 for COULD NOT DETERMINE,
+separate from 3 for DISAGREE and 4 for the 2 tools disagreeing.
+
+**ATTACK IT.** Surface 5 of the entry raiser treats any exit other than 0 as a
+failure, so does the new code buy anything a reader can act on? Is the anchor
+check sound, or will a legitimate report with renamed headings now be reported as
+a refusal when it is merely different? And the in-process route was REMOVED as
+dead — verify by walking the generator's syntax tree that no `build` attribute
+exists, and say whether removing it was right or whether it should have been
+repaired instead.
+
+### TARGET 3 — can the new guard actually fail?
+
+8 tests, 4 of them anti-vacuity or control cases.
+
+**ATTACK IT.** Mutate the repaired code and show which tests go red. The failure I
+am most worried about is a guard that passes because its fixtures never reach the
+real code path. Specifically: does `test_surface_seven_is_false_when_the_agreement_producer_fails`
+actually exercise `check()`, or does its patched subprocess make the rest of the
+function take a path that never reaches surface 7?
+
+### TARGET 4 — the 13 authored decision blocks
+
+5 of them ask the founder for a ruling. Each carries a spoken heading, options,
+and a recommendation naming a project standard.
+
+**ATTACK IT.** Read `task:B264` in the authored detail. Its recommendation section
+states that NO standard selects between the 2 readings. Is that an honest
+statement of the limit, or is it an evasion of Rule 33, which requires a decision
+to carry a recommendation naming a standard? Argue either way, but execute the
+note lint on the generated decisions file before you do.
+
+### TARGET 5 — are the 2 new triage axes right, or did I over-build his instruction?
+
+He asked for a status marking tickets critical, blocking, non-blocking and
+non-critical. I built **2 fields** instead of 1 -- `severity` and `blocks` -- on
+the ground that the 4 words name 2 orthogonal questions, and that the store
+already carried a STRICTER `blocker` whose setter refuses while any other ticket
+is workable (0 of 7927 rows carry one).
+
+Paths: `bench/ticket_store.py`,
+`bench/tests/test_the_two_triage_axes_bind_2026-11-24.py`.
+
+    python3 -m pytest -q bench/tests/test_the_two_triage_axes_bind_2026-11-24.py
+    python3 -c "import importlib.util,sys;s=importlib.util.spec_from_file_location('t','bench/ticket_store.py');m=importlib.util.module_from_spec(s);sys.modules['t']=m;s.loader.exec_module(m);st=m.TicketStore();print({k:len(v) for k,v in st.triage().items()})"
+
+**ATTACK IT.** Is 2 fields the simplest sufficient answer to what he asked, or did
+I widen his instruction without authority? He named 4 values; I delivered 2 axes
+whose product is 4 plus an untriaged state he did not name. Argue that the
+untriaged state is a 5th value he did not ask for, OR that an absent severity
+must not be read as a verdict -- and say which, with the evidence that decides it.
+
+**AND ATTACK THE DECISION NOT TO REUSE `blocker`.** I measured 0 of 7927 rows
+carrying one and concluded the field encodes a stricter sense that would refuse
+every ticket. Is that right, or would relaxing `declare_blocker` have been the
+single fix that `composability-requires-a-measurement` prefers over a composed
+one? Run the setter against a store with 1 ticket and with 2 before answering.
+
+## REQUIRED SECTION 4 — What would refute you
+
+Before concluding on each target, state what evidence would OVERTURN YOUR OWN
+answer. A verdict with no stated refutation condition is an opinion.
+
+## REQUIRED SECTION 5 — Output shape
+
+Per target: `target`, `verdict` (SOUND, UNSOUND or UNDECIDED and nothing else),
+`reasoning`, `falsifier` (the exact command), `falsifier_output` (quoted),
+`refutation_condition`, `fix_path` (repository-relative, or `none`),
+`figure_drift`.
+
+### Disagreement with the brief's own framing
+
+**REQUIRED of every seat and may not be empty.** State per target where you
+disagree with how I have FRAMED the question, not merely with my conclusion. A
+previous round used the word 0 times across both seats. Agreement is acceptable
+ONLY if you say what evidence would have made you disagree.
+
+## REQUIRED SECTION 6 — Termination
+
+Stop when a further pass produces no new finding above the real-world-consequence
+threshold, and **state how many passes you ran.** UNDECIDED on the available
+evidence is legitimate and is preferred to a guess.

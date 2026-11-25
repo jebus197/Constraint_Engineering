@@ -1,6 +1,6 @@
 # CDSFL Current State
 
-Generated: 24 November 2026 02:31 GMT (2026-11-24T02:31:07+00:00)
+Generated: 24 November 2026 10:58 GMT (2026-11-24T10:58:01+00:00)
 
 ---
 
@@ -18,34 +18,34 @@ Generated: 24 November 2026 02:31 GMT (2026-11-24T02:31:07+00:00)
 > `git log -1 --stat -- docs/CURRENT_STATE.md`.
 
 - **Branch:** sim/shakedown-2026-09-29
-- **Last commit (the PARENT of the commit containing this file):** `15e5f283` batch 13: the cy gate's live shape, the board-policy panel record, and the derived files that refused a board
-- **Committed:** 2026-11-23 22:24:26 +0000
-- **Remote (as of the snapshot, before the sv push):** up to date with origin/sim/shakedown-2026-09-29
+- **Last commit (the PARENT of the commit containing this file):** `b968c85c` batch 14+15: the durations retention block's first live pass, a free panel round whose findings were tested before adoption, and 6 entries closed across all 3 surfaces
+- **Committed:** 2026-11-24 02:31:08 +0000
+- **Remote (as of the snapshot, before the sv push):** ahead of origin/sim/shakedown-2026-09-29 by 1
 - **Working tree at snapshot time:** DIRTY — snapshot-time working tree listed below (NOT the sv commit's file list)
 
 Uncommitted files at snapshot time — the working tree as it stood before the sv commit, NOT that commit's file list:
-- `M  .gitignore`
-- `A  bench/tests/test_the_both_nets_census_decides_2026-11-23.py`
-- `M  bench/tests/test_todays_producers_run_2026-11-22.py`
+- `A  bench/tests/test_no_memory_is_unreachable_2026-11-24.py`
+- `M  bench/tests/test_the_both_nets_census_decides_2026-11-23.py`
+- `A  bench/tests/test_the_cited_key_producer_runs_2026-11-24.py`
+- `A  bench/tests/test_the_index_heading_split_binds_2026-11-24.py`
+- `A  bench/tests/test_the_out_of_tree_ladder_binds_2026-11-24.py`
+- `A  bench/tests/test_the_split_originals_amendment_binds_2026-11-24.py`
+- `M  bench/tickets/sv_completions.jsonl`
 - `M  bench/tickets/tickets.jsonl`
 - `M  bench/tickets/tickets_searches.jsonl`
 - `M  docs/CURRENT_STATE.md`
-- `M  docs/GLOSSARY.md`
-- `M  docs/REPRODUCING.md`
+- `A  experimental_notes/Batch16_The_Guard_That_Wrote_To_Its_Own_Subject_2026-11-24.md`
 - `M  experimental_notes/CDSFL_MASTER_TASK_LIST.md`
-- `A  experimental_notes/Panel_Round_B14_B17_FULL_RECORD_2026-11-24.md`
+- `A  experimental_notes/Panel_Round_B14_B17_JOINT_2026-11-24_FULL_RECORD.md`
+- `A  experimental_notes/Panel_Round_Batch16_2026-11-24_FULL_RECORD.md`
 - `M  experimental_notes/data/morning_report_decisions.json`
-- `M  experimental_notes/data/output_hashes.json`
-- `M  experimental_notes/data/unadopted_design_triage_2026-11-02.json`
-- `A  experimental_notes/evidence/panel_records_2026-11-24/panel_b14_b17_20261124T003645Z/BRIEF.md.txt`
-- `A  experimental_notes/evidence/panel_records_2026-11-24/panel_b14_b17_20261124T003645Z/cc2.json`
-- … and 24 more, not shown (list capped at 15 of 39 — run `git status --porcelain` for the full set)
+- … and 58 more, not shown (list capped at 15 of 73 — run `git status --porcelain` for the full set)
 
 ---
 
 ## Tests
 
-**18609 tests collected** at 24 November 2026 02:31 GMT, HEAD `15e5f283` + uncommitted working tree (`python3 -m pytest bench/tests/ --co -q`)
+**18699 tests collected** at 24 November 2026 10:58 GMT, HEAD `b968c85c` + uncommitted working tree (`python3 -m pytest bench/tests/ --co -q`)
 
 This is a COLLECTION count, not a pass count, and it says nothing about whether the run was offline. Quote it only with the timestamp and commit above. The total is not stable: `bench/tests/test_immune_memory_consumption.py` parametrises over the timestamped run directories under `bench/logs/`, so it grows whenever an experiment archives, and new test files land between saves.
 
@@ -75,6 +75,7 @@ For a pass count, run the suite offline and record the result with its own date 
 
 ## Recent Commits
 
+- `b968c85c batch 14+15: the durations retention block's first live pass, a free panel round whose findings were tested before adoption, and 6 entries closed across all 3 surfaces`
 - `15e5f283 batch 13: the cy gate's live shape, the board-policy panel record, and the derived files that refused a board`
 - `fa687fda batch 12: B212 closed at 0 of 837, and 2 panel proposals adopted after testing`
 - `40b00160 batch 11: the joint panel round, and 2 of this project's own recorded claims refuted by it`
@@ -84,4 +85,3 @@ For a pass count, run the suite offline and record the result with its own date 
 - `99852130 batch 6: B211 built -- the pre-board evidence now knows if the tree moved`
 - `2141c1a8 batch 5: B207 and B210 closed across all 3 surfaces, B211's status corrected`
 - `41352fac sv: batches 1-4 landed, the panel chose B209's key, 5 instrument defects recorded`
-- `d99c6360 batch 4: B207 fed its reader, B209's guard corrected, B211 raised`

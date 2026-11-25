@@ -95,6 +95,15 @@ def spoken_without_twin(tts: pathlib.Path, notes: pathlib.Path) -> "list[str]":
     """Every spoken file under `tts` with no `<base>.md` under `notes`."""
     out = []
     for f in sorted(tts.glob("*.txt")):
+        # ★ `~$...` IS A MICROSOFT OFFICE LOCK FILE, NOT A DELIVERABLE. Excluded
+        # 2026-11-24. Word writes one beside any document it has open, so this
+        # guard went red for as long as the founder had a spoken file open -- 4
+        # such files were present, 1 created at 14:51 that day while he read one.
+        # This is NOT the PINNED_WITHOUT_TWIN escape hatch the docstring warns
+        # against: that pins a real deliverable to silence it, while this excludes
+        # a file that was never a deliverable and carries no content of ours.
+        if f.name.startswith("~$"):
+            continue
         if not (notes / f"{f.stem}.md").is_file():
             out.append(f.stem)
     return [s for s in out if s not in PINNED_WITHOUT_TWIN]

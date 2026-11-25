@@ -1,0 +1,194 @@
+# Batch 16 review: are this batch's 3 instrument repairs sound, and is its break-even argument well-posed?
+
+<!-- figure: per-board growth slope | scripts/why_is_the_board_getting_slower_2026-11-23.py | 17.396874 -->
+<!-- figure: per-board slope p-value | scripts/why_is_the_board_getting_slower_2026-11-23.py | 1.064722e-32 -->
+
+
+## ARTEFACT STAMPS AT DISPATCH
+
+Each seat's copy is a photograph taken when its sandbox was staged. These
+are the sha256 digests and modification times of every artefact this brief
+names, AS DISPATCHED. If an artefact has changed since, a seat's reading of
+it was correct against the state below and must not be read as an error
+against a later state. Recompute with `sha256sum <path>` to compare.
+
+| artefact | sha256 (first 16) | bytes | modified (UTC) |
+|---|---|---|---|
+| `scripts/why_is_the_board_getting_slower_2026-11-23.py` | `bff1406339f5119b` | 15097 | 2026-11-24T06:02:48+00:00 |
+| `scripts/amend_the_split_originals_2026-11-24.py` | `818a6e579264d4d5` | 6494 | 2026-11-24T05:52:06+00:00 |
+| `scripts/collapse_the_duplicated_amendments_2026-11-24.py` | `9c18ea8c0ccf8a88` | 4175 | 2026-11-24T05:52:07+00:00 |
+| `scripts/which_guards_read_outside_the_repo_2026-11-24.py` | `71027fb986f87baa` | 7096 | 2026-11-24T06:24:46+00:00 |
+| `scripts/which_guards_does_this_commit_risk_2026-11-22.py` | `a0e04df2e98b7943` | 13033 | 2026-11-24T06:25:31+00:00 |
+| `experimental_notes/CDSFL_MASTER_TASK_LIST.md` | `e4c77be9fce2667a` | 2404025 | 2026-11-24T07:06:51+00:00 |
+| `.cdsfl_tmp/precommit_durations.jsonl` | `7d962e02c0ccd349` | 15577 | 2026-11-24T05:32:15+00:00 |
+
+## ★ WHICH FIGURES IN THIS BRIEF HAVE A COMMITTED PRODUCER, AND WHICH DO NOT
+
+**2 of the figures above are DECLARED and were re-executed by the brief
+validator before this was sent**: the per-board growth slope 17.396874 s and its
+p-value 1.064722e-32, both from
+`scripts/why_is_the_board_getting_slower_2026-11-23.py`.
+
+**The rest were computed in-session and have NO committed producer**, which this
+project's `measured-rate-travels-with-its-script` names as a defect rather than a
+convenience: 0.133531 with its interval [0.101315, 0.174008]; 840.27; 2651.53;
+0.316900; 0.478261 with its interval [0.379121, 0.579143]; and the 2.3 MB size.
+They are stated so you can check them, not so you can rely on them.
+
+**TREAT THAT AS PART OF THE TASK.** Re-derive any figure you intend to reason
+from, and say which of them you could not reproduce. A figure you cannot
+reproduce is a finding in its own right and ranks above threshold, because this
+batch's own entry B244 records 4 confidence-interval bounds that were typed
+rather than computed and were wrong by 0.000930 to 0.002432 — close enough that
+no reading could have caught them.
+
+## REQUIRED SECTION 1 — The question
+
+**THE SINGLE QUESTION: of the 3 instrument repairs this batch makes and the 1
+quantitative argument it rests on, which are wrong?**
+
+The batch is 46 staged files in `Constraint_Engineering` on branch
+`sim/shakedown-2026-09-29`, not yet committed. The artefacts under review, by path:
+
+- `scripts/amend_the_split_originals_2026-11-24.py` — the producer whose path
+  resolution let its own guard edit the live task list.
+- `scripts/collapse_the_duplicated_amendments_2026-11-24.py` — the repair.
+- `scripts/why_is_the_board_getting_slower_2026-11-23.py` — `board_guard_count`,
+  which under-counted the gate's guards by 2, plus a new per-board growth slope.
+- `scripts/which_guards_read_outside_the_repo_2026-11-24.py` and
+  `scripts/which_guards_does_this_commit_risk_2026-11-22.py` — the out-of-tree
+  ladder input and the ladder that now unions it.
+- `experimental_notes/CDSFL_MASTER_TASK_LIST.md` — entries B238 to B245.
+- `hooks/pre-commit` — the `GUARDS` list, now 337.
+
+**The facts, each measured.** (a) The producer resolved its target from
+`__file__` and never consulted the working directory, and its repeat-run check
+searched for a SHOUTED marker the template no longer wrote, so **286 copies of a
+sentence reached 13 entry lines, 22 each, where 13 belong**; the repair removed
+154,686 bytes from 13 lines, claimed lossless by per-line length arithmetic.
+(b) `board_guard_count` matched whole-file lines, so the first guard (sharing its
+line with `GUARDS="`) and the last (carrying the closing quote) never matched:
+**334 reported as 332**. (c) The ladder derives at-risk guards from the staged
+diff, so **45 of 337 = 0.133531**, Wilson [0.101315, 0.174008], that read
+out-of-tree surfaces were unselectable; the new producer had **0 callers** until
+wired, and wiring moved the deciding set from 71 to 84. (d) The break-even
+argument: ladder 840.27 s against a board averaging 2651.53 s gives
+**q\* = 0.316900**, and the gate refuses **44 of 92 = 0.478261**, Wilson
+[0.379121, 0.579143].
+
+## REQUIRED SECTION 2 — Use the harness
+
+**Form your answer by RUNNING the machinery, not by describing it.** A seat that
+returns prose about a fix without having executed anything has not answered.
+
+**The TWO-SIDED GATE is the instrument that bears directly on this question, and
+it is not decorative here.** The break-even argument in (d) is a statement about
+the gate's own operating characteristic: q\* = L/B is worth paying only if the
+gate's refusal probability exceeds it. The gate's refusal record lives in
+`.cdsfl_tmp/precommit_durations.jsonl` and is read by
+`scripts/why_is_the_board_getting_slower_2026-11-23.py`. **Run that producer.**
+It should report the refusal rate, the per-board growth slope (expected near
+17.396874 s per board over 119 determinate rows, p near 1.064722e-32) and the
+guard count (expected 337). Say whether it does, and whether the refusal rate it
+prints supports or refutes q\* as a decision rule — in particular whether a
+1-shot ladder cost may be compared against a board that is itself run more than
+once per landed commit.
+
+**The SEVERITY MODEL is the second instrument.** Apply it to the 286-copy
+duplication: a defect that silently multiplied a 2.3 MB artefact's content by 22
+on 13 lines while every instrument reported success. State what severity it
+returns and whether that is above or below this project's CRITICAL cut, and say
+whether the 2-sided gate would have caught it — it did not, which is itself a
+datum about the gate's coverage.
+
+## REQUIRED SECTION 3 — Produce a fix, and test it
+
+A finding without a fix is incomplete. **A fix without a runnable falsifier that
+you have EXECUTED is a hypothesis, not a fix.** Report the exact command you ran
+and the output you saw, pasted, not summarised.
+
+**DELIVER THE FIX AS A FILE, written INTO the sandbox repository tree at its real
+path** — for example `bench/tests/test_<name>_2026-11-24.py` or
+`scripts/<name>_2026-11-24.py`. A fix described in prose is not delivered, and a
+fix written to scratch space is destroyed when the sandbox is torn down. Rounds 5
+and 6 of 2026-09-10 returned 0 source files for exactly that reason while both
+seats reported writing and running working code.
+
+**Where more than 1 repair is in play, apply composability as the founder defines
+it:** compose ONLY on a DEMONSTRATED advantage over each fix alone, where the
+demonstration is a MEASUREMENT and not a judgement, and prefer the single fix
+wherever it performs as well. Asking merely whether the repairs compose, conflict
+or are independent is the weak non-interference form his definition explicitly
+excludes.
+
+**The 6 targets, in priority order.**
+
+1. **The lossless claim.** Is per-line length arithmetic — rebuilt line shorter
+   by exactly (n-1) times the sentence length, and containing the sentence once —
+   sufficient to prove nothing else was removed? Name a concrete input where it
+   passes and bytes were still lost. Write the falsifier.
+2. **The ladder's fail-safe.** A surface with no recorded baseline counts as
+   MOVED. Name a state where that NARROWS the ladder instead of widening it, or
+   where it makes the ladder the whole gate.
+3. **The break-even argument** (see Section 2).
+4. **B244's direction claim.** 17 of 17 disagreements run 1 way, exact binomial
+   p = 1.525879e-05 on a sign test. Is a sign test admissible when the 17 entries
+   are not independent draws — they share a classifier and a corpus? If not, name
+   the instrument that is, and run it.
+5. **B245's proposed fix.** Summing CPU over a descendant tree to distinguish
+   working from hung. Name a workload where that reports progress on a genuinely
+   hung run. The drafted patch is at
+   `scripts/patch_the_stall_probe_walks_the_tree_2026-11-24.py` in the session
+   scratchpad and is NOT applied.
+6. **Any addition in this batch reaching no caller**, which `additive-standard`
+   forbids in its symmetric form. The out-of-tree producer was 1 such; find
+   another or state that there is none and how you checked.
+
+## REQUIRED SECTION 4 — What would refute you
+
+**Before you conclude, state what evidence would overturn your own answer**, per
+finding. A verdict with no stated refutation condition is an opinion and will be
+recorded as one. Where your falsifier passed, say what a failing version of it
+would have looked like, so a reader can tell the test was capable of failing.
+
+## REQUIRED SECTION 5 — Output shape
+
+Return these fields, named, in this order:
+
+1. `verdict` — for each of the 6 targets: WRONG, SOUND, or UNDECIDABLE, with 1
+   sentence each.
+2. `reasoning` — the derivation per target, premises first.
+3. `falsifier` — for each fix you propose: the file path you WROTE it to, the
+   exact command you RAN, and the output you SAW, pasted verbatim.
+4. `harness_output` — what the board-growth producer and the severity model
+   actually printed when you ran them, pasted.
+5. `refutation_conditions` — what would overturn each verdict.
+6. `strongest_disagreement` — **your single strongest disagreement with this
+   brief's own framing, and use the word "disagree" when you state it.** Entry
+   B238 measured the previous round of this panel and found the word "disagree"
+   and its inflections occurred 0 times in both seats' replies, so the detector
+   that harvests disagreement from a round had nothing to read. If you genuinely
+   disagree with nothing, say so explicitly and name the evidence that would
+   change your mind. Agreement indistinguishable from silence is worthless here.
+7. `passes_run` — how many falsification passes you ran, and what the last one
+   added.
+
+## REQUIRED SECTION 6 — Termination
+
+**Stop on diminishing returns**, which is this project's own criterion: stop when
+a further pass produces no new finding above the real-world-consequence threshold
+— a finding is above threshold if missing it could cause a wrong commit, a lost
+artefact, a false alarm on healthy work, or a figure quoted to the founder that
+is not reproducible. Up to 5 passes. **Report how many you ran** in `passes_run`.
+Do not generate findings to fill the budget; 2 passes that converge is a complete
+answer and is preferred to 5 that pad.
+
+## Rules
+
+- Peer-model confirmation votes are NOT evidence. Programmatic confirmation or a
+  human ruling are the only 2 routes.
+- Do not propose removing a feature without a committed measurement showing the
+  replacement dominates on a named property.
+- Every proportion you report carries a confidence interval.
+
+*Written under CDSFL note standard v1.9.*

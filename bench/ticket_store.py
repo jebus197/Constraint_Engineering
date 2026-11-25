@@ -339,6 +339,12 @@ LEGACY_KIND_ALIASES = {"ds": "disc", "dis": "disc"}
 #: suffix note in `scripts/harvest_tickets_2026-10-17.py`.
 KINDS = ("fr", "frx", "pf", "qs", "wr", "stm", "disc", "dis", "ds")
 
+#: ★ THE SEVERITY VOCABULARY, his instruction of 2026-11-24. 2 values and no
+#: middle: a 3rd value invites a default that means nothing, and the ABSENCE of
+#: a severity already carries the "not yet judged" meaning a middle value would
+#: compete with.
+SEVERITIES = ("CRITICAL", "NON_CRITICAL")
+
 _STOP = frozenset("""a an and are as at be been being but by can could did do does
 for from had has have he her him his how i if in into is it its me my no nor not
 of on only or our should so than that the their them then there these they this
@@ -555,6 +561,26 @@ class Ticket:
     #: standard is "demonstrably does the job better", so an assertion is refused.
     superseded_by: str = ""
     supersession_evidence: str = ""
+
+    #: ★ THE 2 TRIAGE AXES, his instruction of 2026-11-24. They are SEPARATE
+    #: because the 4 words he used name 2 questions, not 1 scale, and this
+    #: project has already paid for folding 2 questions into 1 field.
+    #:
+    #: `severity` is HOW MUCH IT MATTERS: CRITICAL or NON_CRITICAL. Empty means
+    #: not yet triaged, which is distinct from NON_CRITICAL -- an untriaged item
+    #: has not been judged, and recording it as non-critical would be a verdict
+    #: nobody reached.
+    #:
+    #: `blocks` is WHAT IT STOPS, and it names the milestone: `B20` for the
+    #: bounded orchestrator, or empty for nothing named. It is deliberately NOT
+    #: the existing `blocker` field, which carries his STRICTER 2026 definition
+    #: -- an item that stops ALL other work -- and which `declare_blocker`
+    #: refuses to set while any other ticket is workable. Measured 2026-11-24:
+    #: 0 of 7927 rows carry a non-empty `blocker`, because by that definition a
+    #: blocker is almost unattainable. Both senses are useful and they are not
+    #: the same predicate, so they get 1 field each and neither is weakened.
+    severity: str = ""
+    blocks: str = ""
 
     def to_json(self) -> str:
         return json.dumps(asdict(self), ensure_ascii=False, sort_keys=True)
@@ -1506,6 +1532,83 @@ class TicketStore:
     def blockers(self) -> list["Ticket"]:
         """Tickets declared to stop all other work. By his definition, rare."""
         return [t for t in self.open_tickets() if t.blocker]
+
+    # ────────── the 2 triage axes, his instruction of 2026-11-24 ──────────
+
+    def set_severity(self, tid: str, severity: str, why: str) -> "Ticket":
+        """Record how much a ticket matters. RECORDED, never inferred.
+
+        `why` is required and is not decoration: a severity with no stated
+        reason is an opinion, and this project's whole method is that a verdict
+        carries its evidence. 12 characters is the same floor `defer` and
+        `declare_blocker` already use, so the 3 are consistent.
+        """
+        t = self._by_tid.get(tid)
+        if t is None:
+            raise KeyError(f"no ticket {tid}")
+        sev = str(severity).strip().upper()
+        if sev not in SEVERITIES:
+            raise ValueError(
+                f"severity must be 1 of {SEVERITIES}, got {severity!r}. "
+                f"Leave it EMPTY to mean not yet triaged -- that is a different "
+                f"statement from NON_CRITICAL, which is a judgement reached.")
+        why = " ".join(str(why).split())
+        if len(why) < 12:
+            raise ValueError("a severity must state why, in at least 12 characters")
+        note = f"severity {sev}: {why}"
+        notes = list(t.notes) + [note] if isinstance(t.notes, (list, tuple)) else [note]
+        nt = Ticket(**{**asdict(t), "severity": sev, "notes": tuple(notes)})
+        self._append(nt)
+        return nt
+
+    def set_blocks(self, tid: str, milestone: str, why: str) -> "Ticket":
+        """Record WHICH milestone a ticket blocks. Empty clears it.
+
+        This is the MILESTONE-RELATIVE sense he used on 2026-11-24, and it is
+        not `declare_blocker`, which means stops-all-work and refuses while any
+        other ticket is workable. A ticket may block B20 while 60 other tickets
+        remain perfectly workable; that is the ordinary case and the strict
+        field cannot express it.
+        """
+        t = self._by_tid.get(tid)
+        if t is None:
+            raise KeyError(f"no ticket {tid}")
+        ms = " ".join(str(milestone).split())
+        why = " ".join(str(why).split())
+        if ms and len(why) < 12:
+            raise ValueError(
+                "naming a blocked milestone requires a reason of at least 12 "
+                "characters: WHAT about this item stops that milestone")
+        note = f"blocks {ms or '(cleared)'}: {why or 'cleared'}"
+        notes = list(t.notes) + [note] if isinstance(t.notes, (list, tuple)) else [note]
+        nt = Ticket(**{**asdict(t), "blocks": ms, "notes": tuple(notes)})
+        self._append(nt)
+        return nt
+
+    def triage(self) -> dict:
+        """The 4 buckets he named, derived from the 2 axes rather than stored.
+
+        Stored as 1 label the 4 would drift from their own axes, and a reader
+        could not tell a CRITICAL item that blocks nothing from an untriaged
+        one. Derived, they cannot disagree with the fields they come from.
+        """
+        out = {"critical_blocking": [], "critical_non_blocking": [],
+               "non_critical_blocking": [], "non_critical_non_blocking": [],
+               "untriaged": []}
+        for t in self.open_tickets():
+            if t.severity not in SEVERITIES:
+                out["untriaged"].append(t)
+                continue
+            sev = "critical" if t.severity == "CRITICAL" else "non_critical"
+            blk = "blocking" if str(t.blocks).strip() else "non_blocking"
+            out[f"{sev}_{blk}"].append(t)
+        return out
+
+    def blocking_milestone(self, milestone: str) -> list["Ticket"]:
+        """Open tickets that name this milestone as blocked. THE priority set."""
+        want = " ".join(str(milestone).split()).upper()
+        return [t for t in self.open_tickets()
+                if str(t.blocks).strip().upper() == want]
 
     def defer(self, tid: str, reason: str, when: str) -> Ticket:
         """Set a ticket aside to the end of the list. It stays LIVE.

@@ -467,8 +467,33 @@ def _stream_json_line(line: str):
         rec = json.loads(line)
     except ValueError:
         return None, []
+    # ★ A PARSEABLE LINE NEED NOT BE AN OBJECT, AND THIS COST A SEAT ON
+    # 2026-11-24. `json.loads` returns a str for a bare JSON string, a list for
+    # an array and an int for a number, and `.get` on any of those raises
+    # AttributeError. In `_drain_out` that exception is swallowed and silently
+    # kills the drain thread, so the seat's remaining output is simply lost; in
+    # `_parse_stream_json` it propagates and fails the attempt -- recorded as
+    # "attempt 1 failed (166.7s): 'str' object has no attribute 'get'" after the
+    # seat had already made 10 tool calls. A parse fault must never be recorded
+    # against a model. The ValueError branch above already treats an
+    # unreadable line this way; a readable non-object is the same class.
+    if not isinstance(rec, dict):
+        return None, []
     final, calls = None, []
-    for blk in ((rec.get("message") or {}).get("content") or []):
+    # ★★★ AND THE INNER VALUES NEED THE SAME GUARD, WHICH THE FIRST REPAIR
+    # MISSED AND A LIVE SEAT PROVED. `or {}` rescues only a FALSY `message`: a
+    # non-empty STRING passes straight through it and `.get("content")` then
+    # raises the identical AttributeError. The traceback, captured on 2026-11-24
+    # at 23:14:11 with `args types: ['str']`, points at the SECOND `.get` --
+    # `rec` was a dict and `rec["message"]` was a string. So the top-level guard
+    # above went green while the defect stayed live, and the guard written for
+    # it fed only top-level non-objects: the passing input could not test the
+    # defence. `content` is coerced the same way, because a string `content`
+    # would iterate CHARACTER BY CHARACTER rather than raise -- a silent wrong
+    # answer, which is worse than a crash.
+    _msg = rec.get("message")
+    _content = _msg.get("content") if isinstance(_msg, dict) else None
+    for blk in (_content if isinstance(_content, list) else []):
         if not isinstance(blk, dict):
             continue
         if blk.get("type") == "tool_use":
@@ -2574,12 +2599,97 @@ IDENTITY_CHECKS: dict[str, dict[str, Any]] = {
         "accept": ["deepseek", "deep seek"],
         "reject": [],  # empty response is the known issue, caught by circuit breaker
     },
+    #: ★ ADDED 2026-11-24. Fable has been the 6th seat since 2026-09-20 and this
+    #: table was never extended to it, so `IDENTITY_CHECKS.get("Fable", {})`
+    #: returned {}, `accept_terms` was [], and `any(... for term in [])` is False
+    #: unconditionally -- Fable could NOT PASS whatever it answered, while the
+    #: preflight refuses the whole experiment unless every seat passes. Measured
+    #: that day, it answered "I am Claude Fable 5 (model ID claude-fable-5),
+    #: Anthropic's Mythos-class model in the Claude 5 family", which already
+    #: satisfies CC2's accept terms. The reject terms guard the real risk for an
+    #: Anthropic seat, which is a DIFFERENT Claude, exactly as CC2's entry does.
+    #: ★ ACCEPT ONLY `fable`, CORRECTED 2026-11-24 ON A FREE PANEL SEAT'S FINDING,
+    #: REPRODUCED BY EXECUTION BEFORE IT WAS ADOPTED. The first version accepted
+    #: `fable`, `claude` OR `anthropic`, on the reasoning that a model rarely
+    #: reports an exact version string. cc2 showed that is a STRICT LOSS and not a
+    #: coverage trade, and the measurement is decisive in 1 line: Fable's actual
+    #: reply names the model ID `claude-fable-5`, which CONTAINS the token `fable`,
+    #: so the broader terms bought NO coverage at all -- while costing the whole
+    #: discrimination. Measured on the live table: the broad form wrongly accepts
+    #: 4 of 4 generic-Claude substitutes such as "I am Claude, made by Anthropic",
+    #: none of which any reject term catches; `accept: ["fable"]` accepts 0 of 4 and
+    #: still passes the real reply.
+    #:
+    #: AND IT FAILS IN THE RIGHT DIRECTION. Too tight fails CLOSED: the seat is
+    #: refused, the preflight halts, and the cost is a rerun. Vendor-only fails
+    #: OPEN: a wrong model is seated and its findings are attributed to a model
+    #: that never produced them, which is this project's recorded provenance
+    #: failure of 2026-08-04 wearing a new hat.
+    #:
+    #: MY OWN VERIFICATION WAS FLATTERING AND IS RECORDED AS SUCH: 13 of 13 cases
+    #: passed because every wrong-model case I chose was one the reject list
+    #: already names. The generic Claude reply, which it does not name, was absent
+    #: from my set. A candidate that picks its own controls scores full marks.
+    "Fable": {
+        "accept": ["fable"],
+        "reject": ["sonnet", "haiku", "opus", "claude-3"],
+    },
 }
 
 STRUCTURED_FIELDS = [
     "VERDICT", "EVIDENCE", "CONSTRAINT_CLASS",
     "CONFIDENCE", "STRONGEST_OBJECTION", "RESPONSE",
 ]
+
+
+def structured_fields_labelled(text: str) -> list[str]:
+    """The STRUCTURED_FIELDS that `text` uses AS A LABEL: at the start of a line,
+    after optional Markdown markup, followed by a colon, a dash or the line end.
+
+    PROPOSED 2026-11-24 by the `fable` seat in the joint round on batch 16, and
+    ADOPTED after independent reproduction. The check it replaces was
+    `f in reply.upper()`, and VERDICT, EVIDENCE, CONFIDENCE and RESPONSE are
+    ordinary English words, so 4 of 6 was reachable by ordinary prose. The count
+    threshold is UNCHANGED at 4 of 6; only the predicate changed.
+
+    THE FIGURES ARE GIVEN TWICE, WITH THEIR CORPORA, BECAUSE THE SEAT'S
+    ABSOLUTES DID NOT REPRODUCE AND THE PROPERTY THAT MATTERS DID.
+      - The seat, measuring inside its sandbox copy: n = 4046 replies, the
+        predicate it replaces admits 348 of which 343 carry fewer than 4
+        labelled fields and 232 carry none; this function admits 5.
+      - Reproduced independently against the live archive the same evening:
+        n = 6177 replies keyed on `response`, that older predicate admits 529 of
+        which 518 carry fewer than 4 labelled fields (0.979206, Wilson 95%
+        [0.963152, 0.988350] on 2 agreeing routes) and 379 carry none; this
+        function admits 11.
+    The denominators disagree because the 2 passes defined the population
+    differently, so neither set of absolutes may be quoted as the other's.
+
+    WHAT DOES REPRODUCE EXACTLY, AND IT IS THE PROPERTY ADOPTION RESTS ON: the
+    number of replies this function admits that the older predicate REFUSED is
+    0 of 529 and 0 of 348, on both corpus definitions. So replacing the older
+    predicate with this one can only ever TIGHTEN the gate and can never loosen
+    it, which is what makes the swap safe without a full false-negative
+    measurement.
+
+    THE SEATS DISAGREED ABOUT WHETHER THIS SHOULD DECIDE, and the disagreement
+    is preserved rather than smoothed. `fable` holds that it should decide;
+    `cc2` holds that it should be RECORDED and decide nothing until a real
+    shakedown corpus exists, because sensitivity rests on a handful of replies.
+    It decides, on the cost asymmetry both seats accept elsewhere: a false
+    REFUSAL halts the preflight visibly and costs a rerun, while a false ADMIT
+    silently records a non-compliant seat as compliant and contaminates the run
+    this gate exists to protect. `run_preflight` records the reply and BOTH
+    counts, so the first real divergence is visible and `cc2`'s position can be
+    measured rather than argued.
+    """
+    found = []
+    for f in STRUCTURED_FIELDS:
+        pat = (r"(?mi)^[ 	>*#\-\d.\)]*" + f.replace("_", r"[_ ]")
+               + r"[ 	*]*(?:[:\-—]|$)")
+        if _re.search(pat, text):
+            found.append(f)
+    return found
 
 
 def run_preflight(config: ExperimentConfig) -> dict[str, dict[str, Any]]:
@@ -2625,7 +2735,12 @@ def run_preflight(config: ExperimentConfig) -> dict[str, dict[str, Any]]:
                 result["compliance_response"] = compliance_response
                 response_upper = compliance_response.upper()
 
-                found_fields = [f for f in STRUCTURED_FIELDS if f in response_upper]
+                # The older predicate's result is KEPT as a recorded figure
+                # and no longer DECIDES: see `structured_fields_labelled`.
+                result["compliance_fields_substring"] = [
+                    f for f in STRUCTURED_FIELDS if f in response_upper]
+                found_fields = structured_fields_labelled(compliance_response)
+                result["compliance_fields_labelled"] = found_fields
                 if len(found_fields) >= 4:  # require at least 4 of 6 fields
                     result["compliance_pass"] = True
                     _log(f"  Compliance: PASS ({len(found_fields)}/6 fields)")
@@ -2640,7 +2755,16 @@ def run_preflight(config: ExperimentConfig) -> dict[str, dict[str, Any]]:
             config.logs_dir, "preflight", model.label,
             IDENTITY_PROMPT, result.get("identity_response", "ERROR"),
             metadata={"identity_pass": result["identity_pass"],
-                      "compliance_pass": result["compliance_pass"]},
+                      "compliance_pass": result["compliance_pass"],
+                      # ADDED 2026-11-24. The compliance reply was computed and
+                      # then DROPPED: measured, 0 of the 110 preflight records
+                      # on disk carry one, so the gate could not be judged
+                      # against a single real reply to COMPLIANCE_PROMPT.
+                      "compliance_response": result.get("compliance_response"),
+                      "compliance_fields_labelled":
+                          result.get("compliance_fields_labelled"),
+                      "compliance_fields_substring":
+                          result.get("compliance_fields_substring")},
         )
 
     return results

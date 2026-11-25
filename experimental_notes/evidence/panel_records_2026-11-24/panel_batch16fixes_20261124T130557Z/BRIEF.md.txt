@@ -1,0 +1,253 @@
+# PANEL BRIEF — the 3 repairs that unblocked batch 16
+
+Round: free seats only, `cc2` and `fable`. `PANEL_ONLY` is unset. 2026-11-24.
+
+
+## ARTEFACT STAMPS AT DISPATCH
+
+Each seat's copy is a photograph taken when its sandbox was staged. These
+are the sha256 digests and modification times of every artefact this brief
+names, AS DISPATCHED. If an artefact has changed since, a seat's reading of
+it was correct against the state below and must not be read as an error
+against a later state. Recompute with `sha256sum <path>` to compare.
+
+| artefact | sha256 (first 16) | bytes | modified (UTC) |
+|---|---|---|---|
+| `.cdsfl_tmp/precommit_durations.jsonl` | `1c8aea1d42ab435a` | 16040 | 2026-11-24T11:52:24+00:00 |
+| `scripts/what_a_cheap_preflight_is_worth_2026-11-17.py` | `7e78d04fda39b75f` | 10526 | 2026-11-24T12:00:28+00:00 |
+| `bench/tests/test_the_nineteen_producers_run_2026-11-17.py` | `0b34211dd6329636` | 13693 | 2026-11-24T12:00:18+00:00 |
+| `scripts/build_decisions_file_2026-11-07.py` | `1e08200e340e5cd0` | 63404 | 2026-11-24T12:15:52+00:00 |
+| `bench/tests/test_a_failed_load_leaves_no_shell_2026-11-24.py` | `331e2cec814e5da9` | 7527 | 2026-11-24T12:15:50+00:00 |
+| `scripts/record_the_failing_set_2026-11-22.py` | `782b05fe407a1a06` | 7401 | 2026-11-22T02:37:33+00:00 |
+| `scripts/collapse_the_duplicated_amendments_2026-11-24.py` | `b749bbd16f73350f` | 8091 | 2026-11-24T07:45:18+00:00 |
+
+## REVISION WARNING, READ BEFORE REPRODUCING ANYTHING
+
+HEAD is `b968c85c`. The 3 repairs are STAGED AND UNCOMMITTED, because the commit
+board refused 4 times and these repairs are what unblock it. So a producer run in
+this tree executes the REPAIRED code while `git show HEAD:<path>` shows the
+broken code. Where a figure matters, RUN THE PRODUCER YOURSELF and quote what you
+saw; do not accept a number typed in this brief. Several quantities here are read
+from `.cdsfl_tmp/precommit_durations.jsonl`, which is UNVERSIONED and gains a row
+per board, so they drift between your run and mine. Report a drift as a drift.
+
+## REQUIRED SECTION 1 — The question
+
+**Are these 3 repairs correct, or has each one moved a goalpost rather than fixed
+a defect?** Artefacts, by path:
+
+- `scripts/what_a_cheap_preflight_is_worth_2026-11-17.py` — repaired producer
+- `bench/tests/test_the_nineteen_producers_run_2026-11-17.py` — its rewritten guard
+- `scripts/build_decisions_file_2026-11-07.py` — `_load`, repaired
+- `bench/tests/test_a_failed_load_leaves_no_shell_2026-11-24.py` — new guard
+
+Board attempt 4 ran 340 guards and refused on 3 failures. The failing set was
+recorded and DIFFERENCED against the previous board's manifest with
+`scripts/record_the_failing_set_2026-11-22.py`, because a count cannot be
+differenced: 2 runs each reporting N failures may share N or 0. Of the previous
+board's 6, 5 were fixed and stayed fixed, 1 carried over, and 2 were new.
+
+## REQUIRED SECTION 2 — Use the harness
+
+**Form your answer by RUNNING the instruments, not by describing them.** Each
+command below is the evidence; prose about it is not.
+
+    python3 scripts/what_a_cheap_preflight_is_worth_2026-11-17.py
+    python3 scripts/record_the_failing_set_2026-11-22.py --help
+    python3 -m pytest -q bench/tests/test_a_failed_load_leaves_no_shell_2026-11-24.py
+    python3 -m pytest -q bench/tests/test_the_nineteen_producers_run_2026-11-17.py
+    git show HEAD:scripts/build_decisions_file_2026-11-07.py | sed -n '55,62p'
+
+**The instrument that bears on target 1 is `gamma`, the decay curve, and it bears
+on it by analogy that may not hold — state whether it does.** The pre-flight
+argument is a diminishing-returns argument: a cheap subset of guards catches most
+refusals, and widening it costs more than it returns. `gamma` is this project's
+measure of exactly that shape, and the two-sided gate requires BOTH a flattened
+curve and K consecutive empty rounds rather than 1 threshold. **The pre-flight producer uses a SINGLE threshold at unity.** Say whether a two-sided criterion of the same
+form as the gate's would have survived the drift that broke the single one, and
+whether `gamma` on the ladder's own catch history is computable at all at the
+sample sizes available.
+
+## REQUIRED SECTION 3 — Produce a fix, and test it
+
+A finding without a fix is incomplete. **A fix without a runnable falsifier you
+have EXECUTED is a hypothesis, not a fix.** Report the exact command and the
+output you saw.
+
+**Deliver every fix as a FILE, written INTO the sandbox repository tree at its
+real path.** A fix described in prose is not delivered, and a fix written to
+scratch space is destroyed when the sandbox is torn down: 2 earlier rounds
+returned 0 source files while both seats reported writing working code.
+
+**COMPOSABILITY, as the founder defines it.** 3 repairs are in play and they may
+interact. Compose 2 of them ONLY on a DEMONSTRATED advantage over each alone,
+where the demonstration is a MEASUREMENT and not a judgement, and PREFER THE
+SINGLE FIX wherever it performs as well. Reporting merely that the repairs
+compose, conflict or are independent is the weak non-interference reading his
+definition explicitly excludes, and it does not answer this section.
+
+### TARGET 1 — is the viability predicate sound, or did I move the goalposts?
+
+The producer tested whether the break-even rate falls below unity and PRINTED
+that as `can pay for itself`. Reachability is not viability: a break-even
+just under unity is reachable and obliges the subset to catch nearly every
+refusal there is, which no guard selection in this project has ever done. The repair compares break-even against a
+MEASURED catch rate of 3 of 5 instead, and reports both bounds of its interval.
+
+**ATTACK IT.** That catch rate is n = 5 AND post-hoc: the guard subset was chosen
+after seeing which guards failed. I used a weakly-estimated quantity to restore a
+verdict that a better-estimated quantity had overturned. Is that a flattering
+substitution? What should a viability predicate compare against instead — and is
+there an argument that no threshold comparison belongs in this producer at all?
+
+### TARGET 2 — does restoring the previous module mask a real defect?
+
+`_load` registered a module in `sys.modules` before executing it and did not undo
+that on failure, leaving an EMPTY module under the real name `task_list_markers`;
+a guard 333 positions later imported that name and raised an `AttributeError`.
+The repair records any previous module and RESTORES it on failure.
+
+**ATTACK IT.** Restoring makes a failed load invisible downstream. Is there a
+caller that NEEDS to know the table was disturbed? Does restoring hide a genuine
+double-registration — 2 different files legitimately loaded under 1 name — that
+popping would have exposed? And is the root defect that `entry_states(root)`
+loads a ROOT-SPECIFIC module under a GLOBAL name at all, which no cleanup fixes?
+
+### TARGET 3 — is `TestThePreflightArithmeticHolds`, as rewritten, now vacuous?
+
+The class that failed asserted a DIRECTION while its docstring claimed no figure
+was pinned. The direction is what drifted. The rewrite asserts the 2 questions
+staying separated, a 2-route cross-check, the stated post-hoc limit, a declared
+expiry, and the exit code reporting whether the producer RAN.
+
+**ATTACK IT.** A guard asserting a producer's own output strings asserts only
+that the producer is self-consistent, which is `execute-do-not-grep` in a new
+costume. Which of those assertions survives the producer being rewritten to
+compute something WRONG while printing the same headings? One of my own
+assertions was found green on a deleted line by mutation, because it tested a
+substring that 2 printed lines satisfied. Apply that same test to the others.
+
+### TARGET 4 — a contamination I introduced into my own evidence
+
+Entry B218 claims the board's per-guard cost grows, and now has a correlation
+test over the durations ledger. **I ran competing pytest processes INSIDE board
+attempt 4**, which lengthens it and so inflates its per-guard cost — the
+direction that SUPPORTS my own claim. I flagged that row rather than excluding
+it.
+
+**ATTACK IT.** Is flagging sufficient or must the row come out? And is a
+per-guard trend distinguishable from a change in what gets recorded, when the
+window begins at the moment a `guards` field first appeared in the ledger at all?
+
+### TARGET 5 — a criterion that may be unfalsifiable
+
+My first falsification test for that trend had NO POWER: a single new point moves
+a rank correlation by at most 1 position, so every swept value gave an identical
+coefficient. A bisection also returned its own search floor as a threshold that
+does not exist. The replacement requires 2 CONSECUTIVE fast boards.
+
+**ATTACK IT.** The per-guard figure I pre-registered as `fast` sits BELOW every
+per-guard cost in the ledger's whole history -- run the producer and read its own
+range to see by how much. A criterion requiring 2 observations outside the entire
+historical range may be close to unfalsifiable, which is the defect it was written
+to cure.
+
+## REQUIRED SECTION 4 — What would refute you
+
+Before concluding on each target, state what evidence would OVERTURN YOUR OWN
+answer. A verdict with no stated refutation condition is an opinion, and will be
+recorded as one.
+
+## REQUIRED SECTION 5 — Output shape
+
+Return, per target, field by field:
+
+- `target` — 1 to 5
+- `verdict` — SOUND, UNSOUND, or UNDECIDED, and nothing else
+- `reasoning` — why, in your own words
+- `falsifier` — the exact command you ran
+- `falsifier_output` — what it printed, quoted
+- `refutation_condition` — what would overturn your verdict
+- `fix_path` — the repository-relative path of any file you wrote, or `none`
+- `figure_drift` — any figure in this brief that your run did not reproduce, with
+  both values and the revision each came from
+
+### Disagreement with the brief's own framing
+
+**This section is REQUIRED of every seat and may not be empty.** State, per
+target, where you disagree with the reasoning in this brief -- not merely with my
+conclusion, but with how I have framed the question. A previous round used the
+word 0 times across both seats and left the disagreement detector nothing to
+read; the briefing repair that fixed that is being measured again on this round.
+Agreement on every target is an acceptable answer ONLY if you say what evidence
+would have made you disagree.
+
+
+## REQUIRED SECTION 7 — THE JOINT HALF: what the other seat said on the blind round
+
+**This round is the JOINT round of `panel_batch16_20261124T071000Z`, which both of
+you answered BLIND.** The dispatcher refused to send it as a second blind round
+and it was not overridden. Pointing a seat at a log directory is not exposure and
+nothing checks that it read it, so each reply is QUOTED here verbatim.
+
+### cc2's blind reply, quoted verbatim from its interior (22553 chars in all)
+
+At about 25 per cent through its reply:
+
+```
+oducible** — it is the first 92 determinate rows, window 2026-11-08T22:13:13Z → 2026-11-22T08:00:02Z — so it is a stale window, not a typed figure.
+
+**Target 4.** Premises from B244: classifier A says 20 of 37 HIS; classifier B says **37 of 37** HIS. Then `disagreements = 37 − 20 = 17` by arithmetic, and every disagreement must be (A=MINE, B=HIS) with probability 1. "17 of 17 in one direction" is not an observation; it is an algebraic consequence of B being constant. No dataset with a constant second rater can produce a mixed result, so the sign test's alternative is unfalsifiable and its p-value measures nothing. The quoted `1.525879e-05` is exactly `2⁻¹⁶` (SciPy and Wolfram Language agree to 20 digits). McNemar exact returns the *same* value becaus
+```
+
+At about 50 per cent through its reply:
+
+```
+s for a condition that can never hold. A hang reported as healthy.
+1 failed, 5 passed in 10.60s
+```
+**Declared substitution.** `ps` is denied in this sandbox (`PermissionError: [Errno 1] Operation not permitted: 'ps'`), so the subject's `_cpu_seconds` returns `None` for every pid here and the file falls back to `psutil.Process.cpu_times` for the *read* while parsing the *threshold* and reusing the *decision rule* from the subject's source. On a machine where `ps` is permitted it exercises the real reader unchanged. Incidentally: under confinement the subject reports `STALLED ... (CPU time unavailable)` — fail-loud, the safe direction, so not a defect.
+
+**(d) `scripts/is_the_pre_board_ladder_worth_its_cost_2026-11-24.py`** (8,642 B) — the missing prod
+```
+
+### fable's blind reply, quoted verbatim from its interior (17882 chars in all)
+
+At about 25 per cent through its reply:
+
+```
+n 8 of 44 guards). The same epistemic state gets opposite fail-safe directions depending on *where* the ignorance arises. Constructable state: one mode-000 file in the memory folder. Second half: with no sidecar and no `--record` caller, "later runs report only the surfaces whose digest has changed" has never once been true on a real run — the bounding mechanism the module's docstring says prevents "the ladder stops being bounded" is dead code.
+
+**Target 3.** Per attempt: with ladder, E[cost] = L + (1−cq)·B; without, B. Ladder pays iff **cq > L/B**. The brief's rule sets c = 1 silently, which B241's own measurement refutes (board found 5, ladder found 2). With c = 2/5 Wilson [0.117621, 0.769276] and q = 58/119 = 0.487395 Wilson [0.399397, 0.576181]: 
+```
+
+At about 50 per cent through its reply:
+
+```
+ts are invisible to both the gate and the board as instrumented; GUARDS line 702 now covers this one instance only.
+
+# falsifier
+
+All paths repo-relative; all commands run from the sandbox repo root; outputs pasted verbatim (tails).
+
+1. **`bench/tests/test_the_lossless_check_cannot_fail_2026-11-24.py`** (6 tests: identity fuzz, executed loss case, contiguity fix accepts real shape / refuses quoted and interleaved shapes) + fix in **`scripts/collapse_the_duplicated_amendments_2026-11-24.py`** (`collapse_line` with contiguity refusal).
+   `python3 -m pytest -q -p no:cacheprovider bench/tests/test_the_lossless_check_cannot_fail_2026-11-24.py` → `6 passed in 0.27s`
+   Post-fix dry-run on the live list: `python3 scripts/collapse_the_duplicated_amendments_
+```
+
+**WHAT IS ASKED OF THE JOINT HALF.** You both returned WRONG on target 1, by
+different routes. State, in the light of the other seat's reasoning as quoted
+above: where you now agree with it, where you still do not, and whether anything
+in it changes a verdict you gave blind. **A joint round whose seats simply repeat
+their blind positions has added nothing**, and an unchanged verdict is a
+legitimate answer only if you say what in the other reply you considered and why
+it did not move you. The full replies are in that round's directory if you want
+more than these excerpts; the excerpts are here so that nothing depends on your
+having gone to look.
+
+## REQUIRED SECTION 6 — Termination
+
+Stop on diminishing returns: stop when a further pass produces no new finding
+above the real-world-consequence threshold, and **state how many passes you ran.**
+Do not pad to a round number of findings. A target you judge UNDECIDED on the
+evidence available is a legitimate answer and is preferred to a guess.

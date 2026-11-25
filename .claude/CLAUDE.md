@@ -91,6 +91,76 @@ His guidance, and he gave it as a measurable proxy rather than a rule: *"on aver
 
 **★ AND THE HONEST LIMIT OF WRITING ANY OF THIS DOWN, which is his own ruling turned on his own proposal.** `no-word-numbers` records that *"The failure was never the absence of a rule or a checker; it was never running the checker."* An instruction in this file protects against DRIFT -- forgetting across a compaction -- and it does NOT protect against NON-USE. What actually changed behaviour on 2026-11-23 was a GATE: the dispatcher refusing a blind round, the note lint refusing a commit, the unreached-producer ratchet refusing a batch. **So this section is necessary and is not sufficient, and the ticket discipline above is owed a mechanical check rather than a resolution to remember it.**
 
+## ★★★ THE PRIORITY ORDER TO B20, AND THE 2 TRIAGE AXES — his instruction, 2026-11-24
+
+**WHY IT IS IN THIS FILE.** He asked for it here by name, in the same terms he used
+for the autonomous-workflow block above: *"You can write this into your local
+project CLAUDE.md file, so you don't suddenly forget to do it."* A long autonomous
+session compacts repeatedly, and an ordering that lives only in a scratchpad file
+is an ordering that survives until the next reboot. **The canonical statement, with
+the measurements behind it, is `experimental_notes/THE_PRIORITY_ORDER_TO_B20_2026-11-24.md`
+— 143 lines, in the repository rather than on a Desktop or in a temporary
+directory. This section is the pointer and the 3 rules; it is NOT a second copy of
+the reasoning, so the 2 cannot drift apart.**
+
+### THE ORDER IN FORCE until the bounded-orchestrator run has executed and been recorded
+
+- **PRIORITY 1 — B20's DRY-RUN ARM** (the bounded orchestrator run, human-review
+  switch ON, act switch still DEFERRED). Land the staged batch behind **1** commit,
+  free panel first, full board immediately before launch, then execute and record.
+  Nothing else is the primary focus until that record exists.
+- **PRIORITY 2 — anything that would make that run INVALID, UNSAFE OR
+  UNINTERPRETABLE.** This is the **only** class permitted to interrupt Priority 1.
+  Known members as of 2026-11-24: **0**.
+- **PRIORITY 3 — recorded and explicitly NOT WORKED.** Board-cost and screen
+  optimisation, ordinary ticket batches that do not touch the run, documentation and
+  registry tidying, and anything newly found that B20 does not need.
+
+**★ THE 1 SENTENCE OF THE EXTERNAL ADVISORY THAT MUST NOT BE READ LITERALLY.** Its
+*"Do not raise or expand new work that is not required for B20"* would, read alone,
+suppress FINDING things and gut the 5-step cycle this project runs on. Read with its
+own next clause — *"surface it, park it, continue"* — it means do not WORK them.
+**FIND and RECORD always; WORK only in turn.**
+
+### THE 2 TRIAGE AXES — use them on every ticket, from now on
+
+His instruction was a status marking issues critical, blocking, non-blocking and
+non-critical, used immediately. **THOSE 4 WORDS ARE 2 ORTHOGONAL QUESTIONS, NOT 1
+SCALE**, and `bench/ticket_store.py` carries 1 field for each:
+
+| axis | field | values | means |
+|---|---|---|---|
+| how much it matters | `severity` | `CRITICAL`, `NON_CRITICAL`, empty | empty is **UNTRIAGED**, which is not a verdict |
+| what it stops | `blocks` | a milestone such as `B20`, or empty | **milestone-relative** |
+
+Set them with `set_severity(tid, severity, why)` and `set_blocks(tid, milestone, why)`.
+**Both REFUSE a reason under 12 characters**, because an untriaged item relabelled
+without a reason is worse than one left untriaged. `triage()` derives the 5 buckets
+and `blocking_milestone(m)` lists what blocks a named milestone. **THE BUCKETS ARE
+DERIVED, NEVER STORED**, so they cannot drift from the axes.
+
+**★ THE PRE-EXISTING `blocker` FIELD IS LEFT EXACTLY AS IT IS.** It encodes his own
+STRICTER definition — no other work could proceed until it cleared — and
+`declare_blocker` refuses to set it while any other ticket is workable. Measured:
+**0 of 7927 rows carry a non-empty `blocker`**, Wilson [0.000000, 0.000484] on 2
+routes agreeing to 2.17e-19. His new sense is milestone-relative and far looser, so
+reusing the field would have fired that refusal on every ticket. 2 senses, 2 fields,
+neither weakened. Guard: `bench/tests/test_the_two_triage_axes_bind_2026-11-24.py`,
+14 tests, 4 of 4 mutations red. Entry B269 THE 4 TRIAGE WORDS NAME 2 ORTHOGONAL AXES.
+
+**NON-CRITICAL AND NON-BLOCKING ITEMS ARE FULLY RECORDED AND NEVER BLOCK PROGRESS**,
+which is what he asked for in as many words. The store already recorded every one;
+what it could not do was SAY SO.
+
+### AND THE KIND STILL HAS TO BE CHOSEN, because 8 of 9 went unused
+
+Severity and `blocks` are orthogonal to **KIND** as well. The autonomous-workflow
+section above measures `pf` at 2,885 of 3,602 tickets and `frx` at **1**. A panel
+proposing a fix TO MY FIX is an `frx`; a question is a `qs`; built-but-unapplied is
+`wr`. **Every ticket carries BOTH identifiers — a `task_ref` entry code and the
+`tid` hash** — and 3,046 of 3,602 carried no `task_ref`, which is precisely how an
+item gets overlooked.
+
 ## Key Documentation
 
 - `experimental_notes/CDSFL_Agent_Operational_Plan.md` — **AGENT OPERATIONAL TRACKER** for the Exp 40–54 arc + Bench Run 2. Self-consumption note: terse, actionable, dynamically updated. **This repo copy is CANONICAL**; `~/Desktop/CDSFL_Agent_Operational_Plan.md` is the byte-identical mirror and still the convenient one to open. The repo copy wins because the tracker carries the recovery path, and an unversioned file on one machine's Desktop is a single point of failure. **FIRST READ on compaction** — it names the exact resume pointer, per-experiment target-article matrix, standing Exp-39→Exp-40 gap-closure list, and multi-tool cross-verification pairings.

@@ -88,6 +88,17 @@ def build(log: pathlib.Path, repo: pathlib.Path) -> dict:
         "commit": _git(repo, "rev-parse", "HEAD"),
         "branch": _git(repo, "rev-parse", "--abbrev-ref", "HEAD"),
         "tree_dirty_files": len([l for l in _git(repo, "status", "--porcelain").splitlines() if l]),
+        #: ★ ADDED 2026-11-24, entry B252, the staged set's composition is
+        #: recorded nowhere. `tree_dirty_files` above answers WAS THE TREE CLEAN
+        #: and its count is the right predicate for that -- it is NOT replaced.
+        #: This field answers a DIFFERENT question: WHAT WAS STAGED. A pre-flight
+        #: ladder derives its membership from exactly this set, so without it the
+        #: ladder's catch rate cannot be recomputed for any board but the live
+        #: one -- which is how a figure quoted to the founder became
+        #: unreproducible in principle rather than merely unproduced. Sorted, so
+        #: 2 manifests of the same tree compare equal.
+        "staged_set": sorted(
+            ln for ln in _git(repo, "diff", "--cached", "--name-only").splitlines() if ln),
         "reported_tally": tally,
         "failing_set": nodes,
         "failing_count": len(nodes),

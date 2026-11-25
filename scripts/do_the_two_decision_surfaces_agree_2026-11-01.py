@@ -50,16 +50,60 @@ def _load(path: pathlib.Path, name: str):
     return mod
 
 
+class GeneratorRefused(RuntimeError):
+    """The report generator did not produce a readable report, so NO agreement
+    verdict can be computed. This is distinct from the 2 surfaces disagreeing,
+    and the exit code keeps it distinct: 0 agree, 3 disagree, 4 the 2 tools
+    disagree, 5 COULD NOT DETERMINE."""
+
+    def __init__(self, code: int, missing: list[str], anchors_ok: bool):
+        self.code = code
+        self.missing = missing
+        self.anchors_ok = anchors_ok
+        super().__init__(f"the report generator exited {code}")
+
+
 def derived() -> list[tuple[str, str]]:
     """(ident, spoken_heading) for every decision the generator would print."""
     sys.path.insert(0, str(REPO / "scripts"))
-    mrb = _load(REPO / "scripts" / "morning_report_build_2026-10-12.py", "mrb_surfaces")
-    md = mrb.build(mrb._session_start()) if hasattr(mrb, "build") else None
-    if md is None:                      # fall back to the rendered report
-        import subprocess
-        md = subprocess.run([sys.executable, str(REPO / "scripts"
-                                                 / "morning_report_build_2026-10-12.py")],
-                            capture_output=True, text=True, check=True).stdout
+    #: THE IN-PROCESS ROUTE WAS DEAD AND IS REMOVED, 2026-11-24. The binding
+    #: `mrb = _load(...)` goes WITH it, and that is measured rather than
+    #: assumed: the name `mrb` had exactly 1 Store and 3 Loads, and all 3 Loads
+    #: sat on the deleted line, so keeping the assignment would leave a variable
+    #: assigned and never read -- which ruff reports as F841 and a board guard
+    #: would refuse. Dropping it also stops this producer EXECUTING the
+    #: generator's module body in-process, which it no longer needs because the
+    #: generator runs as a subprocess below. `_load` itself is KEPT though it now
+    #: has 0 callers in this file: removing a defined helper is a larger change
+    #: that buys nothing measurable, and an unused private helper is a lint
+    #: matter rather than a defect. `sys.path` is left inserted above, because
+    #: nothing shows it to be unreachable and removing it risks an import.
+    #: The deleted line read
+    #: `mrb.build(mrb._session_start()) if hasattr(mrb, "build") else None`, and
+    #: the generator defines NO `build` at module level -- confirmed by walking
+    #: its syntax tree over every function, class and assignment name -- so `md`
+    #: was None on every run and the subprocess the old comment called a
+    #: fallback was in fact the only route. It is NOT a rename: the real
+    #: renderer is `render_md` and it takes 7 positional parameters, 6 of them
+    #: required, against the 1 value that call passed, so wiring it up would
+    #: mean re-implementing the generator's entry point inside this caller.
+    import subprocess
+    gen = REPO / "scripts" / "morning_report_build_2026-10-12.py"
+    p = subprocess.run([sys.executable, str(gen)], capture_output=True, text=True)
+    md = p.stdout
+    #: AND `check=True` IS GONE. It turned a REPORTABLE finding about the world
+    #: into an unhandled CalledProcessError, so this producer DIED rather than
+    #: saying what was wrong. The anchors are checked as well as the exit code,
+    #: because a generator that exits 0 while renaming its own section headings
+    #: would otherwise reach the `.index` calls below and raise ValueError.
+    A1 = "## 1. Decisions that need you"
+    A2 = "## 2. Work done this session"
+    if p.returncode != 0 or A1 not in md or A2 not in md:
+        raise GeneratorRefused(
+            p.returncode,
+            [line.strip() for line in (md + p.stderr).splitlines()
+             if "NO AUTHORED DETAIL" in line],
+            A1 in md and A2 in md)
     detail = json.loads(DETAIL.read_text(encoding="utf-8"))
     i1 = md.index("## 1. Decisions that need you")
     i2 = md.index("## 2. Work done this session")
@@ -119,7 +163,30 @@ def main() -> int:
     import sympy as sp
     import z3
 
-    d = derived()
+    try:
+        d = derived()
+    except GeneratorRefused as e:
+        #: REPORT, DO NOT DIE. Printed to STDOUT deliberately, because surface 5
+        #: of `raise_an_entry` reads the last non-empty line of STDOUT and a
+        #: traceback on STDERR left it printing the bare words `exit 1`.
+        print("=" * 78)
+        print("DO THE 2 DECISION SURFACES AGREE?")
+        print("=" * 78)
+        print("\nVERDICT")
+        print(f"    COULD NOT DETERMINE. The report generator exited {e.code},")
+        print("      so no decision set could be derived. This is NOT a")
+        print("      disagreement between the 2 surfaces; it is an absence of")
+        print("      1 of them.")
+        if not e.anchors_ok:
+            print("    Its output does not carry both section anchors this")
+            print("      producer reads, so there was nothing to parse.")
+        if e.missing:
+            print(f"    {len(e.missing)} live item(s) have no authored detail,")
+            print("      which is the generator's own stated reason:")
+            for line in e.missing[:20]:
+                print(f"        {line}")
+            print("    FIX: author a detail block for each, then re-run.")
+        return 5
     path, s = spoken()
     print("=" * 78)
     print("DO THE 2 DECISION SURFACES AGREE?")
