@@ -85,7 +85,8 @@ corners, while not letting the work become infinite.
 HIS STANDING GOAL, handed over 2026-11-21 and in force until the bounded
 orchestrator run is ready: carry the master task list through to its final
 entry, the orchestrator run, then on to the remaining runway. Weeks, not months.
-Do not stop while work remains; do not cut corners to go faster.
+Do not cut corners to go faster, AND do not let the work become infinite -- his
+sentence has BOTH halves and the first version of this line carried only 1.
 AUTONOMY: decide it yourself. He is the HIL for 4 categories ONLY —
 computationally irreducible, safety, legal/ethical, or a fundamental change in
 how CDSFL works as a whole. Everything else is yours. A hard or contested

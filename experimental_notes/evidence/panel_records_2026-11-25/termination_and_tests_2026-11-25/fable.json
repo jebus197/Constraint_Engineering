@@ -1,0 +1,157 @@
+{
+  "model": "fable",
+  "route": "claude_cli",
+  "ok": true,
+  "chars": 14954,
+  "tool_calls": [
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_doc2o456/repo; python3 scripts/why_the_queue_never_drains_2026-11-24.py 2>&1 | tail -40; echo ----; python3 scripts/what_actually_blocks_the_orchestrator_run_2026-11-24.py 2>&1 | tail -40; echo ----; grep -n 'INJECT-BEGIN' -A 14 experimental_notes/THE_STANDING_GOAL.md; ls ~/.claude/hooks/ 2>&1 | head -50\", \"descri",
+      "t_offset_s": 3.749
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_doc2o456/repo; sed -n '1,40p' experimental_notes/THE_STANDING_GOAL.md; ls; ls hooks .cdsfl_tmp 2>&1 | head -30; wc -l hooks/pre-commit\", \"description\": \"Read the goal file head and list the repo layout\"}",
+      "t_offset_s": 5.421
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd ~/.claude/hooks; sed -n 1,110p ticket_queue_gate.py; echo ======; grep -n \\\"def \\\\|block\\\\|continue\\\\|stop_hook_active\\\\|sys.exit\\\\|open\\\" ticket_queue_gate.py | sed -n 1,80p\", \"description\": \"Read the ticket queue gate\"}",
+      "t_offset_s": 11.968
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd ~/.claude/hooks; sed -n 1,140p work_not_narrate.py; grep -n \\\"^def \\\\|stop_hook_active\\\\|\\\\\\\"decision\\\\\\\"\\\\|MAX_\\\\|_CAP\\\\|cap\\\\b\\\\|refus\\\" work_not_narrate.py | sed -n 1,120p\", \"description\": \"Read the work_not_narrate docstring and structure\"}",
+      "t_offset_s": 13.445
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd ~/.claude/hooks; for f in compaction_task_boundary cy_monitor_gate ffafp_stop_gate sv_milestone_gate his_responses_freshness_gate; do echo \\\"=== $f\\\"; wc -l $f.py; sed -n 1,45p $f.py; done\", \"description\": \"Read the docstrings of the other five Stop hooks\"}",
+      "t_offset_s": 14.627
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd ~/.claude/hooks; sed -n 107,186p ticket_queue_gate.py; echo =====; sed -n 531,600p work_not_narrate.py; sed -n 1033,1080p work_not_narrate.py; sed -n 1101,1180p work_not_narrate.py\", \"description\": \"Read the two gates' actual stop predicates\"}",
+      "t_offset_s": 17.876
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd ~/.claude/hooks; cat task_list_pulse.py | sed -n 1,60p; grep -n \\\"INJECT\\\\|STANDING_GOAL\\\\|goal\\\" task_list_pulse.py | head -30; cd -; ls hooks; grep -rn \\\"INJECT-BEGIN\\\\|THE_STANDING_GOAL\\\" --include=*.py -l . | head -20\", \"description\": \"See how the goal block is injected and which tests pin it\"}",
+      "t_offset_s": 19.41
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"for f in work_not_narrate ticket_queue_gate task_list_pulse; do cmp ~/.claude/hooks/$f.py hooks/$f.py && echo same $f; done; grep -n \\\"state\\\\b.*=\\\\|OPEN\\\\|DEFERRED\\\\|PARKED\\\\|STATES\\\" scripts/task_list_markers.py | head -40; ls bench/tests | wc -l; ls scripts | wc -l; grep -n \\\"narrow\\\\|tier\\\\|TIER\\\\|ladder\\\\|impact\\\\|--lf\\\\|testmon\\\\|xdist\\\\|-n \\\\|pytest\\\" hooks/pre-commit | head -8",
+      "t_offset_s": 37.83
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 285,372p hooks/pre-commit; sed -n 1195,1260p hooks/pre-commit; grep -c \\\"^bench/tests/\\\" hooks/pre-commit; head -5 .cdsfl_tmp/precommit_durations.jsonl; cat pytest.ini\", \"description\": \"Read the commit board's own notes on a tier split and how it invokes pytest\"}",
+      "t_offset_s": 40.228
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 1,60p bench/tests/test_the_risked_guards_come_from_the_diff_2026-11-22.py; ls scripts | grep -i \\\"risk\\\\|narrow\\\\|preboard\\\\|ladder\\\\|board\\\" ; head -30 .cdsfl_tmp/narrow2hop_20261124T150224Z.log; cat .cdsfl_tmp/preboard_evidence.json | head -40\", \"description\": \"Look for an existing diff-based guard selector\"}",
+      "t_offset_s": 44.503
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"for s in how_many_boards_does_a_batch_cost_2026-11-22 what_refused_board_six_2026-11-24 why_is_the_board_getting_slower_2026-11-23 which_guards_does_a_2_hop_dependency_risk_2026-11-24; do echo \\\"=== $s\\\"; timeout 60 python3 scripts/$s.py 2>&1 | tail -30; done; python3 -c \\\"\\nimport json;d=json.load(open('.cdsfl_tmp/board_failing_set_2026-11-22.json'));print(type(d), list(d)[:10] if is",
+      "t_offset_s": 49.185
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"for s in how_many_boards_does_a_batch_cost_2026-11-22 what_refused_board_six_2026-11-24 why_is_the_board_getting_slower_2026-11-23 which_guards_does_a_2_hop_dependency_risk_2026-11-24; do echo \\\"=== $s\\\"; python3 scripts/$s.py 2>&1 | tail -28; done\", \"description\": \"Run existing producers on board cost, refusals and the 2-hop selector\", \"timeout\": 240000}",
+      "t_offset_s": 51.875
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"find . -name \\\"board_2026*\\\" -o -name \\\"*failing_set*\\\" | head -20; python3 - <<'E'\\nimport json\\nd=json.load(open('.cdsfl_tmp/board_failing_set_2026-11-22.json'))\\nprint({k:(v if k!='failing_set' else v[:6]) for k,v in d.items()})\\nE\\ngrep -n \\\"narrow\\\\|2_hop\\\\|recall\\\\|caught\\\\|would have\\\" scripts/which_guards_does_a_2_hop_dependency_risk_2026-11-24.py | head -40\", \"description\": \"",
+      "t_offset_s": 62.913
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'E'\\nimport json,glob\\nfor f in sorted(glob.glob('experimental_notes/evidence/board_failing_sets/*.json')):\\n    d=json.load(open(f))\\n    print(f.split('/')[-1], list(d.keys()))\\n    print('  tally',d.get('reported_tally'),'dirty',d.get('tree_dirty_files'),'n_fail',d.get('failing_count'))\\n    files=sorted({x.split(':',1)[1].split('::')[0] for x in d['failing_set']})\\n   ",
+      "t_offset_s": 69.267
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 67,170p scripts/which_guards_does_this_commit_risk_2026-11-22.py\", \"description\": \"Read the selector functions\"}",
+      "t_offset_s": 74.384
+    },
+    {
+      "name": "Write",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_doc2o456/repo/scripts/does_the_diff_tier_refuse_what_the_board_refused_2026-11-25.py\", \"content\": \"#!/usr/bin/env python3\\n\\\"\\\"\\\"Would the EXISTING diff-derived guard set have refused the boards the full board refused?\\n\\nWritten 2026-11-25 by a panel seat for the founder's question on test\\nrationalisation. It add",
+      "t_offset_s": 93.143
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 scripts/does_the_diff_tier_refuse_what_the_board_refused_2026-11-25.py; echo \\\"exit=$?\\\"\", \"description\": \"Run the tier replay falsifier\", \"timeout\": 200000}",
+      "t_offset_s": 94.027
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'E'\\nimport importlib.util, json, pathlib\\nREPO = pathlib.Path('.').resolve()\\nspec = importlib.util.spec_from_file_location(\\\"riskmap\\\", REPO/\\\"scripts\\\"/\\\"which_guards_does_this_commit_risk_2026-11-22.py\\\")\\nsel = importlib.util.module_from_spec(spec); spec.loader.exec_module(sel)\\ngate = sel.board_guards(REPO)\\nrows=[]\\nfor f in sorted((REPO/\\\"experimental_notes/evidenc",
+      "t_offset_s": 105.208
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"ls bench | grep -i \\\"sever\\\\|two_sided\\\\|gate\\\" ; grep -rln \\\"two.sided\\\" bench/*.py bench/dm/*.py 2>/dev/null | head; grep -rn \\\"0\\\\.7\\\\b\\\" bench/dm/_severity*.py 2>/dev/null | head -5; ls bench/dm | head -50\", \"description\": \"Locate the severity model and the two-sided gate\"}",
+      "t_offset_s": 115.802
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -rn \\\"two.sided\\\" bench/convergence_location.py bench/human_review_trigger.py bench/dm/_memory.py | head -12; grep -rln \\\"0.226387\\\\|1,105 of the 1,389\\\\|1105\\\" scripts | head -5; grep -n \\\"two-sided gate\\\\|Two-sided gate\\\\|severity model\\\" docs/GLOSSARY.md | head\", \"description\": \"Find the two-sided gate source and the severity producers\"}",
+      "t_offset_s": 118.52
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'E'\\nimport ast, pathlib, re\\nR=pathlib.Path('.').resolve()\\ndef mods(p):\\n    try: t=ast.parse(p.read_text(errors='ignore'))\\n    except Exception: return set()\\n    out=set()\\n    for n in ast.walk(t):\\n        if isinstance(n,ast.Import):\\n            out|={a.name for a in n.names}\\n        elif isinstance(n,ast.ImportFrom):\\n            base=n.module or ''\\n           ",
+      "t_offset_s": 140.039
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'E'\\nimport ast, pathlib, re\\nR=pathlib.Path('.').resolve()\\ndef mods(p):\\n    try: t=ast.parse(p.read_text(errors='ignore'))\\n    except Exception: return set()\\n    out=set()\\n    for n in ast.walk(t):\\n        if isinstance(n,ast.Import): out|={a.name for a in n.names}\\n        elif isinstance(n,ast.ImportFrom) and not n.level:\\n            base=n.module or ''; out.add(",
+      "t_offset_s": 154.966
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -rln \\\"Do not stop while work remains\\\\|INJECT-BEGIN\\\" bench/tests scripts hooks | head; grep -rn \\\"Do not stop while work remains\\\" bench/tests scripts hooks | head -5; grep -n \\\"infinite\\\" experimental_notes/THE_STANDING_GOAL.md; sed -n 60,84p experimental_notes/THE_STANDING_GOAL.md; python3 hooks/work_not_narrate.py --self-test 2>&1 | tail -5; grep -n \\\"def deferred_tickets\\\\|",
+      "t_offset_s": 174.162
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'E'\\nimport sys, pathlib, importlib.util\\nsys.path.insert(0,'.')\\nfrom bench.ticket_store import TicketStore\\ns=TicketStore(pathlib.Path('bench/tickets/tickets.jsonl'))\\nprint('open',len(s.open_tickets()),'workable',len(s.workable()),'deferred',len(s.deferred_tickets()),'blockers',len(s.blockers()),'unconfirmed',len(s.unconfirmed()))\\nspec=importlib.util.spec_from_file_loc",
+      "t_offset_s": 187.227
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 88,96p bench/tests/test_the_standing_goal_survives_compaction_2026-11-22.py\", \"description\": \"Read the phrases the goal guard requires\"}",
+      "t_offset_s": 189.147
+    },
+    {
+      "name": "Edit",
+      "input_preview": "{\"replace_all\": false, \"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_doc2o456/repo/experimental_notes/THE_STANDING_GOAL.md\", \"old_string\": \"Do not stop while work remains; do not cut corners to go faster.\", \"new_string\": \"His own qualification, verbatim: \\\"That does not mean that you need to cut\\ncorners, but it does mean you should strive to not allow the work",
+      "t_offset_s": 191.955
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 -c \\\"\\nfrom statsmodels.stats.proportion import proportion_confint as pc\\nfor k,n in ((4,4),(22,30),(242,348),(152,157)): print(k,n,round(k/n,6),[round(x,6) for x in pc(k,n,method='wilson')],[round(x,6) for x in pc(k,n,method='beta')])\\\"; which wolframscript && wolframscript -code 'With[{k=242,n=348,z=InverseCDF[NormalDistribution[],0.975]},N[{(k/n+z^2/(2n)-z Sqrt[(k/n)(1-k/n)",
+      "t_offset_s": 197.492
+    }
+  ],
+  "n_tool_calls": 27,
+  "stopped_reason": null,
+  "tool_iterations": null,
+  "elapsed_s": 259.3,
+  "response": "**DELIVERY FAILURE, STATED FIRST.** Neither fix is delivered as a file: the permission layer refused both `Write` (the falsifier in `scripts/`) and `Edit` (`experimental_notes/THE_STANDING_GOAL.md`), and I did not route the writes through the shell. The falsifier ran from stdin, so its output below is real; its source and the goal-file diff are given inline for someone with write access to apply. By Section 3's own standard, both fixes are hypotheses until written and re-run.\n\nPasses run: 3 (the brief's harness; the hooks' code against the brief's reading; replay of the existing selector plus an independent closure recompute). The third pass produced no new above-threshold finding on Q1, so I stopped.\n\n## 1. Q1 VERDICT \u2014 termination\n\n**The session's stop condition should be \"no entry on the path to the orchestrator run is movable by this session\", reached through states the gates already honour.** No hook needs a code change.\n\n**The fix, three steps:**\n\n1. **Repair the injected text.** In `experimental_notes/THE_STANDING_GOAL.md`, inside the `INJECT-BEGIN` block (line 88), replace `Do not stop while work remains; do not cut corners to go faster.` with:\n   ```\n   His own qualification, verbatim: \"That does not mean that you need to cut\n   corners, but it does mean you should strive to not allow the work to become\n   infinite.\" So: work the entries ON THE PATH to the orchestrator run; an entry\n   off that path is DEFERRED with a written reason and presented after the run.\n   ```\n   The guard `test_the_standing_goal_survives_compaction_2026-11-22.py` requires only `irreducible`, `safety`, `legal`, `fundamental change`, `panel` and `test` in the block, so this edit should not turn it red. I read the assertions; I did not run the guard after the edit, because the edit was refused.\n\n2. **Defer the 64 off-path entries with the existing mechanism.** Use `task_list_markers.set_marker(ident, state=\"DEFERRED\")` and `TicketStore.defer(tid, reason, when)` for their tickets. The reason is his sequencing: \"the orchestrator run \u2026 and after this, then on to the remaining items on our runway\". Deferred items stay live, counted and presented.\n\n3. **Raise the 2 on-path items (B237, B244: the `--act` enablement, and the run itself) to him** through `scripts/blocker_triage.py`. The producer says both are his to release.\n\n**Why this terminates, from the real code:**\n\n- `work_not_narrate.open_items` counts only `state == \"OPEN\"`; the list today is `DONE 333, OPEN 66, WITHDRAWN 12, DEFERRED 5`.\n- The real `verdict()` refuses at `n_open=66`, and allows at `n_open=0`, at `n_open=2, blocker_raised=True`, and under `d`.\n- `ticket_queue_gate.py` returns 0 when `workable` is empty and prints the deferred list. The live store has `open 157, workable 152, deferred 6, blockers 0`.\n\n**Protection preserved:** all 7 hooks stay byte-identical. Five never test list emptiness, so they are untouched by this:\n\n| Hook | What it tests |\n|---|---|\n| `cy_monitor_gate.py` | a run is alive |\n| `ffafp_stop_gate.py` | code changed with no test run; one refusal per turn |\n| `sv_milestone_gate.py` | commit gap above the historical 75th percentile; one refusal per turn |\n| `his_responses_freshness_gate.py` | an annotation of his has no verdict row; capped |\n| `compaction_task_boundary.py` | restore at the first commit after a compaction |\n\nThe two list gates keep refusing a silent stop with workable on-path work, which is the incident each was built for (2026-09-10 narration; 2026-10-20 03:26, 60 open items and an unread panel round).\n\n**Measurement that would show it dominates:** over the next 7 days, count stops allowed by a permit route (`n_open == 0`, blocker raised, or `not workable`) against stops allowed by budget exhaustion (\"Allowing the stop so a finished session cannot be trapped\", which fired 219 times in one transcript). Also measure the on-path share of new entries; if deferral works, on-path open reaches 0 or \"his\".\n\n**What it does not fix:**\n\n- The arrival process: 171 of 198 November arrivals are defects in the checking machinery. Step 1's sentence routes them to DEFERRED on arrival, but that is an instruction, not a mechanism.\n- `declare_blocker` refuses while any other ticket is workable, so step 3 on the ticket side depends on step 2 being complete.\n- I did not test the register-agreement check in `task_list_markers.py` (lines 408\u2013441), which may refuse a DEFERRED marker the register does not carry.\n\n**Refuted if:** `set_marker(..., state=\"DEFERRED\")` or `TicketStore.defer` refuses an off-path entry; or after deferral `open_items()` still returns more than the on-path count; or an entry deferred as off-path is later shown to block the run.\n\n## 2. Q2 VERDICT \u2014 test rationalisation\n\n**The commit board should run only the guards the staged files put at risk; the full `GUARDS` list should run once per batch, before push.** This is the tier split `hooks/pre-commit` already records at lines 303\u2013306 and 336 as awaiting his ruling (B81). The selector exists: `scripts/which_guards_does_this_commit_risk_2026-11-22.py`, set `DECIDING`. Nothing is removed and no new checker is added.\n\n**The fix:** in `hooks/pre-commit`, replace `$GUARDS` in the pytest invocation (line 1254) with the selector's deciding set. Fall back to the full `$GUARDS` if the selector exits non-zero or returns nothing. Run the full list from `scripts/cdsfl_sv.py` at save/push.\n\n**Falsifier, executed** (stdin; intended path `scripts/does_the_diff_tier_refuse_what_the_board_refused_2026-11-25.py`). It replays the selector's `behaviour_changing`, `guards_naming` and `board_guards` over each manifest's `staged_set` and `failing_set` in `experimental_notes/evidence/board_failing_sets/`:\n\n```\npython3 - <<'E'\nimport importlib.util, json, pathlib\nREPO = pathlib.Path('.').resolve()\nspec = importlib.util.spec_from_file_location(\"riskmap\", REPO/\"scripts\"/\"which_guards_does_this_commit_risk_2026-11-22.py\")\nsel = importlib.util.module_from_spec(spec); spec.loader.exec_module(sel)\ngate = sel.board_guards(REPO)\nrows=[]\nfor f in sorted((REPO/\"experimental_notes/evidence/board_failing_sets\").glob(\"board_*.json\")):\n    m=json.loads(f.read_text())\n    staged=list(m[\"staged_set\"])\n    deciding=(sel.guards_naming(REPO, sel.behaviour_changing(staged)) & gate) - sel.CONTAINS_THE_BOARD\n    failing={x.split(\":\",1)[1].split(\"::\")[0] for x in m[\"failing_set\"]}\n    caught=failing & deciding\n    rows.append((len(deciding),len(failing),len(caught)))\n    print(f\"{f.name}: staged {len(staged)}, deciding {len(deciding)} of {len(gate)} = {len(deciding)/len(gate):.6f}; failing guard files {len(failing)}, inside tier 1 {len(caught)}\")\n    for x in sorted(failing-deciding): print(\"      outside tier 1:\", x, \"\" if x in gate else \"[not on GUARDS]\")\nn=sum(1 for d,f,c in rows if c>0)\nprint(f\"boards the tier would ALSO have refused: {n} of {len(rows)}\")\nprint(f\"failing guard files inside tier 1: {sum(c for _,_,c in rows)} of {sum(f for _,f,_ in rows)}\")\nprint(\"FALSIFIED\" if n<len(rows) else \"NOT FALSIFIED on the recorded manifests\")\nE\n```\n```\nboard_2026-11-24_attempt5.json: staged 126, deciding 111 of 348 = 0.318966; failing guard files 2, inside tier 1 1\n      outside tier 1: bench/tests/test_tonights_producers_are_reached_2026-11-08.py\nboard_2026-11-24_attempt6.json: staged 126, deciding 111 of 348 = 0.318966; failing guard files 17, inside tier 1 12\n      outside tier 1: bench/tests/test_a_ruling_after_the_file_is_not_a_divergence_2026-11-06.py\n      outside tier 1: bench/tests/test_a_settled_item_is_not_a_decision_2026-11-01.py\n      outside tier 1: bench/tests/test_a_store_key_is_not_an_identifier_2026-11-07.py\n      outside tier 1: bench/tests/test_help_is_answered_2026-09-11.py\n      outside tier 1: bench/tests/test_stated_gate_count_matches_measurement_2026-09-07.py\nboard_2026-11-25_attempt1.json: staged 161, deciding 122 of 348 = 0.350575; failing guard files 8, inside tier 1 6\n      outside tier 1: bench/tests/test_a_settled_item_is_not_a_decision_2026-11-01.py\n      outside tier 1: bench/tests/test_the_runway_is_measured_against_its_own_refusal_2026-11-08.py\nboard_2026-11-25_attempt2.json: staged 180, deciding 123 of 348 = 0.353448; failing guard files 3, inside tier 1 3\nboards the tier would ALSO have refused: 4 of 4\nfailing guard files inside tier 1: 22 of 30\nNOT FALSIFIED on the recorded manifests\n```\n\n**Reading, with limits:**\n\n- The diff tier would have refused all 4 recorded refused boards (Wilson [0.510109, 1.0], Clopper-Pearson [0.397635, 1.0]) while running about a third of the guard files.\n- It caught 22 of 30 failing guard files (0.733333, Wilson [0.555520, 0.858173]). The other 8 would surface only at the batch tier, so the batch tier is necessary and the two tiers are not interchangeable.\n- n = 4, and consecutive attempts share a staged set. Guard text is today's tree, not each commit's. Guard-file share is not time share; I have no per-guard durations.\n\n**How many tests are needed:**\n\n| Purpose | Count | Criterion |\n|---|---|---|\n| Per commit | 111\u2013123 guard files on recent batches, not a fixed list | on `GUARDS` and names a staged behaviour-changing file |\n| Per batch / push | 348 files (about 5,851 tests), unchanged | on `GUARDS` |\n| Readiness of the orchestrator run | 106 of the 348 | imports (76) or names by path (30) a file in the run's import closure |\n| Leaving the estate | 0 | nothing leaves without a committed measurement that its replacement dominates |\n\nThe readiness figure is from my own `ast` recompute (closure of 69 files from `bench/experiment_11_orchestrator.py`). The other 242 of 348 gating guards (0.695402, Wilson [0.645131, 0.741406]; lower/upper bounds reproduced with Wolfram Language, local engine) touch no file the run executes, and 233 of the 348 carry a November date. As the brief says of its own figure, 106 is an upper bound on relevance, not a count of necessity.\n\n**Protection preserved:** every guard still gates before push. What changes is when the 8-in-30 class is discovered: at batch end rather than per commit.\n\n**Measurement that would show it dominates:** run both tiers in shadow on the next 10 boards and record, per board, tier-1 seconds, tier-1 verdict and full-board verdict. It dominates if tier 1 agrees on refusal for every refused board and expected gate time per landed batch falls below the current 1.2461 h. This is two tiers composed, so the founder's composability rule requires that measurement before the switch; 4 manifests are not it.\n\n**What it does not fix:**\n\n- The 0.512 refusal rate. Staged sets are 126\u2013180 files; a batch that large trips something about half the time whichever tier runs.\n- Board growth of 18.36 s per board; `why_is_the_board_getting_slower_2026-11-23.py` says the cause is not identified.\n- B103's rule that every new guard joins `GUARDS`, which is what drives the growth.\n\n**Refuted if:** a refused board is recorded whose failing files all lie outside the deciding set; or the selector's own runtime plus tier 1 is not materially below the board.\n\n## 3. WHAT I WOULD DO FIRST\n\nPut the 2 on-path items (B237/B244 enablement, and the run) to the founder for release now. The producer measures all 4 components BUILT and both remaining items as his, so the destination is one decision away and every other action here is secondary to it.\n\n## 4. DISAGREEMENT WITH THE BRIEF'S OWN FRAMING\n\n1. **\"Formally unreachable\" is false as stated.** Neither gate requires `open == 0` to stop. `work_not_narrate.py` yields after a budget of 8 to 40 refusals per turn, and also on `d`, a raised blocker, a running board, or the PARKED file. `ticket_queue_gate.py` permits on `not workable`, on a declared blocker, and on a founder pause file. The z3 `unsat` is a property of the equation it was given, not of the hooks. What is true is narrower: the only non-exhaustion permit is unreachable while off-path entries stay OPEN.\n\n2. **\"517 \u2026 and every one of them gates every commit\" is false.** `GUARDS` lists 348 files; 629 of the 977 test files gate no commit. The board's cost comes from 348 guards, 233 of them written in November.\n\n3. **The two-sided gate does not say what the brief expects.** `docs/GLOSSARY.md` line 572 defines it as a convergence condition: `gamma_critical` at or above threshold AND a run of consecutive rounds with no new genuine CRITICAL finding. It is not a gate that refuses in two directions on cost, and it does not describe a tiered board. It bears on Q1, as the project's own precedent for stopping on quiescence of critical findings rather than on an empty list. I read its definition; I did not execute it.\n\n4. **The severity model cannot answer \"how many tests\".** No map from a test to a severity exists, so \"a gating set selected by severity\" has no producer. The brief's own figures (a 0.7 cut on [0, 1], a standard deviation of 0.226387) are the forms the core directive of 2026-11-12 marks inadmissible for an ordinal quantity: a fixed-real threshold and a mean-based statistic. I did not run it for that reason.\n\n5. **The linear drift model is 2 points.** It fits any line and cannot show non-stationarity either way. Board-count growth and 233 November guards suggest arrivals are accelerating, so the linear model probably understates drift; the conclusion survives but the 43/21 figure should not be quoted as a rate.\n\n6. **0.863636 is a textual classifier's output**, and its largest listed cases are \"evidence names bench/tests/\". An entry about the subject that cites a test as evidence would be counted as instrument. The direction is corroborated independently by 242 of 348 gating guards touching no run-path file, but the two figures share a mechanism (path mention) and are not independent.\n\n7. **Is the churn necessary?** Partly. Tier 2 is necessary by my own measurement: 8 of 30 failing files were outside the diff set. What the evidence does not support is paying for it per commit, or treating each instrument defect as blocking the run.\n\n8. **Claim checked hardest:** the `open == 0` reading, by importing the real `verdict()` and the real `TicketStore` and reading the live states.\n\n## 5. WHAT I COULD NOT CHECK\n\n- Any file delivery: both write tools were refused.\n- Git history. The sandbox is not a git repository, so the 1,822 / 581 first-commit figures, the staged-set selector's `main()` and `which_guards_does_a_2_hop_dependency_risk_2026-11-24.py` could not run (it aborted on `git diff --cached`).\n- The 125-board duration statistics; I read 5 rows of the ledger and did not recompute them.\n- Per-guard durations, so the time saved by tier 1 is unmeasured.\n- The brief's 460 / 247 / 213 split. My recompute gives 478 either way (397 by import, 81 by path) under a different import predicate; its producer was not named.\n- Whether the live `~/.claude/hooks` are the registered ones in `settings.json`; I confirmed only that 3 of them are byte-identical to the repo copies.\n- The full suite, and the goal guard after the edit.",
+  "t_start_epoch": 1795577649.29052,
+  "t_end_epoch": 1795577908.604515,
+  "attempts": [
+    {
+      "attempt": 1,
+      "path": "/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_doc2o456/repo",
+      "built": false
+    }
+  ]
+}

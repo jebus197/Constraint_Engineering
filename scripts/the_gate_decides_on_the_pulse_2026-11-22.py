@@ -134,6 +134,16 @@ def advice(gate: pathlib.Path, logs: pathlib.Path) -> str:
     env = dict(os.environ)
     env["CDSFL_CY_LOGS"] = str(logs)
     env["CDSFL_CY_NO_PGREP"] = "1"
+    #: ★ THE PROBE MUST NOT INHERIT THE LIVE PARK STATE, 2026-11-25. This probe
+    #: already isolates the gate's LOGS and its pgrep probe, and it did NOT
+    #: isolate its park file -- so on the day the founder parked the gate, both
+    #: arms of this producer emitted no advice line and it failed in BOTH
+    #: directions. The gate returns 0 at its park check before it can advise, so
+    #: the producer was reading ambient state rather than the gate's behaviour:
+    #: `scoped state that outlives its scope masks what it guards`. Pointing the
+    #: override at a path inside this probe's own temporary logs directory
+    #: guarantees absence without touching the live file.
+    env["CDSFL_CY_PARKED"] = str(pathlib.Path(logs) / ".not_parked_for_this_probe")
     out = subprocess.run(
         [sys.executable, str(gate)],
         input=json.dumps({"cwd": str(REPO)}),
