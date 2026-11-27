@@ -24,6 +24,7 @@ cost of silence is one absent context line, and the cost of noise is a session
 that cannot accept input.
 """
 import json
+import subprocess
 import sys
 import pathlib
 import importlib.util
@@ -148,6 +149,30 @@ def main():
         # whose 2nd line onward arrives unmarked is indistinguishable from
         # unrelated context, which is precisely the failure the labels prevent.
         ctx += "".join("\n[goal] " + ln for ln in goal.splitlines() if ln.strip())
+
+    # ★ AN UNANSWERED ADVISORY IS INJECTED, AND ONLY WHEN THERE IS ONE.
+    # George asked twice on 2026-11-26 whether the industry-best-practice
+    # advisories were being used and whether the resource should be MECHANISED.
+    # Measured that day: 0 of 4 were cited anywhere in the repository, across 26
+    # numbered sections. His own ruling on `no-word-numbers` says why a written
+    # rule was never going to be enough -- "it was never running the checker".
+    #
+    # IT IS SILENT WHEN CLEAN, deliberately. This hook already injects about
+    # 2,809 characters plus a roster that GROWS WITH THE BACKLOG, so a line that
+    # costs nothing while every advisory is answered is the only version worth
+    # adding. When something is unanswered the line names it, because a bare
+    # count would be an identifier travelling alone.
+    try:
+        adv = subprocess.run(
+            [sys.executable,
+             str(repo / "scripts" / "which_advisories_are_unadopted_2026-11-26.py"),
+             "--brief"],
+            cwd=repo, capture_output=True, text=True, timeout=45)
+        line = (adv.stdout or "").strip()
+        if adv.returncode == 0 and line and "unadopted: none" not in line:
+            ctx += "\n" + line
+    except Exception:                      # noqa: BLE001 -- see MUST ALWAYS EXIT 0
+        pass
 
     print(json.dumps({
         "suppressOutput": True,

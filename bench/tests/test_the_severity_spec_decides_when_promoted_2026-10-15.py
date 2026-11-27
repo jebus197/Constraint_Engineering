@@ -187,6 +187,22 @@ class TestTheShadowIsRetained:
             assert rr.effective_severity(e) == expected, cid
 
 
+#: Every key `wire_module_mirrors` is permitted to return, declared so that an
+#: undeclared addition fails loudly while a deliberate one is visible in the
+#: diff. `severity_spec` since 2026-10-15; the 5 cut keys since 2026-11-26, when
+#: the CRITICAL cut began resolving from the run's own domain rather than being
+#: frozen at import to the default domain's.
+MIRROR_KEYS = {
+    "severity_spec",
+    "critical_cut",            # the run domain's own cut
+    "critical_cut_live",       # the cut the gate actually uses
+    "critical_cut_enforced",   # opt-in, and OFF by default
+    "critical_cut_diverges",   # whether the 2 differ
+    "critical_cut_provenance", # where the number came from
+    "critical_cut_declared",   # whether the domain declares a scale at all
+}
+
+
 class TestTheMirrorIsWiredFromTheConfig:
     def test_the_launcher_exposes_the_flag_and_help_costs_nothing(self):
         """A `--help` must never cost money (15 of 17 runners once billed a live
@@ -214,7 +230,25 @@ class TestTheMirrorIsWiredFromTheConfig:
                 f"config said severity_spec_enabled={flag} and the mirror reads "
                 f"{rr._SEVERITY_SPEC['on']}; the launcher flag would be recorded "
                 f"and ignored")
-            assert got == {"severity_spec": flag}, got
+            #: ★ A DECLARED KEY SET, NOT AN EXACT DICT, from 2026-11-26. This
+            #: read `got == {"severity_spec": flag}`, which pinned the EXACT
+            #: return shape and therefore broke the moment the function was
+            #: extended -- on 2026-11-26 it also began returning the run's
+            #: resolved severity cut, its provenance, whether it diverges from
+            #: the default domain's and whether enforcement is on, which is
+            #: precisely the additive extension `additive-standard` protects.
+            #: Exact equality would have forced that repair to edit this guard
+            #: with no record of why, or to be abandoned.
+            #:
+            #: The pin is KEPT rather than dropped, because a silently appearing
+            #: key is still worth catching: the set below is DECLARED, so an
+            #: undeclared addition fails and a deliberate one shows in the diff.
+            assert got["severity_spec"] is flag, got
+            assert set(got) == MIRROR_KEYS, (
+                f"wire_module_mirrors returned {sorted(set(got) - MIRROR_KEYS)} "
+                f"undeclared and omitted {sorted(MIRROR_KEYS - set(got))}; add "
+                f"the key to MIRROR_KEYS in this file with the reason, so the "
+                f"change is recorded rather than absorbed")
 
     def test_a_config_missing_the_field_entirely_is_safe(self):
         """A bare object with no such attribute must leave the mirror OFF rather

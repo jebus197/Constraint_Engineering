@@ -61,9 +61,35 @@ def opens() -> list:
 
 # ── the roster covers what it must, and nothing it must not ────────────────
 
+
+def _row_codes(roster: str) -> set:
+    """The ENTRY CODES the roster actually lists, one per row.
+
+    ★ WHY A ROW ANCHOR AND NOT A SUBSTRING, measured 2026-11-26. The 3 tests
+    below asked `f"{ident} " in roster`, and a bare substring matches inside a
+    DESCRIPTOR as readily as at a row code. Entry B275's descriptor is "RUNWAY
+    SPOT 2: make CC1 a CDSFL-bounded model", in which "C1 " occurs inside "CC1
+    a" -- so `test_a_closed_entry_is_not_in_the_roster` reported that the DONE
+    entry C1 had leaked into the open roster while the roster held 68 rows and
+    NOT ONE of them had a code beginning with C. Checked by execution:
+    `"C1 " in roster` is True and `"C1" in _row_codes(roster)` is False.
+
+    ★ IT IS FIXED IN BOTH DIRECTIONS, because it is 1 defect with 2 faces. The
+    leak test gave a FALSE FAILURE; `test_every_open_entry_is_in_the_roster`
+    gives a FALSE PASS by the same route, since an ident appearing anywhere in
+    any descriptor satisfies it whether or not that entry has a row. A guard
+    that can pass for the wrong reason is the shape this project keeps finding.
+
+    The row format is the one `open_roster` emits and that the sibling test
+    below already parses: rows joined by "; ", each row "CODE descriptor".
+    """
+    return {r.split(" ", 1)[0] for r in roster.split("; ") if r.strip()}
+
+
 def test_every_open_entry_is_in_the_roster(roster, opens):
     assert opens, "the task list reports 0 open entries; nothing to assert"
-    missing = [e.ident for e in opens if f"{e.ident} " not in roster]
+    codes = _row_codes(roster)
+    missing = [e.ident for e in opens if e.ident not in codes]
     assert not missing, f"open entries absent from the roster: {missing}"
 
 
@@ -77,7 +103,8 @@ def test_every_roster_row_carries_a_nonempty_descriptor(roster, opens):
 def test_a_closed_entry_is_not_in_the_roster(roster):
     done = [e.ident for e in tlm.parse_entries(LIST) if e.state == "DONE"]
     assert done, "no DONE entries, so this test would be vacuous"
-    leaked = [d for d in done if f"{d} " in roster]
+    codes = _row_codes(roster)
+    leaked = [d for d in done if d in codes]
     assert not leaked, f"closed entries in the open roster: {leaked[:6]}"
 
 
@@ -244,9 +271,80 @@ def test_the_hook_still_exits_zero_where_there_is_no_task_list(tmp_path):
 
 
 def test_the_roster_is_bounded_so_it_cannot_flood_the_turn(roster):
-    assert len(roster) < 4000, (
-        f"the roster is {len(roster)} characters; it is injected on EVERY "
-        f"turn, so it must stay small")
+    """★ THE BOUND IS NOW READ FROM THE PRODUCER, not typed again here.
+
+    It was a typed `< 4000` against a producer whose length grows linearly with
+    the open backlog, so the guard refused at 4026 characters when entries B276
+    and B277 were added -- punishing the backlog for growing. The producer now
+    narrows the descriptor width until the roster fits, so this assertion tests
+    a GUARANTEE rather than waiting to trip over one.
+    """
+    assert len(roster) <= tlm.ROSTER_CHAR_BUDGET, (
+        f"the roster is {len(roster)} characters against a budget of "
+        f"{tlm.ROSTER_CHAR_BUDGET}; it is injected on EVERY turn, so it must "
+        f"stay small, and open_roster is supposed to make that unconditional")
+
+
+def test_the_budget_and_the_floor_have_not_been_loosened():
+    """The producer could satisfy the test above by raising its own budget, so
+    the constants are pinned here. 4000 is the figure the guard has always
+    enforced; 3 words is the floor below which a descriptor stops naming its
+    subject and Rule 32 would start failing."""
+    assert tlm.ROSTER_CHAR_BUDGET <= 4000, (
+        f"the roster budget has been raised to {tlm.ROSTER_CHAR_BUDGET}; that "
+        f"is the treadmill scripts/cdsfl_sv.py warns about, not a fix")
+    assert tlm.ROSTER_MIN_TITLE_WORDS >= 3, (
+        f"a {tlm.ROSTER_MIN_TITLE_WORDS}-word descriptor cannot be relied on "
+        f"to carry a content word from its entry's title")
+
+
+def test_every_open_entry_is_still_present_at_the_current_backlog(roster, opens):
+    """Narrowing must not become dropping while there is room to narrow."""
+    assert "more in the task list" not in roster, (
+        "the roster dropped rows at the current backlog; it should have "
+        "narrowed the descriptors instead")
+    assert roster.count("; ") + 1 == len(opens), (
+        f"{roster.count('; ') + 1} rows for {len(opens)} open entries")
+
+
+def test_the_drop_branch_runs_and_announces_what_it_dropped(tmp_path):
+    """★ THE LAST-RESORT BRANCH IS EXECUTED HERE, because a branch no test
+    reaches is the addition-nothing-reaches half of `additive-standard`.
+
+    At the 3-word floor the real list costs about 23.5 characters per entry, so
+    the budget holds roughly 170 entries. This feeds it far more than that and
+    requires 2 things: the bound still holds, and the omission is STATED.
+    """
+    n = 600
+    lines = []
+    for i in range(n):
+        lines.append(f"**B{9000 + i}. A SYNTHETIC ENTRY WITH A LONG ENOUGH "
+                     f"TITLE TO FILL THE BUDGET NUMBER {i}.** Added 2026-11-26.")
+        #: `status:` IS REQUIRED by MARKER, and omitting it is why the
+        #: first version of this fixture parsed as 0 open entries. The
+        #: precondition above is what caught that, which is the whole
+        #: reason it is written before the assertions that matter.
+        lines.append(f"<!-- task: B{9000 + i} | state: OPEN | status: OPEN -->")
+        lines.append("")
+    big = tmp_path / "BIG_LIST.md"
+    big.write_text("\n".join(lines), encoding="utf-8")
+
+    opens_here = [e for e in tlm.parse_entries(big) if e.state == "OPEN"]
+    assert len(opens_here) == n, (
+        f"the synthetic list parsed as {len(opens_here)} open entries, not {n}; "
+        f"this test proves nothing if the fixture does not parse")
+
+    r = tlm.open_roster(big)
+    assert len(r) <= tlm.ROSTER_CHAR_BUDGET, (
+        f"the drop branch produced {len(r)} characters, over the budget")
+    assert "more in the task list" in r, (
+        "rows were dropped without saying so, which makes a missing entry look "
+        "like an entry that does not exist")
+    kept = r.split("; +")[0].count("; ") + 1
+    stated = int(r.rsplit("+", 1)[1].split()[0])
+    assert kept + stated == n, (
+        f"{kept} kept plus {stated} announced is not {n}; the count must "
+        f"account for every open entry")
 
 
 # ── the producer the measurement comes from ────────────────────────────────

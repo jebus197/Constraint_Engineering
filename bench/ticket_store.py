@@ -345,6 +345,44 @@ KINDS = ("fr", "frx", "pf", "qs", "wr", "stm", "disc", "dis", "ds")
 #: compete with.
 SEVERITIES = ("CRITICAL", "NON_CRITICAL")
 
+#: ★ THE 3RD TRIAGE AXIS: WHOSE DECISION IT IS. His instruction of 2026-11-26,
+#: verbatim: *"the work that lands on my desk should be both minimal, and that
+#: this would only be in the event that they negatively impacted core system
+#: safety, or negatively impact the systems performance and it's core objectives
+#: and specification, or when a legal/ethical issue cropped up, or when an issue
+#: was genuinely computationally irreducible."*
+#:
+#: IT IS A 3RD AXIS AND NOT A 3RD SEVERITY VALUE, by the same argument the 2
+#: axes above already make: these name a DIFFERENT QUESTION. A CRITICAL ticket
+#: blocking B20 is still almost always mine to fix, and a NON_CRITICAL one may
+#: be legal-ethical and must reach him. Severity is how much it matters, `blocks`
+#: is what it stops, and this is who settles it. Folding any 2 of the 3 into 1
+#: field is the shape this project has already paid for twice.
+#:
+#: ★ 5 CATEGORIES, NOT 4, AND THE 5TH IS DELIBERATE. His 2026-11-26 message and
+#: the standing goal give 4 categories each, and 3 of the 4 coincide exactly:
+#: safety, legal-ethical, computationally irreducible. THE 4TH DIFFERS. The
+#: standing goal says *"a fundamental change in how CDSFL works as a whole"*; the
+#: 2026-11-26 message says *"negatively impact the systems performance and it's
+#: core objectives and specification"*. Those are not the same predicate -- a
+#: fundamental change may be an IMPROVEMENT and carry no negative impact at all,
+#: while a performance regression need not be fundamental. Rather than choose a
+#: reading and silently discard the other, BOTH are present, so nothing either
+#: reading would send him is withheld. He may merge them; until he does, the
+#: union is the safe direction and the divergence is recorded here rather than
+#: resolved by guess.
+ESCALATIONS = ("SAFETY", "LEGAL_ETHICAL", "IRREDUCIBLE",
+               "SPEC_OR_PERFORMANCE", "FUNDAMENTAL")
+
+#: ★ THE DEFAULT IS MINE, AND THAT IS THE WHOLE POINT OF THE AXIS. An EMPTY
+#: `escalation` means the item is the assistant's to settle, which is the
+#: default his instruction asks for. Measured 2026-11-26 before this field
+#: existed: `hooks/ticket_queue_gate.py` contained 0 occurrences of `severity`,
+#: `blocks` or `CRITICAL`, so every OPEN ticket was presented to him with equal
+#: weight -- 3726 tickets, of which 198 carried any severity at all
+#: (0.053140). An undifferentiated queue IS the mechanism that put
+#: everything on his desk, and the fix is a partition, not a smaller list.
+
 _STOP = frozenset("""a an and are as at be been being but by can could did do does
 for from had has have he her him his how i if in into is it its me my no nor not
 of on only or our should so than that the their them then there these they this
@@ -581,6 +619,14 @@ class Ticket:
     #: the same predicate, so they get 1 field each and neither is weakened.
     severity: str = ""
     blocks: str = ""
+    #: ★ THE 3RD AXIS. Empty means MINE TO SETTLE, which is the default his
+    #: 2026-11-26 instruction asks for; a value must be 1 of `ESCALATIONS` and
+    #: must state why, so an escalation is always a recorded claim and never an
+    #: inference from prose. A text classifier over this store would be a
+    #: snapshot of a living record, which this project has already measured
+    #: wrong in both directions.
+    escalation: str = ""
+    escalation_why: str = ""
 
     def to_json(self) -> str:
         return json.dumps(asdict(self), ensure_ascii=False, sort_keys=True)
@@ -1502,8 +1548,25 @@ class TicketStore:
         This is the predicate the Stop gate turns on. `wr` is excluded from
         PRODDING elsewhere but is NOT excluded here, because deferred work is
         marked by the `deferred` field rather than inferred from its kind.
+
+        ★ AN ESCALATED ITEM IS NOT WORKABLE BY ME, and that is a statement about
+        who can act rather than a way of shrinking the queue. His instruction of
+        2026-11-26 names 5 categories whose decision is his; an item stamped with
+        1 of them cannot be settled here however much effort is spent on it, so
+        reporting it as workable makes the Stop gate prod for work that is
+        impossible. It is COUNTED and LISTED by `his_queue()` and printed by the
+        gate, never dropped -- the same treatment `deferred` and `blocker`
+        already get, for the same reason.
+
+        ★ WHY THIS CANNOT BE USED TO OPEN THE GATE. Stamping is not free: a
+        category must be 1 of the 5, a reason of at least 12 characters is
+        required, every stamp appends an auditable row, and the gate PRINTS the
+        size of his queue on every refusal, so an inflated escalation set is
+        visible in the same message it would be hiding behind.
         """
-        return [t for t in self.open_tickets() if not t.deferred and not t.blocker]
+        return [t for t in self.open_tickets()
+                if not t.deferred and not t.blocker
+                and t.escalation not in ESCALATIONS]
 
     def deferred_tickets(self) -> list["Ticket"]:
         """Live work set aside to the END of the list, to be PRESENTED there.
@@ -1560,6 +1623,53 @@ class TicketStore:
         nt = Ticket(**{**asdict(t), "severity": sev, "notes": tuple(notes)})
         self._append(nt)
         return nt
+
+    def set_escalation(self, tid: str, category: str, why: str) -> "Ticket":
+        """Record that an item needs HIM, and which of his 5 categories. Empty clears it.
+
+        RECORDED, NEVER INFERRED, and that is the load-bearing part. The
+        alternative -- classifying a ticket's prose to decide whether it needs
+        him -- is a text classifier over a living record, which this project
+        measured on 2026-11-23 as wrong on 3 of 22 items in BOTH directions. A
+        wrong answer here either hides something he must see or wastes the
+        scarcest resource in the project, so the decision is stamped by whoever
+        reaches it, with a reason, and is auditable afterwards.
+        """
+        t = self._by_tid.get(tid)
+        if t is None:
+            raise KeyError(f"no ticket {tid}")
+        cat = str(category).strip().upper()
+        why = " ".join(str(why).split())
+        if cat and cat not in ESCALATIONS:
+            raise ValueError(
+                f"escalation must be 1 of {ESCALATIONS}, got {category!r}. "
+                f"Leave it EMPTY to mean the item is MINE to settle -- which is "
+                f"the default his 2026-11-26 instruction asks for, and is a "
+                f"different statement from an item he has already seen.")
+        if cat and len(why) < 12:
+            raise ValueError(
+                "escalating to him requires a reason of at least 12 characters: "
+                "WHAT about this item makes it his decision rather than mine")
+        note = f"escalation {cat or '(cleared, mine to settle)'}: {why or 'cleared'}"
+        notes = list(t.notes) + [note] if isinstance(t.notes, (list, tuple)) else [note]
+        nt = Ticket(**{**asdict(t), "escalation": cat,
+                       "escalation_why": why, "notes": tuple(notes)})
+        self._append(nt)
+        return nt
+
+    def his_queue(self) -> list:
+        """OPEN tickets stamped with 1 of his 5 categories. Should be SMALL."""
+        return [t for t in self.open_tickets() if t.escalation in ESCALATIONS]
+
+    def my_queue(self) -> list:
+        """OPEN tickets that are MINE to settle: everything not stamped for him.
+
+        The 2 methods PARTITION `open_tickets()` by construction -- the
+        predicates are each other's negation over the same population, so no
+        ticket can be in both and none can be in neither. A guard executes that
+        rather than trusting the sentence.
+        """
+        return [t for t in self.open_tickets() if t.escalation not in ESCALATIONS]
 
     def set_blocks(self, tid: str, milestone: str, why: str) -> "Ticket":
         """Record WHICH milestone a ticket blocks. Empty clears it.

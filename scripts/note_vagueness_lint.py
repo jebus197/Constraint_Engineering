@@ -885,12 +885,18 @@ def partition(path, extra_exempt_spans=None) -> tuple[list, list]:
 
 
 #: The note standard a delivered note or TTS file must name. Bumped WITH the standard.
-CURRENT_NOTE_STANDARD = "v1.9"
+CURRENT_NOTE_STANDARD = "v2.0"
 
 #: Standards this project has genuinely used. A note stamped with one of these
 #: is correctly stamped, whatever the current standard is. Bumped WHEN a standard
 #: is superseded, never when one is invented.
 ARCHIVAL_NOTE_STANDARDS = frozenset({
+    # SUPERSEDED BY v2.0 ON 2026-11-26, which adds Rule 35, the attribution
+    # convention, on his ruling of 2026-11-08 re-issued 2026-11-26. Moving v1.9
+    # here is what keeps every note correctly stamped v1.9 compliant rather than
+    # retrospectively wrong -- including the file delivered hours before the
+    # bump.
+    "v1.9",
     # SUPERSEDED BY v1.9 ON 2026-11-01, on his instruction that the format he
     # endorsed on 2026-10-30 be written into the standard so it cannot be
     # abandoned again. Moving v1.8 here is what keeps every note correctly
@@ -1290,7 +1296,11 @@ def blocking(path, extra_exempt_spans=None) -> list:
     # still runs, still reports through `main()`, and still carries a committed
     # ratchet. It returns here when it can tell a coinage from an adjective.
     return (partition(path, extra_exempt_spans)[0]
-            + missing_standard_stamp(path))
+            + missing_standard_stamp(path)
+            #: RULE 35 IS WIRED HERE, not merely defined. A convention nothing
+            #: checks is the unwired addition `additive-standard` forbids, and
+            #: this project has 11 confirmed defects of exactly that shape.
+            + unattributed_paragraphs(path))
 
 
 #: Rule 28's phrases, bounded so an inflection is not read as the noun.
@@ -1595,8 +1605,21 @@ PHONETIC_PUNCT = {
 }
 
 #: ★ MARKDOWN IN A TTS FILE (Rule 14b, added 2026-11-04). The global TTS rule has
-#: always said a TTS file carries ZERO markdown -- his words are that ReadAloud
-#: speaks the asterisks -- and this linter checked for none of it. It reported
+#: always said a TTS file carries ZERO markdown, and this linter checked for none
+#: of it.
+#:
+#: ★ A FALSE ATTRIBUTION WAS CORRECTED HERE ON 2026-11-26 AND IS NAMED RATHER
+#: THAN QUIETLY DELETED. This comment read "his words are that ReadAloud speaks
+#: the asterisks". Searched on 2026-11-26 across all 930 of his annotations: 2
+#: mention asterisks or Read Aloud and NEITHER says they are spoken. The claim
+#: was mine, written in his name, which is the failure
+#: `feedback_rejected_advice_acquires_authority` records. It then refused his own
+#: format ruling of 2026-11-08 for 18 days. MEASURED on the local speech engine
+#: by `scripts/does_a_leading_asterisk_get_spoken_2026-11-26.py`: rendered
+#: duration falls by 0.331465 s per added asterisk, 95 per cent CI [-0.408282,
+#: -0.254647], p = 0.000836, against 0.795646 s to utter the word itself -- so
+#: that engine does not speak it. Firefox Read Aloud is a different engine and
+#: remains untested. It reported
 #: `Inventory_And_Answers_2026-11-04.txt` as 0 findings while 4 asterisks, 2
 #: backticks and 1 em-dash sat in a sentence a correction script had copied
 #: verbatim out of the markdown companion. The script replaced the same string
@@ -1631,6 +1654,126 @@ MARKDOWN_IN_TTS = {
         re.compile(r"\u2014"),
 }
 
+#: ★ RULE 35 (v2.0, 2026-11-26): THE ATTRIBUTION CONVENTION IN A SPOKEN FILE.
+#:
+#: HIS RULING, 2026-11-08, verbatim and marked `stm`: *"I accept your
+#: recommendation. But because a double asterisk *like this* can be misread in
+#: some situations, change this so that your messages open with an asterisk
+#: *like this but do not close with one."* Re-issued 2026-11-26: *"every
+#: statement you make can open with a * and every statement I make can open wit
+#: a # symbol. I am aware this will introduce some limited 'markdown-like'
+#: symbols in my tts files. But I think for the sake of clarity it might be
+#: worthwhile."* ("wit" is "with".)
+#:
+#: WHY IT IS WORTH THE SYMBOL. His comments are told apart from my prose today by
+#: an ORACLE -- the delivered original in the spoken folder -- and where no
+#: original survives, by a SHAPE HEURISTIC over line length and punctuation.
+#: `scripts/would_asterisks_make_his_comments_machine_readable_2026-11-03.py`
+#: measured the exposure his format closes at 307 of 362 files, 0.848066, Wilson
+#: [0.807448, 0.881375], and measured 0 of 1406 of my own headings wrongly
+#: claimed as his, Wilson [0.000000, 0.002725]. On 2026-11-26 the oracle route
+#: was ALSO found to need the original to be no younger than his annotated copy,
+#: which excludes 3 further files. A marker travelling inside the file needs
+#: neither an oracle nor a shape test.
+#:
+#: SCOPE: PROSE PARAGRAPHS ONLY. The title line, the date line, a capitalised
+#: section heading and the standard foot-line are STRUCTURE. They carry no
+#: marker, because they are already unambiguous by position and shape and
+#: because marking them would change the line-1 and line-2 forms that Rule 1 and
+#: the stamp rule already pin. His format exists to separate HIS COMMENTS from MY
+#: PROSE, and that is exactly what it is applied to.
+#: THE DECLARATION ACCUSED ITSELF ON THE FIRST FIXTURE RUN, which is the right
+#: kind of failure for this rule to have: the declaration IS my prose, so by the
+#: rule it needs my marker. Rather than exempt it -- an exception is where a
+#: parser breaks -- the pattern accepts BOTH forms: a bare capitalised heading
+#: `ATTRIBUTION`, which `_is_structure` already treats as structure, and a marked
+#: prose line `* ATTRIBUTION ...`. Neither form needs a special case downstream.
+#: ★ CASE-SENSITIVE DELIBERATELY, corrected 2026-11-26. It carried `re.I`, so
+#: ANY line opening with the word "Attribution" opted a file into the
+#: convention -- and Wolfram's terms REQUIRE exactly such a line, which this
+#: project writes beside every Wolfram-derived value, so the regex was opting
+#: files in on the strength of a licence obligation. Found by the free `fable`
+#: seat, which measured 1 of 388 spoken files declared by accident;
+#: re-measured here over a wider corpus at 4 of 767, and 3 of those 4 are panel
+#: FULL_RECORD transcripts that may not be edited to escape it. The same
+#: pattern is loaded by `scripts/read_founder_responses_2026-10-11.py` through
+#: `declares_attribution`, so an accidental declaration also changed how his
+#: annotations parse -- a lint rule reaching into the reader of his words.
+#: All 4 genuine declarations use the capitalised form and are unaffected.
+ATTRIBUTION_DECLARATION = re.compile(
+    r"^(?:\*\s+)?ATTRIBUTION\b.*$", re.M)
+
+#: A paragraph that is STRUCTURE rather than prose, derived from his own stated
+#: TTS format -- "Section breaks use a blank line and a capitalised section title
+#: on its own line" -- rather than from a length-and-punctuation guess.
+_FOOT_LINE = re.compile(r"^Written under CDSFL note standard\b", re.I)
+_DATE_LINE = re.compile(r"^\d{1,2}\s+\w+\s+\d{4}\b|^\w+\s+\d{1,2},?\s+\d{4}\b")
+
+
+def declares_attribution(text: str) -> bool:
+    """Does this file declare the asterisk/hash attribution convention?
+
+    The convention is OPT-IN PER FILE on purpose. The bullet rule above has 0
+    false positives across 890 spoken files, which means no existing file opens a
+    line with an asterisk and a space -- so exempting the pattern everywhere
+    would surrender a working check to buy nothing. Exempting it only where the
+    file SAYS it is using the convention keeps an accidental markdown bullet in
+    every other file an accusation, which is what it should be.
+    """
+    return bool(ATTRIBUTION_DECLARATION.search(text or ""))
+
+
+def _is_structure(para: str) -> bool:
+    """A paragraph carrying no attribution marker because it is not prose."""
+    s = (para or "").strip()
+    if not s:
+        return True
+    if "\n" in s:                       # a multi-line block is prose
+        return False
+    if _FOOT_LINE.match(s) or _DATE_LINE.match(s):
+        return True
+    #: A HEADING IS CAPITALISED, which is his own format rule, so the test is
+    #: "holds no lowercase letter" rather than a length-and-punctuation shape.
+    return not any(c.islower() for c in s)
+
+
+def unattributed_paragraphs(path, text: str | None = None) -> list:
+    """Rule 35: in a declaring spoken file, every prose paragraph carries a marker.
+
+    A CONVENTION NOTHING CHECKS IS AN UNWIRED ADDITION, which `additive-standard`
+    forbids in as many words. The declaration alone would be exactly that, so the
+    rule that makes the declaration true is enforced here.
+    """
+    if not _is_tts(path):
+        return []
+    body = text if text is not None else pathlib.Path(path).read_text(errors="replace")
+    if not declares_attribution(body):
+        return []
+    out = []
+    for para_no, para in enumerate(paragraphs(body), start=1):
+        s = para.strip()
+        if not s or _is_structure(para):
+            continue
+        if s.startswith("* ") or s.startswith("#"):
+            continue
+        #: ★ THE DECLARATION ITSELF IS EXEMPT, added 2026-11-26. The paragraph
+        #: that STATES the convention cannot carry the marker it is defining:
+        #: opening it with `* ` would assert the rule in the act of explaining
+        #: it, and a reader meeting the file for the first time has not yet been
+        #: told what the symbol means. The checker accused that paragraph in the
+        #: first file ever written under the convention, which is a rule firing
+        #: on its own preamble -- the same shape as
+        #: `feedback_a_detector_must_not_spell_out_its_own_pattern`, where a
+        #: scar read as a wound. Only the paragraph MATCHING the declaration is
+        #: exempt, so it cannot be used to excuse a second one.
+        if ATTRIBUTION_DECLARATION.match(s):
+            continue
+        out.append((para_no,
+                    "UNATTRIBUTED PARAGRAPH (Rule 35: my prose opens with an "
+                    "asterisk and a space, his comments open with a hash)",
+                    s[:60], s.splitlines()[0][:160]))
+    return out
+
 
 def _is_tts(path) -> bool:
     """True for a delivered TTS file, by the same test the stamp rule applies."""
@@ -1645,6 +1788,13 @@ def _is_tts(path) -> bool:
 def lint(path: pathlib.Path) -> list:
     out = []
     _tts = _is_tts(path)
+    #: RULE 35: read the declaration ONCE for this file, so the per-sentence loop
+    #: below does not re-read the bytes for every pattern it tries.
+    try:
+        _declared_attribution_for_this_file = _tts and declares_attribution(
+            pathlib.Path(path).read_text(errors="replace"))
+    except OSError:
+        _declared_attribution_for_this_file = False
     # ★ RULE 27 IN FULL ONLY FOR NOTES DATED FROM HIS RULING. Entry B24, his
     # verdict of 2026-10-19: "Enforce going forward only."
     #
@@ -1762,6 +1912,13 @@ def lint(path: pathlib.Path) -> list:
                         m.group(0), s))
                     break
             for what, rx in MARKDOWN_IN_TTS.items():
+                #: RULE 35 EXEMPTS THE BULLET PATTERN, AND ONLY IT, AND ONLY IN A
+                #: FILE THAT DECLARES THE CONVENTION. The bold-span and em-dash
+                #: patterns are untouched, because neither is an attribution
+                #: marker and both remain forbidden.
+                if (what.startswith("a bullet marker")
+                        and _declared_attribution_for_this_file):
+                    continue
                 m = rx.search(unquoted)
                 if m:
                     out.append((
@@ -1825,7 +1982,13 @@ def main() -> int:
         # comment above gives: `main()` calls `partition()` directly, so a rule
         # added only to `blocking()` reports 0 findings to a human reader.
         _terms_counted, _terms_exempt = split_reported_terms(p)
-        counted = counted + missing_standard_stamp(p) + _terms_counted
+        #: RULE 35 IS WIRED HERE TOO, for the reason the comment above gives and
+        #: which I walked straight past on 2026-11-26: adding it to `blocking()`
+        #: alone reported 0 findings on a fixture whose prose paragraph plainly
+        #: carried no marker. That is the 3rd rule to need this line and the
+        #: comment naming the trap was 3 lines away from the edit.
+        counted = (counted + missing_standard_stamp(p) + _terms_counted
+                   + unattributed_paragraphs(p))
         exempted = list(exempted) + _terms_exempt
         total += len(counted)
         print(f"\n  {p.name}: {len(counted)} finding(s)")

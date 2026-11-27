@@ -270,6 +270,40 @@ def _sk_operating_from_effects(report: dict) -> Optional[bool]:
     return not bool(forced)
 
 
+def _domain_cut_operating(report: dict) -> Optional[bool]:
+    """Did the run's own domain cut really decide the gate? (entry B281)
+
+    It reads the 3 CUTS, never the flag. The live cut is the module value the
+    gate decides on, which `wire_module_mirrors` assigns inside the enforcement
+    branch, so `cut_live == cut_domain` is an observation about what the gate
+    used and not a restatement of the switch. That is the whole difference
+    between this and `critical_severity_domain_cut_enforced`, which IS a copy of
+    the flag and which this deliberately does not read.
+
+    UNDECIDABLE when the domain cut and the default cut COINCIDE, and that is a
+    proof rather than a caution: `(s >= lo) != (s >= hi)` is unsatisfiable when
+    `lo == hi` (z3), so no finding could straddle and no observation could tell
+    enforcement from its absence. `software` is the default domain and resolves
+    to 0.7, so every software run is this case -- the common one, not an edge.
+
+    UNDECIDABLE too when the record is missing, malformed, cut-less (the initial
+    shape, which means the write site was never reached) or carries an `error`.
+    A record that could not be computed must not read as a measurement.
+    """
+    rec = _effects(report).get("domain_cut_enforced")
+    if not isinstance(rec, dict) or rec.get("error"):
+        return None
+    try:
+        live = float(rec["cut_live"])
+        dom = float(rec["cut_domain"])
+        dflt = float(rec["cut_default"])
+    except (KeyError, TypeError, ValueError):
+        return None
+    if dom == dflt:
+        return None
+    return live == dom
+
+
 @dataclass(frozen=True)
 class Mode:
     name: str
@@ -281,7 +315,12 @@ class Mode:
     soundness: str = SOUND
 
 
-#: The 5 modes, each with the artefact its detection reads.
+#: The modes, each with the artefact its detection reads. The count is NOT
+#: written here: it read "The 5 modes" while a 6th was added directly
+#: beneath it on 2026-11-27, and a count in a comment beside the list it
+#: counts is a second representation of one truth with no comparator.
+#: `test_a_declared_mode_is_reconciled_2026-10-18.py` already asserts the
+#: set EQUALS the classifier's MODE set, which is the comparator.
 MODES: tuple[Mode, ...] = (
     Mode("models_were_declared", _models_declared,
          "the recorded argv: `--models` means declared, neither it nor `--config` "
@@ -322,6 +361,19 @@ MODES: tuple[Mode, ...] = (
          "`mode_effects.sk_score_prose_listings.forced_off`, which depends on "
          "the flag, on `sk_enabled` AND on the target kind, so a declared mode "
          "overridden by the target is visible rather than silent",
+         artefact="mode_effects", soundness=SOUND),
+    Mode("domain_cut_enforced", _domain_cut_operating,
+         "`mode_effects.domain_cut_enforced`, which records the 3 cuts the run "
+         "actually resolved -- live, domain and default -- plus how many "
+         "findings STRADDLE the 2, computed by calling `effective_severity` "
+         "rather than reading the asserted number. Enforcement is derived by "
+         "comparing the live cut with the domain cut, so the detector never "
+         "reads the flag. Replaces `critical_severity_domain_cut_enforced`, "
+         "which is `bool(getattr(cfg, ...))` -- a copy of the switch under a "
+         "name that reads like a statement about behaviour. That key is left "
+         "UNCHANGED on purpose: B32 keeps the declaration and the effect apart "
+         "and B28 reconciles the 2, so collapsing them would destroy the "
+         "comparison",
          artefact="mode_effects", soundness=SOUND),
 )
 

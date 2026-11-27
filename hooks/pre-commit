@@ -710,7 +710,41 @@ bench/tests/test_a_bare_json_line_cannot_kill_a_seat_2026-11-24.py
 bench/tests/test_the_fable_identity_check_operating_point_2026-11-24.py
 bench/tests/test_preflight_persists_the_compliance_reply_2026-11-24.py
 bench/tests/test_the_compliance_gate_reads_labels_2026-11-24.py
-bench/tests/test_no_memory_is_unreachable_2026-11-24.py"
+bench/tests/test_no_memory_is_unreachable_2026-11-24.py
+bench/tests/test_the_cut_is_the_domains_not_a_constant_2026-11-26.py
+bench/tests/test_the_fable_seat_findings_bind_2026-11-26.py
+bench/tests/test_the_depth_limit_terminates_the_work_2026-11-26.py
+bench/tests/test_a_bare_date_is_not_a_window_bound_2026-11-26.py
+bench/tests/test_a_window_bound_uses_its_own_dates_offset_2026-11-26.py
+bench/tests/test_the_attribution_convention_binds_2026-11-26.py
+bench/tests/test_an_entry_code_is_never_a_ticket_identity_2026-11-26.py
+bench/tests/test_his_verdicts_reach_the_register_2026-11-26.py
+bench/tests/test_the_burndown_list_is_true_2026-11-26.py
+bench/tests/test_an_anchor_string_is_not_a_write_target_2026-11-26.py
+bench/tests/test_the_claude_md_index_is_current_2026-11-26.py
+bench/tests/test_the_seats_triage_their_own_findings_2026-11-26.py
+bench/tests/test_the_new_producers_actually_execute_2026-11-26.py
+bench/tests/test_the_domain_cut_enforcement_can_be_turned_on_2026-11-26.py
+bench/tests/test_the_domain_cut_has_an_effect_record_2026-11-27.py
+bench/tests/test_the_census_mark_is_derived_not_pinned_2026-11-27.py"
+# ★ THE 3 GUARDS DIRECTLY ABOVE were written on 2026-11-26 and the board
+# never ran them until they were declared here.
+# ★ AND THIS COMMENT SITS OUTSIDE THE CLOSING QUOTE ON PURPOSE. GUARDS is a
+# shell DOUBLE-QUOTED string, so a '#' line INSIDE it is literal text rather
+# than a comment: placed there, these 10 lines were each read as a guard file
+# path and the hook refused in seconds with
+#   pre-commit: guard file(s) missing: # ★ 3 GUARDS WRITTEN ON 2026-11-26...
+# Every other comment in this file is already outside the quote, which is why
+# they have always worked.
+# MEASURED THE SAME DAY: of the 12 guards that batch added, 3 were absent
+# from this list -- 0.250000, Wilson [0.088942, 0.532305] -- so the board
+# passed work it had not checked. A guard the board does not DECLARE is a
+# guard it never RUNS, and no board result can reveal that, because the
+# board cannot report on a file it was never given. That is an addition
+# nothing reaches, which `additive-standard` forbids in its symmetric form,
+# and 1 of the 3 is the 26-test guard with 7 of 7 mutations red that is the
+# centrepiece of the batch. Found by comparing the declared set against the
+# staged additions, not by any test.
 # THE 8th, 9th AND 10th GUARDS, added 2026-09-29, and the reason is a MEASURED
 # recurrence rather than a hunch. Across 2026-09-28 and 2026-09-29 the full suite
 # was run 5 times to discover 2 classes of defect that a commit-time check catches

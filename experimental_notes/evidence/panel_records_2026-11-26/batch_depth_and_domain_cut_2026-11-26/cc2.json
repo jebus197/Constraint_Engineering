@@ -1,0 +1,167 @@
+{
+  "model": "cc2",
+  "route": "claude_cli",
+  "ok": true,
+  "chars": 8332,
+  "tool_calls": [
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_bf49wtcm/repo; sha256sum bench/ordinal_gate.py scripts/what_*2026-11-26.py scripts/audit_the_task_list_readers_2026-11-26.py | cut -c1-16; cat bench/ordinal_gate.py; touch zz_probe && echo WRITE_OK && rm zz_probe\", \"description\": \"Check stamps, read gate, probe writes\"}",
+      "t_offset_s": 6.722
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_bf49wtcm/repo; ls; ls bench/cdsfl_registry | head -50; python3 -c \\\"\\nfrom bench.cdsfl_registry import domain_vocabulary as dv\\nfrom bench.ordinal_gate import critical_cut\\nimport inspect\\nds=[d for d in dir(dv) if not d.startswith('_')]; print(ds)\\n\\\" 2>&1 | tail -5\", \"description\": \"Explore repo and vocabulary m",
+      "t_offset_s": 16.516
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_bf49wtcm/repo; python3 -c \\\"\\nfrom bench.cdsfl_registry import domain_vocabulary as dv\\nfrom bench.ordinal_gate import critical_cut\\nfor d in dv.domains():\\n  s=dv.severity(d); print(d, s.get('scale'), s.get('critical_level'), s.get('levels'))\\n  print('   ->', critical_cut(d))\\n\\\"\", \"description\": \"Dump each doma",
+      "t_offset_s": 21.107
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_bf49wtcm/repo; ls -t bench/tests | head -20; grep -rln \\\"ordinal_gate\\\\|critical_cut\\\\|is_critical(\\\" --include=*.py . | grep -v tests | head -30\", \"description\": \"Find new tests and gate callers\"}",
+      "t_offset_s": 37.726
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_bf49wtcm/repo; grep -rlnE \\\"ordinal_gate|critical_cut\\\" bench scripts hooks | grep -v \\\"/tests/\\\" ; echo ---; (cd . && timeout 300 python3 -m pytest -q -x bench/tests/test_the_cut_is_the_domains_not_a_constant_2026-11-26.py bench/tests/test_the_depth_limit_terminates_the_work_2026-11-26.py bench/tests/test_a_bare_",
+      "t_offset_s": 42.076
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_bf49wtcm/repo; python3 -m pytest -q -p no:cacheprovider bench/tests/test_the_cut_is_the_domains_not_a_constant_2026-11-26.py bench/tests/test_the_depth_limit_terminates_the_work_2026-11-26.py bench/tests/test_a_bare_date_is_not_a_window_bound_2026-11-26.py bench/tests/test_the_attribution_convention_binds_2026-11-",
+      "t_offset_s": 83.034
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_bf49wtcm/repo; python3 -m pytest -q -p no:cacheprovider \\\"bench/tests/test_a_bare_date_is_not_a_window_bound_2026-11-26.py::test_the_bare_form_is_clock_dependent_and_the_normalised_form_is_not\\\" 2>&1 | grep -vE \\\"^\\\\s*$\\\" | head -60; sed -n 10520,10565p bench/reference_runner_v3.py; sed -n 50,70p bench/convergence",
+      "t_offset_s": 106.065
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_bf49wtcm/repo; ls -d .git 2>&1; git rev-parse --git-dir 2>&1|head -2; sed -n 60,90p bench/tests/test_a_bare_date_is_not_a_window_bound_2026-11-26.py; grep -rn \\\"CRITICAL_SEVERITY_PROVENANCE\\\\|_derived_critical_cut(\\\\|DEFAULT_SEVERITY_DOMAIN\\\" bench scripts --include=*.py | grep -v \\\"/logs/\\\" | grep -v \\\"def _deriv",
+      "t_offset_s": 116.133
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_bf49wtcm/repo; grep -rnE \\\"CRITICAL_SEVERITY_PROVENANCE|_derived_critical_cut\\\\(|DEFAULT_SEVERITY_DOMAIN|_DERIVED_CUT|LEDGER_CRITICAL_SEVERITY|CRITICAL_SEVERITY_THRESHOLD\\\" bench scripts hooks 2>/dev/null | grep -v \\\"/logs/\\\" | grep -v \\\"/tests/\\\" | grep -v \\\"def _derived\\\" | head -40\", \"description\": \"Find uses o",
+      "t_offset_s": 122.524
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_bf49wtcm/repo; grep -rnE \\\"CRITICAL_SEVERITY_PROVENANCE|DEFAULT_SEVERITY_DOMAIN|critical_cut\\\\(|is_critical\\\\(\\\" bench/*.py bench/dm scripts/*.py hooks 2>/dev/null | grep -v \\\"def \\\" | cut -c1-200 | head; echo ---; grep -rnE \\\"(>=|<) *0\\\\.7\\\\b|0\\\\.7\\\\)\\\" bench/*.py bench/dm/*.py 2>/dev/null | cut -c1-160 | head -2",
+      "t_offset_s": 192.095
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_bf49wtcm/repo; grep -rn \\\"CRITICAL_SEVERITY_PROVENANCE\\\\|_derive_critical_provenance\\\" bench scripts | grep -v /logs/ | cut -c1-160; echo ---; grep -rln \\\"reference_runner\\\\b\\\\|import reference_runner\\\\|reference_runner\\\\.py\\\" bench scripts hooks configs 2>/dev/null | grep -v logs | grep -v reference_runner_v3 | h",
+      "t_offset_s": 199.741
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_bf49wtcm/repo; cat scripts/what_depth_limit_does_his_own_band_imply_2026-11-26.py | sed -n 1,200p\", \"description\": \"Read depth-limit producer\"}",
+      "t_offset_s": 264.795
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_bf49wtcm/repo; (time python3 scripts/what_depth_limit_does_his_own_band_imply_2026-11-26.py) 2>&1 | tail -30; grep -rn \\\"DEPTH_LIMIT\\\" bench scripts hooks | grep -v /logs/ | cut -c1-150 | head\", \"description\": \"Run depth producer and locate DEPTH_LIMIT\", \"timeout\": 400000}",
+      "t_offset_s": 276.796
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_bf49wtcm/repo; sed -n 480,525p scripts/task_list_markers.py; sed -n 700,800p scripts/task_list_markers.py; grep -n \\\"def set_marker\\\" -A60 scripts/task_list_markers.py | grep -n \\\"parent\\\" | head -20\", \"description\": \"Read depth and parent logic\"}",
+      "t_offset_s": 301.511
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_bf49wtcm/repo; grep -n \\\"depth\\\\|parent\\\" scripts/blocker_triage.py | head; grep -rn \\\"depth_escalations\\\\|beyond_depth_limit\\\" scripts hooks bench --include=\\\"*.py\\\" 2>/dev/null| grep -v /logs/ | grep -v \\\"/tests/\\\" | cut -c1-140; python3 -c \\\"\\nimport sys; sys.path.insert(0,'scripts')\\nimport task_list_markers a",
+      "t_offset_s": 308.834
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_bf49wtcm/repo; grep -rnE \\\"set_marker\\\\([^)]*parent|--parent|parent=\\\" scripts hooks bench --include=\\\"*.py\\\" 2>/dev/null | grep -v /logs/ | grep -v \\\"/tests/\\\" | grep -iv \\\"ppid\\\\|parents\\\\[\\\" | cut -c1-160 | head\", \"description\": \"Find any writer of parent field\"}",
+      "t_offset_s": 316.988
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_bf49wtcm/repo; grep -n \\\"add_argument\\\" scripts/task_list_markers.py | head -30; grep -n \\\"parent\\\" scripts/task_list_markers.py | sed -n 1,60p | cut -c1-130 | grep -v \\\"#:\\\" | head -30\", \"description\": \"Check CLI exposure of parent\"}",
+      "t_offset_s": 324.095
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_bf49wtcm/repo; grep -n \\\"def git_window_bound\\\" -A40 scripts/cdsfl_utils.py | head -55\", \"description\": \"Read git_window_bound helper\"}",
+      "t_offset_s": 329.573
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_bf49wtcm/repo; date +%Z%z; for tz in Europe/London America/New_York; do TZ=$tz python3 -I -c \\\"\\nimport sys; sys.path.insert(0,'scripts'); import cdsfl_utils as u\\nfrom datetime import datetime\\nfor d in ('2026-08-01','2026-11-22'):\\n    b=u.git_window_bound(d); true=datetime.strptime(d,'%Y-%m-%d').astimezone().st",
+      "t_offset_s": 337.538
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_bf49wtcm/repo; grep -n \\\"args.domain\\\\|CRITICAL_SEVERITY_THRESHOLD\\\" bench/reference_runner_v3.py | cut -c1-150 | head -30; (time python3 scripts/what_the_domain_cut_changes_on_the_archive_2026-11-26.py) 2>&1 | tail -25\", \"description\": \"Runner domain use and archive producer\", \"timeout\": 300000}",
+      "t_offset_s": 349.468
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_bf49wtcm/repo; python3 - <<'EOF'\\nimport re,pathlib\\np=pathlib.Path('scripts/cdsfl_utils.py'); s=p.read_text()\\nold='''    off = datetime.now().astimezone().strftime(\\\"%z\\\")\\n    clock = \\\"23:59:59\\\" if end_of_day else \\\"00:00:00\\\"\\n    return f\\\"{s} {clock} {off}\\\"'''\\nnew='''    clock = \\\"23:59:59\\\" if end_of_da",
+      "t_offset_s": 378.192
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_bf49wtcm/repo; cp scripts/cdsfl_utils.py /tmp/tz_falsifier_cc/fixed.py; python3 - <<'EOF'\\nimport pathlib\\np=pathlib.Path('scripts/cdsfl_utils.py'); s=p.read_text()\\ns2=s.replace('off = datetime.strptime(f\\\"{s} {clock}\\\", \\\"%Y-%m-%d %H:%M:%S\\\").astimezone().strftime(\\\"%z\\\")','off = datetime.now().astimezone().strf",
+      "t_offset_s": 389.589
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_bf49wtcm/repo; cat > scripts/the_run_domain_never_reaches_the_cut_2026-11-26.py <<'EOF'\\n#!/usr/bin/env python3\\n\\\"\\\"\\\"FALSIFIER (panel seat, 2026-11-26): does a run's own domain reach the critical cut?\\n\\nPrints FALSIFIED per defect present; exits clean when none is.\\n  A. a scale-less domain is handed a NUMBER (",
+      "t_offset_s": 402.849
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_bf49wtcm/repo; python3 - <<'EOF'\\nimport pathlib\\nold='''    try:\\n        from bench.ordinal_gate import critical_cut\\n        cut, _prov = critical_cut(_domain)\\n        if cut is not None:\\n            return cut\\n    except Exception:                                          # noqa: BLE001\\n        pass\\n    r",
+      "t_offset_s": 412.163
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_bf49wtcm/repo; F=$(grep -lE \\\"convergence_location|from bench import evidence|bench\\\\.evidence|_derived_critical_cut\\\" bench/tests/*.py | head -25 | tr '\\\\n' ' '); echo $F | wc -w; python3 -m pytest -q -p no:cacheprovider -x $F 2>&1 | tail -2; python3 -m doctest scripts/cdsfl_utils.py 2>&1 | tail -2 ; echo doctest",
+      "t_offset_s": 418.432
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_bf49wtcm/repo; F=$(grep -lE \\\"convergence_location|from bench import evidence|bench\\\\.evidence|_derived_critical_cut\\\" bench/tests/*.py | head -25); python3 -m pytest -q -p no:cacheprovider $F 2>&1 | tail -4\", \"description\": \"Run those tests properly\", \"timeout\": 400000}",
+      "t_offset_s": 423.495
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_bf49wtcm/repo; grep -lE \\\"convergence_location|from bench import evidence|bench\\\\.evidence|_derived_critical_cut\\\" bench/tests/*.py | head -25 > /tmp/tz_falsifier_cc/list.txt; python3 -m pytest -q -p no:cacheprovider $(cat /tmp/tz_falsifier_cc/list.txt | xargs) 2>&1 | tail -4\", \"description\": \"Run tests via file l",
+      "t_offset_s": 428.958
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_bf49wtcm/repo; python3 -m pytest -q -p no:cacheprovider $(grep test_ /tmp/tz_falsifier_cc/list.txt | xargs) 2>&1 | tail -4\", \"description\": \"Run only test_ files\", \"timeout\": 500000}",
+      "t_offset_s": 435.445
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 -c \\\"\\nimport sympy as sp\\nm=((sp.Rational(416-20,333)+sp.Rational(416-12,333))/2); print('m',m,float(m)); print('S3',float(sum(m**k for k in range(4))))\\n# D as function of band midpoint used inside m, and of on-path z0\\nfor z0 in (1,2,3,4):\\n  for lo,hi in ((12,20),(10,20),(12,30)):\\n    mm=sp.Rational(416-(lo+hi)//2,333) if (lo+hi)%2==0 else (sp.Rational(416-hi,333)+sp.Rati",
+      "t_offset_s": 449.659
+    }
+  ],
+  "n_tool_calls": 29,
+  "stopped_reason": null,
+  "tool_iterations": null,
+  "elapsed_s": 493.0,
+  "response": "I found 3 defects the brief does not name and fixed 2 of them in the sandbox tree. The biggest one is left as a runnable falsifier, not a patch.\n\n## 1. Delivery status\nNo write was refused. My probe file wrote and was removed. The sandbox has no `.git`, so I cannot give a `git status` count. Paths I wrote, at their real locations:\n\n- `scripts/cdsfl_utils.py`: fix to `git_window_bound` (D2 below).\n- `bench/evidence.py` and `bench/convergence_location.py`: `_derived_critical_cut` now raises for a domain with no scale (D1-A).\n- `bench/tests/test_a_window_bound_uses_its_own_dates_offset_2026-11-26.py`: new test.\n- `scripts/the_run_domain_never_reaches_the_cut_2026-11-26.py`: falsifier.\n\nThe 4 artefact digests matched the dispatch stamps before I edited anything.\n\n## 2. Verdicts on W1 to W5\n\n**W1: CONFIRMED.** In the run that actually happens, the change does nothing you could measure, and that holds in every domain, not just `software` (D1-B). The archive producer's \"0 of 7465 move\" is guaranteed by construction: the derived value, 7.0/10.0, is the same IEEE double as 0.7. Command: `python3 scripts/what_the_domain_cut_changes_on_the_archive_2026-11-26.py` (Wilson [0, 0.000514]; statsmodels gives the same).\n\n**W2: CONFIRMED.** The new cut is still a fixed real number compared against bare floats. That is exactly the `V(f) \u2265 \u03b8_crit` form the core directives prove inadmissible.\n- B144's own map \u03c6(x)=0.6993x preserves every ordering, yet `is_critical(0.7,'software')` is True and `is_critical(0.7*0.6993,'software')` is False. So the B144 proof breaks the replacement just as it broke the constant.\n- Only a (value, scale-name) pair compared against the scale's labelled level is admissible.\n- The two routes also disagree on the same scale. Route 2 applied to the CVSS list puts High at 4/5 = 0.8, while Route 1 gives 0.7. The ordinal route is an interval assignment chosen in this module, not something the scale declares.\n\n**W3: CONFIRMED, and more circular than the brief says.** The band is used twice: `m = ((416-20)/333 + (416-12)/333)/2 = 400/333` puts the band's midpoint inside the offspring mean, then the band's end is used as the threshold.\n- D is set by the live on-path count: z0 = 1, 2, 3 or 4 gives D = 5, 3, 2 or 1.\n- Moving the band's low end from 12 to 10 moves D from 3 to 2.\n- The z3 step proves nothing independent. It re-checks Python-computed booleans against `strict`, which was itself defined as their maximum, so unsat is guaranteed.\n- The mpmath route uses `mpf(float(m))`, the same formula.\n- Checked with SymPy and with Wolfram Language (local engine): m = 1.2012012 and the D = 3 sum = 5.3772799.\n\n**W4: CONFIRMED, and stronger than stated.** `check()` does call the limit, but the limit has no inputs to bind on.\n- 0 of 418 live entries carry `parent:` (Wilson 95% [0, 0.0091]).\n- Nothing writes the field: there is no CLI flag and no `set_marker(parent=\u2026)` caller outside tests.\n- The FIND step does not record parentage, so every entry has depth 0 and the guard can never fire.\n- The message says \"ESCALATES \u2026 through scripts/blocker_triage.py\", but `blocker_triage.py` never reads depth. Command: `grep -rn \"depth_escalations\\|beyond_depth_limit\"` plus a `parse_entries` count.\n\n**W5: UNDECIDABLE.** There is no Firefox Read Aloud here, so I could not test it. The 15 attribution tests pass. I did not inspect the linter.\n\n## 3. Defects the brief does not name\n\n**D1-A (fixed): a domain with no scale is handed 0.7.**\n- `evidence._derived_critical_cut('statistics')` and `convergence_location._derived_critical_cut('statistics')` both returned 0.7.\n- `ordinal_gate` returns None for that domain, and its docstring forbids falling back to a number.\n- My fix makes both raise `ValueError`. Live values are unchanged (`LEDGER_CRITICAL_SEVERITY`, `_DERIVED_CUT` = 0.7, 0.7), and 447 tests that import either module still pass.\n\n**D1-B (not fixed; most material): the run's `--domain` never reaches the cut.**\n- Every `critical_cut(` call in `reference_runner_v3.py` passes the hard-coded `DEFAULT_SEVERITY_DOMAIN = \"software\"`.\n- So a `--domain chemistry` run gates at 0.70 when chemistry's own cut is 0.80, and a `--domain statistics` run gates at 0.70 when ruling 4 says it must refuse or escalate.\n- Ruling 4 is therefore not in force in any run.\n- I did not patch it. The cut is bound at import, in default arguments and in 3 modules, so rebinding it at run start would not propagate. It needs a decision on whether a domain with no scale refuses the run or escalates.\n\n**D1-C: `CRITICAL_SEVERITY_PROVENANCE` is unwired.** Only a test reads it. The docstring says \"the provenance travels with the number\", but it is written to no run artefact.\n\n**D2 (fixed): `git_window_bound` stamps today's UTC offset, not the date's.**\n- Run under TZ=Europe/London in November, 2026-08-01 becomes `00:00:00 +0000`, which is 01:00 BST, not local midnight.\n- America/New_York has the same fault. The \"local midnight\" claim held for about half the calendar.\n- The fix uses `datetime.strptime(...).astimezone()`, which applies the zone's rules for that instant.\n- The new test, checked against `zoneinfo`, was red in 3 of 4 time zones on the old code (UTC cannot show the fault) and is 4/4 green after the fix. Command: `pytest bench/tests/test_a_window_bound_uses_its_own_dates_offset_2026-11-26.py`, run with the patch reverted and then restored.\n\n**D3 (test fragility):** `test_the_bare_form_is_clock_dependent\u2026` fails in this sandbox because `_count` ignores git's return code, so \"no repository\" reads as 0 commits. Those 4 guards: 57 passed, 1 failed. The test should check the return code and fail with that reason.\n\n**D4 (stale figure):** the `ordinal_gate` docstring says \"5 of 11 domains declare none\". There are 10 domains and 6 return None; logistics is missing from the list. The same \"5 domains\" appears in the evidence and convergence comments.\n\n## 4. Where the brief argues instead of measuring\n- \"Derived, not chosen\" for D = 3: the band is an input to the offspring mean, so the selection is chosen.\n- \"z3 returns unsat\" is offered as a second tool when it only restates the Python result.\n- The safety framing (\"no archived software result needs re-validating\") is true but empty, because the value cannot have changed.\n- Section 7 of the brief already concedes this, correctly.\n\n## 5. Strongest self-falsification\n- **D1-A:** if any caller deliberately relied on getting 0.7 for a domain with no scale, raising breaks it. Against that, 447 tests that import the modules pass, and grep shows only argument-free calls at import. I did not run the full suite.\n- **D2:** `astimezone()` on a naive datetime that falls in a DST gap or overlap picks one side. Midnight and 23:59:59 are outside the 01:00\u201302:00 transitions for London and New York, and the test covers 2026-03-29 and 2026-10-25. A zone that switches at midnight (Chile, for example) is untested.\n- **D1-B:** `python3 -I scripts/the_run_domain_never_reaches_the_cut_2026-11-26.py` still prints `FALSIFIED B \u2026 chemistry's own cut is 0.8, the runner applies 0.7`.\n\n## 6. Figures\n| figure | command | tools |\n|---|---|---|\n| m = 400/333 = 1.201201; S\u2083 = 5.377280; D = 3 at z0 = 2 | depth producer + my SymPy script | SymPy, Wolfram Language |\n| D = 5/3/2/1 for z0 = 1/2/3/4 | my SymPy sensitivity script | SymPy only (a 2nd tool was not run) |\n| parentage 0/418, Wilson [0, 0.0091] | `parse_entries` + `proportion_confint` | Python count, statsmodels |\n| archive 0/7465, Wilson [0, 0.000514] | archive producer | producer's SymPy/Wilson/Clopper-Pearson, statsmodels |\n| derived cuts: software 0.7, engineering 0.7, chemistry 0.8, biology 0.6; 6 of 10 domains None | `critical_cut` loop over `dv.domains()` | Python only (exact rationals) |\n| guards: 57/58, and 19/19 after my edit; 447/447 on the evidence/convergence importers | pytest | pytest only |\n\nI did not run `audit_the_task_list_readers` (the \"174 / 144\" figure) or the mutation scripts.\n\n**Termination:** I stopped at the time budget, not at your criterion of 2 empty passes. The last pass that found anything was pass 3 (W4's zero parentage). Not yet examined: the attribution linter and the task-list reader audit.\n\nThe next step is the founder's decision on D1-B, whether a run in a domain with no scale refuses or escalates; the runner patch follows from it.",
+  "t_start_epoch": 1795666701.8602781,
+  "t_end_epoch": 1795667194.852552,
+  "attempts": [
+    {
+      "attempt": 1,
+      "path": "/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_bf49wtcm/repo",
+      "built": false
+    }
+  ]
+}

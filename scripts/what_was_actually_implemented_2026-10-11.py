@@ -63,6 +63,22 @@ import math
 import subprocess
 import sys
 from pathlib import Path
+#: ★ B273: A BARE DATE IS NOT A WINDOW BOUND -- his verdict of 2026-11-25,
+#: marked frx. `git log --since=2026-11-22` means "since 2026-11-22 AT THE
+#: CURRENT TIME OF DAY", so the same command returned 16 commits at 06:00 and 13
+#: at 22:15 from the same repository. The helper normalises a bare date to that
+#: day's local midnight with an explicit offset and leaves an explicit time
+#: alone. ONE definition, in `scripts/cdsfl_utils.py`.
+def _git_since(when: str) -> str:
+    import importlib.util as _ilu, pathlib as _pl, sys as _sys
+    _p = _pl.Path(__file__).resolve().parent / "cdsfl_utils.py"
+    if not _p.is_file():
+        _p = _pl.Path(__file__).resolve().parents[1] / "scripts" / "cdsfl_utils.py"
+    _s = _ilu.spec_from_file_location("_cdsfl_utils_window", _p)
+    _m = _ilu.module_from_spec(_s)
+    _sys.modules.setdefault("_cdsfl_utils_window", _m)
+    _s.loader.exec_module(_m)
+    return _m.git_since(when)
 
 REPO = Path(__file__).resolve().parents[1]
 Z = 1.959963984540054
@@ -241,7 +257,7 @@ def claim_the_stream_json_parse_lapsed_against_its_own_trigger() -> dict:
     joint = REPO / "bench/logs/division_count_star_2026-10-08"
     try:
         svs = subprocess.run(
-            ["git", "log", "--since=2026-10-08", "--pretty=%h|%ad|%s", "--date=iso"],
+            ["git", "log", _git_since("2026-10-08"), "--pretty=%h|%ad|%s", "--date=iso"],
             cwd=REPO, capture_output=True, text=True, timeout=60).stdout.splitlines()
     except Exception:
         svs = []

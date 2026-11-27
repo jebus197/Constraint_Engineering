@@ -195,8 +195,40 @@ def test_the_alternation_is_derived_rather_than_respelled():
 
 
 def test_the_live_corpus_still_reads_at_the_expected_shape():
-    """NON-VACUITY on his real files: 895 annotations and exactly 1 `frx`."""
+    """NON-VACUITY on his real files: a FLOOR of annotations, and his `frx` found.
+
+    ★ THE `frx` PIN WAS AN EXACT COUNT ON A GROWING QUANTITY AND IT WENT RED,
+    2026-11-26. It read `len(frx) == 1` with the comment "exactly 1 `frx`",
+    which was true on 2026-11-14 when he had used the marker once. He has used
+    it 10 more times since -- 8 in `Current_Status_2026-11-25.txt` and 2 in
+    `Morning_Report_2026-11-26.txt`, each a distinct annotation at its own line
+    with its own text, checked by reading all 11 rather than inferred from the
+    count. Nothing drifted: HE WROTE MORE.
+
+    ★ THE ARGUMENT FOR A FLOOR IS INTERNAL TO THIS TEST. The assertion on the
+    line above is already a floor (`>= 895`), for precisely this reason, and the
+    2 assertions measure the same growing corpus. An exact count on 1 of them
+    and a floor on the other cannot both be right. The project has paid for this
+    distinction before: commit 2ee91196 converted 2 sibling count pins into
+    floors on 2026-10-29, and those 2 floors passed the 2026-11-04 board while
+    the 3 remaining exact pins failed.
+
+    ★ AND THE REPLACEMENT IS STRICTLY STRONGER, not weaker, which is what keeps
+    it a guard. A floor alone would pass on any number above 0, so his FIRST USE
+    is pinned as a named anchor as well: the annotation in
+    `Outstanding_Work_And_Decisions_2026-11-12.txt` whose own words are "this is
+    my first use of the fix request ticket classification". That is a FIXED fact
+    about a file that does not grow, so it cannot go stale, and it fails if the
+    marker reader stops recognising `frx` in the one place the kind was born.
+    """
     rows = R.annotations()
     assert len(rows) >= 895, f"only {len(rows)} annotations read; the reader regressed"
     frx = [a for a in rows if (a.get("marker") or "").strip().lower() == "frx"]
-    assert len(frx) == 1, f"{len(frx)} frx annotations; expected exactly his 1"
+    assert frx, ("0 annotations carry the `frx` marker; the reader has stopped "
+                 "recognising his fix-request kind entirely")
+    first = [a for a in frx
+             if a.get("file") == "Outstanding_Work_And_Decisions_2026-11-12.txt"]
+    assert len(first) == 1, (
+        f"his FIRST `frx` use is no longer read as one: expected exactly 1 in "
+        f"Outstanding_Work_And_Decisions_2026-11-12.txt, found {len(first)}. "
+        f"That file is settled and does not grow, so a change here is drift.")

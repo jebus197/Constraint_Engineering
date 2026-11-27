@@ -102,6 +102,13 @@ def main() -> int:
     # or by clearing it -- both of which leave a record, which is the point. What
     # is no longer available is a SILENT stop with workable items on the list.
     workable = store.workable()
+    # ★ HIS QUEUE, his instruction of 2026-11-26. These are OPEN items stamped
+    # with 1 of his 5 categories, so they are not workable here. They are
+    # PRINTED on every refusal and on every permitted stop, because a partition
+    # that is invisible is a way of losing half of it -- and because an
+    # escalation set that has been inflated to open this gate must be visible in
+    # the same message it would otherwise hide behind.
+    his = store.his_queue()
     deferred = store.deferred_tickets()
     blocked = store.blockers()
 
@@ -203,6 +210,13 @@ def main() -> int:
         # the item does not PROD.
         f"qs {by_kind.get('qs', 0)}, wr {by_kind.get('wr', 0)} non-prodding); "
         f"{len(unconf)} UNCONFIRMED awaiting triage; {len(settled)} settled.\n"
+        f"  {len(workable)} workable by me; {len(his)} awaiting HIM "
+        f"(his 5 categories, 2026-11-26)"
+        + ("" if not his else ":\n" + "".join(
+            f"    {h.tid} [{h.escalation}] {h.title[:96]}\n"
+            f"      WHY HIM: {h.escalation_why[:150]}\n" for h in his[:12])
+           + (f"    ... and {len(his) - 12} more\n" if len(his) > 12 else ""))
+        + ".\n"
         f"  HIS INSTRUCTION, 2026-10-17: do not stop until every task is marked "
         f"complete or resolved in the ticket store.\n"
         f"  NEXT OPEN: {nxt.tid} [{nxt.kind}] "

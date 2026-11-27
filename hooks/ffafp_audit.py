@@ -609,6 +609,99 @@ def redirect_verdict(target: str, at: int, bodies) -> str:
     return "write"
 
 
+#: How recently a path must have been written for a heredoc body to be credited
+#: with writing it. Wide on purpose: this hook runs after the command, and a long
+#: command may write early, so a narrow window would discard real writes. A file
+#: older than this that merely appears in the body -- an anchor string, a path
+#: being read -- is not attributed. See the reasoning in `bash_mutations`.
+HEREDOC_WRITE_WINDOW_S = 900.0
+
+
+def heredoc_write_targets(body: str) -> list[str]:
+    """Paths a python heredoc body DEMONSTRABLY writes, by reading its syntax tree.
+
+    ★ WHY THIS EXISTS, AND IT IS STRICTLY BETTER THAN THE 2 THINGS IT SITS
+    BETWEEN. The broad text scan names every path-shaped literal in a body that
+    contains a write, so an ANCHOR STRING gets attributed (the 2026-11-26 loop).
+    An mtime filter removes those, but it also makes a STATIC fixture
+    unattributable, because a string that never ran leaves no fresh file -- which
+    is the cost `test_a_heredoc_write_is_detected_as_work` correctly refused to
+    absorb.
+
+    Reading the tree resolves the commonest real shape the hook's own comment
+    names as the reason the broad scan exists:
+
+        p = Path("bench/openrouter_tools.py"); s = p.read_text()
+        p.write_text(s.replace("a", "b"))
+
+    Here the write's receiver is `p`, bound earlier to a path literal, so the
+    target is KNOWN without guessing and without touching the filesystem. A
+    literal receiver (`Path("x").write_text(...)`) and a direct `open("x", "w")`
+    are resolved the same way.
+
+    IT RETURNS ONLY WHAT IT CAN PROVE. Anything else -- a receiver bound from a
+    variable, a loop, a function argument -- yields nothing here, and the caller
+    falls back to the broad scan plus the freshness filter. So this ADDS
+    precision and removes none: a shape it cannot read is handled exactly as
+    before.
+    """
+    import ast as _ast
+    try:
+        tree = _ast.parse(body)
+    except SyntaxError:
+        return []
+
+    def _lit(node):
+        """The string literal a node denotes, through Path(...) if present."""
+        if isinstance(node, _ast.Constant) and isinstance(node.value, str):
+            return node.value
+        if isinstance(node, _ast.Call):
+            fn = getattr(node.func, "id", "") or getattr(node.func, "attr", "")
+            if fn in ("Path", "PurePath", "PosixPath") and node.args:
+                return _lit(node.args[0])
+        return None
+
+    bound: dict[str, str] = {}
+    for node in _ast.walk(tree):
+        if isinstance(node, _ast.Assign) and len(node.targets) == 1:
+            t = node.targets[0]
+            if isinstance(t, _ast.Name):
+                v = _lit(node.value)
+                if v:
+                    bound[t.id] = v
+
+    out: list[str] = []
+    for node in _ast.walk(tree):
+        if not isinstance(node, _ast.Call):
+            continue
+        attr = getattr(node.func, "attr", "")
+        #: `<recv>.write_text(...)` / `.write_bytes(...)`
+        if attr in ("write_text", "write_bytes"):
+            recv = getattr(node.func, "value", None)
+            got = None
+            if isinstance(recv, _ast.Name):
+                got = bound.get(recv.id)
+            else:
+                got = _lit(recv)
+            if got:
+                out.append(got)
+            continue
+        #: `open("x", "w").write(...)` and `open("x", "w")` in a with-statement
+        if (getattr(node.func, "id", "") == "open" and node.args
+                and len(node.args) >= 2):
+            mode = _lit(node.args[1]) or ""
+            if any(c in mode for c in "wax"):
+                got = _lit(node.args[0])
+                if got:
+                    out.append(got)
+    seen, uniq = set(), []
+    for q in out:
+        if q not in seen:
+            seen.add(q)
+            uniq.append(q)
+    return uniq
+
+
 def bash_mutations(cmd: str):
     """Paths this shell command plausibly WROTE, plus in-place edits.
 
@@ -659,6 +752,23 @@ def bash_mutations(cmd: str):
         body = cmd[start:end]
         if not _PY_WRITE.search(body):
             continue
+        #: ★ PROVEN TARGETS FIRST. If the tree says exactly what this body writes,
+        #: that is the answer and neither the broad scan nor the freshness filter
+        #: is consulted -- so a static fixture stays attributable and an anchor
+        #: string still cannot be credited.
+        proven = heredoc_write_targets(body)
+        if proven:
+            #: EXISTENCE STILL APPLIES, FRESHNESS DOES NOT. A proven target needs
+            #: no mtime evidence -- the tree says this body writes it -- but it
+            #: must still be a path that CAN exist, which is the 2026-10-25
+            #: repair (pf:bc80040e3b48) and is why `open("scripts/generated.py",
+            #: "w")` reports the sentinel rather than a file that was never
+            #: created. Caught by `test_a_heredoc_open_for_writing_is_detected`
+            #: when the first version of this resolver skipped the check.
+            _ok = [q for q in proven
+                   if (_REPO_ROOT / q).exists() or pathlib.Path(q).exists()]
+            out.extend(_ok or ["<heredoc-write>"])
+            continue
         named = [p for p in _PY_WRITE_PATH.findall(body) if "/" in p or p.endswith(".py")]
         # A PATH-SHAPED STRING IS NOT A WRITE TARGET JUST BECAUSE IT SHARES A BODY
         # WITH A WRITE CALL (pf:bc80040e3b48, found 2026-10-25).
@@ -689,9 +799,55 @@ def bash_mutations(cmd: str):
         # RESIDUAL LIMIT, STATED RATHER THAN HIDDEN: a path that EXISTS but was only
         # READ inside a write-containing body is still reported. This removes the
         # impossible names, not every wrong one.
+        # ★ EXISTENCE IS NOT ENOUGH, AND THIS HOOK'S OWN COMMENT SAID SO.
+        # The RESIDUAL LIMIT stated 5 lines above -- "a path that EXISTS but was
+        # only READ inside a write-containing body is still reported" -- fired for
+        # real on 2026-11-26 and cost 4 consecutive refusals in 1 session. The
+        # body edited `hooks/pre-commit` and used
+        # `bench/tests/test_no_memory_is_unreachable_2026-11-24.py` as its ANCHOR
+        # STRING. That file exists, so it passed the existence filter and was
+        # reported as changed; `git` confirms it byte-identical to HEAD.
+        #
+        # WHY IT IS A LOOP AND NOT MERELY NOISE, which is the founder's own point
+        # of 2026-11-26: a FOLLOW can never satisfy this gate for an edit that
+        # NEVER HAPPENED. The demanded trace is unprovidable, the gate refuses up
+        # to 3 times per turn, and the next turn re-reads the same body and
+        # re-attributes the same file. 4 refusals in 1 session, every one of them
+        # about a file nothing had touched.
+        #
+        # THE DISCRIMINATOR IS MTIME, because this hook runs IMMEDIATELY after the
+        # command: a path that command wrote has an mtime of seconds ago, while an
+        # anchor it merely read carries whatever mtime it already had. Existence is
+        # kept as the first filter -- it still removes the impossible names the
+        # 2026-10-25 repair was written for -- and freshness removes the untouched
+        # ones it could not.
+        #
+        # THE WINDOW IS DELIBERATELY WIDE. A command may run for many minutes
+        # before this hook sees it, so a narrow window would discard real writes.
+        # At 900 s a write made early in a 15-minute command is still named, and a
+        # file older than that falls out. THE FALLBACK STAYS LOAD-BEARING: if
+        # filtering empties the list, the sentinel is used exactly as before, so
+        # `is_work` cannot be silenced by this change and no step is lost.
         present = [q for q in named
                    if (_REPO_ROOT / q).exists() or pathlib.Path(q).exists()]
-        out.extend(present or ["<heredoc-write>"])
+        _now = time.time()
+        _fresh = []
+        for q in present:
+            for _cand in ((_REPO_ROOT / q), pathlib.Path(q)):
+                try:
+                    if _cand.exists() and (_now - _cand.stat().st_mtime) <= HEREDOC_WRITE_WINDOW_S:
+                        _fresh.append(q)
+                        break
+                except OSError:
+                    continue
+        # FALL BACK TO THE SENTINEL, NOT TO `present`. The first version of this
+        # repair wrote `_fresh or present or [sentinel]`, which re-admitted the
+        # very false positive it was written to remove whenever NO path in the
+        # body was fresh -- the commonest case for an anchor-only body. Caught by
+        # its own falsifier before the edit was trusted. The sentinel keeps
+        # `is_work` True, which is the property the fallback exists to protect,
+        # without naming a file nothing touched.
+        out.extend(_fresh or ["<heredoc-write>"])
     return out
 
 

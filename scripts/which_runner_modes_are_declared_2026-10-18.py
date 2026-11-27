@@ -90,6 +90,18 @@ MODE_JUDGEMENTS: dict[str, tuple[str, str]] = {
         "MODE", "asserts the severity specification is in force; whether reports "
                 "carry its fields is observable, and entry C0's measurement that "
                 "0 of 72 reports carried the rubric is exactly this gap"),
+    "domain_cut_enforced": (
+        "MODE", "asserts the run's own domain CRITICAL cut decided the gate. It "
+                "is a MODE and NOT a CHOICE although it reads like a knob, "
+                "because the run records the 3 cuts it resolved -- live, domain "
+                "and default -- so `cut_live == cut_domain` CONTRADICTS a "
+                "declared False and vice versa, and because forgetting it is "
+                "precisely a silent downgrade: a chemistry run with enforcement "
+                "off uses 0.7 where the domain declares 0.8, calling findings "
+                "CRITICAL that the domain's own scale does not. That is the "
+                "dead switch the joint free panel found on 2026-11-26, and "
+                "classifying the fix as a preference would re-create it under a "
+                "label that says there is nothing to detect"),
     # ── CHOICE: an operator preference with nothing to detect ────────────────
     "merge_arbitration_enabled": ("CHOICE", "whether to spend dispatch on arbitration"),
     "inround_reask_enabled": ("CHOICE", "whether to re-ask within a round"),

@@ -102,22 +102,74 @@ def test_the_widening_admits_a_bracket_and_not_the_world(h):
             f"widening admitted ordinary prose")
 
 
+#: ★ HIS FIRST USE OF THE MARKER, which is what makes "forward only" a DATE
+#: and not a count. He wrote it in Outstanding_Work_And_Decisions_2026-11-12.txt
+#: and said so in the annotation itself: "as you will note this is my first use
+#: of the fix request ticket classification". Any frx ticket whose source
+#: predates that file is a re-kind of the historical record; any ticket at or
+#: after it is him using the marker as he intended.
+FIRST_FRX_SOURCE_DATE = "2026-11-12"
+
+
 def test_the_historical_record_is_not_rekinded(store):
     """★ HIS RULING IS FORWARD-ONLY. Re-filing old rows would rewrite what he
-    meant then from what he means now."""
+    meant then from what he means now.
+
+    ★ THIS TEST COUNTED ROWS AND FAILED ON 2026-11-26 WITH NOTHING WRONG. It
+    asserted `frx_rows <= 8` against `tickets.jsonl`, which is APPEND-ONLY: every
+    `set_severity`, `set_blocks` and `set_escalation` call appends a fresh row
+    carrying the same tid and the same kind. Measured that day: 88 rows carried
+    the frx kind and they were 13 DISTINCT TICKETS, an average of 6.77 appended
+    updates each. So the figure the assertion read was mostly re-triage of
+    tickets it had already counted, and it reported that as "a bulk re-kind of
+    the historical record". That is
+    `an append-only store has rows, not state` -- the same shape that once
+    closed 95 tickets which had never been open.
+
+    ★ AND THE BOUND WAS STALE IN ITS OWN RIGHT. 8 was the count when this was
+    written on 2026-11-13. He has since used the marker 12 times, each with a
+    dated source_ref in his own files -- 1 on 2026-11-12, 8 in
+    Current_Status_2026-11-25.txt and 3 in Morning_Report_2026-11-26.txt. A
+    count pinned to a quantity he grows by writing is a guard that goes red for
+    being obeyed.
+
+    ★ SO THE PREDICATE NOW TESTS THE RULING ITSELF RATHER THAN A PROXY. His
+    words are that the change is forward-only and the historical rows are NOT
+    re-kinded. That is a statement about PROVENANCE, not about volume: no frx
+    ticket may trace to a source older than his first use. Checked that way it
+    is immune both to the store appending and to him writing more, and it FAILS
+    on the thing it is for -- an old row silently acquiring the new kind.
+    """
     rows = REPO / "bench" / "tickets" / "tickets.jsonl"
     if not rows.is_file():
         pytest.skip("no ticket rows here")
     import json
-    frx = 0
+    import re as _re
+    #: DISTINCT TICKETS, keyed by tid, newest row winning -- the store's own
+    #: contract, and the correction this test exists to carry.
+    latest = {}
     for line in rows.read_text(encoding="utf-8").splitlines():
         try:
             r = json.loads(line)
         except Exception:                                      # noqa: BLE001
             continue
-        if r.get("kind") == "frx":
-            frx += 1
-    assert frx <= 8, (
-        f"{frx} rows carry the frx kind. His ruling is that it applies going "
-        f"forward only; a bulk re-kind of the historical record contradicts "
-        f"it in as many words.")
+        if r.get("tid"):
+            latest[r["tid"]] = r
+    frx = [r for r in latest.values() if r.get("kind") == "frx"]
+    assert frx, (
+        "0 tickets carry the frx kind. He has used the marker, so the reader or "
+        "the harvester has stopped recognising it -- a vacuous pass here would "
+        "hide that.")
+    #: THE RULING, as provenance. A source_ref names the file his annotation sat
+    #: in, and those file names carry their date.
+    _DATE = _re.compile(r"(20\d\d-\d\d-\d\d)")
+    too_old = []
+    for r in frx:
+        ref = str(r.get("source_ref") or "")
+        m = _DATE.search(ref)
+        if m and m.group(1) < FIRST_FRX_SOURCE_DATE:
+            too_old.append((r["tid"][:12], m.group(1), ref[:60]))
+    assert not too_old, (
+        f"{len(too_old)} frx ticket(s) trace to a source older than his first "
+        f"use on {FIRST_FRX_SOURCE_DATE}, which is a re-kind of the historical "
+        f"record and is what his forward-only ruling forbids: {too_old[:5]}")

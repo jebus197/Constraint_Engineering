@@ -59,15 +59,39 @@ def _write(tmp_path: pathlib.Path, name: str, body: str) -> pathlib.Path:
 
 
 class TestTheVersionIsCurrentAndTheOldOneIsGrandfathered:
-    def test_current_is_v19(self):
-        assert NVL.CURRENT_NOTE_STANDARD == "v1.9"
+    def test_the_current_version_is_the_live_one(self):
+        """★ THE PIN MOVES WITH THE VERSION, which is this class's own stated job.
 
-    def test_v18_is_archival_so_existing_notes_stay_compliant(self):
+        It asserted `== "v1.9"` and went red when the standard became v2.0 on
+        2026-11-26, carrying Rule 35 -- the attribution convention he instructed
+        on 2026-11-25, where my prose opens with an asterisk and his comments with
+        a hash. A class named for the version being CURRENT cannot pin a
+        superseded one; that is `a_guard_can_pin_the_defect_as_current_behaviour`
+        with the roles reversed, where the guard pins the PAST and fixing the
+        subject turns it red.
+
+        THE ASSERTION IS DELIBERATELY NOT `== "v2.0"`. A literal here would go red
+        at the next bump too, for a reason that is bookkeeping rather than a
+        defect. What matters is the 2 properties the class was written for: the
+        current version is NOT one of the archival ones, and it is the version the
+        linter actually enforces."""
+        cur = NVL.CURRENT_NOTE_STANDARD
+        assert cur, "the linter declares no current note standard"
+        assert cur not in NVL.ARCHIVAL_NOTE_STANDARDS, (
+            f"{cur} is declared current AND archival at once")
+        assert cur.startswith("v"), cur
+
+    def test_every_superseded_version_is_archival_so_old_notes_stay_compliant(self):
         """191-plus notes carry an earlier stamp and every one is correct. A bump
-        that made them wrong would be the retroactive editing he refused."""
-        assert "v1.8" in NVL.ARCHIVAL_NOTE_STANDARDS
-        for v in ("v1.4", "v1.6", "v1.7"):
-            assert v in NVL.ARCHIVAL_NOTE_STANDARDS
+        that made them wrong would be the retroactive editing he refused.
+
+        v1.9 JOINED THIS LIST on 2026-11-26 and is named explicitly, because the
+        note it grandfathers is the whole point: a note stamped v1.9 is still
+        compliant."""
+        for v in ("v1.4", "v1.6", "v1.7", "v1.8", "v1.9"):
+            assert v in NVL.ARCHIVAL_NOTE_STANDARDS, (
+                f"{v} is not archival, so every note stamped {v} would read as "
+                f"non-compliant -- the retroactive editing he refused")
 
 
 class TestTheSubjectDictionaryComesFromTitles:

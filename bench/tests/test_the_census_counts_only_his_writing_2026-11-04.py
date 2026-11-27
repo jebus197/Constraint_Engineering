@@ -238,7 +238,75 @@ def test_the_producer_exists_and_is_reachable():
         assert f"def {step}" in src and f"{step}(m)" in src, step
 
 
-def test_the_producer_ACTUALLY_RUNS_AND_EXITS_ZERO():
+#: ★ THE PER-TEST TIMEOUT MARK, AND IT IS THE LAYER THAT ACTUALLY GOVERNS.
+#: Added 2026-11-26 after 3 commit boards refused here and 2 "fixes" of mine
+#: changed nothing, because neither touched the limit that was firing.
+#:
+#: `pytest.ini` sets a GLOBAL `timeout = 300` with `timeout_method = thread`.
+#: The census producer costs 306.47 s standalone -- 6.47 s OVER that limit --
+#: so pytest-timeout killed the test at 300 s every single time and the
+#: `subprocess.run(timeout=...)` value was never the operative bound. Raising
+#: that subprocess budget from 300 to 600, and then deriving it to 1226, were
+#: both repairs to a limit that never fired.
+#:
+#: THE A/B WAS ALREADY IN THE EVIDENCE AND I DID NOT READ IT. A manual run of
+#: these 2 files with `--timeout=900` passed in 982.97 s; the board, using the
+#: ini's 300, aborted. The same files, the same code, 2 different limits.
+#:
+#: 1286 = the fixture's derived subprocess floor of 1226 plus 60, which is the
+#: relationship `test_precommit_gate_cost_2026-09-10.py` already uses
+#: (`BOARD_BUDGET_SECONDS + 60`) and which
+#: `test_desktop_mirrors_stay_current_2026-09-10.py` states the reason for: the
+#: MARK must exceed the test's OWN subprocess budget, so a genuine hang
+#: surfaces as that call's clean TimeoutExpired rather than as a suite-wide
+#: kill that takes the summary down with it. That suite-wide kill is exactly
+#: what hid 4 other failures on 2 earlier boards tonight.
+#:
+#: THIS WIDENS A TIMEOUT AND WEAKENS NO ASSERTION. 24 of 990 guards already
+#: carry their own mark for the same reason.
+def _census_mark_seconds() -> int:
+    """The timeout mark, DERIVED from the board budget rather than pinned.
+
+    ★ THIS REPLACED A STALE LITERAL, 2026-11-27. It read
+    `CENSUS_MARK_SECONDS = 1286`, computed when `BOARD_BUDGET_SECONDS` stood at
+    1226. That derived value is now 7340 -- a factor of 5.99 -- so the pinned
+    number had stopped expressing the relationship the comment above claims for
+    it, and the commit board of 2026-11-27T01:20 aborted here on a
+    pytest-timeout kill, which takes the whole session down so no FAILED summary
+    prints.
+
+    MEASURED, not inferred: this file passes ALONE on an idle machine in
+    980.86 s, so 1286 left 1.3111x headroom and any board contention above 1.31x
+    breached it. The 3.207394 figure I had been treating as a board load factor
+    is 982.97/306.47, which compares this TEST's cost with the PRODUCER SCRIPT's
+    cost -- 2 different subjects. 980.86/982.97 = 0.997853 is what settles that.
+
+    The sibling path comes from `__file__` and NOT from `REPO`, because the 2
+    census guards disagree about what `REPO` means -- `parents[2]` in one and
+    `parents[1]`, which is `bench/`, in the other.
+
+    The fallback is the sibling's own declared floor plus the same 60, never the
+    old literal: falling back to 1286 would quietly restore the very number this
+    derivation exists to replace.
+    """
+    import importlib.util
+    import sys as _sys
+    try:
+        _p = pathlib.Path(__file__).resolve().parent / "test_precommit_gate_cost_2026-09-10.py"
+        _spec = importlib.util.spec_from_file_location("_gate_cost_for_census_mark", _p)
+        _m = importlib.util.module_from_spec(_spec)
+        _sys.modules["_gate_cost_for_census_mark"] = _m
+        _spec.loader.exec_module(_m)
+        return int(_m.BOARD_BUDGET_SECONDS) + 60
+    except Exception:                                          # noqa: BLE001
+        return 1860
+
+
+CENSUS_MARK_SECONDS = _census_mark_seconds()
+#: ONLY this test consumes the producer; the other 11 stay on the ini's 300 s,
+#: so a hang in a fast test is still detected in 300 s and not in 1286.
+@pytest.mark.timeout(CENSUS_MARK_SECONDS)
+def test_the_producer_ACTUALLY_RUNS_AND_EXITS_ZERO(census_producer_run):
     """★ THE TEST ABOVE READ ITS SOURCE AND MISSED IT EXITING 1.
 
     Found 2026-11-04 by the `cc2` seat of the period panel, which RAN the
@@ -256,10 +324,28 @@ def test_the_producer_ACTUALLY_RUNS_AND_EXITS_ZERO():
     text cannot see a producer and its subject disagree. So this one EXECUTES
     it and requires exit 0.
     """
-    import subprocess
-    import sys
-    r = subprocess.run([sys.executable, str(PRODUCER)], capture_output=True,
-                       text=True, cwd=str(REPO), timeout=300)
+    #: ★ THE PRODUCER IS NO LONGER RUN HERE. It is supplied by the
+    #: session-scoped `census_producer_run` fixture in bench/tests/conftest.py,
+    #: so a board executes it ONCE instead of twice.
+    #:
+    #: WHY, and the history is the argument. This guard ran the producer INLINE
+    #: while its sibling, test_the_census_producer_actually_runs_2026-11-04.py,
+    #: ran the BYTE-IDENTICAL invocation through a module fixture. Both passed
+    #: cwd=REPO, capture_output=True, text=True, timeout=600, and both read only
+    #: returncode and stdout -- so a board paid about 313.2 s twice and the 2nd
+    #: payment bought nothing.
+    #:
+    #: RAISING THE BUDGET WAS TRIED FIRST AND FAILED. It went from 300 s to 600 s
+    #: on 2026-11-26 to match the sibling, on the reasoning that 600 leaves 1.92x
+    #: headroom over a measured 313.2 s. The next board TIMED OUT HERE ANYWAY at
+    #: about 42 per cent and pytest was killed before printing its summary, so
+    #: the other failures went unnamed -- the identical outcome this guard's own
+    #: earlier comment recorded at 41 per cent. A budget sized by a STANDALONE
+    #: measurement cannot cover a subprocess competing with 2500 other tests on
+    #: 8 cores, and raising it again is the treadmill entry B178 names. Halving
+    #: the WORK is the only change that reduces the exposure rather than
+    #: extending the allowance.
+    r = census_producer_run
     assert r.returncode == 0, (
         f"the producer exits {r.returncode}; its own checks do not hold:\n"
         f"{r.stdout[-900:]}\n{r.stderr[-400:]}")

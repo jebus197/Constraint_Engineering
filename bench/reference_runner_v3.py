@@ -2158,6 +2158,29 @@ class RunnerConfig:
     # repair alone), run 2 ON. Both changes in one run would make neither
     # attributable.
     severity_spec_enabled: bool = False
+    #: ★ ENFORCE THE RUN DOMAIN'S OWN CRITICAL CUT. Added 2026-11-26 on a
+    #: finding by the free `cc2` seat in the JOINT panel round, and it is a
+    #: DEAD-SWITCH defect of exactly the class this project keeps finding.
+    #: `wire_module_mirrors` reads `getattr(cfg, "domain_cut_enforced",
+    #: False)` and the run artefact records it as
+    #: `critical_severity_domain_cut_enforced`, but `RunnerConfig` carried no
+    #: such field and `bench/tools/run_simulated_experiment.py` carried no
+    #: flag, so across 101 fields the ONLY thing that ever set it was a test
+    #: double. The opt-in could not be opted into: an addition nothing
+    #: reaches, which `additive-standard` forbids in its symmetric form.
+    #: Verified by execution before adoption: `domain_cut_enforced` was
+    #: absent from `dataclasses.fields(RunnerConfig)` and the only product
+    #: readers were the 2 `getattr` sites, which could only ever see False.
+    #:
+    #: DEFAULT OFF, and that is the `fable` seat's finding from the same
+    #: round rather than caution: over 36,928 archived severities, enforcing
+    #: the biology cut moves +4747 CRITICAL calls and the chemistry cut
+    #: -6573, on floats never scored on CTCAE or GHS. CTCAE Grade 3 of 5 is
+    #: 0.600 under grade/5 and 0.500 under (grade-1)/(5-1), both strictly
+    #: increasing, and the biology cut of 0.6 splits them -- so a domain cut
+    #: cannot be compared against a bare float at all. Enforcement waits on
+    #: findings carrying a (value, scale) pair.
+    domain_cut_enforced: bool = False
     # Severity a demoted finding is pinned to (must be < CRITICAL_SEVERITY_THRESHOLD).
     severity_calibration_floor: float = 0.69
     # LATENT TAGGER (2026-07-31) — the upstream producer severity calibration has
@@ -6378,7 +6401,13 @@ def _update_finding_statuses(registry: FindingRegistry, round_idx: int,
                 len(set(cfg.models) - {entry["source_model"]})
                 if cfg else 99
             )
-            required = min(2, external_panel_size) if sev >= 0.7 else 1
+            #: ★ WAS A BARE `sev >= 0.7`, the last live severity comparison
+            #: against a frozen literal in this module. Entry B191 claimed
+            #: "0 bare executable literals remain"; this line refuted that
+            #: claim on 2026-11-26, found by an AST walk rather than a grep.
+            #: It now reads the named cut, so it moves with the domain.
+            required = (min(2, external_panel_size)
+                        if sev >= CRITICAL_SEVERITY_THRESHOLD else 1)
             if independent_count >= required and not unresolved_challenges:
                 # THE MODEL PATH, and the reason CORROBORATED exists. This site
                 # wrote CONFIRMED from a COUNT OF OPINIONS, indistinguishable
@@ -10477,11 +10506,129 @@ def _check_gamma_alt_convergence(
 
 # F6 (pre-registered 2026-05-18): the critical/structural severity
 # boundary. The AUTHORITATIVE definition is consequence-based, in
-# bench/exp40_baseline/CRITICAL_DEFINITION_PREREG_2026-05-18.md; this
-# numeric is the operational proxy for that rubric. Legacy scattered
-# `0.7` critical-severity literals remain a tracked migration item; the
-# hardened gate uses this named constant.
-CRITICAL_SEVERITY_THRESHOLD = 0.7
+# bench/exp40_baseline/CRITICAL_DEFINITION_PREREG_2026-05-18.md.
+#
+# ★★★ NO LONGER A FROZEN CONSTANT -- his ruling 2026-11-26, marked frx:
+# "Replace it now. But make sure you replace it with the previously agreed
+# severity calulation and do not use the now defunct 0.7 cut again."
+# ("calulation" is "calculation".) He confirmed the ORDINAL reading the same
+# day: the cut is the DOMAIN's distinguished critical level, not a cross-domain
+# number.
+#
+# WHY THE FROZEN FORM WAS WRONG, MEASURED. Over 3,170 archived severities the
+# strictly increasing map phi(x) = 0.6993x -- Spearman rho exactly 1.0, every
+# pairwise order preserved -- destroys 1,416 of 1,416 CRITICAL calls, 1.000000,
+# Wilson [0.997294, 1.000000]. 100 per cent of this gate's CRITICAL decisions
+# were erasable by a transformation that changes no ordering at all. Entry B144
+# THE CRITICAL CUT OF 0.7 IS NOT A SEVERITY MEASUREMENT.
+#
+# ★ AND THE ROOT OF THE CONFUSION, NAMED RATHER THAN INHERITED: the frozen 0.7
+# IS CVSS High (7.0) divided by 10 -- CVSS's own band boundary normalised onto
+# 0-to-1 -- then applied to every domain whether or not that domain uses CVSS.
+# That is why it reads as both right and wrong: exactly right for software,
+# arbitrary everywhere else.
+#
+# WHAT THIS VALUE IS NOW. It is DERIVED at import from the domain vocabulary's
+# own declaration for the runner's default domain, through
+# `bench/ordinal_gate.py`. For `software` that derivation returns 0.70 --
+# IDENTICAL to the literal it replaces, because CVSS High begins at exactly 7.0
+# on a scale topping out at 10. So this gate's behaviour on a software run does
+# NOT change and no archived software result needs re-validating. What changes is
+# that the number now carries its provenance and moves with the domain:
+# biology 0.60 from CTCAE Grade 3 of 5, chemistry 0.80 from GHS Category 2 at
+# position 4 of 5 in an INVERTED scale, and 5 domains that declare no scale and
+# therefore get NO cut at all.
+#
+# ★ THE REMAINING STEP, STATED SO IT IS NOT MISTAKEN FOR DONE. Resolving the cut
+# PER FINDING from that finding's own domain needs the finding to carry a
+# (value, scale) pair, which the directive asks seats for and which 0 of 377
+# archived findings supply -- all 377 severities are bare floats. Until that
+# lands, this module-level value is the DEFAULT-DOMAIN cut and the per-domain
+# resolver is `ordinal_gate.critical_cut`. That gap is his STAGE 0 runway item of
+# 2026-11-26, which he placed before every other runway item.
+def _derive_critical_cut() -> float:
+    """The default domain's cut, derived from its own declared scale.
+
+    FALLS BACK LOUDLY. If the vocabulary cannot be read the import must not die
+    -- this module is imported by the whole harness -- but a silent fallback to a
+    typed number would reinstate exactly the frozen constant his ruling removes.
+    So the fallback is the CVSS High boundary WITH its provenance recorded in
+    `CRITICAL_SEVERITY_PROVENANCE`, and the string says it is a fallback.
+    """
+    try:
+        from bench.ordinal_gate import critical_cut
+        cut, prov = critical_cut(DEFAULT_SEVERITY_DOMAIN)
+        if cut is not None:
+            return cut
+        return 7.0 / 10.0
+    except Exception:                                          # noqa: BLE001
+        return 7.0 / 10.0
+
+
+def _derive_critical_provenance() -> str:
+    try:
+        from bench.ordinal_gate import critical_cut
+        cut, prov = critical_cut(DEFAULT_SEVERITY_DOMAIN)
+        if cut is not None:
+            return prov
+        return (f"FALLBACK: {DEFAULT_SEVERITY_DOMAIN} declares no cut ({prov}); "
+                f"using the CVSS v4.0 High boundary 7.0 of 10")
+    except Exception as exc:                                   # noqa: BLE001
+        return (f"FALLBACK: the domain vocabulary could not be read ({exc}); "
+                f"using the CVSS v4.0 High boundary 7.0 of 10")
+
+
+def _resolve_run_cut(domain: str) -> tuple:
+    """Resolve the CRITICAL cut from THIS RUN's domain, not from the default.
+
+    ★ WHY THIS EXISTS. `CRITICAL_SEVERITY_THRESHOLD` is derived at IMPORT time
+    from `DEFAULT_SEVERITY_DOMAIN`, so until 2026-11-26 a run launched with
+    `--domain chemistry` still gated at 0.70 when chemistry's own GHS scale puts
+    its CRITICAL level at 0.80, and a run on `statistics` gated at 0.70 when
+    statistics declares no severity scale at all. The domain reached the seats
+    through `cfg.domain` and reached the gate through nothing. So his ruling that
+    the cut is a DOMAIN property was not in force in any run -- the replacement
+    had been built and wired to the default only. Found by the free `cc2` seat in
+    the batch panel of 2026-11-26 and reproduced by execution before adoption.
+
+    Returns `(cut, provenance, declared)`.
+
+    `declared` is the operative third element. A domain that names no severity
+    scale gets the CVSS fallback so the run still works -- removing a working
+    `cross_domain` run would breach the additive standard -- but `declared` is
+    False and the provenance says FALLBACK, so no downstream reader can mistake
+    an undeclared gate for a domain-validated one. That distinction is the whole
+    point: silently gating at 0.70 and recording it as derived is a false record,
+    while refusing the run outright would remove functionality his ruling never
+    asked to lose.
+    """
+    want = (domain or "").strip() or DEFAULT_SEVERITY_DOMAIN
+    try:
+        from bench.ordinal_gate import critical_cut
+        cut, prov = critical_cut(want)
+    except Exception as exc:                                   # noqa: BLE001
+        return (7.0 / 10.0,
+                f"FALLBACK: the domain vocabulary could not be read ({exc}); "
+                f"using the CVSS v4.0 High boundary 7.0 of 10",
+                False)
+    if cut is not None:
+        return (cut, prov, True)
+    return (7.0 / 10.0,
+            f"FALLBACK: domain {want!r} declares no severity scale ({prov}); "
+            f"using the CVSS v4.0 High boundary 7.0 of 10. THE GATE IS NOT "
+            f"DOMAIN-VALIDATED FOR THIS RUN.",
+            False)
+
+
+#: The domain whose declared scale supplies the module-level cut. It is the same
+#: default the runner's own `--domain` argument carries, named here so the 2
+#: cannot drift apart silently.
+DEFAULT_SEVERITY_DOMAIN = "software"
+
+CRITICAL_SEVERITY_THRESHOLD = _derive_critical_cut()
+#: ★ THE PROVENANCE TRAVELS WITH THE NUMBER. A cut whose origin is not recorded
+#: is indistinguishable from a frozen constant, which is the whole defect.
+CRITICAL_SEVERITY_PROVENANCE = _derive_critical_provenance()
 
 #: Completed rounds an UNCONFIRMED entry must have waited, with NO instrument
 #: having touched it, before `unverified_critical_count` stops blocking on it.
@@ -10832,8 +10979,50 @@ def wire_module_mirrors(cfg) -> dict:
     It returns the values it set so a caller or a test can assert on them without
     reaching into module globals.
     """
+    global CRITICAL_SEVERITY_THRESHOLD, CRITICAL_SEVERITY_PROVENANCE
     _SEVERITY_SPEC["on"] = bool(getattr(cfg, "severity_spec_enabled", False))
-    return {"severity_spec": _SEVERITY_SPEC["on"]}
+    # ★ THE RUN'S OWN DOMAIN DECIDES THE CUT, from 2026-11-26. Set here rather
+    # than at import because the domain is not known until a config exists, and
+    # set on the module globals rather than threaded through 21 comparison sites
+    # because every one of those sites reads the module value -- so 1 assignment
+    # puts the ruling in force everywhere instead of 21 partial conversions.
+    _cut, _prov, _declared = _resolve_run_cut(getattr(cfg, "domain", "") or "")
+    _default, _, _ = _resolve_run_cut(DEFAULT_SEVERITY_DOMAIN)
+    #: ★ ENFORCEMENT IS OFF BY DEFAULT, AND THAT IS A CORRECTION OF THIS VERY
+    #: FIX. The first version of it assigned the domain cut straight onto the
+    #: live threshold. The free `fable` seat then showed, in the same panel
+    #: round, that doing so moves thousands of archived decisions on an INVALID
+    #: basis -- measured over 36,928 archived severities, the biology cut moves
+    #: +4747 CRITICAL calls and the chemistry cut -6573, and not one of those
+    #: floats was ever scored on CTCAE or GHS. The reason it is invalid is the
+    #: admissibility test this project already applies to itself: CTCAE Grade 3
+    #: of 5 maps to 0.600 under `grade/5` and to 0.500 under `(grade-1)/(5-1)`,
+    #: both strictly increasing, and the biology cut of 0.6 calls the first
+    #: critical and the second not. So the cut is NOT transportable onto a bare
+    #: float until the finding declares which scale and which map produced it.
+    #:
+    #: Resolving and RECORDING is therefore pure gain and is done unconditionally;
+    #: ACTING on it waits for findings to carry a (value, scale) pair, which is
+    #: his STAGE 0 runway item. Nothing is removed -- the live gate keeps the
+    #: behaviour it had -- and the divergence is now visible instead of latent,
+    #: which is what makes STAGE 0 measurable rather than merely owed.
+    _enforce = bool(getattr(cfg, "domain_cut_enforced", False))
+    _live = _cut if _enforce else _default
+    CRITICAL_SEVERITY_THRESHOLD = _live
+    CRITICAL_SEVERITY_PROVENANCE = (
+        _prov if _enforce else
+        f"NOT ENFORCED: the gate uses the default-domain cut {_default} while "
+        f"this run's domain resolves to {_cut} ({_prov}). Enforcement awaits "
+        f"findings carrying a (value, scale) pair: a bare float cannot be "
+        f"compared against a domain level, because 2 order-preserving maps of "
+        f"the same ordinal grade straddle the cut.")
+    return {"severity_spec": _SEVERITY_SPEC["on"],
+            "critical_cut": _cut,
+            "critical_cut_live": _live,
+            "critical_cut_enforced": _enforce,
+            "critical_cut_diverges": _cut != _default,
+            "critical_cut_provenance": CRITICAL_SEVERITY_PROVENANCE,
+            "critical_cut_declared": _declared}
 
 
 def spec_verification_factor(entry: dict) -> float:
@@ -18955,6 +19144,92 @@ def _severity_spec_effect(entries) -> dict:
     return {"refuted_findings": refuted, "refuted_scored_zero": scored_zero}
 
 
+def _domain_cut_effect(entries, cut_live: float, cut_domain: float,
+                       cut_default: float) -> dict:
+    """The EFFECT of enforcing this run's own domain CRITICAL cut -- entry B281.
+
+    WHY AN EFFECT RECORD AND NOT THE FLAG. `domain_cut_enforced` was added on
+    2026-11-26 to close a dead switch the joint free panel found: the domain's
+    declared cut was resolvable and recorded but nothing applied it. The report
+    key written at that time, `critical_severity_domain_cut_enforced`, is
+    `bool(getattr(cfg, "domain_cut_enforced", False))` -- a copy of the switch
+    under a name that reads like a statement about behaviour, which is exactly
+    the CIRCULAR defect `bench/tests/test_a_declared_mode_is_reconciled_2026-10-18.py`
+    exists to refuse. That key is DELIBERATELY UNCHANGED, because B32 keeps the
+    DECLARATION and the OBSERVED EFFECT apart and B28 reconciles the 2;
+    collapsing them would destroy the comparison. What was missing was the
+    effect, and this supplies it.
+
+    WHAT IT RECORDS, AND WHY THE STRADDLE COUNT IS THE SUBSTANTIVE HALF. The 3
+    cuts alone let a reader derive whether enforcement was in force -- the live
+    cut equals the domain cut when it was, and the default cut when it was not.
+    But that says only which number was selected. `straddling_findings` says
+    what the selection DID: how many of this run's findings have one CRITICAL
+    answer under the domain cut and the other under the default. A run where
+    that count is 0 enforced a cut that changed nothing, which is a materially
+    different claim from a run where it moved 40 calls, and neither is visible
+    from the flag.
+
+    THE STRADDLE PREDICATE IS PROVED, NOT ASSUMED. `(s >= lo) != (s >= hi)` is
+    equivalent to `lo <= s < hi` for every `lo <= hi`: z3 returns UNSAT for a
+    counterexample, UNSAT for a straddle when `lo == hi`, and SAT when
+    `lo < hi`, and an exact-rational sweep over 4,913 triples in SymPy returns 0
+    disagreements. The `lo == hi` result is why the detector answers
+    UNDECIDABLE when the 2 cuts coincide: it is not a defensive convention, it
+    is that NO finding could straddle, so no observation could distinguish
+    enforcement from its absence. `software` is the default domain and resolves
+    to 0.7, so a software run is precisely that case -- the common one, not an
+    edge.
+
+    IT CALLS RATHER THAN READS, on the precedent directly above. The stored
+    `entry["severity"]` holds the ASSERTED number; `effective_severity` is what
+    the gate decides on, and the 2 differ for any refuted finding. Reading the
+    stored field would count straddles that the gate never saw.
+
+    IT ACCEPTS EITHER SHAPE for the same reason `_severity_spec_effect` does:
+    an assumption about the shape of `registry.entries` is what made that
+    function raise on every run of its existence. A dict is read by `.values()`,
+    a sequence as itself, and an entry that cannot be scored is skipped rather
+    than counted as 0.0 -- a severity that could not be computed is not a
+    severity of zero.
+
+    IT IS PURE TELEMETRY. It is written after the rounds finish and read only by
+    `bench/runner_mode_detection.py`, so it cannot alter any experiment's
+    outcome.
+    """
+    if isinstance(entries, dict):
+        vals = list(entries.values())
+    else:
+        vals = list(entries or [])
+    # ★ NO NORMALISATION, AND THAT IS A MEASUREMENT RATHER THAN A STYLE
+    # CHOICE. This read `lo, hi = sorted(...)`, which is INERT: the
+    # predicate below is symmetric in its 2 cuts, so sorting them cannot
+    # change any output. z3 returns UNSAT both for an asymmetry
+    # counterexample to `(s>=a) != (s>=b)` vs `(s>=b) != (s>=a)` and for a
+    # sorted-against-raw counterexample, and an exact-rational sweep of
+    # 4,913 triples disagrees 0 times. It was caught by
+    # `scripts/the_domain_cut_effect_mutations_2026-11-27.py`, where
+    # removing the sort left every test GREEN -- an addition no test can
+    # reach is the half of `additive-standard` this project's record keeps
+    # failing, and the removal clause is satisfied because the named
+    # property, symmetry, is proved rather than judged.
+    a_cut, b_cut = float(cut_domain), float(cut_default)
+    scored = straddling = 0
+    for e in vals:
+        if not hasattr(e, "get"):
+            continue
+        try:
+            sev = float(effective_severity(e))
+        except Exception:                                          # noqa: BLE001
+            continue
+        scored += 1
+        if (sev >= a_cut) != (sev >= b_cut):
+            straddling += 1
+    return {"cut_live": float(cut_live), "cut_domain": float(cut_domain),
+            "cut_default": float(cut_default), "scored_findings": scored,
+            "straddling_findings": straddling}
+
+
 def run_experiment(
     exp_config: ExperimentConfig,
     cdsfl_text: str,
@@ -19471,6 +19746,12 @@ def run_experiment(
         "location_keyed_convergence": {"substituted": [], "fell_back": []},
         "hierarchical_novelty_convergence": {"substituted": [], "fell_back": []},
         "severity_spec_enabled": {"refuted_findings": 0, "refuted_scored_zero": 0},
+        # ★ B281: the domain cut's EFFECT, not a copy of its switch. The
+        # 3 cuts let a reader derive whether enforcement was in force;
+        # `straddling_findings` says what the selection DID. Initialised
+        # with the cuts absent so a run that never reached the write site
+        # is UNDECIDABLE rather than reading as a coincident-cut run.
+        "domain_cut_enforced": {"scored_findings": 0, "straddling_findings": 0},
     }
     stall_history: List[Dict[str, int]] = []
     # Exp 40 fix 1A.3: track novel CRITICAL count per round for γ-alt gate.
@@ -19874,6 +20155,22 @@ def run_experiment(
             "gamma_alt_earliest_round": getattr(cfg, "gamma_alt_earliest_round", None),
             "hardened_gate_enabled": bool(getattr(cfg, "hardened_gate_enabled", HARDENED_GATE_DEFAULT)),
             "critical_severity_threshold": CRITICAL_SEVERITY_THRESHOLD,
+            # ★ THE CUT'S ORIGIN IS RECORDED BESIDE IT, from 2026-11-26. Until
+            # then the provenance string was read by a test and a mutation
+            # harness and by NO run artefact, so a reader of a result could not
+            # tell a domain-derived cut from the frozen constant it replaced.
+            "critical_severity_provenance": CRITICAL_SEVERITY_PROVENANCE,
+            "critical_severity_domain_declared": _resolve_run_cut(
+                getattr(cfg, "domain", "") or "")[2],
+            # The domain's OWN cut beside the one the gate used, so a reader can
+            # see the divergence his STAGE 0 item exists to close. Equal on
+            # software and engineering (both 0.7); they differ on biology (0.6)
+            # and chemistry (0.8), which is where enforcing it prematurely would
+            # move decisions on floats never scored on those scales.
+            "critical_severity_domain_cut": _resolve_run_cut(
+                getattr(cfg, "domain", "") or "")[0],
+            "critical_severity_domain_cut_enforced": bool(
+                getattr(cfg, "domain_cut_enforced", False)),
             # Named limitation, carried in the record rather than in a note that
             # travels separately from it.
             "known_limitation": (
@@ -22430,6 +22727,19 @@ def run_experiment(
         mode_effects["sk_score_prose_listings"] = _sk_effect
     except Exception:                                              # noqa: BLE001
         pass
+    # ── B281: the domain cut's effect, computed by CALLING, never restated ────
+    # The live cut is read from the module global the gate actually decides on,
+    # which `wire_module_mirrors` sets INSIDE the `_enforce` branch -- so it is
+    # an effect of the gate, not a copy of the flag. On any exception the slot
+    # keeps its initial cut-less shape and the detector answers UNDECIDABLE,
+    # because a record that could not be computed must not read as a measurement.
+    try:
+        _dc_dom, _, _ = _resolve_run_cut(getattr(cfg, "domain", "") or "")
+        _dc_def, _, _ = _resolve_run_cut(DEFAULT_SEVERITY_DOMAIN)
+        mode_effects["domain_cut_enforced"] = _domain_cut_effect(
+            registry.entries, CRITICAL_SEVERITY_THRESHOLD, _dc_dom, _dc_def)
+    except Exception as _dcx:                                      # noqa: BLE001
+        mode_effects["domain_cut_enforced"]["error"] = f"{type(_dcx).__name__}: {_dcx}"
     result["mode_effects"] = mode_effects
 
     # ── C18: every capability lookup that fell back, with its stable identity ──

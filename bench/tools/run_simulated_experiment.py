@@ -456,6 +456,15 @@ def build_parser() -> argparse.ArgumentParser:
     # MEASURED AS REACHED BEFORE IT WAS BUILT, over 2,994 archived entries in 59
     # runs: 7 A4 releases change. Producer:
     # `scripts/would_the_severity_promotion_reach_anything_2026-10-15.py`.
+    #: ★ THE OPT-IN HAD NO PRODUCER UNTIL 2026-11-26. See
+    #: `RunnerConfig.domain_cut_enforced`: the field was read by getattr and
+    #: recorded in the run artefact, but nothing outside a test double could
+    #: set it, so the switch could not be thrown. Found by the free `cc2`
+    #: seat in the joint panel round and confirmed by execution.
+    ap.add_argument("--domain-cut-enforced", action="store_true",
+                    help="gate CRITICAL at the run domain's own declared "
+                         "cut instead of the default-domain cut (default: "
+                         "the domain cut is resolved and recorded only)")
     ap.add_argument("--severity-spec", action="store_true",
                     help="make the appendix section 7.7 severity specification "
                          "DECIDE the A4 door instead of merely being recorded "
@@ -950,6 +959,10 @@ def main() -> int:
         latent_tagger_enabled=not args.no_severity_calibration,
         # See `--severity-spec` above and `RunnerConfig.severity_spec_enabled`.
         severity_spec_enabled=bool(getattr(args, "severity_spec", False)),
+        # See `--domain-cut-enforced` above and
+        # `RunnerConfig.domain_cut_enforced`. Without this line the flag
+        # would parse and change nothing, which is the same defect again.
+        domain_cut_enforced=bool(getattr(args, "domain_cut_enforced", False)),
         # ── COMMISSIONED 2026-09-21 ON THE FOUNDER'S INSTRUCTION ───────────
         # He ruled: "enable it all now and test it in the next simulated run
         # and add them all to the programme of study". These 2 are the only

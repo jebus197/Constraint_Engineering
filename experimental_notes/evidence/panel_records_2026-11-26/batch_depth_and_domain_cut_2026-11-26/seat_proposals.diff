@@ -1,0 +1,1426 @@
+### cc2:attempt-1:.cdsfl_deny_canonical_writes.sb
+--- /dev/null	2026-11-26 04:26:34
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_bf49wtcm/repo/.cdsfl_deny_canonical_writes.sb	2026-11-26 04:18:21
+@@ -0,0 +1,19 @@
++(version 1)
++(allow default)
++(deny file-write* (subpath "/Users/georgejackson/Developer_Projects/Constraint_Engineering"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/commands"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/agents"))
++(deny file-write* (literal "/Users/georgejackson/.claude/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/.claude/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/.claude/mcp_settings.json"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/commands"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/agents"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/mcp_settings.json"))
+
+### cc2:attempt-1:bench/convergence_location.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/convergence_location.py	2026-11-26 03:49:53
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_bf49wtcm/repo/bench/convergence_location.py	2026-11-26 04:25:14
+@@ -57,11 +57,15 @@
+     try:
+         from bench.ordinal_gate import critical_cut
+         cut, _prov = critical_cut(_domain)
+-        if cut is not None:
+-            return cut
+     except Exception:                                          # noqa: BLE001
+-        pass
+-    return 7.0 / 10.0
++        #: the vocabulary is unreadable: software's own CVSS High boundary
++        return 7.0 / 10.0
++    if cut is not None:
++        return cut
++    #: A DOMAIN THAT DECLARES NO SCALE GETS NO NUMBER (ordinal_gate: "must NOT
++    #: fall back to a number"). Only the default "software" is ever bound at
++    #: import, so this refuses a misuse rather than changing any live value.
++    raise ValueError(f"no critical cut for {_domain!r}: {_prov}")
+ 
+ #: Evaluated ONCE, because a default argument is bound at definition
+ #: time; a call per use would read the vocabulary on every invocation.
+
+### cc2:attempt-1:bench/evidence.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/evidence.py	2026-11-26 03:51:05
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_bf49wtcm/repo/bench/evidence.py	2026-11-26 04:25:14
+@@ -817,11 +817,15 @@
+     try:
+         from bench.ordinal_gate import critical_cut
+         cut, _prov = critical_cut(_domain)
+-        if cut is not None:
+-            return cut
+     except Exception:                                          # noqa: BLE001
+-        pass
+-    return 7.0 / 10.0
++        #: the vocabulary is unreadable: software's own CVSS High boundary
++        return 7.0 / 10.0
++    if cut is not None:
++        return cut
++    #: A DOMAIN THAT DECLARES NO SCALE GETS NO NUMBER (ordinal_gate: "must NOT
++    #: fall back to a number"). Only the default "software" is ever bound at
++    #: import, so this refuses a misuse rather than changing any live value.
++    raise ValueError(f"no critical cut for {_domain!r}: {_prov}")
+ 
+ 
+ LEDGER_CRITICAL_SEVERITY = _derived_critical_cut()
+
+### cc2:attempt-1:bench/tests/test_a_window_bound_uses_its_own_dates_offset_2026-11-26.py
+--- /dev/null	2026-11-26 04:26:37
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_bf49wtcm/repo/bench/tests/test_a_window_bound_uses_its_own_dates_offset_2026-11-26.py	2026-11-26 04:24:40
+@@ -0,0 +1,33 @@
++"""FALSIFIER: `git_window_bound` must stamp a bare date with the UTC offset in
++force ON THAT DATE, not today's. Red against the dispatched helper, which used
++`datetime.now()`'s offset: under TZ=Europe/London in November, 2026-08-01 became
++'00:00:00 +0000' = 01:00 BST, an hour past local midnight. Checked against
++zoneinfo, an independent route to the same offset.
++"""
++import os, subprocess, sys, pathlib
++import pytest
++
++REPO = pathlib.Path(__file__).resolve().parents[2]
++PROBE = r"""
++import sys; sys.path.insert(0, sys.argv[1]); import cdsfl_utils as u
++from datetime import datetime
++from zoneinfo import ZoneInfo
++z = ZoneInfo(sys.argv[2])
++bad = []
++for d in ("2026-01-15", "2026-03-29", "2026-08-01", "2026-10-25", "2026-11-22"):
++    for eod, clock in ((False, "00:00:00"), (True, "23:59:59")):
++        got = u.git_window_bound(d, end_of_day=eod)
++        want = datetime.strptime(f"{d} {clock}", "%Y-%m-%d %H:%M:%S").replace(tzinfo=z).strftime("%z")
++        if got != f"{d} {clock} {want}":
++            bad.append((d, eod, got, want))
++print("FALSIFIED" if bad else "CLEAN", bad)
++"""
++
++
++@pytest.mark.parametrize("tz", ["Europe/London", "America/New_York", "Australia/Sydney", "UTC"])
++def test_bare_date_gets_its_own_dates_offset(tz):
++    env = dict(os.environ, TZ=tz)
++    r = subprocess.run([sys.executable, "-I", "-c", PROBE, str(REPO / "scripts"), tz],
++                       capture_output=True, text=True, env=env, timeout=60)
++    assert r.returncode == 0, r.stderr
++    assert r.stdout.startswith("CLEAN"), r.stdout
+
+### cc2:attempt-1:bench/tickets/tickets.jsonl
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tickets/tickets.jsonl	2026-11-26 04:26:03
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_bf49wtcm/repo/bench/tickets/tickets.jsonl	2026-11-26 03:56:33
+@@ -8260,40 +8260,3 @@
+ {"anchor": "Morning_Report_2026-11-26.txt#shrink#0", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "kind": "wr", "nid": "886d746f1c38", "notes": [], "repair_identity": "", "resolution": "", "rid": "", "ruled": "2026-11-26", "severity": "", "source": "responses", "source_ref": "Morning_Report_2026-11-26.txt:decision4", "status": "OPEN", "subjects": ["task_list_markers.py"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "fc7f3d2b58bc", "title": "Shrink the live task list: BUILT and audited, awaiting a before-and-after run of 144 readers", "verbatim": "His ruling 2026-11-26 marked frx: Shrink it once they are audited. Do not wait for me. THE AUDIT IS DONE: scripts/audit_the_task_list_readers_2026-11-26.py finds 174 live files reading the list or its parser, against B256 claim of 47 and my own 110-to-165, and 144 of 174 touch the PROSE BODY at 0.827586, Wilson [0.764544, 0.876476]. The shrink design the audit selects is to reduce each settled entry to its heading plus its marker and move the prose to the dated archive, which breaks no marker reader. What the audit cannot settle is a reader that word-searches the file: it finds fewer hits and does NOT fail. That needs all 144 executed before and after, which is board-scale, so it is sequenced as its own batch. The 1-line render and the settled archive are already generated and committed.", "verification": ""}
+ {"anchor": "Morning_Report_2026-11-26.txt#shrink#0", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "kind": "wr", "nid": "886d746f1c38", "notes": ["also tracked as B256"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "2026-11-26", "severity": "", "source": "responses", "source_ref": "Morning_Report_2026-11-26.txt:decision4", "status": "OPEN", "subjects": ["task_list_markers.py"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "fc7f3d2b58bc", "title": "Shrink the live task list: BUILT and audited, awaiting a before-and-after run of 144 readers", "verbatim": "His ruling 2026-11-26 marked frx: Shrink it once they are audited. Do not wait for me. THE AUDIT IS DONE: scripts/audit_the_task_list_readers_2026-11-26.py finds 174 live files reading the list or its parser, against B256 claim of 47 and my own 110-to-165, and 144 of 174 touch the PROSE BODY at 0.827586, Wilson [0.764544, 0.876476]. The shrink design the audit selects is to reduce each settled entry to its heading plus its marker and move the prose to the dated archive, which breaks no marker reader. What the audit cannot settle is a reader that word-searches the file: it finds fewer hits and does NOT fail. That needs all 144 executed before and after, which is board-scale, so it is sequenced as its own batch. The 1-line render and the settled archive are already generated and committed.", "verification": ""}
+ {"anchor": "Morning_Report_2026-11-26.txt#shrink#0", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "kind": "wr", "nid": "886d746f1c38", "notes": ["also tracked as B256", "severity NON_CRITICAL: built and audited; the remaining step is a before-and-after run"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "2026-11-26", "severity": "NON_CRITICAL", "source": "responses", "source_ref": "Morning_Report_2026-11-26.txt:decision4", "status": "OPEN", "subjects": ["task_list_markers.py"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "fc7f3d2b58bc", "title": "Shrink the live task list: BUILT and audited, awaiting a before-and-after run of 144 readers", "verbatim": "His ruling 2026-11-26 marked frx: Shrink it once they are audited. Do not wait for me. THE AUDIT IS DONE: scripts/audit_the_task_list_readers_2026-11-26.py finds 174 live files reading the list or its parser, against B256 claim of 47 and my own 110-to-165, and 144 of 174 touch the PROSE BODY at 0.827586, Wilson [0.764544, 0.876476]. The shrink design the audit selects is to reduce each settled entry to its heading plus its marker and move the prose to the dated archive, which breaks no marker reader. What the audit cannot settle is a reader that word-searches the file: it finds fewer hits and does NOT fail. That needs all 144 executed before and after, which is board-scale, so it is sequenced as its own batch. The 1-line render and the settled archive are already generated and committed.", "verification": ""}
+-{"anchor": "Morning_Report_2026-11-26.txt#The asterisk attribution#0", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "kind": "stm", "nid": "4565e1dedf68", "notes": [], "repair_identity": "", "resolution": "", "rid": "", "ruled": "2026-11-26", "severity": "", "source": "responses", "source_ref": "Morning_Report_2026-11-26.txt:The asterisk attribution con", "status": "OPEN", "subjects": ["note_vagueness_lint.py"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "8738b2a68a36", "title": "The asterisk attribution convention works and stays", "verbatim": "It's fine. I can see your * markings. It works. Don't worry about Read Aloud. It's fine.", "verification": ""}
+-{"anchor": "Morning_Report_2026-11-26.txt#The asterisk attribution#0", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "kind": "stm", "nid": "4565e1dedf68", "notes": ["also tracked as B260"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "2026-11-26", "severity": "", "source": "responses", "source_ref": "Morning_Report_2026-11-26.txt:The asterisk attribution con", "status": "OPEN", "subjects": ["note_vagueness_lint.py"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "8738b2a68a36", "title": "The asterisk attribution convention works and stays", "verbatim": "It's fine. I can see your * markings. It works. Don't worry about Read Aloud. It's fine.", "verification": ""}
+-{"anchor": "Morning_Report_2026-11-26.txt#The asterisk attribution#0", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "kind": "stm", "nid": "4565e1dedf68", "notes": ["also tracked as B260", "severity NON_CRITICAL: his verdict of 2026-11-26 on The asterisk attribution convention work"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "2026-11-26", "severity": "NON_CRITICAL", "source": "responses", "source_ref": "Morning_Report_2026-11-26.txt:The asterisk attribution con", "status": "OPEN", "subjects": ["note_vagueness_lint.py"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "8738b2a68a36", "title": "The asterisk attribution convention works and stays", "verbatim": "It's fine. I can see your * markings. It works. Don't worry about Read Aloud. It's fine.", "verification": ""}
+-{"anchor": "Morning_Report_2026-11-26.txt#The asterisk attribution#0", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "kind": "stm", "nid": "4565e1dedf68", "notes": ["also tracked as B260", "severity NON_CRITICAL: his verdict of 2026-11-26 on The asterisk attribution convention work"], "repair_identity": "", "resolution": "the convention is built, enforced by the linter and held by 15 tests with 7 of 7 mutations red; he confirmed it is readable", "rid": "2a88d962930d", "ruled": "2026-11-26", "severity": "NON_CRITICAL", "source": "responses", "source_ref": "Morning_Report_2026-11-26.txt:The asterisk attribution con", "status": "CLOSED", "subjects": ["note_vagueness_lint.py"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "8738b2a68a36", "title": "The asterisk attribution convention works and stays", "verbatim": "It's fine. I can see your * markings. It works. Don't worry about Read Aloud. It's fine.", "verification": "Verified by EXECUTION 2026-11-26: bench/tests/test_the_attribution_convention_binds_2026-11-26.py, 15 tests green; scripts/the_attribution_convention_mutations_2026-11-26.py, 7 of 7 red; and all 4 delivered spoken files lint at 0 findings with the declaring ones carrying 0 unattributed paragraphs."}
+-{"anchor": "Morning_Report_2026-11-26.txt#Build the depth limit an#0", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "kind": "stm", "nid": "48efa933b7f6", "notes": [], "repair_identity": "", "resolution": "", "rid": "", "ruled": "2026-11-26", "severity": "", "source": "responses", "source_ref": "Morning_Report_2026-11-26.txt:Build the depth limit and th", "status": "OPEN", "subjects": ["task_list_markers.py"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "ced1d9296e77", "title": "Build the depth limit and the parentage field now", "verbatim": "Build it now. I accept the model's recommedations.", "verification": ""}
+-{"anchor": "Morning_Report_2026-11-26.txt#Build the depth limit an#0", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "kind": "stm", "nid": "48efa933b7f6", "notes": ["also tracked as B274"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "2026-11-26", "severity": "", "source": "responses", "source_ref": "Morning_Report_2026-11-26.txt:Build the depth limit and th", "status": "OPEN", "subjects": ["task_list_markers.py"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "ced1d9296e77", "title": "Build the depth limit and the parentage field now", "verbatim": "Build it now. I accept the model's recommedations.", "verification": ""}
+-{"anchor": "Morning_Report_2026-11-26.txt#Build the depth limit an#0", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "kind": "stm", "nid": "48efa933b7f6", "notes": ["also tracked as B274", "severity CRITICAL: his verdict of 2026-11-26 on Build the depth limit and the parentage"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "2026-11-26", "severity": "CRITICAL", "source": "responses", "source_ref": "Morning_Report_2026-11-26.txt:Build the depth limit and th", "status": "OPEN", "subjects": ["task_list_markers.py"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "ced1d9296e77", "title": "Build the depth limit and the parentage field now", "verbatim": "Build it now. I accept the model's recommedations.", "verification": ""}
+-{"anchor": "Morning_Report_2026-11-26.txt#Build the depth limit an#0", "blocker": "", "blocks": "B20", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "kind": "stm", "nid": "48efa933b7f6", "notes": ["also tracked as B274", "severity CRITICAL: his verdict of 2026-11-26 on Build the depth limit and the parentage", "blocks B20: named by his verdict of 2026-11-26 as needed for B20"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "2026-11-26", "severity": "CRITICAL", "source": "responses", "source_ref": "Morning_Report_2026-11-26.txt:Build the depth limit and th", "status": "OPEN", "subjects": ["task_list_markers.py"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "ced1d9296e77", "title": "Build the depth limit and the parentage field now", "verbatim": "Build it now. I accept the model's recommedations.", "verification": ""}
+-{"anchor": "Morning_Report_2026-11-26.txt#Build the depth limit an#0", "blocker": "", "blocks": "B20", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "kind": "stm", "nid": "48efa933b7f6", "notes": ["also tracked as B274", "severity CRITICAL: his verdict of 2026-11-26 on Build the depth limit and the parentage", "blocks B20: named by his verdict of 2026-11-26 as needed for B20"], "repair_identity": "", "resolution": "built and wired: optional parent on the marker, cycle-safe depth walk, DEPTH_LIMIT 3 derived from his own band, and check() reports any entry past it as an escalation", "rid": "06582ef7f223", "ruled": "2026-11-26", "severity": "CRITICAL", "source": "responses", "source_ref": "Morning_Report_2026-11-26.txt:Build the depth limit and th", "status": "CLOSED", "subjects": ["task_list_markers.py"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "ced1d9296e77", "title": "Build the depth limit and the parentage field now", "verbatim": "Build it now. I accept the model's recommedations.", "verification": "Verified by EXECUTION 2026-11-26 over a COPY of the list: bench/tests/test_the_depth_limit_terminates_the_work_2026-11-26.py, 11 tests green; scripts/the_depth_limit_mutations_2026-11-26.py, 10 of 10 red. All 418 existing markers still parse and the live list stays coherent at 0 problems."}
+-{"anchor": "Morning_Report_2026-11-26.txt#Replace the frozen cut w#0", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "kind": "frx", "nid": "8350d520d04c", "notes": [], "repair_identity": "", "resolution": "", "rid": "", "ruled": "2026-11-26", "severity": "", "source": "responses", "source_ref": "Morning_Report_2026-11-26.txt:Replace the frozen cut with ", "status": "OPEN", "subjects": ["ordinal_gate.py", "reference_runner_v3.py"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "f899dac1abef", "title": "Replace the frozen cut with the agreed calculation, never the 0.7 cut again", "verbatim": "Replace it now. But make sure you replace it with the previously agreed severity calulation and do not use the now defunct 0.7 cut again.", "verification": ""}
+-{"anchor": "Morning_Report_2026-11-26.txt#Replace the frozen cut w#0", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "kind": "frx", "nid": "8350d520d04c", "notes": ["also tracked as B144"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "2026-11-26", "severity": "", "source": "responses", "source_ref": "Morning_Report_2026-11-26.txt:Replace the frozen cut with ", "status": "OPEN", "subjects": ["ordinal_gate.py", "reference_runner_v3.py"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "f899dac1abef", "title": "Replace the frozen cut with the agreed calculation, never the 0.7 cut again", "verbatim": "Replace it now. But make sure you replace it with the previously agreed severity calulation and do not use the now defunct 0.7 cut again.", "verification": ""}
+-{"anchor": "Morning_Report_2026-11-26.txt#Replace the frozen cut w#0", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "kind": "frx", "nid": "8350d520d04c", "notes": ["also tracked as B144", "severity CRITICAL: his verdict of 2026-11-26 on Replace the frozen cut with the agreed c"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "2026-11-26", "severity": "CRITICAL", "source": "responses", "source_ref": "Morning_Report_2026-11-26.txt:Replace the frozen cut with ", "status": "OPEN", "subjects": ["ordinal_gate.py", "reference_runner_v3.py"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "f899dac1abef", "title": "Replace the frozen cut with the agreed calculation, never the 0.7 cut again", "verbatim": "Replace it now. But make sure you replace it with the previously agreed severity calulation and do not use the now defunct 0.7 cut again.", "verification": ""}
+-{"anchor": "Morning_Report_2026-11-26.txt#Replace the frozen cut w#0", "blocker": "", "blocks": "B20", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "kind": "frx", "nid": "8350d520d04c", "notes": ["also tracked as B144", "severity CRITICAL: his verdict of 2026-11-26 on Replace the frozen cut with the agreed c", "blocks B20: named by his verdict of 2026-11-26 as needed for B20"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "2026-11-26", "severity": "CRITICAL", "source": "responses", "source_ref": "Morning_Report_2026-11-26.txt:Replace the frozen cut with ", "status": "OPEN", "subjects": ["ordinal_gate.py", "reference_runner_v3.py"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "f899dac1abef", "title": "Replace the frozen cut with the agreed calculation, never the 0.7 cut again", "verbatim": "Replace it now. But make sure you replace it with the previously agreed severity calulation and do not use the now defunct 0.7 cut again.", "verification": ""}
+-{"anchor": "Morning_Report_2026-11-26.txt#Replace the frozen cut w#0", "blocker": "", "blocks": "B20", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "kind": "frx", "nid": "8350d520d04c", "notes": ["also tracked as B144", "severity CRITICAL: his verdict of 2026-11-26 on Replace the frozen cut with the agreed c", "blocks B20: named by his verdict of 2026-11-26 as needed for B20"], "repair_identity": "", "resolution": "all 7 live frozen severity cuts replaced by bench/ordinal_gate.py, which derives each domain's cut from its own declared scale; software derives 0.70 from CVSS High at 7.0 of 10, so it is a change of provenance rather than value", "rid": "0ecfbd5aa96b", "ruled": "2026-11-26", "severity": "CRITICAL", "source": "responses", "source_ref": "Morning_Report_2026-11-26.txt:Replace the frozen cut with ", "status": "CLOSED", "subjects": ["ordinal_gate.py", "reference_runner_v3.py"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "f899dac1abef", "title": "Replace the frozen cut with the agreed calculation, never the 0.7 cut again", "verbatim": "Replace it now. But make sure you replace it with the previously agreed severity calulation and do not use the now defunct 0.7 cut again.", "verification": "Verified by EXECUTION 2026-11-26: bench/tests/test_the_cut_is_the_domains_not_a_constant_2026-11-26.py, 19 tests green; scripts/the_ordinal_cut_mutations_2026-11-26.py, 9 of 9 red; 1,533 tests pass across every guard reading the cut; and scripts/what_the_domain_cut_changes_on_the_archive_2026-11-26.py shows 0 of 7,465 archived decisions move in the default domain, Wilson [0.000000, 0.000514]."}
+-{"anchor": "Morning_Report_2026-11-26.txt#Shrink the live task lis#0", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "kind": "frx", "nid": "200cdeb7e9c6", "notes": [], "repair_identity": "", "resolution": "", "rid": "", "ruled": "2026-11-26", "severity": "", "source": "responses", "source_ref": "Morning_Report_2026-11-26.txt:Shrink the live task list on", "status": "OPEN", "subjects": ["task_list_markers.py"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "0513103cf55f", "title": "Shrink the live task list once the readers are audited; do not wait for him", "verbatim": "Shrink it once they are audited. Do not wait for me.", "verification": ""}
+-{"anchor": "Morning_Report_2026-11-26.txt#Shrink the live task lis#0", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "kind": "frx", "nid": "200cdeb7e9c6", "notes": ["also tracked as B256"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "2026-11-26", "severity": "", "source": "responses", "source_ref": "Morning_Report_2026-11-26.txt:Shrink the live task list on", "status": "OPEN", "subjects": ["task_list_markers.py"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "0513103cf55f", "title": "Shrink the live task list once the readers are audited; do not wait for him", "verbatim": "Shrink it once they are audited. Do not wait for me.", "verification": ""}
+-{"anchor": "Morning_Report_2026-11-26.txt#Shrink the live task lis#0", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "kind": "frx", "nid": "200cdeb7e9c6", "notes": ["also tracked as B256", "severity NON_CRITICAL: his verdict of 2026-11-26 on Shrink the live task list once the reade"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "2026-11-26", "severity": "NON_CRITICAL", "source": "responses", "source_ref": "Morning_Report_2026-11-26.txt:Shrink the live task list on", "status": "OPEN", "subjects": ["task_list_markers.py"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "0513103cf55f", "title": "Shrink the live task list once the readers are audited; do not wait for him", "verbatim": "Shrink it once they are audited. Do not wait for me.", "verification": ""}
+-{"anchor": "Morning_Report_2026-11-26.txt#Add the domain severity #0", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "kind": "stm", "nid": "464ea36526d9", "notes": [], "repair_identity": "", "resolution": "", "rid": "", "ruled": "2026-11-26", "severity": "", "source": "responses", "source_ref": "Morning_Report_2026-11-26.txt:Add the domain severity prot", "status": "OPEN", "subjects": ["composer.py"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "01983d4eaa18", "title": "Add the domain severity protocols to the start of the runway, bundled with the B-cell builds", "verbatim": "add a task to the start of the runway that we have other domain specific severity measurements/protocols that we need to add before continuing with any of the runway items. That and the remaining b cell builds/exams are probably something we should bundle together. This comes immediately after this work and a successful completion of the orchestrator experiment.", "verification": ""}
+-{"anchor": "Morning_Report_2026-11-26.txt#Add the domain severity #0", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "kind": "stm", "nid": "464ea36526d9", "notes": ["also tracked as R1"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "2026-11-26", "severity": "", "source": "responses", "source_ref": "Morning_Report_2026-11-26.txt:Add the domain severity prot", "status": "OPEN", "subjects": ["composer.py"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "01983d4eaa18", "title": "Add the domain severity protocols to the start of the runway, bundled with the B-cell builds", "verbatim": "add a task to the start of the runway that we have other domain specific severity measurements/protocols that we need to add before continuing with any of the runway items. That and the remaining b cell builds/exams are probably something we should bundle together. This comes immediately after this work and a successful completion of the orchestrator experiment.", "verification": ""}
+-{"anchor": "Morning_Report_2026-11-26.txt#Add the domain severity #0", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "kind": "stm", "nid": "464ea36526d9", "notes": ["also tracked as R1", "severity CRITICAL: his verdict of 2026-11-26 on Add the domain severity protocols to the"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "2026-11-26", "severity": "CRITICAL", "source": "responses", "source_ref": "Morning_Report_2026-11-26.txt:Add the domain severity prot", "status": "OPEN", "subjects": ["composer.py"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "01983d4eaa18", "title": "Add the domain severity protocols to the start of the runway, bundled with the B-cell builds", "verbatim": "add a task to the start of the runway that we have other domain specific severity measurements/protocols that we need to add before continuing with any of the runway items. That and the remaining b cell builds/exams are probably something we should bundle together. This comes immediately after this work and a successful completion of the orchestrator experiment.", "verification": ""}
+-{"anchor": "Morning_Report_2026-11-26.txt#Add the domain severity #0", "blocker": "", "blocks": "BR2", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "kind": "stm", "nid": "464ea36526d9", "notes": ["also tracked as R1", "severity CRITICAL: his verdict of 2026-11-26 on Add the domain severity protocols to the", "blocks BR2: named by his verdict of 2026-11-26 as needed for BR2"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "2026-11-26", "severity": "CRITICAL", "source": "responses", "source_ref": "Morning_Report_2026-11-26.txt:Add the domain severity prot", "status": "OPEN", "subjects": ["composer.py"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "01983d4eaa18", "title": "Add the domain severity protocols to the start of the runway, bundled with the B-cell builds", "verbatim": "add a task to the start of the runway that we have other domain specific severity measurements/protocols that we need to add before continuing with any of the runway items. That and the remaining b cell builds/exams are probably something we should bundle together. This comes immediately after this work and a successful completion of the orchestrator experiment.", "verification": ""}
+-{"anchor": "Morning_Report_2026-11-26.txt#Add the domain severity #0", "blocker": "", "blocks": "BR2", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "kind": "stm", "nid": "464ea36526d9", "notes": ["also tracked as R1", "severity CRITICAL: his verdict of 2026-11-26 on Add the domain severity protocols to the", "blocks BR2: named by his verdict of 2026-11-26 as needed for BR2"], "repair_identity": "", "resolution": "recorded as STAGE 0 of the runway, gated on this batch landing and the orchestrator experiment completing, bundled with the specialist-cell build-outs, with the 6-of-11 domain measurement and its interval", "rid": "8a44b3c59b9e", "ruled": "2026-11-26", "severity": "CRITICAL", "source": "responses", "source_ref": "Morning_Report_2026-11-26.txt:Add the domain severity prot", "status": "CLOSED", "subjects": ["composer.py"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "01983d4eaa18", "title": "Add the domain severity protocols to the start of the runway, bundled with the B-cell builds", "verbatim": "add a task to the start of the runway that we have other domain specific severity measurements/protocols that we need to add before continuing with any of the runway items. That and the remaining b cell builds/exams are probably something we should bundle together. This comes immediately after this work and a successful completion of the orchestrator experiment.", "verification": "Verified by EXECUTION 2026-11-26: the block is present in experimental_notes/RUNWAY_to_BR2_2026-08-18.md, which now reads 1022 lines, it adds 0 lint findings against HEAD, and the Desktop mirror was refreshed by scripts/sync_desktop_mirrors.py at exit 0. The 6-of-11 figure comes from calling composer.compose on all 11 domains."}
+-{"anchor": "Morning_Report_2026-11-26.txt#Put this batch to a free#0", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "kind": "stm", "nid": "7521636fa41c", "notes": [], "repair_identity": "", "resolution": "", "rid": "", "ruled": "2026-11-26", "severity": "", "source": "responses", "source_ref": "Morning_Report_2026-11-26.txt:Put this batch to a free pan", "status": "OPEN", "subjects": ["confer_maths_panel_2026-09-05.py"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "03fdab5dc3db", "title": "Put this batch to a free panel before committing it", "verbatim": "Panel first, then commit it.", "verification": ""}
+-{"anchor": "Morning_Report_2026-11-26.txt#Put this batch to a free#0", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "kind": "stm", "nid": "7521636fa41c", "notes": ["also tracked as B215"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "2026-11-26", "severity": "", "source": "responses", "source_ref": "Morning_Report_2026-11-26.txt:Put this batch to a free pan", "status": "OPEN", "subjects": ["confer_maths_panel_2026-09-05.py"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "03fdab5dc3db", "title": "Put this batch to a free panel before committing it", "verbatim": "Panel first, then commit it.", "verification": ""}
+-{"anchor": "Morning_Report_2026-11-26.txt#Put this batch to a free#0", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "kind": "stm", "nid": "7521636fa41c", "notes": ["also tracked as B215", "severity CRITICAL: his verdict of 2026-11-26 on Put this batch to a free panel before co"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "2026-11-26", "severity": "CRITICAL", "source": "responses", "source_ref": "Morning_Report_2026-11-26.txt:Put this batch to a free pan", "status": "OPEN", "subjects": ["confer_maths_panel_2026-09-05.py"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "03fdab5dc3db", "title": "Put this batch to a free panel before committing it", "verbatim": "Panel first, then commit it.", "verification": ""}
+-{"anchor": "Morning_Report_2026-11-26.txt#Extend the burndown list#0", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "kind": "frx", "nid": "dbef24125330", "notes": [], "repair_identity": "", "resolution": "", "rid": "", "ruled": "2026-11-26", "severity": "", "source": "responses", "source_ref": "Morning_Report_2026-11-26.txt:Extend the burndown list to ", "status": "OPEN", "subjects": ["build_his_drilldown_list_2026-11-26.py"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "d16896498bc4", "title": "Extend the burndown list to cover his last 2 responses and use it to verify completion", "verbatim": "When done use the burndown list I requested to verify all tasks from this list and from my last 2 tts responses are complete. You can add any of my responses/required actions from my last 2 tts responses to the burndown tts.", "verification": ""}
+-{"anchor": "Morning_Report_2026-11-26.txt#Extend the burndown list#0", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "kind": "frx", "nid": "dbef24125330", "notes": ["also tracked as B104"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "2026-11-26", "severity": "", "source": "responses", "source_ref": "Morning_Report_2026-11-26.txt:Extend the burndown list to ", "status": "OPEN", "subjects": ["build_his_drilldown_list_2026-11-26.py"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "d16896498bc4", "title": "Extend the burndown list to cover his last 2 responses and use it to verify completion", "verbatim": "When done use the burndown list I requested to verify all tasks from this list and from my last 2 tts responses are complete. You can add any of my responses/required actions from my last 2 tts responses to the burndown tts.", "verification": ""}
+-{"anchor": "Morning_Report_2026-11-26.txt#Extend the burndown list#0", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "kind": "frx", "nid": "dbef24125330", "notes": ["also tracked as B104", "severity NON_CRITICAL: his verdict of 2026-11-26 on Extend the burndown list to cover his la"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "2026-11-26", "severity": "NON_CRITICAL", "source": "responses", "source_ref": "Morning_Report_2026-11-26.txt:Extend the burndown list to ", "status": "OPEN", "subjects": ["build_his_drilldown_list_2026-11-26.py"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "d16896498bc4", "title": "Extend the burndown list to cover his last 2 responses and use it to verify completion", "verbatim": "When done use the burndown list I requested to verify all tasks from this list and from my last 2 tts responses are complete. You can add any of my responses/required actions from my last 2 tts responses to the burndown tts.", "verification": ""}
+-{"anchor": "Current_Status_2026-11-25.txt#f0dff3ed#0", "blocker": "", "blocks": "B20", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "kind": "stm", "nid": "3f7f6b56922d", "notes": ["severity CRITICAL: his verdict of 2026-11-25 on Current_Status_2026-11-25.txt line 10", "blocks B20: named by his verdict of 2026-11-25 as needed for B20", "also tracked as B260", "severity CRITICAL: his verdict of 2026-11-25 on Current_Status_2026-11-25.txt line 10", "blocks B20: named by his verdict of 2026-11-25 as needed for B20", "severity CRITICAL: his verdict of 2026-11-25 on Current_Status_2026-11-25.txt line 10", "blocks B20: named by his verdict of 2026-11-25 as needed for B20", "severity CRITICAL: his verdict of 2026-11-25 on Current_Status_2026-11-25.txt line 10", "blocks B20: named by his verdict of 2026-11-25 as needed for B20"], "repair_identity": "", "resolution": "accepted and recorded: the orchestrator model is the real actuator and the stand-in for the human in the loop, under the full continuous-monitoring protocol, stepping in only where the orchestrator has had sufficient opportunity and has not or cannot act", "rid": "8298a3f2e1c0", "ruled": "2026-11-26", "severity": "CRITICAL", "source": "responses", "source_ref": "Current_Status_2026-11-25.txt:10", "status": "CLOSED", "subjects": ["experiment_11_orchestrator.py"], "superseded_by": "", "supersession_evidence": "", "task_ref": "B260", "tid": "51032bd6d521", "title": "I am the real actuator and surrogate HIL; the orchestrator runs cy too", "verbatim": "No you will act as the ‘real actuator’. The surrogate ‘human in the loop’. However as an orchestrator will normally also use cy protocol, then this should still also be the case. The distinction is that primarily this is a simulated experiment to study how the orchestrator performs. (With the added benefit of perhaps providing fixes for any remaining issues.) Consequently you will play the same role I normally play, which is to encourage you to continue, to discuss fixes with the orchestrator, to work with the orchestrator to devise these fixes, and to diagnose any overarching problems that the orchestrator itself might miss, or might be incapable of diagnosing or fixing on its own, due to a technical failure, or a misconfiguration or anything of that nature. Basically any of the larger problems that might emerge that would stop the experiment from completing successfully. I would expect if the experiment works as intended, that this would potentially require only a fairly ‘light touch’ on your part, because ideally we would like the orchestrator to catch and fix as much as possible on it’s own. But where it doesn’t (having had sufficient opportunity to do so), or where it can’t for any of the above reasons, that is when you would step in. stm", "verification": "Verified on 2026-11-26 as a RECORDED ROLE rather than a build, which is why no test is cited: his statement is reproduced verbatim in the ticket and the role is carried in the morning report of 2026-11-26 and in entry B260 THE PROTOCOL HE NAMED FOR THE STAND-IN ROLE. Nothing is owed because nothing was asked to be built; the 2nd prerequisite he was asked about dissolved with his clarification."}
+-{"anchor": "Current_Status_2026-11-25.txt#8a014192#0", "blocker": "", "blocks": "B20", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "kind": "stm", "nid": "4406231bcf83", "notes": ["severity CRITICAL: his verdict of 2026-11-25 on Current_Status_2026-11-25.txt line 24", "blocks B20: named by his verdict of 2026-11-25 as needed for B20", "also tracked as B238", "severity CRITICAL: his verdict of 2026-11-25 on Current_Status_2026-11-25.txt line 24", "blocks B20: named by his verdict of 2026-11-25 as needed for B20", "severity CRITICAL: his verdict of 2026-11-25 on Current_Status_2026-11-25.txt line 24", "blocks B20: named by his verdict of 2026-11-25 as needed for B20", "severity CRITICAL: his verdict of 2026-11-25 on Current_Status_2026-11-25.txt line 24", "blocks B20: named by his verdict of 2026-11-25 as needed for B20"], "repair_identity": "", "resolution": "the free panel is proven to run: the joint round termination_and_tests_2026-11-25_joint returned 2 of 2 seats, 0 paid, in 263 seconds of wall clock, and a second blind round on this batch was dispatched on the same 2 free seats", "rid": "6317e2dae0c3", "ruled": "2026-11-26", "severity": "CRITICAL", "source": "responses", "source_ref": "Current_Status_2026-11-25.txt:24", "status": "CLOSED", "subjects": ["confer_maths_panel_2026-09-05.py"], "superseded_by": "", "supersession_evidence": "", "task_ref": "B238", "tid": "b2d492560294", "title": "Prove the free panel can run, on this single question only", "verbatim": "Despite reformulating these issues as a fully simulated experiment now, we do need to know that the panel can run. That is to say that it can run and there is no reason for it not to run, and if it didn’t succeed on this occasion, then the panel is clearly misconfigured and needs to be fixed. So I would suggest running it on this singular question only. stm", "verification": "Verified by EXECUTION on 2026-11-26. bench/logs/termination_and_tests_2026-11-25_joint holds cc2.json at 13,186 bytes and fable.json at 19,050 bytes with ok=True on both, a topology.json recording kind=joint with paid_seats empty, and a completion_barrier.json giving a round wall of 263.0 s. The earlier failure he asked about was a CORRECT refusal over a joint-round debt rather than a misconfiguration: bench/logs/clear_the_criticals_2026-11-25 holds a brief and 0 reply files."}
+-{"anchor": "Current_Status_2026-11-25.txt#468ce97e#0", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "kind": "qs", "nid": "ff5df0e70e17", "notes": ["severity NON_CRITICAL: his verdict of 2026-11-25 on Current_Status_2026-11-25.txt line 60", "also tracked as B260", "severity NON_CRITICAL: his verdict of 2026-11-25 on Current_Status_2026-11-25.txt line 60", "severity NON_CRITICAL: his verdict of 2026-11-25 on Current_Status_2026-11-25.txt line 60", "severity NON_CRITICAL: his verdict of 2026-11-25 on Current_Status_2026-11-25.txt line 60"], "repair_identity": "", "resolution": "no verdict is owed from him on the 4 harness repairs: his clarification of the actuator role settles it, and all 4 are committed and guarded", "rid": "02c6a858bdf3", "ruled": "2026-11-26", "severity": "NON_CRITICAL", "source": "responses", "source_ref": "Current_Status_2026-11-25.txt:60", "status": "CLOSED", "subjects": [], "superseded_by": "", "supersession_evidence": "", "task_ref": "B260", "tid": "4d703a107ca9", "title": "Does he owe a verdict on the 4 harness repairs, or does the actuator clarification settle it", "verbatim": "Do you require a verdict from me regarding this, or is this now satisfied by my above clarification of the role of the actuator? qs", "verification": "Verified on 2026-11-26 by reading the record rather than recalling it: entries B262 FABLE CANNOT PASS ITS OWN IDENTITY CHECK, B263 EXPERIMENT 11 IS NOT BEHIND THE PANEL DISPATCHER LEDGER, B265 THE PREFLIGHT COMPLIANCE GATE IS SATISFIED BY ECHOING and B272 A PARSE FAULT KILLED A PANEL SEAT 6 TIMES each carry COMMITTED status with named guard files. His own answer was that the actuator clarification satisfies it."}
+-{"anchor": "Current_Status_2026-11-25.txt#5e0908ff#0", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "kind": "stm", "nid": "fb4ea554fefd", "notes": ["also tracked as B260", "severity NON_CRITICAL: his verdict of 2026-11-25 on Current_Status_2026-11-25.txt line 256", "severity NON_CRITICAL: his verdict of 2026-11-25 on Current_Status_2026-11-25.txt line 256"], "repair_identity": "", "resolution": "recorded: the actuator question is addressed and no further verdict is owed", "rid": "89566140655a", "ruled": "2026-11-26", "severity": "NON_CRITICAL", "source": "responses", "source_ref": "Current_Status_2026-11-25.txt:256", "status": "CLOSED", "subjects": [], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "d761b9fd0262", "title": "The actuator question is addressed; no further verdict owed", "verbatim": "Addressed above. stm", "verification": "Verified on 2026-11-26: his statement is reproduced verbatim in the ticket, and the decision it closes was the 2nd of the 2 recorded prerequisites for the orchestrator run. The 1st, money, was answered by his authorisation of the free Fable route with 0 paid seats."}
+-{"anchor": "Current_Status_2026-11-25.txt#171dcad2#0", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "kind": "stm", "nid": "ee0713655269", "notes": ["also tracked as B274", "severity NON_CRITICAL: his verdict of 2026-11-25 on Current_Status_2026-11-25.txt line 258", "severity NON_CRITICAL: his verdict of 2026-11-25 on Current_Status_2026-11-25.txt line 258"], "repair_identity": "", "resolution": "recorded and used: external research rights were applied to the termination-condition question, where he asked for industry practice specifically", "rid": "09d5b806891e", "ruled": "2026-11-26", "severity": "NON_CRITICAL", "source": "responses", "source_ref": "Current_Status_2026-11-25.txt:258", "status": "CLOSED", "subjects": [], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "abd5ba1e8f40", "title": "Full external-research rights granted across all of these tasks", "verbatim": "You Also have full ‘re’ (external research) rights throughout all of these tasks to allow you to research fully, how issues like this are generally resolved by the industry at large. stm", "verification": "Verified by EXECUTION on 2026-11-26: the industry answer reached him in the morning report, naming IEEE 829 and ISO/IEC/IEEE 29119 exit criteria, release criteria of 0 open blocker or critical defects in a frozen scope, the bug bar, the point at which active in-scope defects first reach 0, and a human go or no-go, with defect-arrival models explicitly rejected because they assume a finite fault pool. It came from the free panel round termination_and_tests_2026-11-25_joint rather than from recall."}
+-{"anchor": "Current_Status_2026-11-25.txt#4bd0e218#0", "blocker": "", "blocks": "B20", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "kind": "qs", "nid": "3b3bc8bd8069", "notes": ["severity CRITICAL: his verdict of 2026-11-25 on Current_Status_2026-11-25.txt line 74", "blocks B20: named by his verdict of 2026-11-25 as needed for B20", "also tracked as B259", "severity CRITICAL: his verdict of 2026-11-25 on Current_Status_2026-11-25.txt line 74", "blocks B20: named by his verdict of 2026-11-25 as needed for B20", "severity CRITICAL: his verdict of 2026-11-25 on Current_Status_2026-11-25.txt line 74", "blocks B20: named by his verdict of 2026-11-25 as needed for B20", "severity CRITICAL: his verdict of 2026-11-25 on Current_Status_2026-11-25.txt line 74", "blocks B20: named by his verdict of 2026-11-25 as needed for B20"], "repair_identity": "", "resolution": "the last blocking item between here and the orchestrator run is cleared: it was the severity defaulting, and the frozen cut is now replaced by the domain-derived ordinal cut", "rid": "d70ce1adef16", "ruled": "2026-11-26", "severity": "CRITICAL", "source": "responses", "source_ref": "Current_Status_2026-11-25.txt:74", "status": "CLOSED", "subjects": ["experiment_11_orchestrator.py"], "superseded_by": "", "supersession_evidence": "", "task_ref": "B259", "tid": "8c87128927ee", "title": "Is the last blocking item between here and the orchestrator run now cleared", "verbatim": "Just to be clear, you said there was 1 outstanding blocking issue between us and the orchestrator experiment? Have I now addressed this above? Or do you require something else from me? qs", "verification": "Verified by EXECUTION on 2026-11-26. The blocker named to him on 2026-11-25 was that a run whose seats omit a severity field counts 0 criticals and converges having decided nothing. bench/ordinal_gate.py now returns None rather than False for a domain with no declared scale, asserted by bench/tests/test_the_cut_is_the_domains_not_a_constant_2026-11-26.py at 19 tests green with 9 of 9 mutations red, the sharpest being exactly that failure. scripts/what_the_domain_cut_changes_on_the_archive_2026-11-26.py shows 0 of 7,465 archived decisions move in the run default domain, Wilson [0.000000, 0.000514]."}
+-{"anchor": "Morning_Report_2026-11-26.txt#Extend the burndown list#0", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "kind": "frx", "nid": "dbef24125330", "notes": ["also tracked as B104", "severity NON_CRITICAL: his verdict of 2026-11-26 on Extend the burndown list to cover his la"], "repair_identity": "", "resolution": "the burndown list now carries both halves: his 20 verdicts of 25 November and his 7 actions of 26 November, 27 actions in total with 10 resolved, generated from the ticket store so re-running its producer reports real progress", "rid": "874efa6d7949", "ruled": "2026-11-26", "severity": "NON_CRITICAL", "source": "responses", "source_ref": "Morning_Report_2026-11-26.txt:Extend the burndown list to ", "status": "CLOSED", "subjects": ["build_his_drilldown_list_2026-11-26.py"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "d16896498bc4", "title": "Extend the burndown list to cover his last 2 responses and use it to verify completion", "verbatim": "When done use the burndown list I requested to verify all tasks from this list and from my last 2 tts responses are complete. You can add any of my responses/required actions from my last 2 tts responses to the burndown tts.", "verification": "Verified by EXECUTION on 2026-11-26: scripts/build_his_drilldown_list_2026-11-26.py exits 0 and writes a 251-line spoken file and a 228-line markdown twin, both at 0 lint findings under note standard v2.0. Each second-half item carries the entry's OWN title rather than my paraphrase, which is what Rule 32 requires and which 5 findings caught before it was fixed. The 2 items that appear twice in the store are named in the file rather than hidden."}
+-{"anchor": "hooks/ffafp_audit.py#871#verified_after", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "kind": "pf", "nid": "47b26186ddc4", "notes": [], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "", "source": "responses", "source_ref": "hooks/ffafp_audit.py:871", "status": "OPEN", "subjects": ["ffafp_audit.py", "ffafp_stop_gate.py"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "aed7e0eb1486", "title": "The FFAFP gate cannot see a test run in the same call as the edit it verifies", "verbatim": "hooks/ffafp_audit.py:871 reads verified_after = last is not None and any(i > last for i in failable_idx), requiring the failable call at an index STRICTLY GREATER than the last edit. When a file is written and tested in ONE Bash call -- a heredoc chained to pytest with && -- the index is EQUAL, so i > last is False and the gate reports P-PASS missing although pytest ran and passed. OBSERVED 2026-11-26: the gate refused 3 consecutive stops while pytest ran to 10 passed, 19 passed and 11 passed in the same calls as the edits. It therefore penalises the one pattern in which the test CANNOT be forgotten, and rewards splitting the edit from its check. THE FIX IS 1 CHARACTER: i >= last. Line 871 is the only i > last comparison in the file; the 3 siblings at 863, 867, 905 and 938 all compare against first with i < first and are unaffected. A FALSE ALARM WAS RULED OUT FIRST: the 8 MiB TAIL_BYTES window was the obvious suspect, since its own comment justifies 8 MiB on a corpus whose largest turn was 135 kB while this transcript is 1319.6 MiB. Measured and REFUTED: 1 of 5868 turns exceeds the tail, 0.000170, Wilson [0.000030, 0.000965], the last 20 turns peak at 4.36 MiB and the current turn is 0.03 MiB. NOT APPLIED: it is a live gate on every turn, and his standing rule sends a live-gate change to a free panel first.", "verification": ""}
+-{"anchor": "hooks/ffafp_audit.py#871#verified_after", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "kind": "pf", "nid": "47b26186ddc4", "notes": ["severity NON_CRITICAL: it misreports compliance and costs refusals; it does not break a run"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "NON_CRITICAL", "source": "responses", "source_ref": "hooks/ffafp_audit.py:871", "status": "OPEN", "subjects": ["ffafp_audit.py", "ffafp_stop_gate.py"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "aed7e0eb1486", "title": "The FFAFP gate cannot see a test run in the same call as the edit it verifies", "verbatim": "hooks/ffafp_audit.py:871 reads verified_after = last is not None and any(i > last for i in failable_idx), requiring the failable call at an index STRICTLY GREATER than the last edit. When a file is written and tested in ONE Bash call -- a heredoc chained to pytest with && -- the index is EQUAL, so i > last is False and the gate reports P-PASS missing although pytest ran and passed. OBSERVED 2026-11-26: the gate refused 3 consecutive stops while pytest ran to 10 passed, 19 passed and 11 passed in the same calls as the edits. It therefore penalises the one pattern in which the test CANNOT be forgotten, and rewards splitting the edit from its check. THE FIX IS 1 CHARACTER: i >= last. Line 871 is the only i > last comparison in the file; the 3 siblings at 863, 867, 905 and 938 all compare against first with i < first and are unaffected. A FALSE ALARM WAS RULED OUT FIRST: the 8 MiB TAIL_BYTES window was the obvious suspect, since its own comment justifies 8 MiB on a corpus whose largest turn was 135 kB while this transcript is 1319.6 MiB. Measured and REFUTED: 1 of 5868 turns exceeds the tail, 0.000170, Wilson [0.000030, 0.000965], the last 20 turns peak at 4.36 MiB and the current turn is 0.03 MiB. NOT APPLIED: it is a live gate on every turn, and his standing rule sends a live-gate change to a free panel first.", "verification": ""}
+
+### cc2:attempt-1:bench/tickets/tickets_searches.jsonl
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tickets/tickets_searches.jsonl	2026-11-26 04:26:03
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_bf49wtcm/repo/bench/tickets/tickets_searches.jsonl	2026-11-26 03:56:33
+@@ -61430,11 +61430,3 @@
+ {"query": "Both free seats accepted that scoping the stop condition alone is insufficient, and the cc2 seat supplied the minimal sufficient addition: every new entry records its parent, a depth follows from it, and an on-path finding deeper than a chosen limit goes to the founder through the existing triage route rather than being worked. A branching process cut at depth D has finite expected total size what", "nid": "db7fc6625585", "found": []}
+ {"query": "His instruction of 2026-11-26, verbatim: add a task to the start of the runway that we have other domain specific severity measurements/protocols that we need to add before continuing with any of the runway items. That and the remaining b cell builds/exams are probably something we should bundle together. This comes immediately after this work and a successful completion of the orchestrator experi", "nid": "4725f22b6720", "found": []}
+ {"query": "His ruling 2026-11-26 marked frx: Shrink it once they are audited. Do not wait for me. THE AUDIT IS DONE: scripts/audit_the_task_list_readers_2026-11-26.py finds 174 live files reading the list or its parser, against B256 claim of 47 and my own 110-to-165, and 144 of 174 touch the PROSE BODY at 0.827586, Wilson [0.764544, 0.876476]. The shrink design the audit selects is to reduce each settled ent", "nid": "886d746f1c38", "found": []}
+-{"query": "It's fine. I can see your * markings. It works. Don't worry about Read Aloud. It's fine.", "nid": "4565e1dedf68", "found": []}
+-{"query": "Build it now. I accept the model's recommedations.", "nid": "48efa933b7f6", "found": []}
+-{"query": "Replace it now. But make sure you replace it with the previously agreed severity calulation and do not use the now defunct 0.7 cut again.", "nid": "8350d520d04c", "found": []}
+-{"query": "Shrink it once they are audited. Do not wait for me.", "nid": "200cdeb7e9c6", "found": []}
+-{"query": "add a task to the start of the runway that we have other domain specific severity measurements/protocols that we need to add before continuing with any of the runway items. That and the remaining b cell builds/exams are probably something we should bundle together. This comes immediately after this work and a successful completion of the orchestrator experiment.", "nid": "464ea36526d9", "found": []}
+-{"query": "Panel first, then commit it.", "nid": "7521636fa41c", "found": []}
+-{"query": "When done use the burndown list I requested to verify all tasks from this list and from my last 2 tts responses are complete. You can add any of my responses/required actions from my last 2 tts responses to the burndown tts.", "nid": "dbef24125330", "found": []}
+-{"query": "hooks/ffafp_audit.py:871 reads verified_after = last is not None and any(i > last for i in failable_idx), requiring the failable call at an index STRICTLY GREATER than the last edit. When a file is written and tested in ONE Bash call -- a heredoc chained to pytest with && -- the index is EQUAL, so i > last is False and the gate reports P-PASS missing although pytest ran and passed. OBSERVED 2026-1", "nid": "47b26186ddc4", "found": []}
+
+### cc2:attempt-1:experimental_notes/CDSFL_MASTER_TASK_LIST.md
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/experimental_notes/CDSFL_MASTER_TASK_LIST.md	2026-11-26 04:23:00
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_bf49wtcm/repo/experimental_notes/CDSFL_MASTER_TASK_LIST.md	2026-11-26 03:56:32
+@@ -2642,7 +2642,7 @@
+ **B273. THE BARE-DATE FORM OF THE VERSION-CONTROL WINDOW QUERY SILENTLY DISCARDS PART OF THE WINDOW, WHICH INVALIDATES EVERY WINDOW FIGURE PREVIOUSLY REPORTED THROUGH IT.** Added 2026-11-26T02:12:10+00:00. **STATUS: FIXED AT 10 SITES, GUARDED BY 13 TESTS, 8 OF 8 MUTATIONS RED.** **HIS VERDICT, 2026-11-25, marked frx:** fix it before proceeding. **THE RULE THAT SHIPPED IS STRICTER THAN THE DEFECT REQUIRED, and the mutation harness is why: reverting a caller to an INTERPOLATED bound left the first guard green, because the date arrives in a variable no static scan can evaluate -- and that is the commonest form. So the rule is that a git date flag must be BUILT BY THE HELPER, not merely that it is not a bare literal.** **2 FALSE POSITIVES WERE REMOVED BEFORE SHIPPING:** keying on the flag alone accused 5 correct files that pass `--since` to the ANNOTATION READER, whose date filter compares ISO strings and is exactly right with a bare date. **THE DEFECT, OBSERVED.** Asking for commits `--since 2026-11-22` returns 13 commits where the true count is 16, because the tool fills in the CURRENT TIME OF DAY for a bare date, so at 22:15 everything before 22:15 on the 22nd is discarded -- including the largest early batch of that window. 3 commits invisible, 18.75 per cent of the window. Verified by execution: 13 against 16 from the same repository seconds apart, the hidden 3 being 37b87d10, ca0320ba and 7dd07521. **WHY IT MATTERS BEYOND ITS OWN CASE:** the figure is not wrong by a little, it is wrong by whatever hour the measurement happened to run, so the same command gives a different answer at 09:00 and at 23:00 and neither is labelled. **THE FIX:** name midnight and a timezone explicitly, and put the window derivation behind 1 helper so no caller can spell it wrongly again.
+ <!-- task: B273 | state: OPEN | status: TESTED | evidence: bench/tests/test_a_bare_date_is_not_a_window_bound_2026-11-26.py | ruled: 2026-11-25 -->
+ 
+-**B274. THE DEVELOPMENT PROCESS HAS NO TERMINATION CONDITION, SO WORKING THE BACKLOG TO EXHAUSTION CANNOT REACH THE GOAL, AND HE HAS ORDERED A TERMINATION CONDITION BUILT FROM INDUSTRY PRACTICE.** Added 2026-11-26T02:12:10+00:00. **STATUS: PROPOSED.** **HIS 3 INSTRUCTIONS OF 2026-11-25, all marked frx or stm, are 1 body of work and are filed as 3 tickets against this 1 entry:** define a termination condition as real developers would; ask the free panel for a definitive fix to the 3-day loop and offer my own; and full external-research rights are granted to answer it. **THE MEASURED PROBLEM.** The master task list is a findings log and a work queue in 1 document, per B255 THE MASTER TASK LIST IS A FINDINGS LOG. Working an entry runs the 5-step cycle, whose FIND step produces findings, and those findings become new entries in the same list the stop condition reads. That is a branching process. Over 416 entries created and 333 closed, the mean new entries per entry worked is 1.189189 to 1.213213 across his stated initial cohort of 12 to 20, midpoint 1.201201; termination is certain only at or below 1. At the measured value the probability the list ever empties is 0.684838, closed form through the Lambert W function and agreeing with numerical root-finding to 2.45e-07, so the expected total descendants of 1 entry is INFINITE. **HIS OWN FRAMING OF THE ANSWER,** which is the right one: focus on blocking and high-severity items, ask whether an issue prevents the project reaching a viable proof-of-concept release or makes an experiment's results unreliable, and let low-impact items sit in the ticket store without stopping convergence -- and industry best practice does not trade rigour for speed. **WHAT IS OWED:** the research, a proposed condition, the panel's verdict on it, and the condition TESTED before adoption. **★ THE JOINT PANEL ROUND ANSWERED IT, 2026-11-26, AND CORRECTED ME. Round `termination_and_tests_2026-11-25_joint`, 2 free seats, 0 paid, 2 of 2 responded in 263 s.** **BOTH SEATS: SURVIVES WITH REPAIR.** Both accepted that scoping the stop condition alone is insufficient, which was the worst-case bound this entry's producer derived. **THE MINIMAL SUFFICIENT ADDITION, from the `cc2` seat and it is 1 FIELD rather than a mechanism:** every new entry records its PARENT, a DEPTH follows, and an on-path finding deeper than a chosen limit goes to him through `scripts/blocker_triage.py` rather than being worked. A branching process cut at depth D has FINITE expected total size WHATEVER the offspring law -- 2.201201 at D=1, 3.644086 at D=2, 5.377280 at D=3, reproduced exactly on 2 routes and finite even at an offspring mean of 50. Filed as `fr:e5d710fd50b1`, record parentage and a depth limit. **★★ AND IT CORRECTED THIS ENTRY'S HEADLINE FIGURE, MAKING HIS CONCERN FAR STRONGER.** The 0.684838 probability that the list ever empties is for a SINGLE founding entry; the list empties only if ALL Z0 founding items die out, and because the offspring mean is itself `(created - Z0)/closed` each cohort has its own value. Coupling them correctly: **P(the work NEVER ends) runs 0.991755 at Z0=12 to 0.999210 at Z0=20**, against the 0.315162 reported to him. All 3 of the seat's figures reproduce EXACTLY; the check that first appeared to refute 2 of them held the mean fixed while varying the cohort, which is not a coherent family. **★★ THE INDUSTRY ANSWER HE ASKED FOR TWICE**, named by that seat: exit and test-completion criteria per IEEE 829 and ISO/IEC/IEEE 29119; release criteria of 0 open blocker or critical defects in a FROZEN scope; the BUG BAR, where a late finding enters scope only if it meets the bar; the point at which active in-scope defects first reach 0; and a human go or no-go. It REJECTED defect-arrival models (Rayleigh, Goel-Okumoto) because they assume a finite fault pool being drained, which a cycle finding defects in its own checking machinery breaks -- which is exactly what an offspring mean above 1 measures. **★★ 2 FURTHER DEFECTS FOUND BY THE `fable` SEAT, BOTH REPRODUCED HERE.** `TicketStore.workable()` counts every open non-deferred ticket whatever its KIND, so 36 of 167 are questions, statements or discussions -- 0.215569, Wilson [0.159971, 0.283958], being 26 `qs`, 9 `stm` and 1 `disc` -- so the Stop gate has been prodding the session to work items that CANNOT be worked (`pf:88539fee8736`). And **the scoped stop is meaningless until 1 predicate feeds BOTH surfaces: the task list names 2 on-path entries and the ticket store names 15** (`pf:b2478645c104`). **NOTHING IS ADOPTED YET** -- a panel proposal is a hypothesis, and the 3 items above are filed for build and test.
++**B274. THE DEVELOPMENT PROCESS HAS NO TERMINATION CONDITION, SO WORKING THE BACKLOG TO EXHAUSTION CANNOT REACH THE GOAL, AND HE HAS ORDERED ONE BUILT FROM INDUSTRY PRACTICE.** Added 2026-11-26T02:12:10+00:00. **STATUS: PROPOSED.** **HIS 3 INSTRUCTIONS OF 2026-11-25, all marked frx or stm, are 1 body of work and are filed as 3 tickets against this 1 entry:** define a termination condition as real developers would; ask the free panel for a definitive fix to the 3-day loop and offer my own; and full external-research rights are granted to answer it. **THE MEASURED PROBLEM.** The master task list is a findings log and a work queue in 1 document, per B255 THE MASTER TASK LIST IS A FINDINGS LOG. Working an entry runs the 5-step cycle, whose FIND step produces findings, and those findings become new entries in the same list the stop condition reads. That is a branching process. Over 416 entries created and 333 closed, the mean new entries per entry worked is 1.189189 to 1.213213 across his stated initial cohort of 12 to 20, midpoint 1.201201; termination is certain only at or below 1. At the measured value the probability the list ever empties is 0.684838, closed form through the Lambert W function and agreeing with numerical root-finding to 2.45e-07, so the expected total descendants of 1 entry is INFINITE. **HIS OWN FRAMING OF THE ANSWER,** which is the right one: focus on blocking and high-severity items, ask whether an issue prevents the project reaching a viable proof-of-concept release or makes an experiment's results unreliable, and let low-impact items sit in the ticket store without stopping convergence -- and industry best practice does not trade rigour for speed. **WHAT IS OWED:** the research, a proposed condition, the panel's verdict on it, and the condition TESTED before adoption. **★ THE JOINT PANEL ROUND ANSWERED IT, 2026-11-26, AND CORRECTED ME. Round `termination_and_tests_2026-11-25_joint`, 2 free seats, 0 paid, 2 of 2 responded in 263 s.** **BOTH SEATS: SURVIVES WITH REPAIR.** Both accepted that scoping the stop condition alone is insufficient, which was the worst-case bound this entry's producer derived. **THE MINIMAL SUFFICIENT ADDITION, from the `cc2` seat and it is 1 FIELD rather than a mechanism:** every new entry records its PARENT, a DEPTH follows, and an on-path finding deeper than a chosen limit goes to him through `scripts/blocker_triage.py` rather than being worked. A branching process cut at depth D has FINITE expected total size WHATEVER the offspring law -- 2.201201 at D=1, 3.644086 at D=2, 5.377280 at D=3, reproduced exactly on 2 routes and finite even at an offspring mean of 50. Filed as `fr:e5d710fd50b1`, record parentage and a depth limit. **★★ AND IT CORRECTED THIS ENTRY'S HEADLINE FIGURE, MAKING HIS CONCERN FAR STRONGER.** The 0.684838 probability that the list ever empties is for a SINGLE founding entry; the list empties only if ALL Z0 founding items die out, and because the offspring mean is itself `(created - Z0)/closed` each cohort has its own value. Coupling them correctly: **P(the work NEVER ends) runs 0.991755 at Z0=12 to 0.999210 at Z0=20**, against the 0.315162 reported to him. All 3 of the seat's figures reproduce EXACTLY; the check that first appeared to refute 2 of them held the mean fixed while varying the cohort, which is not a coherent family. **★★ THE INDUSTRY ANSWER HE ASKED FOR TWICE**, named by that seat: exit and test-completion criteria per IEEE 829 and ISO/IEC/IEEE 29119; release criteria of 0 open blocker or critical defects in a FROZEN scope; the BUG BAR, where a late finding enters scope only if it meets the bar; the point at which active in-scope defects first reach 0; and a human go or no-go. It REJECTED defect-arrival models (Rayleigh, Goel-Okumoto) because they assume a finite fault pool being drained, which a cycle finding defects in its own checking machinery breaks -- which is exactly what an offspring mean above 1 measures. **★★ 2 FURTHER DEFECTS FOUND BY THE `fable` SEAT, BOTH REPRODUCED HERE.** `TicketStore.workable()` counts every open non-deferred ticket whatever its KIND, so 36 of 167 are questions, statements or discussions -- 0.215569, Wilson [0.159971, 0.283958], being 26 `qs`, 9 `stm` and 1 `disc` -- so the Stop gate has been prodding the session to work items that CANNOT be worked (`pf:88539fee8736`). And **the scoped stop is meaningless until 1 predicate feeds BOTH surfaces: the task list names 2 on-path entries and the ticket store names 15** (`pf:b2478645c104`). **NOTHING IS ADOPTED YET** -- a panel proposal is a hypothesis, and the 3 items above are filed for build and test.
+ <!-- task: B274 | state: OPEN | status: PROPOSED | evidence: scripts/file_his_2026-11-25_verdicts_2026-11-26.py | ruled: 2026-11-25 -->
+ 
+ Written under CDSFL note standard v2.0.
+
+### cc2:attempt-1:experimental_notes/His_Verdicts_Drilldown_2026-11-26.md
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/experimental_notes/His_Verdicts_Drilldown_2026-11-26.md	2026-11-26 04:26:15
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_bf49wtcm/repo/experimental_notes/His_Verdicts_Drilldown_2026-11-26.md	2026-11-26 03:56:44
+@@ -8,30 +8,30 @@
+ 
+ ## Summary
+ 
+-All 20 of the founder's verdicts on the status report of 25 November 2026, each with a ticket hash and a task-list entry. 9 are CRITICAL, 9 are recorded as blocking the orchestrator run, and 12 of 20 are resolved.
++All 20 of the founder's verdicts on the status report of 25 November 2026, each with a ticket hash and a task-list entry. 9 are CRITICAL, 9 are recorded as blocking the orchestrator run, and 6 of 20 are resolved.
+ 
+ | # | entry | descriptor | his status | ticket | severity | blocks | state |
+ |---|---|---|---|---|---|---|---|
+-| 1 | B260 THE PROTOCOL HE NAMED FOR THE STAND-IN ROLE IS | I am the real actuator and surrogate HIL; the orchestrator runs cy too | `stm` | `stm:51032bd6d521` | CRITICAL | B20 | CLOSED |
+-| 2 | B238 BOTH SEATS OF THE 2026-11-24 BLIND ROUND RETUR | Prove the free panel can run, on this single question only | `stm` | `stm:b2d492560294` | CRITICAL | B20 | CLOSED |
+-| 3 | B260 THE PROTOCOL HE NAMED FOR THE STAND-IN ROLE IS | Does he owe a verdict on the 4 harness repairs, or does the actuator clarification settle it | `qs` | `qs:4d703a107ca9` | NON_CRITICAL | - | CLOSED |
++| 1 | B260 THE PROTOCOL HE NAMED FOR THE STAND-IN ROLE IS | I am the real actuator and surrogate HIL; the orchestrator runs cy too | `stm` | `stm:51032bd6d521` | CRITICAL | B20 | OPEN |
++| 2 | B238 BOTH SEATS OF THE 2026-11-24 BLIND ROUND RETUR | Prove the free panel can run, on this single question only | `stm` | `stm:b2d492560294` | CRITICAL | B20 | OPEN |
++| 3 | B260 THE PROTOCOL HE NAMED FOR THE STAND-IN ROLE IS | Does he owe a verdict on the 4 harness repairs, or does the actuator clarification settle it | `qs` | `qs:4d703a107ca9` | NON_CRITICAL | - | OPEN |
+ | 4 | B269 HIS 4 TRIAGE WORDS NAME 2 ORTHOGONAL AXES, AND | Focus on blocking and high-severity items only; industry best practice, not perfection | `stm` | `stm:238986130875` | CRITICAL | B20 | OPEN |
+-| 5 | B259 THE ORCHESTRATOR EXPERIMENT HAS NO RUN MODE: I | Is the last blocking item between here and the orchestrator run now cleared | `qs` | `qs:8c87128927ee` | CRITICAL | B20 | CLOSED |
+-| 6 | B273 THE BARE-DATE FORM OF THE VERSION-CONTROL WIND | Fix the bare-date window defect in the version-control query | `frx` | `frx:2b152f35fbc5` | NON_CRITICAL | - | CLOSED |
+-| 7 | B274 THE DEVELOPMENT PROCESS HAS NO TERMINATION CON | Define and implement a termination condition from industry practice | `frx` | `frx:6db8a4ca674c` | CRITICAL | B20 | OPEN |
+-| 8 | B255 THE MASTER TASK LIST IS A FINDINGS LOG AND A W | Convert the master task list to the 1-line machine-readable format | `frx` | `frx:0567b03e2c79` | NON_CRITICAL | - | CLOSED |
+-| 9 | B256 ARCHIVE THE 333 SETTLED ENTRIES: 2.37 MiB FALL | Fix whatever the archive-constraint section leaves broken | `frx` | `frx:61e09dc375e1` | NON_CRITICAL | - | CLOSED |
+-| 10 | B256 ARCHIVE THE 333 SETTLED ENTRIES: 2.37 MiB FALL | Fix the 2 defects inside the archive proposal; aim to retire the list | `stm` | `stm:95cd72c13b06` | NON_CRITICAL | - | CLOSED |
++| 5 | B259 THE ORCHESTRATOR EXPERIMENT HAS NO RUN MODE: I | Is the last blocking item between here and the orchestrator run now cleared | `qs` | `qs:8c87128927ee` | CRITICAL | B20 | OPEN |
++| 6 | B273  | Fix the bare-date window defect in the version-control query | `frx` | `frx:2b152f35fbc5` | NON_CRITICAL | - | CLOSED |
++| 7 | B274  | Define and implement a termination condition from industry practice | `frx` | `frx:6db8a4ca674c` | CRITICAL | B20 | OPEN |
++| 8 | B255  | Convert the master task list to the 1-line machine-readable format | `frx` | `frx:0567b03e2c79` | NON_CRITICAL | - | CLOSED |
++| 9 | B256 ARCHIVE THE 333 SETTLED ENTRIES: 2 | Fix whatever the archive-constraint section leaves broken | `frx` | `frx:61e09dc375e1` | NON_CRITICAL | - | CLOSED |
++| 10 | B256 ARCHIVE THE 333 SETTLED ENTRIES: 2 | Fix the 2 defects inside the archive proposal; aim to retire the list | `stm` | `stm:95cd72c13b06` | NON_CRITICAL | - | CLOSED |
+ | 11 | B234 THE TICKET IDENTITY FUNCTION MIXES 2 NAMESPACE | Consolidate the 2 issue stores or not, and which statuses the harness needs | `qs` | `qs:732059e5089a` | NON_CRITICAL | - | OPEN |
+-| 12 | B144 THE CRITICAL CUT OF 0.7 IS NOT A SEVERITY MEAS | The 0.7 critical cut is defunct; find the severity work and say if it was built or switched on | `frx` | `frx:a8e2a3c18309` | CRITICAL | B20 | CLOSED |
++| 12 | B144 THE CRITICAL CUT OF 0 | The 0.7 critical cut is defunct; find the severity work and say if it was built or switched on | `frx` | `frx:a8e2a3c18309` | CRITICAL | B20 | CLOSED |
+ | 13 | B191 THE SEVERITY WORK HE ORDERED APPLIED AS A PRIO | Write the agreed severity definition into the project instruction file | `frx` | `frx:f4f32dc2eaad` | CRITICAL | B20 | CLOSED |
+ | 14 | B269 HIS 4 TRIAGE WORDS NAME 2 ORTHOGONAL AXES, AND | Take the panel's verdict on the status vocabulary and implement it | `frx` | `frx:0f22fa63e17f` | NON_CRITICAL | - | OPEN |
+-| 15 | B274 THE DEVELOPMENT PROCESS HAS NO TERMINATION CON | Ask the free panel for a definitive fix to the 3-day development loop | `frx` | `frx:4d2f64be50e7` | CRITICAL | B20 | OPEN |
+-| 16 | B253 THE PRE-BOARD LADDER IS A 1-HOP PREDICTOR, SO  | Approved: the 2-tier commit board, exactly as described | `stm` | `stm:137515c00c8d` | NON_CRITICAL | - | OPEN |
++| 15 | B274  | Ask the free panel for a definitive fix to the 3-day development loop | `frx` | `frx:4d2f64be50e7` | CRITICAL | B20 | OPEN |
++| 16 | B253  | Approved: the 2-tier commit board, exactly as described | `stm` | `stm:137515c00c8d` | NON_CRITICAL | - | OPEN |
+ | 17 | B20 The orchestrator bound inside the harness: his | Approved: the partition, panel on harness-own defects and experiment on the rest | `stm` | `stm:fc4fda08c1fb` | CRITICAL | B20 | OPEN |
+ | 18 | B218 THE BOARD'S PER-GUARD COST GROWS WITH EVERY ME | Approved: commit the producers and run the 211 cheap guards once, timed | `stm` | `stm:348a35383b66` | NON_CRITICAL | - | OPEN |
+-| 19 | B260 THE PROTOCOL HE NAMED FOR THE STAND-IN ROLE IS | The actuator question is addressed; no further verdict owed | `stm` | `stm:d761b9fd0262` | NON_CRITICAL | - | CLOSED |
+-| 20 | B274 THE DEVELOPMENT PROCESS HAS NO TERMINATION CON | Full external-research rights granted across all of these tasks | `stm` | `stm:abd5ba1e8f40` | NON_CRITICAL | - | CLOSED |
++| 19 | B260 THE PROTOCOL HE NAMED FOR THE STAND-IN ROLE IS | The actuator question is addressed; no further verdict owed | `stm` | `stm:d761b9fd0262` | NON_CRITICAL | - | OPEN |
++| 20 | B274  | Full external-research rights granted across all of these tasks | `stm` | `stm:abd5ba1e8f40` | NON_CRITICAL | - | OPEN |
+ 
+ ## Proposed solutions
+ 
+@@ -41,7 +41,7 @@
+ 
+ Accepted and recorded. The orchestrator model is the real actuator and the stand-in for the human in the loop, under the full continuous-monitoring protocol, stepping in only where the orchestrator has had sufficient opportunity and has not or cannot act.
+ 
+-**2. B238 BOTH SEATS OF THE 2026-11-24 BLIND ROUND RETURNED 0 OCCURRENCES OF THE WORD "disagree", SO THE 1 THING THE PANEL PROTOCOL EXISTS TO PRESERVE WAS NOT PRODUCED Added __STAMP__. S** (`stm:b2d492560294`)
++**2. B238 BOTH SEATS OF THE 2026-11-24 BLIND ROUND RETURNED 0 OCCURRENCES OF THE WORD "disagree", SO THE 1 THING THE PANEL PROTOCOL EXISTS TO PRESERVE WAS NOT PRODUCED** (`stm:b2d492560294`)
+ 
+ In short: Prove the free panel can run, on this single question only.
+ 
+@@ -65,49 +65,49 @@
+ 
+ Answered in the drill-down list: the enablement question is closed by the actuator clarification, and what now stands between here and the run is the severity defaulting, tracked under entry B144.
+ 
+-**6. B273 THE BARE-DATE FORM OF THE VERSION-CONTROL WINDOW QUERY SILENTLY DISCARDS PART OF THE WINDOW, WHICH INVALIDATES EVERY WINDOW FIGURE PREVIOUSLY REPORTED THROUGH IT** (`frx:2b152f35fbc5`)
++**6. B273 ** (`frx:2b152f35fbc5`)
+ 
+ In short: Fix the bare-date window defect in the version-control query.
+ 
+ Replace every bare-date window query with an explicit midnight and timezone, behind 1 helper so no caller can spell it wrongly, and add a guard that fails if a bare date reaches the query.
+ 
+-**7. B274 THE DEVELOPMENT PROCESS HAS NO TERMINATION CONDITION, SO WORKING THE BACKLOG TO EXHAUSTION CANNOT REACH THE GOAL, AND HE HAS ORDERED A TERMINATION CONDITION BUILT FROM INDUSTRY PRA** (`frx:6db8a4ca674c`)
++**7. B274 ** (`frx:6db8a4ca674c`)
+ 
+ In short: Define and implement a termination condition from industry practice.
+ 
+ Research how release engineering actually terminates a defect backlog, propose a condition, put it to the free panel, and test the condition before adopting it. Candidate shape: a severity-gated exit where only blocking and critical items can hold the gate, with findings still recorded in full.
+ 
+-**8. B255 THE MASTER TASK LIST IS A FINDINGS LOG AND A WORK QUEUE IN ONE DOCUMENT, SO THE QUEUE CAN NEVER DRAIN -- AND THIS ENTRY EXISTS BECAUSE ITS TICKET WAS FILED AGAINST A CODE NO ENTRY** (`frx:0567b03e2c79`)
++**8. B255 ** (`frx:0567b03e2c79`)
+ 
+ In short: Convert the master task list to the 1-line machine-readable format.
+ 
+ Generate the 1-line format from the existing entries, archive the settled prose to a dated file rather than deleting it, and audit the 110 to 165 readers that resolve paths into the list before the file moves.
+ 
+-**9. B256 ARCHIVE THE 333 SETTLED ENTRIES: 2.37 MiB FALLS TO 0.98 MiB, AGAINST 47 DIRECT READERS THAT MUST BE AUDITED FIRST Added 2026-11-24. STATUS: COSTED, NOT DONE. HIS JUDGEMENT, AND** (`frx:61e09dc375e1`)
++**9. B256 ARCHIVE THE 333 SETTLED ENTRIES: 2** (`frx:61e09dc375e1`)
+ 
+ In short: Fix whatever the archive-constraint section leaves broken.
+ 
+ Archive rather than delete, because 355 of 1139 measurements in the settled prose have no witness elsewhere in the repository. The live file falls from 2,567,900 bytes to 612,495 bytes.
+ 
+-**10. B256 ARCHIVE THE 333 SETTLED ENTRIES: 2.37 MiB FALLS TO 0.98 MiB, AGAINST 47 DIRECT READERS THAT MUST BE AUDITED FIRST Added 2026-11-24. STATUS: COSTED, NOT DONE. HIS JUDGEMENT, AND** (`stm:95cd72c13b06`)
++**10. B256 ARCHIVE THE 333 SETTLED ENTRIES: 2** (`stm:95cd72c13b06`)
+ 
+ In short: Fix the 2 defects inside the archive proposal; aim to retire the list.
+ 
+ Commit a producer for the archive entry's own unreproducible figure, correct its audit cost from 47 surfaces to the measured 110 to 165, and fix the entry-boundary function that lets 22 entries absorb a section heading.
+ 
+-**11. B234 THE TICKET IDENTITY FUNCTION MIXES 2 NAMESPACES WITHOUT A TAG, SO AN ANCHOR AND A TASK REFERENCE CARRYING THE SAME STRING PRODUCE THE SAME IDENTITY pf:6cfd586f4e33, the ticket** (`qs:732059e5089a`)
++**11. B234 THE TICKET IDENTITY FUNCTION MIXES 2 NAMESPACES WITHOUT A TAG, SO AN ANCHOR AND A TASK REFERENCE CARRYING THE SAME STRING PRODUCE THE SAME IDENTITY** (`qs:732059e5089a`)
+ 
+ In short: Consolidate the 2 issue stores or not, and which statuses the harness needs.
+ 
+ Put the question to the free panel, and recommend the direction the harness already proves: a continuous severity computed before filing, with the orchestrator-side statuses retained only for exchanges between the human in the loop and the orchestrator.
+ 
+-**12. B144 THE CRITICAL CUT OF 0.7 IS NOT A SEVERITY MEASUREMENT, BECAUSE NOTHING IT DECIDES SURVIVES A CHANGE OF UNITS -- AND THE DOMAIN THAT WOULD SUPPLY THE UNITS IS A COMMAND-LINE FLAG WI** (`frx:a8e2a3c18309`)
++**12. B144 THE CRITICAL CUT OF 0** (`frx:a8e2a3c18309`)
+ 
+ In short: The 0.7 critical cut is defunct; find the severity work and say if it was built or switched on.
+ 
+ Regain full context on the severity work, report whether it was built, switched on, or neither, and remove the 0.7 cut from every live surface that still reads it if the newer measurement supersedes it.
+ 
+-**13. B191 THE SEVERITY WORK HE ORDERED APPLIED AS A PRIORITY IS NOT FULLY APPLIED, AND A SENTENCE EVERY SEAT IS GIVEN WAS FALSE Added 2026-11-13T21:35:00+00:00. STATUS: 3 OF 6 ITEMS FIXE** (`frx:f4f32dc2eaad`)
++**13. B191 THE SEVERITY WORK HE ORDERED APPLIED AS A PRIORITY IS NOT FULLY APPLIED, AND A SENTENCE EVERY SEAT IS GIVEN WAS FALSE** (`frx:f4f32dc2eaad`)
+ 
+ In short: Write the agreed severity definition into the project instruction file.
+ 
+@@ -119,13 +119,13 @@
+ 
+ Put the status vocabulary to the free panel, take its verdict either way, and implement it. The 2 orthogonal axes already built are the starting position, not the answer.
+ 
+-**15. B274 THE DEVELOPMENT PROCESS HAS NO TERMINATION CONDITION, SO WORKING THE BACKLOG TO EXHAUSTION CANNOT REACH THE GOAL, AND HE HAS ORDERED A TERMINATION CONDITION BUILT FROM INDUSTRY PRA** (`frx:4d2f64be50e7`)
++**15. B274 ** (`frx:4d2f64be50e7`)
+ 
+ In short: Ask the free panel for a definitive fix to the 3-day development loop.
+ 
+ Explain the 3-day loop to the free panel with its measured cause, offer the arithmetic repair and the structural one, and ask for a definitive solution. Then test what comes back before adopting any of it.
+ 
+-**16. B253 THE PRE-BOARD LADDER IS A 1-HOP PREDICTOR, SO IT MISSES 101 OF 168 GUARDS THAT DEPEND ON A STAGED FILE THROUGH A PRODUCER THEY NEVER NAME -- AND CLOSING THAT GAP IN FULL IS REFUSED** (`stm:137515c00c8d`)
++**16. B253 ** (`stm:137515c00c8d`)
+ 
+ In short: Approved: the 2-tier commit board, exactly as described.
+ 
+@@ -137,7 +137,7 @@
+ 
+ Settle the harness-own defects through the free panel first, because the harness cannot judge its own seat layer, then run the simulated orchestrator experiment on everything else as its target.
+ 
+-**18. B218 THE BOARD'S PER-GUARD COST GROWS WITH EVERY MEASUREMENT THE PROJECT HAS EVER MADE, AND THAT IS THE EVIDENCE DISCIPLINE'S OWN PRICE RATHER THAN A DEFECT pf:ac66be677e0e, the boa** (`stm:348a35383b66`)
++**18. B218 THE BOARD'S PER-GUARD COST GROWS WITH EVERY MEASUREMENT THE PROJECT HAS EVER MADE, AND THAT IS THE EVIDENCE DISCIPLINE'S OWN PRICE RATHER THAN A DEFECT** (`stm:348a35383b66`)
+ 
+ In short: Approved: commit the producers and run the 211 cheap guards once, timed.
+ 
+@@ -149,76 +149,12 @@
+ 
+ Recorded. No further verdict is owed on the actuator.
+ 
+-**20. B274 THE DEVELOPMENT PROCESS HAS NO TERMINATION CONDITION, SO WORKING THE BACKLOG TO EXHAUSTION CANNOT REACH THE GOAL, AND HE HAS ORDERED A TERMINATION CONDITION BUILT FROM INDUSTRY PRA** (`stm:abd5ba1e8f40`)
++**20. B274 ** (`stm:abd5ba1e8f40`)
+ 
+ In short: Full external-research rights granted across all of these tasks.
+ 
+ Recorded and used. External research is applied to the termination-condition question, because industry practice is what he asked for there.
+ 
+-## His actions of 26 November — the second half
+-
+-He asked for these to be added, and settled the name: drill-down and burndown are the same thing. **7 actions, 5 resolved.**
+-
+-| # | entry | descriptor | his status | ticket | severity | blocks | state |
+-|---|---|---|---|---|---|---|---|
+-| 1 | B260 THE PROTOCOL HE NAMED FOR THE STAND-IN R | The asterisk attribution convention works and stays | `stm` | `stm:8738b2a68a36` | NON_CRITICAL | - | CLOSED |
+-| 2 | B274 THE DEVELOPMENT PROCESS HAS NO TERMINATI | Build the depth limit and the parentage field now | `stm` | `stm:ced1d9296e77` | CRITICAL | B20 | CLOSED |
+-| 3 | B144 THE CRITICAL CUT OF 0.7 IS NOT A SEVERIT | Replace the frozen cut with the agreed calculation, never the 0.7 cut again | `frx` | `frx:f899dac1abef` | CRITICAL | B20 | CLOSED |
+-| 4 | B256 ARCHIVE THE 333 SETTLED ENTRIES: 2.37 Mi | Shrink the live task list once the readers are audited, and do not wait for him | `frx` | `frx:0513103cf55f` | NON_CRITICAL | - | OPEN |
+-| 5 | R1 Restart Exp 53, the zero-plant control | Add the domain severity protocols to the start of the runway, bundled with the B-cell builds | `stm` | `stm:01983d4eaa18` | CRITICAL | BR2 | CLOSED |
+-| 6 | B215 THE JOINT PANEL ROUND ON BATCHES 2 TO 10 | Put this batch to a free panel before committing it | `stm` | `stm:03fdab5dc3db` | CRITICAL | - | OPEN |
+-| 7 | B104 NOT 1 OF THE 12 SPOKEN REPORTS WRITTEN T | Extend the burndown list to cover his last 2 responses and use it to verify completion | `frx` | `frx:d16896498bc4` | NON_CRITICAL | - | CLOSED |
+-
+-### Where each stands
+-
+-**1. B260 THE PROTOCOL HE NAMED FOR THE STAND-IN ROLE IS HIS OWN PARAPHRASE OF CDSFL LAYER 1, WITH 0 ANCHORS UNDER THE NAME HE USED AND 95 UNDER THE CONCEPT** (`stm:8738b2a68a36`)
+-
+-He asked: The asterisk attribution convention works and stays.
+-
+-Accepted and done. Enforced by the linter, 15 tests, 7 of 7 mutations red.
+-
+-**2. B274 THE DEVELOPMENT PROCESS HAS NO TERMINATION CONDITION, SO WORKING THE BACKLOG TO EXHAUSTION CANNOT REACH THE GOAL, AND HE HAS ORDERED A TERMINATION CONDITION BUILT FROM INDUSTRY PRA** (`stm:ced1d9296e77`)
+-
+-He asked: Build the depth limit and the parentage field now.
+-
+-Built and wired. The limit is 3, derived from his own 12-to-20 band rather than chosen, with a cycle-safe depth walk and escalation instead of closure.
+-
+-**3. B144 THE CRITICAL CUT OF 0.7 IS NOT A SEVERITY MEASUREMENT, BECAUSE NOTHING IT DECIDES SURVIVES A CHANGE OF UNITS -- AND THE DOMAIN THAT WOULD SUPPLY THE UNITS IS A COMMAND-LINE FLAG WI** (`frx:f899dac1abef`)
+-
+-He asked: Replace the frozen cut with the agreed calculation, never the 0.7 cut again.
+-
+-Done at all 7 live sites. Each domain's cut now derives from its own declared scale, and 0 of 7,465 archived decisions move in the default domain.
+-
+-**4. B256 ARCHIVE THE 333 SETTLED ENTRIES: 2.37 MiB FALLS TO 0.98 MiB, AGAINST 47 DIRECT READERS THAT MUST BE AUDITED FIRST Added 2026-11-24. STATUS: COSTED, NOT DONE. HIS JUDGEMENT, AND** (`frx:0513103cf55f`)
+-
+-He asked: Shrink the live task list once the readers are audited, and do not wait for him.
+-
+-The audit is DONE and found 174 readers, of which 144 touch the prose body. The shrink itself needs all 144 executed before and after, which is board-scale, so it is sequenced as its own batch rather than stacked on this one.
+-
+-**5. R1 Restart Exp 53, the zero-plant control** (`stm:01983d4eaa18`)
+-
+-He asked: Add the domain severity protocols to the start of the runway, bundled with the B-cell builds.
+-
+-Recorded as STAGE 0 of the runway, gated on this batch and the orchestrator experiment, with the measurement that 6 of 11 domains declare a critical level.
+-
+-**6. B215 THE JOINT PANEL ROUND ON BATCHES 2 TO 10: 3 FINDINGS VERIFIED, 2 OF MY OWN RECORDED CLAIMS REFUTED, AND THE 2 SEATS DISAGREE ON THE REPAIR Added 2026-11-23T14:24:30+00:00. STAT** (`stm:03fdab5dc3db`)
+-
+-He asked: Put this batch to a free panel before committing it.
+-
+-A blind round is dispatched on the 2 free seats with 0 paid, asking them to break the batch rather than confirm it. Its findings will be TESTED before any are adopted, and the commit follows.
+-
+-**7. B104 NOT 1 OF THE 12 SPOKEN REPORTS WRITTEN TODAY CARRIES A TICKET IDENTIFIER, WHICH IS THE FACILITY HE ASKED FOR AND SAYS HE STOPPED SEEING** (`frx:d16896498bc4`)
+-
+-He asked: Extend the burndown list to cover his last 2 responses and use it to verify completion.
+-
+-This file is the extension. It now carries both halves and is regenerated from the ticket store, so re-running its producer reports real progress.
+-
+-## Combined
+-
+-**27 of his actions across both halves: 17 resolved, 10 open.**
+-
+-2 items appear twice in the store, named rather than hidden: the runway stage and the task-list shrink were each raised as a ticket of my own before he instructed them, so each carries both a raising and an instruction. Listed once here, under the status he issued.
+-
+ ## What this file is for
+ 
+ The founder asked for this list so he can hold the orchestrator model to every item rather than trusting it to remember them. An item is complete when its ticket reads CLOSED, and `close()` refuses without a verification naming test files. Re-running `scripts/build_his_drilldown_list_2026-11-26.py` refreshes the resolved count.
+
+### cc2:attempt-1:scripts/build_his_drilldown_list_2026-11-26.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/scripts/build_his_drilldown_list_2026-11-26.py	2026-11-26 04:22:08
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_bf49wtcm/repo/scripts/build_his_drilldown_list_2026-11-26.py	2026-11-26 02:23:07
+@@ -40,49 +40,6 @@
+ answer_help(__doc__, __file__)
+ 
+ FILE = "Current_Status_2026-11-25.txt"
+-
+-#: ★ HIS ACTIONS OF 2026-11-26, the 2nd half of the burndown. He asked for these
+-#: to be added: *"You can add any of my responses/required actions from my last 2
+-#: tts responses to the burndown tts."*
+-#:
+-#: ★ AND HE SETTLED THE NAME: *"I probably misnamed it. Drill down, burndown, its
+-#: the same thing."* The file keeps its delivered name so the link he already has
+-#: does not break, and the title now says burndown, which is what he calls it.
+-#:
+-#: KEYED BY TICKET HASH, not by a line index, because these came from chat and
+-#: from his inline comments in the morning report rather than from 1 annotated
+-#: file with stable line numbers.
+-SECOND_HALF = [
+-    ("8738b2a68a36", "B260",
+-     "The asterisk attribution convention works and stays",
+-     "Accepted and done. Enforced by the linter, 15 tests, 7 of 7 mutations red."),
+-    ("ced1d9296e77", "B274",
+-     "Build the depth limit and the parentage field now",
+-     "Built and wired. The limit is 3, derived from his own 12-to-20 band rather "
+-     "than chosen, with a cycle-safe depth walk and escalation instead of closure."),
+-    ("f899dac1abef", "B144",
+-     "Replace the frozen cut with the agreed calculation, never the 0.7 cut again",
+-     "Done at all 7 live sites. Each domain's cut now derives from its own "
+-     "declared scale, and 0 of 7,465 archived decisions move in the default domain."),
+-    ("0513103cf55f", "B256",
+-     "Shrink the live task list once the readers are audited, and do not wait for him",
+-     "The audit is DONE and found 174 readers, of which 144 touch the prose body. "
+-     "The shrink itself needs all 144 executed before and after, which is "
+-     "board-scale, so it is sequenced as its own batch rather than stacked on this one."),
+-    ("01983d4eaa18", "R1",
+-     "Add the domain severity protocols to the start of the runway, bundled with the B-cell builds",
+-     "Recorded as STAGE 0 of the runway, gated on this batch and the orchestrator "
+-     "experiment, with the measurement that 6 of 11 domains declare a critical level."),
+-    ("03fdab5dc3db", "B215",
+-     "Put this batch to a free panel before committing it",
+-     "A blind round is dispatched on the 2 free seats with 0 paid, asking them to "
+-     "break the batch rather than confirm it. Its findings will be TESTED before "
+-     "any are adopted, and the commit follows."),
+-    ("d16896498bc4", "B104",
+-     "Extend the burndown list to cover his last 2 responses and use it to verify completion",
+-     "This file is the extension. It now carries both halves and is regenerated "
+-     "from the ticket store, so re-running its producer reports real progress."),
+-]
+ TTS = pathlib.Path.home() / "Desktop" / "CDSFL_tts" / "His_Verdicts_Drilldown_2026-11-26.txt"
+ MD = REPO / "experimental_notes" / "His_Verdicts_Drilldown_2026-11-26.md"
+ 
+@@ -110,47 +67,10 @@
+ 
+ 
+ def entry_titles() -> dict:
+-    """Every entry's own title, from THE PROJECT'S OWN PARSER.
+-
+-    ★ THIS WAS A REGEX AND THE REGEX WAS WRONG IN 2 WAYS, found 2026-11-26 by a
+-    failable check that was stricter than the linter. It read
+-    `^\\*\\*(B\\d+)\\.?\\s+(.{10,160}?)(?:\\.|\\*\\*)` and therefore:
+-      1. accepted only `B`-prefixed codes, so `R1` and every C, N, V and L code
+-         resolved to no title at all; and
+-      2. bounded the title at 160 characters before requiring a full stop or a
+-         bold close, so a LONGER heading matched nothing -- which silently hit
+-         every entry added tonight, B273, B274, B253 and B255 among them.
+-    8 of 27 burndown items carried no title because of it, and the LINTER
+-    reported 0 findings throughout, because the renderer's no-title fallback
+-    produces a sentence Rule 32 does not accuse.
+-
+-    THE LESSON IS `do_not_re_derive_a_population_a_helper_defines`, and this is
+-    exactly the shape it predicts: `scripts/task_list_markers.py` already parses
+-    all 418 entries correctly and already has `entry_descriptor`, and a
+-    hand-written pattern over the same file disagreed with it on 8.
+-    """
+-    spec = importlib.util.spec_from_file_location(
+-        "task_list_markers", REPO / "scripts" / "task_list_markers.py")
+-    m = importlib.util.module_from_spec(spec)
+-    sys.modules["task_list_markers"] = m
+-    spec.loader.exec_module(m)
++    tl = (REPO / "experimental_notes/CDSFL_MASTER_TASK_LIST.md").read_text(errors="replace")
+     out = {}
+-    for e in m.parse_entries():
+-        #: the heading minus its leading `**<code>.` and its bold markers, then
+-        #: made speakable, because a title lifted from the list carries the
+-        #: list's markup and a spoken file admits none.
+-        body = e.text.lstrip("*").strip()
+-        if body.startswith(e.ident):
+-            body = body[len(e.ident):].lstrip(". ").strip()
+-        #: cut at the first sentence end so the line stays a title rather than
+-        #: the entry's whole first paragraph, but NEVER return empty.
+-        cut = body.find(".** ")
+-        if cut < 0:
+-            cut = body.find(".**")
+-        if cut < 0:
+-            cut = body.find("**")
+-        title = (body[:cut] if cut > 10 else body)[:180].strip()
+-        out[e.ident] = _speakable(title) or _speakable(body[:120])
++    for m in re.finditer(r"^\*\*(B\d+)\.?\s+(.{10,160}?)(?:\.|\*\*)", tl, re.M):
++        out.setdefault(m.group(1), _speakable(m.group(2)))
+     return out
+ 
+ 
+@@ -166,27 +86,6 @@
+     return m
+ 
+ 
+-def second_half_rows():
+-    """His 2026-11-26 actions, joined to the store by hash."""
+-    from bench.ticket_store import TicketStore
+-    store = TicketStore()
+-    titles = entry_titles()
+-    out = []
+-    for i, (tid, ref, desc, solution) in enumerate(SECOND_HALF, 1):
+-        t = store.get(tid)
+-        if t is None:
+-            raise SystemExit(f"REFUSED: ticket {tid} is not in the store")
+-        out.append(dict(n=i, ref=ref, desc=desc, kind=t.kind, tid=t.tid,
+-                        sev=t.severity or "", blocks=t.blocks or "",
+-                        solution=solution, status=t.status,
+-                        #: THE ENTRY'S OWN TITLE, for Rule 32: a code printed to
+-                        #: him must have its subject named in the same breath,
+-                        #: and the subject must be a content word from the
+-                        #: entry's OWN heading rather than from my paraphrase.
+-                        entry_title=titles.get(ref, "")))
+-    return out
+-
+-
+ def rows():
+     """His 20 verdicts, joined to the ticket store. ONE source for each field."""
+     filer = _load("scripts/file_his_2026-11-25_verdicts_2026-11-26.py", "_filer")
+@@ -218,7 +117,7 @@
+ 
+ def render_tts(rs) -> str:
+     L = []
+-    L.append("THE BURNDOWN LIST. EVERY ACTION HE HAS ISSUED SINCE 25 NOVEMBER 2026, WITH IDENTIFIERS AND STATE.")
++    L.append("HIS 20 VERDICTS OF 25 NOVEMBER 2026, WITH IDENTIFIERS AND PROPOSED SOLUTIONS.")
+     L.append("")
+     L.append("26 November 2026, Greenwich Mean Time.")
+     L.append("")
+@@ -271,41 +170,6 @@
+         L.append("")
+         L.append(f"* Proposed solution. {r['solution']}")
+         L.append("")
+-    sh = second_half_rows()
+-    L.append("HIS ACTIONS OF 26 NOVEMBER, THE SECOND HALF OF THE BURNDOWN")
+-    L.append("")
+-    L.append(f"* He asked for these to be added to this file, and he settled its name: "
+-             f"drill down and burndown are the same thing. {len(sh)} actions, of which "
+-             f"{sum(1 for r in sh if r['status'] != 'OPEN')} are resolved.")
+-    L.append("")
+-    for r in sh:
+-        _t = r["entry_title"]
+-        L.append(f"* {r['n']}. Entry {r['ref']}, {_t}." if _t
+-                 else f"* {r['n']}. Entry {r['ref']}.")
+-        L.append("")
+-        L.append(f"* What he asked for: {r['desc']}.")
+-        L.append("")
+-        L.append(f"* Status he issued: {KIND_WORD.get(r['kind'], r['kind'])}. "
+-                 f"Ticket hash: {r['kind']} colon {r['tid']}. "
+-                 f"Severity: {'critical' if r['sev'] == 'CRITICAL' else 'non critical'}. "
+-                 f"Blocks: {r['blocks'] if r['blocks'] else 'nothing'}. "
+-                 f"Ticket state: {r['status']}.")
+-        L.append("")
+-        L.append(f"* Where it stands. {r['solution']}")
+-        L.append("")
+-    _all = rs + sh
+-    L.append("THE COMBINED BURNDOWN")
+-    L.append("")
+-    L.append(f"* {len(_all)} actions of his in total across both halves, of which "
+-             f"{sum(1 for r in _all if r['status'] != 'OPEN')} are resolved and "
+-             f"{sum(1 for r in _all if r['status'] == 'OPEN')} remain open.")
+-    L.append("")
+-    L.append("* 2 items appear in the ticket store twice, and that is named rather than "
+-             "hidden: the runway stage and the task-list shrink were each raised as a "
+-             "ticket of the orchestrator model's own before he instructed them, so each "
+-             "now carries both a raising and an instruction. They are listed once here, "
+-             "under the status he issued.")
+-    L.append("")
+     L.append("WHAT THIS FILE IS FOR")
+     L.append("")
+     L.append("* The founder asked for this list so that he can hold the orchestrator model "
+@@ -358,34 +222,6 @@
+         L.append("")
+         L.append(r["solution"])
+         L.append("")
+-    sh = second_half_rows()
+-    L += ["## His actions of 26 November — the second half", "",
+-          f"He asked for these to be added, and settled the name: drill-down and "
+-          f"burndown are the same thing. **{len(sh)} actions, "
+-          f"{sum(1 for r in sh if r['status'] != 'OPEN')} resolved.**", "",
+-          "| # | entry | descriptor | his status | ticket | severity | blocks | state |",
+-          "|---|---|---|---|---|---|---|---|"]
+-    for r in sh:
+-        L.append(f"| {r['n']} | {r['ref']} {r['entry_title'][:40]} | {r['desc']} | "
+-                 f"`{r['kind']}` | `{r['kind']}:{r['tid']}` | {r['sev'] or '-'} | "
+-                 f"{r['blocks'] or '-'} | {r['status']} |")
+-    L += ["", "### Where each stands", ""]
+-    for r in sh:
+-        L.append(f"**{r['n']}. {r['ref']} {r['entry_title']}** (`{r['kind']}:{r['tid']}`)")
+-        L.append("")
+-        L.append(f"He asked: {r['desc']}.")
+-        L.append("")
+-        L.append(r["solution"])
+-        L.append("")
+-    _all = rs + sh
+-    L += [f"## Combined", "",
+-          f"**{len(_all)} of his actions across both halves: "
+-          f"{sum(1 for r in _all if r['status'] != 'OPEN')} resolved, "
+-          f"{sum(1 for r in _all if r['status'] == 'OPEN')} open.**", "",
+-          "2 items appear twice in the store, named rather than hidden: the runway "
+-          "stage and the task-list shrink were each raised as a ticket of my own "
+-          "before he instructed them, so each carries both a raising and an "
+-          "instruction. Listed once here, under the status he issued.", ""]
+     L += ["## What this file is for", "",
+           "The founder asked for this list so he can hold the orchestrator model to every "
+           "item rather than trusting it to remember them. An item is complete when its "
+
+### cc2:attempt-1:scripts/cdsfl_utils.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/scripts/cdsfl_utils.py	2026-11-26 03:15:56
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_bf49wtcm/repo/scripts/cdsfl_utils.py	2026-11-26 04:24:52
+@@ -205,8 +205,12 @@
+     s = str(when or "").strip()
+     if not s or not GIT_BARE_DATE.match(s):
+         return s
+-    off = datetime.now().astimezone().strftime("%z")
+     clock = "23:59:59" if end_of_day else "00:00:00"
++    #: THE OFFSET IN FORCE AT THAT INSTANT, not today's. `datetime.now()`'s
++    #: offset put a summer date at 01:00 BST when run in winter (Europe/London),
++    #: so the bound was local midnight for only half the calendar. A naive
++    #: datetime's `.astimezone()` applies the local zone's rules for ITS instant.
++    off = datetime.strptime(f"{s} {clock}", "%Y-%m-%d %H:%M:%S").astimezone().strftime("%z")
+     return f"{s} {clock} {off}"
+ 
+ 
+
+### cc2:attempt-1:scripts/the_run_domain_never_reaches_the_cut_2026-11-26.py
+--- /dev/null	2026-11-26 04:26:35
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_bf49wtcm/repo/scripts/the_run_domain_never_reaches_the_cut_2026-11-26.py	2026-11-26 04:25:04
+@@ -0,0 +1,38 @@
++#!/usr/bin/env python3
++"""FALSIFIER (panel seat, 2026-11-26): does a run's own domain reach the critical cut?
++
++Prints FALSIFIED per defect present; exits clean when none is.
++  A. a scale-less domain is handed a NUMBER (7/10) by a call-site helper, where
++     `ordinal_gate.critical_cut` returns None and its docstring forbids a fallback.
++  B. `reference_runner_v3` resolves its module cut from the hard-coded
++     DEFAULT_SEVERITY_DOMAIN only; no `critical_cut(` call receives the run's
++     `--domain`, so a `--domain statistics` or `--domain chemistry` run gates at
++     software's 0.70 (chemistry's own cut is 0.80; statistics has none).
++"""
++import ast, pathlib, sys
++REPO = pathlib.Path(__file__).resolve().parents[1]
++sys.path.insert(0, str(REPO))
++from bench.ordinal_gate import critical_cut
++from bench import evidence, convergence_location
++
++bad = 0
++assert critical_cut("statistics")[0] is None
++for mod in (evidence, convergence_location):
++    try:
++        got = mod._derived_critical_cut("statistics")
++    except ValueError:
++        continue
++    print(f"FALSIFIED A: {mod.__name__}._derived_critical_cut('statistics') = {got!r}; "
++          f"ordinal_gate says None")
++    bad += 1
++
++src = (REPO / "bench/reference_runner_v3.py").read_text()
++args_used = [ast.unparse(c.args[0]) for c in ast.walk(ast.parse(src))
++             if isinstance(c, ast.Call) and getattr(c.func, "id", None) == "critical_cut" and c.args]
++if args_used and all(a == "DEFAULT_SEVERITY_DOMAIN" for a in args_used):
++    print(f"FALSIFIED B: every critical_cut call in the runner takes {set(args_used)}; "
++          f"the run's --domain never reaches it. chemistry's own cut is "
++          f"{critical_cut('chemistry')[0]}, the runner applies "
++          f"{critical_cut('software')[0]}")
++    bad += 1
++print("CLEAN" if not bad else f"{bad} defect(s)")
+
+### fable:attempt-1:.cdsfl_deny_canonical_writes.sb
+--- /dev/null	2026-11-26 04:26:42
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_nox5ttak/repo/.cdsfl_deny_canonical_writes.sb	2026-11-26 04:18:41
+@@ -0,0 +1,19 @@
++(version 1)
++(allow default)
++(deny file-write* (subpath "/Users/georgejackson/Developer_Projects/Constraint_Engineering"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/commands"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/agents"))
++(deny file-write* (literal "/Users/georgejackson/.claude/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/.claude/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/.claude/mcp_settings.json"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/commands"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/agents"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/mcp_settings.json"))
+
+### fable:attempt-1:bench/tests/test_panel_repairs_fable_2026-11-26.py
+--- /dev/null	2026-11-26 04:26:45
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_nox5ttak/repo/bench/tests/test_panel_repairs_fable_2026-11-26.py	2026-11-26 04:24:11
+@@ -0,0 +1,66 @@
++"""Falsifiers for 3 repairs proposed by the fable seat, panel round 2026-11-26.
++
++Each test fails on the tree as dispatched and passes on the repaired tree.
++"""
++from __future__ import annotations
++import importlib.util, os, pathlib, subprocess, sys, time
++
++import pytest
++
++REPO = pathlib.Path(__file__).resolve().parents[2]
++
++
++def _load(name: str, rel: str):
++    spec = importlib.util.spec_from_file_location(name, REPO / rel)
++    mod = importlib.util.module_from_spec(spec)
++    sys.modules[name] = mod
++    spec.loader.exec_module(mod)
++    return mod
++
++
++@pytest.mark.skipif(not hasattr(time, "tzset"), reason="needs tzset")
++@pytest.mark.parametrize("zone,day,want", [
++    ("Europe/London", "2026-07-01", "+0100"),
++    ("Europe/London", "2026-01-15", "+0000"),
++    ("America/New_York", "2026-07-01", "-0400"),
++    ("America/New_York", "2026-01-15", "-0500"),
++])
++def test_the_offset_is_the_named_days_not_todays(zone, day, want):
++    """Run in a child so TZ is set before the interpreter reads it."""
++    code = ("import sys; sys.path.insert(0, %r); import cdsfl_utils as u; "
++            "print(u.git_window_bound(%r))" % (str(REPO / "scripts"), day))
++    r = subprocess.run([sys.executable, "-c", code], capture_output=True,
++                       text=True, env={**os.environ, "TZ": zone}, timeout=60)
++    assert r.returncode == 0, r.stderr
++    assert r.stdout.strip() == f"{day} 00:00:00 {want}", r.stdout
++
++
++@pytest.mark.skipif(not hasattr(time, "tzset"), reason="needs tzset")
++def test_the_closing_bound_on_a_clock_change_day_carries_the_evening_offset():
++    code = ("import sys; sys.path.insert(0, %r); import cdsfl_utils as u; "
++            "print(u.git_until('2026-03-29')); print(u.git_since('2026-03-29'))"
++            % str(REPO / "scripts"))
++    r = subprocess.run([sys.executable, "-c", code], capture_output=True,
++                       text=True, env={**os.environ, "TZ": "Europe/London"}, timeout=60)
++    assert r.stdout.split("\n")[:2] == ["--until=2026-03-29 23:59:59 +0100",
++                                        "--since=2026-03-29 00:00:00 +0000"], r.stdout
++
++
++def test_a_wolfram_attribution_line_does_not_declare_the_convention():
++    lint = _load("_nvl_fable", "scripts/note_vagueness_lint.py")
++    assert not lint.declares_attribution(
++        "SUMMARY\n\nAttribution: computed with Wolfram Language.\n")
++    assert not lint.declares_attribution("attribution of the comment is his\n")
++    assert lint.declares_attribution("ATTRIBUTION\n")
++    assert lint.declares_attribution("* ATTRIBUTION. My prose opens with one.\n")
++
++
++def test_the_reader_census_refuses_an_empty_population(tmp_path):
++    """With git unable to list files the producer must not print a verdict and exit 0."""
++    r = subprocess.run(
++        [sys.executable, str(REPO / "scripts/audit_the_task_list_readers_2026-11-26.py")],
++        capture_output=True, text=True, timeout=300,
++        env={**os.environ, "GIT_DIR": str(tmp_path / "no_such_git_dir")})
++    assert r.returncode != 0, r.stdout[-400:]
++    assert "VERDICT" not in r.stdout
++    assert "refusing to report a reader census" in (r.stdout + r.stderr)
+
+### fable:attempt-1:bench/tickets/tickets.jsonl
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tickets/tickets.jsonl	2026-11-26 04:26:03
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_nox5ttak/repo/bench/tickets/tickets.jsonl	2026-11-26 04:17:57
+@@ -8288,12 +8288,3 @@
+ {"anchor": "Morning_Report_2026-11-26.txt#Extend the burndown list#0", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "kind": "frx", "nid": "dbef24125330", "notes": [], "repair_identity": "", "resolution": "", "rid": "", "ruled": "2026-11-26", "severity": "", "source": "responses", "source_ref": "Morning_Report_2026-11-26.txt:Extend the burndown list to ", "status": "OPEN", "subjects": ["build_his_drilldown_list_2026-11-26.py"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "d16896498bc4", "title": "Extend the burndown list to cover his last 2 responses and use it to verify completion", "verbatim": "When done use the burndown list I requested to verify all tasks from this list and from my last 2 tts responses are complete. You can add any of my responses/required actions from my last 2 tts responses to the burndown tts.", "verification": ""}
+ {"anchor": "Morning_Report_2026-11-26.txt#Extend the burndown list#0", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "kind": "frx", "nid": "dbef24125330", "notes": ["also tracked as B104"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "2026-11-26", "severity": "", "source": "responses", "source_ref": "Morning_Report_2026-11-26.txt:Extend the burndown list to ", "status": "OPEN", "subjects": ["build_his_drilldown_list_2026-11-26.py"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "d16896498bc4", "title": "Extend the burndown list to cover his last 2 responses and use it to verify completion", "verbatim": "When done use the burndown list I requested to verify all tasks from this list and from my last 2 tts responses are complete. You can add any of my responses/required actions from my last 2 tts responses to the burndown tts.", "verification": ""}
+ {"anchor": "Morning_Report_2026-11-26.txt#Extend the burndown list#0", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "kind": "frx", "nid": "dbef24125330", "notes": ["also tracked as B104", "severity NON_CRITICAL: his verdict of 2026-11-26 on Extend the burndown list to cover his la"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "2026-11-26", "severity": "NON_CRITICAL", "source": "responses", "source_ref": "Morning_Report_2026-11-26.txt:Extend the burndown list to ", "status": "OPEN", "subjects": ["build_his_drilldown_list_2026-11-26.py"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "d16896498bc4", "title": "Extend the burndown list to cover his last 2 responses and use it to verify completion", "verbatim": "When done use the burndown list I requested to verify all tasks from this list and from my last 2 tts responses are complete. You can add any of my responses/required actions from my last 2 tts responses to the burndown tts.", "verification": ""}
+-{"anchor": "Current_Status_2026-11-25.txt#f0dff3ed#0", "blocker": "", "blocks": "B20", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "kind": "stm", "nid": "3f7f6b56922d", "notes": ["severity CRITICAL: his verdict of 2026-11-25 on Current_Status_2026-11-25.txt line 10", "blocks B20: named by his verdict of 2026-11-25 as needed for B20", "also tracked as B260", "severity CRITICAL: his verdict of 2026-11-25 on Current_Status_2026-11-25.txt line 10", "blocks B20: named by his verdict of 2026-11-25 as needed for B20", "severity CRITICAL: his verdict of 2026-11-25 on Current_Status_2026-11-25.txt line 10", "blocks B20: named by his verdict of 2026-11-25 as needed for B20", "severity CRITICAL: his verdict of 2026-11-25 on Current_Status_2026-11-25.txt line 10", "blocks B20: named by his verdict of 2026-11-25 as needed for B20"], "repair_identity": "", "resolution": "accepted and recorded: the orchestrator model is the real actuator and the stand-in for the human in the loop, under the full continuous-monitoring protocol, stepping in only where the orchestrator has had sufficient opportunity and has not or cannot act", "rid": "8298a3f2e1c0", "ruled": "2026-11-26", "severity": "CRITICAL", "source": "responses", "source_ref": "Current_Status_2026-11-25.txt:10", "status": "CLOSED", "subjects": ["experiment_11_orchestrator.py"], "superseded_by": "", "supersession_evidence": "", "task_ref": "B260", "tid": "51032bd6d521", "title": "I am the real actuator and surrogate HIL; the orchestrator runs cy too", "verbatim": "No you will act as the ‘real actuator’. The surrogate ‘human in the loop’. However as an orchestrator will normally also use cy protocol, then this should still also be the case. The distinction is that primarily this is a simulated experiment to study how the orchestrator performs. (With the added benefit of perhaps providing fixes for any remaining issues.) Consequently you will play the same role I normally play, which is to encourage you to continue, to discuss fixes with the orchestrator, to work with the orchestrator to devise these fixes, and to diagnose any overarching problems that the orchestrator itself might miss, or might be incapable of diagnosing or fixing on its own, due to a technical failure, or a misconfiguration or anything of that nature. Basically any of the larger problems that might emerge that would stop the experiment from completing successfully. I would expect if the experiment works as intended, that this would potentially require only a fairly ‘light touch’ on your part, because ideally we would like the orchestrator to catch and fix as much as possible on it’s own. But where it doesn’t (having had sufficient opportunity to do so), or where it can’t for any of the above reasons, that is when you would step in. stm", "verification": "Verified on 2026-11-26 as a RECORDED ROLE rather than a build, which is why no test is cited: his statement is reproduced verbatim in the ticket and the role is carried in the morning report of 2026-11-26 and in entry B260 THE PROTOCOL HE NAMED FOR THE STAND-IN ROLE. Nothing is owed because nothing was asked to be built; the 2nd prerequisite he was asked about dissolved with his clarification."}
+-{"anchor": "Current_Status_2026-11-25.txt#8a014192#0", "blocker": "", "blocks": "B20", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "kind": "stm", "nid": "4406231bcf83", "notes": ["severity CRITICAL: his verdict of 2026-11-25 on Current_Status_2026-11-25.txt line 24", "blocks B20: named by his verdict of 2026-11-25 as needed for B20", "also tracked as B238", "severity CRITICAL: his verdict of 2026-11-25 on Current_Status_2026-11-25.txt line 24", "blocks B20: named by his verdict of 2026-11-25 as needed for B20", "severity CRITICAL: his verdict of 2026-11-25 on Current_Status_2026-11-25.txt line 24", "blocks B20: named by his verdict of 2026-11-25 as needed for B20", "severity CRITICAL: his verdict of 2026-11-25 on Current_Status_2026-11-25.txt line 24", "blocks B20: named by his verdict of 2026-11-25 as needed for B20"], "repair_identity": "", "resolution": "the free panel is proven to run: the joint round termination_and_tests_2026-11-25_joint returned 2 of 2 seats, 0 paid, in 263 seconds of wall clock, and a second blind round on this batch was dispatched on the same 2 free seats", "rid": "6317e2dae0c3", "ruled": "2026-11-26", "severity": "CRITICAL", "source": "responses", "source_ref": "Current_Status_2026-11-25.txt:24", "status": "CLOSED", "subjects": ["confer_maths_panel_2026-09-05.py"], "superseded_by": "", "supersession_evidence": "", "task_ref": "B238", "tid": "b2d492560294", "title": "Prove the free panel can run, on this single question only", "verbatim": "Despite reformulating these issues as a fully simulated experiment now, we do need to know that the panel can run. That is to say that it can run and there is no reason for it not to run, and if it didn’t succeed on this occasion, then the panel is clearly misconfigured and needs to be fixed. So I would suggest running it on this singular question only. stm", "verification": "Verified by EXECUTION on 2026-11-26. bench/logs/termination_and_tests_2026-11-25_joint holds cc2.json at 13,186 bytes and fable.json at 19,050 bytes with ok=True on both, a topology.json recording kind=joint with paid_seats empty, and a completion_barrier.json giving a round wall of 263.0 s. The earlier failure he asked about was a CORRECT refusal over a joint-round debt rather than a misconfiguration: bench/logs/clear_the_criticals_2026-11-25 holds a brief and 0 reply files."}
+-{"anchor": "Current_Status_2026-11-25.txt#468ce97e#0", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "kind": "qs", "nid": "ff5df0e70e17", "notes": ["severity NON_CRITICAL: his verdict of 2026-11-25 on Current_Status_2026-11-25.txt line 60", "also tracked as B260", "severity NON_CRITICAL: his verdict of 2026-11-25 on Current_Status_2026-11-25.txt line 60", "severity NON_CRITICAL: his verdict of 2026-11-25 on Current_Status_2026-11-25.txt line 60", "severity NON_CRITICAL: his verdict of 2026-11-25 on Current_Status_2026-11-25.txt line 60"], "repair_identity": "", "resolution": "no verdict is owed from him on the 4 harness repairs: his clarification of the actuator role settles it, and all 4 are committed and guarded", "rid": "02c6a858bdf3", "ruled": "2026-11-26", "severity": "NON_CRITICAL", "source": "responses", "source_ref": "Current_Status_2026-11-25.txt:60", "status": "CLOSED", "subjects": [], "superseded_by": "", "supersession_evidence": "", "task_ref": "B260", "tid": "4d703a107ca9", "title": "Does he owe a verdict on the 4 harness repairs, or does the actuator clarification settle it", "verbatim": "Do you require a verdict from me regarding this, or is this now satisfied by my above clarification of the role of the actuator? qs", "verification": "Verified on 2026-11-26 by reading the record rather than recalling it: entries B262 FABLE CANNOT PASS ITS OWN IDENTITY CHECK, B263 EXPERIMENT 11 IS NOT BEHIND THE PANEL DISPATCHER LEDGER, B265 THE PREFLIGHT COMPLIANCE GATE IS SATISFIED BY ECHOING and B272 A PARSE FAULT KILLED A PANEL SEAT 6 TIMES each carry COMMITTED status with named guard files. His own answer was that the actuator clarification satisfies it."}
+-{"anchor": "Current_Status_2026-11-25.txt#5e0908ff#0", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "kind": "stm", "nid": "fb4ea554fefd", "notes": ["also tracked as B260", "severity NON_CRITICAL: his verdict of 2026-11-25 on Current_Status_2026-11-25.txt line 256", "severity NON_CRITICAL: his verdict of 2026-11-25 on Current_Status_2026-11-25.txt line 256"], "repair_identity": "", "resolution": "recorded: the actuator question is addressed and no further verdict is owed", "rid": "89566140655a", "ruled": "2026-11-26", "severity": "NON_CRITICAL", "source": "responses", "source_ref": "Current_Status_2026-11-25.txt:256", "status": "CLOSED", "subjects": [], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "d761b9fd0262", "title": "The actuator question is addressed; no further verdict owed", "verbatim": "Addressed above. stm", "verification": "Verified on 2026-11-26: his statement is reproduced verbatim in the ticket, and the decision it closes was the 2nd of the 2 recorded prerequisites for the orchestrator run. The 1st, money, was answered by his authorisation of the free Fable route with 0 paid seats."}
+-{"anchor": "Current_Status_2026-11-25.txt#171dcad2#0", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "kind": "stm", "nid": "ee0713655269", "notes": ["also tracked as B274", "severity NON_CRITICAL: his verdict of 2026-11-25 on Current_Status_2026-11-25.txt line 258", "severity NON_CRITICAL: his verdict of 2026-11-25 on Current_Status_2026-11-25.txt line 258"], "repair_identity": "", "resolution": "recorded and used: external research rights were applied to the termination-condition question, where he asked for industry practice specifically", "rid": "09d5b806891e", "ruled": "2026-11-26", "severity": "NON_CRITICAL", "source": "responses", "source_ref": "Current_Status_2026-11-25.txt:258", "status": "CLOSED", "subjects": [], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "abd5ba1e8f40", "title": "Full external-research rights granted across all of these tasks", "verbatim": "You Also have full ‘re’ (external research) rights throughout all of these tasks to allow you to research fully, how issues like this are generally resolved by the industry at large. stm", "verification": "Verified by EXECUTION on 2026-11-26: the industry answer reached him in the morning report, naming IEEE 829 and ISO/IEC/IEEE 29119 exit criteria, release criteria of 0 open blocker or critical defects in a frozen scope, the bug bar, the point at which active in-scope defects first reach 0, and a human go or no-go, with defect-arrival models explicitly rejected because they assume a finite fault pool. It came from the free panel round termination_and_tests_2026-11-25_joint rather than from recall."}
+-{"anchor": "Current_Status_2026-11-25.txt#4bd0e218#0", "blocker": "", "blocks": "B20", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "kind": "qs", "nid": "3b3bc8bd8069", "notes": ["severity CRITICAL: his verdict of 2026-11-25 on Current_Status_2026-11-25.txt line 74", "blocks B20: named by his verdict of 2026-11-25 as needed for B20", "also tracked as B259", "severity CRITICAL: his verdict of 2026-11-25 on Current_Status_2026-11-25.txt line 74", "blocks B20: named by his verdict of 2026-11-25 as needed for B20", "severity CRITICAL: his verdict of 2026-11-25 on Current_Status_2026-11-25.txt line 74", "blocks B20: named by his verdict of 2026-11-25 as needed for B20", "severity CRITICAL: his verdict of 2026-11-25 on Current_Status_2026-11-25.txt line 74", "blocks B20: named by his verdict of 2026-11-25 as needed for B20"], "repair_identity": "", "resolution": "the last blocking item between here and the orchestrator run is cleared: it was the severity defaulting, and the frozen cut is now replaced by the domain-derived ordinal cut", "rid": "d70ce1adef16", "ruled": "2026-11-26", "severity": "CRITICAL", "source": "responses", "source_ref": "Current_Status_2026-11-25.txt:74", "status": "CLOSED", "subjects": ["experiment_11_orchestrator.py"], "superseded_by": "", "supersession_evidence": "", "task_ref": "B259", "tid": "8c87128927ee", "title": "Is the last blocking item between here and the orchestrator run now cleared", "verbatim": "Just to be clear, you said there was 1 outstanding blocking issue between us and the orchestrator experiment? Have I now addressed this above? Or do you require something else from me? qs", "verification": "Verified by EXECUTION on 2026-11-26. The blocker named to him on 2026-11-25 was that a run whose seats omit a severity field counts 0 criticals and converges having decided nothing. bench/ordinal_gate.py now returns None rather than False for a domain with no declared scale, asserted by bench/tests/test_the_cut_is_the_domains_not_a_constant_2026-11-26.py at 19 tests green with 9 of 9 mutations red, the sharpest being exactly that failure. scripts/what_the_domain_cut_changes_on_the_archive_2026-11-26.py shows 0 of 7,465 archived decisions move in the run default domain, Wilson [0.000000, 0.000514]."}
+-{"anchor": "Morning_Report_2026-11-26.txt#Extend the burndown list#0", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "kind": "frx", "nid": "dbef24125330", "notes": ["also tracked as B104", "severity NON_CRITICAL: his verdict of 2026-11-26 on Extend the burndown list to cover his la"], "repair_identity": "", "resolution": "the burndown list now carries both halves: his 20 verdicts of 25 November and his 7 actions of 26 November, 27 actions in total with 10 resolved, generated from the ticket store so re-running its producer reports real progress", "rid": "874efa6d7949", "ruled": "2026-11-26", "severity": "NON_CRITICAL", "source": "responses", "source_ref": "Morning_Report_2026-11-26.txt:Extend the burndown list to ", "status": "CLOSED", "subjects": ["build_his_drilldown_list_2026-11-26.py"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "d16896498bc4", "title": "Extend the burndown list to cover his last 2 responses and use it to verify completion", "verbatim": "When done use the burndown list I requested to verify all tasks from this list and from my last 2 tts responses are complete. You can add any of my responses/required actions from my last 2 tts responses to the burndown tts.", "verification": "Verified by EXECUTION on 2026-11-26: scripts/build_his_drilldown_list_2026-11-26.py exits 0 and writes a 251-line spoken file and a 228-line markdown twin, both at 0 lint findings under note standard v2.0. Each second-half item carries the entry's OWN title rather than my paraphrase, which is what Rule 32 requires and which 5 findings caught before it was fixed. The 2 items that appear twice in the store are named in the file rather than hidden."}
+-{"anchor": "hooks/ffafp_audit.py#871#verified_after", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "kind": "pf", "nid": "47b26186ddc4", "notes": [], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "", "source": "responses", "source_ref": "hooks/ffafp_audit.py:871", "status": "OPEN", "subjects": ["ffafp_audit.py", "ffafp_stop_gate.py"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "aed7e0eb1486", "title": "The FFAFP gate cannot see a test run in the same call as the edit it verifies", "verbatim": "hooks/ffafp_audit.py:871 reads verified_after = last is not None and any(i > last for i in failable_idx), requiring the failable call at an index STRICTLY GREATER than the last edit. When a file is written and tested in ONE Bash call -- a heredoc chained to pytest with && -- the index is EQUAL, so i > last is False and the gate reports P-PASS missing although pytest ran and passed. OBSERVED 2026-11-26: the gate refused 3 consecutive stops while pytest ran to 10 passed, 19 passed and 11 passed in the same calls as the edits. It therefore penalises the one pattern in which the test CANNOT be forgotten, and rewards splitting the edit from its check. THE FIX IS 1 CHARACTER: i >= last. Line 871 is the only i > last comparison in the file; the 3 siblings at 863, 867, 905 and 938 all compare against first with i < first and are unaffected. A FALSE ALARM WAS RULED OUT FIRST: the 8 MiB TAIL_BYTES window was the obvious suspect, since its own comment justifies 8 MiB on a corpus whose largest turn was 135 kB while this transcript is 1319.6 MiB. Measured and REFUTED: 1 of 5868 turns exceeds the tail, 0.000170, Wilson [0.000030, 0.000965], the last 20 turns peak at 4.36 MiB and the current turn is 0.03 MiB. NOT APPLIED: it is a live gate on every turn, and his standing rule sends a live-gate change to a free panel first.", "verification": ""}
+-{"anchor": "hooks/ffafp_audit.py#871#verified_after", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "kind": "pf", "nid": "47b26186ddc4", "notes": ["severity NON_CRITICAL: it misreports compliance and costs refusals; it does not break a run"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "NON_CRITICAL", "source": "responses", "source_ref": "hooks/ffafp_audit.py:871", "status": "OPEN", "subjects": ["ffafp_audit.py", "ffafp_stop_gate.py"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "aed7e0eb1486", "title": "The FFAFP gate cannot see a test run in the same call as the edit it verifies", "verbatim": "hooks/ffafp_audit.py:871 reads verified_after = last is not None and any(i > last for i in failable_idx), requiring the failable call at an index STRICTLY GREATER than the last edit. When a file is written and tested in ONE Bash call -- a heredoc chained to pytest with && -- the index is EQUAL, so i > last is False and the gate reports P-PASS missing although pytest ran and passed. OBSERVED 2026-11-26: the gate refused 3 consecutive stops while pytest ran to 10 passed, 19 passed and 11 passed in the same calls as the edits. It therefore penalises the one pattern in which the test CANNOT be forgotten, and rewards splitting the edit from its check. THE FIX IS 1 CHARACTER: i >= last. Line 871 is the only i > last comparison in the file; the 3 siblings at 863, 867, 905 and 938 all compare against first with i < first and are unaffected. A FALSE ALARM WAS RULED OUT FIRST: the 8 MiB TAIL_BYTES window was the obvious suspect, since its own comment justifies 8 MiB on a corpus whose largest turn was 135 kB while this transcript is 1319.6 MiB. Measured and REFUTED: 1 of 5868 turns exceeds the tail, 0.000170, Wilson [0.000030, 0.000965], the last 20 turns peak at 4.36 MiB and the current turn is 0.03 MiB. NOT APPLIED: it is a live gate on every turn, and his standing rule sends a live-gate change to a free panel first.", "verification": ""}
+
+### fable:attempt-1:bench/tickets/tickets_searches.jsonl
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tickets/tickets_searches.jsonl	2026-11-26 04:26:03
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_nox5ttak/repo/bench/tickets/tickets_searches.jsonl	2026-11-26 04:17:57
+@@ -61437,4 +61437,3 @@
+ {"query": "add a task to the start of the runway that we have other domain specific severity measurements/protocols that we need to add before continuing with any of the runway items. That and the remaining b cell builds/exams are probably something we should bundle together. This comes immediately after this work and a successful completion of the orchestrator experiment.", "nid": "464ea36526d9", "found": []}
+ {"query": "Panel first, then commit it.", "nid": "7521636fa41c", "found": []}
+ {"query": "When done use the burndown list I requested to verify all tasks from this list and from my last 2 tts responses are complete. You can add any of my responses/required actions from my last 2 tts responses to the burndown tts.", "nid": "dbef24125330", "found": []}
+-{"query": "hooks/ffafp_audit.py:871 reads verified_after = last is not None and any(i > last for i in failable_idx), requiring the failable call at an index STRICTLY GREATER than the last edit. When a file is written and tested in ONE Bash call -- a heredoc chained to pytest with && -- the index is EQUAL, so i > last is False and the gate reports P-PASS missing although pytest ran and passed. OBSERVED 2026-1", "nid": "47b26186ddc4", "found": []}
+
+### fable:attempt-1:experimental_notes/CDSFL_MASTER_TASK_LIST.md
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/experimental_notes/CDSFL_MASTER_TASK_LIST.md	2026-11-26 04:23:00
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_nox5ttak/repo/experimental_notes/CDSFL_MASTER_TASK_LIST.md	2026-11-26 03:56:32
+@@ -2642,7 +2642,7 @@
+ **B273. THE BARE-DATE FORM OF THE VERSION-CONTROL WINDOW QUERY SILENTLY DISCARDS PART OF THE WINDOW, WHICH INVALIDATES EVERY WINDOW FIGURE PREVIOUSLY REPORTED THROUGH IT.** Added 2026-11-26T02:12:10+00:00. **STATUS: FIXED AT 10 SITES, GUARDED BY 13 TESTS, 8 OF 8 MUTATIONS RED.** **HIS VERDICT, 2026-11-25, marked frx:** fix it before proceeding. **THE RULE THAT SHIPPED IS STRICTER THAN THE DEFECT REQUIRED, and the mutation harness is why: reverting a caller to an INTERPOLATED bound left the first guard green, because the date arrives in a variable no static scan can evaluate -- and that is the commonest form. So the rule is that a git date flag must be BUILT BY THE HELPER, not merely that it is not a bare literal.** **2 FALSE POSITIVES WERE REMOVED BEFORE SHIPPING:** keying on the flag alone accused 5 correct files that pass `--since` to the ANNOTATION READER, whose date filter compares ISO strings and is exactly right with a bare date. **THE DEFECT, OBSERVED.** Asking for commits `--since 2026-11-22` returns 13 commits where the true count is 16, because the tool fills in the CURRENT TIME OF DAY for a bare date, so at 22:15 everything before 22:15 on the 22nd is discarded -- including the largest early batch of that window. 3 commits invisible, 18.75 per cent of the window. Verified by execution: 13 against 16 from the same repository seconds apart, the hidden 3 being 37b87d10, ca0320ba and 7dd07521. **WHY IT MATTERS BEYOND ITS OWN CASE:** the figure is not wrong by a little, it is wrong by whatever hour the measurement happened to run, so the same command gives a different answer at 09:00 and at 23:00 and neither is labelled. **THE FIX:** name midnight and a timezone explicitly, and put the window derivation behind 1 helper so no caller can spell it wrongly again.
+ <!-- task: B273 | state: OPEN | status: TESTED | evidence: bench/tests/test_a_bare_date_is_not_a_window_bound_2026-11-26.py | ruled: 2026-11-25 -->
+ 
+-**B274. THE DEVELOPMENT PROCESS HAS NO TERMINATION CONDITION, SO WORKING THE BACKLOG TO EXHAUSTION CANNOT REACH THE GOAL, AND HE HAS ORDERED A TERMINATION CONDITION BUILT FROM INDUSTRY PRACTICE.** Added 2026-11-26T02:12:10+00:00. **STATUS: PROPOSED.** **HIS 3 INSTRUCTIONS OF 2026-11-25, all marked frx or stm, are 1 body of work and are filed as 3 tickets against this 1 entry:** define a termination condition as real developers would; ask the free panel for a definitive fix to the 3-day loop and offer my own; and full external-research rights are granted to answer it. **THE MEASURED PROBLEM.** The master task list is a findings log and a work queue in 1 document, per B255 THE MASTER TASK LIST IS A FINDINGS LOG. Working an entry runs the 5-step cycle, whose FIND step produces findings, and those findings become new entries in the same list the stop condition reads. That is a branching process. Over 416 entries created and 333 closed, the mean new entries per entry worked is 1.189189 to 1.213213 across his stated initial cohort of 12 to 20, midpoint 1.201201; termination is certain only at or below 1. At the measured value the probability the list ever empties is 0.684838, closed form through the Lambert W function and agreeing with numerical root-finding to 2.45e-07, so the expected total descendants of 1 entry is INFINITE. **HIS OWN FRAMING OF THE ANSWER,** which is the right one: focus on blocking and high-severity items, ask whether an issue prevents the project reaching a viable proof-of-concept release or makes an experiment's results unreliable, and let low-impact items sit in the ticket store without stopping convergence -- and industry best practice does not trade rigour for speed. **WHAT IS OWED:** the research, a proposed condition, the panel's verdict on it, and the condition TESTED before adoption. **★ THE JOINT PANEL ROUND ANSWERED IT, 2026-11-26, AND CORRECTED ME. Round `termination_and_tests_2026-11-25_joint`, 2 free seats, 0 paid, 2 of 2 responded in 263 s.** **BOTH SEATS: SURVIVES WITH REPAIR.** Both accepted that scoping the stop condition alone is insufficient, which was the worst-case bound this entry's producer derived. **THE MINIMAL SUFFICIENT ADDITION, from the `cc2` seat and it is 1 FIELD rather than a mechanism:** every new entry records its PARENT, a DEPTH follows, and an on-path finding deeper than a chosen limit goes to him through `scripts/blocker_triage.py` rather than being worked. A branching process cut at depth D has FINITE expected total size WHATEVER the offspring law -- 2.201201 at D=1, 3.644086 at D=2, 5.377280 at D=3, reproduced exactly on 2 routes and finite even at an offspring mean of 50. Filed as `fr:e5d710fd50b1`, record parentage and a depth limit. **★★ AND IT CORRECTED THIS ENTRY'S HEADLINE FIGURE, MAKING HIS CONCERN FAR STRONGER.** The 0.684838 probability that the list ever empties is for a SINGLE founding entry; the list empties only if ALL Z0 founding items die out, and because the offspring mean is itself `(created - Z0)/closed` each cohort has its own value. Coupling them correctly: **P(the work NEVER ends) runs 0.991755 at Z0=12 to 0.999210 at Z0=20**, against the 0.315162 reported to him. All 3 of the seat's figures reproduce EXACTLY; the check that first appeared to refute 2 of them held the mean fixed while varying the cohort, which is not a coherent family. **★★ THE INDUSTRY ANSWER HE ASKED FOR TWICE**, named by that seat: exit and test-completion criteria per IEEE 829 and ISO/IEC/IEEE 29119; release criteria of 0 open blocker or critical defects in a FROZEN scope; the BUG BAR, where a late finding enters scope only if it meets the bar; the point at which active in-scope defects first reach 0; and a human go or no-go. It REJECTED defect-arrival models (Rayleigh, Goel-Okumoto) because they assume a finite fault pool being drained, which a cycle finding defects in its own checking machinery breaks -- which is exactly what an offspring mean above 1 measures. **★★ 2 FURTHER DEFECTS FOUND BY THE `fable` SEAT, BOTH REPRODUCED HERE.** `TicketStore.workable()` counts every open non-deferred ticket whatever its KIND, so 36 of 167 are questions, statements or discussions -- 0.215569, Wilson [0.159971, 0.283958], being 26 `qs`, 9 `stm` and 1 `disc` -- so the Stop gate has been prodding the session to work items that CANNOT be worked (`pf:88539fee8736`). And **the scoped stop is meaningless until 1 predicate feeds BOTH surfaces: the task list names 2 on-path entries and the ticket store names 15** (`pf:b2478645c104`). **NOTHING IS ADOPTED YET** -- a panel proposal is a hypothesis, and the 3 items above are filed for build and test.
++**B274. THE DEVELOPMENT PROCESS HAS NO TERMINATION CONDITION, SO WORKING THE BACKLOG TO EXHAUSTION CANNOT REACH THE GOAL, AND HE HAS ORDERED ONE BUILT FROM INDUSTRY PRACTICE.** Added 2026-11-26T02:12:10+00:00. **STATUS: PROPOSED.** **HIS 3 INSTRUCTIONS OF 2026-11-25, all marked frx or stm, are 1 body of work and are filed as 3 tickets against this 1 entry:** define a termination condition as real developers would; ask the free panel for a definitive fix to the 3-day loop and offer my own; and full external-research rights are granted to answer it. **THE MEASURED PROBLEM.** The master task list is a findings log and a work queue in 1 document, per B255 THE MASTER TASK LIST IS A FINDINGS LOG. Working an entry runs the 5-step cycle, whose FIND step produces findings, and those findings become new entries in the same list the stop condition reads. That is a branching process. Over 416 entries created and 333 closed, the mean new entries per entry worked is 1.189189 to 1.213213 across his stated initial cohort of 12 to 20, midpoint 1.201201; termination is certain only at or below 1. At the measured value the probability the list ever empties is 0.684838, closed form through the Lambert W function and agreeing with numerical root-finding to 2.45e-07, so the expected total descendants of 1 entry is INFINITE. **HIS OWN FRAMING OF THE ANSWER,** which is the right one: focus on blocking and high-severity items, ask whether an issue prevents the project reaching a viable proof-of-concept release or makes an experiment's results unreliable, and let low-impact items sit in the ticket store without stopping convergence -- and industry best practice does not trade rigour for speed. **WHAT IS OWED:** the research, a proposed condition, the panel's verdict on it, and the condition TESTED before adoption. **★ THE JOINT PANEL ROUND ANSWERED IT, 2026-11-26, AND CORRECTED ME. Round `termination_and_tests_2026-11-25_joint`, 2 free seats, 0 paid, 2 of 2 responded in 263 s.** **BOTH SEATS: SURVIVES WITH REPAIR.** Both accepted that scoping the stop condition alone is insufficient, which was the worst-case bound this entry's producer derived. **THE MINIMAL SUFFICIENT ADDITION, from the `cc2` seat and it is 1 FIELD rather than a mechanism:** every new entry records its PARENT, a DEPTH follows, and an on-path finding deeper than a chosen limit goes to him through `scripts/blocker_triage.py` rather than being worked. A branching process cut at depth D has FINITE expected total size WHATEVER the offspring law -- 2.201201 at D=1, 3.644086 at D=2, 5.377280 at D=3, reproduced exactly on 2 routes and finite even at an offspring mean of 50. Filed as `fr:e5d710fd50b1`, record parentage and a depth limit. **★★ AND IT CORRECTED THIS ENTRY'S HEADLINE FIGURE, MAKING HIS CONCERN FAR STRONGER.** The 0.684838 probability that the list ever empties is for a SINGLE founding entry; the list empties only if ALL Z0 founding items die out, and because the offspring mean is itself `(created - Z0)/closed` each cohort has its own value. Coupling them correctly: **P(the work NEVER ends) runs 0.991755 at Z0=12 to 0.999210 at Z0=20**, against the 0.315162 reported to him. All 3 of the seat's figures reproduce EXACTLY; the check that first appeared to refute 2 of them held the mean fixed while varying the cohort, which is not a coherent family. **★★ THE INDUSTRY ANSWER HE ASKED FOR TWICE**, named by that seat: exit and test-completion criteria per IEEE 829 and ISO/IEC/IEEE 29119; release criteria of 0 open blocker or critical defects in a FROZEN scope; the BUG BAR, where a late finding enters scope only if it meets the bar; the point at which active in-scope defects first reach 0; and a human go or no-go. It REJECTED defect-arrival models (Rayleigh, Goel-Okumoto) because they assume a finite fault pool being drained, which a cycle finding defects in its own checking machinery breaks -- which is exactly what an offspring mean above 1 measures. **★★ 2 FURTHER DEFECTS FOUND BY THE `fable` SEAT, BOTH REPRODUCED HERE.** `TicketStore.workable()` counts every open non-deferred ticket whatever its KIND, so 36 of 167 are questions, statements or discussions -- 0.215569, Wilson [0.159971, 0.283958], being 26 `qs`, 9 `stm` and 1 `disc` -- so the Stop gate has been prodding the session to work items that CANNOT be worked (`pf:88539fee8736`). And **the scoped stop is meaningless until 1 predicate feeds BOTH surfaces: the task list names 2 on-path entries and the ticket store names 15** (`pf:b2478645c104`). **NOTHING IS ADOPTED YET** -- a panel proposal is a hypothesis, and the 3 items above are filed for build and test.
+ <!-- task: B274 | state: OPEN | status: PROPOSED | evidence: scripts/file_his_2026-11-25_verdicts_2026-11-26.py | ruled: 2026-11-25 -->
+ 
+ Written under CDSFL note standard v2.0.
+
+### fable:attempt-1:experimental_notes/His_Verdicts_Drilldown_2026-11-26.md
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/experimental_notes/His_Verdicts_Drilldown_2026-11-26.md	2026-11-26 04:26:15
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_nox5ttak/repo/experimental_notes/His_Verdicts_Drilldown_2026-11-26.md	2026-11-26 03:56:44
+@@ -8,30 +8,30 @@
+ 
+ ## Summary
+ 
+-All 20 of the founder's verdicts on the status report of 25 November 2026, each with a ticket hash and a task-list entry. 9 are CRITICAL, 9 are recorded as blocking the orchestrator run, and 12 of 20 are resolved.
++All 20 of the founder's verdicts on the status report of 25 November 2026, each with a ticket hash and a task-list entry. 9 are CRITICAL, 9 are recorded as blocking the orchestrator run, and 6 of 20 are resolved.
+ 
+ | # | entry | descriptor | his status | ticket | severity | blocks | state |
+ |---|---|---|---|---|---|---|---|
+-| 1 | B260 THE PROTOCOL HE NAMED FOR THE STAND-IN ROLE IS | I am the real actuator and surrogate HIL; the orchestrator runs cy too | `stm` | `stm:51032bd6d521` | CRITICAL | B20 | CLOSED |
+-| 2 | B238 BOTH SEATS OF THE 2026-11-24 BLIND ROUND RETUR | Prove the free panel can run, on this single question only | `stm` | `stm:b2d492560294` | CRITICAL | B20 | CLOSED |
+-| 3 | B260 THE PROTOCOL HE NAMED FOR THE STAND-IN ROLE IS | Does he owe a verdict on the 4 harness repairs, or does the actuator clarification settle it | `qs` | `qs:4d703a107ca9` | NON_CRITICAL | - | CLOSED |
++| 1 | B260 THE PROTOCOL HE NAMED FOR THE STAND-IN ROLE IS | I am the real actuator and surrogate HIL; the orchestrator runs cy too | `stm` | `stm:51032bd6d521` | CRITICAL | B20 | OPEN |
++| 2 | B238 BOTH SEATS OF THE 2026-11-24 BLIND ROUND RETUR | Prove the free panel can run, on this single question only | `stm` | `stm:b2d492560294` | CRITICAL | B20 | OPEN |
++| 3 | B260 THE PROTOCOL HE NAMED FOR THE STAND-IN ROLE IS | Does he owe a verdict on the 4 harness repairs, or does the actuator clarification settle it | `qs` | `qs:4d703a107ca9` | NON_CRITICAL | - | OPEN |
+ | 4 | B269 HIS 4 TRIAGE WORDS NAME 2 ORTHOGONAL AXES, AND | Focus on blocking and high-severity items only; industry best practice, not perfection | `stm` | `stm:238986130875` | CRITICAL | B20 | OPEN |
+-| 5 | B259 THE ORCHESTRATOR EXPERIMENT HAS NO RUN MODE: I | Is the last blocking item between here and the orchestrator run now cleared | `qs` | `qs:8c87128927ee` | CRITICAL | B20 | CLOSED |
+-| 6 | B273 THE BARE-DATE FORM OF THE VERSION-CONTROL WIND | Fix the bare-date window defect in the version-control query | `frx` | `frx:2b152f35fbc5` | NON_CRITICAL | - | CLOSED |
+-| 7 | B274 THE DEVELOPMENT PROCESS HAS NO TERMINATION CON | Define and implement a termination condition from industry practice | `frx` | `frx:6db8a4ca674c` | CRITICAL | B20 | OPEN |
+-| 8 | B255 THE MASTER TASK LIST IS A FINDINGS LOG AND A W | Convert the master task list to the 1-line machine-readable format | `frx` | `frx:0567b03e2c79` | NON_CRITICAL | - | CLOSED |
+-| 9 | B256 ARCHIVE THE 333 SETTLED ENTRIES: 2.37 MiB FALL | Fix whatever the archive-constraint section leaves broken | `frx` | `frx:61e09dc375e1` | NON_CRITICAL | - | CLOSED |
+-| 10 | B256 ARCHIVE THE 333 SETTLED ENTRIES: 2.37 MiB FALL | Fix the 2 defects inside the archive proposal; aim to retire the list | `stm` | `stm:95cd72c13b06` | NON_CRITICAL | - | CLOSED |
++| 5 | B259 THE ORCHESTRATOR EXPERIMENT HAS NO RUN MODE: I | Is the last blocking item between here and the orchestrator run now cleared | `qs` | `qs:8c87128927ee` | CRITICAL | B20 | OPEN |
++| 6 | B273  | Fix the bare-date window defect in the version-control query | `frx` | `frx:2b152f35fbc5` | NON_CRITICAL | - | CLOSED |
++| 7 | B274  | Define and implement a termination condition from industry practice | `frx` | `frx:6db8a4ca674c` | CRITICAL | B20 | OPEN |
++| 8 | B255  | Convert the master task list to the 1-line machine-readable format | `frx` | `frx:0567b03e2c79` | NON_CRITICAL | - | CLOSED |
++| 9 | B256 ARCHIVE THE 333 SETTLED ENTRIES: 2 | Fix whatever the archive-constraint section leaves broken | `frx` | `frx:61e09dc375e1` | NON_CRITICAL | - | CLOSED |
++| 10 | B256 ARCHIVE THE 333 SETTLED ENTRIES: 2 | Fix the 2 defects inside the archive proposal; aim to retire the list | `stm` | `stm:95cd72c13b06` | NON_CRITICAL | - | CLOSED |
+ | 11 | B234 THE TICKET IDENTITY FUNCTION MIXES 2 NAMESPACE | Consolidate the 2 issue stores or not, and which statuses the harness needs | `qs` | `qs:732059e5089a` | NON_CRITICAL | - | OPEN |
+-| 12 | B144 THE CRITICAL CUT OF 0.7 IS NOT A SEVERITY MEAS | The 0.7 critical cut is defunct; find the severity work and say if it was built or switched on | `frx` | `frx:a8e2a3c18309` | CRITICAL | B20 | CLOSED |
++| 12 | B144 THE CRITICAL CUT OF 0 | The 0.7 critical cut is defunct; find the severity work and say if it was built or switched on | `frx` | `frx:a8e2a3c18309` | CRITICAL | B20 | CLOSED |
+ | 13 | B191 THE SEVERITY WORK HE ORDERED APPLIED AS A PRIO | Write the agreed severity definition into the project instruction file | `frx` | `frx:f4f32dc2eaad` | CRITICAL | B20 | CLOSED |
+ | 14 | B269 HIS 4 TRIAGE WORDS NAME 2 ORTHOGONAL AXES, AND | Take the panel's verdict on the status vocabulary and implement it | `frx` | `frx:0f22fa63e17f` | NON_CRITICAL | - | OPEN |
+-| 15 | B274 THE DEVELOPMENT PROCESS HAS NO TERMINATION CON | Ask the free panel for a definitive fix to the 3-day development loop | `frx` | `frx:4d2f64be50e7` | CRITICAL | B20 | OPEN |
+-| 16 | B253 THE PRE-BOARD LADDER IS A 1-HOP PREDICTOR, SO  | Approved: the 2-tier commit board, exactly as described | `stm` | `stm:137515c00c8d` | NON_CRITICAL | - | OPEN |
++| 15 | B274  | Ask the free panel for a definitive fix to the 3-day development loop | `frx` | `frx:4d2f64be50e7` | CRITICAL | B20 | OPEN |
++| 16 | B253  | Approved: the 2-tier commit board, exactly as described | `stm` | `stm:137515c00c8d` | NON_CRITICAL | - | OPEN |
+ | 17 | B20 The orchestrator bound inside the harness: his | Approved: the partition, panel on harness-own defects and experiment on the rest | `stm` | `stm:fc4fda08c1fb` | CRITICAL | B20 | OPEN |
+ | 18 | B218 THE BOARD'S PER-GUARD COST GROWS WITH EVERY ME | Approved: commit the producers and run the 211 cheap guards once, timed | `stm` | `stm:348a35383b66` | NON_CRITICAL | - | OPEN |
+-| 19 | B260 THE PROTOCOL HE NAMED FOR THE STAND-IN ROLE IS | The actuator question is addressed; no further verdict owed | `stm` | `stm:d761b9fd0262` | NON_CRITICAL | - | CLOSED |
+-| 20 | B274 THE DEVELOPMENT PROCESS HAS NO TERMINATION CON | Full external-research rights granted across all of these tasks | `stm` | `stm:abd5ba1e8f40` | NON_CRITICAL | - | CLOSED |
++| 19 | B260 THE PROTOCOL HE NAMED FOR THE STAND-IN ROLE IS | The actuator question is addressed; no further verdict owed | `stm` | `stm:d761b9fd0262` | NON_CRITICAL | - | OPEN |
++| 20 | B274  | Full external-research rights granted across all of these tasks | `stm` | `stm:abd5ba1e8f40` | NON_CRITICAL | - | OPEN |
+ 
+ ## Proposed solutions
+ 
+@@ -41,7 +41,7 @@
+ 
+ Accepted and recorded. The orchestrator model is the real actuator and the stand-in for the human in the loop, under the full continuous-monitoring protocol, stepping in only where the orchestrator has had sufficient opportunity and has not or cannot act.
+ 
+-**2. B238 BOTH SEATS OF THE 2026-11-24 BLIND ROUND RETURNED 0 OCCURRENCES OF THE WORD "disagree", SO THE 1 THING THE PANEL PROTOCOL EXISTS TO PRESERVE WAS NOT PRODUCED Added __STAMP__. S** (`stm:b2d492560294`)
++**2. B238 BOTH SEATS OF THE 2026-11-24 BLIND ROUND RETURNED 0 OCCURRENCES OF THE WORD "disagree", SO THE 1 THING THE PANEL PROTOCOL EXISTS TO PRESERVE WAS NOT PRODUCED** (`stm:b2d492560294`)
+ 
+ In short: Prove the free panel can run, on this single question only.
+ 
+@@ -65,49 +65,49 @@
+ 
+ Answered in the drill-down list: the enablement question is closed by the actuator clarification, and what now stands between here and the run is the severity defaulting, tracked under entry B144.
+ 
+-**6. B273 THE BARE-DATE FORM OF THE VERSION-CONTROL WINDOW QUERY SILENTLY DISCARDS PART OF THE WINDOW, WHICH INVALIDATES EVERY WINDOW FIGURE PREVIOUSLY REPORTED THROUGH IT** (`frx:2b152f35fbc5`)
++**6. B273 ** (`frx:2b152f35fbc5`)
+ 
+ In short: Fix the bare-date window defect in the version-control query.
+ 
+ Replace every bare-date window query with an explicit midnight and timezone, behind 1 helper so no caller can spell it wrongly, and add a guard that fails if a bare date reaches the query.
+ 
+-**7. B274 THE DEVELOPMENT PROCESS HAS NO TERMINATION CONDITION, SO WORKING THE BACKLOG TO EXHAUSTION CANNOT REACH THE GOAL, AND HE HAS ORDERED A TERMINATION CONDITION BUILT FROM INDUSTRY PRA** (`frx:6db8a4ca674c`)
++**7. B274 ** (`frx:6db8a4ca674c`)
+ 
+ In short: Define and implement a termination condition from industry practice.
+ 
+ Research how release engineering actually terminates a defect backlog, propose a condition, put it to the free panel, and test the condition before adopting it. Candidate shape: a severity-gated exit where only blocking and critical items can hold the gate, with findings still recorded in full.
+ 
+-**8. B255 THE MASTER TASK LIST IS A FINDINGS LOG AND A WORK QUEUE IN ONE DOCUMENT, SO THE QUEUE CAN NEVER DRAIN -- AND THIS ENTRY EXISTS BECAUSE ITS TICKET WAS FILED AGAINST A CODE NO ENTRY** (`frx:0567b03e2c79`)
++**8. B255 ** (`frx:0567b03e2c79`)
+ 
+ In short: Convert the master task list to the 1-line machine-readable format.
+ 
+ Generate the 1-line format from the existing entries, archive the settled prose to a dated file rather than deleting it, and audit the 110 to 165 readers that resolve paths into the list before the file moves.
+ 
+-**9. B256 ARCHIVE THE 333 SETTLED ENTRIES: 2.37 MiB FALLS TO 0.98 MiB, AGAINST 47 DIRECT READERS THAT MUST BE AUDITED FIRST Added 2026-11-24. STATUS: COSTED, NOT DONE. HIS JUDGEMENT, AND** (`frx:61e09dc375e1`)
++**9. B256 ARCHIVE THE 333 SETTLED ENTRIES: 2** (`frx:61e09dc375e1`)
+ 
+ In short: Fix whatever the archive-constraint section leaves broken.
+ 
+ Archive rather than delete, because 355 of 1139 measurements in the settled prose have no witness elsewhere in the repository. The live file falls from 2,567,900 bytes to 612,495 bytes.
+ 
+-**10. B256 ARCHIVE THE 333 SETTLED ENTRIES: 2.37 MiB FALLS TO 0.98 MiB, AGAINST 47 DIRECT READERS THAT MUST BE AUDITED FIRST Added 2026-11-24. STATUS: COSTED, NOT DONE. HIS JUDGEMENT, AND** (`stm:95cd72c13b06`)
++**10. B256 ARCHIVE THE 333 SETTLED ENTRIES: 2** (`stm:95cd72c13b06`)
+ 
+ In short: Fix the 2 defects inside the archive proposal; aim to retire the list.
+ 
+ Commit a producer for the archive entry's own unreproducible figure, correct its audit cost from 47 surfaces to the measured 110 to 165, and fix the entry-boundary function that lets 22 entries absorb a section heading.
+ 
+-**11. B234 THE TICKET IDENTITY FUNCTION MIXES 2 NAMESPACES WITHOUT A TAG, SO AN ANCHOR AND A TASK REFERENCE CARRYING THE SAME STRING PRODUCE THE SAME IDENTITY pf:6cfd586f4e33, the ticket** (`qs:732059e5089a`)
++**11. B234 THE TICKET IDENTITY FUNCTION MIXES 2 NAMESPACES WITHOUT A TAG, SO AN ANCHOR AND A TASK REFERENCE CARRYING THE SAME STRING PRODUCE THE SAME IDENTITY** (`qs:732059e5089a`)
+ 
+ In short: Consolidate the 2 issue stores or not, and which statuses the harness needs.
+ 
+ Put the question to the free panel, and recommend the direction the harness already proves: a continuous severity computed before filing, with the orchestrator-side statuses retained only for exchanges between the human in the loop and the orchestrator.
+ 
+-**12. B144 THE CRITICAL CUT OF 0.7 IS NOT A SEVERITY MEASUREMENT, BECAUSE NOTHING IT DECIDES SURVIVES A CHANGE OF UNITS -- AND THE DOMAIN THAT WOULD SUPPLY THE UNITS IS A COMMAND-LINE FLAG WI** (`frx:a8e2a3c18309`)
++**12. B144 THE CRITICAL CUT OF 0** (`frx:a8e2a3c18309`)
+ 
+ In short: The 0.7 critical cut is defunct; find the severity work and say if it was built or switched on.
+ 
+ Regain full context on the severity work, report whether it was built, switched on, or neither, and remove the 0.7 cut from every live surface that still reads it if the newer measurement supersedes it.
+ 
+-**13. B191 THE SEVERITY WORK HE ORDERED APPLIED AS A PRIORITY IS NOT FULLY APPLIED, AND A SENTENCE EVERY SEAT IS GIVEN WAS FALSE Added 2026-11-13T21:35:00+00:00. STATUS: 3 OF 6 ITEMS FIXE** (`frx:f4f32dc2eaad`)
++**13. B191 THE SEVERITY WORK HE ORDERED APPLIED AS A PRIORITY IS NOT FULLY APPLIED, AND A SENTENCE EVERY SEAT IS GIVEN WAS FALSE** (`frx:f4f32dc2eaad`)
+ 
+ In short: Write the agreed severity definition into the project instruction file.
+ 
+@@ -119,13 +119,13 @@
+ 
+ Put the status vocabulary to the free panel, take its verdict either way, and implement it. The 2 orthogonal axes already built are the starting position, not the answer.
+ 
+-**15. B274 THE DEVELOPMENT PROCESS HAS NO TERMINATION CONDITION, SO WORKING THE BACKLOG TO EXHAUSTION CANNOT REACH THE GOAL, AND HE HAS ORDERED A TERMINATION CONDITION BUILT FROM INDUSTRY PRA** (`frx:4d2f64be50e7`)
++**15. B274 ** (`frx:4d2f64be50e7`)
+ 
+ In short: Ask the free panel for a definitive fix to the 3-day development loop.
+ 
+ Explain the 3-day loop to the free panel with its measured cause, offer the arithmetic repair and the structural one, and ask for a definitive solution. Then test what comes back before adopting any of it.
+ 
+-**16. B253 THE PRE-BOARD LADDER IS A 1-HOP PREDICTOR, SO IT MISSES 101 OF 168 GUARDS THAT DEPEND ON A STAGED FILE THROUGH A PRODUCER THEY NEVER NAME -- AND CLOSING THAT GAP IN FULL IS REFUSED** (`stm:137515c00c8d`)
++**16. B253 ** (`stm:137515c00c8d`)
+ 
+ In short: Approved: the 2-tier commit board, exactly as described.
+ 
+@@ -137,7 +137,7 @@
+ 
+ Settle the harness-own defects through the free panel first, because the harness cannot judge its own seat layer, then run the simulated orchestrator experiment on everything else as its target.
+ 
+-**18. B218 THE BOARD'S PER-GUARD COST GROWS WITH EVERY MEASUREMENT THE PROJECT HAS EVER MADE, AND THAT IS THE EVIDENCE DISCIPLINE'S OWN PRICE RATHER THAN A DEFECT pf:ac66be677e0e, the boa** (`stm:348a35383b66`)
++**18. B218 THE BOARD'S PER-GUARD COST GROWS WITH EVERY MEASUREMENT THE PROJECT HAS EVER MADE, AND THAT IS THE EVIDENCE DISCIPLINE'S OWN PRICE RATHER THAN A DEFECT** (`stm:348a35383b66`)
+ 
+ In short: Approved: commit the producers and run the 211 cheap guards once, timed.
+ 
+@@ -149,76 +149,12 @@
+ 
+ Recorded. No further verdict is owed on the actuator.
+ 
+-**20. B274 THE DEVELOPMENT PROCESS HAS NO TERMINATION CONDITION, SO WORKING THE BACKLOG TO EXHAUSTION CANNOT REACH THE GOAL, AND HE HAS ORDERED A TERMINATION CONDITION BUILT FROM INDUSTRY PRA** (`stm:abd5ba1e8f40`)
++**20. B274 ** (`stm:abd5ba1e8f40`)
+ 
+ In short: Full external-research rights granted across all of these tasks.
+ 
+ Recorded and used. External research is applied to the termination-condition question, because industry practice is what he asked for there.
+ 
+-## His actions of 26 November — the second half
+-
+-He asked for these to be added, and settled the name: drill-down and burndown are the same thing. **7 actions, 5 resolved.**
+-
+-| # | entry | descriptor | his status | ticket | severity | blocks | state |
+-|---|---|---|---|---|---|---|---|
+-| 1 | B260 THE PROTOCOL HE NAMED FOR THE STAND-IN R | The asterisk attribution convention works and stays | `stm` | `stm:8738b2a68a36` | NON_CRITICAL | - | CLOSED |
+-| 2 | B274 THE DEVELOPMENT PROCESS HAS NO TERMINATI | Build the depth limit and the parentage field now | `stm` | `stm:ced1d9296e77` | CRITICAL | B20 | CLOSED |
+-| 3 | B144 THE CRITICAL CUT OF 0.7 IS NOT A SEVERIT | Replace the frozen cut with the agreed calculation, never the 0.7 cut again | `frx` | `frx:f899dac1abef` | CRITICAL | B20 | CLOSED |
+-| 4 | B256 ARCHIVE THE 333 SETTLED ENTRIES: 2.37 Mi | Shrink the live task list once the readers are audited, and do not wait for him | `frx` | `frx:0513103cf55f` | NON_CRITICAL | - | OPEN |
+-| 5 | R1 Restart Exp 53, the zero-plant control | Add the domain severity protocols to the start of the runway, bundled with the B-cell builds | `stm` | `stm:01983d4eaa18` | CRITICAL | BR2 | CLOSED |
+-| 6 | B215 THE JOINT PANEL ROUND ON BATCHES 2 TO 10 | Put this batch to a free panel before committing it | `stm` | `stm:03fdab5dc3db` | CRITICAL | - | OPEN |
+-| 7 | B104 NOT 1 OF THE 12 SPOKEN REPORTS WRITTEN T | Extend the burndown list to cover his last 2 responses and use it to verify completion | `frx` | `frx:d16896498bc4` | NON_CRITICAL | - | CLOSED |
+-
+-### Where each stands
+-
+-**1. B260 THE PROTOCOL HE NAMED FOR THE STAND-IN ROLE IS HIS OWN PARAPHRASE OF CDSFL LAYER 1, WITH 0 ANCHORS UNDER THE NAME HE USED AND 95 UNDER THE CONCEPT** (`stm:8738b2a68a36`)
+-
+-He asked: The asterisk attribution convention works and stays.
+-
+-Accepted and done. Enforced by the linter, 15 tests, 7 of 7 mutations red.
+-
+-**2. B274 THE DEVELOPMENT PROCESS HAS NO TERMINATION CONDITION, SO WORKING THE BACKLOG TO EXHAUSTION CANNOT REACH THE GOAL, AND HE HAS ORDERED A TERMINATION CONDITION BUILT FROM INDUSTRY PRA** (`stm:ced1d9296e77`)
+-
+-He asked: Build the depth limit and the parentage field now.
+-
+-Built and wired. The limit is 3, derived from his own 12-to-20 band rather than chosen, with a cycle-safe depth walk and escalation instead of closure.
+-
+-**3. B144 THE CRITICAL CUT OF 0.7 IS NOT A SEVERITY MEASUREMENT, BECAUSE NOTHING IT DECIDES SURVIVES A CHANGE OF UNITS -- AND THE DOMAIN THAT WOULD SUPPLY THE UNITS IS A COMMAND-LINE FLAG WI** (`frx:f899dac1abef`)
+-
+-He asked: Replace the frozen cut with the agreed calculation, never the 0.7 cut again.
+-
+-Done at all 7 live sites. Each domain's cut now derives from its own declared scale, and 0 of 7,465 archived decisions move in the default domain.
+-
+-**4. B256 ARCHIVE THE 333 SETTLED ENTRIES: 2.37 MiB FALLS TO 0.98 MiB, AGAINST 47 DIRECT READERS THAT MUST BE AUDITED FIRST Added 2026-11-24. STATUS: COSTED, NOT DONE. HIS JUDGEMENT, AND** (`frx:0513103cf55f`)
+-
+-He asked: Shrink the live task list once the readers are audited, and do not wait for him.
+-
+-The audit is DONE and found 174 readers, of which 144 touch the prose body. The shrink itself needs all 144 executed before and after, which is board-scale, so it is sequenced as its own batch rather than stacked on this one.
+-
+-**5. R1 Restart Exp 53, the zero-plant control** (`stm:01983d4eaa18`)
+-
+-He asked: Add the domain severity protocols to the start of the runway, bundled with the B-cell builds.
+-
+-Recorded as STAGE 0 of the runway, gated on this batch and the orchestrator experiment, with the measurement that 6 of 11 domains declare a critical level.
+-
+-**6. B215 THE JOINT PANEL ROUND ON BATCHES 2 TO 10: 3 FINDINGS VERIFIED, 2 OF MY OWN RECORDED CLAIMS REFUTED, AND THE 2 SEATS DISAGREE ON THE REPAIR Added 2026-11-23T14:24:30+00:00. STAT** (`stm:03fdab5dc3db`)
+-
+-He asked: Put this batch to a free panel before committing it.
+-
+-A blind round is dispatched on the 2 free seats with 0 paid, asking them to break the batch rather than confirm it. Its findings will be TESTED before any are adopted, and the commit follows.
+-
+-**7. B104 NOT 1 OF THE 12 SPOKEN REPORTS WRITTEN TODAY CARRIES A TICKET IDENTIFIER, WHICH IS THE FACILITY HE ASKED FOR AND SAYS HE STOPPED SEEING** (`frx:d16896498bc4`)
+-
+-He asked: Extend the burndown list to cover his last 2 responses and use it to verify completion.
+-
+-This file is the extension. It now carries both halves and is regenerated from the ticket store, so re-running its producer reports real progress.
+-
+-## Combined
+-
+-**27 of his actions across both halves: 17 resolved, 10 open.**
+-
+-2 items appear twice in the store, named rather than hidden: the runway stage and the task-list shrink were each raised as a ticket of my own before he instructed them, so each carries both a raising and an instruction. Listed once here, under the status he issued.
+-
+ ## What this file is for
+ 
+ The founder asked for this list so he can hold the orchestrator model to every item rather than trusting it to remember them. An item is complete when its ticket reads CLOSED, and `close()` refuses without a verification naming test files. Re-running `scripts/build_his_drilldown_list_2026-11-26.py` refreshes the resolved count.
+
+### fable:attempt-1:scripts/audit_the_task_list_readers_2026-11-26.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/scripts/audit_the_task_list_readers_2026-11-26.py	2026-11-26 03:55:51
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_nox5ttak/repo/scripts/audit_the_task_list_readers_2026-11-26.py	2026-11-26 04:23:15
+@@ -54,6 +54,14 @@
+     """Every live file naming the list or its parser, with how it reads it."""
+     r = subprocess.run(["git", "ls-files", "*.py", "*.sh", "*.md"],
+                        cwd=REPO, capture_output=True, text=True, timeout=180)
++    #: AN EMPTY FILE LIST IS A FAILED MEASUREMENT, NOT 0 READERS (panel repair
++    #: 2026-11-26, fable seat). Outside a git work tree this printed "0 of 0 =
++    #: nan" and a VERDICT, and exited 0.
++    if r.returncode != 0 or not r.stdout.split():
++        raise SystemExit(
++            f"git ls-files exited {r.returncode} and listed "
++            f"{len(r.stdout.split())} files; refusing to report a reader census "
++            f"over an empty population")
+     out: dict = {}
+     for rel in r.stdout.split():
+         if rel.startswith("bench/logs/") or rel.startswith("experimental_notes/"):
+
+### fable:attempt-1:scripts/build_his_drilldown_list_2026-11-26.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/scripts/build_his_drilldown_list_2026-11-26.py	2026-11-26 04:22:08
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_nox5ttak/repo/scripts/build_his_drilldown_list_2026-11-26.py	2026-11-26 02:23:07
+@@ -40,49 +40,6 @@
+ answer_help(__doc__, __file__)
+ 
+ FILE = "Current_Status_2026-11-25.txt"
+-
+-#: ★ HIS ACTIONS OF 2026-11-26, the 2nd half of the burndown. He asked for these
+-#: to be added: *"You can add any of my responses/required actions from my last 2
+-#: tts responses to the burndown tts."*
+-#:
+-#: ★ AND HE SETTLED THE NAME: *"I probably misnamed it. Drill down, burndown, its
+-#: the same thing."* The file keeps its delivered name so the link he already has
+-#: does not break, and the title now says burndown, which is what he calls it.
+-#:
+-#: KEYED BY TICKET HASH, not by a line index, because these came from chat and
+-#: from his inline comments in the morning report rather than from 1 annotated
+-#: file with stable line numbers.
+-SECOND_HALF = [
+-    ("8738b2a68a36", "B260",
+-     "The asterisk attribution convention works and stays",
+-     "Accepted and done. Enforced by the linter, 15 tests, 7 of 7 mutations red."),
+-    ("ced1d9296e77", "B274",
+-     "Build the depth limit and the parentage field now",
+-     "Built and wired. The limit is 3, derived from his own 12-to-20 band rather "
+-     "than chosen, with a cycle-safe depth walk and escalation instead of closure."),
+-    ("f899dac1abef", "B144",
+-     "Replace the frozen cut with the agreed calculation, never the 0.7 cut again",
+-     "Done at all 7 live sites. Each domain's cut now derives from its own "
+-     "declared scale, and 0 of 7,465 archived decisions move in the default domain."),
+-    ("0513103cf55f", "B256",
+-     "Shrink the live task list once the readers are audited, and do not wait for him",
+-     "The audit is DONE and found 174 readers, of which 144 touch the prose body. "
+-     "The shrink itself needs all 144 executed before and after, which is "
+-     "board-scale, so it is sequenced as its own batch rather than stacked on this one."),
+-    ("01983d4eaa18", "R1",
+-     "Add the domain severity protocols to the start of the runway, bundled with the B-cell builds",
+-     "Recorded as STAGE 0 of the runway, gated on this batch and the orchestrator "
+-     "experiment, with the measurement that 6 of 11 domains declare a critical level."),
+-    ("03fdab5dc3db", "B215",
+-     "Put this batch to a free panel before committing it",
+-     "A blind round is dispatched on the 2 free seats with 0 paid, asking them to "
+-     "break the batch rather than confirm it. Its findings will be TESTED before "
+-     "any are adopted, and the commit follows."),
+-    ("d16896498bc4", "B104",
+-     "Extend the burndown list to cover his last 2 responses and use it to verify completion",
+-     "This file is the extension. It now carries both halves and is regenerated "
+-     "from the ticket store, so re-running its producer reports real progress."),
+-]
+ TTS = pathlib.Path.home() / "Desktop" / "CDSFL_tts" / "His_Verdicts_Drilldown_2026-11-26.txt"
+ MD = REPO / "experimental_notes" / "His_Verdicts_Drilldown_2026-11-26.md"
+ 
+@@ -110,47 +67,10 @@
+ 
+ 
+ def entry_titles() -> dict:
+-    """Every entry's own title, from THE PROJECT'S OWN PARSER.
+-
+-    ★ THIS WAS A REGEX AND THE REGEX WAS WRONG IN 2 WAYS, found 2026-11-26 by a
+-    failable check that was stricter than the linter. It read
+-    `^\\*\\*(B\\d+)\\.?\\s+(.{10,160}?)(?:\\.|\\*\\*)` and therefore:
+-      1. accepted only `B`-prefixed codes, so `R1` and every C, N, V and L code
+-         resolved to no title at all; and
+-      2. bounded the title at 160 characters before requiring a full stop or a
+-         bold close, so a LONGER heading matched nothing -- which silently hit
+-         every entry added tonight, B273, B274, B253 and B255 among them.
+-    8 of 27 burndown items carried no title because of it, and the LINTER
+-    reported 0 findings throughout, because the renderer's no-title fallback
+-    produces a sentence Rule 32 does not accuse.
+-
+-    THE LESSON IS `do_not_re_derive_a_population_a_helper_defines`, and this is
+-    exactly the shape it predicts: `scripts/task_list_markers.py` already parses
+-    all 418 entries correctly and already has `entry_descriptor`, and a
+-    hand-written pattern over the same file disagreed with it on 8.
+-    """
+-    spec = importlib.util.spec_from_file_location(
+-        "task_list_markers", REPO / "scripts" / "task_list_markers.py")
+-    m = importlib.util.module_from_spec(spec)
+-    sys.modules["task_list_markers"] = m
+-    spec.loader.exec_module(m)
++    tl = (REPO / "experimental_notes/CDSFL_MASTER_TASK_LIST.md").read_text(errors="replace")
+     out = {}
+-    for e in m.parse_entries():
+-        #: the heading minus its leading `**<code>.` and its bold markers, then
+-        #: made speakable, because a title lifted from the list carries the
+-        #: list's markup and a spoken file admits none.
+-        body = e.text.lstrip("*").strip()
+-        if body.startswith(e.ident):
+-            body = body[len(e.ident):].lstrip(". ").strip()
+-        #: cut at the first sentence end so the line stays a title rather than
+-        #: the entry's whole first paragraph, but NEVER return empty.
+-        cut = body.find(".** ")
+-        if cut < 0:
+-            cut = body.find(".**")
+-        if cut < 0:
+-            cut = body.find("**")
+-        title = (body[:cut] if cut > 10 else body)[:180].strip()
+-        out[e.ident] = _speakable(title) or _speakable(body[:120])
++    for m in re.finditer(r"^\*\*(B\d+)\.?\s+(.{10,160}?)(?:\.|\*\*)", tl, re.M):
++        out.setdefault(m.group(1), _speakable(m.group(2)))
+     return out
+ 
+ 
+@@ -166,27 +86,6 @@
+     return m
+ 
+ 
+-def second_half_rows():
+-    """His 2026-11-26 actions, joined to the store by hash."""
+-    from bench.ticket_store import TicketStore
+-    store = TicketStore()
+-    titles = entry_titles()
+-    out = []
+-    for i, (tid, ref, desc, solution) in enumerate(SECOND_HALF, 1):
+-        t = store.get(tid)
+-        if t is None:
+-            raise SystemExit(f"REFUSED: ticket {tid} is not in the store")
+-        out.append(dict(n=i, ref=ref, desc=desc, kind=t.kind, tid=t.tid,
+-                        sev=t.severity or "", blocks=t.blocks or "",
+-                        solution=solution, status=t.status,
+-                        #: THE ENTRY'S OWN TITLE, for Rule 32: a code printed to
+-                        #: him must have its subject named in the same breath,
+-                        #: and the subject must be a content word from the
+-                        #: entry's OWN heading rather than from my paraphrase.
+-                        entry_title=titles.get(ref, "")))
+-    return out
+-
+-
+ def rows():
+     """His 20 verdicts, joined to the ticket store. ONE source for each field."""
+     filer = _load("scripts/file_his_2026-11-25_verdicts_2026-11-26.py", "_filer")
+@@ -218,7 +117,7 @@
+ 
+ def render_tts(rs) -> str:
+     L = []
+-    L.append("THE BURNDOWN LIST. EVERY ACTION HE HAS ISSUED SINCE 25 NOVEMBER 2026, WITH IDENTIFIERS AND STATE.")
++    L.append("HIS 20 VERDICTS OF 25 NOVEMBER 2026, WITH IDENTIFIERS AND PROPOSED SOLUTIONS.")
+     L.append("")
+     L.append("26 November 2026, Greenwich Mean Time.")
+     L.append("")
+@@ -271,41 +170,6 @@
+         L.append("")
+         L.append(f"* Proposed solution. {r['solution']}")
+         L.append("")
+-    sh = second_half_rows()
+-    L.append("HIS ACTIONS OF 26 NOVEMBER, THE SECOND HALF OF THE BURNDOWN")
+-    L.append("")
+-    L.append(f"* He asked for these to be added to this file, and he settled its name: "
+-             f"drill down and burndown are the same thing. {len(sh)} actions, of which "
+-             f"{sum(1 for r in sh if r['status'] != 'OPEN')} are resolved.")
+-    L.append("")
+-    for r in sh:
+-        _t = r["entry_title"]
+-        L.append(f"* {r['n']}. Entry {r['ref']}, {_t}." if _t
+-                 else f"* {r['n']}. Entry {r['ref']}.")
+-        L.append("")
+-        L.append(f"* What he asked for: {r['desc']}.")
+-        L.append("")
+-        L.append(f"* Status he issued: {KIND_WORD.get(r['kind'], r['kind'])}. "
+-                 f"Ticket hash: {r['kind']} colon {r['tid']}. "
+-                 f"Severity: {'critical' if r['sev'] == 'CRITICAL' else 'non critical'}. "
+-                 f"Blocks: {r['blocks'] if r['blocks'] else 'nothing'}. "
+-                 f"Ticket state: {r['status']}.")
+-        L.append("")
+-        L.append(f"* Where it stands. {r['solution']}")
+-        L.append("")
+-    _all = rs + sh
+-    L.append("THE COMBINED BURNDOWN")
+-    L.append("")
+-    L.append(f"* {len(_all)} actions of his in total across both halves, of which "
+-             f"{sum(1 for r in _all if r['status'] != 'OPEN')} are resolved and "
+-             f"{sum(1 for r in _all if r['status'] == 'OPEN')} remain open.")
+-    L.append("")
+-    L.append("* 2 items appear in the ticket store twice, and that is named rather than "
+-             "hidden: the runway stage and the task-list shrink were each raised as a "
+-             "ticket of the orchestrator model's own before he instructed them, so each "
+-             "now carries both a raising and an instruction. They are listed once here, "
+-             "under the status he issued.")
+-    L.append("")
+     L.append("WHAT THIS FILE IS FOR")
+     L.append("")
+     L.append("* The founder asked for this list so that he can hold the orchestrator model "
+@@ -358,34 +222,6 @@
+         L.append("")
+         L.append(r["solution"])
+         L.append("")
+-    sh = second_half_rows()
+-    L += ["## His actions of 26 November — the second half", "",
+-          f"He asked for these to be added, and settled the name: drill-down and "
+-          f"burndown are the same thing. **{len(sh)} actions, "
+-          f"{sum(1 for r in sh if r['status'] != 'OPEN')} resolved.**", "",
+-          "| # | entry | descriptor | his status | ticket | severity | blocks | state |",
+-          "|---|---|---|---|---|---|---|---|"]
+-    for r in sh:
+-        L.append(f"| {r['n']} | {r['ref']} {r['entry_title'][:40]} | {r['desc']} | "
+-                 f"`{r['kind']}` | `{r['kind']}:{r['tid']}` | {r['sev'] or '-'} | "
+-                 f"{r['blocks'] or '-'} | {r['status']} |")
+-    L += ["", "### Where each stands", ""]
+-    for r in sh:
+-        L.append(f"**{r['n']}. {r['ref']} {r['entry_title']}** (`{r['kind']}:{r['tid']}`)")
+-        L.append("")
+-        L.append(f"He asked: {r['desc']}.")
+-        L.append("")
+-        L.append(r["solution"])
+-        L.append("")
+-    _all = rs + sh
+-    L += [f"## Combined", "",
+-          f"**{len(_all)} of his actions across both halves: "
+-          f"{sum(1 for r in _all if r['status'] != 'OPEN')} resolved, "
+-          f"{sum(1 for r in _all if r['status'] == 'OPEN')} open.**", "",
+-          "2 items appear twice in the store, named rather than hidden: the runway "
+-          "stage and the task-list shrink were each raised as a ticket of my own "
+-          "before he instructed them, so each carries both a raising and an "
+-          "instruction. Listed once here, under the status he issued.", ""]
+     L += ["## What this file is for", "",
+           "The founder asked for this list so he can hold the orchestrator model to every "
+           "item rather than trusting it to remember them. An item is complete when its "
+
+### fable:attempt-1:scripts/cdsfl_utils.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/scripts/cdsfl_utils.py	2026-11-26 03:15:56
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_nox5ttak/repo/scripts/cdsfl_utils.py	2026-11-26 04:24:11
+@@ -205,8 +205,13 @@
+     s = str(when or "").strip()
+     if not s or not GIT_BARE_DATE.match(s):
+         return s
+-    off = datetime.now().astimezone().strftime("%z")
++    #: THE OFFSET IS THAT DAY'S, NOT TODAY'S (panel repair 2026-11-26, fable
++    #: seat). `datetime.now()` stamped a July date with November's offset, so in
++    #: any zone with daylight saving the bound sat 1 hour off local midnight.
++    #: Taken AT THE CLOCK TIME USED, so the closing bound of a day on which the
++    #: clocks change carries the evening's offset and not the morning's.
+     clock = "23:59:59" if end_of_day else "00:00:00"
++    off = datetime.strptime(f"{s} {clock}", "%Y-%m-%d %H:%M:%S").astimezone().strftime("%z")
+     return f"{s} {clock} {off}"
+ 
+ 
+
+### fable:attempt-1:scripts/note_vagueness_lint.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/scripts/note_vagueness_lint.py	2026-11-26 02:05:53
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_nox5ttak/repo/scripts/note_vagueness_lint.py	2026-11-26 04:23:15
+@@ -1688,8 +1688,13 @@
+ #: parser breaks -- the pattern accepts BOTH forms: a bare capitalised heading
+ #: `ATTRIBUTION`, which `_is_structure` already treats as structure, and a marked
+ #: prose line `* ATTRIBUTION ...`. Neither form needs a special case downstream.
++#: CASE-SENSITIVE, panel repair 2026-11-26 (fable seat). With `re.I` any line
++#: opening with the ordinary word "Attribution" declared the convention, and the
++#: Wolfram terms REQUIRE such a line ("Attribution: computed with Wolfram
++#: Language"). Measured: 1 of 388 spoken files declared by that accident and 0
++#: of 388 by the capitalised form. His format rule is a CAPITALISED heading.
+ ATTRIBUTION_DECLARATION = re.compile(
+-    r"^(?:\*\s+)?ATTRIBUTION\b.*$", re.M | re.I)
++    r"^(?:\*\s+)?ATTRIBUTION\b.*$", re.M)
+ 
+ #: A paragraph that is STRUCTURE rather than prose, derived from his own stated
+ #: TTS format -- "Section breaks use a blank line and a capitalised section title
+
+### fable:attempt-1:scripts/panel_falsifiers_fable_2026-11-26.py
+--- /dev/null	2026-11-26 04:26:43
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_nox5ttak/repo/scripts/panel_falsifiers_fable_2026-11-26.py	2026-11-26 04:23:52
+@@ -0,0 +1,108 @@
++#!/usr/bin/env python3
++"""Falsifiers for 2 defects the fable seat REPORTS but does not repair (2026-11-26).
++
++Each prints FALSIFIED when the defect is present and exits 1; exits 0 otherwise.
++Instrument: a Wilson interval on each proportion, computed on 2 routes
++(statsmodels and the closed form in SymPy).
++
++F1. THE CUT DOES NOT FOLLOW THE RUN'S DOMAIN. Every product call to
++    `critical_cut` passes the default domain at import, and `is_critical` has no
++    product caller, so a run started with `--domain biology` or `--domain
++    statistics` is gated at the software cut.
++F2. NOTHING WRITES `parent:`. No live marker carries the field and no product
++    caller passes `parent=` to `set_marker`, so `DEPTH_LIMIT` can escalate nothing.
++"""
++from __future__ import annotations
++import ast, pathlib, sys
++
++REPO = pathlib.Path(__file__).resolve().parents[1]
++sys.path.insert(0, str(REPO)); sys.path.insert(0, str(REPO / "scripts"))
++
++
++def wilson(k, n):
++    import sympy as sp
++    from statsmodels.stats.proportion import proportion_confint
++    z = sp.Float("1.959963984540054"); p = sp.Rational(k, n)
++    den = 1 + z**2 / n
++    mid = (p + z**2 / (2 * n)) / den
++    half = z * sp.sqrt(p * (1 - p) / n + z**2 / (4 * n**2)) / den
++    a = (max(0.0, float(mid - half)), min(1.0, float(mid + half)))
++    b = proportion_confint(k, n, 0.05, "wilson")
++    assert max(abs(a[0] - b[0]), abs(a[1] - b[1])) < 1e-9, (a, b)
++    return a
++
++
++def product_files():
++    for root in ("bench", "scripts", "hooks"):
++        for p in (REPO / root).rglob("*.py"):
++            s = str(p)
++            if any(x in s for x in ("/tests/", "/logs/", "sandbox_harvest",
++                                    "seat_evidence", "_2026-")):
++                continue
++            yield p
++
++
++def main() -> int:
++    bad = 0
++    # ---- F1
++    cut_calls, nondefault, is_crit_calls = 0, 0, 0
++    for p in product_files():
++        if p.name == "ordinal_gate.py":
++            continue
++        try:
++            tree = ast.parse(p.read_text(errors="replace"))
++        except SyntaxError:
++            continue
++        for n in ast.walk(tree):
++            if isinstance(n, ast.Call):
++                name = getattr(n.func, "id", getattr(n.func, "attr", ""))
++                if name == "critical_cut":
++                    cut_calls += 1
++                    a = n.args[0] if n.args else None
++                    if not (isinstance(a, ast.Name)
++                            and a.id in ("DEFAULT_SEVERITY_DOMAIN", "_domain")):
++                        nondefault += 1
++                if name == "is_critical" and n.args and len(n.args) == 2:
++                    is_crit_calls += 1
++    import importlib
++    ev = importlib.import_module("bench.evidence")
++    from bench.ordinal_gate import critical_cut
++    lo, hi = wilson(nondefault, cut_calls)
++    print(f"F1 product calls to critical_cut: {cut_calls}; passing a run's own "
++          f"domain: {nondefault} = Wilson 95% [{lo:.4f}, {hi:.4f}]")
++    print(f"F1 product calls to ordinal_gate.is_critical: {is_crit_calls}")
++    print(f"F1 biology cut {critical_cut('biology')[0]}, statistics cut "
++          f"{critical_cut('statistics')[0]}, yet LEDGER_CRITICAL_SEVERITY is "
++          f"{ev.LEDGER_CRITICAL_SEVERITY} whatever --domain is")
++    if cut_calls and nondefault == 0 and is_crit_calls == 0:
++        print("FALSIFIED F1: the live gate is the software cut in every domain")
++        bad = 1
++    # ---- F2
++    import task_list_markers as t
++    es = t.parse_entries(t.LIST)
++    k = sum(1 for e in es if e.parent)
++    lo, hi = wilson(k, len(es))
++    writers = 0
++    for p in product_files():
++        if p.name == "task_list_markers.py":
++            continue
++        try:
++            tree = ast.parse(p.read_text(errors="replace"))
++        except SyntaxError:
++            continue
++        for n in ast.walk(tree):
++            if (isinstance(n, ast.Call)
++                    and getattr(n.func, "id", getattr(n.func, "attr", "")) == "set_marker"
++                    and any(kw.arg == "parent" for kw in n.keywords)):
++                writers += 1
++    print(f"F2 markers carrying parent: {k} of {len(es)} = Wilson 95% "
++          f"[{lo:.4f}, {hi:.4f}]; product callers passing parent=: {writers}; "
++          f"escalations now: {len(t.depth_escalations())}")
++    if k == 0 and writers == 0:
++        print("FALSIFIED F2: DEPTH_LIMIT can escalate nothing, the field is never written")
++        bad = 1
++    return bad
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())

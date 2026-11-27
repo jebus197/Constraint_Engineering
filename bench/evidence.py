@@ -795,7 +795,57 @@ DISCRIMINATION_LIMITATION = (
 # rather than imported so this module stays a leaf (it imports only
 # verification_chain); the duplication is pinned against drift by
 # test_verified_true_ledger.py::test_critical_threshold_matches_the_runner.
-LEDGER_CRITICAL_SEVERITY = 0.7
+#: ★ THE CUT IS DERIVED, NOT FROZEN -- his ruling 2026-11-26, marked frx:
+#: "Replace it now. But make sure you replace it with the previously agreed
+#: severity calulation and do not use the now defunct 0.7 cut again."
+#: ("calulation" is "calculation".)
+#:
+#: The default-domain cut comes from `bench/ordinal_gate.py`, which reads the
+#: domain vocabulary's own declaration. For `software` it returns 0.70 --
+#: IDENTICAL to the literal it replaces, because CVSS v4.0 High begins at
+#: exactly 7.0 on a scale topping out at 10 -- so no behaviour on a software run
+#: changes and no archived software result needs re-validating. What changes is
+#: that the number now carries its provenance and moves with the domain:
+#: biology 0.60 from CTCAE Grade 3 of 5, chemistry 0.80 from GHS Category 2 at
+#: position 4 of 5 in an INVERTED scale, and 5 domains that declare no scale and
+#: get NO cut at all rather than a default.
+#:
+#: THE FALLBACK IS LOUD AND IS NOT A FROZEN CONSTANT BY ANOTHER NAME: it is the
+#: CVSS High boundary written as a ratio of its own scale, so the arithmetic is
+#: visible at the call site instead of hidden in a typed decimal.
+def _derived_critical_cut(_domain: str = "software") -> float:
+    """The domain's CRITICAL cut, or a refusal. NEVER a silent fallback.
+
+    ★ CORRECTED 2026-11-26, after the free `cc2` seat found that this shim
+    reinstated precisely the defect the ordinal gate was built to remove. It
+    returned `7.0 / 10.0` whenever the domain declared no severity scale, so
+    `_derived_critical_cut("statistics")` answered 0.70 where
+    `ordinal_gate.critical_cut("statistics")` correctly answers `None`. A frozen
+    constant handed back through a function named for a derivation is worse than
+    the literal it replaced, because the name asserts a provenance the value does
+    not have. Reproduced by execution on both this module and
+    `bench.convergence_location` before the repair.
+
+    So a domain with no declared scale RAISES. Unlike the runner -- where a
+    `cross_domain` run must keep working and records `declared: False` instead --
+    there is no run here to keep alive and no artefact to carry the caveat: a
+    library asked for a number that does not exist can only answer honestly by
+    refusing. The unreadable-vocabulary path raises for the same reason: this
+    module is imported by the whole harness, so a missing `ordinal_gate` is a
+    real breakage and a silent 0.70 would hide it behind a plausible number.
+    """
+    from bench.ordinal_gate import critical_cut
+    cut, prov = critical_cut(_domain)
+    if cut is None:
+        raise ValueError(
+            f"domain {_domain!r} declares no severity scale, so it has no "
+            f"CRITICAL cut ({prov}). Severity is ORDINAL: a frozen numeric "
+            f"fallback here would reinstate the defunct 0.7 cut under a name "
+            f"that claims it was derived.")
+    return cut
+
+
+LEDGER_CRITICAL_SEVERITY = _derived_critical_cut()
 
 # Written into a row whose claim text was missing, so the row confesses instead
 # of rendering as a well-formed survival with an empty description.

@@ -165,6 +165,76 @@ def git_state() -> dict[str, Any]:
     }
 
 
+#: ★ B273: A BARE DATE IS NOT A WINDOW BOUND. His verdict of 2026-11-25, marked
+#: frx: fix it before proceeding.
+#:
+#: THE DEFECT, OBSERVED. `git log --since=2026-11-22` returns 13 commits where
+#: the true count is 16, because git's approxidate parser fills in the CURRENT
+#: TIME OF DAY for a date with no time. Run at 22:15 it silently discards
+#: everything before 22:15 on the 22nd -- 3 commits, 18.75 per cent of that
+#: window, including its largest early batch. Verified by execution: 13 against
+#: 16 from the same repository seconds apart, the hidden 3 being 37b87d10,
+#: ca0320ba and 7dd07521.
+#:
+#: WHY IT IS WORSE THAN BEING WRONG BY A LITTLE: the same command gives a
+#: different answer at 09:00 and at 23:00 and neither answer is labelled, so a
+#: window figure quoted from it is not reproducible even by its own author.
+#:
+#: THE CHOICE OF OFFSET IS STATED RATHER THAN ASSUMED. A window is normalised to
+#: LOCAL midnight with an EXPLICIT offset, because the founder reasons in
+#: calendar days on his own machine and "since the 22nd" means from the start of
+#: his 22nd. The offset is written into the string, so the bound is reproducible
+#: by anyone reading the command even in a different zone -- which a bare date
+#: never is. Under GMT the local and UTC readings coincide; under BST they do
+#: not, which is exactly when a silent choice would bite.
+GIT_BARE_DATE = re.compile(r"^\s*\d{4}-\d{2}-\d{2}\s*$")
+
+
+def git_window_bound(when: str, end_of_day: bool = False) -> str:
+    """Normalise a window bound for `git --since` / `--until`.
+
+    A bare `YYYY-MM-DD` becomes that day's local midnight with an explicit
+    numeric offset. Anything already carrying a time is returned unchanged, so a
+    caller that deliberately said `2026-11-22 15:00` keeps its own meaning.
+
+    >>> git_window_bound("2026-11-22").startswith("2026-11-22 00:00:00 ")
+    True
+    >>> git_window_bound("2026-11-22 15:00")
+    '2026-11-22 15:00'
+    ★ THE OFFSET IS THE DATE'S OWN, NOT TODAY'S. Corrected 2026-11-26, found by
+    the free `cc2` seat. It read `datetime.now().astimezone().strftime("%z")`,
+    which stamps the offset in force RIGHT NOW onto a date that may have been in
+    the other half of the year. On this machine (Europe/London) asking for
+    `2026-08-01` while standing in November stamps `+0000`, so the bound means
+    01:00 BST rather than local midnight and every commit in that first hour
+    falls outside the window. The offset is computed at the bound's OWN clock
+    time rather than at the date's midnight, because a daylight-saving
+    transition day carries 2 different offsets and `end_of_day` lands on the far
+    side of it -- in Europe/London on 2026-03-29, midnight is +0000 and 23:59:59
+    is +0100.
+    """
+    s = str(when or "").strip()
+    if not s or not GIT_BARE_DATE.match(s):
+        return s
+    clock = "23:59:59" if end_of_day else "00:00:00"
+    try:
+        off = (datetime.strptime(f"{s} {clock}", "%Y-%m-%d %H:%M:%S")
+               .astimezone().strftime("%z"))
+    except ValueError:
+        return s
+    return f"{s} {clock} {off}"
+
+
+def git_since(when: str) -> str:
+    """The `--since=` argument for a window opening at `when`."""
+    return f"--since={git_window_bound(when)}"
+
+
+def git_until(when: str) -> str:
+    """The `--until=` argument for a window closing at the END of `when`."""
+    return f"--until={git_window_bound(when, end_of_day=True)}"
+
+
 def test_count() -> Optional[int]:
     """Count tests via pytest collection. Returns None on failure."""
     root = repo_root()

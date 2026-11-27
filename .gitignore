@@ -97,3 +97,13 @@ experimental_notes/Decisions_Awaiting_You_*_GENERATED.txt
 # Kept on disk for recovery, deliberately NOT committed: they are byte copies of
 # a file whose history git already holds, so committing them is churn.
 *.superseded-*
+
+# ★ ADDED 2026-11-26 so the DEVELOPMENT tier may use pytest --lf / --stepwise.
+# The commit board at hooks/pre-commit passes `-p no:cacheprovider`, which is
+# what makes `--lf` an UNRECOGNISED ARGUMENT -- the plugin that defines the flag
+# is the one being disabled. The board must keep disabling it, because the cache
+# writes `.pytest_cache` into the tree and a board that dirties the tree it is
+# judging is the hazard `a guard can write to the live file it guards` names.
+# Ignoring the directory lets the development tier keep its cache without ever
+# dirtying a commit.
+.pytest_cache/

@@ -65,6 +65,22 @@ DETAIL = REPO / "experimental_notes" / "data" / "morning_report_decisions.json"
 #: so the next bump cannot leave the generator behind.
 sys.path.insert(0, str(REPO / "scripts"))
 from note_vagueness_lint import CURRENT_NOTE_STANDARD  # noqa: E402
+#: ★ B273: A BARE DATE IS NOT A WINDOW BOUND -- his verdict of 2026-11-25,
+#: marked frx. `git log --since=2026-11-22` means "since 2026-11-22 AT THE
+#: CURRENT TIME OF DAY", so the same command returned 16 commits at 06:00 and 13
+#: at 22:15 from the same repository. The helper normalises a bare date to that
+#: day's local midnight with an explicit offset and leaves an explicit time
+#: alone. ONE definition, in `scripts/cdsfl_utils.py`.
+def _git_since(when: str) -> str:
+    import importlib.util as _ilu, pathlib as _pl, sys as _sys
+    _p = _pl.Path(__file__).resolve().parent / "cdsfl_utils.py"
+    if not _p.is_file():
+        _p = _pl.Path(__file__).resolve().parents[1] / "scripts" / "cdsfl_utils.py"
+    _s = _ilu.spec_from_file_location("_cdsfl_utils_window", _p)
+    _m = _ilu.module_from_spec(_s)
+    _sys.modules.setdefault("_cdsfl_utils_window", _m)
+    _s.loader.exec_module(_m)
+    return _m.git_since(when)
 
 TASKLIST = REPO / "experimental_notes" / "CDSFL_MASTER_TASK_LIST.md"
 STUDY = REPO / "experimental_notes" / "STUDY_IN_FLIGHT.json"
@@ -521,7 +537,7 @@ def _session_start() -> str:
 
 
 def work_done(since: str) -> list[tuple[str, str, str]]:
-    r = subprocess.run(["git", "log", "--since", since, "--pretty=%h|%cI|%s",
+    r = subprocess.run(["git", "log", _git_since(since), "--pretty=%h|%cI|%s",
                         "--reverse"], cwd=str(REPO), capture_output=True, text=True)
     out = []
     for line in (r.stdout or "").splitlines():
@@ -1575,6 +1591,40 @@ def render_tts(decs, outstanding, done, owed, parked, since, superseded=(),
 _TICKET_IDS: dict[str, str] = {}
 
 
+#: ★ THE ALIAS ROUTE, added 2026-11-26. `TicketStore.by_task_ref` resolves an
+#: entry through EITHER its `task_ref` field OR an "also tracked as X" note,
+#: and these 2 resolvers read the field ONLY -- so a ticket filed through
+#: `scripts/file_against_an_entry_2026-11-26.py`, which deliberately leaves
+#: `task_ref` empty to stop kind+task_ref collapsing 2 tickets into 1 identity,
+#: was invisible here. Measured 2026-11-26: 27 of 3727 tickets = 0.007244,
+#: Wilson [0.004984, 0.010520], are alias-only, and B20 -- the goal entry -- is
+#: among them. B275 was the only entry where the field route found 0 tickets,
+#: so it alone turned the generator's refusal red; the other 26 silently
+#: UNDER-COUNTED (B274 2 against 9, B144 2 against 7).
+#:
+#: ★ THE ALIAS IS A FALLBACK AND NEVER AN OVERRIDE, and that is the whole
+#: safety argument. Both loops below are LAST WINS, so folding aliases into the
+#: same dict would let an alias row overwrite a correct field-derived tid and
+#: CHANGE an answer that was already right. Resolved field-first, every ident
+#: that resolved before resolves to the identical tid, and only idents that
+#: previously resolved to the empty string can change. That is checked by
+#: execution in `bench/tests/test_an_alias_resolves_like_the_store_2026-11-26.py`
+#: rather than asserted here.
+_ALIAS_NOTE = re.compile(r"^\s*also tracked as\s+(\S+)\s*$")
+_ALIAS_IDS: dict = {}
+_ALIAS_REFS: dict = {}
+
+
+def _alias_names(row: dict) -> list:
+    """Every entry code a ticket row records as an alias. Parsed, not guessed."""
+    out = []
+    for n in (row.get("notes") or ()):
+        m = _ALIAS_NOTE.match(str(n))
+        if m and m.group(1).strip():
+            out.append(m.group(1).strip())
+    return out
+
+
 def ticket_id(ident: str) -> str:
     """The newest ticket identifier for a task-list entry, or the empty string."""
     if not _TICKET_IDS:
@@ -1596,8 +1646,13 @@ def ticket_id(ident: str) -> str:
                 #: LAST WINS, because the store is append-only and the newest
                 #: row is the current state of that ticket.
                 _TICKET_IDS[ref] = tid
+            if tid:
+                for _a in _alias_names(row):
+                    _ALIAS_IDS[_a] = tid
         _TICKET_IDS["__loaded__"] = ""
-    return _TICKET_IDS.get(str(ident).strip(), "")
+    _k = str(ident).strip()
+    #: FIELD FIRST, alias only to fill a gap. See `_ALIAS_NOTE` above.
+    return _TICKET_IDS.get(_k) or _ALIAS_IDS.get(_k, "")
 
 
 _TICKET_REFS: dict = {}
@@ -1637,8 +1692,13 @@ def ticket_ref(ident: str) -> str:
                 #: LAST WINS, matching `ticket_id`, because the store is
                 #: append-only and the newest row is the current state.
                 _TICKET_REFS[ref] = f"{kind}:{tid}" if kind else tid
+            if tid:
+                for _a in _alias_names(row):
+                    _ALIAS_REFS[_a] = f"{kind}:{tid}" if kind else tid
         _TICKET_REFS["__loaded__"] = ""
-    return _TICKET_REFS.get(str(ident).strip(), "")
+    _k = str(ident).strip()
+    #: FIELD FIRST, alias only to fill a gap. See `_ALIAS_NOTE` above.
+    return _TICKET_REFS.get(_k) or _ALIAS_REFS.get(_k, "")
 
 
 def ticket_tag(ident: str) -> str:

@@ -372,7 +372,14 @@ class TestTheInverseDirectionAlsoHolds:
         "B123": _UNRECORDED, "B128": _UNRECORDED, "B20": _UNRECORDED,
         "B79": _UNRECORDED, "B104": _UNRECORDED, "B131": _UNRECORDED,
         "B105": _UNRECORDED, "B140": _UNRECORDED, "B22": _UNRECORDED,
-        "B136": _UNRECORDED, "B88": _UNRECORDED, "B144": _UNRECORDED,
+        "B136": _UNRECORDED, "B88": _UNRECORDED,
+        #: B144 REMOVED FROM THE PIN, 2026-11-26. It was pinned as rendered
+        #: nowhere, and the 2026-11-26 amendment to THE CRITICAL CUT OF 0.7 IS
+        #: NOT A SEVERITY MEASUREMENT gave it authored detail the generator
+        #: reads, so it is now rendered. The guard's own message names the right
+        #: repair -- remove it rather than leave slack in the pin -- because a
+        #: pin that still lists a rendered entry would stop detecting the next
+        #: one that goes unrendered.
         #: Added 2026-11-12. Each carries authored detail because the generator
         #: owes him a REPORT on every live entry, and each is marked
         #: `no_ruling_needed` because it asks him nothing -- so it is routed to

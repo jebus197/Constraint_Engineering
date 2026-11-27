@@ -52,6 +52,27 @@ import json
 import pathlib
 import re
 import sys
+#: ★ B273: window bounds go through the helper, with no exceptions. These 2
+#: already carried an explicit time and were never clock-dependent; routing them
+#: anyway is a no-op, because `git_window_bound` returns a value that already has
+#: a time UNCHANGED. The point is an exceptionless rule -- a rule with a list of
+#: safe-looking exemptions is a rule nobody can check.
+def _git_since(when: str) -> str:
+    return _window("git_since", when)
+
+
+def _git_until(when: str) -> str:
+    return _window("git_until", when)
+
+
+def _window(fn: str, when: str) -> str:
+    import importlib.util as _ilu, pathlib as _pl, sys as _sys
+    _p = _pl.Path(__file__).resolve().parent / "cdsfl_utils.py"
+    _s = _ilu.spec_from_file_location("_cdsfl_utils_window", _p)
+    _m = _ilu.module_from_spec(_s)
+    _sys.modules.setdefault("_cdsfl_utils_window", _m)
+    _s.loader.exec_module(_m)
+    return getattr(_m, fn)(when)
 
 def _repo_root() -> pathlib.Path:
     """Walk up for a MARKER instead of counting directory levels.
@@ -156,8 +177,8 @@ def day_share(rows, day: str | None = None) -> dict:
     refused = sum(1 for _, _, x in todays if x != 0)
     try:
         n_commits = len([l for l in _sp.run(
-            ["git", "-C", str(REPO), "log", "--since", f"{day} 00:00:00",
-             "--until", f"{day} 23:59:59", "--oneline"],
+            ["git", "-C", str(REPO), "log", "--since", _git_since(f"{day} 00:00:00"),
+             "--until", _git_until(f"{day} 23:59:59"), "--oneline"],
             capture_output=True, text=True, check=True).stdout.splitlines() if l.strip()])
     except Exception:                                       # noqa: BLE001
         n_commits = 0

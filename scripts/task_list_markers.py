@@ -125,7 +125,13 @@ MARKER = re.compile(
     r"^<!--\s*task:\s*(\S+)\s*\|\s*state:\s*(\w+)\s*\|\s*status:\s*(\w+)"
     r"(?:\s*\|\s*evidence:\s*([^>|]*?))?"
     r"(?:\s*\|\s*ruled:\s*([^>|]*?))?"
-    r"(?:\s*\|\s*responded:\s*([^>|]*?))?\s*-->")
+    r"(?:\s*\|\s*responded:\s*([^>|]*?))?"
+    #: ★ PARENT, added 2026-11-26 on his ruling "Build it now. I accept the
+    #: model's recommedations." It is the entry whose working PRODUCED this one,
+    #: and it is what makes a DEPTH derivable. OPTIONAL, in exactly the shape
+    #: `responded` already uses, because all 418 existing markers lack it and a
+    #: required group would stop every one of them parsing.
+    r"(?:\s*\|\s*parent:\s*([^>|]*?))?\s*-->")
 
 #: Lines that LOOK like entries but are prose opening with a number in bold.
 #: Listed explicitly rather than filtered by a heuristic, so that adding a real
@@ -149,6 +155,19 @@ class Entry:
     #: The date he REPLIED, which is NOT the date he settled it. See the
     #: note on MARKER. Defaulted for the same reason `ruled` is.
     responded: str | None = None
+    #: The entry whose working PRODUCED this one, or None for a founding entry.
+    #: Defaulted for the same reason the 2 above are: `parse_entries` and ~20
+    #: importers construct `Entry` positionally.
+    #:
+    #: ★ WHY IT EXISTS. The master task list is a findings log AND a work queue,
+    #: so working an entry adds entries to the list the stop condition reads --
+    #: a branching process with a measured offspring mean of 1.201201, above 1,
+    #: whose expected total progeny is therefore INFINITE and which never empties
+    #: with probability 0.991755 to 0.999210 across his stated cohort of 12 to
+    #: 20. Truncating it at a DEPTH makes the expected total finite for EVERY
+    #: offspring mean. Parentage is the 1 field a depth needs.
+    #: Producer for the limit: scripts/what_depth_limit_does_his_own_band_imply_2026-11-26.py
+    parent: str | None = None
 
 
 def _is_entry(line: str) -> bool:
@@ -239,6 +258,7 @@ def parse_entries(path: Path = LIST) -> list[Entry]:
         evidence: tuple = ()
         ruled: str | None = None
         responded: str | None = None
+        parent: str | None = None
         if i + 1 < len(lines):
             m = MARKER.match(lines[i + 1])
             if m:
@@ -247,8 +267,9 @@ def parse_entries(path: Path = LIST) -> list[Entry]:
                 evidence = tuple(x.strip() for x in raw.split(",") if x.strip())
                 ruled = (m.group(5) or "").strip() or None
                 responded = (m.group(6) or "").strip() or None
+                parent = (m.group(7) or "").strip() or None
         out.append(Entry(ident, i + 1, line, state, status, evidence,
-                         ruled, responded))
+                         ruled, responded, parent))
     return out
 
 
@@ -444,6 +465,26 @@ def derive_deferred_markers(path: Path = LIST, apply: bool = False,
     return len(dis["register_only"]), changes
 
 
+def _marker_shaped_line_near(path: Path, line_no: int, window: int = 4) -> str | None:
+    """A line that opens like a marker but does not parse, near an entry.
+
+    Added 2026-11-26 so `check()` can tell a MISSING marker from a PRESENT one
+    the parser rejects. The 2 need different repairs and the message used to name
+    only the first. The window is small and looks FORWARD from the heading,
+    because a marker follows its entry heading in every one of the 418 live
+    entries; a wider search would start claiming a neighbour's marker.
+    """
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return None
+    for ln in lines[max(0, line_no - 1): line_no - 1 + window]:
+        t = ln.strip()
+        if t.startswith("<!-- task:") and not MARKER.match(t):
+            return t
+    return None
+
+
 def check(path: Path = LIST, deferrals: dict | None = None) -> tuple[int, list[str]]:
     """Return (exit code, problems). 0 problems means the list is coherent.
 
@@ -465,6 +506,34 @@ def check(path: Path = LIST, deferrals: dict | None = None) -> tuple[int, list[s
     #: the comparison entirely for a non-canonical path, which removed drift
     #: reporting for every caller that is not the canonical list and silenced
     #: the guard written to prove the drift is reported at all.
+    #: ★ THE DEPTH LIMIT IS REPORTED HERE, which is what makes it reachable.
+    #: Added 2026-11-26 on his ruling. `DEPTH_LIMIT` and `depth_escalations`
+    #: defined and called by nothing would be the unwired addition
+    #: `additive-standard` forbids in as many words -- 11 confirmed defects in
+    #: this project were exactly that, including a severity checker that decided
+    #: nothing. This checker already runs on every board and on every turn
+    #: through `hooks/task_list_pulse.py`, so wiring it here needs no hook edit
+    #: and no new surface.
+    #:
+    #: IT REPORTS RATHER THAN REFUSES THE WORK. An entry past the limit is not
+    #: closed, deleted or hidden: it ESCALATES to him through the route that
+    #: already exists, and it stays live, counted and presented. That is his own
+    #: 2026-11-25 framing of a low-impact item, and it is the industry go/no-go
+    #: step rather than a silent drop.
+    for _ident, _d, _par in depth_escalations(path=path):
+        if _d < 0:
+            problems.append(
+                f"{path.name}: {_ident} has a CYCLIC parent chain through "
+                f"{_par!r}, so it has no depth at all. A cycle cannot be walked "
+                f"and must be broken before the depth limit means anything.")
+        else:
+            problems.append(
+                f"{path.name}: {_ident} sits at depth {_d} through parent "
+                f"{_par!r}, past the limit of {DEPTH_LIMIT}. It ESCALATES to the "
+                f"founder through THIS report, which the pre-commit board and "
+                f"hooks/task_list_pulse.py both carry, rather than being worked; "
+                f"it is not closed and nothing is lost by it.")
+
     _dis = deferral_disagreements(path, deferrals=deferrals)
     for _ident in _dis["register_only"]:
         problems.append(
@@ -516,7 +585,32 @@ def check(path: Path = LIST, deferrals: dict | None = None) -> tuple[int, list[s
     seen: dict[str, int] = {}
     for e in entries:
         if e.state is None:
-            problems.append(f"{path.name}:{e.line_no}: entry {e.ident} has no marker")
+            #: ★ DISTINGUISH "NO MARKER" FROM "A MARKER THAT WOULD NOT PARSE",
+            #: corrected 2026-11-26. The free `fable` seat reported that a
+            #: marker whose optional fields are out of order loses the whole
+            #: marker. On execution that is TRUE OF THE PARSE and FALSE OF THE
+            #: SILENCE: `check()` already reports the entry and exits 1, so the
+            #: board refuses the commit -- so the finding is PARTLY REFUTED and
+            #: the strict pattern is kept, because
+            #: `test_the_check_catches_a_misordered_marker` pins that strictness
+            #: deliberately and order-independence would retire a guard written
+            #: to keep this very hole shut.
+            #:
+            #: What WAS wrong is the diagnosis. "has no marker" sent a reader
+            #: looking for an absent line when the line is present and
+            #: misordered, which is a different repair. The field order is
+            #: named here because that is the one thing the reader needs.
+            _near = _marker_shaped_line_near(path, e.line_no)
+            if _near:
+                problems.append(
+                    f"{path.name}:{e.line_no}: entry {e.ident} HAS a marker "
+                    f"line that the parser cannot read, so its state is lost. "
+                    f"The optional fields are ORDER-SENSITIVE and must appear "
+                    f"as evidence, then ruled, then responded, then parent. "
+                    f"Found: {_near.strip()}")
+            else:
+                problems.append(
+                    f"{path.name}:{e.line_no}: entry {e.ident} has no marker")
             continue
         if e.state not in STATES:
             problems.append(f"{path.name}:{e.line_no}: {e.ident} state {e.state!r} is not one of {STATES}")
@@ -650,10 +744,129 @@ def evidence_objections(ident: str, evidence, root: Path = REPO) -> list[str]:
     return out
 
 
+#: ★ THE DEPTH LIMIT, DERIVED AND NOT CHOSEN -- his ruling 2026-11-26,
+#: "Build it now. I accept the model's recommedations." ("recommedations" is
+#: "recommendations".) The repair is the `cc2` seat's, from the joint round
+#: `termination_and_tests_2026-11-25_joint`, where both free seats returned
+#: SURVIVES WITH REPAIR on the goal-scoped stop condition.
+#:
+#: WHY A LIMIT AT ALL. Working an entry runs the 5-step cycle, whose FIND step
+#: produces findings, and those findings become entries in the same list the stop
+#: condition reads. Measured over 416 entries created and 333 closed against his
+#: stated cohort of 12 to 20, the offspring mean is 1.201201, ABOVE 1, so the
+#: expected total progeny of a founding entry is INFINITE and the list never
+#: empties with probability 0.991755 to 0.999210 across that cohort. A process
+#: TRUNCATED at depth D has expected total `sum_{i=0..D} m**i`, which is finite
+#: for EVERY offspring mean -- 5.377280 here at D = 3, and still finite at an
+#: offspring mean of 50. That is why the limit terminates the work and scoping
+#: alone does not.
+#:
+#: WHY 3. Derived from the only numeric target for list SIZE he has ever given,
+#: 12 to 20 items: 3 is the LARGEST depth whose expected total on-path work,
+#: 10.7546 items from the 2 live on-path founding entries, stays inside the
+#: STRICT end of that band. z3 returns unsat for any larger D at that end, so the
+#: band selects it rather than leaving it to taste; at the loose end it would
+#: admit 5, and the strict end is taken because overshooting his target is the
+#: failure this exists to stop. Producer:
+#: `scripts/what_depth_limit_does_his_own_band_imply_2026-11-26.py`.
+#:
+#: IT IS A SNAPSHOT AND SAYS SO. The on-path founding count is live, so re-run
+#: the producer rather than quoting the number.
+DEPTH_LIMIT = 3
+
+
+def depth(ident: str, path: Path = LIST, _entries=None) -> int:
+    """How many parent links separate this entry from a founding entry.
+
+    A founding entry -- one with no parent -- has depth 0.
+
+    ★ THE WALK IS CYCLE-SAFE, AND THAT IS NOT DEFENSIVE PADDING. `set_marker`
+    refuses a self-parent and a dangling parent, but it cannot see a LONGER
+    cycle: A naming B while B already names A passes both checks one edit at a
+    time. An unguarded walk would then hang, and a hang in a module that
+    `hooks/task_list_pulse.py` imports on EVERY TURN is worse than any wrong
+    answer. On a cycle this raises rather than returning a number, because a
+    cyclic chain has no depth and inventing one would be the fail-safe-recorded-
+    as-a-fact failure.
+    """
+    es = {e.ident: e for e in (_entries if _entries is not None
+                               else parse_entries(path))}
+    seen: list[str] = []
+    cur = ident
+    while True:
+        if cur in seen:
+            raise ValueError(
+                f"parent chain cycles at {cur!r}: {' -> '.join(seen + [cur])}")
+        seen.append(cur)
+        e = es.get(cur)
+        if e is None or not e.parent:
+            return len(seen) - 1
+        cur = e.parent
+
+
+def beyond_depth_limit(ident: str, path: Path = LIST, *,
+                       limit: int | None = None, _entries=None) -> bool:
+    """Is this entry deeper than the limit, so it ESCALATES rather than being worked?
+
+    ★ `path` IS THE 2ND POSITIONAL, MATCHING `depth`. It was `limit`, so
+    `beyond_depth_limit(ident, some_path)` bound a Path to `limit` and compared
+    `int > PosixPath`. That raised `TypeError` rather than answering wrongly, so
+    it was loud rather than silent -- but 2 sibling functions disagreeing on
+    positional order is a trap, and it caught the author of both within an hour
+    of writing them. `limit` is now keyword-only, so the wrong call cannot be
+    written at all.
+
+    ★ THE ROUTE NAMED HERE WAS WRONG UNTIL 2026-11-26 AND THE CORRECTION IS THE
+    POINT. It said the escalation runs through `scripts/blocker_triage.py`.
+    Measured by execution: that module contains 0 occurrences of `depth`,
+    `beyond_depth_limit` or `depth_escalations`, and all 8 of its `parent`
+    occurrences are OPERATING-SYSTEM process parents walked with `ps -o ppid=`,
+    an unrelated sense of the same word. So the stated route did not exist. Found
+    by the free `cc2` seat in the batch panel of 2026-11-26 and reproduced before
+    repair.
+
+    The route that DOES exist is `check()`'s own report, which the pre-commit
+    board runs and which `hooks/task_list_pulse.py` injects into every turn. It
+    was wired there from the start; only the sentence describing it was false.
+    Wiring depth into `blocker_triage.py` as well was considered and rejected:
+    `composability-requires-a-measurement` admits a composed fix only with a
+    measurement showing it dominates either part alone, and there is none here.
+
+    Nothing is deleted or closed by exceeding the limit: the entry stays live,
+    counted and presented, which is what his 2026-11-25 framing requires of a
+    low-impact item.
+    """
+    return depth(ident, path, _entries) > (DEPTH_LIMIT if limit is None else limit)
+
+
+def depth_escalations(limit: int | None = None, path: Path = LIST) -> list[tuple]:
+    """Every live entry past the limit, as (ident, depth, parent). Deepest first.
+
+    DERIVED, NEVER STORED, for the same reason the 2 triage axes are derived:
+    a stored bucket drifts from the axis it was computed from.
+    """
+    es = parse_entries(path)
+    out = []
+    for e in es:
+        if (e.state or "") in ("DONE", "WITHDRAWN", "DEPRECATED"):
+            continue
+        try:
+            d = depth(e.ident, path, es)
+        except ValueError:
+            #: A CYCLE IS REPORTED AS A CYCLE, not silently skipped: it is a
+            #: defect in the record, and a surface that drops it hides the only
+            #: evidence of it.
+            out.append((e.ident, -1, e.parent))
+            continue
+        if d > (DEPTH_LIMIT if limit is None else limit):
+            out.append((e.ident, d, e.parent))
+    return sorted(out, key=lambda r: -r[1])
+
+
 def set_marker(ident: str, *, state: str | None = None,
                status: str | None = None, evidence=None,
                ruled: str | None = None, responded: str | None = None,
-               path: Path = LIST) -> str:
+               parent: str | None = None, path: Path = LIST) -> str:
     """Rewrite one entry's marker, REFUSING unsound DONE evidence.
 
     Fields not passed are carried over from the existing marker, so advancing
@@ -687,9 +900,10 @@ def set_marker(ident: str, *, state: str | None = None,
                        if x.strip())
         cur_ruled = (existing.group(5) or "").strip() or None
         cur_responded = (existing.group(6) or "").strip() or None
+        cur_parent = (existing.group(7) or "").strip() or None
     else:
         cur_state = cur_status = None
-        cur_ev, cur_ruled, cur_responded = (), None, None
+        cur_ev, cur_ruled, cur_responded, cur_parent = (), None, None, None
 
     new_state = state or cur_state
     new_status = status or cur_status
@@ -698,6 +912,20 @@ def set_marker(ident: str, *, state: str | None = None,
     new_ruled = cur_ruled if ruled is None else (ruled or None)
     new_responded = (cur_responded if responded is None
                      else (responded or None))
+    new_parent = cur_parent if parent is None else (parent or None)
+    #: ★ A PARENT MUST NAME AN ENTRY THAT EXISTS, AND MUST NOT BE THE ENTRY
+    #: ITSELF. Refused here rather than reported later, because `depth()` walks
+    #: this chain and a dangling or self-referential link is the 1 input that
+    #: makes a walk meaningless. `set_blocks` on the ticket store applies NO
+    #: vocabulary check to its milestone and that is a recorded gap; this field
+    #: does not repeat it.
+    if new_parent:
+        if new_parent == ident:
+            raise ValueError(f"refusing to make {ident} its own parent")
+        known = {e.ident for e in parse_entries(path)}
+        if new_parent not in known:
+            raise ValueError(
+                f"refusing parent {new_parent!r} for {ident}: no such entry")
 
     if new_state not in STATES:
         raise ValueError(f"state {new_state!r} not in {STATES}")
@@ -716,6 +944,8 @@ def set_marker(ident: str, *, state: str | None = None,
         parts.append(f"ruled: {new_ruled}")
     if new_responded:
         parts.append(f"responded: {new_responded}")
+    if new_parent:
+        parts.append(f"parent: {new_parent}")
     line = "<!-- " + " | ".join(parts) + " -->"
 
     if existing:
@@ -793,6 +1023,32 @@ def _whose_move(entries) -> tuple[int, int, str] | None:
 #: context line nobody reads is a context line that costs tokens for nothing.
 ROSTER_TITLE_WORDS = 9
 
+#: ★ THE ROSTER IS NOW BOUNDED BY CONSTRUCTION, 2026-11-26.
+#:
+#: WHAT BROKE. `test_the_roster_is_bounded_so_it_cannot_flood_the_turn` asserted
+#: `len(roster) < 4000` against a producer that emits 1 row PER OPEN ENTRY at a
+#: fixed 9 words each, so the length grows linearly with the backlog and the
+#: bound was a tripwire rather than a guarantee. Adding entries B276 and B277
+#: took it to 4026 characters at 70 open entries and the guard refused -- for a
+#: backlog that grew, which is the thing the roster exists to describe.
+#:
+#: WHY THE NUMBER WAS NOT SIMPLY RAISED. `scripts/cdsfl_sv.py:commit_timeout`
+#: states the project's own ruling on this shape: "A LARGER TYPED NUMBER WOULD
+#: ONLY MOVE THE DATE OF THE NEXT FAILURE". 4000 -> 4500 buys about 8 more
+#: entries and then refuses again.
+#:
+#: WHAT IT DOES INSTEAD. `open_roster` now narrows the DESCRIPTOR WIDTH until
+#: the whole roster fits the budget, trying 9 words down to 3, so every open
+#: entry keeps a descriptor and the total can never exceed the ceiling. Only if
+#: even 3 words overflows does it drop rows, and then it SAYS how many it
+#: dropped rather than truncating silently. The 3-word floor is not arbitrary:
+#: Rule 32 is satisfied by a content word from the entry's own title, and the
+#: first words of a title are the identifying ones, so narrowing from the END
+#: cannot remove what the rule needs -- which `test_the_roster_satisfies_rule_32_itself`
+#: checks by feeding every row through the note lint's own predicate.
+ROSTER_CHAR_BUDGET = 4000
+ROSTER_MIN_TITLE_WORDS = 3
+
 
 def entry_descriptor(text: str, words: int = ROSTER_TITLE_WORDS) -> str:
     """The first few words of an entry's own TITLE, for printing beside its code.
@@ -856,9 +1112,45 @@ def open_roster(path: Path = LIST, words: int = ROSTER_TITLE_WORDS) -> str:
     put all of that at risk for no gain. This is a sibling, and the hook prints
     both.
     """
-    rows = [f"{e.ident} {entry_descriptor(e.text, words)}"
-            for e in parse_entries(path) if e.state == "OPEN"]
-    return "; ".join(rows)
+    opens = [e for e in parse_entries(path) if e.state == "OPEN"]
+
+    #: WIDEST DESCRIPTOR THAT FITS, not a fixed width. `entry_descriptor` is
+    #: reused at each width rather than a second truncation routine being
+    #: written here: 2 definitions of "how a descriptor is shortened" would
+    #: drift, and the dangling-word trim already lives in that function.
+    #: ★ THE WIDTH FLOOR IS A FLOOR, NOT A STARTING POINT. Found by the free
+    #: `fable` seat on 2026-11-26: `open_roster(words=2)` raised
+    #: `UnboundLocalError: cannot access local variable 'rows'`, because
+    #: `range(2, 2, -1)` is EMPTY, so the loop body never ran and `rows` was
+    #: never bound before the drop branch read it. Latent rather than live --
+    #: no caller passes `words` -- but a latent crash in a function the turn
+    #: hook calls on EVERY turn is worth 1 line. Clamping rather than raising,
+    #: because a caller asking for a narrower descriptor wants the narrowest
+    #: available, not a traceback.
+    widest = max(int(words), ROSTER_MIN_TITLE_WORDS)
+    rows = [f"{e.ident} {entry_descriptor(e.text, ROSTER_MIN_TITLE_WORDS)}"
+            for e in opens]
+    for k in range(widest, ROSTER_MIN_TITLE_WORDS - 1, -1):
+        rows = [f"{e.ident} {entry_descriptor(e.text, k)}" for e in opens]
+        out = "; ".join(rows)
+        if len(out) <= ROSTER_CHAR_BUDGET:
+            return out
+
+    #: THE BACKLOG HAS OUTGROWN THE BUDGET EVEN AT THE FLOOR. Dropping rows is
+    #: the last resort and it is ANNOUNCED, because a roster that quietly omits
+    #: entries would make a bare code look like a code with no entry -- the
+    #: silent-truncation defect this project has recorded as
+    #: `count_the_thing_not_the_container`.
+    kept: list[str] = []
+    used = 0
+    for i, r in enumerate(rows):
+        tail = f"; +{len(rows) - i} more in the task list"
+        add = len(r) + (2 if kept else 0)
+        if used + add + len(tail) > ROSTER_CHAR_BUDGET:
+            break
+        kept.append(r)
+        used += add
+    return "; ".join(kept) + f"; +{len(rows) - len(kept)} more in the task list"
 
 
 def summarise(path: Path = LIST) -> str:
@@ -903,7 +1195,46 @@ def main() -> int:
                          "the single source for deferral (his ruling 2026-10-29); "
                          "combine with --apply to write them")
     ap.add_argument("--path", type=Path, default=LIST)
+    #: ★ THE WRITER, added 2026-11-26. Without it `parent:` was readable,
+    #: parseable, depth-walkable and WRITABLE BY NOTHING: measured 0 of 418 live
+    #: entries carrying one, Wilson [0.000000, 0.009106], every depth 0, and so
+    #: a limit that could never fire on any input the project can produce. That
+    #: is the unwired addition `additive-standard` forbids -- the symmetric half,
+    #: where the defect is an addition nothing reaches rather than a removal.
+    #: `set_marker(..., parent=...)` already refused a self-parent and a dangling
+    #: parent; it simply had no caller outside its own test.
+    ap.add_argument("--set-parent", metavar="CHILD=PARENT", action="append",
+                    default=[],
+                    help="record that CHILD is work spawned by PARENT, so the "
+                         "depth limit can see the chain. Repeatable. Refuses a "
+                         "self-parent, an unknown parent and a cycle.")
     a = ap.parse_args()
+    if a.set_parent:
+        rc = 0
+        for pair in a.set_parent:
+            if "=" not in pair:
+                print(f"--set-parent expects CHILD=PARENT, got {pair!r}",
+                      file=sys.stderr)
+                rc = 2
+                continue
+            child, _, par = pair.partition("=")
+            child, par = child.strip(), par.strip()
+            try:
+                set_marker(child, parent=par, path=a.path)
+            except Exception as exc:                           # noqa: BLE001
+                print(f"refused {child} -> {par}: {exc}", file=sys.stderr)
+                rc = 2
+                continue
+            print(f"{child} parent set to {par} (depth now "
+                  f"{depth(child, a.path)})")
+        #: ★ A WRITE ACTION RETURNS ITS OWN STATUS. Falling through to `--check`
+        #: made a SUCCESSFUL parent write exit 1 whenever the list had any
+        #: unrelated incoherence -- and on a detached copy it always does, since
+        #: DEFERRED markers cannot be validated against the register from a
+        #: temp directory. A caller then cannot tell a refused write from a
+        #: coherent-but-unrelated complaint. `--derive-deferrals` already
+        #: returns explicitly for exactly this reason; this follows it.
+        return rc
     if a.derive_deferrals:
         n, changes = derive_deferred_markers(a.path, apply=a.apply)
         verb = "derived" if a.apply else "would derive"

@@ -81,6 +81,7 @@ import ipaddress
 import json
 import os
 import pathlib
+import time
 import sys
 import socket
 import subprocess
@@ -831,3 +832,132 @@ def _restore_tmp_permissions_for_cleanup(request):
     if tmp is None:
         return
     restore_modes_for_cleanup(tmp)
+
+
+#: ★ THE CENSUS PRODUCER RUNS ONCE PER SESSION, NOT ONCE PER GUARD.
+#: Added 2026-11-26 after it refused a commit board for the 2nd time.
+#:
+#: WHAT HAPPENED. `scripts/the_census_counts_what_the_reader_excludes_2026-11-04.py`
+#: is executed by 2 DECLARED board guards with a BYTE-IDENTICAL invocation:
+#:   - test_the_census_producer_actually_runs_2026-11-04.py, via a module-scoped
+#:     `run` fixture, and
+#:   - test_the_census_counts_only_his_writing_2026-11-04.py, INLINE inside a
+#:     test at line 275.
+#: Both pass `cwd=REPO, capture_output=True, text=True, timeout=600` and both
+#: read only `returncode` and `stdout`. So a board pays for the same producer
+#: TWICE, at a standalone cost measured at 313.2 s, and the 2nd payment buys
+#: nothing.
+#:
+#: WHY RAISING THE TIMEOUT DID NOT WORK, and I tried it tonight. The budget was
+#: lifted from 300 s to 600 s earlier the same day to match the sibling, on the
+#: reasoning that 600 s leaves 1.92x headroom over 313.2 s. The board then timed
+#: out ANYWAY at about 42 per cent, and -- exactly as guard A's own comment
+#: records from the previous occurrence -- pytest was killed before printing its
+#: summary, so the other failures went unnamed. A standalone measurement cannot
+#: size a budget for a subprocess competing with 2500 other tests on 8 cores and
+#: 8 GiB. Raising it again would be the treadmill entry B178 already names.
+#:
+#: WHY A SESSION FIXTURE IS THE FIX RATHER THAN A BIGGER NUMBER. It is the only
+#: change that reduces the WORK instead of extending the allowance: 2 identical
+#: executions become 1. It is behaviour-preserving, because both consumers want
+#: the same command and the same 2 fields. And it is not autouse, so it costs
+#: nothing for the 988 test files that never ask for it.
+#:
+#: ★ IT MUST NOT TURN A TIMEOUT INTO A PASS. On timeout the fixture RAISES, the
+#: same as the inline call it replaces. A fixture that swallowed the timeout and
+#: skipped would convert a refusal into silence, which is the vacuous-guard
+#: fault this project has met repeatedly.
+#: 4x, the SAME headroom `scripts/cdsfl_sv.py:COMMIT_TIMEOUT_HEADROOM` uses, and
+#: cited rather than re-chosen so there is 1 multiplier in the project and not 2.
+CENSUS_TIMEOUT_HEADROOM = 4
+#: THE FLOOR IS DERIVED FROM A MEASUREMENT, not picked. 306.47 s is the producer's
+#: real standalone cost, timed on 2026-11-26 with `/usr/bin/time -p`, exit 0 and
+#: "ALL HELD: True". 4 x 306.47 = 1225.88, so the floor is 1226 s. Re-time the
+#: producer and re-derive this if it is ever quoted again.
+CENSUS_MEASURED_STANDALONE_S = 306.47
+CENSUS_TIMEOUT_FLOOR = int(CENSUS_TIMEOUT_HEADROOM * CENSUS_MEASURED_STANDALONE_S) + 1
+#: OUTSIDE the repository: a ledger inside the tree would be an untracked file
+#: the board's own cleanliness guards can see, which is `a guard can write to
+#: the live file it guards`.
+CENSUS_LEDGER = pathlib.Path.home() / ".claude" / ".cdsfl_census_seconds"
+
+
+def _record_census_seconds(elapsed: float) -> None:
+    """Append this run's cost. NEVER raises: a ledger is a convenience."""
+    try:
+        CENSUS_LEDGER.parent.mkdir(parents=True, exist_ok=True)
+        with CENSUS_LEDGER.open("a", encoding="utf-8") as f:
+            f.write(f"{elapsed:.2f}\n")
+    except Exception:                      # noqa: BLE001
+        pass
+
+
+def _census_budget(repo) -> int:
+    """`max(FLOOR, 4 x the worst of the last 10 recorded runs)`.
+
+    With no ledger the floor applies, exactly as `commit_timeout` does on a
+    fresh checkout. An unreadable ledger also yields the floor -- the error
+    path must never produce a SMALLER budget than the floor, because that would
+    turn a missing file into a refused commit.
+    """
+    try:
+        vals = [float(x) for x in
+                CENSUS_LEDGER.read_text(encoding="utf-8").split()[-10:]]
+    except Exception:                      # noqa: BLE001
+        return CENSUS_TIMEOUT_FLOOR
+    if not vals:
+        return CENSUS_TIMEOUT_FLOOR
+    return max(CENSUS_TIMEOUT_FLOOR,
+               int(CENSUS_TIMEOUT_HEADROOM * max(vals)) + 1)
+
+
+@pytest.fixture(scope="session")
+def census_producer_run():
+    """Execute the census producer ONCE per pytest session and share the result.
+
+    Returns the CompletedProcess. Skips -- visibly -- when the producer or the
+    corpus it reads is absent, which is what both existing guards already do;
+    a test that passes on a missing corpus is the vacuous case.
+    """
+    import subprocess
+    import sys
+
+    repo = pathlib.Path(__file__).resolve().parents[2]
+    producer = (repo / "scripts"
+                / "the_census_counts_what_the_reader_excludes_2026-11-04.py")
+    responses = pathlib.Path.home() / "Developer_Projects" / "Responses"
+    if not producer.is_file():
+        pytest.skip(f"producer absent: {producer}")
+    if not responses.is_dir():
+        pytest.skip(f"the Responses corpus is absent at {responses}")
+    #: ★ THE BUDGET IS DERIVED, NOT TYPED, and the 600 it replaces refused a
+    #: 4th commit board on 2026-11-26 AFTER the duplicate execution was removed.
+    #:
+    #: WHAT THE DEDUP DID AND DID NOT DO. Removing the 2nd execution is proven
+    #: -- `pytest --setup-plan` reports this fixture set up exactly once across
+    #: both guard files, with 7 consumers -- and it halved the TOTAL exposure.
+    #: It does nothing for a SINGLE call that exceeds the budget, which is what
+    #: happened: standalone the producer takes 306.47 s and exits 0, and under a
+    #: 6000-test board on 8 cores 1 call still passed 600 s. I had written that
+    #: paying the budget once instead of twice "buys 2x the headroom"; that is
+    #: true of the total and irrelevant to 1 call breaching it, and it is
+    #: recorded here because the sentence was wrong where it mattered.
+    #:
+    #: THE SHAPE IS THE PROJECT'S OWN, from `scripts/cdsfl_sv.py:commit_timeout`:
+    #: `max(FLOOR, 4 x recorded)`, built after a fixed 60 s waiter killed every
+    #: `sv --commit` once the guard set outgrew it. Its docstring states the
+    #: principle this guard needed: *"A LARGER TYPED NUMBER WOULD ONLY MOVE THE
+    #: DATE OF THE NEXT FAILURE"*. Raising 300 to 600 by hand earlier today was
+    #: exactly that move, and it bought about 6 hours.
+    #:
+    #: AND A TIMEOUT HERE EXISTS TO CATCH A HANG, NOT TO ENFORCE A SPEED LIMIT.
+    #: George ruled on 2026-11-10 that a commit takes as long as it takes and
+    #: that a bound is only worth having for the case that never returns. A
+    #: slow producer returns; a hung one does not.
+    budget = _census_budget(repo)
+    t0 = time.time()
+    try:
+        return subprocess.run([sys.executable, str(producer)], cwd=str(repo),
+                              capture_output=True, text=True, timeout=budget)
+    finally:
+        _record_census_seconds(time.time() - t0)

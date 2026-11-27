@@ -47,6 +47,8 @@ import json
 import math
 import os
 import re
+import importlib.util
+from functools import lru_cache as _lru_cache
 import subprocess
 import sys
 import zipfile
@@ -313,6 +315,57 @@ _TTS_ORIGINALS = Path.home() / "Desktop" / "CDSFL_tts"
 _REPORT_SHAPE = re.compile(r"^[A-Z]{4,}[\s0-9.]")
 
 
+#: ★ RULE 35, THE ATTRIBUTION CONVENTION -- his ruling of 2026-11-08, re-issued
+#: 2026-11-26. In a spoken file that declares it, MY prose opens with `* ` and
+#: HIS comments open with `#`. That makes the discrimination this whole module
+#: struggles with EXACT, and it needs neither the delivered-original oracle nor
+#: the length-and-punctuation shape test.
+#:
+#: THE PREDICATE HAS ONE DEFINITION AND IT LIVES IN THE LINTER, which is the
+#: surface that enforces the rule. Re-spelling it here is how a producer and a
+#: consumer come to disagree while each stays individually correct -- the defect
+#: `execute-do-not-grep` and `do_not_re_derive_a_population_a_helper_defines`
+#: both name. If the linter cannot be loaded the reader degrades to the oracle
+#: and shape routes it used before, rather than guessing at the convention.
+_MY_MARKER = re.compile(r"^\s{0,3}\*\s+\S")
+
+
+@_lru_cache(maxsize=1)
+def _declaration_pattern():
+    try:
+        _p = Path(__file__).resolve().parent / "note_vagueness_lint.py"
+        _s = importlib.util.spec_from_file_location("_nvl_attr", _p)
+        _m = importlib.util.module_from_spec(_s)
+        _s.loader.exec_module(_m)
+        return _m.ATTRIBUTION_DECLARATION
+    except Exception:                                     # noqa: BLE001
+        return None
+
+
+def declares_attribution(text: str) -> bool:
+    """True when this file says it uses the asterisk/hash attribution convention."""
+    rx = _declaration_pattern()
+    return bool(rx.search(text or "")) if rx is not None else False
+
+
+def _oracle_is_contemporaneous(p: "Path") -> bool:
+    """Was the generated original last written NO LATER than his annotated copy?
+
+    If the report was regenerated after he annotated it, the file on disk is a
+    DIFFERENT REVISION and its line set no longer covers the text he was looking
+    at. Using it then does the one thing this reader must never do: attribute the
+    report's own sentences to him. A 120-second grace is allowed because a report
+    and its delivery are written seconds apart.
+    """
+    orig = _TTS_ORIGINALS / p.name
+    if not orig.is_file():
+        return False
+    try:
+        return orig.stat().st_mtime <= p.stat().st_mtime + 120
+    except OSError:
+        return False
+
+
 def _report_lines_for(p: "Path") -> set:
     """Lines belonging to the GENERATED report this response file annotates."""
     orig = _TTS_ORIGINALS / p.name
@@ -322,6 +375,86 @@ def _report_lines_for(p: "Path") -> set:
         return {l.strip() for l in read_any(orig).splitlines() if l.strip()}
     except Exception:                                     # noqa: BLE001
         return set()
+
+
+#: A LEADING QUOTE MARKER MEANS HE IS POINTING AT MY TEXT, NOT WRITING HIS OWN.
+#: Measured: 6 of the 24 misattributions of the naive widened walk are `> `-
+#: prefixed re-quotes of report lines, which fail an exact set test purely
+#: because of the 2 added characters.
+_QUOTE_PREFIX = re.compile(r"^\s*(?:>+\s*|[-*]\s+)")
+
+#: "3.", "3)", "DECISION 3.", "ENTRY 12)" -- the label forms the generated
+#: reports use for list items, which he edits in place when he inserts his own.
+_ORDINAL_LABEL = re.compile(r"^(?:[A-Z][A-Z ]{2,20}?\s)?\d+[.)]\s*")
+
+
+@_lru_cache(maxsize=256)
+def _report_blob_for(name: str) -> str:
+    """The generated report as ONE whitespace-normalised string.
+
+    A LINE SET CANNOT RECOGNISE A FRAGMENT OF ITS OWN LINE, and that is not a
+    hypothetical: Word re-saves his annotated copies and HARD-WRAPS long report
+    lines, so his file holds pieces of my sentences that match no whole line.
+    Measured -- the line-set test let 634 and 169 characters of
+    Morning_Report_2026-10-12_GENERATED.txt's own decision text through as his
+    writing, which is the one failure direction that must not be tolerated here.
+    Substring containment in the normalised blob is wrapping-proof.
+    """
+    orig = _TTS_ORIGINALS / name
+    if not orig.is_file():
+        return ""
+    try:
+        return " ".join(read_any(orig).split())
+    except Exception:                                     # noqa: BLE001
+        return ""
+
+
+def _is_the_reports_own_line(line: str, report: set, cutoff: float = 0.90,
+                             blob: str = "") -> bool:
+    """Is this line the REPORT's, allowing for his quote prefixes and renumbering?
+
+    EXACT MEMBERSHIP IS NOT SUFFICIENT and that is measured, not supposed. He
+    re-quotes report lines with a `> ` prefix and he RENUMBERS report lists in
+    place, so "2. B77, whether ..." is his edit of my "1. B77, whether ...". Both
+    forms are absent from the oracle set and both are the report's content.
+
+    Returns True when the line should TERMINATE a continuation walk.
+    """
+    s = line.strip()
+    if not s:
+        return False
+    if s in report:
+        return True
+    bare = _QUOTE_PREFIX.sub("", s).strip()
+    if bare and bare in report:
+        return True
+    #: STRIP A LEADING ORDINAL as well, because renumbering is his commonest
+    #: in-place edit of a generated list and it changes 1 character. THE LABEL
+    #: FORM IS INCLUDED, not only the bare number: the reports number their
+    #: items as "DECISION 3." as well as "3.", and a bare-number strip left
+    #: 801 characters of Morning_Report_2026-10-12_GENERATED's own decision text
+    #: being captured as his after he renumbered DECISION 3 to DECISION 2.
+    _un = _ORDINAL_LABEL.sub("", bare)
+    _report_unnumbered = {_ORDINAL_LABEL.sub("", r) for r in report}
+    #: AND WORD TRUNCATES. A captured fragment ending in an ellipsis is a
+    #: PREFIX of a report line, so the ellipsis is dropped before the blob test
+    #: -- otherwise the 3 characters defeat containment entirely.
+    _un = re.sub(r"(?:\.\.\.|\u2026)\s*$", "", _un).strip()
+    if _un and _un in _report_unnumbered:
+        return True
+    #: WRAPPING-PROOF: is this a CONTIGUOUS FRAGMENT of the generated report?
+    #: Short fragments are excluded from this test, because a handful of common
+    #: words occurs in any long document and would terminate the walk on his own
+    #: sentences. 40 characters is the floor.
+    probe = _un or bare or s
+    if blob and len(probe) >= 40 and " ".join(probe.split()) in blob:
+        return True
+    #: LAST RESORT: near-identity against the report's own lines. `difflib` is
+    #: used rather than a hand-rolled ratio because it is the stdlib tool the
+    #: tool constraint box names for structural diff.
+    import difflib
+    return bool(difflib.get_close_matches(probe, list(_report_unnumbered),
+                                          n=1, cutoff=cutoff))
 
 
 def _looks_like_a_markdown_heading(line: str) -> bool:
@@ -790,8 +923,58 @@ def _annotations_in(p: Path, d: _dt.date | None = None,
             # sentences. Producer:
             # scripts/an_annotation_can_span_lines_2026-10-13.py.
             _last = i
-            if s.endswith("#"):
-                _report = _report_lines_for(p)
+            #: ★ THE WALK ALSO RUNS WITH NO TRAILING HASH WHERE THE ORACLE IS
+            #: EXACT -- added 2026-11-26, and it is a LOOSENING, so it was
+            #: measured before it was made. His 2026-11-25 reply ends an
+            #: annotation on "The full list of ticket statuses are as follows:"
+            #: and continues for 8 unmarked lines carrying his own 7-item ticket
+            #: vocabulary and his closing `qs` question. Measured against my
+            #: delivered twin as the control: 990 of 9180 characters of his
+            #: writing, 0.107843, Wilson [0.101661, 0.114353], invisible to this
+            #: reader -- and therefore to `harvest_tickets_2026-10-17.py`, which
+            #: consumes this reader's JSON. A second loss of 5 lines was found
+            #: the same way in `Why_sv_Was_Blocked_And_Twelve_Lost_Annotations_2026-10-19.txt`.
+            #:
+            #: 2 CANDIDATE PREDICATES WERE REFUTED FIRST, which is why this one
+            #: is shaped as it is.
+            #:   (1) "capture after a line ending in a colon" -- 5 of 930
+            #:       annotations end in a colon and 4 of them announce a
+            #:       quotation of MY words ("your full quote was as follows:"),
+            #:       so it would have invented his speech in 4 of 5 cases.
+            #:   (2) "capture any line absent from the oracle SET" -- 24 of 118
+            #:       newly captured lines are 0.90-or-closer matches to a report
+            #:       line, 0.203390, Wilson [0.140660, 0.284823]. The causes are
+            #:       his `>` re-quotes of my text and his RENUMBERING of my
+            #:       decision lists ("2. B77" against my "1. B77").
+            #: So the gate is DISTANCE from the oracle rather than absence from
+            #: it, plus a quote-prefix strip. Producer:
+            #: scripts/his_unmarked_continuation_is_invisible_2026-11-26.py.
+            #: ★ THE ORACLE MUST NOT BE YOUNGER THAN THE COPY HE ANNOTATED.
+            #: Found by P-passing the widening above: the twin for
+            #: Morning_Report_2026-10-12_GENERATED.txt is 21758 bytes modified
+            #: at 19:18 while his annotated copy is 23614 bytes saved at 18:58,
+            #: so the report was REGENERATED after delivery and its own
+            #: headings are absent from the oracle. 801 characters of my report
+            #: text were being captured as his writing for exactly that reason.
+            #: A stale oracle is not a weaker oracle, it is a WRONG one, so the
+            #: walk declines rather than guesses. 3 files are excluded by this.
+            _report = (_report_lines_for(p) if _oracle_is_contemporaneous(p)
+                       else set())
+            #: UNDER THE CONVENTION THE WALK NEEDS NO ORACLE AT ALL, because my
+            #: own prose is positively marked and so terminates the walk by
+            #: itself. That is the 307-of-362-file exposure the 2026-11-03
+            #: producer measured, closed.
+            _declared = declares_attribution(text)
+            #: ★ A TRAILING MARKER CLOSES THE ANNOTATION. His convention is that
+            #: `... stm` or `... frx` at the end of a '#' line ENDS it, so the
+            #: oracle walk must not run there. Measured: without this the walk
+            #: extended 2 annotations of Decisions_Awaiting_You_2026-11-11 past
+            #: their own trailing `stm`, which moved the marker out of the
+            #: position `_marker_of` reads and LOST it. The trailing-hash path is
+            #: unaffected, because a trailing hash and a trailing marker are
+            #: mutually exclusive forms.
+            _closes = bool(_marker_of(body)) and not s.endswith("#")
+            if s.endswith("#") or ((_report or _declared) and not _closes):
                 _parts = [body.rstrip("# ").rstrip()]
                 for _j in range(i + 1, len(_lines)):
                     _nxt = _lines[_j].strip()
@@ -799,8 +982,37 @@ def _annotations_in(p: Path, d: _dt.date | None = None,
                         continue
                     if _nxt.startswith("#"):
                         break
+                    #: ★ HIS OWN-LINE MARKER IS NEVER CONTINUATION PROSE, and
+                    #: this break is the P-pass of the oracle widening above
+                    #: rather than an afterthought. Without it the walk did 2
+                    #: wrong things at once, both measured by running the
+                    #: patched reader against HEAD over all 930 annotations:
+                    #:   (1) it ABSORBED the marker into the text -- 66 of the
+                    #:       81 annotations that grew gained exactly a bare
+                    #:       'qs', 'pf', 'rg' or 'fr';
+                    #:   (2) having passed the marker, `_last` moved beyond it,
+                    #:       so the own-line marker search started AFTER it and
+                    #:       the marker was LOST -- `stm` became empty on 2
+                    #:       annotations of Decisions_Awaiting_You_2026-11-11,
+                    #:       and the walk then ran on into 439 characters of the
+                    #:       report's own renumbered decision text.
+                    #: A widening that loses a marker is worse than the gap it
+                    #: closes, because the marker is what files the ticket.
+                    if _MARKER_LINE.match(_nxt):
+                        break
+                    #: MY OWN MARKER ENDS HIS COMMENT, exactly and with no
+                    #: oracle. This is the whole point of the convention.
+                    if _MY_MARKER.match(_nxt):
+                        break
                     if _report:
                         if _nxt in _report:
+                            break
+                        #: WITHOUT A TRAILING HASH the walk is running on the
+                        #: oracle alone, so a line merely ABSENT from the oracle
+                        #: is not enough -- see the measurement above. Require
+                        #: it to be DISTANT from every report line as well.
+                        if not s.endswith("#") and _is_the_reports_own_line(
+                                _nxt, _report, blob=_report_blob_for(p.name)):
                             break
                     elif _REPORT_SHAPE.match(_nxt):
                         break

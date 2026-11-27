@@ -52,10 +52,43 @@ class TestThePreRegistrationExistsAndGoverns:
         assert "CRITICAL_SEVERITY_THRESHOLD = 0.7" in text
 
     def test_the_runner_constant_still_matches_what_is_cited(self):
-        # If the constant ever moves, the citation is a lie and this fails.
-        assert "\nCRITICAL_SEVERITY_THRESHOLD = 0.7\n" in RUNNER.read_text(
-            encoding="utf-8"
-        )
+        """The runner's LIVE value must equal the frozen pre-registration's.
+
+        ★ CONVERTED FROM A SOURCE-TEXT MATCH, 2026-11-26. It asserted the exact
+        string `CRITICAL_SEVERITY_THRESHOLD = 0.7` appeared in the runner, which
+        held only while the value was a typed literal. On 2026-11-26 it became
+        `_derive_critical_cut()` so the number could carry its provenance and
+        move with the domain -- his ruling -- and this guard then accused the
+        repair. Its own comment states the intent exactly: *if the constant ever
+        moves, the citation is a lie*. That is a claim about the VALUE, not about
+        how the value is spelled, so the comparison is now on the value.
+
+        `execute-do-not-grep`: a text assertion cannot follow a door when it
+        moves, and it punishes the repair. The pre-registration is still read as
+        TEXT, because it is a FROZEN document and its spelling is the thing
+        being cited.
+        """
+        import importlib
+        import re as _re
+
+        cited = _re.search(r"CRITICAL_SEVERITY_THRESHOLD\s*=\s*([\d.]+)",
+                           PREREG.read_text(encoding="utf-8"))
+        assert cited, "the frozen pre-registration no longer states a threshold"
+
+        runner = importlib.import_module("bench.reference_runner_v3")
+        live = getattr(runner, "CRITICAL_SEVERITY_THRESHOLD", None)
+        assert isinstance(live, (int, float)), (
+            f"the runner no longer exposes a numeric threshold: {live!r}")
+        assert float(live) == float(cited.group(1)), (
+            f"the runner decides at {live} while the frozen pre-registration "
+            f"cites {cited.group(1)}, so the citation is a lie")
+
+        #: AND THE PROVENANCE MUST EXIST, which is what the repair bought. A
+        #: bare number equal to the cited one is indistinguishable from the
+        #: frozen constant it replaced; the provenance is what tells them apart.
+        prov = getattr(runner, "CRITICAL_SEVERITY_PROVENANCE", "")
+        assert prov and "CVSS" in prov, (
+            f"the threshold carries no provenance: {prov!r}")
 
 
 @pytest.mark.parametrize(

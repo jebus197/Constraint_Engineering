@@ -173,7 +173,33 @@ def survey(responses: pathlib.Path = RESPONSES):
             continue
         files += 1
         orig = mod._TTS_ORIGINALS / p.name
-        oracle = ({l.strip() for l in mod.read_any(orig).splitlines() if l.strip()}
+        #: ★ A '#' LINE IN THE ORIGINAL IS HIS QUOTED VERDICT, NOT REPORT PROSE,
+        #: and excluding it from the oracle is a CORRECTION of the oracle rather
+        #: than a loosening of the rule being measured. Repaired 2026-11-26.
+        #:
+        #: The oracle's premise is that a response file is a copy of a generated
+        #: report with his '#' insertions, so a line present in the surviving
+        #: original must be the report's. That premise predates Rule 35 of the
+        #: note standard, which made '#' HIS marker INSIDE a report: the morning
+        #: report now renders each decision as `* ` prose followed by his own
+        #: verdict on a '#' line, so his words appear in the generated original
+        #: and the oracle classified them as the report's.
+        #:
+        #: MEASURED BEFORE CHANGING IT, because the premise might have been
+        #: right. Across 701 originals only 7 lines begin with '#', in 3 files.
+        #: 5 are his quoted verdicts, in Morning_Report_2026-10-13.txt and
+        #: Morning_Report_2026-11-26.txt. The other 2 are ILLUSTRATIVE
+        #: demonstrations of the convention in FORMAT_TEST_Asterisks_2026-11-03
+        #: .txt -- genuinely report prose, and the falsifier for this fix -- but
+        #: that file has NO response file, so the oracle never consults it. For
+        #: every file the oracle actually reads, a '#' line is his.
+        #:
+        #: ★ IT DOES NOT MAKE THE GUARD VACUOUS. Report prose is `* ` prose or a
+        #: plain sentence and stays in the oracle, so the original defect this
+        #: measures -- generated prose admitted as his -- is still caught in
+        #: full. Only lines the report ITSELF attributes to him are exempt.
+        oracle = ({l.strip() for l in mod.read_any(orig).splitlines()
+                   if l.strip() and not l.lstrip().startswith("#")}
                   if orig.is_file() else None)
         for ln in text.splitlines():
             if not mod._MD_HEADING.match(ln):

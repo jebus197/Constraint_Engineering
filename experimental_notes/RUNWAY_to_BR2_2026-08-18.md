@@ -984,3 +984,39 @@ content is unchanged, whereas the guard forbids ANY byte change in lines 1 to
 relax it to permit in-place correction of stale claims is a change to a
 protective guard and is NOT made here under `simplicity-default`; it is raised
 for the free panel.
+
+---
+
+## ★★★ STAGE 0 — THE DOMAIN SEVERITY PROTOCOLS, BUNDLED WITH THE REMAINING B-CELL BUILD-OUTS. **His instruction, 2026-11-26 03:37 GMT. THIS COMES BEFORE EVERY OTHER RUNWAY ITEM.**
+
+**WHY IT IS PHYSICALLY LAST IN THIS FILE AND FIRST IN THE ORDER OF WORK.** The same reason the HIS ORDERING block above gives: this file's prefix is byte-frozen and a new block at the head is refused. Its POSITION IN THE SEQUENCE is stated here in words and is not expressible by where it sits.
+
+**HIS WORDS, verbatim:** *"add a task to the start of the runway that we have other domain specific severity measurements/protocols that we need to add before continuing with any of the runway items. That and the remaining b cell builds/exams are probably something we should bundle together. This comes immediately after this work and a successful completion of the orchestrator experiment."*
+
+**THE GATE ON IT, in his own sequencing:** it starts **immediately after** the current batch lands **and** the orchestrator experiment has completed successfully. It is not concurrent with either.
+
+**WHAT IT IS, MEASURED RATHER THAN DESCRIBED.** Measured 2026-11-26 by calling `bench/cdsfl_registry/composer.py`'s `compose()` on all 10 declared domain configs plus the runner's default: **6 of 11 declare a critical level and 5 declare none** -- 0.545455, Wilson 95 per cent [0.280092, 0.787287], Clopper-Pearson [0.233794, 0.832512] on 2 agreeing routes.
+
+| domain | scale a seat receives | critical level |
+|---|---|---|
+| `software`, `cs_software`, `code` | CVSS v4.0 base score | High, which begins at 7.0 |
+| `engineering` | AIAG-VDA FMEA severity 1-10 | 7 |
+| `biology` | CTCAE v5.0 grade | Grade 3 |
+| `chemistry` | GHS health hazard category | Category 2 |
+| `statistics` | none, and it says why | **absent** |
+| `physics` | none, and it says why | **absent** |
+| `mathematics` | none, and it says why | **absent** |
+| `information_science` | none, and it says why | **absent** |
+| `cross_domain` | composed by construction | **absent** |
+
+**THE 5 ABSENCES ARE HONEST, NOT MISSING WORK, AND THAT IS THE DISTINCTION THIS STAGE EXISTS TO RESOLVE.** Each declares its reason rather than inventing a scale: a statistical error is epistemic until something acts on it, so the consequence belongs to the APPLICATION, and the same reversed inequality is harmless in a convergence proof and lethal in a fan-blade tolerance. The declarations already say statistics inherits CTCAE for clinical work and FMEA for engineering work. **What does not exist is anything that CHOOSES which to inherit.** That is the build.
+
+**WHY IT GATES THE RUNWAY RATHER THAN SITTING INSIDE IT.** From 2026-11-26 the convergence gate is the ordinal form `critical_d(f) <=> c_d(f) >= theta_d` against the domain's own distinguished level, on his ruling of this date replacing the frozen cut. In a domain with no level the gate has nothing to compare, so a run there would count 0 criticals and converge having decided nothing -- the vacuous convergence this project has already measured. **An experiment in any of those 5 domains is therefore uninterpretable until this stage lands**, which is Priority 2 by his order of 2026-11-24. The orchestrator run is NOT affected, because its domain default is `software` and CVSS is the one validated scale whose critical level is a recognised rank boundary.
+
+**BUNDLED WITH THE B-CELL BUILD-OUTS ON HIS INSTRUCTION, and the bundle is not arbitrary.** The HIS ORDERING block above records that the K, L and M specialist cells are physics, chemistry and biology -- **3 of the 4 domains whose severity scale is either absent or expressed as a named rank rather than a number.** The 2 pieces of work touch the same 3 domains, so a seat gaining a specialist cell and a seat gaining a usable critical level are the same seat. **That is the composability case, and it is a claim requiring a measurement under his standard: it is NOT yet measured, and this block does not assert dominance.** What is measured is the overlap of 3 domains.
+
+**WHAT MUST BE TRUE BEFORE IT CLOSES.** A domain either declares a level a seat can compare against, or declares none AND names the inheritance rule that supplies one, AND something executes that rule. A declaration nothing reads is the unwired addition `additive-standard` forbids -- which is exactly how the first severity directive came to tell every seat the level would arrive in its prompt when it reached 0 prompts.
+
+**Tracked as `fr:` in the project ticket store against the runway, and in the master task list.**
+
+Written under CDSFL note standard v2.0 (26 November 2026).

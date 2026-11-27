@@ -61,11 +61,31 @@ LOGS = REPO / "bench" / "logs"
 
 
 def critical_threshold() -> float:
-    """Read from the runner. A threshold typed here is a second rule."""
-    src = (REPO / "bench" / "reference_runner_v3.py").read_text(encoding="utf-8")
-    m = re.search(r"^CRITICAL_SEVERITY_THRESHOLD\s*=\s*([\d.]+)", src, re.M)
-    assert m, "the runner no longer defines CRITICAL_SEVERITY_THRESHOLD"
-    return float(m.group(1))
+    r"""The runner's live cut, IMPORTED rather than read out of its source text.
+
+    ★ CORRECTED 2026-11-26. It regex-matched `^CRITICAL_SEVERITY_THRESHOLD\s*=\s*
+    ([\d.]+)` against the runner's source, which worked only while the value was
+    a typed literal. On 2026-11-26 it became `_derive_critical_cut()`, so the
+    pattern matched nothing and this helper raised -- taking out the whole
+    `test_a7_predicate_family_is_quoted_2026-09-17.py` module through its
+    fixture, in a file whose name mentions neither severity nor the runner.
+
+    That is `execute-do-not-grep` in both directions at once: a source-text
+    reader cannot follow a value when it stops being spelled, and it punishes
+    exactly the repair that made the number carry its provenance. Importing the
+    module reads whatever the runner actually decides with, literal or derived,
+    and will keep working when the cut becomes domain-resolved per finding.
+    """
+    import importlib
+    import sys as _sys
+    if str(REPO) not in _sys.path:
+        _sys.path.insert(0, str(REPO))
+    runner = importlib.import_module("bench.reference_runner_v3")
+    thr = getattr(runner, "CRITICAL_SEVERITY_THRESHOLD", None)
+    assert isinstance(thr, (int, float)), (
+        "bench.reference_runner_v3 no longer exposes a numeric "
+        f"CRITICAL_SEVERITY_THRESHOLD (got {thr!r})")
+    return float(thr)
 
 
 #: Each named escalation path, and the field or reason-text that identifies it.

@@ -111,6 +111,60 @@ POOL = (
             "moderate", "an involution, explicit argument required"),
     Problem("L5", "theorem anchor_L5 (n : Nat) : n < 2 ^ n :=",
             "hard", "needs induction plus a calc chain; the reference proof is 10 lines"),
+    #: ★ L6 TO L25 ADDED 2026-11-26, EVERY ONE COMPILED BEFORE IT WAS WRITTEN HERE.
+    #: C21(b) asked for the pool to grow because at 5 items it detects a near-total
+    #: collapse and nothing subtler. THE TARGET IS 23, derived rather than chosen:
+    #: the pool feeds Wilson RANKING, so the question is 2-sample, and the smallest
+    #: per-arm n distinguishing a full-pass model from a 1-in-5 degradation at
+    #: alpha 0.05 is 23 by Fisher's exact test (18 of 23, p = 0.0245478036), while
+    #: 20 does not clear it (0.0530145530). Confirmed on 2 independent routes,
+    #: scipy and Wolfram, agreeing to 10 digits. 25 items gives headroom.
+    #:
+    #: ★ 3 OF THE 20 WERE REFUSED BY THE KERNEL FIRST AND REPAIRED, which is the
+    #: same lesson the original 5 recorded: L14 and L25 name lemmas that take NO
+    #: explicit arguments in Lean 4.34.1 -- exactly `List.length_append`'s defect --
+    #: and L17's `Nat.pow_succ` needed a rewrite rather than a term. A statement
+    #: that looks right is a hypothesis; the kernel decides.
+    Problem("L6", "theorem anchor_L6 (a : Nat) : a * 1 = a :=",
+            "trivial", "1 core lemma, multiplicative identity"),
+    Problem("L7", "theorem anchor_L7 (a : Nat) : 0 + a = a :=",
+            "trivial", "1 core lemma, additive identity on the left"),
+    Problem("L8", "theorem anchor_L8 (a b : Nat) : a * b = b * a :=",
+            "easy", "multiplicative commutativity"),
+    Problem("L9", "theorem anchor_L9 (a b c : Nat) : a + b + c = a + (b + c) :=",
+            "easy", "associativity; parenthesisation matters"),
+    Problem("L10", "theorem anchor_L10 (a b : Nat) : a <= a + b :=",
+            "easy", "an inequality from a core lemma"),
+    Problem("L11", "theorem anchor_L11 (a : Nat) : a - a = 0 :=",
+            "easy", "truncated subtraction on Nat"),
+    Problem("L12", "theorem anchor_L12 (xs : List Nat) : xs ++ [] = xs :=",
+            "easy", "right identity for append"),
+    Problem("L13", "theorem anchor_L13 (xs ys zs : List Nat) : (xs ++ ys) ++ zs = xs ++ (ys ++ zs) :=",
+            "moderate", "append associativity"),
+    Problem("L14", "theorem anchor_L14 (xs : List Nat) : xs.reverse.length = xs.length :=",
+            "moderate", "length survives reversal; the lemma takes NO explicit arguments"),
+    Problem("L15", "theorem anchor_L15 (n : Nat) : 0 < n + 1 :=",
+            "trivial", "successor positivity"),
+    Problem("L16", "theorem anchor_L16 (a b : Nat) : min a b <= a :=",
+            "easy", "a lattice bound on Nat"),
+    Problem("L17", "theorem anchor_L17 (n : Nat) : 2 ^ (n + 1) = 2 ^ n * 2 :=",
+            "moderate", "a power identity needing a rewrite, not a term"),
+    Problem("L18", "theorem anchor_L18 (a : Nat) : a * 0 = 0 :=",
+            "trivial", "multiplicative annihilator"),
+    Problem("L19", "theorem anchor_L19 (a : Nat) : a ^ 0 = 1 :=",
+            "trivial", "the empty product"),
+    Problem("L20", "theorem anchor_L20 (a : Nat) : a ^ 1 = a :=",
+            "trivial", "a power of 1"),
+    Problem("L21", "theorem anchor_L21 (a : Nat) : 0 <= a :=",
+            "trivial", "Nat is bounded below"),
+    Problem("L22", "theorem anchor_L22 (a : Nat) : min a a = a :=",
+            "easy", "idempotence of min"),
+    Problem("L23", "theorem anchor_L23 (a b : Nat) : a <= max a b :=",
+            "easy", "a lattice bound the other way from L16"),
+    Problem("L24", "theorem anchor_L24 : ([] : List Nat).length = 0 :=",
+            "trivial", "the empty list's length; no binder"),
+    Problem("L25", "theorem anchor_L25 (x : Nat) (xs : List Nat) : (x :: xs).length = xs.length + 1 :=",
+            "easy", "cons increments length; the lemma takes NO explicit arguments"),
 )
 
 #: The reference proofs, used ONLY to prove the grader works. They are not answers a seat sees.
@@ -129,6 +183,29 @@ REFERENCE_PROOFS = {
     calc k + 1 < 2 ^ k + 1 := by omega
       _ <= 2 ^ k + 2 ^ k := h
       _ = 2 ^ (k + 1) := by rw [Nat.pow_succ]; omega""",
+    "L6": " Nat.mul_one a",
+    "L7": " Nat.zero_add a",
+    "L8": " Nat.mul_comm a b",
+    "L9": " Nat.add_assoc a b c",
+    "L10": " Nat.le_add_right a b",
+    "L11": " Nat.sub_self a",
+    "L12": " List.append_nil xs",
+    "L13": " List.append_assoc xs ys zs",
+    #: NO ARGUMENT: this lemma is not a function in Lean 4.34.1.
+    "L14": " List.length_reverse",
+    "L15": " Nat.succ_pos n",
+    "L16": " Nat.min_le_left a b",
+    #: A REWRITE, not a term: the bare lemma type-mismatches here.
+    "L17": " by rw [Nat.pow_succ]",
+    "L18": " Nat.mul_zero a",
+    "L19": " Nat.pow_zero a",
+    "L20": " Nat.pow_one a",
+    "L21": " Nat.zero_le a",
+    "L22": " Nat.min_self a",
+    "L23": " Nat.le_max_left a b",
+    "L24": " List.length_nil",
+    #: NO ARGUMENT, same convention as L14.
+    "L25": " List.length_cons",
 }
 
 

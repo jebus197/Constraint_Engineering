@@ -22,6 +22,14 @@ appearing as an open decision for 70 days.
 THE LOGIC IS IN THE REPOSITORY and the hook is a shim, because a hook under
 `~/.claude/` is unversioned and exists on one machine. A fix that lives only in
 an unversioned file is one disk failure from never having existed.
+
+THE 97 ABOVE IS A 2026-10-17 MEASUREMENT AND IS NOW 453 -- named rather
+than overwritten, because a reader who remembers it needs to see that it
+moved. The identifier list carries 1 entry per OPEN item, so it grows
+with the backlog without bound: 76 live entries on 2026-11-27 put the
+0-kept floor at 906 characters, a drift of 4.670103x on the identifiers
+alone. Every probe in this file is therefore DERIVED from the live set.
+Producer: `_smallest_feasible_budget` below.
 """
 from __future__ import annotations
 
@@ -89,21 +97,113 @@ def test_it_stays_inside_its_budget():
     assert len(text) <= 4000, f"the brief is {len(text)} characters"
 
 
+def _live_entries():
+    """The live set, read through the same producer the brief itself reads."""
+    sys.path.insert(0, str(REPO / "scripts"))
+    import task_list_markers as markers
+    return [e for e in markers.parse_entries() if e.state in M.LIVE_STATES]
+
+
+def _identifier_floor() -> int:
+    """The smallest output `brief` will EVER emit: the head plus the 0-kept
+    tail, which names every open identifier and keeps none of their detail.
+
+    DERIVED by asking the producer for a budget it cannot possibly satisfy, so
+    the figure comes from the subject rather than from a literal here.
+    """
+    return len(M.brief(budget=1))
+
+
+def _smallest_feasible_budget() -> int:
+    """The smallest budget `brief` can honour, SEARCHED rather than computed.
+
+    WHY NOT `floor + 1`. The omission notice embeds the budget VALUE in its own
+    text -- "to stay inside the 900-character budget" -- so the floor is mildly
+    self-referential in the budget's own digits. Measured 2026-11-27, the
+    0-kept form is 904 characters at `budget=1` and 906 at `budget=900`, the
+    difference being exactly `len("900") - len("1")`. A search over a short
+    window is immune to that; arithmetic on the floor is not.
+    """
+    floor = _identifier_floor()
+    for b in range(floor, floor + 64):
+        if len(M.brief(budget=b)) <= b:
+            return b
+    raise AssertionError(
+        f"no budget within 64 of the floor {floor} can be honoured, so the "
+        f"notice's length may have stopped being monotone in the budget")
+
+
 def test_overflow_is_announced_and_the_identifiers_always_survive():
-    """TRUNCATION MUST NEVER BE SILENT. Measured: the identifiers alone cost 97
-    characters, so the fallback always fits."""
-    text = M.brief(budget=900)
-    assert len(text) <= 900, f"the budget was exceeded: {len(text)}"
+    """RE-POINTED 2026-11-27. THIS GUARD WAS OUTGROWN, NOT BROKEN -- the same
+    diagnosis, and the same month, as its sibling
+    `test_a_tighter_cap_shortens_rather_than_dropping_entries` below.
+
+    It probed at a PINNED `budget=900` while also requiring that every open
+    identifier survive. Those 2 requirements hold together only while the
+    identifier list fits in 900 characters, and it no longer does: the list
+    carries 1 identifier per OPEN entry, so it GROWS WITH THE BACKLOG IT
+    DESCRIBES. Measured 2026-11-27 at 76 live entries, the identifiers alone
+    cost 453 characters against the 97 this file's docstring records, a drift
+    of 4.670103x, and the 0-kept floor stands at 906 -- 6 over the pinned
+    probe, which is why the board of 2026-11-27T03:21 refused.
+
+    THE PRODUCER IS RIGHT AND WAS NEVER WRONG, which is the part worth reading
+    twice. Its closing comment states the decision explicitly: if even the
+    0-kept form overflows, emitting it anyway is correct, because a brief that
+    cannot name an open item is worse than one that is long. No production
+    caller is affected -- the hook passes no budget at all and so runs at
+    DEFAULT_BUDGET, 4000, which clears the floor 4.415x.
+    """
+    probe = _smallest_feasible_budget() + 100
+    full = len(M.brief(budget=10 ** 9))
+    #: PRECONDITION. A probe at or above the untruncated length drops nothing
+    #: and would satisfy every assertion below without ever exercising the
+    #: fallback -- `the_passing_input_cannot_test_a_defence`.
+    assert probe < full, (
+        f"the probe {probe} is not below the untruncated length {full}, so no "
+        f"truncation occurs and this test would prove nothing")
+
+    text = M.brief(budget=probe)
+    assert len(text) <= probe, f"the budget was exceeded: {len(text)}"
     assert "OMITTED" in text, (
         "the brief was truncated without saying so, which makes a partial "
         "list read as a complete one")
-    sys.path.insert(0, str(REPO / "scripts"))
-    import task_list_markers as markers
-    live = [e for e in markers.parse_entries() if e.state in M.LIVE_STATES]
+    live = _live_entries()
     named = [e.ident for e in live if e.ident in text]
     assert len(named) == len(live), (
         f"only {len(named)} of {len(live)} open identifiers survived "
         f"truncation; an omitted item must still be nameable")
+
+
+def test_below_the_floor_it_overflows_rather_than_losing_an_identifier():
+    """NEW 2026-11-27, defending a regime nothing reached before.
+
+    Below the identifier floor the producer cannot satisfy both its budget and
+    its promise that every open item stays nameable, and it chooses the
+    promise. That choice lived in a comment and was asserted by NOTHING, so a
+    future repair that silenced the overflow by dropping identifiers would have
+    been green -- and would have made open work invisible, which is the one
+    outcome the whole brief exists to prevent. This makes the choice
+    executable.
+    """
+    text = M.brief(budget=1)
+    live = _live_entries()
+    assert len(text) > 1, (
+        "the brief reports honouring a 1-character budget, which it cannot do "
+        "while naming any entry at all")
+    full = len(M.brief(budget=10 ** 9))
+    assert len(text) < full, (
+        "below the floor the brief must degrade to the MINIMUM form, not fall "
+        f"back to the untruncated list: got {len(text)} against {full}")
+    #: The count is read from the notice, not compared against another call of
+    #: the same producer, so this cannot pass by agreeing with itself.
+    assert f"{len(live)} further open entries OMITTED" in text, (
+        f"the 0-kept form must drop every entry's detail and say how many; the "
+        f"notice does not report the full live count of {len(live)}")
+    missing = [e.ident for e in live if e.ident not in text]
+    assert not missing, (
+        f"{len(missing)} of {len(live)} open identifiers were dropped to fit a "
+        f"budget the producer had already decided to exceed: {missing[:8]}")
 
 
 def test_a_tighter_cap_shortens_rather_than_dropping_entries():

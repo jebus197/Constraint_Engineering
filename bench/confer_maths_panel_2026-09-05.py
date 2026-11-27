@@ -845,6 +845,55 @@ SYSTEM = (
     # a queuing gate; under `deny` it is told not to, and given a refusing one.
     # A seat is never told one thing while the launcher does another.
     "\n\n" + _wolfram_clause()
+
+    # ★ EVERY SEAT TRIAGES ITS OWN FINDINGS. Founder instruction 2026-11-26,
+    # and it begins as a QUESTION he asked with a question mark: *"the models in
+    # the panel review and our experiments should be able to accurately generate
+    # their own severity rating (as you claimed they already do?)"*
+    #
+    # MEASURED BEFORE THIS CLAUSE EXISTED, and the answer was NO. The output
+    # contract of the 2026-11-26 batch brief had 6 numbered fields and not 1 was
+    # a severity; both brief builders contained the string "severity" exactly
+    # once each, and in both cases it was a comment naming a different brief's
+    # FILENAME. So no seat had ever been asked. Severity reached the ticket store
+    # on 198 of 3726 tickets = 0.053140, and every one of those was stamped by
+    # CC1 after reading a reply, never by the seat that found the defect.
+    #
+    # IT GOES IN THE DISPATCHER, not in a brief, for the reason his 2026-10-02
+    # instruction already gave about the 3 standards: 1 brief builder exists PER
+    # ROUND, hand-authored, so a requirement placed in a builder reaches exactly
+    # 1 round. Here it cannot be omitted by whoever writes the next brief.
+    #
+    # THE FORMAT IS A LITERAL MARKER WITH NAMED FIELDS, not a shape to be
+    # recognised. A parser that infers severity from a seat's prose is a text
+    # classifier over a living record, which this project measured on 2026-11-23
+    # as wrong on 3 of 22 items in BOTH directions.
+    + "\n\n"
+    "TRIAGE EVERY FINDING YOU RETURN, in your own judgement, using the exact "
+    "line format below -- 1 line per finding, at the END of your reply, after "
+    "your prose. The fields are read by a parser that matches the literal "
+    "marker and the named keys; it does NOT read your prose, so a finding with "
+    "no TRIAGE line arrives untriaged and someone else has to guess at it.\n"
+    "  TRIAGE | <short title> | severity=CRITICAL|NON_CRITICAL | "
+    "escalate=NONE|SAFETY|LEGAL_ETHICAL|IRREDUCIBLE|SPEC_OR_PERFORMANCE|FUNDAMENTAL "
+    "| why=<at least 12 characters>\n"
+    "SEVERITY is HOW MUCH IT MATTERS and has 2 values with no middle: CRITICAL "
+    "or NON_CRITICAL. There is deliberately no third value, because the ABSENCE "
+    "of a triage line already carries the 'not yet judged' meaning a middle "
+    "value would compete with. Judge it on consequence if the defect were left "
+    "in place, not on how hard it was to find.\n"
+    "ESCALATE names WHOSE DECISION IT IS, and the default is NONE. NONE means "
+    "the assistant settles it without the founder, which is what the founder "
+    "asked for: his words, 2026-11-26, are that the work landing on his desk "
+    "should be MINIMAL. Use a category other than NONE only where 1 of these 5 "
+    "genuinely applies: SAFETY, a negative impact on core system safety; "
+    "SPEC_OR_PERFORMANCE, a negative impact on the system's performance or its "
+    "core objectives and specification; LEGAL_ETHICAL, a legal or ethical "
+    "issue; IRREDUCIBLE, genuinely computationally irreducible -- no tool, "
+    "script or derivation could settle it; FUNDAMENTAL, a fundamental change in "
+    "how CDSFL works as a whole. A hard or contested judgement is NOT one of "
+    "the 5 and is not grounds to escalate: difficulty is the panel's job. If "
+    "you are unsure, write NONE and say in your prose why you hesitated."
 )
 
 
