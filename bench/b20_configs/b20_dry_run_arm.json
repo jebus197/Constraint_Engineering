@@ -1,0 +1,43 @@
+{
+    "_comment": "B20 THE BOUNDED ORCHESTRATOR RUN -- THE DRY-RUN ARM. PROPOSED 2026-11-29, NOT LAUNCHED. The founder's go is required before this is run; his words were to prepare the experiment and not to launch until he says so.",
+
+    "_what_arm_this_is": "The MIDDLE of 3 ranked settings, established by execution in scripts/are_the_two_switches_the_whole_set_2026-11-08.py: --hil-review ON, --act WITHHELD. In that setting the actuator records a RESUME decision WITH ITS EVIDENCE and takes 0 actions. It has never been run: 0 of 423 archived run directories set the flag. It needs no release from him, because withholding --act is the default, and it is what his --act ruling needs in order to be an informed ruling rather than a guess.",
+
+    "_the_launch_command": "python3 bench/tools/cy_actuator_2026-11-03.py --launch \"python3 bench/tools/run_simulated_resumable_2026-11-08.py --config bench/b20_configs/b20_dry_run_arm.json\"   # --act DELIBERATELY ABSENT",
+
+    "_why_this_target": "bench/runner_core.py is the target experiment 39-0 used as its infrastructure gate, so its behaviour under this harness is already characterised. A NOVEL target would confound 2 unknowns at once -- how the orchestrator arm behaves, and how the harness behaves on unseen material -- and the arm's whole purpose is to characterise the FIRST. THIS IS THE ONE GENUINE DESIGN CHOICE IN THIS FILE and it is flagged for him rather than buried.",
+
+    "test_article": "bench/runner_core.py",
+    "context_files": [
+        "bench/dm/_types.py"
+    ],
+    "topology": "star",
+    "pattern": "four_layer",
+
+    "_why_these_bounds": "max_rounds 4 and wall_clock_cap_s 1800 are deliberately SMALLER than 39-0's 8 and 3600. The arm is being characterised, not run for findings, and his standing goal says the work must not become infinite. A bounded first arm that completes is worth more than a long one that has to be killed.",
+    "max_rounds": 4,
+    "extension_cap": 4,
+    "wall_clock_cap_s": 1800,
+    "earliest_stop_round": 2,
+
+    "_why_these_models": "The paid tripwire in bench/tools/run_simulated_experiment.py:install_paid_tripwire is installed by the wrapper IN THIS PROCESS before the runner's main() is reached, so no dispatch bills anything. The real seat names are kept so the simulated run exercises the same dispatch table a paid run would, which is what makes the arm's result transferable.",
+    "models": ["CC2", "Codex", "Gemini", "DeepSeek", "ChatGPT"],
+
+    "experiment_name": "b20_dry_run_arm",
+    "domain": "software",
+
+    "_why_the_gate_settings_are_39_0s": "gamma_alt_threshold is left at the project default of 0.30 and the two-sided gate's consecutive-round requirement at 2, both unchanged from 39-0. Changing a convergence setting in the same run that first exercises the orchestrator arm would make a gate result uninterpretable -- 2 changes, 1 observation.",
+    "rho_threshold": 0.25,
+    "rho_rolling_window": 3,
+    "consecutive_rounds_required": 2,
+    "sk_enabled": true,
+    "sk_s_floor": 0.0,
+    "burst_mode": "off",
+    "test_cmd": "python3 -m pytest bench/tests/ -q --tb=line",
+
+    "_domain_cut_note": "cfg.domain_cut_enforced is NOT set, so it stays OFF. The domain cut RESOLVES and is recorded in the run artefact, and the live gate still decides on the default-domain float. That is deliberate and is the 2026-11-26 batch's recorded decision: enforcement waits on findings carrying a (value, scale) pair, because a domain cut cannot be compared against a bare float at all.",
+
+    "_what_a_successful_arm_looks_like": "The run reaches a HIL review pause and exits 42; the actuator classifies it against the pulse, writes an append-only JSONL decision carrying its evidence, and takes NO action because --act is withheld. Guarantees G1 to G5 of `python3 bench/tools/cy_actuator_2026-11-03.py --contract` are the assertions to check against the record afterwards.",
+
+    "_what_would_make_it_INVALID": "A board that is not green immediately before launch. The agreed policy is that a full board runs before every experiment, always, because a run on a broken harness yields a result that must be discarded. The suite record at resources/suite_record.json currently reads exit 1 with 18 failed at commit 7e1cbb0b of 2026-11-23, and it stores no failure NAMES; 2 of those 18 were identified on 2026-11-29 and both sit in a guard the commit board does not run. The board must be re-run and green before this arm executes."
+}

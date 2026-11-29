@@ -386,6 +386,51 @@ def test_the_producer_ACTUALLY_RUNS_AND_EXITS_ZERO(census_producer_run):
 # The regression is driven through a PROXY over the real reader, so nothing on
 # disk is edited and the real census is the input.
 
+#: ★ THIS ONE TEST IS CAPPED ABOVE THE GLOBAL 300 s, MEASURED 2026-11-29.
+#: It aborted a 51-minute commit board at 48 per cent, and pytest-timeout
+#: aborts the WHOLE SESSION when it fires, so no FAILED summary printed and
+#: nothing else on the board could be judged.
+#:
+#: WHY IT IS SLOW, PROFILED RATHER THAN GUESSED. The test runs the census
+#: producer TWICE -- once real, once reverted -- and each pass walks the 127
+#: readable files of his responses folder, 23.38 MiB in all. 92.8 per cent of
+#: the time is `re.Pattern.search`: 978 searches took 5.204 s of 5.606 s across
+#: 3 files. The cost concentrates in 2 large archives that the readability
+#: predicate correctly admits, `Paintbrush-2.6.0.zip` at 5.47 MiB and
+#: `CDSFL_UX_BESTOF_Screens_2026-10-23 (1).zip` at 3.54 MiB, which cost 12.68 s
+#: and 5.57 s per pass on their own.
+#:
+#: ★ AND THE FIX IS NOT TO NARROW `is_a_response_file`. That predicate's job is
+#: READABILITY, its docstring records that a text-suffix rule was put there on
+#: 2026-10-20 and removed the same day, and
+#: `bench/tests/test_a_foreign_document_is_not_his_annotation_2026-10-17.py`
+#: exists to catch exactly that narrowing -- 11 tests, green. The 818
+#: annotations those 2 archives yield are the SPURIOUS RESIDUE this producer
+#: exists to name, not fabricated rulings; its own docstring says
+#: "1,953 = 839 + 1,114, exactly, and the 1,114 are named". Reading the loop
+#: without reading the purpose nearly turned a feature into a defect report.
+#:
+#: SO THE TEST IS CAPPED AND NOTHING ELSE CHANGES, which is
+#: `cap_the_test_that_hangs_not_the_one_you_suspect`. No predicate, no count and
+#: no provenance decision is touched.
+#:
+#: ★ AND THE MARK IS THE DERIVED ONE ALREADY IN THIS FILE, NOT A SECOND NUMBER.
+#: CORRECTED 2026-11-29 after the board refused on it. The first version of this
+#: cap was a typed `900`, and it was wrong twice over. It was PINNED, which
+#: `bench/tests/test_the_census_mark_is_derived_not_pinned_2026-11-27.py` exists
+#: to refuse -- that guard resolves every timeout mark in this module and
+#: requires them to agree, so a second number fails it by construction. And 900
+#: was BELOW the quantity it was meant to clear: this file's measured solo cost
+#: is 980.86 s, so 900 allows 0.9176x, against the 2.0x minimum headroom that
+#: guard sets and the 7.5442x the derived mark allows.
+#:
+#: The 707 s in the paragraph above is this ONE test's 2 producer passes; 980.86
+#: s is the WHOLE FILE's 16 tests. Capping one test against the other's figure
+#: is `a_figure_can_answer_a_different_question`, and sizing a bound from the
+#: narrower of the 2 is how the bound came out under the cost. Deriving it
+#: removes the choice: `CENSUS_MARK_SECONDS` is `BOARD_BUDGET_SECONDS + 60`,
+#: which moves with the ledger instead of going stale as `1286` did.
+@pytest.mark.timeout(CENSUS_MARK_SECONDS)
 def test_the_census_check_goes_red_on_a_reverted_census(m):
     """ANTI-VACUITY for the producer's own verdict.
 

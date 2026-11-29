@@ -249,6 +249,19 @@ cdsfl_restage_from_citation_output() {
     sed -n 's/^  \(.*\): [0-9][0-9]* -> [0-9].*$/\1/p' | cdsfl_restage_paths
 }
 
+# `scripts/render_the_task_list_as_one_line_each_2026-11-26.py --write` prints,
+# for each file it wrote and only then:
+#     "  STAGE: experimental_notes/CDSFL_TASK_LIST_ONE_LINE.md"
+# Its DRY-RUN path prints "  DRY RUN -- nothing written." and names no path, so
+# it cannot match, and a write landing OUTSIDE the repository prints
+# "  wrote (outside the repository) /abs/path" which carries no `STAGE:` token.
+# THE PATH IS LEARNED FROM THE RUN RATHER THAN HELD AS A LITERAL, because the
+# settled archive's filename carries the current date and a literal would go
+# stale at midnight -- `an_extension_is_a_claim_about_content` in the small.
+cdsfl_restage_from_render_output() {
+    sed -n 's/^  STAGE: \(.*\)$/\1/p' | cdsfl_restage_paths
+}
+
 # A PATHSPEC COMMIT (`git commit -- some/path`) builds a TEMPORARY index, and
 # git sets GIT_INDEX_FILE to it for the hook's lifetime.  Measured 2026-09-11 in
 # a scratch repository: the hook's `git add` DOES reach that commit, so the

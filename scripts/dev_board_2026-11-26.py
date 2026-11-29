@@ -41,6 +41,7 @@ WHY NOT ONE CONTEXT: not applicable; this is a runner and runs in one.
 from __future__ import annotations
 import pathlib
 import subprocess
+import os
 import sys
 
 REPO = pathlib.Path(__file__).resolve().parents[1]
@@ -120,11 +121,33 @@ def main() -> int:
     #: `rest` alone therefore missed the only spelling anyone types, the
     #: refusal never fired, and pytest exited 4 on a path that does not
     #: exist instead of this tier refusing with 2.
-    if any(BOARD_ONLY_FLAG.split()[-1] in r for r in (*rest, *a.paths)):
+    #: ★ THE ENVIRONMENT IS A THIRD INPUT SOURCE, AND IT WAS UNCHECKED.
+    #: Found by the `fable` seat in the joint round
+    #: `batch_89_problems_2026-11-26_joint` and REPRODUCED HERE BEFORE ADOPTION
+    #: with a proper control:
+    #:
+    #:     no variable, real run : exit 0, .pytest_cache WRITTEN
+    #:     PYTEST_ADDOPTS set    : exit 0, .pytest_cache NOT WRITTEN
+    #:
+    #: pytest reads `PYTEST_ADDOPTS` and prepends it to argv, so the flag
+    #: arrived by a route this refusal never looked at. The tier then lost the
+    #: resume state that is its entire reason for existing -- silently, and at
+    #: exit 0, which is the outcome the message below names. The argv route
+    #: exits 2 as intended; only the environment route was silent.
+    #:
+    #: `adding_to_a_fallback_config_is_a_loosening` in reverse: this TIGHTENS,
+    #: so the direction to check is false positives. A run with the variable
+    #: UNSET is unaffected, which the guard asserts.
+    _flag = BOARD_ONLY_FLAG.split()[-1]
+    _addopts = os.environ.get("PYTEST_ADDOPTS", "")
+    _where = ("the PYTEST_ADDOPTS environment variable" if _flag in _addopts
+              else "the command line")
+    if _flag in _addopts or any(_flag in r for r in (*rest, *a.paths)):
         print(f"REFUSING: {BOARD_ONLY_FLAG} disables the plugin that defines "
               f"--lf and --stepwise, so passing it here would silently turn "
               f"this tier back into a full re-run. It belongs on the board, "
-              f"which must not write .pytest_cache into the tree.",
+              f"which must not write .pytest_cache into the tree. "
+              f"It arrived through {_where}.",
               file=sys.stderr)
         return 2
     if a.mode == "stepwise" and not a.paths and not (REPO / ".pytest_cache").exists():

@@ -8,7 +8,7 @@ In the spoken companion to this note, lines opening with `* ` are the orchestrat
 
 ## Summary
 
-All 20 of the founder's verdicts on the status report of 25 November 2026, each with a ticket hash and a task-list entry. 9 are CRITICAL, 9 are recorded as blocking the orchestrator run, and 12 of 20 are resolved.
+All 20 of the founder's verdicts on the status report of 25 November 2026, each with a ticket hash and a task-list entry. 9 are CRITICAL, 9 are recorded as blocking the orchestrator run, and 14 of 20 are resolved.
 
 | # | entry | descriptor | his status | ticket | severity | blocks | state |
 |---|---|---|---|---|---|---|---|
@@ -26,9 +26,9 @@ All 20 of the founder's verdicts on the status report of 25 November 2026, each 
 | 12 | B144 THE CRITICAL CUT OF 0.7 IS NOT A SEVERITY MEAS | The 0.7 critical cut is defunct; find the severity work and say if it was built or switched on | `frx` | `frx:a8e2a3c18309` | CRITICAL | B20 | CLOSED |
 | 13 | B191 THE SEVERITY WORK HE ORDERED APPLIED AS A PRIO | Write the agreed severity definition into the project instruction file | `frx` | `frx:f4f32dc2eaad` | CRITICAL | B20 | CLOSED |
 | 14 | B269 HIS 4 TRIAGE WORDS NAME 2 ORTHOGONAL AXES, AND | Take the panel's verdict on the status vocabulary and implement it | `frx` | `frx:0f22fa63e17f` | NON_CRITICAL | - | OPEN |
-| 15 | B274 THE DEVELOPMENT PROCESS HAS NO TERMINATION CON | Ask the free panel for a definitive fix to the 3-day development loop | `frx` | `frx:4d2f64be50e7` | CRITICAL | B20 | OPEN |
+| 15 | B274 THE DEVELOPMENT PROCESS HAS NO TERMINATION CON | Ask the free panel for a definitive fix to the 3-day development loop | `frx` | `frx:4d2f64be50e7` | CRITICAL | B20 | CLOSED |
 | 16 | B253 THE PRE-BOARD LADDER IS A 1-HOP PREDICTOR, SO  | Approved: the 2-tier commit board, exactly as described | `stm` | `stm:137515c00c8d` | NON_CRITICAL | - | OPEN |
-| 17 | B20 The orchestrator bound inside the harness: his | Approved: the partition, panel on harness-own defects and experiment on the rest | `stm` | `stm:fc4fda08c1fb` | CRITICAL | B20 | OPEN |
+| 17 | B20 The orchestrator bound inside the harness: his | Approved: the partition, panel on harness-own defects and experiment on the rest | `stm` | `stm:fc4fda08c1fb` | CRITICAL | B20 | CLOSED |
 | 18 | B218 THE BOARD'S PER-GUARD COST GROWS WITH EVERY ME | Approved: commit the producers and run the 211 cheap guards once, timed | `stm` | `stm:348a35383b66` | NON_CRITICAL | - | OPEN |
 | 19 | B260 THE PROTOCOL HE NAMED FOR THE STAND-IN ROLE IS | The actuator question is addressed; no further verdict owed | `stm` | `stm:d761b9fd0262` | NON_CRITICAL | - | CLOSED |
 | 20 | B274 THE DEVELOPMENT PROCESS HAS NO TERMINATION CON | Full external-research rights granted across all of these tasks | `stm` | `stm:abd5ba1e8f40` | NON_CRITICAL | - | CLOSED |
@@ -215,7 +215,7 @@ This file is the extension. It now carries both halves and is regenerated from t
 
 ## Combined
 
-**27 of his actions across both halves: 17 resolved, 10 open.**
+**27 of his actions across both halves: 19 resolved, 8 open.**
 
 2 items appear twice in the store, named rather than hidden: the runway stage and the task-list shrink were each raised as a ticket of my own before he instructed them, so each carries both a raising and an instruction. Listed once here, under the status he issued.
 

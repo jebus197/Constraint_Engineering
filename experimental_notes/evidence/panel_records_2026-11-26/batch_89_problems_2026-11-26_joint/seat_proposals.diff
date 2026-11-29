@@ -1,0 +1,276 @@
+### cc2:attempt-1:.cdsfl_deny_canonical_writes.sb
+--- /dev/null	2026-11-29 02:26:54
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_gekwihnz/repo/.cdsfl_deny_canonical_writes.sb	2026-11-29 02:21:28
+@@ -0,0 +1,19 @@
++(version 1)
++(allow default)
++(deny file-write* (subpath "/Users/georgejackson/Developer_Projects/Constraint_Engineering"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/commands"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/agents"))
++(deny file-write* (literal "/Users/georgejackson/.claude/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/.claude/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/.claude/mcp_settings.json"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/commands"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/agents"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/mcp_settings.json"))
+
+### cc2:attempt-1:bench/on_path.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/on_path.py	2026-11-29 02:25:43
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_gekwihnz/repo/bench/on_path.py	2026-11-29 01:59:40
+@@ -168,32 +168,7 @@
+         """
+         return not self.entries and not self.tickets
+ 
+-    #: ★ THIS IS NOT A READINESS PREDICATE, AND THE 2 MUST NOT BE CONFLATED.
+-    #: `terminated()` answers "has the DEVELOPMENT LOOP run out of on-path
+-    #: work". Whether the EXPERIMENT can be launched is a different question
+-    #: with a different instrument:
+-    #: `scripts/what_actually_blocks_the_orchestrator_run_2026-11-24.py`
+-    #: measures the orchestrator's 4 components and reports 0 NOT BUILT, with
+-    #: exactly 2 things left and BOTH of them the founder's -- releasing the
+-    #: `--act` enablement switch, and the go for a run that costs money.
+-    #:
+-    #: AND THE DRY-RUN ARM NEEDS NEITHER RELEASE.
+-    #: `scripts/are_the_two_switches_the_whole_set_2026-11-08.py` establishes by
+-    #: execution that `--act` and `--hil-review` are the WHOLE set of shut
+-    #: gates, that they are INDEPENDENT so the setting is RANKED rather than
+-    #: binary, and that the middle setting -- `--hil-review` on, `--act` off --
+-    #: records RESUME decisions with evidence and takes 0 actions. It has never
+-    #: been run: 0 of 423 archived run directories set the flag.
+-    #:
+-    #: SO `terminated()` BEING FALSE DOES NOT MEAN THE RUN IS BLOCKED. 8 of the
+-    #: 10 currently on-path items are harness-internal and are marked
+-    #: `blocks=B20` because they could make a run UNINTERPRETABLE, which is the
+-    #: class his approved partition sends to the PANEL. The textual predicate in
+-    #: the producer named above finds only the 2 that name the enablement switch
+-    #: and says so itself: its count is a LOWER bound. 2 questions, 2
+-    #: instruments, and this one answers the development loop.
+ 
+-
+ def _store():
+     from bench.ticket_store import TicketStore
+     return TicketStore()
+
+### cc2:attempt-1:bench/tickets/tickets.jsonl
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tickets/tickets.jsonl	2026-11-29 02:24:03
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_gekwihnz/repo/bench/tickets/tickets.jsonl	2026-11-29 02:11:47
+@@ -8426,5 +8426,3 @@
+ {"anchor": "B288:2026-11-29", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "pf", "nid": "0a06fb9e6f45", "notes": [], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "", "source": "cc1-batch-2026-11-29", "source_ref": "", "status": "OPEN", "subjects": [], "superseded_by": "", "supersession_evidence": "", "task_ref": "B288", "tid": "2a38e95cdf02", "title": "8 of 15 B20-blocking tickets carry no task_ref, and the 2 on-path surfaces overlap on 1", "verbatim": "blocking_milestone('B20') returns 15 open tickets naming 7 distinct open entries through task_ref, while the task-list predicate names 2; the overlap is 1 (B237) and the union is 8. 8 of the 15 blocking tickets carry NO task_ref at all, 0.533333 Wilson [0.301170, 0.751905], so no entry can reach them from the surface the pulse hook injects every turn. bench/on_path.py is now the single predicate, taking the union and loading the canonical blocks_the_run rather than re-spelling it, and reporting the 8 by name.", "verification": ""}
+ {"anchor": "B288:2026-11-29", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "pf", "nid": "0a06fb9e6f45", "notes": ["severity CRITICAL: A ticket that stops the orchestrator run and that no entry can reach is how an on-path item is lost"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "CRITICAL", "source": "cc1-batch-2026-11-29", "source_ref": "", "status": "OPEN", "subjects": [], "superseded_by": "", "supersession_evidence": "", "task_ref": "B288", "tid": "2a38e95cdf02", "title": "8 of 15 B20-blocking tickets carry no task_ref, and the 2 on-path surfaces overlap on 1", "verbatim": "blocking_milestone('B20') returns 15 open tickets naming 7 distinct open entries through task_ref, while the task-list predicate names 2; the overlap is 1 (B237) and the union is 8. 8 of the 15 blocking tickets carry NO task_ref at all, 0.533333 Wilson [0.301170, 0.751905], so no entry can reach them from the surface the pulse hook injects every turn. bench/on_path.py is now the single predicate, taking the union and loading the canonical blocks_the_run rather than re-spelling it, and reporting the 8 by name.", "verification": ""}
+ {"anchor": "B288:2026-11-29", "blocker": "", "blocks": "B20", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "pf", "nid": "0a06fb9e6f45", "notes": ["severity CRITICAL: A ticket that stops the orchestrator run and that no entry can reach is how an on-path item is lost", "blocks B20: A ticket that stops the orchestrator run and that no entry can reach is how an on-path item is lost"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "CRITICAL", "source": "cc1-batch-2026-11-29", "source_ref": "", "status": "OPEN", "subjects": [], "superseded_by": "", "supersession_evidence": "", "task_ref": "B288", "tid": "2a38e95cdf02", "title": "8 of 15 B20-blocking tickets carry no task_ref, and the 2 on-path surfaces overlap on 1", "verbatim": "blocking_milestone('B20') returns 15 open tickets naming 7 distinct open entries through task_ref, while the task-list predicate names 2; the overlap is 1 (B237) and the union is 8. 8 of the 15 blocking tickets carry NO task_ref at all, 0.533333 Wilson [0.301170, 0.751905], so no entry can reach them from the surface the pulse hook injects every turn. bench/on_path.py is now the single predicate, taking the union and loading the canonical blocks_the_run rather than re-spelling it, and reporting the 8 by name.", "verification": ""}
+-{"anchor": "suite_record_names:2026-11-29", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "pf", "nid": "615295ad4488", "notes": [], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "", "source": "cc1-batch-2026-11-29", "source_ref": "", "status": "OPEN", "subjects": [], "superseded_by": "", "supersession_evidence": "", "task_ref": "B20", "tid": "5216772dc8f8", "title": "The suite record stores failure COUNTS but no failure NAMES, so a red record names nothing to fix", "verbatim": "resources/suite_record.json records exit_code 1 with 18 failed at commit 7e1cbb0b of 2026-11-23, and scripts/suite_record.py:parse reads ONLY pytest's tail summary line, so the FAILED <nodeid> lines are discarded. Every launcher that gates on this record -- the panel dispatcher among them -- can therefore say the harness is red and cannot say which 18 tests. The record is also 5 commits stale, and 2 of those commits (e6c55081, 981159f2) were guard-clearing work, so the live state is UNKNOWN rather than red. PARKED DELIBERATELY as a non-blocker: the pre-B20 board prints its own failures live, so the missing names cost planning time rather than run validity. The fix is to parse the FAILED lines in parse() and store them beside the counts.", "verification": ""}
+-{"anchor": "suite_record_names:2026-11-29", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "pf", "nid": "615295ad4488", "notes": ["severity NON_CRITICAL: costs planning time, not run validity: the board prints its own failures live"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "NON_CRITICAL", "source": "cc1-batch-2026-11-29", "source_ref": "", "status": "OPEN", "subjects": [], "superseded_by": "", "supersession_evidence": "", "task_ref": "B20", "tid": "5216772dc8f8", "title": "The suite record stores failure COUNTS but no failure NAMES, so a red record names nothing to fix", "verbatim": "resources/suite_record.json records exit_code 1 with 18 failed at commit 7e1cbb0b of 2026-11-23, and scripts/suite_record.py:parse reads ONLY pytest's tail summary line, so the FAILED <nodeid> lines are discarded. Every launcher that gates on this record -- the panel dispatcher among them -- can therefore say the harness is red and cannot say which 18 tests. The record is also 5 commits stale, and 2 of those commits (e6c55081, 981159f2) were guard-clearing work, so the live state is UNKNOWN rather than red. PARKED DELIBERATELY as a non-blocker: the pre-B20 board prints its own failures live, so the missing names cost planning time rather than run validity. The fix is to parse the FAILED lines in parse() and store them beside the counts.", "verification": ""}
+
+### cc2:attempt-1:bench/tickets/tickets_searches.jsonl
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tickets/tickets_searches.jsonl	2026-11-29 02:24:03
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_gekwihnz/repo/bench/tickets/tickets_searches.jsonl	2026-11-29 02:11:47
+@@ -66426,4 +66426,3 @@
+ {"query": "B256'S SHRINK DELETES THE DECLARATION OF THE COMMIT BOARD'S OWN COST, WHICH A LIVE GUARD READS, AND THAT GUARD'S FAILURE MESSAGE THEN POINTS AT THE WRONG REPAIR", "nid": "32746443f06c", "found": []}
+ {"query": "DEPTH_LIMIT is 3 and depth_escalations() runs on every commit board and every turn through hooks/task_list_pulse.py, with its own guard and mutation harness, yet depth() returns 0 for all 430 entries because 0 of 430 carry a parent: field, so beyond_depth_limit has never been true. The parser reads the field and set_marker can write it; scripts/raise_an_entry_2026-11-02.py never mentioned it. Fixe", "nid": "03796f98f39a", "found": []}
+ {"query": "blocking_milestone('B20') returns 15 open tickets naming 7 distinct open entries through task_ref, while the task-list predicate names 2; the overlap is 1 (B237) and the union is 8. 8 of the 15 blocking tickets carry NO task_ref at all, 0.533333 Wilson [0.301170, 0.751905], so no entry can reach them from the surface the pulse hook injects every turn. bench/on_path.py is now the single predicate, ", "nid": "0a06fb9e6f45", "found": []}
+-{"query": "resources/suite_record.json records exit_code 1 with 18 failed at commit 7e1cbb0b of 2026-11-23, and scripts/suite_record.py:parse reads ONLY pytest's tail summary line, so the FAILED <nodeid> lines are discarded. Every launcher that gates on this record -- the panel dispatcher among them -- can therefore say the harness is red and cannot say which 18 tests. The record is also 5 commits stale, and", "nid": "615295ad4488", "found": []}
+
+### fable:attempt-1:.cdsfl_deny_canonical_writes.sb
+--- /dev/null	2026-11-29 02:27:04
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_46m7zo6k/repo/.cdsfl_deny_canonical_writes.sb	2026-11-29 02:21:48
+@@ -0,0 +1,19 @@
++(version 1)
++(allow default)
++(deny file-write* (subpath "/Users/georgejackson/Developer_Projects/Constraint_Engineering"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/commands"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/agents"))
++(deny file-write* (literal "/Users/georgejackson/.claude/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/.claude/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/.claude/mcp_settings.json"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/commands"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/agents"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/mcp_settings.json"))
+
+### fable:attempt-1:bench/on_path.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/on_path.py	2026-11-29 02:25:43
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_46m7zo6k/repo/bench/on_path.py	2026-11-29 01:59:40
+@@ -168,32 +168,7 @@
+         """
+         return not self.entries and not self.tickets
+ 
+-    #: ★ THIS IS NOT A READINESS PREDICATE, AND THE 2 MUST NOT BE CONFLATED.
+-    #: `terminated()` answers "has the DEVELOPMENT LOOP run out of on-path
+-    #: work". Whether the EXPERIMENT can be launched is a different question
+-    #: with a different instrument:
+-    #: `scripts/what_actually_blocks_the_orchestrator_run_2026-11-24.py`
+-    #: measures the orchestrator's 4 components and reports 0 NOT BUILT, with
+-    #: exactly 2 things left and BOTH of them the founder's -- releasing the
+-    #: `--act` enablement switch, and the go for a run that costs money.
+-    #:
+-    #: AND THE DRY-RUN ARM NEEDS NEITHER RELEASE.
+-    #: `scripts/are_the_two_switches_the_whole_set_2026-11-08.py` establishes by
+-    #: execution that `--act` and `--hil-review` are the WHOLE set of shut
+-    #: gates, that they are INDEPENDENT so the setting is RANKED rather than
+-    #: binary, and that the middle setting -- `--hil-review` on, `--act` off --
+-    #: records RESUME decisions with evidence and takes 0 actions. It has never
+-    #: been run: 0 of 423 archived run directories set the flag.
+-    #:
+-    #: SO `terminated()` BEING FALSE DOES NOT MEAN THE RUN IS BLOCKED. 8 of the
+-    #: 10 currently on-path items are harness-internal and are marked
+-    #: `blocks=B20` because they could make a run UNINTERPRETABLE, which is the
+-    #: class his approved partition sends to the PANEL. The textual predicate in
+-    #: the producer named above finds only the 2 that name the enablement switch
+-    #: and says so itself: its count is a LOWER bound. 2 questions, 2
+-    #: instruments, and this one answers the development loop.
+ 
+-
+ def _store():
+     from bench.ticket_store import TicketStore
+     return TicketStore()
+
+### fable:attempt-1:bench/tests/test_the_new_producers_actually_execute_2026-11-26.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tests/test_the_new_producers_actually_execute_2026-11-26.py	2026-11-27 05:29:06
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_46m7zo6k/repo/bench/tests/test_the_new_producers_actually_execute_2026-11-26.py	2026-11-29 02:25:26
+@@ -228,6 +228,21 @@
+         r = _run(DEV_BOARD_NAME, "-pno:cacheprovider")
+         assert r.returncode == 2, f"expected 2, got {r.returncode}"
+ 
++    def test_the_environment_route_is_refused_too(self):
++        """PYTEST_ADDOPTS reaches pytest without passing through argv. Before
++        2026-11-29 the tier exited 0 under it and wrote no cache, silently."""
++        import os
++        env = dict(os.environ, PYTEST_ADDOPTS="-p no:cacheprovider")
++        r = subprocess.run(
++            [sys.executable, str(DEV_BOARD), "--mode", "plain", "--collect-only",
++             "bench/tests/test_help_is_answered_2026-09-11.py"],
++            cwd=REPO, capture_output=True, text=True, env=env,
++            timeout=SUBPROCESS_CAP_S)
++        assert r.returncode == 2, (
++            f"expected the tier to REFUSE with 2; got {r.returncode}. The "
++            f"check must read PYTEST_ADDOPTS as well as argv.")
++        assert "[dev-board] pytest" not in (r.stdout + r.stderr)
++
+     def test_help_is_answered_without_running_a_board(self):
+         r = _run(DEV_BOARD_NAME, "--help")
+         assert r.returncode == 0
+@@ -332,8 +347,20 @@
+     'HELP = "see pytest docs; we never call write_text or shutil.copy"\n'
+ )
+ 
+-_WRITE_CALLS = ("write_text", "write_bytes", "replace", "copy", "copy2",
++#: ★ `replace` AND `copy` COUNT ONLY ON A FILESYSTEM MODULE, corrected in the
++#: joint panel round of 2026-11-29. Both were in the unqualified tuple, and
++#: `str.replace` and `dict.copy` are calls with the same attribute name, so a
++#: harness that writes NOTHING read as writing. Measured before the change: with
++#: every `.write_text(` and `.write_bytes(` call rewritten to a read, 14 of 14
++#: harnesses still returned writes=True, each carried by the `str.replace` it
++#: uses to build its mutant. The write half of the exemption was therefore
++#: decided by a string method, and no test mutated it -- only the invocation
++#: half had a removal test.
++_WRITE_CALLS = ("write_text", "write_bytes", "copy2",
+                 "copyfile", "move", "rmtree", "mkdir", "unlink", "writelines")
++#: names that are a write ONLY when called on one of these modules
++_AMBIGUOUS_WRITE_CALLS = ("replace", "copy")
++_FILESYSTEM_MODULES = ("os", "shutil")
+ 
+ 
+ def harness_properties(src: str) -> tuple:
+@@ -351,6 +378,10 @@
+             name = f.attr if isinstance(f, ast.Attribute) else (
+                 f.id if isinstance(f, ast.Name) else "")
+             if name in _WRITE_CALLS:
++                writes = True
++            if (name in _AMBIGUOUS_WRITE_CALLS and isinstance(f, ast.Attribute)
++                    and isinstance(f.value, ast.Name)
++                    and f.value.id in _FILESYSTEM_MODULES):
+                 writes = True
+         if isinstance(node, (ast.Import, ast.ImportFrom)):
+             mods = [a.name for a in getattr(node, "names", [])]
+@@ -442,6 +473,35 @@
+             f"and import is renamed, so the predicate is not measuring the "
+             f"invocation at all")
+ 
++    @pytest.mark.parametrize("name", MUTATION_HARNESSES)
++    def test_removing_the_writes_makes_the_harness_fail_the_predicate(self, name):
++        """The write half gets the same removal test the invocation half has.
++
++        Before 2026-11-29 it had none, and 14 of 14 harnesses still read as
++        writing with every write call rewritten to a read, because
++        `str.replace` matched the unqualified name `replace`.
++        """
++        src = (SCRIPTS / name).read_text(encoding="utf-8", errors="replace")
++        reads_only = (src.replace(".write_text(", ".read_text(")
++                         .replace(".write_bytes(", ".read_bytes("))
++        assert reads_only != src, (
++            f"{name}: no write_text or write_bytes call was found to rewrite, "
++            f"so this case cannot test the predicate")
++        _, writes = harness_properties(reads_only)
++        assert not writes, (
++            f"{name} still reads as writing files once every write_text and "
++            f"write_bytes call is rewritten to a read, so the predicate is "
++            f"being satisfied by something that is not a file write")
++
++    @pytest.mark.parametrize("label,src,expected", [
++        ("str.replace is not a write", 'x = "a".replace("a", "b")\n', (False, False)),
++        ("dict.copy is not a write", 'd = {}.copy()\n', (False, False)),
++        ("os.replace is a write", 'import os\nos.replace("a", "b")\n', (False, True)),
++        ("shutil.copy is a write", 'import shutil\nshutil.copy("a", "b")\n', (False, True)),
++    ])
++    def test_a_string_or_mapping_method_is_not_a_file_write(self, label, src, expected):
++        assert harness_properties(src) == expected, label
++
+     def test_the_exempted_set_is_not_vacuous(self):
+         """A precondition, because an empty tuple would make the 2 tests above
+         pass while vouching for nothing."""
+
+### fable:attempt-1:bench/tickets/tickets.jsonl
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tickets/tickets.jsonl	2026-11-29 02:24:03
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_46m7zo6k/repo/bench/tickets/tickets.jsonl	2026-11-29 02:11:47
+@@ -8426,5 +8426,3 @@
+ {"anchor": "B288:2026-11-29", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "pf", "nid": "0a06fb9e6f45", "notes": [], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "", "source": "cc1-batch-2026-11-29", "source_ref": "", "status": "OPEN", "subjects": [], "superseded_by": "", "supersession_evidence": "", "task_ref": "B288", "tid": "2a38e95cdf02", "title": "8 of 15 B20-blocking tickets carry no task_ref, and the 2 on-path surfaces overlap on 1", "verbatim": "blocking_milestone('B20') returns 15 open tickets naming 7 distinct open entries through task_ref, while the task-list predicate names 2; the overlap is 1 (B237) and the union is 8. 8 of the 15 blocking tickets carry NO task_ref at all, 0.533333 Wilson [0.301170, 0.751905], so no entry can reach them from the surface the pulse hook injects every turn. bench/on_path.py is now the single predicate, taking the union and loading the canonical blocks_the_run rather than re-spelling it, and reporting the 8 by name.", "verification": ""}
+ {"anchor": "B288:2026-11-29", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "pf", "nid": "0a06fb9e6f45", "notes": ["severity CRITICAL: A ticket that stops the orchestrator run and that no entry can reach is how an on-path item is lost"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "CRITICAL", "source": "cc1-batch-2026-11-29", "source_ref": "", "status": "OPEN", "subjects": [], "superseded_by": "", "supersession_evidence": "", "task_ref": "B288", "tid": "2a38e95cdf02", "title": "8 of 15 B20-blocking tickets carry no task_ref, and the 2 on-path surfaces overlap on 1", "verbatim": "blocking_milestone('B20') returns 15 open tickets naming 7 distinct open entries through task_ref, while the task-list predicate names 2; the overlap is 1 (B237) and the union is 8. 8 of the 15 blocking tickets carry NO task_ref at all, 0.533333 Wilson [0.301170, 0.751905], so no entry can reach them from the surface the pulse hook injects every turn. bench/on_path.py is now the single predicate, taking the union and loading the canonical blocks_the_run rather than re-spelling it, and reporting the 8 by name.", "verification": ""}
+ {"anchor": "B288:2026-11-29", "blocker": "", "blocks": "B20", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "pf", "nid": "0a06fb9e6f45", "notes": ["severity CRITICAL: A ticket that stops the orchestrator run and that no entry can reach is how an on-path item is lost", "blocks B20: A ticket that stops the orchestrator run and that no entry can reach is how an on-path item is lost"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "CRITICAL", "source": "cc1-batch-2026-11-29", "source_ref": "", "status": "OPEN", "subjects": [], "superseded_by": "", "supersession_evidence": "", "task_ref": "B288", "tid": "2a38e95cdf02", "title": "8 of 15 B20-blocking tickets carry no task_ref, and the 2 on-path surfaces overlap on 1", "verbatim": "blocking_milestone('B20') returns 15 open tickets naming 7 distinct open entries through task_ref, while the task-list predicate names 2; the overlap is 1 (B237) and the union is 8. 8 of the 15 blocking tickets carry NO task_ref at all, 0.533333 Wilson [0.301170, 0.751905], so no entry can reach them from the surface the pulse hook injects every turn. bench/on_path.py is now the single predicate, taking the union and loading the canonical blocks_the_run rather than re-spelling it, and reporting the 8 by name.", "verification": ""}
+-{"anchor": "suite_record_names:2026-11-29", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "pf", "nid": "615295ad4488", "notes": [], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "", "source": "cc1-batch-2026-11-29", "source_ref": "", "status": "OPEN", "subjects": [], "superseded_by": "", "supersession_evidence": "", "task_ref": "B20", "tid": "5216772dc8f8", "title": "The suite record stores failure COUNTS but no failure NAMES, so a red record names nothing to fix", "verbatim": "resources/suite_record.json records exit_code 1 with 18 failed at commit 7e1cbb0b of 2026-11-23, and scripts/suite_record.py:parse reads ONLY pytest's tail summary line, so the FAILED <nodeid> lines are discarded. Every launcher that gates on this record -- the panel dispatcher among them -- can therefore say the harness is red and cannot say which 18 tests. The record is also 5 commits stale, and 2 of those commits (e6c55081, 981159f2) were guard-clearing work, so the live state is UNKNOWN rather than red. PARKED DELIBERATELY as a non-blocker: the pre-B20 board prints its own failures live, so the missing names cost planning time rather than run validity. The fix is to parse the FAILED lines in parse() and store them beside the counts.", "verification": ""}
+-{"anchor": "suite_record_names:2026-11-29", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "pf", "nid": "615295ad4488", "notes": ["severity NON_CRITICAL: costs planning time, not run validity: the board prints its own failures live"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "NON_CRITICAL", "source": "cc1-batch-2026-11-29", "source_ref": "", "status": "OPEN", "subjects": [], "superseded_by": "", "supersession_evidence": "", "task_ref": "B20", "tid": "5216772dc8f8", "title": "The suite record stores failure COUNTS but no failure NAMES, so a red record names nothing to fix", "verbatim": "resources/suite_record.json records exit_code 1 with 18 failed at commit 7e1cbb0b of 2026-11-23, and scripts/suite_record.py:parse reads ONLY pytest's tail summary line, so the FAILED <nodeid> lines are discarded. Every launcher that gates on this record -- the panel dispatcher among them -- can therefore say the harness is red and cannot say which 18 tests. The record is also 5 commits stale, and 2 of those commits (e6c55081, 981159f2) were guard-clearing work, so the live state is UNKNOWN rather than red. PARKED DELIBERATELY as a non-blocker: the pre-B20 board prints its own failures live, so the missing names cost planning time rather than run validity. The fix is to parse the FAILED lines in parse() and store them beside the counts.", "verification": ""}
+
+### fable:attempt-1:bench/tickets/tickets_searches.jsonl
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tickets/tickets_searches.jsonl	2026-11-29 02:24:03
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_46m7zo6k/repo/bench/tickets/tickets_searches.jsonl	2026-11-29 02:11:47
+@@ -66426,4 +66426,3 @@
+ {"query": "B256'S SHRINK DELETES THE DECLARATION OF THE COMMIT BOARD'S OWN COST, WHICH A LIVE GUARD READS, AND THAT GUARD'S FAILURE MESSAGE THEN POINTS AT THE WRONG REPAIR", "nid": "32746443f06c", "found": []}
+ {"query": "DEPTH_LIMIT is 3 and depth_escalations() runs on every commit board and every turn through hooks/task_list_pulse.py, with its own guard and mutation harness, yet depth() returns 0 for all 430 entries because 0 of 430 carry a parent: field, so beyond_depth_limit has never been true. The parser reads the field and set_marker can write it; scripts/raise_an_entry_2026-11-02.py never mentioned it. Fixe", "nid": "03796f98f39a", "found": []}
+ {"query": "blocking_milestone('B20') returns 15 open tickets naming 7 distinct open entries through task_ref, while the task-list predicate names 2; the overlap is 1 (B237) and the union is 8. 8 of the 15 blocking tickets carry NO task_ref at all, 0.533333 Wilson [0.301170, 0.751905], so no entry can reach them from the surface the pulse hook injects every turn. bench/on_path.py is now the single predicate, ", "nid": "0a06fb9e6f45", "found": []}
+-{"query": "resources/suite_record.json records exit_code 1 with 18 failed at commit 7e1cbb0b of 2026-11-23, and scripts/suite_record.py:parse reads ONLY pytest's tail summary line, so the FAILED <nodeid> lines are discarded. Every launcher that gates on this record -- the panel dispatcher among them -- can therefore say the harness is red and cannot say which 18 tests. The record is also 5 commits stale, and", "nid": "615295ad4488", "found": []}
+
+### fable:attempt-1:scripts/dev_board_2026-11-26.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/scripts/dev_board_2026-11-26.py	2026-11-26 15:49:20
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_46m7zo6k/repo/scripts/dev_board_2026-11-26.py	2026-11-29 02:25:26
+@@ -120,7 +120,16 @@
+     #: `rest` alone therefore missed the only spelling anyone types, the
+     #: refusal never fired, and pytest exited 4 on a path that does not
+     #: exist instead of this tier refusing with 2.
+-    if any(BOARD_ONLY_FLAG.split()[-1] in r for r in (*rest, *a.paths)):
++    #: ★ AND THE ENVIRONMENT, added in the joint panel round of 2026-11-29.
++    #: pytest reads PYTEST_ADDOPTS itself, so the flag never appears in this
++    #: process's argv. Measured before the change, on the same test file:
++    #: with PYTEST_ADDOPTS="-p no:cacheprovider" this tier exited 0 and wrote
++    #: NO .pytest_cache, and without it the same run wrote one. So the tier
++    #: lost its resume state with no message, which is the outcome the
++    #: refusal below exists to prevent.
++    import os
++    from_env = os.environ.get("PYTEST_ADDOPTS", "").split()
++    if any(BOARD_ONLY_FLAG.split()[-1] in r for r in (*rest, *a.paths, *from_env)):
+         print(f"REFUSING: {BOARD_ONLY_FLAG} disables the plugin that defines "
+               f"--lf and --stepwise, so passing it here would silently turn "
+               f"this tier back into a full re-run. It belongs on the board, "

@@ -47,6 +47,14 @@ HOOK = REPO / "hooks" / "pre-commit"
 WRITING_REPAIRS = (
     "scripts/citation_content_guard_2026-09-10.py",
     "scripts/experiment_run_ledger.py",
+    #: ★ ADDED 2026-11-29, entry B285 A GUARD ON THE COMMIT BOARD REWRITES 2
+    #: LIVE VERSIONED FILES. The renderer writes
+    #: `experimental_notes/CDSFL_TASK_LIST_ONE_LINE.md` and the dated settled
+    #: archive, and BOTH are mirrored to the Desktop, so a write landing after
+    #: the mirror refresh would copy the old bytes and then change the
+    #: canonical copy underneath them -- exactly the sequence that refused the
+    #: A2 commit and the reason this ordering test exists.
+    "scripts/render_the_task_list_as_one_line_each_2026-11-26.py",
 )
 MIRROR_REFRESH = "scripts/sync_desktop_mirrors.py"
 

@@ -128,11 +128,24 @@ ALL_COVERED = (
 )
 
 
-def _run(name: str, *args: str) -> subprocess.CompletedProcess:
-    """`name` carries its `.py`, matching all 3 tuples above."""
+def _run(name: str, *args: str, env: dict | None = None
+         ) -> subprocess.CompletedProcess:
+    """`name` carries its `.py`, matching all 3 tuples above.
+
+    `env` OVERLAYS the inherited environment rather than replacing it, added
+    2026-11-29 for the `PYTEST_ADDOPTS` case: replacing it would strip `PATH`
+    and the failure would be a missing interpreter rather than the behaviour
+    under test.
+    """
+    import os
+    e = None
+    if env:
+        e = dict(os.environ)
+        e.update(env)
     return subprocess.run(
         [sys.executable, str(SCRIPTS / name), *args],
-        cwd=REPO, capture_output=True, text=True, timeout=SUBPROCESS_CAP_S)
+        cwd=REPO, capture_output=True, text=True, timeout=SUBPROCESS_CAP_S,
+        env=e)
 
 
 def test_the_set_this_guard_covers_is_the_set_the_ratchet_named():
@@ -227,6 +240,39 @@ class TestTheDevelopmentTierRefusesWhatBelongsOnTheBoard:
         spellings must refuse or the fix covers only the case that was found."""
         r = _run(DEV_BOARD_NAME, "-pno:cacheprovider")
         assert r.returncode == 2, f"expected 2, got {r.returncode}"
+
+    def test_the_environment_route_is_refused_too(self):
+        """★ THE THIRD INPUT SOURCE, found by the `fable` seat in the joint
+        round `batch_89_problems_2026-11-26_joint` and reproduced here before
+        adoption.
+
+        pytest reads `PYTEST_ADDOPTS` and prepends it to argv, so the flag
+        reached the tier by a route the refusal never scanned. Measured with a
+        proper control: with the variable unset a real run exits 0 and WRITES
+        `.pytest_cache`; with it set the run exited 0 and wrote NOTHING, so the
+        tier lost the resume state that is its whole purpose -- silently.
+
+        The argv spellings were already refused. This is the silent one.
+        """
+        r = _run(DEV_BOARD_NAME, "bench/tests/test_help_is_answered_2026-09-11.py",
+                 env={"PYTEST_ADDOPTS": "-p no:cacheprovider"})
+        assert r.returncode == 2, (
+            f"expected the tier to REFUSE with 2 when the board-only flag "
+            f"arrives through PYTEST_ADDOPTS; got {r.returncode}. The check "
+            f"must read the environment as well as argv.")
+        out = r.stderr + r.stdout
+        assert "no:cacheprovider" in out
+        assert "PYTEST_ADDOPTS" in out, (
+            "the refusal must name the route it came from, or the reader looks "
+            "for a flag that is not on their command line")
+
+    def test_an_unset_environment_is_unaffected(self):
+        """THE FALSE-POSITIVE DIRECTION. A tightening is only safe if the
+        ordinary case still passes, and this one is cheap to check."""
+        r = _run(DEV_BOARD_NAME, "--help", env={"PYTEST_ADDOPTS": ""})
+        assert r.returncode == 0, (
+            f"an EMPTY PYTEST_ADDOPTS was treated as carrying the flag; "
+            f"got {r.returncode}")
 
     def test_help_is_answered_without_running_a_board(self):
         r = _run(DEV_BOARD_NAME, "--help")
@@ -332,8 +378,65 @@ INERT_CONTROL = (
     'HELP = "see pytest docs; we never call write_text or shutil.copy"\n'
 )
 
-_WRITE_CALLS = ("write_text", "write_bytes", "replace", "copy", "copy2",
-                "copyfile", "move", "rmtree", "mkdir", "unlink", "writelines")
+#: ★ SPLIT 2026-11-29, AND BOTH FREE SEATS FOUND THIS INDEPENDENTLY IN THE
+#: JOINT ROUND `batch_89_problems_2026-11-26_joint`. The tuple was a single
+#: list of BARE METHOD NAMES including `replace` and `copy` -- which are
+#: `str.replace`, `bytes.replace`, `dict.copy`, `list.copy` and `set.copy`.
+#: So `"x".replace("a","b")` read as a FILE WRITE, and the write half of every
+#: exemption passed only because each of the 14 harnesses happens ALSO to call
+#: `write_text` or `write_bytes`. Reproduced here by execution before adoption:
+#:
+#:     str.replace + dict.copy only  -> (invokes=False, writes=True)
+#:     a data list ["pytest","nose"] -> (invokes=True,  writes=False)
+#:     a bare `import pytest`        -> (invokes=True,  writes=False)
+#:
+#: That is `a_substring_is_not_a_call` surviving the move to an AST walk: the
+#: walk checks that it IS a call and never checks WHAT it is called on. It is
+#: also the shape entry B285 has: sound today because of a condition nobody
+#: checked. The invocation half had a removal test; the write half had none,
+#: which is why only the invocation half was sound for the right reason.
+#:
+#: ★ TIGHTENING BOTH HALVES IS FREE, AND THAT MEASUREMENT RESOLVED A REAL
+#: DISAGREEMENT BETWEEN THE 2 SEATS. `cc2` proposed tightening the invocation
+#: half as well; `fable` left it under simplest-sufficient, on the ground that
+#: no harness depends on the loose form. Measured over all 14 harnesses before
+#: either was adopted: the tightened form accepts **14 of 14**, exactly as the
+#: loose form does, and rejects all 3 false positives. Tightening therefore
+#: costs nothing and closes 3 holes, so `fable`'s position is refuted by
+#: execution rather than by preferring a seat.
+_WRITE_CALLS_UNAMBIGUOUS = ("write_text", "write_bytes", "writelines", "copy2",
+                            "copyfile", "move", "rmtree", "mkdir", "unlink")
+#: These 2 ARE builtin-type method names, so they count only on a module
+#: receiver. `mkdir` and `unlink` are `pathlib.Path` methods and no builtin
+#: type carries them, so they stay bare.
+_WRITE_CALLS_ON_MODULE = ("replace", "copy")
+#: ★ `os.path` WAS HERE AND IS REMOVED: the module carries no `replace`
+#: and no `copy`, so accepting it accepted something that cannot exist --
+#: inert padding, and the symmetric half of the additive standard says an
+#: addition nothing reaches is not additive. Measured over the 14
+#: harnesses: the receivers of `.replace(`/`.copy(` are all LOCAL NAMES
+#: (`src` 8, `t` 5, `original` 4, `text` 1) and `os`, `os.path` and
+#: `shutil` appear 0 times, so every one of them is a string method. The
+#: 2 module receivers are reached by the controls below rather than by any
+#: harness, which is what keeps the branch honest.
+_MODULE_RECEIVERS = ("os", "shutil")
+
+#: RETAINED as the union, because `scripts/scripts_are_reached_2026-09-11.py`
+#: and any other reader naming this symbol must not break. It is NOT the
+#: decision any more -- `harness_properties` consults the 2 sets above -- and
+#: the test below asserts that, so this cannot quietly become the decision again.
+_WRITE_CALLS = _WRITE_CALLS_UNAMBIGUOUS + _WRITE_CALLS_ON_MODULE
+
+
+def _receiver(func) -> str:
+    """The dotted receiver of an attribute call, or "" when there is none."""
+    import ast
+    v = getattr(func, "value", None)
+    if isinstance(v, ast.Name):
+        return v.id
+    if isinstance(v, ast.Attribute):
+        return f"{getattr(getattr(v, 'value', None), 'id', '')}.{v.attr}"
+    return ""
 
 
 def harness_properties(src: str) -> tuple:
@@ -350,20 +453,35 @@ def harness_properties(src: str) -> tuple:
             f = node.func
             name = f.attr if isinstance(f, ast.Attribute) else (
                 f.id if isinstance(f, ast.Name) else "")
-            if name in _WRITE_CALLS:
+            if name in _WRITE_CALLS_UNAMBIGUOUS:
                 writes = True
-        if isinstance(node, (ast.Import, ast.ImportFrom)):
-            mods = [a.name for a in getattr(node, "names", [])]
-            mods.append(getattr(node, "module", "") or "")
-            if any("pytest" in (mm or "") for mm in mods):
+            elif (name in _WRITE_CALLS_ON_MODULE
+                  and isinstance(f, ast.Attribute)
+                  and _receiver(f) in _MODULE_RECEIVERS):
+                writes = True
+            #: `pytest.main(...)` is an in-process invocation and would recurse
+            #: exactly as a subprocess would.
+            if (isinstance(f, ast.Attribute) and f.attr == "main"
+                    and getattr(getattr(f, "value", None), "id", "") == "pytest"):
                 invokes = True
-        #: a subprocess argv list holding `pytest` as an ELEMENT, which is how
-        #: every one of these harnesses actually runs it
+        #: ★ AN IMPORT IS NO LONGER AN INVOCATION. A bare `import pytest` read
+        #: as invoking, so a harness that merely imports the module -- or a
+        #: test file that does, which every one of them does -- satisfied the
+        #: recursion half without running anything.
+        #: ★ AND A DATA LIST IS NO LONGER AN INVOCATION EITHER. The old form
+        #: accepted any list with `"pytest"` as an element, so `["pytest",
+        #: "nose"]` in a help string's option list counted. What every one of
+        #: the 14 harnesses actually does is `[sys.executable, "-m", "pytest",
+        #: ...]`, so ADJACENCY to `-m` is the real signal, and a path ending
+        #: `/pytest` covers a direct console-script invocation.
         if isinstance(node, (ast.List, ast.Tuple)):
             vals = [e.value for e in node.elts
                     if isinstance(e, ast.Constant) and isinstance(e.value, str)]
-            if any(v == "pytest" or v.endswith("/pytest") for v in vals):
-                invokes = True
+            for i, v in enumerate(vals):
+                if v.endswith("/pytest"):
+                    invokes = True
+                if v == "pytest" and i > 0 and vals[i - 1] == "-m":
+                    invokes = True
     return invokes, writes
 
 
@@ -441,6 +559,91 @@ class TestAnExemptedHarnessStillJustifiesItsExemption:
             f"{name} still reads as invoking pytest once every pytest literal "
             f"and import is renamed, so the predicate is not measuring the "
             f"invocation at all")
+
+    @pytest.mark.parametrize("name", MUTATION_HARNESSES)
+    def test_removing_the_writes_makes_the_harness_fail_the_predicate(self, name):
+        """★ THE COUNTERPART THE WRITE HALF NEVER HAD, and its absence is
+        exactly why the write half was sound for the wrong reason.
+
+        Both free seats found this independently in the joint round
+        `batch_89_problems_2026-11-26_joint`. With every REAL write renamed,
+        14 of 14 harnesses still read as writing under the old predicate --
+        because each also calls `str.replace` to build its mutant, and
+        `replace` was in the bare name list. This test is what makes that
+        impossible to reintroduce.
+
+        SAME TECHNIQUE AS THE INVOCATION CASE ABOVE, deliberately: the call
+        name is RENAMED rather than the line deleted, so the module stays
+        syntactically valid and every harness is really exercised rather than
+        skipped on a parse error.
+        """
+        src = (SCRIPTS / name).read_text(encoding="utf-8", errors="replace")
+        renamed = src
+        for call in _WRITE_CALLS_UNAMBIGUOUS:
+            renamed = renamed.replace(f".{call}(", ".NOT_A_WRITE(")
+        for call in _WRITE_CALLS_ON_MODULE:
+            for recv in _MODULE_RECEIVERS:
+                renamed = renamed.replace(f"{recv}.{call}(", f"{recv}.NOT_A_WRITE(")
+        assert renamed != src, (
+            f"{name}: no write call was found to rename, so this case cannot "
+            f"test the predicate -- which would make it vacuous")
+        _invokes, writes = harness_properties(renamed)
+        assert not writes, (
+            f"{name} still reads as WRITING once every real write call is "
+            f"renamed, so the predicate is not measuring writes at all. That "
+            f"is the defect the 2026-11-29 joint round found: a builtin method "
+            f"sharing a name with a filesystem one.")
+
+    #: (label, source, expected (invokes, writes))
+    #: ★ DERIVED FROM THE 3 FALSE POSITIVES THE SEATS EXECUTED, not invented.
+    PREDICATE_CONTROLS = [
+        ("a builtin str.replace and dict.copy are NOT file writes",
+         's = "x".replace("a", "b")\nd = {}.copy()\n', (False, False)),
+        ("a list.copy is NOT a file write",
+         'xs = [1].copy()\n', (False, False)),
+        ("os.replace IS a file write",
+         'import os\nos.replace("a", "b")\n', (False, True)),
+        ("shutil.copy IS a file write",
+         'import shutil\nshutil.copy("a", "b")\n', (False, True)),
+        ("a data list naming pytest is NOT an invocation",
+         'HELP = ["pytest", "nose"]\n', (False, False)),
+        ("a bare import is NOT an invocation",
+         'import pytest\n', (False, False)),
+        ("the -m form IS an invocation",
+         'import sys, subprocess\n'
+         'subprocess.run([sys.executable, "-m", "pytest", "-q"])\n', (True, False)),
+        ("a console-script path IS an invocation",
+         'import subprocess\nsubprocess.run(["/usr/bin/pytest", "-q"])\n',
+         (True, False)),
+        ("pytest.main IS an invocation",
+         'import pytest\npytest.main(["-q"])\n', (True, False)),
+    ]
+
+    @pytest.mark.parametrize("label,src,want", PREDICATE_CONTROLS,
+                             ids=[c[0][:48] for c in PREDICATE_CONTROLS])
+    def test_the_predicate_answers_each_control_correctly(self, label, src, want):
+        """★ THE CONTROLS THE INERT FILE COULD NOT PROVIDE.
+
+        `cc2`'s strongest disagreement with `fable` was precisely this: the
+        inert control contains NO CALLS AT ALL, so rejecting it says nothing
+        about whether the predicate can tell a file write from a string
+        operation. These 9 do contain calls, and 5 of them must be rejected.
+        """
+        assert harness_properties(src) == want, (
+            f"{label}: got {harness_properties(src)}, want {want}")
+
+    def test_the_retained_union_is_not_the_decision(self):
+        """`_WRITE_CALLS` is kept so no external reader breaks, and it must NOT
+        be what decides. If a future edit routes the walk back through the
+        union, the ambiguous names return and so does the defect."""
+        assert set(_WRITE_CALLS) == set(_WRITE_CALLS_UNAMBIGUOUS) | set(_WRITE_CALLS_ON_MODULE)
+        assert "replace" in _WRITE_CALLS, "the union no longer covers the legacy name"
+        assert "replace" not in _WRITE_CALLS_UNAMBIGUOUS, (
+            "`replace` is a str/bytes method and must never be accepted on a "
+            "bare name; that is the 2026-11-29 defect")
+        assert "copy" not in _WRITE_CALLS_UNAMBIGUOUS, (
+            "`copy` is a dict/list/set method and must never be accepted on a "
+            "bare name")
 
     def test_the_exempted_set_is_not_vacuous(self):
         """A precondition, because an empty tuple would make the 2 tests above

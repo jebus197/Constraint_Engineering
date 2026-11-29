@@ -933,6 +933,33 @@ if [ -f scripts/refresh_memory_ledger_2026-11-07.py ]; then
     esac
 fi
 
+# ── HIS 1-LINE TASK LIST AND THE SETTLED ARCHIVE, WRITTEN ONCE PER COMMIT ──
+# The 5th repair stage, added 2026-11-29 as entry B285 A GUARD ON THE COMMIT
+# BOARD REWRITES 2 LIVE VERSIONED FILES.
+#
+# WHAT WAS WRONG. `bench/tests/test_the_new_producers_actually_execute_2026-11-26.py`
+# runs the renderer BARE as part of the board, and the renderer used to write
+# its 2 output files unconditionally. So the board mutated 2 tracked files while
+# judging the tree that holds them, left the tree dirty after a green run, and
+# committed whatever had been staged BEFORE the refresh. Measured by
+# `scripts/a_guard_rewrites_two_live_files_2026-11-27.py`: 2 tracked files
+# changed on a bare run, 1 of them minted new.
+#
+# THE REPAIR IS A SPLIT, NOT A SILENCING. The renderer's write is now behind
+# `--write`, default off, so the board's run is a dry run and the headline it
+# asserts on is unchanged. The 1 real write happens HERE, before the guards and
+# above the mirror refresh, for the same reason as the 4 stages above it.
+#
+# `|| true` WITH THE ERROR TOKENS, the pattern the fable seat's finding
+# established: a repair that CRASHES prints none of the success tokens, and
+# without the error tokens it would print nothing and let the commit through.
+if [ -f scripts/render_the_task_list_as_one_line_each_2026-11-26.py ]; then
+    _RENDER_OUT=$(python3 scripts/render_the_task_list_as_one_line_each_2026-11-26.py --write 2>&1 || true)
+    echo "$_RENDER_OUT" | grep -E "STAGE:|FALSIFIED|REFUSED|Traceback|Error" \
+        | sed 's/^/pre-commit: /' || true
+    echo "$_RENDER_OUT" | cdsfl_restage_from_render_output
+fi
+
 if [ -f scripts/citation_content_guard_2026-09-10.py ]; then
     _CIT_OUT=$(python3 scripts/citation_content_guard_2026-09-10.py --fix 2>&1 || true)
     echo "$_CIT_OUT" | grep -E "repaired|->|REFUSED|Traceback|Error" \

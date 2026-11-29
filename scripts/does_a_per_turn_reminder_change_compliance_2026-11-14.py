@@ -85,8 +85,120 @@ def _bare_code_producer():
     return m
 
 
-def scan(limit: int = 0):
-    """(timestamp, bare) for every known entry code printed in chat."""
+def transcripts() -> "list[pathlib.Path]":
+    """Every session transcript, newest first by mtime."""
+    return sorted(SESSIONS.glob("*.jsonl"),
+                  key=lambda p: p.stat().st_mtime, reverse=True)
+
+
+#: ★ A BYTE BUDGET, AND IT IS THE P-PASS OF THIS FIX RATHER THAN A PRECAUTION.
+#: `spanning_files()` stops early when it finds both arms, so the PASSING case
+#: is cheap -- 73.54 MiB and 1.53 s measured 2026-11-29. The FAILING case is the
+#: opposite: when an arm cannot be filled, the search exhausts every candidate,
+#: and 1 transcript on this machine is 1,392 MiB. Run with a deliberately
+#: unsatisfiable boundary it exceeded 120 s and was still going.
+#:
+#: THAT IS NOT A SLOW TEST, IT IS A SILENT ONE. `pytest.ini` sets a global
+#: `timeout = 300` with `timeout_method = thread`, and a pytest-timeout abort
+#: takes the WHOLE SESSION down, so no FAILED summary prints and no other guard
+#: on the board gets judged. That exact failure cost 51 minutes of commit board
+#: earlier on this same night. A guard that goes silent precisely when it has
+#: something to report is worse than one that is merely slow.
+#:
+#: 160 MiB admits today's 73.54 MiB set with room and excludes the 1,392 MiB
+#: file. Skipped candidates are RETURNED, not dropped quietly: a bound that
+#: hides what it excluded reads as "nothing was there".
+SCAN_BYTE_BUDGET = 160 * 1024 * 1024
+
+
+def spanning_files(boundary: "dt.datetime | None" = None,
+                   byte_budget: "int | None" = None):
+    """Transcripts that actually yield rows on BOTH sides of `boundary`.
+
+    ★ WHY THIS EXISTS, AND IT IS A GUARD BEING OUTGROWN RATHER THAN BROKEN.
+    `test_the_scan_returns_timestamped_rows_in_both_arms` called `scan(limit=3)`
+    and asserted both arms non-empty. On 2026-11-14 the 3 newest transcripts by
+    mtime happened to straddle the install moment. On 2026-11-29, 19 days later,
+    they no longer did: the scan returned 0 rows before and 378 after, and the
+    commit board refused. Nothing about the measurement changed -- the SAMPLE
+    drifted past the boundary it had to cross, which is
+    `a_guard_can_be_outgrown_rather_than_broken`.
+
+    MTIME IS THE WRONG SELECTOR, MEASURED. 6 of the 9 transcripts on this
+    machine begin before the boundary, so pre-install data is NOT gone. But the
+    3rd-newest is 0.07 MiB and yields 0 qualifying rows, so "its earliest row
+    precedes the boundary" does not imply "it contributes a before arm". This
+    function therefore SCANS a candidate rather than inferring from its
+    metadata, which is `validate_an_instrument_against_a_known_answer`.
+
+    IT IS NOT CHEAPER, AND THE FIRST VERSION OF THIS PARAGRAPH CLAIMED IT WAS.
+    Corrected 2026-11-29 by running it. It searches candidates SMALLEST-first
+    for the before arm, so the intent was to read about 0.4 MiB instead of the
+    53.8 MiB second-newest file -- but the 4 transcripts under 1 MiB yield 0
+    qualifying rows before the boundary, so the search falls through to a 60.77
+    MiB file and the chosen set is 73.54 MiB against `limit=3`'s 66.65 MiB.
+    MEASURED: 0.80 s, before=117, after=42. So this costs about 10 per cent more
+    bytes and buys a comparison that is CORRECT where `limit=3` had become
+    vacuous, which is the trade actually on offer. Smallest-first is still the
+    right order -- it just does not pay off on today's corpus.
+
+    Returns `(files, before_n, after_n, skipped)`. An empty `files` is honest:
+    it means no affordable transcript spans the boundary any more, which is a
+    finding about the corpus, not a reason to pass. `skipped` names every
+    candidate the byte budget excluded, with its size, so an empty result can
+    never be mistaken for an exhausted search.
+    """
+    boundary = boundary or REMINDER_INSTALLED
+    budget = SCAN_BYTE_BUDGET if byte_budget is None else byte_budget
+    files = transcripts()
+    chosen: "list[pathlib.Path]" = []
+    skipped: "list[tuple[str, int]]" = []
+    before = after = spent = 0
+
+    def _try(cand):
+        """Scan one candidate if the budget allows. None means not scanned."""
+        nonlocal spent
+        if cand in chosen:
+            return None
+        size = cand.stat().st_size
+        if spent + size > budget:
+            skipped.append((cand.name, size))
+            return None
+        rows, _ns, _nf = scan(files=[cand])
+        spent += size
+        return (sum(1 for ts, _b in rows if ts < boundary),
+                sum(1 for ts, _b in rows if ts >= boundary))
+
+    # The AFTER arm newest-first: a recent session is the likeliest to hold it.
+    for cand in files:
+        if after:
+            break
+        got = _try(cand)
+        if got and (got[0] or got[1]):
+            chosen.append(cand)
+            before += got[0]
+            after += got[1]
+
+    # The BEFORE arm smallest-first: cheapest candidate that actually has one.
+    for cand in sorted(files, key=lambda q: q.stat().st_size):
+        if before:
+            break
+        got = _try(cand)
+        if got and got[0]:
+            chosen.append(cand)
+            before += got[0]
+            after += got[1]
+
+    return (chosen if (before and after) else []), before, after, skipped
+
+
+def scan(limit: int = 0, files: "list[pathlib.Path] | None" = None):
+    """(timestamp, bare) for every known entry code printed in chat.
+
+    `files` overrides the mtime-ordered selection entirely, so a caller that
+    needs a particular population states it instead of hoping the newest N
+    contains it. `limit` is unchanged when `files` is not given.
+    """
     sys.path.insert(0, str(REPO / "scripts"))
     import note_vagueness_lint as nvl
 
@@ -94,10 +206,13 @@ def scan(limit: int = 0):
     if not subjects:
         raise SystemExit("FAIL: 0 entry subjects, so a 0 here would be a false 0")
 
-    files = sorted(SESSIONS.glob("*.jsonl"),
-                   key=lambda p: p.stat().st_mtime, reverse=True)
-    if limit:
-        files = files[:limit]
+    if files is not None:
+        files = list(files)
+    else:
+        files = sorted(SESSIONS.glob("*.jsonl"),
+                       key=lambda p: p.stat().st_mtime, reverse=True)
+        if limit:
+            files = files[:limit]
 
     sent_re = re.compile(r"[^.!?\n]+[.!?]?")
     out = []

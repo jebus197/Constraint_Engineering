@@ -35,6 +35,14 @@ from the gate:
   7. THE ENTRY-TEXT PRODUCER           `test_a_settled_item_is_not_a_decision
      AGREES IT IS A DECISION,          _2026-11-01.py`
      where the generator renders it
+  8. PARENTAGE IS DECLARED, so the     `test_the_depth_limit_terminates_the
+     depth limit can see it             _work_2026-11-26.py` -- this surface
+                                        REPORTS and never
+                                        refuses, because depth 0 is correct for
+                                        a FOUNDING entry. Added 2026-11-29
+                                        after `depth_escalations()` was found
+                                        to have decided nothing across all 430
+                                        entries, 0 of which carry a parent.
 
 IT CHECKS AND REFUSES; IT DOES NOT WRITE. Raising an entry means writing prose
 only he should read, and a tool that generates that prose would be writing his
@@ -294,6 +302,52 @@ def check(ident: str) -> list[tuple[str, bool, str]]:
         # would reproduce `feedback_a_swallowed_exception_is_not_a_record`.
         out.append(("7. the entry-text producer agrees it is a decision", False,
                     f"the check could not run: {type(e).__name__}: {e}"))
+
+    # 8 -- PARENTAGE, so the depth limit is not inert on this entry
+    #
+    # ★ WHY AN 8TH SURFACE, MEASURED 2026-11-29. `task_list_markers.DEPTH_LIMIT`
+    # is 3, `depth_escalations()` is wired into `check()` which runs on every
+    # commit board AND on every turn through `hooks/task_list_pulse.py`, and it
+    # carries its own guard and mutation harness. It has nevertheless decided
+    # NOTHING: all 430 entries sit at depth 0 because 0 of 430 carry a `parent:`
+    # field, so `beyond_depth_limit` is False for every entry that has ever
+    # existed. A live, guarded, turn-by-turn termination mechanism that cannot
+    # fire is `a_guarded_mechanism_can_reach_no_caller` and the symmetric half
+    # of the additive standard, in the 1 place it matters most -- entry B274
+    # THE DEVELOPMENT PROCESS HAS NO TERMINATION CONDITION.
+    #
+    # IT REPORTS, IT DOES NOT REFUSE, AND THAT IS NOT TIMIDITY. A FOUNDING entry
+    # has no parent BY DESIGN -- depth 0 is the correct depth for an entry that
+    # arose from the founder or from outside the loop -- so a hard refusal would
+    # accuse correct entries, which is the false-positive failure that gets a
+    # rule switched off. What it cannot do is stay invisible.
+    #
+    # THIS TOOL READS ONLY AND WRITES NOTHING, which its own description states,
+    # so the WRITE is left to `task_list_markers.set_marker(parent=...)`, which
+    # already exists and already refuses a self-parent, a dangling parent and a
+    # cyclic chain. The remedy line names it.
+    try:
+        _par = (getattr(e, "parent", None) or "").strip()
+        _d = T.depth(ident, _entries=list(ents.values()))
+        if _par:
+            out.append((
+                "8. parentage is declared, so the depth limit can see it", True,
+                f"parent={_par} depth={_d} of a limit of {T.DEPTH_LIMIT}"))
+        else:
+            _with = sum(1 for _x in ents.values() if (_x.parent or ""))
+            out.append((
+                "8. parentage is declared, so the depth limit can see it", True,
+                f"NO parent declared, so depth=0 and the limit of "
+                f"{T.DEPTH_LIMIT} cannot fire on {ident}. "
+                f"{_with} of {len(ents)} entries carry one. If this entry was "
+                f"found while working another, declare it: "
+                f"set_marker({ident!r}, parent='<IDENT>'). If it is a FOUNDING "
+                f"entry -- from the founder or from outside the work loop -- "
+                f"depth 0 is correct and nothing is owed."))
+    except Exception as exc:  # noqa: BLE001
+        out.append((
+            "8. parentage is declared, so the depth limit can see it", False,
+            f"the check could not run: {type(exc).__name__}: {exc}"))
     return out
 
 

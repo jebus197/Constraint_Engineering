@@ -106,16 +106,40 @@ def test_the_install_moment_matches_the_commit_it_names():
 
 
 def test_the_scan_returns_timestamped_rows_in_both_arms():
-    """NON-VACUITY: a comparison with an empty arm is not a comparison."""
-    rows, no_stamp, n_files = P.scan(limit=3)
+    """NON-VACUITY: a comparison with an empty arm is not a comparison.
+
+    ★ THE SELECTOR CHANGED ON 2026-11-29 AND THE ASSERTION DID NOT. This read
+    `P.scan(limit=3)`, which took the 3 NEWEST transcripts by mtime. That
+    straddled the install moment when this file was written and had stopped
+    straddling it 19 days later: 0 rows before, 378 after, and a refused commit
+    board. The guard was OUTGROWN, not broken -- the measurement is unchanged
+    and 6 of 9 transcripts still begin before the boundary.
+
+    `P.spanning_files()` picks a set that yields rows on BOTH sides by SCANNING
+    candidates rather than inferring from mtime, because the 3rd-newest file
+    begins in August and still yields 0 qualifying rows. An empty return is
+    honest and fails below: it would mean the before arm no longer exists on
+    this machine, which is a finding about the corpus and not a pass.
+    """
+    files, n_before, n_after, skipped = P.spanning_files()
+    assert files, (
+        f"no transcript set spans the install moment "
+        f"{P.REMINDER_INSTALLED.isoformat()} ({n_before} before, {n_after} "
+        f"after). The before/after design has no data left on this machine; "
+        f"that is a finding about the corpus, not something to loosen. "
+        f"The byte budget of {P.SCAN_BYTE_BUDGET} excluded "
+        f"{[(n, s) for n, s in skipped]}, so check whether the arm is missing "
+        f"or merely unaffordable before concluding either")
+    rows, no_stamp, n_files = P.scan(files=files)
     assert n_files > 0, "no transcripts were read"
     assert rows, "0 known entry codes found, so the predicate accused nothing"
     assert all(isinstance(ts, dt.datetime) for ts, _b in rows)
     before = [b for ts, b in rows if ts < P.REMINDER_INSTALLED]
     after = [b for ts, b in rows if ts >= P.REMINDER_INSTALLED]
     assert before and after, (
-        f"one arm is empty ({len(before)} before, {len(after)} after); the "
-        f"before/after design has nothing to compare")
+        f"one arm is empty ({len(before)} before, {len(after)} after) even "
+        f"though spanning_files() chose {[f.name for f in files]}; the selector "
+        f"and the assertion disagree, which means one of them is wrong")
 
 
 @pytest.mark.skipif(
