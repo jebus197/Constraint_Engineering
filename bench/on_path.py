@@ -224,12 +224,39 @@ class OnPath:
         return (len(self.entries) / self.open_entries) if self.open_entries else 0.0
 
     def terminated(self) -> bool:
-        """THE STOPPING RULE. True when nothing on the path remains open.
+        """THE STOPPING RULE, AND IT IS A SAFETY CHECK RATHER THAN A PROOF.
 
-        This is the condition both free seats proposed in round
-        `termination_and_tests_2026-11-25` and which neither proved finite. It
-        is finite because the share scales the offspring mean below 1; see the
-        module docstring.
+        True only when no on-path entry and no on-path ticket is live. That
+        guarantee is what the predicate carries, and it holds unconditionally.
+
+        ★ WHETHER IT EVER RETURNS TRUE IS A SEPARATE, LIVENESS QUESTION, AND
+        THIS DOCSTRING USED TO ANSWER IT WRONGLY. It claimed finiteness on the
+        ground of the on-path STOCK SHARE, a quantity named in the guard below
+        rather than restated here, which contradicted its own previous sentence
+        and was REFUTED on 2026-11-30 by
+        both free seats independently, each reproducing it from the record. The
+        scoped process's mean is the unscoped mean times
+        P(child on-path | parent on-path), a CONDITIONAL OFFSPRING probability.
+        The share is a STOCK RATIO -- on-path entries over open entries -- and
+        the 2 are different quantities. The stock share also leans toward
+        "terminates", because the policy being evaluated is itself what
+        suppresses off-path work.
+
+        WHAT DECIDES IT, and how to read it today: `scoped_flow()` bounds the
+        scoped offspring mean FROM ABOVE, because it charges every non-founder
+        arrival against settled parents only. A reading below 1 is therefore
+        evidence of termination; a reading of 1 or more says nothing either way.
+        On the live tree that bound reads above 1, so termination is NOT
+        established. `observed_on_path_offspring()` would measure it directly
+        and returns UNMEASURED, because 0 entries carry a parent.
+
+        So: safe always, finite unproven. A sentence claiming finiteness on the
+        strength of the share is the refuted form, and
+        `bench/tests/test_the_refuted_termination_claim_is_gone_2026-11-30.py`
+        fails if that claim reappears anywhere in this module. That guard's
+        pattern is held in the test, not spelled out here, because a detector
+        that writes out its own pattern matches itself.
+        
         """
         return not self.entries and not self.tickets
 
@@ -631,7 +658,13 @@ def report(milestone: str = DEFAULT_MILESTONE, *, store=None,
             "    ★ TERMINATION IS NOT PROVEN while this reads UNMEASURED. The",
             "      stock-share product below does NOT measure q and the policy",
             "      biases it downward; see the Offspring docstring.",
-            f"    stock-share estimate (NOT a proof) : {s.share:.6f}"]
+            #: ★ LABEL CORRECTED 2026-11-30 on the `cc2` seat's finding. It
+            #: read "stock-share estimate", 2 lines below a sentence naming the
+            #: "stock-share product", while the value printed is the SHARE
+            #: itself and not the product -- so the 2 quantities the whole
+            #: refutation distinguishes were printed under one name.
+            f"    the on-path stock SHARE alone, NOT a proof and NOT the "
+            f"m*share product : {s.share:.6f}"]
     fl = scoped_flow(milestone, store=store)
     out += ["",
             f"MEASURED FLOW OF TICKETS BLOCKING {s.milestone}",

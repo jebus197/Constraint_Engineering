@@ -1,0 +1,107 @@
+{
+  "model": "fable",
+  "elapsed_s": 979.1,
+  "tool_calls": 18,
+  "calls": [
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"shasum -a 256 scripts/the_2026-11-29_batch_figures.py bench/tests/test_the_on_path_partition_binds_2026-11-29.py bench/on_path.py bench/ticket_store.py | cut -c1-16,65-; python3 scripts/the_2026-11-29_batch_figures.py 2>&1 | tail -60; python3 -m pytest bench/tests/test_the_on_path_partition_binds_2026-11-29.py -q -p no:cacheprovider 2>&1 | tail -5\", \"description\": \"Check artefact dige",
+      "t_offset_s": 4.08
+    },
+    {
+      "name": "Grep",
+      "input_preview": "{\"pattern\": \"parent|Offspring|UNMEASURED|def |^class |DEPTH_LIMIT\", \"path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_ujdaa5om/repo/bench/on_path.py\", \"output_mode\": \"content\"}",
+      "t_offset_s": 5.444
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_ujdaa5om/repo/bench/on_path.py\", \"offset\": 186, \"limit\": 470}",
+      "t_offset_s": 102.409
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -rn \\\"terminated()\\\\|\\\\.terminated\\\\b\\\" --include=*.py . | grep -v \\\"^./bench/tests\\\" | head -20; echo ---; grep -rln \\\"0\\\\.125707\\\\|offspring_mean_scoped\\\" . 2>/dev/null | head -20; echo ---; grep -n \\\"parent\\\" bench/ticket_store.py | head -40; echo ---; grep -n \\\"parent\\\\|created\\\\|opened\\\\|def \\\\|class \\\" bench/task_list_markers.py 2>/dev/null | head -60; ls bench | grep -i \\\"",
+      "t_offset_s": 105.058
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -rn \\\"terminated()\\\" --include='*.py' --include='*.sh' . 2>/dev/null | grep -v \\\"/logs/\\\\|evidence/\\\\|\\\\.mypy\\\" | cut -c1-170 | head -30; echo ---TLM; f=$(grep -n \\\"task_list_markers\\\" bench/on_path.py | head -5); echo \\\"$f\\\"; find . -name \\\"task_list_markers.py\\\" -not -path \\\"*/logs/*\\\" -not -path \\\"*/evidence/*\\\"; echo ---TICKET; grep -n \\\"^class Ticket\\\\b\\\\|^class Ticket(\\\" -A",
+      "t_offset_s": 167.34
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'EOF' 2>&1 | tail -70\\nimport sys, re, collections\\nsys.path.insert(0,'.')\\nfrom bench import on_path\\nfrom bench.ticket_store import TicketStore, TERMINAL, REJECTED\\nst=TicketStore()\\nms=on_path.DEFAULT_MILESTONE\\never=[t for t in st.all() if (t.blocks or \\\"\\\")==ms]\\nsettled=set(TERMINAL)|{REJECTED}\\nprint(\\\"ever\\\",len(ever),\\\"settled\\\",sum(t.status in settled for t in ev",
+      "t_offset_s": 179.135
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"LIVE_STATES\\\\s*=\\\" -A3 bench/on_path.py; grep -c \\\"0\\\\.148296\\\" scripts/the_2026-11-29_batch_figures.py; grep -rn \\\"draining\\\\|terminates_shown\\\\|shown_subcritical\\\\|observed_on_path_offspring\\\\|SUBCRITICAL\\\" --include='*.py' bench scripts | grep -v \\\"/logs/\\\\|bench/on_path.py\\\" | cut -c1-190; echo ---; grep -n \\\"parent\\\" scripts/task_list_markers.py | cut -c1-170 | head -40",
+      "t_offset_s": 235.977
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 40,112p bench/tests/test_the_on_path_partition_binds_2026-11-29.py; sed -n 225,240p bench/tests/test_the_on_path_partition_binds_2026-11-29.py; sed -n 300,336p bench/tests/test_the_on_path_partition_binds_2026-11-29.py; sed -n 125,136p scripts/task_list_markers.py; grep -n \\\"GOAL_ENTRY\\\\s*=\\\" scripts/what_actually_blocks_the_orchestrator_run_2026-11-24.py; sed -n 100,135p scrip",
+      "t_offset_s": 247.99
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 336,362p bench/tests/test_the_on_path_partition_binds_2026-11-29.py; sed -n 20,40p bench/tests/test_the_on_path_partition_binds_2026-11-29.py; mkdir -p /tmp/fz && cat > /tmp/fz/falsifier.py <<'EOF'\\n\\\"\\\"\\\"FALSIFIER: SUBCRITICAL is unreachable through observed_on_path_offspring.\\nFails (AssertionError) iff 6 on-path parents, all worked to DONE with 0\\nchildren -- the cleanest su",
+      "t_offset_s": 257.503
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'EOF'\\nimport sys,re; sys.path.insert(0,'.')\\nfrom bench import on_path\\ntlm=on_path._task_list_markers(); ents=tlm.parse_entries()\\nB=[(e.line_no,int(e.ident[1:])) for e in ents if re.fullmatch(r'B\\\\d+',e.ident)]\\nB.sort(); inv=sum(1 for a,b in zip(B,B[1:]) if b[1]<a[1])\\nprint(\\\"B entries\\\",len(B),\\\"of\\\",len(ents),\\\"adjacent inversions in file order\\\",inv)\\nprint(\\\"last ",
+      "t_offset_s": 305.881
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"ONPATH\\\\b\\\\|ONPATH,\\\" -B4 scripts/the_render_write_split_mutations_2026-11-29.py | grep -v \\\"^--$\\\" | sed -n 1,140p | cut -c1-150; grep -n \\\"argparse\\\\|add_argument\\\\|--check\\\\|anchor\\\" scripts/the_render_write_split_mutations_2026-11-29.py | head -12\", \"description\": \"List mutation-harness anchors that pin text in on_path.py\"}",
+      "t_offset_s": 320.539
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'EOF'\\nimport pathlib\\np=pathlib.Path(\\\"bench/on_path.py\\\"); s=p.read_text()\\ndef rep(a,b):\\n    global s\\n    assert s.count(a)==1,(s.count(a),a[:60]); s=s.replace(a,b)\\n\\n# 1. the live predicate's docstring still asserts the refuted claim\\nrep('''        `termination_and_tests_2026-11-25` and which neither proved finite. It\\n        is finite because the share scales the",
+      "t_offset_s": 356.915
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"    def propose\\\\|    def set_blocks\\\\|    def set_task_ref\\\\|    def link_task\\\\|task_ref=\\\" bench/ticket_store.py | head -12\", \"description\": \"Find the store API for attaching a task reference\"}",
+      "t_offset_s": 384.973
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 1014,1020p bench/ticket_store.py && cat > bench/tests/test_the_offspring_estimator_counts_settled_parents_2026-11-30.py <<'EOF'\\n\\\"\\\"\\\"`observed_on_path_offspring` WITH DATA IN IT, which no test had ever given it.\\n\\nUntil 2026-11-30 every test of the estimator ran it on the live tree, where 0\\nentries carry a parent, so only the UNMEASURED branch had ever executed. The\\nSUBCRI",
+      "t_offset_s": 410.255
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'EOF'\\nimport pathlib\\np=pathlib.Path(\\\"bench/tests/test_the_offspring_estimator_counts_settled_parents_2026-11-30.py\\\"); s=p.read_text()\\na=s.index(\\\"def test_the_stop_predicate_no_longer_asserts_the_refuted_claim\\\")\\ns=s[:a]+'''def test_the_stop_predicate_is_labelled_a_condition_and_not_a_proof():\\n    doc = on_path.OnPath.terminated.__doc__ or \\\"\\\"\\n    assert \\\"NOT A P",
+      "t_offset_s": 479.437
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'EOF'\\nimport pathlib\\np=pathlib.Path(\\\"bench/tests/test_the_offspring_estimator_counts_settled_parents_2026-11-30.py\\\"); s=p.read_text()\\na='''    body = (\\\"\\\".join(entry(f\\\"OLD{i}\\\") for i in range(9))\\n            + \\\"\\\".join(entry(f\\\"W{i}\\\", parent=\\\"B20\\\") for i in range(4)))\\n    o = measure(tmp_path, body)\\n'''\\nb='''    body = (\\\"\\\".join(entry(f\\\"V{i}\\\") for i in r",
+      "t_offset_s": 755.114
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 -m pytest bench/tests/test_the_offspring_estimator_counts_settled_parents_2026-11-30.py bench/tests/test_the_on_path_partition_binds_2026-11-29.py -q -p no:cacheprovider 2>&1 | tail -3; python3 scripts/the_2026-11-29_batch_figures.py 2>&1 | grep -n \\\"unscoped offspring\\\\|m\\\\*share\\\\|q measured\\\\|parents / children\\\\|HYPOTHESIS\\\\|FALSIFIED\\\\|anchors applicable\\\"; ls bench/tests",
+      "t_offset_s": 777.415
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"wolframscript -code 'N[{InverseCDF[ChiSquareDistribution[2],0.975]/2/4, InverseCDF[ChiSquareDistribution[2],0.975]/2/6, InverseCDF[ChiSquareDistribution[6],0.975]/2/4, 1.201201*InverseCDF[ChiSquareDistribution[2],0.975]/2/4},7]' 2>&1 | tail -3; echo \\\"exit $?\\\"\", \"description\": \"Second-check the Poisson upper bounds on Wolfram\", \"timeout\": 90000}",
+      "t_offset_s": 942.52
+    }
+  ],
+  "attempts": 1,
+  "per_attempt": [
+    {
+      "attempt": 1,
+      "elapsed_s": 979.1,
+      "tool_calls": 18,
+      "cwd": "/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_ujdaa5om/repo",
+      "write_confinement": "sandbox-exec: writes to the canonical tree denied"
+    }
+  ]
+}

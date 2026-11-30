@@ -147,8 +147,18 @@ def main() -> int:
     m_on = offspring_mean_scoped(M_UNSCOPED)
     print("\n2. THE TERMINATION ARITHMETIC (Galton-Watson)")
     print(f"  unscoped offspring mean m            : {M_UNSCOPED:.6f}  -> m > 1, never empties")
-    print(f"  SCOPED offspring mean m_on = m*share : {m_on:.6f}")
-    print(f"  stock-share product below 1 (NOT a proof of termination): {m_on < 1.0}")
+    #: ★ THE LABEL NO LONGER CALLS THIS THE SCOPED MEAN, corrected 2026-11-30
+    #: on the `cc2` seat's finding in the joint round, confirmed by execution.
+    #: It read `SCOPED offspring mean m_on = m*share`, which ASSERTS the very
+    #: equation both free seats refuted: the scoped mean is the unscoped mean
+    #: times P(child on-path | parent on-path), a conditional offspring
+    #: probability, while `share` is a stock ratio. Naming the product `m_on`
+    #: made the refuted step read as a definition, so a reader could re-quote
+    #: it as the scoped mean despite the "NOT a proof" line underneath.
+    print(f"  m times the stock SHARE (a REFUTED proxy, NOT the scoped mean"
+          f") : {m_on:.6f}")
+    print(f"  that refuted proxy is below 1 (which proves NOTHING): "
+          f"{m_on < 1.0}")
     print( "    ★ this product omits q and the policy biases it downward;")
     print( "      see section 7 for the quantity that decides it")
     #: The share would have to exceed 1/m for scoping to fail. 2 routes.

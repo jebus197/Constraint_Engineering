@@ -1,0 +1,168 @@
+# PANEL BRIEF — chunking the full suite, and 3 fixes that were refuted by their own tests
+
+**0 PAID SEATS.** `cc2` and `fable` only, both free on the Max subscription.
+
+This is a BLIND round. Answer without seeing the other seat.
+
+**Your task is to find what is WRONG, not to confirm what is right.**
+
+## REQUIRED SECTION 1 — The question
+
+**The founder asked for the full test suite to be run in CHUNKS, and said the
+delay in being told it was possible had cost the project a great deal of time.**
+His words, verbatim: *"But, in real terms you have measured only across 1 or 2
+board runs. Added up over the almost year of this project, you could probably
+count the amount of wasted time in repeating unneeded full board runs in terms of
+months, rather than just hours or weeks. I didn't know this 'chunking' was
+possible before. It took a long time for you to tell me!"* And, when the unit was
+quibbled: *"I mean a lot of time has been wasted. 'Weeks', months', or however you
+want to frame it. It has been a lot."*
+
+He then gave a priority: *"Fix the 8 slow guards first when it lands, then carry
+on."*
+
+**WHAT WAS BUILT.** A chunked suite runner. It splits 996 test files into 83
+chunks of 12, runs each as its OWN pytest process, and records each chunk's tail
+separately. It derives its wall-clock cap from the project's own banked chunk
+durations rather than a typed constant, samples process-group RSS against a
+ceiling computed from live headroom, and writes child stdout to a FILE rather
+than a pipe. A `CDSFL_CHUNK_ONLY` selector runs a named subset and prints
+`★ PARTIAL RUN ... This is NOT a full-suite record and must never be recorded as
+one.`
+
+**THE CENTRAL CLAIM YOU ARE TO BREAK: that a chunked run is an acceptable
+substitute for a single-process full suite.** It is NOT offered as a commit-gate
+substitute — this project already measured that a diff-derived ladder selects
+**0 of 4** guards that actually refused a board, and the standing rule forbids
+describing any cheap layer as a board substitute. The claim is narrower: that for
+FINDING failures, 83 separate processes see what 1 process sees.
+
+**WHERE THAT CLAIM IS WEAKEST, stated for you rather than hidden.** Per-process
+isolation changes behaviour: module-level state, import order, fixture scope and
+`sys.path` all reset at every chunk boundary. A test that passes only because an
+earlier test in the same process already imported something will pass in 1
+process and fail in 83 — or the reverse. No measurement has been taken of how
+many of this suite's 18,419 tests are order-dependent.
+
+<!-- figure: the share of board cost carried by 8 guard files, lower bound | scripts/which_8_guards_carry_the_board_2026-11-30.py | 0.550993 -->
+<!-- figure: the share of board cost carried by 8 guard files, upper bound | scripts/which_8_guards_carry_the_board_2026-11-30.py | 0.723578 -->
+<!-- figure: those 8 as a fraction of all board guard files | scripts/which_8_guards_carry_the_board_2026-11-30.py | 0.021978 -->
+<!-- figure: spelled-number findings the pronoun exemption silences | scripts/a_pronominal_one_is_not_a_count_2026-11-30.py | 0.402597 -->
+<!-- figure: the observed-only point that must not be quoted alone | scripts/which_8_guards_carry_the_board_2026-11-30.py | 0.712515 -->
+
+**THE 8 SLOW GUARDS, derived rather than recalled.** From 19 retained board
+duration tables, 8 of 364 guard files carry between 0.550993 and 0.723578 of all
+attributed board cost. The interval is censoring-aware: the tables keep only the
+25 slowest entries per board, so a file absent from a board is bounded above by
+that board's 25th place. The observed-only point declared above was quoted to the founder and sits in
+the upper region of the envelope; the envelope is the honest form. Check that.
+
+**2 of the 8 are now fixed and the root cause was NOT in either guard.**
+`scripts/the_line_caps_were_never_his_2026-11-06.py` had **0** occurrences of
+`__main__`, so its whole measurement — a glob of about 16,682 paths, roughly
+5,978 file reads, and a subprocess running a 68 s reader — fired on every
+IMPORT, and 2 guards `exec_module` every script defining `_iv`, one of them 12
+times per run. Separately, `_responses_label()` was called 17 times in 1 guard
+file, and its per-call cost summed past the suite's global timeout, which ABORTED
+the whole suite with no FAILED summary — so the run looked finished. The per-call
+cost and the total sit in the comment at
+`bench/tests/test_cdsfl_recover_repairs.py`; MEASURE them, do not quote them.
+
+## REQUIRED SECTION 2 — Use the harness
+
+Run things. Do not describe them. Reproduce every figure above with its named
+producer before accepting or rejecting it, and say which you ran.
+
+- `python3 scripts/which_8_guards_carry_the_board_2026-11-30.py`
+- `python3 scripts/a_pronominal_one_is_not_a_count_2026-11-30.py`
+- `python3 scripts/the_line_cap_guard_mutations_2026-11-06.py` (5 mutations)
+- `python3 scripts/the_failed_load_mutations_2026-11-24.py` (3 mutations)
+
+## REQUIRED SECTION 3 — Produce a fix, and test it
+
+**3 further items, 2 of which were REFUTED BY THEIR OWN TESTS tonight. Say
+whether a sound repair exists, and test what you propose.**
+
+**ITEM 1 — A LIVE GATE CHANGE, NOT YET LANDED.** 9 generated report files refuse
+the suite through the note standard's rules 27 and 28. Every one of the 47 hits
+is the single token `one` in 3 casings; there are **0** rule-28 hits. Reading the
+clauses splits them: most are PRONOUNS — "what can overturn one", "until one
+does", "has been given one" — where the guard accuses correct English. A minority
+are genuine COUNTS — "One seat", "ONE call", "one rule", "One real condition" —
+which the founder's `no-word-numbers` ruling requires in digits. The 4 counts are
+authored in `experimental_notes/data/morning_report_decisions.json` and are
+FIXED there. The proposed lint change silences 62 of 154 findings across 800
+notes, silences `one` and **0** other tokens, leaves `five`, `two`, `seven one`
+and `ten thousand million million` standing, and clears 11 files.
+**Does it hide a real count anywhere? Construct a sentence where it does.**
+
+**ITEM 2 — REFUTED TWICE, AND THE HAZARD IS OBSERVED, NOT HYPOTHESISED.** 9
+scripts perform their writes at MODULE level and 7 are mutation harnesses.
+`bench/tests/test_operational_scripts.py` loads all 893 scripts, so importing
+them mutates the working tree; a run killed between a mutation and its restore
+STRANDS it. That happened on 2026-11-30 to 4 tracked files, and every measurement
+taken afterwards was taken against a tree that was not HEAD. 2 repairs were
+built and both failed:
+  - deferring the body from the first side-effecting statement left `line`, `rc`
+    and `red` bound in BOTH scopes, so every run died with `UnboundLocalError`;
+  - deferring everything below the imports ran clean — `--help` exit 0, run exit
+    0, subject restored byte-identically — but the harness's verdict went from
+    **3 of 3 mutations red to 0 of 3**, so the fix silenced the detection it was
+    meant to preserve.
+**Is there a sound mechanical repair, or must this be per-file? Name the
+mechanism behind the 3-of-3 to 0-of-3 collapse.**
+
+**ITEM 3.** `bench/tests/test_his_ruling_reaches_the_report_2026-10-19.py::test_no_two_live_decisions_restate_the_same_measurement`
+fails because `_figures()` tokenises bare ISO dates, so 2 unrelated entries
+collide above its Jaccard threshold on nothing but date fragments. Stripping
+`\b20\d\d-\d{2}-\d{2}\b` before tokenising leaves the anti-vacuity fixture's
+value unchanged and removes every colliding pair. MEASURE both, do not take
+them from this brief.
+**Is stripping dates the right repair, or does it blind the check to a real
+restatement that differs only by date?**
+
+**THE 3 STANDARDS ANY FIX YOU PROPOSE IS JUDGED BY.** ADDITIVE: it adds to
+reliability and is wired to a caller and executed by a test; an addition nothing
+reaches is not additive, and removal needs a committed measurement showing the
+replacement dominates on a named property. SIMPLEST SUFFICIENT: the smallest
+change addressing the root cause and its traced consequences. COMPOSABILITY:
+compose 2 fixes ONLY on a demonstrated advantage over each fix alone, where the
+demonstration is a MEASUREMENT and not a judgement — and where a single fix
+performs as well, the single fix is PREFERRED.
+
+**DELIVER THE FIX AS A FILE.** Write it INTO the sandbox repository tree at its
+real path, not into prose and not into scratch space, which is destroyed at
+teardown. Then RUN a falsifier against it — a test or a mutation harness — and
+paste that command's actual output into your reply. A fix with no executed
+falsifier output is a hypothesis and will be recorded as one.
+
+## REQUIRED SECTION 4 — What would refute you
+
+State, for each position you take, the concrete observation that would overturn
+it. A position with no such observation is not a finding.
+
+## REQUIRED SECTION 5 — Output shape
+
+Return, field by field:
+1. `VERDICT` on the central claim of Section 1: is a chunked run sound for
+   FINDING failures? CONFIRMED, REFUTED or UNDECIDED, with what you ran.
+2. `ORDER_DEPENDENCE` — your strongest concrete mechanism by which 83 processes
+   and 1 process disagree, and how to measure it cheaply.
+3. `ITEM_1` / `ITEM_2` / `ITEM_3` — for each, your position and the test you ran.
+4. `STRONGEST_FALSIFICATION` — the single best objection you have to anything
+   above, including the figures.
+5. `## Disagreement` — a real body, stating plainly where this brief is wrong:
+   its central claim, its 3 standards, its figures, or the framing of any of the
+   3 items. Kept as information and never reconciled with the other seat.
+
+6. `TRIAGE | <title> | severity=... | escalate=... | why=...` for every finding
+   you report. Severity is ORDINAL: name the domain's CRITICAL LEVEL, never a
+   frozen number. `escalate` is one of SAFETY, LEGAL_ETHICAL, IRREDUCIBLE,
+   FUNDAMENTAL, SPEC_OR_PERFORMANCE, or empty when the item is mine to settle.
+   A hard or contested judgement is NOT grounds to escalate.
+
+## REQUIRED SECTION 6 — Termination
+
+Stop when you have run the producers, taken a position on the central claim and
+on all 3 items, and stated what would refute each. Do not pad. Disagreement with
+the other seat is kept as information, not smoothed to consensus.

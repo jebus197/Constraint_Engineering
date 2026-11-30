@@ -1,6 +1,6 @@
 # Recovery Protocol
 
-Last updated: 24 November 2026 10:58 GMT — state files only; the narrative below is hand-maintained and carries its own dates. This stamp is NOT a content date.
+Last updated: 30 November 2026 08:26 GMT — state files only; the narrative below is hand-maintained and carries its own dates. This stamp is NOT a content date.
 
 How to rebuild full working context from the repository alone after a
 session loss, compaction event, or fresh start with a new model instance.
@@ -27,7 +27,137 @@ session loss, compaction event, or fresh start with a new model instance.
 
 ---
 
-## SESSION STATE — 2026-11-24 06:21 GMT (READ THIS FIRST)
+## SESSION STATE — 2026-11-30 02:45 GMT (READ THIS FIRST)
+
+**HEAD is `eb9d1bf6` on `sim/shakedown-2026-09-29`. The night's batch is in the
+working tree, 19 paths, NOT yet committed.** The owed JOINT round has RUN and both
+free seats answered: `bench/logs/joint_the_on_path_partition_2026-11-30`, 2 of 2,
+0 paid. The batch's own blind round, `bench/logs/batch_the_chunked_suite_2026-11-30`,
+is WRITTEN AND VALIDATED and was refused until that debt cleared; it can now be
+dispatched. **`PANEL_SKIP_TOPOLOGY=1` exists and was not used.**
+
+### THE NIGHT'S 2 SUITE FIGURES, EACH WITH THE COMMAND THAT PRODUCES IT
+
+**THE COMMIT BOARD REFUSED: 42 failed, 6050 passed, 47 errors in 5562.68 s = 1 h
+32 min 42 s** -- the longest board on record. Re-run it with
+`python3 -m pytest -q -p no:cacheprovider $GUARDS`, the invocation at
+`hooks/pre-commit:1315`, where `$GUARDS` is the hook's own declared list.
+**ALL 22 failing guard files were on the board and nearly all call the
+decisions/report generator**, which REFUSES outright while any derived item
+lacks a ticket id -- so 1 refusal produced 89 failures and errors. The cause was
+read off `python3 scripts/morning_report_build_2026-10-12.py --check` at 03:11
+and DEFERRED, which is what spent the 92 minutes.
+
+**AFTER THE REPAIR, THE SAME GUARDS READ 1 failed, 81 passed in 425.56 s.**
+Re-run with
+`python3 -m pytest -q -p no:cacheprovider bench/tests/test_the_two_decision_surfaces_cannot_diverge_2026-11-01.py bench/tests/test_recovery_session_state_is_current_2026-09-11.py`.
+The 1 remaining failure is this block's own suite-figure rule, which is why
+these 2 figures are here: `measured-rate-travels-with-its-script` applied to the
+document a post-compaction reader trusts most.
+
+### THE JOINT ROUND FOUND 2 CRITICAL THINGS AND BOTH ARE CONFIRMED HERE -- B295
+
+1. **NOTHING ACTS ON EITHER SIDE OF THE TERMINATION STOP.** An AST walk over
+   `bench/`, `scripts/` and `hooks/`, excluding tests, finds **0** branches whose
+   test calls `.terminated()` or reads `.draining`. Both are printed and never
+   obeyed, so the development loop has no stopping mechanism. A first version of
+   that check reported 16 branches and every one was a false positive on the
+   dict key `result["terminated"]`.
+2. **`observed_on_path_offspring` COULD NEVER RETURN SUBCRITICAL.** It admitted a
+   parent as exposure only if that parent already had a child, so a childless
+   worked parent was never counted and the bound could not fall below 1.
+   Populating the `parent:` field -- the work the previous round concluded was
+   owed -- would never have produced a termination verdict.
+
+**`fable`'s repair for item 2 is NOT ADOPTED and is the first item of the next
+batch**, preserved at
+`experimental_notes/seat_evidence/joint_the_on_path_partition_2026-11-30/fable/`.
+It measures the DEVELOPMENT LOOP, not the B20 run's validity, so it is PRIORITY 3
+under his 2026-11-24 ordering: recorded, not worked.
+
+**3 fixes from the round WERE applied and tested.** `terminated()`'s docstring no
+longer asserts the refuted proof, and 2 labels that equated the stock share with
+the scoped mean are corrected. **2 of my own regressions were caught by guards
+rather than by reading**: my replacement prose matched the very pattern the new
+guard forbids, and my label change broke a sibling guard pinning `NOT a proof`.
+Both fixed, and 32 tests pass across the 2 files.
+
+### THE FULL SUITE NOW RUNS IN CHUNKS, which is what he asked for
+
+`scripts/chunked_suite_2026-11-30.py` splits 996 test files into 83 chunks of 12,
+each its own pytest process. Its wall-clock cap is DERIVED from the project's own
+banked chunk durations, not typed; it samples process-group RSS against a ceiling
+computed from live headroom; and `CDSFL_CHUNK_ONLY="1,2,9"` runs a named subset
+and prints `★ PARTIAL RUN ... must never be recorded as one`. **It lived only in
+a session scratchpad until 02:44 and is now in the repository**, because a
+scratchpad is cleared by a reboot.
+
+**IT IS NOT A COMMIT-GATE SUBSTITUTE and must never be described as one.** The
+standing measurement stands: a diff-derived ladder selected **0 of 4** guards that
+actually refused a board. The chunked runner is for FINDING failures.
+
+### THE RUN'S RESULT, AND IT REFUTED MY OWN HYPOTHESIS
+
+**24 failures before, 21 after restoring 4 stranded mutations.** Exactly **1** of
+the 24 was a mutation artefact, not the several expected. **The 3 that went green
+are precisely the 3 that gate commits**, and all 21 survivors are OFF the commit
+board, checked against `hooks/pre-commit`. So the batch can land.
+
+### 4 STRANDED MUTATIONS CONTAMINATED EVERY MEASUREMENT FOR HOURS — read B293
+
+`bench/tests/test_operational_scripts.py` loads all 893 swept scripts, and 9 of
+them write at MODULE level, 6 being mutation harnesses that write into the
+repository while 3 touch only temporary directories. A run killed between a
+mutation and its restore STRANDS it. That happened to
+`scripts/harvest_tickets_2026-10-17.py:359`, `bench/ticket_store.py:1591`,
+`scripts/read_founder_responses_2026-10-11.py:769` and
+`scripts/task_list_markers.py:796`. All 4 are restored; their mutated bytes and
+diffs are in the session scratchpad. **Any figure taken before the restore is not
+HEAD's**, including a 68.2446 s reader cost.
+
+**2 mechanical repairs for this were built and BOTH were refuted by their own
+tests.** Deferring each harness's body from its first side-effecting statement
+left `line`, `rc` and `red` bound in BOTH scopes, so every run died with
+`UnboundLocalError`; deferring everything below the imports ran clean but took
+the harness's own verdict from 3 of 3 mutations red to **0 of 3**, silencing the
+detection the wrap existed to preserve. Both are reverted. B293 9 scripts mutate
+the tree merely by being imported holds the detail, and 3 of the 21 survivors
+are its guards.
+
+### THE 8 SLOW GUARDS: 2 FIXED AT ROOT, AND THE ROOT WAS NOT IN EITHER GUARD
+
+Producer: `scripts/which_8_guards_carry_the_board_2026-11-30.py`. 8 of 364 guard
+files carry **[0.550993, 0.723578]** of attributed board cost, censoring-aware;
+the observed-only point 0.712515 sits in the UPPER region and must not be quoted
+alone. `scripts/the_line_caps_were_never_his_2026-11-06.py` had **0** occurrences
+of `__main__`, so its whole measurement fired on every import. `answer_help` must
+sit INSIDE the `__main__` branch — at module level it sees pytest's argv and
+raises `SystemExit: 2`, which took 12 tests down on the first attempt.
+
+### 2 PROPOSALS ARE MEASURED AND DELIBERATELY NOT LANDED
+
+- **A pronoun exemption for the note lint.** Every one of the 47 rule-27/28 hits
+  in 9 generated reports is the token `one`; most are pronouns, and 4 genuine
+  counts are FIXED at source in `experimental_notes/data/morning_report_decisions.json`.
+  Producer `scripts/a_pronominal_one_is_not_a_count_2026-11-30.py`: silences 62 of
+  154 across 800 notes, silences `one` and **0** other tokens, clears 11 files.
+  **It changes when a live gate refuses, so it goes to the panel.**
+- **A reachedness predicate for `test_additive_standard_2026-09-07.py`.** B294: it is
+  satisfied by a MENTION: `verification_confidence_threshold` is "reached" only by
+  appearing in an EXCLUSION list. Producer
+  `scripts/a_mention_is_not_an_exercise_2026-11-30.py`: 7 of 84 mentions are never
+  exercised, 0.083333, Wilson [0.040953, 0.162157]; substring says 18 unreached,
+  exercised says **25**. **2 tests are left RED on purpose** — lowering the pin to
+  18 would pin the defect.
+
+### WHAT TO DO NEXT
+
+1. Let the joint round land, then dispatch `batch_the_chunked_suite_2026-11-30`.
+2. Commit the batch ONCE — `commit-after-a-batch-not-after-a-fix`. Push the
+   BRANCH only; **never merge to main** until after the orchestrator experiment.
+3. The morning report is written LAST, on his instruction.
+
+## SESSION STATE — 2026-11-24 06:21 GMT  [HISTORICAL — the block above supersedes it]
 
 **HEAD is `b968c85c` on `sim/shakedown-2026-09-29`, which IS batch 14+15 and IS
 committed. 1 commit is UNPUSHED, deliberately.** The splits batch and the batch

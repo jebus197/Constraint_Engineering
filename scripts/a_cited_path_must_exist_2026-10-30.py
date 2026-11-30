@@ -65,6 +65,18 @@ _CITED = re.compile(
 #: DELIBERATE ILLUSTRATIVE PLACEHOLDERS, each with its reason. Named exactly,
 #: never matched by pattern, so a real file of the same name is still checked.
 PLACEHOLDERS = {
+    #: ★ DELIBERATELY UNLANDED, allowlisted 2026-11-30 with its removal condition.
+    #: Task-list entry B291 records that `bench/b20_freeze.py` is DRAFTED in a
+    #: scratchpad and MUST NOT LAND until the freeze gate is reworked with its 11
+    #: findings and the `f` scope bound folded in. The citation names the file
+    #: precisely so that the decision NOT to land it is on the record, which is
+    #: why correcting the citation would be the wrong repair -- it would delete
+    #: the record of a decision. REMOVE THIS ENTRY when B291 closes, whether by
+    #: landing the reworked gate under this name or under another.
+    "bench/b20_freeze.py":
+        "deliberately unlanded: entry B291 records it as drafted and not to "
+        "land until the freeze gate is reworked; remove this exemption when "
+        "B291 closes",
     "scripts/thing.py":
         "illustrative: the example of a path a citation might name",
     "bench/logs/x/y.json":

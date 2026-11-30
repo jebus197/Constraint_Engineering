@@ -45,26 +45,26 @@ def mutations(src: str):
                 "test_the_two_families_are_genuinely_different"))
 
     # M2 -- the attribution pattern matches nothing.
-    a = _anchor(src, r"^HIS = re\.compile\(.*$")
+    a = _anchor(src, r"^\s*HIS = re\.compile\(.*$")
     out.append(("M2 attribution pattern matches nothing",
                 src.replace(a, 'HIS = re.compile(r"\\bzzzz_no_such_phrase\\b", re.I)'),
                 "test_the_scan_reports_its_own_blind_spot_subjects"))
 
     # M3 -- the length-number pattern matches any bare number, so his words
     #        appear to state a cap when they are quoting one of mine.
-    a = _anchor(src, r"^LENGTH_NUM = re\.compile\(.*$")
+    a = _anchor(src, r"^\s*LENGTH_NUM = re\.compile\(.*$")
     out.append(("M3 any bare number reads as a length limit",
                 src.replace(a, 'LENGTH_NUM = re.compile(r"\\b(\\d{2,5})\\b", re.I)'),
                 "test_he_never_stated_a_numeric_length_limit"))
 
     # M4 -- the standards glob finds nothing, so "1 defining file" collapses.
-    a = _anchor(src, r"^standards = sorted\(MEM\.glob.*$")
+    a = _anchor(src, r"^\s*standards = sorted\(MEM\.glob.*$")
     out.append(("M4 the standards glob finds nothing",
                 src.replace(a, 'standards = []'),
                 "test_the_numbers_live_in_exactly_one_standard_and_it_is_v1"))
 
     # M5 -- the reader returns nothing, so 0 of 0 reads as a negative result.
-    a = _anchor(src, r"^r = subprocess\.run\(\[sys\.executable, \"scripts/read_founder_responses.*$")
+    a = _anchor(src, r"^\s*r = subprocess\.run\(\[sys\.executable, \"scripts/read_founder_responses.*$")
     out.append(("M5 the reader returns nothing (0 of 0 reads as proof)",
                 src.replace(a, 'r = subprocess.run([sys.executable, "-c", "pass"],'),
                 "test_the_corpus_is_not_empty"))

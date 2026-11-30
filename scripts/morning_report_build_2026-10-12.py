@@ -878,6 +878,29 @@ def decisions(items: list[dict]) -> tuple[list[dict], list[str], list[str]]:
             attached.append({**it, **d, "ruled": ruled,
                              "no_ruling_needed": ruled or "struck permanently"})
             continue
+        #: ★ AN ENTRY THAT IS MINE TO SETTLE GOES TO SECTION 3, added 2026-11-30.
+        #: Until now the routing knew 2 states only -- he must rule it, or he
+        #: HAS ruled it -- so a live entry that asks him nothing still landed
+        #: under "Decisions that need you". On 2026-11-30 that put 4 entries
+        #: there whose own text reads NO RULING IS REQUESTED, which is the
+        #: opposite of what his 2026-11-26 triage instruction asks for: the
+        #: DEFAULT is mine, and only 5 named categories reach him.
+        #:
+        #: THE PREDICATE IS NOT NEW AND IS NOT RE-DERIVED HERE. `still_asks`
+        #: above already asks `how_many_decisions_actually_need_him_2026-11-01.py`,
+        #: whose `classify_text` returns `kind` and `live_asks`; for those 4 it
+        #: already answered `kind=MINE, live_asks=[]`. The generator simply did
+        #: not consult it at this branch. `do_not_re_derive_a_population_a_helper_defines`.
+        #:
+        #: IT CANNOT QUIETLY DROP ONE OF HIS. `still_asks` FAILS OPEN -- an
+        #: unknown entry or any exception returns True -- so an entry this
+        #: cannot classify stays in section 1, where a human sees it.
+        if not still_asks(it.get("ident") or ""):
+            attached.append({**it, **d,
+                             "no_ruling_needed": "mine to settle: the "
+                             "classifier reports kind MINE and 0 live asking "
+                             "sentences"})
+            continue
         attached.append({**it, **d})
     orphan = sorted(set(detail) - {i["key"] for i in items})
     return attached, sorted(missing), orphan

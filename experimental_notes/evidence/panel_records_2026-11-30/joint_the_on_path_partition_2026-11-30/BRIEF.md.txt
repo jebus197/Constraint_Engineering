@@ -1,0 +1,172 @@
+# JOINT BRIEF — both seats refuted the same figure, and the correct quantity has still not been measured
+
+**0 PAID SEATS.** `cc2` and `fable` only, both free on the Max subscription.
+
+This is a JOINT round on `batch_the_on_path_partition_2026-11-29`. Both parent
+replies are embedded verbatim below. You are seeing the other seat's position.
+
+**Your task is to find what is WRONG, not to confirm what is right.**
+
+
+## ARTEFACT STAMPS AT DISPATCH
+
+Each seat's copy is a photograph taken when its sandbox was staged. These
+are the sha256 digests and modification times of every artefact this brief
+names, AS DISPATCHED. If an artefact has changed since, a seat's reading of
+it was correct against the state below and must not be read as an error
+against a later state. Recompute with `sha256sum <path>` to compare.
+
+| artefact | sha256 (first 16) | bytes | modified (UTC) |
+|---|---|---|---|
+| `scripts/the_2026-11-29_batch_figures.py` | `84a7e75949434245` | 15149 | 2026-11-29T03:05:31+00:00 |
+| `bench/tests/test_the_on_path_partition_binds_2026-11-29.py` | `9bf5001b07543d8a` | 20478 | 2026-11-29T03:10:50+00:00 |
+| `bench/on_path.py` | `09ef541a759b6b93` | 35479 | 2026-11-29T08:21:46+00:00 |
+| `bench/ticket_store.py` | `789f18c6a35caa80` | 120792 | 2026-11-30T01:47:04+00:00 |
+
+## REQUIRED SECTION 1 — The question
+
+**BOTH SEATS INDEPENDENTLY REFUTED THE SAME CLAIM, AND THE REFUTATION IS
+ACCEPTED.** The batch claimed that scoping the task list's stop condition to
+entries on the path to the B20 milestone — the bounded orchestrator run — makes
+the loop terminate, and offered a scoped offspring mean as the evidence.
+
+<!-- figure: the quantity that actually decides termination | scripts/the_2026-11-29_batch_figures.py | UNMEASURED -->
+<!-- figure: the UNSCOPED offspring mean, which is not in dispute | scripts/the_2026-11-29_batch_figures.py | 1.201201 -->
+
+**`cc2` SAID, VERBATIM — 3 contiguous spans lifted from its landed reply
+at a quarter, a half and three quarters of the way through, unwrapped so each
+is byte-exact:**
+
+```
+nt. The parent field is therefore what both mechanisms hinge on: it makes `q` measurable and it makes `DEPTH_LIMIT` live.
+
+**Second defect, in the partition.** `task_list_markers.STATES` includes BLOCKED, but `survey`, `_task_list_on_path` 
+```
+
+```
+;
+- adds `Offspring` and `observed_on_path_offspring()`. This measures on-path children per on-path parent from the `parent:` field and takes an exact Poisson upper 95% bound. It returns `UNMEASURED` when no entry has a parent, `SUBCRITICAL
+```
+
+```
+nish from both halves, so the stop can fire with a blocker open
+TRIAGE | Severity-plus-scope composability claim lacks a measurement | severity=NON_CRITICAL | escalate=NONE | why=the only measurement offered does not involve severity, so th
+```
+
+**`fable` SAID, VERBATIM — 3 contiguous spans lifted from its landed reply
+at a quarter, a half and three quarters of the way through, unwrapped so each
+is byte-exact:**
+
+```
+does alone) therefore has no measurement behind it: the composed arm's own measured flow is 1.75–3.125.
+
+**Gamma shows no diminishing returns.** Over 308 dated entries on 29 active days, the project's `_estimate_gamma` returns 0.0000 on thr
+```
+
+```
+t_modelled_2026-11-29.py -q -p no:cacheprovider` → `6 passed in 8.87s`.
+
+Before I corrected a fixture in my own new test, the two test files together gave 22 passed, 1 failed; all 17 existing on-path guard tests passed after the edit to `be
+```
+
+```
+uced nothing above threshold.
+
+## 7. THE DEFINITIVE ANSWER TO THE 3-DAY LOOP
+
+Use **release exit criteria with a bug bar and a scope freeze** — standard release-management practice (ship-blocker triage, zero-bug-bounce, known-issues list). 
+```
+
+**THE REFUTED FIGURE NO LONGER EXISTS IN THE PRODUCER, and that is the
+evidence that the refutation was accepted rather than filed.** Both quotes
+above name a figure that `scripts/the_2026-11-29_batch_figures.py` now prints
+**0** times; in its place section 7 reports `q measured from the parent field:
+UNMEASURED` and `★ TERMINATION IS NOT PROVEN while that reads UNMEASURED.`
+Verify that by running it. If you find the old figure anywhere in the tree,
+say so -- that would mean the refutation did not fully land.
+
+**THE AGREED DEFECT, in the terms both seats used.** `offspring_mean_scoped`
+returns the unscoped mean multiplied by the **STOCK SHARE** — on-path entries
+divided by open entries. The quantity that governs a Galton-Watson process is
+the unscoped mean multiplied by `q = P(child is on-path | parent is on-path)`,
+a CONDITIONAL OFFSPRING probability. A stock ratio and a conditional offspring
+probability are different quantities, and `q` appears nowhere in the figure.
+`cc2` adds that the measurement leans toward "terminates" because the policy
+itself suppresses off-path work, so the observed share is an artefact of the
+very intervention being evaluated.
+
+**WHAT IS BEING ASKED NOW, AND IT IS NOT A RE-RUN OF THE PARENT ROUND.** The
+refutation is accepted and will be recorded as REFUTED, not as fixed. 2 things
+remain open, and they are the round's subject:
+
+1. **`q` HAS NEVER BEEN MEASURED.** Neither seat measured it; both correctly
+   said the wrong thing was measured. Measuring `q` needs parent-child edges
+   between entries, and the project has **0 of 437 entries carrying a declared
+   parent** — the field exists and nothing populates it. So `q` is currently
+   unmeasurable from the record, which means the termination claim is not merely
+   unproved but **unprovable as the data stands**.
+2. **WHETHER THE STOPPING RULE SHOULD SHIP AT ALL WHILE `q` IS UNKNOWN.**
+   `OnPath.terminated()` is live. Both seats call the predicate sound and the
+   proof unsound. A sound predicate resting on an unmeasured premise is exactly
+   the shape this project calls an addition nothing reaches.
+
+## REQUIRED SECTION 2 — Use the harness
+
+Run things. Do not describe them. Reproduce the 2 declared figures with the
+named producer before accepting or rejecting anything, and say which you ran.
+
+- `python3 scripts/the_2026-11-29_batch_figures.py`
+- `python3 -m pytest bench/tests/test_the_on_path_partition_binds_2026-11-29.py -q`
+- read `bench/on_path.py` and `bench/ticket_store.py` for the parent field
+
+## REQUIRED SECTION 3 — Produce a fix, and test it
+
+**THE 3 STANDARDS ANY FIX IS JUDGED BY.** ADDITIVE: it adds to reliability and
+is wired to a caller and executed by a test; an addition nothing reaches is not
+additive, and removal needs a committed measurement showing the replacement
+dominates on a named property. SIMPLEST SUFFICIENT: the smallest change
+addressing the root cause and its traced consequences. COMPOSABILITY: compose 2
+fixes ONLY on a demonstrated advantage over each alone, where the demonstration
+is a MEASUREMENT and not a judgement — and where a single fix performs as well,
+the single fix is PREFERRED.
+
+**DELIVER THE FIX AS A FILE.** Write it INTO the sandbox repository tree at its
+real path, not into prose and not into scratch space, which is destroyed at
+teardown. Then RUN a falsifier against it — a test or a mutation harness — and
+paste that command's actual output into your reply. A fix with no executed
+falsifier output is a hypothesis and will be recorded as one.
+
+**Specifically:** propose how `q` can be ESTIMATED from what the record already
+holds, or show that it cannot and say what must start being recorded. If your
+answer is to populate the parent field going forward, say what the estimator
+does in the meantime and what its bias is, because an estimator with an
+unstated bias is how the refuted figure arose in the first place.
+
+## REQUIRED SECTION 4 — What would refute you
+
+State, for each position you take, the concrete observation that would overturn
+it. A position with no such observation is not a finding.
+
+## REQUIRED SECTION 5 — Output shape
+
+Return, field by field:
+1. `Q_ESTIMABLE` — can `q` be estimated from the existing record? YES with the
+   estimator and its bias, or NO with what must start being recorded.
+2. `SHIP_OR_HOLD` — should `OnPath.terminated()` stay live while `q` is
+   unknown? Take a position and name the standard it rests on.
+3. `WHERE_THE_OTHER_SEAT_IS_WRONG` — you have now seen the other reply. Name
+   the strongest error in it, or say plainly that you find none and why.
+4. `## Disagreement` — a real body, stating where this brief is wrong: its
+   reading of your parent reply, its 2 figures, or its framing of what remains
+   open. Kept as information and never reconciled with the other seat.
+5. `TRIAGE | <title> | severity=... | escalate=... | why=...` for every finding.
+   Severity is ORDINAL: name the domain's CRITICAL LEVEL, never a frozen number.
+   `escalate` is one of SAFETY, LEGAL_ETHICAL, IRREDUCIBLE, FUNDAMENTAL,
+   SPEC_OR_PERFORMANCE, or empty when the item is mine to settle. A hard or
+   contested judgement is NOT grounds to escalate.
+
+## REQUIRED SECTION 6 — Termination
+
+Stop when you have reproduced the figures, answered both open items, and stated
+what would refute each position. Do not re-argue the refutation: it is accepted.
+Disagreement between seats is kept as information, not smoothed to consensus.

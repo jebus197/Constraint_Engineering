@@ -94,10 +94,20 @@ MUTATIONS = [
     #: ★ AND THE FLOOR MUST NOT BE SATISFIABLE BY DELETING THE DOCUMENT'S
     #: CLAIM. A cross-check whose reference can vanish silently is not a
     #: cross-check -- `a_grep_verdict_cannot_see_its_subject_removed`.
+    #: ★ RE-AIMED 2026-11-30 OFF THE VOLATILE COUNTS AND ONTO THE CLAIM.
+    #: The anchor was the whole sentence including "17 resolved, 10 open."; the
+    #: document now reads "19 resolved, 8 open." because 2 of his actions were
+    #: settled, so the anchor resolved 0 times and the harness reported
+    #: FALSIFIED on a document that had simply been kept up to date. That is
+    #: `an_open_entrys_measurement_is_a_snapshot` applied to a mutation anchor:
+    #: pinning a count makes the harness a treadmill. The PURPOSE of this
+    #: mutation is unchanged -- it checks that the document's combined claim
+    #: cannot silently vanish -- so the anchor is now the stable phrase that
+    #: carries the claim and not the numbers inside it.
     ("8. the document's combined tally is reworded away",
      DRILLDOWN,
-     "27 of his actions across both halves: 17 resolved, 10 open.",
-     "the combined position is recorded elsewhere.",
+     "of his actions across both halves",
+     "of his positions, recorded elsewhere and not totalled here",
      "scripts/how_much_of_his_burndown_list_is_done_2026-11-27.py", ""),
 
     #: ── THE ON-PATH PREDICATE, THE PARTITION AND THE STOPPING RULE ────────
