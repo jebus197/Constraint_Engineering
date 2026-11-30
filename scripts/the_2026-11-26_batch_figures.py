@@ -63,7 +63,6 @@ for _c in (pathlib.Path(__file__).resolve().parent,
     if (_c / "_cli_help.py").is_file():
         sys.path.insert(0, str(_c))
         break
-from _cli_help import answer_help  # noqa: E402
 
 
 def _load() -> dict:
@@ -256,7 +255,6 @@ def window_sweep() -> None:
 
 
 def main() -> int:
-    answer_help(__doc__, __file__)
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--reach", action="store_true",
                     help="also re-survey script reachability (slow: 190-580 s)")

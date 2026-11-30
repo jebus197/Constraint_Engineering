@@ -128,14 +128,54 @@ class TestTheBlindSpotIsMostOfTheCorpus:
             f"the blind spot fell to [{lo:.4%}, {hi:.4%}]; the finding's scale "
             f"has changed and the parked disposition should be revisited")
 
-    def test_the_examples_topic_never_fires_at_all(self):
-        """A branch that exists and is reached by nothing, in a 866-block corpus."""
+    def test_the_examples_topic_is_reached(self):
+        """★ RE-PINNED 2026-11-30, AND THE ASSERTION IS NOW INVERTED.
+
+        It read `assert not hits` -- the examples branch fires on NOTHING -- and
+        its own failure message explained why that was bad news: "the additive
+        standard's unwired half sitting inside a live classifier". So 0 was the
+        DEFECT this test recorded, not the behaviour it wanted to protect, and
+        when the branch finally became reachable the guard turned red to report
+        an IMPROVEMENT.
+
+        That is `a guard can pin the defect as current behaviour`: fixing the
+        subject makes the guard fail, so the guard argues for leaving the defect
+        in place. Measured today the branch fires on 8 blocks of the corpus.
+
+        The assertion is therefore a FLOOR in the additive direction: the branch
+        must stay REACHED. Falling back to 0 would restore the unwired state and
+        is what this now refuses. No ceiling is set, because nothing measures
+        how many blocks the branch OUGHT to claim, and inventing one would be a
+        drifting quantity set against a typed threshold.
+        """
         hits = [b for b in _blocks()
                 if _directive_topic_and_stance(b)[0] == "examples"]
-        assert not hits, (
-            f"the examples branch now fires on {len(hits)} block(s); it fired on "
-            f"0 when this was measured, which is the additive standard's unwired "
-            f"half sitting inside a live classifier")
+        assert hits, (
+            "the examples branch fires on 0 block(s). It fired on 0 when first "
+            "measured on 2026-09-10 and on 8 when re-measured on 2026-11-30, so "
+            "a return to 0 means the classifier has stopped reaching a live "
+            "branch -- the additive standard's unwired half, restored")
+
+    def test_the_examples_branch_is_not_reached_by_everything(self):
+        """ANTI-VACUITY for the floor above, in both directions.
+
+        A floor is satisfied by a predicate that returns `examples` for every
+        input, which would be a worse defect than the one it replaced. So the
+        classifier must also DECLINE: the examples count must sit strictly below
+        the corpus size, and a block of unrelated prose must not be claimed.
+        """
+        blocks = _blocks()
+        hits = [b for b in blocks
+                if _directive_topic_and_stance(b)[0] == "examples"]
+        assert len(hits) < len(blocks), (
+            f"the examples branch claims all {len(blocks)} blocks, so the floor "
+            f"above is satisfied by a predicate that discriminates nothing")
+        topic, _stance = _directive_topic_and_stance(
+            "The commit board ran for 1876 seconds and refused on 3 guards, "
+            "none of which names a staged file.")
+        assert topic != "examples", (
+            f"a sentence about board timings was classified as {topic!r}; the "
+            f"branch is over-matching rather than being reached")
 
 
 class TestItIsReachedOnEveryComposition:

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Does the board-scoping guard actually bite? 4 reversions, each must go red.
 
-DESTINATION `scripts/`. Written 2026-11-23.
+DESTINATION `scripts/`. Written 2026-11-23. This script has its own options;
+see the list below.
 
 SUBJECT: `scripts/the_preboard_evidence_matches_the_tree_2026-11-23.py`, the
 board-liveness fix added after a snapshot from a FINISHED board masked 4 staged
@@ -125,17 +126,4 @@ def main(argv=None) -> int:
 
 if __name__ == "__main__":
     sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-    try:
-        from _cli_help import answer_help
-        #: ★ `takes_no_arguments=False` IS LOAD-BEARING, NOT COSMETIC. The
-        #: default is True, and with it `answer_help` REFUSES every flag with
-        #: exit 2 BEFORE this script's own parser is reached -- so each flag
-        #: declared below would be unreachable, which is `additive-standard`'s
-        #: symmetric form: an addition nothing reaches is not additive. Found
-        #: 2026-11-23 by a test written for a sibling script, which reported
-        #: "This script takes no arguments" for a script that has some.
-        answer_help(__doc__, __file__,
-                    takes_no_arguments=False)
-    except ImportError:
-        pass
     raise SystemExit(main())

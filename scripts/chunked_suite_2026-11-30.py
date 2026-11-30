@@ -63,6 +63,14 @@ _LIMIT       = int(os.environ.get("CDSFL_CHUNK_LIMIT", "0"))   # smoke-test seam
 #: which would spend hours re-discovering what the first run already knew.
 #: A measurement that cannot be acted on is not a measurement.
 _ONLY = tuple(int(x) for x in os.environ.get("CDSFL_CHUNK_ONLY", "").replace(",", " ").split() if x.strip())
+#: ★ PAUSE ON THE FIRST FAILING CHUNK, 2026-11-30, and it is the half of his
+#: instruction that makes chunking worth anything. His words: *"chunking,
+#: pausing on a failure and then resuming the failing chunk (similar to cy
+#: protocol) would save us a huge amount of time."* Without it a chunked run is
+#: just a slower board: it still visits all 31 chunks before telling you the
+#: 3rd one broke. Default OFF, so the full-suite enumeration pass -- which
+#: WANTS every failure in one sweep -- is unchanged.
+_STOP_ON_FAIL = bool(os.environ.get("CDSFL_CHUNK_STOP_ON_FAIL", "").strip())
 #: 0.60, NOT 0.70. At the headroom measured on resume (2261.0 MiB) 0.70 gives
 #: a 1582.7 MiB ceiling leaving 678.3 MiB, which is uncomfortable on a machine
 #: whose WindowServer died earlier the same day. 0.60 gives 1356.6 MiB, still
@@ -73,6 +81,9 @@ POLL_S       = float(os.environ.get("CDSFL_POLL_S", "0.5"))
 #: The largest peak ALREADY OBSERVED TO PASS, from the v1 run of 2026-11-29.
 #: The ceiling may not fall below this, or the watchdog would kill healthy work.
 OBSERVED_HEALTHY_MAX_MIB = float(os.environ.get("CDSFL_HEALTHY_MAX", "971.9"))
+#: The chunk size that 971.9 MiB was observed AT. Without it the pin is a
+#: bare number with no scale, which is what made the check unusable.
+OBSERVED_AT_CHUNK = float(os.environ.get("CDSFL_HEALTHY_AT_CHUNK", "12"))
 
 TOKEN = re.compile(r"(\d[\d,]*)\s+(failed|passed|skipped|xfailed|xpassed|error|errors|deselected)")
 PEAK  = re.compile(r"(\d+)\s+peak memory footprint")
@@ -123,6 +134,95 @@ def faillog():
 #: run banner read it, so the announced figure cannot drift from the enforced
 #: one -- which it already had once.
 _TIME_CAP_MULTIPLE = 3.0
+
+#: ★ THE PARTIAL/COMPLETE SENTINELS ARE IMPORTED, NOT RESTATED. They are defined
+#: once in `scripts/suite_record.py`, the file that acts on them, so this
+#: producer and that recorder cannot drift apart. Spelling a second copy here is
+#: how 2 files come to describe the same contract differently and each remain
+#: individually correct.
+#:
+#: WHY THEY EXIST, measured 2026-11-30 before either half was written. A run of
+#: chunks 80 to 83 under `CDSFL_CHUNK_ONLY` emitted the summed, pytest-shaped
+#: tail `48 passed in 45.00s`, and `suite_record.parse()` read it as failed=0
+#: and derived exit code 0 -- 48 tests of about 18,400 recorded as a GREEN FULL
+#: SUITE. The `★ PARTIAL RUN` banner below was already printed and was prose
+#: addressed to a human while the machine recorded the opposite.
+#:
+#: 2 HALVES, EACH SUFFICIENT ON ITS OWN FOR THIS PRODUCER. This file suppresses
+#: the pytest-shaped aggregate on a partial run, and the recorder refuses any log
+#: carrying the partial sentinel. Reverting either half leaves the other
+#: refusing, which is the property
+#: `bench/tests/test_a_partial_suite_cannot_be_recorded_2026-11-30.py` measures
+#: rather than asserts.
+try:                                                    # pragma: no cover
+    sys.path.insert(0, str(REPO / "scripts"))
+    from suite_record import (COMPLETE_SENTINEL,        # noqa: PLC0415
+                              PARTIAL_SENTINEL)
+except ImportError:                                     # pragma: no cover
+    #: FAIL CLOSED. Without the recorder's definitions this runner cannot state
+    #: whether its result is recordable, so it declares every run PARTIAL rather
+    #: than risk declaring an unverified one complete.
+    PARTIAL_SENTINEL = "CDSFL_PARTIAL_RUN=1"
+    COMPLETE_SENTINEL = PARTIAL_SENTINEL
+
+
+def aggregate_lines(parts: str, total_el: float, n_runs: int, *,
+                    partial: bool, only: tuple = (), start: int = 1,
+                    unknown: bool = False) -> list:
+    """The tail lines a finished run emits, as a PURE function.
+
+    ★ WHY THIS IS A SEPARATE FUNCTION. These lines used to be emitted inline at
+    the foot of `main()`, after the chunk loop, so the only way to exercise the
+    partial/complete branch was to run 83 pytest processes. A mutation harness
+    showed the cost of that on 2026-11-30: of 6 reversions of the partial-suite
+    fix, the guard caught 3 and MISSED ALL 3 ON THIS SIDE, because the guard
+    could only assert on log text written by hand. Hand-written log text is a
+    description of this function, not this function, and both can be
+    individually correct while disagreeing -- `execute-do-not-grep`.
+
+    THE CONTRACT, which is the whole point: when `partial` is true, NO line
+    returned here may match `suite_record.parse`'s duration-and-token shape.
+    That recorder takes the LAST such line as the suite's verdict, so one
+    pytest-shaped line is the difference between a refusal and 48 tests being
+    recorded as a green run of about 18,400.
+    """
+    out = [PARTIAL_SENTINEL if partial else COMPLETE_SENTINEL]
+    if partial:
+        #: WHY it is partial, so a reader is not left to infer it. A chunk
+        #: selection and a resume are DELIBERATE; an abort, a hang or a memory
+        #: bound is a run that did not finish, and the 2 read very differently
+        #: to whoever has to decide what to re-run.
+        out.append("PARTIAL BECAUSE: " + (
+            "chunks aborted, hung or were memory-bound, so some outcomes are "
+            "UNKNOWN" if unknown else
+            "only part of the chunk range was selected or resumed"))
+        out.append(f"PARTIAL AGGREGATE of {n_runs} real pytest runs "
+                   f"-- NOT a full-suite result and not recordable as one:")
+        #: "elapsed <N> seconds" carries no ` in <N>s`, so no tail parser
+        #: matches it. The counts are still REPORTED, because a human needs
+        #: them to choose which chunks to re-run.
+        out.append(f"{parts}; elapsed {total_el:.2f} seconds")
+        out.append(f"chunks executed: "
+                   f"{sorted(only) if only else f'{start} onwards'}")
+    else:
+        #: ★ DECLARED so `suite_record.record()` stamps what ACTUALLY
+        #: ran rather than the monolithic constant. Only a COMPLETE
+        #: run reaches this branch, so a partial one can never
+        #: declare a command and be mistaken for a full suite.
+        #: ★ THE DECLARATION NAMES THE FILE SET, not a fixed phrase. A
+        #: first version said "# full suite in chunks" unconditionally,
+        #: so a 4-file run declared itself the full suite -- the exact
+        #: misdescription this declaration exists to remove, committed
+        #: inside the fix for it. Caught by running it.
+        _set = os.environ.get("CDSFL_CHUNK_FILES", "").strip()
+        out.append("CDSFL_RUN_COMMAND: python3 "
+                   "scripts/chunked_suite_2026-11-30.py"
+                   + (f"  # CDSFL_CHUNK_FILES={_set} "
+                      f"({n_runs} chunk(s), NOT the full suite)"
+                      if _set else f"  # full suite in {n_runs} chunk(s)"))
+        out.append(f"CHUNKED AGGREGATE of {n_runs} real pytest runs:")
+        out.append(f"{parts} in {total_el:.2f}s")
+    return out
 
 
 def time_cap_s() -> float:
@@ -252,15 +352,77 @@ def main() -> int:
     head = headroom_mib()
     cap = RSS_FRACTION * head
     tcap = time_cap_s()
-    if cap < OBSERVED_HEALTHY_MAX_MIB:
+    #: ★ THE HEALTHY MAX IS SCALED TO THE CHUNK SIZE IN USE, 2026-11-30, AND
+    #: WITHOUT THIS THE RUNNER REFUSED TO START AT ALL. 971.9 MiB was observed
+    #: at CDSFL_CHUNK=12; the check compared it against the ceiling whatever
+    #: chunk size was asked for, so at 1410.4 MiB free the derived ceiling of
+    #: 846.2 MiB sat below it and the run was refused -- including a run of 4
+    #: files per chunk, which cannot approach a 12-file peak. The refusal's own
+    #: remedy says "lower CDSFL_CHUNK", and lowering it changed nothing.
+    #:
+    #: THE SCALING IS A MODEL AND IS LABELLED ONE. Memory is NOT linear in file
+    #: count -- a python3 with numpy, scipy and sympy imported carries fixed
+    #: overhead before any test runs -- so linear scaling UNDERSTATES the peak
+    #: at small chunk sizes. It is therefore FLOORED at 364.7 MiB, which is the
+    #: measured peak of 1 pytest process tree on this repository
+    #: (`scripts/local_resource_budget_2026-10-11.py`, 42 RSS samples,
+    #: 2026-10-11), so the floor is an observation and only the slope is a
+    #: model. Nothing here measures the peak at any chunk size other than 12.
+    _one_tree_mib = 364.7
+    _expected_max = max(_one_tree_mib,
+                        OBSERVED_HEALTHY_MAX_MIB * (CHUNK / OBSERVED_AT_CHUNK))
+    if cap < _expected_max:
         print(f"REFUSING TO START: ceiling {cap:.1f} MiB (= {RSS_FRACTION} x {head:.1f} MiB free) "
-              f"sits BELOW the largest peak already observed to PASS "
-              f"({OBSERVED_HEALTHY_MAX_MIB} MiB). A ceiling that kills healthy chunks is worse "
+              f"sits BELOW the peak expected at {CHUNK} file(s) per chunk "
+              f"({_expected_max:.1f} MiB = max of the measured 1-tree peak "
+              f"{_one_tree_mib} and {OBSERVED_HEALTHY_MAX_MIB} scaled from "
+              f"{OBSERVED_AT_CHUNK} files). A ceiling that kills healthy chunks is worse "
               f"than none. Free memory on the machine, or lower CDSFL_CHUNK, then retry.",
               file=sys.stderr)
         return 2
 
-    files = sorted(str(p.relative_to(REPO)) for p in (REPO / "bench" / "tests").glob("test_*.py"))
+    #: ★ THE FILE SET IS A SEAM, 2026-11-30, ON HIS THIRD ASKING. He asked
+    #: "Are you still using 'chunking' on the board, so not every board failure
+    #: requires a full rerun?" and twice before that. The answer was no: the
+    #: glob below could only ever run the WHOLE suite, so the commit board --
+    #: a DIFFERENT 366-file population declared in `hooks/pre-commit` -- could
+    #: not be chunked at all. `CDSFL_CHUNK_FILES` names a file holding one test
+    #: path per line; unset, the glob runs and behaviour is unchanged.
+    #:
+    #: WHY IT IS WORTH IT, MEASURED ON THE PROJECT'S OWN LEDGER rather than
+    #: argued: the gate refuses 82 of 148 determinate boards = 0.554054, Wilson
+    #: [0.473612, 0.631761], so landing 1 batch costs 2.242424 boards in
+    #: expectation and 93.43 min at the live mean of 2499.817568 s. A re-check
+    #: of 1 failing chunk is 1 of 31 of the files instead.
+    #:
+    #: IT DOES NOT TOUCH THE GATE. `hooks/pre-commit` still runs its own
+    #: monolithic board, which is what LANDS a commit; this chunks the
+    #: VERIFICATION run before it. Chunking the gate itself changes when a live
+    #: gate refuses and goes to a free panel first.
+    _listfile = os.environ.get("CDSFL_CHUNK_FILES", "").strip()
+    if _listfile:
+        _lp = pathlib.Path(_listfile)
+        if not _lp.is_file():
+            print(f"REFUSING TO START: CDSFL_CHUNK_FILES names {_lp}, which does "
+                  f"not exist. A missing list would silently fall back to the "
+                  f"whole suite and report a board run as a suite run.",
+                  file=sys.stderr)
+            return 2
+        files = [ln.strip() for ln in _lp.read_text(encoding="utf-8").splitlines()
+                 if ln.strip() and not ln.strip().startswith("#")]
+        _absent = [f for f in files if not (REPO / f).is_file()]
+        if _absent:
+            print(f"REFUSING TO START: {len(_absent)} path(s) in {_lp} do not "
+                  f"exist: {_absent[:5]}", file=sys.stderr)
+            return 2
+        if not files:
+            print(f"REFUSING TO START: {_lp} names 0 test files", file=sys.stderr)
+            return 2
+        print(f"FILE SET: {len(files)} path(s) from {_lp} "
+              f"(NOT the full-suite glob -- this run speaks only for them)")
+    else:
+        files = sorted(str(p.relative_to(REPO))
+                       for p in (REPO / "bench" / "tests").glob("test_*.py"))
     if _LIMIT:
         files = files[:_LIMIT]
     chunks = [files[i:i + CHUNK] for i in range(0, len(files), CHUNK)]
@@ -387,13 +549,36 @@ def main() -> int:
                  f"peak {res['peak_mib']:7.1f} MiB  watched {res['watched_max_mib']:7.1f} MiB  "
                  f"rc={res['rc']}  {summary}")
 
+        _stopped_at = None
         for i, ch in enumerate(chunks, 1):
             if _ONLY:
                 if i not in _ONLY:
                     continue
             elif i < START:
                 continue
+            _before = (totals.get("failed", 0) + totals.get("error", 0)
+                       + totals.get("errors", 0) + len(aborted))
             attempt(i, ch, 0)
+            _after = (totals.get("failed", 0) + totals.get("error", 0)
+                      + totals.get("errors", 0) + len(aborted))
+            #: ★ THE PAUSE. Compared BEFORE and AFTER this chunk rather than
+            #: against 0, so a resume that starts after an earlier failure does
+            #: not stop immediately on a count it inherited.
+            if _STOP_ON_FAIL and _after > _before:
+                _stopped_at = i
+                emit("")
+                emit(f"★ PAUSED AT CHUNK {i} of {len(chunks)}: it added "
+                     f"{_after - _before} failure(s)/abort(s). Chunks {i+1} to "
+                     f"{len(chunks)} were NOT run, so this run speaks for "
+                     f"chunks {START if not _ONLY else min(_ONLY)} to {i} only.")
+                emit(f"  the failing identities are in the fail log; fix them, "
+                     f"then re-check THIS chunk alone with "
+                     f"CDSFL_CHUNK_ONLY={i}, or resume the rest with "
+                     f"CDSFL_CHUNK_START={i}.")
+                emit("  DO NOT re-run every chunk to re-check 1 fix: the gate "
+                     "refuses 82 of 148 recorded boards = 0.554054, so a full "
+                     "re-board costs 2499.817568 s on average.")
+                break
 
         total_el = time.time() - t0
         red = totals.get("failed", 0) + totals.get("error", 0) + totals.get("errors", 0)
@@ -405,8 +590,47 @@ def main() -> int:
         emit(f"files HUNG alone:          {hung or 'none'}")
         emit(f"chunks that ABORTED (no summary): {aborted or 'none'}")
         emit("")
-        emit(f"CHUNKED AGGREGATE of {len(peaks)} real pytest runs:")
-        emit(f"{parts} in {total_el:.2f}s")
+        #: ★ THE TAIL COMES FROM `aggregate_lines`, NOT FROM INLINE f-strings,
+        #: so the branch a guard executes is the branch a run emits.
+        #:
+        #: ★ PARTIAL MEANS "SOME OUTCOMES ARE UNKNOWN", NOT "SOME TESTS FAILED",
+        #: and the first version of this line got that wrong. It read
+        #: `partial=bool(_ONLY) or START > 1`, counting only the 2 DELIBERATE
+        #: ways to skip chunks -- an explicit `CDSFL_CHUNK_ONLY` selection and a
+        #: resume. The `fable` seat of
+        #: `bench/logs/batch_the_chunked_suite_2026-11-30` refuted it BY
+        #: EXECUTION: a run whose chunks ABORTED with no summary emitted the
+        #: COMPLETE sentinel and `record()` derived exit code 0 from the counts
+        #: it did have, recording about 16,000 passes as a green full suite.
+        #: The exit code 3 lines below already accounted for `aborted`,
+        #: `membound` and `hung`; the sentinel did not, so the 2 surfaces
+        #: disagreed about the same run.
+        #:
+        #: A FAILURE IS NOT PARTIAL. A failed test is a KNOWN outcome and
+        #: belongs in the record as red, which is why `red` is absent here. An
+        #: aborted, hung or memory-bound file has an UNKNOWN outcome, and an
+        #: unknown outcome is exactly what must not be recorded as green.
+        #: A bisected chunk is NOT partial either: every one of its files ran,
+        #: one at a time.
+        _unknown = bool(aborted) or bool(hung) or bool(membound)
+        for _line in aggregate_lines(parts, total_el, len(peaks),
+                                     #: ★ `_LIMIT` ADDED 2026-11-30. It is
+                                     #: described as a smoke-test seam and
+                                     #: TRUNCATES the file list, yet it was
+                                     #: absent from this condition -- so a
+                                     #: `CDSFL_CHUNK_LIMIT=2` run declared
+                                     #: itself COMPLETE and 'full suite' and
+                                     #: was recordable as one. That is the
+                                     #: same false-green route closed this
+                                     #: morning, still open through a 3rd
+                                     #: flag, and it was found by RUNNING the
+                                     #: seam rather than by reading it.
+                                     partial=bool(_ONLY) or START > 1
+                                             or bool(_LIMIT) or _unknown
+                                             or _stopped_at is not None,
+                                     only=_ONLY, start=START,
+                                     unknown=_unknown):
+            emit(_line)
     print(f"log: {OUT}")
     return 0 if (red == 0 and not aborted and not membound
                  and not hung) else 1

@@ -106,4 +106,19 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    # ★ THE CANONICAL HELP BLOCK, first inside `__main__` so the flag is
+    # answered before any work. The `sys.path` insert built from `__file__`
+    # precedes the import in the same `try`, which is what makes the call
+    # reachable under `python3 -m`.
+    try:
+        import sys as _sys
+        import pathlib as _pl
+        _here = str(_pl.Path(__file__).resolve().parent)
+        if _here not in _sys.path:
+            _sys.path.insert(0, _here)
+        from _cli_help import answer_help
+    except ImportError:
+        pass
+    else:
+        answer_help(__doc__, __file__)
     sys.exit(main())

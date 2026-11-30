@@ -311,12 +311,4 @@ def main(argv=None) -> int:
 
 if __name__ == "__main__":
     sys.path.insert(0, str(REPO / "scripts"))
-    try:
-        from _cli_help import answer_help
-        #: `takes_no_arguments=False` because this script now has
-        #: `--paths-only`. B214: the default refuses a caller's own flags with
-        #: exit 2 before argparse is reached, making the flag unreachable.
-        answer_help(__doc__, __file__, takes_no_arguments=False)
-    except ImportError:
-        pass
     sys.exit(main())

@@ -1,0 +1,742 @@
+### cc2:attempt-1:.cdsfl_deny_canonical_writes.sb
+--- /dev/null	2026-11-30 11:07:53
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_g77iea2h/repo/.cdsfl_deny_canonical_writes.sb	2026-11-30 10:57:04
+@@ -0,0 +1,19 @@
++(version 1)
++(allow default)
++(deny file-write* (subpath "/Users/georgejackson/Developer_Projects/Constraint_Engineering"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/commands"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/agents"))
++(deny file-write* (literal "/Users/georgejackson/.claude/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/.claude/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/.claude/mcp_settings.json"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/commands"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/agents"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/mcp_settings.json"))
+
+### cc2:attempt-1:bench/tests/test_an_unmarked_partial_log_cannot_be_recorded_2026-11-30.py
+--- /dev/null	2026-11-30 11:07:56
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_g77iea2h/repo/bench/tests/test_an_unmarked_partial_log_cannot_be_recorded_2026-11-30.py	2026-11-30 11:03:20
+@@ -0,0 +1,69 @@
++"""An UNMARKED partial log cannot be recorded as the full suite.
++
++The partial sentinel defends only a log that carries it. These cases carry no
++sentinel at all -- a `-k` run, a `--lf` re-run, a hand-truncated tail -- and
++each must still be refused, by the executed count rather than by a marker.
++Panel seat `fable`, 2026-11-30.
++"""
++import json
++import pathlib
++import sys
++
++import pytest
++
++REPO = pathlib.Path(__file__).resolve().parents[2]
++sys.path.insert(0, str(REPO / "scripts"))
++import suite_record as sr  # noqa: E402
++
++PRIOR = {"passed": 18385, "failed": 18, "skipped": 49, "xfailed": 2,
++         "xpassed": 0, "errors": 1, "deselected": 0}
++
++
++@pytest.fixture
++def rec(tmp_path, monkeypatch):
++    path = tmp_path / "suite_record.json"
++    path.write_text(json.dumps(PRIOR))
++    monkeypatch.setattr(sr, "RECORD", path)
++    monkeypatch.setattr(sr, "_git", lambda *a: "")
++    return path
++
++
++def _log(tmp_path, text):
++    p = tmp_path / "run.log"
++    p.write_text(text)
++    return p
++
++
++@pytest.mark.parametrize("tail", [
++    "48 passed in 45.00s",                                  # chunks 80-83, sentinel lost
++    "========= 601 passed in 300.10s =========",            # --lf re-run of 22 files
++    "12 passed, 18300 deselected in 20.00s",                # -k filtered
++    "18000 passed, 400 deselected in 9000.00s",             # -k above the floor
++])
++def test_unmarked_partial_is_refused(rec, tmp_path, tail):
++    before = rec.read_text()
++    with pytest.raises(SystemExit, match="REFUSING"):
++        sr.record(_log(tmp_path, tail), None, True)
++    assert rec.read_text() == before, "a refused log still wrote the record"
++
++
++def test_a_full_run_still_records(rec, tmp_path):
++    out = sr.record(_log(tmp_path, "18400 passed, 22 failed in 11000.0s"), None, True)
++    assert out["exit_code"] == 1 and out["passed"] == 18400
++    assert json.loads(rec.read_text())["passed"] == 18400
++
++
++def test_the_live_record_is_never_written_from_pytest(tmp_path, monkeypatch):
++    #: The "live" path is a STAND-IN in tmp_path: the first version of this
++    #: test used the real one, and under the mutation that disables the guard
++    #: it wrote `passed: 18400` into resources/suite_record.json -- the very
++    #: incident it guards, reproduced by the guard. Never again.
++    stand_in = tmp_path / "live_suite_record.json"
++    stand_in.write_text("{}")
++    monkeypatch.setattr(sr, "_DEFAULT_RECORD", stand_in)
++    monkeypatch.setattr(sr, "RECORD", stand_in)
++    monkeypatch.setattr(sr, "_git", lambda *a: "")
++    monkeypatch.setattr(sr, "_refuse_short_coverage", lambda *a: None)
++    with pytest.raises(SystemExit, match="live suite record"):
++        sr.record(_log(tmp_path, "18400 passed in 1.0s"), None, True)
++    assert stand_in.read_text() == "{}"
+
+### cc2:attempt-1:bench/tests/test_his_ruling_reaches_the_report_2026-10-19.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tests/test_his_ruling_reaches_the_report_2026-10-19.py	2026-11-04 09:03:02
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_g77iea2h/repo/bench/tests/test_his_ruling_reaches_the_report_2026-10-19.py	2026-11-30 11:04:38
+@@ -129,11 +129,30 @@
+ _PATHISH = re.compile(r"\S*[/\\]\S*|\S+\.(?:py|md|json|txt|toml|sh|csv|svg)\b")
+ 
+ 
++#: ★ CALENDAR DATES ARE NOT MEASUREMENTS, 2026-11-30 (panel seat `fable`).
++#: `task:B222` and `task:B227` collided at Jaccard 0.75 on `11`, `2026`, `24.`
++#: -- the fragments of a date. No trailing `\b`, so `2026-11-30T10:45` and
++#: `2026-11-30_GENERATED` lose their date too. Stripping can only RAISE the
++#: score of 2 lines restating 1 measurement on 2 different days, because a
++#: differing date was adding to the union and never to the intersection.
++_DATE = re.compile(r"\b20\d\d-\d{2}-\d{2}")
++
++
+ def _figures(s: str) -> set[str]:
+-    """The MEASUREMENTS in a line, with file paths removed first."""
+-    return set(_FIG.findall(_PATHISH.sub(" ", s or "")))
++    """The MEASUREMENTS in a line, with file paths and dates removed first."""
++    return set(_FIG.findall(_DATE.sub(" ", _PATHISH.sub(" ", s or ""))))
+ 
+ 
++def test_a_shared_date_is_not_a_shared_measurement():
++    """The B222/B227 false positive and its mirror, executed."""
++    assert _figures("filed 2026-11-24. and 2026-11-30T10:45") == {"10", "45"}
++    a = "1 of 68 at 1.4706%, measured 2026-10-19"
++    b = "1 of 68 at 1.4706%, measured 2026-11-30"
++    A, B = _figures(a), _figures(b)
++    assert len(A & B) / len(A | B) >= DUPE_THRESHOLD, (
++        "a restatement differing only by its date is no longer detected")
++
++
+ #: Jaccard at or above which 2 evidence lines count as one restatement.
+ #:
+ #: 0.5500 rather than 0.5000 because a pair sharing only the token "1" scored
+
+### cc2:attempt-1:scripts/a_pronominal_one_is_not_a_count_2026-11-30.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/scripts/a_pronominal_one_is_not_a_count_2026-11-30.py	2026-11-30 05:14:55
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_g77iea2h/repo/scripts/a_pronominal_one_is_not_a_count_2026-11-30.py	2026-11-30 10:59:01
+@@ -55,6 +55,12 @@
+     re.I)
+ 
+ 
++def _in_context(sentence: str) -> bool:
++    """True iff the candidate matches the first bare `one` IN ITS SENTENCE."""
++    m = re.search(r"\bone\b", sentence, re.I)
++    return bool(m and CANDIDATE.match(sentence, m.start()))
++
++
+ def _iv(k: int, n: int):
+     if n == 0:
+         return (0.0, 1.0), (0.0, 1.0), 0.0
+@@ -107,8 +113,14 @@
+         if not hits:
+             continue
+         after = 0
+-        for t in hits:
+-            if CANDIDATE.match(t) and t.lower() == "one":
++        for _pn, _k, t, sent in [h[:4] for h in lint.blocking(p)
++                                 if "SPELLED NUMBER" in h[1]]:
++            #: ★ IN CONTEXT, 2026-11-30 (panel seat). The pattern is a
++            #: LOOKAHEAD on what follows `one`; applied to the bare token `t`
++            #: the lookahead meets end-of-string and EVERY `one` matched, so
++            #: the old figure was "silence every one", not the candidate.
++            #: It is now applied at the token's position in its sentence.
++            if t.lower() == "one" and _in_context(sent):
+                 sil_tok[t] += 1
+             else:
+                 kept_tok[t] += 1
+
+### cc2:attempt-1:scripts/suite_record.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/scripts/suite_record.py	2026-11-30 10:35:37
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_g77iea2h/repo/scripts/suite_record.py	2026-11-30 11:03:21
+@@ -25,6 +25,7 @@
+ import datetime as dt
+ import json
+ import pathlib
++import os
+ import re
+ import subprocess
+ import sys
+@@ -169,6 +170,36 @@
+     applied to the check whose failure mode is a false green.
+     """
+     return PARTIAL_SENTINEL in log_text
++
++
++#: ★ COVERAGE FLOOR, 2026-11-30 (panel seat `fable`). The partial sentinel
++#: defends only logs that CARRY it: a `-k` run, a `--lf` re-run, a tail pasted
++#: by hand or a sentinel lost to truncation all reach `parse` pytest-shaped and
++#: unmarked. This check reads the COUNT itself, so it needs no marker: a log
++#: whose executed total is below this fraction of the last record's total, or
++#: which deselected anything, is not the monolithic COMMAND this record names.
++COVERAGE_FLOOR = 0.95
++_DEFAULT_RECORD = RECORD
++
++
++def _executed(c: dict) -> int:
++    return sum(int(c.get(k, 0)) for k in
++               ("passed", "failed", "skipped", "xfailed", "xpassed", "errors"))
++
++
++def _refuse_short_coverage(log, counts: dict) -> None:
++    if int(counts.get("deselected", 0)):
++        raise SystemExit(f"REFUSING to record {log}: {counts['deselected']} "
++                         f"tests deselected, so it is not `{COMMAND}`.")
++    try:
++        prior = _executed(json.loads(RECORD.read_text(encoding="utf-8")))
++    except (OSError, ValueError):
++        return                       # no prior record: nothing to compare to
++    if prior and _executed(counts) < COVERAGE_FLOOR * prior:
++        raise SystemExit(f"REFUSING to record {log}: it executed "
++                         f"{_executed(counts)} tests against {prior} in the last "
++                         f"record, below the {COVERAGE_FLOOR} floor -- a partial "
++                         f"run, whatever its log says about itself.")
+ 
+ 
+ def record(log: pathlib.Path, exit_code: int | None, clean: bool | None) -> dict:
+@@ -185,6 +216,7 @@
+     counts = parse(log_text)
+     if not counts:
+         raise SystemExit(f"no pytest summary line in {log}: nothing to record")
++    _refuse_short_coverage(log, counts)
+     if exit_code is None:
+         m = re.search(r"PYTEST_EXIT=(\d+)", log_text)
+         exit_code = int(m.group(1)) if m else (
+@@ -194,6 +226,12 @@
+     out = {"command": COMMAND, "commit": _git("rev-parse", "--short", "HEAD"),
+            "when": dt.datetime.now().astimezone().isoformat(timespec="seconds"),
+            "exit_code": exit_code, "tree_clean_at_record_time": clean, **counts}
++    #: A test reaching this line against the LIVE path is the 2026-11-30
++    #: incident (`exit_code: 0, passed: 48` written to HEAD's record). Refused
++    #: here, for every caller, not only the module that redirects it.
++    if os.environ.get("PYTEST_CURRENT_TEST") and RECORD == _DEFAULT_RECORD:
++        raise SystemExit("REFUSING to write the live suite record from inside "
++                         "pytest: redirect `suite_record.RECORD` first.")
+     RECORD.parent.mkdir(parents=True, exist_ok=True)
+     RECORD.write_text(json.dumps(out, indent=2) + "\n", encoding="utf-8")
+     return out
+
+### cc2:attempt-1:scripts/the_failed_load_mutations_2026-11-24.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/scripts/the_failed_load_mutations_2026-11-24.py	2026-11-30 02:16:05
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_g77iea2h/repo/scripts/the_failed_load_mutations_2026-11-24.py	2026-11-30 11:05:11
+@@ -9,11 +9,16 @@
+ import subprocess
+ import sys
+ 
+-ROOT = pathlib.Path("/Users/georgejackson/Developer_Projects/Constraint_Engineering")
+-SUBJ = ROOT / "scripts" / "build_decisions_file_2026-11-07.py"
+-GUARD = "bench/tests/test_a_failed_load_leaves_no_shell_2026-11-24.py"
+ 
+-FIXED = '''    previous = sys.modules.get(name)
++
++def main() -> int:
++    #: FROM THIS FILE, NOT A TYPED ABSOLUTE PATH: the typed path made every
++    #: import of this script from ANY checkout mutate the founder's live tree.
++    ROOT = pathlib.Path(__file__).resolve().parent.parent
++    SUBJ = ROOT / "scripts" / "build_decisions_file_2026-11-07.py"
++    GUARD = "bench/tests/test_a_failed_load_leaves_no_shell_2026-11-24.py"
++
++    FIXED = '''    previous = sys.modules.get(name)
+     sys.modules[name] = mod
+     try:
+         spec.loader.exec_module(mod)
+@@ -25,14 +30,14 @@
+         raise
+     return mod'''
+ 
+-MUTATIONS = [
+-    (FIXED,
+-     '''    sys.modules[name] = mod
++    MUTATIONS = [
++        (FIXED,
++         '''    sys.modules[name] = mod
+     spec.loader.exec_module(mod)
+     return mod''',
+-     "the EXACT pre-repair code restored (no cleanup at all)"),
+-    (FIXED,
+-     '''    previous = sys.modules.get(name)
++         "the EXACT pre-repair code restored (no cleanup at all)"),
++        (FIXED,
++         '''    previous = sys.modules.get(name)
+     sys.modules[name] = mod
+     try:
+         spec.loader.exec_module(mod)
+@@ -40,9 +45,9 @@
+         sys.modules.pop(name, None)
+         raise
+     return mod''',
+-     "a bare pop that does not RESTORE a previous module"),
+-    (FIXED,
+-     '''    previous = sys.modules.get(name)
++         "a bare pop that does not RESTORE a previous module"),
++        (FIXED,
++         '''    previous = sys.modules.get(name)
+     sys.modules[name] = mod
+     try:
+         spec.loader.exec_module(mod)
+@@ -53,30 +58,37 @@
+             sys.modules.pop(name, None)
+         raise
+     return mod''',
+-     "Exception instead of BaseException (misses KeyboardInterrupt/SystemExit)"),
+-]
++         "Exception instead of BaseException (misses KeyboardInterrupt/SystemExit)"),
++    ]
+ 
+-src = SUBJ.read_text(encoding="utf-8")
+-before = hashlib.sha256(src.encode()).hexdigest()
+-red = 0
+-try:
+-    for old, new, what in MUTATIONS:
+-        if src.count(old) != 1:
+-            print(f"SKIP   anchor appears {src.count(old)} time(s): {what}")
+-            continue
+-        SUBJ.write_text(src.replace(old, new, 1), encoding="utf-8")
+-        r = subprocess.run([sys.executable, "-m", "pytest", "-q", "--no-header",
+-                            "-p", "no:cacheprovider", GUARD],
+-                           cwd=str(ROOT), capture_output=True, text=True, timeout=600)
+-        ok = r.returncode != 0
+-        red += ok
+-        tail = [ln for ln in (r.stdout or "").splitlines()
+-                if "passed" in ln or "failed" in ln]
+-        print(f"{'RED' if ok else '★ STILL GREEN':14} {what}")
+-        print(f"               {tail[-1] if tail else '<no summary>'}")
++    src = SUBJ.read_text(encoding="utf-8")
++    before = hashlib.sha256(src.encode()).hexdigest()
++    red = 0
++    try:
++        for old, new, what in MUTATIONS:
++            if src.count(old) != 1:
++                print(f"SKIP   anchor appears {src.count(old)} time(s): {what}")
++                continue
++            SUBJ.write_text(src.replace(old, new, 1), encoding="utf-8")
++            r = subprocess.run([sys.executable, "-m", "pytest", "-q", "--no-header",
++                                "-p", "no:cacheprovider", GUARD],
++                               cwd=str(ROOT), capture_output=True, text=True, timeout=600)
++            ok = r.returncode != 0
++            red += ok
++            tail = [ln for ln in (r.stdout or "").splitlines()
++                    if "passed" in ln or "failed" in ln]
++            print(f"{'RED' if ok else '★ STILL GREEN':14} {what}")
++            print(f"               {tail[-1] if tail else '<no summary>'}")
++            SUBJ.write_text(src, encoding="utf-8")
++    finally:
+         SUBJ.write_text(src, encoding="utf-8")
+-finally:
+-    SUBJ.write_text(src, encoding="utf-8")
+-    after = hashlib.sha256(SUBJ.read_text(encoding='utf-8').encode()).hexdigest()
+-    print(f"\nsubject restored byte-identically: {after == before}")
+-print(f"{red} of {len(MUTATIONS)} mutations turned the guard red")
++        after = hashlib.sha256(SUBJ.read_text(encoding='utf-8').encode()).hexdigest()
++        print(f"\nsubject restored byte-identically: {after == before}")
++    print(f"{red} of {len(MUTATIONS)} mutations turned the guard red")
++    #: A MUTATION WHOSE ANCHOR DID NOT RESOLVE WAS NOT TESTED. Counted as a
++    #: failure of this harness, so a stale anchor cannot report "0 of 3" quietly.
++    return 0 if red == len(MUTATIONS) else 1
++
++
++if __name__ == "__main__":
++    sys.exit(main())
+
+### fable:attempt-1:.cdsfl_deny_canonical_writes.sb
+--- /dev/null	2026-11-30 11:08:03
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_7t03me5_/repo/.cdsfl_deny_canonical_writes.sb	2026-11-30 10:57:24
+@@ -0,0 +1,19 @@
++(version 1)
++(allow default)
++(deny file-write* (subpath "/Users/georgejackson/Developer_Projects/Constraint_Engineering"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/commands"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/agents"))
++(deny file-write* (literal "/Users/georgejackson/.claude/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/.claude/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/.claude/mcp_settings.json"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/commands"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/agents"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/mcp_settings.json"))
+
+### fable:attempt-1:bench/tests/test_a_guarded_body_keeps_its_anchors_2026-11-30.py
+--- /dev/null	2026-11-30 11:08:05
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_7t03me5_/repo/bench/tests/test_a_guarded_body_keeps_its_anchors_2026-11-30.py	2026-11-30 11:03:26
+@@ -0,0 +1,84 @@
++"""A module-level body moved under `if __name__ == "__main__":` must compute
++what it computed before. The 2026-11-30 textual repair did not: it indented the
++continuation lines of the harness's multi-line anchors, every anchor's count in
++the subject went from 1 to 0, and 3 of 3 red became 0 of 3 with exit code 0."""
++import ast
++import importlib.util
++import pathlib
++import textwrap
++
++import pytest
++
++REPO = pathlib.Path(__file__).resolve().parents[2]
++_spec = importlib.util.spec_from_file_location(
++    "guard_body", REPO / "scripts" / "guard_a_module_level_body_2026-11-30.py")
++gb = importlib.util.module_from_spec(_spec)
++_spec.loader.exec_module(gb)
++
++HARNESS = '''"""doc"""
++import pathlib
++SUBJ = pathlib.Path("subject.txt")
++FIXED = """    a = 1
++    try:
++        b = 2"""
++red = 0
++for old in (FIXED,):
++    line = f"""x
++    y {old!r}"""
++    red += SUBJ.read_text().count(old) == 1
++print(f"{red} of 1")
++'''
++SUBJECT = "def f():\n    a = 1\n    try:\n        b = 2\n    finally:\n        pass\n"
++
++
++def _multiline_strings(src):
++    return [n.value for n in ast.walk(ast.parse(src))
++            if isinstance(n, ast.Constant) and isinstance(n.value, str)
++            and "\n" in n.value]
++
++
++def _run(src, tmp_path, monkeypatch, name="__main__"):
++    (tmp_path / "subject.txt").write_text(SUBJECT)
++    monkeypatch.chdir(tmp_path)
++    ns = {"__name__": name}
++    exec(compile(src, "harness", "exec"), ns)
++    return ns
++
++
++def test_the_guarded_harness_still_finds_its_anchor(tmp_path, monkeypatch):
++    ns = _run(gb.guard(HARNESS), tmp_path, monkeypatch)
++    assert ns["red"] == 1
++
++
++def test_importing_the_guarded_harness_runs_nothing(tmp_path, monkeypatch):
++    ns = _run(gb.guard(HARNESS), tmp_path, monkeypatch, name="imported")
++    assert "red" not in ns and "SUBJ" not in ns
++
++
++def test_the_textual_indent_is_the_collapse_and_is_refused(tmp_path, monkeypatch):
++    """CONTROL: the repair that was tried. It loses the anchor, and the
++    syntax-tree comparison is what tells the 2 apart."""
++    head, body = HARNESS.split("SUBJ = ", 1)
++    naive = (head + 'if __name__ == "__main__":\n'
++             + textwrap.indent("SUBJ = " + body, "    "))
++    assert _run(naive, tmp_path, monkeypatch)["red"] == 0
++    assert _multiline_strings(naive) != _multiline_strings(HARNESS)
++    assert _multiline_strings(gb.guard(HARNESS)) == _multiline_strings(HARNESS)
++
++
++def test_the_real_failed_load_harness_keeps_every_anchor():
++    src = (REPO / "scripts" / "the_failed_load_mutations_2026-11-24.py").read_text()
++    subj = (REPO / "scripts" / "build_decisions_file_2026-11-07.py").read_text()
++    if "__name__" in src:                       # already guarded in this tree
++        guarded = src
++    else:
++        guarded = gb.guard(src)
++    anchors = [s for s in _multiline_strings(guarded)
++               if "except BaseException:" in s and "if previous is not None" in s
++               and "Mutation" not in s]       # FIXED, the one anchor all 3 share
++    assert anchors and all(subj.count(a) == 1 for a in anchors)
++
++
++def test_an_already_guarded_script_is_refused():
++    with pytest.raises(ValueError):
++        gb.guard('import sys\nif __name__ == "__main__":\n    print(1)\n')
+
+### fable:attempt-1:bench/tests/test_his_ruling_reaches_the_report_2026-10-19.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tests/test_his_ruling_reaches_the_report_2026-10-19.py	2026-11-04 09:03:02
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_7t03me5_/repo/bench/tests/test_his_ruling_reaches_the_report_2026-10-19.py	2026-11-30 11:02:59
+@@ -129,11 +129,34 @@
+ _PATHISH = re.compile(r"\S*[/\\]\S*|\S+\.(?:py|md|json|txt|toml|sh|csv|svg)\b")
+ 
+ 
++#: A bare ISO date is WHEN a measurement was taken, not the measurement. Left
++#: in, `2026-11-24` tokenises to `2026`, `11`, `24.` and 2 unrelated entries
++#: dated the same day collide on nothing else: task:B222 against task:B227 at
++#: Jaccard 0.7500 on 2026-11-30. Removing it does not blind the check to a
++#: restatement that differs only by date -- it SHARPENS it: the same 3 figures
++#: under 2 dates score 0.7143 with dates kept and 1.0000 with dates stripped,
++#: pinned by `test_a_restatement_differing_only_by_date_is_still_caught`.
++_ISO_DATE = re.compile(r"\b20\d\d-\d{2}-\d{2}\b")
++
++
+ def _figures(s: str) -> set[str]:
+-    """The MEASUREMENTS in a line, with file paths removed first."""
+-    return set(_FIG.findall(_PATHISH.sub(" ", s or "")))
++    """The MEASUREMENTS in a line, with file paths and bare dates removed."""
++    return set(_FIG.findall(_ISO_DATE.sub(" ", _PATHISH.sub(" ", s or ""))))
+ 
+ 
++def test_a_restatement_differing_only_by_date_is_still_caught():
++    a = _figures("Measured 2026-11-03: 583 of 839, 69.4875%.")
++    b = _figures("Measured 2026-11-29: 583 of 839, 69.4875%.")
++    assert a and a == b, (a, b)
++    assert len(a & b) / len(a | b) >= DUPE_THRESHOLD
++
++
++def test_two_entries_sharing_only_a_date_are_not_a_restatement():
++    a = _figures("Raised 2026-11-24. 3 call sites rely on it.")
++    b = _figures("Raised 2026-11-24. 48 tests were recorded.")
++    assert len(a & b) / len(a | b) < DUPE_THRESHOLD, (a, b)
++
++
+ #: Jaccard at or above which 2 evidence lines count as one restatement.
+ #:
+ #: 0.5500 rather than 0.5000 because a pair sharing only the token "1" scored
+
+### fable:attempt-1:scripts/guard_a_module_level_body_2026-11-30.py
+--- /dev/null	2026-11-30 11:08:03
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_7t03me5_/repo/scripts/guard_a_module_level_body_2026-11-30.py	2026-11-30 11:02:59
+@@ -0,0 +1,112 @@
++#!/usr/bin/env python3
++"""Put a script's module-level body under `if __name__ == "__main__":` WITHOUT
++changing what it computes, and PROVE that by comparing syntax trees.
++
++WHY THIS EXISTS. 9 scripts write at module level, so
++`bench/tests/test_operational_scripts.py` mutates the working tree by importing
++them. 2 textual repairs failed on 2026-11-30:
++  1. wrapping in `def main()` turned module names into locals: `UnboundLocalError`;
++  2. indenting everything below the imports ALSO indented the continuation lines
++     of every multi-line string literal. In a mutation harness those literals
++     are the ANCHORS, so each anchor's count in the subject went from 1 to 0,
++     every mutation was SKIPPED, and the harness printed 0 of 3 and exited 0.
++
++THE MECHANISM HERE. `if __name__ == "__main__":` opens no new scope, so failure 1
++cannot occur. Lines that begin INSIDE a string token are left unindented, so
++failure 2 cannot occur. And neither is trusted: the result is accepted only if
++`ast.dump` of the guarded statements EQUALS `ast.dump` of the originals, which
++compares every string constant by value. Any difference refuses the rewrite.
++
++USAGE
++  python3 scripts/guard_a_module_level_body_2026-11-30.py <script.py>           # dry run
++  python3 scripts/guard_a_module_level_body_2026-11-30.py <script.py> --write
++"""
++from __future__ import annotations
++import ast
++import io
++import pathlib
++import sys
++import tokenize
++
++
++def _split_at(tree: ast.Module) -> int:
++    """Index of the first statement that is not docstring, import or `__future__`."""
++    for i, node in enumerate(tree.body):
++        is_doc = (i == 0 and isinstance(node, ast.Expr)
++                  and isinstance(node.value, ast.Constant)
++                  and isinstance(node.value.value, str))
++        if not (is_doc or isinstance(node, (ast.Import, ast.ImportFrom))):
++            return i
++    return len(tree.body)
++
++
++def _lines_inside_strings(src: str) -> set:
++    """1-based numbers of lines that START inside a string token."""
++    inside, open_f = set(), []
++    for tok in tokenize.generate_tokens(io.StringIO(src).readline):
++        name = tokenize.tok_name[tok.type]
++        if name == "STRING":
++            inside.update(range(tok.start[0] + 1, tok.end[0] + 1))
++        elif name == "FSTRING_START":
++            open_f.append(tok.start[0])
++        elif name == "FSTRING_MIDDLE":
++            inside.update(range(tok.start[0] + 1, tok.end[0] + 1))
++        elif name == "FSTRING_END" and open_f:
++            open_f.pop()
++    return inside
++
++
++def guard(src: str) -> str:
++    """The guarded source. Raises ValueError when equivalence cannot be shown."""
++    tree = ast.parse(src)
++    for node in ast.walk(tree):
++        if (isinstance(node, ast.Compare) and isinstance(node.left, ast.Name)
++                and node.left.id == "__name__"):
++            raise ValueError("already tests __name__; guard it by hand")
++    k = _split_at(tree)
++    if k == len(tree.body):
++        raise ValueError("nothing below the imports to guard")
++    first = tree.body[k]
++    start = min([first.lineno] + [d.lineno for d in getattr(first, "decorator_list", [])])
++    lines = src.splitlines(keepends=True)
++    # comments directly above the first statement travel with it
++    while start > 1 and lines[start - 2].lstrip().startswith("#"):
++        start -= 1
++    keep = _lines_inside_strings(src)
++    out = lines[:start - 1] + ['if __name__ == "__main__":\n']
++    for no, line in enumerate(lines[start - 1:], start):
++        out.append(line if (no in keep or not line.strip()) else "    " + line)
++    new = "".join(out)
++    new_tree = ast.parse(new)
++    wrapper = new_tree.body[k]
++    same_head = ([ast.dump(n) for n in new_tree.body[:k]]
++                 == [ast.dump(n) for n in tree.body[:k]])
++    same_body = (isinstance(wrapper, ast.If) and len(new_tree.body) == k + 1
++                 and [ast.dump(n) for n in wrapper.body]
++                 == [ast.dump(n) for n in tree.body[k:]])
++    if not (same_head and same_body):
++        raise ValueError("guarded body is NOT syntax-tree-identical to the "
++                         "original; refusing to write")
++    return new
++
++
++def main(argv: list) -> int:
++    if not argv or argv[0] in ("-h", "--help"):
++        print(__doc__)
++        return 0
++    path = pathlib.Path(argv[0])
++    try:
++        new = guard(path.read_text(encoding="utf-8"))
++    except ValueError as exc:
++        print(f"REFUSED {path}: {exc}")
++        return 1
++    if "--write" in argv:
++        path.write_text(new, encoding="utf-8")
++        print(f"GUARDED {path}: body is syntax-tree-identical")
++    else:
++        print(f"WOULD GUARD {path}: body is syntax-tree-identical (dry run)")
++    return 0
++
++
++if __name__ == "__main__":
++    raise SystemExit(main(sys.argv[1:]))
+
+### fable:attempt-1:scripts/the_failed_load_mutations_2026-11-24.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/scripts/the_failed_load_mutations_2026-11-24.py	2026-11-30 02:16:05
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_7t03me5_/repo/scripts/the_failed_load_mutations_2026-11-24.py	2026-11-30 11:03:26
+@@ -9,11 +9,12 @@
+ import subprocess
+ import sys
+ 
+-ROOT = pathlib.Path("/Users/georgejackson/Developer_Projects/Constraint_Engineering")
+-SUBJ = ROOT / "scripts" / "build_decisions_file_2026-11-07.py"
+-GUARD = "bench/tests/test_a_failed_load_leaves_no_shell_2026-11-24.py"
++if __name__ == "__main__":
++    ROOT = pathlib.Path("/Users/georgejackson/Developer_Projects/Constraint_Engineering")
++    SUBJ = ROOT / "scripts" / "build_decisions_file_2026-11-07.py"
++    GUARD = "bench/tests/test_a_failed_load_leaves_no_shell_2026-11-24.py"
+ 
+-FIXED = '''    previous = sys.modules.get(name)
++    FIXED = '''    previous = sys.modules.get(name)
+     sys.modules[name] = mod
+     try:
+         spec.loader.exec_module(mod)
+@@ -25,14 +26,14 @@
+         raise
+     return mod'''
+ 
+-MUTATIONS = [
+-    (FIXED,
+-     '''    sys.modules[name] = mod
++    MUTATIONS = [
++        (FIXED,
++         '''    sys.modules[name] = mod
+     spec.loader.exec_module(mod)
+     return mod''',
+-     "the EXACT pre-repair code restored (no cleanup at all)"),
+-    (FIXED,
+-     '''    previous = sys.modules.get(name)
++         "the EXACT pre-repair code restored (no cleanup at all)"),
++        (FIXED,
++         '''    previous = sys.modules.get(name)
+     sys.modules[name] = mod
+     try:
+         spec.loader.exec_module(mod)
+@@ -40,9 +41,9 @@
+         sys.modules.pop(name, None)
+         raise
+     return mod''',
+-     "a bare pop that does not RESTORE a previous module"),
+-    (FIXED,
+-     '''    previous = sys.modules.get(name)
++         "a bare pop that does not RESTORE a previous module"),
++        (FIXED,
++         '''    previous = sys.modules.get(name)
+     sys.modules[name] = mod
+     try:
+         spec.loader.exec_module(mod)
+@@ -53,30 +54,30 @@
+             sys.modules.pop(name, None)
+         raise
+     return mod''',
+-     "Exception instead of BaseException (misses KeyboardInterrupt/SystemExit)"),
+-]
++         "Exception instead of BaseException (misses KeyboardInterrupt/SystemExit)"),
++    ]
+ 
+-src = SUBJ.read_text(encoding="utf-8")
+-before = hashlib.sha256(src.encode()).hexdigest()
+-red = 0
+-try:
+-    for old, new, what in MUTATIONS:
+-        if src.count(old) != 1:
+-            print(f"SKIP   anchor appears {src.count(old)} time(s): {what}")
+-            continue
+-        SUBJ.write_text(src.replace(old, new, 1), encoding="utf-8")
+-        r = subprocess.run([sys.executable, "-m", "pytest", "-q", "--no-header",
+-                            "-p", "no:cacheprovider", GUARD],
+-                           cwd=str(ROOT), capture_output=True, text=True, timeout=600)
+-        ok = r.returncode != 0
+-        red += ok
+-        tail = [ln for ln in (r.stdout or "").splitlines()
+-                if "passed" in ln or "failed" in ln]
+-        print(f"{'RED' if ok else '★ STILL GREEN':14} {what}")
+-        print(f"               {tail[-1] if tail else '<no summary>'}")
++    src = SUBJ.read_text(encoding="utf-8")
++    before = hashlib.sha256(src.encode()).hexdigest()
++    red = 0
++    try:
++        for old, new, what in MUTATIONS:
++            if src.count(old) != 1:
++                print(f"SKIP   anchor appears {src.count(old)} time(s): {what}")
++                continue
++            SUBJ.write_text(src.replace(old, new, 1), encoding="utf-8")
++            r = subprocess.run([sys.executable, "-m", "pytest", "-q", "--no-header",
++                                "-p", "no:cacheprovider", GUARD],
++                               cwd=str(ROOT), capture_output=True, text=True, timeout=600)
++            ok = r.returncode != 0
++            red += ok
++            tail = [ln for ln in (r.stdout or "").splitlines()
++                    if "passed" in ln or "failed" in ln]
++            print(f"{'RED' if ok else '★ STILL GREEN':14} {what}")
++            print(f"               {tail[-1] if tail else '<no summary>'}")
++            SUBJ.write_text(src, encoding="utf-8")
++    finally:
+         SUBJ.write_text(src, encoding="utf-8")
+-finally:
+-    SUBJ.write_text(src, encoding="utf-8")
+-    after = hashlib.sha256(SUBJ.read_text(encoding='utf-8').encode()).hexdigest()
+-    print(f"\nsubject restored byte-identically: {after == before}")
+-print(f"{red} of {len(MUTATIONS)} mutations turned the guard red")
++        after = hashlib.sha256(SUBJ.read_text(encoding='utf-8').encode()).hexdigest()
++        print(f"\nsubject restored byte-identically: {after == before}")
++    print(f"{red} of {len(MUTATIONS)} mutations turned the guard red")

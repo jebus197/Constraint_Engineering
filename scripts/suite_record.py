@@ -62,6 +62,36 @@ RED_OUTCOMES = ("failed", "error", "errors")
 GREEN_OUTCOMES = ("passed", "skipped", "xfailed", "xpassed", "deselected",
                   "warnings", "warning", "rerun", "reruns")
 
+#: ★ THE SENTINEL A PARTIAL RUN WRITES, AND THE ONE DEFINITION OF IT.
+#: `scripts/chunked_suite_2026-11-30.py` IMPORTS this name rather than spelling
+#: its own copy, so the producer and this recorder cannot drift apart.
+#:
+#: THE DEFECT IT CLOSES, confirmed by execution on 2026-11-30 before this was
+#: written. The chunked runner splits the suite into 83 pytest processes and
+#: ends with a summed, pytest-shaped `CHUNKED AGGREGATE` tail. `parse()` takes
+#: the LAST duration-and-token line, so that aggregate records correctly for a
+#: COMPLETE run -- and equally correctly for a PARTIAL one. A run of chunks 80
+#: to 83 under `CDSFL_CHUNK_ONLY` emits `48 passed in 45.00s`, which parsed as
+#: failed=0 and derived exit code 0: 48 tests of about 18,400, recorded as a
+#: GREEN FULL SUITE. The runner already printed `★ PARTIAL RUN ... must never be
+#: recorded as one` and this recorder could not see it, so the warning was prose
+#: addressed to a human while the machine recorded the opposite.
+#:
+#: WHY THAT MATTERS MORE THAN ITS SIZE. `bench/reference_runner_v3.py`'s
+#: preflight REFUSES an experiment whose last full-suite record is not green, and
+#: the only override is `RUNNER_SUITE_UNCHECKED=1`, which is forbidden here. So
+#: this record is the single gate between a partially-verified harness and a run
+#: whose result would have to be discarded. Re-running only the failing chunks is
+#: the whole point of chunking, which puts this route on the ordinary path rather
+#: than on an exotic one.
+#:
+#: REFUSING IS THE SAFE DIRECTION: this check only ever refuses MORE, never less,
+#: and a refusal costs a re-run while a false green costs a discarded experiment.
+PARTIAL_SENTINEL = "CDSFL_PARTIAL_RUN=1"
+#: What a COMPLETE run writes, so the absence of the partial sentinel is a
+#: positive statement rather than merely a missing string.
+COMPLETE_SENTINEL = "CDSFL_PARTIAL_RUN=0"
+
 
 def _git(*args: str) -> str:
     return subprocess.run(["git", *args], cwd=REPO, capture_output=True,
@@ -131,17 +161,47 @@ def parse(log_text: str) -> dict:
     return out
 
 
+def declares_itself_partial(log_text: str) -> bool:
+    """Does this log state, in machine-readable form, that it is a partial run?
+
+    Separated from `record` so a guard can EXECUTE the predicate against both
+    the sentinel and a real log without writing a record -- `execute-do-not-grep`
+    applied to the check whose failure mode is a false green.
+    """
+    return PARTIAL_SENTINEL in log_text
+
+
 def record(log: pathlib.Path, exit_code: int | None, clean: bool | None) -> dict:
-    counts = parse(log.read_text(encoding="utf-8", errors="replace"))
+    log_text = log.read_text(encoding="utf-8", errors="replace")
+    if declares_itself_partial(log_text):
+        raise SystemExit(
+            f"REFUSING to record {log}: it carries {PARTIAL_SENTINEL}, so the "
+            f"run covered only part of the suite. Its summed tail is "
+            f"pytest-shaped and would otherwise be recorded as a full-suite "
+            f"result -- measured 2026-11-30, 4 of 83 chunks recorded as GREEN. "
+            f"Run every chunk, or record nothing: the preflight that reads this "
+            f"record is the gate between a partly-verified harness and a run "
+            f"whose result must be discarded.")
+    counts = parse(log_text)
     if not counts:
         raise SystemExit(f"no pytest summary line in {log}: nothing to record")
     if exit_code is None:
-        m = re.search(r"PYTEST_EXIT=(\d+)", log.read_text(encoding="utf-8", errors="replace"))
+        m = re.search(r"PYTEST_EXIT=(\d+)", log_text)
         exit_code = int(m.group(1)) if m else (
             1 if (counts["failed"] or counts.get("errors")) else 0)
     if clean is None:
         clean = not _git("status", "--short")
-    out = {"command": COMMAND, "commit": _git("rev-parse", "--short", "HEAD"),
+    #: ★ THE COMMAND RECORDED IS THE ONE THAT RAN, 2026-11-30. This read
+    #: `"command": COMMAND` unconditionally, so EVERY record claimed to come
+    #: from the monolithic invocation whatever produced the log. That is the
+    #: sole reason a chunked full-suite run could not be recorded: not that the
+    #: run was unsound, but that the artefact would have misdescribed its own
+    #: provenance. A log may now DECLARE its command and it is carried through;
+    #: a log that declares none still records the constant, so every log in the
+    #: archive records exactly as it did before.
+    _declared = re.search(r"^CDSFL_RUN_COMMAND:[ \t]*(.+)$", log_text, re.M)
+    out = {"command": (_declared.group(1).strip() if _declared else COMMAND),
+           "commit": _git("rev-parse", "--short", "HEAD"),
            "when": dt.datetime.now().astimezone().isoformat(timespec="seconds"),
            "exit_code": exit_code, "tree_clean_at_record_time": clean, **counts}
     RECORD.parent.mkdir(parents=True, exist_ok=True)

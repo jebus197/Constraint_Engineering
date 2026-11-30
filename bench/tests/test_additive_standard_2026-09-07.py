@@ -77,7 +77,11 @@ RETIRED = {
 #: loosening: a config field that no test reached now has one, so the pin must
 #: follow it down or it stops biting. The full-suite baseline of 2026-10-28 is
 #: what surfaced it, through this file's own `test_the_baseline_is_honest`.
-UNREACHED_BASELINE = 19
+#: ★ 19 -> 18 on 2026-11-30: `verification_confidence_threshold` acquired a
+#: caller, so the backlog SHRANK and the ratchet is lowered to keep biting.
+#: Checked before lowering that NOTHING became newly unreached -- a swap or
+#: a regression must fail here, not be pinned as current behaviour.
+UNREACHED_BASELINE = 18
 
 #: AND THE SET, NOT ONLY THE COUNT -- his feedback of 2026-10-16, recorded as
 #: "pin a set, not a count: a count cannot say what moved; a set catches a swap".

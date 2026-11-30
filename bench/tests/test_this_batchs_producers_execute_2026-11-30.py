@@ -44,6 +44,42 @@ PRODUCERS = [
      "TOKENS SILENCED -- must be `one` and nothing else"),
     ("a_mention_is_not_an_exercise_2026-11-30.py", [],
      "MENTIONED BUT NEVER EXERCISED"),
+    #: ★ ADDED 2026-11-30 10:50, when the producer behind the panel brief's
+    #: note-standard figure was written. It was cited in
+    #: `bench/logs/batch_the_chunked_suite_2026-11-30/BRIEF.md` the moment it
+    #: existed, and a cited producer no test runs is the unwired-addition half
+    #: of the standard -- the same debt that made this whole file necessary.
+    #: Anchor is the DIGIT-FREE headline. A first version used
+    #: "RULES 27/28 ON GENERATED FILES" and `test_no_anchor_carries_a_digit`
+    #: refused it at 4 digits. Those 4 are RULE NUMBERS and do not move -- but
+    #: the guard cannot tell a fixed rule number from a measured count, and a
+    #: predicate that has to is a predicate that will get it wrong. Taking the
+    #: headline instead costs nothing and keeps the rule absolute.
+    ("the_note_standard_leak_2026-11-30.py", [],
+     "THE NOTE-STANDARD LEAK"),
+    #: ★ ADDED 2026-11-30 EVENING, and the commit board is what caught it.
+    #: `test_an_unreached_producer_set_cannot_grow_2026-11-08.py` refused the
+    #: batch with "1 producer(s) are reached by NO test": this producer was
+    #: cited in the joint round's brief as a DECLARED FIGURE, re-executed by
+    #: the brief validator, and reached by 0 tests. A cited producer no test
+    #: runs is the unwired-addition half of the additive standard, which is
+    #: exactly the debt this file exists to pay -- committed a second time, in
+    #: the same session, by me.
+    ("my_triage_covered_a_third_of_the_failing_files_2026-11-30.py", [],
+     "COVERAGE OF THE FULL RECORD'S FAILING FILES BY TODAY'S TRIAGE"),
+]
+
+#: ★ REACHED BY `--help` ONLY, AND THE REASON IS STATED RATHER THAN HIDDEN.
+#: `scripts/the_partial_suite_mutations_2026-11-30.py` runs 7 pytest
+#: invocations and WRITES TO 2 TRACKED FILES before restoring them. Executing
+#: its main path from inside a guard would mean pytest inside pytest against a
+#: mutating tree, and the measured heavy-work budget on this machine is 1
+#: concurrent process. So its contract is checked at the surface that costs
+#: nothing, and its main path is exercised by hand with its output pasted into
+#: the batch's entry -- `p-pass-partial-falsifiability`.
+HELP_ONLY = [
+    ("the_partial_suite_mutations_2026-11-30.py",
+     "MUTATING THE PARTIAL-SUITE FIX"),
 ]
 
 
@@ -84,12 +120,54 @@ class TestEachProducerRunsAndPrintsItsHeadline:
             f"doing the work it is supposed to describe")
 
 
+class TestTheHelpOnlyHarnesses:
+    """A harness too heavy to execute here must still answer `--help` for free.
+
+    This is the cheapest contract that still fails when the file is broken: an
+    import error, a syntax fault or a module-level measurement all surface here.
+    """
+
+    @pytest.mark.parametrize("name,anchor", HELP_ONLY, ids=[h[0] for h in HELP_ONLY])
+    def test_help_exits_zero_and_measures_nothing(self, name, anchor):
+        target = SCRIPTS / name
+        assert target.is_file(), f"{name} is cited here and does not exist"
+        r = subprocess.run([sys.executable, str(target), "--help"],
+                           capture_output=True, text=True,
+                           cwd=str(REPO), timeout=120)
+        assert r.returncode == 0, (
+            f"{name} --help exited {r.returncode}\n{r.stderr[-600:]}")
+        assert anchor not in r.stdout, (
+            f"{name} --help printed its run banner, so asking for help started "
+            f"the work -- and this harness's work MUTATES 2 tracked files")
+        assert len(r.stdout) > 200, f"{name} --help printed nothing useful"
+
+    @pytest.mark.parametrize("name,anchor", HELP_ONLY, ids=[h[0] for h in HELP_ONLY])
+    def test_it_restores_what_it_mutates(self, name, anchor):
+        """READ, not run: the restoration must be in a `finally`.
+
+        Executing it is out of budget, so what is checked is the property that
+        makes an interrupted run safe -- that the write-back cannot be skipped
+        by an exception or a KeyboardInterrupt.
+        """
+        src = (SCRIPTS / name).read_text(encoding="utf-8")
+        assert "finally:" in src, (
+            f"{name} mutates tracked files with no `finally`, so an interrupted "
+            f"run strands them -- which happened on 2026-11-30 to 4 files and "
+            f"invalidated every measurement taken afterwards")
+        assert "write_bytes" in src, (
+            f"{name} does not write bytes back; a text round-trip can change "
+            f"line endings and leave the subject modified")
+
+
 class TestThisGuardCannotPassVacuously:
     def test_the_producer_set_is_not_empty(self):
-        assert len(PRODUCERS) == 3, (
-            "this guard exists to reach the 3 producers of the 2026-11-30 "
-            "batch; if the batch grew, extend the list rather than letting "
-            "the new ones sit unreached")
+        assert len(PRODUCERS) == 5, (
+            f"this guard exists to reach EVERY producer of the 2026-11-30 "
+            f"batch and currently names {len(PRODUCERS)}; if the batch grew, "
+            f"extend the list rather than letting the new ones sit unreached")
+        assert HELP_ONLY, (
+            "the help-only list is empty, so the heavy harness is reached by "
+            "nothing at all")
 
     def test_every_named_producer_exists(self):
         missing = [n for n, _, _ in PRODUCERS if not (SCRIPTS / n).is_file()]

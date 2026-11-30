@@ -128,10 +128,41 @@ _FIG = re.compile(r"\d[\d,]*\.?\d*%?")
 #: keeps 583 and 839 and loses only the date in the name.
 _PATHISH = re.compile(r"\S*[/\\]\S*|\S+\.(?:py|md|json|txt|toml|sh|csv|svg)\b")
 
+#: Tokens that are DATES AND TIMESTAMPS IN PROSE, not measurements. Stripped
+#: before figures are extracted, for exactly the reason the path strip above
+#: exists -- and this is the SAME false positive one layer out.
+#:
+#: THE FALSE POSITIVE THIS FIXES, found 2026-11-30. The check reported
+#: `task:B222` against `task:B227` at Jaccard 0.7500, and the 3 shared
+#: "figures" were `11`, `2026` and `24.` -- every one a fragment of the BARE
+#: date `2026-11-24` written in the prose of each evidence line. `24.` carries
+#: the trailing stop because the date ends a sentence. 2 unrelated entries, one
+#: about outstanding instructions and one about a guard gap, were accused of
+#: restating the same measurement because they were written on the same day.
+#:
+#: The path strip could not catch it: `_PATHISH` requires a separator or a
+#: known extension, and a date in running prose has neither. So the 2026-11-04
+#: repair fixed dates INSIDE filenames and left dates in sentences, which is
+#: the narrower half of one defect.
+#:
+#: THE ACCUSATION'S OWN REMEDY IS AGAIN THE DANGER: "Merge the entries or rule
+#: one of them" would have merged 2 unrelated entries and asked the founder to
+#: rule on a conflation this check invented. A guard's remediation advice is a
+#: hypothesis.
+#:
+#: A measurement is never written as an ISO date, so removing these tokens
+#: cannot remove a real figure: "on 2026-11-24 it moved 5 of 7" keeps 5 and 7
+#: and loses only the date. The optional time group covers the stamps the
+#: amendment lines carry, such as `2026-11-24T13:53:32+00:00`, which would
+#: otherwise leave `13`, `53` and `32` behind as spurious figures.
+_DATEISH = re.compile(
+    r"\b20\d\d-\d{2}-\d{2}"
+    r"(?:[T ]\d{2}:\d{2}(?::\d{2})?(?:\.\d+)?(?:[+-]\d{2}:?\d{2}|Z)?)?")
+
 
 def _figures(s: str) -> set[str]:
-    """The MEASUREMENTS in a line, with file paths removed first."""
-    return set(_FIG.findall(_PATHISH.sub(" ", s or "")))
+    """The MEASUREMENTS in a line, with file paths and dates removed first."""
+    return set(_FIG.findall(_DATEISH.sub(" ", _PATHISH.sub(" ", s or ""))))
 
 
 #: Jaccard at or above which 2 evidence lines count as one restatement.
@@ -168,6 +199,54 @@ def test_a_shared_producer_date_is_not_a_shared_measurement():
     b = "Producer: scripts/has_the_ticket_store_earned_its_place_2026-11-03.py"
     assert _figures(a) == set(), f"a bare producer citation yielded {_figures(a)}"
     assert _figures(b) == set()
+
+
+def test_a_date_in_RUNNING_PROSE_is_not_a_shared_measurement():
+    """THE 2026-11-30 FALSE POSITIVE, pinned. The path strip cannot reach it.
+
+    `task:B222` and `task:B227` scored Jaccard 0.7500 on `['11', '2026', '24.']`
+    -- 3 fragments of the bare date `2026-11-24` in each line's prose, with the
+    trailing stop on `24.` because the date ended a sentence. Neither entry
+    carried a figure the other did.
+
+    The 2 halves are asserted SEPARATELY so a regression says which broke: that
+    a date contributes nothing, and that a real figure beside a date survives.
+    A strip removing both would pass a test asserting only the first.
+    """
+    a = ("Added 2026-11-24. The 26 outstanding instructions were counted on "
+         "2026-11-24.")
+    b = ("Added 2026-11-24. Whether the guard gap may be closed, raised "
+         "2026-11-24.")
+    assert _figures(a) == {"26"}, (
+        f"a bare prose date leaked figures: {_figures(a)}; only the real "
+        f"count 26 belongs here")
+    assert _figures(b) == set(), f"a line with no measurement yielded {_figures(b)}"
+    union = _figures(a) | _figures(b)
+    j = len(_figures(a) & _figures(b)) / len(union) if union else 0.0
+    assert j < DUPE_THRESHOLD, (
+        f"2 entries sharing only the day they were written score {j:.4f}, at or "
+        f"above the {DUPE_THRESHOLD} restatement threshold")
+
+
+def test_a_timestamp_leaves_no_figures_behind():
+    """The amendment lines carry full stamps, and a half-strip is worse.
+
+    Stripping only the date part of `2026-11-24T13:53:32+00:00` would leave
+    `13`, `53`, `32` and `00` as figures -- 4 spurious tokens where the old
+    behaviour left 3, so an incomplete repair would make the collision MORE
+    likely rather than less. That is why the time group is part of the pattern
+    and why it is asserted here rather than assumed.
+    """
+    s = "AMENDMENT to B249, 2026-11-24T13:53:32+00:00, MINE. 60 of 121 rows."
+    got = _figures(s)
+    #: `249,` keeps its comma because `_FIG` admits `[\d,]*` for thousands
+    #: separators such as `17,874`. That is PRE-EXISTING behaviour of the
+    #: tokeniser, not an artefact of the date strip, and it is asserted as it
+    #: is rather than tidied: my first version of this test expected `249` and
+    #: FAILED, which is the tokeniser being right and the expectation wrong.
+    assert got == {"249,", "60", "121"}, (
+        f"the timestamp was not fully stripped: {got}; expected only the real "
+        f"figures 249, 60 and 121 (the first with its trailing comma)")
 
 
 def test_a_real_shared_measurement_is_still_detected():

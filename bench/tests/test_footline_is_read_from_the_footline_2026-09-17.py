@@ -298,17 +298,70 @@ class TestNoRealNoteIsExempted:
                 lost.append(str(p.relative_to(ROOT)))
         assert not lost, f"notes silently exempted by the new rule: {lost}"
 
+    #: Notes that GAINED enforcement and have been looked at, with the date and
+    #: the evidence. This is NOT a bare name list: membership exempts a note
+    #: only while it STILL lints clean on Rules 27 and 28, re-checked by
+    #: execution on every run below. A listed note that later acquires a
+    #: violation goes red again, and an UNLISTED note that gains enforcement
+    #: goes red whatever its lint state -- so the review gate the docstring
+    #: describes is preserved rather than traded away for a pass.
+    #:
+    #: `RUNWAY_to_BR2_2026-08-18.md` reviewed 2026-11-30: it declares v2.0 in
+    #: its foot-line, which is why the new reader enforces it where the
+    #: first-mention reader did not, and it returns 0 Rule 27/28 blocking
+    #: findings. Its single remaining finding is `UNNAMED SUBJECT`, which is
+    #: Rule 19 and 31 rather than 27 or 28, and is outside what this gate asks.
+    REVIEWED_GAINERS = {
+        "experimental_notes/RUNWAY_to_BR2_2026-08-18.md": "2026-11-30",
+    }
+
     def test_any_note_gaining_enforcement_is_reviewed(self, g):
         """The loud direction. A note the new rule enforces and the old did not is
         allowed in principle -- that is failing closed -- but each one is named so
-        it is looked at, not absorbed. None exists at adoption."""
-        gained = []
+        it is looked at, not absorbed.
+
+        ★ 2026-11-30: the first gainer appeared. The assertion now consults
+        `REVIEWED_GAINERS` AND re-measures the lint, because a reviewed-once
+        allowlist is a stored verdict that can outlive the state it described.
+        """
+        import note_vagueness_lint as _lint
+        gained, unclean = [], []
         for p in sorted(g.NOTES.rglob("*.md")):
             t = p.read_text(encoding="utf-8", errors="replace")
             old = first_mention(t)
             new = g.declared_version(t)
-            if new and new >= (1, 7) and not (old and old >= (1, 7)):
-                gained.append(str(p.relative_to(ROOT)))
+            if not (new and new >= (1, 7) and not (old and old >= (1, 7))):
+                continue
+            rel = str(p.relative_to(ROOT))
+            if rel not in self.REVIEWED_GAINERS:
+                gained.append(rel)
+                continue
+            hits = [k for _n, k, _t, _s in _lint.blocking(p)
+                    if "SPELLED NUMBER" in k or "CATEGORY NOUN" in k]
+            if hits:
+                unclean.append((rel, len(hits)))
         assert not gained, (
             f"now enforced under v1.7 and previously not: {gained}. Confirm each is "
-            f"genuinely a v1.7 note or lints clean, then update this assertion.")
+            f"genuinely a v1.7 note or lints clean, then add it to "
+            f"REVIEWED_GAINERS with the date.")
+        assert not unclean, (
+            f"reviewed gainer(s) no longer lint clean on Rules 27/28: {unclean}. "
+            f"The exemption was granted on a measurement that has since moved; "
+            f"fix the note rather than widening the list.")
+
+    def test_the_reviewed_gainer_list_is_not_a_blanket(self, g):
+        """ANTI-VACUITY. An allowlist naming a file that no longer GAINS
+        enforcement has stopped testing anything, and an entry that was never a
+        gainer would silently excuse a future one of the same name."""
+        for rel in self.REVIEWED_GAINERS:
+            p = ROOT / rel
+            assert p.is_file(), f"{rel} is on the reviewed list and does not exist"
+            t = p.read_text(encoding="utf-8", errors="replace")
+            old, new = first_mention(t), g.declared_version(t)
+            assert new and new >= (1, 7), (
+                f"{rel} is on the reviewed-gainers list but its foot-line no "
+                f"longer declares v1.7 or later, so the entry excuses nothing")
+            assert not (old and old >= (1, 7)), (
+                f"{rel} is now enforced by BOTH readers, so it is no longer a "
+                f"gainer: remove it from REVIEWED_GAINERS rather than carrying "
+                f"an exemption that describes nothing")

@@ -1,0 +1,172 @@
+{
+  "model": "cc2",
+  "route": "claude_cli",
+  "ok": true,
+  "chars": 13282,
+  "tool_calls": [
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_g77iea2h/repo; for s in which_8_guards_carry_the_board_2026-11-30 a_pronominal_one_is_not_a_count_2026-11-30 the_line_cap_guard_mutations_2026-11-06 the_failed_load_mutations_2026-11-24 the_partial_suite_mutations_2026-11-30 the_note_standard_leak_2026-11-30; do echo \\\"=== $s\\\"; timeout 300 python3 scripts/$s.py 2",
+      "t_offset_s": 4.427
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_g77iea2h/repo; for s in which_8_guards_carry_the_board_2026-11-30 a_pronominal_one_is_not_a_count_2026-11-30 the_note_standard_leak_2026-11-30; do echo \\\"=== $s\\\"; python3 scripts/$s.py 2>&1 | tail -30; echo \\\"rc=${pipestatus[1]}\\\"; done\", \"timeout\": 600000}",
+      "t_offset_s": 7.035
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_g77iea2h/repo; python3 scripts/a_pronominal_one_is_not_a_count_2026-11-30.py 2>&1 | head -60; cat scripts/a_pronominal_one_is_not_a_count_2026-11-30.py\"}",
+      "t_offset_s": 53.085
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_g77iea2h/repo; python3 -c \\\"\\nimport re\\nexec(open('scripts/a_pronominal_one_is_not_a_count_2026-11-30.py').read().split('def _iv')[0].split('CANDIDATE =')[1].join(['CANDIDATE=','']) if False else '')\\n\\\" ; python3 - <<'E'\\nimport re\\nCANDIDATE = re.compile(\\n    r\\\"\\\\bone(?=\\\\s*(?:[,.;:)\\\\]\\u201d\\\\\\\"']|$)\\\"\\n    ",
+      "t_offset_s": 100.247
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_g77iea2h/repo; sed -n 165,185p scripts/note_vagueness_lint.py; sed -n 1830,1885p scripts/note_vagueness_lint.py\"}",
+      "t_offset_s": 106.276
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_g77iea2h/repo; python3 - <<'E'\\np='scripts/a_pronominal_one_is_not_a_count_2026-11-30.py'\\ns=open(p).read()\\nold=\\\"\\\"\\\"        after = 0\\n        for t in hits:\\n            if CANDIDATE.match(t) and t.lower() == \\\"one\\\":\\\"\\\"\\\"\\nnew=\\\"\\\"\\\"        after = 0\\n        for _pn, _k, t, sent in [h[:4] for h in lint.bloc",
+      "t_offset_s": 117.657
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_g77iea2h/repo; python3 - <<'E' 2>&1 | head -40\\nimport sys,pathlib,re\\nsys.path.insert(0,'scripts')\\nimport importlib.util\\nspec=importlib.util.spec_from_file_location('m','scripts/a_pronominal_one_is_not_a_count_2026-11-30.py');m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)\\nimport note_vaguen",
+      "t_offset_s": 207.541
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_g77iea2h/repo; cat scripts/the_failed_load_mutations_2026-11-24.py; grep -n \\\"__main__\\\" scripts/the_failed_load_mutations_2026-11-24.py scripts/the_line_cap_guard_mutations_2026-11-06.py scripts/the_partial_suite_mutations_2026-11-30.py\"}",
+      "t_offset_s": 249.777
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_g77iea2h/repo; ls -d /Users/georgejackson/Developer_Projects/Constraint_Engineering 2>&1 | head -2; grep -ln \\\"Users/georgejackson\\\" scripts/*mutation*.py | head -20; grep -n \\\"ROOT\\\\s*=\\\\|REPO\\\\s*=\\\" scripts/the_line_cap_guard_mutations_2026-11-06.py scripts/the_partial_suite_mutations_2026-11-30.py\"}",
+      "t_offset_s": 253.472
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_g77iea2h/repo; sed -n 20,60p scripts/the_partial_suite_mutations_2026-11-30.py; grep -n \\\"PARTIAL_SENTINEL\\\\|def record\\\\|def parse\\\\|PYTEST_CURRENT\\\\|SystemExit\\\\|sys.exit\\\" scripts/suite_record.py | head -30; grep -n \\\"PARTIAL_SENTINEL\\\\|def aggregate_lines\\\" scripts/chunked_suite_2026-11-30.py\"}",
+      "t_offset_s": 260.207
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_g77iea2h/repo; sed -n 80,200p scripts/suite_record.py; sed -n 140,215p scripts/chunked_suite_2026-11-30.py\"}",
+      "t_offset_s": 262.873
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_g77iea2h/repo; cat resources/suite_record.json | head -20; grep -n \\\"emit(\\\\|def emit\\\\|tail\\\\b\\\" scripts/chunked_suite_2026-11-30.py | head -30; grep -n \\\"^RECORD\\\\|^COMMAND\\\\|^REPO\\\" scripts/suite_record.py\"}",
+      "t_offset_s": 272.292
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_g77iea2h/repo; sed -n 440,500p scripts/chunked_suite_2026-11-30.py; sed -n 300,312p scripts/chunked_suite_2026-11-30.py\"}",
+      "t_offset_s": 274.691
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_g77iea2h/repo; mkdir -p /tmp/seatfable && python3 - <<'E'\\nimport sys; sys.path.insert(0,'scripts')\\nimport importlib.util\\nimport suite_record as sr\\nspec=importlib.util.spec_from_file_location('cs','scripts/chunked_suite_2026-11-30.py'); cs=importlib.util.module_from_spec(spec); spec.loader.exec_module(cs)\\nchun",
+      "t_offset_s": 282.272
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_g77iea2h/repo; sed -n 380,400p scripts/chunked_suite_2026-11-30.py; grep -n \\\"^DURATION\\\\|^TOKEN\\\\|^COUNT_WORD\\\\|^RED_OUTCOMES\\\\|^GREEN_OUTCOMES\\\" -A2 scripts/suite_record.py\"}",
+      "t_offset_s": 286.689
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_g77iea2h/repo; python3 - <<'E'\\np='scripts/suite_record.py'\\ns=open(p).read()\\nold=\\\"\\\"\\\"    counts = parse(log_text)\\n    if not counts:\\n        raise SystemExit(f\\\"no pytest summary line in {log}: nothing to record\\\")\\n\\\"\\\"\\\"\\nnew=\\\"\\\"\\\"    counts = parse(log_text)\\n    if not counts:\\n        raise SystemExit(",
+      "t_offset_s": 305.45
+    },
+    {
+      "name": "Write",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_g77iea2h/repo/bench/tests/test_an_unmarked_partial_log_cannot_be_recorded_2026-11-30.py\", \"content\": \"\\\"\\\"\\\"An UNMARKED partial log cannot be recorded as the full suite.\\n\\nThe partial sentinel defends only a log that carries it. These cases carry no\\nsentinel at all -- a `-k` run, a `--lf` re-run, a hand-truncated",
+      "t_offset_s": 316.147
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_g77iea2h/repo; python3 -m pytest -q -p no:cacheprovider bench/tests/test_an_unmarked_partial_log_cannot_be_recorded_2026-11-30.py 2>&1 | tail -4; echo \\\"--- mutation: floor disabled\\\"; sed 's/    _refuse_short_coverage(log, counts)$/    pass/' scripts/suite_record.py > /tmp/seatfable/sr_mut.py; cp scripts/suite_re",
+      "t_offset_s": 322.346
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_g77iea2h/repo; ls -ld bench/tests; touch bench/tests/_probe 2>&1; rm -f bench/tests/_probe\"}",
+      "t_offset_s": 326.938
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_g77iea2h/repo; cat > bench/tests/test_an_unmarked_partial_log_cannot_be_recorded_2026-11-30.py <<'PYEOF'\\n\\\"\\\"\\\"An UNMARKED partial log cannot be recorded as the full suite.\\n\\nThe partial sentinel defends only a log that carries it. These cases carry no\\nsentinel at all -- a `-k` run, a `--lf` re-run, a hand-trun",
+      "t_offset_s": 339.783
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_g77iea2h/repo; head -c 400 resources/suite_record.json; echo; L=/Users/georgejackson/Developer_Projects/Constraint_Engineering/resources/suite_record.json; sha256sum $L | cut -c1-16; wc -c < $L\"}",
+      "t_offset_s": 347.708
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_g77iea2h/repo; cp /Users/georgejackson/Developer_Projects/Constraint_Engineering/resources/suite_record.json resources/suite_record.json; sha256sum resources/suite_record.json | cut -c1-16\"}",
+      "t_offset_s": 350.96
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_g77iea2h/repo; T=bench/tests/test_an_unmarked_partial_log_cannot_be_recorded_2026-11-30.py; python3 - <<'E'\\np='bench/tests/test_an_unmarked_partial_log_cannot_be_recorded_2026-11-30.py'\\ns=open(p).read()\\nold=s[s.index(\\\"def test_the_live_record_is_never_written_from_pytest\\\"):]\\nnew='''def test_the_live_record_i",
+      "t_offset_s": 365.528
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_g77iea2h/repo; T=bench/tests/test_an_unmarked_partial_log_cannot_be_recorded_2026-11-30.py\\npython3 - <<'E'\\np='bench/tests/test_an_unmarked_partial_log_cannot_be_recorded_2026-11-30.py'\\ns=open(p).read()\\ns=s.replace('''    \\\"12 passed, 18300 deselected in 20.00s\\\",                # -k filtered\\n''','''    \\\"12 p",
+      "t_offset_s": 376.384
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_g77iea2h/repo; F=bench/tests/test_his_ruling_reaches_the_report_2026-10-19.py; grep -n \\\"_FIG =\\\\|_PATHISH =\\\\|_DATE\\\" -A3 $F | head -20; sed -n 160,200p $F; grep -n \\\"def test_no_two_live_decisions_restate\\\" -A40 $F | head -50\"}",
+      "t_offset_s": 380.251
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_g77iea2h/repo; F=bench/tests/test_his_ruling_reaches_the_report_2026-10-19.py; python3 -m pytest -q -p no:cacheprovider \\\"$F::test_no_two_live_decisions_restate_the_same_measurement\\\" 2>&1 | grep -o \\\"[0-9]* pair(s).*\\\" | cut -c1-900; python3 - <<'E'\\nimport re\\n_FIG = re.compile(r\\\"\\\\d[\\\\d,]*\\\\.?\\\\d*%?\\\")\\nD=re.c",
+      "t_offset_s": 391.702
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_g77iea2h/repo; F=bench/tests/test_his_ruling_reaches_the_report_2026-10-19.py; cp $F /tmp/seatfable/ruling_orig.py; python3 - <<'E'\\np='bench/tests/test_his_ruling_reaches_the_report_2026-10-19.py'\\ns=open(p).read()\\nold='''def _figures(s: str) -> set[str]:\\n    \\\"\\\"\\\"The MEASUREMENTS in a line, with file paths re",
+      "t_offset_s": 413.162
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_g77iea2h/repo; python3 - <<'E'\\nimport ast,textwrap\\nsrc=open('scripts/the_failed_load_mutations_2026-11-24.py').read()\\nsubj=open('scripts/build_decisions_file_2026-11-07.py').read()\\nlines=src.splitlines(keepends=True)\\ni=next(n for n,l in enumerate(lines) if l.startswith('ROOT ='))\\ndeferred=''.join(lines[:i])+",
+      "t_offset_s": 466.44
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_g77iea2h/repo; P=scripts/the_failed_load_mutations_2026-11-24.py; cp $P /tmp/seatfable/fl_orig.py; python3 - <<'E'\\nimport io,tokenize\\np='scripts/the_failed_load_mutations_2026-11-24.py'\\nsrc=open(p).read()\\nlines=src.splitlines(keepends=True)\\n# lines that are CONTINUATIONS inside a multi-line string literal: ne",
+      "t_offset_s": 487.189
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_g77iea2h/repo; python3 scripts/the_line_cap_guard_mutations_2026-11-06.py 2>&1 | tail -8; grep -c \\\"__main__\\\" scripts/the_line_caps_were_never_his_2026-11-06.py; grep -n \\\"_responses_label\\\" bench/tests/test_cdsfl_recover_repairs.py | head -3\", \"timeout\": 600000}",
+      "t_offset_s": 494.321
+    }
+  ],
+  "n_tool_calls": 30,
+  "stopped_reason": null,
+  "tool_iterations": null,
+  "elapsed_s": 629.9,
+  "response": "# Panel review, seat `fable`: chunked suite, Items 1\u20133, and amendment A2\n\nThree things you should know first:\n\n- **Item 1's producer measures nothing.** It silences every `one`, not only the pronouns.\n- **15 mutation harnesses write to your live tree.** Each one hardcodes `/Users/georgejackson/Developer_Projects/Constraint_Engineering`, and that path is reachable from this sandbox.\n- **I overwrote the sandbox's `resources/suite_record.json` once.** One of my own mutations did it: the test guarding against that write wrote it before it asserted. I restored it by reading the live copy, which matched the dispatch stamp `f468103c0d5d4b5c`, and confirmed the hash again at the end.\n\n## What I ran\n\n**`which_8_guards`** reproduces the brief: 22 tables, envelope [0.538513, 0.728143], observed-only point 0.715404, 8 of 364 = 0.021978.\n\n**`the_note_standard_leak`** reproduces: 11 of 22, 1.833333 per day, t-interval [1.404903, 2.261764], Poisson [0.784451, 2.811720].\n\n**`a_pronominal_one`** does not reproduce. My run gave **509 of 1014 = 0.501972, 14 files**, against the brief's 75 of 167 and 13 files. My run wins. That figure is also an artefact of a bug in the producer (Item 1 below). After my fix it reads **162 of 1014 = 0.159763, Wilson [0.138502, 0.183593], 8 files clear**.\n\n**`the_line_cap_guard_mutations`** gave 5 of 5 red, subject restored byte-identically. `the_line_caps_were_never_his` now has 3 `__main__` occurrences.\n\n**`the_failed_load_mutations` (original) was NOT run, deliberately.** Its `ROOT` is your live tree, so running it from here would have mutated your working copy. I ran my repaired version instead (Item 2).\n\n**`the_partial_suite_mutations` was NOT run** for the same reason: `REPO` is hardcoded at line 27. Its \"6 of 6\" describes your live tree, not the staged copy. I ran its guard test directly: 23 passed.\n\n**Not measured by me:** the `_responses_label()` per-call cost and total that the brief asked to be measured. I did not time it, so that claim is still unverified.\n\n## 1. VERDICT: UNDECIDED for the withdrawn claim; CONFIRMED-with-limits for the diagnostic claim\n\nAs a diagnostic that picks which files to re-run, chunking is sound in one direction. A failure seen inside one chunk process is a real failure under some test order, and re-running it monolithically settles it. Where it is not sound is in clearing files. A green chunk does not show the file is green in one process. The cause is test pollution: an earlier file in the single process leaves state behind that later files then depend on. A chunk boundary removes that state, so chunking can miss these failures.\n\nI ran no chunk-versus-monolith comparison, so equivalence is unmeasured, not refuted. **Refuted by:** the cheap measurement below finding 0 disagreements across several runs.\n\n## 2. ORDER_DEPENDENCE\n\n**Strongest mechanism:** state shared through `sys.modules`. Of the files I read:\n\n- 2 guards `exec_module` scripts that define `_iv`.\n- `test_operational_scripts.py` loads all 893 scripts.\n- The `test_a_failed_load` guard exists precisely because a failed load leaves a half-built module in `sys.modules`.\n\nIn one process, whichever file loads a script first decides which module object every later test sees. In 83 processes, each chunk loads its own. Module-level writes (Item 2) are the same thing: in one process, a write from an earlier file is visible to every later file.\n\n**Cheap measurement:** run `test_operational_scripts.py` together with each chunk in one process, then each chunk alone, and diff the FAILED sets. That is 83 small runs, not a board. Alternatively, run pytest with `-p random_order` on two seeds over the 22 failing files and diff the results.\n\n## 3. Items 1\u20133\n\n### ITEM 1: the producer is broken, and the candidate does hide real counts\n\n**The bug.** `CANDIDATE.match(t)` tests the regex against the bare token `t`. The regex's lookahead (it checks what follows `one`) then sees only end-of-string, so every `one` matches. I checked this: `CANDIDATE.match(\"one\")`, `(\"One\")` and `(\"ONE\")` all return `True`. So \"silences `one` and 0 other tokens\" was true only because the producer silenced every `one`; it never tested pronoun against count.\n\n**The fix, in the file.** I added `_in_context(sentence)` to `scripts/a_pronominal_one_is_not_a_count_2026-11-30.py`. It applies the candidate at the token's position in its sentence. Re-run: 162 silenced (not 509), and only 8 files clear (not 14).\n\n**Yes, it hides counts.** These are hits it silences in the live corpus:\n\n- \"**ON 2 \u2026 GROUNDS.** One is EPISTEMIC\" \u2014 `CDSFL_MASTER_TASK_LIST.md`\n- \"ONE IS BUILT, ONE IS MEASURED\" \u2014 `CDSFL_MASTER_TASK_LIST.md`\n- \"All 122 now satisfy at least one.\" \u2014 `PARKED_FOR_THE_FOUNDER.md`\n\nSentences I constructed that it would also silence: \"Of the 6 seats, one was paid.\" (a count followed by an auxiliary) and \"one or three runs\" (the candidate's `or` alternative is wider than the existing `one or (two|more|the other)` allowance).\n\n**On A3: no change of position.** That the hits accrue daily argues for fixing the generators, which already author these sentences, not for widening the lint so it also hides counts. The context-corrected candidate clears 8 of the 11 failing generated files, not all of them. I did not land a lint change. **Refuted by:** the context-applied candidate silencing 0 count sentences in a hand-labelled sample of the 162.\n\n### ITEM 2: a sound mechanical repair exists, and I tested it\n\n**Why 3 of 3 became 0 of 3.** Moving the body into `main()` by re-indenting every line also re-indents the inside of the triple-quoted `FIXED` and `MUTATIONS` strings. That changes their values, so the anchor no longer occurs in the subject file and every mutation SKIPs. The harness still prints \"0 of 3\" and exits 0.\n\nMeasured with `ast`: anchor count is 1 with the original literal and **0 with the re-indented one**.\n\n**The repair** is in `scripts/the_failed_load_mutations_2026-11-24.py`:\n\n- Indent using `tokenize`, never touching lines inside a multi-line string.\n- Derive `ROOT` from `__file__`.\n- Return non-zero unless `red == len(MUTATIONS)`, so a missed anchor fails loudly.\n\nResults:\n\n- The `FIXED` literal compares equal before and after the transform.\n- Importing the file runs no body.\n- `python3 scripts/the_failed_load_mutations_2026-11-24.py` printed `RED` \u00d73, `subject restored byte-identically: True`, `3 of 3 mutations turned the guard red`, `rc=0`.\n- The subject's sha256 was `1e08200e340e5cd0` before and after.\n\n**Limits.**\n\n- The same transform applies mechanically to the other 8 module-level writers, but I applied it to 1. The other 8 are unverified.\n- The hardcoded live path is in 15 harnesses and needs fixing in each file.\n- I did not run `test_operational_scripts.py`.\n\n**Refuted by:** any of the remaining 8 scripts dropping to a lower red-count after the same transform.\n\n### ITEM 3: stripping dates is the right repair, but `\\b20\\d\\d-\\d{2}-\\d{2}\\b` is incomplete\n\n**The colliding pair.** `task:B222` / `task:B227` scored 0.75 on `['11', '2026', '24.']`.\n\n**Stripping does not blind the check; it makes it more sensitive.** A restatement that differs only by its date scores 0.5 raw and 1.0 stripped, because a differing date only ever added to the union, never to the shared set. The anti-vacuity fixture scores 0.6364 both ways. Its docstring says 0.6000; that is a separate small error.\n\n**The gap.** The trailing `\\b` leaves `2026-11-30T10:45` and `2026-11-30_GENERATED` unstripped, because `T` and `_` are word characters. I removed the trailing `\\b` and added `test_a_shared_date_is_not_a_shared_measurement` to `bench/tests/test_his_ruling_reaches_the_report_2026-10-19.py`.\n\n| Run | Result |\n|---|---|\n| Fixed | 13 passed |\n| Mutation: date strip removed | 2 failed (the new test and the live-data test) |\n| Mutation: trailing `\\b` restored | 1 failed (the new test) |\n\n**Remaining defect, not fixed:** `_FIG` captures `24.` with its trailing full stop as its own token.\n\n**Refuted by:** a live pair whose only real shared measurement is a date-shaped figure.\n\n## A2: break attempts\n\n**(a) The producer half is close to decoration.** Each chunk line the runner writes ends in a pytest-shaped tail, e.g. `rc=0  12 passed in 9.10s`. With the recorder half reverted, `parse()` takes the last such line, so the producer half's suppression does not decide the outcome. I built that exact log: what refused it was `parse()` rejecting the unknown word `MiB`, which is an accident of the line's format. No measurement shows the composition beats the recorder half alone, so by the brief's own standard it is not justified.\n\n**(b) Undefended until now:** a `-k` run, a `--lf` re-run, a hand-truncated tail, and any log that lost the sentinel. Leaving these open was negligent, not honest. The fix is cheap and does not depend on a marker: a coverage floor in `record()` (fix below).\n\n**(c) How the sentinel gets lost:**\n\n- `tail -n 20 log > x` drops it, because the sentinel is written above the summary.\n- Copying only the summary line drops it.\n- A run killed before `aggregate_lines` executes never writes it.\n\n**My fix, in `scripts/suite_record.py`:**\n\n- **Coverage floor.** Refuse when the executed total is below 0.95 of the last record's total.\n- **Deselection check.** Refuse when anything was deselected.\n- **Write guard.** Refuse to write the default `RECORD` path while `PYTEST_CURRENT_TEST` is set.\n\nThis answers the redirect question: redirecting in one test module is not enough. The guard must sit in `record()`, where it covers every caller. I proved that on myself: my first version of the write-guard test used the real path, and under its mutation it wrote `exit_code 0, passed 18400` into the sandbox record. The test now uses a stand-in file.\n\nThe falsifier is `bench/tests/test_an_unmarked_partial_log_cannot_be_recorded_2026-11-30.py`:\n\n| Run | Result |\n|---|---|\n| Fixed | 6 passed |\n| Mutation A: floor call removed | 3 failed |\n| Mutation B: write guard off | 1 failed |\n| Mutation C: deselection check off | 1 failed |\n| Existing guard `test_a_partial_suite_cannot_be_recorded_2026-11-30.py` | 23 passed |\n| Control: recorder half reverted, 48-pass log | REFUSED by the floor |\n| `resources/suite_record.json` | `f468103c0d5d4b5c` before and after |\n\n**Refuted by:** a legitimate full run whose executed count falls more than 5% below the previous record, e.g. a mass deletion of tests, which the floor would wrongly refuse.\n\n## 4. STRONGEST_FALSIFICATION\n\nHardcoded live-tree paths in 15 `*_mutations_*.py` scripts. At least one, `the_failed_load_mutations`, has no `__main__` guard, and `test_operational_scripts.py` loads every script. So a suite run from any checkout or sandbox mutates the founder's live tree, and a kill strands the change. That fits the 2026-11-30 incident where 4 tracked files were left mutated. Every \"N of N\" these harnesses report is also a measurement of the live tree, not of the staged artefact.\n\n## Disagreement\n\n**Item 1's headline is wrong.** \"Silences `one` and 0 other tokens, clears 13 files\" is a reading of a producer that tested the bare token. The comparable figures are 162 silenced and 8 files cleared, and the candidate does hide counts.\n\n**A3 overweights Item 1 as a reason to change the lint.** Half the failures being one recurring finding is an argument to fix the generators.\n\n**A2 asserts a composition without the measurement its own standard requires.** The producer half's apparent defence in a full log is the accidental `MiB` refusal.\n\n**Section 2 is unsafe to run blind.** Running two of its listed producers would have written to the founder's live tree.\n\n**Item 3's proposed regex is too narrow.** Without the fix above, datetime-form and underscore-suffixed dates still collide.\n\nTRIAGE | Mutation harnesses hardcode live repo path; module-level writers mutate founder tree on import | severity=CRITICAL | escalate=NONE | why=Fifteen harnesses write the live tree from any checkout and their verdicts describe the wrong tree\nTRIAGE | Pronoun-one producer tests bare token, so silences every 'one' including counts | severity=CRITICAL | escalate=NONE | why=Live gate change judged on a vacuous measurement; real counts are hidden by the candidate\nTRIAGE | suite_record.record accepts unmarked partial logs (-k, --lf, truncated tail) | severity=CRITICAL | escalate=NONE | why=A partial run can still be recorded as a green full suite and pass the experiment preflight\nTRIAGE | Producer half of the partial-run composition is not shown to add anything | severity=NON_CRITICAL | escalate=NONE | why=Per-chunk lines are pytest-shaped and only an accidental MiB refusal stops them\nTRIAGE | Re-indent deferral changes multi-line string literals; harness reports 0/N with exit 0 | severity=CRITICAL | escalate=NONE | why=Explains the 3/3 to 0/3 collapse; a missed anchor read as a silent pass\nTRIAGE | Proposed date-strip regex misses ISO datetimes and underscore-suffixed dates | severity=NON_CRITICAL | escalate=NONE | why=Trailing word boundary leaves 2026-11-30T10:45 and _GENERATED dates as figures\nTRIAGE | Chunked green does not clear a file of order-dependent failure | severity=NON_CRITICAL | escalate=NONE | why=Per-process isolation hides failures caused by state left by earlier files; unmeasured",
+  "t_start_epoch": 1796036224.238042,
+  "t_end_epoch": 1796036854.103041,
+  "attempts": [
+    {
+      "attempt": 1,
+      "path": "/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_g77iea2h/repo",
+      "built": false
+    }
+  ]
+}

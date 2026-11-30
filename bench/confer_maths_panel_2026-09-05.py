@@ -803,6 +803,31 @@ SYSTEM = (
     "NO COMPELLED CONVERGENCE. Return YOUR verdict and YOUR strongest falsification. "
     "Do not attempt to agree with the other seats. Disagreement is preserved as "
     "information.\n\n"
+    # ★ THE DISAGREEMENT SECTION REACHES EVERY SEAT BY CONSTRUCTION (2026-11-30).
+    # The sentence above states the POLICY -- disagreement is preserved -- and
+    # never asked a seat to WRITE a labelled section. Section P5 is measured over
+    # the archive by `carries_disagreement`, which requires a SECTION about
+    # disagreeing with a non-empty body, and the only place that was ever asked
+    # for was each round's HAND-WRITTEN BRIEF.
+    #
+    # MEASURED 2026-11-30: 274 of 283 archived replies carry one, and the 9 that
+    # do not are spread over 6 rounds between 2026-11-22 and 2026-11-26 whose
+    # briefs mention disagreement only 1 to 3 times in passing. Those 9 replies
+    # run from 1,130 to 34,472 characters, so the seats were not silent -- they
+    # were never asked for the section. Every one is recorded with its cause in
+    # `bench/directives/universal/section_p_shortfalls.json`.
+    #
+    # This is the same argument the founder made on 2026-10-02 about the 3
+    # formal standards: "These principles should be mechanically written into
+    # all panel dispatches and not just this single dispatch." There is 1 brief
+    # builder PER ROUND, so a requirement placed in a builder reaches exactly 1
+    # round; a requirement placed here reaches all of them.
+    "AND SAY WHERE YOU DISAGREE, UNDER THAT HEADING. Your reply must carry a "
+    "section headed WHERE I DISAGREE, naming what you disagree with -- another "
+    "seat, CC1's analysis, the brief's own framing, or the measurement -- and "
+    "why. If you genuinely disagree with nothing, say what would have changed "
+    "your verdict instead; an empty section, or one reading \"none\", is not a "
+    "disagreement and is recorded as a shortfall.\n\n"
     "You are expected to declare the reasoning SOUND where it is. This panel is not "
     "scored on finding faults, and a clean verdict backed by derivation is as useful "
     "as a refutation.\n\n"
@@ -1187,8 +1212,25 @@ def _validate_brief_or_refuse() -> None:
         print(f"panel: brief has {len(problems)} unmet check(s), dispatching anyway "
               f"because PANEL_BRIEF_UNCHECKED is set", file=sys.stderr)
         return
-    print(f"panel: REFUSED — {BRIEF} fails {len(problems)} required check(s) and "
-          f"3 of the 5 seats are paid:", file=sys.stderr)
+    #: ★ THE SEAT COUNTS ARE READ FROM THE LIVE ROSTER, NOT TYPED. Until
+    #: 2026-11-30 this line printed the literal "3 of the 5 seats are paid" on
+    #: EVERY refusal, whatever the round's roster was. A free 2-seat round
+    #: refused on a brief defect was told 3 of its seats were paid, and the
+    #: reader went looking for a seat-constraint mechanism that was already
+    #: working correctly. A typed number inside a live message is a stored
+    #: verdict outvoting a live predicate, and the cost here was paid in
+    #: attention rather than in money.
+    #:
+    #: `MODELS` is rebound by `main()` through `select_models` before any
+    #: dispatch, so by the time this runs it IS the round's roster.
+    _roster = list(MODELS)
+    _paid_here = [n for n, _m, _r in _roster if n not in FREE_SEATS]
+    _seats = (f"{len(_paid_here)} of this round's {len(_roster)} seat(s) "
+              f"{'is' if len(_paid_here) == 1 else 'are'} paid"
+              + (f" ({', '.join(_paid_here)})" if _paid_here else
+                 ", so nothing is spent on the re-dispatch"))
+    print(f"panel: REFUSED — {BRIEF} fails {len(problems)} required check(s); "
+          f"{_seats}:", file=sys.stderr)
     for p in problems:
         print(f"  - {p}", file=sys.stderr)
     print("  format: bench/directives/universal/panel_brief_template.md", file=sys.stderr)

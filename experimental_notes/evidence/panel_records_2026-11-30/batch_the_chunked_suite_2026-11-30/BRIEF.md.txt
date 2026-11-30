@@ -6,6 +6,34 @@ This is a BLIND round. Answer without seeing the other seat.
 
 **Your task is to find what is WRONG, not to confirm what is right.**
 
+
+## ARTEFACT STAMPS AT DISPATCH
+
+Each seat's copy is a photograph taken when its sandbox was staged. These
+are the sha256 digests and modification times of every artefact this brief
+names, AS DISPATCHED. If an artefact has changed since, a seat's reading of
+it was correct against the state below and must not be read as an error
+against a later state. Recompute with `sha256sum <path>` to compare.
+
+| artefact | sha256 (first 16) | bytes | modified (UTC) |
+|---|---|---|---|
+| `scripts/which_8_guards_carry_the_board_2026-11-30.py` | `eff0d05e5b9ab663` | 7266 | 2026-11-30T01:55:08+00:00 |
+| `scripts/a_pronominal_one_is_not_a_count_2026-11-30.py` | `0c11fd541dc27759` | 6881 | 2026-11-30T05:14:55+00:00 |
+| `scripts/the_line_caps_were_never_his_2026-11-06.py` | `8108ab92981fe8d0` | 8956 | 2026-11-30T01:17:10+00:00 |
+| `bench/tests/test_cdsfl_recover_repairs.py` | `883168f1364f3c1f` | 47752 | 2026-11-29T13:57:47+00:00 |
+| `scripts/the_line_cap_guard_mutations_2026-11-06.py` | `6a7bbb3c72f45d9f` | 5341 | 2026-11-30T01:15:42+00:00 |
+| `scripts/the_failed_load_mutations_2026-11-24.py` | `ca810fc84d73517f` | 2885 | 2026-11-30T02:16:05+00:00 |
+| `experimental_notes/data/morning_report_decisions.json` | `6cb454f77312940d` | 405547 | 2026-11-30T05:39:30+00:00 |
+| `bench/tests/test_operational_scripts.py` | `d98de9dc3400be60` | 90842 | 2026-11-22T16:26:40+00:00 |
+| `bench/tests/test_his_ruling_reaches_the_report_2026-10-19.py` | `f28fb5c97615dcd5` | 13395 | 2026-11-04T09:03:02+00:00 |
+| `scripts/suite_record.py` | `02f9d50e7c0e5969` | 17590 | 2026-11-30T10:35:37+00:00 |
+| `bench/reference_runner_v3.py` | `fe87bb1d573e1802` | 1298488 | 2026-11-30T00:58:43+00:00 |
+| `scripts/chunked_suite_2026-11-30.py` | `3f9018cd188063c8` | 26789 | 2026-11-30T10:35:37+00:00 |
+| `bench/tests/test_a_partial_suite_cannot_be_recorded_2026-11-30.py` | `ae6418647567dede` | 20486 | 2026-11-30T10:35:20+00:00 |
+| `scripts/the_partial_suite_mutations_2026-11-30.py` | `38b308ab393fdb8a` | 5944 | 2026-11-30T10:32:20+00:00 |
+| `resources/suite_record.json` | `f468103c0d5d4b5c` | 2934 | 2026-11-30T10:34:50+00:00 |
+| `scripts/the_note_standard_leak_2026-11-30.py` | `a93dcf9df9365324` | 8167 | 2026-11-30T10:45:02+00:00 |
+
 ## REQUIRED SECTION 1 — The question
 
 **The founder asked for the full test suite to be run in CHUNKS, and said the
@@ -44,14 +72,14 @@ earlier test in the same process already imported something will pass in 1
 process and fail in 83 — or the reverse. No measurement has been taken of how
 many of this suite's 18,419 tests are order-dependent.
 
-<!-- figure: the share of board cost carried by 8 guard files, lower bound | scripts/which_8_guards_carry_the_board_2026-11-30.py | 0.550993 -->
-<!-- figure: the share of board cost carried by 8 guard files, upper bound | scripts/which_8_guards_carry_the_board_2026-11-30.py | 0.723578 -->
+<!-- figure: the share of board cost carried by 8 guard files, lower bound | scripts/which_8_guards_carry_the_board_2026-11-30.py | 0.538513 -->
+<!-- figure: the share of board cost carried by 8 guard files, upper bound | scripts/which_8_guards_carry_the_board_2026-11-30.py | 0.728143 -->
 <!-- figure: those 8 as a fraction of all board guard files | scripts/which_8_guards_carry_the_board_2026-11-30.py | 0.021978 -->
-<!-- figure: spelled-number findings the pronoun exemption silences | scripts/a_pronominal_one_is_not_a_count_2026-11-30.py | 0.402597 -->
-<!-- figure: the observed-only point that must not be quoted alone | scripts/which_8_guards_carry_the_board_2026-11-30.py | 0.712515 -->
+<!-- figure: spelled-number findings the pronoun exemption silences | scripts/a_pronominal_one_is_not_a_count_2026-11-30.py | 0.449102 -->
+<!-- figure: the observed-only point that must not be quoted alone | scripts/which_8_guards_carry_the_board_2026-11-30.py | 0.715404 -->
 
-**THE 8 SLOW GUARDS, derived rather than recalled.** From 19 retained board
-duration tables, 8 of 364 guard files carry between 0.550993 and 0.723578 of all
+**THE 8 SLOW GUARDS, derived rather than recalled.** From 22 retained board
+duration tables, 8 of 364 guard files carry between 0.538513 and 0.728143 of all
 attributed board cost. The interval is censoring-aware: the tables keep only the
 25 slowest entries per board, so a file absent from a board is bounded above by
 that board's 25th place. The observed-only point declared above was quoted to the founder and sits in
@@ -91,9 +119,9 @@ does", "has been given one" — where the guard accuses correct English. A minor
 are genuine COUNTS — "One seat", "ONE call", "one rule", "One real condition" —
 which the founder's `no-word-numbers` ruling requires in digits. The 4 counts are
 authored in `experimental_notes/data/morning_report_decisions.json` and are
-FIXED there. The proposed lint change silences 62 of 154 findings across 800
+FIXED there. The proposed lint change silences 75 of 167 findings across 805
 notes, silences `one` and **0** other tokens, leaves `five`, `two`, `seven one`
-and `ten thousand million million` standing, and clears 11 files.
+and `ten thousand million million` standing, and clears 13 files.
 **Does it hide a real count anywhere? Construct a sentence where it does.**
 
 **ITEM 2 — REFUTED TWICE, AND THE HAZARD IS OBSERVED, NOT HYPOTHESISED.** 9
@@ -166,3 +194,90 @@ Return, field by field:
 Stop when you have run the producers, taken a position on the central claim and
 on all 3 items, and stated what would refute each. Do not pad. Disagreement with
 the other seat is kept as information, not smoothed to consensus.
+
+## AMENDMENT, 2026-11-30 10:45 GMT — APPENDED, NOT REWRITTEN
+
+This brief was written at 02:20 and validated at 05:00. 3 things changed between
+then and dispatch, and they are added here rather than edited into the sections
+above so the record shows what the seats were originally asked.
+
+**A1 — THE CENTRAL CLAIM OF SECTION 1 IS WITHDRAWN BY ITS AUTHOR.** A chunked
+run will NOT be recorded as the full-suite record. 2 reasons, both found this
+morning: `scripts/suite_record.py:record` stamps every record with the
+MONOLITHIC command string, so recording a chunked log misattributes it; and the
+order-dependence gap Section 1 names is unmeasured, so equivalence is unproven.
+The monolithic command the record already claims will be run instead.
+**Section 5 field 1 is still wanted** — the verdict now bears on whether chunking
+is sound as a DIAGNOSTIC that selects which files to re-run, which is a weaker
+claim than the one withdrawn. Say if the weaker claim fails too.
+
+**A2 — A NEW LIVE GATE CHANGE, LANDED IN THE WORKING TREE AND NEEDING YOUR
+REVIEW.** The partial-run warning Section 1 quotes was prose a human reads while
+the machine recorded the opposite. Confirmed by execution: a run of chunks 80 to
+83 emitted the summed tail `48 passed in 45.00s`, `suite_record.parse()` read it
+as failed=0 and derived exit code 0, and **48 tests of about 18,400 would have
+been recorded as a GREEN FULL SUITE**. The preflight at
+`bench/reference_runner_v3.py` refuses an experiment on a non-green record and
+its only override is forbidden here, so that record is the single gate between a
+partly-verified harness and a run whose result must be discarded.
+
+The repair is in 2 halves, and it is offered as a COMPOSITION, which under the
+standard in Section 3 requires a measurement rather than a judgement:
+  - PRODUCER: `scripts/chunked_suite_2026-11-30.py:aggregate_lines` emits no
+    pytest-shaped tail on a partial run;
+  - RECORDER: `scripts/suite_record.py:record` refuses any log carrying
+    `PARTIAL_SENTINEL`, defined once in the recorder and IMPORTED by the runner.
+The claimed named property is: *a partial chunked run cannot be recorded as a
+full suite even if exactly one half is reverted.*
+`bench/tests/test_a_partial_suite_cannot_be_recorded_2026-11-30.py` reverts each
+half in turn and carries a control in which both are reverted and the false green
+returns. `scripts/the_partial_suite_mutations_2026-11-30.py` reports 6 of 6.
+
+**BREAK THIS, specifically:** (a) is the composition genuinely better than the
+recorder half alone, or is the producer half decoration? (b) name a partial log
+this does NOT defend — a `-k` filtered run, a `--lf` re-run, a hand-truncated
+tail — and say whether leaving those undefended is honest or negligent; (c) the
+sentinel is a STRING in a log, so name a way a partial run loses it.
+
+**AND A SELF-INFLICTED FAILURE THAT BELONGS IN YOUR REVIEW.** The first version
+of that guard wrote the false green into the LIVE record. 3 of 7 `record()` call
+sites relied on `pytest.raises(SystemExit)` to stop before the write, so under a
+mutation removing the refusal, `record()` ran to completion against the real
+path; `resources/suite_record.json` read `exit_code: 0, passed: 48` at HEAD until
+it was restored from git. An autouse fixture now redirects the path for the whole
+module. **Is redirecting sufficient, or should `record()` itself refuse to write
+when it detects it is running under pytest?**
+
+**A3 — THE FAILURE SET MOVED, AND HALF OF IT IS A LEAK RATHER THAN A BACKLOG.**
+Re-running the formerly-failing files at HEAD gives **22 failed, 601 passed**.
+<!-- figure: the note-standard share of current suite failures | scripts/the_note_standard_leak_2026-11-30.py | 0.500000 -->
+11 of the 22 are Item 1's rules 27 and 28 on GENERATED report files, 2 of them
+dated today, accruing at a mean of 1.833333 per day over a 7-day span,
+95 per cent t-interval [1.404903, 2.261764], with a scipy exact Poisson rate
+interval of [0.784451, 2.811720] per day on 11 events. So Item 1 is not 1 of 3
+items of equal weight: it is half the suite's current failures AND it grows while
+undecided. **Does that change your position on Item 1? Say so if it does not.**
+
+## AMENDMENT 2, 2026-11-30 10:52 GMT — THE DISPATCHER REFUSED THIS BRIEF, CORRECTLY
+
+The first dispatch attempt was REFUSED on 4 declared figures, and the refusal was
+right: none of the 4 reproduced. Re-running both producers gave different numbers,
+and the brief's were left over from 02:20.
+
+  board-cost envelope : [0.550993, 0.723578] -> [0.538513, 0.728143]  (19 -> 22 tables)
+  observed-only point : 0.712515 -> 0.715404
+  pronoun exemption   : 62 of 154 = 0.402597 -> 75 of 167 = 0.449102  (800 -> 805 notes)
+  files going clean   : 11 -> 13
+
+**WHY EACH MOVED, because the reasons are themselves evidence.** The envelope
+widened because this morning's board added duration tables, so the censoring
+bound has more data. **The pronoun figure moved for exactly the reason Amendment
+A3 calls a leak**: today's 2 new generated reports added findings to both the
+numerator and the denominator. The share ROSE, so the exemption now clears MORE
+than when it was first measured, and 13 files would go fully clean against 11
+currently-failing parametrised cases.
+
+**THIS IS NOT A CORRECTION OF THE ITEMS, IT IS EVIDENCE FOR ITEM 1.** A figure
+that moves twice in 9 hours is a figure about a moving object. Treat every number
+above as current-as-of-dispatch and RE-RUN the producers yourself, which Section 2
+already requires. If your run disagrees with these, YOUR RUN WINS and say so.

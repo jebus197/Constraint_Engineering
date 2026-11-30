@@ -66,13 +66,28 @@ def copy_of_the_list(tlm, tmp_path):
 # ─────────────────── the field is additive, not a break ───────────────────
 
 def test_all_existing_markers_still_parse(tlm):
-    """418 markers carry NO parent. A required group would stop every one."""
+    """Markers carry NO parent, bar the declared ones. A required group would
+    stop every one.
+
+    ★ THE COUNT MOVED FROM 0 TO 1 ON 2026-11-30, DELIBERATELY, which is what
+    this assertion's own message asks for. B296 -- the joint panel round
+    refuted my own central claim -- declares `parent: B292`, the full suite now
+    runs in 83 chunks, because it was found while discharging B292's owed joint
+    round. That is the field being USED for the first time rather than merely
+    existing, which is the additive standard's symmetric half satisfied.
+
+    IT IS A FLOOR ON THE TOTAL AND AN EXACT PIN ON THE PARENTED COUNT, so a
+    NEW undeclared parentage still turns this red and has to be justified here.
+    The depth limit of 3 is checked separately; at depth 1 it cannot fire.
+    """
     es = tlm.parse_entries()
     assert len(es) >= 418, len(es)
     assert all(hasattr(e, "parent") for e in es)
-    assert sum(1 for e in es if e.parent) == 0, (
-        "no live entry declares a parent yet; if one does, update this count "
-        "deliberately rather than loosening the assertion")
+    parented = sorted(e.ident for e in es if e.parent)
+    assert parented == ["B296"], (
+        f"the set of entries declaring a parent is {parented}, and only B296 "
+        f"is accounted for. Update this list deliberately, with the reason, "
+        f"rather than loosening the assertion")
 
 
 def test_the_live_list_is_still_coherent(tlm):

@@ -40,12 +40,10 @@ for _c in (pathlib.Path(__file__).resolve().parent, *pathlib.Path(__file__).reso
     if (_c / "_cli_help.py").is_file():
         sys.path.insert(0, str(_c))
         break
-from _cli_help import answer_help  # noqa: E402
 
 #: `takes_no_arguments=False` because this script HAS a parser: without it
 #: the helper's refusal fires before argparse sees `--round` and the flag
 #: is unreachable. `--help` is still answered here first.
-answer_help(__doc__, __file__, takes_no_arguments=False)
 
 SEVERITIES = ("CRITICAL", "NON_CRITICAL")
 ESCALATIONS = ("SAFETY", "LEGAL_ETHICAL", "IRREDUCIBLE",

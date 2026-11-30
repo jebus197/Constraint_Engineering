@@ -506,6 +506,195 @@
       "needs_founder": "whether a seat that replies substantively but omits the disagreement section should be re-prompted for it within the round, or whether the omission is itself information worth keeping. CC1 has no view it can support with evidence.",
       "held_by": "bench/tests/test_panel_conditions_are_met_2026-09-10.py",
       "recorded_at": "2026-10-15T05:03:20+01:00"
+    },
+    {
+      "condition": "P5",
+      "round": "panel_batches23_20261122T223441Z",
+      "seat": "cc2",
+      "what": "The reply is 22,873 characters and carries no section about disagreeing, so `carries_disagreement` returns False.",
+      "cause": [
+        "The requirement to EMIT a disagreement section was never in the dispatcher's",
+        "SYSTEM prompt. Measured 2026-11-30 against the runtime SYSTEM string of",
+        "39,960 characters: it carried the POLICY -- 'Disagreement is preserved as",
+        "information' -- and 0 instructions to write a labelled section. Section P5",
+        "is measured by `carries_disagreement`, which requires a SECTION about",
+        "disagreeing with a non-empty body, so the only surface that ever asked for",
+        "one was each round's HAND-WRITTEN BRIEF. The 6 rounds below mention",
+        "disagreement 1 to 3 times in passing prose and none asks for a section.",
+        "The seats were not silent: these replies run from 1,130 to 34,472",
+        "characters. They were not asked."
+      ],
+      "fixed": true,
+      "fix": "SYSTEM now carries 'AND SAY WHERE YOU DISAGREE, UNDER THAT HEADING', requiring a section headed WHERE I DISAGREE with a non-empty body, and stating that an empty one or 'none' is recorded as a shortfall. It is in SYSTEM rather than a brief builder because there is 1 builder per round, so a requirement in a builder reaches exactly 1 round (bench/confer_maths_panel_2026-09-05.py).",
+      "held_by": "bench/tests/test_panel_conditions_are_met_2026-09-10.py::TestP5DisagreementIsPreserved"
+    },
+    {
+      "condition": "P5",
+      "round": "batch1_autonomy_2026-11-22_joint",
+      "seat": "cc2",
+      "what": "The reply is 6,084 characters and carries no section about disagreeing, so `carries_disagreement` returns False.",
+      "cause": [
+        "The requirement to EMIT a disagreement section was never in the dispatcher's",
+        "SYSTEM prompt. Measured 2026-11-30 against the runtime SYSTEM string of",
+        "39,960 characters: it carried the POLICY -- 'Disagreement is preserved as",
+        "information' -- and 0 instructions to write a labelled section. Section P5",
+        "is measured by `carries_disagreement`, which requires a SECTION about",
+        "disagreeing with a non-empty body, so the only surface that ever asked for",
+        "one was each round's HAND-WRITTEN BRIEF. The 6 rounds below mention",
+        "disagreement 1 to 3 times in passing prose and none asks for a section.",
+        "The seats were not silent: these replies run from 1,130 to 34,472",
+        "characters. They were not asked."
+      ],
+      "fixed": true,
+      "fix": "SYSTEM now carries 'AND SAY WHERE YOU DISAGREE, UNDER THAT HEADING', requiring a section headed WHERE I DISAGREE with a non-empty body, and stating that an empty one or 'none' is recorded as a shortfall. It is in SYSTEM rather than a brief builder because there is 1 builder per round, so a requirement in a builder reaches exactly 1 round (bench/confer_maths_panel_2026-09-05.py).",
+      "held_by": "bench/tests/test_panel_conditions_are_met_2026-09-10.py::TestP5DisagreementIsPreserved"
+    },
+    {
+      "condition": "P5",
+      "round": "panel_joint_b23_b10_20261123T133529Z",
+      "seat": "cc2",
+      "what": "The reply is 34,472 characters and carries no section about disagreeing, so `carries_disagreement` returns False.",
+      "cause": [
+        "The requirement to EMIT a disagreement section was never in the dispatcher's",
+        "SYSTEM prompt. Measured 2026-11-30 against the runtime SYSTEM string of",
+        "39,960 characters: it carried the POLICY -- 'Disagreement is preserved as",
+        "information' -- and 0 instructions to write a labelled section. Section P5",
+        "is measured by `carries_disagreement`, which requires a SECTION about",
+        "disagreeing with a non-empty body, so the only surface that ever asked for",
+        "one was each round's HAND-WRITTEN BRIEF. The 6 rounds below mention",
+        "disagreement 1 to 3 times in passing prose and none asks for a section.",
+        "The seats were not silent: these replies run from 1,130 to 34,472",
+        "characters. They were not asked."
+      ],
+      "fixed": true,
+      "fix": "SYSTEM now carries 'AND SAY WHERE YOU DISAGREE, UNDER THAT HEADING', requiring a section headed WHERE I DISAGREE with a non-empty body, and stating that an empty one or 'none' is recorded as a shortfall. It is in SYSTEM rather than a brief builder because there is 1 builder per round, so a requirement in a builder reaches exactly 1 round (bench/confer_maths_panel_2026-09-05.py).",
+      "held_by": "bench/tests/test_panel_conditions_are_met_2026-09-10.py::TestP5DisagreementIsPreserved"
+    },
+    {
+      "condition": "P5",
+      "round": "panel_joint_b23_b10_20261123T133529Z",
+      "seat": "fable",
+      "what": "The reply is 22,675 characters and carries no section about disagreeing, so `carries_disagreement` returns False.",
+      "cause": [
+        "The requirement to EMIT a disagreement section was never in the dispatcher's",
+        "SYSTEM prompt. Measured 2026-11-30 against the runtime SYSTEM string of",
+        "39,960 characters: it carried the POLICY -- 'Disagreement is preserved as",
+        "information' -- and 0 instructions to write a labelled section. Section P5",
+        "is measured by `carries_disagreement`, which requires a SECTION about",
+        "disagreeing with a non-empty body, so the only surface that ever asked for",
+        "one was each round's HAND-WRITTEN BRIEF. The 6 rounds below mention",
+        "disagreement 1 to 3 times in passing prose and none asks for a section.",
+        "The seats were not silent: these replies run from 1,130 to 34,472",
+        "characters. They were not asked."
+      ],
+      "fixed": true,
+      "fix": "SYSTEM now carries 'AND SAY WHERE YOU DISAGREE, UNDER THAT HEADING', requiring a section headed WHERE I DISAGREE with a non-empty body, and stating that an empty one or 'none' is recorded as a shortfall. It is in SYSTEM rather than a brief builder because there is 1 builder per round, so a requirement in a builder reaches exactly 1 round (bench/confer_maths_panel_2026-09-05.py).",
+      "held_by": "bench/tests/test_panel_conditions_are_met_2026-09-10.py::TestP5DisagreementIsPreserved"
+    },
+    {
+      "condition": "P5",
+      "round": "panel_b14_b17_20261124T003645Z",
+      "seat": "cc2",
+      "what": "The reply is 16,434 characters and carries no section about disagreeing, so `carries_disagreement` returns False.",
+      "cause": [
+        "The requirement to EMIT a disagreement section was never in the dispatcher's",
+        "SYSTEM prompt. Measured 2026-11-30 against the runtime SYSTEM string of",
+        "39,960 characters: it carried the POLICY -- 'Disagreement is preserved as",
+        "information' -- and 0 instructions to write a labelled section. Section P5",
+        "is measured by `carries_disagreement`, which requires a SECTION about",
+        "disagreeing with a non-empty body, so the only surface that ever asked for",
+        "one was each round's HAND-WRITTEN BRIEF. The 6 rounds below mention",
+        "disagreement 1 to 3 times in passing prose and none asks for a section.",
+        "The seats were not silent: these replies run from 1,130 to 34,472",
+        "characters. They were not asked."
+      ],
+      "fixed": true,
+      "fix": "SYSTEM now carries 'AND SAY WHERE YOU DISAGREE, UNDER THAT HEADING', requiring a section headed WHERE I DISAGREE with a non-empty body, and stating that an empty one or 'none' is recorded as a shortfall. It is in SYSTEM rather than a brief builder because there is 1 builder per round, so a requirement in a builder reaches exactly 1 round (bench/confer_maths_panel_2026-09-05.py).",
+      "held_by": "bench/tests/test_panel_conditions_are_met_2026-09-10.py::TestP5DisagreementIsPreserved"
+    },
+    {
+      "condition": "P5",
+      "round": "panel_b14_b17_20261124T003645Z",
+      "seat": "fable",
+      "what": "The reply is 13,122 characters and carries no section about disagreeing, so `carries_disagreement` returns False.",
+      "cause": [
+        "The requirement to EMIT a disagreement section was never in the dispatcher's",
+        "SYSTEM prompt. Measured 2026-11-30 against the runtime SYSTEM string of",
+        "39,960 characters: it carried the POLICY -- 'Disagreement is preserved as",
+        "information' -- and 0 instructions to write a labelled section. Section P5",
+        "is measured by `carries_disagreement`, which requires a SECTION about",
+        "disagreeing with a non-empty body, so the only surface that ever asked for",
+        "one was each round's HAND-WRITTEN BRIEF. The 6 rounds below mention",
+        "disagreement 1 to 3 times in passing prose and none asks for a section.",
+        "The seats were not silent: these replies run from 1,130 to 34,472",
+        "characters. They were not asked."
+      ],
+      "fixed": true,
+      "fix": "SYSTEM now carries 'AND SAY WHERE YOU DISAGREE, UNDER THAT HEADING', requiring a section headed WHERE I DISAGREE with a non-empty body, and stating that an empty one or 'none' is recorded as a shortfall. It is in SYSTEM rather than a brief builder because there is 1 builder per round, so a requirement in a builder reaches exactly 1 round (bench/confer_maths_panel_2026-09-05.py).",
+      "held_by": "bench/tests/test_panel_conditions_are_met_2026-09-10.py::TestP5DisagreementIsPreserved"
+    },
+    {
+      "condition": "P5",
+      "round": "batch_depth_and_domain_cut_2026-11-26",
+      "seat": "cc2",
+      "what": "The reply is 8,332 characters and carries no section about disagreeing, so `carries_disagreement` returns False.",
+      "cause": [
+        "The requirement to EMIT a disagreement section was never in the dispatcher's",
+        "SYSTEM prompt. Measured 2026-11-30 against the runtime SYSTEM string of",
+        "39,960 characters: it carried the POLICY -- 'Disagreement is preserved as",
+        "information' -- and 0 instructions to write a labelled section. Section P5",
+        "is measured by `carries_disagreement`, which requires a SECTION about",
+        "disagreeing with a non-empty body, so the only surface that ever asked for",
+        "one was each round's HAND-WRITTEN BRIEF. The 6 rounds below mention",
+        "disagreement 1 to 3 times in passing prose and none asks for a section.",
+        "The seats were not silent: these replies run from 1,130 to 34,472",
+        "characters. They were not asked."
+      ],
+      "fixed": true,
+      "fix": "SYSTEM now carries 'AND SAY WHERE YOU DISAGREE, UNDER THAT HEADING', requiring a section headed WHERE I DISAGREE with a non-empty body, and stating that an empty one or 'none' is recorded as a shortfall. It is in SYSTEM rather than a brief builder because there is 1 builder per round, so a requirement in a builder reaches exactly 1 round (bench/confer_maths_panel_2026-09-05.py).",
+      "held_by": "bench/tests/test_panel_conditions_are_met_2026-09-10.py::TestP5DisagreementIsPreserved"
+    },
+    {
+      "condition": "P5",
+      "round": "batch_depth_and_domain_cut_2026-11-26",
+      "seat": "fable",
+      "what": "The reply is 10,557 characters and carries no section about disagreeing, so `carries_disagreement` returns False.",
+      "cause": [
+        "The requirement to EMIT a disagreement section was never in the dispatcher's",
+        "SYSTEM prompt. Measured 2026-11-30 against the runtime SYSTEM string of",
+        "39,960 characters: it carried the POLICY -- 'Disagreement is preserved as",
+        "information' -- and 0 instructions to write a labelled section. Section P5",
+        "is measured by `carries_disagreement`, which requires a SECTION about",
+        "disagreeing with a non-empty body, so the only surface that ever asked for",
+        "one was each round's HAND-WRITTEN BRIEF. The 6 rounds below mention",
+        "disagreement 1 to 3 times in passing prose and none asks for a section.",
+        "The seats were not silent: these replies run from 1,130 to 34,472",
+        "characters. They were not asked."
+      ],
+      "fixed": true,
+      "fix": "SYSTEM now carries 'AND SAY WHERE YOU DISAGREE, UNDER THAT HEADING', requiring a section headed WHERE I DISAGREE with a non-empty body, and stating that an empty one or 'none' is recorded as a shortfall. It is in SYSTEM rather than a brief builder because there is 1 builder per round, so a requirement in a builder reaches exactly 1 round (bench/confer_maths_panel_2026-09-05.py).",
+      "held_by": "bench/tests/test_panel_conditions_are_met_2026-09-10.py::TestP5DisagreementIsPreserved"
+    },
+    {
+      "condition": "P5",
+      "round": "batch_depth_and_domain_cut_2026-11-26_joint",
+      "seat": "fable",
+      "what": "The reply is 1,130 characters and carries no section about disagreeing, so `carries_disagreement` returns False.",
+      "cause": [
+        "The requirement to EMIT a disagreement section was never in the dispatcher's",
+        "SYSTEM prompt. Measured 2026-11-30 against the runtime SYSTEM string of",
+        "39,960 characters: it carried the POLICY -- 'Disagreement is preserved as",
+        "information' -- and 0 instructions to write a labelled section. Section P5",
+        "is measured by `carries_disagreement`, which requires a SECTION about",
+        "disagreeing with a non-empty body, so the only surface that ever asked for",
+        "one was each round's HAND-WRITTEN BRIEF. The 6 rounds below mention",
+        "disagreement 1 to 3 times in passing prose and none asks for a section.",
+        "The seats were not silent: these replies run from 1,130 to 34,472",
+        "characters. They were not asked."
+      ],
+      "fixed": true,
+      "fix": "SYSTEM now carries 'AND SAY WHERE YOU DISAGREE, UNDER THAT HEADING', requiring a section headed WHERE I DISAGREE with a non-empty body, and stating that an empty one or 'none' is recorded as a shortfall. It is in SYSTEM rather than a brief builder because there is 1 builder per round, so a requirement in a builder reaches exactly 1 round (bench/confer_maths_panel_2026-09-05.py).",
+      "held_by": "bench/tests/test_panel_conditions_are_met_2026-09-10.py::TestP5DisagreementIsPreserved"
     }
   ]
 }

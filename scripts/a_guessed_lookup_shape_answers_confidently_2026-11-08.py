@@ -194,9 +194,4 @@ if __name__ == "__main__":
     import pathlib as _pl
     import sys as _sys
     _sys.path.insert(0, str(_pl.Path(__file__).resolve().parent))
-    try:
-        from _cli_help import answer_help as _answer_help
-        _answer_help(__doc__, __file__, takes_no_arguments=True)
-    except ImportError:
-        pass
     raise SystemExit(main())

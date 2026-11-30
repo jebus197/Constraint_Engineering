@@ -67,6 +67,14 @@ if str(REPO) not in sys.path:
 
 from bench import launcher_core  # noqa: E402
 from bench.launcher_core import build_runner_config_from_dict  # noqa: E402
+
+#: The composer's work-truncation marker. It is an inline literal in
+#: `bench/cdsfl_registry/composer.py` rather than a named constant, so the copy
+#: here is checked against the source by
+#: `test_the_truncation_marker_still_matches_the_composer` below -- a drifted
+#: copy would silently turn the cap-aware comparison back into a raw one.
+_TRUNCATION_MARKER = ("[... work truncated for model capacity; "
+                      "the CDSFL specification above is complete]")
 from bench.reference_runner_v3 import (  # noqa: E402
     RunnerConfig,
     TargetKindMismatch,
@@ -534,9 +542,40 @@ class TestSeatContrastArm:
         c = self._c()
         pattern, domain = c["pattern"], c["domain"]
         a, b = c["models"]
-        text_a = _compose_for_model(a, pattern, domain).rendered_text
-        text_b = _compose_for_model(b, pattern, domain).rendered_text
-        differs = text_a != text_b
+        ca = _compose_for_model(a, pattern, domain)
+        cb = _compose_for_model(b, pattern, domain)
+        text_a, text_b = ca.rendered_text, cb.rendered_text
+
+        # ★ THE COMPARISON IS NOW CAP-AWARE, 2026-11-30, AND THIS IS THE SECOND
+        # TIME THE SAME ARTEFACT HAS BEEN CAUGHT. `text_a != text_b` compares
+        # TRUNCATED renders, so 2 seats whose phenotypes are IDENTICAL report a
+        # difference as soon as their work caps differ -- the shorter render is
+        # simply a prefix of the longer one.
+        #
+        # This config's own `composed_phenotype_differs_was` block records the
+        # identical finding on 2026-10-15: "It recorded a difference that was
+        # the length cap truncating Codex at exactly its 6000-character bound,
+        # not a phenotype difference. The 2 renders shared a 6000-character
+        # common prefix." The packets have since grown past BOTH caps, so both
+        # seats truncate again and the raw comparison went red a second time.
+        #
+        # MEASURED TODAY: Codex renders 38,760 characters and ChatGPT 40,760;
+        # stripping the marker leaves bodies of 38,677 and 40,677, which are
+        # exactly their 2 effective caps, and the common prefix is 38,677 --
+        # the whole of the shorter body. One is a strict prefix of the other.
+        #
+        # So a prefix relationship produced by 2 different caps is NOT a
+        # phenotype difference, and reporting it as one would have flipped
+        # `arm_is_null_today` and pre-empted the founder's own pending decision,
+        # which this config records as "Not resolved by code."
+        marker = "\n" + _TRUNCATION_MARKER
+
+        def _body(txt):
+            return txt[: -len(marker)] if txt.endswith(marker) else txt
+
+        body_a, body_b = _body(text_a), _body(text_b)
+        shorter, longer = sorted((body_a, body_b), key=len)
+        differs = not longer.startswith(shorter)
         assert differs is c["_seat_contrast"]["measured_at_head"][
             "composed_phenotype_differs"], (
             f"config records composed_phenotype_differs="
@@ -544,6 +583,42 @@ class TestSeatContrastArm:
             f"measured {differs} ({len(text_a)} vs {len(text_b)} chars). If the "
             f"phenotypes have been collapsed, Arm C is a null arm and the "
             f"design note must say so.")
+
+    def test_the_truncation_marker_still_matches_the_composer(self):
+        """The marker is a literal in 2 files. A drift makes `_body` a no-op and
+        the cap-aware comparison silently becomes the raw one it replaced."""
+        src = (REPO / "bench" / "cdsfl_registry" / "composer.py").read_text(
+            encoding="utf-8")
+        assert _TRUNCATION_MARKER.replace(
+            "[... work truncated for model capacity; ", "") in src, (
+            "the composer's truncation marker no longer contains this file's "
+            "copy; update _TRUNCATION_MARKER")
+        assert "work truncated for model capacity" in src
+
+    def test_a_real_content_difference_is_still_reported(self):
+        """ANTI-VACUITY, in the direction that matters.
+
+        `not longer.startswith(shorter)` would report False for ANY pair where
+        one body is a prefix of the other -- which is correct for a cap cut and
+        WRONG if a seat genuinely receives less content. So the predicate is
+        exercised on a constructed pair that differs in the middle, where a
+        prefix test must answer True.
+        """
+        marker = "\n" + _TRUNCATION_MARKER
+
+        def _body(txt):
+            return txt[: -len(marker)] if txt.endswith(marker) else txt
+
+        def _differs(x, y):
+            bx, by = _body(x), _body(y)
+            short, long_ = sorted((bx, by), key=len)
+            return not long_.startswith(short)
+
+        assert _differs("AAAA BBBB CCCC", "AAAA ZZZZ CCCC") is True, (
+            "a genuine mid-text difference was not reported")
+        assert _differs("AAAA BBBB" + marker, "AAAA BBBB CCCC") is False, (
+            "a pure cap cut was reported as a phenotype difference")
+        assert _differs("AAAA BBBB", "AAAA BBBB") is False
 
     def test_the_recorded_context_budget_claim_is_still_true(self):
         """The config CORRECTS the standing record, which says the two seats

@@ -46,9 +46,57 @@ from bench.cdsfl_registry.composer import (  # noqa: E402
 #: mechanism deletes cannot test the cap at all.
 _EXTRACT_UNIT = "value_{} = 1\n"
 
+#: ★ THE PAYLOAD IS NOW DERIVED FROM THE CAPS, NOT TYPED -- 2026-11-30.
+#:
+#: THE DEFECT A TYPED 600 CREATED. This file needs a payload that sits BETWEEN
+#: the smallest work bound and the largest, so that `deepseek_v3` (4,000) is
+#: capped and `opus_4_6` / `fable_5_1` (12,000) are not. 600 lines satisfied
+#: that when it was chosen. It no longer does: the DOMAIN and SITUATION packets
+#: have grown, so total work crossed 12,000 and EVERY model truncated --
+#: measured 2026-11-30, all 6 fired. `test_an_uncapped_composition_records_
+#: fired_false` then had no uncapped composition to examine and went red, and
+#: `test_d9_d11_configs_valid::test_the_arm_is_not_null_today` reported a
+#: phenotype DIFFERENCE between codex_5_3 (38,760 chars) and chatgpt_5_4
+#: (40,760) that was only their 2 caps slicing at different points -- which is
+#: EXACTLY the artefact that config's own 2026-10-15 history records.
+#:
+#: So a typed line count is a drifting quantity set against a threshold, and it
+#: expires silently. The payload is therefore MEASURED against the live caps:
+#: one composition with an empty extract gives the packets' own work
+#: contribution, and the extract is then sized to land midway between the
+#: smallest and largest bound. Packet growth now moves the payload instead of
+#: breaking the file.
+#:
+#: Re-measured by execution, not asserted: 350 lines was the largest usable
+#: value and 400 the smallest unusable one on 2026-11-30, so a typed constant
+#: had about 1 packet-growth of headroom left.
+def _derive_extract_lines() -> int:
+    """Lines of filler that put total work midway between the caps."""
+    caps = sorted(t.max_directive_chars for t in PHENOTYPE_TRANSFORMS.values())
+    lo_cap, hi_cap = caps[0], caps[-1]
+    probe = compose("software", _WIDEST_MODEL, coherence_pruning=False,
+                    review_target="SIM target: a 400-line numerical integrator",
+                    code_extracts="",
+                    adversarial_brief="SIM adversarial brief: attack the "
+                                      "trapezoid-vs-rectangle claim.")
+    rec = probe.manifest["length_cap"]
+    baseline_work = (len(probe.rendered_text) - rec["spec_chars_exempt"]
+                     - len("\n\n---\n\n"))
+    target_work = (lo_cap + hi_cap) // 2
+    room = target_work - baseline_work
+    unit = len(_EXTRACT_UNIT.format(999))
+    #: at least 1 line, so the extract never vanishes and the fixture never
+    #: silently stops carrying a payload at all
+    return max(1, room // unit)
+
+
+_WIDEST_MODEL = max(PHENOTYPE_TRANSFORMS,
+                    key=lambda m: PHENOTYPE_TRANSFORMS[m].max_directive_chars)
+_EXTRACT_LINES = _derive_extract_lines()
+
 SIT = dict(
     review_target="SIM target: a 400-line numerical integrator",
-    code_extracts="".join(_EXTRACT_UNIT.format(i) for i in range(600)),
+    code_extracts="".join(_EXTRACT_UNIT.format(i) for i in range(_EXTRACT_LINES)),
     adversarial_brief=(
         "SIM adversarial brief: attack the trapezoid-vs-rectangle claim."
     ),

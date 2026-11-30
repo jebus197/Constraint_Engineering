@@ -225,9 +225,75 @@ class TestTheExperimentRunnerUsesTheSameGate:
             pass
 
         exp, cfg = _Exp(), _Cfg()
-        exp.models = [_M(f"S{i}", api) for i, api in enumerate(apis)]
+        #: ★ REAL REGISTERED SEAT NAMES, 2026-11-30. These were `S0`, `S1`, ...
+        #: and a NEWER mechanism than this test -- the POLICY PREFLIGHT, which
+        #: refuses an unregistered seat -- correctly rejected them:
+        #:   seat 'S0' -> model config 'S0': FileNotFoundError:
+        #:   bench/cdsfl_registry/models/S0.toml
+        #: So `test_an_all_FREE_roster_is_not_gated_even_on_a_red_record` failed
+        #: while the suite gate it tests was working perfectly. The guard was
+        #: accusing correct code, which is the 9-of-36 pattern this project
+        #: measured on 2026-10-28.
+        #:
+        #: ★ AND 3 SIBLING TESTS WERE PASSING FOR THE WRONG REASON. They assert
+        #: `run_preflight is False` on a red record with a paid seat, and the
+        #: policy preflight was refusing their synthetic seats BEFORE the suite
+        #: gate was consulted -- so they would have passed with the suite gate
+        #: deleted entirely. Using registered names restores what they test.
+        #:
+        #: Each api is paired with a seat that genuinely carries it, so a label
+        #: here resolves to `bench/cdsfl_registry/models/<name>.toml`.
+        _FOR_API = {"claude_cli": ["Fable", "opus_4_6"],
+                    "openrouter": ["codex_5_3", "chatgpt_5_4", "gemini_3_1_pro"],
+                    "deepseek": ["deepseek_v3"]}
+        _used: dict = {}
+        names = []
+        for api in apis:
+            pool = _FOR_API.get(api)
+            assert pool, (
+                f"no registered seat is known for api {api!r}; add one to "
+                f"_FOR_API rather than fabricating a label the policy preflight "
+                f"will refuse")
+            i = _used.get(api, 0)
+            assert i < len(pool), (
+                f"{len(apis)} seats asked for api {api!r} and only {len(pool)} "
+                f"registered seat(s) carry it")
+            _used[api] = i + 1
+            names.append(pool[i])
+        exp.models = [_M(n, api) for n, api in zip(names, apis)]
         cfg.models = [m.label for m in exp.models]
         return exp, cfg
+
+    @staticmethod
+    def _seat_names(apis):
+        """The labels `_configs` will produce, so a test can assert on them."""
+        _FOR_API = {"claude_cli": ["Fable", "opus_4_6"],
+                    "openrouter": ["codex_5_3", "chatgpt_5_4", "gemini_3_1_pro"],
+                    "deepseek": ["deepseek_v3"]}
+        used: dict = {}
+        out = []
+        for api in apis:
+            i = used.get(api, 0)
+            used[api] = i + 1
+            out.append(_FOR_API[api][i])
+        return out
+
+    def test_every_seat_this_file_builds_is_actually_registered(self):
+        """ANTI-VACUITY, and the reason this whole fixture changed.
+
+        A fabricated seat name makes the POLICY preflight refuse before the
+        SUITE gate is reached, so a test expecting a refusal passes without the
+        gate under test doing anything at all. Every label this file can build
+        must therefore resolve to a real registry entry, checked on disk.
+        """
+        reg = ROOT / "bench" / "cdsfl_registry" / "models"
+        assert reg.is_dir(), f"{reg} is cited here and does not exist"
+        for api in ("claude_cli", "openrouter", "deepseek"):
+            for name in self._seat_names([api] * 1):
+                assert (reg / f"{name}.toml").is_file(), (
+                    f"seat {name!r} is in _FOR_API and has no registry entry, so "
+                    f"the policy preflight would refuse it and every test using "
+                    f"it would pass for the wrong reason")
 
     def test_a_red_record_makes_preflight_return_False_when_seats_are_paid(self, runner):
         rr, rec = runner
@@ -276,8 +342,10 @@ class TestTheExperimentRunnerUsesTheSameGate:
                 "a round with 0 paid seats was refused; there is no spend to protect")
         finally:
             mp.undo()
-        assert sent == ["S0", "S1"], (
-            f"the gate should have passed the round to the probe; got {sent}")
+        expected = self._seat_names(["claude_cli", "claude_cli"])
+        assert sent == expected, (
+            f"the gate should have passed the round to the probe; got {sent}, "
+            f"expected the 2 registered free seats {expected}")
 
     def test_a_green_record_lets_preflight_reach_the_model_loop(self, runner):
         """ANTI-VACUITY: with no models configured the loop is empty and the

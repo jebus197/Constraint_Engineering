@@ -35,9 +35,19 @@
     "prior_fix_summary_max_entries",
     "sk_s_floor",
     "verification_batch_size",
-    "verification_confidence_threshold",
     "windowed_context_enabled",
     "windowed_context_full_rounds",
     "windowed_context_max_chars"
+  ],
+  "history": [
+    {
+      "when": "2026-11-30",
+      "from": 19,
+      "to": 18,
+      "now_reached": [
+        "verification_confidence_threshold"
+      ],
+      "why": "the ratchet TIGHTENED: these fields acquired a caller, so the guard's own message said to remove them from the pin. Nothing became unreached, which is the condition that would make this a regression being pinned as current behaviour instead."
+    }
   ]
 }
