@@ -3,35 +3,36 @@
 
 ## ★ INDEX — WHAT IS IN THIS FILE AND WHAT ENFORCES IT
 
-**DERIVED, NEVER TYPED.** 23 sections, 156464 characters. Regenerate with `python3 scripts/the_claude_md_index_2026-11-26.py --write`; `--check` exits 1 when this block no longer matches the file. The MECHANISM column is extracted from each section's own prose, so a section that enforces something says so here because it says so there.
+**DERIVED, NEVER TYPED.** 24 sections, 164001 characters. Regenerate with `python3 scripts/the_claude_md_index_2026-11-26.py --write`; `--check` exits 1 when this block no longer matches the file. The MECHANISM column is extracted from each section's own prose, so a section that enforces something says so here because it says so there.
 
-**6 of 23 sections name NO mechanism.** Those are the rules that depend on being remembered, which is the failure mode his instruction of 2026-11-26 names: an instruction in sight is not an instruction used.
+**6 of 24 sections name NO mechanism.** Those are the rules that depend on being remembered, which is the failure mode his instruction of 2026-11-26 names: an instruction in sight is not an instruction used.
 
 | line | chars | section | enforced by |
 |---|---|---|---|
-| 7 | 6310 | Command Scripts | `bench/tests/test_precommit_gate_cost_2026-09-10.py`, `hooks/pre-commit`, `scripts/cdsfl_qc.py` (+4) |
+| 7 | 7548 | Command Scripts | `bench/tests/test_precommit_gate_cost_2026-09-10.py`, `hooks/pre-commit`, `scripts/cdsfl_qc.py` (+5) |
 | 26 | 10055 | ★★★ THE AUTONOMOUS WORKFLOW TO THE ORCHESTRATOR RUN: WHAT A BATCH IS, HOW THE PANEL IS U | `scripts/panel_brief_validate.py`, `scripts/raise_an_entry_2026-11-02.py`, `scripts/register.py` (+2) |
 | 95 | 4323 | ★★★ THE PRIORITY ORDER TO B20, AND THE 2 TRIAGE AXES — his instruction, 2026-11-24 | `bench/tests/test_the_two_triage_axes_bind_2026-11-24.py` |
 | 165 | 9956 | ★★★ SEVERITY: THE FULL DEFINITION, AND WHY THE 0.7 CUT IS DEFUNCT — his instruction, 202 | `bench/tests/test_the_cut_is_the_domains_not_a_constant_2026-11-26.py`, `bench/tests/test_the_fable_seat_findings_bind_2026-11-26.py`, `scripts/the_cut_is_a_domain_property_not_a_constant_2026-11-11.py` |
 | 319 | 4137 | ★★★ FFAFP CANNOT TRAP ME, AND cy IS THE FULL PROTOCOL — his instruction, 2026-11-26 | `hooks/ffafp_audit.py`, `hooks/pre-commit` |
 | 388 | 5420 | ★★★ BOARD RUNS: THE AGREED POLICY, AND WHY A CHEAP LAYER CANNOT REPLACE A BOARD — 2026-1 | `hooks/pre-commit`, `scripts/what_the_commit_gate_actually_costs_over_time_2026-11-08.py`, `scripts/which_guards_does_this_commit_risk_2026-11-22.py` |
-| 477 | 1474 | Key Documentation | **UNMECHANISED** |
-| 489 | 1424 | Model Confer Dispatch | **UNMECHANISED** |
-| 506 | 12745 | Metacognitive Commands (MC) | `bench/tests/test_a_question_is_its_own_kind_2026-10-19.py`, `bench/tests/test_an_entry_code_never_travels_alone_in_chat_2026-11-10.py`, `bench/tests/test_an_identity_is_derived_not_remembered_2026-10-28.py` (+14) |
-| 563 | 30824 | Local Tool Constraint Box | `bench/tests/test_the_secondary_falsifier_rule_2026-10-31.py`, `bench/tests/test_wolfram_licence_renew_2026-09-17.py`, `scripts/the_secondary_falsifier_mutations_2026-10-31.py` (+4) |
-| 937 | 1252 | ★ NEVER LABEL A SIMULATED AGENT WITH A REAL MODEL'S NAME (2026-08-05) | **UNMECHANISED** |
-| 959 | 87 | Identity | **UNMECHANISED** |
-| 963 | 10386 | Note-Writing Standard | `bench/tests/test_documentation_drift_guards_2026-08-25.py`, `bench/tests/test_note_standard_v17_enforced_2026-08-26.py`, `scripts/note_vagueness_lint.py` |
-| 993 | 430 | Standing Corrections | **UNMECHANISED** |
-| 1003 | 11568 | ★ GAMMA IS LOAD-BEARING — DO NOT DEMOTE IT (standing directive, founder-issued 2026-06-1 | `bench/tests/test_the_restore_fires_at_a_task_boundary_2026-10-12.py`, `bench/tests/test_two_sided_gate.py`, `scripts/note_vagueness_lint.py` (+4) |
-| 1049 | 4145 | DO NOT INTERRUPT HIM FOR A NON-BLOCKING ITEM — ENFORCED, NOT PROMISED | `bench/tests/test_work_not_narrate_hook_2026-09-10.py`, `hooks/work_not_narrate.py`, `scripts/blocker_triage.py` |
-| 1068 | 6476 | ★★★ THE 4 ADVISORIES: ADOPTED, REFINED AND REFUTED — and the mechanism, because 0 of 4 h | `hooks/pre-commit`, `scripts/cy_watchdog_2026-10-02.py`, `scripts/dev_board_2026-11-26.py` (+1) |
-| 1092 | 6905 | ★ THE PANEL TRIAGES ITS OWN FINDINGS, AND ONLY 5 THINGS REACH HIM — his instruction, 202 | `bench/tests/test_the_seats_triage_their_own_findings_2026-11-26.py`, `hooks/task_list_pulse.py`, `scripts/blocker_triage.py` (+2) |
-| 1118 | 3404 | ★ THE 3 FORMAL STANDARDS, IN ONE PLACE — his instruction, 2026-10-31 | **UNMECHANISED** |
-| 1136 | 9327 | The additive standard | `bench/tests/test_additive_standard_2026-09-07.py`, `bench/tests/test_the_severity_proxy_was_never_tested_2026-10-28.py`, `scripts/how_many_adjudications_actually_need_him_2026-10-29.py` (+2) |
-| 1146 | 6490 | THE FOUNDER'S MACHINE IS A FIXED RESOURCE — HIS RULING, 2026-10-11 | `bench/tests/test_the_local_resource_budget_binds_2026-10-11.py`, `scripts/how_many_of_the_nights_errors_were_instruments_2026-11-03.py`, `scripts/local_resource_budget_2026-10-11.py` (+1) |
-| 1164 | 1120 | HIS SPELLING, AND IT IS A RULING NOT A PREFERENCE — 2026-10-05 | `scripts/read_founder_responses_2026-10-11.py` |
-| 1172 | 8206 | HIS TOKEN ALLOWANCE IS THE SECOND RESOURCE, AND IT WAS RAISED 7 DAYS BEFORE ANYTHING WAS | `hooks/ffafp_stop_gate.py`, `scripts/depth_and_breadth_are_measurable_2026-10-25.py`, `~/.claude/hooks/local_resource_budget.py` |
+| 477 | 6299 | THE FFAFP WORK-QUEUE BOUND — his instruction, 2026-12-05, AND IT IS MECHANISED | `scripts/does_a_per_turn_reminder_change_compliance_2026-11-14.py` |
+| 580 | 1474 | Key Documentation | **UNMECHANISED** |
+| 592 | 1424 | Model Confer Dispatch | **UNMECHANISED** |
+| 609 | 12745 | Metacognitive Commands (MC) | `bench/tests/test_a_question_is_its_own_kind_2026-10-19.py`, `bench/tests/test_an_entry_code_never_travels_alone_in_chat_2026-11-10.py`, `bench/tests/test_an_identity_is_derived_not_remembered_2026-10-28.py` (+14) |
+| 666 | 30824 | Local Tool Constraint Box | `bench/tests/test_the_secondary_falsifier_rule_2026-10-31.py`, `bench/tests/test_wolfram_licence_renew_2026-09-17.py`, `scripts/the_secondary_falsifier_mutations_2026-10-31.py` (+4) |
+| 1040 | 1252 | ★ NEVER LABEL A SIMULATED AGENT WITH A REAL MODEL'S NAME (2026-08-05) | **UNMECHANISED** |
+| 1062 | 87 | Identity | **UNMECHANISED** |
+| 1066 | 10386 | Note-Writing Standard | `bench/tests/test_documentation_drift_guards_2026-08-25.py`, `bench/tests/test_note_standard_v17_enforced_2026-08-26.py`, `scripts/note_vagueness_lint.py` |
+| 1096 | 430 | Standing Corrections | **UNMECHANISED** |
+| 1106 | 11568 | ★ GAMMA IS LOAD-BEARING — DO NOT DEMOTE IT (standing directive, founder-issued 2026-06-1 | `bench/tests/test_the_restore_fires_at_a_task_boundary_2026-10-12.py`, `bench/tests/test_two_sided_gate.py`, `scripts/note_vagueness_lint.py` (+4) |
+| 1152 | 4145 | DO NOT INTERRUPT HIM FOR A NON-BLOCKING ITEM — ENFORCED, NOT PROMISED | `bench/tests/test_work_not_narrate_hook_2026-09-10.py`, `hooks/work_not_narrate.py`, `scripts/blocker_triage.py` |
+| 1171 | 6476 | ★★★ THE 4 ADVISORIES: ADOPTED, REFINED AND REFUTED — and the mechanism, because 0 of 4 h | `hooks/pre-commit`, `scripts/cy_watchdog_2026-10-02.py`, `scripts/dev_board_2026-11-26.py` (+1) |
+| 1195 | 6905 | ★ THE PANEL TRIAGES ITS OWN FINDINGS, AND ONLY 5 THINGS REACH HIM — his instruction, 202 | `bench/tests/test_the_seats_triage_their_own_findings_2026-11-26.py`, `hooks/task_list_pulse.py`, `scripts/blocker_triage.py` (+2) |
+| 1221 | 3404 | ★ THE 3 FORMAL STANDARDS, IN ONE PLACE — his instruction, 2026-10-31 | **UNMECHANISED** |
+| 1239 | 9327 | The additive standard | `bench/tests/test_additive_standard_2026-09-07.py`, `bench/tests/test_the_severity_proxy_was_never_tested_2026-10-28.py`, `scripts/how_many_adjudications_actually_need_him_2026-10-29.py` (+2) |
+| 1249 | 6490 | THE FOUNDER'S MACHINE IS A FIXED RESOURCE — HIS RULING, 2026-10-11 | `bench/tests/test_the_local_resource_budget_binds_2026-10-11.py`, `scripts/how_many_of_the_nights_errors_were_instruments_2026-11-03.py`, `scripts/local_resource_budget_2026-10-11.py` (+1) |
+| 1267 | 1120 | HIS SPELLING, AND IT IS A RULING NOT A PREFERENCE — 2026-10-05 | `scripts/read_founder_responses_2026-10-11.py` |
+| 1275 | 8206 | HIS TOKEN ALLOWANCE IS THE SECOND RESOURCE, AND IT WAS RAISED 7 DAYS BEFORE ANYTHING WAS | `hooks/ffafp_stop_gate.py`, `scripts/depth_and_breadth_are_measurable_2026-10-25.py`, `~/.claude/hooks/local_resource_budget.py` |
 
 <!-- CLAUDE-MD-INDEX: END -->
 
@@ -53,7 +54,7 @@ Python: 3.13+ | Tests: `python3 -m pytest bench/tests/ -v`
 On `sv` (save state): make qualitative updates to ONBOARDING.md and RECOVERY.md, update memory files, then run `python3 scripts/cdsfl_sv.py --commit --push -m "sv: <description>"` as the final step. The script generates state files, stages all sv-related changes, and atomically commits + pushes in a single subprocess (compaction-safe).
 
 **sv sequential-reading protocol.** ONBOARDING.md, RECOVERY.md, MATHEMATICAL_APPENDIX.md, PAPER.md, CURRENT_STATE.md and project memory files have all grown large enough that a single parallel read inflates context without improving understanding. During sv preparation, read these documents sequentially — top to bottom, one section/chunk at a time — absorb each chunk, decide if it needs updating, then move on. Do NOT fetch several large documents in parallel just to "have them all loaded". The goal is carefully considered updates, not maximum file-awareness. This also reduces API overload risk during the sv window.
-**★ SUBAGENT CAP: 6 CONCURRENT, NEVER MORE, ON ANY SINGLE TASK.** His ruling, re-stated 2026-11-13: *"The 'ag' MC command allows you to use up to 6 subagents in your work where any research is needed. Please do not exceed this in your work, as it kills performance on my little M1 8GG Mac mini, which is how I run you."* His machine is a Macmini9,1: 8 logical cores, 8 GiB. The cap is a PERMISSION up to 6 and a HARD CEILING at 6. **AND IT IS STRICTER FOR HEAVY WORK:** 6 is the LIGHT-work number (reading, searching, parsing). Anything importing the project or running tests is HEAVY -- 1 test tree peaks at 364.7 MiB -- and the heavy budget on this machine is 1, not 6. `scripts/local_resource_budget_2026-10-11.py` returns both and names which binds. Delegated work must never invoke the test runner.
+**★ UP TO 6 CONCURRENT SUBAGENTS ARE PERMITTED ON ANY SINGLE TASK. THERE IS NO NO-FAN-OUT RULE AND THERE NEVER WAS — REWRITTEN PERMISSION-FIRST ON HIS INSTRUCTION, 2026-12-05.** His words that day: *"I have told you many, many times, you have access of up to 6 agents, and that the 'no fan out rule' needs to be qualified/rewritten to this effect."* **WHY THE ORDER OF THIS PARAGRAPH IS THE FIX AND NOT ITS CONTENT:** every clause below was already here and already correct, but it OPENED on the ceiling — "6 CONCURRENT, NEVER MORE" — and the permission arrived 3 sentences later, so a reader reconstructing it keeps the prohibition and drops the qualifier. **AND THE SURFACE THAT ACTUALLY SPOKE AT THE MOMENT OF A FAN-OUT SAID THE OPPOSITE:** measured 2026-12-05, `~/.claude/hooks/local_resource_budget.py` printed *"Prefer DEPTH ... over BREADTH (more agents)"* on EVERY permitted fan-out, citing "10 of 12 errors on 2026-10-11" — the figure he RETIRED on 2026-11-09 — while 0 of 6 per-turn hooks, 0 of 7 Stop hooks and 0 of the 6 sections `task_list_pulse.py` injects mentioned the permission at all. Both hook messages now state the permission and the retired figure is gone; the permission is injected every turn in the `[goal]` block. **THE CEILING STILL BINDS AT 6 AND NOTHING BELOW IS REMOVED.** His ruling, re-stated 2026-11-13: *"The 'ag' MC command allows you to use up to 6 subagents in your work where any research is needed. Please do not exceed this in your work, as it kills performance on my little M1 8GG Mac mini, which is how I run you."* His machine is a Macmini9,1: 8 logical cores, 8 GiB. The cap is a PERMISSION up to 6 and a HARD CEILING at 6. **AND IT IS STRICTER FOR HEAVY WORK:** 6 is the LIGHT-work number (reading, searching, parsing). Anything importing the project or running tests is HEAVY -- 1 test tree peaks at 364.7 MiB -- and the heavy budget on this machine is 1, not 6. `scripts/local_resource_budget_2026-10-11.py` returns both and names which binds. Delegated work must never invoke the test runner.
 
 On `qc` (quality control): run `python3 scripts/cdsfl_qc.py` and fix reported issues. **It is a DOCUMENTATION SWEEP and takes about 15 s.** It does NOT run the test suite unless you add `--with-suite`, which costs 3.13 h of this machine on the last recorded measurement. Before 2026-11-13 it ran the suite unasked, under a waiter 6.27x shorter than the suite itself, so it could only ever spend 30 minutes and then report that it could not measure anything.
 On `rs` (recover): run `python3 scripts/cdsfl_recover.py --record-restore` and rebuild context from output.
@@ -508,6 +509,109 @@ at line 1253. **The claim is NOT confirmed by execution yet** and the retention
 repair both seats wrote sits in their sandbox diffs rather than in this tree. It is
 the first item of the next batch and bears directly on entry B218, the board's
 per-guard cost growing with every measurement.
+
+## THE FFAFP WORK-QUEUE BOUND — his instruction, 2026-12-05, AND IT IS MECHANISED
+
+**HIS WORDS, verbatim.** *"FFAFP is however not boundless. We have discussed this
+in detail recently. It needs to be fairly tightly bound to ensure it does not push
+you into churn and that in enables you to stay focused on or actual objectives,
+which are a clean run of the orchestrator experiment and successful completion of
+our remaining runway items."* (*"that in enables"* and *"or actual objectives"* are
+typos for *"that it enables"* and *"our actual objectives"*; both are unambiguous.)
+
+**AND ON WHAT THE BOUND COVERS, which is the half a careless reading inverts:**
+*"a 'freeze' could imply that we overlook essential fixes that are likely to impact
+on the interpretability and ability for b20 and our subsequent runway items to run
+and complete cleanly. What a 'freeze' therefore implies is clearly anything that
+falls outside of those bounds. In that case these other issues are simply recorded
+and given their own ticket in the ticket store, so that they can be potentially
+revisited once the main body of work for this project is complete."*
+
+**★ IT IS NOT A FREEZE ON FINDING. DETECTION NEVER STOPS.** He has warned about the
+word twice -- 2026-11-29 and 2026-12-05 -- so the mechanism is named for what it
+does: it bounds the WORK QUEUE. FIND and RECORD always; WORK only in turn.
+
+### THE 2 CLAUSES, AND ONLY ONE OF THEM IS MINE TO JUDGE
+
+- **C1, THE CHURN BOUND.** A finding joins the current batch only if it was
+  discovered BEFORE that batch's brief was frozen. Later findings are RECORDED,
+  TICKETED, and become candidates for the NEXT batch. Terminates by construction.
+- **C2, THE RIGOUR GUARD.** A finding that would make the orchestrator run or a
+  runway item invalid, unsafe or uninterpretable REOPENS the batch: the brief is
+  re-frozen and the round re-runs. The escape exists and costs a visible re-freeze
+  plus a round, so it cannot be used quietly.
+
+**WHY C1 RESTS ON A DIGEST AND NOT ON A SEVERITY.** Every term of the previously
+written bound is one the orchestrator judges itself: whether a defect would make
+the run invalid, whether severity is CRITICAL, whether it blocks the run. **A bound
+whose every input the bounded party controls is not a bound.** That is why the
+written version held for 0 turns on 2026-12-05 while a per-turn reminder fired on
+every one of them -- measured by
+`scripts/does_a_per_turn_reminder_change_compliance_2026-11-14.py`, whose own
+verdict is that the reminder is already at maximum frequency, so *remind more
+often* is not an available lever and what is left is a surface that makes the
+omission VISIBLE.
+
+### WHERE IT IS ENFORCED, so it is not an unwired addition
+
+`bench/confer_maths_panel_2026-09-05.py:stale_stamps` refuses a dispatch when any
+stamped artefact's **sha256** differs from the digest recorded when the brief was
+frozen, and `batch_source_digest` adds one row covering the batch's whole changed
+SOURCE set, derived from `git status --porcelain` with generated paths excluded by
+name (`bench/logs/`, `.cdsfl_tmp/`, `bench/tickets/`, `experimental_notes/seat_evidence/`,
+`.pytest_cache/`). Escape: `PANEL_STALE_OK=1`.
+
+**A DIGEST AND NOT AN MTIME, deliberately:** a touch that changes nothing moves
+mtime, which this project already established by giving
+`test_the_spoken_copy_is_not_older_than_its_record_2026-11-13.py` a CONTENT time
+rather than a file time.
+
+**THE EXCLUSION LIST IS LOAD-BEARING, not tidiness.** A digest over the whole tree
+would move on every board, every ticket write and every log line, refuse every
+dispatch, and be switched off within a day -- the shape recorded as `a guard can
+write to the live file it guards`.
+
+### MEASURED, 2026-12-05
+
+- The first version of C1 covered only the artefacts a brief HAPPENS to name:
+  **16 of 48 changed source paths = 0.333333**, Wilson [0.216768, 0.474599],
+  Clopper-Pearson [0.203960, 0.484108]. The 32 it missed included the 2 files whose
+  edits caused the very error it was built to catch. The batch row closes it.
+- Its P-PASS found a FALSE NEGATIVE in the permissive direction: a brief carrying
+  the stamp HEADING but no parsable row reported CLEAN. Closed; every synthetic
+  case had passed because the fixtures were written in the format the regex
+  expects, so the test confirmed its own format assumption.
+- The failure that prompted all of this: a brief frozen at 18:44:17 with the
+  batch's last finding landing at 19:02:11 -- **1074 s = 17.90 min** of FIND work
+  after the freeze, 5 of 9 findings absent from it, and the canonical tree edited
+  at 0.694526 and 0.781342 of a running round.
+
+### THE PROOF, AND ITS HONEST WEAKNESS — read this before citing it
+
+z3 returns **sat** for a suppressed essential finding under C1 ALONE (counterexample
+discovery 3 against a last freeze of 3; an enumeration finds 1287 such states) and
+**unsat** under C1 and C2 together, 0 states, on 2 routes.
+
+**THAT RESULT IS NEAR-TAUTOLOGICAL AND MUST NOT BE QUOTED AS A STRONG PROOF.** The
+bad state says every batch froze before the discovery; C2 says some batch froze
+after it. Those are direct contradictions, so `unsat` is arithmetic rather than
+insight. **The real content is whether C2 is REACHABLE** -- whether a reopen
+actually happens when it should -- and that is a question about labelling, which no
+solver closes. The asymmetry is the safety argument: the judgement half can only
+ever WIDEN scope, so a wrong judgement costs an extra round and does not lose a fix.
+
+### WHAT THE ADVISORY ACTUALLY SAYS, checked against the source and not a summary
+
+The 5 source advisories are at `/Users/georgejackson/Developer_Projects/Responses/`,
+**OUTSIDE the repository**, which is why earlier passes reported them unfindable and
+assessed only their own summaries. Read against the source, his recollection holds:
+the advisory states the pytest resume flags *"do not weaken the gate"* and that the
+bounds *"keep FFAFP sharp"*. **Nothing in it trades rigour for speed.**
+
+**AND IT MIS-MODELS THE CYCLE IT BOUNDS:** it writes FFAFP as *"Find -> Fix ->
+Analyse -> P-Pass -> Fix"*, which is the wrong order and OMITS FOLLOW entirely. The
+bound still holds; the model of what it bounds was wrong, and FOLLOW is the step
+this project's record shows is most often skipped.
 
 ## Key Documentation
 

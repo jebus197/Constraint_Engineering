@@ -277,8 +277,163 @@ if __name__ == "__main__":
     sys.exit(main())
 
 
+#: A hostname that CANNOT EXIST but still matches the tripwire's suffix rule
+#: (`h == d or h.endswith("." + d)`), so probing costs no real lookup of a real
+#: service. In the normal case the tripwire raises before any DNS is attempted.
+_TRIPWIRE_PROBE_HOST = "cdsfl-tripwire-probe.api.openai.com"
+#: A proxy intercepts the connection, so the CLIENT resolves the PROXY and the
+#: paid host never reaches `getaddrinfo` at all -- the tripwire is never asked.
+_PROXY_VARS = ("HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy",
+               "ALL_PROXY", "all_proxy")
+
+
+#: The dispatch routes that pass through THIS PROCESS's `socket.getaddrinfo`,
+#: read from `bench/experiment_11_orchestrator.py:dispatch`. `codex_exec` runs
+#: `codex exec` as a SUBPROCESS, which no in-process patch can see. Any api not
+#: named here is treated as outside the tripwire, the direction that does not
+#: spend. `claude_cli` is not a paid route and callers do not pass it.
+_TRIPWIRE_COVERED_APIS = frozenset({"openrouter", "deepseek", "google"})
+#: The values that mean "off" for an override variable. `os.environ.get(name)`
+#: is truthy for "0", so `RUNNER_SUITE_UNCHECKED=0` AUTHORISED a paid dispatch
+#: on a red record until 2026-12-06.
+_FALSY = ("", "0", "00", "false", "no", "off", "none")
+
+
+def live_proxies() -> list[str]:
+    """Every proxy the HTTP client would honour, by the client's OWN rule.
+
+    httpx and requests call `urllib.request.getproxies()`, which matches ANY
+    environment variable whose lower-cased name ends `_proxy` and, on macOS and
+    Windows with none set, reads the SYSTEM proxy configuration. The 6 exact
+    names this module used to check missed `Https_Proxy`. Ticket
+    frx:7eeae8effc55. `no_proxy` is an exclusion list, not a proxy.
+    """
+    import os
+    import urllib.request
+    found = [k for k, v in os.environ.items()
+             if v and k.lower().endswith("_proxy") and k.lower() != "no_proxy"]
+    found += [k + " (getproxies)" for k, v in urllib.request.getproxies().items()
+              if v and k != "no"]
+    return sorted(set(found))
+
+
+def _paid_probe_hosts() -> list[str]:
+    """One name that cannot exist under EVERY paid host the tripwire lists.
+
+    The probe used to test `api.openai.com` alone, so a resolver refusing that
+    1 host and resolving the other 12 read as "impossible". Raises on a failed
+    import, and the caller fails closed.
+    """
+    import pathlib
+    bench = str(pathlib.Path(__file__).resolve().parent.parent / "bench")
+    if bench not in sys.path:
+        sys.path.insert(0, bench)
+    from live_dispatch_policy import PAID_HOSTS
+    return ["cdsfl-tripwire-probe." + h for h in sorted(PAID_HOSTS)]
+
+
+def paid_dispatch_is_impossible(paid_apis=None) -> tuple[bool, str]:
+    """Is a paid dispatch physically UNREACHABLE in this process? PROBED, not trusted.
+
+    ★ WHY THIS EXISTS. `gate()`'s docstring states its whole justification: "A
+    ROUND WITH 0 PAID SEATS IS NOT GATED ... where nothing is spent there is
+    nothing to protect." The runner's call site at
+    `bench/reference_runner_v3.py:18827` counts `paid_seats` from the CONFIG'S
+    MODEL LABELS, so B20's dry-run arm reports 4 paid seats while its wrapper
+    installs the transport-layer tripwire before the runner runs, in the same
+    process, so nothing can bill. That count is of INTENT, not of POSSIBILITY.
+
+    ★ THE FIRST VERSION TRUSTED A MARKER AND A FREE PANEL BROKE IT THE SAME DAY.
+    It returned True whenever `socket.getaddrinfo` carried
+    `_cdsfl_paid_tripwire`. `functools.wraps` COPIES `__dict__`, so ANY later
+    wrapper of the resolver -- a retry shim, a tracer, a vendored client's own
+    patch -- inherits that marker while refusing nothing. Reproduced here
+    directly: with such a wrapper installed the gate believed billing impossible
+    while `api.openai.com` RESOLVED. **That was a billing hole, and it was mine.**
+    Found by the `fable` seat in round `cy_and_gates_2026-12-01` and confirmed by
+    an independent falsifier before this repair was written.
+
+    SO THE MARKER IS NOW ONLY A FAST PATH, AND THE REFUSAL IS PROBED. A marker
+    can be copied; a refusal cannot be faked. That is `execute-do-not-grep`
+    applied to the gate itself.
+
+    ★ IT COSTS NO NETWORK IN THE NORMAL CASE. The probe runs only when the
+    marker claims a tripwire, and a working tripwire raises on the hostname
+    before attempting any lookup. Where the marker is absent the function
+    returns immediately. Where the marker is present and the behaviour is
+    permissive -- the hole -- the call falls through to a lookup of a name that
+    cannot exist, so no real service is contacted even then.
+
+    ★ AND A PROXY DEFEATS THE TRIPWIRE ENTIRELY, which the same seat found. With
+    `HTTPS_PROXY` set the client resolves the PROXY, so a paid host never
+    reaches `getaddrinfo` and the tripwire is never asked. No proxy is set on
+    this machine today, so the route is LATENT here -- but latent is not absent,
+    and billing may not be called impossible while one is configured.
+    """
+    import os
+    try:
+        import socket
+        gai = socket.getaddrinfo
+        if not getattr(gai, "_cdsfl_paid_tripwire", False):
+            return False, ""
+        #: ★ THE ROUTES MUST BE KNOWN AND ALL IN-PROCESS. ChatGPT and Codex
+        #: carry `codex_exec` as their secondary route; the tripwire's own
+        #: RuntimeError on the openrouter primary is caught by the runner, which
+        #: then escalates to `codex exec`, outside the patch. `None` means the
+        #: caller did not say, and unknown is not a licence to spend. Ticket
+        #: frx:844f741ac86e.
+        if paid_apis is None:
+            return False, ("the tripwire marker is set, but the caller named no "
+                           "dispatch routes, so a subprocess route cannot be "
+                           "ruled out")
+        _outside = sorted({str(a) for a in paid_apis if a} - _TRIPWIRE_COVERED_APIS)
+        if _outside:
+            return False, (f"the tripwire marker is set, but route(s) {_outside} "
+                           f"run outside this process, where the in-process "
+                           f"tripwire cannot refuse them")
+        live_proxy = live_proxies()
+        if live_proxy:
+            return False, (f"the tripwire marker is set, but {live_proxy[0]} is "
+                           f"configured, so a paid host is resolved by the proxy "
+                           f"and never reaches the tripwire")
+        try:
+            _hosts = _paid_probe_hosts()
+            for _i, _h in enumerate(_hosts):
+                try:
+                    gai(_h, 443)
+                except RuntimeError as exc:
+                    if "PAID DISPATCH" in str(exc):
+                        if _i == len(_hosts) - 1:
+                            raise
+                        continue            # refused: probe the next host
+                    raise
+                return False, (f"the marker is set but {_h} was NOT refused, so "
+                               f"the tripwire does not cover every paid host")
+        except RuntimeError as exc:
+            if "PAID DISPATCH" in str(exc):
+                return True, (f"the paid-dispatch tripwire is installed AND was "
+                              f"probed on all {len(_hosts)} paid hosts: it refuses "
+                              f"each at the transport layer, every named route is "
+                              f"in-process and no proxy is configured, so no seat "
+                              f"can bill")
+            return False, (f"the resolver raised {type(exc).__name__} rather than "
+                           f"the tripwire's own refusal, so the marker is not "
+                           f"evidence of a working tripwire")
+        except Exception as exc:                                   # noqa: BLE001
+            return False, (f"the marker is set but the call fell through to a "
+                           f"real lookup ({type(exc).__name__}), so the tripwire "
+                           f"is not refusing")
+        return False, ("the marker is set but a paid host RESOLVED, so the "
+                       "tripwire is not refusing -- the marker was copied")
+    except Exception:                                              # noqa: BLE001
+        #: FAIL CLOSED HERE, unlike the gate's other paths: an error in this
+        #: probe must not be read as "billing is impossible", because that is
+        #: the direction that spends money.
+        return False, ""
+
+
 def gate(*, spend: str, override_env: str, paid_seats: int = 1,
-         out=None, err=None) -> None:
+         out=None, err=None, paid_apis=None) -> None:
     """Refuse a PAID dispatch when the last full-suite record is not green.
 
     FOUNDER, 2026-09-20, as item 2 of 3: the launchers should consult the suite
@@ -323,15 +478,18 @@ def gate(*, spend: str, override_env: str, paid_seats: int = 1,
               f"{state['failed']} failed" + (f"  [{why}]" if is_stale else ""), file=out)
         return
 
-    if paid_seats == 0:
+    _no_spend_possible, _why_no_spend = paid_dispatch_is_impossible(paid_apis)
+    if paid_seats == 0 or _no_spend_possible:
         told = (f"exit code {state['exit_code']}, {state.get('failed', '?')} failed"
                 if state else "no record exists")
+        reason = ("has 0 paid seats" if paid_seats == 0 else
+                  f"names {paid_seats} paid seat(s) but {_why_no_spend}")
         print(f"{spend}: the suite record is NOT green ({told}), but this round "
-              f"has 0 paid seats, so there is no spend to protect. Proceeding.",
+              f"{reason}, so there is no spend to protect. Proceeding.",
               file=err)
         return
 
-    if os.environ.get(override_env):
+    if os.environ.get(override_env, "").strip().lower() not in _FALSY:
         told = (f"exit code {state['exit_code']}, {state.get('failed', '?')} failed"
                 if state else "no record exists")
         print(f"{spend}: the suite record is NOT green ({told}); dispatching anyway "

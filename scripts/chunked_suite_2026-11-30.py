@@ -47,13 +47,92 @@ import os, pathlib, re, shutil, signal, subprocess, sys, tempfile, time
 #: is the 118-day no-op again".
 sys.path.insert(0, "/Users/georgejackson/Developer_Projects/Constraint_Engineering/scripts")
 from _cli_help import answer_help  # noqa: E402
-answer_help(__doc__, __file__, takes_no_arguments=True)
+#: ★ THE CALL MOVED INTO `__main__`, 2026-12-01, and the cause is measured.
+#: At module level `answer_help` reads sys.argv AT IMPORT, so importing
+#: this module from anywhere whose argv carries extra tokens exits 2
+#: before a single line of the importer runs. Under pytest that is
+#: ALWAYS: the argv holds the test node id and -q, and
+#: bench/tests/test_cy_is_mechanical_2026-12-01.py hit it 23 times with
+#:   chunked_suite_2026-11-30.py: unrecognised argument(s):
+#:   bench/tests/test_cy_is_mechanical_2026-12-01.py::... -q
+#: So the module was UNIMPORTABLE and therefore UNTESTABLE, which is the
+#: B214 trap -- `answer_help` with takes_no_arguments=True refusing every
+#: argument before the real parser is reached -- in a new costume.
+#: Behaviour when RUN as a script is unchanged; only the import is freed.
+#: STILL OPEN, and NOT fixed here: `takes_no_arguments=True` is FALSE of
+#: this script, which takes CDSFL_CHUNK, CDSFL_CHUNK_ONLY, CDSFL_CHUNK_START,
+#: CDSFL_CHUNK_FILES, CDSFL_CHUNK_LIMIT, CDSFL_CHUNK_STOP_ON_FAIL,
+#: CDSFL_HEALTHY_AT_CHUNK and CDSFL_CHUNK_LOGDIR. That is why it fails
+#: test_operational_scripts.py::test_help_builds_and_lists_every_advertised_flag
+#: and it needs the docstring to advertise them, which is a separate item.
 
 REPO = pathlib.Path("/Users/georgejackson/Developer_Projects/Constraint_Engineering")
-OUT  = pathlib.Path(__file__).resolve().parent / "suite_chunked_v2.log"
+#: .cdsfl_tmp/ is ignored (.gitignore:83, 0 tracked files). This log used to
+#: live in scripts/ AS A TRACKED FILE, so every chunked run dirtied the tree
+#: it was measuring, and tree_clean_at_record_time was then false at the
+#: moment of recording -- weakening the artefact the B20 gate reads.
+OUT  = (pathlib.Path(__file__).resolve().parent.parent
+        / ".cdsfl_tmp" / "suite_chunked_v2.log")
 
 CHUNK        = int(os.environ.get("CDSFL_CHUNK", "12"))
-START        = int(os.environ.get("CDSFL_CHUNK_START", "1"))   # 1-based, resume here
+#: CDSFL_CHUNK_START=auto RESOLVES THE RESUME POINT ITSELF, added 2026-12-01.
+#: Until then resuming meant running scripts/cy_resume_2026-12-01.py, reading
+#: its output and hand-copying a chunk number into a second command: 2 tools
+#: and a transcription step, which left the "fix and resume from the fixed
+#: chunk" half of his ruling manual.
+#:
+#: IT USES THE PRODUCER'S OWN FAILLOG AND ROW, never a second copy of either.
+#: The first draft re-derived both and got both wrong -- it matched an
+#: uppercase CHUNK where the log writes lowercase "chunk  23  FAILED ...", and
+#: read $TMPDIR where the producer honours CDSFL_CHUNK_LOGDIR first. It would
+#: have matched 0 rows, returned 1, and silently re-run all 1005 files WHILE
+#: REPORTING A RESUME. That is the recorded lesson "never re-derive a
+#: population a helper defines"; it cost nothing only because the real log was
+#: read before shipping.
+_START_RAW = os.environ.get("CDSFL_CHUNK_START", "1").strip().lower()
+if _START_RAW == "auto":
+    def _resume_chunk() -> tuple:
+        """Delegate to the resume producer. 2 routes, and the 2nd was added
+        2026-12-05 as fix 7: the chunked runner's own failure log FIRST, then
+        the COMMIT GATE's cost ledger, which records its first failing guard and
+        which nothing read -- 46 of 121 recorded refusals name a guard and 46 of
+        46 are inside the board's own population, so every one of them mapped to
+        a chunk and not one could be acted upon.
+
+        THE PARSE IS NO LONGER DUPLICATED HERE, and that is this block's own
+        earlier warning applied to itself: the first draft re-derived the row
+        pattern and the log location and got BOTH wrong, and would have re-run
+        all 1005 files while reporting a resume.
+
+        THE POPULATION COMES FROM `CDSFL_CHUNK_FILES`, which is the board's own
+        handoff rather than a second derivation. A guard NAME is chunk-size
+        independent; a chunk INDEX depends on both the size and WHICH list is
+        being chunked, so the gate's board position is only meaningful when the
+        board's list is the one in play. Without that list the gate route
+        declines and says so, instead of indexing into the wrong population.
+        """
+        import importlib.util
+        src = pathlib.Path(__file__).resolve().parent / "cy_resume_2026-12-01.py"
+        if not src.is_file():
+            return 1, "resume producer missing at " + str(src)
+        spec = importlib.util.spec_from_file_location("_cy_resume", src)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        pop = None
+        _lf = os.environ.get("CDSFL_CHUNK_FILES", "").strip()
+        if _lf and pathlib.Path(_lf).is_file():
+            pop = [ln.strip() for ln
+                   in pathlib.Path(_lf).read_text(encoding="utf-8").splitlines()
+                   if ln.strip()]
+        return mod.resume_point(files=pop, chunk=CHUNK)
+    START, _why = _resume_chunk()
+    #: NEVER SILENT. A resume that cannot find its log falls back to 1, and a
+    #: fallback that does not announce itself is a full re-run reported as a
+    #: resume -- the silent-wrong-answer class.
+    print("[cy] CDSFL_CHUNK_START=auto -> chunk " + str(START) + "  (" + _why + ")",
+          file=sys.stderr)
+else:
+    START = int(_START_RAW)                       # 1-based, resume here
 _LIMIT       = int(os.environ.get("CDSFL_CHUNK_LIMIT", "0"))   # smoke-test seam
 #: ★ RUN ONLY NAMED CHUNKS. Added 2026-11-30 because the first 2 legs banked
 #: 23 failed tests across 11 chunks and NOT ONE NAME: `summarise()` kept only the
@@ -70,7 +149,36 @@ _ONLY = tuple(int(x) for x in os.environ.get("CDSFL_CHUNK_ONLY", "").replace(","
 #: just a slower board: it still visits all 31 chunks before telling you the
 #: 3rd one broke. Default OFF, so the full-suite enumeration pass -- which
 #: WANTS every failure in one sweep -- is unchanged.
-_STOP_ON_FAIL = bool(os.environ.get("CDSFL_CHUNK_STOP_ON_FAIL", "").strip())
+#: ★ A FALSY-LOOKING VALUE MUST BE FALSY. Measured by execution 2026-12-01:
+#: `bool(os.environ.get(...).strip())` returns True for "0", "00", "false",
+#: "no" and "off", so writing CDSFL_CHUNK_STOP_ON_FAIL=0 to DISABLE the
+#: pause ENABLED it, and only an empty value disabled it. The gate in
+#: hooks/chunk_the_board.py shares this exact set, and
+#: bench/tests/test_cy_is_mechanical_2026-12-01.py drives BOTH and compares
+#: them, so they cannot drift (`a preflight must match its gate`).
+CY_FALSY = ("", "0", "00", "false", "no", "off", "none")
+#: DEFAULT ON since 2026-12-01, on his ruling: "cy and chunking/pause on
+#: error and fix and resume from the fixed chunk should also be fully
+#: automated. It should not be considered an optional choice."
+#: It read "" until then, so a bare launch SWEPT and the pause was something to
+#: remember -- and on 2026-12-01 it was not remembered, sweeping 84 chunks. A
+#: DEFAULT binds every caller; the gate in hooks/chunk_the_board.py binds only
+#: those passing through a Bash call, which excludes
+#: scripts/the_partial_suite_mutations_2026-11-30.py and the 5 guards that
+#: invoke this runner directly. An explicit falsy value still disables it,
+#: because a visible opt-out on the command line is a RECORDED decision rather
+#: than a forgetting, and forgetting is the failure this inversion removes.
+_STOP_ON_FAIL = (os.environ.get("CDSFL_CHUNK_STOP_ON_FAIL", "1")
+                 .strip().lower() not in CY_FALSY)
+
+
+def deliberate_sweep(environ=None) -> bool:
+    """True only when CDSFL_SWEEP_OK carries a value that is not falsy.
+
+    Unset is "" and "" is in CY_FALSY, so the default is NOT a sweep.
+    """
+    env = os.environ if environ is None else environ
+    return env.get("CDSFL_SWEEP_OK", "").strip().lower() not in CY_FALSY
 #: 0.60, NOT 0.70. At the headroom measured on resume (2261.0 MiB) 0.70 gives
 #: a 1582.7 MiB ceiling leaving 678.3 MiB, which is uncomfortable on a machine
 #: whose WindowServer died earlier the same day. 0.60 gives 1356.6 MiB, still
@@ -78,6 +186,65 @@ _STOP_ON_FAIL = bool(os.environ.get("CDSFL_CHUNK_STOP_ON_FAIL", "").strip())
 #: healthy work while leaving 904.4 MiB for everything else.
 RSS_FRACTION = float(os.environ.get("CDSFL_RSS_FRACTION", "0.60"))
 POLL_S       = float(os.environ.get("CDSFL_POLL_S", "0.5"))
+#: ★ HIS QUOTA, 2026-12-01, and it is DERIVED not typed. His words: "leave
+#: enough cores and enough memory to allow me to do basic web browsing and to
+#: watch YouTube while you work. That's sufficient for my needs."
+#: MEASURED on his machine the same night: a Firefox content process (a video
+#: tab) is 174.1 MiB; 256 MiB of slack keeps the memory compressor from being
+#: driven harder, and it was ALREADY holding 2370.4 MiB. Total 430.1 MiB.
+#: CORES ARE NOT THE CONSTRAINT: he needs 0.49 of 8 by measurement while this
+#: work uses 1.81 of 8, so no core quota is imposed.
+#: THE FIRST VERSION OF THIS FIGURE WAS WRONG AND THE ARITHMETIC CAUGHT IT: the
+#: reserve was taken as his TOTAL footprint (2170.5 MiB) and subtracted from
+#: headroom (1503.0 MiB), giving a NEGATIVE budget and a share of 1.601819 -- a
+#: proportion above 1. Resident memory is not in free+inactive, so headroom
+#: already excludes it; the reserve is ADDITIONAL room only.
+FOUNDER_VIDEO_TAB_MIB = 174.1
+FOUNDER_SLACK_MIB = 256.0
+FOUNDER_RESERVE_MIB = FOUNDER_VIDEO_TAB_MIB + FOUNDER_SLACK_MIB
+
+
+def founder_quota_ceiling(headroom_mib: float) -> float:
+    """What this run may peak at, leaving his quota intact.
+
+    z3 returned UNSAT for tonight's observed 1536.0 MiB peak against this
+    constraint, so the quota was genuinely being violated and this is not a
+    precaution against a hypothetical.
+    """
+    return max(0.0, headroom_mib - FOUNDER_RESERVE_MIB)
+
+
+def chunk_size_for_peak(n_files: int, observed_peak_mib: float,
+                        cap_mib: float) -> int:
+    """Shrink the NEXT chunk from the peak the LAST one actually reached.
+
+    ★ NO SCALING LAW IS ASSUMED, and that is deliberate: only one chunk size
+    (12) has ever been observed on this repository, so any peak-versus-size
+    model would be a guess. Feeding the measured peak back is self-correcting.
+    SymPy form: floor(cap * n / peak). At peak 1536.0 and cap 1238.0 this
+    returns 9 from 12.
+    ★ AND IT USES `peak`, THE FIGURE THE LIVE CHECK CANNOT USE. The in-run
+    check compares a SAMPLED rss and so missed 3 crossings on 2026-12-01 --
+    1536.0, 1500.6 and 1231.5 MiB against a 1231.1 MiB ceiling -- because
+    `peak` comes from /usr/bin/time -l and exists only after the process exits.
+    Post-hoc is exactly when it CAN be used, and it was being discarded.
+    """
+    #: ★ A ZERO OR NEGATIVE CAP MEANS NO ROOM AT ALL, so the answer is the
+    #: SMALLEST chunk, not the one asked for. This returned `n_files`, so
+    #: `chunk_size_for_peak(12, 5000, 0.0)` answered 12: at the very tightest
+    #: headroom -- exactly when his quota leaves nothing -- it did not shrink at
+    #: all. Found by the `cc2` seat, round cy_and_gates_2026-12-01, CLAIM 5.
+    #: A MISSING PEAK still shrinks nothing, because an absent measurement is
+    #: not evidence of a breach; the 2 cases are separated here.
+    if cap_mib <= 0:
+        return 1
+    if observed_peak_mib <= 0:
+        return max(1, n_files)
+    if observed_peak_mib <= cap_mib:
+        return max(1, n_files)
+    return max(1, int(n_files * cap_mib / observed_peak_mib))
+
+
 #: The largest peak ALREADY OBSERVED TO PASS, from the v1 run of 2026-11-29.
 #: The ceiling may not fall below this, or the watchdog would kill healthy work.
 OBSERVED_HEALTHY_MAX_MIB = float(os.environ.get("CDSFL_HEALTHY_MAX", "971.9"))
@@ -127,6 +294,38 @@ def faillog():
     if _FAILLOG is None:
         FAILLOG_PATH.parent.mkdir(parents=True, exist_ok=True)
         _FAILLOG = FAILLOG_PATH.open("a", encoding="utf-8")
+        #: ★ A RUN MARKER, added 2026-12-05, and it closes a defect his own 25
+        #: per cent board test surfaced. This log is opened "a" and is NEVER
+        #: truncated, so rows accumulate across runs -- and the resume point was
+        #: `min(failing chunks)` over the WHOLE file. Measured live: after a real
+        #: chunk-1 failure was repaired and a chunk-9 failure followed, the log
+        #: held {1, 9} and the resume point answered 1. A resume pinned to the
+        #: oldest failure ever recorded can never advance past a chunk it has
+        #: already fixed, which is a full re-run wearing a resume's name.
+        #:
+        #: THE LOG IS NOT TRUNCATED, because the names it holds were lost once
+        #: already and recovering them cost 11 chunks of re-running. The marker
+        #: is ADDITIVE: history is kept and the reader scopes to the last run.
+        #: A log with NO marker reads exactly as before, so old logs still work.
+        _FAILLOG.write("=== RUN " + time.strftime("%Y-%m-%dT%H:%M:%S%z")
+                       + " chunk=" + str(CHUNK) + " start=" + str(START) + " ===\n")
+        #: ★ FLUSHED AT ONCE, and the reason is operational rather than tidy.
+        #: MEASURED 2026-12-05 during the live leg-2e run that was testing this
+        #: very mechanism: with the handle still open the log held 0 bytes, and
+        #: 54 bytes after an explicit flush. So the resume position could not be
+        #: read WHILE a run was in flight, and a run killed before exit lost the
+        #: stamp entirely.
+        #:
+        #: THAT MATTERS HERE RATHER THAN IN PRINCIPLE: `cy` pauses and kills runs
+        #: by design, and a lost marker leaves `CDSFL_CHUNK_START=auto` answering
+        #: a STALE chunk -- which SKIPS the chunks before it, the under-verifying
+        #: direction this whole mechanism exists to close.
+        #:
+        #: WHY IT STAYED INVISIBLE: the failure rows below already flush, so on
+        #: any FAILING run the first failure's flush pushed the buffered marker
+        #: out ahead of itself, in the right order. Only a CLEAN run exposed it,
+        #: and a clean run is exactly the case the marker was added for.
+        _FAILLOG.flush()
     return _FAILLOG
 
 
@@ -349,8 +548,32 @@ def main() -> int:
     if not shutil.which("vm_stat"):
         print("REFUSING: vm_stat absent, so the ceiling cannot be derived.", file=sys.stderr)
         return 2
+
     head = headroom_mib()
-    cap = RSS_FRACTION * head
+    #: ★ HIS QUOTA IS NOW WIRED, AND IT WAS NOT UNTIL A FREE PANEL SAID SO.
+    #: `founder_quota_ceiling` and `chunk_size_for_peak` were defined, tested,
+    #: and reached by NO CALLER: this line read `cap = RSS_FRACTION * head` while
+    #: the entry and the advisory assessment both claimed the quota was wired
+    #: into the runner. That is the additive standard's symmetric form -- an
+    #: addition nothing reaches -- which this project has confirmed 11 times,
+    #: and it was committed in the same batch that cited the standard. Found by
+    #: the `fable` seat in round `cy_and_gates_2026-12-01` (D3) and confirmed by
+    #: grep showing both names only at their definitions and in the test.
+    #:
+    #: THE STRICTER OF THE 2 BINDS, and that ordering is measured rather than
+    #: chosen: the same seat showed the quota used ALONE would RAISE the cap
+    #: (1830.9 against 1356.6 MiB at 2261 MiB of headroom), because the 2 cross
+    #: at headroom = 430.1 / 0.4 = 1075.25 MiB and the fraction is tighter above
+    #: it. So `min` keeps the existing protection and adds his only where his is
+    #: tighter -- nothing is loosened, which is what `additive-standard` requires.
+    _quota_cap = founder_quota_ceiling(head)
+    cap = min(RSS_FRACTION * head, _quota_cap)
+    _cap_source = ("his quota (headroom - reserve)" if _quota_cap < RSS_FRACTION * head
+                   else f"the {RSS_FRACTION} fraction")
+    print(f"CEILING {cap:.1f} MiB, set by {_cap_source}; "
+          f"fraction would give {RSS_FRACTION * head:.1f}, "
+          f"his quota {_quota_cap:.1f} (reserve {FOUNDER_RESERVE_MIB:.1f} MiB "
+          f"for browsing and video)", flush=True)
     tcap = time_cap_s()
     #: ★ THE HEALTHY MAX IS SCALED TO THE CHUNK SIZE IN USE, 2026-11-30, AND
     #: WITHOUT THIS THE RUNNER REFUSED TO START AT ALL. 971.9 MiB was observed
@@ -423,6 +646,75 @@ def main() -> int:
     else:
         files = sorted(str(p.relative_to(REPO))
                        for p in (REPO / "bench" / "tests").glob("test_*.py"))
+    #: ★ PLACED AFTER THE WHOLE if/else, AND MY FIRST 2 PLACEMENTS WERE BOTH
+    #: WRONG. Sited BEFORE the file-list block it MASKED the file-list errors,
+    #: so a missing CDSFL_CHUNK_FILES reported "this would sweep" instead of
+    #: its own reason. Moved to sit between the `if _listfile:` body and its
+    #: `else:`, it was far worse: the `else` then bound to THIS `if`, so every
+    #: run that passed the sweep check fell through and OVERWROTE the file list
+    #: with the full-suite glob. The run printed `FILE SET: 1 path(s)` and then
+    #: `1005 files in 1005 chunks` in the next line -- a declaration and a
+    #: behaviour that disagreed, in the seam whose whole purpose is to stop a
+    #: board run being reported as a suite run. A FOLLOW failure: I moved a
+    #: block into the middle of an if/else without reading the structure.
+    #: Sited here, after `files` is final, it can mask nothing and bind nothing.
+    #: (the earlier note, kept because the first placement was wrong too) Sited
+    #: before it, this refusal MASKED the file-list errors: a missing
+    #: CDSFL_CHUNK_FILES or a list naming an absent path reported "this would
+    #: sweep" instead of its own reason, and 2 guards in
+    #: bench/tests/test_the_board_and_suite_are_chunked_2026-11-30.py went red
+    #: for exactly that -- a right refusal with a false reason, which this
+    #: project records as `a fail-safe must not be recorded as a fact`.
+    #: ★ THE RUNNER IS NOW AUTHORITATIVE, AND THE GATE IS ONLY AN EARLY WARNING.
+    #: `~/.claude/hooks/chunk_the_board.py` refuses an unpaused launch, but a
+    #: free panel measured that gate MISSING 17 of 30 adversarial launch forms,
+    #: Wilson [0.392, 0.726] -- `python3 -X dev <runner>`, `./scripts/<runner>`,
+    #: `uv run`, `pypy3`, `python3 < <runner>`, a quoted "0", the flag attached
+    #: to a different command, `--only` inside a trailing comment, and
+    #: `CDSFL_CHUNK_START=1` which is the DEFAULT and scopes nothing. The same
+    #: round measured that with this check in place **0 of 30 sweeps actually
+    #: proceed**, because no parser of shell text can resolve forms like
+    #: `$PY <runner>` or `xargs python3` and it should not have to.
+    #: So the decision moved to where the facts are: the process that is about
+    #: to do the sweeping. Round `cy_and_gates_2026-12-01`, seat `fable`, D1.
+    #:
+    #: HIS INSTRUCTION, 2026-12-01, asked 4 times before it was mechanised:
+    #: "when an issue is detected, pause at that chunk, repair the issue, and
+    #:  then resume from that chunk".
+    #: ★ A FALSY-LOOKING VALUE MUST BE FALSY HERE TOO. This read
+    #: `bool(os.environ.get("CDSFL_SWEEP_OK", "").strip())` until 2026-12-06,
+    #: so `=0`, `=false` and `=no` each AUTHORISED an unpaused sweep -- the
+    #: class already repaired in CDSFL_CHUNK_STOP_ON_FAIL above, left in its
+    #: sibling. Ticket frx:9bd1603ededd. It is now the same expression over the
+    #: same tuple, so the 2 flags cannot disagree about what "off" means.
+    _deliberate_sweep = deliberate_sweep()
+    #: ★ `CDSFL_CHUNK_START` IS NOT A SCOPE, IT IS A SWEEP FROM N, and treating
+    #: it as an exemption was a hole BOTH free seats would have walked through.
+    #: `cc2` found it: START runs from N to the LAST chunk, so a resume exempted
+    #: on that basis never pauses at the next failure -- and the runner's own
+    #: pause message told the reader to resume with a BARE `CDSFL_CHUNK_START=`,
+    #: so the advice created the very unpaused sweep this check exists to stop.
+    #: Round `cy_and_gates_2026-12-01`, seat cc2, CLAIM 1.
+    #: ONLY `CDSFL_CHUNK_ONLY` exempts, because it runs exactly the chunks named
+    #: and cannot continue past them.
+    _scoped = bool(_ONLY)
+    if not (_STOP_ON_FAIL or _deliberate_sweep or _scoped):
+        print("REFUSING TO START: this would sweep every chunk recording "
+              "failures instead of PAUSING at the first one.\n"
+              "  A sweep that continues past a failure can measure every later "
+              "chunk against a tree the failure has already corrupted: on "
+              "2026-12-01 a mutation harness patched bench/ticket_store.py in "
+              "place and died before restoring it, so 13 chunks -- 0.373486 of "
+              "all chunk time -- were measured against INJECTED CODE.\n"
+              "  Total compute is IDENTICAL either way (SymPy: C*(R + 84) for "
+              "both protocols), so this is about CORRECTNESS, not speed.\n\n"
+              "  DO THIS:        CDSFL_CHUNK_STOP_ON_FAIL=1 python3 "
+              + str(pathlib.Path(__file__).name) + "\n"
+              "  RE-CHECK 1:     CDSFL_CHUNK_STOP_ON_FAIL=1 CDSFL_CHUNK_ONLY=<n> ...\n"
+              "  RESUME:         CDSFL_CHUNK_STOP_ON_FAIL=1 CDSFL_CHUNK_START=<n> ...\n"
+              "  DELIBERATE SWEEP, if you truly want one:\n"
+              "                  CDSFL_SWEEP_OK=1 ...", file=sys.stderr)
+        return 2
     if _LIMIT:
         files = files[:_LIMIT]
     chunks = [files[i:i + CHUNK] for i in range(0, len(files), CHUNK)]
@@ -548,7 +840,58 @@ def main() -> int:
             emit(f"chunk {idx:3d}/{len(chunks)}{'.' * depth}  {el:7.1f}s  "
                  f"peak {res['peak_mib']:7.1f} MiB  watched {res['watched_max_mib']:7.1f} MiB  "
                  f"rc={res['rc']}  {summary}")
+            #: ★ THE POST-HOC PEAK IS NOW REPORTED AGAINST THE CEILING, AND
+            #: `chunk_size_for_peak` FINALLY HAS A CALLER. On 2026-12-01 three
+            #: chunks crossed the ceiling with NONE flagged -- peaks of 1536.0,
+            #: 1500.6 and 1231.5 MiB against 1231.1 -- because the live check
+            #: compares a SAMPLED rss while `peak` comes from /usr/bin/time -l
+            #: and exists only after the process exits. 1 of 4 crossings was
+            #: detected, and only because the sampler happened to catch it.
+            #:
+            #: IT REPORTS RATHER THAN RE-CHUNKS, deliberately. The chunk list is
+            #: computed before the loop, so shrinking mid-sweep would restructure
+            #: a running measurement. A free panel also showed the rule UNDER-
+            #: shrinks under an affine peak law and can need up to 3 breaches to
+            #: settle, so silently re-chunking would hide that. Reporting makes
+            #: the breach and the remedy visible, which is the gap that mattered.
+            if res["peak_mib"] > cap:
+                _smaller = chunk_size_for_peak(len(ch), res["peak_mib"], cap)
+                emit(f"  ★ PEAK {res['peak_mib']:.1f} MiB EXCEEDED THE CEILING "
+                     f"{cap:.1f} MiB by {res['peak_mib'] - cap:.1f} MiB. "
+                     f"The live check reads a SAMPLED rss "
+                     f"({res['watched_max_mib']:.1f} MiB here) and cannot see "
+                     f"this. For a run of this shape use CDSFL_CHUNK={_smaller} "
+                     f"instead of {len(ch)}.")
 
+        #: ★ STAMP THE RUN MARKER HERE, NOT ON THE FIRST FAILURE. Added
+        #: 2026-12-05 after P-passing the resume work against itself.
+        #: `faillog()` opens lazily and writes the marker on first open, and
+        #: it was only ever called when a chunk FAILED. Composed with the
+        #: reader's last-marker scoping (added the same day to kill the
+        #: cumulative-log defect) that is wrong in the UNSAFE direction: a
+        #: run that passes cleanly appends NOTHING, so the previously PAUSED
+        #: run's marker stays the last one and its failing chunk stays the
+        #: answer. Measured on a temporary log: with a stale marker at chunk
+        #: 9 and a fresh break at chunk 3, `CDSFL_CHUNK_START=auto` answered
+        #: 9 and SKIPPED chunks 1 through 8, so the chunk-3 break was never
+        #: executed. A resume that silently covers less than it reports is
+        #: worse than no resume. Ticket pf:758fcc2d7daf, the chunked run
+        #: marker stamped on first failure rather than at run start.
+        #:
+        #: PLACEMENT IS LOAD-BEARING, 3 WAYS.
+        #: 1. AFTER every refusal above (the last returns at the sweep
+        #:    guard), because a run that never sweeps must not clear a
+        #:    genuine pending resume point by stamping an empty run.
+        #: 2. AFTER `CDSFL_CHUNK_START=auto` has resolved, which it does at
+        #:    module import, so the resolver still reads the PREVIOUS run's
+        #:    marker and rows and answers the paused chunk.
+        #: 3. NOT at import time. `test_cy_is_mechanical_2026-12-01.py`
+        #:    imports this module for CY_FALSY; an import-time stamp would
+        #:    make a guard write to the log it guards. Verified 2026-12-05:
+        #:    of the 6 guards naming this producer, 0 exec it, 0 call main()
+        #:    and 0 run it as a subprocess, so main() is unreachable from a
+        #:    guard and this line cannot fire during a board.
+        faillog()
         _stopped_at = None
         for i, ch in enumerate(chunks, 1):
             if _ONLY:
@@ -573,10 +916,16 @@ def main() -> int:
                      f"chunks {START if not _ONLY else min(_ONLY)} to {i} only.")
                 emit(f"  the failing identities are in the fail log; fix them, "
                      f"then re-check THIS chunk alone with "
-                     f"CDSFL_CHUNK_ONLY={i}, or resume the rest with "
+                     f"CDSFL_CHUNK_STOP_ON_FAIL=1 CDSFL_CHUNK_ONLY={i}, or "
+                     f"resume the rest with CDSFL_CHUNK_STOP_ON_FAIL=1 "
                      f"CDSFL_CHUNK_START={i}.")
+                #: ★ BOTH COMMANDS CARRY THE FLAG, and this message used to omit
+                #: it: it advised a BARE `CDSFL_CHUNK_START={i}`, which runs from
+                #: i to the LAST chunk without pausing. So the advice recreated
+                #: the unpaused sweep it was printed to end. Found by the `cc2`
+                #: seat, round cy_and_gates_2026-12-01, CLAIM 1.
                 emit("  DO NOT re-run every chunk to re-check 1 fix: the gate "
-                     "refuses 82 of 148 recorded boards = 0.554054, so a full "
+                     "refuses 82 of 150 determinate recorded boards, so a full "
                      "re-board costs 2499.817568 s on average.")
                 break
 
@@ -637,4 +986,5 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    answer_help(__doc__, __file__, takes_no_arguments=True)
     raise SystemExit(main())

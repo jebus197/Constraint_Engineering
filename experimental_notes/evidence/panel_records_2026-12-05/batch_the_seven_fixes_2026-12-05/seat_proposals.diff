@@ -1,0 +1,664 @@
+### cc2:attempt-1:.cdsfl_deny_canonical_writes.sb
+--- /dev/null	2026-12-05 20:54:17
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_va0tofwn/repo/.cdsfl_deny_canonical_writes.sb	2026-12-05 20:47:05
+@@ -0,0 +1,19 @@
++(version 1)
++(allow default)
++(deny file-write* (subpath "/Users/georgejackson/Developer_Projects/Constraint_Engineering"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/commands"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/agents"))
++(deny file-write* (literal "/Users/georgejackson/.claude/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/.claude/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/.claude/mcp_settings.json"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/commands"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/agents"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/mcp_settings.json"))
+
+### cc2:attempt-1:bench/confer_maths_panel_2026-09-05.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/confer_maths_panel_2026-09-05.py	2026-12-05 20:19:20
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_va0tofwn/repo/bench/confer_maths_panel_2026-09-05.py	2026-12-05 20:52:28
+@@ -1793,7 +1793,7 @@
+             _REPO / "scripts" / "stamp_the_brief_artefacts_2026-11-06.py")
+         _sm = _siu.module_from_spec(_sp)
+         _sp.loader.exec_module(_sm)
+-        stamped = _sm.insert_stamp(body, _REPO)
++        stamped = with_batch_row(_sm.insert_stamp(body, _REPO))
+         if stamped and stamped != body:
+             brief.write_text(stamped, encoding="utf-8")
+             n = len(_sm.named_artefacts(body, _REPO))
+@@ -1830,26 +1830,110 @@
+ BATCH_ROW_NAME = "<batch source set>"
+ 
+ 
+-def batch_source_digest():
+-    """(digest16, file count) over the batch's changed SOURCE paths, or (None, 0).
++def _batch_source_paths():
++    """The batch's changed SOURCE paths from git, or None if git cannot say.
+ 
+-    Derived from `git status --porcelain`, so it is the batch as version control
+-    sees it rather than a list anybody typed.
++    ★ PANEL 2026-12-05: the first version read `git status --porcelain` text
++    with `line[3:]`, which (a) reported a new untracked DIRECTORY as 1 entry
++    `dir/`, so an edit to any file inside it left the digest unchanged, and
++    (b) read a rename as the literal string `old -> new`, which is no file, so
++    an edit to a renamed file hashed as a constant ABSENT. Both were shown by
++    execution. `-z --untracked-files=all` lists every file, and a rename
++    contributes BOTH its new and its original path.
+     """
+     import subprocess as _sp
+     try:
+-        r = _sp.run(["git", "status", "--porcelain"], cwd=str(_REPO),
++        r = _sp.run(["git", "status", "--porcelain=v1", "-z",
++                     "--untracked-files=all"], cwd=str(_REPO),
+                     capture_output=True, text=True, timeout=60)
+     except Exception:
+-        return None, 0
++        return None
+     if r.returncode != 0:
+-        return None, 0
+-    paths = []
+-    for line in r.stdout.splitlines():
+-        rel = line[3:].strip()
+-        if not rel or rel.startswith(_BATCH_EXCLUDE):
++        return None
++    toks = r.stdout.split("\0")
++    paths, i = [], 0
++    while i < len(toks):
++        t = toks[i]
++        i += 1
++        if len(t) < 4:
+             continue
+-        paths.append(rel)
++        rels = [t[3:]]
++        if t[0] in "RC" or t[1] in "RC":
++            if i < len(toks):
++                rels.append(toks[i])
++            i += 1
++        for rel in rels:
++            if rel and not rel.startswith(_BATCH_EXCLUDE):
++                paths.append(rel)
++    return paths
++
++
++def batch_row(repo=None) -> str:
++    """The `<batch source set>` stamp row, or "" when it cannot be derived."""
++    got, n = batch_source_digest()
++    if got is None:
++        return ""
++    return (f"| `{BATCH_ROW_NAME}` | `{got}` | {n} | derived from git status "
++            f"at stamp time |")
++
++
++def with_batch_row(text: str) -> str:
++    """`text` with the batch row added to its stamp table if it lacks one.
++
++    ★ PANEL 2026-12-05: no producer wrote this row. `insert_stamp` emits named
++    artefacts only, so a brief stamped by the production route -- including
++    the re-freeze the refusal message itself prescribes -- silently reverted C1
++    to the 16-of-48 named-artefact version.
++    """
++    if BATCH_ROW_NAME in text or "ARTEFACT STAMPS AT DISPATCH" not in text:
++        return text
++    row = batch_row()
++    if not row:
++        return text
++    lines = text.split("\n")
++    h = next(i for i, l in enumerate(lines) if "ARTEFACT STAMPS AT DISPATCH" in l)
++    for j in range(h, len(lines)):
++        if lines[j].startswith("|---"):
++            k = j + 1
++            while k < len(lines) and lines[k].startswith("|"):
++                k += 1
++            lines.insert(k, row)
++            return "\n".join(lines)
++    return text
++
++
++def unstamped_brief_outrun(brief):
++    """Batch source files modified AFTER an UNSTAMPED brief was last written.
++
++    ★ PANEL 2026-12-05: the stamp is written AT DISPATCH and `stale_stamps` is
++    called immediately after, so for any brief not stamped beforehand C1
++    compared the tree with itself and could not refuse. That is exactly the
++    recorded failure: brief text frozen 18:44:17, finding work until 19:02:11,
++    dispatch later. For an unstamped brief the only freeze time on record is
++    the brief's own mtime, so that is what is compared. A no-op touch of a
++    source file can cause a false REFUSAL here, never a false pass; re-saving
++    the brief clears it.
++    """
++    if not brief or not brief.is_file():
++        return []
++    if "ARTEFACT STAMPS AT DISPATCH" in brief.read_text(encoding="utf-8",
++                                                         errors="replace"):
++        return []
++    paths = _batch_source_paths() or []
++    t0 = brief.stat().st_mtime
++    return sorted(rel for rel in set(paths)
++                  if (_REPO / rel).is_file() and (_REPO / rel).stat().st_mtime > t0)
++
++
++def batch_source_digest():
++    """(digest16, file count) over the batch's changed SOURCE paths, or (None, 0).
++
++    Derived from `git status --porcelain`, so it is the batch as version control
++    sees it rather than a list anybody typed.
++    """
++    paths = _batch_source_paths()
++    if paths is None:
++        return None, 0
+     acc = _hashlib.sha256()
+     counted = 0
+     for rel in sorted(set(paths)):
+@@ -2035,12 +2119,22 @@
+     # ARTEFACT STAMP, B125 half 1. Extracted to a named function so it can be
+     # TESTED: an inline block in main() is untestable by construction, which
+     # is how an unverified fix gets called verified.
++    _outrun = unstamped_brief_outrun(BRIEF)
++    if _outrun and _os.environ.get("PANEL_STALE_OK", "").strip() != "1":
++        print(f"    REFUSED: {len(_outrun)} batch source file(s) were modified "
++              f"AFTER this unstamped brief was last written, so the brief does "
++              f"not describe the tree the seats would review.", flush=True)
++        for _rel in _outrun[:20]:
++            print(f"      {_rel}", flush=True)
++        print("    Update the brief (re-saving it re-freezes it), or dispatch "
++              "anyway, deliberately: PANEL_STALE_OK=1", flush=True)
++        return 8
+     PROMPT = stamp_brief_at_dispatch(BRIEF, PROMPT)
+     #: ★ C1 REFUSES A BRIEF THE TREE HAS OUTRUN. See `stale_stamps` for why this
+     #: is a digest and not a judgement, and for the z3 result that the clause
+     #: cannot suppress an essential fix.
+     _stale = stale_stamps(BRIEF)
+-    if _stale and not _os.environ.get("PANEL_STALE_OK", "").strip():
++    if _stale and _os.environ.get("PANEL_STALE_OK", "").strip() != "1":
+         print(f"    REFUSED: {len(_stale)} stamped artefact(s) have CHANGED since "
+               f"this brief was frozen, so the brief does not describe the tree "
+               f"the seats would review.", flush=True)
+
+### cc2:attempt-1:bench/tests/test_c1_sees_the_whole_batch_2026-12-05.py
+--- /dev/null	2026-12-05 20:54:20
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_va0tofwn/repo/bench/tests/test_c1_sees_the_whole_batch_2026-12-05.py	2026-12-05 20:52:48
+@@ -0,0 +1,76 @@
++"""C1 must see edits the digest used to miss, and must not refuse a fresh brief.
++
++Panel 2026-12-05. Each case drives the REAL functions in a throwaway git repo.
++"""
++import importlib.util, os, pathlib, subprocess, time
++import pytest
++
++REPO = pathlib.Path(__file__).resolve().parents[2]
++
++
++@pytest.fixture
++def m(tmp_path, monkeypatch):
++    spec = importlib.util.spec_from_file_location(
++        "_cmp_c1", REPO / "bench" / "confer_maths_panel_2026-09-05.py")
++    mod = importlib.util.module_from_spec(spec)
++    spec.loader.exec_module(mod)
++    g = tmp_path / "g"
++    g.mkdir()
++    run = lambda *a: subprocess.run(a, cwd=g, capture_output=True, text=True, check=True)
++    run("git", "init", "-q")
++    (g / "a.py").write_text("x=1\n")
++    run("git", "add", ".")
++    run("git", "-c", "user.email=a@b", "-c", "user.name=a", "commit", "-qm", "i")
++    monkeypatch.setattr(mod, "_REPO", g)
++    mod._g, mod._run = g, run
++    return mod
++
++
++def test_an_edit_inside_a_new_untracked_directory_moves_the_digest(m):
++    (m._g / "newguards").mkdir()
++    (m._g / "newguards" / "g.py").write_text("ok=1\n")
++    before = m.batch_source_digest()
++    (m._g / "newguards" / "g.py").write_text("ok=0\n")
++    assert m.batch_source_digest() != before
++
++
++def test_an_edit_to_a_renamed_file_moves_the_digest(m):
++    m._run("git", "mv", "a.py", "b.py")
++    before = m.batch_source_digest()
++    (m._g / "b.py").write_text("x=2\n")
++    assert m.batch_source_digest() != before
++
++
++def test_the_production_stamp_carries_the_batch_row(m, tmp_path):
++    (m._g / "scripts").mkdir()
++    for n in ("stamp_the_brief_artefacts_2026-11-06.py", "_cli_help.py"):
++        if (REPO / "scripts" / n).is_file():
++            (m._g / "scripts" / n).write_text((REPO / "scripts" / n).read_text())
++    m._run("git", "add", "scripts")
++    m._run("git", "-c", "user.email=a@b", "-c", "user.name=a", "commit", "-qm", "s")
++    (m._g / "a.py").write_text("x=3\n")
++    b = tmp_path / "BRIEF.md"
++    b.write_text("# t\n\n## S\n\nsee `a.py`\n")
++    out = m.stamp_brief_at_dispatch(b, b.read_text())
++    assert m.BATCH_ROW_NAME in out
++    assert m.stale_stamps(b) == []
++    (m._g / "a.py").write_text("x=4\n")
++    assert [r for r, *_ in m.stale_stamps(b)] == ["a.py", m.BATCH_ROW_NAME]
++
++
++def test_an_unstamped_brief_outrun_by_the_tree_is_caught(m, tmp_path):
++    b = tmp_path / "BRIEF.md"
++    b.write_text("# t\n\n## S\n\nbody\n")
++    old = time.time() - 100
++    os.utime(b, (old, old))
++    (m._g / "a.py").write_text("x=5\n")
++    assert m.unstamped_brief_outrun(b) == ["a.py"]
++
++
++def test_a_brief_written_after_the_work_is_not_refused(m, tmp_path):
++    (m._g / "a.py").write_text("x=6\n")
++    old = time.time() - 100
++    os.utime(m._g / "a.py", (old, old))
++    b = tmp_path / "BRIEF.md"
++    b.write_text("# t\n\n## S\n\nbody\n")
++    assert m.unstamped_brief_outrun(b) == []
+
+### fable:attempt-1:.cdsfl_deny_canonical_writes.sb
+--- /dev/null	2026-12-05 20:54:31
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_axr0fpqm/repo/.cdsfl_deny_canonical_writes.sb	2026-12-05 20:47:25
+@@ -0,0 +1,19 @@
++(version 1)
++(allow default)
++(deny file-write* (subpath "/Users/georgejackson/Developer_Projects/Constraint_Engineering"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/commands"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/agents"))
++(deny file-write* (literal "/Users/georgejackson/.claude/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/.claude/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/.claude/mcp_settings.json"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/commands"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/agents"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/mcp_settings.json"))
+
+### fable:attempt-1:.cdsfl_tmp/suite_chunked_v2.log
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/.cdsfl_tmp/suite_chunked_v2.log	2026-12-05 16:02:49
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_axr0fpqm/repo/.cdsfl_tmp/suite_chunked_v2.log	2026-12-05 20:52:19
+@@ -1,18 +1,6 @@
+ CHUNKED SUITE RUN v2 -- 1 files in 1 chunks of 1
+-RSS ceiling 869.4 MiB = 0.6 x 1449.0 MiB (free+inactive at start)
++RSS ceiling 924.9 MiB = 0.6 x 1541.5 MiB (free+inactive at start)
+ wall-clock cap 1800 s per chunk = 3 x the longest banked chunk (derived, not typed)
+ resuming at chunk 1 of 1
+ Each block below is ONE real pytest invocation's own tail.
+ 
+-chunk   1/1      0.5s  peak    53.0 MiB  watched     1.4 MiB  rc=0  14 passed in 0.18s
+-
+-MAX peak across chunks: 53.0 MiB   ceiling was 869.4 MiB
+-chunks BISECTED for memory: none
+-files MEMORY-BOUND alone:   none
+-files HUNG alone:          none
+-chunks that ABORTED (no summary): none
+-
+-CDSFL_PARTIAL_RUN=0
+-CDSFL_RUN_COMMAND: python3 scripts/chunked_suite_2026-11-30.py  # CDSFL_CHUNK_FILES=/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/pytest-of-georgejackson/pytest-9721/test_the_runner_itself_refuses9/one.txt (1 chunk(s), NOT the full suite)
+-CHUNKED AGGREGATE of 1 real pytest runs:
+-14 passed in 0.52s
+
+### fable:attempt-1:bench/confer_maths_panel_2026-09-05.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/confer_maths_panel_2026-09-05.py	2026-12-05 20:19:20
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_axr0fpqm/repo/bench/confer_maths_panel_2026-09-05.py	2026-12-05 20:50:12
+@@ -1838,15 +1838,22 @@
+     """
+     import subprocess as _sp
+     try:
+-        r = _sp.run(["git", "status", "--porcelain"], cwd=str(_REPO),
++        #: ★ 3 FLAGS, EACH CLOSING A ROUTE THAT DEFEATED C1 WITHOUT THE ESCAPE
++        #: (panel seat, 2026-12-05, executed). `--untracked-files=all`: the default
++        #: collapses an untracked directory to 1 line, which is not a file and was
++        #: hashed as ABSENT, so every edit inside it was invisible. `--no-renames`:
++        #: a staged rename printed `old -> new`, likewise ABSENT. `-z`: a path with
++        #: a space or a non-ASCII byte is otherwise C-quoted, likewise ABSENT.
++        r = _sp.run(["git", "status", "--porcelain", "-z",
++                     "--untracked-files=all", "--no-renames"], cwd=str(_REPO),
+                     capture_output=True, text=True, timeout=60)
+     except Exception:
+         return None, 0
+     if r.returncode != 0:
+         return None, 0
+     paths = []
+-    for line in r.stdout.splitlines():
+-        rel = line[3:].strip()
++    for line in r.stdout.split("\0"):
++        rel = line[3:]
+         if not rel or rel.startswith(_BATCH_EXCLUDE):
+             continue
+         paths.append(rel)
+@@ -1865,6 +1872,60 @@
+     return acc.hexdigest()[:16], counted
+ 
+ 
++def freeze_batch_row(brief, prompt):
++    """Write the batch row into BRIEF.md and return the text the seats receive."""
++    if not brief or not brief.is_file():
++        return prompt
++    body = brief.read_text(encoding="utf-8", errors="replace")
++    frozen = add_batch_row(body)
++    if frozen != body:
++        brief.write_text(frozen, encoding="utf-8")
++        print("    batch row: written -- the brief is now frozen against every "
++              "changed source path, named or not", flush=True)
++    return frozen
++
++
++_BATCH_ROW_RE = r"^\|\s*`<batch source set>`\s*\|\s*`[0-9a-f]{16}`\s*\|"
++
++
++def add_batch_row(text):
++    """`text` with the `<batch source set>` row written into its stamp table.
++
++    ★ THE ROW HAD A READER AND NO WRITER. `stale_stamps` compared it and nothing
++    in the tree produced it, so the re-freeze the refusal itself advises -- delete
++    the table, let the stamper rebuild it -- returned a table covering named
++    artefacts only, which is the 16-of-48 state the row was added to close. Found
++    by a panel seat on 2026-12-05 by calling the stamper, not by reading it.
++
++    Unchanged when the row is already there or the batch cannot be derived.
++    """
++    import re as _re
++    if _re.search(_BATCH_ROW_RE, text, _re.M):
++        return text
++    digest, n = batch_source_digest()
++    if digest is None:
++        return text
++    row = (f"| `{BATCH_ROW_NAME}` | `{digest}` | {n} | derived from git status "
++           f"when this brief was frozen |")
++    lines = text.splitlines()
++    head = next((i for i, l in enumerate(lines)
++                 if "ARTEFACT STAMPS AT DISPATCH" in l and l.startswith("#")), None)
++    if head is not None:
++        last = None
++        for i in range(head + 1, len(lines)):
++            if lines[i].startswith("|"):
++                last = i
++            elif last is not None or lines[i].startswith("## "):
++                break
++        if last is not None:
++            return "\n".join(lines[:last + 1] + [row] + lines[last + 1:]) + "\n"
++    block = ["## ARTEFACT STAMPS AT DISPATCH", "",
++             "| artefact | sha256 (first 16) | bytes | modified (UTC) |",
++             "|---|---|---|---|", row, ""]
++    at = next((i for i, l in enumerate(lines) if l.startswith("## ")), len(lines))
++    return "\n".join(lines[:at] + block + lines[at:]) + "\n"
++
++
+ def stale_stamps(brief):
+     """Stamped artefacts whose CONTENT has changed since the brief was frozen.
+ 
+@@ -1944,6 +2005,13 @@
+         got = _hashlib.sha256(f.read_bytes()).hexdigest()[:16]
+         if got != want:
+             out.append((rel, want, got))
++    #: ★ NO BATCH ROW ON A DIRTY TREE IS NOT CLEAN. Without this the bound is
++    #: only as wide as the artefacts a brief happens to name, and a table built
++    #: before the row existed, or by hand, read as CLEAN.
++    if not any(rel == BATCH_ROW_NAME for rel, _w in parsed):
++        got, _n = batch_source_digest()
++        if got is not None:
++            out.append((BATCH_ROW_NAME, "NO ROW IN THE BRIEF", got))
+     return out
+ 
+ 
+@@ -2036,6 +2104,7 @@
+     # TESTED: an inline block in main() is untestable by construction, which
+     # is how an unverified fix gets called verified.
+     PROMPT = stamp_brief_at_dispatch(BRIEF, PROMPT)
++    PROMPT = freeze_batch_row(BRIEF, PROMPT)
+     #: ★ C1 REFUSES A BRIEF THE TREE HAS OUTRUN. See `stale_stamps` for why this
+     #: is a digest and not a judgement, and for the z3 result that the clause
+     #: cannot suppress an essential fix.
+
+### fable:attempt-1:bench/tests/test_a_resume_index_survives_a_chunk_size_change_2026-12-05.py
+--- /dev/null	2026-12-05 20:54:34
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_axr0fpqm/repo/bench/tests/test_a_resume_index_survives_a_chunk_size_change_2026-12-05.py	2026-12-05 20:52:00
+@@ -0,0 +1,46 @@
++"""A resume from the failure log must not skip a file when --chunk changed.
++
++frx:5869d6f5e92e. CALLS `resume_point` on a log in the writer's own format; the
++skipped-file count is computed from the returned index, not read from text.
++"""
++import importlib.util
++import itertools
++from pathlib import Path
++
++REPO = Path(__file__).resolve().parents[2]
++_sp = importlib.util.spec_from_file_location(
++    "_cy_resume_t", REPO / "scripts" / "cy_resume_2026-12-01.py")
++cy = importlib.util.module_from_spec(_sp)
++_sp.loader.exec_module(cy)
++
++
++def _skipped(tmp_path, was, idx, now, marker=True):
++    log = tmp_path / f"f_{was}_{idx}_{now}.log"
++    head = f"=== RUN 2026-12-05T10:00:00+0000 chunk={was} start=1 ===\n" if marker else ""
++    log.write_text(head + f"chunk {idx:3d}  FAILED bench/tests/test_x.py::t - boom\n")
++    got, _why = cy.resume_point(files=None, chunk=now, faillog=log,
++                                ledger=tmp_path / "absent.jsonl")
++    first_unverified = (idx - 1) * was
++    return (got - 1) * now - first_unverified
++
++
++def test_the_measured_case_skips_nothing(tmp_path):
++    assert _skipped(tmp_path, was=6, idx=9, now=12) <= 0
++
++
++def test_no_size_pair_skips_a_file(tmp_path):
++    bad = [(w, i, n) for w, i, n in itertools.product(range(1, 16), repeat=3)
++           if _skipped(tmp_path, w, i, n) > 0]
++    assert not bad, f"{len(bad)} of 3375 (was, idx, now) skip a file, e.g. {bad[:3]}"
++
++
++def test_an_unchanged_size_resumes_at_the_same_chunk(tmp_path):
++    for w, i in itertools.product(range(1, 16), repeat=2):
++        assert _skipped(tmp_path, w, i, w) == 0
++
++
++def test_the_resume_overlaps_by_less_than_one_chunk(tmp_path):
++    # not skipping is necessary; re-running more than 1 chunk's worth would make
++    # the translation a full re-run in disguise
++    for w, i, n in itertools.product(range(1, 16), repeat=3):
++        assert -n < _skipped(tmp_path, w, i, n) <= 0
+
+### fable:attempt-1:bench/tests/test_the_churn_bound_covers_the_batch_2026-12-05.py
+--- /dev/null	2026-12-05 20:54:34
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_axr0fpqm/repo/bench/tests/test_the_churn_bound_covers_the_batch_2026-12-05.py	2026-12-05 20:49:58
+@@ -0,0 +1,117 @@
++"""C1's batch digest must see every changed source file, and a re-freeze must keep the row.
++
++Three routes defeated `stale_stamps` without PANEL_STALE_OK on 2026-12-05 (panel
++seat, executed): (1) the stamper never wrote the `<batch source set>` row, so the
++re-freeze the refusal itself advises produced a table covering named artefacts
++only; (2) `git status --porcelain` collapses an untracked directory to one line,
++hashed as ABSENT, so edits inside it were invisible; (3) a staged rename prints
++`old -> new`, also hashed as ABSENT. Each test CALLS the live functions against a
++real git repository; none reads source text.
++"""
++import importlib.util
++import subprocess
++from pathlib import Path
++
++import pytest
++
++REPO = Path(__file__).resolve().parents[2]
++
++
++def _load():
++    spec = importlib.util.spec_from_file_location(
++        "_confer_c1", REPO / "bench" / "confer_maths_panel_2026-09-05.py")
++    m = importlib.util.module_from_spec(spec)
++    spec.loader.exec_module(m)
++    return m
++
++
++def _git(cwd, *a):
++    subprocess.run(["git", "-c", "user.email=t@t", "-c", "user.name=t", *a],
++                   cwd=cwd, check=True, capture_output=True)
++
++
++@pytest.fixture()
++def tree(tmp_path, monkeypatch):
++    m = _load()
++    r = tmp_path / "r"
++    (r / "scripts").mkdir(parents=True)
++    (r / "scripts" / "named.py").write_text("named = 1\n")
++    (r / "scripts" / "unnamed.py").write_text("unnamed = 1\n")
++    (r / "scripts" / "moved.py").write_text("moved = 1\n" * 40)
++    stamper = "stamp_the_brief_artefacts_2026-11-06.py"
++    (r / "scripts" / stamper).write_bytes((REPO / "scripts" / stamper).read_bytes())
++    (r / "bench" / "logs" / "round").mkdir(parents=True)
++    _git(r, "init", "-q")
++    _git(r, "add", "-A")
++    _git(r, "commit", "-qm", "base")
++    monkeypatch.setattr(m, "_REPO", r)
++    return m, r
++
++
++def test_a_file_inside_an_untracked_directory_moves_the_digest(tree):
++    m, r = tree
++    (r / "newpkg").mkdir()
++    (r / "newpkg" / "guard.py").write_text("v = 1\n")
++    before, _ = m.batch_source_digest()
++    (r / "newpkg" / "guard.py").write_text("v = 2\n")
++    after, _ = m.batch_source_digest()
++    assert before != after, "an edit inside an untracked directory is invisible to C1"
++
++
++def test_a_renamed_file_moves_the_digest_when_edited(tree):
++    m, r = tree
++    _git(r, "mv", "scripts/moved.py", "scripts/moved2.py")
++    before, _ = m.batch_source_digest()
++    with (r / "scripts" / "moved2.py").open("a") as fh:
++        fh.write("x = 2\n")
++    after, _ = m.batch_source_digest()
++    assert before != after, "an edit to a staged rename is invisible to C1"
++
++
++def test_the_refreeze_the_refusal_advises_keeps_the_batch_row(tree):
++    m, r = tree
++    (r / "scripts" / "named.py").write_text("named = 2\n")
++    (r / "scripts" / "unnamed.py").write_text("unnamed = 2\n")
++    brief = r / "bench" / "logs" / "round" / "BRIEF.md"
++    brief.write_text("# T\n\n## BODY\n\nReview `scripts/named.py`.\n")
++    # the route the REFUSAL prints: no table present, so dispatch rebuilds it.
++    # These 2 calls are main()'s own, in main()'s order.
++    prompt = m.stamp_brief_at_dispatch(brief, brief.read_text())
++    prompt = m.freeze_batch_row(brief, prompt) if hasattr(m, "freeze_batch_row") else prompt
++    assert prompt == brief.read_text(), "the seats must receive the frozen text"
++    assert m.BATCH_ROW_NAME in brief.read_text(), (
++        "the stamper wrote no batch row, so C1 covers named artefacts only")
++    assert m.stale_stamps(brief) == [], "a fresh freeze must not be stale (false refusal)"
++    (r / "scripts" / "unnamed.py").write_text("unnamed = 3\n")
++    assert m.stale_stamps(brief), "work after the freeze on an UNNAMED file passed C1"
++
++
++def test_a_brief_naming_no_artefact_is_still_frozen(tree):
++    m, r = tree
++    (r / "scripts" / "unnamed.py").write_text("unnamed = 2\n")
++    brief = r / "bench" / "logs" / "round" / "BRIEF.md"
++    brief.write_text("# T\n\n## BODY\n\nNo path is named here.\n")
++    prompt = m.stamp_brief_at_dispatch(brief, brief.read_text())
++    if hasattr(m, "freeze_batch_row"):
++        m.freeze_batch_row(brief, prompt)
++    assert m.stale_stamps(brief) == []
++    (r / "scripts" / "unnamed.py").write_text("unnamed = 3\n")
++    assert m.stale_stamps(brief), "a brief naming no artefact escaped C1 entirely"
++
++
++def test_a_clean_tree_with_no_row_is_not_refused(tree):
++    m, r = tree
++    brief = r / "bench" / "logs" / "round" / "BRIEF.md"
++    brief.write_text("# T\n\n## BODY\n\nNo path is named here.\n")
++    assert m.stale_stamps(brief) == [], "false refusal on a clean tree"
++
++
++def test_a_table_with_no_batch_row_is_not_clean_on_a_dirty_tree(tree):
++    m, r = tree
++    (r / "scripts" / "named.py").write_text("named = 2\n")
++    import hashlib
++    d = hashlib.sha256((r / "scripts" / "named.py").read_bytes()).hexdigest()[:16]
++    brief = r / "BRIEF.md"
++    brief.write_text("# T\n\n## ARTEFACT STAMPS AT DISPATCH\n\n| artefact | sha |\n|---|---|\n"
++                     f"| `scripts/named.py` | `{d}` | 1 | x |\n\n## BODY\n")
++    assert m.stale_stamps(brief), "a table lacking the batch row read as CLEAN"
+
+### fable:attempt-1:scripts/cy_resume_2026-12-01.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/scripts/cy_resume_2026-12-01.py	2026-12-05 16:02:35
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_axr0fpqm/repo/scripts/cy_resume_2026-12-01.py	2026-12-05 20:52:20
+@@ -100,6 +100,36 @@
+         if m:
+             out.setdefault(int(m.group(1)), []).append(m.group(3))
+     return out
++
++
++_MARKER_CHUNK = re.compile(r"\bchunk=(\d+)\b")
++
++
++def last_run_chunk_size(path: pathlib.Path) -> int | None:
++    """The `chunk=` size the LAST run's marker recorded, or None.
++
++    The writer has stamped it into every marker since 2026-12-05 and nothing
++    read it, which is why a failing chunk INDEX was reused at a different size.
++    """
++    if not path.is_file():
++        return None
++    size = None
++    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
++        if RUN_MARKER.match(line.strip()):
++            m = _MARKER_CHUNK.search(line)
++            size = int(m.group(1)) if m and int(m.group(1)) >= 1 else None
++    return size
++
++
++def translate_chunk(idx: int, was: int, now: int) -> int:
++    """The chunk at size `now` holding the first file of chunk `idx` at size `was`.
++
++    Chunk idx at size `was` starts at file (idx-1)*was, 0-based. The chunk at
++    size `now` containing file f is f // now + 1, and it starts at
++    (f // now) * now <= f, so no file at or after f is skipped. Reusing idx
++    unchanged starts at (idx-1)*now, which exceeds f whenever now > was, idx > 1.
++    """
++    return ((idx - 1) * was) // now + 1
+ 
+ 
+ HOOK = REPO / "hooks" / "pre-commit"
+@@ -228,8 +258,22 @@
+     f = failures(faillog or FAILLOG)
+     if f:
+         chunks = sorted(f)
+-        return min(chunks), (str(len(chunks)) + " failing chunk(s) " + str(chunks)
+-                             + " from the chunked runner's own log")
++        idx = min(chunks)
++        was = last_run_chunk_size(faillog or FAILLOG)
++        why = (str(len(chunks)) + " failing chunk(s) " + str(chunks)
++               + " from the chunked runner's own log")
++        #: frx:5869d6f5e92e. An INDEX is only a position at the size it was
++        #: recorded at; measured 2026-12-05, chunk 9 at size 6 reused at size 12
++        #: started at file 96 when 48 was the first unverified.
++        if was is None:
++            why += ("; the log records NO chunk size, so this index is only "
++                    "correct if --chunk is unchanged since that run")
++        elif was != chunk:
++            now_idx = translate_chunk(idx, was, chunk)
++            why += ("; recorded at --chunk " + str(was) + ", translated from chunk "
++                    + str(idx) + " to chunk " + str(now_idx) + " at --chunk " + str(chunk))
++            idx = now_idx
++        return idx, why
+     guard, why = gate_guard(ledger)
+     if guard is None:
+         return 1, why + "; and no chunked failure log -- this is a FULL re-run, not a resume"

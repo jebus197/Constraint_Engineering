@@ -307,8 +307,9 @@ def main():
               "  context the delegated work will ever have.\n"
               "  A fan-out that cannot name its own falsifier is not breadth; it is\n"
               "  delegation of the thinking.\n"
-              "  Measured: 10 of 12 errors on 2026-10-11 were catchable by reasoning\n"
-              "  BEFORE running anything. Only 2 required execution.\n"
+              "  THIS REFUSES THE JUSTIFICATION, NEVER THE FAN-OUT. Up to 6 concurrent\n"
+              "  subagents are PERMITTED on any single task (founder, 2026-11-06 and\n"
+              "  2026-11-09). Write the 3 lines and fan out.\n"
               "  See `reasoning-depth-before-breadth` in CLAUDE.md (local and global).\n")
 
     if reasons:
@@ -326,10 +327,15 @@ def main():
           f"Max plan usage quota, and right now I am nearly out of my weekly allowance ... I "
           f"usually only barely scratch the surface.\" Agents spend that allowance; reasoning "
           f"effort spends it too but costs 0 local CPU. BEFORE this fan-out, call "
-          f"mcp__ccd_session_mgmt__get_usage and read the WEEKLY window. Prefer DEPTH "
-          f"(more reasoning, more falsification passes on one claim) over BREADTH (more "
-          f"agents): of 12 errors measured on 2026-10-11, 10 were catchable by reasoning "
-          f"before running and only 2 needed execution.")
+          f"mcp__ccd_session_mgmt__get_usage and read the WEEKLY window.\n"
+          f"[permission] UP TO 6 CONCURRENT SUBAGENTS ARE PERMITTED ON ANY SINGLE TASK "
+          f"-- founder ruling 2026-11-06, re-issued 2026-11-09: \"You are not forbidden "
+          f"from 'fanning out' and using sub-agents in your work.\" THIS IS A PERMISSION, "
+          f"NOT A DISCOURAGEMENT. The 3 markers above are the gate; the number is not. "
+          f"6 is the LIGHT-work figure (grep/read-grade): this machine's heavy budget "
+          f"right now is {heavy_b}, so {heavy_b} verification fan-out(s), not 6. "
+          f"Declining to fan out on work that is genuinely several independent sweeps "
+          f"is not depth, it is just slower.")
     return 0
 
 

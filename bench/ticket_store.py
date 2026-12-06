@@ -1568,6 +1568,44 @@ class TicketStore:
                 if not t.deferred and not t.blocker
                 and t.escalation not in ESCALATIONS]
 
+    #: ★ KINDS WHOSE RESOLUTION IS AN ANSWER, NOT A BUILD. pf:88539fee8736.
+    ANSWER_KINDS = ("qs", "stm", "disc", "dis", "ds")
+
+    def answerable(self) -> list["Ticket"]:
+        """Live items resolved by ANSWERING or ACTING, never by building.
+
+        ★ WHY THE SET IS NAMED RATHER THAN SUBTRACTED, which is the whole of
+        this repair. Measured 2026-12-06: 34 of 238 workable items are qs, stm
+        or disc -- 26 questions, 6 statements, 2 discussions -- so a reader of
+        `workable()` is told 238 things can be built when 204 can. A question
+        resolves when it is answered; a statement when it is acted on.
+
+        ★ AND `workable()` IS DELIBERATELY LEFT ALONE. `declare_blocker` calls
+        it to enforce his STRICTER blocker sense -- "a blocker is an item that
+        stops ALL other work" -- and an unanswered question IS other work that
+        can proceed, so it belongs in that check. Subtracting these 34 would
+        have loosened a refusal he designed and rippled into the 5 guards that
+        assert on `workable`. FOLLOW found that caller before the edit; the
+        first design would have shipped the looser gate silently.
+
+        ★ WHAT IS NOT BUILT, AND WHY IT IS RECORDED HERE INSTEAD. The other
+        half of pf:88539fee8736 is the Stop gate's prodding filter, which
+        already excludes `wr` by exactly this distinction between what is
+        COUNTED and what is PRODDED for. That gate has been PAUSED since
+        2026-10-29 on his instruction and resuming it takes his explicit word,
+        so editing its filter now would be an addition nothing reaches.
+
+        ★ THE PREDICATE MIRRORS `workable()`'s OWN BASE, not `live()`. A first
+        draft read `live()` and returned 231 against the 34 the defect concerns,
+        because `live()` spans more statuses and discussions alone are 107 --
+        surfacing 197 items that were never prodded would read as a vast new
+        backlog. Caught by measuring the set before the method existed.
+        """
+        return [t for t in self.open_tickets()
+                if t.kind in self.ANSWER_KINDS
+                and not t.deferred and not t.blocker
+                and t.escalation not in ESCALATIONS]
+
     def deferred_tickets(self) -> list["Ticket"]:
         """Live work set aside to the END of the list, to be PRESENTED there.
 

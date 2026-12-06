@@ -1,0 +1,234 @@
+# FREE PANEL ROUND: cy MADE MECHANICAL, AND HIS MACHINE QUOTA
+
+
+## ARTEFACT STAMPS AT DISPATCH
+
+Each seat's copy is a photograph taken when its sandbox was staged. These
+are the sha256 digests and modification times of every artefact this brief
+names, AS DISPATCHED. If an artefact has changed since, a seat's reading of
+it was correct against the state below and must not be read as an error
+against a later state. Recompute with `sha256sum <path>` to compare.
+
+| artefact | sha256 (first 16) | bytes | modified (UTC) |
+|---|---|---|---|
+| `hooks/chunk_the_board.py` | `0f0c2d2fbdff11c3` | 12706 | 2026-12-01T06:28:01+00:00 |
+| `scripts/chunked_suite_2026-11-30.py` | `e2745bbf4b06f818` | 41341 | 2026-12-01T06:29:21+00:00 |
+| `scripts/cy_resume_2026-12-01.py` | `a6479728d91f7c7b` | 3541 | 2026-12-01T06:28:30+00:00 |
+| `bench/tests/test_cy_is_mechanical_2026-12-01.py` | `36b88c11728134f3` | 13491 | 2026-12-01T06:28:30+00:00 |
+| `bench/tests/test_tonights_producers_are_reached_2026-11-10.py` | `e8df960120b173fb` | 12768 | 2026-11-13T21:56:34+00:00 |
+| `scripts/does_a_per_turn_reminder_change_compliance_2026-11-14.py` | `8109430ac2b4c68a` | 20900 | 2026-11-29T06:51:21+00:00 |
+| `scripts/suite_record.py` | `81250e944bcb1b61` | 21464 | 2026-12-01T07:47:04+00:00 |
+| `.cdsfl_tmp/precommit_durations.jsonl` | `e4ebc868d3c7c702` | 20915 | 2026-12-01T01:41:22+00:00 |
+
+## WHY THIS ROUND EXISTS
+
+The founder instructed, 2026-12-01: "So you need to fix cy now, so that when you
+use it again on the next run, you can't just 'forget' again that you have been
+given this instruction!" He had asked for chunked runs to PAUSE on a failing
+chunk and RESUME from it 4 times before, and 4 times it was not done.
+
+This round reviews the mechanism built in response. IT CHANGES WHEN A LIVE GATE
+REFUSES, which under the standing goal means it goes to a free panel regardless
+of size.
+
+## THE ARTEFACTS UNDER REVIEW, by path
+
+- `hooks/chunk_the_board.py` -- a PreToolUse gate. New in this batch:
+  `_is_a_launch`, `_flag_enabled`, `cy_verdict`, `CY_MESSAGE`, `FALSY`.
+- `scripts/chunked_suite_2026-11-30.py` -- the chunked runner. New in this
+  batch: `CY_FALSY`, `FOUNDER_RESERVE_MIB`, `founder_quota_ceiling`,
+  `chunk_size_for_peak`, and `answer_help` moved from module level into
+  `__main__`.
+- `scripts/cy_resume_2026-12-01.py` -- computes the resume point.
+- `bench/tests/test_cy_is_mechanical_2026-12-01.py` -- the guard, 53 tests.
+
+READ THESE IN THE SANDBOX REPOSITORY TREE AT THEIR REAL PATH. Do not work from
+this brief's description of them.
+
+## WHAT WAS BUILT, AND THE CLAIMS TO ATTACK
+
+**CLAIM 1 -- the gate forces the pause, so attention is not load-bearing.**
+`CDSFL_CHUNK_STOP_ON_FAIL` already existed in the runner and halts at the first
+failing chunk. Remembering to set it was the single point of failure. The gate
+now refuses a chunked-run launch that does not carry it. Escapes:
+`CDSFL_SWEEP_OK=1` for a deliberate sweep, and any run already scoped by
+`--only`, `--resume-from`, `CDSFL_CHUNK_ONLY` or `CDSFL_CHUNK_START`.
+
+**CLAIM 2 -- a mention is not a launch.** `_is_a_launch` requires the script to
+be a positional argument of a python interpreter, walking back over interpreter
+flags and excluding `-c` programs. The first version searched for the filename
+anywhere and refused an import.
+
+**CLAIM 3 -- a falsy-looking value is falsy.** The runner's old predicate
+`bool(os.environ.get(...).strip())` returns True for "0", "false", "no" and
+"off", so setting the flag to 0 to DISABLE the pause ENABLED it. Gate and runner
+now share one falsy set.
+
+**CLAIM 4 -- his quota is honoured.** His words: "leave enough cores and enough
+memory to allow me to do basic web browsing and to watch YouTube while you
+work." Reserve is ADDITIONAL room only, not his resident footprint: a first
+model subtracted his total footprint from free+inactive and produced a negative
+budget, a proportion above 1 that made a Wilson interval emit an invalid-value
+warning. The ceiling is headroom minus reserve, and the post-hoc peak shrinks
+the next chunk by `floor(cap * n / peak)`.
+
+**CLAIM 5 -- the composition dominates either part alone.** A quota-derived
+ceiling alone is still checked against a SAMPLED resident-set figure, so a true
+peak still passes it. An adaptive shrink alone runs off a typed fraction not
+tied to his need. Composed, the ceiling tracks his requirement and peaks are
+driven to it. Named property: chunks whose post-hoc peak exceeds his reserve.
+
+## WHAT I WANT FROM EACH SEAT
+
+1. **FIND A LAUNCH FORM THE GATE MISSES.** `_is_a_launch` is a token walk over a
+   shell command. A launch it fails to recognise is a sweep that proceeds
+   unpaused, which is the whole defect returning. Construct one and RUN the gate
+   on it to show it passes: pipe a JSON payload
+   `{"tool_name":"Bash","tool_input":{"command":"..."}}` into
+   `hooks/chunk_the_board.py` and report the exit code. Think about `env`,
+   `xargs`, `sh -c`, `bash -lc`, a shell function, `exec`, a symlink, a relative
+   path with `./`, `$(...)`, and a command split across a pipeline.
+2. **FIND A LEGITIMATE COMMAND IT WRONGLY REFUSES.** The converse failure makes
+   the gate the obstacle rather than the remedy, and a gate with no stated
+   escape gets switched off whole.
+3. **ATTACK THE QUOTA ARITHMETIC.** Is reserve-as-additional-room right, or does
+   it still double count? Use Wilson on any proportion you report, and state the
+   interval, because a proportion outside [0, 1] is what caught my first model.
+4. **ATTACK THE ADAPTIVE RULE.** `chunk_size_for_peak` assumes no scaling law
+   and feeds the measured peak back. Does it converge, oscillate, or stall? Only
+   one chunk size has ever been observed on this repository, which is why no law
+   was fitted. Does that make the rule unjustified or merely conservative?
+5. **IS MOVING `answer_help` INTO `__main__` SAFE?** It was at module level and
+   read `sys.argv` at import, so the module could not be imported under pytest
+   at all. Does the move lose a check that mattered?
+6. **RULE ON THE GROWING GUARD.**
+   `bench/tests/test_tonights_producers_are_reached_2026-11-10.py` runs 23
+   producers as subprocesses; 7 read the session transcript corpus, which grows
+   every session. It exceeded the run's memory ceiling and the bisect could not
+   split it, because it is 1 file. The runner's own verbatim output was:
+
+   ```
+   MEMORY-BOUND, cannot split further:
+     bench/tests/test_tonights_producers_are_reached_2026-11-10.py
+   ```
+
+   DERIVE ITS FOOTPRINT YOURSELF rather than taking a figure from me: run it
+   under `/usr/bin/time -l` and read the peak-memory-footprint line. I observed
+   it grow substantially in a single day, but that observation came from a run
+   log and is NOT re-executable at this revision, so it is stated as an
+   observation and not as a declared figure. Measure it in the sandbox and
+   report what you get, with the command you used.
+   `SCAN_BYTE_BUDGET` in
+   `scripts/does_a_per_turn_reminder_change_compliance_2026-11-14.py` already
+   bounds this kind of scan. Is reusing it the simplest sufficient fix, or is
+   there a better one?
+
+## 2 FURTHER CHANGES IN THE SAME BATCH, AND THEY MATTER MORE THAN THE FIRST
+
+**CLAIM 6 -- the spend gate was refusing a run that spends nothing, and the fix
+is the gate's own rule rather than a narrowing.** `scripts/suite_record.py:gate`
+refuses a PAID dispatch when the last full-suite record is not green. Its
+docstring states the justification: where nothing is spent there is nothing to
+protect. But the runner's call site computes `paid_seats` from the config's
+MODEL LABELS, so B20's dry-run arm reports 4 paid seats -- while its wrapper
+installs a transport-layer tripwire before the runner runs, in the same process,
+so nothing can bill. `paid_dispatch_is_impossible()` now reads the live patched
+`socket.getaddrinfo` for the canonical installer's own marker.
+ATTACK THIS HARDEST. It touches MONEY. Construct a route by which a run that CAN
+bill reaches a dispatch while the gate believes it cannot, and RUN it. Consider:
+the marker being set and then the resolver restored before dispatch; a seat that
+does not use `getaddrinfo` at all; a subprocess that does not inherit the patch;
+an import order where the marker is read before the installer runs.
+
+**CLAIM 7 -- B217 single-board exclusion was a rule with no mechanism, now an
+atomic lock in `hooks/pre-commit`.** It FAILS OPEN deliberately, releases through
+`CDSFL_EXIT_EXTRA` rather than a second `trap`, and its freshness bound is
+derived from the duration the hook itself recorded last run.
+DERIVE THE OVERLAP RATE YOURSELF rather than taking it from me: read
+`.cdsfl_tmp/precommit_durations.jsonl`, reconstruct each board's start from its
+`at` and `seconds`, sort, and count adjacent pairs whose spans intersect. Report
+k of n with Wilson bounds. That ledger is UNVERSIONED and grows by a row per
+board, so any figure I typed would already be stale and is deliberately absent.
+ATTACK THIS BY CONSTRUCTING A PERMANENT BLOCK: any state of the lock directory
+that makes every future commit refuse. A lock that can wedge the repository is
+worse than the collision it prevents. Also find a route by which 2 boards still
+overlap despite it.
+
+## WHAT I ALREADY REFUTED MYSELF, so you do not spend a pass on it
+
+The founder authorised fixing the scripts that load whole transcript files. The
+premise was MINE and it was wrong: AST scope analysis of every remaining site
+shows NONE reads the transcript corpus -- they read a task list, an index file, a
+journal and 2 hook sources. The 2 genuine corpus readers WERE fixed, and their
+reported answers were verified unchanged.
+MEASURE BOTH HALVES YOURSELF, because these are the figures I acted on by NOT
+doing work he had approved: run each candidate under `/usr/bin/time -l` and read
+the `peak memory footprint` line, which is the field that exposed this -- the
+`maximum resident set size` is far lower and a sampled reading cannot see the
+churn. Compare against the machine's total RAM from `sysctl -n hw.memsize`.
+IF YOU THINK THAT REFUTATION IS WRONG, say so and show the measurement.
+
+## THE MATHEMATICAL INSTRUMENT YOU MUST USE
+
+Use **Wilson** intervals on every proportion you report, and say what the
+interval tells you about whether your finding is distinguishable from chance.
+Where you claim a rate over the gate's cases, report k of n with its Wilson
+bounds rather than a bare ratio. If you reason about convergence of the adaptive
+chunk rule, say explicitly whether the sequence is monotone and whether its
+fixed point exists; a rule that oscillates is worse than a typed constant.
+
+## RUN THINGS. DO NOT DESCRIBE THEM.
+
+Every claim you make must come from a command you executed in the sandbox, with
+its output quoted. Drive the gate with real payloads. Import the runner and call
+`chunk_size_for_peak` and `founder_quota_ceiling` directly. Run
+`python3 -m pytest bench/tests/test_cy_is_mechanical_2026-12-01.py -q` and say
+what it reports. A description of the code is not evidence about the code.
+
+## REQUIRED: A FIX, TESTED, AND DELIVERED AS A FILE
+
+A finding on its own is half an answer. For every defect you find:
+
+- Write the **fix** into the sandbox repository tree at its **real path**. A fix
+  left in prose or in scratch space is destroyed at teardown and is not
+  delivered.
+- Write a runnable **falsifier** and EXECUTE it. Quote its output. A falsifier
+  you have not run is a hypothesis. Show it RED before your fix and GREEN after,
+  because a falsifier that passes on the unfixed code tests nothing.
+- Say what would **refute** your own answer. Each seat must state the evidence
+  that would overturn its position; an answer with no stated refutation condition
+  is not falsifiable and will be discounted.
+
+## COMPOSABILITY, IN THE FOUNDER'S DEMONSTRATED SENSE
+
+His definition, 2026-10-02: composing 2 solutions is justified only where the
+composed pair demonstrably provides a better, more robust or more efficient
+solution than either in isolation, and where a single fix outperforms a composed
+one, the single fix is preferred. So if you propose composing your fix with
+mine, you must MEASURE that the pair dominates either alone on a named property
+and report that measurement. The weak reading -- that 2 repairs merely do not
+conflict -- is the sense his definition explicitly excludes.
+
+## TERMINATION CRITERION
+
+Stop when 2 consecutive passes produce no new above-threshold finding, or at 5
+passes, whichever comes first. A finding is above threshold if missing it could
+let an unpaused sweep proceed, let a chunk breach his quota, or make the gate
+refuse legitimate work. Do not nitpick style. Diminishing returns is this
+project's own criterion and it governs here: terminate rather than generate
+findings for their own sake.
+
+## OUTPUT
+
+Return these fields by name:
+
+- `verdict`: for each of CLAIMS 1 to 5, one of CONFIRMED, REFUTED or UNPROVEN.
+- `strongest_falsification`: the single best attack you executed, with the
+  command and its output.
+- `defects`: a list, each with `file`, `line`, `what_breaks`, `severity` and the
+  `falsifier` you ran.
+- `fix_paths`: the real paths you wrote fixes to in the sandbox tree.
+- `refutation_condition`: what evidence would overturn your own verdict.
+- `disagreement`: where you expect the other seat to differ, and why. Preserve
+  disagreement rather than smoothing it; it is information.
+- `TRIAGE | <title> | severity=... | escalate=... | why=...` for each defect.

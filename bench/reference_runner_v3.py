@@ -12276,6 +12276,23 @@ _itc_hil_flags: List[Dict[str, Any]] = []
 # raised to HIL at end of run). Cleared at experiment start (mirrors
 # _itc_hil_flags pattern).
 _secondary_route_usage: List[Dict[str, Any]] = []
+
+
+def _paid_route_apis(cfg, exp_config) -> set:
+    """Every dispatch route -- PRIMARY AND SECONDARY -- of the models in scope,
+    less `claude_cli`. Passed to `suite_record.gate`, which may call a paid
+    dispatch impossible only when every one of these is in-process. A secondary
+    route counts because a refused primary escalates to it (frx:844f741ac86e).
+    """
+    _in_scope = set(getattr(cfg, "models", []) or [])
+    _apis = set()
+    for m in getattr(exp_config, "models", []):
+        if getattr(m, "label", "") not in _in_scope:
+            continue
+        for a in (getattr(m, "api", None), getattr(m, "secondary_api", None)):
+            if a and a != "claude_cli":
+                _apis.add(a)
+    return _apis
 _persistent_empty_flags: List[Dict[str, Any]] = []
 
 # G7 merge-arbitration context (Exp 40 continuation, 15 May 2026).
@@ -18827,7 +18844,8 @@ def run_preflight(
                      if getattr(m, "api", "") != "claude_cli"
                      and getattr(m, "label", "") in set(getattr(cfg, "models", []) or [])])
         _suite_record.gate(spend="experiment", override_env="RUNNER_SUITE_UNCHECKED",
-                           paid_seats=_paid)
+                           paid_seats=_paid,
+                           paid_apis=_paid_route_apis(cfg, exp_config))
     except SystemExit:
         _log("  PREFLIGHT REFUSED: the last full-suite record is not green. "
              "Set RUNNER_SUITE_UNCHECKED=1 to dispatch anyway.")
@@ -23535,7 +23553,8 @@ def main():
         try:
             _suite_record.gate(spend="experiment (resumed)",
                                override_env="RUNNER_SUITE_UNCHECKED",
-                               paid_seats=_paid_resume)
+                               paid_seats=_paid_resume,
+                               paid_apis=_paid_route_apis(cfg, exp_config))
         except SystemExit:
             _log("  RESUME REFUSED: the last full-suite record is not green. "
                  "Set RUNNER_SUITE_UNCHECKED=1 to resume anyway.")

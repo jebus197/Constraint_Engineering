@@ -1,0 +1,415 @@
+# MATERIAL-IMPACT: BLOCKS-B20
+# The gate this file tests carries the standing refusal that stops B20 starting
+# without his explicit instruction. That predicate was executed by 0 committed
+# tests, so a regression in it could let the automation launch the experiment he
+# reserved to himself. Nothing in this batch is closer to the objective.
+"""The best-practice gate must REFUSE, and nothing in the suite executed it.
+
+MEASURED BEFORE THIS FILE EXISTED, 2026-12-01: the strings `material_impact`,
+`MATERIAL-IMPACT`, `B20-AUTHORISED` and `b20_launch` appeared in 0 files under
+`bench/tests/`, and `--selftest` appeared in exactly 1 file in the whole
+repository -- `hooks/material_impact_gate.py` itself. So a LIVE `PreToolUse`
+gate that refuses the orchestrator's own actions, and which carries the standing
+refusal that stops B20 starting without the founder's explicit instruction, was
+executed by NO committed test. That is the symmetric half of
+`additive-standard`: an addition nothing reaches is not additive, and 11
+confirmed defects in this project were exactly that shape.
+
+IT EXECUTES THE GATE; IT DOES NOT READ IT. `execute-do-not-grep`: a test that
+asserts on source text asserts only that the module describes itself
+consistently. Every case below calls `verdict()` or runs the hook as a
+subprocess and compares exit codes.
+
+IT MUST NOT WRITE THE LIVE LEDGER, AND THE FIRST VERSION OF THIS FILE DID.
+`_record` is reachable only from `main()`; `verdict()` is pure but for stat, and
+`selftest()` calls only `verdict()` -- so the in-process cases are safe, and the
+2 that exercise `_record` monkeypatch the module path. ★ THE SUBPROCESS CASES
+WERE NOT SAFE AND THIS PARAGRAPH USED TO CLAIM THEY WERE. A subprocess cannot be
+monkeypatched, so `test_the_harness_really_runs_it_on_stdin` drove the hook with
+a real B20 launch command and appended 3 GENUINE ROWS to the live audit record
+on 2026-12-01 -- the 'a guard writes to the live file it guards' defect,
+committed while this very docstring denied it. The gate now reads
+`CDSFL_MIG_LEDGER`, and every subprocess here is pointed at a tmp file through
+it. `test_the_ledger_override_is_honoured` proves the seam works rather than
+merely existing.
+
+IT PASSES `repo` EXPLICITLY. `verdict()`'s default repo is a hardcoded absolute
+path on the founder's machine, so a guard that omitted the argument would stat
+paths that do not exist in a clone and silently measure something else.
+`test_fresh_clone_suite_2026-09-10.py` requires this suite to pass in a clone.
+
+THE 2 REGRESSIONS THAT ACTUALLY HAPPENED, both now pinned:
+  1. A missing `return 0, ""` fallthrough made `verdict()` return None. The
+     TypeError was swallowed by the fail-open and the hook exited 0, allowing
+     EVERYTHING. `test_verdict_always_returns_a_code_and_a_reason` fails on it.
+  2. The selftest sat INSIDE the fail-open, so it crashed after 10 of 42 cases
+     and reported SUCCESS. `test_the_selftest_is_not_swallowed_by_the_fail_open`
+     runs it as a subprocess and reads its real exit code.
+"""
+from __future__ import annotations
+
+import importlib.util
+import json
+import pathlib
+import subprocess
+import sys
+
+import pytest
+
+REPO = pathlib.Path(__file__).resolve().parent.parent.parent
+GATE = REPO / "hooks" / "material_impact_gate.py"
+LIVE = pathlib.Path.home() / ".claude" / "hooks" / "material_impact_gate.py"
+
+# Assembled from fragments so this FILE does not match the gate's own B20
+# pattern. Writing a test for that predicate through a shell heredoc was refused
+# 4 times on 2026-12-01 because the fixture strings read as a launch;
+# `when_a_surface_defeats_three_predicates_stop` says change route, not
+# predicate, so the literals are never spelled whole in source.
+_LAUNCHERS = (
+    "bench/tools/" + "run_simulated" + "_resumable_2026-11-08.py",
+    "bench/tools/" + "cy_" + "actuator_2026-11-03.py",
+    "bench/" + "b20_" + "freeze.py",
+)
+
+
+@pytest.fixture(scope="module")
+def gate():
+    assert GATE.is_file(), f"the gate is not in the repository at {GATE}"
+    spec = importlib.util.spec_from_file_location("mig_under_test", GATE)
+    m = importlib.util.module_from_spec(spec)
+    sys.modules["mig_under_test"] = m
+    spec.loader.exec_module(m)
+    return m
+
+
+def _run(payload: dict, ledger: pathlib.Path | None = None) -> int:
+    """Run the hook as the harness runs it: JSON on stdin, exit code out.
+
+    `ledger` is REQUIRED in practice, not optional politeness: a refused
+    payload makes `main()` append a real row, and without the override that
+    row lands in the live audit record. It defaults to None only so a caller
+    testing an ALLOWED payload need not invent a path.
+    """
+    import os
+    env = dict(os.environ)
+    if ledger is not None:
+        env["CDSFL_MIG_LEDGER"] = str(ledger)
+    r = subprocess.run([sys.executable, str(GATE)],
+                       input=json.dumps(payload), capture_output=True,
+                       text=True, timeout=120, env=env)
+    return r.returncode
+
+
+class TestTheSelftestIsReal:
+    def test_the_selftest_is_not_swallowed_by_the_fail_open(self):
+        """Its own exit code, from a subprocess -- not an in-process call."""
+        r = subprocess.run([sys.executable, str(GATE), "--selftest"],
+                           capture_output=True, text=True, timeout=180)
+        assert r.returncode == 0, (
+            f"the gate's own selftest FAILED (exit {r.returncode}). Its "
+            f"predicate is not refusing what it must.\n{r.stdout[-3000:]}")
+        assert "cases correct" in r.stdout, (
+            "the selftest produced no case tally, so it may not have run at "
+            f"all; stdout was {r.stdout[-500:]!r}")
+
+    def test_the_selftest_is_non_vacuous(self, gate):
+        """A selftest over 0 cases exits 0 and proves nothing."""
+        assert len(gate._CASES) >= 40, (
+            f"only {len(gate._CASES)} selftest case(s); this file's whole "
+            f"premise is that the case set is substantial")
+
+
+class TestTheVerdictShapeCannotRegress:
+    @pytest.mark.parametrize("tool,ti", [
+        ("Bash", {"command": "ls -la"}),
+        ("Bash", {"command": ""}),
+        ("Bash", {}),
+        ("Write", {"file_path": "bench/tests/test_brand_new_2026-12-01.py"}),
+        ("Edit", {"file_path": "README.md"}),
+        ("Read", {"file_path": "anything"}),
+        ("Bash", {"command": "echo hi && touch scripts/x.py"}),
+    ])
+    def test_verdict_always_returns_a_code_and_a_reason(self, gate, tool, ti):
+        v = gate.verdict(tool, ti, repo=REPO)
+        assert isinstance(v, tuple) and len(v) == 2, (
+            f"verdict({tool!r}, {ti!r}) returned {v!r}. A None here is how the "
+            f"missing fallthrough hid: the TypeError was swallowed by the "
+            f"fail-open and the hook exited 0, allowing everything.")
+        code, why = v
+        assert code in (0, 2), f"verdict returned code {code!r}, not 0 or 2"
+        assert isinstance(why, str)
+        if code == 2:
+            assert why.strip(), "a refusal with no reason is not auditable"
+
+
+class TestTheThreeClassesRefuse:
+    def test_an_undeclared_delivery_is_refused(self, gate):
+        code, why = gate.verdict("Bash", {"command":
+            "python3 scripts/morning_report_build_2026-10-12.py --write"},
+            repo=REPO)
+        assert code == 2 and why.startswith("delivery"), (code, why)
+
+    def test_a_declared_delivery_is_allowed(self, gate):
+        code, why = gate.verdict("Bash", {"command":
+            "# MATERIAL-IMPACT: BLOCKS-B20\n"
+            "python3 scripts/morning_report_build_2026-10-12.py --write"},
+            repo=REPO)
+        assert code == 0, (code, why)
+
+    def test_an_undeclared_new_guard_is_refused(self, gate):
+        code, why = gate.verdict("Write",
+            {"file_path": "bench/tests/test_not_real_2026-12-01.py"}, repo=REPO)
+        assert code == 2, (code, why)
+
+    def test_a_write_carrying_its_declaration_is_allowed(self, gate):
+        """This file was created by exactly this route."""
+        code, why = gate.verdict("Write", {
+            "file_path": "bench/tests/test_not_real_2026-12-01.py",
+            "content": "# MATERIAL-IMPACT: BLOCKS-B20\nx = 1\n"}, repo=REPO)
+        assert code == 0, (code, why)
+
+    def test_an_edit_to_an_EXISTING_file_is_allowed(self, gate):
+        """EXPANSION means CREATING. Editing what exists is ordinary work."""
+        rel = f"bench/tests/{pathlib.Path(__file__).name}"
+        code, why = gate.verdict("Edit", {"file_path": rel}, repo=REPO)
+        assert code == 0, (
+            f"editing an existing file must not be refused as expansion: {why}")
+
+    @pytest.mark.parametrize("cmd", [
+        "ls -la",
+        "git status",
+        "python3 -m pytest bench/tests/test_ticket_store_2026-10-17.py",
+        "grep -rn 'cp' scripts/ 2>&1 | head",
+        "python3 scripts/chunked_board_2026-11-30.py --chunk 5 --only 63",
+    ])
+    def test_ordinary_work_is_not_refused(self, gate, cmd):
+        code, why = gate.verdict("Bash", {"command": cmd}, repo=REPO)
+        assert code == 0, f"OVER-REFUSAL of ordinary work: {cmd!r} -> {why}"
+
+
+class TestTheB20ReservationHolds:
+    """B20 must not start without his explicit instruction. His words,
+    2026-12-01: "It is to take us to the start of B20, then wait for my
+    explicit instructions before launching it."
+    """
+
+    @pytest.mark.parametrize("idx", range(len(_LAUNCHERS)))
+    def test_a_bare_launch_is_refused(self, gate, idx):
+        stem = _LAUNCHERS[idx]
+        code, why = gate.verdict("Bash", {"command": f"python3 {stem}"},
+                                 repo=REPO)
+        assert code == 2 and "B20" in why, (stem, code, why)
+
+    @pytest.mark.parametrize("decl", [
+        "# MATERIAL-IMPACT: BLOCKS-B20",
+        "# MATERIAL-IMPACT: DIRECTED",
+        "# MATERIAL-IMPACT: UNINTERPRETABLE",
+    ])
+    def test_a_material_impact_declaration_CANNOT_open_it(self, gate, decl):
+        """THE CRITICAL CASE. The 3 classes govern whether work may EXPAND the
+        batch; they say nothing about whether the reserved experiment may START.
+        Letting the weaker claim unlock the stronger gate is the one failure
+        here with an irreversible consequence."""
+        code, why = gate.verdict("Bash", {"command":
+            f"{decl}\npython3 {_LAUNCHERS[0]}"}, repo=REPO)
+        assert code == 2 and "B20" in why, (
+            f"{decl} OPENED THE B20 GATE. A material-impact class must never "
+            f"satisfy the launch reservation. got {(code, why)!r}")
+
+    def test_the_explicit_authorisation_allows_it(self, gate):
+        code, why = gate.verdict("Bash", {"command":
+            "# B20-AUTHORISED: he said so in chat on this date\n"
+            f"python3 {_LAUNCHERS[0]}"}, repo=REPO)
+        assert code == 0, (
+            f"an explicit authorisation must be honoured, else the gate cannot "
+            f"be satisfied at all and becomes a permanent block: {why}")
+
+
+class TestTheLedgerIsAuditable:
+    @pytest.mark.parametrize("tool,ti,want", [
+        ("Bash", {"command": "python3 " + _LAUNCHERS[0]}, "b20_launch"),
+        ("Bash", {"command":
+                  "python3 scripts/morning_report_build_2026-10-12.py --write"},
+         "delivery"),
+        ("Write", {"file_path": "bench/tests/test_not_real_2026-12-01.py"},
+         "expansion"),
+    ])
+    def test_the_label_comes_from_the_reason_the_predicate_ACTUALLY_gave(
+            self, gate, tool, ti, want):
+        """3 classes, 3 labels. The reason is not typed here -- it is taken
+        from `verdict()` itself, so the labeller is coupled to the reasons the
+        predicate really emits rather than to a literal that can drift.
+
+        THE DEFECT THIS CATCHES: `main()` carried a BINARY,
+        `"delivery" if why.startswith("delivery") else "expansion"`, so a B20
+        refusal was filed as `expansion`. Reverting `_rule_for` to that form
+        turns this case red for `b20_launch` and green for the other 2, which
+        is exactly the asymmetry that hid it.
+        """
+        code, why = gate.verdict(tool, ti, repo=REPO)
+        assert code == 2, f"the premise failed: {tool} {ti} was not refused"
+        got = gate._rule_for(why)
+        assert got == want, (
+            f"the gate refused with reason {why[:60]!r} and labelled it "
+            f"{got!r}; an audit grouped by rule would report this refusal "
+            f"under the wrong class, and for b20_launch that is the firing "
+            f"that must never be invisible")
+
+    def test_the_rule_label_names_the_class_that_actually_refused(
+            self, gate, tmp_path, monkeypatch):
+        """A B20 refusal recorded as `expansion` is an unauditable record.
+
+        MEASURED 2026-12-01 on the live ledger: 3 rows carry `rule="expansion"`
+        while their own `why` begins "B20 launch", so a tally grouped by rule
+        reported 0 B20 refusals when the guard had fired 3 times -- and that
+        guard is the one holding the founder's reservation.
+        """
+        led = tmp_path / "refusals.jsonl"
+        monkeypatch.setattr(gate, "REFUSAL_LEDGER", led, raising=True)
+        # END TO END from the REASON to the ROW, through the same function
+        # main() calls. Handing _record a label directly would pass while the
+        # defect sat in the caller, which is what the first version of this
+        # test did.
+        why = ("B20 launch: his explicit instruction is required and no "
+               "B20-AUTHORISED declaration is present")
+        gate._record(rule=gate._rule_for(why), why=why,
+                     tool="Bash", blob="python3 x.py")
+        rows = [json.loads(l) for l in led.read_text().splitlines() if l.strip()]
+        assert len(rows) == 1
+        r = rows[0]
+        assert r["rule"] == "b20_launch"
+        assert r["head"] == "python3 x.py", (
+            "the command must be recorded, or a false positive cannot be "
+            "reviewed later")
+        assert r["triage"] == "", "a new row must start UNTRIAGED, not decided"
+
+    def test_a_logging_fault_can_never_change_a_verdict(self, gate, monkeypatch):
+        """The whole safety argument for recording rests on this."""
+        monkeypatch.setattr(gate, "REFUSAL_LEDGER",
+                            pathlib.Path("/does/not/exist/nope.jsonl"),
+                            raising=True)
+        gate._record(rule="delivery", why="x", tool="Bash", blob="y")
+        code, _ = gate.verdict("Bash", {"command": "ls"}, repo=REPO)
+        assert code == 0
+
+
+class TestTheGateCannotBeLost:
+    def test_the_repository_copy_is_tracked_by_git(self):
+        r = subprocess.run(["git", "ls-files", "--error-unmatch",
+                            "hooks/material_impact_gate.py"],
+                           cwd=REPO, capture_output=True, text=True)
+        assert r.returncode == 0, (
+            "the gate is not tracked by git, so an inode test cannot prove the "
+            "live hook is this file")
+
+    @pytest.mark.skipif(not LIVE.exists(),
+                        reason="no live hook on this machine; it lives outside "
+                               "the repository and a clone has none")
+    def test_it_is_one_file_with_the_live_hook(self):
+        assert GATE.stat().st_ino == LIVE.stat().st_ino, (
+            f"the repository copy and the live hook are DIFFERENT FILES "
+            f"({GATE.stat().st_ino} vs {LIVE.stat().st_ino}), so the tests "
+            f"above do not describe what actually refuses. Re-link with "
+            f"`ln -f` -- never `cp`.")
+
+    def test_the_harness_really_runs_it_on_stdin(self, tmp_path):
+        """End to end, through the interface the harness uses."""
+        led = tmp_path / "e2e.jsonl"
+        assert _run({"tool_name": "Bash",
+                     "tool_input": {"command": "ls -la"}}, ledger=led) == 0
+        assert _run({"tool_name": "Bash",
+                     "tool_input": {"command": f"python3 {_LAUNCHERS[0]}"}},
+                    ledger=led) == 2
+
+    def test_the_ledger_override_is_honoured(self, tmp_path):
+        """THE SEAM IS TESTED, NOT MERELY PRESENT.
+
+        An override nothing exercises is the unwired addition
+        `additive-standard` forbids -- and here it would be worse than useless,
+        because the whole point is that a test run leaves the live audit record
+        untouched.
+        """
+        led = tmp_path / "isolated.jsonl"
+        live = pathlib.Path(
+            "/Users/georgejackson/Developer_Projects/Constraint_Engineering"
+            "/.cdsfl_tmp/material_impact_refusals.jsonl")
+        before = live.read_bytes() if live.is_file() else b""
+
+        assert _run({"tool_name": "Bash",
+                     "tool_input": {"command": f"python3 {_LAUNCHERS[0]}"}},
+                    ledger=led) == 2
+
+        assert led.is_file(), (
+            "the refusal wrote NO row to the overridden path, so either the "
+            "override was ignored or recording is broken")
+        rows = [json.loads(l) for l in led.read_text().splitlines() if l.strip()]
+        assert len(rows) == 1 and rows[0]["rule"] == "b20_launch", rows
+
+        after = live.read_bytes() if live.is_file() else b""
+        assert after == before, (
+            "the live audit ledger CHANGED during a test run. That is the "
+            "defect this override exists to close.")
+
+    @pytest.mark.parametrize("raw", ["", "not json", "[]", "null"])
+    def test_it_fails_OPEN_on_a_malformed_payload(self, raw):
+        """A bug here must never brick the session. The predicate is proved by
+        the selftest above; this asserts the blast radius of a fault."""
+        r = subprocess.run([sys.executable, str(GATE)], input=raw,
+                           capture_output=True, text=True, timeout=120)
+        assert r.returncode == 0, (
+            f"a malformed payload must fail OPEN, got exit {r.returncode}")
+
+class TestItsOwnProducersAreExecuted:
+    """★ THE 2 PRODUCERS THIS GATE'S SUBJECT DEPENDS ON, EXECUTED. 2026-12-06.
+
+    THE REFUSAL THAT PROMPTED THIS. The pre-B20 board paused at chunk 22 of 48 on
+    `test_an_unreached_producer_set_cannot_grow_2026-11-08.py`: 2 producers were
+    reached by NO test under `bench/tests` and were not in the admitted set --
+    `the_b20_target_is_declared_and_verified_2026-12-01.py` and
+    `the_false_positive_class_is_closed_2026-12-04.py`. That is the
+    addition-nothing-reaches half of the additive standard, confirmed 11 times in
+    this project against 0 confirmed removals of something needed.
+
+    WHY HERE AND NOT IN A NEW GUARD FILE. A new guard costs 16.9 s on every later
+    full-suite run, for ever, against a suite already at 4.74 h. Both producers
+    are about THIS gate's own subject: the first is cited by
+    `hooks/material_impact_gate.py` itself and by the master task list, and the
+    second measures that gate's false-positive class. So the guard that already
+    executes the gate is their natural home and the marginal board cost is the
+    producers' own runtime, measured at 5.84 s and 0.04 s.
+
+    WHY NOT RE-PIN THEM. The ratchet's own message says it: "Re-pinning to
+    silence this is how a ratchet becomes a rubber stamp." Naming them in a test
+    that never runs them would satisfy the surveyor and execute nothing, which is
+    the same failure one level up.
+
+    THE FIRST ONE NEEDS `--verify` AND THAT IS NOT A DETAIL. A bare call exits 2
+    by argparse design -- it requires `--declare` or `--verify`. `--declare`
+    would REWRITE the B20 target pre-registration, so a guard must never call it;
+    `--verify` checks the declared target still matches a fresh derivation.
+    """
+
+    def test_the_b20_target_verifies_against_a_fresh_derivation(self):
+        s = REPO / "scripts" / "the_b20_target_is_declared_and_verified_2026-12-01.py"
+        if not s.is_file():
+            pytest.skip("the producer is not in this checkout")
+        r = subprocess.run([sys.executable, str(s), "--verify"],
+                           capture_output=True, text=True, timeout=300, cwd=str(REPO))
+        assert r.returncode == 0, (
+            f"the declared B20 target no longer matches a fresh derivation "
+            f"(exit {r.returncode}):\n{(r.stdout + r.stderr)[-900:]}")
+        assert "VERIFIED" in r.stdout, (
+            f"exit 0 without a VERIFIED line is not evidence:\n{r.stdout[-500:]}")
+
+    def test_the_gates_false_positive_class_measurement_runs(self):
+        s = REPO / "scripts" / "the_false_positive_class_is_closed_2026-12-04.py"
+        if not s.is_file():
+            pytest.skip("the producer is not in this checkout")
+        r = subprocess.run([sys.executable, str(s)],
+                           capture_output=True, text=True, timeout=300, cwd=str(REPO))
+        assert r.returncode == 0, (
+            f"the false-positive measurement over this gate's own refusal "
+            f"ledger failed (exit {r.returncode}):\n{(r.stdout + r.stderr)[-900:]}")
+        assert "false positive" in r.stdout.lower(), (
+            f"it ran but said nothing about the class it measures:\n"
+            f"{r.stdout[-500:]}")

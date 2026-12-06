@@ -2482,6 +2482,19 @@ def dispatch(
             tool_executor=(default_tool_executor if enable_tools else None),
         )
     elif config.api == "codex_exec":
+        #: ★ THE TRIPWIRE COVERS THIS ROUTE TOO, since 2026-12-06. `codex exec`
+        #: is a subprocess, so the `getaddrinfo` patch cannot see it, and it is
+        #: the SECONDARY route of ChatGPT and Codex: the tripwire's refusal of
+        #: the openrouter primary was caught by the runner and escalated HERE,
+        #: so the refusal itself moved the call onto the unprotected route.
+        #: Ticket frx:844f741ac86e. A copied marker over-refuses, which is the
+        #: direction that does not spend.
+        import socket as _sock
+        if getattr(_sock.getaddrinfo, "_cdsfl_paid_tripwire", False):
+            raise RuntimeError(
+                f"SIMULATED RUN ATTEMPTED A PAID DISPATCH for {config.label} via "
+                f"the codex_exec subprocess route, which the in-process tripwire "
+                f"cannot see. Refusing rather than billing.")
         return call_codex(
             user_prompt=user_prompt,
             cdsfl_directives=cdsfl_system_prompt,

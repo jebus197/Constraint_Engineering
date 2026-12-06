@@ -82,6 +82,49 @@ def cited(stem: str) -> list[str]:
             and not l.startswith("bench/logs/")]
 
 
+#: An assessment records a VERDICT per numbered section. The vocabulary is
+#: closed on purpose: a free-text note would let any prose count.
+_VERDICT = re.compile(
+    r"^##\s+Section\s+[\w.]+\b[^\n]*\b(ADOPTED|REFINED|REFUTED|DEFERRED)\b",
+    re.M)
+ASSESSMENTS = REPO / "experimental_notes" / "advisories"
+
+
+def assessed(stem: str, n_sections: int) -> tuple[bool, str]:
+    """Is there a RECORDED VERDICT for each of the advisory's numbered sections?
+
+    ★ CITATION WAS NEVER ADOPTION, AND THIS FILE SAID OTHERWISE FOR 5 DAYS.
+    Its own definition read: "an advisory is ADOPTED when its filename stem is
+    cited somewhere in the tracked repository". So all 4 earlier advisories
+    reported ADOPTED purely because `.claude/CLAUDE.md` mentions them by name,
+    and 1 of those 4 was recorded IN THAT SAME FILE as "NOT YET ANSWERED ...
+    read but not yet assessed section by section".
+
+    THE WORD IN THE OUTPUT ASSERTED FAR MORE THAN THE PREDICATE TESTED. The
+    founder found it before this checker did, on 2026-12-01: he said he was not
+    convinced the advisory work "ever got further than that sessions scratch
+    pad". He was right, and the instrument built to catch unadopted advice was
+    itself reporting mentions as adoption -- the same shape as a guard whose
+    message recites a measurement it never consulted.
+
+    SO ADOPTION NOW REQUIRES BOTH: the stem is cited, AND a committed
+    assessment records a verdict for every numbered section the advisory
+    carries. `max(1, n_sections)` because an advisory whose section markers this
+    file cannot parse still owes at least 1 verdict; 0 of 0 must not pass.
+    """
+    f = ASSESSMENTS / f"ASSESSMENT_{stem}.md"
+    if not f.is_file():
+        return False, f"no assessment at {f.relative_to(REPO)}"
+    try:
+        verdicts = len(_VERDICT.findall(f.read_text(errors="replace")))
+    except OSError as exc:
+        return False, f"assessment unreadable: {exc}"
+    need = max(1, n_sections)
+    if verdicts < need:
+        return False, f"{verdicts} verdict(s) recorded for {need} section(s)"
+    return True, f"{verdicts} verdict(s) recorded"
+
+
 def main() -> int:
     import argparse
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -104,9 +147,11 @@ def main() -> int:
             n_sections = len(_SECTION.findall(p.read_text(errors="replace")))
         except OSError:
             n_sections = 0
-        rows.append((p.name, stem, n_sections, where))
+        ok_assessed, why_assessed = assessed(stem, n_sections)
+        rows.append((p.name, stem, n_sections, where, ok_assessed, why_assessed))
 
-    unadopted = [r for r in rows if not r[3]]
+    #: ADOPTED = cited AND assessed. Citation alone is a mention.
+    unadopted = [r for r in rows if not (r[3] and r[4])]
 
     if a.brief:
         print(f"[advisories] {len(rows) - len(unadopted)} of {len(rows)} adopted; "
@@ -114,24 +159,36 @@ def main() -> int:
         return 0
 
     print("GEORGE'S ADVISORIES, AND WHETHER THE REPOSITORY ANSWERS THEM")
-    print(f"  advisory files found : {len(rows)}  (under {RESPONSES})")
-    print(f"  cited somewhere      : {len(rows) - len(unadopted)}")
-    print(f"  NOT cited anywhere   : {len(unadopted)}")
+    print(f"  advisory files found     : {len(rows)}  (under {RESPONSES})")
+    print(f"  CITED and ASSESSED       : {len(rows) - len(unadopted)}")
+    print(f"  not fully answered       : {len(unadopted)}")
+    #: ★ THE LABELS USED TO SAY "cited somewhere" / "NOT cited anywhere" while
+    #: the counts had become cited-AND-assessed. A summary line that names a
+    #: different quantity from the one it prints is the defect this whole file
+    #: exists to catch, committed inside the fix for it.
     print()
-    for name, stem, n, where in rows:
-        mark = "ADOPTED  " if where else "UNADOPTED"
+    for name, stem, n, where, ok_assessed, why_assessed in rows:
+        mark = "ADOPTED  " if (where and ok_assessed) else "UNADOPTED"
         print(f"  [{mark}] {name}")
         print(f"              {n} numbered section(s)")
+        print(f"              assessment: {why_assessed}")
         for w in where[:4]:
             print(f"              cited by {w}")
         if len(where) > 4:
             print(f"              ... and {len(where) - 4} more")
+        if not where:
+            print("              NOT CITED by any tracked file")
     if unadopted:
         print()
         print("★ AN UNADOPTED ADVISORY IS NOT EVIDENCE THAT THE ADVICE IS WRONG.")
         print("  It is evidence that nothing in the repository answers it, so no")
         print("  reader can tell whether it was weighed or missed. Answer it in")
         print("  writing -- adopting, refining or refuting it -- and name it.")
+        print()
+        print("  ADOPTION NOW REQUIRES A VERDICT PER SECTION, not a mention.")
+        print("  Write experimental_notes/advisories/ASSESSMENT_<stem>.md with a")
+        print("  `## Section <id> ... ADOPTED|REFINED|REFUTED|DEFERRED` heading")
+        print("  for each numbered section the advisory carries.")
     return 1 if (a.check and unadopted) else 0
 
 

@@ -91,9 +91,19 @@ AUTONOMY: decide it yourself. He is the HIL for 4 categories ONLY —
 computationally irreducible, safety, legal/ethical, or a fundamental change in
 how CDSFL works as a whole. Everything else is yours. A hard or contested
 judgement is NOT one of the 4.
-EVERY BATCH: put the work to a free panel, then TEST what the panel proposes
-before adopting any of it. A panel's proposal is a hypothesis, not a fix.
+AFTER EVERY BATCH -- not during it, not before it: put the work to a free
+panel, then TEST what the panel proposes before adopting any of it. A panel's
+proposal is a hypothesis, not a fix. His words, 2026-11-21: "after every
+meaningful batch of work". The first clause was missing from this line until
+2026-12-05 and its absence is what let a round go out mid-batch.
 COMMIT ONCE PER AGREED BATCH, never per fix.
+UP TO 6 CONCURRENT SUBAGENTS ARE PERMITTED on any single task -- his ruling
+2026-11-06, re-issued 2026-11-09: "You are not forbidden from 'fanning out'
+and using sub-agents in your work." A PERMISSION, not a ceiling to apologise
+for. 6 is the LIGHT-work figure (read/grep/analyse); heavy work that imports
+the project or runs pytest is memory-bound and much stricter. There is NO
+absolute no-fan-out rule and never was; what is gated is the BRIEF -- state
+the hypothesis, its falsifier, and why 1 context cannot answer it, then go.
 Full text and his verbatim words: experimental_notes/THE_STANDING_GOAL.md
 <!-- INJECT-END -->
 

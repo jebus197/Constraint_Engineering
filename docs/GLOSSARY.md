@@ -87,6 +87,39 @@ Communication topology where models share state through a central FindingRegistr
 
 **The term "star topology" has 2 distinct meanings in this project and conflating them has cost a procedure.** The RUNNER sense is this one: seats talk to a central registry rather than to each other, within a single experiment round. The PANEL sense is a 2-part review — a blind round followed by a joint round — and is a different mechanism at a different layer. Until 2026-10-08 only the runner sense was documented, while rounds were being reported as "star topology" in the panel sense; see Blind round / Joint round (panel review).
 
+### Best-practice gate
+
+**The founder's own name for `hooks/material_impact_gate.py`**, from his words of
+2026-12-01: *"any B20 blockers, as per your best practice gate"*. A `PreToolUse`
+gate on `Bash`, `Write` and `Edit` that refuses 3 populations -- DELIVERY,
+EXPANSION, and a standing B20 LAUNCH guard holding his reservation on starting the
+bounded-orchestrator run. It records every refusal to an audit ledger with a rule
+label, so a refusal can be triaged afterwards as correct or as a false positive.
+**It is named here because the term reached 3 delivered documents before any
+resource defined it**, which is Rule 32: an identifier never travels alone.
+
+### Freeze gate
+
+**A gate that would refuse raising an off-path work entry while a freeze is in
+force, and it DOES NOT EXIST.** Drafted, refuted by a free panel on 11 points, and
+never landed. The predicate it would call does exist -- `bench/on_path.py`, holding
+`partition()` and `blocks_the_run_or_blocked()`. **The gap is not academic:**
+nothing mechanically prevented a non-blocker being raised as a task entry during
+the freeze agreed 2026-11-29, which is the defect ticket `pf:36af333d1ac0`, the
+best-practice gate reached by 0 committed tests, records. **The refuted draft is
+not to be rebuilt from itself**; its 11 defects are the brief for a rework.
+
+### Chunked sweep
+
+**A chunked run that continues through every chunk recording failures, instead of
+PAUSING at the first failing chunk.** The opposite of the paused run that
+`CDSFL_CHUNK_STOP_ON_FAIL` produces, and the reason that flag defaults to on. A
+sweep is legitimate when the whole failure set is wanted -- `CDSFL_SWEEP_OK=1`
+declares that deliberately -- and is the wrong mode for the fix-and-verify loop,
+because it pays for every chunk to learn about the first. The founder asked for
+pause-and-resume 4 times before it was mechanised; see Chunked board / chunked
+suite.
+
 ### Blind round / Joint round (panel review)
 
 The two halves of a panel review under **star topology (panel sense)**. In the BLIND round each seat answers without access to any other seat's reply; in the JOINT round that follows, each seat sees the others' blind answers and may revise, concede or hold. Agreement reached in a blind round is independent evidence; agreement reached in a joint round may be deference, which this project does not accept as confirmation. Disagreement surviving the joint round is preserved as information rather than resolved by preference.

@@ -23,6 +23,7 @@ showed the fix. A test that only reads the repository copy cannot see that.
 import json
 import os
 import pathlib
+import re
 import subprocess
 import sys
 
@@ -173,14 +174,85 @@ def test_the_live_hook_still_opens_with_the_tasks_prefix():
     assert ctx.startswith("[tasks] ")
 
 
+#: A LABEL, not a list of the labels that happened to exist when this was
+#: written. The frozen tuple ("[tasks]", "[entries]", "[goal]") pinned CURRENT
+#: BEHAVIOUR rather than the property this test is named for, so the 3 lines
+#: added in the 2026-12-01 batch -- [advisories], [suite] and [gate] -- failed
+#: it while every one of them identifies itself perfectly. A guard that must be
+#: edited whenever a correct new line is added is a guard that punishes the
+#: repair, which is the defect class this project records as a guard pinning the
+#: defect as current behaviour.
+_LABEL = re.compile(r"^\[[a-z][a-z_]*\]")
+
+#: The labels the turn MUST still carry. This is the non-vacuity floor: without
+#: it, a hook emitting an EMPTY context would satisfy the stray check trivially.
+_REQUIRED_LABELS = frozenset({"[tasks]", "[entries]", "[goal]"})
+
+
 @pytest.mark.skipif(not LIVE.is_file(), reason="no live hook on this machine")
 def test_every_injected_line_identifies_itself():
-    """An unmarked continuation line is indistinguishable from unrelated context."""
+    """An unmarked continuation line is indistinguishable from unrelated context.
+
+    THE PROPERTY, not an allow-list: every non-blank line must OPEN with a
+    bracketed lowercase label. A new self-identifying line is therefore
+    admitted without editing this file, while a genuinely unmarked
+    continuation line still fails -- which is the risk the test exists for.
+    """
     proc = _run_hook(REPO)
     ctx = json.loads(proc.stdout)["hookSpecificOutput"]["additionalContext"]
-    stray = [l for l in ctx.split("\n")
-             if l.strip() and not l.startswith(("[tasks]", "[entries]", "[goal]"))]
-    assert stray == [], f"{len(stray)} unlabelled line(s): {stray[:3]}"
+    lines = [l for l in ctx.split("\n") if l.strip()]
+    stray = [l for l in lines if not _LABEL.match(l)]
+    assert stray == [], (
+        f"{len(stray)} unlabelled line(s) -- each is indistinguishable from "
+        f"unrelated context once injected: {stray[:3]}")
+
+    present = {m.group(0) for l in lines if (m := _LABEL.match(l))}
+    missing = _REQUIRED_LABELS - present
+    assert not missing, (
+        f"the turn lost {sorted(missing)}; the stray check above passes "
+        f"vacuously on an empty or truncated context, so the floor is asserted "
+        f"too. present: {sorted(present)}")
+
+
+def _judge_context(ctx: str) -> str:
+    """The predicate above, over a GIVEN context rather than the live hook.
+
+    ★ WHY IT IS EXTRACTED. The live-hook test can only see the context this
+    machine happens to produce, so it cannot show that the predicate REFUSES
+    anything -- and a check that never refuses is the vacuous-pass defect this
+    project keeps finding. These cases were run by hand on 2026-12-01 when the
+    frozen allow-list was replaced; running them by hand proves the predicate
+    once, on one day. Encoded here they are proved on every board.
+    """
+    lines = [l for l in ctx.split("\n") if l.strip()]
+    if [l for l in lines if not _LABEL.match(l)]:
+        return "STRAY"
+    present = {m.group(0) for l in lines if (m := _LABEL.match(l))}
+    return "MISSING" if (_REQUIRED_LABELS - present) else "PASS"
+
+
+_CORE = "[tasks] a\n[entries] b\n[goal] c"
+
+
+@pytest.mark.parametrize("ctx,want,why", [
+    (_CORE, "PASS", "all labelled and the floor is met"),
+    (_CORE + "\n[advisories] d\n[suite] e\n[gate] f", "PASS",
+     "a NEW self-identifying label is admitted with no edit to this file"),
+    (_CORE + "\n  next: B215 THE JOINT PANEL ROUND", "STRAY",
+     "an unlabelled continuation line is STILL refused"),
+    ("[tasks] a\n[entries] b", "MISSING",
+     "a lost core label is STILL refused"),
+    ("", "MISSING",
+     "an EMPTY context cannot pass vacuously -- the old frozen-list form did"),
+    ("[2026-12-01] dated, not a label", "STRAY",
+     "a bracketed non-label is not a label"),
+    ("[TASKS] shouting", "STRAY",
+     "uppercase is not the labelling scheme"),
+])
+def test_the_label_predicate_actually_refuses(ctx, want, why):
+    """NON-VACUITY: 7 cases, 2 of which the previous frozen-list form got wrong."""
+    got = _judge_context(ctx)
+    assert got == want, f"{why}: wanted {want}, got {got} for {ctx!r}"
 
 
 @pytest.mark.skipif(not LIVE.is_file(), reason="no live hook on this machine")

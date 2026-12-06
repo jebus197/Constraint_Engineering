@@ -1,0 +1,217 @@
+{
+  "model": "fable",
+  "route": "claude_cli",
+  "ok": true,
+  "chars": 10102,
+  "tool_calls": [
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"ls | head -50 && shasum -a 256 scripts/chunked_suite_2026-11-30.py scripts/cy_resume_2026-12-01.py scripts/suite_record.py | cut -c1-16 && grep -n \\\"SWEEP_OK\\\\|STOP_ON_FAIL\\\\|PANEL_STALE_OK\\\\|getproxies\\\\|_proxy\\\\|PROXY\\\" scripts/chunked_suite_2026-11-30.py scripts/cy_resume_2026-12-01.py scripts/suite_record.py hooks/pre-commit | head -80\"}",
+      "t_offset_s": 7.235
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat scripts/cy_resume_2026-12-01.py\"}",
+      "t_offset_s": 8.153
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"RUN \\\\|=== \\\\|CHUNK_START\\\\|resume_point\\\\|cy_resume\\\\|_CHUNK\\\\b\\\\|CDSFL_CHUNK_FILES\\\\|FAILLOG\\\\|faillog\\\" scripts/chunked_suite_2026-11-30.py | head -80; grep -n \\\"resume\\\\|chunk\\\" scripts/chunked_board_2026-11-30.py | head -60\"}",
+      "t_offset_s": 12.751
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 76,135p scripts/chunked_suite_2026-11-30.py; sed -n 280,322p scripts/chunked_suite_2026-11-30.py; sed -n 140,180p scripts/chunked_suite_2026-11-30.py; sed -n 600,720p scripts/chunked_suite_2026-11-30.py; sed -n 810,830p scripts/chunked_suite_2026-11-30.py\"}",
+      "t_offset_s": 18.053
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"mkdir -p /tmp/fable_orig && cp scripts/chunked_suite_2026-11-30.py scripts/cy_resume_2026-12-01.py scripts/suite_record.py hooks/pre-commit bench/ticket_store.py scripts/chunked_board_2026-11-30.py /tmp/fable_orig/ && python3 - <<'EOF'\\nimport re,pathlib\\np=pathlib.Path('scripts/cy_resume_2026-12-01.py'); s=p.read_text()\\nold_rp='''    f = failures(faillog or FAILLOG)\\n    if f:\\n    ",
+      "t_offset_s": 56.502
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'EOF'\\nimport pathlib\\np=pathlib.Path('scripts/cy_resume_2026-12-01.py'); s=p.read_text()\\na='''        print(f\\\"  python3 scripts/chunked_board_2026-11-30.py --only {idx}\\\")\\n        print(\\\"THEN RESUME THE REST:\\\")\\n        print(f\\\"  python3 scripts/chunked_board_2026-11-30.py --resume-from {idx}\\\")'''\\nb='''        print(f\\\"  python3 scripts/chunked_board_2026-11-30.py",
+      "t_offset_s": 79.732
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 270,420p scripts/suite_record.py; grep -n \\\"PANEL_STALE_OK\\\" -r bench/confer_maths_panel_2026-09-05.py | head; grep -rn \\\"SWEEP_OK\\\" --include=*.py --include=pre-commit hooks scripts bench/tests 2>/dev/null | grep -v \\\"^scripts/chunked_suite\\\" | head -20; grep -n \\\"^def main\\\\|^if __name__\\\\|^def \\\" scripts/chunked_suite_2026-11-30.py | head -30\"}",
+      "t_offset_s": 87.638
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 420,470p scripts/suite_record.py; ls hooks | head -80; grep -rn \\\"install_paid_tripwire\\\" --include=\\\"*.py\\\" . | grep -v \\\"^./bench/tests\\\" | head; grep -rln \\\"install_paid_tripwire\\\\|paid_dispatch_is_impossible\\\" bench/tests | head\"}",
+      "t_offset_s": 99.777
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 60,135p bench/tools/run_simulated_experiment.py; H=bench/logs/cy_and_gates_2026-12-01_joint/sandbox_harvest; ls $H/cc2/attempt-1/files $H/cc2/attempt-1/files/* | head -40; diff <(sed -n 280,400p $H/cc2/attempt-1/files/scripts/suite_record.py 2>/dev/null) <(sed -n 280,400p scripts/suite_record.py) | head -80\"}",
+      "t_offset_s": 109.662
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"suite_record\\\\|_sr\\\\.gate\\\\|\\\\.gate(\\\" bench/reference_runner_v3.py bench/confer_maths_panel_2026-09-05.py | head -20; grep -n \\\"codex_exec\\\" bench/reference_runner_v3.py | head -30; grep -n \\\"codex_exec\\\\|^def dispatch\\\\|except Exception\\\" bench/experiment_11_orchestrator.py | head -40\"}",
+      "t_offset_s": 115.57
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 18805,18835p bench/reference_runner_v3.py; sed -n 23520,23542p bench/reference_runner_v3.py; sed -n 2700,2760p bench/experiment_11_orchestrator.py; grep -n \\\"secondary_api\\\\|primary_api\\\\|def route\\\\|routes\\\" bench/experiment_11_orchestrator.py | sed -n 1,40p\"}",
+      "t_offset_s": 120.03
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 2436,2500p bench/experiment_11_orchestrator.py; grep -n \\\"use_secondary=True\\\" -r bench/*.py | head; grep -n \\\"def call_codex_exec\\\" -A30 bench/experiment_11_orchestrator.py | grep -n \\\"subprocess\\\\|Popen\\\\|def \\\" | head; sed -n 30,125p bench/tests/test_the_spend_gate_measures_possibility_2026-12-01.py\"}",
+      "t_offset_s": 134.083
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"use_secondary\\\" bench/*.py | grep -v \\\"def \\\\|#\\\" | head -20; grep -n \\\"^def call_codex\\\" -A60 bench/experiment_11_orchestrator.py | grep \\\"subprocess\\\\.\\\\|Popen\\\" | head -5; grep -n \\\"_cdsfl_paid_tripwire\\\\|PAID_HOSTS\\\" bench/*.py | head\"}",
+      "t_offset_s": 138.785
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"use_secondary\\\\|secondary\\\" bench/reference_runner_v3.py | head -40\"}",
+      "t_offset_s": 142.754
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"SWEEP_OK\\\\|FALSY\\\\|falsy\\\" hooks/chunk_the_board.py | head -30; sed -n 55,80p bench/live_dispatch_policy.py; sed -n 2036,2046p bench/confer_maths_panel_2026-09-05.py; sed -n 1255,1280p bench/confer_maths_panel_2026-09-05.py\"}",
+      "t_offset_s": 174.75
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cp bench/confer_maths_panel_2026-09-05.py bench/experiment_11_orchestrator.py bench/reference_runner_v3.py /tmp/fable_orig/ && python3 - <<'EOF'\\nimport pathlib\\ndef sub(path, old, new, n=1):\\n    p=pathlib.Path(path); s=p.read_text()\\n    assert s.count(old)==n, (path, old[:50], s.count(old))\\n    p.write_text(s.replace(old,new))\\n\\n# ---- chunked_suite: SWEEP_OK\\nsub('scripts/chunke",
+      "t_offset_s": 214.739
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 -m pytest bench/tests/test_the_spend_gate_measures_possibility_2026-12-01.py bench/tests/test_cy_is_mechanical_2026-12-01.py bench/tests/test_a_simulated_run_can_be_resumed_2026-11-08.py -q -p no:cacheprovider 2>&1 | tail -15; grep -n \\\"paid_dispatch_is_impossible()\\\\|sr.gate(\\\\|\\\\.gate(\\\" bench/tests/test_the_spend_gate_measures_possibility_2026-12-01.py; grep -rln \\\"paid_dis",
+      "t_offset_s": 221.376
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"mkdir -p /tmp/fable_fixed && for f in scripts/suite_record.py scripts/chunked_suite_2026-11-30.py bench/experiment_11_orchestrator.py bench/reference_runner_v3.py bench/confer_maths_panel_2026-09-05.py; do cp $f /tmp/fable_fixed/; cp /tmp/fable_orig/$(basename $f) $f; done; python3 -m pytest bench/tests/test_the_spend_gate_measures_possibility_2026-12-01.py bench/tests/test_cy_is_mech",
+      "t_offset_s": 232.347
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 78,90p bench/tests/test_the_spend_gate_measures_possibility_2026-12-01.py; sed -n 136,175p bench/tests/test_the_spend_gate_measures_possibility_2026-12-01.py\"}",
+      "t_offset_s": 243.197
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cp bench/tests/test_the_spend_gate_measures_possibility_2026-12-01.py /tmp/fable_orig/ && python3 - <<'EOF'\\nimport pathlib\\np=pathlib.Path('bench/tests/test_the_spend_gate_measures_possibility_2026-12-01.py'); s=p.read_text()\\na='''        sr.gate(spend=\\\"test\\\", override_env=\\\"RUNNER_SUITE_UNCHECKED\\\",\\n                paid_seats=paid, out=out, err=err)'''\\nb='''        #: `paid_api",
+      "t_offset_s": 276.069
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 196,204p bench/experiment_11_orchestrator.py; sed -n 255,270p bench/experiment_11_orchestrator.py; python3 -m pytest bench/tests/test_the_spend_gate_sees_every_route_2026-12-06.py -q -p no:cacheprovider 2>&1 | grep -B3 \\\"Error\\\" | head -20\"}",
+      "t_offset_s": 285.289
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 176,186p bench/experiment_11_orchestrator.py && python3 - <<'EOF'\\nimport pathlib\\np=pathlib.Path('bench/tests/test_the_spend_gate_sees_every_route_2026-12-06.py'); s=p.read_text()\\nold='''    cfg = next(m for m in orch.ExperimentConfig().models\\n               if getattr(m, \\\"secondary_api\\\", None) == \\\"codex_exec\\\")\\n'''\\nnew='''    cfg = orch.ModelConfig(label=\\\"Codex\\\", mod",
+      "t_offset_s": 293.722
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -i '' 's/api=\\\"openrouter\\\", role=\\\"participant\\\",$/api=\\\"openrouter\\\", role=\\\"participant\\\", system_prompt_path=None,/' bench/tests/test_the_spend_gate_sees_every_route_2026-12-06.py && T=bench/tests/test_the_spend_gate_sees_every_route_2026-12-06.py && echo AFTER && python3 -m pytest $T bench/tests/test_the_spend_gate_measures_possibility_2026-12-01.py bench/tests/test_a_simulat",
+      "t_offset_s": 302.138
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"T=bench/tests/test_the_spend_gate_sees_every_route_2026-12-06.py; F=(scripts/suite_record.py bench/experiment_11_orchestrator.py bench/reference_runner_v3.py); for f in $F; do cp $f /tmp/fable_fixed/; cp /tmp/fable_orig/$(basename $f) $f; done; echo BEFORE; python3 -m pytest $T -q -p no:cacheprovider 2>&1 | tail -22; for f in $F; do cp /tmp/fable_fixed/$(basename $f) $f; done; echo AF",
+      "t_offset_s": 314.659
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat > /tmp/fable_orig/drive.py <<'EOF'\\nimport importlib.util, io, json, os, socket, sys, tempfile, pathlib, inspect\\nsrc = sys.argv[1]; REPO = pathlib.Path(sys.argv[2])\\nsys.path[:0] = [str(REPO/\\\"bench\\\"/\\\"tools\\\"), str(REPO/\\\"bench\\\"), str(REPO/\\\"scripts\\\")]\\nspec = importlib.util.spec_from_file_location(\\\"_sr\\\", src); sr = importlib.util.module_from_spec(spec); spec.loader.exec_mo",
+      "t_offset_s": 331.902
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -ln \\\"confer_maths_panel_2026-09-05\\\" bench/tests/*.py | head -5; grep -n \\\"stale_stamps\\\\|spec_from_file_location\\\\|def _load\\\\|def _panel\\\" bench/tests/test_exp43_fixes.py | head -8; python3 - <<'EOF'\\nimport pathlib\\np=pathlib.Path('bench/confer_maths_panel_2026-09-05.py'); s=p.read_text()\\nold='''    if _stale and (_os.environ.get(\\\"PANEL_STALE_OK\\\", \\\"\\\").strip().lower()\\n  ",
+      "t_offset_s": 345.972
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"confer_maths_panel_2026-09-05\\\" -B3 -A8 bench/tests/test_a_refusal_reports_the_live_roster_2026-11-30.py | sed -n 1,30p\"}",
+      "t_offset_s": 350.68
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 37,55p bench/tests/test_a_refusal_reports_the_live_roster_2026-11-30.py; cat > bench/tests/test_a_falsy_override_is_falsy_2026-12-06.py <<'EOF'\\n\\\"\\\"\\\"An override variable set to a falsy-looking value does not override.\\n\\nTickets frx:9bd1603ededd (CDSFL_SWEEP_OK) and frx:9c6575cb000e (PANEL_STALE_OK).\\nBoth were `bool(os.environ.get(...).strip())`, True for \\\"0\\\", \\\"false\\\" an",
+      "t_offset_s": 372.252
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"T=bench/tests/test_a_falsy_override_is_falsy_2026-12-06.py; python3 -m pytest $T -q -p no:cacheprovider 2>&1 | grep -E \\\"^E  |FAILED\\\" | head -30\"}",
+      "t_offset_s": 382.99
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'EOF'\\nimport pathlib\\np=pathlib.Path('bench/tests/test_a_falsy_override_is_falsy_2026-12-06.py'); s=p.read_text()\\nold=s[s.index('    #: A list naming 0 files'):s.index('    return subprocess.run(')]\\nnew='''    #: 1 trivial file by ABSOLUTE path, so a launch that is wrongly allowed\\n    #: costs 1 pytest of 1 test, and CDSFL_CHUNK=1 so the memory-ceiling\\n    #: refusal,",
+      "t_offset_s": 399.885
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"GUARDS\\\" hooks/pre-commit | head -12; grep -n \\\"test_cy_is_mechanical\\\\|test_the_gate_failure_is_a_resume\\\\|test_the_material_impact_gate_binds\\\\|test_the_board_lock_binds\\\\|test_the_spend_gate_measures\\\\|test_this_batchs_producers\\\\|test_the_board_and_suite_are_chunked\\\" hooks/pre-commit | cut -c1-160; sed -n 76,96p scripts/chunked_board_2026-11-30.py; grep -n \\\"test_.*\\\\.p",
+      "t_offset_s": 410.24
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 838,856p hooks/pre-commit | cut -c1-170; grep -n \\\"_TESTPATH =\\\" -A3 scripts/chunked_board_2026-11-30.py; for f in $(ls bench/tests/ | grep -E \\\"2026-12-0[1-6]|2026-11-30\\\"); do grep -q \\\"$f\\\" hooks/pre-commit && echo \\\"ON  $f\\\" || echo \\\"OFF $f\\\"; done\"}",
+      "t_offset_s": 417.064
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"for f in test_a_partial_suite_cannot_be_recorded_2026-11-30 test_a_refusal_reports_the_live_roster_2026-11-30 test_cy_is_mechanical_2026-12-01 test_the_board_and_suite_are_chunked_2026-11-30 test_the_board_lock_binds_2026-12-01 test_the_chunked_runner_is_reached_2026-11-30 test_the_gate_failure_is_a_resume_point_2026-12-05 test_the_material_impact_gate_binds_2026-12-01 test_the_refute",
+      "t_offset_s": 428.561
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"for f in test_a_partial_suite_cannot_be_recorded_2026-11-30 test_a_refusal_reports_the_live_roster_2026-11-30 test_cy_is_mechanical_2026-12-01 test_the_board_and_suite_are_chunked_2026-11-30 test_the_board_lock_binds_2026-12-01 test_the_chunked_runner_is_reached_2026-11-30 test_the_gate_failure_is_a_resume_point_2026-12-05 test_the_material_impact_gate_binds_2026-12-01 test_the_refute",
+      "t_offset_s": 435.007
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"for f in test_cy_is_mechanical_2026-12-01 test_the_board_and_suite_are_chunked_2026-11-30 test_the_board_lock_binds_2026-12-01 test_the_chunked_runner_is_reached_2026-11-30 test_the_material_impact_gate_binds_2026-12-01; do echo \\\"== $f\\\"; python3 -m pytest bench/tests/$f.py -q -p no:cacheprovider 2>&1 | grep -E \\\"^(FAILED|E  )\\\" | cut -c1-260 | head -8; done\", \"timeout\": 200000}",
+      "t_offset_s": 506.686
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"def test_\\\\|undeclared\\\\|not declared\\\" bench/tests/test_what_the_commit_gate_runs_2026-11-01.py | head -30; python3 -m pytest bench/tests/test_this_batchs_producers_execute_2026-11-30.py -q -p no:cacheprovider 2>&1 | grep -E \\\"^(FAILED|E  )\\\" | cut -c1-300 | head -6\", \"timeout\": 200000}",
+      "t_offset_s": 528.394
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'EOF'\\nimport pathlib\\np=pathlib.Path('hooks/pre-commit'); s=p.read_text()\\nold='''bench/tests/test_the_census_mark_is_derived_not_pinned_2026-11-27.py\\\"\\n'''\\nadd=['test_a_partial_suite_cannot_be_recorded_2026-11-30','test_a_refusal_reports_the_live_roster_2026-11-30',\\n'test_the_board_and_suite_are_chunked_2026-11-30','test_the_chunked_runner_is_reached_2026-11-30',\\n'te",
+      "t_offset_s": 624.077
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"def workable\\\" -B4 -A45 bench/ticket_store.py | cut -c1-170 | head -90; grep -rn \\\"workable(\\\" --include=*.py hooks scripts bench/*.py | grep -v \\\"def workable\\\" | cut -c1-150 | head\"}",
+      "t_offset_s": 684.869
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat > /tmp/fable_orig/skip.py <<'EOF'\\nimport importlib.util, sys, tempfile, pathlib, itertools\\nspec = importlib.util.spec_from_file_location(\\\"_cy\\\", sys.argv[1]); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)\\nd = pathlib.Path(tempfile.mkdtemp()); skip = worst = 0; pairs = set()\\nfor s, c, i in itertools.product(range(1, 13), repeat=3):\\n    log = d / \\\"suit",
+      "t_offset_s": 703.886
+    }
+  ],
+  "n_tool_calls": 39,
+  "stopped_reason": null,
+  "tool_iterations": null,
+  "elapsed_s": 765.8,
+  "response": "# Fable seat: 5 Tier-1 tickets fixed in code, plus 2 same-class defects\n\nEvery fix is written at its real path in the sandbox tree. BEFORE runs used the original bytes restored from a copy; AFTER runs used the fixed bytes.\n\n## 1. Per ticket fixed\n\n### `frx:809e22a76aca` and `frx:5869d6f5e92e` \u2014 resume index not translated\n- **Path:** `scripts/cy_resume_2026-12-01.py`\n- **Falsifier:** `bench/tests/test_the_resume_index_is_translated_2026-12-06.py`\n- **Change:** added `last_run_chunk_size`, `translate_chunk` and `translate_span`. `resume_point` and `main()` both use them, and the printed commands now carry the chunk size (`CDSFL_CHUNK=` / `--chunk`).\n- **Formula:** recorded chunk i at size s goes to chunk \u230a(i\u22121)\u00b7s / c\u230b + 1 at size c.\n- **Note:** my sandbox copy was the canonical file (`232ec1e9\u2026`). Fable's blind-half candidate was not in it, so I wrote the fix under the names the brief gives.\n\n```\nBEFORE  4 failed, 1 passed\nAFTER   47 passed   (with test_the_gate_failure_is_a_resume_point_2026-12-05.py)\nBEFORE  triples that skip files: 726 of 1728; size pairs that skip: 66 of 144; worst case 121 files\nAFTER   triples that skip files: 0 of 1728;  size pairs that skip: 0 of 144;  worst case 0 files\nz3, translated chunk fails to contain the first failing file, all positive integers: unsat\n```\n\n**Refuted by:** a failure log whose RUN marker carries no `chunk=`. The index is then used untranslated, and both routes say so in their output. Also refuted if the resuming run chunks a different file list from the recording run; the marker does not record which list.\n\n### `frx:9bd1603ededd` and `frx:9c6575cb000e` \u2014 falsy override values\n- **Paths:** `scripts/chunked_suite_2026-11-30.py` (`deliberate_sweep()`, over `CY_FALSY`), `bench/confer_maths_panel_2026-09-05.py` (`panel_stale_ok()`)\n- **Falsifier:** `bench/tests/test_a_falsy_override_is_falsy_2026-12-06.py`. It launches the real runner as a process for each value.\n\n```\nBEFORE  CDSFL_SWEEP_OK='0','00','false','False','no','off','none',' 0 ' -> NOT refused (rc=1, launched)\n        10 failed, 2 passed\nAFTER   12 passed\n```\n\nThe memory-ceiling refusal sits above the sweep check, and it answered first on my first attempt. The test now uses `CDSFL_CHUNK=1` and skips, with the reason, if the ceiling still answers first.\n\n**Refuted by:** a truthy spelling people actually use that is in `CY_FALSY`, or another reader of either variable (I searched `hooks/` and `scripts/` only).\n\n### `frx:7eeae8effc55` and `frx:844f741ac86e` \u2014 spend gate\n- **Paths:** `scripts/suite_record.py`, `bench/experiment_11_orchestrator.py`, `bench/reference_runner_v3.py`\n- **Falsifier:** `bench/tests/test_the_spend_gate_sees_every_route_2026-12-06.py`\n- **Proxy:** `live_proxies()` matches any `*_proxy` variable case-insensitively and also asks `urllib.request.getproxies()`.\n- **Probe:** now covers all 13 entries of `PAID_HOSTS`, not `api.openai.com` alone.\n- **Routes:** `gate()` and `paid_dispatch_is_impossible()` take `paid_apis`. Unnamed routes, or any route outside `{openrouter, deepseek, google}`, mean \"not impossible\".\n- **Callers:** both runner call sites pass `_paid_route_apis(cfg, exp_config)`, which includes secondary routes.\n- **Dispatch:** `dispatch()` raises on the `codex_exec` route while the tripwire is installed, so the fallback cannot launch the subprocess.\n- **Extra defect found:** `os.environ.get(override_env)` was truthy for `\"0\"`, so `RUNNER_SUITE_UNCHECKED=0` authorised a paid dispatch on a red record. Fixed.\n\nDiscriminating run, same script against original then fixed bytes:\n\n```\n== BEFORE\nRED record, RUNNER_SUITE_UNCHECKED=0      -> gate rc 0\nRED record, tripwire, Https_Proxy set     -> gate rc 0\nRED record, resolver refuses 1 host of 13 -> gate rc 0\n== AFTER\n... rc 2, rc 2, rc 2\npytest: BEFORE 19 failed, 1 passed; AFTER 20 passed\n```\n\n- **The 19 red overstates it.** Several of those fail only because the original `gate()` rejects the `paid_apis` keyword. The three-line run above and the `codex_exec` dispatch test are the real evidence.\n- **I edited an existing guard.** `test_the_spend_gate_measures_possibility_2026-12-01.py` now names `paid_apis=(\"openrouter\",)` in two places, because the no-argument contract is now fail-closed. Its 13 tests pass.\n- **Consequence for B20.** ChatGPT and Codex carry a `codex_exec` secondary, so the dry-run arm is refused on a red suite record again. I left `codex_exec` out of the covered set on purpose: the gate does not probe the new dispatch refusal.\n\n**Refuted by:** a caller reaching `call_codex` other than through `dispatch()`, or a proxy configured somewhere `getproxies()` does not read.\n\n### `wr:3222eed3b858` \u2014 guards not on the commit board\n- **Path:** `hooks/pre-commit` (14 files appended to `GUARDS`; board population 366 \u2192 380; `bash -n` passes)\n- **Falsifier:** `bench/tests/test_every_recent_guard_is_on_the_board_2026-12-06.py`. It derives the set from the directory and the hook on two routes.\n\n```\nBEFORE  14 of 15 guard file(s) dated >= 2026-11-30 gate nothing   (2 failed, 1 passed)\nAFTER   12 passed (with test_what_the_commit_gate_runs_2026-11-01.py)\n```\n\n- **Left off the board:** `test_this_batchs_producers_execute_2026-11-30.py`. One producer it runs reads a session scratchpad log outside the repository and exits 2 here. I could not tell whether that is a sandbox artefact, so it is exempted by name with the reason.\n- **Red in the sandbox, now declared:** four of the added guards fail here because there is no `.git` or the hook copies are not hard-linked, and one because `ps` is not permitted. I read each failure; all are sandbox artefacts. They must be confirmed green on the live tree before the first commit.\n- **Not checked:** whether any test or hook comment pins the figure 366.\n\n## 2. Tier-1 tickets not fixed\n- `pf:573681c2b46f`, `pf:656ef00432e2` (discrimination control): not examined; needs the live run artefacts.\n- `pf:443708a9e91e` (stream-json parse fault): not examined.\n- `pf:88539fee8736` (`workable()`): read, not changed. Excluding questions and statements also removes them from the Stop gate's view unless another surface lists them, and I had no measurement of that.\n- `pf:b2478645c104` (2 against 15): not examined.\n\n## 3. Single choice on the four candidate tickets\n- **`frx:5869d6f5e92e`:** take the translation fix above. It is one mechanism for all routes; 0 of 1728 skip.\n- **`frx:d200780ef4f3`, `frx:9ac9d3f95fa4`, `frx:e75bb7aab0e6`:** undecided. I executed none of these candidates this round, so I have no measurement to offer for or against yours.\n\n## 4. Strongest falsification of the brief\nThe brief says \"726 of 1728 size pairs skip work\". The run above shows 726 is a count of (recorded size, resume size, index) triples over 1..12. The size pairs that skip are 66 of 144, exactly those with resume size greater than recorded size. Worst case 121 is confirmed.\n\nCommand: `python3 /tmp/fable_orig/skip.py <path to cy_resume>` (output quoted in section 1; the script is scratch and will not survive teardown).\n\n## WHERE I DISAGREE\n- **With the brief on `frx:7eeae8effc55` being \"not marked blocking\" because it is latent.** The same function had a non-latent hole: `RUNNER_SUITE_UNCHECKED=0` returned rc 0 on a red record on this machine with no proxy involved.\n- **With treating `frx:844f741ac86e` as a gate fix alone (cc2's earlier shape).** The gate change stops the false \"impossible\" claim. It does nothing on a green record or under an override, where a simulated run would still launch `codex exec`. The dispatch refusal closes that. The two parts sit in different files and each has its own test; I did not run each part in isolation, so the composition is argued from construction, not measured.\n- **With the routing of the four non-code tickets:** I agree with it. I would add `pf:88539fee8736` to the same caution, since its \"fix\" is a policy about what the Stop gate shows.\n- **With my own evidence:** Wolfram was not run; the only second route is z3.\n\nTRIAGE | Resume index untranslated on CLI and auto routes (frx:809e22a76aca, frx:5869d6f5e92e) | severity=CRITICAL | escalate=NONE | why=726 of 1728 triples skipped up to 121 unverified files; fixed, 0 of 1728 after\nTRIAGE | CDSFL_SWEEP_OK and PANEL_STALE_OK falsy values authorise (frx:9bd1603ededd, frx:9c6575cb000e) | severity=CRITICAL | escalate=NONE | why=8 falsy spellings launched an unpaused sweep in the real runner; fixed and driven by process\nTRIAGE | RUNNER_SUITE_UNCHECKED=0 authorises paid dispatch on a red record | severity=CRITICAL | escalate=NONE | why=new finding, gate rc 0 before and rc 2 after, same falsy class in the spend gate override\nTRIAGE | Spend gate proxy names and single-host probe (frx:7eeae8effc55) | severity=CRITICAL | escalate=NONE | why=Https_Proxy and a 1-of-13 resolver both read as billing impossible; fixed, rc 2 after\nTRIAGE | Tripwire refusal escalates to codex_exec subprocess (frx:844f741ac86e) | severity=CRITICAL | escalate=NONE | why=dispatch now refuses codex_exec under the tripwire and the gate counts secondary routes\nTRIAGE | B20 dry-run arm refused on a red suite record after the route fix | severity=CRITICAL | escalate=NONE | why=consequence of fail-closed paid_apis; needs a green record or a probed codex_exec refusal, assistant can settle\nTRIAGE | 14 guards dated 2026-11-30 onward not on the commit board (wr:3222eed3b858) | severity=CRITICAL | escalate=NONE | why=declared 14 in hooks/pre-commit with a derived guard; 5 need a live-tree green check first\nTRIAGE | test_this_batchs_producers_execute reads a session scratchpad log | severity=NON_CRITICAL | escalate=NONE | why=exits 2 where the log is absent, so left off the board and exempted by name with reason\nTRIAGE | Existing guard edited for the paid_apis contract | severity=NON_CRITICAL | escalate=NONE | why=two call sites in test_the_spend_gate_measures_possibility now name routes; disclosed, 13 pass\nTRIAGE | Brief states 726 of 1728 size pairs; they are triples | severity=NON_CRITICAL | escalate=NONE | why=66 of 144 size pairs skip; the 726 counts size-size-index triples, worst case 121 holds",
+  "t_start_epoch": 1796517315.4815328,
+  "t_end_epoch": 1796518081.294294,
+  "attempts": [
+    {
+      "attempt": 1,
+      "path": "/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_hgbx7ige/repo",
+      "built": false
+    }
+  ]
+}

@@ -147,6 +147,124 @@ REPO=$(git rev-parse --show-toplevel 2>/dev/null) || {
     exit 1
 }
 cd "$REPO" || exit 1
+# ★ B217 ENFORCED: NEVER 2 BOARDS AT ONCE. Built 2026-12-01 on his instruction
+# to mechanise what can reasonably be mechanised, and it is recommendation 2 of
+# `Responses/Orchestrator_Advisory_Commit_Board_Refusals_2026-11-24.txt`.
+#
+# IT WAS A RULE WITH NO MECHANISM. Both CLAUDE.md files say "never run 2 boards
+# concurrently" and nothing enforced it: this file held no lock, no pid guard and
+# no flock. MEASURED over the ledger's 150 determinate boards: 6 of 149 adjacent
+# pairs OVERLAP IN TIME = 0.040268, Wilson [0.018584, 0.085062],
+# Clopper-Pearson [0.014919, 0.085585] on 2 routes agreeing to 5.20e-18, on
+# 11-09, 11-10, 11-21 and 11-23 among others. 8.68 h of board time sits inside
+# those overlaps and AT LEAST 1 MEMBER OF ALL 6 PAIRS REFUSED, because each
+# board detects the other through the park() interlock and both give up.
+#
+# ★ IT FAILS OPEN, AND THAT IS A DELIBERATE EXCEPTION TO THIS FILE'S OWN
+# FAIL-CLOSED PHILOSOPHY. The header above argues that an infrastructure fault
+# must block, because "a guard that cannot fail is not a guard". That argument
+# is about CORRECTNESS guards. This is a mutual exclusion: if its own lock
+# management breaks, failing closed blocks EVERY commit for a reason unrelated
+# to whether the code is correct, while failing open merely restores the status
+# quo -- collisions at 0.040268, which the project has lived with. A novel
+# total blockage is worse than a known rare collision, so the only refusal here
+# is the positive case: another board is provably alive.
+#
+# ★ PID RECYCLING IS HANDLED, because a bare `kill -0` is not enough: a dead
+# holder's pid can be reused by an unrelated process and a stale lock would then
+# look live forever, blocking all commits. The holder's COMMAND is checked too,
+# so only a real hook process holds the lock against us.
+# ★ KEYED ON THE REPOSITORY, NOT ON TMPDIR, AND A FREE PANEL SHOWED WHY. This
+# read `"${TMPDIR:-/tmp}/cdsfl_board.lock"`, which is wrong in BOTH directions:
+#   A. a board live in repository X made the hook REFUSE in an UNRELATED
+#      repository Y that happened to inherit the same TMPDIR -- and that broke
+#      `test_a_refusal_writes_its_cause`, which runs the real hook in a scratch
+#      repository and began passing by reading `concurrent-board` rather than
+#      the refusal it was written to observe;
+#   B. 2 boards in the SAME repository with DIFFERENT TMPDIR both took the lock
+#      and OVERLAPPED -- the exact collision this block exists to prevent.
+# Round `cy_and_gates_2026-12-01`, seat `fable`, D5, with a falsifier that drove
+# the real hook in both configurations.
+# The git directory is per-repository by construction, is not tracked, and
+# `--git-dir` resolves correctly for a worktree where a bare `.git` would not.
+CDSFL_GITDIR=$(git rev-parse --git-dir 2>/dev/null || echo "")
+if [ -n "$CDSFL_GITDIR" ]; then
+    CDSFL_BOARD_LOCK="$CDSFL_GITDIR/cdsfl_board.lock"
+else
+    #: no git directory means no repository, and the board cannot run anyway;
+    #: fall back rather than refuse, because this block must never be the reason
+    #: a commit fails.
+    CDSFL_BOARD_LOCK="${TMPDIR:-/tmp}/cdsfl_board.lock"
+fi
+_cdsfl_take_lock() {
+    if mkdir "$CDSFL_BOARD_LOCK" 2>/dev/null; then
+        echo $$ > "$CDSFL_BOARD_LOCK/pid" 2>/dev/null
+        # register the release INTO CDSFL_EXIT_EXTRA. A second `trap ... EXIT`
+        # would silently discard the duration recorder -- this file says so at
+        # its head, and that defect has already happened once.
+        CDSFL_EXIT_EXTRA="rm -rf \"$CDSFL_BOARD_LOCK\" 2>/dev/null; $CDSFL_EXIT_EXTRA"
+        return 0
+    fi
+    return 1
+}
+if ! _cdsfl_take_lock; then
+    _cdsfl_holder=$(cat "$CDSFL_BOARD_LOCK/pid" 2>/dev/null || echo "")
+    _cdsfl_live=0
+    if [ -n "$_cdsfl_holder" ] && kill -0 "$_cdsfl_holder" 2>/dev/null; then
+        # ★ A CONJUNCTION, BECAUSE THE COMMAND-NAME CHECK ALONE WAS WRONG AND ITS
+        # OWN P-PASS CAUGHT IT. The first version refused only when
+        # `ps -o command=` contained the literal `pre-commit`, so a holder
+        # invoked under any other name was judged "not a board" and the lock was
+        # TAKEN FROM IT -- the exact collision this block exists to prevent. A
+        # lock whose correctness rests on a process-name substring is the
+        # `a substring is not a call` defect in a place where it costs a
+        # collision. Driving the live file's own bytes showed the second board
+        # acquiring the lock while the first still held it.
+        #
+        # SO: a live holder blocks us when EITHER it names itself a hook, OR the
+        # lock is still FRESH. Both routes are positive; a dead holder, or a live
+        # one holding a stale lock under an unrelated name, is taken over. That
+        # covers pid recycling without depending on a name.
+        #
+        # THE FRESHNESS BOUND IS DERIVED, NOT TYPED, and it reuses the factor
+        # this project already chose for the same question:
+        # `scripts/cdsfl_sv.py:commit_timeout` returns
+        # `max(300, 4 x the maximum of the last 10 ledger rows)`. The same 4x is
+        # applied here to the duration THIS HOOK ITSELF recorded last run, which
+        # it writes to .cdsfl_tmp/precommit_seconds on every exit. A floor of
+        # 1800 covers a fresh clone with no history.
+        _cdsfl_last=$(cat .cdsfl_tmp/precommit_seconds 2>/dev/null || echo 0)
+        case "$_cdsfl_last" in (*[!0-9]*|"") _cdsfl_last=0 ;; esac
+        _cdsfl_maxage=$(( _cdsfl_last * 4 ))
+        [ "$_cdsfl_maxage" -lt 1800 ] && _cdsfl_maxage=1800
+        _cdsfl_age=999999
+        if [ -f "$CDSFL_BOARD_LOCK/pid" ]; then
+            _cdsfl_born=$(stat -f %m "$CDSFL_BOARD_LOCK/pid" 2>/dev/null                           || stat -c %Y "$CDSFL_BOARD_LOCK/pid" 2>/dev/null || echo 0)
+            case "$_cdsfl_born" in (*[!0-9]*|"") _cdsfl_born=0 ;; esac
+            [ "$_cdsfl_born" -gt 0 ] && _cdsfl_age=$(( $(date +%s) - _cdsfl_born ))
+        fi
+        if ps -o command= -p "$_cdsfl_holder" 2>/dev/null | grep -q 'pre-commit'; then
+            _cdsfl_live=1
+        elif [ "$_cdsfl_age" -lt "$_cdsfl_maxage" ]; then
+            _cdsfl_live=1
+        fi
+    fi
+    if [ "$_cdsfl_live" = "1" ]; then
+        echo "pre-commit: REFUSED -- board $_cdsfl_holder is already running." >&2
+        echo "  Never 2 boards at once (B217). Measured: 6 of 149 adjacent board" >&2
+        echo "  pairs in the ledger overlap, and at least 1 member of all 6 pairs" >&2
+        echo "  refused, because each detects the other and both give up. 8.68 h" >&2
+        echo "  of board time sits inside those overlaps." >&2
+        echo "  Wait for it to finish, then commit." >&2
+        CDSFL_REFUSAL="concurrent-board"
+        exit 1
+    fi
+    # the holder is gone or was never a board: the lock is STALE. Take it over.
+    rm -rf "$CDSFL_BOARD_LOCK" 2>/dev/null
+    _cdsfl_take_lock || echo "pre-commit: could not take the board lock; " \
+        "proceeding WITHOUT exclusion rather than blocking the commit" >&2
+fi
+
 
 # THE 6th AND 7th GUARDS, added 2026-09-10 on cc2's finding F5 — "the cheapest
 # fix, largest effect". A commit is the exact moment a DONE marker is written,
@@ -726,9 +844,29 @@ bench/tests/test_the_seats_triage_their_own_findings_2026-11-26.py
 bench/tests/test_the_new_producers_actually_execute_2026-11-26.py
 bench/tests/test_the_domain_cut_enforcement_can_be_turned_on_2026-11-26.py
 bench/tests/test_the_domain_cut_has_an_effect_record_2026-11-27.py
-bench/tests/test_the_census_mark_is_derived_not_pinned_2026-11-27.py"
-# ★ THE 3 GUARDS DIRECTLY ABOVE were written on 2026-11-26 and the board
-# never ran them until they were declared here.
+bench/tests/test_the_census_mark_is_derived_not_pinned_2026-11-27.py
+bench/tests/test_a_partial_suite_cannot_be_recorded_2026-11-30.py
+bench/tests/test_a_refusal_reports_the_live_roster_2026-11-30.py
+bench/tests/test_the_board_and_suite_are_chunked_2026-11-30.py
+bench/tests/test_the_chunked_runner_is_reached_2026-11-30.py
+bench/tests/test_the_refuted_termination_claim_is_gone_2026-11-30.py
+bench/tests/test_cy_is_mechanical_2026-12-01.py
+bench/tests/test_the_board_lock_binds_2026-12-01.py
+bench/tests/test_the_material_impact_gate_binds_2026-12-01.py
+bench/tests/test_the_spend_gate_measures_possibility_2026-12-01.py
+bench/tests/test_the_gate_failure_is_a_resume_point_2026-12-05.py
+bench/tests/test_the_resume_index_is_translated_2026-12-06.py
+bench/tests/test_the_spend_gate_sees_every_route_2026-12-06.py
+bench/tests/test_a_falsy_override_is_falsy_2026-12-06.py
+bench/tests/test_every_recent_guard_is_on_the_board_2026-12-06.py"
+# ★ THE 14 GUARDS DATED 2026-11-30 TO 2026-12-06 were declared on 2026-12-06
+# (ticket wr:3222eed3b858): 10 existed and gated nothing, 4 were written with
+# the fixes they guard. test_this_batchs_producers_execute_2026-11-30.py is
+# NOT declared: one producer it runs reads a session scratchpad log outside the
+# repository, so it is red wherever that log is absent. It is named in
+# test_every_recent_guard_is_on_the_board_2026-12-06.py with that reason.
+# (the earlier note) THE 3 GUARDS dated 2026-11-26 above were written on
+# 2026-11-26 and the board never ran them until they were declared here.
 # ★ AND THIS COMMENT SITS OUTSIDE THE CLOSING QUOTE ON PURPOSE. GUARDS is a
 # shell DOUBLE-QUOTED string, so a '#' line INSIDE it is literal text rather
 # than a comment: placed there, these 10 lines were each read as a guard file
@@ -1434,6 +1572,55 @@ if [ "$CODE" -ne 0 ]; then
         | grep -oE '^(FAILED|ERROR) [^ :]+' | head -1 \
         | sed -e 's/^FAILED //' -e 's/^ERROR //' -e 's#.*/##' \
         | tr -cd 'A-Za-z0-9._-')
+    # ★★★ THE RECORDED POSITION IS NOW ACTIONABLE. Added 2026-12-05 as fix 7.
+    #
+    # ★ THE `CDSFL_REFUSAL=` ASSIGNMENT MOVED TO SIT BESIDE THIS BLOCK'S OWN
+    # `exit 1`, 2026-12-06. It used to stand immediately above this comment,
+    # which is what "the line below" refers to below; the 28 lines of resume
+    # advice added on 2026-12-05 put it 29 lines from the exit, and
+    # `test_a_refusal_records_why_2026-11-09.py` reads a 3-LINE WINDOW above
+    # each `exit 1` as its evidence that a refusal names itself. Re-asserting it
+    # here as well was tried first and broke the SIBLING test, which requires
+    # every refusal label to be DISTINCT -- so it is MOVED, not duplicated.
+    # Nothing between the old position and the exit read it, checked before the
+    # move rather than assumed.
+    #
+    # The line below has recorded the first failing guard since 2026-11-12, and
+    # for 23 days NOTHING READ IT. Measured 2026-12-05 over 190 ledger rows: 121
+    # refusals, 46 naming a guard, and 46 of 46 inside the board's own derived
+    # population -- so every one of them mapped to a chunk index and not one
+    # could be acted upon. That is the additive standard's symmetric form: a
+    # mechanism wired to no caller.
+    #
+    # THIS CHANGES NOTHING ABOUT WHEN THE GATE REFUSES. It prints. The exit
+    # status, the ledger row and every guard verdict are untouched, which is why
+    # it is not a live-gate change needing a panel round first.
+    #
+    # THE CHUNK INDEX IS NOT PRINTED HERE AND THAT IS DELIBERATE: it depends on
+    # --chunk and on the file list, so `--resume-from auto` derives it at the
+    # moment of resuming instead of this hook typing a number that the next
+    # guard added to GUARDS would silently invalidate.
+    if [ -n "$_cdsfl_first_fail" ]; then
+        echo "" >&2
+        echo "pre-commit: RESUME RATHER THAN RE-RUN. The first failing guard was" >&2
+        echo "            $_cdsfl_first_fail" >&2
+        echo "            and it is recorded in .cdsfl_tmp/precommit_durations.jsonl." >&2
+        echo "            After fixing it, re-check only that chunk and then resume:" >&2
+        echo "              python3 scripts/cy_resume_2026-12-01.py --board" >&2
+        echo "              python3 scripts/chunked_board_2026-11-30.py --resume-from auto" >&2
+        echo "            Do NOT re-run the whole board to re-check 1 repair. A full" >&2
+        echo "            un-chunked board is still required to LAND the commit." >&2
+    fi
+    #: ★ RE-ASSERTED ADJACENT TO THE EXIT, 2026-12-06. The same label is set at
+    #: the head of this block, but the resume-advice block added on 2026-12-05
+    #: put 28 lines between them -- and
+    #: `test_a_refusal_records_why_2026-11-09.py` checks a 3-LINE WINDOW above
+    #: each `exit 1`, because a text window is the only check available in a
+    #: shell script. The label was always set on this path; what broke was the
+    #: adjacency the guard reads as evidence of it. Re-asserting is idempotent
+    #: and keeps BOTH the resume advice and a refusal that names itself where it
+    #: refuses, rather than widening a live gate's window to accommodate a
+    #: block that moved.
     CDSFL_REFUSAL="cheap-guards-red${_cdsfl_first_fail:+:$_cdsfl_first_fail}"
     exit 1
 fi

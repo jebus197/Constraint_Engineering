@@ -1,4 +1,15 @@
-"""The 2026-11-30 batch's 3 producers must RUN, not merely exist.
+"""This batch's producers must RUN, not merely exist -- 2026-11-30 and after.
+
+★ SCOPE WIDENED 2026-12-01, and an EXACT COUNT is what forced the question.
+3 producers written on 2026-12-01 were reached by no test, and adding them here
+turned `test_the_producer_set_is_not_empty` red at `8 == 5`. That assertion is
+doing its job: this file was named for the 2026-11-30 batch, so dropping a
+later batch's producers in silently would have made the filename lie. The
+guard's own message says "if the batch grew, extend the list rather than letting
+the new ones sit unreached", so extending is sanctioned -- but the docstring has
+to move with it, or the file describes a scope it no longer has. The
+alternative, a new per-batch executor, costs 16.9 s on every later suite run for
+ever; this costs nothing. `a_correction_must_check_its_subjects_scope`.
 
 ★ WHY THIS FILE EXISTS. `scripts/the_unreached_producer_debt_is_not_todays_2026-11-08.py`
 reported all 3 of this batch's producers as UNREACHED, and
@@ -67,6 +78,22 @@ PRODUCERS = [
     #: the same session, by me.
     ("my_triage_covered_a_third_of_the_failing_files_2026-11-30.py", [],
      "COVERAGE OF THE FULL RECORD'S FAILING FILES BY TODAY'S TRIAGE"),
+    #: ★ ADDED 2026-12-01, AND THE PAUSED CHUNKED BOARD IS WHAT CAUGHT IT.
+    #: `test_an_unreached_producer_set_cannot_grow_2026-11-08.py` refused at
+    #: chunk 29 with "3 producer(s) are reached by NO test": all 3 were written
+    #: during the 2026-12-01 batch, all 3 were CITED to him in chat, and all 3
+    #: were reached by nothing. That is the unwired-addition half of
+    #: `additive-standard` -- the same debt this file exists to pay, now
+    #: committed a THIRD time, in a single batch, by me. The pin is still the
+    #: wrong remedy; executing them is the right one.
+    #: Each runs in under 10 s and answers --help for free, checked before
+    #: wiring. Anchors are DIGIT-FREE headlines per the rule below.
+    ("b20_closure_2026-12-01.py", [],
+     "TRANSITIVE IMPORT CLOSURE"),
+    ("is_the_verification_unbounded_2026-12-01.py", [],
+     "IS THE PROCESS UNBOUNDED?"),
+    ("what_does_a_new_guard_cost_2026-12-01.py", [],
+     "COMMITS IN THE WINDOW"),
 ]
 
 #: ★ REACHED BY `--help` ONLY, AND THE REASON IS STATED RATHER THAN HIDDEN.
@@ -161,7 +188,7 @@ class TestTheHelpOnlyHarnesses:
 
 class TestThisGuardCannotPassVacuously:
     def test_the_producer_set_is_not_empty(self):
-        assert len(PRODUCERS) == 5, (
+        assert len(PRODUCERS) == 8, (
             f"this guard exists to reach EVERY producer of the 2026-11-30 "
             f"batch and currently names {len(PRODUCERS)}; if the batch grew, "
             f"extend the list rather than letting the new ones sit unreached")

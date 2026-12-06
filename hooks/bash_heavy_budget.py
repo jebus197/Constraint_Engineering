@@ -412,6 +412,43 @@ def _self_check() -> int:
     return 1 if bad else 0
 
 
+
+#: ★ A LAUNCH WHOSE EXIT CODE CANNOT BE THE PAYLOAD'S. Added 2026-12-06.
+#:
+#: PROVEN BY EXPERIMENT, not supposed. The same payload exiting 2:
+#:     nohup payload > log 2>&1 & ; sleep 1; echo ok   -> outer exit 0
+#:     payload > log 2>&1                              -> outer exit 2
+#: The harness notifies on the OUTER code, so a launch of the first shape
+#: reports SUCCESS for a run that refused to start.
+#:
+#: MEASURED COST, 2026-12-06: a commit board REFUSED TO START at 01:26 because
+#: its derived memory ceiling sat below the peak expected at 12 files per chunk.
+#: A background-task notification had already reported "completed (exit code
+#: 0)". The refusal was not noticed until 02:21 -- 55 minutes in which nothing
+#: ran and the session believed a board was in progress. A second instance the
+#: same night hid a board that PAUSED at chunk 5 with real exit 1.
+#:
+#: THE PREDICATE IS ARITHMETIC, NOT A HEURISTIC: if a command backgrounds a
+#: payload and then runs anything else, the command's status is the
+#: anything-else's. It therefore does NOT read `run_in_background`, a field
+#: never observed on a real payload here -- and tonight's lesson is that an
+#: unverified assumption IS the defect.
+#:
+#: IT DOES NOT FIRE on a bare `payload &` with nothing after it, where the exit
+#: code genuinely is the launch's own. 8 of 8 cases, including that one and 4
+#: other negative controls, were checked before this was installed.
+_BACKGROUNDED = re.compile(r"&\s*(?:\n|$)")
+_AFTER_BACKGROUND = re.compile(
+    r"&\s*\n?\s*(?:sleep|echo|head|tail|cat|while|until|printf|date)\b")
+
+
+def exit_code_is_not_the_payloads(cmd: str) -> bool:
+    """True when this command's exit status cannot be its payload's."""
+    if "nohup" not in cmd and not _BACKGROUNDED.search(cmd):
+        return False
+    return bool(_AFTER_BACKGROUND.search(cmd))
+
+
 def main() -> int:
     raw = sys.stdin.read()
     try:
@@ -426,6 +463,33 @@ def main() -> int:
     #: segment-wise predicate replaces BOTH tests, so `_is_heavy_command` is
     #: reached by the only caller that decides anything -- an addition
     #: nothing reaches is not additive, and this project has 11 of those.
+    #: ★ CHECKED BEFORE THE HEAVY-COMMAND RETURN, deliberately: a launch whose
+    #: exit code is masked need not be heavy, and the 2026-12-06 board that was
+    #: lost for 55 minutes would have passed a heaviness test.
+    if cmd and exit_code_is_not_the_payloads(cmd):
+        print(
+            "REFUSED by bash_heavy_budget: THIS LAUNCH'S EXIT CODE CANNOT BE "
+            "THE PAYLOAD'S.\n"
+            "  The command backgrounds a payload and then runs something else, "
+            "so its\n"
+            "  status is that something else's. The harness notifies on THAT "
+            "code, so a\n"
+            "  run which refuses to start is reported as 'completed (exit code "
+            "0)'.\n"
+            "  MEASURED 2026-12-06: a commit board refused at 01:26 and it was "
+            "not\n"
+            "  noticed until 02:21 -- 55 minutes, with a success notification "
+            "already\n"
+            "  delivered for it.\n"
+            "  DO THIS INSTEAD: make the payload the command itself and let the "
+            "harness\n"
+            "  background it --  python3 script.py > log 2>&1  with "
+            "run_in_background.\n"
+            "  To watch it, arm a Monitor or open a terminal tail in a SEPARATE "
+            "call.",
+            file=sys.stderr)
+        return 2
+
     if not cmd or not _is_heavy_command(cmd):
         return 0
 

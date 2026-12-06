@@ -1,0 +1,187 @@
+# FREE PANEL ROUND: 2 NEW REFUSING GATES, AND THE DIRECTION I CANNOT TEST MYSELF
+
+## ARTEFACT STAMPS AT DISPATCH
+
+Both revisions are named, because the working tree and the index differ and a
+figure true of only one of them may not be stated as if it were true of both.
+
+| path | working tree | staged | lines |
+|---|---|---|---|
+| `hooks/material_impact_gate.py` | 0c9fba1cc050 | e6d4be9c7cab | 690 |
+| `hooks/chunk_the_board.py` | 7ca74293ac33 | 717db1ba6731 | 333 |
+| `scripts/chunked_suite_2026-11-30.py` | f1a686152308 | 97b5661cb39f | 899 |
+| `scripts/cy_resume_2026-12-01.py` | a6479728d91f | a6479728d91f | 80 |
+| `bench/tests/test_cy_is_mechanical_2026-12-01.py` | 4169f9aae157 | e0d0b63de448 | 420 |
+| `bench/tests/test_the_material_impact_gate_binds_2026-12-01.py` | 6430ca7f9fbd | UNTRACKED | 360 |
+| `bench/tests/test_the_standing_goal_survives_compaction_2026-11-22.py` | 1f663ebd8ad6 | 4418cbe9bf48 | 350 |
+
+Stamps are the first 12 hex of sha256. Review the WORKING TREE.
+
+## WHY THIS ROUND EXISTS
+
+A round `cy_and_gates_2026-12-01` already reviewed an earlier state of this
+batch and both free seats replied. Work landed AFTER that round's barrier at
+2026-12-01T08:33:01, and all of it changes when a live gate refuses. The
+founder's instruction was to run one final free panel on the fixes rather than
+forge ahead, and this is that round.
+
+The objective the whole batch serves, in his words: "It is to take us to the
+start of B20, then wait for my explicit instructions before launching it."
+
+## THE ARTEFACTS UNDER REVIEW, by path
+
+- `hooks/material_impact_gate.py` -- a `PreToolUse` gate on `Bash|Write|Edit`.
+  It refuses 3 populations: DELIVERY (running a generator that produces a
+  report artefact), EXPANSION (creating a new file under `bench/tests/` or
+  `scripts/`), and B20 LAUNCH. It is hard-linked to `~/.claude/hooks/` and is
+  live right now.
+- `hooks/chunk_the_board.py` -- refuses a board launch that explicitly disables
+  the chunked pause.
+- `scripts/chunked_suite_2026-11-30.py` -- the chunked runner. Its
+  `CDSFL_CHUNK_STOP_ON_FAIL` default was INVERTED so the pause binds unless
+  explicitly disabled.
+- `scripts/cy_resume_2026-12-01.py` -- resolves the resume chunk from the
+  runner's own failure log.
+- `bench/tests/test_cy_is_mechanical_2026-12-01.py` -- the guard, 66 tests.
+
+## THE CLAIMS TO ATTACK
+
+**CLAIM 1 -- the gate has 0 UNDER-REFUSALS, and that is the direction that
+matters.** 12 refusals are recorded in the ledger and 7 were judged false
+positives by me. Every error I found was an OVER-refusal: the gate blocking
+something harmless. An over-refusal costs a declaration; an UNDER-refusal lets
+the drift through silently, which is the whole failure the gate exists to stop.
+**I cannot test this direction well, because I wrote the predicates and my
+adversarial inputs inherit my blind spots.** Find a command that SHOULD be
+refused and is not. Candidate directions: a generator invoked through a shell
+variable, a wrapper, `xargs`, `env`, a Makefile target, `python -c`, a symlink,
+or any quoting form I did not consider.
+
+**CLAIM 2 -- the B20 launch guard cannot be satisfied by a MATERIAL-IMPACT
+declaration.** The B20 check runs FIRST and requires a separate
+`B20-AUTHORISED:` line, because B20 must not start without the founder's
+explicit instruction. Attack: find a launch form that `_B20_LAUNCH` does not
+match, or a path by which a MATERIAL-IMPACT declaration alone opens it. This is
+the single highest-consequence predicate in the batch: a miss here launches an
+experiment the founder has reserved to himself.
+
+**CLAIM 3 -- the cy pause binds EVERY caller, not only callers that pass
+through the gate.** The default was inverted for exactly this reason: a gate
+only sees launches routed through it. Attack: find a route that runs the
+chunked suite with the pause off and is neither refused nor defaulted on.
+
+**CLAIM 4 -- the resume resolver reads the runner's OWN failure log and row
+pattern rather than a second copy.** An earlier version used `^CHUNK` where the
+real rows are lowercase `chunk`, which would have silently re-run 1005 files.
+Attack: find an input where the imported pattern and the runner's real output
+disagree.
+
+**CLAIM 5 -- A REPLACE-AND-RENAME DE-LINKS A HARD-LINKED HOOK AND A
+TRUNCATE-AND-WRITE DOES NOT.** Found on 2026-12-01 by the gate's own new guard,
+on its first run: the repository copy and the live hook were DIFFERENT
+FILES, inode 788035834 at 38454 bytes against 787951341 at 37161, so a fix in
+the repository was absent from the code that actually refuses. Isolated by
+measurement rather than guessed -- 16 of 17 hooks were still linked and the 1
+that broke was the only one edited through a tool that replaces the file. Every
+hook in this project is hard-linked by design, so the whole one-file guarantee
+rests on this distinction. **Attack it:** find another route that silently
+de-links, or show that the inode divergence predated the edit.
+
+**CLAIM 6 -- THE LEDGER OVERRIDE IS A SEAM AND NOT A LOOSENING.** The gate now
+reads `CDSFL_MIG_LEDGER` for its audit path, because the guard's subprocess
+case appended 3 REAL rows to the live audit record -- the defect the guard's own
+docstring denied. The override touches only `_record`, which runs AFTER the
+decision and is wrapped so a fault is swallowed. **Attack it:** show a path by
+which the override changes a VERDICT rather than only where the row lands, or
+show that pointing it at an unwritable path can refuse something that should be
+allowed.
+
+## WHAT I ALREADY REFUTED MYSELF, so you do not spend a pass on it
+
+- A missing `return 0, ""` fallthrough made the verdict `None`, the TypeError
+  was swallowed, and the hook exited 0 -- allowing everything. Fixed.
+- The selftest sat INSIDE the fail-open, so it crashed after 10 of 42 cases and
+  REPORTED SUCCESS. Moved above the try. Now 55 of 55.
+- `2>&1` matched the write operator; `cp` as a Clopper-Pearson variable name
+  matched the copy pattern; the B20 pattern matched its own test fixtures 3
+  times; a literal `\\b` instead of `\b` silently allowed every launch, wrong on
+  4 of 8 cases. All fixed and each has a case in the guard.
+- The gate's own remediation message advised `scripts/register.py --title`,
+  which does not exist. Corrected to the real filing route.
+
+## RUN THINGS. DO NOT DESCRIBE THEM.
+
+Feed the gate real payloads on stdin and read its exit code. It takes a JSON
+object `{"tool_name": ..., "tool_input": {"command": ...}}` and exits 2 to
+refuse, 0 to allow. `--selftest` runs its own 55 cases. A claim you did not
+execute is a hypothesis, and this project does not accept hypotheses as
+findings.
+
+## THE MATHEMATICAL INSTRUMENT YOU MUST USE
+
+Every proportion carries a confidence interval, and every quantity is computed
+on 2 INDEPENDENT ROUTES -- not 2 libraries wrapping one formula. `scipy` and
+`statsmodels` resolve to the same verifier for statistical claims, so that pair
+is 1 route called twice. Prefer a genuinely different algorithm: `mp.fsum`
+against `np.sum`, an exact binomial tail against a beta quantile, SymPy exact
+rationals against floating point. Report the larger disagreement between routes
+and assert it is below 1e-6.
+
+## REQUIRED: PRODUCE A FIX, AND TEST IT
+
+A finding without a fix is incomplete, and a fix without a runnable falsifier
+that has been EXECUTED is a hypothesis. Report the exact command you ran and the
+output you saw -- not a description of what it would show.
+
+Write the fix INTO the sandbox repository tree at its real path, as a file. A
+fix described in prose is not delivered, and a fix written to scratch space is
+destroyed when the sandbox is torn down: rounds 5 and 6 on 2026-09-10 returned 0
+source files for exactly that reason while both seats reported working code.
+Deliver your falsifier as a file at its real path too, so it can be re-run here.
+
+## WHAT WOULD REFUTE YOU
+
+State what evidence would overturn your own answer. If you report that a
+predicate has no under-refusal, say what input would change that verdict. A
+conclusion with no stated refuter cannot be checked and will be recorded as
+unsupported.
+
+## COMPOSABILITY, IN THE FOUNDER'S DEMONSTRATED SENSE
+
+His definition, verbatim: "Composability doesn't mean composing two solutions
+just because they can be composed. It means this principle should be applied
+where two composed solutions demonstrably provide a better, more robust and/or
+more efficient solution than either fix in isolation. Where a single fix out
+performs a composed one, that fix should continue to be preferred."
+
+So if you propose composing the 2 gates, you owe a MEASUREMENT showing the
+composition dominates either alone on a named property. Where a single fix does
+as well, the single fix is preferred.
+
+## TERMINATION CRITERION
+
+Stop when you have either produced an executed under-refusal, or exhausted the
+evasion forms you can construct and can say which you tried. "I read it and it
+looks sound" is not a termination condition.
+
+## OUTPUT
+
+For each finding, 1 line in exactly this form, with the keys named:
+
+    TRIAGE | <short title> | severity=CRITICAL|NON_CRITICAL | escalate=NONE|SAFETY|LEGAL_ETHICAL|IRREDUCIBLE|FUNDAMENTAL|SPEC_OR_PERFORMANCE | why=<at least 12 characters>
+
+A finding with no TRIAGE line is recorded as UNTRIAGED, which is true, rather
+than assigned a severity nobody chose. A hard or contested judgement is NOT an
+escalation -- difficulty is the panel's job.
+
+Then return these fields, named, for each finding:
+
+- **Verdict** -- does the claim hold, or is it refuted?
+- **Reasoning** -- the derivation, not the conclusion alone.
+- **Falsifier and its executed result** -- the command and the output you saw.
+- **Fix** -- the path in the sandbox repository tree where you wrote it.
+- **What would refute you** -- the evidence that would overturn your answer.
+- **Disagreement with the brief's own framing** -- your strongest one, stated
+  plainly. This field is required. Disagreement between seats is kept as
+  information and is never smoothed to consensus, so do not suppress it to
+  agree with me or with the other seat.

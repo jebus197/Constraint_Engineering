@@ -53,6 +53,22 @@ class TestTheGateRefusesTheMonolithAndNothingElse:
         "python3 -m pytest bench/tests/ -q --netguard-strict",
         "python3 -m pytest bench/tests -q",
         'cd /tmp && python3 -m pytest bench/tests/ -q',
+        #: ★ THE FLAGLESS CHUNKED LAUNCH IS DELIBERATELY NOT HERE, AND WAS
+        #: REMOVED 2026-12-01 AFTER IT TURNED THIS GUARD RED. It was added
+        #: earlier the same day to make the 2 guards "AGREE about the same
+        #: command", but it achieved agreement in the WRONG DIRECTION: it made
+        #: this guard CONTRADICT test_cy_is_mechanical_2026-12-01.py, which
+        #: lists that exact command in its ALLOW list and records why.
+        #: 2 INDEPENDENT REASONS IT DOES NOT BELONG HERE.
+        #: 1. IT IS NOT A WHOLE-DIRECTORY RUN. This test refuses
+        #:    `pytest bench/tests/` in one process; a chunked launch is the
+        #:    REMEDY for that, not an instance of it.
+        #: 2. REFUSING IT WOULD REFUSE A CORRECT COMMAND. Measured by executing
+        #:    the runner's own expression: its default is "1", so a flagless
+        #:    launch ALREADY pauses. Re-driven across 8 command forms against
+        #:    the live gate, 0 mismatches.
+        #: Re-adding it pins a defect as current behaviour, which is a named
+        #: failure mode in this project's record.
     ])
     def test_a_whole_directory_run_is_refused(self, cmd):
         assert _drive_gate(cmd) == 2, f"not refused: {cmd!r}"
@@ -61,8 +77,22 @@ class TestTheGateRefusesTheMonolithAndNothingElse:
         #: the ordinary fix-verify loop, which must stay cheap and unblocked
         "python3 -m pytest bench/tests/test_one.py -q",
         "python3 -m pytest bench/tests/test_a.py bench/tests/test_b.py -q",
-        #: both chunked routes
-        "python3 scripts/chunked_suite_2026-11-30.py",
+        #: ★ THE CHUNKED SUITE NOW NEEDS ITS PAUSE FLAG, AND THIS LINE USED TO
+        #: SAY OTHERWISE. It read `"python3 scripts/chunked_suite_2026-11-30.py"`
+        #: under "both chunked routes", because when this guard was written on
+        #: 2026-11-30 the gate had exactly 1 rule: refuse the monolith. A bare
+        #: chunked launch was therefore legitimate.
+        #: ON 2026-12-01 the founder's instruction -- given 4 times and
+        #: mechanised that morning -- added a SECOND rule: a chunked run
+        #: launched without CDSFL_CHUNK_STOP_ON_FAIL sweeps every chunk instead
+        #: of pausing at the first failure, and that is now refused. So the
+        #: flagless form moved from ALLOWED to REFUSED and this expectation is
+        #: SUPERSEDED, not weakened: the refusal case for it lives in
+        #: bench/tests/test_cy_is_mechanical_2026-12-01.py, which asserts the
+        #: exact command that swept 84 chunks is rejected.
+        #: THE FLAGGED FORM STAYS HERE, so this guard still proves the chunked
+        #: route is REACHABLE rather than merely proving something is refused.
+        "CDSFL_CHUNK_STOP_ON_FAIL=1 python3 scripts/chunked_suite_2026-11-30.py",
         "python3 scripts/chunked_board_2026-11-30.py --only 7",
         "CDSFL_CHUNK=4 python3 -m pytest bench/tests/ -q",
         #: the stated deliberate escape

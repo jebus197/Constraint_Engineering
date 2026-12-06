@@ -174,6 +174,68 @@ def main():
     except Exception:                      # noqa: BLE001 -- see MUST ALWAYS EXIT 0
         pass
 
+    # ★ THE SUITE'S OWN COST, IN EVERY TURN. His instruction, 2026-12-01: put a
+    # limit on new tests "unless they solve real blockers, or are required to add
+    # meaningfully to our best practice objectives", and have something point back
+    # at the best-practice advisory without his prompting.
+    #
+    # ★ THE POINTER HE ASKED FOR ALREADY EXISTED AND ALREADY FAILED. The
+    # `[advisories]` line above is injected into EVERY turn and survives
+    # compaction by construction. It printed throughout 2026-11-30 and
+    # 2026-12-01 and 6 new test files were added in that 24 hours anyway. A
+    # pointer protects against DRIFT and not against NON-USE, which is his own
+    # ruling. So this adds the one thing the pointer never carried: THE PRICE.
+    #
+    # MEASURED, producer `scripts/what_does_a_new_guard_cost_2026-12-01.py`:
+    # 508 new guard files across 357 commits in 60 days, 232 of 357 commits
+    # adding at least 1 (0.649860, Wilson [0.599021, 0.697508]), at 16.884 s per
+    # file from the 2026-12-01 sweep -- so those 60 days put 143.0 min on EVERY
+    # later full-suite run.
+    #
+    # WHY A COUNT AND NOT A CAP: suite cost is files x seconds-per-file, so a cap
+    # on files bounds 1 factor and says nothing about the other, and 1 file may
+    # hold any number of tests. The 2 producers of B301 cost 7.5 GB each in 1
+    # file apiece. A cap would be satisfiable while the cost rose without bound.
+    #
+    # IT IS A COUNT OF FILES ON DISK, not a git walk, so it costs milliseconds.
+    # The per-file figure is a CONSTANT here and is the one number in this block
+    # that will go stale: re-run the producer before quoting it.
+    try:
+        _guards = len(list((repo / "bench" / "tests").glob("test_*.py")))
+        _per_file_s = 16.884
+        ctx += (f"\n[suite] {_guards} guard files x {_per_file_s}s = "
+                f"{_guards * _per_file_s / 3600:.2f} h per full suite. A NEW guard "
+                f"adds {_per_file_s:.1f}s to every later run, for ever. Add one "
+                f"only where it closes a real blocker or is required by the "
+                f"best-practice advisory -- see "
+                f"experimental_notes/advisories/.")
+    except Exception:                      # noqa: BLE001 -- see MUST ALWAYS EXIT 0
+        pass
+
+    # ★ UNTRIAGED GATE REFUSALS, added 2026-12-01 on his instruction that "a
+    # board error or refusal should still be informative. It should present an
+    # opportunity to fix any false positives ... after a round of work has been
+    # completed." A refusal that is only a refusal teaches nothing; 3 of this
+    # gate's first refusals were FALSE POSITIVES and no durable record of them
+    # existed. This surfaces the untriaged ones so they are triaged at a round's
+    # close -- CORRECT, or FALSE_POSITIVE with a ticket. It is a COUNT on a
+    # surface he already reads, not a new mechanism and not a new guard file.
+    try:
+        _led = repo / ".cdsfl_tmp" / "material_impact_refusals.jsonl"
+        if _led.is_file():
+            _rows = [json.loads(_l) for _l in
+                     _led.read_text(encoding="utf-8").splitlines() if _l.strip()]
+            _un = [_r for _r in _rows if not _r.get("triage")]
+            if _un:
+                _fp = sum(1 for _r in _rows if _r.get("triage") == "FALSE_POSITIVE")
+                ctx += (f"\n[gate] {len(_un)} UNTRIAGED best-practice refusal(s) of "
+                        f"{len(_rows)} total ({_fp} judged false positives so far). "
+                        f"Triage each at this round's close: CORRECT, or "
+                        f"FALSE_POSITIVE with a ticket. Newest: "
+                        f"{_un[-1].get('why', '')[:90]}")
+    except Exception:                      # noqa: BLE001 -- see MUST ALWAYS EXIT 0
+        pass
+
     print(json.dumps({
         "suppressOutput": True,
         "hookSpecificOutput": {

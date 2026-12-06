@@ -167,7 +167,7 @@ He asked for these to be added, and settled the name: drill-down and burndown ar
 | 4 | B256 ARCHIVE THE 333 SETTLED ENTRIES: 2.37 Mi | Shrink the live task list once the readers are audited, and do not wait for him | `frx` | `frx:0513103cf55f` | NON_CRITICAL | - | OPEN |
 | 5 | R1 Restart Exp 53, the zero-plant control | Add the domain severity protocols to the start of the runway, bundled with the B-cell builds | `stm` | `stm:01983d4eaa18` | CRITICAL | BR2 | CLOSED |
 | 6 | B215 THE JOINT PANEL ROUND ON BATCHES 2 TO 10 | Put this batch to a free panel before committing it | `stm` | `stm:03fdab5dc3db` | CRITICAL | - | OPEN |
-| 7 | B104 NOT 1 OF THE 12 SPOKEN REPORTS WRITTEN T | Extend the burndown list to cover his last 2 responses and use it to verify completion | `frx` | `frx:d16896498bc4` | NON_CRITICAL | - | CLOSED |
+| 7 | B104 NO SPOKEN REPORT OF THE 12 WRITTEN TODAY | Extend the burndown list to cover his last 2 responses and use it to verify completion | `frx` | `frx:d16896498bc4` | NON_CRITICAL | - | CLOSED |
 
 ### Where each stands
 
@@ -207,7 +207,7 @@ He asked: Put this batch to a free panel before committing it.
 
 A blind round is dispatched on the 2 free seats with 0 paid, asking them to break the batch rather than confirm it. Its findings will be TESTED before any are adopted, and the commit follows.
 
-**7. B104 NOT 1 OF THE 12 SPOKEN REPORTS WRITTEN TODAY CARRIES A TICKET IDENTIFIER, WHICH IS THE FACILITY HE ASKED FOR AND SAYS HE STOPPED SEEING** (`frx:d16896498bc4`)
+**7. B104 NO SPOKEN REPORT OF THE 12 WRITTEN TODAY CARRIES A TICKET IDENTIFIER, WHICH IS THE FACILITY HE ASKED FOR AND SAYS HE STOPPED SEEING** (`frx:d16896498bc4`)
 
 He asked: Extend the burndown list to cover his last 2 responses and use it to verify completion.
 

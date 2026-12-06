@@ -1273,6 +1273,19 @@ def _refuse_if_the_suite_state_is_unknown() -> None:
                       override_env="PANEL_SUITE_UNCHECKED", paid_seats=paid_n)
 
 
+def panel_stale_ok(environ=None) -> bool:
+    """True only when PANEL_STALE_OK carries a value that is not falsy.
+
+    Read as `bool(strip())` until 2026-12-06, so `PANEL_STALE_OK=0` overrode the
+    C1 refusal (frx:9c6575cb000e). A function and not an inline expression so a
+    test can drive the values.
+    """
+    import os as _os_
+    env = _os_.environ if environ is None else environ
+    return (env.get("PANEL_STALE_OK", "").strip().lower()
+            not in ("", "0", "00", "false", "no", "off", "none"))
+
+
 def _load_aliveness():
     """Load the dated aliveness module. importlib because the filename carries a date."""
     import importlib.util, sys as _sys
@@ -1813,6 +1826,140 @@ def stamp_brief_at_dispatch(brief, prompt: str) -> str:
 
 
 
+#: ★ THE BATCH SOURCE SET, AND IT IS WHAT MAKES C1 SUFFICIENT RATHER THAN A THIRD
+#: OF AN ANSWER. Measured 2026-12-05: a brief's named-artefact stamps covered
+#: 16 of 48 changed source paths = 0.333333, Wilson [0.216768, 0.474599], and the
+#: 32 it missed included the 2 files whose edits caused the error C1 was built to
+#: catch. A table of artefacts the brief HAPPENS TO NAME cannot answer "did work
+#: happen after the freeze"; a digest over the whole changed source set can.
+#:
+#: GENERATED PATHS ARE EXCLUDED BY NAME, not by judgement, and the exclusion is
+#: the load-bearing part: a digest over the WHOLE tree would move on every board,
+#: every ticket write and every log line, so it would refuse every dispatch and be
+#: switched off within a day. That is the shape this project records as `a guard
+#: can write to the live file it guards`.
+_BATCH_EXCLUDE = ("bench/logs/", ".cdsfl_tmp/", "bench/tickets/",
+                  "experimental_notes/seat_evidence/", ".pytest_cache/")
+BATCH_ROW_NAME = "<batch source set>"
+
+
+def batch_source_digest():
+    """(digest16, file count) over the batch's changed SOURCE paths, or (None, 0).
+
+    Derived from `git status --porcelain`, so it is the batch as version control
+    sees it rather than a list anybody typed.
+    """
+    import subprocess as _sp
+    try:
+        r = _sp.run(["git", "status", "--porcelain"], cwd=str(_REPO),
+                    capture_output=True, text=True, timeout=60)
+    except Exception:
+        return None, 0
+    if r.returncode != 0:
+        return None, 0
+    paths = []
+    for line in r.stdout.splitlines():
+        rel = line[3:].strip()
+        if not rel or rel.startswith(_BATCH_EXCLUDE):
+            continue
+        paths.append(rel)
+    acc = _hashlib.sha256()
+    counted = 0
+    for rel in sorted(set(paths)):
+        f = _REPO / rel
+        if f.is_file():
+            acc.update(rel.encode() + b":"
+                       + _hashlib.sha256(f.read_bytes()).hexdigest().encode() + b"\n")
+        else:
+            acc.update(rel.encode() + b":ABSENT\n")
+        counted += 1
+    if not counted:
+        return None, 0
+    return acc.hexdigest()[:16], counted
+
+
+def stale_stamps(brief):
+    """Stamped artefacts whose CONTENT has changed since the brief was frozen.
+
+    ★ C1, THE CHURN BOUND, AND IT IS THE HALF I CANNOT INFLATE. His instruction
+    of 2026-12-05, after catching the failure it closes: a panel runs AFTER an
+    agreed batch, not in the middle of or before it. His words of 2026-11-21,
+    which the per-turn line had silently dropped the first clause of: *"after
+    every meaningful batch of work, you should always run your fixes by a free
+    panel to check them"*.
+
+    ★ WHAT WENT WRONG, MEASURED. On 2026-12-05 the 7-fixes brief was frozen at
+    18:44:17 and the last finding of that batch landed at 19:02:11 -- 1074 s =
+    17.90 min of FIND work AFTER the brief that was meant to carry it. 5 of 9
+    findings were absent from it. Separately the canonical tree was edited at
+    0.694526 and 0.781342 of the way through a running round. The existing
+    detector caught only the second of those, printed it to stdout, and nothing
+    read the file it wrote.
+
+    ★ WHY A DIGEST AND NOT AN MTIME. A touch that changes nothing moves mtime,
+    which this project already established in
+    `test_the_spoken_copy_is_not_older_than_its_record_2026-11-13.py` by giving
+    that guard a CONTENT time rather than a file time. A digest answers the
+    question actually asked -- did the bytes a seat will be told about change
+    since they were recorded -- and cannot be tripped by a no-op touch.
+
+    ★ WHY THIS AND NOT A SEVERITY JUDGEMENT. Every term of the written FFAFP
+    bound is one the orchestrator judges itself: whether a defect would make B20
+    invalid, whether severity is CRITICAL, whether it blocks B20. A bound whose
+    every input the bounded party controls is not a bound, which is why the
+    written version held for 0 turns today while a per-turn reminder fired on
+    every one of them. A stamped digest is a fact about the filesystem.
+
+    ★ IT DOES NOT SUPPRESS A FIX, AND THAT IS PROVEN RATHER THAN ASSERTED. The
+    clause is C1 plus C2, where C2 is that a defect making B20 or a runway item
+    invalid, unsafe or uninterpretable REOPENS the batch by re-freezing the brief
+    and re-running the round. z3 returns `sat` for a suppressed essential finding
+    under C1 ALONE -- counterexample discovery 3 against last freeze 3, and an
+    enumeration finds 1287 such states -- and `unsat` under C1 and C2 together,
+    0 states, on 2 independent routes. What that proves is that the RULE cannot
+    suppress given a correct label; it says nothing about whether the label is
+    correct, and no solver closes that. The asymmetry is the safety argument: the
+    judgement half can only ever WIDEN scope, so a wrong judgement costs an extra
+    round and does not lose a fix.
+
+    Returns a list of (relative path, stamped digest, current digest or ABSENT).
+    """
+    if not brief or not brief.is_file():
+        return []
+    import re as _re
+    row = _re.compile(r"^\|\s*`([^`]+)`\s*\|\s*`([0-9a-f]{16})`\s*\|", _re.M)
+    body = brief.read_text(encoding="utf-8", errors="replace")
+    parsed = row.findall(body)
+    #: ★ "0 STALE" AND "0 ROWS PARSED" MUST NOT LOOK THE SAME, and they did in
+    #: the first version of this function. A brief carrying the stamp HEADING but
+    #: no row this regex can read would have reported CLEAN -- a false negative in
+    #: the permissive direction, which is the one that matters for a gate. Found
+    #: by P-PASS on 2026-12-05 rather than by reading: every synthetic case passed
+    #: because the fixtures were written in the format the regex expects, so the
+    #: test confirmed the format assumption against itself.
+    if "ARTEFACT STAMPS AT DISPATCH" in body and not parsed:
+        return [("<the stamp table>", "unreadable",
+                 "the brief carries the stamp heading but no parsable row")]
+    out = []
+    for rel, want in parsed:
+        #: the batch row names no file; it is compared against a fresh derivation
+        if rel == BATCH_ROW_NAME:
+            got, _n = batch_source_digest()
+            if got is None:
+                out.append((rel, want, "COULD NOT BE DERIVED"))
+            elif got != want:
+                out.append((rel, want, got))
+            continue
+        f = _REPO / rel
+        if not f.is_file():
+            out.append((rel, want, "ABSENT"))
+            continue
+        got = _hashlib.sha256(f.read_bytes()).hexdigest()[:16]
+        if got != want:
+            out.append((rel, want, got))
+    return out
+
+
 def main() -> int:
     # BIND THE BRIEF HERE, not at import. See `resolve_brief`.
     resolve_brief()
@@ -1902,6 +2049,26 @@ def main() -> int:
     # TESTED: an inline block in main() is untestable by construction, which
     # is how an unverified fix gets called verified.
     PROMPT = stamp_brief_at_dispatch(BRIEF, PROMPT)
+    #: ★ C1 REFUSES A BRIEF THE TREE HAS OUTRUN. See `stale_stamps` for why this
+    #: is a digest and not a judgement, and for the z3 result that the clause
+    #: cannot suppress an essential fix.
+    _stale = stale_stamps(BRIEF)
+    #: A falsy-looking value is falsy: `PANEL_STALE_OK=0` read as an override
+    #: until 2026-12-06 (frx:9c6575cb000e), the class of frx:9bd1603ededd.
+    if _stale and not panel_stale_ok():
+        print(f"    REFUSED: {len(_stale)} stamped artefact(s) have CHANGED since "
+              f"this brief was frozen, so the brief does not describe the tree "
+              f"the seats would review.", flush=True)
+        for _rel, _want, _got in _stale:
+            print(f"      {_rel}: stamped {_want}, now {_got}", flush=True)
+        print("    A panel runs AFTER an agreed batch, not in the middle of one "
+              "(his instruction, 2026-12-05). Re-stamp the brief so it describes "
+              "the tree as it now stands, then dispatch.", flush=True)
+        print("    Re-freeze: delete the ARTEFACT STAMPS AT DISPATCH table from "
+              "BRIEF.md and re-run; the stamper rebuilds it from the live tree.",
+              flush=True)
+        print("    To dispatch anyway, deliberately: PANEL_STALE_OK=1", flush=True)
+        return 8
 
     _write_topology_record()
 

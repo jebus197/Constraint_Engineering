@@ -97,9 +97,12 @@ def main(argv: list | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--chunk", type=int, default=12,
                     help="test files per chunk (default 12)")
-    ap.add_argument("--resume-from", type=int, default=1, metavar="N",
+    ap.add_argument("--resume-from", default="1", metavar="N",
                     help="1-based chunk index to start at, after fixing a "
-                         "failure (default 1)")
+                         "failure, or `auto` to take it from the last failure "
+                         "of either instrument -- the chunked runner's own log "
+                         "first, then the COMMIT GATE's cost ledger, which "
+                         "records its first failing guard (default 1)")
     ap.add_argument("--only", default="",
                     help="comma-separated chunk indices to run and nothing "
                          "else, for re-checking exactly 1 fixed chunk")
@@ -112,6 +115,39 @@ def main(argv: list | None = None) -> int:
     if not files:
         print("REFUSING: the hook declares 0 test files", file=sys.stderr)
         return 2
+
+    #: ★ `--resume-from auto` RESOLVES THE POSITION, added 2026-12-05 as fix 7.
+    #: The board's OWN population is passed, because a guard name indexes to a
+    #: different chunk in a different list, and this is the list about to be
+    #: chunked. Resolution happens AFTER `board_files()` for exactly that
+    #: reason -- resolving first would have had nothing to index into.
+    if str(a.resume_from).strip().lower() == "auto":
+        import importlib.util
+        _src = REPO / "scripts" / "cy_resume_2026-12-01.py"
+        if not _src.is_file():
+            print(f"REFUSING: --resume-from auto needs {_src}, which is absent. "
+                  f"Give an explicit chunk index instead of resuming from a "
+                  f"position nothing derived.", file=sys.stderr)
+            return 2
+        _spec = importlib.util.spec_from_file_location("_cy_resume", _src)
+        _mod = importlib.util.module_from_spec(_spec)
+        _spec.loader.exec_module(_mod)
+        _idx, _why = _mod.resume_point(files=files, chunk=a.chunk)
+        #: NEVER SILENT: a fallback to 1 is a FULL re-run and says so, because a
+        #: full run reported as a resume is the silent-wrong-answer class.
+        print(f"[cy] --resume-from auto -> chunk {_idx}  ({_why})", file=sys.stderr)
+        a.resume_from = _idx
+    else:
+        try:
+            a.resume_from = int(str(a.resume_from).strip())
+        except ValueError:
+            print(f"REFUSING: --resume-from takes a 1-based chunk index or "
+                  f"`auto`, not {a.resume_from!r}", file=sys.stderr)
+            return 2
+        if a.resume_from < 1:
+            print(f"REFUSING: --resume-from is 1-based, got {a.resume_from}",
+                  file=sys.stderr)
+            return 2
     n_chunks = math.ceil(len(files) / a.chunk)
     print(f"BOARD POPULATION, derived from {HOOK.relative_to(REPO)}: "
           f"{len(files)} file(s)"

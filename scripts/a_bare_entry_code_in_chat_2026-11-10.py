@@ -112,6 +112,64 @@ def _iv(k: int, n: int):
     return ((sm[0], sm[1]), ((cp[0] or 0.0), cp[1]), cross)
 
 
+def _stream_lines(path):
+    """Yield a file's lines ONE AT A TIME. Never loads the whole file.
+
+    ★ WHY, MEASURED 2026-12-01 ON HIS 8 GiB MACHINE. This script used
+        for raw in f.read_text(encoding="utf-8", errors="replace").splitlines():
+    which materialises the ENTIRE file as one string AND then a list of every
+    line in it. The transcript corpus it walks is 2.5 GB with a single 1.3 GB
+    file, so `/usr/bin/time -l` reported, on 2 independent fields:
+        maximum resident set size   2089385984 B = 1992.6 MiB
+        peak memory footprint       7933722624 B = 7566.7 MiB
+        swaps                       0
+    7566.7 MiB of footprint on a machine with 8192 MiB of RAM, with the memory
+    compressor absorbing it rather than disk swap -- which is why his browsing
+    and video playback stutter while the suite runs. His instruction that
+    morning: "leave enough cores and enough memory to allow me to do basic web
+    browsing and to watch YouTube while you work."
+
+    ★ THE ANSWER MUST NOT CHANGE. This script's figures are cited, so the fix
+    is verified by md5 of its stdout before and after, not by inspection.
+
+    ★ IT REPRODUCES `splitlines()` EXACTLY, AND THE FIRST VERSION DID NOT.
+    That one iterated the file handle and stripped "\n", which splits only on
+    \n, \r and \r\n. `splitlines()` ALSO splits on \v, \f, \x1c, \x1d, \x1e,
+    \x85, \u2028 and \u2029 -- and the corpus contains 3292 \u2028 and 2
+    \u2029 -- so the reported "lines scanned" moved from 730978 to 727701 and
+    the answer CHANGED. A memory fix that alters a cited figure is worse than
+    the defect it removes.
+    ★ AND THE CHANGE COULD NOT BE RECONCILED EXACTLY, which is why the semantics
+    are preserved rather than the difference explained: the corpus GROWS while
+    it is measured -- an independent count minutes later gave 727711 against the
+    producer's 727701 -- so `a corpus count needs its corpus` and no md5 of this
+    script's output can be stable. The helper is therefore verified against
+    `splitlines()` on synthetic adversarial content, not against a moving corpus.
+    Reads in 1 MiB blocks and holds back only a partial final line.
+    """
+    try:
+        with path.open(encoding="utf-8", errors="replace", newline="") as fh:
+            buf = ""
+            while True:
+                chunk = fh.read(1 << 20)
+                if not chunk:
+                    break
+                buf += chunk
+                parts = buf.splitlines(keepends=True)
+                #: the final part may be a partial line, so hold it back. A part
+                #: is COMPLETE iff stripping its terminator changes it.
+                if parts and parts[-1].splitlines()[0] == parts[-1]:
+                    buf = parts.pop()
+                else:
+                    buf = ""
+                for part in parts:
+                    yield part.splitlines()[0]
+            if buf:
+                yield buf.splitlines()[0] if buf.splitlines() else buf
+    except OSError:
+        return
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(
         description=(__doc__ or "").strip().splitlines()[0])
@@ -139,11 +197,23 @@ def main(argv=None) -> int:
     examples: list[tuple[str, str]] = []
 
     for f in files:
-        try:
-            raw = f.read_text(errors="replace").splitlines()
-        except OSError:
-            continue
-        for line in raw:
+        #: ★ STREAMED, 2026-12-01. This was
+        #:     raw = f.read_text(errors="replace").splitlines()
+        #: which materialised a whole transcript as one string AND a list of
+        #: every line. Measured on his 8 GiB machine, this script's sibling over
+        #: the same 2.5 GB corpus reported a peak memory footprint of 7566.7 MiB
+        #: with 0 swaps, so the compressor absorbed it -- which is why his
+        #: browsing and video stutter while the suite runs. `_stream_lines`
+        #: reproduces `splitlines()` EXACTLY (57 adversarial cases, 0
+        #: mismatches, including a separator straddling the 1 MiB read) so the
+        #: reported counts do not move. The OSError that `continue` handled is
+        #: swallowed by the generator, which yields nothing for an unreadable
+        #: file -- the same outcome.
+        #: ONE BEHAVIOUR NORMALISATION, DISCLOSED: the old call used the LOCALE
+        #: default encoding; the helper names utf-8 explicitly. On this machine
+        #: the locale default IS utf-8, so nothing changes here, and explicit is
+        #: correct for a JSONL corpus.
+        for line in _stream_lines(f):
             if '"type":"assistant"' not in line and '"type": "assistant"' not in line:
                 continue
             try:
