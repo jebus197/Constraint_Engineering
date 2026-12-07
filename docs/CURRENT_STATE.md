@@ -1,6 +1,6 @@
 # CDSFL Current State
 
-Generated: 7 December 2026 13:17 GMT (2026-12-07T13:17:49+00:00)
+Generated: 7 December 2026 16:56 GMT (2026-12-07T16:56:06+00:00)
 
 ---
 
@@ -18,34 +18,27 @@ Generated: 7 December 2026 13:17 GMT (2026-12-07T13:17:49+00:00)
 > `git log -1 --stat -- docs/CURRENT_STATE.md`.
 
 - **Branch:** sim/shakedown-2026-09-29
-- **Last commit (the PARENT of the commit containing this file):** `7642735c` Adopt the joint round's fix set: 7 B20 blockers closed, measured not judged
-- **Committed:** 2026-12-06 12:33:01 +0000
+- **Last commit (the PARENT of the commit containing this file):** `4298de2d` Close the disabled-refusal class, build C2, fix the compaction resume, and chunk the board
+- **Committed:** 2026-12-07 13:17:50 +0000
 - **Remote (as of the snapshot, before the sv push):** up to date with origin/sim/shakedown-2026-09-29
 - **Working tree at snapshot time:** DIRTY — snapshot-time working tree listed below (NOT the sv commit's file list)
 
 Uncommitted files at snapshot time — the working tree as it stood before the sv commit, NOT that commit's file list:
-- `M  bench/confer_maths_panel_2026-09-05.py`
-- `A  bench/tests/test_a_disabled_refusal_needs_a_replacement_2026-12-07.py`
-- `M  bench/tests/test_a_partial_suite_cannot_be_recorded_2026-11-30.py`
-- `A  bench/tests/test_c2_reopens_the_batch_2026-12-07.py`
-- `A  bench/tests/test_the_codex_exec_refusal_is_probed_2026-12-07.py`
-- `A  bench/tests/test_the_compaction_resume_reaches_current_state_2026-12-07.py`
-- `M  bench/tests/test_the_two_decision_surfaces_cannot_diverge_2026-11-01.py`
-- `M  bench/tests/test_this_batchs_producers_execute_2026-11-30.py`
-- `MM bench/tickets/tickets.jsonl`
-- `MM bench/tickets/tickets_searches.jsonl`
+- `M  bench/tickets/sv_completions.jsonl`
+- `M  bench/tickets/tickets.jsonl`
+- `M  bench/tickets/tickets_searches.jsonl`
 - `M  docs/CURRENT_STATE.md`
-- `M  experimental_notes/CDSFL_Agent_Operational_Plan.md`
-- `M  experimental_notes/CDSFL_MASTER_TASK_LIST.md`
-- `M  experimental_notes/CDSFL_TASK_LIST_ONE_LINE.md`
-- `A  experimental_notes/CDSFL_TASK_LIST_SETTLED_ARCHIVE_2026-12-07.md`
-- … and 66 more, not shown (list capped at 15 of 81 — run `git status --porcelain` for the full set)
+- `A  experimental_notes/Pre_B20_Landing_Board_2026-12-07.md`
+- `M  experimental_notes/data/output_hashes.json`
+- `M  resources/MEMORY_EXCLUSIONS.md`
+- `M  resources/ONBOARDING.md`
+- `M  resources/RECOVERY.md`
 
 ---
 
 ## Tests
 
-**19978 tests collected** at 7 December 2026 13:17 GMT, HEAD `7642735c` + uncommitted working tree (`python3 -m pytest bench/tests/ --co -q`)
+**19979 tests collected** at 7 December 2026 16:56 GMT, HEAD `4298de2d` + uncommitted working tree (`python3 -m pytest bench/tests/ --co -q`)
 
 This is a COLLECTION count, not a pass count, and it says nothing about whether the run was offline. Quote it only with the timestamp and commit above. The total is not stable: `bench/tests/test_immune_memory_consumption.py` parametrises over the timestamped run directories under `bench/logs/`, so it grows whenever an experiment archives, and new test files land between saves.
 
@@ -75,6 +68,7 @@ For a pass count, run the suite offline and record the result with its own date 
 
 ## Recent Commits
 
+- `4298de2d Close the disabled-refusal class, build C2, fix the compaction resume, and chunk the board`
 - `7642735c Adopt the joint round's fix set: 7 B20 blockers closed, measured not judged`
 - `31490832 Clear 26 suite failures, and record the joint round that refuted my own claim`
 - `69a1c8ec Run the suite in 83 chunks, fix 2 slow guards at root, and leave 2 ratchets honestly red`
@@ -84,4 +78,3 @@ For a pass count, run the suite offline and record the result with its own date 
 - `e6c55081 Clear the 10 guards that refused batch 17's board`
 - `b968c85c batch 14+15: the durations retention block's first live pass, a free panel round whose findings were tested before adoption, and 6 entries closed across all 3 surfaces`
 - `15e5f283 batch 13: the cy gate's live shape, the board-policy panel record, and the derived files that refused a board`
-- `fa687fda batch 12: B212 closed at 0 of 837, and 2 panel proposals adopted after testing`

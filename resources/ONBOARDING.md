@@ -1,6 +1,6 @@
 # CDSFL Project Onboarding
 
-Last updated: 7 December 2026 13:17 GMT — state files only; the narrative below is hand-maintained and carries its own dates. This stamp is NOT a content date.
+Last updated: 7 December 2026 16:56 GMT — state files only; the narrative below is hand-maintained and carries its own dates. This stamp is NOT a content date.
 
 Read this document first if you are a new model instance, a new developer,
 or a reviewer picking up this project for the first time.
@@ -39,7 +39,29 @@ never the problem: it is 1214 lines, it was added on 2026-04-08, and a probe tha
 `subprocess.run` with a recorder caught it dispatching real `pip install` and `brew install`
 commands. The documents simply never routed anyone to it.
 
-## CURRENT STATE — 2026-11-23 01:29 GMT
+## CURRENT STATE — 2026-12-07 16:25 GMT
+
+**THE PROJECT IS AT THE START OF B20, THE BOUNDED ORCHESTRATOR RUN, AND THAT RUN IS NOT LAUNCHED.** It is not to be launched without the founder's explicit instruction. HEAD `4298de2d` on `sim/shakedown-2026-09-29`, pushed and in sync. **PUBLIC `main` IS 655 COMMITS BEHIND AND THE MERGE WAITS FOR B20**, his B235 ruling: merge AFTER the orchestrator run. Anyone reading the public repository sees none of this work.
+
+**★ THE BOARD NOW RUNS CHUNKED, AND A CHUNK NUMBER IS MEANINGLESS WITHOUT ITS INSTRUMENT.** `hooks/pre-commit` writes its declared `GUARDS` list to a temp file and runs `scripts/chunked_suite_2026-11-30.py` at `CDSFL_CHUNK=6`. The **board** is 382 declared guard files; the **full suite** is 1015 files. They are 2 different instruments with different chunk counts, and reading a chunk index from one as though it belonged to the other wastes a board. The monolithic invocation is KEPT at column 0 because 4 instruments anchor on that literal; `CDSFL_BOARD_MONOLITHIC=1` restores it.
+
+**★ FORCE `CDSFL_CHUNK_START=1` FOR ANY BOARD WHOSE VERDICT WILL BE RELIED ON.** `scripts/chunked_suite_2026-11-30.py:1378` returns 0 when `red == 0 and not aborted and not membound and not hung` -- **partiality is not in that condition** -- and `hooks/pre-commit:1628` defaults the start to `auto`, which resumes. Composed, a resumed board can return green having never run the early chunks at the committed digest. The claim to read is the chunker's own **`COVERAGE COMPLETE: N of N chunk(s) ... at source digest <hash>`** line together with **`CDSFL_PARTIAL_RUN=0`**, never the exit code. `pf:19c0fc94e3db`, the chunked board exiting 0 on a partial run, CRITICAL.
+
+**★ THE COST OF LANDING A BATCH, RE-MEASURED, AND IT SUPERSEDES THE FIGURES IN THE BLOCK BELOW.** Producer `scripts/what_the_commit_gate_actually_costs_over_time_2026-11-08.py` over 162 determinate rows, 41 rows under 120 s named and excluded as indeterminate because a hand-killed board is shape-identical to a fast refusal: mean **2638.962963 s**, sd 1622.144669, median 2428.0 s, **max 10120 s**; **refuses 90 of 162 = 0.555556**, Wilson [0.478631, 0.629906], Clopper-Pearson [0.475536, 0.633505]; **E[boards] per landed batch 2.250000**, expected **1.649352 h**. The superseded block below says 1.916667 boards and 60.0 min; both are low. **THE LEDGER IS UNVERSIONED AND GROWS BY A ROW PER BOARD, so re-run the producer before quoting any of these.**
+
+**★ A BOARD CAN NOW TAKE NEARLY 3 HOURS, WHICH 2 PLACES IN `.claude/CLAUDE.md` STILL DENY.** That file pins the all-time maximum at 3313 s = 55.22 min and the count reaching 3 hours at 0, and refutes an external advisory's central claim on that basis. The board of 2026-12-07 ran **10120 s = 2.811111 h**: 3.054633x that maximum and 0.937037 of 3 hours. The advisory is still literally wrong and is now very nearly right, so the refutation must be RESTATED and not repeated. `pf:a53503385f98`.
+
+**★ A TRIAGE WORD IS AN INTERFACE WITH A CHECKER BEHIND IT, NOT A NOTE TO SELF.** `FALSE_POSITIVE` on a gate refusal asserts the gate now ALLOWS that shape, and `scripts/the_false_positive_class_is_closed_2026-12-04.py` branches on the word and checks the claim. A label written on 2026-12-07 with no code change anywhere turned a board guard red. `CORRECT` and `ACCEPTED_LIMIT` describe the REFUSAL; `FALSE_POSITIVE` describes the GATE, and only the second obliges a code change.
+
+**★ BEFORE DISMISSING AN INSTRUMENT'S FINDING AS A FALSE POSITIVE, EXECUTE THE CHECK IT IMPLIES.** `scripts/note_vagueness_lint.py` flagged `C1` and `C2` as bare entry codes in a delivered note; the first reading called it over-matching, since those are the work-queue bound's churn-bound and rigour-guard clause names. **Entry `C1` exists at master-task-list line 1450 and entry `C2` at line 1459**, both COMPLETED, among 39 C-series codes -- so a bare `C1` resolves to a closed ticket. One grep settled it. `qs:73af55619947`, awaiting his ruling by the `ds` to `dis` to `disc` precedent where the deciding consideration was NAMESPACE.
+
+**★ STATE AN ESTIMATE AS ITS COMPONENTS, NEVER AS A TOTAL.** The 2026-12-07 board was predicted at about 133 min and took 168.666667. Because the prediction was 2 components the error was localisable at once: the chunked half was accurate to **0.008369** relative error, the ladder and non-chunk half was **3.726837x under** at 2992.65 s against 803 s predicted. A single total would have been equally wrong and taught nothing about which half to repair.
+
+**REGENERATE EVERY DERIVED ARTEFACT LAST, AND REMEMBER THE SPOKEN COPY IS OUTSIDE THE REPOSITORY.** `test_the_spoken_copy_is_not_older_than_its_record_2026-11-13.py` takes a CONTENT time: a committed record dates from its last commit, while the spoken copy on the Desktop dates from its mtime because git knows nothing about it. So a landing commit advances every record's content time in one step and leaves the spoken copy behind. Regenerate with `python3 scripts/morning_report_build_2026-10-12.py --write`, which writes BOTH copies, as the final action before any board.
+
+---
+
+## CURRENT STATE — 2026-11-23 01:29 GMT (SUPERSEDED by the block above)
 
 **THE BOARD.** `sim/shakedown-2026-09-29`, 1,996 commits. **355 entries: 314 DONE, 26 OPEN, 10 WITHDRAWN, 5 DEFERRED**, from `scripts/task_list_markers.py` `parse_entries()`, which is the canonical counter and the only one to use. The open count has risen from 12 on 2026-11-12, and that is what working produces: 8 of the newest entries were raised BY the work that found them, so a falling DONE-to-OPEN ratio is not evidence of regression.
 

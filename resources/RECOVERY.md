@@ -1,6 +1,6 @@
 # Recovery Protocol
 
-Last updated: 7 December 2026 13:17 GMT — state files only; the narrative below is hand-maintained and carries its own dates. This stamp is NOT a content date.
+Last updated: 7 December 2026 16:56 GMT — state files only; the narrative below is hand-maintained and carries its own dates. This stamp is NOT a content date.
 
 How to rebuild full working context from the repository alone after a
 session loss, compaction event, or fresh start with a new model instance.
@@ -27,7 +27,48 @@ session loss, compaction event, or fresh start with a new model instance.
 
 ---
 
-## SESSION STATE — 2026-12-07 08:39 GMT (READ THIS FIRST)
+## SESSION STATE — 2026-12-07 16:20 GMT (READ THIS FIRST)
+
+**THE 8-ITEM BATCH IS LANDED, PUSHED, AND THE PROJECT IS AT THE START OF B20, THE BOUNDED ORCHESTRATOR RUN. B20 IS NOT LAUNCHED AND IS NOT TO BE LAUNCHED WITHOUT HIS EXPLICIT INSTRUCTION.** HEAD is `4298de2d` on `sim/shakedown-2026-09-29`, 81 files, `origin/sim/shakedown-2026-09-29` equal to HEAD at 0 ahead and 0 behind. **PUBLIC `main` IS 655 COMMITS BEHIND AND THE MERGE WAITS FOR B20** -- his B235 ruling, merge to main AFTER the orchestrator run.
+
+### THE LANDING BOARD PASSED, AND THE FULL-PASS CLAIM RESTS ON THE COVERAGE LINE
+
+`10120 s = 168.666667 min = 2.811111 h, exit 0`. The proof that it was a FULL pass and not a resumed one is the chunker's own line, **`COVERAGE COMPLETE: 64 of 64 chunk(s) have a known outcome at source digest e46cfc444056bcc2`**, with **`CDSFL_PARTIAL_RUN=0`**. Aggregate **6613 passed, 26 skipped, 3 xfailed, 0 failed** across 64 real pytest runs, reproducible with `CDSFL_CHUNK_FILES=<board list> CDSFL_CHUNK=6 CDSFL_CHUNK_START=1 python3 -u scripts/chunked_suite_2026-11-30.py`, the board list being the `GUARDS` value in `hooks/pre-commit`; cost figures from `scripts/what_the_commit_gate_actually_costs_over_time_2026-11-08.py`. Peak 922.9 MiB against a derived ceiling of 1151.2 MiB; 0 chunks bisected, 0 files memory-bound alone, 0 hung, 0 aborted without a summary.
+
+**`CDSFL_CHUNK_START=1` WAS FORCED AND MUST BE FORCED AGAIN.** `hooks/pre-commit:1628` defaults it to `auto`, and `scripts/chunked_suite_2026-11-30.py:1378` returns 0 when `red == 0 and not aborted and not membound and not hung` -- **partiality is absent from that condition**, so a resumed board can return green having never run chunks 1 to 51 at the committed digest. `pf:19c0fc94e3db`, the chunked board exiting 0 on a partial run, **CRITICAL and blocking B20**, and the first item of the next batch. It was NOT fixed in this batch because it changes WHEN A LIVE GATE REFUSES, which goes to the free panel regardless of size.
+
+### 2 PINNED FIGURES IN `.claude/CLAUDE.md` ARE NOW REFUTED, 1 OF THEM MY OWN REFUTATION
+
+That file pins the longest commit board ever recorded at **3313 s = 55.22 min** and the number reaching 3 hours at **0**, and reports the Layered-Testing advisory's central claim REFUTED on that basis. This board ran 10120 s: **3.054633x** that maximum and **0.937037 of 3 hours**, short by 11.33 min. The 3-hours claim is still literally false and is now very nearly true, so the refutation must be RESTATED rather than repeated. `pf:a53503385f98`, the 2 pinned board-cost figures refuted by this board.
+
+**RE-MEASURED, producer `scripts/what_the_commit_gate_actually_costs_over_time_2026-11-08.py`, 162 determinate rows with 41 under 120 s named and excluded:** mean **2638.962963 s**, sd 1622.144669, median 2428.0 s, max **10120 s**; **refuses 90 of 162 = 0.555556**, Wilson [0.478631, 0.629906], Clopper-Pearson [0.475536, 0.633505]; **E[boards] to land 1 batch = 2.250000**, expected cost **1.649352 h**. The ledger is UNVERSIONED and grew by 3 rows today, so re-run the producer before quoting any of it.
+
+### THE ETA WAS WRONG AND THE ERROR IS LOCALISED, WHICH IS THE USEFUL PART
+
+Predicted about 133 min, actual 168.666667 min: **1.268170x**, a 35.666667 min miss. The chunk model was sound -- 7187.00 s predicted against 7127.35 s observed, relative error **0.008369**. The ladder plus non-chunk board was predicted at 803 s and measured at **2992.65 s = 49.8775 min**, **3.726837x under** and 0.295716 of the whole board. `pf:217da209ecbd` was restated with the measured figure, identity asserted unchanged. **THE PRODUCER FOR THESE FIGURES IS IN THE SCRATCHPAD AND IS UNCOMMITTED**, so under `measured-rate-travels-with-its-script` none of them may be quoted to him again until re-derived from a committed producer.
+
+### TODAY'S 3 BOARDS, AND WHAT CHUNKING BOUGHT
+
+`1008 s exit 1`, `4872 s exit 1`, `10120 s exit 0` -- **4.444444 h** in total. 2 refusals then 1 green is close to the 2.250000 boards per batch the measured rate predicts. 8 board failures were located and cleared during the day, each named by its chunk. 2 of them were in the INSTRUMENTS and not the subject: a stale spoken morning report (regenerate derived files LAST), and **a triage label of mine** -- `FALSE_POSITIVE` on a gate refusal asserts the gate now ALLOWS that shape, a board guard replays the label as that promise, and chunk 62 went red with no code changed. Corrected to `ACCEPTED_LIMIT`, matching the row's own `triage_why`; predicate untouched, 12 of 15 correct refusals still hold, 0 now-allowed-unexplained.
+
+### 4 TICKETS FILED OR UPDATED AFTER THE FREEZE, RECORDED AND PARKED UNDER C1
+
+- `pf:19c0fc94e3db` the chunked board exits 0 on a partial run -- **CRITICAL, blocks B20**, next batch's first item.
+- `pf:778bd4819602` **sv dirties the tree it has just certified clean** -- `scripts/cdsfl_sv.py:1426` appends to the TRACKED `bench/tickets/sv_completions.jsonl` AFTER `sv_postconditions.check_all` certifies "working tree clean". Traced by execution: `batch_source_digest()` returns `(None, 0)` because `_BATCH_EXCLUDE` at `bench/confer_maths_panel_2026-09-05.py:1841` filters `bench/tickets/`, so C1's panel digest is unaffected; `_git("add","-u")` stages it next save, so it self-heals. NON_CRITICAL.
+- `pf:a53503385f98` the 2 pinned board-cost figures refuted by this board. NON_CRITICAL.
+- `qs:73af55619947` **the work-queue bound's clause labels `C1` and `C2` collide with LIVE entry codes** -- entry `C1` at master-task-list line 1450 and entry `C2` at line 1459, both COMPLETED, among 39 C-series codes, so a bare `C1` resolves to a closed ticket. Found by `scripts/note_vagueness_lint.py`, which I first misread as a detector false positive. **HIS RULING, by the `ds` to `dis` to `disc` precedent where the deciding consideration was NAMESPACE.**
+
+### DELIVERED AND OWED
+
+Spoken file and markdown mirror: `Pre_B20_Landing_Board_2026-12-07` in `~/Desktop/CDSFL_tts/` and `experimental_notes/`, both lint-clean at 0 findings, spoken copy 113 lines and mechanically verified free of markdown and non-ASCII. 3 memory files written with the index updated and 0 dangling pointers.
+
+**25 decisions remain owed him**, first `qs:366f5e4d1804`, whether B20's dry-run arm needs a green suite record or only a probed `codex_exec` refusal; that probe is built and switched OFF behind `CDSFL_CODEX_EXEC_COVERED`. The joint panel round owed after a blind round still gates further panel dispatches, not the board.
+
+**NEXT: NOTHING THAT EDITS THE TREE. A full board is required immediately before B20 launches, and this save's board is that board -- so the tree must stay clean until he rules.**
+
+---
+
+## SESSION STATE — 2026-12-07 08:39 GMT [HISTORICAL — the block above supersedes it]
 
 **THE 8-ITEM BATCH HE APPROVED AT 05:27 IS COMPLETE AND AT THE COMMIT.** HEAD is `7642735c` on `sim/shakedown-2026-09-29`; 36 files changed, 6947 insertions, 1983 deletions, nothing committed yet. **654 ahead of `origin/main`, 1 behind, and the merge waits for B20** -- his ruling of 2026-12-07 on B235: merge to main AFTER the orchestrator run.
 
