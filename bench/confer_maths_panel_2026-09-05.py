@@ -1878,6 +1878,231 @@ def batch_source_digest():
     return acc.hexdigest()[:16], counted
 
 
+FREEZE_LINE = "FROZEN AT "
+
+
+def brief_freeze_time(brief):
+    """The single instant this brief was frozen, read from the brief itself.
+
+    Returns an aware `datetime`, or None when the brief records none. None means
+    C2 CANNOT BE EVALUATED, and the caller refuses -- an unknown freeze instant
+    cannot rule out a finding that arrived after it, and unknown is not a licence
+    to dispatch a brief that may be missing an essential fix.
+
+    ★ WHY A DEDICATED LINE AND NOT THE STAMP TABLE'S `modified (UTC)` COLUMN.
+    That column records when each ARTEFACT last changed, which is a different
+    quantity from when the BRIEF was frozen: an artefact untouched for a week
+    carries a week-old time, and the maximum over the column is the newest FILE
+    edit, not the freeze. Reading it as a freeze instant would be the recorded
+    class `a figure can answer a different question`.
+
+    ★ AND NOT THE BRIEF FILE'S OWN mtime. A touch that changes nothing moves
+    mtime, and this project already settled that for the same reason in
+    `test_the_spoken_copy_is_not_older_than_its_record_2026-11-13.py`. A
+    re-stamp that genuinely re-freezes writes a new FROZEN AT line; a `touch`
+    does not.
+    """
+    if not brief or not brief.is_file():
+        return None
+    import datetime as _dt
+    import re as _re2
+    body = brief.read_text(encoding="utf-8", errors="replace")
+    m = _re2.search(r"^FROZEN AT\s+(\S+)\s*$", body, _re2.M)
+    if not m:
+        return None
+    try:
+        got = _dt.datetime.fromisoformat(m.group(1))
+    except ValueError:
+        return None
+    if got.tzinfo is None:
+        got = got.replace(tzinfo=_dt.timezone.utc)
+    return got
+
+
+def brief_ticket_rows_at_freeze(brief):
+    """The ticket-store row count recorded when this brief was frozen, or None.
+
+    None means C2 cannot be evaluated and the caller refuses. A recorded -1
+    means the store was unreadable at freeze time, which is also unusable.
+    """
+    if not brief or not brief.is_file():
+        return None
+    import re as _re3
+    m = _re3.search(r"^TICKET ROWS AT FREEZE\s+(-?\d+)\s*$",
+                    brief.read_text(encoding="utf-8", errors="replace"), _re3.M)
+    if not m:
+        return None
+    n = int(m.group(1))
+    return None if n < 0 else n
+
+
+def _ticket_first_row_index():
+    """tid -> the index of its FIRST row in the append-only store.
+
+    The store is append-only JSONL, so a ticket's first row is the moment it
+    arrived. This is the signal C2 decides on, because `created` is absent on
+    most tickets -- 25 of the 28 that declare they block B20 carry none.
+    """
+    import json as _json2
+    f = _REPO / "bench" / "tickets" / "tickets.jsonl"
+    first = {}
+    with f.open("r", encoding="utf-8", errors="replace") as fh:
+        for i, line in enumerate(fh):
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                tid = _json2.loads(line).get("tid")
+            except Exception:                                      # noqa: BLE001
+                continue
+            if tid and tid not in first:
+                first[tid] = i
+    return first
+
+
+def _ticket_qualifying_since_row_index(live):
+    """tid -> the row at which its CURRENT unbroken run of qualifying began.
+
+    ★ THE TICKET'S FIRST ROW IS NOT WHEN THE JUDGEMENT ARRIVED (fable seat,
+    2026-12-07). Every mutation appends a full snapshot row, and `propose`
+    writes a ticket with an empty severity and empty `blocks`; `set_severity`
+    and `set_blocks` each append a LATER row. Measured on the store at 8693
+    rows: all 28 live CRITICAL tickets with a non-empty `blocks` were labelled
+    in a later row than their first, by 2 to 2028 rows. Keyed on the first row,
+    a finding filed before the freeze and judged run-invalidating after it was
+    admitted -- the suppressed essential finding C2 exists to refuse.
+
+    A row qualifies when its snapshot is live, CRITICAL and carries a non-empty
+    `blocks`. A non-qualifying row resets the run, so a ticket that was
+    cleared and re-labelled after the freeze counts from the re-labelling.
+    This index is never below the first-row index, so the refusal set can only
+    WIDEN relative to the first-row rule.
+    """
+    import json as _json3
+    f = _REPO / "bench" / "tickets" / "tickets.jsonl"
+    since = {}
+    with f.open("r", encoding="utf-8", errors="replace") as fh:
+        for i, line in enumerate(fh):
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                d = _json3.loads(line)
+            except Exception:                                      # noqa: BLE001
+                continue
+            tid = d.get("tid") if isinstance(d, dict) else None
+            if not tid:
+                continue
+            ok = (d.get("status", "") in live
+                  and str(d.get("severity") or "").upper() == "CRITICAL"
+                  and bool(str(d.get("blocks") or "").strip()))
+            if not ok:
+                since.pop(tid, None)
+            elif tid not in since:
+                since[tid] = i
+    return since
+
+
+def reopen_required(brief):
+    """C2: qualifying findings that ARRIVED after this brief was frozen.
+
+    ★ C2, THE RIGOUR GUARD, AND UNTIL 2026-12-07 IT HAD NO EXECUTING MECHANISM
+    AT ALL. Both free seats found that independently in round
+    `batch_the_seven_fixes_2026-12-05`. `cc2`: "C2 cannot be reached by any code
+    I found. Nothing in the dispatcher reopens a batch." `fable`: "C2 is
+    UNDECIDED. I found no code path that implements it; its only trigger is the
+    bounded party's own judgement." Ticket `frx:d9409333bee4`.
+
+    ★ WHY THAT MATTERED MORE THAN A MISSING FEATURE. The written bound is C1 plus
+    C2, and the z3 result quoted in `stale_stamps` -- `sat` for a suppressed
+    essential finding under C1 ALONE, `unsat` under C1 and C2 together -- is a
+    statement about the PAIR. With C2 unimplemented the proof did not transfer to
+    the system: what ran was C1 alone, the arm the solver says CAN suppress an
+    essential fix. That is the additive standard's symmetric failure, an addition
+    nothing reaches, and here it was load-bearing in a safety argument.
+
+    ★ IT KEYS ON ROW INDEX, NOT ON `created`, AND THE FIRST VERSION OF THIS
+    FUNCTION DID THE WRONG THING. Keyed on `created` it reported 25 qualifying
+    findings against a brief frozen one second earlier, because only 1782 of
+    3838 tickets carry a `created` instant and 25 of the 28 that declare they
+    block B20 carry none -- 0.892857, Wilson [0.728041, 0.962882],
+    Clopper-Pearson [0.717736, 0.977335], measured 2026-12-07. A C2 built that
+    way refuses every dispatch for ever, and a gate that always refuses is a
+    gate that gets switched off -- the same reasoning that makes C1's exclusion
+    list load-bearing rather than tidiness. The store is APPEND-ONLY JSONL, so a
+    ticket's FIRST ROW INDEX is its arrival, exactly, with no missing values and
+    nothing a field edit can move.
+
+    ★ WHAT QUALIFIES, AND WHY THE JUDGEMENT HALF IS SAFE. A live ticket with
+    `severity == CRITICAL` and a non-empty `blocks`, first appearing at or after
+    the recorded row count. Both labels are RECORDED facts, and `set_severity`
+    and `set_blocks` each refuse a reason under 12 characters, so neither can be
+    applied silently. The judgement half -- deciding a defect is run-invalidating
+    -- can only ever WIDEN this set, so a wrong judgement costs an extra round
+    and never loses a fix. That asymmetry is why C2 is safe to mechanise on a
+    label while C1 may not be.
+
+    ★ IT FAILS CLOSED on an absent row count or an unreadable store, because both
+    leave open the possibility of a suppressed essential finding.
+
+    Returns (rows, why).
+    """
+    at_freeze = brief_ticket_rows_at_freeze(brief)
+    if at_freeze is None:
+        return [], ("this brief records no usable TICKET ROWS AT FREEZE count, "
+                    "so C2 cannot tell whether a run-invalidating finding "
+                    "arrived after it was frozen; re-stamp the brief to record "
+                    "one")
+    import importlib.util as _ilu
+    import sys as _sys3
+    try:
+        _spec = _ilu.spec_from_file_location(
+            "_c2_ticket_store", _REPO / "bench" / "ticket_store.py")
+        _ts = _ilu.module_from_spec(_spec)
+        _sys3.modules["_c2_ticket_store"] = _ts
+        _spec.loader.exec_module(_ts)
+        _store = _ts.TicketStore()
+        _live = getattr(_ts, "LIVE", frozenset({"OPEN"}))
+        _tickets = list(_store._by_tid.values())
+        _first = _ticket_first_row_index()
+        _since = _ticket_qualifying_since_row_index(_live)
+    except Exception as exc:                                       # noqa: BLE001
+        return [], (f"the ticket store could not be read "
+                    f"({type(exc).__name__}: {exc}), so C2 cannot be evaluated; "
+                    f"unknown is not a licence to dispatch")
+    rows = []
+    for tk in _tickets:
+        if getattr(tk, "status", "") not in _live:
+            continue
+        if (getattr(tk, "severity", "") or "").upper() != "CRITICAL":
+            continue
+        if not (getattr(tk, "blocks", "") or "").strip():
+            continue
+        #: THE ROW THE LABEL ARRIVED AT, not the row the ticket did. Absent
+        #: means the loaded state qualifies and no row says since when, which
+        #: is unknown and therefore refused.
+        idx = _since.get(tk.tid)
+        if idx is None or idx >= at_freeze:
+            rows.append((tk.tid, tk.kind,
+                         "row ?" if idx is None else
+                         f"row {idx} (ticket first seen at row "
+                         f"{_first.get(tk.tid, '?')})",
+                         tk.severity, tk.blocks, str(tk.title)[:90]))
+    return rows, ""
+
+
+def panel_reopen_ok(environ=None):
+    """True only when PANEL_REOPEN_OK carries a value that is not falsy.
+
+    Same shape as `panel_stale_ok`, and for the same recorded reason:
+    `bool(strip())` made `PANEL_REOPEN_OK=0` an override (frx:9c6575cb000e).
+    """
+    import os as _os2
+    env = _os2.environ if environ is None else environ
+    return (env.get("PANEL_REOPEN_OK", "").strip().lower()
+            not in ("", "0", "00", "false", "no", "off", "none"))
+
+
 def stale_stamps(brief):
     """Stamped artefacts whose CONTENT has changed since the brief was frozen.
 
@@ -2069,6 +2294,34 @@ def main() -> int:
               flush=True)
         print("    To dispatch anyway, deliberately: PANEL_STALE_OK=1", flush=True)
         return 8
+
+    #: ★ C2 REOPENS THE BATCH when a run-invalidating finding arrived after the
+    #: freeze. Until 2026-12-07 this clause had no executing mechanism, so the
+    #: z3 result for C1+C2 did not transfer to the system -- what ran was C1
+    #: alone, the arm the solver says CAN suppress an essential fix.
+    #: frx:d9409333bee4.
+    _reopen, _why_c2 = reopen_required(BRIEF)
+    if (_reopen or _why_c2) and not panel_reopen_ok():
+        if _why_c2:
+            print(f"    REFUSED (C2): {_why_c2}.", flush=True)
+        else:
+            print(f"    REFUSED (C2): {len(_reopen)} run-invalidating finding(s) "
+                  f"were recorded AFTER this brief was frozen, so the brief does "
+                  f"not carry the batch it is meant to review.", flush=True)
+            for _tid, _kind, _created, _sev, _blocks, _title in _reopen:
+                print(f"      {_kind}:{_tid} {_sev} blocks={_blocks} "
+                      f"created {_created} -- {_title}", flush=True)
+        print("    C2 is the RIGOUR GUARD: a finding that would make the "
+              "orchestrator run or a runway item invalid, unsafe or "
+              "uninterpretable REOPENS the batch. Re-freeze the brief so it "
+              "carries these findings, then re-run the round.", flush=True)
+        print("    Re-freeze: delete the ARTEFACT STAMPS AT DISPATCH table from "
+              "BRIEF.md and re-run; the stamper rebuilds it and records a new "
+              "FROZEN AT instant.", flush=True)
+        print("    To dispatch anyway, deliberately: PANEL_REOPEN_OK=1 -- which "
+              "RECORDS that a run-invalidating finding was left out of the round "
+              "it belonged to.", flush=True)
+        return 9
 
     _write_topology_record()
 

@@ -464,6 +464,102 @@ def recovery_head_lines(
     return out
 
 
+_STATE_INSTANT = re.compile(
+    r"(?<!\d)(\d{4})-(\d{2})-(\d{2})(?:(?:T|\s+)(\d{2}):(\d{2}))?")
+
+
+def _state_heading_instant(text: str):
+    """(date, hour, minute) of a SESSION STATE heading, or None.
+
+    ★ ADDED 2026-12-07 (fable seat), for 2 formats `resources/RECOVERY.md`
+    ACTUALLY USES and `_heading_date` could not order. (1) 5 of its 91
+    SESSION STATE headings are `2026-09-21T21:30:28+01:00`: `_ISO_DATE` ends
+    in a word boundary, there is none between `21` and `T`, so they parsed as
+    undated and a newest block written that way would never be chosen.
+    (2) 2 blocks share 2026-11-24, at 01:14 and 06:21: a date alone ties them
+    and `max` then returns whichever comes FIRST in the file -- the convention
+    this function's docstring says it does not rely on. A heading with no time
+    sorts before any timed heading of the same date.
+    """
+    found = []
+    for y, m, d, hh, mm in _STATE_INSTANT.findall(text):
+        try:
+            found.append((date(int(y), int(m), int(d)),
+                          int(hh) if hh else -1, int(mm) if mm else -1))
+        except ValueError:
+            continue
+    if not found:
+        only_date = _heading_date(text)
+        return None if only_date is None else (only_date, -1, -1)
+    return max(found)
+
+
+def newest_session_state_lines(recovery_path: Path, max_lines: int = 60) -> list[str]:
+    """The NEWEST `## SESSION STATE` block of RECOVERY.md, with its line number.
+
+    ★ WHY THIS EXISTS, AND IT IS WHY `rs` RETURNED STALE STATE ON 2026-12-07.
+    The restore read only the `SV:PENDING` region, whose newest parseable
+    heading date was **2026-06-03**, and printed session-state blocks from
+    2026-10-16 and earlier. The newest block sits at line 30 of the same file
+    and is marked READ THIS FIRST -- it was never reached. `pending_work_lines`
+    was honest about its own scope, saying in as many words that it "asserts
+    nothing about which region of the file is newest overall", so this is a
+    SCOPE defect and not a false claim. The founder's memory index names that
+    newest block as where live figures live, so a restore that cannot reach it
+    returns a summary of the project rather than the project -- the exact cost
+    the restore exists to avoid.
+
+    ★ IT IS ADDITIVE: the `SV:PENDING` region is still printed, unchanged. This
+    section is placed BEFORE it, because the block it finds says READ THIS
+    FIRST.
+
+    ★ THE NEWEST BLOCK IS CHOSEN BY ITS OWN PARSED DATE, not by file order. The
+    blocks happen to run newest-first today, and relying on that would be
+    reading a convention as a guarantee.
+    """
+    try:
+        text = recovery_path.read_text(encoding="utf-8", errors="replace")
+    except Exception as exc:                                       # noqa: BLE001
+        return [f"     (RECOVERY.md could not be read: {type(exc).__name__}; "
+                f"session state is UNKNOWN, not absent)"]
+    lines = text.splitlines()
+    heads = [(i, ln) for i, ln in enumerate(lines)
+             if ln.startswith("## SESSION STATE")]
+    if not heads:
+        return ["     (no '## SESSION STATE' heading found — session state is "
+                "UNKNOWN, not absent)"]
+    dated = [(i, ln, _state_heading_instant(ln)) for i, ln in heads]
+    usable = [h for h in dated if h[2] is not None]
+    if not usable:
+        return [f"     ({len(heads)} SESSION STATE heading(s) found, none "
+                f"carrying a parseable date — cannot say which is newest)"]
+    idx, head, _instant = max(usable, key=lambda h: h[2])
+    when = _instant[0]
+    #: the block runs to the next '## ' heading, or to end of file
+    end = next((j for j in range(idx + 1, len(lines))
+                if lines[j].startswith("## ")), len(lines))
+    body = lines[idx:end]
+    out = [f"  {ln}" for ln in body[:max_lines]]
+    if len(body) > max_lines:
+        out.extend([
+            "",
+            f"  [CAP: showing the first {max_lines} of {len(body)} lines of this",
+            f"   block; {len(body) - max_lines} withheld. Full text: "
+            f"{recovery_path}]",
+        ])
+    out.extend([
+        "",
+        f"  [READ: {recovery_path}",
+        f"   lines {idx + 1}-{end} — the NEWEST '## SESSION STATE' block of "
+        f"{len(heads)}, chosen by its own parsed date {when.isoformat()}.",
+        f"   {len(usable)} of {len(heads)} heading(s) carried a parseable date.",
+        "   This is the block the memory index names as where live figures live.",
+        "   It is a DIFFERENT region from the SV:PENDING block below, which",
+        "   scripts/cdsfl_sv.py regenerates; compare their dates.]",
+    ])
+    return out
+
+
 def pending_work_lines(
     recovery_path: Path, max_lines: int = PENDING_MAX_LINES
 ) -> list[str]:
@@ -1070,6 +1166,14 @@ def main() -> None:
 
     # --- PENDING WORK (the sv-regenerated region only) ---
     print("\n## PENDING WORK (sv-regenerated region of RECOVERY.md only)\n")
+    #: ★ THE NEWEST SESSION-STATE BLOCK FIRST, because it says READ THIS FIRST
+    #: and because the SV:PENDING region below can be months older -- it was
+    #: 2026-06-03 against 2026-11-30 on 2026-12-07, which is what made `rs`
+    #: return stale state.
+    print("\n## NEWEST SESSION STATE\n")
+    for line in newest_session_state_lines(root / "resources" / "RECOVERY.md"):
+        print(line)
+
     for line in pending_work_lines(root / "resources" / "RECOVERY.md"):
         print(line)
 

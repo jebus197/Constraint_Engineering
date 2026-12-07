@@ -102,6 +102,21 @@ def stamp(rel: str, repo: Path = REPO) -> dict:
     }
 
 
+def _ticket_row_count(repo: Path = REPO) -> int:
+    """Rows in the append-only ticket store, or -1 when it cannot be read.
+
+    -1 is recorded rather than 0 so an unreadable store cannot be mistaken for
+    an empty one: 0 would make every existing ticket look like a later arrival
+    and refuse every dispatch, while -1 is a value C2 treats as unusable and
+    fails closed on with a reason that names the cause.
+    """
+    f = repo / "bench" / "tickets" / "tickets.jsonl"
+    try:
+        return sum(1 for _ in f.open("r", encoding="utf-8", errors="replace"))
+    except Exception:
+        return -1
+
+
 def stamp_block(text: str, repo: Path = REPO) -> str:
     """The header block to prepend to a brief, naming what each seat was given."""
     arts = named_artefacts(text, repo)
@@ -115,6 +130,26 @@ def stamp_block(text: str, repo: Path = REPO) -> str:
         "names, AS DISPATCHED. If an artefact has changed since, a seat's reading of",
         "it was correct against the state below and must not be read as an error",
         "against a later state. Recompute with `sha256sum <path>` to compare.",
+        "",
+        #: ★ ONE FREEZE INSTANT FOR THE WHOLE BRIEF, added 2026-12-07 so C2 can
+        #: be MECHANISED. The per-artefact `modified (UTC)` column records when
+        #: each FILE last changed, which is a different quantity: it cannot say
+        #: when the BRIEF was frozen, so nothing could decide whether a finding
+        #: arrived before or after that moment. Both free seats reported C2 as
+        #: having no executing mechanism at all (`frx:d9409333bee4`), and this
+        #: missing instant is why -- the clause was unimplementable, not merely
+        #: unimplemented.
+        f"FROZEN AT {datetime.now(timezone.utc).isoformat(timespec='seconds')}",
+        #: ★ THE ROW COUNT IS C2's ACTUAL SIGNAL, and FROZEN AT above is for a
+        #: human reader. Measured 2026-12-07: only 1782 of 3838 tickets carry a
+        #: `created` instant, and 25 of the 28 that declare they block B20 carry
+        #: none -- 0.892857, Wilson [0.728041, 0.962882], Clopper-Pearson
+        #: [0.717736, 0.977335]. A C2 keyed on `created` therefore counted those
+        #: 25 as "arrived after the freeze" for ever and refused every dispatch,
+        #: which is how a gate gets switched off within a day. The store is
+        #: APPEND-ONLY JSONL, so ROW ORDER is arrival order exactly, needs no
+        #: per-ticket timestamp, and cannot be faked by editing a field.
+        f"TICKET ROWS AT FREEZE {_ticket_row_count(repo)}",
         "",
         "| artefact | sha256 (first 16) | bytes | modified (UTC) |",
         "|---|---|---|---|",

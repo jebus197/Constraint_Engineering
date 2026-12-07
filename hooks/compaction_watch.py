@@ -196,8 +196,13 @@ def _auto_restore(root: pathlib.Path) -> str:
     a REMINDER where the founder asked for a MECHANISM. The difference is that this function
     executes.
 
-    COST, AND WHY IT IS ACCEPTABLE. `--record-restore` implies `--full`, which runs a test
-    count, so this is seconds rather than milliseconds. It runs ONCE PER COMPACTION, not once
+    COST, MEASURED 2026-12-06: **79.62 s** against the live repository, and 0.001 s against a
+    directory holding no `scripts/`. `--record-restore` implies `--full`, which runs a test
+    count, and that count has grown with the suite. This docstring said "seconds rather than
+    milliseconds" until 2026-12-06, and that stale figure is how a 60 s subprocess timeout came
+    to be written into the guard that executes this hook -- `docs-defect-parity`, a stale
+    description being a defect of equal standing to stale code. RE-MEASURE BEFORE QUOTING IT: it
+    grows with the suite. It runs ONCE PER COMPACTION, not once
     per turn: the script writes `last_recovery`, `_recovery_ran_after` then reads that marker,
     and the alarm self-acknowledges on the next prompt. A compaction is a rare event and the
     alternative cost -- an assistant reasoning from a summary of the project rather than the
@@ -443,8 +448,42 @@ def main():
            f"out of view permanently.")
     # RUN IT, DO NOT ONLY ASK. His ruling of 2026-10-11. See `_auto_restore`.
     try:
-        _root = pathlib.Path(
-            "/Users/georgejackson/Developer_Projects/Constraint_Engineering")
+        #: ★ `CLAUDE_PROJECT_DIR` FIRST, THE PINNED PATH AS FALLBACK -- added
+        #: 2026-12-06 because the pinned path made this UNTESTABLE and the
+        #: resulting guard failure blocked a full-suite record.
+        #:
+        #: `bench/tests/test_every_versioned_hook_is_the_live_one_2026-10-03.py`
+        #: runs this hook as a subprocess with `HOME` and `CLAUDE_PROJECT_DIR`
+        #: both set to a temp directory, precisely so the restore cannot touch
+        #: the real tree. This line ignored both, so the test fired a real
+        #: `_auto_restore` against the live repository: MEASURED 79.62 s against
+        #: 0.001 s for a directory with no `scripts/`, versus the test's 60 s
+        #: subprocess timeout. The test failed, chunk 35 of the suite sweep went
+        #: red, and no full-suite record was obtainable.
+        #:
+        #: LIVE BEHAVIOUR IS UNCHANGED. Claude Code sets `CLAUDE_PROJECT_DIR` to
+        #: the project root, so the restore still runs exactly as his ruling of
+        #: 2026-10-11 requires; the fallback keeps today's behaviour wherever
+        #: the variable is absent. It also removes a hard-coded personal path
+        #: from a hook, which no other machine could ever have used.
+        #: ★ PROBE FOR THE SCRIPT; DO NOT TRUST THE VARIABLE -- 2026-12-07.
+        #: `CLAUDE_PROJECT_DIR` is set by the harness to the SESSION's project
+        #: root, which on this machine is `Developer_Projects` -- ONE LEVEL
+        #: ABOVE the repository. `scripts/cdsfl_recover.py` is absent there and
+        #: present in `Developer_Projects/Constraint_Engineering`, verified both
+        #: ways on 2026-12-07. So the `or` fallback below was UNREACHABLE: the
+        #: variable is present-but-wrong rather than missing, and `or` only
+        #: fires on falsy. Every restore since therefore reported
+        #: "AUTO-RESTORE DID NOT RUN: scripts/cdsfl_recover.py is not in this
+        #: checkout" -- a TRUE message about a FALSE premise, which is the
+        #: worst shape a diagnostic can take: the founder was told the recovery
+        #: script was missing from his own repository.
+        #:
+        #: The repair keeps BOTH routes and adds the 2-level candidate, then
+        #: picks the first that actually holds the script. A probe cannot be
+        #: wrong about what it finds, where a variable can be wrong about what
+        #: it names -- `execute-do-not-grep` applied to a path.
+        _root = _resolve_repo_root(os.environ.get("CLAUDE_PROJECT_DIR") or "")
         msg = msg + "\n\n" + _auto_restore(_root)
     except Exception:
         msg = msg + "\n\n  AUTO-RESTORE could not be attempted; the restore is owed manually."
@@ -457,6 +496,40 @@ def main():
             "additionalContext": msg,
         },
     }))
+
+
+def _resolve_repo_root(env_value: str) -> pathlib.Path:
+    """The directory `_auto_restore` runs in. A FUNCTION so a test CALLS it.
+
+    ★ WHEN THE VARIABLE IS SET, ONLY DIRECTORIES IT NAMES ARE CANDIDATES --
+    2026-12-07, fable seat. The first probing version listed this file's own
+    repository and the pinned path as candidates UNCONDITIONALLY. So a caller
+    that set `CLAUDE_PROJECT_DIR` to a temp directory precisely to keep the
+    restore off the real tree -- which is what
+    `test_every_versioned_hook_is_the_live_one_2026-10-03.py` does, and what
+    the 2026-12-06 repair above was written for -- fell through to the real
+    repository again. EXECUTED: 94.36 s against the real tree, over that
+    test's 60 s limit, so the suite could not be recorded green.
+
+    Set: the variable itself, then its `Constraint_Engineering` child (the
+    harness names the session root, one level above the repository). Neither
+    holding the script means the restore is reported as not run, in a
+    directory the caller chose. Unset: this file's repository, then the
+    pinned path.
+    """
+    if env_value:
+        _candidates = [pathlib.Path(env_value),
+                       pathlib.Path(env_value) / "Constraint_Engineering"]
+    else:
+        _candidates = [
+            pathlib.Path(__file__).resolve().parents[1],
+            pathlib.Path(
+                "/Users/georgejackson/Developer_Projects/Constraint_Engineering"),
+        ]
+    return next(
+        (c for c in _candidates
+         if (c / "scripts" / "cdsfl_recover.py").is_file()),
+        _candidates[0])
 
 
 # GUARDED UNDER `__main__`, 2026-10-01. This ran at IMPORT time and then called

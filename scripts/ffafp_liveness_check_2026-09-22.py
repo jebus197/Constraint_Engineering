@@ -93,6 +93,22 @@ def survey_rates(tpath: pathlib.Path) -> dict:
 
 
 def main() -> int:
+    #: ★ A FLAG-SHAPED ARGUMENT IS A FLAG, NOT A SESSION ID -- 2026-12-07.
+    #: `takes_no_arguments=False` is CORRECT here, because this script really
+    #: does take an optional positional session id, so the shared helper's
+    #: blanket refusal cannot be used. But the helper's docstring says the
+    #: switch is "for a caller that parses its own arguments afterwards", and
+    #: this caller did not: `--bogus` was bound to `sid`, `transcript_for`
+    #: found no such session, and the script reported "no transcript found"
+    #: with exit 1 -- an unrecognised argument reading as an ordinary failure.
+    #: The pattern is `stamp_output_hash_2026-10-12.py:140`'s, which already
+    #: solved this for the same reason.
+    _unknown = [a for a in sys.argv[1:] if a.startswith("-")]
+    if _unknown:
+        print(f"unrecognised argument(s): {' '.join(_unknown)}", file=sys.stderr)
+        print(f"usage: {pathlib.Path(sys.argv[0]).name} [-h] [SESSION_ID]",
+              file=sys.stderr)
+        return 2
     sid = sys.argv[1] if len(sys.argv) > 1 else None
     tpath = transcript_for(sid) if sid else newest_session()
     if tpath is None:

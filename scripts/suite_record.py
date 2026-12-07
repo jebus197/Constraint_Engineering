@@ -23,11 +23,14 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import hashlib
 import json
+import os
 import pathlib
 import re
 import subprocess
 import sys
+import tempfile
 
 REPO = pathlib.Path(__file__).resolve().parents[1]
 RECORD = REPO / "resources" / "suite_record.json"
@@ -239,6 +242,495 @@ def stale() -> tuple:
                   + (f", {behind} commit(s) later" if behind else ""))
 
 
+#: ─── THE COVERAGE LEDGER ─────────────────────────────────────────────────
+#: ★ HIS ORDER, 2026-12-06, verbatim: "No we don't resume from chunk 1. That is
+#: clearly nonsensical! It defeats the purpose of chunking to begin with, which
+#: is that we shouldn't have to keep resuming the full board, or the suite from
+#: the start after every failed chunk."
+#:
+#: HE IS RIGHT, AND THE DEFECT WAS A SYNTACTIC PREDICATE.
+#: `scripts/chunked_suite_2026-11-30.py` decided partiality with
+#: `partial=bool(_ONLY) or START > 1`, which asks WAS THE INVOCATION NARROWED
+#: rather than WAS COVERAGE INCOMPLETE. A resume from chunk 21 was stamped
+#: partial even when chunks 1 to 20 had just run green. And nothing could have
+#: answered the right question, because the only state persisted across legs was
+#: the FAILURE log: a chunk that PASSED left no trace, so there was no coverage
+#: to stitch. This is the missing half.
+#:
+#: WHAT MAKES A STITCHED RUN SOUND: every chunk ran against the SAME SOURCE
+#: STATE. The stitched result is then exactly what one monolithic run would have
+#: produced, and no judgement enters. A DIGEST AND NOT AN MTIME, because a touch
+#: that changes nothing moves mtime -- the same reason
+#: `test_the_spoken_copy_is_not_older_than_its_record_2026-11-13.py` uses a
+#: CONTENT time.
+#:
+#: ★ AND WHY THERE IS NO PER-CHUNK STALENESS RULE -- MEASURED BEFORE IT WAS NOT
+#: BUILT. Producer: `scripts/can_a_resumed_suite_be_recorded_2026-12-06.py`.
+#: 312 of 1011 test files CALL glob, rglob, iterdir, walk, scandir or listdir,
+#: so they build their own subject set at RUNTIME and hold no literal path any
+#: diff could match. Chunked at 6, **149 of 169 chunks = 0.881657** hold at
+#: least 1, Wilson [0.824278, 0.922071] on 2 routes agreeing to 0.000e+00. So
+#: after a source change a diff-derived staleness rule could clear only 20 of
+#: 169 chunks = 0.118343. It buys almost nothing and would add a judgement
+#: surface the bounded party controls, which `additive-standard` refuses and
+#: which the board policy already forbids being called a board substitute.
+#:
+#: SO THE RULE IS: SAME SOURCE STATE, STITCH FREELY. DIFFERENT SOURCE STATE,
+#: RE-RUN -- and the gap message SAYS SO with that measurement, instead of
+#: refusing for a reason that was never the real one.
+
+#: Generated paths a run writes itself. Digesting them would move the digest on
+#: every chunk and refuse every stitch -- the shape recorded as `a guard can
+#: write to the live file it guards`. Kept byte-identical to
+#: `bench/confer_maths_panel_2026-09-05.py:_BATCH_EXCLUDE`, and a guard asserts
+#: the 2 tuples are EQUAL by importing both rather than by reading either.
+#: ★ `bench/logs/` IS DELIBERATELY ABSENT, AND THAT IS THE DIFFERENCE FROM THE
+#: PANEL'S LIST. Found by the free panel, seat `cc2`, 2026-12-06, with an
+#: executed falsifier, and reproduced here before adoption.
+#:
+#: `.gitignore:48` ignores `bench/logs/**`, but lines 50, 51, 58 and 59 NEGATE
+#: that for `*report*.json`, `runner_state.json` and `*.PROVENANCE.jsonl` -- so
+#: git SEES those, and live guards walk exactly them:
+#: `bench/tests/test_a_declared_mode_is_reconciled_2026-10-18.py:399` rglobs
+#: `*_report.json` over `bench/logs` and asserts on every report it finds.
+#: Excluding the whole prefix made the digest blind to them, so a panel round
+#: writing a report between 2 legs left the stitch completable while that
+#: guard's population had changed. Reproduced: `git status` reported
+#: `?? bench/logs/.../probe_report.json`, and the digest moved on neither its
+#: creation nor an edit to it.
+#:
+#: ITS COST IS LOW AND THE FIGURE IS WEAKER THAN I FIRST WROTE IT. git reports
+#: **0** dirty paths under `bench/logs` right now, against 6536 tracked files
+#: there of which 79 match the guard's pattern, because the bulk is already
+#: hidden by `.gitignore`.
+#:
+#: ★ I DESCRIBED THAT AS "COSTS NOTHING MEASURABLE" AND SEAT `fable` CORRECTED
+#: IT IN THE JOINT ROUND OF 2026-12-06. It is a snapshot of an IDLE TREE, not a
+#: measurement across a sweep. If any test leaves a git-visible `*report*.json`
+#: or `runner_state.json` here DURING a sweep, every multi-leg stitch refuses.
+#: That is fail-CLOSED and so not a false green, and it is UNMEASURED. What
+#: would settle it: diff the git-visible paths under `bench/logs` across the
+#: chunks of 1 real sweep. Ticket pf:141016b9d94c, the bench/logs zero-cost
+#: claim was measured on an idle tree.
+#:
+#: ★ SO THE 2 LISTS ARE NOT THE SAME LIST AND MUST NOT BE ASSERTED EQUAL. The
+#: panel's `_BATCH_EXCLUDE` exists to stop a BRIEF being refused by its own
+#: logging; this one exists to stop a STITCH being refused by a run's own
+#: output. Different purposes, so a parity test was the wrong invariant -- and
+#: it was the guard that stopped `cc2` delivering the fix itself.
+#: ★ `experimental_notes/seat_evidence/` IS ALSO ABSENT, FOUND BY SEAT `cc2` IN
+#: THE JOINT ROUND OF 2026-12-06 AND REPRODUCED IN ISOLATION BEFORE ADOPTION.
+#: It is NOT gitignored, it holds 489 `.py` files, and
+#: `bench/tests/test_a_foldback_credits_the_origin_not_the_copy_2026-11-02.py`
+#: rglobs `*.py` over it and asserts on their CONTENTS. A panel round HARVESTS
+#: seat-written files into it, so a round run between 2 legs of a sweep changed
+#: that guard's subject set while the stitch still accepted the earlier chunks
+#: as green. Measured on a controlled probe: git reported
+#: `?? experimental_notes/seat_evidence/zz_digest_probe/zz_probe_mod.py`, the
+#: guard's population went 489 -> 490, and the digest moved on NEITHER its
+#: creation NOR an edit to its contents.
+#:
+#: ★ AND cc2 HAD ARGUED FOR ALL 3 PREFIXES TOGETHER WHILE I ADOPTED ONLY 1.
+#: Its blind reply named `bench/logs/`, `bench/tickets/` and
+#: `experimental_notes/seat_evidence/` from consistency; I took `bench/logs/`
+#: because it carried a falsifier and left the others as a ticket. The one cc2
+#: could then test turned out to have the identical hole. Adopting part of an
+#: argument from consistency is not adopting it.
+#:
+#: `bench/tickets/` STAYS, and the reason is named rather than assumed: a RUN
+#: writes to the live ticket store, so digesting it would move the digest on
+#: this runner's own bookkeeping. cc2 marked that ground SPECULATIVE and it is
+#: carried as its own ticket rather than settled here.
+SOURCE_EXCLUDE = (".cdsfl_tmp/", "bench/tickets/", ".pytest_cache/")
+
+LEDGER_NAME = "suite_chunked_coverage.jsonl"
+
+#: ★ INPUTS A GUARD READS THAT LIVE OUTSIDE THE REPOSITORY, so the digest can
+#: see them. This is the project's OWN stated requirement, from the board policy
+#: of 2026-11-23: the condition must digest the populations the guards
+#: themselves walk, AT LEAST 1 OF WHICH IS OUTSIDE THE REPOSITORY. It went in
+#: only after an isolated adversarial pass CONFIRMED the hole on 2026-12-06:
+#: `bench/tests/test_recovery_memory_doc_repairs.py` decides by counting 410
+#: files in the persistent-memory folder against a total stated in
+#: `resources/MEMORY_EXCLUSIONS.md`, and a digest over tracked paths could not
+#: see a single one of them. That is the 2026-11-23 board failure verbatim -- a
+#: memory file written at 21:59 while a board ran from 21:12 -- now reachable
+#: through a stitch instead of through 1 board.
+#:
+#: THE CONSEQUENCE IS DELIBERATE AND IS THE SAFE DIRECTION: writing a memory
+#: file during a sweep now moves the digest and REFUSES the stitch. That is the
+#: same discipline as `never edit the tree while a board runs`, extended to the
+#: inputs that are not in the tree.
+OUT_OF_TREE_INPUTS = (
+    pathlib.Path.home() / ".claude" / "projects"
+    / "-Users-georgejackson-Developer-Projects" / "memory",
+)
+
+
+def ledger_path() -> pathlib.Path:
+    """★ OUTSIDE THE REPOSITORY BY DEFAULT, and that is not tidiness.
+
+    `suite_chunked_coverage.jsonl` matches no rule in `.gitignore`, so a ledger
+    written into the tree would leave an untracked file that dirties the very
+    tree the next chunk digests -- so chunk 2 would disagree with chunk 1 about
+    the source state and no stitch could ever complete. Same directory as the
+    failure log, and `CDSFL_CHUNK_LOGDIR` moves both together.
+    """
+    d = os.environ.get("CDSFL_CHUNK_LOGDIR") or tempfile.gettempdir()
+    return pathlib.Path(d) / LEDGER_NAME
+
+
+class GitUnavailable(RuntimeError):
+    """git could not answer, so the source state is UNKNOWN.
+
+    ★ RAISED RATHER THAN SWALLOWED, and the first version of this module
+    swallowed it. `_git` discards git's exit code and returns whatever is on
+    stdout, so a failed call returned "" and `source_digest()` happily hashed
+    the EMPTY STATE -- collapsing to the fixed constant for sha256(b"\n"),
+    identical on every machine and every tree. That is fail-OPEN: a run on an
+    unknown tree would stitch into a run on a known one. An unknown source state
+    must refuse, never agree.
+    """
+
+
+def _porcelain_records() -> list:
+    """Every path git reports as changed, parsed from NUL-separated porcelain.
+
+    ★ THIS REPLACES `line[3:]` OVER `_git("status", "--porcelain")`, WHICH WAS
+    WRONG IN 5 WAYS AT ONCE. All 5 were found by an isolated adversarial pass on
+    2026-12-06 and every one is CONFIRMED by execution:
+
+    1. `_git` returns `.stdout.strip()`. Porcelain's status field is 2
+       characters and X is a SPACE for an unstaged-only change, so the FIRST
+       line of ' M path' lost its leading space and `line[3:]` chopped 1
+       character too many: rel became 'ench/tests/...'. That path does not
+       exist, so it hashed as ABSENT and the file's CONTENT WAS NEVER READ --
+       arbitrary edits to it did not move the digest. Measured on the live tree:
+       1 of 9 paths mis-derived, and it was the 48-test guard file for this very
+       mechanism. 7 of 9 rows carried a leading space, 0.777778, Wilson
+       [0.452589, 0.936775] on 2 agreeing routes, so the blind first row is the
+       COMMON case rather than a corner.
+    2. The same strip defeated SOURCE_EXCLUDE for that first path: driving the
+       stripping reader against ' M <prefix>...' admitted 5 of 5 excluded
+       prefixes.
+    3. A staged RENAME reports 'R  new -> old', so rel became 'new -> old',
+       resolved to nothing and hashed ABSENT. Both paths are now hashed.
+    4. An untracked DIRECTORY collapses to a single '?? dir/' row, so any number
+       of files inside it were invisible. `-uall` expands them.
+    5. A path with a space or a non-ASCII byte is QUOTED by git in the
+       line-oriented format. `-z` emits raw bytes with no quoting at all.
+
+    ★ WHAT I FIRST WROTE HERE WAS WRONG, AND THE FREE PANEL REFUTED IT. This
+    read "WHY THE PANEL'S SIBLING WAS CORRECT AND THIS WAS NOT", on the grounds
+    that `bench/confer_maths_panel_2026-09-05.py:batch_source_digest` reads
+    `r.stdout.splitlines()` with NO strip and so never had defect 1. The first
+    half is true. The conclusion is not.
+
+    Seat `fable` drove BOTH functions over 1 scratch repository and found the
+    panel's digest blind where this one now sees. Re-measured here before the
+    correction was written, on SECOND changes to each subject -- a path hashed
+    ABSENT yields a content-independent row, so its FIRST change moves the
+    digest and only its second exposes the blindness -- the panel is blind on
+    **4 of 5** cases: a path containing a space, the CONTENT of a file inside an
+    untracked directory, a further file added to that directory, and the CONTENT
+    of a staged-renamed file. Only the plain tracked path is visible to it.
+
+    SO THE SIBLING WAS RIGHT ABOUT THE STRIP AND WRONG ABOUT THE REST, and the
+    FFAFP work-queue bound C1 inherits that blindness. Raised as its own ticket
+    rather than repaired here: its consumers are not traced, and widening a
+    digest that gates every panel dispatch is not this batch's subject.
+    `fable` reported 4 of 4 on its own case list; the exact count depends on
+    which cases are tested, so the DIRECTION is the finding and no single ratio
+    should be quoted as the figure.
+
+    WHAT THE GUARD SHOULD HAVE ASKED: it compared the 2 exclusion TUPLES and
+    found them equal, never comparing the 2 DERIVED DECISIONS.
+    """
+    r = subprocess.run(["git", "status", "--porcelain=v1", "-z", "-uall"],
+                       cwd=REPO, capture_output=True, text=True)
+    if r.returncode != 0:
+        raise GitUnavailable(
+            f"git status exited {r.returncode}: {r.stderr.strip()[:200]}")
+    #: `-z` terminates each record with NUL and performs NO quoting. A rename or
+    #: copy record is followed by a SECOND NUL-separated field holding the
+    #: original path, so the reader must consume it rather than read it as the
+    #: next status record.
+    fields = r.stdout.split("\0")
+    out, i = [], 0
+    while i < len(fields):
+        rec = fields[i]
+        i += 1
+        if len(rec) < 4:
+            continue                      # "" terminator, or a truncated row
+        status, rel = rec[:2], rec[3:]
+        if rel:
+            out.append(rel)
+        if status[0] in "RC" or status[1] in "RC":
+            if i < len(fields) and fields[i]:
+                out.append(fields[i])     # the ORIGINAL path of the rename
+            i += 1
+    return out
+
+
+def source_digest() -> str:
+    """16 hex chars naming the SOURCE STATE a chunk ran against.
+
+    HEAD plus the CONTENT of every changed path, generated paths excluded. HEAD
+    alone is insufficient (an uncommitted fix moves nothing); the working set
+    alone is insufficient (a `git checkout` between chunks changes everything
+    and reports a clean tree). Both, so neither route is blind.
+
+    RAISES `GitUnavailable` when git cannot answer. The caller must then declare
+    the sweep PARTIAL: an unknown source state may not agree with a known one.
+    """
+    head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=REPO,
+                          capture_output=True, text=True)
+    if head.returncode != 0:
+        raise GitUnavailable(
+            f"git rev-parse HEAD exited {head.returncode}: "
+            f"{head.stderr.strip()[:200]}")
+    acc = hashlib.sha256()
+    acc.update(head.stdout.strip().encode() + b"\n")
+    #: The out-of-tree inputs first, so their absence is distinguishable from
+    #: their emptiness: a missing directory contributes a NAMED marker rather
+    #: than nothing at all.
+    for d in OUT_OF_TREE_INPUTS:
+        if not d.is_dir():
+            acc.update(str(d).encode() + b":NO-SUCH-DIR\n")
+            continue
+        for f in sorted(p for p in d.rglob("*") if p.is_file()):
+            try:
+                h = hashlib.sha256(f.read_bytes()).hexdigest()
+            except OSError:
+                h = "UNREADABLE"
+            acc.update(str(f.relative_to(d)).encode() + b":"
+                       + h.encode() + b"\n")
+    for rel in sorted(set(_porcelain_records())):
+        if not rel or rel.startswith(SOURCE_EXCLUDE):
+            continue
+        f = REPO / rel
+        acc.update(rel.encode() + b":" + (
+            hashlib.sha256(f.read_bytes()).hexdigest().encode()
+            if f.is_file() else b"ABSENT") + b"\n")
+    return acc.hexdigest()[:16]
+
+
+def population_digest(rel_paths) -> str:
+    """12 hex chars naming WHICH FILES, IN WHICH ORDER, a run speaks for.
+
+    Coverage of chunk 7 of a 169-chunk suite says nothing about chunk 7 of a
+    48-chunk board. Without this the 2 populations would stitch into each other.
+
+    ★ ORDER-SENSITIVE, AND THE FIRST VERSION SORTED -- a CONFIRMED defect found
+    by an isolated adversarial pass on 2026-12-06. The chunker slices
+    `files[i:i+CHUNK]` in the order it was GIVEN, and `CDSFL_CHUNK_FILES` names
+    a hand-written list that need not be sorted. So 2 different orderings of the
+    same file set produced the SAME digest while chunk 7 meant different files,
+    and their rows stitched into each other. Sorting here made the key
+    permutation-invariant while the thing it keys was not.
+
+    ★ NUL AS THE DELIMITER, not a newline. A POSIX path may contain a newline
+    but never a NUL, so joining on "\n" let 2 genuinely different populations
+    collide. The count is mixed in as well, so a prefix can never alias a whole.
+    """
+    #: ★ NO LENGTH PREFIX, AND IT WAS REMOVED RATHER THAN LEFT, 2026-12-06.
+    #: A first version mixed `len(paths)` in "so a prefix can never alias a
+    #: whole". Measured over 155 lists of LEGAL paths -- a POSIX path may hold
+    #: any byte but NUL and '/' -- NUL-joining gives **0 collisions WITH and
+    #: WITHOUT** the prefix, so no legal input can distinguish it: it is an
+    #: addition nothing reaches, which `additive-standard` refuses in its
+    #: symmetric form, and the mutation harness reported it as a permanent hole
+    #: for exactly that reason. The same corpus collides on **24** pairs under a
+    #: newline delimiter even WITH the prefix, so the prefix was not defence
+    #: either. Producer:
+    #: `scripts/is_the_population_length_prefix_reachable_2026-12-06.py`.
+    paths = [str(r) for r in rel_paths]
+    acc = hashlib.sha256()
+    for r in paths:
+        acc.update(r.encode() + b"\0")
+    return acc.hexdigest()[:12]
+
+
+def append_coverage(*, index: int, n_chunks: int, chunk_size: int,
+                    population: str, digest: str, unknown: bool,
+                    files: list, counts: dict | None = None,
+                    elapsed: float = 0.0,
+                    path: pathlib.Path | None = None) -> None:
+    """One row per chunk that FINISHED, append-only.
+
+    APPEND-ONLY for the reason the failure log is: the names it holds were lost
+    once already and recovering them cost 11 chunks of re-running. A row is
+    never rewritten, so a later leg cannot erase an earlier leg's evidence.
+    """
+    row = {"index": int(index), "n_chunks": int(n_chunks),
+           "chunk_size": int(chunk_size), "population": population,
+           "digest": digest, "unknown": bool(unknown),
+           "files": [str(f) for f in files],
+           "counts": dict(counts or {}),
+           "elapsed": float(elapsed),
+           "when": dt.datetime.now().astimezone().isoformat(timespec="seconds")}
+    lp = path or ledger_path()
+    lp.parent.mkdir(parents=True, exist_ok=True)
+    with lp.open("a", encoding="utf-8") as fh:
+        fh.write(json.dumps(row, sort_keys=True) + "\n")
+        #: Flushed and closed per row. MEASURED 2026-12-05 on the failure log:
+        #: with the handle held open the file read 0 bytes mid-run, so a run
+        #: killed by `cy` lost its stamp entirely -- and `cy` kills runs by
+        #: design. A ledger unreadable while a sweep is in flight cannot answer
+        #: what to resume.
+        fh.flush()
+
+
+def read_coverage(path: pathlib.Path | None = None) -> list:
+    """Every parsable row. FAILS CLOSED: an unreadable ledger yields none.
+
+    A corrupt or absent ledger must mean NO COVERAGE, never assumed coverage,
+    because the only error this mechanism may not make is declaring a partly
+    verified harness green.
+    """
+    lp = path or ledger_path()
+    rows = []
+    try:
+        text = lp.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return rows
+    for line in text.splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            row = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(row, dict) and isinstance(row.get("index"), int):
+            rows.append(row)
+    return rows
+
+
+def stitched_counts(*, n_chunks: int, chunk_size: int, population: str,
+                    digest: str, path: pathlib.Path | None = None) -> tuple:
+    """(totals, chunks_covered, elapsed_sum) over the rows at this source state.
+
+    ★ WHY THE TAIL MUST CARRY THESE AND NOT THE FINAL LEG'S OWN. A stitched
+    complete run's last leg may have run 2 chunks. Emitting that leg's counts in
+    a pytest-shaped tail would record about 200 tests as a green full suite --
+    the SAME false green the partial sentinel was built to stop, arriving by the
+    very route that makes stitching possible. Measured 2026-11-30 in its first
+    form: 48 passed of about 18,400 recorded as a GREEN FULL SUITE. So a
+    stitched run declares the SUMMED counts and the SUMMED duration, or it
+    declares nothing.
+    """
+    #: ★ THE LAST ROW PER INDEX WINS, AND THE FIRST VERSION OF THIS FUNCTION
+    #: TOOK THE FIRST -- A REAL DEFECT, FOUND BY READING THIS FIX RATHER THAN BY
+    #: A FAILING TEST, AND CONFIRMED ON 2 TOOLS. The ledger is APPEND-ONLY, so
+    #: one chunk may hold several rows at one source digest: a chunk that
+    #: aborted and was then re-run clean is the ordinary case, and it is exactly
+    #: the case his order of 2026-12-06 exists to serve.
+    #:
+    #: `coverage_gap` selects with `{r["index"]: r for r in mine ...}`, a dict
+    #: comprehension, so the LAST row wins there. This function skipped
+    #: `if idx in seen`, so the FIRST row won here. 2 selectors over the same
+    #: rows, disagreeing.
+    #:
+    #: MEASURED, producer `scripts/the_two_row_selectors_disagree_2026-12-06.py`:
+    #: z3 returns **sat** for a run the gap calls COMPLETE whose 2 selectors
+    #: give different totals, with a witness at gap_total 3 against
+    #: stitch_total 5; an exhaustive enumeration over the identical bounded
+    #: domain finds **815 of 1296 gap-empty states = 0.628858** disagreeing, and
+    #: the 2 routes agree on the verdict. So the record would have been declared
+    #: COMPLETE while its counts came from SUPERSEDED rows -- not a false green,
+    #: because it undercounts rather than over-claims, but a false RECORD, and
+    #: `resources/suite_record.json` is read downstream as the suite's size.
+    #:
+    #: LAST IS THE CORRECT RULE, not merely the matching one: a later row at the
+    #: same source state is a RE-RUN of that chunk and supersedes what it
+    #: replaces. Selecting first would pin the aborted attempt for ever.
+    #: Counts and elapsed are taken from the SAME selected row, so the recorded
+    #: duration cannot describe different runs from the recorded counts.
+    sel: dict = {}
+    for r in read_coverage(path):
+        if (r.get("population") != population
+                or r.get("chunk_size") != chunk_size
+                or r.get("n_chunks") != n_chunks
+                or r.get("digest") != digest):
+            continue
+        #: ★ THE INDEX RANGE IS GUARDED HERE TOO. `coverage_gap` intersects
+        #: against range(1, n_chunks+1), so an out-of-range row is invisible to
+        #: it -- but this function summed every row it matched, so a row at
+        #: index 0 or above n_chunks would INFLATE the recorded counts while the
+        #: gap still reported COMPLETE. 2 functions over 1 ledger must agree on
+        #: which rows exist, not only on which row wins. Found by an isolated
+        #: adversarial pass, 2026-12-06.
+        if not 1 <= r["index"] <= n_chunks:
+            continue
+        sel[r["index"]] = r
+    totals: dict = {}
+    el = 0.0
+    for r in sel.values():
+        for k, v in (r.get("counts") or {}).items():
+            totals[k] = totals.get(k, 0) + int(v)
+        el += float(r.get("elapsed") or 0.0)
+    return totals, len(sel), el
+
+
+def coverage_gap(*, n_chunks: int, chunk_size: int, population: str,
+                 digest: str, path: pathlib.Path | None = None) -> str:
+    """'' when coverage is COMPLETE at this source state; else WHY, and WHAT to
+    re-run.
+
+    THE PREDICATE IS COVERAGE, NOT INVOCATION SHAPE. It does not know or care
+    whether this leg was a resume, a selection or a first run -- only whether
+    every chunk of this population has a known outcome at this source state.
+    """
+    if n_chunks <= 0:
+        return "no chunks: nothing to be complete about"
+    mine = [r for r in read_coverage(path)
+            if r.get("population") == population
+            and r.get("chunk_size") == chunk_size
+            and r.get("n_chunks") == n_chunks]
+    here = {r["index"]: r for r in mine if r.get("digest") == digest}
+    wanted = set(range(1, n_chunks + 1))
+    unknown = sorted(i for i, r in here.items() if r.get("unknown"))
+    missing = sorted(wanted - set(here))
+    if not missing and not unknown:
+        return ""
+    bits = []
+    if unknown:
+        bits.append(
+            f"{len(unknown)} chunk(s) have UNKNOWN outcomes (aborted, hung or "
+            f"memory-bound): {_span(unknown)}")
+    if missing:
+        elsewhere = sorted({i for i in missing
+                            for r in mine if r["index"] == i})
+        bits.append(f"{len(missing)} of {n_chunks} chunk(s) have no outcome at "
+                    f"source digest {digest}: {_span(missing)}")
+        if elsewhere:
+            bits.append(
+                f"{len(elsewhere)} of those DID run, at a DIFFERENT source "
+                f"state. The source changed between legs, so their results "
+                f"describe a tree that no longer exists and they must be "
+                f"re-run. There is no shortcut: 149 of 169 suite chunks "
+                f"= 0.881657 hold a guard that builds its own subject set at "
+                f"runtime (producer "
+                f"scripts/can_a_resumed_suite_be_recorded_2026-12-06.py), so "
+                f"no diff can say which are unaffected.")
+    return "; ".join(bits)
+
+
+def _span(nums: list) -> str:
+    """`1-20, 47, 90-92` -- a reader needs to retype these."""
+    if not nums:
+        return "none"
+    out, start, prev = [], nums[0], nums[0]
+    for n in nums[1:] + [None]:
+        if n == prev + 1:
+            prev = n
+            continue
+        out.append(str(start) if start == prev else f"{start}-{prev}")
+        start = prev = n
+    return ", ".join(out)
+
+
 def main(argv: list | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     # `nargs="?"` IS DELIBERATE, and it is the same repair panel_brief_validate.py
@@ -293,6 +785,118 @@ _PROXY_VARS = ("HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy",
 #: named here is treated as outside the tripwire, the direction that does not
 #: spend. `claude_cli` is not a paid route and callers do not pass it.
 _TRIPWIRE_COVERED_APIS = frozenset({"openrouter", "deepseek", "google"})
+
+
+def codex_exec_coverage_enabled(environ=None) -> bool:
+    """Is the `codex_exec` coverage switch ON? It is OFF unless set.
+
+    Same falsy vocabulary as `panel_stale_ok` and `panel_reopen_ok`, and for the
+    same recorded reason: read as `bool(strip())`, `PANEL_STALE_OK=0` OVERRODE
+    the C1 refusal until 2026-12-06 (`frx:9c6575cb000e`). A switch that admits
+    a loosening must not be flipped on by the string "0".
+    """
+    import os as _os3
+    env = _os3.environ if environ is None else environ
+    return (env.get("CDSFL_CODEX_EXEC_COVERED", "").strip().lower()
+            not in _FALSY)
+
+
+def codex_exec_refusal_is_live() -> tuple[bool, str]:
+    """Does the orchestrator ACTUALLY refuse a `codex_exec` dispatch while the
+    paid tripwire marker is set? PROBED by calling it, never assumed.
+
+    ★ WHY THIS EXISTS -- `qs:366f5e4d1804`, raised by the `fable` seat as a
+    direct consequence of its own fix, in its words: "ChatGPT and Codex carry a
+    codex_exec secondary, so the dry-run arm is refused on a red suite record
+    again. I left codex_exec out of the covered set on purpose: the gate does
+    not probe the new dispatch refusal."
+
+    `_TRIPWIRE_COVERED_APIS` excludes `codex_exec` because `codex exec` is a
+    SUBPROCESS: the in-process `getaddrinfo` patch cannot see it, and it is the
+    SECONDARY route of ChatGPT and Codex, so the tripwire's own refusal of the
+    openrouter primary used to be caught by the runner and escalated onto the
+    unprotected route (`frx:844f741ac86e`). **That escalation was closed on
+    2026-12-06**: `bench/experiment_11_orchestrator.dispatch` now raises on the
+    `codex_exec` branch whenever the marker is set. The REASON for the exclusion
+    stopped being true; the exclusion did not. This probe is what tells the two
+    apart.
+
+    ★ IT PROBES RATHER THAN ADDING A NAME TO A LIST, for the reason this
+    module's own `paid_dispatch_is_impossible` already records: a marker can be
+    COPIED -- `functools.wraps` propagates `__dict__`, so any later wrapper
+    inherits the tripwire marker while refusing nothing -- and that was a live
+    billing hole found by a free seat. `execute-do-not-grep` applied to the
+    gate: trusting a frozenset here would be trusting a second copy of a fact
+    that lives in the orchestrator.
+
+    ★ THE PROBE CANNOT ITSELF DISPATCH, which is the whole safety argument.
+    If the refusal has been removed, `dispatch` would fall through to
+    `call_codex` and reach a real vendor through a subprocess -- a probe that
+    bills is worse than no probe. So `call_codex` is replaced by a sentinel for
+    the probe's duration and restored in a `finally`. The 2 outcomes are then
+    disjoint and neither reaches a vendor: the orchestrator's own RuntimeError
+    means COVERED, and the sentinel firing means NOT COVERED.
+
+    ★ IT FAILS CLOSED. It never imports the orchestrator: it probes only a
+    module already present in `sys.modules`, because the launchers that call
+    the gate have imported it already. Absent, unprobeable or unexpected means
+    NOT covered, which is the direction that does not spend.
+    """
+    import sys as _sys
+    import types as _types
+
+    mod = (_sys.modules.get("experiment_11_orchestrator")
+           or _sys.modules.get("bench.experiment_11_orchestrator"))
+    if mod is None:
+        return False, ("the orchestrator module is not loaded in this process, "
+                       "so its codex_exec refusal cannot be probed")
+    dispatch = getattr(mod, "dispatch", None)
+    if not callable(dispatch):
+        return False, ("the orchestrator exposes no callable `dispatch`, so its "
+                       "codex_exec refusal cannot be probed")
+    if not hasattr(mod, "call_codex"):
+        return False, ("the orchestrator exposes no `call_codex` to neutralise, "
+                       "so the probe could reach a vendor and is refused")
+
+    class _ProbeReachedTheVendor(Exception):
+        pass
+
+    def _sentinel(*_a, **_k):
+        raise _ProbeReachedTheVendor(
+            "dispatch fell through to call_codex: the codex_exec branch did "
+            "not refuse")
+
+    cfg = _types.SimpleNamespace(
+        api="codex_exec", label="__suite_record_probe__", model_id=None,
+        timeout=1, max_retries=0, extra_body=None, secondary_api=None,
+    )
+    original = mod.call_codex
+    try:
+        mod.call_codex = _sentinel
+        dispatch(cfg, "probe", "", False, False, False)
+    except RuntimeError as exc:
+        #: ★ BOTH TOKENS, since 2026-12-07 (fable seat). The tripwire's OWN
+        #: resolver refusal also says "PAID DISPATCH", so a `dispatch` that
+        #: touches a paid host BEFORE reaching its codex_exec branch read as a
+        #: working branch refusal. Only the branch's own message names
+        #: `codex_exec`. Reproduced by the seat before the repair was written.
+        if "PAID DISPATCH" in str(exc) and "codex_exec" in str(exc):
+            return True, ("the orchestrator's codex_exec branch was PROBED and "
+                          "refuses while the tripwire marker is set, so the "
+                          "subprocess route cannot reach a vendor")
+        return False, (f"the codex_exec branch raised {type(exc).__name__} "
+                       f"rather than the tripwire's own refusal, so it is not "
+                       f"evidence of a working refusal")
+    except _ProbeReachedTheVendor as exc:
+        return False, str(exc)
+    except Exception as exc:                                       # noqa: BLE001
+        return False, (f"the codex_exec probe raised {type(exc).__name__}, so "
+                       f"the refusal is not demonstrated")
+    else:
+        return False, ("the codex_exec branch returned without refusing, so the "
+                       "subprocess route is not covered")
+    finally:
+        mod.call_codex = original
 #: The values that mean "off" for an override variable. `os.environ.get(name)`
 #: is truthy for "0", so `RUNNER_SUITE_UNCHECKED=0` AUTHORISED a paid dispatch
 #: on a red record until 2026-12-06.
@@ -386,7 +990,56 @@ def paid_dispatch_is_impossible(paid_apis=None) -> tuple[bool, str]:
             return False, ("the tripwire marker is set, but the caller named no "
                            "dispatch routes, so a subprocess route cannot be "
                            "ruled out")
-        _outside = sorted({str(a) for a in paid_apis if a} - _TRIPWIRE_COVERED_APIS)
+        _covered = set(_TRIPWIRE_COVERED_APIS)
+        #: ★ `codex_exec` joins the covered set ONLY on a demonstrated refusal,
+        #: never on a name in a list -- AND ONLY WHEN THE SWITCH IS ON, which it
+        #: is NOT by default. qs:366f5e4d1804, and the switch is the honest form
+        #: of that still-open question.
+        #:
+        #: WHY IT IS OFF. Admitting `codex_exec` is a LOOSENING: it lets a round
+        #: naming 4 paid seats proceed on a RED suite record. Executed
+        #: 2026-12-07, it makes `test_the_spend_gate_sees_every_route_2026-12-06
+        #: ::test_a_codex_exec_secondary_route_is_refused` FAIL -- a COMMITTED
+        #: guard, on the 378-file commit board, asserting the opposite. Landing
+        #: the loosening would have recorded the board RED for a reason no entry
+        #: named, and weakening that guard to match is what the integrity rules
+        #: forbid. The `cc2` seat found the contradiction and refused to touch
+        #: the test; it was reproduced here before this switch was written.
+        #:
+        #: WHY THE PROBE IS KEPT RATHER THAN REVERTED. It is BUILT, TESTED and
+        #: exercised by 13 cases plus 5 red mutations, and the question it
+        #: answers is his. Deleting it would throw away the measurement that
+        #: makes his ruling an informed one; defaulting it off costs nothing and
+        #: changes no gate. This is the pattern the 2026-11-26 domain-cut batch
+        #: settled on: RESOLVE unconditionally, ACT opt-in, and record the
+        #: divergence so the gap is visible rather than latent.
+        #:
+        #: AND A SECOND SPAWN SITE IS STILL UNPROBED, which is its own reason to
+        #: wait: `cc2` traced `bench/decomposed_dispatch._decomposed_codex`
+        #: spawning `codex exec` with no tripwire check, reachable from
+        #: `reference_runner_v3`'s `_multiturn_fallback` when a seat carries
+        #: `codex_exec` as its PRIMARY. No shipped config does today, so it is
+        #: latent -- but this probe certifies a ROUTE having tested 1 SITE, and
+        #: that is the "second copy of a fact" shape its own docstring warns of.
+        _codex_ok, _codex_why = codex_exec_refusal_is_live()
+        if _codex_ok and codex_exec_coverage_enabled():
+            _covered.add("codex_exec")
+        elif _codex_ok:
+            _codex_why = ("the codex_exec refusal was PROBED and is live, but "
+                          "coverage is OFF by default pending his ruling on "
+                          "qs:366f5e4d1804; set CDSFL_CODEX_EXEC_COVERED=1 to "
+                          "admit it")
+        _outside = sorted({str(a) for a in paid_apis if a} - _covered)
+        #: ★ NOT `and not _codex_ok`, corrected 2026-12-07 by this change's own
+        #: new test. With the probe LIVE and the switch OFF, `_codex_ok` is
+        #: True, so that guard skipped the specific reason and the caller was
+        #: told the generic "runs outside this process" -- a CORRECT refusal
+        #: reported for a FALSE cause, which is `a fail-safe must not be
+        #: recorded as a fact`. `_codex_why` now carries the right sentence in
+        #: both states, so the condition does not need to know which.
+        if _outside == ["codex_exec"]:
+            return False, (f"the tripwire marker is set, but the codex_exec "
+                           f"subprocess route is not covered: {_codex_why}")
         if _outside:
             return False, (f"the tripwire marker is set, but route(s) {_outside} "
                            f"run outside this process, where the in-process "

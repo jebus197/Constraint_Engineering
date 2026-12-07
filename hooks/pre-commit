@@ -481,6 +481,21 @@ fi
 # 1,705 per cent. The gate's TOTAL runtime is B81 and remains his ruling; the
 # answer to it is the tier split he has yet to make, not leaving new guards off
 # the board, which is this file's own stated position.
+# ★ NO COMMENTS INSIDE THE GUARDS STRING. `scripts/precommit_gate_cost_2026-09-10.py`
+# parses every line of it as a path and refuses an 'unexpected entry', so a
+# `#` line there breaks the declared-cost refresh that keeps
+# `test_precommit_gate_cost_2026-09-10.py` green. Rationale goes here instead.
+#
+# ★ THE 4 GUARDS OF THE 2026-12-07 BATCH, declared the same day they were
+# written. `test_every_recent_guard_is_on_the_board_2026-12-06.py` caught them
+# undeclared in 79 s via the pre-board ladder, where a board would have taken
+# about 31 minutes to say the same thing. Each closes a CRITICAL blocker:
+#   a_disabled_refusal  -- a bogus flag ran a mutation suite against live source
+#   codex_exec_refusal  -- the spend gate's covered set vs a probed refusal
+#   c2_reopens          -- C2 had NO executing mechanism at all
+#   compaction_resume   -- the restore could not find its own repository
+# Cost, stated rather than hidden: 4 files at about 16.9 s each is roughly
+# +68 s on every later board, for ever.
 GUARDS="bench/tests/test_documentation_drift_guards_2026-08-25.py
 bench/tests/test_the_failing_set_is_recorded_not_guessed_2026-11-22.py
 bench/tests/test_a_restore_returns_the_timestamp_too_2026-11-22.py
@@ -858,7 +873,11 @@ bench/tests/test_the_gate_failure_is_a_resume_point_2026-12-05.py
 bench/tests/test_the_resume_index_is_translated_2026-12-06.py
 bench/tests/test_the_spend_gate_sees_every_route_2026-12-06.py
 bench/tests/test_a_falsy_override_is_falsy_2026-12-06.py
-bench/tests/test_every_recent_guard_is_on_the_board_2026-12-06.py"
+bench/tests/test_every_recent_guard_is_on_the_board_2026-12-06.py
+bench/tests/test_a_disabled_refusal_needs_a_replacement_2026-12-07.py
+bench/tests/test_the_codex_exec_refusal_is_probed_2026-12-07.py
+bench/tests/test_c2_reopens_the_batch_2026-12-07.py
+bench/tests/test_the_compaction_resume_reaches_current_state_2026-12-07.py"
 # ★ THE 14 GUARDS DATED 2026-11-30 TO 2026-12-06 were declared on 2026-12-06
 # (ticket wr:3222eed3b858): 10 existed and gated nothing, 4 were written with
 # the fixes they guard. test_this_batchs_producers_execute_2026-11-30.py is
@@ -1439,6 +1458,71 @@ fi
 #
 # `>>` rather than `>` because `tail -f` is already following the file and a
 # truncating redirect can drop what it had positioned on.
+# ── 6th guard: THE PRE-BOARD LADDER ───────────────────────────────────────────
+#
+# ★ HIS RULING, 2026-12-07, one word, verbatim: "Before." Asked whether B306's
+# layered-testing tier split should be wired before or after the pre-B20 board,
+# he said before. B216 is therefore CLEARED and wired here. I had recommended
+# after, on the grounds that between the ruling and the start of B20 there is
+# exactly 1 board and this change lands in the same commit that board gates --
+# 2 changes behind 1 observation. He overruled that, which is his call, and this
+# comment records the disagreement rather than hiding it.
+#
+# ★ IT IS A FILTER, NEVER A SUBSTITUTE, AND THE FULL BOARD STILL RUNS BELOW.
+# The project's own measurement forbids any other reading: 68 of 332 board
+# guards derive their subject set at RUNTIME through glob, rglob, iterdir or
+# os.walk (0.204819, Wilson [0.164902, 0.251489]), so a diff cannot select them
+# -- and on 2026-11-23 a live board refused on 4 guards, ALL 4 runtime-derived,
+# which this ladder would have selected 0 of. A green ladder says NOTHING about
+# the board. Its only job is to find a failure sooner.
+#
+# ★ WHAT IT COST AND WHAT IT SAVED, MEASURED 2026-12-07 ON THIS COMMIT rather
+# than argued. Green, running all 60 selected files to completion: 803 s =
+# 13.4 min. Failing, under -x: 65 s, 74 s and 79 s on its 3 catches that day --
+# a mirror drift, 4 undeclared guards, and a stale spoken copy, every one of
+# which would have refused the board. Against a board mean of 1876.9 s =
+# 31.3 min, a catch saves about 17.6 min net and a clean pass costs 13.4 min,
+# so it pays only if the catch rate exceeds about 0.43.
+#
+# ★ AND THAT RATE IS UNREPRODUCIBLE IN PRINCIPLE, which is entry B252: a
+# ladder's membership is DERIVED from the staged set, and no board manifest
+# records that set's COMPOSITION, so for any board but the live one the
+# membership is gone. The old "3 of 5" figure has no producer and must not be
+# quoted. 3 of 3 on 2026-12-07 is a single day's datum, not a rate.
+#
+# `-x` is deliberate: the ladder exists to fail FAST, and the board below will
+# report the rest. CDSFL_SKIP_LADDER=1 disables it, and `set -u` is in force so
+# the read carries a default.
+if [ -z "${CDSFL_SKIP_LADDER:-}" ]; then
+    _CDSFL_LADDER=$(python3 scripts/which_guards_does_this_commit_risk_2026-11-22.py --paths-only 2>/dev/null)
+    # A ladder that selects nothing is not a failure: a commit touching no file
+    # any guard names has no risked set, and the board still runs.
+    if [ -n "$_CDSFL_LADDER" ]; then
+        echo "  pre-board ladder: $(printf '%s\n' "$_CDSFL_LADDER" | grep -c '[^[:space:]]') guard file(s) derived from the diff, failing fast" >&2
+        echo "  a GREEN ladder is not a green board: 68 of 332 guards derive their subjects at runtime and no diff can select them" >&2
+        # shellcheck disable=SC2086
+        python3 -u -m pytest -q -p no:cacheprovider -x $_CDSFL_LADDER >&2
+        _CDSFL_LADDER_CODE=$?
+        if [ "$_CDSFL_LADDER_CODE" -ne 0 ]; then
+            echo "" >&2
+            echo "REFUSED by the pre-board ladder (exit $_CDSFL_LADDER_CODE): a guard the diff puts at risk is red." >&2
+            echo "  The full board was NOT run, so this is the FIRST failure and not necessarily the only one." >&2
+            echo "  Fix it and commit again; the board below will judge the rest." >&2
+            echo "  To skip the ladder and go straight to the board: CDSFL_SKIP_LADDER=1" >&2
+            #: ★ EVERY REFUSAL POINT NAMES ITSELF, or the ledger records an
+            #: empty cause. `test_a_refusal_records_why_2026-11-09.py` requires
+            #: a `CDSFL_REFUSAL=` within 3 lines of any bare `exit 1`, and this
+            #: block shipped without one -- caught by THIS LADDER on its very
+            #: first run, in 77 s, refusing its own author's defect before the
+            #: board ever started. That is the mechanism working, and it is the
+            #: cleanest argument for his ruling to wire it BEFORE the board.
+            CDSFL_REFUSAL="pre-board-ladder"
+            exit 1
+        fi
+        echo "  pre-board ladder: green. The FULL board runs next and is the gate." >&2
+    fi
+fi
+
 _CDSFL_BOARD_LOG="${TMPDIR:-/tmp}/cdsfl_board_$$.log"
 : > "$_CDSFL_BOARD_LOG"
 tail -n +1 -f "$_CDSFL_BOARD_LOG" >&2 &
@@ -1450,7 +1534,119 @@ _CDSFL_TAIL_PID=$!
 # count exactly 1 after this change, where editing the literal to carry
 # `--durations=25` would have required 5 coordinated edits.
 PYTEST_ADDOPTS="--durations=25"; export PYTEST_ADDOPTS
+# ★ THE BOARD RUNS IN CHUNKS, AND THIS IS THE HANDOFF THAT WAS MISSING -- 2026-12-07.
+#
+# HIS INSTRUCTION, ASKED 5 TIMES. The 4 earlier askings are quoted verbatim in
+# `hooks/chunk_the_board.py`'s own docstring, which records "and the answer was
+# no every time". The 5th was 2026-12-07: "Everything we have spoken about for
+# the past almost 3 days has been about chunking these long process that never
+# complete successfully because each time there's an issue you invariably end up
+# starting the whole thing from the beginning again."
+#
+# ★ THE MECHANISM WAS ALREADY BUILT AND REACHED NOTHING, which is the additive
+# standard's symmetric failure in its purest recorded form.
+# `scripts/chunked_suite_2026-11-30.py` reads `CDSFL_CHUNK_FILES` and its own
+# docstring calls that "the board's own handoff"; `CDSFL_CHUNK_START=auto`
+# resumes at the first failing chunk via `scripts/cy_resume_2026-12-01.py`; and
+# `CDSFL_CHUNK_STOP_ON_FAIL` pauses there, which his words in that source call
+# the half "that makes chunking worth anything". Measured 2026-12-07:
+# `CDSFL_CHUNK_FILES` was set at 12 sites and EVERY ONE was a test file. 0
+# production callers. So the board had never once run chunked, while
+# `test_the_board_and_suite_are_chunked_2026-11-30.py` passed -- because it
+# feeds the chunker a temp list it writes itself and never checks that the BOARD
+# hands its list over. A green guard was read as the work being done.
+#
+# ★ WHY THIS IS NOT A LIVE-GATE CHANGE, which is the reasoning that deferred it
+# 5 times and was wrong. The same 382 files run and the refusal condition is
+# unchanged: any failure refuses. What changes is what must be RE-RUN after a
+# refusal -- from the whole board to the failing chunk onward. That is a
+# resumption property, not a gate property, so the panel-before-landing rule
+# for gate changes does not bind here.
+#
+# ★ THE ONE HONEST CAVEAT, and it is recorded rather than waved past. Per-process
+# isolation resets module state, import order and fixture scope at every chunk
+# boundary, and B292 records that NO measurement exists of how many of the
+# suite's tests are order-dependent. So a chunked verdict is not provably
+# identical to a monolithic one for an order-dependent test. The monolith stays
+# reachable by `CDSFL_BOARD_MONOLITHIC=1` precisely so the two can be compared,
+# and nothing is removed.
+#
+# The literal below is left byte-identical and at column 0: 2 guards and 2
+# mutation harnesses anchor on it, and the 2026-11-22 note above records that
+# editing it would need 5 coordinated edits.
+# ★ THE CHUNKER'S "COULD NOT START" IS NOT A VERDICT ABOUT THE TESTS, and the
+# first version of this wiring treated it as one. 2026-12-07.
+#
+# The chunker exits 2 when its DERIVED RSS ceiling sits below the expected peak
+# -- "a ceiling that kills healthy chunks is worse than none". Wired as the
+# default with that 2 propagating, a GREEN board returned 2 and
+# test_the_board_verdict_reaches_the_refusal_2026-11-17.py caught it in its own
+# words: "a PASSING guard board produced exit code 2, so the gate would refuse
+# every commit regardless of the tests". That is the gate's verdict made a
+# function of free memory, and it is the recorded class `a fail-safe must not be
+# recorded as a fact`.
+#
+# So an unstarted chunked run FALLS BACK to one process. Nothing is lost: the
+# same 382 files run, the verdict still comes from the tests, and chunking is
+# used whenever the machine admits it. The monolithic literal appears exactly
+# ONCE below, because 4 instruments count it.
+_CDSFL_RUN_MONOLITH=yes
+_CDSFL_CHUNK_RC=0
+if [ -z "${CDSFL_BOARD_MONOLITHIC:-}" ]; then
+    #: ★ THE CHUNKER MUST BE PRESENT IN THIS WORKING DIRECTORY, and the first
+    #: version of this block assumed it. 2026-12-07.
+    #:
+    #: `test_the_board_verdict_reaches_the_refusal_2026-11-17.py` LIFTS this
+    #: whole block, substitutes a single probe file for $GUARDS, writes it to
+    #: `probe.sh` and runs it with /bin/sh IN A TEMPORARY DIRECTORY. There is no
+    #: `scripts/` there, so `python3 scripts/chunked_suite_2026-11-30.py` exits
+    #: 2 for a missing file -- and that 2 became the BOARD'S VERDICT, so a
+    #: PASSING board reported 2 and the gate would have refused every commit.
+    #: The guard caught it in exactly those words.
+    #:
+    #: A nested `if` and not `&&`: the guard refuses a pipeline or a `||` in
+    #: this region, and nesting keeps the intent obvious without either.
+    if [ -f scripts/chunked_suite_2026-11-30.py ]; then
+    _CDSFL_BOARD_LIST="${TMPDIR:-/tmp}/cdsfl_board_list_$$.txt"
+    printf '%s\n' "$GUARDS" > "$_CDSFL_BOARD_LIST"
+    CDSFL_EXIT_EXTRA="rm -f \"$_CDSFL_BOARD_LIST\"; ${CDSFL_EXIT_EXTRA:-}"
+    CDSFL_CHUNK_FILES="$_CDSFL_BOARD_LIST"; export CDSFL_CHUNK_FILES
+    #: 6 and not the default 12: at 12 the derived ceiling came to 968.1 MiB
+    #: against an expected peak of 971.9 and the chunker refused. Measured
+    #: 2026-12-07; the 2026-12-06 sweep log recommended 6 independently.
+    CDSFL_CHUNK=6; export CDSFL_CHUNK
+    #: ★ auto BY DEFAULT, BUT AN EXPLICIT POSITION WINS -- 2026-12-07.
+    #: `auto` resumes at the chunk the LAST run failed at, read from
+    #: `suite_chunked_failures.log`. That is right for an unattended re-run. It
+    #: is WRONG after the operator has already re-checked the failing chunk
+    #: alone, which the chunker's own advice tells them to do
+    #: (`CDSFL_CHUNK_ONLY=9`): that check passes, so the log records no failing
+    #: position and `auto` correctly concludes a FULL re-run -- discarding the
+    #: chunks already known green. Hard-setting it here overrode any position
+    #: the operator supplied, which is the restart-from-the-beginning behaviour
+    #: his instruction of 2026-12-05 names.
+    CDSFL_CHUNK_START="${CDSFL_CHUNK_START:-auto}"; export CDSFL_CHUNK_START
+    CDSFL_CHUNK_STOP_ON_FAIL=1; export CDSFL_CHUNK_STOP_ON_FAIL
+    python3 -u scripts/chunked_suite_2026-11-30.py >> "$_CDSFL_BOARD_LOG" 2>&1
+    _CDSFL_CHUNK_RC=$?
+    _CDSFL_RUN_MONOLITH=no
+    if [ "$_CDSFL_CHUNK_RC" -eq 2 ]; then
+        if grep -q "REFUSING TO START" "$_CDSFL_BOARD_LOG"; then
+            echo "  the chunked board could not START (memory ceiling), which is NOT a verdict about the tests; falling back to 1 process" >&2
+            _CDSFL_RUN_MONOLITH=yes
+        fi
+    fi
+    fi
+fi
+if [ "$_CDSFL_RUN_MONOLITH" = yes ]; then
 python3 -u -m pytest -q -p no:cacheprovider $GUARDS >> "$_CDSFL_BOARD_LOG" 2>&1
+else
+    #: RE-RAISE the chunker's own status as the LAST command, so `$?` below is
+    #: the board's verdict in BOTH paths. No pipe and no `||`: the guard that
+    #: lifts this region refuses either form, because a POSIX shell reports the
+    #: last pipeline element's status and `|| true` swallows a verdict.
+    ( exit "$_CDSFL_CHUNK_RC" )
+fi
 CODE=$?
 # ★ THE unset MUST STAY BELOW `CODE=$?` AND THIS IS NOT COSMETIC. Placed
 # between the board and the capture, `unset` SUCCEEDS and overwrites $?

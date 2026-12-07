@@ -71,8 +71,16 @@ REPO = pathlib.Path("/Users/georgejackson/Developer_Projects/Constraint_Engineer
 #: live in scripts/ AS A TRACKED FILE, so every chunked run dirtied the tree
 #: it was measuring, and tree_clean_at_record_time was then false at the
 #: moment of recording -- weakening the artefact the B20 gate reads.
-OUT  = (pathlib.Path(__file__).resolve().parent.parent
-        / ".cdsfl_tmp" / "suite_chunked_v2.log")
+#: ★ THE LOG PATH HONOURS `CDSFL_CHUNK_LOGDIR`, added 2026-12-06 after an
+#: isolated adversarial pass CONFIRMED that this was a single fixed path: every
+#: invocation overwrote it, so a GUARD that drives this runner as a subprocess
+#: would clobber a real sweep's log mid-sweep. The behavioural stitch test added
+#: the same day does exactly that. The DEFAULT is unchanged, so no existing
+#: reader of `.cdsfl_tmp/suite_chunked_v2.log` moves.
+_OUT_DIR = os.environ.get("CDSFL_CHUNK_LOGDIR", "").strip()
+OUT  = ((pathlib.Path(_OUT_DIR) if _OUT_DIR
+         else pathlib.Path(__file__).resolve().parent.parent / ".cdsfl_tmp")
+        / "suite_chunked_v2.log")
 
 CHUNK        = int(os.environ.get("CDSFL_CHUNK", "12"))
 #: CDSFL_CHUNK_START=auto RESOLVES THE RESUME POINT ITSELF, added 2026-12-01.
@@ -356,7 +364,10 @@ _TIME_CAP_MULTIPLE = 3.0
 try:                                                    # pragma: no cover
     sys.path.insert(0, str(REPO / "scripts"))
     from suite_record import (COMPLETE_SENTINEL,        # noqa: PLC0415
-                              PARTIAL_SENTINEL)
+                              PARTIAL_SENTINEL,
+                              GitUnavailable, append_coverage,
+                              coverage_gap, population_digest,
+                              source_digest, stitched_counts)
 except ImportError:                                     # pragma: no cover
     #: FAIL CLOSED. Without the recorder's definitions this runner cannot state
     #: whether its result is recordable, so it declares every run PARTIAL rather
@@ -364,10 +375,34 @@ except ImportError:                                     # pragma: no cover
     PARTIAL_SENTINEL = "CDSFL_PARTIAL_RUN=1"
     COMPLETE_SENTINEL = PARTIAL_SENTINEL
 
+    #: The COVERAGE half fails closed the same way: with no ledger reader this
+    #: runner cannot know what earlier legs covered, so it states a gap rather
+    #: than assume one does not exist. `append_coverage` becomes a no-op, which
+    #: is correct -- a row nothing can read is worse than no row.
+    def append_coverage(**_kw):                         # noqa: ARG001
+        return None
+
+    def coverage_gap(**_kw):                            # noqa: ARG001
+        return ("suite_record could not be imported, so no coverage ledger "
+                "could be read: this run speaks only for the chunks it ran")
+
+    def population_digest(_paths):
+        return "unknown"
+
+    class GitUnavailable(RuntimeError):
+        pass
+
+    def source_digest():
+        raise GitUnavailable("suite_record could not be imported")
+
+    def stitched_counts(**_kw):                         # noqa: ARG001
+        return {}, 0, 0.0
+
 
 def aggregate_lines(parts: str, total_el: float, n_runs: int, *,
                     partial: bool, only: tuple = (), start: int = 1,
-                    unknown: bool = False) -> list:
+                    unknown: bool = False, why: str = "",
+                    covered: int = 0) -> list:
     """The tail lines a finished run emits, as a PURE function.
 
     ★ WHY THIS IS A SEPARATE FUNCTION. These lines used to be emitted inline at
@@ -391,7 +426,13 @@ def aggregate_lines(parts: str, total_el: float, n_runs: int, *,
         #: selection and a resume are DELIBERATE; an abort, a hang or a memory
         #: bound is a run that did not finish, and the 2 read very differently
         #: to whoever has to decide what to re-run.
+        #: ★ THE REASON IS NOW THE COVERAGE GAP ITSELF, not a guess from the
+        #: invocation's shape. `why` names the missing chunks and, when the
+        #: source changed between legs, says which ran against a tree that no
+        #: longer exists -- so a reader knows exactly what to re-run instead of
+        #: being told "part of the range was selected" and restarting from 1.
         out.append("PARTIAL BECAUSE: " + (
+            why if why else
             "chunks aborted, hung or were memory-bound, so some outcomes are "
             "UNKNOWN" if unknown else
             "only part of the chunk range was selected or resumed"))
@@ -414,14 +455,180 @@ def aggregate_lines(parts: str, total_el: float, n_runs: int, *,
         #: misdescription this declaration exists to remove, committed
         #: inside the fix for it. Caught by running it.
         _set = os.environ.get("CDSFL_CHUNK_FILES", "").strip()
+        #: ★ THE DECLARATION NAMES THE COVERED TOTAL, NOT THIS LEG'S COUNT.
+        #: `n_runs` is how many chunks THIS process ran; `covered` is how many
+        #: chunks of the population have a known outcome at this one source
+        #: state, across every leg. A stitched run whose last leg ran 2 chunks
+        #: must not declare itself "full suite in 2 chunk(s)".
+        _tot = covered or n_runs
+        _how = (f"  # full suite in {_tot} chunk(s)"
+                + (f", STITCHED across legs at 1 source state "
+                   f"(this leg ran {n_runs})" if covered and covered != n_runs
+                   else ""))
         out.append("CDSFL_RUN_COMMAND: python3 "
                    "scripts/chunked_suite_2026-11-30.py"
                    + (f"  # CDSFL_CHUNK_FILES={_set} "
-                      f"({n_runs} chunk(s), NOT the full suite)"
-                      if _set else f"  # full suite in {n_runs} chunk(s)"))
-        out.append(f"CHUNKED AGGREGATE of {n_runs} real pytest runs:")
+                      f"({_tot} chunk(s), NOT the full suite)"
+                      if _set else _how))
+        out.append(f"CHUNKED AGGREGATE of {_tot} real pytest runs:")
         out.append(f"{parts} in {total_el:.2f}s")
     return out
+
+
+def current_digest() -> str | None:
+    """The source state now, or None when it cannot be determined.
+
+    ★ None IS NOT A DIGEST AND MUST NEVER BE USED AS ONE. `_git` used to
+    discard git's exit code, so a failed call returned "" and the digest
+    collapsed to the fixed sha256 of a single newline -- identical on every
+    machine and every tree, which is fail-OPEN: a sweep on an unknown tree would
+    stitch into a sweep on a known one. CONFIRMED by an isolated adversarial
+    pass, 2026-12-06. `source_digest` now RAISES, and every caller here treats
+    None as a reason to declare the sweep PARTIAL.
+    """
+    try:
+        return source_digest()
+    except (GitUnavailable, OSError):
+        return None
+
+
+def child_env() -> dict:
+    """The environment a chunk's test runner must inherit.
+
+    ★ FOUND BY THE FREE PANEL, SEAT `fable`, 2026-12-06, AND IT IS A REAL GAP
+    BETWEEN THE 2 ROUTES. `suite_record.COMMAND` is
+    `python3 -m pytest bench/tests/ -q --netguard-strict`, and this runner
+    launched `pytest -q --no-header` with nothing equivalent. The seat probed it
+    with 1 test that attempts an outbound call and swallows the error: as this
+    runner invoked it, `1 passed`; as the recorded command invokes it,
+    `1 passed, 1 error`. So a chunked sweep could be GREEN where the suite the
+    record stands for is RED.
+
+    THE ENV VARIABLE IS THE EXISTING ROUTE, NOT AN INVENTED ONE, and that was
+    checked in the source rather than taken on the seat's word:
+    `bench/tests/conftest.py` computes
+    `_STRICT = os.environ.get("CDSFL_NETGUARD_STRICT") == "1" or
+    "--netguard-strict" in sys.argv`. The variable is used rather than the flag
+    because the flag exits 4 on a `CDSFL_CHUNK_FILES` population outside
+    `bench/tests/`, which the board's own handoff uses.
+
+    EXPECT THIS TO TURN SOME CHUNKS RED, and that is the point: they are reds
+    the monolithic command already reports and the chunked route was silently
+    missing.
+    """
+    env = dict(os.environ)
+    env["CDSFL_NETGUARD_STRICT"] = "1"
+    return env
+
+
+#: pytest's own stop banner, LINE-SCOPED. The seats proposed a DOTALL pattern
+#: spanning `!!!...Exit...!!!`; over a chunk's whole output that can match across
+#: unrelated regions, so the form here anchors to a single line and requires one
+#: of pytest's OWN stop words rather than any banner at all. A test that happens
+#: to print exclamation marks must not make its chunk permanently unknown --
+#: that is the over-refusal shape already ticketed for the `Timeout` substring.
+_STOP_NOTICE = re.compile(
+    r"^!{3,}.*(?:Exit|Interrupted|stopping after|KeyboardInterrupt"
+    r"|NO TESTS RAN).*!{3,}\s*$", re.M | re.IGNORECASE)
+
+
+def session_ended_early(out: str) -> bool:
+    """Did pytest print its own notice that it STOPPED rather than finished?
+
+    ★ BOTH FREE SEATS REFUTED MY PREVIOUS FIX BY THE SAME ROUTE, 2026-12-06,
+    joint round `chunked_recordability_2026-12-06_joint`. `pytest.exit()` takes
+    a `returncode`, so the exit code is CALLER-CHOSEN and is NOT pytest's
+    verdict on whether the session completed. Reproduced here: a file holding a
+    pass, `pytest.exit("stopping", returncode=0)` and an `assert False` exits
+    **0** with the summary `1 passed` while the failing test never runs --
+    `chunk_outcome_is_unknown(0, 0)` called that a KNOWN GREEN.
+
+    ★ AND MY JUSTIFICATION FOR THAT FIX WAS A CATEGORY ERROR, WHICH IS THE PART
+    WORTH REMEMBERING. I wrote that the predicate "disagrees with the truth on 0
+    of 18 pairs". The figure was true. The domain was (exit code x red count) --
+    THE PREDICATE'S OWN INPUTS -- so a counterexample outside those inputs could
+    not appear in it. An enumeration over a predicate's inputs cannot test the
+    predicate's SUFFICIENCY.
+
+    ★ WHY THIS IS COMPOSED WITH THE EXIT CODE AND NOT A REPLACEMENT FOR IT, and
+    this is `composability-requires-a-measurement` met rather than asserted.
+    Producer: `scripts/neither_the_exit_code_nor_the_notice_alone_2026-12-06.py`,
+    over 8 REAL pytest sessions with truth taken from an independent oracle --
+    a separate `--collect-only` pass, so the oracle shares no input with either
+    predicate. Measured: **the exit code alone is wrong on 3 of 8, all
+    UNDER-refusing; this notice alone is wrong on 1 of 8; the 2 together are
+    wrong on 0 of 8.** Each part alone misses something the other catches: the
+    code misses `returncode=0`, `returncode=1` after a failure and `-x` stopping
+    early, while the notice misses a session that collected no tests at all.
+    """
+    return bool(_STOP_NOTICE.search(out or ""))
+
+
+def chunk_outcome_is_unknown(rc: int, red: int) -> bool:
+    """Did this chunk's test runner fail to deliver a VERDICT on every test?
+
+    ★ FOUND BY THE FREE PANEL, SEAT `fable`, 2026-12-06, AND IT IS THE BATCH
+    FALSIFIER THE BRIEF ASKED FOR. The abort test was
+    `"(no summary" in summary or "Timeout" in res["out"]` and nothing else.
+    `res["rc"]` was PRINTED on the next line and read by no decision at all.
+
+    THE ROUTE, reproduced independently before the fix was adopted: a test that
+    calls `pytest.exit()` -- or a SIGINT to the child -- ends the session early.
+    The runner then exits **2** while printing a GREEN summary, and every test
+    after that point never runs. Executed: a file holding a pass, a
+    `pytest.exit`, and an `assert False` prints `1 passed in 0.26s` at rc=2. The
+    chunk was recorded `unknown=False`, the stitch completed, and `record()`
+    derived exit code 0 -- a green full-suite record whose red test never ran.
+
+    ★ AND THE SEAT'S OWN PREDICATE WAS INCOMPLETE, which is why a panel proposal
+    is tested before adoption. It proposed `rc != 0 and red == 0`. Enumerated
+    over pytest's 6 documented exit codes against red counts 0, 1 and 7, that
+    disagrees with the truth on **10 of 18** pairs, every one UNDER-refusing: a
+    session interrupted AFTER a failure has red > 0, so their form calls it a
+    KNOWN outcome although the tests after the interrupt never ran.
+
+    THE RULE HERE: pytest 0 and 1 are its only verdicts about a COMPLETED
+    session. 2 interrupted, 3 internal error, 4 usage error and 5 no-tests-
+    collected all mean the session did not complete, so a collected test may not
+    have run. A known outcome is therefore rc 0 with no reds, or rc 1 with at
+    least 1 red. Everything else is UNKNOWN. That form disagrees with the truth
+    on 0 of 18.
+
+    IT DOES NOT OVER-REFUSE: an ordinary red chunk is rc 1 with reds and stays a
+    KNOWN red, so it still counts toward coverage and still records as red.
+    """
+    if rc == 0:
+        return red != 0          # a contradiction: green exit, red counts
+    if rc == 1:
+        return red == 0          # failed, but the summary shows nothing
+    return True                  # 2, 3, 4, 5: the session did not complete
+
+
+def unknown_outcome(before: tuple, after: tuple) -> bool:
+    """Did THIS chunk end with an outcome nobody knows?
+
+    ★ EXTRACTED 2026-12-06 SO THE CALL SITE CAN BE GUARDED AT ALL, and the
+    reason is a measurement rather than taste. The derivation lived inline as
+    `unknown=(len(aborted), len(hung), len(membound)) != _snap`, and
+    `scripts/the_partial_suite_mutations_2026-11-30.py` showed by execution that
+    replacing it with `unknown=False` was caught by 0 tests -- 1 hole in 20
+    mutations, and the one that matters most, because an aborted chunk counted
+    as covered is the 2026-11-30 defect verbatim: about 16,000 passes recorded
+    as a green full suite. No guard could catch a call-site mutation while the
+    expression had no name to assert against.
+
+    THE BODY IS NEARLY A TAUTOLOGY AND THAT IS SAID PLAINLY RATHER THAN DRESSED
+    UP. The value here is the SEAM, not the arithmetic: a named function can be
+    required at the call site structurally, so the mutation becomes catchable.
+
+    WHY A SNAPSHOT COMPARISON AND NOT TRUTHINESS. `aborted`, `hung` and
+    `membound` accumulate across the whole leg, so `bool(aborted)` would mark
+    every chunk AFTER the first abort as unknown. That under-reports coverage,
+    which is the safe direction, but it would make a stitch permanently
+    unreachable once any chunk aborted -- so the mechanism his order asks for
+    would be switched off by its own caution.
+    """
+    return tuple(before) != tuple(after)
 
 
 def time_cap_s() -> float:
@@ -509,6 +716,7 @@ def run_files(files: list[str], cap_mib: float, cap_s: float) -> dict:
     cmd = ["/usr/bin/time", "-l", sys.executable, "-m", "pytest", "-q", "--no-header", *files]
     with out_path.open("w", encoding="utf-8", errors="replace") as fh:
         p = subprocess.Popen(cmd, stdout=fh, stderr=subprocess.STDOUT,
+                             env=child_env(),
                              cwd=str(REPO), start_new_session=True)
         pgid = os.getpgid(p.pid)
         watched, breached, timed_out = 0.0, False, False
@@ -718,6 +926,10 @@ def main() -> int:
     if _LIMIT:
         files = files[:_LIMIT]
     chunks = [files[i:i + CHUNK] for i in range(0, len(files), CHUNK)]
+    #: ★ WHICH FILES THIS RUN SPEAKS FOR. Coverage of chunk 7 of a 169-chunk
+    #: suite says nothing about chunk 7 of a 48-chunk board, and without this
+    #: identity the 2 populations would stitch into one another.
+    _POP = population_digest(files)
 
     totals: dict[str, int] = {}
     peaks: list[float] = []
@@ -833,7 +1045,38 @@ def main() -> int:
                     fl = faillog()
                     fl.write(f"chunk {idx:3d}  {ln.strip()}\n")
                     fl.flush()
-            if "(no summary" in summary or "Timeout" in res["out"]:
+            #: ★ THE RED COUNT IS DERIVED BEFORE THE ABORT TEST, because the
+            #: exit code can only be judged against what the summary claims.
+            _red_here = sum(
+                int(m.group(1).replace(",", "")) for m in TOKEN.finditer(summary)
+                if m.group(2) in ("failed", "error", "errors"))
+            #: ★ `"Timeout" in res["out"]` WAS REMOVED HERE, 2026-12-06, AND IT
+            #: WAS BLOCKING A FULL-SUITE RECORD. Ticket pf:5e6e39696353.
+            #:
+            #: IT WAS UNREACHABLE FOR ITS OWN PURPOSE. A genuine wall-clock
+            #: timeout is handled by `res["timed_out"]` at the TOP of
+            #: `attempt()`, which extends `hung` and RETURNS before this test is
+            #: ever evaluated. So the substring could only ever fire on a TEST's
+            #: output containing the word -- pure false-positive surface.
+            #:
+            #: AND IT FIRED FOR REAL, which is how it was found rather than
+            #: argued. Chunk 35 of the 2026-12-06 sweep ran cleanly to
+            #: `rc=1  1 failed, 117 passed, 4 skipped in 77.26s` -- a parseable
+            #: summary and a perfectly KNOWN outcome -- and was marked UNKNOWN
+            #: because the FAILING test's own traceback carried 3 occurrences of
+            #: `subprocess.TimeoutExpired`. A chunk marked unknown on every run
+            #: can never be covered, so the suite could never be recorded no
+            #: matter how often it was swept. That is the over-refusal failure
+            #: seat `fable` predicted in the joint round, observed.
+            #:
+            #: REMOVAL UNDER `additive-standard`: the named property is that a
+            #: chunk with a KNOWN outcome is never marked unknown, and the
+            #: replacement -- `res["timed_out"]`, which already existed and
+            #: already returns early -- dominates on it, because it reports the
+            #: runner's own decision instead of guessing from a test's prose.
+            if ("(no summary" in summary
+                    or chunk_outcome_is_unknown(res["rc"], _red_here)
+                    or session_ended_early(res["out"])):
                 aborted.append(idx)
             for m in TOKEN.finditer(summary):
                 totals[m.group(2)] = totals.get(m.group(2), 0) + int(m.group(1).replace(",", ""))
@@ -893,6 +1136,12 @@ def main() -> int:
         #:    guard and this line cannot fire during a board.
         faillog()
         _stopped_at = None
+        #: ★ CHUNKS THIS LEG RAN, counted at the TOP LEVEL. `len(peaks)` was
+        #: used for this and is inflated by bisection -- `attempt()` recurses
+        #: and appends a peak per sub-call -- so a leg that bisected 1 chunk
+        #: reported having run more chunks than it did. CONFIRMED by the
+        #: 2026-12-06 adversarial pass.
+        _legs_ran = 0
         for i, ch in enumerate(chunks, 1):
             if _ONLY:
                 if i not in _ONLY:
@@ -901,9 +1150,56 @@ def main() -> int:
                 continue
             _before = (totals.get("failed", 0) + totals.get("error", 0)
                        + totals.get("errors", 0) + len(aborted))
+            #: ★ SNAPSHOT THE UNKNOWN LISTS TOO. `aborted`, `hung` and
+            #: `membound` are CUMULATIVE across the whole leg, so a length
+            #: comparison is the only way to attribute an unknown outcome to
+            #: THIS chunk. Testing truthiness instead would mark every chunk
+            #: after the first abort as unknown -- under-reporting coverage,
+            #: which is the safe direction but would make a stitch unreachable.
+            _snap = (len(aborted), len(hung), len(membound))
+            _counts_before = dict(totals)
+            #: ★ THE DIGEST IS SAMPLED BEFORE **AND** AFTER THE CHUNK, and
+            #: sampling only afterwards was a CONFIRMED false green found
+            #: independently by 3 of the 5 lenses of the 2026-12-06 adversarial
+            #: pass. An edit landing WHILE a chunk's tests were executing was
+            #: stamped with the POST-edit digest, so the row agreed with every
+            #: later chunk and the straddling chunk's own outcome -- measured
+            #: partly against one tree and partly against another -- read as
+            #: consistent. A chunk that straddles an edit has an outcome
+            #: attributable to NEITHER state, which is exactly what `unknown`
+            #: means.
+            _dig_before = current_digest()
+            _t_chunk = time.time()
             attempt(i, ch, 0)
+            _el_chunk = time.time() - _t_chunk
+            _dig_after = current_digest()
+            _straddled = (_dig_after is None or _dig_before is None
+                          or _dig_before != _dig_after)
+            _legs_ran += 1
             _after = (totals.get("failed", 0) + totals.get("error", 0)
                       + totals.get("errors", 0) + len(aborted))
+            #: ★ THE COVERAGE ROW. Written for a chunk that FINISHED, pass or
+            #: fail -- `a FAILURE IS NOT PARTIAL`, because a failed test is a
+            #: KNOWN outcome and belongs in the record as red. Only an aborted,
+            #: hung or memory-bound chunk carries `unknown`.
+            #:
+            #: ★ THE DIGEST IS TAKEN PER CHUNK, NOT ONCE PER RUN, and that is
+            #: the whole safety property. Taken once at the start, an edit made
+            #: while the sweep ran would be invisible and the stitch would
+            #: silently span 2 trees. Taken here, the rows DISAGREE and
+            #: completeness fails -- which is entry B217 and the recorded lesson
+            #: `never edit the tree while a board runs`, enforced rather than
+            #: merely stated.
+            append_coverage(
+                index=i, n_chunks=len(chunks), chunk_size=CHUNK,
+                population=_POP, digest=_dig_after or "SOURCE-STATE-UNKNOWN",
+                unknown=unknown_outcome(
+                    _snap, (len(aborted), len(hung), len(membound)))
+                or _straddled,
+                files=ch, elapsed=_el_chunk,
+                counts={k: v - _counts_before.get(k, 0)
+                        for k, v in totals.items()
+                        if v - _counts_before.get(k, 0) > 0})
             #: ★ THE PAUSE. Compared BEFORE and AFTER this chunk rather than
             #: against 0, so a resume that starts after an earlier failure does
             #: not stop immediately on a count it inherited.
@@ -962,7 +1258,106 @@ def main() -> int:
         #: A bisected chunk is NOT partial either: every one of its files ran,
         #: one at a time.
         _unknown = bool(aborted) or bool(hung) or bool(membound)
-        for _line in aggregate_lines(parts, total_el, len(peaks),
+        #: ★★★ COVERAGE DECIDES, NOT THE INVOCATION'S SHAPE -- HIS ORDER OF
+        #: 2026-12-06. This condition read
+        #: `partial=bool(_ONLY) or START > 1 or bool(_LIMIT) or _unknown
+        #:  or _stopped_at is not None`,
+        #: and the first 2 terms and the last ask WAS THE INVOCATION NARROWED
+        #: rather than WAS COVERAGE INCOMPLETE. His words: "No we don't resume
+        #: from chunk 1. That is clearly nonsensical! It defeats the purpose of
+        #: chunking to begin with, which is that we shouldn't have to keep
+        #: resuming the full board, or the suite from the start after every
+        #: failed chunk."
+        #:
+        #: `_ONLY`, `START` and `_stopped_at` ARE GONE from the condition. A
+        #: selection, a resume and a pause are now answered by the LEDGER: if
+        #: every chunk of this population has a known outcome at this one source
+        #: state, the stitched result is what a single monolithic run would have
+        #: produced, and `suite_record.py`'s own comment already said chunking
+        #: was never unsound -- only mis-provenanced.
+        #:
+        #: ★ `_LIMIT` STILL FORCES PARTIAL ON ITS OWN, AND IT IS THE ONE TERM
+        #: THAT SURVIVES. It truncates the population while the declaration
+        #: still claims the full-suite glob, so a `CDSFL_CHUNK_LIMIT=2` run
+        #: achieves complete coverage OF ITS 2 CHUNKS and would otherwise
+        #: declare itself a green full suite -- the same false green this whole
+        #: mechanism exists to stop, now reachable through the new route that
+        #: makes stitching possible. Coverage completeness answers "did every
+        #: chunk run"; it cannot answer "is this population the suite".
+        #:
+        #: `_unknown` is no longer needed here and is kept out deliberately: an
+        #: aborted, hung or memory-bound chunk writes its row with `unknown`
+        #: set, so the gap reports it BY INDEX rather than as a whole-run flag.
+        #: It is still passed to `aggregate_lines` for the fallback reason text.
+        _digest = current_digest()
+        #: ★ AN UNKNOWN SOURCE STATE REFUSES. It must not be allowed to agree
+        #: with a known one, and the first version let it: `_git` discarded
+        #: git's exit code, so a failed call collapsed the digest to a fixed
+        #: constant that every tree on every machine shares.
+        _nodigest = ("" if _digest is not None else
+                     "the source state could not be determined, because git "
+                     "did not answer. An unknown tree must never agree with a "
+                     "known one, so this sweep cannot be stitched with any "
+                     "other and cannot be recorded.")
+        _gap = ("" if _digest is None else
+                coverage_gap(n_chunks=len(chunks), chunk_size=CHUNK,
+                             population=_POP, digest=_digest))
+        #: ★ 2 DIFFERENT REASONS TO BE PARTIAL, AND THEY MUST NOT BORROW EACH
+        #: OTHER'S WORDS. Found by P-PASSING THIS VERY FIX on 2026-12-06: with
+        #: `CDSFL_CHUNK_LIMIT=2` the run printed "COVERAGE INCOMPLETE at source
+        #: digest ...:" followed by NOTHING, because coverage over the truncated
+        #: population genuinely WAS complete -- it is the POPULATION that is
+        #: short, not the coverage. A right refusal carrying a false reason is
+        #: the shape this project records as `a fail-safe must not be recorded
+        #: as a fact`, and the fallback text then told the reader "part of the
+        #: chunk range was selected or resumed", which is the sentence his order
+        #: of 2026-12-06 exists to delete.
+        _trunc = (f"CDSFL_CHUNK_LIMIT={_LIMIT} truncated the population to "
+                  f"{len(files)} file(s) in {len(chunks)} chunk(s). Coverage of "
+                  f"THOSE chunks is complete, but they are not the suite, so "
+                  f"this result may not be recorded as one."
+                  if _LIMIT else "")
+        _why = _nodigest or _gap or _trunc
+        _partial = bool(_why)
+        _parts, _el, _covered = parts, total_el, 0
+        if not _partial:
+            #: ★ THE DECLARED COUNTS AND DURATION BECOME THE STITCHED ONES.
+            #: Without this a final leg of 2 chunks would emit its own
+            #: pytest-shaped tail and `record()` would stamp about 200 tests as
+            #: a green full suite -- which is the 2026-11-30 defect verbatim,
+            #: re-opened by the fix for it. Measured then: 48 passed of about
+            #: 18,400 recorded as GREEN.
+            _st, _covered, _st_el = stitched_counts(
+                n_chunks=len(chunks), chunk_size=CHUNK,
+                population=_POP, digest=_digest)
+            #: ★ A COMPLETE DECLARATION *REQUIRES* THE STITCHED TOTALS, and the
+            #: first version fell back to this leg's own counts whenever
+            #: `stitched_counts` returned nothing. That silently emitted a
+            #: 2-chunk leg's tail as the whole suite -- the 2026-11-30 false
+            #: green, re-opened by the fix for it, and CONFIRMED by 2 of the 5
+            #: lenses of the 2026-12-06 adversarial pass. `coverage_gap` and
+            #: `stitched_counts` are 2 SEPARATE reads of the ledger: if they
+            #: disagree about what is covered, the safe answer is PARTIAL, not
+            #: whichever read happens to be optimistic.
+            if not _st or _covered != len(chunks):
+                _why = (f"the gap reported complete, but the stitched read "
+                        f"matched {_covered} of {len(chunks)} chunk(s) and "
+                        f"{'no' if not _st else 'partial'} counts at source "
+                        f"digest {_digest}. The 2 ledger reads disagree, so "
+                        f"this result is not recordable.")
+                _partial = True
+            else:
+                _parts = ", ".join(f"{v} {k}" for k, v in sorted(_st.items()))
+                _el = _st_el
+        if not _partial:
+            emit(f"COVERAGE COMPLETE: {_covered} of {len(chunks)} chunk(s) have "
+                 f"a known outcome at source digest {_digest}"
+                 + (f" (this leg ran {_legs_ran})"
+                    if _covered != _legs_ran else ""))
+        else:
+            emit(f"NOT RECORDABLE at source digest {_digest}: {_why}")
+        emit("")
+        for _line in aggregate_lines(_parts, _el, _legs_ran,
                                      #: ★ `_LIMIT` ADDED 2026-11-30. It is
                                      #: described as a smoke-test seam and
                                      #: TRUNCATES the file list, yet it was
@@ -974,11 +1369,10 @@ def main() -> int:
                                      #: morning, still open through a 3rd
                                      #: flag, and it was found by RUNNING the
                                      #: seam rather than by reading it.
-                                     partial=bool(_ONLY) or START > 1
-                                             or bool(_LIMIT) or _unknown
-                                             or _stopped_at is not None,
+                                     partial=_partial,
                                      only=_ONLY, start=START,
-                                     unknown=_unknown):
+                                     unknown=_unknown, why=_why,
+                                     covered=_covered):
             emit(_line)
     print(f"log: {OUT}")
     return 0 if (red == 0 and not aborted and not membound

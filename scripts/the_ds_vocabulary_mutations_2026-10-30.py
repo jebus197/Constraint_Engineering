@@ -139,9 +139,33 @@ if __name__ == "__main__":
     # `test_every_script_that_writes_answers_help`, which names the
     # writing scripts specifically for this reason.
     from _cli_help import answer_help   # scripts/ is sys.path[0] when run directly
-    # `takes_no_arguments=False` because this script HAS a `--kind` flag.
-    # Without it `answer_help` refuses the flag with exit 2 before argparse is
-    # reached, so `--kind` was unreachable: an addition nothing reaches is not
-    # additive. Measured 2026-11-23 across every script calling this helper.
-    answer_help(__doc__, __file__, takes_no_arguments=False)
+    # ★ `takes_no_arguments=True`, AND THE COMMENT THAT STOOD HERE WAS FALSE ON
+    # EVERY CLAUSE -- corrected 2026-12-07, after the disabled refusal let a
+    # bogus flag run the whole mutation suite against the live tree.
+    #
+    # It read: "`takes_no_arguments=False` because this script HAS a `--kind`
+    # flag. Without it `answer_help` refuses the flag with exit 2 before
+    # argparse is reached, so `--kind` was unreachable." Measured by execution:
+    # `sys.argv` appears 0 times in this file, `ArgumentParser` 0 times, and
+    # `main()` takes no argv. All 3 occurrences of `--kind` are MUTATION
+    # PAYLOAD aimed at `scripts/register.py` -- rows of the MUTATIONS table
+    # above, not flags this script accepts. A substring of the payload was read
+    # as a call, which is the recorded class `a substring is not a call`.
+    #
+    # WHAT THE FALSE COMMENT COST. `takes_no_arguments=False` is documented in
+    # `_cli_help.answer_help` as being "for a caller that parses its own
+    # arguments afterwards". This caller parses none, so the switch did not
+    # relocate the refusal -- it DELETED it. On 2026-12-06 the chunked sweep
+    # ran `test_an_unknown_flag_is_rejected_loudly`, which executes every
+    # swept script with `--this-flag-does-not-exist`; this script accepted it,
+    # entered `main()`, and began planting mutations in live source. Two files
+    # were left holding injected code: `bench/ticket_store.py` (`deferred()`
+    # narrowed) and `scripts/harvest_tickets_2026-10-17.py` (`_unmarked_kind`
+    # reduced to a constant "pf", inverting the ruling that 0 unmarked
+    # annotations default to `pf`).
+    #
+    # NOTHING IS LOST BY RESTORING IT: 0 callers pass a flag to this script and
+    # 0 subprocess invocations of it exist outside the guard, so there is no
+    # reachable argument for the refusal to block.
+    answer_help(__doc__, __file__, takes_no_arguments=True)
     raise SystemExit(main())

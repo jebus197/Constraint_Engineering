@@ -1,0 +1,216 @@
+# FREE PANEL ROUND: A RESUMED CHUNKED SWEEP IS NOW RECORDABLE, AND 1 LINE IN IT CAUSED 6 FALSE GREENS
+
+
+## ARTEFACT STAMPS AT DISPATCH
+
+Each seat's copy is a photograph taken when its sandbox was staged. These
+are the sha256 digests and modification times of every artefact this brief
+names, AS DISPATCHED. If an artefact has changed since, a seat's reading of
+it was correct against the state below and must not be read as an error
+against a later state. Recompute with `sha256sum <path>` to compare.
+
+| artefact | sha256 (first 16) | bytes | modified (UTC) |
+|---|---|---|---|
+| `scripts/can_a_resumed_suite_be_recorded_2026-12-06.py` | `9c1b60a7b253cf19` | 4062 | 2026-12-06T17:08:06+00:00 |
+| `scripts/the_two_row_selectors_disagree_2026-12-06.py` | `4c1034121fb8e44f` | 6563 | 2026-12-06T17:08:06+00:00 |
+| `scripts/is_the_population_length_prefix_reachable_2026-12-06.py` | `8bf8039bb2cdb3d9` | 4572 | 2026-12-06T17:07:31+00:00 |
+| `scripts/chunked_suite_2026-11-30.py` | `ed2053e803064955` | 73955 | 2026-12-06T17:14:48+00:00 |
+| `scripts/suite_record.py` | `b650ffec14e71c0c` | 48187 | 2026-12-06T17:14:48+00:00 |
+| `bench/tests/test_a_partial_suite_cannot_be_recorded_2026-11-30.py` | `d5a19b2f0160eb67` | 71214 | 2026-12-06T17:15:57+00:00 |
+| `scripts/the_partial_suite_mutations_2026-11-30.py` | `90b0e8875a8b8e4d` | 18048 | 2026-12-06T17:08:06+00:00 |
+| `bench/confer_maths_panel_2026-09-05.py` | `5307de9ab489ab6c` | 132233 | 2026-12-06T00:41:56+00:00 |
+
+## THE REVISION BOUNDARY
+
+HEAD is `7642735c Adopt the joint round's fix set: 7 B20 blockers closed, measured not judged`; the working tree carries 13 modified or untracked
+paths. **Everything below is WORKING-TREE state.** The 3 producers named here are
+UNTRACKED, so they do not exist at HEAD and a bare run of them at HEAD is
+impossible: every figure attributed to them is a figure of the TREE, and is
+labelled so. Nothing here has been committed, and no commit can be said to have
+been verified by the 66 tests named below.
+
+## DECLARED FIGURES, RE-EXECUTED BY THE VALIDATOR
+
+These 3 are produced by committed scripts and are re-run when this brief is
+validated. All 3 producers are UNTRACKED, so they are figures of the TREE.
+
+<!-- figure: chunks holding a runtime-deriving guard | scripts/can_a_resumed_suite_be_recorded_2026-12-06.py | 0.881657 -->
+<!-- figure: gap-empty states where the 2 row selectors disagree | scripts/the_two_row_selectors_disagree_2026-12-06.py | 0.628858 -->
+<!-- figure: newline-delimiter collisions over legal paths | scripts/is_the_population_length_prefix_reachable_2026-12-06.py | collisions=24 -->
+
+**NOT DECLARED, DELIBERATELY.** The proportion of this tree's porcelain rows
+carrying a leading space is a figure over `git status` output, which changes with
+every edit, so it is not reproducible tomorrow and is stated qualitatively below
+instead of being dressed as a measurement.
+
+## THE 3 FORMAL STANDARDS THIS ROUND IS JUDGED AGAINST
+
+- **ADDITIVE.** Work adds to reliability, functionality, accuracy and
+  robustness. A feature is never disabled or removed; removal only where a
+  COMMITTED MEASUREMENT shows the replacement dominates on a NAMED property.
+  Symmetrically, an addition nothing reaches is not additive either.
+- **SIMPLEST SUFFICIENT.** The smallest change addressing the root cause AND the
+  downstream consequences traced in FOLLOW.
+- **COMPOSABILITY.** Compose 2 fixes ONLY on a demonstrated advantage over each
+  fix ALONE, where the demonstration is a MEASUREMENT and not a judgement. Where
+  a single fix performs as well, the SINGLE FIX IS PREFERRED. Saying 2 repairs do
+  not conflict is NOT this standard.
+
+## WHEN TO STOP
+
+Stop at diminishing returns, which is this project's own criterion: when a
+further pass produces no new above-threshold finding. A finding is above
+threshold if missing it could let a partly verified harness be recorded as a
+verified one. Do not nitpick, do not generate findings for their own sake, and
+do not police style.
+
+## HOW A FIX MUST BE DELIVERED
+
+- **TESTED, BY EXECUTION.** Any fix you propose must come with a RUNNABLE
+  FALSIFIER THAT YOU HAVE EXECUTED, and its actual output pasted in. A fix whose
+  falsifier you did not run is a hypothesis, not a fix.
+- **DELIVERED AS A FILE.** Write the fix INTO your sandbox repository tree at the
+  real path it belongs at. A fix left in prose, or in scratch space, is destroyed
+  at teardown and has not been delivered.
+
+## WHAT HE ORDERED, VERBATIM
+
+> "No we don't resume from chunk 1. That is clearly nonsensical! It defeats the
+> purpose of chunking to begin with, which is that we shouldn't have to keep
+> resuming the full board, or the suite from the start after every failed chunk.
+> You need to fix it all. Now please."
+
+## THE DEFECT, AND IT WAS 1 LINE
+
+`scripts/chunked_suite_2026-11-30.py` decided whether its result could be
+recorded with `partial = bool(_ONLY) or START > 1 or bool(_LIMIT) or _unknown or
+_stopped_at is not None`. 3 of those 5 terms ask WAS THE INVOCATION NARROWED
+rather than WAS COVERAGE INCOMPLETE. A resume from chunk 21 was stamped partial
+although chunks 1 to 20 had just run green, and `scripts/suite_record.py`'s
+`record()` then refused it.
+
+Nothing could have answered the right question. The only state carried between
+legs was the FAILURE log: a chunk that PASSED left no trace, so there was no
+coverage to stitch.
+
+## WHAT WAS BUILT
+
+A coverage ledger in `scripts/suite_record.py`: 1 append-only row per finished
+chunk carrying index, files, counts, elapsed, an unknown flag, and a digest of
+the SOURCE STATE it ran against. `coverage_gap()` returns '' only when every
+chunk of the population has a known outcome at 1 source state;
+`stitched_counts()` sums the counts and elapsed of the LAST row per index at
+that state. Guard:
+`bench/tests/test_a_partial_suite_cannot_be_recorded_2026-11-30.py`, 66 tests.
+Mutations: `scripts/the_partial_suite_mutations_2026-11-30.py`, 37 of 37 caught,
+0 holes, 0 unresolved.
+
+## WHAT AN ISOLATED ADVERSARIAL PASS FOUND, ALREADY FIXED — ATTACK THE FIXES
+
+5 lenses in contexts that had not seen my reasoning returned 43 findings, over
+30 CONFIRMED by execution, over code 48 tests had already passed.
+
+**THE ROOT CAUSE, 1 LINE, 6 DEFECTS.** `_git()` returned `.stdout.strip()`.
+`git status --porcelain` puts a SPACE in the first status column for an
+unstaged-only change, so the first line of ` M path` lost its leading space and
+`line[3:]` chopped 1 character too many: the path resolved to nothing and was
+hashed ABSENT, its content never read. **Of the tree's 9 changed paths, 1 was
+mis-derived, and it was the 48-test guard file for this very mechanism. MOST of
+those rows carried a leading space, so the blind first row was the COMMON case
+and not a corner; the exact proportion is a figure over live `git status` output
+and is deliberately not declared.** Riding on the same parse: the exclusion list was defeated on 5 of 5
+prefixes for that path; a staged rename hashed ABSENT; an untracked DIRECTORY
+collapsed to 1 row hiding every file in it; a quoted path was misread; and a
+failed git call collapsed the digest to a constant shared by every tree on every
+machine, which is fail-OPEN.
+
+Now: `git status --porcelain=v1 -z -uall`, renames contribute both paths, git
+failure RAISES. 12 of 12 adversarial cases pass against a scratch repository.
+
+**THE SIBLING WAS RIGHT WHERE THIS WAS WRONG.**
+`bench/confer_maths_panel_2026-09-05.py:batch_source_digest` reads
+`r.stdout.splitlines()` with NO strip. My guard compared the 2 exclusion TUPLES
+and they were equal; it never compared the 2 DERIVED DECISIONS, which differed
+on exactly 1 path.
+
+**WHY 48 TESTS MISSED IT.** The fixtures monkeypatched `_git` with a lambda that
+does NOT strip, and tested exclusion with `'?? '` only — the 1 status prefix
+with no leading space, hence the 1 prefix immune to the defect. When
+`source_digest` stopped calling `_git`, 1 double failed loudly and the OTHER
+KEPT PASSING while patching a function nothing called. Both deleted.
+
+**ALSO FIXED:** the digest was sampled only AFTER each chunk, so a chunk
+straddling an edit read consistent (now sampled before and after, straddle marks
+UNKNOWN); out-of-tree guard inputs could not move the digest at all, so the
+founder's persistent-memory folder is now digested; `population_digest` SORTED
+its input while the chunker slices in the order GIVEN; its newline delimiter can
+occur inside a path; `coverage_gap` guarded the index range and
+`stitched_counts` did not; the complete branch fell back to the final leg's own
+counts when the stitched read was empty; and the log path was 1 fixed file that
+a guard driving the runner would clobber mid-sweep.
+
+**AND AN EARLIER FALSIFICATION, BY z3.** The 2 readers selected different rows —
+last versus first — and over a bounded domain an exhaustive enumeration found
+**815 of 1296 gap-empty states disagreeing, 0.628858** (declared above), z3
+`sat` with witness gap_total 3 against stitch_total 5, the 2 routes agreeing. Both now take the
+LAST row.
+
+## THE 5 QUESTIONS I WANT ATTACKED
+
+**Q1. IS SAME-DIGEST STITCHING SOUND?** A sweep is recordable when every chunk
+has a known outcome at 1 source digest, across any number of processes. Find a
+reachable route to a record that reports a suite nobody ran. Env vars this
+project forbids do not count; hand-editing the ledger does not count.
+
+**Q2. IS DIGESTING THE OUT-OF-TREE MEMORY FOLDER RIGHT?** It closes a CONFIRMED
+hole — a live guard decides by counting files there, outside the repository — but
+it means writing a memory file during a sweep of several hours now REFUSES the
+stitch. Is that the right trade, or is there a scoping that sees what the guard
+sees without refusing on every unrelated write? The cost is well under 1 second
+per call and about 40 seconds across the 169 chunks, measured in the tree and
+deliberately not declared as a figure: a wall-clock timing is not reproducible
+across machines or load.
+
+**Q3. HAVE I MIS-TRIAGED ANY PARKED ITEM?** 8 findings were RECORDED and
+TICKETED rather than worked, under the churn bound: a chunked record carries
+`failed_tests` EMPTY whatever failed; `record()` has no POSITIVE requirement of
+the complete sentinel (correct for the monolithic route, which carries no
+sentinel); gitignored paths are absent from porcelain; the resume resolver's
+population filter disagrees with the runner's; `'Timeout' in res['out']` marks a
+KNOWN red chunk UNKNOWN; `CDSFL_CHUNK_STOP_ON_FAIL` does NOT pause on a hung or
+memory-bound chunk; and `gate()`'s remediation names only the monolithic
+command. **Is any of these actually a blocker for the bounded-orchestrator run
+that I have wrongly called parkable?**
+
+**Q4. IS THE LENGTH-PREFIX REMOVAL JUSTIFIED?** `population_digest` mixed
+`len(paths)` in; the mutation harness reported reverting it as a permanent GREEN
+HOLE. Measured over 155 lists of LEGAL paths by
+`scripts/is_the_population_length_prefix_reachable_2026-12-06.py` (working tree):
+NUL-joining gives **0 collisions WITH and WITHOUT** the prefix, so no legal input
+distinguishes it, and it was REMOVED under `additive-standard`'s symmetric form
+rather than given a test that cannot fail. The same corpus collides on **24** pairs
+under a newline delimiter even WITH the prefix (declared above). **Is the injectivity
+argument sound, and is removal the right call over retention?**
+
+**Q5. WHICH OF THE 66 TESTS IS VACUOUS?** 1 of this file's own doubles passed
+while patching a function nothing called, and 1 of its exclusion assertions used
+the only input immune to the defect. Find the next one. A test that cannot fail
+is the thing this round is for.
+
+## WHAT WOULD FALSIFY THE WHOLE BATCH
+
+A reachable sequence after which the runner emits `CDSFL_PARTIAL_RUN=0` and a
+summary-shaped tail while some chunk of its population has no known outcome at
+the current source state; or a declared count or duration that misdescribes what
+ran; or a named test above that cannot fail.
+
+## OUTPUT CONTRACT
+
+1. VERDICT per question: CONFIRMED / REFUTED / UNDECIDED, with the reasoning.
+2. Your STRONGEST falsification attempt and whether it succeeded.
+3. Any finding, with a TRIAGE line: `TRIAGE | <title> | severity=... | escalate=... | why=...`
+4. Disagreement with the other seat is KEPT, not smoothed. Say so plainly.
+5. Verify by EXECUTION where you can; a text assertion about code is not
+   evidence about behaviour. Do NOT invoke the project's test runner: this
+   machine has 8 GiB and the measured heavy-work budget on it is 1 concurrent
+   process, which is already spoken for.

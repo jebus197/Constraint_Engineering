@@ -395,6 +395,25 @@ class TestTheInverseDirectionAlsoHolds:
         "B149": "work: enrich the 28 older expert encodings to 4 categories",
         "B150": "work: write the spoken report of the items awaiting him",
         "B155": "work: stop the triage classifier writing to the tree while a board runs",
+        #: ★ ADDED 2026-12-07, AND THESE 3 CARRY A REAL REASON RATHER THAN THE
+        #: PLACEHOLDER, because the record states it exactly. He RULED all 3 on
+        #: 2026-12-07, so each left the decisions queue the moment the ruling
+        #: was recorded -- the owed count fell 28 to 25 -- while the ENTRY stays
+        #: OPEN because the WORK is still owed. That is the same distinction
+        #: B144's pin note draws: what is settled is the question, not the work.
+        #: Each keeps its authored detail, which now records his verbatim words
+        #: and what the ruling means, so removing the detail (the guard's other
+        #: remedy) would destroy the record of the ruling itself. Giving any of
+        #: them an ask would put a decided question back in his queue, which is
+        #: what he objected to on 2026-10-19.
+        "B235": "ruled 2026-12-07: merge to main AFTER the orchestrator run B20; "
+                "the entry stays OPEN because the merge is still owed",
+        "B289": "ruled 2026-12-07 by his approval of the 8-item plan: freeze the "
+                "on-path set now, bar = C2's predicate; OPEN because the 2nd side "
+                "of a two-sided development stop is unbuilt",
+        "B306": "ruled 2026-12-07 'adopted immediately' and the ladder is wired; "
+                "OPEN because the 3 unassessed advisories and the 7 refuted "
+                "scripts in B303 remain parked",
     }
 
     @staticmethod

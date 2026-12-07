@@ -1,0 +1,252 @@
+# FREE PANEL ROUND: 5 REPAIRS, 2 OF WHICH CHANGE WHEN A LIVE GATE REFUSES
+
+
+## ARTEFACT STAMPS AT DISPATCH
+
+Each seat's copy is a photograph taken when its sandbox was staged. These
+are the sha256 digests and modification times of every artefact this brief
+names, AS DISPATCHED. If an artefact has changed since, a seat's reading of
+it was correct against the state below and must not be read as an error
+against a later state. Recompute with `sha256sum <path>` to compare.
+
+FROZEN AT 2026-12-07T06:28:07+00:00
+TICKET ROWS AT FREEZE 8693
+
+| artefact | sha256 (first 16) | bytes | modified (UTC) |
+|---|---|---|---|
+| `scripts/suite_record.py` | `1bcbfe674b41bbad` | 58326 | 2026-12-07T05:56:53+00:00 |
+| `bench/experiment_11_orchestrator.py` | `7e23e60569ec5250` | 138261 | 2026-12-06T00:40:31+00:00 |
+| `bench/tests/test_the_codex_exec_refusal_is_probed_2026-12-07.py` | `872618ee4275a37c` | 10895 | 2026-12-07T05:56:15+00:00 |
+| `bench/confer_maths_panel_2026-09-05.py` | `977cd62a02a2fa96` | 141954 | 2026-12-07T06:03:29+00:00 |
+| `scripts/stamp_the_brief_artefacts_2026-11-06.py` | `081b4195e74656ee` | 10784 | 2026-12-07T06:03:33+00:00 |
+| `bench/tests/test_c2_reopens_the_batch_2026-12-07.py` | `d521893543607e40` | 13134 | 2026-12-07T06:03:12+00:00 |
+| `bench/ticket_store.py` | `97cead889190d54c` | 123022 | 2026-12-07T05:50:29+00:00 |
+| `scripts/the_ds_vocabulary_mutations_2026-10-30.py` | `3ca66eaba33b3dfe` | 9310 | 2026-12-07T05:50:31+00:00 |
+| `scripts/ffafp_liveness_check_2026-09-22.py` | `ef6221fb7293ff41` | 7680 | 2026-12-07T05:50:38+00:00 |
+| `scripts/_cli_help.py` | `f4c63e8a1b4d55ec` | 7665 | 2026-11-23T13:51:18+00:00 |
+| `bench/tests/test_a_disabled_refusal_needs_a_replacement_2026-12-07.py` | `b5a1b4640a6a92ac` | 15654 | 2026-12-07T05:52:08+00:00 |
+| `scripts/a_disabled_refusal_needs_a_replacement_2026-12-07.py` | `af373fc55fbf4d6f` | 6210 | 2026-12-07T05:52:38+00:00 |
+| `scripts/harvest_tickets_2026-10-17.py` | `fa8205d456166bf3` | 58440 | 2026-12-07T05:40:51+00:00 |
+| `scripts/register.py` | `11323e2a58405b59` | 11878 | 2026-10-31T01:52:08+00:00 |
+| `hooks/compaction_watch.py` | `36fcf2719c07d5a2` | 26524 | 2026-12-07T06:17:44+00:00 |
+| `scripts/cdsfl_recover.py` | `72672cd237f3143b` | 57155 | 2026-12-07T06:17:44+00:00 |
+| `bench/tests/test_the_compaction_resume_reaches_current_state_2026-12-07.py` | `b3a42d38d681e7f6` | 9732 | 2026-12-07T06:21:09+00:00 |
+| `resources/RECOVERY.md` | `4f0a11fcc5e183b2` | 799292 | 2026-11-30T23:51:38+00:00 |
+| `experimental_notes/CDSFL_MASTER_TASK_LIST.md` | `5ac6e7fea779ff80` | 2761456 | 2026-12-07T06:05:37+00:00 |
+| `experimental_notes/data/morning_report_decisions.json` | `d4243bac76dfd1ff` | 424019 | 2026-12-07T06:11:37+00:00 |
+| `scripts/do_the_two_decision_surfaces_agree_2026-11-01.py` | `3e9fc454e28a14e8` | 14087 | 2026-11-24T21:07:11+00:00 |
+
+## WHY THIS ROUND EXISTS
+
+The founder approved an 8-item plan at 05:27 on 2026-12-07 with the words
+"y to the full 8". Items 1 to 5 are repairs and are in the working tree,
+UNCOMMITTED. Item 6 is this round. Items 7 and 8 are the full 378-file commit
+board and 1 commit for the whole batch. The objective after that is to STOP at
+the start of B20, the bounded orchestrator run, and wait for his explicit
+instruction before launching it.
+
+**2 of the 5 repairs change WHEN A LIVE GATE REFUSES**, which is why this round
+is mandatory rather than optional: a wrong gate change is invisible until it
+refuses something it should not, or admits something it should not.
+
+**THE REVISION BOUNDARY.** Every artefact below is stamped at dispatch. Read
+the stamped state. If a file has changed since, your reading was correct against
+the stamp and must not be reported as an error against a later state.
+
+## WHAT TO ATTACK, IN ORDER OF HOW MUCH A MISTAKE WOULD COST
+
+### CLAIM 1 -- the codex_exec spend probe. ATTACK THIS FIRST.
+
+Files: `scripts/suite_record.py` (`codex_exec_refusal_is_live`,
+`paid_dispatch_is_impossible`), `bench/experiment_11_orchestrator.py`
+(the `codex_exec` branch of `dispatch`),
+`bench/tests/test_the_codex_exec_refusal_is_probed_2026-12-07.py`.
+
+`_TRIPWIRE_COVERED_APIS` held `{openrouter, deepseek, google}` and excluded
+`codex_exec` because `codex exec` is a SUBPROCESS the in-process `getaddrinfo`
+patch cannot see. That exclusion is now conditional on a PROBE: the repair calls
+the orchestrator's own `dispatch` with a `codex_exec` config while the tripwire
+marker is set, and treats the route as covered only if it raises. To stop the
+probe itself dispatching when the refusal is absent, `call_codex` is replaced by
+a sentinel for the probe's duration and restored in a `finally`.
+
+**THIS IS A LOOSENING.** It lets the B20 dry-run arm through the suite-record
+gate on a RED record. The founder's question `qs:366f5e4d1804` is exactly
+whether that is right.
+
+**BREAK IT.** Construct a state where `codex_exec_refusal_is_live()` returns
+True and a paid dispatch is nevertheless reachable. Consider: a wrapper that
+re-raises the tripwire's message without being the tripwire; `functools.wraps`
+copying `__dict__` so a marker is inherited by something that refuses nothing
+(this exact hole was a live billing bug found by a free seat on 2026-12-01); an
+orchestrator imported under a third module name; a proxy; `call_codex` reached
+through a different attribute or a closure the sentinel does not cover; a
+`dispatch` that spawns the subprocess before testing `config.api`. If you can
+make it say True while money can move, say so and fix it.
+
+### CLAIM 2 -- C2, the rigour guard, now has an executing mechanism.
+
+Files: `bench/confer_maths_panel_2026-09-05.py` (`reopen_required`,
+`brief_ticket_rows_at_freeze`, `_ticket_first_row_index`, `panel_reopen_ok`),
+`scripts/stamp_the_brief_artefacts_2026-11-06.py` (`_ticket_row_count`,
+`stamp_block`), `bench/tests/test_c2_reopens_the_batch_2026-12-07.py`.
+
+Both of you reported in `batch_the_seven_fixes_2026-12-05` that C2 could not be
+reached by any code. It now refuses a dispatch when a live ticket carrying
+severity CRITICAL and a non-empty `blocks` first appears at or after the row
+count recorded in this brief's own `TICKET ROWS AT FREEZE` line.
+
+**THE SIGNAL CHANGED ONCE ALREADY, UNDER TEST.** The first version keyed on the
+ticket's `created` field and reported every live blocker as a later arrival
+against a brief frozen 1 second earlier, because most tickets carry no `created`
+instant at all and nearly all of those declaring they block B20 carry none.
+**DERIVE THAT SHARE YOURSELF rather than taking a number from me:** load
+`bench/ticket_store.py`, call `TicketStore().blocking_milestone("B20")`, and
+count how many carry a non-empty `created`. A figure typed in a sentence is not
+re-executed, and the store has changed since I measured it, so no number for it
+is declared here. A C2 built on `created` refuses every dispatch for ever. The
+append-only store's FIRST ROW INDEX replaced it.
+
+**BREAK IT.** Does row index actually order arrivals -- is the store ever
+rewritten, compacted, sorted or merged? Can a qualifying ticket be filed at a
+row BELOW the recorded count and so escape? Is `severity == CRITICAL` with a
+non-empty `blocks` the right qualifying predicate, or does it miss a
+run-invalidating finding that carries neither label? Note that `set_severity`
+and `set_blocks` each refuse a reason under 12 characters, so neither label can
+be applied silently -- is that enough? **AND THE DEEPER QUESTION: C2's trigger
+is a LABEL I apply to my own work. I argue the asymmetry makes that safe,
+because the judgement can only ever WIDEN the refusal set, so a wrong label
+costs a round and never loses a fix. Attack that argument.**
+
+### CLAIM 3 -- the disabled-refusal class is closed.
+
+Files: `scripts/the_ds_vocabulary_mutations_2026-10-30.py`,
+`scripts/ffafp_liveness_check_2026-09-22.py`, `scripts/_cli_help.py`,
+`bench/tests/test_a_disabled_refusal_needs_a_replacement_2026-12-07.py`,
+`scripts/a_disabled_refusal_needs_a_replacement_2026-12-07.py`.
+
+On 2026-12-06 a chunked sweep left injected code in `bench/ticket_store.py` and
+`scripts/harvest_tickets_2026-10-17.py`, because
+`test_operational_scripts.py::test_an_unknown_flag_is_rejected_loudly` executes
+every swept script with an unknown flag and one of them accepted it and ran its
+mutation suite against the live tree. The ticket claimed 125 harnesses were the
+hazard. **The real population is 7 and the live defect was 1 script**: it passed
+`takes_no_arguments=False`, which DELETES rather than relocates
+`answer_help`'s refusal, on a false premise -- it has 0 `sys.argv` reads and 0
+`ArgumentParser`, and all 3 of its `--kind` strings are mutation PAYLOAD aimed
+at `scripts/register.py`.
+
+**BREAK IT.** Is the AST detector complete -- can a call disable the refusal in
+a form it does not see (a starred kwarg, a variable bound to False, a partial, a
+re-export)? The new guard asserts NO WRITE as well as exit 2; is its watched set
+wide enough, and can a script write somewhere it does not watch? **Its own
+mutation run found that its first version executed a script with no write
+protection and corrupted the tree -- the protection is now a fixture. Is the
+fixture's restore sound under a crash or a timeout?**
+
+### CLAIM 4 -- the compaction resume reaches current state.
+
+Files: `hooks/compaction_watch.py` (root resolution),
+`scripts/cdsfl_recover.py` (`newest_session_state_lines`),
+`bench/tests/test_the_compaction_resume_reaches_current_state_2026-12-07.py`.
+
+`CLAUDE_PROJECT_DIR` is set by the harness to the session's project root, which
+is ONE LEVEL ABOVE the repository, so `env or "<hard-coded>"` never reached the
+correct fallback and every restore reported the recovery script missing from the
+repository that holds it. And the restore read only the `SV:PENDING` region of
+`resources/RECOVERY.md`, newest heading date 2026-06-03, while the newest
+`## SESSION STATE` block sits at line 30 dated 2026-11-30.
+
+**BREAK IT.** Does the candidate list have an ordering that can pick a WRONG
+repository -- a sibling checkout, a worktree, a stale clone? Does
+`newest_session_state_lines` mis-parse a date format the file actually uses?
+
+### CLAIM 5 -- 3 of the founder's decisions are recorded on every surface.
+
+Files: `experimental_notes/CDSFL_MASTER_TASK_LIST.md`,
+`experimental_notes/data/morning_report_decisions.json`,
+`scripts/do_the_two_decision_surfaces_agree_2026-11-01.py`.
+
+B235 (merge to main after B20), B289 (freeze the on-path set now) and B306
+(adopt the tier split) are recorded, and his owed-decision count fell from 28 to
+25. **BREAK IT.** Is a ruling recorded on a surface a reader does NOT consult?
+Did the exemption that cleared the comparator hide a real divergence?
+
+## THE MATHEMATICAL INSTRUMENT YOU MUST USE
+
+Every proportion you report carries a Wilson interval AND a Clopper-Pearson
+interval, each computed on 2 independent routes that you execute, and you state
+the agreement between them. Where you claim a logical property -- that a
+predicate cannot be satisfied, that a branch is unreachable -- use z3 or SymPy
+and show the `sat`/`unsat`. For severity, remember it is ORDINAL: a frozen
+numeric cut is not admissible on it, and the gate is
+`critical_d(f) <=> c_d(f) >= theta_d` where theta_d is a distinguished element of
+the domain's ordering, not a number. Do not reintroduce the frozen numeric cut
+this project formally dispensed with; a strictly increasing re-scaling that
+preserves every pairwise order destroys every CRITICAL call it makes, which z3
+returns `sat` for on a frozen number and `unsat` for on a distinguished
+element.
+
+## RUN THINGS. DO NOT DESCRIBE THEM.
+
+Every claim you make must be produced by executing something in your sandbox.
+A reading of source is a hypothesis; the tool output is the evidence. If you
+report that a branch is unreachable, show the run that could not reach it.
+
+## REQUIRED: A FIX, TESTED, AND DELIVERED AS A FILE
+
+For each defect you find, deliver a repair. Write it INTO THE SANDBOX
+REPOSITORY TREE AT THE REAL PATH -- not into scratch space, which teardown
+destroys. Each repair carries a RUNNABLE FALSIFIER that you have EXECUTED, and
+you paste its output. Test the fix: a fix you have not tried to break is a
+hypothesis, not a fix. State the status of each as PROPOSED, BUILT or TESTED.
+
+## COMPOSABILITY, IN THE FOUNDER'S DEMONSTRATED SENSE
+
+His definition, verbatim, 2026-10-02: "Composability doesn't mean composing two
+solutions just because they can be composed. It means this principle should be
+applied where two composed solutions demonstrably provide a better, more robust
+and/or more efficient solution than either fix in isolation. Where a single fix
+out performs a composed one, that fix should continue to be preferred."
+
+So where you propose a composed repair, you owe a MEASUREMENT showing it
+dominates either part alone on a named property. Saying that 2 repairs do not
+conflict is the weak sense his definition explicitly excludes and will not be
+accepted.
+
+## TRIAGE YOUR OWN FINDINGS
+
+For each finding emit a line of exactly this form:
+
+    TRIAGE | <title> | severity=CRITICAL|NON_CRITICAL | escalate=<category or NONE> | why=<reason, 12 characters or more>
+
+Only 5 things reach the founder: SAFETY, LEGAL_ETHICAL, IRREDUCIBLE,
+FUNDAMENTAL, SPEC_OR_PERFORMANCE. **A hard or contested judgement is NOT one of
+them** -- difficulty is your job. Everything else is settled here.
+
+## TERMINATION CRITERION
+
+Stop when you have attacked all 5 claims and 2 consecutive passes over your own
+findings produce no new above-threshold defect. A finding is above threshold if
+missing it could let money move, let a run proceed on a broken harness, lose a
+fix, or make the B20 record uninterpretable. Do not nitpick style.
+
+## OUTPUT CONTRACT
+
+1. Per claim: UPHELD or REFUTED, with the command you ran and its output.
+2. Every defect found, with its file and line.
+3. A repair per defect, written into the sandbox tree at the real path.
+4. The executed falsifier output for each repair.
+5. A TRIAGE line per finding, in the form above.
+6. Disagreement — your strongest disagreement with the brief's own framing,
+   written in your reply under a heading that OPENS with that word, as
+   `## Disagreement`. It is a required field, not an optional closing remark.
+
+## Disagreement
+
+State your strongest single disagreement with the brief's own framing, even
+where you otherwise agree with its conclusions, and even if it is only that a
+claim is stated more confidently than its evidence supports. Disagreement is
+preserved as information rather than smoothed to consensus: where the 2 seats
+differ, both positions are kept. A reply with this field empty is treated as a
+reply that lost its disagreement, not as agreement.

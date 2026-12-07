@@ -1,6 +1,6 @@
 # Recovery Protocol
 
-Last updated: 30 November 2026 23:51 GMT — state files only; the narrative below is hand-maintained and carries its own dates. This stamp is NOT a content date.
+Last updated: 7 December 2026 13:17 GMT — state files only; the narrative below is hand-maintained and carries its own dates. This stamp is NOT a content date.
 
 How to rebuild full working context from the repository alone after a
 session loss, compaction event, or fresh start with a new model instance.
@@ -27,7 +27,57 @@ session loss, compaction event, or fresh start with a new model instance.
 
 ---
 
-## SESSION STATE — 2026-11-30 02:45 GMT (READ THIS FIRST)
+## SESSION STATE — 2026-12-07 08:39 GMT (READ THIS FIRST)
+
+**THE 8-ITEM BATCH HE APPROVED AT 05:27 IS COMPLETE AND AT THE COMMIT.** HEAD is `7642735c` on `sim/shakedown-2026-09-29`; 36 files changed, 6947 insertions, 1983 deletions, nothing committed yet. **654 ahead of `origin/main`, 1 behind, and the merge waits for B20** -- his ruling of 2026-12-07 on B235: merge to main AFTER the orchestrator run.
+
+### THE 3 DECISIONS HE GAVE, RECORDED ON ALL 8 SURFACES
+
+B235 merge after B20; B289 freeze the on-path set now; B306 adopt the tier split. His owed-decision count fell **28 to 25**, the comparator agrees on 25 with a z3 bijection and SymPy set equality, and the spoken file was regenerated so the surface he reads no longer lists them as owed. A 4th ruling followed on the sequencing of B306's wiring, one word: *"Before."*
+
+### WHAT THE FREE ROUND DID, AND IT REOPENED THIS BATCH UNDER C2
+
+Round `bench/logs/batch_the_eight_items_2026-12-07`, `cc2` and `fable`, **0 paid**, 2 of 2 responded. The round's own first line is the cleanest evidence for `qs:366f5e4d1804`: *0 paid seats, so there is no spend to protect. Proceeding.*
+
+- **C2 WOULD HAVE REFUSED NOTHING.** Both seats independently: it keyed on the ticket's ARRIVAL row, not the LABEL's. **28 of 28** live qualifying tickets were labelled in a later row -- 1.000000, Wilson [0.879357, 1.000000], Clopper-Pearson [0.876564, 1.000000], gaps 2 to 2028 -- reproduced here before any repair was taken. So the clause built that morning was INERT, and the fix is `_ticket_qualifying_since_row_index`.
+- **THE COMPACTION FIX WOULD HAVE FAILED THE BOARD.** `fable` set `CLAUDE_PROJECT_DIR` to a temp directory and the candidate list fell through to the REAL repository, running the restore **94.36 s** against an existing test's 60 s limit. Its own verdict: the mistake that would actually have cost the batch was this one, not `suite_record.gate`.
+- **MY GUARD RE-TYPED THE HOOK'S LOGIC**, so it passed whatever the hook did and encoded the regression as a requirement. Both seats caught it. The repair extracts `_resolve_repo_root` so a test CALLS it.
+- **THE ASYMMETRY ARGUMENT IS WITHDRAWN.** I argued C2's judgement half can only WIDEN the refusal set. Both seats refuted it with z3, `fable` cross-checking on Wolfram Language: true for a label ADDED, false for one OMITTED or DOWNGRADED, with **402 of 629** live tickets carrying no severity at all, 0.639110, Wilson [0.600838, 0.675692]. C2 bounds commission, not omission. `qs:857ebe40b8e4`.
+
+### THE `codex_exec` LOOSENING IS BUILT, TESTED AND SWITCHED OFF
+
+`test_the_spend_gate_sees_every_route_2026-12-06.py`, a committed board guard, asserts the opposite of it -- confirmed failing by execution. `cc2` refused to weaken it, correctly. So the probe stays behind `CDSFL_CODEX_EXEC_COVERED`, default OFF, and `qs:366f5e4d1804` remains his. `cc2` also traced a SECOND spawn site, `decomposed_dispatch._decomposed_codex`, reachable from `_multiturn_fallback` with no tripwire check -- latent today and a further reason to wait. `frx:b8016800d3fb`.
+
+### THE LADDER IS WIRED BEFORE THE BOARD AND IT EARNED ITS PLACE THAT MORNING
+
+His ruling; I had recommended after and the hook's comment records the disagreement. **3 board-refusing failures caught at 65 s, 74 s and 79 s** -- a mirror drift, 4 undeclared guards, a stale spoken copy. Green it costs **803 s = 13.4 min**, so it pays above a catch rate of about 0.43, which B252 says is unreproducible in principle. It is a FILTER and never a substitute: 68 of 332 guards derive their subjects at runtime.
+
+### THE MORNING'S 2 SUITE FIGURES, EACH WITH THE COMMAND THAT PRODUCES IT
+
+**THE PRE-BOARD LADDER, GREEN: 2327 passed, 3 skipped, 1 failed in 800.87 s.**
+Re-run it with
+`python3 scripts/which_guards_does_this_commit_risk_2026-11-22.py --paths-only | xargs python3 -u -m pytest -q -p no:cacheprovider -x`.
+The 1 failure in that run was the stale spoken copy, since regenerated. **Feed it
+through `xargs`**: zsh does not word-split an unquoted expansion, so a bare
+`$VAR` hands all 60 paths to pytest as a SINGLE argument and it reports
+"file or directory not found" for the lot.
+
+**THE BATCH'S OWN 6 GUARD FILES: 134 passed in 97.60 s.** Re-run with
+`python3 -m pytest bench/tests/test_a_disabled_refusal_needs_a_replacement_2026-12-07.py bench/tests/test_the_codex_exec_refusal_is_probed_2026-12-07.py bench/tests/test_c2_reopens_the_batch_2026-12-07.py bench/tests/test_the_compaction_resume_reaches_current_state_2026-12-07.py bench/tests/test_the_spend_gate_sees_every_route_2026-12-06.py bench/tests/test_the_spend_gate_measures_possibility_2026-12-01.py -q -p no:cacheprovider`.
+The 2 spend-gate files are in that list deliberately:
+`test_the_spend_gate_sees_every_route_2026-12-06.py` asserts that a
+`codex_exec` secondary route IS refused, which the loosening contradicts, and
+it is on the 382-file board.
+
+### NUMBERS FOR THE NEXT BOARD
+
+Board **382** files, declared cost **6642** collected. **21 of 21 mutations red across 3 harnesses, 0 stale.** 4 new guards declared the day they were written, about +68 s per later board for ever.
+
+**AN ORDERING TRAP, WRITTEN DOWN BECAUSE IT COST 2 LADDER RUNS:** the declared-cost refresh writes its marker INTO the mirrored task list, so **sync the mirrors LAST**; and the `GUARDS` string admits no comment lines. `pf:d92a47b1224a`.
+
+**NEXT: commit, then STOP. B20 is not launched without his explicit instruction.**
+
+## SESSION STATE — 2026-11-30 02:45 GMT [HISTORICAL — the block above supersedes it]
 
 **HEAD is `eb9d1bf6` on `sim/shakedown-2026-09-29`. The night's batch is in the
 working tree, 19 paths, NOT yet committed.** The owed JOINT round has RUN and both

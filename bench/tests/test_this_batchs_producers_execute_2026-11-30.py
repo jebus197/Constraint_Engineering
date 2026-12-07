@@ -49,6 +49,24 @@ SCRIPTS = REPO / "scripts"
 #: on `pathlib.Path(s).name in t` -- a bare stem leaves a producer reading as
 #: unreached the moment this is the only citation it has.
 PRODUCERS = [
+    #: ★ THE 3 PRODUCERS OF 2026-12-06, WIRED TO A CALLER. Each is cited in a
+    #: code comment and in a delivered note, and until they were listed here
+    #: NOTHING EXECUTED ANY OF THEM -- which is precisely the unwired addition
+    #: `additive-standard` refuses in its symmetric form. Listing them also
+    #: catches the 2 contract defects found on the way: a producer whose exit
+    #: code could never be 0, and 2 with no `--help` handling.
+    ("can_a_resumed_suite_be_recorded_2026-12-06.py", [],
+     "VERDICT: after a SOURCE CHANGE"),
+    ("the_two_row_selectors_disagree_2026-12-06.py", [],
+     "CAN the 2 selectors disagree on a COMPLETE run?"),
+    ("is_the_population_length_prefix_reachable_2026-12-06.py", [],
+     "IS THE POPULATION LENGTH PREFIX REACHABLE"),
+    #: ★ ADDED after the joint round of 2026-12-06. It answers 2 questions: is
+    #: the composed exit-code-plus-notice check justified by measurement, and is
+    #: the exit-code term ever the UNIQUE catcher. The derived check below
+    #: caught its absence, which is what a derived population is for.
+    ("neither_the_exit_code_nor_the_notice_alone_2026-12-06.py", [],
+     "NEITHER THE EXIT CODE NOR THE NOTICE ALONE"),
     ("which_8_guards_carry_the_board_2026-11-30.py", [],
      "THE 8 GUARD FILES CARRYING THE BOARD"),
     ("a_pronominal_one_is_not_a_count_2026-11-30.py", [],
@@ -188,10 +206,34 @@ class TestTheHelpOnlyHarnesses:
 
 class TestThisGuardCannotPassVacuously:
     def test_the_producer_set_is_not_empty(self):
-        assert len(PRODUCERS) == 8, (
+        """★ WAS `len(PRODUCERS) == 8`, A COUNT PIN, AND IT WAS WEAK IN BOTH
+        DIRECTIONS -- converted 2026-12-06 when 3 producers were added.
+
+        Its own message asked that new producers not "sit unreached", and a
+        count cannot detect that: a producer written into `scripts/` and left
+        out of this list leaves the count at 8 and the guard passes. Meanwhile
+        the pin FAILED on a correct change -- adding 3 producers and wiring them
+        here -- which is the treadmill this project records as `pin a set, not a
+        count`, and which commit 2ee91196 already converted twice for the same
+        reason.
+
+        WHAT REPLACES IT IS DERIVED. A FLOOR keeps the 2026-11-30 batch from
+        shrinking, and the real work is a check against the filesystem: every
+        dated producer that EXISTS must be named here or in the help-only list.
+        A floor is admissible because this set only grows as batches land, and
+        a named-but-absent file is caught separately by
+        `test_every_named_producer_exists`.
+        """
+        assert len(PRODUCERS) >= 8, (
             f"this guard exists to reach EVERY producer of the 2026-11-30 "
             f"batch and currently names {len(PRODUCERS)}; if the batch grew, "
             f"extend the list rather than letting the new ones sit unreached")
+        listed = {n for n, _, _ in PRODUCERS} | {n for n, _ in HELP_ONLY}
+        dated = {p.name for p in SCRIPTS.glob("*_2026-12-06.py")}
+        unreached = sorted(dated - listed)
+        assert not unreached, (
+            f"these producers exist and NOTHING executes them, which is the "
+            f"unwired-addition half of the additive standard: {unreached}")
         assert HELP_ONLY, (
             "the help-only list is empty, so the heavy harness is reached by "
             "nothing at all")

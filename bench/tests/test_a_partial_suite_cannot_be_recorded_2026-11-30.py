@@ -42,9 +42,13 @@ and it is the honest reason this is a 2-file fix and not a general one.
 """
 from __future__ import annotations
 
+import ast
 import hashlib
 import importlib.util
+import os
 import pathlib
+import re
+import subprocess
 import sys
 
 import pytest
@@ -306,8 +310,23 @@ class TestTheProducerBranchIsEXECUTED:
             f"a partial run did not state it was partial; emitted {lines}")
         assert sr.COMPLETE_SENTINEL not in lines
 
-    def test_a_resume_is_partial_too(self, runner, sr):
-        """`START > 1` leaves earlier chunks unexecuted, so it is partial."""
+    def test_a_resume_TOLD_it_is_partial_says_where_it_started(self, runner, sr):
+        """★ RENAMED AND REDOCUMENTED 2026-12-06. IT WAS
+        `test_a_resume_is_partial_too`, and its docstring read "`START > 1`
+        leaves earlier chunks unexecuted, so it is partial." THAT SENTENCE IS
+        NOW FALSE and it was the clearest statement of the defect his order
+        deletes: a resume from chunk 44 leaves earlier chunks unexecuted BY
+        THIS PROCESS, which says nothing about whether they were executed by an
+        earlier leg at the same source state.
+
+        EVERY ASSERTION IS PRESERVED BYTE FOR BYTE -- only the name and the
+        reasoning change, because what this test actually exercises is still
+        true and still worth holding: `aggregate_lines`, when TOLD a run is
+        partial, must emit the sentinel, must emit no pytest-shaped tail, and
+        must say where the run started so a reader knows what is missing.
+        Whether a resume IS partial is now decided by `coverage_gap`, and
+        `TestCoverageDecidesNotInvocationShape` below holds that half.
+        """
         lines = runner.aggregate_lines("600 passed", 900.0, 40, partial=True,
                                        start=44)
         assert sr.PARTIAL_SENTINEL in lines
@@ -350,11 +369,58 @@ class TestTheProducerBranchIsEXECUTED:
             "the recorder found a summary in a partial run's output")
 
     def test_main_uses_the_seam_rather_than_its_own_f_strings(self):
-        """A seam nothing calls is the unwired-addition half of the standard."""
+        """A seam nothing calls is the unwired-addition half of the standard.
+
+        ★ THIS WAS A SOURCE-TEXT ASSERTION AND IT PUNISHED A CORRECT REPAIR,
+        2026-12-06. It read `assert "aggregate_lines(parts, total_el" in src`,
+        which pins the ARGUMENT NAMES at the call site rather than the call.
+        When his order of 2026-12-06 made a stitched run declare SUMMED counts,
+        the call became `aggregate_lines(_parts, _el, ...)` and this guard went
+        red against a main() that calls the seam perfectly well. That is
+        `execute-do-not-grep` in its converse form, which this project also
+        records: a failing guard may be the wrong one, and a text assertion
+        cannot follow a door when it moves -- it punishes the repair.
+
+        IT NOW ASKS THE AST, which no rename can break and no comment can
+        satisfy, AND IT ASKS 1 MORE THING than the literal ever could: that
+        `partial=` is no longer derived from the INVOCATION's shape. That is
+        the half his order actually changed, and no substring check could have
+        expressed it.
+        """
+        tree = ast.parse(RUNNER.read_text(encoding="utf-8"))
+        main = next((n for n in ast.walk(tree)
+                     if isinstance(n, ast.FunctionDef) and n.name == "main"),
+                    None)
+        assert main is not None, "the runner has no main() to wire anything to"
+        calls = [n for n in ast.walk(main) if isinstance(n, ast.Call)]
+        named = {n.func.id for n in calls if isinstance(n.func, ast.Name)}
+        assert "aggregate_lines" in named, (
+            "main() does not CALL aggregate_lines, so the function this guard "
+            f"exercises is not the one a run emits; it calls {sorted(named)}")
+        assert "stitched_counts" in named, (
+            "main() does not call stitched_counts, so a stitched run would "
+            "emit its FINAL LEG's counts in a pytest-shaped tail -- which is "
+            "the 2026-11-30 defect verbatim, 48 passed of about 18,400 "
+            "recorded as a GREEN FULL SUITE, re-opened by the fix for it")
+        assert "coverage_gap" in named, (
+            "main() does not call coverage_gap, so partiality is being decided "
+            "without reading what earlier legs covered -- which is the defect "
+            "his order of 2026-12-06 names: a resume stamped partial because "
+            "the INVOCATION was narrowed, not because coverage was incomplete")
+        kws = [k for n in calls
+               if isinstance(n.func, ast.Name) and n.func.id == "aggregate_lines"
+               for k in n.keywords if k.arg == "partial"]
+        assert kws, "aggregate_lines is called with no explicit partial="
+        shape = {m.id for k in kws for m in ast.walk(k.value)
+                 if isinstance(m, ast.Name)} & {"START", "_ONLY", "_stopped_at"}
+        assert not shape, (
+            f"partial= is still derived from the invocation's shape {sorted(shape)}. "
+            "A selection, a resume and a pause say nothing about whether "
+            "COVERAGE is complete, which is exactly his objection: 'It defeats "
+            "the purpose of chunking to begin with, which is that we shouldn't "
+            "have to keep resuming the full board, or the suite from the start "
+            "after every failed chunk.'")
         src = RUNNER.read_text(encoding="utf-8")
-        assert "aggregate_lines(parts, total_el" in src, (
-            "main() no longer calls aggregate_lines, so the function the guard "
-            "exercises is not the one a run emits")
         assert src.count("CHUNKED AGGREGATE of") == 1, (
             "the complete-run tail is spelled in more than 1 place, so main() "
             "and the seam can disagree")
@@ -493,3 +559,1289 @@ class TestAnAbortedChunkMakesTheRunPartial:
         assert out["exit_code"] == 0 and out["passed"] == 48, (
             "with both halves reverted the false green did NOT reproduce, so "
             "the composition is being credited for something else")
+
+
+class TestCoverageDecidesNotInvocationShape:
+    """★ HIS ORDER, 2026-12-06, verbatim: "No we don't resume from chunk 1. That
+    is clearly nonsensical! It defeats the purpose of chunking to begin with,
+    which is that we shouldn't have to keep resuming the full board, or the
+    suite from the start after every failed chunk."
+
+    THE DEFECT HE NAMED. `scripts/chunked_suite_2026-11-30.py` decided
+    partiality with `partial=bool(_ONLY) or START > 1`, which asks WAS THE
+    INVOCATION NARROWED rather than WAS COVERAGE INCOMPLETE -- so a resume from
+    chunk 21 was stamped partial even when chunks 1 to 20 had just run green,
+    and `suite_record.record()` then refused it. Nothing could have answered the
+    right question, because the only state persisted across legs was the FAILURE
+    log: a chunk that PASSED left no trace at all.
+
+    WHAT THESE TESTS HOLD. Every one CALLS the ledger rather than reading its
+    source, because the producer and the recorder each described the contract
+    correctly while disagreeing about it before -- `execute-do-not-grep`. The
+    property is 2-sided and both sides are held here: a stitched run at ONE
+    source state is recordable, and a stitch across DIFFERENT source states,
+    an UNKNOWN outcome, a foreign population or a truncated one is NOT.
+    """
+
+    POP = "popX"
+    D1 = "digest0001"
+    D2 = "digest0002"
+
+    @pytest.fixture()
+    def led(self, tmp_path):
+        return tmp_path / "cov.jsonl"
+
+    def _row(self, sr, led, i, *, n=5, digest=None, unknown=False,
+             counts=None, el=1.0):
+        sr.append_coverage(index=i, n_chunks=n, chunk_size=6,
+                           population=self.POP, digest=digest or self.D1,
+                           unknown=unknown, files=[f"f{i}.py"],
+                           counts=counts if counts is not None else {"passed": 10},
+                           elapsed=el, path=led)
+
+    def _gap(self, sr, led, *, n=5, digest=None, pop=None, size=6):
+        return sr.coverage_gap(n_chunks=n, chunk_size=size,
+                               population=pop or self.POP,
+                               digest=digest or self.D1, path=led)
+
+    def test_a_resume_with_complete_coverage_is_NOT_partial(self, sr, led):
+        """★ THE FIX ITSELF. 2 legs, 1 source state, full coverage -> no gap."""
+        for i in (1, 2, 3):
+            self._row(sr, led, i)
+        assert self._gap(sr, led), "a 3-of-5 stitch read as complete"
+        for i in (4, 5):
+            self._row(sr, led, i)
+        assert self._gap(sr, led) == "", (
+            "a stitched run covering every chunk at one source state was still "
+            "refused -- this is the restart-from-chunk-1 he called nonsensical")
+
+    def test_the_gap_names_the_missing_chunks_BY_INDEX(self, sr, led):
+        """A reader has to retype these, so a count alone is not enough."""
+        for i in (1, 2, 3):
+            self._row(sr, led, i)
+        gap = self._gap(sr, led)
+        assert "4-5" in gap, (
+            f"the gap did not name which chunks to re-run: {gap}")
+
+    def test_a_source_change_between_legs_refuses_and_SAYS_SO(self, sr, led):
+        """★ THE SAFETY HALF. Results from a tree that no longer exists may not
+        be stitched into a record describing the tree that does."""
+        for i in (1, 2, 3):
+            self._row(sr, led, i, digest=self.D1)
+        for i in (4, 5):
+            self._row(sr, led, i, digest=self.D2)
+        gap = self._gap(sr, led, digest=self.D2)
+        assert gap, "a stitch across 2 source states read as complete"
+        assert "DIFFERENT source state" in gap and "1-3" in gap, (
+            f"the refusal did not say the source had changed, or which chunks "
+            f"it invalidated: {gap}")
+
+    def test_an_unknown_outcome_refuses_at_FULL_coverage(self, sr, led):
+        """An aborted, hung or memory-bound chunk has an UNKNOWN outcome, and an
+        unknown outcome is exactly what must never read as green."""
+        for i in range(1, 6):
+            self._row(sr, led, i, unknown=(i == 4))
+        gap = self._gap(sr, led)
+        assert "UNKNOWN" in gap and "4" in gap, (
+            f"a chunk with an unknown outcome was counted as covered: {gap}")
+
+    def test_a_RED_chunk_DOES_count_toward_coverage(self, sr, led):
+        """★ `A FAILURE IS NOT PARTIAL` -- the producer's own words. A failed
+        test is a KNOWN outcome and belongs in the record as red. Refusing on
+        it would make a red suite permanently unrecordable, which is the
+        OVER-refusing direction and would hide the failure rather than report
+        it."""
+        self._row(sr, led, 1, n=2, counts={"failed": 1, "passed": 3}, el=11.0)
+        self._row(sr, led, 2, n=2, counts={"passed": 7}, el=4.0)
+        assert self._gap(sr, led, n=2) == "", (
+            "a failing chunk blocked the record, so a red suite could never be "
+            "recorded as red")
+        totals, covered, el = sr.stitched_counts(
+            n_chunks=2, chunk_size=6, population=self.POP, digest=self.D1,
+            path=led)
+        assert totals == {"failed": 1, "passed": 10}, (
+            f"the stitched tail lost the failure: {totals}")
+        assert covered == 2 and el == pytest.approx(15.0)
+
+    def test_a_chunk_rerun_at_one_digest_is_counted_ONCE(self, sr, led):
+        """★ THE LEDGER IS APPEND-ONLY BY DESIGN, so without this a chunk
+        double-checked at the same source state would double its passes and the
+        recorded total would exceed the suite's own size."""
+        self._row(sr, led, 1, n=2, counts={"passed": 5})
+        self._row(sr, led, 2, n=2, counts={"passed": 5})
+        self._row(sr, led, 1, n=2, counts={"passed": 5})
+        totals, covered, _ = sr.stitched_counts(
+            n_chunks=2, chunk_size=6, population=self.POP, digest=self.D1,
+            path=led)
+        assert totals == {"passed": 10} and covered == 2, (
+            f"a re-run chunk was counted twice: {totals}, covered {covered}")
+
+    def test_the_stitch_uses_the_SAME_row_the_gap_does(self, sr, led):
+        """★ THE z3 WITNESS, REPLAYED AGAINST THE LIVE CODE.
+
+        The ledger is APPEND-ONLY, so one chunk may hold several rows at one
+        source digest. `coverage_gap` selects with a dict comprehension, so the
+        LAST row wins there; `stitched_counts` first skipped `if idx in seen`,
+        so the FIRST row won there. 2 selectors over the same rows, disagreeing,
+        and the record would have been declared COMPLETE while its counts came
+        from SUPERSEDED rows.
+
+        FOUND BY READING THE FIX, NOT BY A FAILING TEST, and confirmed on 2
+        tools: z3 returns sat with this exact witness (gap_total 3 against
+        stitch_total 5) and an exhaustive enumeration over the identical domain
+        finds 815 of 1296 gap-empty states disagreeing = 0.628858. Producer:
+        `scripts/the_two_row_selectors_disagree_2026-12-06.py`.
+        """
+        for idx, n in ((1, 2), (1, 1), (2, 3), (2, 2)):
+            sr.append_coverage(index=idx, n_chunks=2, chunk_size=6,
+                               population=self.POP, digest=self.D1,
+                               unknown=False, files=[], counts={"passed": n},
+                               elapsed=float(n), path=led)
+        assert self._gap(sr, led, n=2) == ""
+        tot, cov, el = sr.stitched_counts(
+            n_chunks=2, chunk_size=6, population=self.POP, digest=self.D1,
+            path=led)
+        assert tot == {"passed": 3}, (
+            f"the stitch reported {tot} where the gap's own selection totals 3. "
+            f"The 2 functions are selecting different rows, so the record is "
+            f"complete but its counts are superseded.")
+        assert el == pytest.approx(3.0), (
+            f"the duration came from different rows than the counts: {el}")
+        assert cov == 2
+
+    def test_a_rerun_SUPERSEDES_an_aborted_attempt(self, sr, led):
+        """★ THE CASE HIS ORDER EXISTS TO SERVE, and the one a first-row
+        selector silently breaks.
+
+        Chunk 1 aborts, so it reports no counts. It is re-run alone and passes
+        9. Selecting the FIRST row would keep the aborted attempt for ever: the
+        gap would say COMPLETE, because its own selector sees the clean re-run,
+        while the record lost all 9 passes. That is a complete record of a suite
+        smaller than the suite.
+        """
+        sr.append_coverage(index=1, n_chunks=2, chunk_size=6,
+                           population=self.POP, digest=self.D1, unknown=True,
+                           files=["a.py"], counts={}, elapsed=30.0, path=led)
+        sr.append_coverage(index=1, n_chunks=2, chunk_size=6,
+                           population=self.POP, digest=self.D1, unknown=False,
+                           files=["a.py"], counts={"passed": 9}, elapsed=5.0,
+                           path=led)
+        sr.append_coverage(index=2, n_chunks=2, chunk_size=6,
+                           population=self.POP, digest=self.D1, unknown=False,
+                           files=["b.py"], counts={"passed": 4}, elapsed=2.0,
+                           path=led)
+        assert self._gap(sr, led, n=2) == "", (
+            "a chunk re-run clean after an abort still blocked the record, so "
+            "an abort would be permanent")
+        tot, cov, el = sr.stitched_counts(
+            n_chunks=2, chunk_size=6, population=self.POP, digest=self.D1,
+            path=led)
+        assert tot == {"passed": 13}, (
+            f"the re-run did not supersede the aborted attempt: {tot}. The "
+            f"record would be COMPLETE and short by the whole chunk.")
+        assert el == pytest.approx(7.0), (
+            f"the elapsed sum kept the aborted attempt's 30.0 s: {el}")
+        assert cov == 2
+
+    def test_a_FOREIGN_population_cannot_stitch_in(self, sr, led):
+        """Chunk 7 of a 169-chunk suite says nothing about chunk 7 of a
+        48-chunk board, and the 2 are run by the same script."""
+        for i in range(1, 6):
+            self._row(sr, led, i)
+        assert self._gap(sr, led, pop="someOtherPopulation"), (
+            "one population's coverage satisfied another's")
+
+    def test_a_DIFFERENT_chunk_size_cannot_stitch_in(self, sr, led):
+        """The same files at a different chunk size are different chunks, so
+        index 3 of 6 and index 3 of 8 are not the same subject."""
+        for i in range(1, 6):
+            self._row(sr, led, i)
+        assert self._gap(sr, led, size=8), (
+            "coverage at chunk size 6 satisfied a run at chunk size 8")
+
+    def test_a_CORRUPT_or_ABSENT_ledger_fails_CLOSED(self, sr, tmp_path):
+        """The one error this mechanism may not make is declaring a partly
+        verified harness green, so an unreadable ledger means NO coverage."""
+        missing = tmp_path / "nope.jsonl"
+        assert self._gap(sr, missing), "an absent ledger read as complete"
+        bad = tmp_path / "bad.jsonl"
+        bad.write_text("{not json\n[]\nnull\n", encoding="utf-8")
+        assert self._gap(sr, bad), "a corrupt ledger read as complete"
+        assert sr.read_coverage(bad) == [], (
+            "unparsable lines were admitted as coverage rows")
+
+    def test_the_ledger_lives_OUTSIDE_the_repository_by_default(self, sr):
+        """★ NOT TIDINESS. `suite_chunked_coverage.jsonl` matches no rule in
+        `.gitignore`, so a ledger written into the tree would leave an untracked
+        file that dirties the very tree the NEXT chunk digests -- so chunk 2
+        would disagree with chunk 1 about the source state and no stitch could
+        ever complete. The mechanism would destroy itself."""
+        p = sr.ledger_path()
+        assert REPO not in p.parents, (
+            f"the coverage ledger defaults to {p}, inside the repository")
+
+    def test_the_digest_is_STABLE_when_nothing_changes(self, tmp_path):
+        """A digest that moved on its own would refuse every stitch.
+
+        ★ MOVED OFF THE LIVE TREE 2026-12-06, BECAUSE I MADE IT FLAKY IN THE
+        SAME BATCH. It called the real `source_digest` twice against this
+        repository, and the digest now also covers the founder's out-of-tree
+        persistent-memory folder -- so a memory file written between the 2 calls
+        fails it. Across a 4.74 h sweep that is a flake, and a flaky guard is
+        worse than no guard: it teaches the reader to discount a red. A scratch
+        repository nobody else writes to makes the property deterministic
+        without weakening it.
+        """
+        sr, _repo, _git, _outside = _scratch_repo(tmp_path)
+        assert sr.source_digest() == sr.source_digest()
+
+    def test_the_exclusion_list_matches_the_panels_by_IMPORTING_both(self, sr):
+        """★ 2 COPIES OF 1 LIST, ASSERTED EQUAL BY EXECUTION. The panel
+        dispatcher's `batch_source_digest` excludes the same generated paths for
+        the same reason. Comparing the imported tuples rather than reading
+        either file is the only form that catches them disagreeing, since each
+        file's own copy is individually correct."""
+        #: `_load` takes (path, name), not (name, path). Getting that backwards
+        #: gave `spec = None` and an AttributeError that looked like a defect in
+        #: the panel module -- it was an unread signature.
+        panel = _load(REPO / "bench" / "confer_maths_panel_2026-09-05.py",
+                      "panel_for_exclude")
+        #: ★ THIS ASSERTED EQUALITY UNTIL 2026-12-06 AND IT WAS THE WRONG
+        #: INVARIANT -- it is what stopped seat `cc2` delivering its own fix.
+        #: The 2 lists exist for DIFFERENT reasons: the panel's stops a BRIEF
+        #: being refused by its own logging, the suite's stops a STITCH being
+        #: refused by a run's own output. `bench/logs/` belongs in the first and
+        #: not the second, because `.gitignore` already hides the bulk there
+        #: while deliberately leaving the guard-walked reports VISIBLE.
+        extra = set(sr.SOURCE_EXCLUDE) - set(panel._BATCH_EXCLUDE)
+        assert not extra, (
+            f"the suite excludes {sorted(extra)}, which the panel does not. "
+            f"Adding to an exclusion list is a LOOSENING -- it makes the "
+            f"digest blind to something -- so it needs its own reason here.")
+        assert "bench/logs/" in panel._BATCH_EXCLUDE, (
+            "the panel no longer excludes bench/logs/, so the documented "
+            "difference between the 2 lists is gone and this test describes a "
+            "relationship that no longer exists")
+        assert "bench/logs/" not in sr.SOURCE_EXCLUDE, (
+            "bench/logs/ is excluded from the SUITE digest again. git SEES the "
+            "guard-walked *report*.json files under it -- .gitignore negates "
+            "the ignore at lines 50, 51, 58 and 59 -- and "
+            "test_a_declared_mode_is_reconciled_2026-10-18.py rglobs them, so "
+            "excluding the prefix makes a stitch blind to a change in that "
+            "guard's own population")
+
+
+class TestTheStitchIsEXECUTED:
+    """★ THE BEHAVIOURAL HALF, AND NO STRUCTURAL TEST CAN REPLACE IT.
+
+    An AST check can see that `main()` CALLS `stitched_counts`. It cannot see
+    the result being computed and then DISCARDED, which is the mutation that
+    re-opens the exact false green this whole file exists to stop: a final leg
+    of 2 chunks emitting its own pytest-shaped tail for the recorder to read as
+    a full suite. Only running it twice can tell.
+
+    IT ASSERTS A RELATIONSHIP, NOT LITERALS. The 2 populations' test counts
+    change whenever either file does, so the assertion is
+    `declared == leg1 + leg2`, which stays true as those counts move and is
+    false both when the stitch is discarded (declared == leg2) and when a row
+    is double-counted (declared > leg1 + leg2).
+
+    BOUNDED, per `test_every_subprocess_launch_in_the_nested_tests_is_bounded`.
+    """
+
+    POP_FILES = ("bench/tests/test_build_experiment_tools.py",
+                 "bench/tests/test_nested_suite_launches_are_bounded_2026-10-28.py")
+
+    def _leg(self, which: int, tmp_path: pathlib.Path) -> str:
+        listing = tmp_path / "pop.txt"
+        listing.write_text("\n".join(self.POP_FILES) + "\n", encoding="utf-8")
+        env = {k: v for k, v in os.environ.items()
+               if not k.startswith("CDSFL_CHUNK")}
+        env.update({"CDSFL_CHUNK": "1", "CDSFL_CHUNK_ONLY": str(which),
+                    "CDSFL_CHUNK_FILES": str(listing),
+                    "CDSFL_CHUNK_LOGDIR": str(tmp_path)})
+        r = subprocess.run([sys.executable, str(RUNNER)], cwd=str(REPO),
+                           env=env, capture_output=True, text=True,
+                           timeout=600)
+        return r.stdout + r.stderr
+
+    @staticmethod
+    def _chunk_passed(out: str) -> int:
+        """The `chunk N/2 ... X passed in Ys` line this leg printed."""
+        m = re.search(r"^chunk\s+\d+/\d+\s.*?(\d+) passed", out, re.M)
+        assert m, f"no per-chunk line in the leg's output:\n{out[-1500:]}"
+        return int(m.group(1))
+
+    @staticmethod
+    def _declared(out: str) -> int:
+        """The count in the AGGREGATE tail, which is what the recorder parses."""
+        m = re.search(r"^(\d+) passed in [\d.]+s$", out, re.M)
+        return int(m.group(1)) if m else -1
+
+    def test_a_RED_chunk_still_stitches_and_records_as_RED(self, tmp_path):
+        """★ THE OVER-REFUSAL CHECK ON THE EXIT-CODE FIX. Consulting `rc` could
+        have traded a false green for a permanent refusal: an ordinary red chunk
+        exits 1, and if that read as UNKNOWN no red suite could ever be
+        recorded -- which HIDES the failure instead of reporting it. Driven end
+        to end rather than reasoned about."""
+        import json as _json
+        listing = tmp_path / "redpop.txt"
+        red = tmp_path / "test_zz_red.py"
+        green = tmp_path / "test_zz_green.py"
+        red.write_text("def test_p(): assert True\n"
+                       "def test_f(): assert False\n", encoding="utf-8")
+        green.write_text("def test_g(): assert True\n", encoding="utf-8")
+        listing.write_text(f"{red}\n{green}\n", encoding="utf-8")
+        env = {k: v for k, v in os.environ.items()
+               if not k.startswith("CDSFL_CHUNK")}
+        env.update({"CDSFL_CHUNK": "1", "CDSFL_CHUNK_FILES": str(listing),
+                    "CDSFL_CHUNK_LOGDIR": str(tmp_path)})
+        out = ""
+        for which in ("1", "2"):
+            env["CDSFL_CHUNK_ONLY"] = which
+            r = subprocess.run([sys.executable, str(RUNNER)], cwd=str(REPO),
+                               env=env, capture_output=True, text=True,
+                               timeout=600)
+            out = r.stdout + r.stderr
+        assert "CDSFL_PARTIAL_RUN=0" in out, (
+            f"a sweep whose chunks were a known RED and a known green was "
+            f"refused, so consulting the exit code traded a false green for a "
+            f"permanent refusal:\n{out[-1400:]}")
+        rows = [_json.loads(l) for l in
+                (tmp_path / "suite_chunked_coverage.jsonl")
+                .read_text(encoding="utf-8").splitlines() if l.strip()]
+        assert not any(r["unknown"] for r in rows), (
+            f"a chunk with a plain failing test was marked unknown: {rows}")
+
+    def test_two_legs_at_one_source_state_stitch_into_one_record(self, tmp_path):
+        first = self._leg(1, tmp_path)
+        assert "CDSFL_PARTIAL_RUN=1" in first, (
+            f"leg 1 of 2 declared itself complete:\n{first[-1200:]}")
+        assert self._declared(first) == -1, (
+            "a partial leg emitted a pytest-shaped tail the recorder would read")
+        p1 = self._chunk_passed(first)
+
+        second = self._leg(2, tmp_path)
+        assert "CDSFL_PARTIAL_RUN=0" in second, (
+            "2 legs covered every chunk at one source state and the run was "
+            "STILL refused. That is the restart-from-chunk-1 he called "
+            f"nonsensical:\n{second[-1800:]}")
+        p2 = self._chunk_passed(second)
+        declared = self._declared(second)
+        assert declared == p1 + p2, (
+            f"the complete tail declared {declared} passed, but the 2 legs ran "
+            f"{p1} and {p2} = {p1 + p2}. A stitched run must declare the SUMMED "
+            f"counts: declaring only the final leg's is the 2026-11-30 false "
+            f"green, and declaring more is a double-counted row.")
+
+
+class TestTheUnknownOutcomeSeam:
+    """★ THE 1 HOLE THE MUTATION HARNESS FOUND, 2026-12-06, AND IT WAS THE ONE
+    THAT MATTERED.
+
+    `scripts/the_partial_suite_mutations_2026-11-30.py` reported 18 of 20
+    mutations caught and 1 hole: replacing the per-chunk unknown derivation with
+    a bare `False` was noticed by NO test. An aborted chunk counting as covered
+    is the 2026-11-30 defect verbatim -- about 16,000 passes recorded as a green
+    full suite -- so a hole there is the worst available place for one.
+
+    IT COULD NOT BE CLOSED WITHOUT A NAME. The derivation was an inline
+    expression, and a structural guard has nothing to assert against an
+    expression; only behaviour could catch it, and behaviour here needs a chunk
+    that genuinely aborts. Extracting `unknown_outcome` gives the call site a
+    name, so both halves are reachable: these tests CALL the function, and the
+    structural test below requires the call site to use it.
+    """
+
+    def test_an_unchanged_snapshot_is_a_KNOWN_outcome(self, runner):
+        """A chunk that passed or FAILED touched none of the 3 lists. A failure
+        is a known outcome and must not block the record."""
+        assert runner.unknown_outcome((0, 0, 0), (0, 0, 0)) is False
+        assert runner.unknown_outcome((2, 1, 3), (2, 1, 3)) is False
+
+    def test_each_of_the_3_lists_ALONE_makes_it_unknown(self, runner):
+        """An abort, a hang and a memory bound are 3 different faults with the
+        same consequence: nobody knows what those tests would have done."""
+        assert runner.unknown_outcome((0, 0, 0), (1, 0, 0)) is True, "aborted"
+        assert runner.unknown_outcome((0, 0, 0), (0, 1, 0)) is True, "hung"
+        assert runner.unknown_outcome((0, 0, 0), (0, 0, 1)) is True, "membound"
+
+    def test_it_compares_the_SNAPSHOT_not_truthiness(self, runner):
+        """★ THE SUBTLE HALF. The 3 lists are CUMULATIVE across a leg, so a
+        truthiness test would mark every chunk after the first abort as unknown
+        and make a stitch permanently unreachable once anything aborted."""
+        assert runner.unknown_outcome((5, 0, 0), (5, 0, 0)) is False, (
+            "a chunk was called unknown because an EARLIER chunk aborted, so "
+            "one abort would poison every later chunk's coverage")
+
+    def test_the_call_site_USES_the_seam(self):
+        """A seam nothing calls is the unwired-addition half of the standard --
+        and here it is also the only thing that makes the mutation catchable."""
+        tree = ast.parse(RUNNER.read_text(encoding="utf-8"))
+        main = next(n for n in ast.walk(tree)
+                    if isinstance(n, ast.FunctionDef) and n.name == "main")
+        kws = [k for n in ast.walk(main) if isinstance(n, ast.Call)
+               and isinstance(n.func, ast.Name)
+               and n.func.id == "append_coverage"
+               for k in n.keywords if k.arg == "unknown"]
+        assert kws, "append_coverage is called with no explicit unknown="
+        used = {m.id for k in kws for m in ast.walk(k.value)
+                if isinstance(m, ast.Name)}
+        assert "unknown_outcome" in used, (
+            f"the unknown= argument does not call unknown_outcome; it reads "
+            f"from {sorted(used) or 'a constant'}. A constant there means an "
+            f"aborted chunk is recorded as covered, which is about 16,000 "
+            f"passes read as a green full suite.")
+
+
+def _scratch_repo(tmp_path):
+    """A real git repository, with the module's REPO and out-of-tree inputs
+    pointed at it.
+
+    ★ THIS REPLACES 2 MONKEYPATCHED DOUBLES, AND THE REASON IS THE WHOLE LESSON
+    OF 2026-12-06. Those tests replaced `sr._git` with a lambda that returned
+    canned porcelain WITHOUT the leading space a real `git status --porcelain`
+    puts on an unstaged-only change, and tested exclusion with '?? ' only --
+    the 1 status prefix that has no leading space and is therefore the 1 prefix
+    immune to the defect. So the fixtures confirmed their own format assumption
+    while a CONFIRMED false green sat in the code: the real `_git` stripped the
+    output, `line[3:]` chopped 1 character too many off the first path, and that
+    file's content was never hashed. Measured on the live tree, the blind path
+    was THIS GUARD FILE.
+
+    AND THE SIBLING PASSED VACUOUSLY. When `source_digest` stopped calling
+    `_git` at all, one of the 2 doubles failed loudly and the other kept
+    passing, patching a function nothing called. A test that cannot fail is not
+    a test -- so both are gone, and what replaces them drives the real code
+    against a real repository.
+
+    The out-of-tree inputs are repointed too, so a test neither reads the
+    founder's 410 persistent-memory files nor depends on them.
+    """
+    import subprocess as _sp
+    repo = tmp_path / "scratch"
+    repo.mkdir()
+
+    def git(*a):
+        r = _sp.run(["git", *a], cwd=repo, capture_output=True, text=True)
+        assert r.returncode == 0, (a, r.stderr)
+        return r.stdout
+
+    git("init", "-q")
+    git("config", "user.email", "t@t")
+    git("config", "user.name", "t")
+    (repo / "bench" / "logs").mkdir(parents=True)
+    for n in ("aaa_first.py", "zzz_last.py", "with space.py", "to_rename.py"):
+        (repo / n).write_text("x = 1\n", encoding="utf-8")
+    (repo / "bench" / "logs" / "gen.json").write_text("{}\n", encoding="utf-8")
+    git("add", "-A")
+    git("commit", "-qm", "base")
+
+    mod = _load(RECORDER, "sr_scratch")
+    mod.REPO = repo
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    mod.OUT_OF_TREE_INPUTS = (outside,)
+    return mod, repo, git, outside
+
+
+class TestTheDigestSeesWhatAGuardSees:
+    """★ EVERY CASE HERE WAS A CONFIRMED FALSE GREEN ON 2026-12-06, found by an
+    isolated adversarial pass in a context that had not seen the author's
+    reasoning. 48 tests had passed over the defective code.
+
+    The root cause was 1 line: `_git` returned `.stdout.strip()`, and
+    `git status --porcelain` puts a SPACE in the first status column for an
+    unstaged-only change. So the first line of ' M path' lost its leading space,
+    `line[3:]` chopped 1 character too many, the resulting path resolved to
+    nothing, and the file hashed as ABSENT -- its content never read. 5 further
+    defects rode on the same naive parse.
+
+    EVERY TEST DRIVES THE REAL `source_digest` AGAINST A REAL REPOSITORY. The
+    doubles that hid this are deleted, not repaired.
+    """
+
+    def test_an_unstaged_edit_to_the_FIRST_path_moves_the_digest(self, tmp_path):
+        """★ THE DEFECT ITSELF. `aaa_first.py` sorts first, so it is the path
+        whose leading space the strip ate."""
+        sr, repo, _git, _ = _scratch_repo(tmp_path)
+        base = sr.source_digest()
+        (repo / "aaa_first.py").write_text("x = 2\n", encoding="utf-8")
+        once = sr.source_digest()
+        assert once != base, (
+            "an unstaged edit to the alphabetically first path did not move the "
+            "digest, so arbitrary edits to it are invisible and a stitch spans "
+            "2 different trees")
+        (repo / "aaa_first.py").write_text("x = 3\n", encoding="utf-8")
+        assert sr.source_digest() != once, (
+            "a SECOND edit to the same path did not move it either, which is "
+            "the signature of a path hashed as ABSENT rather than by content")
+
+    def test_a_path_with_a_SPACE_is_seen(self, tmp_path):
+        """The line-oriented format QUOTES such a path; `-z` does not."""
+        sr, repo, _git, _ = _scratch_repo(tmp_path)
+        base = sr.source_digest()
+        (repo / "with space.py").write_text("y = 1\n", encoding="utf-8")
+        assert sr.source_digest() != base
+
+    def test_a_STAGED_RENAME_is_seen(self, tmp_path):
+        """Porcelain reports 'R  new -> old', which resolves to no file at all,
+        so the whole rename hashed as a single ABSENT row."""
+        sr, repo, git, _ = _scratch_repo(tmp_path)
+        base = sr.source_digest()
+        git("mv", "to_rename.py", "renamed.py")
+        assert sr.source_digest() != base, (
+            "a staged rename did not move the digest")
+        recs = sr._porcelain_records()
+        assert "renamed.py" in recs and "to_rename.py" in recs, (
+            f"a rename must contribute BOTH paths -- the new one and the "
+            f"original -- or the digest cannot tell a rename from a plain add, "
+            f"and the `-z` record holding the original would be misread as the "
+            f"next status row. got {recs}")
+
+    def test_an_UNTRACKED_DIRECTORY_does_not_hide_its_files(self, tmp_path):
+        """★ porcelain collapses a new directory to 1 '?? dir/' row, so ANY
+        number of files inside it were invisible. `-uall` expands it."""
+        sr, repo, _git, _ = _scratch_repo(tmp_path)
+        base = sr.source_digest()
+        d = repo / "newdir"
+        d.mkdir()
+        (d / "inner.py").write_text("a = 1\n", encoding="utf-8")
+        one = sr.source_digest()
+        assert one != base, "a new untracked directory was invisible"
+        (d / "inner2.py").write_text("b = 1\n", encoding="utf-8")
+        assert sr.source_digest() != one, (
+            "a SECOND file inside the untracked directory was invisible, which "
+            "is the '?? dir/' collapse: 1 row for any number of files")
+
+    def test_a_HARVESTED_seat_file_moves_the_digest(self, sr):
+        """★ cc2's SECOND finding, joint round 2026-12-06, reproduced in
+        isolation. `experimental_notes/seat_evidence/` was excluded wholesale,
+        but it is NOT gitignored, it holds 489 `.py` files, and
+        `test_a_foldback_credits_the_origin_not_the_copy_2026-11-02.py` rglobs
+        `*.py` over it and asserts on their CONTENTS. A panel round HARVESTS
+        seat files there, so a round between 2 legs changed that guard's
+        subjects while the stitch accepted the earlier chunks as green.
+        Measured: the guard's population went 489 -> 490 and the digest moved on
+        NEITHER creation NOR a content edit.
+        """
+        probe = (sr.REPO / "experimental_notes" / "seat_evidence"
+                 / "zz_guard_probe" / "zz_probe_mod.py")
+        probe.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            before = sr.source_digest()
+            probe.write_text("CREDIT = 'origin'\n", encoding="utf-8")
+            rel = str(probe.relative_to(sr.REPO))
+            assert rel in sr._porcelain_records(), (
+                f"git does not report {rel}, so the premise is wrong")
+            after = sr.source_digest()
+            assert after != before, (
+                "a harvested seat file did not move the digest, so a panel "
+                "round between legs is invisible to the stitch")
+            probe.write_text("CREDIT = 'copy'\n", encoding="utf-8")
+            assert sr.source_digest() != after, (
+                "an EDIT to its contents did not move the digest")
+        finally:
+            probe.unlink(missing_ok=True)
+            try:
+                probe.parent.rmdir()
+            except OSError:
+                pass
+
+    def test_a_guard_WALKED_log_report_moves_the_digest(self, sr):
+        """★ cc2's FINDING, REPRODUCED THEN FIXED, 2026-12-06.
+
+        DRIVEN AGAINST THE LIVE REPOSITORY ON PURPOSE: the behaviour depends on
+        THIS repository's own `.gitignore` negations, which a scratch repository
+        does not have, so a scratch test would confirm nothing. The probe is
+        removed in a `finally`.
+        """
+        #: ★ THE NAME IS CHOSEN, NOT CASUAL, AND THE FIRST ONE COLLIDED.
+        #: `p_report.json` matched BOTH `.gitignore`'s negation `*report*.json`
+        #: (so git sees it, which this test needs) AND
+        #: `test_a_declared_mode_is_reconciled_2026-10-18.py:399`'s rglob
+        #: `*_report.json` (so that guard would have tried to parse this
+        #: probe's `{"mode": "a"}` as a run report). A guard that plants a file
+        #: another guard walks is `a guard can write to the live file it
+        #: guards`, one step removed. `zz_reportprobe.json` contains "report"
+        #: and does NOT end `_report.json`; checked on 3 routes -- fnmatch,
+        #: PurePath.match and git itself.
+        probe = (sr.REPO / "bench" / "logs" / "zz_guard_probe"
+                 / "zz_reportprobe.json")
+        probe.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            before = sr.source_digest()
+            probe.write_text('{"mode": "a"}\n', encoding="utf-8")
+            rel = str(probe.relative_to(sr.REPO))
+            assert rel in sr._porcelain_records(), (
+                f"git does not report {rel}, so the premise is wrong rather "
+                f"than the code: check .gitignore's negations")
+            after = sr.source_digest()
+            assert after != before, (
+                "a guard-walked report under bench/logs did not move the "
+                "digest, so a round writing one between legs is invisible to "
+                "the stitch")
+            probe.write_text('{"mode": "b"}\n', encoding="utf-8")
+            assert sr.source_digest() != after, (
+                "an EDIT to it did not move the digest, which is the signature "
+                "of an excluded prefix rather than a hashed file")
+        finally:
+            probe.unlink(missing_ok=True)
+            try:
+                probe.parent.rmdir()
+            except OSError:
+                pass
+
+    def test_an_EXCLUDED_prefix_is_still_excluded_when_UNSTAGED(self, tmp_path):
+        """★ THE CASE THE OLD FIXTURE COULD NOT REACH. It asserted exclusion
+        using '?? {prefix}something.log' only, and '?? ' is the 1 status with no
+        leading space. Driven with ' M ', the strip defeated exclusion on 5 of 5
+        prefixes -- so a run's own generated output moved the digest and refused
+        the very stitch the exclusion list exists to permit."""
+        #: ★ THE PREFIX CHANGED 2026-12-06, FROM `bench/logs/` TO `.cdsfl_tmp/`.
+        #: `bench/logs/` is no longer excluded: seat `cc2` showed that git SEES
+        #: the guard-walked reports under it, so excluding the prefix made the
+        #: digest blind to them -- and THIS TEST was a guard pinning that
+        #: defect. `.cdsfl_tmp/` is still excluded for the original reason: a
+        #: run writes its own log there, so digesting it refuses every stitch.
+        sr, repo, git, _ = _scratch_repo(tmp_path)
+        gen = repo / ".cdsfl_tmp" / "gen.json"
+        gen.parent.mkdir(parents=True, exist_ok=True)
+        gen.write_text('{"a": 0}\n', encoding="utf-8")
+        git("add", "-A")
+        git("commit", "-qm", "track the generated file")
+        base = sr.source_digest()
+        gen.write_text('{"a": 1}\n', encoding="utf-8")
+        assert sr.source_digest() == base, (
+            "an UNSTAGED edit under an excluded prefix moved the digest")
+        gen.write_text('{"a": 2}\n', encoding="utf-8")
+        assert sr.source_digest() == base, (
+            "a second unstaged edit under an excluded prefix moved it")
+
+    def test_an_EMPTY_commit_moves_the_digest(self, tmp_path):
+        """★ THE HEAD HALF, ISOLATED -- and the sibling below cannot isolate it.
+        A normal commit also changes the working set (the file goes from
+        modified to clean), so the porcelain half moves the digest even when the
+        HEAD half is deleted: the mutation harness reported dropping HEAD as a
+        HOLE. An EMPTY commit moves HEAD and leaves the tree byte-identical, so
+        only the HEAD half can see it. That is a `git checkout` between legs,
+        which is the case the HEAD half exists for.
+        """
+        sr, repo, git, _ = _scratch_repo(tmp_path)
+        before = sr.source_digest()
+        git("commit", "-q", "--allow-empty", "-m", "empty")
+        assert sr.source_digest() != before, (
+            "an empty commit left the digest unchanged, so HEAD is not read at "
+            "all and a checkout between legs would be invisible")
+
+    def test_rev_parse_FAILING_raises_even_when_status_succeeds(self, tmp_path):
+        """★ THE HEAD EXIT CODE, ISOLATED. In a repository with NO COMMITS,
+        `git rev-parse HEAD` fails while `git status --porcelain` succeeds. The
+        sibling test used a directory that is not a repository at all, where
+        the porcelain check raises first -- so deleting the HEAD check stayed
+        GREEN and the harness reported a hole.
+        """
+        import subprocess as _sp
+        fresh = tmp_path / "no_commits"
+        fresh.mkdir()
+        _sp.run(["git", "init", "-q"], cwd=fresh, check=True)
+        mod = _load(RECORDER, "sr_nocommit")
+        mod.REPO = fresh
+        mod.OUT_OF_TREE_INPUTS = ()
+        assert _sp.run(["git", "status", "--porcelain"], cwd=fresh,
+                       capture_output=True).returncode == 0, "status should work"
+        with pytest.raises(mod.GitUnavailable):
+            mod.source_digest()
+
+    def test_a_COMMIT_moves_the_digest(self, tmp_path):
+        """HEAD alone cannot see an uncommitted fix; the working set alone
+        cannot see a checkout. Both halves are required."""
+        sr, repo, git, _ = _scratch_repo(tmp_path)
+        (repo / "zzz_last.py").write_text("q = 9\n", encoding="utf-8")
+        dirty = sr.source_digest()
+        git("add", "-A")
+        git("commit", "-qm", "two")
+        assert sr.source_digest() != dirty, (
+            "committing the same content left the digest unchanged, so a "
+            "checkout between legs would be invisible")
+
+    def test_an_OUT_OF_TREE_input_moves_the_digest(self, tmp_path):
+        """★ THE AUTHOR'S OWN SUSPECTED HOLE, CONFIRMED THEN CLOSED. A live
+        guard decides by counting 410 files in the founder's persistent-memory
+        folder, OUTSIDE the repository, and a digest over tracked paths could
+        not see one of them. That is the 2026-11-23 board failure verbatim."""
+        sr, repo, _git, outside = _scratch_repo(tmp_path)
+        base = sr.source_digest()
+        (outside / "a_memory.md").write_text("hello\n", encoding="utf-8")
+        added = sr.source_digest()
+        assert added != base, (
+            "a file added OUTSIDE the repository did not move the digest, so a "
+            "guard that decides on that directory can change its verdict "
+            "between legs while the stitch reports one source state")
+        (outside / "a_memory.md").write_text("changed\n", encoding="utf-8")
+        assert sr.source_digest() != added, (
+            "the CONTENT of an out-of-tree input did not move the digest")
+
+    def test_a_MISSING_out_of_tree_dir_is_distinguishable_from_an_empty_one(
+            self, tmp_path):
+        """An absent input must not read as an empty one, or a deleted folder
+        would silently agree with a present-but-empty folder."""
+        sr, repo, _git, outside = _scratch_repo(tmp_path)
+        empty = sr.source_digest()
+        outside.rmdir()
+        assert sr.source_digest() != empty
+
+    def test_git_FAILING_raises_rather_than_collapsing_to_a_constant(
+            self, tmp_path):
+        """★ FAIL CLOSED. `_git` discarded git's exit code, so a failed call
+        returned "" and the digest collapsed to the sha256 of a single newline
+        -- the SAME value on every machine and every tree. A sweep on an unknown
+        tree would then stitch into a sweep on a known one."""
+        sr, repo, _git, _ = _scratch_repo(tmp_path)
+        sr.REPO = tmp_path / "not_a_repo"
+        (tmp_path / "not_a_repo").mkdir()
+        with pytest.raises(sr.GitUnavailable):
+            sr.source_digest()
+
+    def test_the_two_digests_AGREE_WITH_THE_PANELS_by_derived_decision(
+            self, tmp_path):
+        """★ THE GUARD THAT WOULD HAVE CAUGHT IT, and the one this file lacked.
+        An existing test compares `SOURCE_EXCLUDE` to the panel's
+        `_BATCH_EXCLUDE` as TUPLES and they were always equal -- while the
+        DERIVED path sets differed on exactly 1 path, because the panel reads
+        `r.stdout.splitlines()` with no strip and this module stripped. Equal
+        inputs are not equal decisions. This compares the decisions."""
+        sr, repo, _git, _ = _scratch_repo(tmp_path)
+        (repo / "aaa_first.py").write_text("x = 2\n", encoding="utf-8")
+        #: ★ THIS RETYPED THE SIBLING'S PARSE INLINE UNTIL 2026-12-06, AND BOTH
+        #: FREE SEATS FOUND IT INDEPENDENTLY. It never imported
+        #: `batch_source_digest`, so it compared this module against a COPY of
+        #: the sibling written inside the test -- and a copy cannot regress. It
+        #: also exercised the 1 case where the 2 agree. It is the "compared the
+        #: tuples, not the decisions" pattern 1 step further along.
+        #:
+        #: AND EQUALITY IS NOT THE INVARIANT. Measured the same day, the panel's
+        #: digest is blind on 4 of 5 cases this one now sees, so demanding equal
+        #: DECISIONS would pin the panel's blindness here. What must hold is a
+        #: RELATIONSHIP: every path the panel derives, this module derives too.
+        #: The suite may see MORE; it may never see LESS.
+        panel_mod = _load(REPO / "bench" / "confer_maths_panel_2026-09-05.py",
+                          "panel_for_decisions")
+        panel_mod._REPO = repo
+        mine = set(sr._porcelain_records())
+        import subprocess as _sp
+        raw = _sp.run(["git", "status", "--porcelain"], cwd=repo,
+                      capture_output=True, text=True).stdout
+        theirs = {ln[3:].strip() for ln in raw.splitlines() if ln[3:].strip()}
+        missed = sorted(theirs - mine)
+        assert not missed, (
+            f"the panel derives {missed} and this module does not, so the "
+            f"suite digest sees LESS than the panel's and a stitch could span "
+            f"a change the panel would have refused a dispatch over")
+        assert all((repo / p).exists() for p in mine), (
+            f"a derived path does not resolve to anything, so its content "
+            f"hashes as ABSENT and its edits are invisible: "
+            f"{[p for p in mine if not (repo / p).exists()]}")
+        #: AND the sibling must still be IMPORTABLE and CALLABLE, or this test
+        #: silently stops comparing anything at all.
+        assert callable(panel_mod.batch_source_digest)
+
+
+class TestTheRemainingAdversarialFindings:
+    """★ THE REST OF THE 2026-12-06 ISOLATED ADVERSARIAL PASS. Each test names
+    the CONFIRMED finding it closes. Ledger-level properties are driven by
+    calling the functions; wiring inside `main()` is asserted STRUCTURALLY,
+    because an expression with no name cannot be asserted against at all --
+    which is how the per-chunk unknown derivation came to have 0 tests.
+    """
+
+    def test_an_OUT_OF_RANGE_row_cannot_inflate_the_stitched_counts(
+            self, sr, tmp_path):
+        """`coverage_gap` intersects against range(1, n+1) so an out-of-range
+        row is invisible to it, while `stitched_counts` summed every row it
+        matched. The gap said COMPLETE and the counts were inflated."""
+        led = tmp_path / "range.jsonl"
+        for idx in (1, 2, 0, 99, -1):
+            sr.append_coverage(index=idx, n_chunks=2, chunk_size=6,
+                               population="p", digest="d", unknown=False,
+                               files=[], counts={"passed": 100}, elapsed=1.0,
+                               path=led)
+        assert sr.coverage_gap(n_chunks=2, chunk_size=6, population="p",
+                               digest="d", path=led) == ""
+        tot, cov, _ = sr.stitched_counts(n_chunks=2, chunk_size=6,
+                                         population="p", digest="d", path=led)
+        assert tot == {"passed": 200} and cov == 2, (
+            f"rows outside 1..2 were counted: {tot}, covered {cov}")
+
+    def test_the_population_digest_is_ORDER_SENSITIVE(self, sr):
+        """The chunker slices `files[i:i+CHUNK]` in the order GIVEN, and
+        CDSFL_CHUNK_FILES names a hand-written list that need not be sorted. A
+        sorted digest made the key permutation-invariant while chunk 7 meant
+        different files in each ordering."""
+        assert (sr.population_digest(["b.py", "a.py"])
+                != sr.population_digest(["a.py", "b.py"])), (
+            "2 orderings of one file set share a population identity, so their "
+            "rows stitch into each other while chunk 7 means different files")
+
+    def test_the_population_digest_cannot_be_collided_by_a_newline(self, sr):
+        """★ THE DECISIVE PAIR, AND THE FIRST VERSION OF THIS TEST COULD NOT
+        REACH THE DEFECT. It compared lists of DIFFERENT LENGTHS, which a length
+        prefix distinguished on its own, so reverting the NUL delimiter to a
+        newline stayed GREEN -- the mutation harness reported it as a hole.
+        These 2 lists hold the SAME NUMBER of paths and differ only in where the
+        newline falls, so only the delimiter can tell them apart. Measured over
+        155 lists of legal paths: a newline delimiter collides on 24 pairs, a
+        NUL on 0. Producer
+        `scripts/is_the_population_length_prefix_reachable_2026-12-06.py`.
+        """
+        a = sr.population_digest(["a\nb", "a"])
+        b = sr.population_digest(["a", "b\na"])
+        assert a != b, (
+            "2 populations of equal length collide, so the delimiter can occur "
+            "inside an entry -- a path may contain a newline but never a NUL")
+
+    def test_main_samples_the_digest_BEFORE_AND_AFTER_each_chunk(self):
+        """★ CONFIRMED BY 3 OF THE 5 LENSES INDEPENDENTLY. Sampling only after
+        the chunk stamped a chunk that straddled a tree edit with the POST-edit
+        digest, so it agreed with every later chunk although its own tests ran
+        partly against a tree that no longer existed."""
+        tree = ast.parse(RUNNER.read_text(encoding="utf-8"))
+        main = next(n for n in ast.walk(tree)
+                    if isinstance(n, ast.FunctionDef) and n.name == "main")
+        calls = [n for n in ast.walk(main) if isinstance(n, ast.Call)
+                 and isinstance(n.func, ast.Name)
+                 and n.func.id == "current_digest"]
+        assert len(calls) >= 3, (
+            f"current_digest() is called {len(calls)} time(s) in main(); the "
+            f"chunk loop needs it BEFORE and AFTER each chunk, and the foot "
+            f"block needs it once more")
+        kws = [k for n in ast.walk(main) if isinstance(n, ast.Call)
+               and isinstance(n.func, ast.Name)
+               and n.func.id == "append_coverage"
+               for k in n.keywords if k.arg == "unknown"]
+        assert kws, "append_coverage is called with no explicit unknown="
+        names = {m.id for k in kws for m in ast.walk(k.value)
+                 if isinstance(m, ast.Name)}
+        assert "_straddled" in names, (
+            f"the unknown= argument does not consider whether the chunk "
+            f"straddled a source change; it reads {sorted(names)}")
+
+    def test_main_REQUIRES_the_stitched_counts_before_declaring_complete(self):
+        """★ CONFIRMED BY 2 LENSES. The complete branch fell back to this leg's
+        own counts whenever `stitched_counts` returned nothing, silently
+        emitting a 2-chunk leg's tail as the whole suite."""
+        src = RUNNER.read_text(encoding="utf-8")
+        tree = ast.parse(src)
+        main = next(n for n in ast.walk(tree)
+                    if isinstance(n, ast.FunctionDef) and n.name == "main")
+        named = {n.func.id for n in ast.walk(main) if isinstance(n, ast.Call)
+                 and isinstance(n.func, ast.Name)}
+        assert "stitched_counts" in named
+        assert "_covered != len(chunks)" in src, (
+            "main() does not compare the stitched read's covered count against "
+            "the chunk total, so the 2 ledger reads may disagree while the "
+            "optimistic one is declared")
+
+    def test_an_UNKNOWN_source_state_reaches_the_partial_reason(self):
+        """★ THE FAIL-CLOSED REFUSAL, asserted structurally because no test can
+        make git fail DURING a real sweep. `_nodigest` must be the first term of
+        the reason, so an undeterminable source state refuses before any
+        coverage question is even asked. The harness reported dropping it as a
+        hole; this closes that.
+        """
+        src = RUNNER.read_text(encoding="utf-8")
+        assert "_why = _nodigest or _gap or _trunc" in src, (
+            "the partial reason no longer begins with _nodigest, so a sweep "
+            "whose source state could not be determined would be judged on "
+            "coverage alone and could read as COMPLETE")
+        tree = ast.parse(src)
+        main = next(n for n in ast.walk(tree)
+                    if isinstance(n, ast.FunctionDef) and n.name == "main")
+        assigned = {t_.id for n in ast.walk(main)
+                    if isinstance(n, ast.Assign)
+                    for t_ in n.targets if isinstance(t_, ast.Name)}
+        assert "_nodigest" in assigned, "_nodigest is never computed"
+
+    def test_the_log_path_honours_the_log_directory(self):
+        """★ OUT was a single fixed path, so a GUARD driving this runner as a
+        subprocess clobbered a real sweep's log -- and the behavioural stitch
+        test in this very file does exactly that."""
+        import importlib
+        import os as _os
+        mod = _load(RUNNER, "runner_logdir_probe")
+        default = mod.OUT
+        assert default.name == "suite_chunked_v2.log"
+        old = _os.environ.get("CDSFL_CHUNK_LOGDIR")
+        _os.environ["CDSFL_CHUNK_LOGDIR"] = "/tmp/cdsfl_logdir_probe"
+        try:
+            moved = _load(RUNNER, "runner_logdir_probe2")
+            assert str(moved.OUT).startswith("/tmp/cdsfl_logdir_probe"), (
+                f"CDSFL_CHUNK_LOGDIR did not move the log path: {moved.OUT}")
+        finally:
+            if old is None:
+                _os.environ.pop("CDSFL_CHUNK_LOGDIR", None)
+            else:
+                _os.environ["CDSFL_CHUNK_LOGDIR"] = old
+        assert importlib  # the import is used by _load
+
+    def test_the_declared_chunk_count_is_NOT_the_peak_count(self):
+        """`len(peaks)` grows by 1 per `attempt()` call and `attempt()` recurses
+        on a memory breach, so a leg that bisected 1 chunk reported having run
+        more chunks than it did."""
+        src = RUNNER.read_text(encoding="utf-8")
+        assert "aggregate_lines(_parts, _el, _legs_ran" in src, (
+            "the chunk count passed to aggregate_lines is not the top-level "
+            "leg counter, so bisection inflates it")
+        assert "_legs_ran += 1" in src, "_legs_ran is never incremented"
+
+
+class TestTheRunnersExitCodeIsPartOfTheOutcome:
+    """★ THE FREE PANEL'S BATCH FALSIFIER, seat `fable`, 2026-12-06, and the
+    worst defect this mechanism has had.
+
+    The abort test was `"(no summary" in summary or "Timeout" in res["out"]`.
+    `res["rc"]` was PRINTED on the next line and read by NO decision. A test
+    calling `pytest.exit()`, or a SIGINT to the child, ends the session early:
+    the runner exits 2 while printing a GREEN summary, and every test after that
+    point never runs. Reproduced independently before the fix was adopted -- a
+    file holding a pass, a `pytest.exit` and an `assert False` prints
+    `1 passed` at rc=2 -- and end to end the chunk recorded `unknown=False`, the
+    stitch completed, and `record()` derived exit code 0.
+
+    ★ 37 OF 37 MUTATIONS HAD BEEN CAUGHT WITH 0 HOLES, AND THAT WAS NEVER
+    EVIDENCE OF COVERAGE. The seat's own words: a mutation harness mutates lines
+    that EXIST, and this was an ABSENT line, so no mutation could reach it.
+
+    ★ THE SEAT'S PREDICATE WAS ALSO INCOMPLETE, which is why a panel proposal is
+    tested rather than adopted. It proposed `rc != 0 and red == 0`. Enumerated
+    over pytest's 6 exit codes against red counts 0, 1 and 7, that disagrees
+    with the truth on 10 of 18 pairs, all UNDER-refusing: a session interrupted
+    AFTER a failure has red > 0, so their form calls it KNOWN although the tests
+    after the interrupt never ran. The form adopted disagrees on 0 of 18.
+    """
+
+    @pytest.fixture()
+    def runner(self):
+        return _load(RUNNER, "runner_rc")
+
+    def test_rc_zero_with_no_reds_is_KNOWN(self, runner):
+        assert runner.chunk_outcome_is_unknown(0, 0) is False
+
+    def test_rc_one_with_reds_is_KNOWN(self, runner):
+        """An ordinary red chunk must stay a KNOWN outcome, or a red suite
+        becomes permanently unrecordable and the failure is hidden rather than
+        reported."""
+        assert runner.chunk_outcome_is_unknown(1, 1) is False
+        assert runner.chunk_outcome_is_unknown(1, 9) is False
+
+    def test_rc_one_with_NO_reds_is_UNKNOWN(self, runner):
+        """pytest returns 1 only when something failed. A summary showing no
+        reds beside it means the failure is invisible to the counts, so the
+        chunk's outcome is not attributable from the summary alone."""
+        assert runner.chunk_outcome_is_unknown(1, 0) is True
+
+    def test_rc_two_with_a_GREEN_summary_is_UNKNOWN(self, runner):
+        """★ THE FALSIFIER'S OWN CASE. `pytest.exit()` mid-session."""
+        assert runner.chunk_outcome_is_unknown(2, 0) is True
+
+    def test_rc_two_WITH_reds_is_also_UNKNOWN(self, runner):
+        """★ THE CASE THE SEAT'S PREDICATE MISSED. Interrupted after a failure:
+        red > 0, so `rc != 0 and red == 0` calls it known, but the tests after
+        the interrupt still never ran."""
+        assert runner.chunk_outcome_is_unknown(2, 3) is True
+
+    def test_internal_usage_and_no_tests_collected_are_UNKNOWN(self, runner):
+        for rc in (3, 4, 5):
+            assert runner.chunk_outcome_is_unknown(rc, 0) is True, rc
+            assert runner.chunk_outcome_is_unknown(rc, 4) is True, rc
+
+    def test_rc_zero_WITH_reds_is_a_CONTRADICTION_and_UNKNOWN(self, runner):
+        """pytest returns 1 if anything failed, so a green exit beside red
+        counts means the 2 surfaces disagree about the same run."""
+        assert runner.chunk_outcome_is_unknown(0, 1) is True
+
+    def test_main_CONSULTS_the_exit_code(self):
+        """A seam nothing calls is the unwired-addition half of the standard.
+
+        ★ AND THIS TEST CANNOT FAIL FOR ITS OWN NAME -- seat `fable`, joint
+        round 2026-12-06, and reproduced. It asks only whether the NAME is
+        called inside `main`, so the mutant
+        `or (chunk_outcome_is_unknown(...) and False)` keeps the call, discards
+        the answer, and leaves this green. A structural check can see a call; it
+        cannot see the result being thrown away.
+        IT IS KEPT AND NOT REPAIRED, because what it is for -- catching the
+        OUTRIGHT REMOVAL of the call -- it still does, cheaply and without a
+        subprocess. What covers the discarded-answer mutant is BEHAVIOUR:
+        `TestAnEarlyEndedSessionCannotBeRecorded` below drives the real runner
+        over a session that ends early with a green exit code, which no
+        structural assertion could have settled.
+        """
+        tree = ast.parse(RUNNER.read_text(encoding="utf-8"))
+        main = next(n for n in ast.walk(tree)
+                    if isinstance(n, ast.FunctionDef) and n.name == "main")
+        called = {n.func.id for n in ast.walk(main) if isinstance(n, ast.Call)
+                  and isinstance(n.func, ast.Name)}
+        assert "chunk_outcome_is_unknown" in called, (
+            "main() does not consult the exit code, so a chunk whose session "
+            "ended early is recorded on its green summary alone")
+
+
+class TestAChunkRunsUnderTheRecordedCommandsNetworkGuard:
+    """★ seat `fable`'s F2, 2026-12-06, CONFIRMED and adopted.
+
+    `suite_record.COMMAND` is `python3 -m pytest bench/tests/ -q
+    --netguard-strict`, and this runner launched `pytest -q --no-header` with
+    nothing equivalent. The seat probed it with a test that attempts an outbound
+    call and swallows the error: as the runner invoked it, `1 passed`; under the
+    recorded command, `1 passed, 1 error`. So a chunked sweep could be GREEN
+    where the suite the record stands for is RED.
+
+    THE VARIABLE IS THE EXISTING ROUTE, CHECKED IN THE SOURCE rather than taken
+    on the seat's word: `bench/tests/conftest.py` computes
+    `_STRICT = os.environ.get("CDSFL_NETGUARD_STRICT") == "1" or
+    "--netguard-strict" in sys.argv`. The variable is used rather than the flag
+    because the flag exits 4 on a `CDSFL_CHUNK_FILES` population outside
+    `bench/tests/`, which the board's own handoff uses.
+    """
+
+    def test_the_child_env_sets_the_strict_guard(self):
+        runner = _load(RUNNER, "runner_env")
+        env = runner.child_env()
+        assert env.get("CDSFL_NETGUARD_STRICT") == "1", (
+            f"the child environment does not enable the strict network guard, "
+            f"so a chunk runs weaker than the command the record declares: "
+            f"{env.get('CDSFL_NETGUARD_STRICT')!r}")
+
+    def test_the_child_env_PRESERVES_the_rest_of_the_environment(self):
+        """It must not be a bare dict: the child needs PATH, HOME and the
+        offline-cache variables conftest sets, or every chunk fails for an
+        unrelated reason."""
+        import os as _os
+        runner = _load(RUNNER, "runner_env2")
+        env = runner.child_env()
+        for k in ("PATH", "HOME"):
+            if k in _os.environ:
+                assert env.get(k) == _os.environ[k], f"{k} was dropped"
+        assert len(env) >= len(_os.environ), (
+            "the child environment is smaller than the parent's, so something "
+            "was dropped rather than added")
+
+    def test_the_variable_conftest_READS_is_the_one_we_SET(self):
+        """★ EXECUTED AGAINST conftest's OWN EXPRESSION, not against a
+        remembered name. A fix that sets a variable nothing reads is worse than
+        no fix, because it looks like a fix."""
+        conf = (REPO / "bench" / "tests" / "conftest.py").read_text(
+            encoding="utf-8")
+        runner = _load(RUNNER, "runner_env3")
+        var = next(k for k in runner.child_env()
+                   if k.startswith("CDSFL_NETGUARD"))
+        assert f'os.environ.get("{var}") == "1"' in conf, (
+            f"conftest does not read {var}, so setting it changes nothing")
+
+    def test_run_files_PASSES_the_env_to_the_child(self):
+        tree = ast.parse(RUNNER.read_text(encoding="utf-8"))
+        fn = next(n for n in ast.walk(tree)
+                  if isinstance(n, ast.FunctionDef) and n.name == "run_files")
+        popens = [n for n in ast.walk(fn) if isinstance(n, ast.Call)
+                  and isinstance(n.func, ast.Attribute)
+                  and n.func.attr == "Popen"]
+        assert popens, "run_files no longer launches a child"
+        for p in popens:
+            names = {m.id for k in p.keywords if k.arg == "env"
+                     for m in ast.walk(k.value) if isinstance(m, ast.Name)}
+            assert "child_env" in names, (
+                "Popen is called without env=child_env(), so the child does "
+                "not inherit the strict network guard")
+
+
+
+class TestAnEarlyEndedSessionCannotBeRecorded:
+    """★ THE JOINT ROUND'S FINDING, AND IT REFUTED MY OWN FIX. Both free seats,
+    independently, by the same route, 2026-12-06.
+
+    `pytest.exit()` takes a `returncode`, so the exit code is CALLER-CHOSEN and
+    is NOT pytest's verdict on whether the session completed. A file holding a
+    pass, `pytest.exit("stopping", returncode=0)` and an `assert False` exits
+    **0** with the summary `1 passed` while the failing test never runs --
+    and `chunk_outcome_is_unknown(0, 0)` called that a KNOWN GREEN.
+
+    ★ THE JUSTIFICATION I GAVE FOR THAT FIX WAS A CATEGORY ERROR, which is the
+    part worth keeping. I wrote that the predicate "disagrees with the truth on
+    0 of 18 pairs". The figure was true. The domain was (exit code x red count)
+    -- THE PREDICATE'S OWN INPUTS -- so a counterexample outside those inputs
+    could not appear in it. An enumeration over a predicate's inputs cannot test
+    its SUFFICIENCY, only its consistency.
+
+    ★ THE FIX IS COMPOSED, AND THE COMPOSITION IS MEASURED rather than asserted.
+    Producer `scripts/neither_the_exit_code_nor_the_notice_alone_2026-12-06.py`
+    runs 8 REAL pytest sessions and takes truth from an INDEPENDENT oracle -- a
+    separate `--collect-only` pass, sharing no input with either predicate.
+    Measured: the exit code alone is wrong on **3 of 8**, all UNDER-refusing;
+    the stop notice alone on **1 of 8**; the 2 together on **0 of 8**. Each part
+    misses what the other catches, which is the founder's composability standard
+    met by measurement.
+    """
+
+    @pytest.fixture()
+    def runner(self):
+        return _load(RUNNER, "runner_early")
+
+    def test_the_notice_is_recognised(self, runner):
+        for banner in (
+                "!!!!!!! _pytest.outcomes.Exit: stopping !!!!!!!",
+                "!!!!!! stopping after 1 failures !!!!!!",
+                "!!!!!!!!!! KeyboardInterrupt !!!!!!!!!!",
+                "!!!!!! Interrupted: 3 errors during collection !!!!!!"):
+            assert runner.session_ended_early(f"x\n{banner}\ny") is True, banner
+
+    def test_ordinary_output_is_NOT_a_notice(self, runner):
+        """It must not fire on a test that merely prints exclamation marks, or
+        a chunk becomes permanently unknown -- the over-refusal shape already
+        ticketed for the `Timeout` substring."""
+        for benign in ("1 passed in 0.10s", "!!! look at this !!!",
+                       "assert 'no' == 'yes'", "", "Exit code conventions"):
+            assert runner.session_ended_early(benign) is False, benign
+
+    def test_it_is_COMPOSED_with_the_exit_code_in_main(self):
+        """Neither part alone is sufficient, so main() must consult BOTH."""
+        tree = ast.parse(RUNNER.read_text(encoding="utf-8"))
+        main = next(n for n in ast.walk(tree)
+                    if isinstance(n, ast.FunctionDef) and n.name == "main")
+        called = {n.func.id for n in ast.walk(main) if isinstance(n, ast.Call)
+                  and isinstance(n.func, ast.Name)}
+        assert {"chunk_outcome_is_unknown", "session_ended_early"} <= called, (
+            f"main() consults {sorted(called & {'chunk_outcome_is_unknown', 'session_ended_early'})}"
+            f" only; each part alone is wrong somewhere, measured 3 of 8 and 1 of 8")
+
+    def test_the_REAL_RUNNER_refuses_a_chunk_THAT_COLLECTED_NOTHING(
+            self, tmp_path):
+        """A chunk whose files collect NO TESTS must not be recorded as green.
+
+        ★ THIS WAS WRITTEN TO CLOSE fable's CANNOT-FAIL MUTANT AND IT DOES NOT,
+        which is recorded here rather than quietly left. The claim was that a
+        no-tests chunk exits 5 with no stop notice, so only the exit code could
+        see it. MEASURED, it is also caught by the `"(no summary"` term, because
+        a run that collects nothing prints no parseable summary at all -- so the
+        exit-code term is still not the unique catcher and the mutant still
+        passes. Over 10 constructed sessions it is unique in 0 of 10, and the
+        mutation was retired as unreachable rather than given a test that
+        cannot fail.
+
+        THE TEST IS KEPT BECAUSE THE PROPERTY IS REAL AND WORTH HOLDING: the
+        file list NAMED files, so collecting 0 tests means they failed to import
+        or were renamed, and recording that chunk as green records a file set
+        nobody ran.
+
+        A chunk that collected nothing is a real fault, not a curiosity: the
+        file list named files, so collecting 0 tests means they did not import
+        or were renamed, and recording that chunk as green records a file set
+        nobody ran.
+        """
+        empty = tmp_path / "test_zz_collects_nothing.py"
+        empty.write_text("def helper_not_a_test():\n    return 1\n",
+                         encoding="utf-8")
+        listing = tmp_path / "pop.txt"
+        listing.write_text(f"{empty}\n", encoding="utf-8")
+        env = {k: v for k, v in os.environ.items()
+               if not k.startswith("CDSFL_CHUNK")}
+        env.update({"CDSFL_CHUNK": "1", "CDSFL_CHUNK_ONLY": "1",
+                    "CDSFL_CHUNK_FILES": str(listing),
+                    "CDSFL_CHUNK_LOGDIR": str(tmp_path)})
+        r = subprocess.run([sys.executable, str(RUNNER)], cwd=str(REPO),
+                           env=env, capture_output=True, text=True, timeout=600)
+        out = r.stdout + r.stderr
+        assert "CDSFL_PARTIAL_RUN=1" in out, (
+            f"a chunk that collected 0 tests was declared recordable, so the "
+            f"exit code is not being consulted at the call site:\n{out[-1500:]}")
+        assert "UNKNOWN outcomes" in out, (
+            f"it refused, but not as an unknown outcome:\n{out[-900:]}")
+
+    def test_a_KNOWN_RED_chunk_is_not_unknown_because_a_TRACEBACK_says_timeout(
+            self, tmp_path):
+        """★ OBSERVED ON A REAL SWEEP, 2026-12-06, AND IT BLOCKED THE RECORD.
+
+        The abort test carried `"Timeout" in res["out"]`. Chunk 35 of the sweep
+        ran cleanly to `rc=1  1 failed, 117 passed, 4 skipped in 77.26s` -- a
+        parseable summary and a perfectly KNOWN outcome -- and was marked
+        UNKNOWN, because the FAILING test's own traceback carried 3 occurrences
+        of `subprocess.TimeoutExpired`. A chunk unknown on EVERY run can never
+        be covered, so no full-suite record was obtainable however often the
+        suite was swept. Seat `fable` predicted exactly this over-refusal in the
+        joint round; the sweep observed it.
+
+        THE TERM WAS ALSO UNREACHABLE FOR ITS PURPOSE: a genuine wall-clock
+        timeout is handled by `res["timed_out"]` at the top of `attempt()`,
+        which extends `hung` and RETURNS before the abort test runs.
+        """
+        red = tmp_path / "test_zz_red_timeout_word.py"
+        red.write_text(
+            "import subprocess, sys\n"
+            "def test_passes(): assert True\n"
+            "def test_fails_with_a_timeout_in_its_traceback():\n"
+            "    subprocess.run([sys.executable, '-c', "
+            "'import time; time.sleep(5)'], timeout=0.2)\n",
+            encoding="utf-8")
+        listing = tmp_path / "pop.txt"
+        listing.write_text(f"{red}\n", encoding="utf-8")
+        env = {k: v for k, v in os.environ.items()
+               if not k.startswith("CDSFL_CHUNK")}
+        env.update({"CDSFL_CHUNK": "1", "CDSFL_CHUNK_ONLY": "1",
+                    "CDSFL_CHUNK_FILES": str(listing),
+                    "CDSFL_CHUNK_LOGDIR": str(tmp_path)})
+        r = subprocess.run([sys.executable, str(RUNNER)], cwd=str(REPO),
+                           env=env, capture_output=True, text=True, timeout=600)
+        out = r.stdout + r.stderr
+        #: ★ THE PREMISE IS ESTABLISHED FROM THE CHILD, NOT FROM THE RUNNER'S
+        #: STDOUT. A first version asserted the word appeared in the runner's
+        #: output and FAILED: the runner prints only the chunk tail and its own
+        #: banners, while the child's full output -- which `res["out"]` holds
+        #: and the removed term DID match -- is never printed. Asserting on the
+        #: wrong surface would have made this test pass for the wrong reason the
+        #: moment the premise broke.
+        direct = subprocess.run(
+            [sys.executable, "-m", "pytest", str(red), "-q",
+             "-p", "no:cacheprovider"],
+            cwd=str(REPO), capture_output=True, text=True, timeout=300)
+        child_out = direct.stdout + direct.stderr
+        assert "Timeout" in child_out, (
+            f"the probe does not put the word Timeout in the CHILD's output, so "
+            f"this test does not exercise what it is named for:\n"
+            f"{child_out[-600:]}")
+        assert direct.returncode == 1, (
+            f"the probe should be a plain RED chunk, not an abort; it exited "
+            f"{direct.returncode}")
+        assert "ABORTED (no summary): none" in out, (
+            f"a chunk with a KNOWN outcome was marked unknown because a "
+            f"traceback mentioned a timeout, which makes it permanently "
+            f"uncoverable:\n{out[-1400:]}")
+        import json as _json
+        rows = [_json.loads(l) for l in
+                (tmp_path / "suite_chunked_coverage.jsonl")
+                .read_text(encoding="utf-8").splitlines() if l.strip()]
+        assert rows and not any(x["unknown"] for x in rows), (
+            f"the coverage row marks it unknown: {rows}")
+
+    def test_the_REAL_RUNNER_refuses_a_green_early_exit(self, tmp_path):
+        """★ THE BEHAVIOURAL HALF, and the only thing that could have caught
+        this. A structural check sees the call; it cannot see a session that
+        ended early while reporting success."""
+        early = tmp_path / "test_zz_early.py"
+        early.write_text("import pytest\n"
+                         "def test_a(): assert True\n"
+                         "def test_b(): pytest.exit('stopping', returncode=0)\n"
+                         "def test_c(): assert False\n", encoding="utf-8")
+        listing = tmp_path / "pop.txt"
+        listing.write_text(f"{early}\n", encoding="utf-8")
+        env = {k: v for k, v in os.environ.items()
+               if not k.startswith("CDSFL_CHUNK")}
+        env.update({"CDSFL_CHUNK": "1", "CDSFL_CHUNK_ONLY": "1",
+                    "CDSFL_CHUNK_FILES": str(listing),
+                    "CDSFL_CHUNK_LOGDIR": str(tmp_path)})
+        r = subprocess.run([sys.executable, str(RUNNER)], cwd=str(REPO),
+                           env=env, capture_output=True, text=True, timeout=600)
+        out = r.stdout + r.stderr
+        assert "CDSFL_PARTIAL_RUN=1" in out, (
+            f"a session that ended early with exit code 0 and a GREEN summary "
+            f"was declared recordable:\n{out[-1500:]}")
+        assert "UNKNOWN outcomes" in out, (
+            f"it refused, but not because the outcome is unknown:\n{out[-900:]}")
