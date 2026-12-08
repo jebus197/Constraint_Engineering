@@ -1848,21 +1848,63 @@ def batch_source_digest():
 
     Derived from `git status --porcelain`, so it is the batch as version control
     sees it rather than a list anybody typed.
+
+    ★ IT SHARES `suite_record._porcelain_records` SINCE 2026-12-08, AND THE COPY
+    IT REPLACED WAS BLIND IN 3 MEASURED WAYS. The `line[3:]` parse over the
+    line-oriented format was defeated by:
+
+      1. An untracked DIRECTORY, which git collapses to a single `?? dir/` row.
+         `dir/` is not a file, so it hashed as ABSENT and every edit to every
+         file inside it was invisible.
+      2. A staged RENAME, reported as `R  new -> old`, so the path became the
+         literal string `new -> old`, resolved to nothing, and hashed ABSENT --
+         with the same consequence.
+      3. A path containing a SPACE or a non-ASCII byte, which git QUOTES in that
+         format.
+
+    All 3 were found by the free seat `fable` in round
+    `batch_the_seven_fixes_2026-12-05` and all 3 were REPRODUCED against this
+    live module on 2026-12-08 before this repair was written: the digest did not
+    move for an edit inside an untracked directory, nor for an edit to a staged
+    rename. `_porcelain_records` uses `--porcelain=v1 -z -uall`, which expands
+    untracked directories, emits raw unquoted bytes, and carries the rename's
+    original path in a second NUL-separated field. `scripts/suite_record.py`
+    already recorded that this function was blind on 4 of 5 of its cases and
+    deferred the repair with a stated precondition -- "its consumers are not
+    traced" -- which is now discharged: `main()` is the only live caller, and 5
+    board guards plus 1 producer pin this surface.
+
+    ★ THE 2 EXCLUSION LISTS STAY DIFFERENT, DELIBERATELY. Only the PARSER is
+    shared. `_BATCH_EXCLUDE` keeps `bench/logs/` and
+    `experimental_notes/seat_evidence/`, which `SOURCE_EXCLUDE` must not have:
+    the panel's list stops a BRIEF being refused by its own logging, the suite's
+    stops a STITCH being refused by a run's own output.
+    `test_a_partial_suite_cannot_be_recorded_2026-11-30.py` asserts exactly that
+    asymmetry, so adopting the suite's list here would turn that guard red and
+    would make every dispatch refuse itself.
+
+    ★ A CLEAN TREE IS NOW DERIVED, NOT UNKNOWN. This returned `(None, 0)` both
+    when git FAILED and when nothing had changed, and `stale_stamps` reads None
+    as COULD NOT BE DERIVED. So a brief frozen against a clean tree could never
+    be refused however much work followed it -- C1's hole in the permissive
+    direction. An empty changed set now hashes to the digest of the empty
+    accumulator, which compares equal while the tree stays clean and DIFFERS as
+    soon as anything changes. `(None, 0)` is reserved for a genuine git failure,
+    which is what that value honestly means.
     """
-    import subprocess as _sp
     try:
-        r = _sp.run(["git", "status", "--porcelain"], cwd=str(_REPO),
-                    capture_output=True, text=True, timeout=60)
+        import importlib.util as _iu
+        _spec = _iu.spec_from_file_location(
+            "_sr_for_batch", _REPO / "scripts" / "suite_record.py")
+        _sr = _iu.module_from_spec(_spec)
+        _spec.loader.exec_module(_sr)
+        records = _sr._porcelain_records(_REPO)
     except Exception:
+        #: git unavailable, or the parser could not be loaded. UNKNOWN, and the
+        #: caller must say so rather than report a clean tree.
         return None, 0
-    if r.returncode != 0:
-        return None, 0
-    paths = []
-    for line in r.stdout.splitlines():
-        rel = line[3:].strip()
-        if not rel or rel.startswith(_BATCH_EXCLUDE):
-            continue
-        paths.append(rel)
+    paths = [rel for rel in records
+             if rel and not rel.startswith(_BATCH_EXCLUDE)]
     acc = _hashlib.sha256()
     counted = 0
     for rel in sorted(set(paths)):
@@ -1873,9 +1915,111 @@ def batch_source_digest():
         else:
             acc.update(rel.encode() + b":ABSENT\n")
         counted += 1
-    if not counted:
-        return None, 0
+    #: 0 changed paths is a DERIVED answer -- the digest of the empty
+    #: accumulator -- not an unknown one. See the docstring's last paragraph.
     return acc.hexdigest()[:16], counted
+
+
+def freeze_batch_row(brief, prompt: str) -> str:
+    """Write the `<batch source set>` row into the brief, and return the text.
+
+    ★ THE MISSING WRITER. `BATCH_ROW_NAME` was defined on 2026-12-05 and READ by
+    `stale_stamps`, and NOTHING IN THE LIVE TREE EVER WROTE IT -- measured
+    2026-12-08 by grepping every tracked `.py`: the only writers were inside
+    `experimental_notes/seat_evidence/`, which is a seat's sandbox copy and not
+    this tree. So C1's batch half, which the comment above calls "what makes C1
+    sufficient rather than a third of an answer", was a CONSUMER WITH NO
+    PRODUCER -- the additive standard's symmetric clause arriving from the other
+    side, the same shape as a reader parsing a durations table the board never
+    emitted. Every round since 2026-12-05 was bounded by its NAMED artefacts
+    only, which is the 16-of-48 coverage = 0.333333, Wilson
+    [0.216768, 0.474599], that the batch row exists to replace.
+
+    ★ IT ALSO CLOSES THE CASE OF A BRIEF THAT NAMES NOTHING. `stamp_block`
+    returns "" when no named artefact resolves, so no table was written at all,
+    and `stale_stamps` returns [] when the heading is absent -- a brief naming no
+    artefact escaped C1 ENTIRELY. That is the same permissive false negative as
+    the heading-without-rows case closed on 2026-12-05, one level up: 0 ROWS and
+    NO TABLE both looked like CLEAN. This writes a table carrying the batch row
+    even when there is nothing else to stamp.
+
+    ★ IDEMPOTENT, like its sibling, and for the same measured reason: calling
+    the stamper twice appends the table twice, so the presence check is
+    load-bearing rather than an optimisation.
+
+    ★ IT NEVER BLOCKS A DISPATCH. A guard that refuses on its own malfunction is
+    the shape this project keeps having to withdraw. A missing row is visible in
+    the brief, so a loud warning plus a dispatch is honest where a silent skip
+    is not.
+    """
+    if not brief or not brief.is_file():
+        return prompt
+    #: ★ A LOCAL IMPORT, MATCHING `brief_freeze_time` BELOW, AND IT IS NOT
+    #: STYLE. `_dt` is NOT a module-level name here -- the only `import datetime
+    #: as _dt` in this file is inside that sibling function. Writing `_dt` at
+    #: module scope compiled cleanly under `py_compile` and would have raised
+    #: NameError at run time, caught by this function's own `except Exception`
+    #: and reported as "NOT WRITTEN" -- so the repair would have silently done
+    #: nothing while printing a plausible reason. Found by importing the module
+    #: and asking for the attribute, not by reading.
+    import datetime as _dt
+    try:
+        body = brief.read_text(encoding="utf-8", errors="replace")
+        if BATCH_ROW_NAME in body:
+            print("    batch row: already present, left as it is", flush=True)
+            return body
+        digest, n = batch_source_digest()
+        if digest is None:
+            print("    batch row: NOT WRITTEN -- the batch source set could "
+                  "not be derived (git unavailable). C1 covers this brief's "
+                  "NAMED artefacts only. Dispatching anyway rather than "
+                  "refusing.", flush=True)
+            return body
+        row = (f"| `{BATCH_ROW_NAME}` | `{digest}` | {n} changed source "
+               f"path(s) | {_dt.datetime.now(_dt.timezone.utc).isoformat(timespec='seconds')} |")
+        lines = body.splitlines()
+        #: append after the LAST row of the existing stamp table, so the row
+        #: lands inside the table `stale_stamps` parses rather than after it.
+        import re as _re
+        rowpat = _re.compile(r"^\|\s*`[^`]+`\s*\|\s*`[0-9a-f]{16}`\s*\|")
+        last = max((i for i, l in enumerate(lines) if rowpat.match(l)),
+                   default=None)
+        if last is not None:
+            lines.insert(last + 1, row)
+            where = "appended to the existing stamp table"
+        else:
+            #: no table at all -- a brief naming no resolvable artefact. Create
+            #: a minimal one so the brief is still frozen.
+            block = [
+                "## ARTEFACT STAMPS AT DISPATCH",
+                "",
+                "This brief names no resolvable artefact, so there is nothing "
+                "per-file to stamp. The row below is the digest of the whole "
+                "changed SOURCE set at dispatch, which is what C1 compares "
+                "against to decide whether work happened after the freeze.",
+                "",
+                f"{FREEZE_LINE}"
+                f"{_dt.datetime.now(_dt.timezone.utc).isoformat(timespec='seconds')}",
+                "",
+                "| artefact | sha256 (first 16) | scope | frozen (UTC) |",
+                "|---|---|---|---|",
+                row,
+                "",
+            ]
+            #: after the title line when there is one, else at the very top
+            at = 1 if lines and lines[0].startswith("#") else 0
+            lines[at:at] = [""] + block if at else block + [""]
+            where = "written as a new stamp table (the brief names no artefact)"
+        out = "\n".join(lines) + ("\n" if body.endswith("\n") else "")
+        brief.write_text(out, encoding="utf-8")
+        print(f"    batch row: {where}; {n} changed source path(s) digested "
+              f"as {digest}", flush=True)
+        return out
+    except Exception as exc:                       # pragma: no cover - never silent
+        print(f"    batch row: NOT WRITTEN -- {exc!r}. C1 covers this brief's "
+              f"NAMED artefacts only. Dispatching anyway rather than refusing.",
+              flush=True)
+        return prompt
 
 
 FREEZE_LINE = "FROZEN AT "
@@ -2274,6 +2418,18 @@ def main() -> int:
     # TESTED: an inline block in main() is untestable by construction, which
     # is how an unverified fix gets called verified.
     PROMPT = stamp_brief_at_dispatch(BRIEF, PROMPT)
+    #: ★ THE BATCH ROW IS WRITTEN HERE, AND ITS ABSENCE WAS C1's LARGEST HOLE.
+    #: It must run AFTER the per-artefact stamp, because it appends its row to
+    #: the table that call creates; run first, it would create a table the
+    #: stamper then declines to touch, since the stamper returns early once the
+    #: heading is present. Added 2026-12-08 -- before it, `BATCH_ROW_NAME` was
+    #: read by `stale_stamps` and written by nothing in this tree, so every
+    #: round since 2026-12-05 was bounded by its NAMED artefacts alone.
+    #: It is a SEPARATE line rather than folded into the call above, because
+    #: `test_the_brief_is_stamped_at_dispatch_2026-11-12.py` and
+    #: `scripts/are_items_12_to_21_done_2026-11-12.py` both pin the literal
+    #: text `PROMPT = stamp_brief_at_dispatch(` in this file's source.
+    PROMPT = freeze_batch_row(BRIEF, PROMPT)
     #: ★ C1 REFUSES A BRIEF THE TREE HAS OUTRUN. See `stale_stamps` for why this
     #: is a digest and not a judgement, and for the z3 result that the clause
     #: cannot suppress an essential fix.

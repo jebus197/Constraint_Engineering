@@ -112,6 +112,25 @@ PRODUCERS = [
      "IS THE PROCESS UNBOUNDED?"),
     ("what_does_a_new_guard_cost_2026-12-01.py", [],
      "COMMITS IN THE WINDOW"),
+    #: ★ ADDED 2026-12-08. 3 figures were quoted to him from scripts that lived
+    #: only in a scratchpad -- the board's growth rate, what its 382 files
+    #: guard, and the z3 comparison of ceiling designs. Under his 2026-09-04
+    #: ruling a figure whose producer is not committed beside it is a claim
+    #: ABOUT evidence rather than evidence.
+    #:
+    #: WIRED HERE AND NOT INTO A BOARD GUARD, DELIBERATELY: this file is NOT in
+    #: the hook's GUARDS, so a producer-execution check costs the commit gate
+    #: nothing. That is the tier principle applied to this batch's own
+    #: additions, and under the new ceiling it is also the only option that
+    #: does not require removing a guard to make room.
+    #: ★ THE ANCHOR MUST NOT APPEAR IN THE DOCSTRING, and my first choice did.
+    #: `GROWTH` is a section heading inside `__doc__`, so `--help` printed it
+    #: and `test_help_answers_without_measuring` correctly refused. The anchor
+    #: has to be a string only the MEASUREMENT emits.
+    ("the_board_grew_and_nothing_bounded_it_2026-12-08.py", [],
+     "guard file(s); now"),
+    ("does_this_change_what_b20_produces_2026-12-08.py", [],
+     "tickets declaring blocks"),
 ]
 
 #: ★ REACHED BY `--help` ONLY, AND THE REASON IS STATED RATHER THAN HIDDEN.
@@ -125,6 +144,18 @@ PRODUCERS = [
 HELP_ONLY = [
     ("the_partial_suite_mutations_2026-11-30.py",
      "MUTATING THE PARTIAL-SUITE FIX"),
+    #: ★ SAME REASON, AND IT WAS UNREGISTERED UNTIL 2026-12-08. This harness
+    #: runs 21 pytest invocations and WRITES TO 4 TRACKED FILES before
+    #: restoring them, so executing its main path from inside a guard would be
+    #: pytest inside pytest against a mutating tree. It was reached by 0 files
+    #: in the whole tree -- found when a FOLLOW over the batch's changed paths
+    #: returned 0 dependents for it, which for a leaf producer is expected and
+    #: for an unregistered one is the unreached-producer debt the ratchet
+    #: refuses on sight. Its main path is exercised by hand and its result
+    #: pasted into the batch's entry: 20 of 21 caught, then 21 of 21 once the
+    #: wiring hole it found was closed.
+    ("the_board_ceiling_mutations_2026-12-08.py",
+     "MUTATING THE BOARD CEILING AND C1's BATCH DIGEST"),
 ]
 
 

@@ -898,6 +898,36 @@ def run_files(files: list[str], cap_mib: float, cap_s: float) -> dict:
             "watched_max_mib": watched}
 
 
+#: ★ A pytest `--durations` ROW, and the pattern is the READER'S, not a second
+#: one: `scripts/which_tests_outlive_the_global_timeout_2026-10-18.py:170` owns
+#: `_DURATION_ROW` and this must match it or the capture feeds nothing.
+#:
+#: WHY THIS EXISTS, FOUND 2026-12-08. The hook retains a durations table
+#: (`>>> CDSFL durations retention`) and it WORKED -- the newest retained file is
+#: `board_durations_20261206T142658Z.log`, header `guards=378 exit=0`, a
+#: MONOLITHIC board emitting 1 table. When the chunked runner became the
+#: default the retention went silently blind, because `summarise()` below keeps
+#: ONLY the counted tail, so each chunk's table is discarded before it can reach
+#: the board log the hook greps. Boards 4, 5 and 6 of 2026-12-07/08 retained
+#: NOTHING.
+#:
+#: WHAT THAT COST: every decision about which guards the board should carry had
+#: to be made on FILE COUNTS instead of SECONDS. The board is 382 files and half
+#: its time is in about 48 of them, so counts are the wrong unit by a wide
+#: margin.
+_DURATION_ROW = re.compile(r"^\s*([\d.]+)s\s+(setup|call|teardown)\s+(\S+)\s*$")
+
+
+def durations_path() -> pathlib.Path:
+    """Where the per-guard table lands. Same directory as the failure log, and
+    `CDSFL_CHUNK_LOGDIR` moves all 3 together -- a 4th convention would be a 4th
+    thing to keep in step."""
+    d = os.environ.get("CDSFL_CHUNK_LOGDIR") or tempfile.gettempdir()
+    return pathlib.Path(d) / ("board_durations_"
+                              + time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
+                              + ".log")
+
+
 def summarise(out: str) -> str:
     tail = [l for l in out.splitlines() if TOKEN.search(l) and " in " in l]
     return tail[-1] if tail else "(no summary -- ABORTED)"
@@ -1120,6 +1150,7 @@ def main() -> int:
                 START = 1
 
     totals: dict[str, int] = {}
+    dur_rows: list[str] = []
     peaks: list[float] = []
     aborted: list[int] = []
     membound: list[str] = []
@@ -1211,6 +1242,13 @@ def main() -> int:
                     attempt(idx, [one], depth + 1)
                 return
             peaks.append(res["peak_mib"])
+            #: ★ CAPTURE THE PER-GUARD DURATIONS on the SAME seam the failure
+            #: names use, and for the same reason: `summarise()` keeps only the
+            #: counted tail, so anything not lifted here is lost when the chunk's
+            #: output is dropped. See `_DURATION_ROW` for what regressed.
+            for _dl in res["out"].splitlines():
+                if _DURATION_ROW.match(_dl):
+                    dur_rows.append(_dl.rstrip())
             summary = summarise(res["out"])
             #: ★ CAPTURE THE FAILURE NAMES, added 2026-11-29 mid-run after the
             #: first 2 legs produced 11 chunks carrying about 23 failures and NOT
@@ -1416,6 +1454,32 @@ def main() -> int:
         red = red_of(totals)
         parts = ", ".join(f"{v} {k}" for k, v in sorted(totals.items()))
         emit("")
+        #: ★ WRITE THE PER-GUARD TABLE. Header matches the hook's retention
+        #: block so a reader cannot tell the 2 producers apart, and the rows are
+        #: sorted descending because the question asked of this file is always
+        #: "what is expensive".
+        if dur_rows:
+            _dp = durations_path()
+            try:
+                _dp.parent.mkdir(parents=True, exist_ok=True)
+                _sorted = sorted(
+                    dur_rows,
+                    key=lambda r: -float(_DURATION_ROW.match(r).group(1)))
+                _dp.write_text(
+                    f"# board {_dp.stem.replace('board_durations_', '')} "
+                    f"guards={len(files)} exit=chunked\n"
+                    + "============================= slowest "
+                    + f"{len(_sorted)} durations "
+                    + "=============================\n"
+                    + "\n".join(_sorted) + "\n", encoding="utf-8")
+                emit(f"per-guard durations: {len(_sorted)} row(s) -> {_dp}")
+            except OSError as _e:
+                #: NEVER FATAL. This is a measurement, not a verdict; a
+                #: read-only log directory must not refuse a green board.
+                emit(f"per-guard durations: NOT written ({_e})")
+        else:
+            emit("per-guard durations: 0 rows captured -- was PYTEST_ADDOPTS "
+                 "given a --durations option?")
         emit(f"MAX peak across chunks: {max(peaks) if peaks else 0:.1f} MiB   ceiling was {cap:.1f} MiB")
         emit(f"chunks BISECTED for memory: {sorted(set(bisected)) or 'none'}")
         emit(f"files MEMORY-BOUND alone:   {membound or 'none'}")

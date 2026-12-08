@@ -492,3 +492,287 @@ class TestTheLabelsArrivalIsWhatCounts:
         assert live, "a falsifier on an empty set proves nothing"
         assert all(t.tid in since for t in live)
         assert all(since[t.tid] >= first[t.tid] for t in live)
+
+
+class TestC1SeesTheWholeBatch:
+    """★ C1's BATCH HALF, ADOPTED FROM THE FREE SEAT `fable` ON 2026-12-08.
+
+    Round `batch_the_seven_fixes_2026-12-05`, seat `fable`, which found 3 routes
+    that defeated `stale_stamps` with no `PANEL_STALE_OK` set. All 3 were
+    REPRODUCED against the live module on 2026-12-08 BEFORE the repair was
+    written, because a panel's proposal is a hypothesis and not a fix:
+
+      1. An untracked DIRECTORY collapses to a single `?? dir/` porcelain row.
+         `dir/` is not a file, so it hashed as ABSENT and edits to every file
+         inside it moved nothing.
+      2. A staged RENAME reports `R  new -> old`, so the path became that
+         literal string, resolved to nothing, and hashed ABSENT.
+      3. The stamper never wrote the `<batch source set>` row at all --
+         `BATCH_ROW_NAME` was READ by `stale_stamps` and written by NOTHING in
+         the tree -- so every round since 2026-12-05 was bounded by the
+         artefacts a brief HAPPENS to name, which is the 16-of-48 = 0.333333
+         coverage the batch row exists to replace.
+
+    A 4th hole was found here while repairing those: `batch_source_digest`
+    returned `(None, 0)` BOTH when git failed AND when the tree was clean, and
+    `stale_stamps` reads None as COULD NOT BE DERIVED -- so a brief frozen
+    against a clean tree could never be refused however much work followed it.
+    An empty changed set now hashes to the empty accumulator's digest.
+
+    ★ THESE TESTS LIVE IN THIS FILE RATHER THAN THEIR OWN, AND THAT IS THE
+    CEILING BINDING ITS AUTHOR FOR THE SECOND TIME IN A DAY. A new guard file
+    would push the board from 383 to 384, which `bench/board_budget.py`'s
+    non-increasing ratchet refuses; leaving it off the board would turn
+    `test_every_recent_guard_is_on_the_board_2026-12-06.py` red. This file is
+    already on the board and already owns C1 and C2, so the cases belong here.
+
+    ★ EVERY TEST CALLS THE LIVE FUNCTIONS against a real git repository. None
+    reads source text, because a source-text assertion cannot catch a producer
+    and a consumer that disagree.
+    """
+
+    @staticmethod
+    def _git(cwd, *a):
+        import subprocess
+        subprocess.run(["git", "-c", "user.email=t@t", "-c", "user.name=t", *a],
+                       cwd=cwd, check=True, capture_output=True)
+
+    @pytest.fixture()
+    def tree(self, tmp_path):
+        """A fresh module AND a fresh repo per test, so no state leaks."""
+        m = _dispatcher()
+        r = tmp_path / "r"
+        (r / "scripts").mkdir(parents=True)
+        (r / "scripts" / "named.py").write_text("named = 1\n", encoding="utf-8")
+        (r / "scripts" / "unnamed.py").write_text("unnamed = 1\n", encoding="utf-8")
+        (r / "scripts" / "mv_src.py").write_text("mv = 1\n" * 40, encoding="utf-8")
+        for helper in ("stamp_the_brief_artefacts_2026-11-06.py",
+                       "suite_record.py"):
+            (r / "scripts" / helper).write_bytes(
+                (REPO_ROOT / "scripts" / helper).read_bytes())
+        (r / "bench" / "logs" / "round").mkdir(parents=True)
+        self._git(r, "init", "-q")
+        self._git(r, "add", "-A")
+        self._git(r, "commit", "-qm", "base")
+        m._REPO = r
+        return m, r
+
+    def test_an_edit_inside_an_untracked_directory_moves_the_digest(self, tree):
+        m, r = tree
+        (r / "newpkg").mkdir()
+        (r / "newpkg" / "guard.py").write_text("v = 1\n", encoding="utf-8")
+        before, _ = m.batch_source_digest()
+        (r / "newpkg" / "guard.py").write_text("v = 2\n", encoding="utf-8")
+        after, _ = m.batch_source_digest()
+        assert before and after, "the digest could not be derived at all"
+        assert before != after, (
+            "an edit inside an untracked directory is invisible to C1; git "
+            "collapses it to one `?? dir/` row and `-uall` is what expands it")
+
+    def test_an_edit_to_a_staged_rename_moves_the_digest(self, tree):
+        m, r = tree
+        self._git(r, "mv", "scripts/mv_src.py", "scripts/mv_dst.py")
+        before, _ = m.batch_source_digest()
+        with (r / "scripts" / "mv_dst.py").open("a", encoding="utf-8") as fh:
+            fh.write("x = 2\n")
+        after, _ = m.batch_source_digest()
+        assert before and after, "the digest could not be derived at all"
+        assert before != after, (
+            "an edit to a staged rename is invisible to C1; the arrow form "
+            "resolves to no file and hashes as ABSENT")
+
+    def test_a_path_containing_a_space_moves_the_digest(self, tree):
+        m, r = tree
+        p = r / "scripts" / "has space.py"
+        p.write_text("s = 1\n", encoding="utf-8")
+        before, _ = m.batch_source_digest()
+        p.write_text("s = 2\n", encoding="utf-8")
+        after, _ = m.batch_source_digest()
+        assert before and after, "the digest could not be derived at all"
+        assert before != after, (
+            "git QUOTES a spaced path in the line-oriented format; `-z` emits "
+            "raw bytes with no quoting")
+
+    def test_the_freeze_writes_the_batch_row_and_catches_unnamed_work(self, tree):
+        m, r = tree
+        (r / "scripts" / "named.py").write_text("named = 2\n", encoding="utf-8")
+        (r / "scripts" / "unnamed.py").write_text("unnamed = 2\n", encoding="utf-8")
+        brief = r / "bench" / "logs" / "round" / "BRIEF.md"
+        brief.write_text("# T\n\n## BODY\n\nReview `scripts/named.py`.\n",
+                         encoding="utf-8")
+        prompt = m.stamp_brief_at_dispatch(brief, brief.read_text())
+        prompt = m.freeze_batch_row(brief, prompt)
+        assert prompt == brief.read_text(), (
+            "the seats must receive the FROZEN text, not the text bound before "
+            "the stamp -- writing the file without returning it is a cosmetic "
+            "fix wearing a real one's name")
+        assert m.BATCH_ROW_NAME in brief.read_text(), (
+            "no batch row was written, so C1 covers named artefacts only")
+        assert m.stale_stamps(brief) == [], "a fresh freeze must not be stale"
+        (r / "scripts" / "unnamed.py").write_text("unnamed = 3\n", encoding="utf-8")
+        stale = m.stale_stamps(brief)
+        assert stale, "work after the freeze on an UNNAMED file passed C1"
+        assert any(rel == m.BATCH_ROW_NAME for rel, *_ in stale), (
+            "it was caught, but not by the batch row, so the batch half is "
+            "still doing nothing")
+
+    def test_a_brief_naming_no_artefact_is_still_frozen(self, tree):
+        m, r = tree
+        (r / "scripts" / "unnamed.py").write_text("unnamed = 2\n", encoding="utf-8")
+        brief = r / "bench" / "logs" / "round" / "BRIEF.md"
+        brief.write_text("# T\n\n## BODY\n\nNo path is named here.\n",
+                         encoding="utf-8")
+        prompt = m.stamp_brief_at_dispatch(brief, brief.read_text())
+        m.freeze_batch_row(brief, prompt)
+        assert m.BATCH_ROW_NAME in brief.read_text(), (
+            "the stamper writes no table when nothing resolves, so without a "
+            "batch row this brief escapes C1 entirely")
+        assert m.stale_stamps(brief) == []
+        (r / "scripts" / "unnamed.py").write_text("unnamed = 3\n", encoding="utf-8")
+        assert m.stale_stamps(brief), "a brief naming no artefact escaped C1"
+
+    def test_a_clean_tree_at_freeze_is_still_bounded(self, tree):
+        """★ THE 4th HOLE, FOUND WHILE REPAIRING THE OTHER 3."""
+        m, r = tree
+        brief = r / "bench" / "logs" / "round" / "BRIEF.md"
+        brief.write_text("# T\n\n## BODY\n\nNo path is named here.\n",
+                         encoding="utf-8")
+        prompt = m.stamp_brief_at_dispatch(brief, brief.read_text())
+        m.freeze_batch_row(brief, prompt)
+        assert m.BATCH_ROW_NAME in brief.read_text(), (
+            "a clean tree produced no row, so a brief frozen against one could "
+            "never be refused however much work followed")
+        assert m.stale_stamps(brief) == [], (
+            "still clean, so this is a FALSE REFUSAL")
+        (r / "scripts" / "unnamed.py").write_text("unnamed = 9\n", encoding="utf-8")
+        assert m.stale_stamps(brief), "clean at freeze then dirty escaped C1"
+
+    def test_a_clean_tree_with_no_table_is_not_refused(self, tree):
+        """The other direction: no freeze happened, so nothing may be stale."""
+        m, r = tree
+        brief = r / "bench" / "logs" / "round" / "BRIEF.md"
+        brief.write_text("# T\n\n## BODY\n\nNo path is named here.\n",
+                         encoding="utf-8")
+        assert m.stale_stamps(brief) == [], "false refusal on a clean tree"
+
+    def test_the_freeze_is_idempotent(self, tree):
+        m, r = tree
+        (r / "scripts" / "named.py").write_text("named = 2\n", encoding="utf-8")
+        brief = r / "bench" / "logs" / "round" / "BRIEF.md"
+        brief.write_text("# T\n\n## BODY\n\nReview `scripts/named.py`.\n",
+                         encoding="utf-8")
+        prompt = m.stamp_brief_at_dispatch(brief, brief.read_text())
+        m.freeze_batch_row(brief, prompt)
+        once = brief.read_text().count(m.BATCH_ROW_NAME)
+        m.freeze_batch_row(brief, brief.read_text())
+        twice = brief.read_text().count(m.BATCH_ROW_NAME)
+        assert once == 1 and twice == 1, (
+            f"{once} row(s) after 1 freeze and {twice} after 2; the stamper's "
+            f"own measured defect was that a second call appends a second table")
+
+    def test_a_git_failure_is_unknown_rather_than_clean(self, tree):
+        """`(None, 0)` must mean UNKNOWN, never `nothing changed`."""
+        m, r = tree
+        m._REPO = r / "scripts" / "named.py"      # not a directory: git cannot run
+        digest, n = m.batch_source_digest()
+        assert digest is None and n == 0, (
+            f"git could not answer, so the digest must be None rather than a "
+            f"value a reader would trust; got {digest!r}, {n}")
+
+    def test_the_two_exclusion_lists_stay_asymmetric(self, tree):
+        """Only the PARSER is shared; adopting the suite's list would refuse
+        every dispatch, because a brief writes into `bench/logs/`."""
+        m, _ = tree
+        spec = importlib.util.spec_from_file_location(
+            "_c1_suite_record", REPO_ROOT / "scripts" / "suite_record.py")
+        sr = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(sr)
+        assert "bench/logs/" in m._BATCH_EXCLUDE
+        assert "bench/logs/" not in sr.SOURCE_EXCLUDE
+        assert not set(sr.SOURCE_EXCLUDE) - set(m._BATCH_EXCLUDE)
+
+    def test_the_shared_parser_honours_the_repo_it_is_given(self, tree):
+        """A default of `REPO` in the signature would bind at DEFINITION time
+        and ignore the repo the panel passes."""
+        m, r = tree
+        spec = importlib.util.spec_from_file_location(
+            "_c1_suite_record2", REPO_ROOT / "scripts" / "suite_record.py")
+        sr = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(sr)
+        (r / "scripts" / "unnamed.py").write_text("unnamed = 7\n", encoding="utf-8")
+        here = set(sr._porcelain_records(r))
+        assert "scripts/unnamed.py" in here, (
+            f"the parser did not look in the repo it was handed: {sorted(here)}")
+
+    def test_main_ACTUALLY_CALLS_the_freeze_in_the_right_order(self):
+        """★ THE HOLE THE MUTATION HARNESS FOUND, AND NO TEST ABOVE SEES IT.
+
+        Deleting `PROMPT = freeze_batch_row(BRIEF, PROMPT)` from `main()` left
+        every test in this class GREEN on 2026-12-08, because all of them call
+        the function DIRECTLY. The function was proven correct and its WIRING
+        was proven by nothing -- `a guarded mechanism can reach no caller`,
+        caught by reverting the line rather than by reading it.
+
+        ★ ASSERTED WITH `ast`, NOT A SUBSTRING. `a substring is not a call`: a
+        comment or a docstring naming `freeze_batch_row` would satisfy a text
+        match, and `None and freeze_batch_row(...)` would too. This finds the
+        two assignment statements in `main()`'s own body and compares their
+        positions.
+
+        ★ THE ORDER IS LOAD-BEARING, so it is asserted and not assumed. The
+        freeze APPENDS its row to the table the stamper creates. Run first, it
+        would create a table that the stamper then declines to touch, because
+        the stamper returns early once the heading is present -- so the
+        per-artefact rows would be lost and C1 would cover the batch row alone.
+        """
+        import ast
+        src = (REPO_ROOT / "bench" / "confer_maths_panel_2026-09-05.py").read_text(
+            encoding="utf-8")
+        tree = ast.parse(src)
+        main = next((n for n in tree.body
+                     if isinstance(n, ast.FunctionDef) and n.name == "main"), None)
+        assert main is not None, "main() not found; this test now guards nothing"
+
+        def call_line(fn_name):
+            hits = [n.lineno for n in ast.walk(main)
+                    if isinstance(n, ast.Assign)
+                    and isinstance(n.value, ast.Call)
+                    and getattr(n.value.func, "id", None) == fn_name
+                    and any(getattr(t, "id", None) == "PROMPT" for t in n.targets)]
+            return hits
+
+        stamp = call_line("stamp_brief_at_dispatch")
+        freeze = call_line("freeze_batch_row")
+        assert len(stamp) == 1, (
+            f"expected exactly 1 `PROMPT = stamp_brief_at_dispatch(...)` in "
+            f"main(), found {len(stamp)} at {stamp}")
+        assert len(freeze) == 1, (
+            f"main() does not assign PROMPT from freeze_batch_row exactly once "
+            f"(found {len(freeze)} at {freeze}). The batch row would then be "
+            f"written by nothing, which is the state C1 was in from 2026-12-05 "
+            f"to 2026-12-08: a value READ by stale_stamps and WRITTEN by no "
+            f"code in the tree.")
+        assert stamp[0] < freeze[0], (
+            f"the freeze at line {freeze[0]} runs BEFORE the stamp at line "
+            f"{stamp[0]}. The stamper returns early once the heading exists, so "
+            f"this order loses every per-artefact row.")
+
+    def test_the_stale_check_runs_after_both_writers(self):
+        """C1 cannot refuse on a row that has not been written yet."""
+        import ast
+        src = (REPO_ROOT / "bench" / "confer_maths_panel_2026-09-05.py").read_text(
+            encoding="utf-8")
+        tree = ast.parse(src)
+        main = next(n for n in tree.body
+                    if isinstance(n, ast.FunctionDef) and n.name == "main")
+        freeze = [n.lineno for n in ast.walk(main)
+                  if isinstance(n, ast.Assign) and isinstance(n.value, ast.Call)
+                  and getattr(n.value.func, "id", None) == "freeze_batch_row"]
+        stale = [n.lineno for n in ast.walk(main)
+                 if isinstance(n, ast.Assign) and isinstance(n.value, ast.Call)
+                 and getattr(n.value.func, "id", None) == "stale_stamps"]
+        assert freeze and stale, f"freeze={freeze} stale={stale}"
+        assert max(freeze) < min(stale), (
+            f"stale_stamps at {min(stale)} runs before freeze_batch_row at "
+            f"{max(freeze)}, so the first dispatch of any brief would be "
+            f"judged against a row it had not written yet")

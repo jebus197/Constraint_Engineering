@@ -877,7 +877,8 @@ bench/tests/test_every_recent_guard_is_on_the_board_2026-12-06.py
 bench/tests/test_a_disabled_refusal_needs_a_replacement_2026-12-07.py
 bench/tests/test_the_codex_exec_refusal_is_probed_2026-12-07.py
 bench/tests/test_c2_reopens_the_batch_2026-12-07.py
-bench/tests/test_the_compaction_resume_reaches_current_state_2026-12-07.py"
+bench/tests/test_the_compaction_resume_reaches_current_state_2026-12-07.py
+bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py"
 # ★ THE 14 GUARDS DATED 2026-11-30 TO 2026-12-06 were declared on 2026-12-06
 # (ticket wr:3222eed3b858): 10 existed and gated nothing, 4 were written with
 # the fixes they guard. test_this_batchs_producers_execute_2026-11-30.py is
@@ -1248,6 +1249,60 @@ fi
 # NO DEPENDENCY ON THE BOARD, verified rather than assumed: the only names it
 # reads and does not set are `_rc` (its own helper), `f` (its own loop) and
 # `LINT_CODE`, which occurs solely inside a comment.
+# ★ RELOCATED 2026-12-08, ON THE LADDER'S OWN REFUSAL. This block first
+# sat between the note-lint block and the board section -- which is INSIDE
+# the span test_the_cheap_checks_run_before_the_board_2026-11-09.py treats
+# as the hoisted lint block. It therefore read as a 4th refusal inside a
+# block the guard asserts has 3, and as a name read before being set.
+# Moved AHEAD of the note lint instead, which is also correct on the
+# merits: 1 python import is cheaper than linting every staged note, and
+# `cheap first` is exactly the principle that guard exists to enforce. The
+# guard did not obstruct the fix; it improved its placement.
+# >>> CDSFL board budget
+# ★ HIS INSTRUCTION, 2026-12-08: an unbreakable enforcement of the measured
+# development best practices. The board was 4 DOCUMENTATION guards on
+# 2026-09-09 and reached 382 in 89 days -- 4.683514 per day, 95 per cent CI
+# [4.122319, 5.244708], p = 1.645600e-29 -- while the per-turn reminder that a
+# new guard costs 16.9 s for ever fired on EVERY turn. A rule at maximum
+# frequency did not hold. This refuses.
+#
+# PLACED HERE, BEFORE THE LADDER AND THE BOARD, DELIBERATELY: it costs 1 python
+# import. Placed after the board it would refuse only once about 2 h had already
+# been spent, which is the shape `a pre-flight must not contain the board`
+# records. Placed at TOP LEVEL after the note-lint block's own `fi` -- my first
+# attempt tried to reopen that block and broke `sh -n`, which is the recorded
+# `I moved a block into the middle of an if/else without reading the structure`
+# failure, caught by running the syntax check rather than by reading.
+#
+# SELF-CONTAINED BETWEEN ITS MARKERS so the WIRING is testable:
+# bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py extracts this
+# block and RUNS it against a doctored module, instead of asserting that the
+# hook mentions a name.
+# ★ ASSIGNED BEFORE IT IS READ, and that is not style. The pre-board ladder
+# refused this block on its first live commit:
+# test_the_cheap_checks_run_before_the_board_2026-11-09.py checks that every
+# name a hoisted block READS is SET before it, and its predicate does not know
+# that `${VAR:-default}` needs nothing set at all. Rather than widen a guard to
+# accommodate a new block, this follows the hook's OWN existing idiom -- line
+# 1628 does exactly this for CDSFL_CHUNK_START -- so the name is assigned here
+# and the guard's predicate is satisfied as written.
+CDSFL_BOARD_BUDGET_OK="${CDSFL_BOARD_BUDGET_OK:-0}"
+if [ "$CDSFL_BOARD_BUDGET_OK" = "0" ]; then
+    _CDSFL_BB=$(python3 -c "import sys; sys.path.insert(0, '.'); from bench.board_budget import main; raise SystemExit(main([]))" 2>&1)
+    _CDSFL_BB_RC=$?
+    echo "pre-commit: $_CDSFL_BB" >&2
+    if [ "$_CDSFL_BB_RC" -ne 0 ]; then
+        echo "pre-commit:   NOTHING IS DELETED by moving a guard off the board." >&2
+        echo "pre-commit:   It stays in the full suite and keeps running there." >&2
+        echo "pre-commit:   It stops running on EVERY COMMIT, which is the cost." >&2
+        echo "pre-commit:   deliberate escape: CDSFL_BOARD_BUDGET_OK=1" >&2
+        CDSFL_REFUSAL="board-budget"
+        exit 1
+    fi
+    unset _CDSFL_BB _CDSFL_BB_RC
+fi
+# <<< CDSFL board budget
+
 # ── 5th guard: LINT THE NOTES BEING COMMITTED ────────────────────────────────
 #
 # WHY, and it is the founder's own ruling rather than an idea. On 2026-09-04 he
@@ -1608,7 +1663,57 @@ if [ -z "${CDSFL_BOARD_MONOLITHIC:-}" ]; then
     #: this region, and nesting keeps the intent obvious without either.
     if [ -f scripts/chunked_suite_2026-11-30.py ]; then
     _CDSFL_BOARD_LIST="${TMPDIR:-/tmp}/cdsfl_board_list_$$.txt"
-    printf '%s\n' "$GUARDS" > "$_CDSFL_BOARD_LIST"
+    # >>> CDSFL tier gate
+    # ★ ADVISORY RULE 1 MECHANISED, 2026-12-08. The Test-Suite Inversion
+    # advisory of that date is a compulsory standing rule: "The full board /
+    # full suite is a milestone gate only. Next authorised full-board gate:
+    # immediately before the bounded-orchestrator experiment ... Between gates,
+    # full-board runs are out of scope."
+    #
+    # THIS IS STANDARD PRESUBMIT PRACTICE AND NOT A CDSFL INVENTION. The
+    # 10-minute build has been the rule since Extreme Programming (2000);
+    # Software Engineering at Google describes a small fast presubmit with
+    # comprehensive testing moved post-submit. Between milestones the gate is
+    # the DIFF-DERIVED set; at a milestone it is all of $GUARDS.
+    #
+    # ★ THE SCOPED GATE IS INCOMPLETE BY DESIGN AND SAYS SO. 68 of 332 board
+    # guards derive their subject set at RUNTIME, so no diff can select them --
+    # measured by scripts/which_guards_does_this_commit_risk_2026-11-22.py.
+    # That is exactly why a milestone gate exists. The guarantee is "broken is
+    # detected soon", not "broken is impossible".
+    #
+    # FAIL CLOSED IN BOTH DEGENERATE CASES: if the ladder was skipped, or
+    # selected nothing, there is no scoped set to trust and the FULL board runs.
+    CDSFL_MILESTONE_GATE="${CDSFL_MILESTONE_GATE:-0}"
+    if [ "$CDSFL_MILESTONE_GATE" = "1" ]; then
+        printf '%s\n' "$GUARDS" > "$_CDSFL_BOARD_LIST"
+        _CDSFL_TIER_N=$(set -- $GUARDS; echo $#)
+        echo "  tier: MILESTONE GATE -- the FULL board runs ($_CDSFL_TIER_N files)" >&2
+    elif [ -n "${CDSFL_SKIP_LADDER:-}" ]; then
+        printf '%s\n' "$GUARDS" > "$_CDSFL_BOARD_LIST"
+        echo "  tier: the ladder was SKIPPED, so there is no scoped set to trust -- the FULL board runs" >&2
+    elif [ -z "$_CDSFL_LADDER" ]; then
+        printf '%s\n' "$GUARDS" > "$_CDSFL_BOARD_LIST"
+        echo "  tier: the ladder selected 0 guards, so the FULL board runs rather than nothing" >&2
+    else
+        printf '%s\n' "$_CDSFL_LADDER" > "$_CDSFL_BOARD_LIST"
+        _CDSFL_TIER_N=$(set -- $_CDSFL_LADDER; echo $#)
+        _CDSFL_TIER_ALL=$(set -- $GUARDS; echo $#)
+        echo "  tier: BETWEEN MILESTONES -- the gate is the $_CDSFL_TIER_N diff-derived guard(s), NOT all $_CDSFL_TIER_ALL" >&2
+        echo "  tier: INCOMPLETE BY DESIGN -- 68 of 332 guards glob at runtime and no diff selects them." >&2
+        echo "  tier: the full board is the MILESTONE gate: CDSFL_MILESTONE_GATE=1" >&2
+    fi
+    unset _CDSFL_TIER_N _CDSFL_TIER_ALL
+    # ★ NO PIPE IN LIVE CODE HERE, and that is SAFETY rather than style.
+    # test_the_board_verdict_reaches_the_refusal_2026-11-17.py forbids a pipe in
+    # this block because a POSIX shell reports the LAST pipeline element's
+    # status, so `CODE=$?` would stop being pytest's own and a RED board could
+    # be recorded as PASSING. My first version counted files with
+    # `printf | grep -c` for a status message and the ladder refused it in
+    # 6 min 23 s. The count now uses the pipe-free `set --` idiom this hook
+    # ALREADY uses for its durations header -- the 2nd time in one night that
+    # the fix was an idiom already present a few hundred lines away.
+    # <<< CDSFL tier gate
     CDSFL_EXIT_EXTRA="rm -f \"$_CDSFL_BOARD_LIST\"; ${CDSFL_EXIT_EXTRA:-}"
     CDSFL_CHUNK_FILES="$_CDSFL_BOARD_LIST"; export CDSFL_CHUNK_FILES
     #: 6 and not the default 12: at 12 the derived ceiling came to 968.1 MiB

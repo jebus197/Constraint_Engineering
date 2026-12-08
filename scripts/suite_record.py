@@ -393,8 +393,17 @@ class GitUnavailable(RuntimeError):
     """
 
 
-def _porcelain_records() -> list:
+def _porcelain_records(repo=None) -> list:
     """Every path git reports as changed, parsed from NUL-separated porcelain.
+
+    ★ `repo` IS OPTIONAL AND DEFAULTS TO `None`, NOT TO `REPO`, added 2026-12-08
+    so the panel dispatcher's `batch_source_digest` can share this parser
+    instead of keeping a second, blinder copy of it. `repo=REPO` in the
+    signature would bind the module global AT DEFINITION TIME, which is the
+    failure this project already recorded as `a default argument is bound at
+    definition`: the 4 existing bare callers monkeypatch `sr.REPO`, and a
+    definition-time default would silently ignore every one of them. Resolved
+    at CALL time below.
 
     ★ THIS REPLACES `line[3:]` OVER `_git("status", "--porcelain")`, WHICH WAS
     WRONG IN 5 WAYS AT ONCE. All 5 were found by an isolated adversarial pass on
@@ -446,8 +455,9 @@ def _porcelain_records() -> list:
     WHAT THE GUARD SHOULD HAVE ASKED: it compared the 2 exclusion TUPLES and
     found them equal, never comparing the 2 DERIVED DECISIONS.
     """
+    repo = REPO if repo is None else repo
     r = subprocess.run(["git", "status", "--porcelain=v1", "-z", "-uall"],
-                       cwd=REPO, capture_output=True, text=True)
+                       cwd=repo, capture_output=True, text=True)
     if r.returncode != 0:
         raise GitUnavailable(
             f"git status exited {r.returncode}: {r.stderr.strip()[:200]}")
