@@ -98,6 +98,14 @@ CHUNK        = int(os.environ.get("CDSFL_CHUNK", "12"))
 #: population a helper defines"; it cost nothing only because the real log was
 #: read before shipping.
 _START_RAW = os.environ.get("CDSFL_CHUNK_START", "1").strip().lower()
+#: ★ WHETHER THE POSITION WAS CHOSEN OR DERIVED, 2026-12-08, and the difference
+#: decides who may overrule it. An EXPLICIT `CDSFL_CHUNK_START=<n>` is the
+#: operator's own decision and is honoured untouched -- `hooks/pre-commit`
+#: relies on that. `auto` is this script's own INFERENCE from a previous leg's
+#: failure log, and an inference that can be shown worthless before any chunk
+#: runs must not be acted on. Only the derived position is subject to the
+#: recordability downgrade in `main`.
+_START_WAS_AUTO = (_START_RAW == "auto")
 if _START_RAW == "auto":
     def _resume_chunk() -> tuple:
         """Delegate to the resume producer. 2 routes, and the 2nd was added
@@ -366,7 +374,8 @@ try:                                                    # pragma: no cover
     from suite_record import (COMPLETE_SENTINEL,        # noqa: PLC0415
                               PARTIAL_SENTINEL,
                               GitUnavailable, append_coverage,
-                              coverage_gap, population_digest,
+                              coverage_gap, coverage_missing,
+                              population_digest,
                               source_digest, stitched_counts)
 except ImportError:                                     # pragma: no cover
     #: FAIL CLOSED. Without the recorder's definitions this runner cannot state
@@ -385,6 +394,13 @@ except ImportError:                                     # pragma: no cover
     def coverage_gap(**_kw):                            # noqa: ARG001
         return ("suite_record could not be imported, so no coverage ledger "
                 "could be read: this run speaks only for the chunks it ran")
+
+    def coverage_missing(**_kw):                        # noqa: ARG001
+        #: FAIL CLOSED LIKE ITS SIBLING: with no ledger reader NOTHING is known
+        #: to be covered, so every chunk is reported missing. The consequence is
+        #: that an `auto` resume downgrades to a full sweep, which is the honest
+        #: answer -- a resume cannot be recordable when no record can be read.
+        return list(range(1, int(_kw.get("n_chunks", 0) or 0) + 1)), [], []
 
     def population_digest(_paths):
         return "unknown"
@@ -473,6 +489,141 @@ def aggregate_lines(parts: str, total_el: float, n_runs: int, *,
         out.append(f"CHUNKED AGGREGATE of {_tot} real pytest runs:")
         out.append(f"{parts} in {total_el:.2f}s")
     return out
+
+
+def red_of(totals: dict) -> int:
+    """Failures and errors in a pytest totals mapping.
+
+    Both key spellings are counted because pytest has used both: `error` and
+    `errors`. The original inline expression counted all 3 keys and this keeps
+    that behaviour rather than tidying it, since a missed spelling here reads a
+    red run as green.
+    """
+    return (int(totals.get("failed", 0) or 0)
+            + int(totals.get("error", 0) or 0)
+            + int(totals.get("errors", 0) or 0))
+
+
+def red_for_exit(leg_red: int, stitched: dict | None) -> int:
+    """The red count the EXIT CODE must key on: this leg's, or the stitch's.
+
+    ★★★ FOUND BY BOTH FREE PANEL SEATS INDEPENDENTLY, 2026-12-07, AND
+    REPRODUCED IN THIS TREE BEFORE ADOPTION. The partial-run repair earlier the
+    same day closed 1 of 2 terms. `main` computed `red` from THIS LEG's totals
+    while the COMPLETE verdict and the printed tail come from
+    `stitched_counts` across legs -- so a leg that completes coverage over an
+    earlier leg's KNOWN-RED chunk printed its own tail as `1 failed, 60 passed`
+    and exited 0.
+
+    THE SEQUENCE, executed against the real ledger functions:
+      leg 1 at digest D runs chunk 1 green and chunk 2 RED, then pauses.
+      leg 2 at the SAME D is started at chunk 3; `hooks/pre-commit` honours an
+      explicit position. `coverage_gap` returns '' -- a failure is a KNOWN
+      outcome, by that module's own design and its own comment -- so
+      `_partial` is False. This leg ran only chunk 3, which passed, so
+      `red` is 0. Exit 0, and the commit lands on a known-red chunk.
+
+    WHY THE EARLIER z3 PROOF COULD NOT SEE IT, which is the lesson and both
+    seats said it in nearly the same words: that proof and the 48-combination
+    enumeration are checks over `run_exit_code`'s own 5 inputs. They establish
+    that the function treats its arguments correctly. They cannot establish
+    that `red` is the RIGHT red, because the defect is in what is passed, not
+    in what is done with it. A specification that takes an input as given
+    cannot test the provenance of that input.
+
+    IT CAN ONLY EVER RAISE THE COUNT. `max` is deliberate: a stitch that knows
+    of fewer failures than this leg saw must not lower the verdict, and a
+    same-digest all-green stitch still returns this leg's 0 and still exits 0,
+    so the accept path is unchanged.
+    """
+    leg = int(leg_red or 0)
+    if not stitched:
+        return leg
+    return max(leg, red_of(stitched))
+
+
+def run_exit_code(*, red: int, aborted, membound, hung, partial: bool) -> int:
+    """This leg's exit code. 0 ONLY for a COMPLETE, all-green sweep.
+
+    ★ `partial` WAS ABSENT FROM THIS DECISION UNTIL 2026-12-07, AND THAT ABSENCE
+    WAS THE WHOLE DEFECT (`pf:19c0fc94e3db`, the chunked board exiting 0 on a
+    partial run). The coverage verdict was COMPUTED in `main` as `_partial`,
+    printed as `CDSFL_PARTIAL_RUN` and as `NOT RECORDABLE at source digest ...`,
+    and then NOT CONSULTED: the return expression named only `red`, `aborted`,
+    `membound` and `hung`. `hooks/pre-commit` keys the commit on the exit code
+    and never reads the sentinel, so a run the chunker itself declared
+    unrecordable still let the commit through.
+
+    THE REACHABLE ROUTE IS THE ORDINARY ONE, which is why this is not a corner
+    case. `CDSFL_CHUNK_START` defaults to `auto`, so a board that refuses is
+    RESUMED. Fixing the failure changes the source, and `coverage_gap` keys a
+    chunk's banked outcome to the source digest it ran at -- so the earlier
+    chunks' outcomes no longer apply, coverage is incomplete, and `_partial` is
+    true while this leg's own chunks are all green. `red == 0`, nothing aborted,
+    nothing hung: exit 0, commit allowed, chunks 1..k-1 never run at the
+    committed tree.
+
+    WHY A SEPARATE PURE FUNCTION rather than another clause inline. The
+    condition was previously reachable ONLY by running 64 pytest processes, so
+    no test could exercise its branches and no mutation could reach it -- the
+    same shape this module's own `TestAnEarlyEndedSessionCannotBeRecorded`
+    records for an ABSENT line. As a pure function of 5 arguments every branch
+    is reachable in milliseconds.
+
+    PARTIAL DOMINATES, deliberately. An unknown coverage state must never agree
+    with a known one, so no combination of green counts can overturn it.
+    """
+    if partial:
+        #: NOT `and red == 0`: a partial run is unrecordable whatever its
+        #: counts say, because the counts describe only the chunks that ran.
+        return 1
+    return 0 if (red == 0 and not aborted and not membound
+                 and not hung) else 1
+
+
+def resume_is_recordable(*, start: int, missing, unknown) -> tuple:
+    """(can a leg starting at `start` yield a RECORDABLE sweep, why not).
+
+    ★ THE 4TH PRE-B20 BOARD SPENT 6743.78 s = 1.87 h ESTABLISHING THAT IT
+    CANNOT, 2026-12-08. `auto` resolved to chunk 10 from the 3rd board's
+    failure log, ran chunks 10 to 64 and every one was green -- 4532 passed,
+    19 skipped, 1 xfailed, 0 failed -- and the recorder then refused the whole
+    thing, correctly: chunks 1 to 9 were banked at the PREVIOUS source digest,
+    and the repair that unblocked chunk 10 is itself a source change.
+
+    `run_exit_code`'s docstring NAMED THIS EXACT ROUTE already and treats it as
+    a reason the exit code must be 1, which it was. So the exit code was right
+    and the hour was still spent: nothing consulted the coverage ledger BEFORE
+    the sweep, where the same verdict is available for the cost of 1 read.
+
+    A LEG CANNOT COVER WHAT IT WILL NOT RUN, which is the whole predicate. Any
+    chunk below `start` that has no known outcome AT THE CURRENT DIGEST stays
+    uncovered when this leg finishes, so the sweep is unrecordable from the
+    outset. Where the digest has NOT moved, those chunks are covered and the
+    resume is kept -- so this narrows `auto` rather than removing it.
+
+    PER-CHUNK INVALIDATION IS NOT THE ALTERNATIVE, and that was measured rather
+    than assumed: `scripts/can_a_resumed_suite_be_recorded_2026-12-06.py`
+    reports it would spare 21 of 170 chunks, because 149 of 170 = 0.876471,
+    Wilson [0.818536, 0.917767], hold a guard that builds its subject set at
+    runtime, so no diff can say which are unaffected.
+
+    THE SAFE DIRECTION IS DOWNWARD. A wrong True spends a sweep that cannot be
+    recorded, which is today's behaviour. A wrong False spends a full sweep that
+    CAN be recorded. Only the first loses the result, so the predicate is
+    allowed to be conservative and is not allowed to be optimistic.
+    """
+    stale = sorted({int(i) for i in list(missing) + list(unknown)
+                    if int(i) < int(start)})
+    if not stale:
+        return True, ""
+    return False, (
+        f"{len(stale)} chunk(s) below the resume point have no known outcome "
+        f"at the CURRENT source digest: {stale[0]}"
+        + (f"-{stale[-1]}" if len(stale) > 1 else "")
+        + f". A leg starting at {start} will not run them, so the sweep could "
+          f"not be recorded however green it came back. Sweeping from 1 "
+          f"instead.")
 
 
 def current_digest() -> str | None:
@@ -753,6 +904,11 @@ def summarise(out: str) -> str:
 
 
 def main() -> int:
+    #: `START` is reassigned below when an `auto` resume is shown unrecordable
+    #: before any chunk runs. The `global` is the pattern `faillog()` already
+    #: uses in this module; the alternative was threading an effective start
+    #: through the 4 later sites that read it.
+    global START
     if not shutil.which("vm_stat"):
         print("REFUSING: vm_stat absent, so the ceiling cannot be derived.", file=sys.stderr)
         return 2
@@ -931,6 +1087,38 @@ def main() -> int:
     #: identity the 2 populations would stitch into one another.
     _POP = population_digest(files)
 
+    #: ★ DECIDE THE RESUME BEFORE SPENDING THE SWEEP, 2026-12-08. See
+    #: `resume_is_recordable` for the board that paid 1.87 h to find this out.
+    #: It runs HERE and not in the `auto` block at import, because only here is
+    #: the population AUTHORITATIVE: the `auto` block reads `CDSFL_CHUNK_FILES`
+    #: to translate a chunk index, while `files` above has been through the
+    #: existence checks, the sweep refusal and `_LIMIT`. Deriving the digest
+    #: against a different population than the chunks are cut from is exactly
+    #: the mismatch `population_digest` exists to make impossible.
+    #: `_ONLY` IS EXCLUDED DELIBERATELY. With named chunks the run is already
+    #: declared partial and the operator chose the selection, and the 2 controls
+    #: compose badly: `CDSFL_CHUNK_ONLY=3` under an `auto` of 10 currently runs
+    #: NOTHING, because `elif i < START` skips chunk 3. Lowering START would
+    #: quietly start running it. That is arguably an improvement and it is NOT
+    #: this fix, so the selection path is left exactly as it was.
+    if _START_WAS_AUTO and START > 1 and not _ONLY:
+        _dig = current_digest()
+        if _dig is None:
+            print("[cy] resume DISCARDED -> chunk 1: the source digest cannot "
+                  "be determined, so no banked outcome can be matched to this "
+                  "tree.", file=sys.stderr)
+            START = 1
+        else:
+            _miss, _unk, _ = coverage_missing(
+                n_chunks=len(chunks), chunk_size=CHUNK, population=_POP,
+                digest=_dig)
+            _ok, _rwhy = resume_is_recordable(start=START, missing=_miss,
+                                              unknown=_unk)
+            if not _ok:
+                print("[cy] resume DISCARDED -> chunk 1: " + _rwhy,
+                      file=sys.stderr)
+                START = 1
+
     totals: dict[str, int] = {}
     peaks: list[float] = []
     aborted: list[int] = []
@@ -938,7 +1126,6 @@ def main() -> int:
     hung: list[str] = []
     bisected: list[int] = []
     t0 = time.time()
-
     with OUT.open("w") as log:
         def emit(line: str) -> None:
             print(line, flush=True)
@@ -1226,7 +1413,7 @@ def main() -> int:
                 break
 
         total_el = time.time() - t0
-        red = totals.get("failed", 0) + totals.get("error", 0) + totals.get("errors", 0)
+        red = red_of(totals)
         parts = ", ".join(f"{v} {k}" for k, v in sorted(totals.items()))
         emit("")
         emit(f"MAX peak across chunks: {max(peaks) if peaks else 0:.1f} MiB   ceiling was {cap:.1f} MiB")
@@ -1349,6 +1536,11 @@ def main() -> int:
             else:
                 _parts = ", ".join(f"{v} {k}" for k, v in sorted(_st.items()))
                 _el = _st_el
+                #: ★ THE EXIT CODE FOLLOWS THE TAIL IT PRINTS. The 2 lines
+                #: above make the declared counts the STITCHED ones; without
+                #: this line the exit code stayed this leg's, so the board
+                #: printed `1 failed` and exited 0.
+                red = red_for_exit(red, _st)
         if not _partial:
             emit(f"COVERAGE COMPLETE: {_covered} of {len(chunks)} chunk(s) have "
                  f"a known outcome at source digest {_digest}"
@@ -1375,8 +1567,8 @@ def main() -> int:
                                      covered=_covered):
             emit(_line)
     print(f"log: {OUT}")
-    return 0 if (red == 0 and not aborted and not membound
-                 and not hung) else 1
+    return run_exit_code(red=red, aborted=aborted, membound=membound,
+                         hung=hung, partial=_partial)
 
 
 if __name__ == "__main__":

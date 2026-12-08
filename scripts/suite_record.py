@@ -673,17 +673,25 @@ def stitched_counts(*, n_chunks: int, chunk_size: int, population: str,
     return totals, len(sel), el
 
 
-def coverage_gap(*, n_chunks: int, chunk_size: int, population: str,
-                 digest: str, path: pathlib.Path | None = None) -> str:
-    """'' when coverage is COMPLETE at this source state; else WHY, and WHAT to
-    re-run.
+def coverage_missing(*, n_chunks: int, chunk_size: int, population: str,
+                     digest: str, path: pathlib.Path | None = None) -> tuple:
+    """(missing, unknown, elsewhere): the chunk indices NOT covered here.
 
-    THE PREDICATE IS COVERAGE, NOT INVOCATION SHAPE. It does not know or care
-    whether this leg was a resume, a selection or a first run -- only whether
-    every chunk of this population has a known outcome at this source state.
+    EXTRACTED FROM `coverage_gap` ON 2026-12-08 SO THE RESUME AND THE RECORD
+    ASK ONE QUESTION OF ONE READER. `coverage_gap` answers in PROSE, which a
+    second caller can consume only by parsing its sentence or by rebuilding the
+    filter -- and rebuilding a population a helper already defines is this
+    project's recorded `do not re-derive a population a helper defines`
+    failure, which produced 3 counts from 3 instruments. `CDSFL_CHUNK_START=auto`
+    needs the SET rather than the sentence, so the set is computed once here and
+    both callers read it.
+
+    `elsewhere` is the subset of `missing` that DID run, at some other digest.
+    It is what separates "never run" from "run against a tree that no longer
+    exists"; both are uncovered, and only the wording differs.
     """
     if n_chunks <= 0:
-        return "no chunks: nothing to be complete about"
+        return [], [], []
     mine = [r for r in read_coverage(path)
             if r.get("population") == population
             and r.get("chunk_size") == chunk_size
@@ -692,6 +700,29 @@ def coverage_gap(*, n_chunks: int, chunk_size: int, population: str,
     wanted = set(range(1, n_chunks + 1))
     unknown = sorted(i for i, r in here.items() if r.get("unknown"))
     missing = sorted(wanted - set(here))
+    elsewhere = sorted({i for i in missing
+                        for r in mine if r["index"] == i})
+    return missing, unknown, elsewhere
+
+
+def coverage_gap(*, n_chunks: int, chunk_size: int, population: str,
+                 digest: str, path: pathlib.Path | None = None) -> str:
+    """'' when coverage is COMPLETE at this source state; else WHY, and WHAT to
+    re-run.
+
+    THE PREDICATE IS COVERAGE, NOT INVOCATION SHAPE. It does not know or care
+    whether this leg was a resume, a selection or a first run -- only whether
+    every chunk of this population has a known outcome at this source state.
+
+    THE SET COMES FROM `coverage_missing`, NEVER FROM A SECOND DERIVATION, so a
+    resume that consults the set and a record that prints the sentence cannot
+    disagree about which chunks are covered.
+    """
+    if n_chunks <= 0:
+        return "no chunks: nothing to be complete about"
+    missing, unknown, elsewhere = coverage_missing(
+        n_chunks=n_chunks, chunk_size=chunk_size, population=population,
+        digest=digest, path=path)
     if not missing and not unknown:
         return ""
     bits = []
@@ -700,17 +731,23 @@ def coverage_gap(*, n_chunks: int, chunk_size: int, population: str,
             f"{len(unknown)} chunk(s) have UNKNOWN outcomes (aborted, hung or "
             f"memory-bound): {_span(unknown)}")
     if missing:
-        elsewhere = sorted({i for i in missing
-                            for r in mine if r["index"] == i})
         bits.append(f"{len(missing)} of {n_chunks} chunk(s) have no outcome at "
                     f"source digest {digest}: {_span(missing)}")
         if elsewhere:
+            #: ★ THE FIGURE IS RE-DERIVED, NOT REMEMBERED. It read
+            #: `149 of 169 = 0.881657` until 2026-12-08, lifted from a code
+            #: comment rather than from the producer, which answers
+            #: `149 of 170 = 0.876471`, Wilson [0.818536, 0.917767]. A refusal
+            #: message is read by the founder, so a stale rate in it is a
+            #: `measured-rate-travels-with-its-script` breach on the surface
+            #: that matters most (`pf:58605064e8e3`, the stale runtime-subject
+            #: chunk rate in the coverage refusal).
             bits.append(
                 f"{len(elsewhere)} of those DID run, at a DIFFERENT source "
                 f"state. The source changed between legs, so their results "
                 f"describe a tree that no longer exists and they must be "
-                f"re-run. There is no shortcut: 149 of 169 suite chunks "
-                f"= 0.881657 hold a guard that builds its own subject set at "
+                f"re-run. There is no shortcut: 149 of 170 suite chunks "
+                f"= 0.876471 hold a guard that builds its own subject set at "
                 f"runtime (producer "
                 f"scripts/can_a_resumed_suite_be_recorded_2026-12-06.py), so "
                 f"no diff can say which are unaffected.")

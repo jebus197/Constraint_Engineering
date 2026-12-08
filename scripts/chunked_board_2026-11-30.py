@@ -93,6 +93,59 @@ def board_files() -> tuple[list[str], list[str]]:
     return exists, absent
 
 
+def vet_resume_position(start: int, files: list, chunk: int) -> tuple:
+    """(position to use, why it was lowered). THE SAME VET THE RUNNER APPLIES.
+
+    ★ THE SECOND ROUTE INTO AN UNVETTED RESUME, FOUND AND CLOSED 2026-12-08.
+    `--resume-from auto` RESOLVES the position here and then hands the runner a
+    NUMBER at `env["CDSFL_CHUNK_START"]`. The runner exempts an explicit number
+    from its own recordability downgrade BY DESIGN, because an explicit position
+    is the operator's decision. So a position THIS SCRIPT DERIVED arrived
+    looking like one the operator CHOSE, and the downgrade was bypassed on this
+    route alone. That is the same 1-of-2-routes shape the free panel found in
+    the partial-exit repair on 2026-12-07 -- `partial` closed and `red` left
+    open -- and it is closed here rather than left for a panel to find again.
+
+    NEITHER THE PREDICATE NOR THE POPULATION IS RE-DERIVED, which is the whole
+    point: the predicate is the runner's own `resume_is_recordable` and the
+    uncovered set is `suite_record.coverage_missing`, both reached through the
+    runner's own import so a fail-closed stub applies here too.
+
+    THE IMPORT IS NEUTRALISED AND THAT IS NOT COSMETIC.
+    `chunked_suite_2026-11-30.py` resolves `CDSFL_CHUNK_START` AT IMPORT TIME,
+    so importing it while that variable reads `auto` would resolve a resume as a
+    SIDE EFFECT OF AN IMPORT and print a second, contradictory `[cy]` line. The
+    variable is forced to "1" -- its own default, which resolves nothing --
+    across the import and restored afterwards in a `finally`.
+    """
+    import importlib.util
+    _saved = os.environ.get("CDSFL_CHUNK_START")
+    os.environ["CDSFL_CHUNK_START"] = "1"
+    try:
+        _spec = importlib.util.spec_from_file_location(
+            "_chunked_suite_vet", REPO / "scripts" / "chunked_suite_2026-11-30.py")
+        _mod = importlib.util.module_from_spec(_spec)
+        _spec.loader.exec_module(_mod)
+    finally:
+        if _saved is None:
+            os.environ.pop("CDSFL_CHUNK_START", None)
+        else:
+            os.environ["CDSFL_CHUNK_START"] = _saved
+    if int(start) <= 1:
+        return int(start), ""
+    _dig = _mod.current_digest()
+    if _dig is None:
+        return 1, ("the source digest cannot be determined, so no banked "
+                   "outcome can be matched to this tree")
+    _n = math.ceil(len(files) / chunk)
+    _miss, _unk, _ = _mod.coverage_missing(
+        n_chunks=_n, chunk_size=chunk,
+        population=_mod.population_digest(files), digest=_dig)
+    _ok, _why = _mod.resume_is_recordable(start=int(start), missing=_miss,
+                                          unknown=_unk)
+    return (int(start), "") if _ok else (1, _why)
+
+
 def main(argv: list | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--chunk", type=int, default=12,
@@ -133,6 +186,19 @@ def main(argv: list | None = None) -> int:
         _mod = importlib.util.module_from_spec(_spec)
         _spec.loader.exec_module(_mod)
         _idx, _why = _mod.resume_point(files=files, chunk=a.chunk)
+        #: ★ VET WHAT WAS DERIVED BEFORE HANDING IT OVER AS A NUMBER, 2026-12-08.
+        #: See `vet_resume_position` for why this route needs its own call: the
+        #: runner cannot tell a derived position from an operator's choice once
+        #: it arrives as an integer. Vetting HERE also keeps the message below
+        #: truthful -- printing a resume position the runner then lowers would be
+        #: a declaration disagreeing with a behaviour, which this project
+        #: already records as a defect in this very file's seam.
+        _vetted, _vwhy = vet_resume_position(_idx, files, a.chunk)
+        if _vetted != _idx:
+            print(f"[cy] resume DISCARDED -> chunk {_vetted}: {_vwhy}",
+                  file=sys.stderr)
+            _idx, _why = _vetted, ("the derived position could not yield a "
+                                   "recordable sweep: " + _vwhy)
         #: NEVER SILENT: a fallback to 1 is a FULL re-run and says so, because a
         #: full run reported as a resume is the silent-wrong-answer class.
         print(f"[cy] --resume-from auto -> chunk {_idx}  ({_why})", file=sys.stderr)

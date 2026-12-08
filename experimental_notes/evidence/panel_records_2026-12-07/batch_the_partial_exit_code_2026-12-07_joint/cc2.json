@@ -1,0 +1,212 @@
+{
+  "model": "cc2",
+  "route": "claude_cli",
+  "ok": true,
+  "chars": 14239,
+  "tool_calls": [
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lpp5blv2/repo; sha256sum scripts/chunked_suite_2026-11-30.py scripts/can_a_resumed_suite_be_recorded_2026-12-06.py | cut -c1-16; grep -n \\\"_partial\\\\|def run_exit_code\\\\|CDSFL_PARTIAL_RUN\\\\|NOT RECORDABLE\\\\|def coverage_gap\\\\|CDSFL_CHUNK_START\\\\|sys.exit\\\\|return run_exit_code\\\" scripts/chunked_suite_2026-11-30.py",
+      "t_offset_s": 3.776
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lpp5blv2/repo; sed -n 95,145p scripts/chunked_suite_2026-11-30.py; sed -n 360,520p scripts/chunked_suite_2026-11-30.py\"}",
+      "t_offset_s": 6.27
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lpp5blv2/repo; sed -n 970,1000p scripts/chunked_suite_2026-11-30.py; sed -n 1330,1430p scripts/chunked_suite_2026-11-30.py; grep -n \\\"chunked_suite\\\\|exit\\\\|\\\\$?\\\" hooks/pre-commit | head -30\"}",
+      "t_offset_s": 7.503
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lpp5blv2/repo; grep -n \\\"chunked_suite\\\\|CHUNK_START\\\\|CHUNK_STOP\\\" hooks/pre-commit scripts/*.sh 2>/dev/null | head; grep -rn \\\"CDSFL_CHUNK_START\\\" --include=*.py --include=*.sh --include=pre-commit . 2>/dev/null | grep -v \\\"^./scripts/chunked_suite\\\" | head -20\"}",
+      "t_offset_s": 10.118
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lpp5blv2/repo; sed -n 1595,1680p hooks/pre-commit\"}",
+      "t_offset_s": 12.008
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lpp5blv2/repo; awk 'NR>=880 && NR<=1425 && /return |break|_ONLY|STOP_ON_FAIL|_legs_ran|red \\\\+?=|red=/ {print NR\\\": \\\"$0}' scripts/chunked_suite_2026-11-30.py | head -60\"}",
+      "t_offset_s": 16.504
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lpp5blv2/repo; grep -n \\\"^def \\\\|^    def \\\" scripts/cy_resume_2026-12-01.py | head -30; grep -n \\\"def source_digest\\\\|def coverage_gap\\\\|def append_coverage\\\\|def stitched_counts\\\\|def population_digest\\\" scripts/suite_record.py\"}",
+      "t_offset_s": 28.155
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lpp5blv2/repo; sed -n 274,312p scripts/cy_resume_2026-12-01.py; sed -n 83,112p scripts/cy_resume_2026-12-01.py; sed -n 475,520p scripts/suite_record.py; sed -n 676,760p scripts/suite_record.py\"}",
+      "t_offset_s": 29.981
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lpp5blv2/repo; sed -n 206,256p scripts/cy_resume_2026-12-01.py; grep -n \\\"RUN_MARKER\\\\|FAILLOG\\\\|=== RUN\\\" scripts/chunked_suite_2026-11-30.py | head\"}",
+      "t_offset_s": 37.293
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lpp5blv2/repo; sed -n 290,345p scripts/chunked_suite_2026-11-30.py; grep -n \\\"_faillog\\\\|def _record_fail\\\\|_log_failure\\\" scripts/chunked_suite_2026-11-30.py | head; grep -n \\\"GATE_WHY *=\\\" -A3 scripts/cy_resume_2026-12-01.py; sed -n 20,100p hooks/pre-commit | grep -n \\\"why\\\\|guards\\\" | head -20\"}",
+      "t_offset_s": 39.845
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lpp5blv2/repo; grep -n \\\"faillog()\\\" scripts/chunked_suite_2026-11-30.py; grep -n \\\"CDSFL_GATE_WHY\\\\|why=\\\\|_cdsfl_why\\\\|cheap-guards-red\\\" hooks/pre-commit | head\"}",
+      "t_offset_s": 42.666
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lpp5blv2/repo; sed -n 1150,1186p scripts/chunked_suite_2026-11-30.py; sed -n 1755,1825p hooks/pre-commit\"}",
+      "t_offset_s": 44.295
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lpp5blv2/repo; sed -n 554,675p scripts/suite_record.py; grep -n \\\"append_coverage(\\\" -A8 scripts/chunked_suite_2026-11-30.py | head -30\"}",
+      "t_offset_s": 64.316
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lpp5blv2/repo; grep -n \\\"def ledger_path\\\" -A12 scripts/suite_record.py; grep -n \\\"CDSFL_CHUNK_FILES\\\\|^OUT\\\\b\\\\|^OUT =\\\\|def current_digest\\\\|REPO =\\\" scripts/chunked_suite_2026-11-30.py | head; sed -n 1270,1280p scripts/chunked_suite_2026-11-30.py; sed -n 1225,1236p scripts/chunked_suite_2026-11-30.py\"}",
+      "t_offset_s": 77.055
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lpp5blv2/repo; grep -rln \\\"run_exit_code\\\" bench/tests scripts | head; ls -la scripts/chunked_suite_2026-11-30.py; touch scripts/.wtest && echo writable && rm scripts/.wtest\"}",
+      "t_offset_s": 85.357
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lpp5blv2/repo; mkdir -p /tmp/fx_cc && cat > /tmp/fx_cc/stitched_red.py <<'EOF'\\n\\\"\\\"\\\"FALSIFIER: a known-red chunk banked at the SAME source digest is counted as\\ncoverage, and the leg that skips it exits 0. Uses the REAL suite_record ledger\\nfunctions and the REAL chunker's run_exit_code.\\\"\\\"\\\"\\nimport importlib.",
+      "t_offset_s": 96.427
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lpp5blv2/repo; python3 /tmp/fx_cc/stitched_red.py 2>&1 | grep -v \\\"^\\\\[cy\\\\]\\\" | head -3\"}",
+      "t_offset_s": 99.04
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lpp5blv2/repo; cp scripts/chunked_suite_2026-11-30.py /tmp/fx_cc/chunked_orig.py; python3 - <<'EOF'\\nimport pathlib\\np = pathlib.Path(\\\"scripts/chunked_suite_2026-11-30.py\\\"); s = p.read_text()\\nanchor = \\\"def run_exit_code(*, red: int, aborted, membound, hung, partial: bool) -> int:\\\"\\nhelper = '''def red_of(tota",
+      "t_offset_s": 110.533
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lpp5blv2/repo; grep -n \\\"run_exit_code\\\\|def test_\\\\|class \\\\|main()\\\\|inspect.getsource\\\\|ast\\\\.\\\" bench/tests/test_a_partial_suite_cannot_be_recorded_2026-11-30.py | head -50; wc -l bench/tests/test_a_partial_suite_cannot_be_recorded_2026-11-30.py\"}",
+      "t_offset_s": 114.08
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lpp5blv2/repo; grep -n \\\"run_exit_code\\\" -B3 -A3 bench/tests/test_a_partial_suite_cannot_be_recorded_2026-11-30.py | head -80; grep -n \\\"^def runner\\\\|^def sr\\\\|@pytest.fixture\\\" -A6 bench/tests/test_a_partial_suite_cannot_be_recorded_2026-11-30.py | head -30\"}",
+      "t_offset_s": 116.336
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lpp5blv2/repo; cat >> bench/tests/test_a_partial_suite_cannot_be_recorded_2026-11-30.py <<'EOF'\\n\\n\\nclass TestAStitchedRedChunkCannotExit0:\\n    \\\"\\\"\\\"\\u2605 ADDED 2026-12-07, joint round `batch_the_partial_exit_code_2026-12-07_joint`,\\n    seat cc2. The partial-exit repair made coverage decide the exit code, but",
+      "t_offset_s": 130.436
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lpp5blv2/repo; python3 -m pytest -q -p no:cacheprovider bench/tests/test_a_partial_suite_cannot_be_recorded_2026-11-30.py 2>&1 | grep FAILED | sed 's/.*:://' > /tmp/fx_cc/after.txt; cp scripts/chunked_suite_2026-11-30.py /tmp/fx_cc/chunked_fixed.py; cp /tmp/fx_cc/chunked_orig.py scripts/chunked_suite_2026-11-30.py",
+      "t_offset_s": 146.457
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lpp5blv2/repo; timeout 300 python3 scripts/the_partial_suite_mutations_2026-11-30.py 2>&1 | tail -8; cmp scripts/chunked_suite_2026-11-30.py /tmp/fx_cc/chunked_fixed.py && echo restored-intact\"}",
+      "t_offset_s": 166.004
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lpp5blv2/repo; python3 scripts/the_partial_suite_mutations_2026-11-30.py 2>&1 | tail -8; cmp scripts/chunked_suite_2026-11-30.py /tmp/fx_cc/chunked_fixed.py && echo restored-intact\", \"timeout\": 300000}",
+      "t_offset_s": 168.216
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lpp5blv2/repo; python3 - <<'EOF'\\nimport ast\\nsrc=open(\\\"scripts/chunked_suite_2026-11-30.py\\\").read(); t=ast.parse(src)\\nmain=next(n for n in ast.walk(t) if isinstance(n,ast.FunctionDef) and n.name==\\\"main\\\")\\nassigns=[n.lineno for n in ast.walk(main) if isinstance(n,ast.Assign) and any(isinstance(x,ast.Name) and",
+      "t_offset_s": 185.76
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lpp5blv2/repo; python3 scripts/can_a_resumed_suite_be_recorded_2026-12-06.py 2>&1 | tail -30\", \"timeout\": 200000}",
+      "t_offset_s": 192.89
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lpp5blv2/repo; grep -n \\\"coverage_gap(\\\\|current_digest()\\\" scripts/chunked_suite_2026-11-30.py; python3 -c \\\"\\nfrom statsmodels.stats.proportion import proportion_confint as pc\\nfor k,n in [(149,170),(149,169)]:\\n  print(k,n,round(k/n,6),[round(x,6) for x in pc(k,n,method='wilson')],[round(x,6) for x in pc(k,n,me",
+      "t_offset_s": 208.849
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"wolframscript -code 'N[{149/170, Quantile[BetaDistribution[149, 22], 0.025], Quantile[BetaDistribution[150, 21], 0.975]}, 6]' 2>&1 | head -3\", \"timeout\": 60000}",
+      "t_offset_s": 211.671
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lpp5blv2/repo; python3 -c \\\"\\nimport json;d=json.load(open('bench/logs/batch_the_eight_items_2026-12-07/cc2.json'));print(d['response'])\\\" | sed -n 1,200p\"}",
+      "t_offset_s": 217.328
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lpp5blv2/repo; python3 -c \\\"\\nimport json;d=json.load(open('bench/logs/batch_the_eight_items_2026-12-07/fable.json'));print(d['response'])\\\"\"}",
+      "t_offset_s": 221.699
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lpp5blv2/repo; for f in scripts/suite_record.py bench/experiment_11_orchestrator.py hooks/compaction_watch.py bench/decomposed_dispatch.py; do echo \\\"$(sha256sum $f|cut -c1-16) $f\\\"; done; grep -n \\\"_decomposed_codex_refusal_is_live\\\\|_ticket_qualifying\\\\|def codex_exec_refusal_is_live\\\\|def reopen_required\\\" scri",
+      "t_offset_s": 231.388
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lpp5blv2/repo; sed -n 804,900p scripts/suite_record.py | grep -v \\\"^ *#\\\" | head -70; sed -n 1115,1150p bench/decomposed_dispatch.py\"}",
+      "t_offset_s": 236.902
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lpp5blv2/repo; grep -n \\\"^def decomposed_dispatch\\\\|^def _decomposed_codex\\\" -A6 bench/decomposed_dispatch.py | head -20; grep -n \\\"_CDSFL_PAID_TRIPWIRE\\\\|TRIPWIRE_MARKER\\\\|_paid_tripwire\\\" bench/experiment_11_orchestrator.py | head -5; grep -n \\\"_multiturn_fallback(\\\" bench/reference_runner_v3.py | head -5; grep ",
+      "t_offset_s": 241.319
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lpp5blv2/repo; sed -n 1150,1175p bench/decomposed_dispatch.py; grep -n \\\"class DecomposedChunk\\\" -A8 bench/decomposed_dispatch.py | head -10\"}",
+      "t_offset_s": 243.21
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lpp5blv2/repo; cat > /tmp/fx_cc/claim1_decomposed.py <<'EOF'\\n\\\"\\\"\\\"Re-run of cc2's Claim-1 deciding evidence at the CURRENT tree: with the paid\\ntripwire marker on socket.getaddrinfo, does bench.decomposed_dispatch spawn\\n`codex exec`? subprocess.run/Popen are stubbed so nothing can bill.\\\"\\\"\\\"\\nimport socket, su",
+      "t_offset_s": 250.314
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lpp5blv2/repo; grep -rln \\\"def reopen_required\\\" scripts bench 2>/dev/null; f=$(grep -rln \\\"def reopen_required\\\" scripts bench 2>/dev/null|head -1); grep -n \\\"_ticket_qualifying\\\\|_ticket_first_row_index\\\" $f | head; ls bench/tests/ | grep -E \\\"c2_reopens|compaction_resume|codex_exec_refusal_is_probed\\\"; python3 ",
+      "t_offset_s": 258.949
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lpp5blv2/repo; python3 - <<'EOF'\\nimport sys,pathlib,tempfile; sys.path.insert(0,\\\"scripts\\\"); import suite_record as sr\\nled=pathlib.Path(tempfile.mkdtemp())/\\\"l.jsonl\\\"; N=10; k=7\\nfor i in range(1,k+1):  # leg 1 at D1: 1..6 green, 7 red, paused\\n    sr.append_coverage(index=i,n_chunks=N,chunk_size=6,population=",
+      "t_offset_s": 409.276
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lpp5blv2/repo; python3 - <<'EOF'\\nimport importlib.util,pathlib,tempfile,json\\ns=importlib.util.spec_from_file_location(\\\"cyr\\\",\\\"scripts/cy_resume_2026-12-01.py\\\");m=importlib.util.module_from_spec(s);s.loader.exec_module(m)\\nd=pathlib.Path(tempfile.mkdtemp()); fl=d/\\\"f.log\\\"; lg=d/\\\"l.jsonl\\\"\\nfl.write_text(\\\"==",
+      "t_offset_s": 416.862
+    }
+  ],
+  "n_tool_calls": 38,
+  "stopped_reason": null,
+  "tool_iterations": null,
+  "elapsed_s": 467.0,
+  "response": "# `cc2`, joint round: the chunked board's exit code, and the half owed from the blind round\n\n**Bottom line.** The partial-exit repair works for what it was built to fix. It still lets one false green through, and the cause is a different variable from `_partial`. I demonstrated it with the real ledger functions and the real `run_exit_code`, wrote a fix into the tree, and tested it, including a mutation check. The fail-closed default can never be reached.\n\n- **Passes run:** 3 on Part 2: exit-code inputs, resume sequences, reachability of the default. The third found nothing new above threshold, so I stopped there.\n- **Not done:** I did not run the full suite.\n- **Could not re-check the brief's 56 of 56:** the project's mutation harness refuses in this sandbox. Its baseline is red from 7 environmental failures (`ps` is not permitted and there is no git), so it never starts mutating.\n\n## PART 1: the owed joint half\n\n**Where the 2 blind verdicts disagree, decided by execution.**\n\n*Claim 1.* I said REFUTED. `fable` said UPHELD with 2 holes. `fable` decided \"no other caller of `call_codex` is on the runner's path\". That search was too narrow: `bench/decomposed_dispatch.py:_decomposed_codex` spawns `codex exec` itself and never goes through `call_codex`. I re-ran my evidence at the current tree, with `subprocess` stubbed so nothing can bill:\n```\n$ python3 /tmp/fx_cc/claim1_decomposed.py\nraised: Stop stubbed spawn\nspawned: [['codex', 'exec']]\nFALSIFIED: codex exec spawned while the paid tripwire marker was set\n```\n- The current probe (`scripts/suite_record.py:804`) replaces only `call_codex`, so it cannot see this spawn site.\n- My Claim-1 verdict still holds at the current tree, and my repair never landed: it went to `/tmp/s5` scratch, which was destroyed.\n- Both of us agree the hole is not live with the default configs, because no config uses `codex_exec` as a primary.\n- I did not re-run the path through the runner's `_multiturn_fallback` end to end; that link rests on my parent-round evidence.\n\n*Claim 4.* `fable` found what I missed. I wrote that the root ordering was \"not tested, a hypothesis\". `fable` executed it: a temporary `CLAUDE_PROJECT_DIR` ran the restore against the real tree in 94.36 s. Its repair is now in the tree (`hooks/compaction_watch.py` digest `a269b3fe`, which matches `fable`'s). `fable` found the same dating gaps I did, plus the ISO-T heading form.\n\n*Claim 2.* No disagreement. We both found that C2 keys on the ticket's first row. My \"3 of 28 carry `created`\" and `fable`'s \"25 of 28 carry none\" are the same measurement seen from the two sides.\n\n**Still deciding the same way at the current tree.**\n```\n$ python3 -m pytest -q -p no:cacheprovider bench/tests/test_c2_reopens_the_batch_2026-12-07.py bench/tests/test_the_compaction_resume_reaches_current_state_2026-12-07.py bench/tests/test_the_codex_exec_refusal_is_probed_2026-12-07.py\nFAILED ...::test_the_hook_and_its_repo_copy_are_the_same_file\n1 failed, 66 passed in 92.79s\n```\n- `fable`'s C2 repair (`_ticket_qualifying_since_row_index`, `bench/confer_maths_panel_2026-09-05.py:1963`) and its compaction repair are present and pass.\n- The single failure is the inode-identity test, which both seats recorded as environmental.\n- `fable`'s orchestrator change did not land: the orchestrator is at the stamped digest `7e23e605`.\n\n**What each of us missed.**\n- *I missed:* the compaction-hook regression, `stamp_block`'s ignored `repo` argument, and the stale 2026-12-01 decisions file.\n- *`fable` missed:* the decomposed spawn site above, and that the suite is red by construction because `test_a_codex_exec_secondary_route_is_refused` contradicts the loosening.\n\n## PART 2: findings\n\n### F1: a red chunk banked at the same digest can still exit 0\n\n1. **finding:** `scripts/chunked_suite_2026-11-30.py:main` passes this leg's `red` to `run_exit_code`, but a COMPLETE verdict is stitched across legs. A red chunk banked by an earlier leg is therefore declared covered while the exit stays 0.\n2. **verdict:** UPHELD\n3. **reasoning:**\n   - `append_coverage` writes a row for a chunk that finished red, with `unknown=False` (the code's own comment: \"a FAILURE IS NOT PARTIAL\").\n   - `coverage_gap` therefore counts that chunk as covered.\n   - `red` is computed only from this leg's `totals`.\n   - Sequence: leg 1 at digest D runs chunk 2 red and pauses. Leg 2, at the same D, is started with `CDSFL_CHUNK_START=3`; `hooks/pre-commit` says \"an explicit position wins\". The gap is empty, `_partial=False`, `red=0`, so the exit is 0. The tail even prints `1 failed`.\n   - The brief's z3 equivalence holds, but against a specification whose `red` input is the wrong quantity.\n   - Limit: the falsifier mirrors `main`'s 3-line decision, because `main` needs git and a hard-coded REPO path. The AST test closes that gap structurally.\n4. **falsifier:** `python3 /tmp/fx_cc/stitched_red.py`\n5. **falsifier_output:**\n   - Before the fix:\n     ```\n     gap='' covered=4/4 stitched={'passed': 39, 'failed': 1} partial=False leg_red=0 exit=0\n     FALSIFIED: board declares COMPLETE coverage, stitched totals carry a failure, exit 0\n     AssertionError: false green\n     ```\n   - After the fix: `... exit=1` / `OK: stitched red reaches the exit code`\n6. **fix:** in the sandbox tree.\n   - `scripts/chunked_suite_2026-11-30.py`, sha256 first 16 `5cacfb9f9dce45a6`:\n     - new pure function `red_of(totals)`;\n     - `red = red_of(totals)`;\n     - in the complete branch, `red = max(red, red_of(_st))`.\n   - `bench/tests/test_a_partial_suite_cannot_be_recorded_2026-11-30.py`, `f870e12340b36767`: new class `TestAStitchedRedChunkCannotExit0`, 3 tests.\n   - Test results:\n     - Against the original runner: 10 failed (my 3 plus 7 pre-existing). With the fix: 7 failed, the same 7, all `ps`/git environmental.\n     - Mutation check: deleting the `max(...)` line turns `test_main_keys_the_exit_on_the_stitched_red` red (`1 failed, 4 passed`).\n   - It is one decision, so there is no composability question.\n7. **refutation_condition:** `stitched_counts` excluding red rows, or `coverage_gap` treating a red row as missing. Either would make the gap non-empty in that sequence. Re-run `/tmp/fx_cc/stitched_red.py` against the original file and look for `partial=True`.\n8. **severity:** the CDSFL \u00a710 materiality ordering. Category 3, verification-integrity corruption (a false green reaches the commit gate), is at or above its critical level. The repository's `severity` scale gives CRITICAL. It needs an operator-supplied start position, so it is not the default route.\n9. **strongest_disagreement_with_this_brief:** \"0 of 24 partial cases return 0\" proved that partial runs refuse. It did not prove that a non-partial run's `red` is the right red.\n\n### F2: the fail-closed default `_partial = True` is unreachable\n\n1. **finding:** in `main`, the default `_partial = True` cannot be read on any path.\n2. **verdict:** UPHELD\n3. **reasoning:**\n   - The unconditional assignment `_partial = bool(_why)` is a direct statement of the `with` body.\n   - There is no `Return` or `Try` between the default and that assignment.\n   - The only way to skip the assignment is an exception, and an exception never reaches `return run_exit_code(...)`.\n   - Even in the hypothetical where a future path did skip it, Python raises `UnboundLocalError` and exits 1, which is already fail-closed.\n4. **falsifier:** an AST scan of `main`, plus `python3 /tmp/fx_cc/unbound.py`\n5. **falsifier_output:**\n   ```\n   assignments to _partial at lines [999, 1380, 1407]\n   Return/Try nodes strictly between: []\n   with-block lines 1001 1439 ; assignment at depth-1 of with body: True\n   exit code of a path skipping the assignment WITHOUT the default: 1 UnboundLocalError: ...\n   ```\n6. **fix:** NONE. Removal is justified by a measurement (exit 1 either way), but removing it is your call and it is one harmless line. I did not want my diff to carry two subjects.\n7. **refutation_condition:** a `return` or `try` inserted inside the `with` block before line 1380. The same AST scan would list it.\n8. **severity:** repository `severity` scale, NON_CRITICAL. It is an unwired addition, not a defect.\n9. **strongest_disagreement_with_this_brief:** the comment claims the default \"exists so that any future path which skips that assignment REFUSES\". Python already guarantees that.\n\n### F3: after a code change, every `auto` resume wastes a leg, and per-chunk invalidation exists only for about 12% of chunks\n\n1. **finding:** after a code change, `CDSFL_CHUNK_START=auto` resumes at the failed chunk k even though `coverage_gap` at the new digest already proves the leg will be refused.\n2. **verdict:** UPHELD\n3. **reasoning:**\n   - `coverage_gap` is called only after the chunk loop (line 1362).\n   - Sequence:\n     - Leg 2 runs chunks k..n, then is refused as partial.\n     - Its faillog marker carries no rows, and the gate's ledger row names no guard.\n     - So leg 3's `resume_point` returns 1, a full re-run.\n   - There is no livelock, but the n\u2212k+1 chunks of leg 2 are pure cost.\n   - On Q6, the measurement and the founder's ruling are in tension only after a source change:\n     - 149 of 170 chunks hold a guard that derives its subject set at runtime: 0.876471. Wilson [0.818536, 0.917767] (producer and statsmodels agree). Clopper-Pearson [0.817388, 0.921882] (statsmodels, and Wolfram Language local engine: 0.8173882, 0.9218815).\n     - So at most 21 of 170 chunks could be cleared by a diff.\n     - With the digest unchanged (flaky test, or a re-check), the ruling is fully honoured.\n4. **falsifier:** `scripts/can_a_resumed_suite_be_recorded_2026-12-06.py`; the gap before and after leg 2 with the real `suite_record`; `resume_point` with a temporary faillog and ledger.\n5. **falsifier_output:**\n   ```\n   BEFORE leg 2 ... auto resumes at 7 ; gap already says: 10 of 10 chunk(s) have no outcome at source digest D2: 1-10\n   AFTER leg 2 ran 4 chunks: 6 of 10 chunk(s) have no outcome at source digest D2: 1-6\n   leg 3 auto resume: (1, 'the last board refused but named no guard (cheap-guards-red) ... FULL re-run, not a resume')\n   chunks holding >=1 such guard  : 149 = 0.876471   Wilson 95% : [0.818536, 0.917767]  2 routes agree\n   ```\n6. **fix:** NONE. The candidate is, under `auto` only, `START = min(START, first chunk missing at the current digest)`. That changes when a live gate runs what, so by this project's rule it goes to a panel first, and it interacts with the ruling.\n7. **refutation_condition:** a pre-loop gap check somewhere I did not find. `grep -n \"coverage_gap(\" scripts/chunked_suite_2026-11-30.py` showing a call before line 1200 would overturn this.\n8. **severity:** repository `severity` scale, NON_CRITICAL. It costs time and refuses nothing it should accept.\n9. **strongest_disagreement_with_this_brief:** two points.\n   - The brief's sentence \"the repair makes a resume after a code change REFUSE\" treats that as new. Before the repair, the same leg exited 0 falsely, so the refusal is correct; the defect is only the wasted leg.\n   - `suite_record.coverage_gap`'s message still says \"149 of 169 = 0.881657\", while the producer now prints 149 of 170 = 0.876471. That is stale text.\n\n### F4 (from Part 1): codex_exec spawn site in `decomposed_dispatch`\n\n1. **finding:** `bench/decomposed_dispatch.py:_decomposed_codex` spawns `codex exec` while the paid tripwire marker is set, and `codex_exec_refusal_is_live` cannot see it.\n2. **verdict:** UPHELD\n3. **reasoning:** see Part 1, Claim 1.\n4. **falsifier:** `python3 /tmp/fx_cc/claim1_decomposed.py`\n5. **falsifier_output:** see Part 1 (`spawned: [['codex', 'exec']]`, `FALSIFIED`).\n6. **fix:** NONE in this round. It is outside this round's subject, and my parent-round repair needs to be re-landed and reviewed against `fable`'s probe changes, which touch the same function.\n7. **refutation_condition:** a tripwire check added in `_decomposed_codex`. The same falsifier would then print `raised: RuntimeError` and `spawned: []`.\n8. **severity:** repository `severity` scale, CRITICAL as a latent spend gate (a hard safety constraint on money). It is not live with the default configs.\n9. **strongest_disagreement_with_this_brief:** the brief records my repair as \"built and tested\", which is true, but it was never delivered. The hole is open in the tree.\n\n## WHERE I DISAGREE\n\n- **With `fable`, Claim 1:** \"no other caller of `call_codex`\" does not establish \"no other spawn site\". The executed falsifier above decides it.\n- **With the brief, Part 2:** the z3 proof \"a partial run exiting 0, `unsat`\" is correct and incomplete. Its specification takes `red` as given, and the defect in F1 sits in where `red` comes from, so no check of `run_exit_code` alone can see it.\n- **With the brief's evidence base:** \"56 of 56 caught\" cannot be reproduced on a machine without git and `ps`. The harness refuses rather than lies, which is right, but it means the figure carries one route, not two.\n- **What would overturn me overall:** a `main` that already folds stitched failures into `red` somewhere I did not read. Running the falsifier against `/tmp/fx_cc/chunked_orig.py` reproduced exit 0, so I do not believe it does.\n\nTRIAGE | Stitched red chunk at same digest exits 0 | severity=CRITICAL | escalate=NONE | why=coverage counts a banked red chunk as covered while exit keys on this leg's red only; fixed with red_of(_st), tested, mutation caught\nTRIAGE | codex exec spawned by decomposed_dispatch under tripwire | severity=CRITICAL | escalate=NONE | why=re-executed at current tree, spawn reached; probe stubs call_codex only; not live in default configs; parent repair never landed\nTRIAGE | _partial fail-closed default unreachable | severity=NON_CRITICAL | escalate=NONE | why=AST shows no escape before the unconditional assignment and UnboundLocalError already exits 1\nTRIAGE | auto resume after code change wastes a guaranteed-refused leg | severity=NON_CRITICAL | escalate=NONE | why=gap at new digest is computable before the loop yet only read after it; leg 3 then restarts at chunk 1 anyway\nTRIAGE | coverage_gap message cites stale 149 of 169 figure | severity=NON_CRITICAL | escalate=NONE | why=producer now prints 149 of 170 = 0.876471; hard-coded text drifted from its source",
+  "t_start_epoch": 1796677315.3946838,
+  "t_end_epoch": 1796677782.34574,
+  "attempts": [
+    {
+      "attempt": 1,
+      "path": "/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lpp5blv2/repo",
+      "built": false
+    }
+  ]
+}

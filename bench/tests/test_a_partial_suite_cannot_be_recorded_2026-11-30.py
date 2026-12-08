@@ -1845,3 +1845,523 @@ class TestAnEarlyEndedSessionCannotBeRecorded:
             f"was declared recordable:\n{out[-1500:]}")
         assert "UNKNOWN outcomes" in out, (
             f"it refused, but not because the outcome is unknown:\n{out[-900:]}")
+
+
+class TestAPartialRunCannotExitZero:
+    """`pf:19c0fc94e3db`, the chunked board exiting 0 on a partial run. CLOSED
+    2026-12-07 on the founder's ruling that it leads this batch.
+
+    WHAT WAS WRONG. `main` computed the coverage verdict as `_partial`, printed
+    it as `CDSFL_PARTIAL_RUN` and as `NOT RECORDABLE at source digest ...`, and
+    then returned an exit code that named only `red`, `aborted`, `membound` and
+    `hung`. Proved by AST before the repair: the return expression referenced 4
+    names and `_partial` was not among them. `hooks/pre-commit` keys the commit
+    on that exit code and never reads the sentinel, so a run the chunker itself
+    declared unrecordable still let the commit through.
+
+    THE ROUTE IS THE ORDINARY ONE. `CDSFL_CHUNK_START` defaults to `auto`, so a
+    refused board RESUMES. Fixing the failure moves the source, `coverage_gap`
+    keys each banked chunk outcome to the digest it ran at, so the earlier
+    chunks stop counting and coverage is incomplete -- while this leg's own
+    chunks are green. z3 exhibits exactly that state as the disagreement
+    between the old expression and the specification: `partial=True, red=0`,
+    nothing aborted, old expression 0, specification 1.
+
+    WHY THESE TESTS CAN EXIST AT ALL. The decision now lives in
+    `run_exit_code`, a pure function of 5 arguments. Previously it was an inline
+    expression reachable only by running 64 pytest processes, so no test could
+    exercise its branches -- the ABSENT-line shape this module already records
+    for `TestAnEarlyEndedSessionCannotBeRecorded`, where 37 of 37 mutations
+    passed because no mutation can reach a line that is not there.
+    """
+
+    @pytest.fixture()
+    def runner(self):
+        return _load(RUNNER, "runner_exit_code")
+
+    #: every combination of the 4 green-side inputs, so `partial` is tested
+    #: against each rather than against one convenient case.
+    _GREENS = [(red, ab, mb, hg)
+               for red in (0, 1, 7)
+               for ab in ([], [3])
+               for mb in ([], ["x.py"])
+               for hg in ([], ["y.py"])]
+
+    def test_a_partial_run_never_exits_zero(self, runner):
+        """The property the ticket is about. 24 combinations, not 1."""
+        offenders = [c for c in self._GREENS
+                     if runner.run_exit_code(red=c[0], aborted=c[1],
+                                             membound=c[2], hung=c[3],
+                                             partial=True) == 0]
+        assert not offenders, (
+            f"{len(offenders)} partial combination(s) exited 0, so a run whose "
+            f"coverage is incomplete would be recorded as a green board: "
+            f"{offenders[:4]}")
+
+    def test_a_complete_all_green_run_still_exits_zero(self, runner):
+        """The liveness half. A gate that refuses everything is not a gate."""
+        assert runner.run_exit_code(red=0, aborted=[], membound=[], hung=[],
+                                    partial=False) == 0
+
+    def test_a_complete_run_with_reds_exits_one(self, runner):
+        for red in (1, 7):
+            assert runner.run_exit_code(red=red, aborted=[], membound=[],
+                                        hung=[], partial=False) == 1, red
+
+    def test_an_unknown_outcome_still_refuses_when_complete(self, runner):
+        """`aborted`, `membound` and `hung` each refuse on their own, as before
+        the repair. Asserted so the fix cannot be credited with behaviour it did
+        not change, and cannot quietly drop any of the 3."""
+        for kw in ("aborted", "membound", "hung"):
+            kwargs = dict(red=0, aborted=[], membound=[], hung=[],
+                          partial=False)
+            kwargs[kw] = ["z"]
+            got = runner.run_exit_code(**kwargs)
+            assert got == 1, f"{kw} no longer refuses on its own"
+
+    def test_complete_runs_behave_exactly_as_before_the_repair(self, runner):
+        """NO REGRESSION, and this is the additive-standard half: the repair may
+        only ever refuse MORE. Re-implements the pre-fix expression here and
+        requires agreement on every COMPLETE case."""
+        for red, ab, mb, hg in self._GREENS:
+            before = 0 if (red == 0 and not ab and not mb and not hg) else 1
+            after = runner.run_exit_code(red=red, aborted=ab, membound=mb,
+                                         hung=hg, partial=False)
+            assert after == before, (
+                f"complete run (red={red}, aborted={ab}, membound={mb}, "
+                f"hung={hg}) changed from {before} to {after}")
+
+    def test_main_CONSULTS_the_coverage_verdict(self):
+        """A computed verdict nothing reads is the unwired-addition half of the
+        additive standard, and that is precisely what the defect was.
+
+        This is a STRUCTURAL check and its limit is stated rather than hidden:
+        it sees that the return names `_partial`, not that the answer is used.
+        What covers a discarded answer is the behavioural tests above, which
+        drive `run_exit_code` directly.
+        """
+        tree = ast.parse(RUNNER.read_text(encoding="utf-8"))
+        main = next(n for n in ast.walk(tree)
+                    if isinstance(n, ast.FunctionDef) and n.name == "main")
+        rets = [r for r in ast.walk(main)
+                if isinstance(r, ast.Return) and r.value is not None]
+        consulting = [r for r in rets
+                      if any(isinstance(x, ast.Name) and x.id == "_partial"
+                             for x in ast.walk(r.value))]
+        assert consulting, (
+            "no return statement in main() references `_partial`, so the "
+            "coverage verdict is computed and discarded -- the exact shape of "
+            "pf:19c0fc94e3db")
+
+    def test_the_removed_fail_closed_default_is_not_reintroduced(self):
+        """The default `_partial = True` before the log block WAS REMOVED on
+        2026-12-07, and this test replaces the one that required it.
+
+        BOTH FREE PANEL SEATS FOUND IT UNREACHABLE, independently, by AST walk:
+        the only assignment that matters is unconditional at the top level of
+        the `with` body, no `return` or `try` in main's own frame precedes it,
+        so every path to the final return passes through it and every other
+        path leaves by exception. Without the default a skipping path would
+        raise `UnboundLocalError`, which ALSO exits non-zero -- so the default
+        bought nothing on the exit code and would have turned a programming
+        error into a quiet refusal with no reason.
+
+        AND MY OWN EVIDENCE FOR IT WAS WEAK, which `fable` said plainly: the
+        mutation that flipped the default was caught only by a text-presence
+        test, and a text test catching a text mutation is not evidence the line
+        does anything.
+
+        This test asserts the removal held AND that the unconditional
+        assignment it depended on is still there, so removing the default
+        cannot quietly become removing the verdict.
+        """
+        tree = ast.parse(RUNNER.read_text(encoding="utf-8"))
+        main = next(n for n in ast.walk(tree)
+                    if isinstance(n, ast.FunctionDef) and n.name == "main")
+        pre = []
+        with_stmt = None
+        for stmt in main.body:
+            if isinstance(stmt, ast.With):
+                with_stmt = stmt
+                break
+            if isinstance(stmt, ast.Assign) and any(
+                    isinstance(t, ast.Name) and t.id == "_partial"
+                    for t in stmt.targets):
+                pre.append(stmt)
+        assert not pre, (
+            "the unreachable fail-closed default was reintroduced before the "
+            "log block; both panel seats measured it as read on no path")
+        assert with_stmt is not None, "main has no `with` block any more"
+        top = [st for st in with_stmt.body
+               if isinstance(st, ast.Assign) and any(
+                   isinstance(t, ast.Name) and t.id == "_partial"
+                   for t in st.targets)]
+        assert top, (
+            "no UNCONDITIONAL top-level assignment to `_partial` inside the "
+            "log block: the verdict every path depends on is gone, which is a "
+            "far worse state than the default this test used to require")
+
+
+class TestAStitchedRedReachesTheExitCode:
+    """`red` had the SAME disease as `partial`, and the partial repair did not
+    touch it. Found by BOTH free panel seats independently on 2026-12-07 and
+    REPRODUCED in this tree before either proposal was adopted.
+
+    WHAT WAS WRONG. `main` computed `red` from THIS LEG's totals, while the
+    COMPLETE verdict and the printed tail come from `stitched_counts` across
+    legs. A failure is a KNOWN outcome by `coverage_gap`'s own design, so a red
+    chunk does not make a run partial. Executed against the real ledger
+    functions: leg 1 banks chunk 1 green and chunk 2 RED at digest D; leg 2 at
+    the SAME D starts at chunk 3 and passes; the gap is empty, `_partial` is
+    False, this leg's `red` is 0 -- and the leg printed `1 failed, 60 passed`
+    and returned 0. `hooks/pre-commit` keys the commit on that.
+
+    WHY THE EARLIER PROOFS MISSED IT, in both seats' words and they are right:
+    the z3 equivalence and the 48-combination enumeration are checks over
+    `run_exit_code`'s own 5 inputs. They show the function treats its arguments
+    correctly; they cannot show that `red` is the RIGHT red, because the defect
+    is in what is passed. A specification that takes an input as given cannot
+    test that input's provenance.
+    """
+
+    @pytest.fixture()
+    def runner(self):
+        return _load(RUNNER, "runner_stitched_red")
+
+    def test_red_of_counts_all_three_key_spellings(self, runner):
+        """pytest has used `error` and `errors`. A missed spelling reads a red
+        run as green, so all 3 are asserted rather than assumed."""
+        assert runner.red_of({}) == 0
+        assert runner.red_of({"passed": 9}) == 0
+        assert runner.red_of({"failed": 4, "error": 1, "errors": 2}) == 7
+
+    def test_a_stitched_failure_reaches_the_exit(self, runner):
+        """The finding itself."""
+        assert runner.red_for_exit(0, {"passed": 60, "failed": 1}) == 1
+        assert runner.run_exit_code(
+            red=runner.red_for_exit(0, {"passed": 60, "failed": 1}),
+            aborted=[], membound=[], hung=[], partial=False) == 1
+
+    def test_an_all_green_stitch_still_exits_zero(self, runner):
+        """THE ACCEPT PATH. A gate that refuses everything is not a gate, and
+        `fable` noted that none of my evidence had executed the accept path."""
+        assert runner.red_for_exit(0, {"passed": 60}) == 0
+        assert runner.run_exit_code(red=runner.red_for_exit(0, {"passed": 60}),
+                                    aborted=[], membound=[], hung=[],
+                                    partial=False) == 0
+
+    def test_a_poorer_stitch_cannot_lower_this_legs_verdict(self, runner):
+        """`max`, not replacement: a stitch that knows of fewer failures than
+        this leg saw must not talk the verdict down."""
+        assert runner.red_for_exit(3, {"passed": 9}) == 3
+        assert runner.red_for_exit(3, {}) == 3
+        assert runner.red_for_exit(3, None) == 3
+
+    def test_no_stitch_leaves_the_leg_count_alone(self, runner):
+        """A partial leg has no stitched totals at all."""
+        assert runner.red_for_exit(0, None) == 0
+        assert runner.red_for_exit(7, None) == 7
+
+    def test_main_FOLDS_the_stitch_into_red(self):
+        """The wiring. A pure function nothing calls is the unwired-addition
+        half of the additive standard -- and an unconsulted verdict is exactly
+        what the partial defect was, so this is the same mistake one level up.
+
+        Structural, and its limit is stated: it sees the call, not the result
+        being used. What covers a discarded result is the behavioural tests
+        above plus the mutation that discards it.
+        """
+        tree = ast.parse(RUNNER.read_text(encoding="utf-8"))
+        main = next(n for n in ast.walk(tree)
+                    if isinstance(n, ast.FunctionDef) and n.name == "main")
+        calls = [n for n in ast.walk(main)
+                 if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)
+                 and n.func.id == "red_for_exit"]
+        assert calls, (
+            "main never calls red_for_exit, so the stitched failure cannot "
+            "reach the exit code")
+        folds = [n for n in ast.walk(main)
+                 if isinstance(n, ast.Assign)
+                 and any(isinstance(t, ast.Name) and t.id == "red"
+                         for t in n.targets)
+                 and "red_for_exit" in ast.unparse(n.value)]
+        assert folds, (
+            "red_for_exit is called but its result is not assigned to `red`, "
+            "so the call is decorative")
+
+
+class TestAResumeAcrossASourceChangeIsDiscardedBeforeTheSweep:
+    """★ THE 4TH PRE-B20 BOARD SPENT 6743.78 s = 1.87 h PROVING THE GAP,
+    2026-12-08, AND THE EXIT CODE WAS RIGHT THE WHOLE TIME.
+
+    `CDSFL_CHUNK_START=auto` resolved to chunk 10 from the 3rd board's failure
+    log, ran chunks 10 to 64, and every one was green -- 4532 passed, 19
+    skipped, 1 xfailed, 0 failed. The recorder then refused the sweep, exactly
+    as `run_exit_code`'s docstring says it must: chunks 1 to 9 had been banked
+    at the PREVIOUS source digest, and the repair that unblocked chunk 10 is
+    itself a source change, so coverage was incomplete and the leg was PARTIAL.
+
+    SO THIS IS NOT A WRONG VERDICT -- IT IS A VERDICT PAID FOR TWICE. The same
+    answer was available from 1 ledger read before the first chunk started.
+    `resume_is_recordable` asks for it there, and `main` lowers an `auto`
+    position to 1 when the answer is no.
+
+    WHAT IS NOT CHANGED, and each has its own test below: an EXPLICIT
+    `CDSFL_CHUNK_START=<n>` is the operator's decision and is honoured;
+    `CDSFL_CHUNK_ONLY` keeps its own semantics; and a SAME-DIGEST resume still
+    skips the chunks it legitimately covers, so the saving survives where it is
+    real.
+    """
+
+    #: The 2 figures the refusal message quotes, which must come from the
+    #: producer and not from memory -- they read `149 of 169 = 0.881657` until
+    #: 2026-12-08, lifted from a code comment.
+    PRODUCER = REPO / "scripts" / "can_a_resumed_suite_be_recorded_2026-12-06.py"
+
+    GREEN = {"rc": 0, "out": "....\n4 passed in 0.01s\n", "peak_mib": 40.0,
+             "watched_max_mib": 50.0, "breached": False, "timed_out": False}
+
+    def _probe(self, tmp_path, monkeypatch, *, start, banked_digest,
+               only="", chunk=2):
+        """Load the runner FRESH under this environment and call `main()`.
+
+        FRESH IS THE POINT. `START`, `_START_WAS_AUTO`, `CHUNK` and `_ONLY` are
+        all resolved at IMPORT, so the module-scoped `runner` fixture cannot
+        exercise a different position. `run_files` is stubbed, so no pytest
+        process is spawned and the whole case costs milliseconds -- the seam
+        that makes an otherwise unrunnable path runnable.
+        """
+        import contextlib
+        import io
+        import json
+
+        files = sorted(str(p.relative_to(REPO))
+                       for p in (REPO / "bench" / "tests").glob("test_a*.py"))[:4]
+        assert len(files) == 4
+        lst = tmp_path / "files.txt"
+        lst.write_text("\n".join(files) + "\n", encoding="utf-8")
+        for k, v in (("CDSFL_CHUNK_LOGDIR", str(tmp_path)),
+                     ("CDSFL_CHUNK_FILES", str(lst)),
+                     ("CDSFL_CHUNK", str(chunk)),
+                     ("CDSFL_CHUNK_START", start),
+                     ("CDSFL_CHUNK_ONLY", only),
+                     ("CDSFL_CHUNK_STOP_ON_FAIL", "1")):
+            monkeypatch.setenv(k, v)
+        #: the previous leg's own failure log, which is what `auto` reads
+        (tmp_path / "suite_chunked_failures.log").write_text(
+            "chunk  2  FAILED  bench/tests/test_x.py::test_y\n",
+            encoding="utf-8")
+        cs = _load(RUNNER, "chunked_runner_resume_probe")
+        if banked_digest is not None:
+            #: THE LEDGER'S NAME COMES FROM THE RECORDER, never from a literal
+            #: here: a test that spells its subject's filename itself cannot
+            #: notice the subject renaming it, and would pass vacuously by
+            #: seeding a file nothing reads.
+            led = _load(RECORDER, "suite_record_for_ledger_name").LEDGER_NAME
+            (tmp_path / led).write_text(
+                json.dumps({
+                    "index": 1, "n_chunks": 2, "chunk_size": chunk,
+                    "population": cs.population_digest(files),
+                    "digest": banked_digest, "unknown": False,
+                    "failed": 0, "error": 0, "passed": 4}) + "\n",
+                encoding="utf-8")
+        monkeypatch.setattr(cs, "run_files", lambda *a, **k: dict(self.GREEN))
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            rc = cs.main()
+        return cs, rc, out.getvalue(), err.getvalue()
+
+    # ---------------- the predicate, on its own ----------------
+
+    @pytest.mark.parametrize(
+        ("start", "missing", "unknown", "expect"),
+        [
+            (10, list(range(10, 65)), [], True),    # only this leg's own work
+            (10, list(range(1, 65)), [], False),    # BOARD 4: 1 to 9 uncovered
+            (10, [], [], True),                     # nothing uncovered at all
+            (10, [9], [], False),                   # 1 stale chunk below
+            (10, [10], [], True),                   # stale chunk AT the start
+            (10, [], [3], False),                   # an UNKNOWN below counts
+            (1, list(range(1, 65)), list(range(1, 65)), True),   # 1 covers all
+            (64, [63], [], False),
+        ])
+    def test_the_predicate_is_about_what_this_leg_will_not_run(
+            self, runner, start, missing, unknown, expect):
+        ok, why = runner.resume_is_recordable(
+            start=start, missing=missing, unknown=unknown)
+        assert ok is expect, (start, missing, unknown, why)
+        #: A REASON IS OWED EXACTLY WHEN THE ANSWER IS NO. A refusal with no
+        #: reason is the `a fail-safe must not be recorded as a fact` shape.
+        assert (why == "") is expect
+
+    def test_an_unknown_outcome_below_the_start_is_not_coverage(self, runner):
+        """A chunk that ABORTED is uncovered even though it has a row.
+
+        `coverage_missing` reports `unknown` separately from `missing`, and a
+        predicate that read only `missing` would resume over an aborted chunk.
+        """
+        ok, _ = runner.resume_is_recordable(start=5, missing=[], unknown=[2])
+        assert ok is False
+        ok2, _ = runner.resume_is_recordable(start=5, missing=[], unknown=[7])
+        assert ok2 is True
+
+    def test_the_refusal_names_the_span_the_founder_must_act_on(self, runner):
+        _, why = runner.resume_is_recordable(
+            start=10, missing=list(range(1, 65)), unknown=[])
+        assert "1-9" in why, why
+        assert "Sweeping from 1 instead." in why
+
+    # ---------------- one reader, not two ----------------
+
+    def test_coverage_gap_consumes_coverage_missing_rather_than_rederiving(
+            self, sr, tmp_path, monkeypatch):
+        """EXECUTED, not grepped. Replace the set function and the sentence
+        must change: that is the only evidence that there is 1 reader.
+        """
+        led = tmp_path / "led.jsonl"
+        led.write_text("", encoding="utf-8")
+        kw = dict(n_chunks=3, chunk_size=6, population="p", digest="d",
+                  path=led)
+        real = sr.coverage_gap(**kw)
+        assert "3 of 3 chunk(s) have no outcome" in real, real
+        monkeypatch.setattr(sr, "coverage_missing",
+                            lambda **_k: ([], [], []))
+        assert sr.coverage_gap(**kw) == "", (
+            "coverage_gap still answers from its own derivation, so the "
+            "resume and the record can disagree about coverage")
+
+    def test_the_set_and_the_sentence_agree_on_random_ledgers(self, sr,
+                                                              tmp_path):
+        import json
+        import random
+        rnd = random.Random(20261208)
+        for trial in range(300):
+            n = rnd.randint(1, 8)
+            rows = [{"index": rnd.randint(1, n), "n_chunks": n,
+                     "chunk_size": 6, "population": "p",
+                     "digest": rnd.choice(["d", "other"]),
+                     "unknown": rnd.random() < 0.3}
+                    for _ in range(rnd.randint(0, 10))]
+            led = tmp_path / f"r{trial}.jsonl"
+            led.write_text("".join(json.dumps(r) + "\n" for r in rows),
+                           encoding="utf-8")
+            kw = dict(n_chunks=n, chunk_size=6, population="p", digest="d",
+                      path=led)
+            miss, unk, els = sr.coverage_missing(**kw)
+            gap = sr.coverage_gap(**kw)
+            assert (not miss and not unk) == (gap == ""), (rows, miss, unk, gap)
+            assert set(els) <= set(miss), (els, miss)
+
+    def test_the_runtime_subject_rate_in_the_refusal_is_the_producers(self,
+                                                                     sr):
+        """The figure must be RE-DERIVED, never remembered.
+
+        It read `149 of 169 = 0.881657` until 2026-12-08, taken from a code
+        comment instead of from the producer, which answers `149 of 170 =
+        0.876471`. A refusal message is read by the founder, so a stale rate in
+        it breaches `measured-rate-travels-with-its-script` on the surface that
+        matters most. Ticket `pf:58605064e8e3`, the stale runtime-subject chunk
+        rate in the coverage refusal message.
+        """
+        import contextlib
+        import io
+        import re
+        assert self.PRODUCER.is_file(), self.PRODUCER
+        mod = _load(self.PRODUCER, "resumed_suite_producer_under_test")
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            assert mod.main() == 0
+        text = buf.getvalue()
+        m = re.search(r"chunks of \d+\s*:\s*(\d+)", text)
+        k = re.search(r"chunks holding >=1 such guard\s*:\s*(\d+)\s*=\s*"
+                      r"([0-9.]+)", text)
+        assert m and k, text
+        n_chunks, held, rate = m.group(1), k.group(1), k.group(2)
+        led = sr.ledger_path().parent / "nonexistent_for_this_test.jsonl"
+        msg = sr.coverage_gap(n_chunks=2, chunk_size=6, population="p",
+                              digest="d", path=led)
+        #: an EMPTY ledger yields no `elsewhere`, so build the clause directly
+        #: from the live function on a ledger that DOES have a foreign row
+        assert "149 of 169" not in msg
+        probe = sr.coverage_gap
+        assert probe is not None
+        import json
+        import tempfile
+        d = pathlib.Path(tempfile.mkdtemp())
+        lp = d / "led.jsonl"
+        lp.write_text(json.dumps({"index": 1, "n_chunks": 2, "chunk_size": 6,
+                                  "population": "p", "digest": "elsewhere",
+                                  "unknown": False}) + "\n", encoding="utf-8")
+        msg2 = sr.coverage_gap(n_chunks=2, chunk_size=6, population="p",
+                               digest="d", path=lp)
+        assert "DID run, at a DIFFERENT source state" in msg2, msg2
+        assert f"{held} of {n_chunks} suite chunks" in msg2, (msg2, held,
+                                                              n_chunks)
+        assert f"= {rate}" in msg2, (msg2, rate)
+        assert "149 of 169" not in msg2 and "0.881657" not in msg2, msg2
+
+    # ---------------- the wiring, EXECUTED through main() ----------------
+
+    @pytest.mark.skipif(not __import__("shutil").which("vm_stat"),
+                        reason="main() derives its ceiling from vm_stat")
+    def test_an_auto_resume_over_a_stale_bank_is_lowered_to_one(self, tmp_path,
+                                                               monkeypatch):
+        """BOARD 4's CASE. The whole fix is worthless if nothing reaches it."""
+        cs, rc, out, err = self._probe(
+            tmp_path, monkeypatch, start="auto", banked_digest="stale0000000")
+        assert "resume DISCARDED -> chunk 1" in err, err
+        assert cs.START == 1, cs.START
+        assert "chunk   1/2" in out, out
+        #: AND THE SWEEP IS THEN RECORDABLE, which is the point of lowering it
+        assert rc == 0, out
+        assert "NOT RECORDABLE" not in out, out
+
+    @pytest.mark.skipif(not __import__("shutil").which("vm_stat"),
+                        reason="main() derives its ceiling from vm_stat")
+    def test_a_same_digest_resume_still_skips_what_it_covers(self, tmp_path,
+                                                            monkeypatch):
+        """THE SAVING SURVIVES. A fix that lowered every resume to 1 would be a
+        removal dressed as a repair -- `additive-standard`.
+        """
+        cs = _load(RUNNER, "chunked_runner_digest_probe")
+        here = cs.current_digest()
+        assert here, "the source digest must be derivable in this checkout"
+        cs2, rc, out, err = self._probe(
+            tmp_path, monkeypatch, start="auto", banked_digest=here)
+        assert "resume DISCARDED" not in err, err
+        assert cs2.START == 2, cs2.START
+        assert "chunk   1/2" not in out, (
+            "chunk 1 is covered at this digest and must not be re-run")
+
+    @pytest.mark.skipif(not __import__("shutil").which("vm_stat"),
+                        reason="main() derives its ceiling from vm_stat")
+    def test_an_explicit_start_is_never_overruled(self, tmp_path, monkeypatch):
+        """`hooks/pre-commit` honours an explicit position and so does this."""
+        cs, rc, out, err = self._probe(
+            tmp_path, monkeypatch, start="2", banked_digest="stale0000000")
+        assert "resume DISCARDED" not in err, err
+        assert cs.START == 2, cs.START
+        assert rc == 1, "an explicit partial position still exits 1"
+
+    @pytest.mark.skipif(not __import__("shutil").which("vm_stat"),
+                        reason="main() derives its ceiling from vm_stat")
+    def test_the_named_chunk_path_keeps_its_own_semantics(self, tmp_path,
+                                                          monkeypatch):
+        cs, rc, out, err = self._probe(
+            tmp_path, monkeypatch, start="auto", banked_digest="stale0000000",
+            only="2")
+        assert "resume DISCARDED" not in err, err
+        assert rc == 1
+
+    def test_the_downgrade_is_conditioned_on_all_three_terms(self):
+        """`_START_WAS_AUTO and START > 1 and not _ONLY` -- by AST, because a
+        missing term is invisible until the case that needs it arrives.
+        """
+        tree = ast.parse(RUNNER.read_text(encoding="utf-8"))
+        hits = [n for n in ast.walk(tree)
+                if isinstance(n, ast.If)
+                and "_START_WAS_AUTO" in ast.unparse(n.test)]
+        assert len(hits) == 1, f"{len(hits)} sites test _START_WAS_AUTO"
+        src = ast.unparse(hits[0].test)
+        for term in ("_START_WAS_AUTO", "START > 1", "not _ONLY"):
+            assert term in src, (term, src)

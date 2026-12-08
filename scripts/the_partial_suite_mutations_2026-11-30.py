@@ -377,6 +377,123 @@ MUTATIONS = [
      '            if ("(no summary" in summary\n',
      '            if ("(no summary" in summary or "Timeout" in res["out"]\n',
      "the removal -- a known-red chunk goes permanently unknown again"),
+
+    #: ADDED 2026-12-07 FOR pf:19c0fc94e3db, the chunked board exiting 0
+    #: on a partial run. The exit code named only `red`, `aborted`,
+    #: `membound` and `hung`; the coverage verdict `_partial` was computed,
+    #: printed, and then discarded. These 5 revert each half of the repair.
+    ('runner: the exit code ignores the coverage verdict', RUNNER,
+     '    if partial:\n        #: NOT `and red == 0`: a partial run is unrecordable whatever its\n        #: counts say, because the counts describe only the chunks that ran.\n        return 1',
+     '    if False and partial:\n        return 1',
+     'the whole repair -- a partial run exits 0 again'),
+
+    ('runner: the coverage verdict is INVERTED', RUNNER,
+     '    if partial:\n        #: NOT `and red == 0`: a partial run is unrecordable whatever its\n        #: counts say, because the counts describe only the chunks that ran.\n        return 1',
+     '    if not partial:\n        return 1',
+     'the sense of the test, so a COMPLETE green run refuses'),
+
+    ('runner: main passes a literal instead of the verdict', RUNNER,
+     '                         hung=hung, partial=_partial)',
+     '                         hung=hung, partial=False)',
+     'the wiring -- the function is called and told nothing'),
+
+    ('runner: an ABORTED chunk stops refusing', RUNNER,
+     '    return 0 if (red == 0 and not aborted and not membound\n                 and not hung) else 1',
+     '    return 0 if (red == 0 and not membound\n                 and not hung) else 1',
+     'the pre-existing unknown-outcome check, which the repair must not have weakened'),
+
+
+    #: ADDED 2026-12-07 after BOTH free panel seats independently found
+    #: that `red` had the same disease as `partial`. Reproduced in this
+    #: tree against the real coverage_gap, stitched_counts and
+    #: run_exit_code before either seat's proposal was adopted.
+
+    ('runner: the stitched red never reaches the exit code', RUNNER,
+     '                red = red_for_exit(red, _st)',
+     '                red = red',
+     'the 2026-12-07 panel repair -- a COMPLETE run printing `1 failed` exits 0 again'),
+
+    ('runner: red_for_exit REPLACES instead of taking the max', RUNNER,
+     '    return max(leg, red_of(stitched))',
+     '    return red_of(stitched)',
+     "the max, so a poorer stitch talks this leg's verdict down"),
+
+    ('runner: red_of forgets the `errors` spelling', RUNNER,
+     '            + int(totals.get("errors", 0) or 0))',
+     '            + 0)',
+     'one of the 3 key spellings pytest has used'),
+
+    ('runner: red_for_exit ignores the stitch entirely', RUNNER,
+     '    leg = int(leg_red or 0)\n    if not stitched:\n        return leg',
+     '    leg = int(leg_red or 0)\n    if True:\n        return leg',
+     'the whole fold, while keeping the call site intact'),
+
+
+    #: ADDED 2026-12-08 after the 4TH PRE-B20 BOARD spent 6743.78 s = 1.87 h
+    #: on a sweep that was unrecordable before its first chunk started.
+    #: `CDSFL_CHUNK_START=auto` resumed at chunk 10 over chunks 1 to 9 banked
+    #: at the PREVIOUS source digest. The exit code was RIGHT (1) and the hour
+    #: was still spent, so the repair asks the coverage ledger BEFORE sweeping.
+
+    ('runner: an auto resume is never re-examined', RUNNER,
+     '    if _START_WAS_AUTO and START > 1 and not _ONLY:',
+     '    if False:',
+     'the whole downgrade, leaving the predicate present and unreachable'),
+
+    ('runner: the downgrade also seizes the named-chunk path', RUNNER,
+     '    if _START_WAS_AUTO and START > 1 and not _ONLY:',
+     '    if _START_WAS_AUTO and START > 1:',
+     'the CDSFL_CHUNK_ONLY exemption, changing a path this fix must not touch'),
+
+    ('runner: the stale test includes the start itself', RUNNER,
+     '    stale = sorted({int(i) for i in list(missing) + list(unknown)\n'
+     '                    if int(i) < int(start)})',
+     '    stale = sorted({int(i) for i in list(missing) + list(unknown)\n'
+     '                    if int(i) <= int(start)})',
+     'the boundary -- a chunk AT the resume point IS run by this leg'),
+
+    ('runner: an UNKNOWN outcome counts as coverage', RUNNER,
+     '    stale = sorted({int(i) for i in list(missing) + list(unknown)\n'
+     '                    if int(i) < int(start)})',
+     '    stale = sorted({int(i) for i in list(missing)\n'
+     '                    if int(i) < int(start)})',
+     'the aborted-chunk half, so a resume steps over a chunk with no verdict'),
+
+    ('runner: the predicate always permits the resume', RUNNER,
+     '    if not stale:\n        return True, ""',
+     '    if True:\n        return True, ""',
+     'the refusal, which is the only direction that loses a sweep'),
+
+    ('recorder: coverage_gap re-derives its own set', RECORDER,
+     '    missing, unknown, elsewhere = coverage_missing(\n'
+     '        n_chunks=n_chunks, chunk_size=chunk_size, population=population,\n'
+     '        digest=digest, path=path)',
+     '    _mine = [r for r in read_coverage(path)\n'
+     '             if r.get("population") == population\n'
+     '             and r.get("chunk_size") == chunk_size\n'
+     '             and r.get("n_chunks") == n_chunks]\n'
+     '    _here = {r["index"]: r for r in _mine if r.get("digest") == digest}\n'
+     '    unknown = sorted(i for i, r in _here.items() if r.get("unknown"))\n'
+     '    missing = sorted(set(range(1, n_chunks + 1)) - set(_here))\n'
+     '    elsewhere = sorted({i for i in missing\n'
+     '                        for r in _mine if r["index"] == i})',
+     'the single reader, so the resume and the record can drift apart'),
+
+    ('recorder: the set function is inert', RECORDER,
+     '    if n_chunks <= 0:\n        return [], [], []',
+     '    if True:\n        return [], [], []',
+     'coverage_missing itself, which both callers now depend on'),
+
+    ('recorder: the stale runtime-subject rate returns', RECORDER,
+     '                f"= 0.876471 hold a guard that builds its own subject set at "',
+     '                f"= 0.881657 hold a guard that builds its own subject set at "',
+     'the re-derived rate, restoring the figure lifted from a code comment'),
+
+    ('recorder: the stale chunk denominator returns', RECORDER,
+     '                f"re-run. There is no shortcut: 149 of 170 suite chunks "',
+     '                f"re-run. There is no shortcut: 149 of 169 suite chunks "',
+     'the re-derived denominator, which the producer answers as 170'),
+
 ]
 
 
