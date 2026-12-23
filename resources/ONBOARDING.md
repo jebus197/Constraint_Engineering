@@ -1,6 +1,6 @@
 # CDSFL Project Onboarding
 
-Last updated: 7 December 2026 16:56 GMT — state files only; the narrative below is hand-maintained and carries its own dates. This stamp is NOT a content date.
+Last updated: 23 December 2026 17:11 GMT — state files only; the narrative below is hand-maintained and carries its own dates. This stamp is NOT a content date.
 
 Read this document first if you are a new model instance, a new developer,
 or a reviewer picking up this project for the first time.
@@ -39,7 +39,15 @@ never the problem: it is 1214 lines, it was added on 2026-04-08, and a probe tha
 `subprocess.run` with a recorder caught it dispatching real `pip install` and `brew install`
 commands. The documents simply never routed anyone to it.
 
-## CURRENT STATE — 2026-12-07 16:25 GMT
+## CURRENT STATE — 2026-12-23 17:09 GMT
+
+**THE PROJECT IS 1 BATCH, 1 BOARD AND 1 SUITE RUN AWAY FROM THE START OF B20, THE BOUNDED ORCHESTRATOR RUN.** That run waits for the founder's explicit instruction, and its target is chosen with him. The work of 9 to 23 December is not committed yet; what it is, why, and what is still owed on it are in `experimental_notes/Handover_For_The_Next_Session_2026-12-23.md`. HEAD before this save was `3b74d49d` on `sim/shakedown-2026-09-29`.
+
+**WHAT CHANGED SINCE THE BLOCK BELOW, and it corrects 2 of its rules.** The board holds 370 test files, and that figure may only fall. A board or a suite pauses at the chunk that fails, that chunk is repaired and run again alone, and the run carries on from there: it is never sent back to chunk 1, so the advice below to force `CDSFL_CHUNK_START=1` no longer applies. A clean board together with the 13 slow test files it leaves out releases the orchestrator run; a full suite is not a condition for it any more.
+
+---
+
+## CURRENT STATE — 2026-12-07 16:25 GMT (SUPERSEDED by the block above)
 
 **THE PROJECT IS AT THE START OF B20, THE BOUNDED ORCHESTRATOR RUN, AND THAT RUN IS NOT LAUNCHED.** It is not to be launched without the founder's explicit instruction. HEAD `4298de2d` on `sim/shakedown-2026-09-29`, pushed and in sync. **PUBLIC `main` IS 655 COMMITS BEHIND AND THE MERGE WAITS FOR B20**, his B235 ruling: merge AFTER the orchestrator run. Anyone reading the public repository sees none of this work.
 

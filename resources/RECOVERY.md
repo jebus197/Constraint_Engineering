@@ -1,6 +1,6 @@
 # Recovery Protocol
 
-Last updated: 7 December 2026 16:56 GMT — state files only; the narrative below is hand-maintained and carries its own dates. This stamp is NOT a content date.
+Last updated: 23 December 2026 17:11 GMT — state files only; the narrative below is hand-maintained and carries its own dates. This stamp is NOT a content date.
 
 How to rebuild full working context from the repository alone after a
 session loss, compaction event, or fresh start with a new model instance.
@@ -27,7 +27,51 @@ session loss, compaction event, or fresh start with a new model instance.
 
 ---
 
-## SESSION STATE — 2026-12-07 16:20 GMT (READ THIS FIRST)
+## SESSION STATE — 2026-12-23 17:09 GMT (READ THIS FIRST)
+
+**THE MACHINE IS BEING RESTARTED FOR A SYSTEM UPDATE. THE 1 DOCUMENT TO READ NEXT IS `experimental_notes/Handover_For_The_Next_Session_2026-12-23.md`.** It holds the diagnosis of the tests that keep failing, the cure part by part with what is still owed, the order that leads to the board, and what each lock asks for. This block repeats none of it, so the 2 cannot disagree.
+
+### WHERE THINGS STAND
+
+- **HEAD was `3b74d49d` on `sim/shakedown-2026-09-29` before this save.** Everything since 8 December is UNCOMMITTED, apart from the handover note, its figures and the recovery documents, which went in as 1 small commit of their own. Do not run `git checkout`, `git restore`, `git stash`, `git clean` or `git reset --hard`.
+- **A verified copy of all of it** is in the newest dated folder of `CDSFL_Safety_Copies`, beside the project folder. `check_this_copy.py` in that folder compares it with the project.
+- **No board, suite, panel round or experiment is running.** B20, the bounded orchestrator run, has not been launched.
+
+### WHAT HE APPROVED LAST
+
+2026-12-23 at 16:55 GMT, after reading the diagnosis: *"y, go ahead with the plan and move that figure."* The plan ends in the board of 370 test files, 1 commit, the 13 slow files, 1 full suite run, and then a STOP before B20, whose target is chosen WITH HIM.
+
+### THE LAST FULL-SUITE RECORD
+
+`resources/suite_record.json` is RED from 2026-11-23 at `7e1cbb0b`: 18 failed and 18,385 passed, with 1 error, producer `python3 -m pytest bench/tests/ -q`, recorded by `scripts/suite_record.py`. It stays until the approved suite run replaces it.
+
+---
+
+## SESSION STATE — 2026-12-23 08:07 GMT [HISTORICAL — the block above supersedes it]
+
+**AN APPROVED 12-HOUR WINDOW IS RUNNING, 08:03 TO 20:03 GMT ON 2026-12-23. ITS PLAN IS `experimental_notes/Revised_Plan_To_The_Orchestrator_Run_2026-12-23.md`.** His approval, 2026-12-23 08:03 GMT, verbatim: *"y, go ahead with the revised plan."* HEAD is `3b74d49d` on `sim/shakedown-2026-09-29`, nothing unpushed, and every edit since 2026-12-08 is UNCOMMITTED. A verified copy of all of it, 1,156 files, is in `~/Developer_Projects/CDSFL_Safety_Copies/2026-12-23T080554/`, whose `MANIFEST.json` carries a sha256 for each.
+
+### WHAT THE APPROVAL COVERS, AND WHERE IT STOPS
+
+It covers the repairs, 2 FREE panel rounds at maximum effort, the chunked BOARD of 370 test files, 1 commit pushed to the working branch, and the 13 slow test files the board leaves out. It also sets the condition for starting the orchestrator run: **a clean board plus those 13 slow files, in place of a full suite** (`qs:240dc79b69c9`, which record releases an experiment). It does NOT cover a full suite, a paid panel seat, a merge to `main`, or starting B20, the bounded orchestrator run. **B20's target is to be decided WITH HIM first.**
+
+### THE ORDER, AND HOW TO RESUME
+
+1. Half-done pieces first: the commit check (`pf:fd2e4bd8325e`, a broken control read as absent), the memory limit (`pf:215a7d415738`, escaped child processes), the undeclared test file (`pf:ad5258e7f25f`), the check that every live hook is written down, the orchestrator run's shorter repair command (`pf:352896623595`), and 4 leftovers in items 7b, 7d, 9 and 12 of `experimental_notes/THE_FIX_LIST_LIVE_2026-12-10.md`.
+2. The 4 gaps in `cy` (`pf:2b0ea1e1ceca` a killed board recorded as passed, `pf:17582f6cd77b` the Stop hook at a pause, `pf:52120a7437c3` no watcher for a board, `pf:6b19d79f9594` progress kept in a temporary folder).
+3. The start check on both start routes (`pf:7bd46b3ab441`) and the target connection (`pf:394641a33814`).
+4. Items 24 to 39, 1 file at a time, then item 22.
+5. Building stops at 13:03 GMT whatever is left. Then the free panel, blind then joint, then the board, then the commit, then the 13 slow files.
+
+Work found after a panel brief is frozen is ticketed and not worked, unless it would make the orchestrator run invalid, unsafe or unreadable.
+
+### THE LAST FULL-SUITE RECORD, AND WHY IT NO LONGER GOVERNS
+
+`resources/suite_record.json` is RED from 2026-11-23 at `7e1cbb0b`: 18 failed and 18,385 passed, with 1 error, producer `python3 -m pytest bench/tests/ -q`, recorded by `scripts/suite_record.py`. Those failures are items 24 to 39. It stays as the record of that run; it is not the condition for starting B20 any more.
+
+---
+
+## SESSION STATE — 2026-12-07 16:20 GMT [HISTORICAL — the block above supersedes it]
 
 **THE 8-ITEM BATCH IS LANDED, PUSHED, AND THE PROJECT IS AT THE START OF B20, THE BOUNDED ORCHESTRATOR RUN. B20 IS NOT LAUNCHED AND IS NOT TO BE LAUNCHED WITHOUT HIS EXPLICIT INSTRUCTION.** HEAD is `4298de2d` on `sim/shakedown-2026-09-29`, 81 files, `origin/sim/shakedown-2026-09-29` equal to HEAD at 0 ahead and 0 behind. **PUBLIC `main` IS 655 COMMITS BEHIND AND THE MERGE WAITS FOR B20** -- his B235 ruling, merge to main AFTER the orchestrator run.
 

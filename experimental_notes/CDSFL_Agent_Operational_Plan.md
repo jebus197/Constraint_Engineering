@@ -1,4 +1,12 @@
-## ★ RESUME POINTER — 2026-12-07T08:38:47+00:00. SUPERSEDES EVERY POINTER BELOW.
+## ★ RESUME POINTER — 2026-12-23T17:09:57+00:00. SUPERSEDES EVERY POINTER BELOW.
+
+**WHERE TO RESUME: AT `experimental_notes/Handover_For_The_Next_Session_2026-12-23.md`, SECTION *What is left before the board, in order*, STEP 1.** The note is the 1 place that holds the steps, their commands and their traps. The approved plan behind it is `experimental_notes/Revised_Plan_To_The_Orchestrator_Run_2026-12-23.md`, and the list he reads is `experimental_notes/THE_FIX_LIST_LIVE_2026-12-10.md`.
+
+**THE ORDER THAT IS LEFT:** finish the repair of the tests that keep failing, a short free panel round on it, the board (370 test files, carried on at the chunk that failed, never from chunk 1) as part of 1 commit, a push to the working branch, the 13 slow files, 1 full suite run, then STOP. **B20, the bounded orchestrator run, is not launched without his explicit instruction. DO NOT MERGE to `main` before it.**
+
+**COMPLETED IN THIS WINDOW, 2026-12-23, none of it committed yet:** items 1 to 21 and 23 of the fix list, except 7b, which was struck too early and is open again; item 22, no board or suite without his words; the 4 gaps in `cy` monitoring; the start check on both start routes; the block on paid calls inside child processes; the run that is carried on after a pause or a power cut; the stop on mechanical faults; the control on falsifiers; 2 free panel rounds and the repairs taken from them; the diagnosis of the 176 tests on record as failing.
+
+## ★ RESUME POINTER — 2026-12-07T08:38:47+00:00. [SUPERSEDED by the pointer above].
 
 **WHERE TO RESUME: ALL 8 ITEMS HE APPROVED ARE DONE AND THE BATCH IS AT THE COMMIT.** HEAD is `7642735c` on `sim/shakedown-2026-09-29`, 45 paths dirty, nothing committed yet. **654 ahead of `origin/main`, 1 behind. DO NOT MERGE** -- he ruled B235 on 2026-12-07: the merge happens AFTER the orchestrator run B20.
 
