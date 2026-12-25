@@ -120,6 +120,15 @@ PLACEHOLDERS = {
         "delete the evidence of the failure mode the brief exists to warn "
         "about. If the demonstration is ever re-delivered under this name, "
         "remove this entry so the path is checked again.",
+    "scripts/shrink_the_task_list_2026-11-26.py":
+        "IT NEVER EXISTED, and entry B256 (archive the settled entries) names it "
+        "to say so: another script had pointed its reader to it for a check that "
+        "nobody could run. That script was corrected; the sentence records why.",
+    "bench/_f10_sentinel_probe.py":
+        "A PROBE FILE THAT WAS WRITTEN AND REMOVED in the same test, as the "
+        "sentence itself says in entry B308 (the FFAFP gate and its heredoc "
+        "sentinel): it had to carry a path that counts as code. It was never "
+        "meant to stay.",
 }
 
 #: THE COST OF ALLOWLISTING, STATED. An allowlisted path is no longer checked,
@@ -135,6 +144,21 @@ def ever_existed(cited: str) -> bool:
                         "--", cited],
                        capture_output=True, text=True, cwd=str(REPO))
     return bool(r.stdout.strip())
+
+
+def left_out_by_git(paths) -> set[str]:
+    """Those of the paths that git keeps out of every copy, such as a run's logs."""
+    plain = [p for p in paths if (REPO / p).resolve() == REPO.resolve() / p]
+    r = subprocess.run(["git", "check-ignore", "--stdin"], input="\n".join(plain),
+                       capture_output=True, text=True, cwd=str(REPO))
+    return set(r.stdout.splitlines())
+
+
+def the_logs_are_here() -> bool:
+    """Is this where the runs were made, or a copy that came through git? A copy holds
+    none of the logs, so a citation of 1 cannot be judged there (2026-12-24)."""
+    cited = {m.group(1) for m in _CITED.finditer(TASKLIST.read_text(errors="ignore"))}
+    return bool(left_out_by_git(p for p in cited if (REPO / p).exists()))
 
 
 def dead_citations(path: Path = TASKLIST) -> list[dict]:
@@ -155,6 +179,9 @@ def dead_citations(path: Path = TASKLIST) -> list[dict]:
         out.append({"cited": cited,
                     "ever_existed": ever_existed(cited),
                     "occurrences": text.count(f"`{cited}`")})
+    if out and not the_logs_are_here():
+        never = left_out_by_git(d["cited"] for d in out)
+        out = [d for d in out if d["cited"] not in never]
     return out
 
 
@@ -176,7 +203,9 @@ def main() -> int:
     for d in dead:
         tag = "existed once" if d["ever_existed"] else "never existed"
         print(f"    {d['cited']}  ({tag}, {d['occurrences']} occurrence(s))")
-    if not dead:
+    if not the_logs_are_here():
+        print("    NOT JUDGED: cited logs, because this copy of the project holds none.")
+    elif not dead:
         print("    NONE. Every bare path citation in the task list resolves.")
     return 0
 

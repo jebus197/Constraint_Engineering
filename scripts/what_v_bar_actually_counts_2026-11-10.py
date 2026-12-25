@@ -153,6 +153,12 @@ def scan(roots=("bench", "scripts"), base: pathlib.Path | None = None):
                         rec = (str(p.relative_to(base)), n.lineno, f, val)
                         if "replace" in f:
                             replace_calls.append(rec)
+                        elif f == "dict":
+                            #: A PLAIN DICT IS NOT THE OBJECT `v_bar` READS,
+                            #: 2026-12-25. A script that copies the stored flag into
+                            #: its own row with `dict(verified=...)` was counted as
+                            #: a place that builds a Finding.
+                            subscript.append((*rec[:2], "dict(...)", val[:20]))
                         else:
                             ctor.append(rec)
                     if f == "setattr" and len(n.args) >= 2:

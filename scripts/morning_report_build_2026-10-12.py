@@ -49,6 +49,7 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import hashlib
 import importlib.util
 import json
 import pathlib
@@ -82,7 +83,9 @@ def _git_since(when: str) -> str:
     _s.loader.exec_module(_m)
     return _m.git_since(when)
 
-TASKLIST = REPO / "experimental_notes" / "CDSFL_MASTER_TASK_LIST.md"
+#: the list `task_list_markers` reads, not a path of its own: with `CDSFL_TASK_LIST` set,
+#: `task_items` read the real list and `still_asks` the other one.
+from task_list_markers import LIST as TASKLIST  # noqa: E402
 STUDY = REPO / "experimental_notes" / "STUDY_IN_FLIGHT.json"
 PARKED = REPO / "experimental_notes" / "PARKED_FOR_THE_FOUNDER.md"
 
@@ -371,7 +374,8 @@ def study_items() -> list[dict]:
             "status": str(drec.get("status", "")),
             "already_built": False,
             "evidence": [],
-            "headline": str(drec.get("what", ""))[:240],
+            #: 1 record says it only in its name, so he saw that cut short and no text
+            "headline": str(drec.get("what") or drec.get("name", ""))[:240],
             "needs": needs,
             "severity": str(drec.get("severity", "")),
         })
@@ -683,7 +687,7 @@ def depends_on_another_entry(ident: str) -> str | None:
 #: SO THE TEST IS NOT "does it ask" BUT "does it ask something NEWER than the
 #: ruling". A question raised after a ruling cannot have been answered by it; a
 #: question raised before it probably was.
-_DATED = re.compile(r"\b(2026-\d{2}-\d{2})")
+_DATED = re.compile(r"\b(20\d{2}-\d{2}-\d{2})")
 
 
 #: ★ A STORE KEY IS NOT AN IDENTIFIER, AND PASSING ONE HERE USED TO BE SILENT.
@@ -947,7 +951,23 @@ _VE = "<!-- verbatim-end -->"
 WORK_IS_DONE = ("COMMITTED", "ENABLED")
 
 
-def render_md(decs, outstanding, done, owed, parked, since, superseded=()) -> str:
+def list_growth() -> str:
+    """Does the task list grow faster than it closes? 1 sentence, up to the last commit.
+
+    HERE AND NOT IN A TEST, on his approval of 2026-12-23: "y, go ahead with the plan
+    and move that figure." As a test it was red for as long as the list was growing,
+    whatever the change under test was. It is no part of `sources()`: it moves with
+    every commit that touches the list, so the report would never have been current.
+    """
+    try:
+        b = _load(REPO / "scripts" / "task_list_burndown_2026-09-11.py", "burndown")
+        return b.in_words(b.branching(b.snapshots(ends_only=True)))
+    except (SystemExit, ImportError, OSError, ZeroDivisionError) as why:
+        return f"How fast the task list is growing cannot be worked out here: {why}."
+
+
+def render_md(decs, outstanding, done, owed, parked, since, superseded=(),
+              growth: str = "") -> str:
     L = []
     A = L.append
     A(f"# Morning report — {dt.date.today().isoformat()}")
@@ -968,8 +988,14 @@ def render_md(decs, outstanding, done, owed, parked, since, superseded=()) -> st
       f"{len(done)} commits this session · {len(owed)} explanations owed · "
       f"{len(parked)} parked**")
     A("")
+    if growth:
+        A(f"{growth} Producer: `scripts/task_list_burndown_2026-09-11.py`.")
+        A("")
     A("## 1. Decisions that need you")
     A("")
+    if not decs:
+        A("None. No decision is waiting for you.")
+        A("")
     for i, d in enumerate(decs, 1):
         A(f"### {i}. {d.get('title') or d['ident']}{ticket_tag(d['ident'])}")
         A("")
@@ -1005,7 +1031,23 @@ def render_md(decs, outstanding, done, owed, parked, since, superseded=()) -> st
     A("")
     A("## 3. Work outstanding, needing no decision")
     A("")
-    A(_VB.format("task-list headlines, as the markers carry them"))
+    #: ★ B231, RULED 2026-12-11, AND THE ENTRY HAD THE DIRECTION BACKWARDS.
+    #: B231 asks whether the SPOKEN renderer wraps quoted material in
+    #: verbatim regions "as the written one does". Measured by a free seat
+    #: on 2026-12-11: the SPOKEN path is the STRICTER of the 2. Its span was
+    #: narrowed to per-headline on 2026-11-14 -- 3 spans covering 0.908218
+    #: of the spoken report, silencing 39 of 39 blocking findings -- while
+    #: THIS, the written path, wrapped the ENTIRE outstanding loop in 1
+    #: region. On a constructed input the same recorded-status text came
+    #: back EXEMPT in the written copy and COUNTED in the spoken one.
+    #:
+    #: SO THE REPAIR NARROWS THE WRITTEN SIDE rather than loosening the
+    #: spoken one. The 2 alternatives were refused on measurement:
+    #: embedding literal markers in the spoken file turns the board guard
+    #: `test_quoted_text_is_exempt_in_the_spoken_copy_2026-11-08.py` RED --
+    #: it asserts both "verbatim-begin" not in txt and "<!--" not in txt --
+    #: and would read aloud as noise; a sidecar span record is an addition
+    #: that 0 board guards would read.
     A("")
     for o in outstanding:
         extra = f" — ruling on record: {o['founder_ruling']}" if o.get("founder_ruling") else ""
@@ -1048,9 +1090,11 @@ def render_md(decs, outstanding, done, owed, parked, since, superseded=()) -> st
             #: so nothing a reader relied on is lost.
             extra += f" — already BUILT and TESTED (`{o.get('status')}`)"
         A(f"- **{o['ident']}**{ticket_tag(o['ident'])} ({o['source']}){extra}")
+        A(_VB.format(f"task-list headline for {o['ident']}, as the marker carries it"))
         A(f"  {o['headline']}")
+        A(_VE)
     A("")
-    A(_VE)
+    A("")
     A("")
     A(f"## 4. Explanations owed — {len(owed)}")
     A("")
@@ -1223,10 +1267,16 @@ def _spoken(text: str) -> str:
     # "guard: , 13 tests" -- wreckage, which is what
     # `feedback_no_mechanical_tts` forbids. A bare path is dropped and the
     # punctuation around it tidied.
+    # ★ A CLAUSE MAY HOLD MORE THAN 1 PATH, AND UNTIL 2026-12-13 IT COULD NOT.
+    # The inner run was `[^.;]*?`, which CANNOT CROSS THE DOT INSIDE `.py`, so a
+    # clause citing 2 or more producers was eaten only as far as the first
+    # extension and the remainder reached his spoken file as wreckage: a bare
+    # `.py` glued to the preceding word, an empty `guards:` label, or a leading
+    # comma where the clause had been the opening words. The run is now
+    # `(?:[^.;]*?<path>)+`, so 1 match consumes every path in the clause.
     t = re.sub(
-        r"(?:[;.]\s*)?\b(?:Producer|Producers|Guard|Guards|Evidence|Script|"
-        r"Scripts|Rule|Pinned by a test|Held by)\b\s*:?\s*[^.;]*?"
-        r"[\w./-]*/[\w.-]+\.(?:py|json|md|txt|toml)[^.;]*", "", t)
+        r"(?:[;.]\s*)?\b(?:Producer|Producers|Guard|Guards|Evidence|Script|Scripts|Rule|Pinned by a test|Held by)\b\s*:?\s*"
+        r"(?:[^.;]*?[\w./-]*/[\w.-]+\.(?:py|json|md|txt|toml))+[^.;]*", "", t)
     t = re.sub(r"[\w./-]*/[\w.-]+\.(?:py|json|md|txt|toml)", "", t)
     t = re.sub(r"\(\s*\)", "", t)
     t = re.sub(r"\s*,\s*,", ",", t)
@@ -1234,6 +1284,27 @@ def _spoken(text: str) -> str:
     t = re.sub(r"([,;])\s*\.", ".", t)
 
     t = t.replace(" — ", ", ").replace("—", ", ").replace(" – ", ", ")
+    t = re.sub(r"\s+", " ", t)
+
+    # ★ AND THE 2 HALVES COMPOSE, MEASURED RATHER THAN ASSERTED, because
+    # `composability-requires-a-measurement` admits a composed fix only with a
+    # figure showing it dominates either part alone. Over the 57 authored
+    # evidence lines citing at least 1 path, the share whose SPOKEN form carries
+    # no orphan extension, no empty label and no leading punctuation:
+    #   neither half   33 of 57 = 0.578947, Wilson [0.449801, 0.698124]
+    #   the clause run 43 of 57 = 0.754386, Wilson [0.628977, 0.847672]
+    #   this tidy      45 of 57 = 0.789474, Wilson [0.667139, 0.875255]
+    #   BOTH           56 of 57 = 0.982456, Wilson [0.907093, 0.996896]
+    # 2 interval routes agree to 1.11e-16 or better, Clopper-Pearson
+    # [0.906083, 0.999556] on the composed arm. The 1 residual cites a LOG
+    # DIRECTORY under a `Round:` label, which is neither a listed label nor an
+    # extension-bearing token; it is a different class and is TICKETED rather
+    # than chased, because 3 predicates had already been defeated on this
+    # surface and `when_a_surface_defeats_three_predicates_stop` applies.
+    t = re.sub(r"\b(?:Producer|Producers|Guard|Guards|Evidence|Script|Scripts|Rule|Pinned by a test|Held by)\b\s*:\s*(?=[;.,]|$)", "", t, flags=re.I)
+    t = re.sub(r"\s*;\s*;", ";", t)
+    t = re.sub(r"\s*;\s*$", ".", t)
+    t = re.sub(r"^\s*[;,:]\s*", "", t)
     t = re.sub(r"\s+", " ", t)
     return t.strip()
 
@@ -1354,7 +1425,7 @@ def _mark_my_paragraphs(lines: list, exempt_spans: list,
 
 
 def render_tts(decs, outstanding, done, owed, parked, since, superseded=(),
-               detail: bool = True, exempt_out=None) -> str:
+               detail: bool = True, exempt_out=None, growth: str = "") -> str:
     """The spoken report. `detail=False` drops the per-decision argument.
 
     ★ HIS COMPLAINT OF 2026-11-08 HAS 2 HALVES AND THIS IS THE SECOND. He was
@@ -1420,9 +1491,15 @@ def render_tts(decs, outstanding, done, owed, parked, since, superseded=(),
       f"outstanding work already ruled on, {len(done)} commits this session, "
       f"{len(owed)} explanations owed, and {_parked_clause}.")
     A("")
+    if growth:
+        A(growth)
+        A("")
     A("SECTION 1. DECISIONS THAT NEED AN ANSWER")
     A("")
-    if not detail:
+    if not decs:
+        A("None. No decision is waiting for an answer.")
+        A("")
+    elif not detail:
         A(_spoken(
             f"{len(decs)} decisions need an answer and each is listed, with its "
             f"recommendation, in the decisions file of the same date. They are not "
@@ -1841,15 +1918,58 @@ def decisions_citing_no_resolvable_producer(
     return out
 
 
+#: What the newest spoken report was made from: 1 digest for it, 1 for each source.
+#: Not versioned, like the report itself, because both belong to this machine.
+MADE_FROM = REPO / ".cdsfl_tmp" / "spoken_report_made_from.json"
+
+
+def sources() -> dict[str, str]:
+    """Every file the report is made from, by the digest of its CONTENT.
+
+    ★ NOT BY ITS DATE, 2026-12-23. The date says when a file was written or
+    committed. A commit that lands after the report was built, or a program that
+    writes the same bytes again, moves the date and changes nothing he would hear.
+    """
+    return {p.name: hashlib.sha256(p.read_bytes()).hexdigest()
+            for p in (TASKLIST, DETAIL, PARKED, STUDY) if p.is_file()}
+
+
+def made_from(spoken: pathlib.Path) -> dict[str, str] | None:
+    """What this spoken file was made from, or None when nothing vouches for it."""
+    try:
+        rec = json.loads(MADE_FROM.read_text(encoding="utf-8"))
+        if rec["spoken"] == hashlib.sha256(spoken.read_bytes()).hexdigest():
+            return rec["made_from"]
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    return None
+
+
+def spoken_copy_is_current() -> bool:
+    """Is the newest spoken copy made from the sources as they are now?"""
+    made = sorted((pathlib.Path.home() / "Desktop" / "CDSFL_tts").glob(
+        "Morning_Report_*_GENERATED.txt"))
+    return bool(made) and made_from(made[-1]) == sources()
+
+
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--since", default=None,
                     help="session start for the work-done ledger; derived from "
                          "the most recent `sv:` commit when omitted")
     ap.add_argument("--write", action="store_true", help="write the report files")
+    ap.add_argument("--if-changed", action="store_true",
+                    help="with --write: do nothing when the spoken copy was made "
+                         "from the records as they are now")
     ap.add_argument("--check", action="store_true",
                     help="verify every derived item has authored detail, and exit")
     args = ap.parse_args(argv[1:])
+    if args.write and args.if_changed and spoken_copy_is_current():
+        print("  the spoken report is made from its records as they are; "
+              "nothing written")
+        return 0
+    _made_from = sources()          # BEFORE anything is read, so an edit made while
+                                    # the report is being built shows as a change
     if args.since is None:
         args.since = _session_start()
 
@@ -1992,7 +2112,8 @@ def main(argv: list[str]) -> int:
     owed, superseded = explanations_owed()
     parked = parked_items()
     done = work_done(args.since)
-    md = render_md(decs, outstanding, done, owed, parked, args.since, superseded)
+    growth = list_growth()
+    md = render_md(decs, outstanding, done, owed, parked, args.since, superseded, growth)
 
     #: ★ THE COPY HE READS DROPS THE DECISION DETAIL, on his complaint of
     #: 2026-11-08. The markdown in the repository keeps every section.
@@ -2003,17 +2124,31 @@ def main(argv: list[str]) -> int:
     #: difference in what he hears.
     _tts_exempt: list = []
     tts = render_tts(decs, outstanding, done, owed, parked, args.since,
-                     superseded, detail=False, exempt_out=_tts_exempt)
+                     superseded, detail=False, exempt_out=_tts_exempt, growth=growth)
     if args.write:
         out = (REPO / "experimental_notes"
                / f"Morning_Report_{dt.date.today().isoformat()}_GENERATED.md")
         out.write_text(md, encoding="utf-8")
         print(f"  wrote {out.relative_to(REPO)}  ({len(md.splitlines())} lines)")
+        written = [(out, None)]
         desk = (pathlib.Path.home() / "Desktop" / "CDSFL_tts"
                 / f"Morning_Report_{dt.date.today().isoformat()}_GENERATED.txt")
-        desk.parent.mkdir(parents=True, exist_ok=True)
-        desk.write_text(tts, encoding="utf-8")
-        print(f"  wrote {desk}  ({len(tts.splitlines())} lines)")
+        #: ★ ONLY HIS OWN CHECKOUT MAY REPLACE THE FILE HE LISTENS TO, 2026-12-23. The
+        #: commit check now rebuilds this report by itself, and tests run that check in
+        #: clones. The question is the one the Desktop mirrors ask, of the same function.
+        from sync_desktop_mirrors import refuse_reason  # noqa: PLC0415
+        _why_not = refuse_reason()
+        if _why_not is None:
+            desk.parent.mkdir(parents=True, exist_ok=True)
+            desk.write_text(tts, encoding="utf-8")
+            print(f"  wrote {desk}  ({len(tts.splitlines())} lines)")
+            MADE_FROM.parent.mkdir(exist_ok=True)
+            MADE_FROM.write_text(json.dumps({
+                "spoken": hashlib.sha256(desk.read_bytes()).hexdigest(),
+                "made_from": _made_from}, indent=1) + "\n", encoding="utf-8")
+            written.append((desk, _tts_exempt))
+        else:
+            print(f"  REFUSED to write the spoken copy: {_why_not}")
         # ★ LINT WHAT WAS JUST WRITTEN, added 2026-11-03. Rule 27 binds section 1
         # because its text comes from `data/morning_report_decisions.json`, which
         # this project authors -- the comment at `_VB` above says so and declines
@@ -2026,7 +2161,7 @@ def main(argv: list[str]) -> int:
         # a prose finding would cost him the thing he needs.
         try:
             from note_vagueness_lint import blocking as _blocking
-            for _f, _sp in ((out, None), (desk, _tts_exempt)):
+            for _f, _sp in written:
                 # The markdown carries its own markers; the spoken copy's spans
                 # arrive here instead, for the reason recorded at `_tts_exempt`.
                 _hits = _blocking(_f, _sp)
@@ -2059,7 +2194,9 @@ def main(argv: list[str]) -> int:
             sys.modules["stamper"] = _m
             _spec.loader.exec_module(_m)
             _stamp = _m.main
-        _stamp(["stamp_output_hash", str(out), str(desk)])
+        _stamp(["stamp_output_hash", *(str(f) for f, _ in written)])
+        #: read by `cdsfl_restage_from_render_output`: the ledger is versioned
+        print("  STAGE: experimental_notes/data/output_hashes.json")
     else:
         print(md)
     return 0

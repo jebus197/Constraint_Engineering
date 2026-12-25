@@ -178,7 +178,7 @@ def _git(*args: str) -> str:
 def census():
     """The exact state of the list right now, by the canonical reader."""
     m = _markers()
-    entries = m.parse_entries(REPO / LIST_REL)
+    entries = m.parse_entries()
     by_state = collections.Counter(e.state or "NO_MARKER" for e in entries)
     open_entries = [e for e in entries if e.state == "OPEN"]
     ruled = [e for e in open_entries if e.ruled]
@@ -297,11 +297,14 @@ def main() -> int:
     print(f"   open_total: {len(open_entries)}")
     print(f"   open_WITH_a_ruled_date   (he has ruled -> MINE to build/answer): {len(ruled)}")
     print(f"   open_WITHOUT_a_ruled_date (no recorded ruling -> may be HIS):    {len(unruled)}")
-    (wl, wh), (cl, ch), gap = _iv(len(ruled), len(open_entries))
-    print(f"   share already ruled: {len(ruled)}/{len(open_entries)} = "
-          f"{len(ruled)/len(open_entries):.6f}")
-    print(f"     Wilson [{wl:.6f}, {wh:.6f}]  Clopper-Pearson [{cl:.6f}, {ch:.6f}]"
-          f"  worst 2-route gap {gap:.3e}")
+    if open_entries:
+        (wl, wh), (cl, ch), gap = _iv(len(ruled), len(open_entries))
+        print(f"   share already ruled: {len(ruled)}/{len(open_entries)} = "
+              f"{len(ruled)/len(open_entries):.6f}")
+        print(f"     Wilson [{wl:.6f}, {wh:.6f}]  Clopper-Pearson [{cl:.6f}, {ch:.6f}]"
+              f"  worst 2-route gap {gap:.3e}")
+    else:                       # the day the list is finished, it ended with a division by 0
+        print("   share already ruled: there is none to give, because nothing is open")
 
     print("\n   -- OPEN entries WITH a recorded ruling (mine to do) --")
     for e in sorted(ruled, key=lambda e: e.ident):

@@ -81,7 +81,16 @@ RETIRED = {
 #: caller, so the backlog SHRANK and the ratchet is lowered to keep biting.
 #: Checked before lowering that NOTHING became newly unreached -- a swap or
 #: a regression must fail here, not be pinned as current behaviour.
-UNREACHED_BASELINE = 18
+#: ★ 18 -> 17 on 2026-12-09: `max_novel_findings` is now named by
+#: `bench/tests/test_two_sided_gate.py`, through the classes seat `fable`
+#: delivered in joint round 2, so the backlog SHRANK again. Verified before
+#: lowering, from this file's own failure output, that `newly unreached` was
+#: EMPTY -- the set lost a member and gained none, so this is the ratchet
+#: tightening and not a swap being pinned as current behaviour. The 2 tests
+#: that caught it (`test_the_baseline_is_honest` and
+#: `test_the_pinned_set_catches_a_swap_the_count_cannot`) were RED for the
+#: RIGHT reason, which is why both the count AND the set are updated here.
+UNREACHED_BASELINE = 17
 
 #: AND THE SET, NOT ONLY THE COUNT -- his feedback of 2026-10-16, recorded as
 #: "pin a set, not a count: a count cannot say what moved; a set catches a swap".
@@ -293,3 +302,99 @@ def test_the_pin_and_its_set_agree():
     assert UNREACHED_BASELINE == len(_pinned_unreached_set()), (
         f"the pinned count is {UNREACHED_BASELINE} but the pinned set holds "
         f"{len(_pinned_unreached_set())}; 2 spellings of 1 fact have drifted")
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# ★ A STRIKETHROUGH IS A CLAIM, AND IT IS NOW CHECKED. Added 2026-12-13.
+#
+# MATERIAL-IMPACT: DIRECTED -- his words that day: "I wish there was a way to
+# prevent you from marking incomplete/unapplied fixes as done. It has been your
+# biggest flaw throughout this project."
+#
+# 3 INSTANCES IN ONE SESSION made the case: fix-list item 9 struck while 2 of its
+# entries carried contradictory markers; a background guard run reported green
+# when it was 5 failed and 122 passed, because the WRAPPER exited 0; and
+# `released_on_rk_proof` reported "applied and verified" with 0 callers and 0
+# tests. Each claim was made when the thing WORKED IN MY HANDS rather than when
+# it was WIRED AND GUARDED.
+#
+# HOMED HERE because this file already holds the additive standard in both
+# directions, and the symmetric half -- an addition nothing reaches is not
+# additive -- is exactly what a false strikethrough asserts against.
+# ─────────────────────────────────────────────────────────────────────────────
+
+def _strike_checker():
+    import importlib.util as _ilu
+    import pathlib as _pl
+    repo = _pl.Path(__file__).resolve().parents[2]
+    path = repo / "scripts" / "a_strikethrough_is_a_claim_2026-12-13.py"
+    assert path.is_file(), f"the strikethrough checker is missing: {path}"
+    spec = _ilu.spec_from_file_location("strike_claim_2026_12_13", path)
+    m = _ilu.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
+
+
+class TestAStrikethroughIsAChecekdClaim:
+    """The checker must CATCH a false claim and must not cry wolf."""
+
+    def test_no_struck_item_names_an_unreached_artefact(self):
+        """★ THE LIVE ASSERTION. If this fails, something in the fix list is
+        struck while the code it names is called by nothing or tested by
+        nothing -- which is the exact claim a strikethrough makes and breaks."""
+        m = _strike_checker()
+        res = m.check(verbose=False)
+        assert not res["unwired"], (
+            f"struck items name {len(res['unwired'])} artefact(s) that nothing "
+            f"calls: {res['unwired'][:4]}")
+        assert not res["absent"], (
+            f"struck items name artefacts absent from the tree: {res['absent'][:4]}")
+
+    def test_it_CATCHES_a_false_claim(self):
+        """Anti-vacuity: driven on a real artefact the tree does not call."""
+        import pathlib as _pl
+        import tempfile
+        m = _strike_checker()
+        defined, calls = m.build_index(m._py_files())
+        unwired = sorted(n for n in defined
+                         if calls.get(n, 0) == 0 and not n.startswith("test_"))
+        if not unwired:
+            import pytest as _pt
+            _pt.skip("every defined name is called; nothing to drive with")
+        victim = unwired[0]
+        p = _pl.Path(tempfile.mkdtemp()) / "fix.md"
+        p.write_text(f"### 1. ~~CLAIMED DONE~~ · DONE\nIt added `{victim}`.\n",
+                     encoding="utf-8")
+        orig = m.FIX_LIST
+        try:
+            m.FIX_LIST = p
+            res = m.check(verbose=False)
+        finally:
+            m.FIX_LIST = orig
+        assert any(victim in x for x in res["unwired"]), (
+            f"the checker did not catch a struck item naming `{victim}`, which "
+            f"nothing calls -- so it would pass a false claim")
+
+    def test_prose_only_is_UNCHECKABLE_never_clean(self):
+        """An unverifiable claim must not read as a verified one."""
+        import pathlib as _pl
+        import tempfile
+        m = _strike_checker()
+        p = _pl.Path(tempfile.mkdtemp()) / "fix.md"
+        p.write_text("### 1. ~~CLAIMED DONE~~ · DONE\nProse only.\n",
+                     encoding="utf-8")
+        orig = m.FIX_LIST
+        try:
+            m.FIX_LIST = p
+            res = m.check(verbose=False)
+        finally:
+            m.FIX_LIST = orig
+        assert res["clean"] == 0 and res["uncheckable"], (
+            "a prose-only struck item was counted as verified")
+
+    def test_it_reads_the_item_BODY_not_just_the_heading(self):
+        """The first version read headings only and called 18 of 19 items
+        UNCHECKABLE -- vacuous, and vacuous reads as a pass to a hurried eye."""
+        m = _strike_checker()
+        items = m.struck_items("### 1. ~~H~~ · DONE\nbody names `zzz`.\n\n### 2. x\n")
+        assert items and "zzz" in items[0], "the body is not being read"

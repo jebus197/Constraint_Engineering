@@ -42,13 +42,34 @@ disturb the prose the founder reads.
 from __future__ import annotations
 
 import argparse
+import os
 import re
 import sys
 from dataclasses import dataclass
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
-LIST = REPO / "experimental_notes" / "CDSFL_MASTER_TASK_LIST.md"
+
+#: ★ A SEAM, FOR B256's BEFORE/AFTER READER EXECUTOR (2026-12-12).
+#: The shrink B256 proposes -- reducing settled entries to heading-plus-marker
+#: and moving their prose to a dated archive -- is verifiable only by RUNNING the
+#: readers against both versions, which the audit's own closing paragraph says
+#: NOTHING IN THE TREE DID. It could not: this constant was a hard-coded path, so
+#: no reader could be pointed at a candidate list without mutating the live one
+#: -- and this session has already shown what concurrent in-place mutation of a
+#: live file costs.
+#:
+#: DEFAULT UNCHANGED. With `CDSFL_TASK_LIST` unset the value is byte-identical to
+#: what it was, so every one of the 92 non-test readers behaves exactly as before.
+#: `a seam makes an unrunnable test runnable`.
+#:
+#: NOTE FOR A READER OF `set_marker`: its `path` default is bound at DEFINITION
+#: time from this constant, so the override must be in the environment BEFORE the
+#: module is imported. That is why the executor redirects per SUBPROCESS rather
+#: than by reassigning the attribute -- `a default argument is bound at definition`.
+_LIST_OVERRIDE = (os.environ.get("CDSFL_TASK_LIST") or "").strip()
+LIST = (Path(_LIST_OVERRIDE).expanduser().resolve() if _LIST_OVERRIDE
+        else REPO / "experimental_notes" / "CDSFL_MASTER_TASK_LIST.md")
 
 #: WITHDRAWN added 2026-09-09, on the cross-check's first run. It flagged entry
 #: 1.3 as state=DONE status=PROPOSED and was RIGHT to: an item the founder closed
@@ -244,7 +265,10 @@ def body_bounds(lines: list[str], starts: list[int], n: int) -> tuple[int, int]:
     """
     start = starts[n]
     nxt = starts[n + 1] if n + 1 < len(starts) else len(lines)
-    return start, min(nxt, next_section_start(lines, start))
+    #: looked for no further than the next heading: past it, `nxt` is the answer. To
+    #: the end of the file, for every entry, it was half the time his report took.
+    return start, next((i for i in range(start, nxt)
+                        if lines[i].startswith(SUPPLEMENTARY)), nxt)
 
 
 def parse_entries(path: Path = LIST) -> list[Entry]:
@@ -1047,6 +1071,11 @@ ROSTER_TITLE_WORDS = 9
 #: cannot remove what the rule needs -- which `test_the_roster_satisfies_rule_32_itself`
 #: checks by feeding every row through the note lint's own predicate.
 ROSTER_CHAR_BUDGET = 4000
+#: ★ B221, 2026-12-11. The marker-problem tail injected into every turn was
+#: UNBOUNDED. 360 is about 0.0576 of the measured 6248-character injection and
+#: comfortably holds a readable diagnosis; the overflow is ANNOUNCED with its
+#: own character count so a truncated message can never read as complete.
+PROBLEM_TAIL_BUDGET = 360
 ROSTER_MIN_TITLE_WORDS = 3
 
 
@@ -1181,7 +1210,27 @@ def summarise(path: Path = LIST) -> str:
                 head += f" | {his} of {mine + his} open await YOU"
     code, problems = check(path)
     if problems:
-        head += f" | {len(problems)} MARKER PROBLEM(S): {problems[0]}"
+        #: ★ B221, RULED 2026-12-11: THIS TAIL WAS UNBOUNDED. A marker problem
+        #: carries an arbitrary-length message straight into every turn, and
+        #: nothing capped it. Measured the same day: the per-turn injection was
+        #: 6248 characters, of which the roster is 3739 and SELF-CAPS at
+        #: ROSTER_CHAR_BUDGET -- so the roster was never the hazard. The hazard
+        #: is the 2 pass-throughs nothing bounds, and this is 1 of them.
+        #:
+        #: THE RULING WAS *NOT* A TOTAL CEILING, and the reason is measured: at
+        #: 6248 characters the only block large enough for a total cap to reach
+        #: is `[goal]` at 1793, which the pulse hook's own comment records as
+        #: the most important instruction in the project by his assessment and
+        #: which must not be truncated. Capping the unbounded tails leaves it
+        #: alone.
+        #:
+        #: THE CUT IS ANNOUNCED, never silent: a trimmed message that reads as
+        #: complete is the defect class this file's own history records.
+        _first = str(problems[0])
+        if len(_first) > PROBLEM_TAIL_BUDGET:
+            _first = (_first[:PROBLEM_TAIL_BUDGET]
+                      + f" [+{len(str(problems[0])) - PROBLEM_TAIL_BUDGET} more chars]")
+        head += f" | {len(problems)} MARKER PROBLEM(S): {_first}"
     return head
 
 

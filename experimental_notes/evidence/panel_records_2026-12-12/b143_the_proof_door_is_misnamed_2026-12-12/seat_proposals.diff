@@ -1,0 +1,519 @@
+### cc2:attempt-1:.cdsfl_deny_canonical_writes.sb
+--- /dev/null	2026-12-12 22:27:10
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_c0ntlj1g/repo/.cdsfl_deny_canonical_writes.sb	2026-12-12 22:21:43
+@@ -0,0 +1,19 @@
++(version 1)
++(allow default)
++(deny file-write* (subpath "/Users/georgejackson/Developer_Projects/Constraint_Engineering"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/commands"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/agents"))
++(deny file-write* (literal "/Users/georgejackson/.claude/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/.claude/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/.claude/mcp_settings.json"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/commands"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/agents"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/mcp_settings.json"))
+
+### cc2:attempt-1:bench/tickets/tickets.jsonl
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tickets/tickets.jsonl	2026-12-12 22:22:13
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_c0ntlj1g/repo/bench/tickets/tickets.jsonl	2026-12-12 22:20:01
+@@ -9206,15 +9206,3 @@
+ {"anchor": "bench/tests/test_severity_calibration.py:468", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "pf", "nid": "752a5f8e7322", "notes": [], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "", "source": "chat", "source_ref": "2026-12-12 FOLLOW on the guard file", "status": "OPEN", "subjects": ["GUARDS", "_door_producer", "_outcome_producer", "test_severity_calibration.py"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "08736972e32d", "title": "the B143 door assertions live in a guard the commit board never runs", "verbatim": "bench/tests/test_severity_calibration.py appears 0 times in hooks/pre-commit's GUARDS string, so the door-reach and licence-inertness assertions added on 2026-12-12 run only in the 4.77 h full suite, never in the 45-minute board. 17 other severity/cut guards ARE on the board, so severity is covered there; this specific file is not. Saying the assertions are pinned without that qualification would be the board/suite conflation his 2026-12-09 ruling forbids. Whether to add the file to the board is a change to the commit gate's population and is not taken unilaterally mid-batch.", "verification": ""}
+ {"anchor": "bench/tests/test_severity_calibration.py:468", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "pf", "nid": "752a5f8e7322", "notes": ["also tracked as B143"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "", "source": "chat", "source_ref": "2026-12-12 FOLLOW on the guard file", "status": "OPEN", "subjects": ["GUARDS", "_door_producer", "_outcome_producer", "test_severity_calibration.py"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "08736972e32d", "title": "the B143 door assertions live in a guard the commit board never runs", "verbatim": "bench/tests/test_severity_calibration.py appears 0 times in hooks/pre-commit's GUARDS string, so the door-reach and licence-inertness assertions added on 2026-12-12 run only in the 4.77 h full suite, never in the 45-minute board. 17 other severity/cut guards ARE on the board, so severity is covered there; this specific file is not. Saying the assertions are pinned without that qualification would be the board/suite conflation his 2026-12-09 ruling forbids. Whether to add the file to the board is a change to the commit gate's population and is not taken unilaterally mid-batch.", "verification": ""}
+ {"anchor": "bench/tests/test_severity_calibration.py:468", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "pf", "nid": "752a5f8e7322", "notes": ["also tracked as B143", "severity NON_CRITICAL: the assertions do run, in the suite; only the board misses them"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "NON_CRITICAL", "source": "chat", "source_ref": "2026-12-12 FOLLOW on the guard file", "status": "OPEN", "subjects": ["GUARDS", "_door_producer", "_outcome_producer", "test_severity_calibration.py"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "08736972e32d", "title": "the B143 door assertions live in a guard the commit board never runs", "verbatim": "bench/tests/test_severity_calibration.py appears 0 times in hooks/pre-commit's GUARDS string, so the door-reach and licence-inertness assertions added on 2026-12-12 run only in the 4.77 h full suite, never in the 45-minute board. 17 other severity/cut guards ARE on the board, so severity is covered there; this specific file is not. Saying the assertions are pinned without that qualification would be the board/suite conflation his 2026-12-09 ruling forbids. Whether to add the file to the board is a change to the commit gate's population and is not taken unilaterally mid-batch.", "verification": ""}
+-{"anchor": "bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py:1268", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "frx", "nid": "efe06f6c8101", "notes": [], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "", "source": "panel", "source_ref": "b143_joint_of_the_25_and_the_gate_2026-12-12 cc2 finding G1", "status": "OPEN", "subjects": ["if False", "lane_record_state", "record_lane"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "ad5d9ae924b7", "title": "the lane round-trip test calls its reader under if False", "verbatim": "bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py:1268-1269 reads `ok, why = bb.lane_record_state(path=out, head=head) if False else (None, None)` directly under the comment THE READER MUST ACCEPT WHAT THE WRITER WROTE. Verified by inspection: neither `ok` nor `why` is used again, so they are dead bindings and the writer-reader round trip is NOT tested. Found by the cc2 seat in the joint round of 2026-12-12 and confirmed here independently. The lane record feeds B20's launch precondition, so a format the reader rejects would pass this guard.", "verification": ""}
+-{"anchor": "bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py:1268", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "frx", "nid": "efe06f6c8101", "notes": ["also tracked as B143"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "", "source": "panel", "source_ref": "b143_joint_of_the_25_and_the_gate_2026-12-12 cc2 finding G1", "status": "OPEN", "subjects": ["if False", "lane_record_state", "record_lane"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "ad5d9ae924b7", "title": "the lane round-trip test calls its reader under if False", "verbatim": "bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py:1268-1269 reads `ok, why = bb.lane_record_state(path=out, head=head) if False else (None, None)` directly under the comment THE READER MUST ACCEPT WHAT THE WRITER WROTE. Verified by inspection: neither `ok` nor `why` is used again, so they are dead bindings and the writer-reader round trip is NOT tested. Found by the cc2 seat in the joint round of 2026-12-12 and confirmed here independently. The lane record feeds B20's launch precondition, so a format the reader rejects would pass this guard.", "verification": ""}
+-{"anchor": "bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py:1268", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "frx", "nid": "efe06f6c8101", "notes": ["also tracked as B143", "severity CRITICAL: a guard whose headline claim is untested feeds the B20 launch gate"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "CRITICAL", "source": "panel", "source_ref": "b143_joint_of_the_25_and_the_gate_2026-12-12 cc2 finding G1", "status": "OPEN", "subjects": ["if False", "lane_record_state", "record_lane"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "ad5d9ae924b7", "title": "the lane round-trip test calls its reader under if False", "verbatim": "bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py:1268-1269 reads `ok, why = bb.lane_record_state(path=out, head=head) if False else (None, None)` directly under the comment THE READER MUST ACCEPT WHAT THE WRITER WROTE. Verified by inspection: neither `ok` nor `why` is used again, so they are dead bindings and the writer-reader round trip is NOT tested. Found by the cc2 seat in the joint round of 2026-12-12 and confirmed here independently. The lane record feeds B20's launch precondition, so a format the reader rejects would pass this guard.", "verification": ""}
+-{"anchor": "scripts/chunked_suite_2026-11-30.py:288", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "frx", "nid": "b1691e3aa60a", "notes": [], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "", "source": "panel", "source_ref": "b143_joint_of_the_25_and_the_gate_2026-12-12 fable NEW-2", "status": "OPEN", "subjects": ["CDSFL_GATE_CEILING_FLOOR", "GATE_CEILING_FLOOR_MIB", "gate_ceiling"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "5d37df9ea33a", "title": "the env floor clamp is exercised by no test", "verbatim": "CDSFL_GATE_CEILING_FLOOR appears in exactly 3 places, all inside scripts/chunked_suite_2026-11-30.py itself -- a comment at :266, the clamp at :289 and a message at :1206. No file under bench/tests names it, so mutating the clamp to 10**9 fails 0 tests, which the fable seat measured and this confirmed. The clamp WORKS today (env 5500 gives 2075.0, env 1000 gives 1000.0), so this is a coverage gap on a working mechanism, not a broken fix: fix-list item 2, the gate ceiling floor that cannot fall, stays struck and gains a guard.", "verification": ""}
+-{"anchor": "scripts/chunked_suite_2026-11-30.py:288", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "frx", "nid": "b1691e3aa60a", "notes": ["also tracked as B143"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "", "source": "panel", "source_ref": "b143_joint_of_the_25_and_the_gate_2026-12-12 fable NEW-2", "status": "OPEN", "subjects": ["CDSFL_GATE_CEILING_FLOOR", "GATE_CEILING_FLOOR_MIB", "gate_ceiling"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "5d37df9ea33a", "title": "the env floor clamp is exercised by no test", "verbatim": "CDSFL_GATE_CEILING_FLOOR appears in exactly 3 places, all inside scripts/chunked_suite_2026-11-30.py itself -- a comment at :266, the clamp at :289 and a message at :1206. No file under bench/tests names it, so mutating the clamp to 10**9 fails 0 tests, which the fable seat measured and this confirmed. The clamp WORKS today (env 5500 gives 2075.0, env 1000 gives 1000.0), so this is a coverage gap on a working mechanism, not a broken fix: fix-list item 2, the gate ceiling floor that cannot fall, stays struck and gains a guard.", "verification": ""}
+-{"anchor": "scripts/chunked_suite_2026-11-30.py:288", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "frx", "nid": "b1691e3aa60a", "notes": ["also tracked as B143", "severity NON_CRITICAL: the clamp works today; what is missing is the regression guard"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "NON_CRITICAL", "source": "panel", "source_ref": "b143_joint_of_the_25_and_the_gate_2026-12-12 fable NEW-2", "status": "OPEN", "subjects": ["CDSFL_GATE_CEILING_FLOOR", "GATE_CEILING_FLOOR_MIB", "gate_ceiling"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "5d37df9ea33a", "title": "the env floor clamp is exercised by no test", "verbatim": "CDSFL_GATE_CEILING_FLOOR appears in exactly 3 places, all inside scripts/chunked_suite_2026-11-30.py itself -- a comment at :266, the clamp at :289 and a message at :1206. No file under bench/tests names it, so mutating the clamp to 10**9 fails 0 tests, which the fable seat measured and this confirmed. The clamp WORKS today (env 5500 gives 2075.0, env 1000 gives 1000.0), so this is a coverage gap on a working mechanism, not a broken fix: fix-list item 2, the gate ceiling floor that cannot fall, stays struck and gains a guard.", "verification": ""}
+-{"anchor": "bench/tests/test_the_ceiling_floor_env_cannot_raise_2026-12-11.py", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "pf", "nid": "156a91c0c0a3", "notes": [], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "", "source": "panel", "source_ref": "b143_joint_of_the_25_and_the_gate_2026-12-12 cc2 preamble", "status": "OPEN", "subjects": ["test_the_ceiling_floor_env_cannot_raise_2026-12-11.py"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "229ba9746b2f", "title": "a blind-round test file recorded as merged never landed in the tree", "verbatim": "bench/tests/test_the_ceiling_floor_env_cannot_raise_2026-12-11.py does not exist in the tree, though the 2026-12-11 blind round's cc2 seat delivered it and the merge was reported as carrying both seats' fixes. Confirmed by the same seat in the joint round of 2026-12-12: cc2's test file is not in the tree. So a fix reported as merged was not, which is the exact shape a merge moves work it does not finish it records.", "verification": ""}
+-{"anchor": "bench/tests/test_the_ceiling_floor_env_cannot_raise_2026-12-11.py", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "pf", "nid": "156a91c0c0a3", "notes": ["also tracked as B143"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "", "source": "panel", "source_ref": "b143_joint_of_the_25_and_the_gate_2026-12-12 cc2 preamble", "status": "OPEN", "subjects": ["test_the_ceiling_floor_env_cannot_raise_2026-12-11.py"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "229ba9746b2f", "title": "a blind-round test file recorded as merged never landed in the tree", "verbatim": "bench/tests/test_the_ceiling_floor_env_cannot_raise_2026-12-11.py does not exist in the tree, though the 2026-12-11 blind round's cc2 seat delivered it and the merge was reported as carrying both seats' fixes. Confirmed by the same seat in the joint round of 2026-12-12: cc2's test file is not in the tree. So a fix reported as merged was not, which is the exact shape a merge moves work it does not finish it records.", "verification": ""}
+-{"anchor": "bench/tests/test_the_ceiling_floor_env_cannot_raise_2026-12-11.py", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "pf", "nid": "156a91c0c0a3", "notes": ["also tracked as B143", "severity NON_CRITICAL: the same coverage gap as the clamp ticket; 1 file, not a behaviour change"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "NON_CRITICAL", "source": "panel", "source_ref": "b143_joint_of_the_25_and_the_gate_2026-12-12 cc2 preamble", "status": "OPEN", "subjects": ["test_the_ceiling_floor_env_cannot_raise_2026-12-11.py"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "229ba9746b2f", "title": "a blind-round test file recorded as merged never landed in the tree", "verbatim": "bench/tests/test_the_ceiling_floor_env_cannot_raise_2026-12-11.py does not exist in the tree, though the 2026-12-11 blind round's cc2 seat delivered it and the merge was reported as carrying both seats' fixes. Confirmed by the same seat in the joint round of 2026-12-12: cc2's test file is not in the tree. So a fix reported as merged was not, which is the exact shape a merge moves work it does not finish it records.", "verification": ""}
+-{"anchor": "scripts/suite_record.py:1364", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "pf", "nid": "e5375ab7bcd7", "notes": [], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "", "source": "panel", "source_ref": "b143_joint_of_the_25_and_the_gate_2026-12-12 cc2 finding E", "status": "OPEN", "subjects": ["lane_check", "suite_record.py", "validity_refusal"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "8d5ba2526156", "title": "the live refusal text names 10 of 12 lane files where the lane is now 13", "verbatim": "scripts/suite_record.py:1364 was corrected from 14.9240x to 12.4367x but still reads 10 of 12 lane files, and lane_check() now returns lane 13 file(s), every one still collected. Both seats reported the 13 independently. A figure corrected on one axis and left stale on another is the drift this project repairs repeatedly.", "verification": ""}
+-{"anchor": "scripts/suite_record.py:1364", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "pf", "nid": "e5375ab7bcd7", "notes": ["also tracked as B143"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "", "source": "panel", "source_ref": "b143_joint_of_the_25_and_the_gate_2026-12-12 cc2 finding E", "status": "OPEN", "subjects": ["lane_check", "suite_record.py", "validity_refusal"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "8d5ba2526156", "title": "the live refusal text names 10 of 12 lane files where the lane is now 13", "verbatim": "scripts/suite_record.py:1364 was corrected from 14.9240x to 12.4367x but still reads 10 of 12 lane files, and lane_check() now returns lane 13 file(s), every one still collected. Both seats reported the 13 independently. A figure corrected on one axis and left stale on another is the drift this project repairs repeatedly.", "verification": ""}
+-{"anchor": "scripts/suite_record.py:1364", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "pf", "nid": "e5375ab7bcd7", "notes": ["also tracked as B143", "severity NON_CRITICAL: a stale count in a refusal message, visible not silent"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "NON_CRITICAL", "source": "panel", "source_ref": "b143_joint_of_the_25_and_the_gate_2026-12-12 cc2 finding E", "status": "OPEN", "subjects": ["lane_check", "suite_record.py", "validity_refusal"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "8d5ba2526156", "title": "the live refusal text names 10 of 12 lane files where the lane is now 13", "verbatim": "scripts/suite_record.py:1364 was corrected from 14.9240x to 12.4367x but still reads 10 of 12 lane files, and lane_check() now returns lane 13 file(s), every one still collected. Both seats reported the 13 independently. A figure corrected on one axis and left stale on another is the drift this project repairs repeatedly.", "verification": ""}
+
+### cc2:attempt-1:bench/tickets/tickets_searches.jsonl
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tickets/tickets_searches.jsonl	2026-12-12 22:22:13
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_c0ntlj1g/repo/bench/tickets/tickets_searches.jsonl	2026-12-12 22:20:01
+@@ -72658,7 +72658,3 @@
+ {"query": "experimental_notes/CDSFL_MASTER_TASK_LIST.md:2476 prose reads STATUS: HIS PROPOSAL, AWAITING HIS OWN FINAL RULING and carries [NEEDS YOUR RULING], while :2477's marker reads ruled: 2026-12-12 and responded: 2026-12-12. Whichever surface he reads decides whether he thinks it is settled.", "nid": "65ed1b56bdbf", "found": []}
+ {"query": "Project .claude/CLAUDE.md lines 1255-1277 and the global file's lines 415-437 are the same 10,242 bytes, diff returning nothing. That contradicts the principle the development-standard section states 614 lines earlier in the same file: this section is a pointer and is NOT a second copy, so the 2 cannot drift apart. Same batch, 2 opposite patterns.", "nid": "1ff52023b5d0", "found": []}
+ {"query": "bench/tests/test_severity_calibration.py appears 0 times in hooks/pre-commit's GUARDS string, so the door-reach and licence-inertness assertions added on 2026-12-12 run only in the 4.77 h full suite, never in the 45-minute board. 17 other severity/cut guards ARE on the board, so severity is covered there; this specific file is not. Saying the assertions are pinned without that qualification would ", "nid": "752a5f8e7322", "found": []}
+-{"query": "bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py:1268-1269 reads `ok, why = bb.lane_record_state(path=out, head=head) if False else (None, None)` directly under the comment THE READER MUST ACCEPT WHAT THE WRITER WROTE. Verified by inspection: neither `ok` nor `why` is used again, so they are dead bindings and the writer-reader round trip is NOT tested. Found by the cc2 seat in the joint", "nid": "efe06f6c8101", "found": []}
+-{"query": "CDSFL_GATE_CEILING_FLOOR appears in exactly 3 places, all inside scripts/chunked_suite_2026-11-30.py itself -- a comment at :266, the clamp at :289 and a message at :1206. No file under bench/tests names it, so mutating the clamp to 10**9 fails 0 tests, which the fable seat measured and this confirmed. The clamp WORKS today (env 5500 gives 2075.0, env 1000 gives 1000.0), so this is a coverage gap ", "nid": "b1691e3aa60a", "found": []}
+-{"query": "bench/tests/test_the_ceiling_floor_env_cannot_raise_2026-12-11.py does not exist in the tree, though the 2026-12-11 blind round's cc2 seat delivered it and the merge was reported as carrying both seats' fixes. Confirmed by the same seat in the joint round of 2026-12-12: cc2's test file is not in the tree. So a fix reported as merged was not, which is the exact shape a merge moves work it does not ", "nid": "156a91c0c0a3", "found": []}
+-{"query": "scripts/suite_record.py:1364 was corrected from 14.9240x to 12.4367x but still reads 10 of 12 lane files, and lane_check() now returns lane 13 file(s), every one still collected. Both seats reported the 13 independently. A figure corrected on one axis and left stale on another is the drift this project repairs repeatedly.", "nid": "e5375ab7bcd7", "found": []}
+
+### fable:attempt-1:.cdsfl_deny_canonical_writes.sb
+--- /dev/null	2026-12-12 22:27:20
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_sxbtd5xv/repo/.cdsfl_deny_canonical_writes.sb	2026-12-12 22:22:03
+@@ -0,0 +1,19 @@
++(version 1)
++(allow default)
++(deny file-write* (subpath "/Users/georgejackson/Developer_Projects/Constraint_Engineering"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/commands"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/agents"))
++(deny file-write* (literal "/Users/georgejackson/.claude/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/.claude/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/.claude/mcp_settings.json"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/commands"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/agents"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/mcp_settings.json"))
+
+### fable:attempt-1:bench/reference_runner_v3.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/reference_runner_v3.py	2026-12-09 06:46:56
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_sxbtd5xv/repo/bench/reference_runner_v3.py	2026-12-12 22:24:48
+@@ -4163,7 +4163,9 @@
+                 out.append(cid)
+         return sorted(out)
+ 
+-    def blocking_entry_ids(self, current_round: Optional[int] = None) -> List[str]:
++    def blocking_entry_ids(self, current_round: Optional[int] = None,
++                           _released_on_rk_proof: Optional[List[str]] = None
++                           ) -> List[str]:
+         """A4 fail-safe signal: UNCONFIRMED candidates no tool has resolved.
+ 
+         THE SEVERITY RULE IS NOT `severity >= CRITICAL_SEVERITY_THRESHOLD`, and
+@@ -4467,13 +4469,44 @@
+             # this door. Every reporting read still shows the asserted number,
+             # so a reader can always see both.
+             _sev = effective_severity(e)
+-            if _sev < CRITICAL_SEVERITY_THRESHOLD and severity_is_proven(e):
+-                continue
+             _fc = (e.get("falsifier_code") or "").strip()
+             _fv = (e.get("falsifier_verdict") or "").strip().upper()
+-            if (not _fc) or _fv not in _FALSIFIER_RESOLVED_VERDICTS:
++            _unresolved = (not _fc) or _fv not in _FALSIFIER_RESOLVED_VERDICTS
++            if _sev < CRITICAL_SEVERITY_THRESHOLD and severity_is_proven(e):
++                # B143, 2026-12-12 (`fable` seat). THE DECISION IS UNCHANGED; IT
++                # IS NOW NAMED. What reproduced is the entry's R_k, the
++                # residual-risk recursion, and NOT the severity compared with
++                # the cut on the line above (appendix, "Orthogonality with R_k": R_k is
++                # an independent dimension; section 7.7.1: severity is
++                # consequence-side). When the falsifier is unresolved this
++                # `continue` is the ONLY thing releasing the entry, so it is
++                # handed to the paired reader `released_on_rk_proof`, on the
++                # same excluded-implies-reported discipline as the 2 advisories
++                # logged beside it. Same loop, same predicate: it cannot drift.
++                if _unresolved and _released_on_rk_proof is not None:
++                    _released_on_rk_proof.append(_cid)
++                continue
++            if _unresolved:
+                 blocking.append(_cid)
+         return blocking
++
++    def released_on_rk_proof(self, current_round: Optional[int] = None) -> List[str]:
++        """Ids released from the blocker set by the R_k proof and by nothing else.
++
++        THE PAIRED RECORD for the sub-critical release in `blocking_entry_ids`
++        (entry B143, 2026-12-12). Each id here is UNCONFIRMED, carries no
++        resolved falsifier, and is not blocking ONLY because its asserted
++        severity is below the cut AND `rk_arithmetic_reproduces` holds. That
++        predicate checks the arithmetic of the residual-risk figure R_k; it
++        reads 0 severity fields. So these are the entries whose release rests
++        on a model-asserted severity that no tool has checked.
++
++        Computed by the SAME loop as the gate, through its out-parameter, so
++        the 2 cannot disagree. Pure reader; zero weight on any gate.
++        """
++        released: List[str] = []
++        self.blocking_entry_ids(current_round, _released_on_rk_proof=released)
++        return sorted(released)
+     def unverified_critical_count(self, current_round: Optional[int] = None) -> int:
+         """The number of entries blocking release. A thin wrapper, deliberately.
+ 
+@@ -11044,8 +11077,16 @@
+     return (proof.get("status") or "ABSENT").strip().upper()
+ 
+ 
+-def severity_is_proven(entry: dict) -> bool:
++def rk_arithmetic_reproduces(entry: dict) -> bool:
+     """True when the model's stated R_k reproduces from its own stated inputs.
++
++    NAMED FOR WHAT IT COMPUTES (entry B143, 2026-12-12). The proof is produced
++    by `bench/reference_runner.py:_validate_rk_computation`, which recomputes
++    R_k from R_old, q, S_k and nu_eff and reads 0 severity fields. R_k is the
++    residual-risk recursion; `docs/MATHEMATICAL_APPENDIX.md`, under "Orthogonality
++    with R_k", states that R_k measures validity and is an independent dimension. So this predicate establishes that a
++    model did its residual-risk arithmetic. It establishes NOTHING about the
++    severity float the gate compares with the cut.
+ 
+     WARN is accepted alongside PASS: WARN is a rounding-scale discrepancy
+     (tolerance 0.05), which is a model writing 3 significant figures, not a model
+@@ -11054,6 +11095,20 @@
+     return severity_proof_status(entry) in _RK_PROOF_ACCEPTED
+ 
+ 
++def severity_is_proven(entry: dict) -> bool:
++    """The historical name of `rk_arithmetic_reproduces`; RETAINED, not removed.
++
++    Every call site, guard and producer that reads this name keeps working, and
++    it stays a real function so a test can still substitute it. THE NAME
++    OVERSTATES: nothing here proves a severity. Measured 2026-12-12 over 77
++    archived registries by `scripts/does_r1_move_the_live_blocker_set_2026-12-12.py`:
++    adding `|severity - R_k| <= 0.05` to this predicate releases the same set as
++    releasing nothing at all, in every run. A proof ABOUT severity does not
++    exist yet; the terminal door is consequence-side (appendix section 7.7.1).
++    """
++    return rk_arithmetic_reproduces(entry)
++
++
+ #: Is the appendix's section 7.7 severity specification DECIDING, or merely
+ #: recorded? Mirrored from `RunnerConfig.severity_spec_enabled` at experiment
+ #: start, the same pattern `_COMPOSER_COHERENCE_PRUNING` uses, so the dispatch
+@@ -21990,6 +22045,18 @@
+                  f"only -- the claims remain UNTESTED and this run's "
+                  f"convergence must be read with that stated. A non-empty list "
+                  f"here is an INSTRUMENT defect, not a document defect.")
++        # THE PAIRED RECORD for the R_k-proof release (entry B143, 2026-12-12).
++        # ZERO weight on any gate: nothing downstream branches on it.
++        _rk_released = registry.released_on_rk_proof(round_idx)
++        if _rk_released:
++            _log(f"  RK-PROOF RELEASE ADVISORY: {len(_rk_released)} UNCONFIRMED "
++                 f"finding(s) with no resolved falsifier are NOT blocking "
++                 f"because their asserted severity is below "
++                 f"{CRITICAL_SEVERITY_THRESHOLD} and their R_k arithmetic "
++                 f"reproduces: {_rk_released}. The recomputation checks R_k, "
++                 f"the residual-risk figure, and reads no severity field, so "
++                 f"the severity of each remains MODEL-ASSERTED and unchecked. "
++                 f"Reporting only.")
+         _unresolved_crit = registry.unverified_critical_count(round_idx)
+         if _unresolved_crit > 0:
+             _log(f"  A4: {_unresolved_crit} unverified critical-severity "
+
+### fable:attempt-1:bench/tests/test_the_rk_proof_is_not_a_severity_proof_2026-12-12.py
+--- /dev/null	2026-12-12 22:27:23
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_sxbtd5xv/repo/bench/tests/test_the_rk_proof_is_not_a_severity_proof_2026-12-12.py	2026-12-12 22:24:48
+@@ -0,0 +1,82 @@
++"""B143, 2026-12-12: the release door's proof is an R_k proof, and is named as one.
++
++4 claims, each executed against the REAL module:
++
++  1. `rk_arithmetic_reproduces` reads no severity: sweeping the asserted severity
++     across [0, 1] never changes it. (The conflation, demonstrated.)
++  2. `severity_is_proven` is retained, is a real substitutable function, and agrees
++     with `rk_arithmetic_reproduces` on every proof status.
++  3. `released_on_rk_proof` names EXACTLY the entries for which the proof conjunct
++     decides: it equals blocking(conjunct forced False) minus blocking(live), and
++     the live blocker set is unchanged by its existence.
++  4. The paired reader is wired to the round loop, so it is not an addition that
++     nothing reaches.
++"""
++import copy
++import inspect
++
++import bench.reference_runner_v3 as rr
++
++
++def _entry(sev, status="PASS", fc="", fv="", st="UNCONFIRMED"):
++    return {"status": st, "severity": sev, "falsifier_code": fc,
++            "falsifier_verdict": fv,
++            "verdicts": [{"model": "m", "verdict": "CONFIRM"}],
++            "severity_proof": {"status": status, "recomputed_rk": 0.31,
++                               "model_rk": 0.31}}
++
++
++def _registry():
++    reg = rr.FindingRegistry()
++    reg.entries = {
++        "C0001": _entry(0.45),                                  # released by proof
++        "C0002": _entry(0.45, status="FAIL"),                   # blocks
++        "C0003": _entry(0.45, fc="assert 0", fv="CONFIRMED"),   # falsifier resolved
++        "C0004": _entry(0.90),                                  # critical: blocks
++        "C0005": _entry(0.31),                                  # sev == R_k, released
++        "C0006": _entry(0.45, st="CLOSED"),                     # not UNCONFIRMED
++        "C0007": _entry(0.60, status="WARN", fc="x", fv="ERROR"),  # released by proof
++        "C0008": _entry(0.45, status="SKIP"),                   # blocks
++    }
++    return reg
++
++
++def test_the_proof_predicate_reads_no_severity():
++    for status in ("PASS", "WARN", "FAIL", "SKIP"):
++        seen = {rr.rk_arithmetic_reproduces(_entry(s / 100.0, status=status))
++                for s in range(0, 101)}
++        assert len(seen) == 1, f"{status}: the predicate moved with severity"
++    # a proven R_k of 0.31 licenses an asserted 0.69 exactly as it licenses 0.31
++    assert rr.rk_arithmetic_reproduces(_entry(0.69))
++    assert rr.rk_arithmetic_reproduces(_entry(0.31))
++
++
++def test_the_historical_name_is_retained_and_agrees():
++    assert inspect.isfunction(rr.severity_is_proven)
++    assert rr.severity_is_proven is not rr.rk_arithmetic_reproduces
++    for status in ("PASS", "WARN", "FAIL", "SKIP", None):
++        e = _entry(0.4, status=status)
++        assert rr.severity_is_proven(e) == rr.rk_arithmetic_reproduces(e)
++    assert rr.severity_is_proven({}) is False
++
++
++def test_the_paired_reader_names_exactly_what_the_proof_decides(monkeypatch):
++    reg = _registry()
++    before = copy.deepcopy(reg.entries)
++    live = reg.blocking_entry_ids()
++    released = reg.released_on_rk_proof()
++    assert reg.entries == before, "a reader mutated the registry"
++    assert reg.blocking_entry_ids() == live, "the reader moved the gate"
++    assert sorted(live) == ["C0002", "C0004", "C0008"]
++    assert released == ["C0001", "C0005", "C0007"]
++    monkeypatch.setattr(rr, "severity_is_proven", lambda e: False)
++    without = reg.blocking_entry_ids()
++    assert sorted(set(without) - set(live)) == released
++    assert reg.released_on_rk_proof() == []
++    assert not set(released) & set(live)
++
++
++def test_the_paired_reader_is_reached_by_the_round_loop():
++    src = inspect.getsource(rr)
++    assert src.count("registry.released_on_rk_proof(round_idx)") == 1
++    assert "RK-PROOF RELEASE ADVISORY" in src
+
+### fable:attempt-1:bench/tickets/tickets.jsonl
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tickets/tickets.jsonl	2026-12-12 22:22:13
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_sxbtd5xv/repo/bench/tickets/tickets.jsonl	2026-12-12 22:20:01
+@@ -9206,15 +9206,3 @@
+ {"anchor": "bench/tests/test_severity_calibration.py:468", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "pf", "nid": "752a5f8e7322", "notes": [], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "", "source": "chat", "source_ref": "2026-12-12 FOLLOW on the guard file", "status": "OPEN", "subjects": ["GUARDS", "_door_producer", "_outcome_producer", "test_severity_calibration.py"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "08736972e32d", "title": "the B143 door assertions live in a guard the commit board never runs", "verbatim": "bench/tests/test_severity_calibration.py appears 0 times in hooks/pre-commit's GUARDS string, so the door-reach and licence-inertness assertions added on 2026-12-12 run only in the 4.77 h full suite, never in the 45-minute board. 17 other severity/cut guards ARE on the board, so severity is covered there; this specific file is not. Saying the assertions are pinned without that qualification would be the board/suite conflation his 2026-12-09 ruling forbids. Whether to add the file to the board is a change to the commit gate's population and is not taken unilaterally mid-batch.", "verification": ""}
+ {"anchor": "bench/tests/test_severity_calibration.py:468", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "pf", "nid": "752a5f8e7322", "notes": ["also tracked as B143"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "", "source": "chat", "source_ref": "2026-12-12 FOLLOW on the guard file", "status": "OPEN", "subjects": ["GUARDS", "_door_producer", "_outcome_producer", "test_severity_calibration.py"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "08736972e32d", "title": "the B143 door assertions live in a guard the commit board never runs", "verbatim": "bench/tests/test_severity_calibration.py appears 0 times in hooks/pre-commit's GUARDS string, so the door-reach and licence-inertness assertions added on 2026-12-12 run only in the 4.77 h full suite, never in the 45-minute board. 17 other severity/cut guards ARE on the board, so severity is covered there; this specific file is not. Saying the assertions are pinned without that qualification would be the board/suite conflation his 2026-12-09 ruling forbids. Whether to add the file to the board is a change to the commit gate's population and is not taken unilaterally mid-batch.", "verification": ""}
+ {"anchor": "bench/tests/test_severity_calibration.py:468", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "pf", "nid": "752a5f8e7322", "notes": ["also tracked as B143", "severity NON_CRITICAL: the assertions do run, in the suite; only the board misses them"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "NON_CRITICAL", "source": "chat", "source_ref": "2026-12-12 FOLLOW on the guard file", "status": "OPEN", "subjects": ["GUARDS", "_door_producer", "_outcome_producer", "test_severity_calibration.py"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "08736972e32d", "title": "the B143 door assertions live in a guard the commit board never runs", "verbatim": "bench/tests/test_severity_calibration.py appears 0 times in hooks/pre-commit's GUARDS string, so the door-reach and licence-inertness assertions added on 2026-12-12 run only in the 4.77 h full suite, never in the 45-minute board. 17 other severity/cut guards ARE on the board, so severity is covered there; this specific file is not. Saying the assertions are pinned without that qualification would be the board/suite conflation his 2026-12-09 ruling forbids. Whether to add the file to the board is a change to the commit gate's population and is not taken unilaterally mid-batch.", "verification": ""}
+-{"anchor": "bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py:1268", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "frx", "nid": "efe06f6c8101", "notes": [], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "", "source": "panel", "source_ref": "b143_joint_of_the_25_and_the_gate_2026-12-12 cc2 finding G1", "status": "OPEN", "subjects": ["if False", "lane_record_state", "record_lane"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "ad5d9ae924b7", "title": "the lane round-trip test calls its reader under if False", "verbatim": "bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py:1268-1269 reads `ok, why = bb.lane_record_state(path=out, head=head) if False else (None, None)` directly under the comment THE READER MUST ACCEPT WHAT THE WRITER WROTE. Verified by inspection: neither `ok` nor `why` is used again, so they are dead bindings and the writer-reader round trip is NOT tested. Found by the cc2 seat in the joint round of 2026-12-12 and confirmed here independently. The lane record feeds B20's launch precondition, so a format the reader rejects would pass this guard.", "verification": ""}
+-{"anchor": "bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py:1268", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "frx", "nid": "efe06f6c8101", "notes": ["also tracked as B143"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "", "source": "panel", "source_ref": "b143_joint_of_the_25_and_the_gate_2026-12-12 cc2 finding G1", "status": "OPEN", "subjects": ["if False", "lane_record_state", "record_lane"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "ad5d9ae924b7", "title": "the lane round-trip test calls its reader under if False", "verbatim": "bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py:1268-1269 reads `ok, why = bb.lane_record_state(path=out, head=head) if False else (None, None)` directly under the comment THE READER MUST ACCEPT WHAT THE WRITER WROTE. Verified by inspection: neither `ok` nor `why` is used again, so they are dead bindings and the writer-reader round trip is NOT tested. Found by the cc2 seat in the joint round of 2026-12-12 and confirmed here independently. The lane record feeds B20's launch precondition, so a format the reader rejects would pass this guard.", "verification": ""}
+-{"anchor": "bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py:1268", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "frx", "nid": "efe06f6c8101", "notes": ["also tracked as B143", "severity CRITICAL: a guard whose headline claim is untested feeds the B20 launch gate"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "CRITICAL", "source": "panel", "source_ref": "b143_joint_of_the_25_and_the_gate_2026-12-12 cc2 finding G1", "status": "OPEN", "subjects": ["if False", "lane_record_state", "record_lane"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "ad5d9ae924b7", "title": "the lane round-trip test calls its reader under if False", "verbatim": "bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py:1268-1269 reads `ok, why = bb.lane_record_state(path=out, head=head) if False else (None, None)` directly under the comment THE READER MUST ACCEPT WHAT THE WRITER WROTE. Verified by inspection: neither `ok` nor `why` is used again, so they are dead bindings and the writer-reader round trip is NOT tested. Found by the cc2 seat in the joint round of 2026-12-12 and confirmed here independently. The lane record feeds B20's launch precondition, so a format the reader rejects would pass this guard.", "verification": ""}
+-{"anchor": "scripts/chunked_suite_2026-11-30.py:288", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "frx", "nid": "b1691e3aa60a", "notes": [], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "", "source": "panel", "source_ref": "b143_joint_of_the_25_and_the_gate_2026-12-12 fable NEW-2", "status": "OPEN", "subjects": ["CDSFL_GATE_CEILING_FLOOR", "GATE_CEILING_FLOOR_MIB", "gate_ceiling"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "5d37df9ea33a", "title": "the env floor clamp is exercised by no test", "verbatim": "CDSFL_GATE_CEILING_FLOOR appears in exactly 3 places, all inside scripts/chunked_suite_2026-11-30.py itself -- a comment at :266, the clamp at :289 and a message at :1206. No file under bench/tests names it, so mutating the clamp to 10**9 fails 0 tests, which the fable seat measured and this confirmed. The clamp WORKS today (env 5500 gives 2075.0, env 1000 gives 1000.0), so this is a coverage gap on a working mechanism, not a broken fix: fix-list item 2, the gate ceiling floor that cannot fall, stays struck and gains a guard.", "verification": ""}
+-{"anchor": "scripts/chunked_suite_2026-11-30.py:288", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "frx", "nid": "b1691e3aa60a", "notes": ["also tracked as B143"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "", "source": "panel", "source_ref": "b143_joint_of_the_25_and_the_gate_2026-12-12 fable NEW-2", "status": "OPEN", "subjects": ["CDSFL_GATE_CEILING_FLOOR", "GATE_CEILING_FLOOR_MIB", "gate_ceiling"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "5d37df9ea33a", "title": "the env floor clamp is exercised by no test", "verbatim": "CDSFL_GATE_CEILING_FLOOR appears in exactly 3 places, all inside scripts/chunked_suite_2026-11-30.py itself -- a comment at :266, the clamp at :289 and a message at :1206. No file under bench/tests names it, so mutating the clamp to 10**9 fails 0 tests, which the fable seat measured and this confirmed. The clamp WORKS today (env 5500 gives 2075.0, env 1000 gives 1000.0), so this is a coverage gap on a working mechanism, not a broken fix: fix-list item 2, the gate ceiling floor that cannot fall, stays struck and gains a guard.", "verification": ""}
+-{"anchor": "scripts/chunked_suite_2026-11-30.py:288", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "frx", "nid": "b1691e3aa60a", "notes": ["also tracked as B143", "severity NON_CRITICAL: the clamp works today; what is missing is the regression guard"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "NON_CRITICAL", "source": "panel", "source_ref": "b143_joint_of_the_25_and_the_gate_2026-12-12 fable NEW-2", "status": "OPEN", "subjects": ["CDSFL_GATE_CEILING_FLOOR", "GATE_CEILING_FLOOR_MIB", "gate_ceiling"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "5d37df9ea33a", "title": "the env floor clamp is exercised by no test", "verbatim": "CDSFL_GATE_CEILING_FLOOR appears in exactly 3 places, all inside scripts/chunked_suite_2026-11-30.py itself -- a comment at :266, the clamp at :289 and a message at :1206. No file under bench/tests names it, so mutating the clamp to 10**9 fails 0 tests, which the fable seat measured and this confirmed. The clamp WORKS today (env 5500 gives 2075.0, env 1000 gives 1000.0), so this is a coverage gap on a working mechanism, not a broken fix: fix-list item 2, the gate ceiling floor that cannot fall, stays struck and gains a guard.", "verification": ""}
+-{"anchor": "bench/tests/test_the_ceiling_floor_env_cannot_raise_2026-12-11.py", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "pf", "nid": "156a91c0c0a3", "notes": [], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "", "source": "panel", "source_ref": "b143_joint_of_the_25_and_the_gate_2026-12-12 cc2 preamble", "status": "OPEN", "subjects": ["test_the_ceiling_floor_env_cannot_raise_2026-12-11.py"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "229ba9746b2f", "title": "a blind-round test file recorded as merged never landed in the tree", "verbatim": "bench/tests/test_the_ceiling_floor_env_cannot_raise_2026-12-11.py does not exist in the tree, though the 2026-12-11 blind round's cc2 seat delivered it and the merge was reported as carrying both seats' fixes. Confirmed by the same seat in the joint round of 2026-12-12: cc2's test file is not in the tree. So a fix reported as merged was not, which is the exact shape a merge moves work it does not finish it records.", "verification": ""}
+-{"anchor": "bench/tests/test_the_ceiling_floor_env_cannot_raise_2026-12-11.py", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "pf", "nid": "156a91c0c0a3", "notes": ["also tracked as B143"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "", "source": "panel", "source_ref": "b143_joint_of_the_25_and_the_gate_2026-12-12 cc2 preamble", "status": "OPEN", "subjects": ["test_the_ceiling_floor_env_cannot_raise_2026-12-11.py"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "229ba9746b2f", "title": "a blind-round test file recorded as merged never landed in the tree", "verbatim": "bench/tests/test_the_ceiling_floor_env_cannot_raise_2026-12-11.py does not exist in the tree, though the 2026-12-11 blind round's cc2 seat delivered it and the merge was reported as carrying both seats' fixes. Confirmed by the same seat in the joint round of 2026-12-12: cc2's test file is not in the tree. So a fix reported as merged was not, which is the exact shape a merge moves work it does not finish it records.", "verification": ""}
+-{"anchor": "bench/tests/test_the_ceiling_floor_env_cannot_raise_2026-12-11.py", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "pf", "nid": "156a91c0c0a3", "notes": ["also tracked as B143", "severity NON_CRITICAL: the same coverage gap as the clamp ticket; 1 file, not a behaviour change"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "NON_CRITICAL", "source": "panel", "source_ref": "b143_joint_of_the_25_and_the_gate_2026-12-12 cc2 preamble", "status": "OPEN", "subjects": ["test_the_ceiling_floor_env_cannot_raise_2026-12-11.py"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "229ba9746b2f", "title": "a blind-round test file recorded as merged never landed in the tree", "verbatim": "bench/tests/test_the_ceiling_floor_env_cannot_raise_2026-12-11.py does not exist in the tree, though the 2026-12-11 blind round's cc2 seat delivered it and the merge was reported as carrying both seats' fixes. Confirmed by the same seat in the joint round of 2026-12-12: cc2's test file is not in the tree. So a fix reported as merged was not, which is the exact shape a merge moves work it does not finish it records.", "verification": ""}
+-{"anchor": "scripts/suite_record.py:1364", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "pf", "nid": "e5375ab7bcd7", "notes": [], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "", "source": "panel", "source_ref": "b143_joint_of_the_25_and_the_gate_2026-12-12 cc2 finding E", "status": "OPEN", "subjects": ["lane_check", "suite_record.py", "validity_refusal"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "8d5ba2526156", "title": "the live refusal text names 10 of 12 lane files where the lane is now 13", "verbatim": "scripts/suite_record.py:1364 was corrected from 14.9240x to 12.4367x but still reads 10 of 12 lane files, and lane_check() now returns lane 13 file(s), every one still collected. Both seats reported the 13 independently. A figure corrected on one axis and left stale on another is the drift this project repairs repeatedly.", "verification": ""}
+-{"anchor": "scripts/suite_record.py:1364", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "pf", "nid": "e5375ab7bcd7", "notes": ["also tracked as B143"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "", "source": "panel", "source_ref": "b143_joint_of_the_25_and_the_gate_2026-12-12 cc2 finding E", "status": "OPEN", "subjects": ["lane_check", "suite_record.py", "validity_refusal"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "8d5ba2526156", "title": "the live refusal text names 10 of 12 lane files where the lane is now 13", "verbatim": "scripts/suite_record.py:1364 was corrected from 14.9240x to 12.4367x but still reads 10 of 12 lane files, and lane_check() now returns lane 13 file(s), every one still collected. Both seats reported the 13 independently. A figure corrected on one axis and left stale on another is the drift this project repairs repeatedly.", "verification": ""}
+-{"anchor": "scripts/suite_record.py:1364", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "pf", "nid": "e5375ab7bcd7", "notes": ["also tracked as B143", "severity NON_CRITICAL: a stale count in a refusal message, visible not silent"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "NON_CRITICAL", "source": "panel", "source_ref": "b143_joint_of_the_25_and_the_gate_2026-12-12 cc2 finding E", "status": "OPEN", "subjects": ["lane_check", "suite_record.py", "validity_refusal"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "8d5ba2526156", "title": "the live refusal text names 10 of 12 lane files where the lane is now 13", "verbatim": "scripts/suite_record.py:1364 was corrected from 14.9240x to 12.4367x but still reads 10 of 12 lane files, and lane_check() now returns lane 13 file(s), every one still collected. Both seats reported the 13 independently. A figure corrected on one axis and left stale on another is the drift this project repairs repeatedly.", "verification": ""}
+
+### fable:attempt-1:bench/tickets/tickets_searches.jsonl
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tickets/tickets_searches.jsonl	2026-12-12 22:22:13
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_sxbtd5xv/repo/bench/tickets/tickets_searches.jsonl	2026-12-12 22:20:01
+@@ -72658,7 +72658,3 @@
+ {"query": "experimental_notes/CDSFL_MASTER_TASK_LIST.md:2476 prose reads STATUS: HIS PROPOSAL, AWAITING HIS OWN FINAL RULING and carries [NEEDS YOUR RULING], while :2477's marker reads ruled: 2026-12-12 and responded: 2026-12-12. Whichever surface he reads decides whether he thinks it is settled.", "nid": "65ed1b56bdbf", "found": []}
+ {"query": "Project .claude/CLAUDE.md lines 1255-1277 and the global file's lines 415-437 are the same 10,242 bytes, diff returning nothing. That contradicts the principle the development-standard section states 614 lines earlier in the same file: this section is a pointer and is NOT a second copy, so the 2 cannot drift apart. Same batch, 2 opposite patterns.", "nid": "1ff52023b5d0", "found": []}
+ {"query": "bench/tests/test_severity_calibration.py appears 0 times in hooks/pre-commit's GUARDS string, so the door-reach and licence-inertness assertions added on 2026-12-12 run only in the 4.77 h full suite, never in the 45-minute board. 17 other severity/cut guards ARE on the board, so severity is covered there; this specific file is not. Saying the assertions are pinned without that qualification would ", "nid": "752a5f8e7322", "found": []}
+-{"query": "bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py:1268-1269 reads `ok, why = bb.lane_record_state(path=out, head=head) if False else (None, None)` directly under the comment THE READER MUST ACCEPT WHAT THE WRITER WROTE. Verified by inspection: neither `ok` nor `why` is used again, so they are dead bindings and the writer-reader round trip is NOT tested. Found by the cc2 seat in the joint", "nid": "efe06f6c8101", "found": []}
+-{"query": "CDSFL_GATE_CEILING_FLOOR appears in exactly 3 places, all inside scripts/chunked_suite_2026-11-30.py itself -- a comment at :266, the clamp at :289 and a message at :1206. No file under bench/tests names it, so mutating the clamp to 10**9 fails 0 tests, which the fable seat measured and this confirmed. The clamp WORKS today (env 5500 gives 2075.0, env 1000 gives 1000.0), so this is a coverage gap ", "nid": "b1691e3aa60a", "found": []}
+-{"query": "bench/tests/test_the_ceiling_floor_env_cannot_raise_2026-12-11.py does not exist in the tree, though the 2026-12-11 blind round's cc2 seat delivered it and the merge was reported as carrying both seats' fixes. Confirmed by the same seat in the joint round of 2026-12-12: cc2's test file is not in the tree. So a fix reported as merged was not, which is the exact shape a merge moves work it does not ", "nid": "156a91c0c0a3", "found": []}
+-{"query": "scripts/suite_record.py:1364 was corrected from 14.9240x to 12.4367x but still reads 10 of 12 lane files, and lane_check() now returns lane 13 file(s), every one still collected. Both seats reported the 13 independently. A figure corrected on one axis and left stale on another is the drift this project repairs repeatedly.", "nid": "e5375ab7bcd7", "found": []}
+
+### fable:attempt-1:docs/MATHEMATICAL_APPENDIX.md
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/docs/MATHEMATICAL_APPENDIX.md	2026-12-12 11:46:26
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_sxbtd5xv/repo/docs/MATHEMATICAL_APPENDIX.md	2026-12-12 22:26:11
+@@ -1251,6 +1251,11 @@
+ **Verified:** Test case with A blind = {f1, f2, f3}, B blind = {f2, f4, f5}, A confer = {f2, f4, f6}: Δ_adopt = |{f4}|/|{f4,f5}| = 0.5, Δ_drop = |{f3}|/|{f1,f3}| = 0.5, Δ̄ = 0.5. Identical blind findings yield Δ_adopt = 0, Δ_drop = 0 (nothing to adopt or drop).
+ 
+ ### 7.7 Per-Finding Severity
++
++> **READ §7.7.1 WITH THIS SECTION (note added 2026-12-12).** Since 2026-11-11 the
++> product below is the definition of the CREDENCE coordinate of the ordered pair
++> `severity_d(f) = ( c_d(f) , credence(f) )` in §7.7.1, not of severity as a whole.
++> It is retained, not removed.
+ 
+ > **Sev(f) = W(class) · confidence · Ver(verification)**
+ >
+@@ -1522,7 +1527,41 @@
+ cut to `0.8`, `0.9` or `0.95` still reclassifies **0** archived entries. Producer
+ for the ordering flip: `scripts/the_credence_coordinate_still_carries_consequence_2026-11-14.py`.
+ Entry B143 THE APPENDIX'S SEVERITY FORMULA CANNOT BE COMPUTED.
++
++**FINDING J-A: THE COORDINATE NAMED `credence` IS NOT PURE BELIEF (recorded
++2026-12-12, entry B143).** `credence(f) = W(class) · confidence · Ver(verification)`,
++and `W` is keyed on the HARD/SOFT constraint class, which is a statement about what
++kind of thing is at stake and not about how strongly the finding is believed. Take 2
++findings with `c_d` tied, equal `confidence` and equal `Ver`, one HARD and one SOFT:
++the pair orders them `W(HARD) · b = b` above `W(SOFT) · b = b/2`, so the decision is
++made by the class weight alone, inside the coordinate whose name says belief. **Stated
++exactly, so it is not over-read:** a lexicographic order counts nothing twice — on a
++first-coordinate tie `c_d` contributed no distinction, so `W` enters once. The defect
++is that a consequence-side key acts as a hidden tie-break under a belief name, not
++that a magnitude is summed twice. **What follows today: nothing in the gating path.**
++§7.7 is computed nowhere that decides (see the §7.10 row), and 0 archived entries carry
++a class, so no archived ordering depends on this. **What follows when the pair is
++implemented:** the second coordinate must be `confidence · Ver` alone, or the name
++`credence` must go; that choice is open and is not made here.
+ 
++**THE LIVE GATE DOES NOT IMPLEMENT THIS SECTION, AND ITS PROOF IS NOT ABOUT SEVERITY
++(recorded 2026-12-12, entry B143).** The release door in
++`FindingRegistry.blocking_entry_ids` compares a model-asserted float with a fixed
++cut and requires `rk_arithmetic_reproduces` (historical name `severity_is_proven`,
++retained). That predicate recomputes `R_k`, the residual-risk recursion, and reads 0
++severity fields; "Orthogonality with R_k" above states that `R_k` is an independent
++dimension. So the proof establishes that the model did its residual-risk arithmetic
++and establishes nothing about the number the cut tests. **Requiring the 2 numbers to
++coincide (`|severity − R_k| ≤ 0.05`) was put to a free panel and is REJECTED:** called
++on the live reader over 77 archived registries, it releases the SAME set as releasing
++nothing, in every run, which is the 2026-09-06 removal the founder has rejected
++repeatedly, reached by a different route. Removing the proof requirement instead
++releases 115 further unverified findings and clears 12 runs to 0 blockers, so it is
++kept. Entries released on this door with no resolved falsifier are named every round
++by `FindingRegistry.released_on_rk_proof`. Producer:
++`scripts/does_r1_move_the_live_blocker_set_2026-12-12.py`. Guard:
++`bench/tests/test_the_rk_proof_is_not_a_severity_proof_2026-12-12.py`.
++
+ ### 7.8 Multi-Verifier Severity (Bayesian Evidence Fusion)
+ 
+ SymPy, dimensional analysis, and numerical spot-checking each catch different error types with different reliability. Two combination approaches:
+@@ -1600,6 +1639,7 @@
+ | O_A + S_sync^emp (§7.5) | Verified, edge cases handled, 3-regime discrimination | Ready for implementation |
+ | Δ (§7.6) | Verified | Ready for implementation |
+ | Sev(f) (§7.7) | Verified | **NOT implemented.** The product is computed nowhere in the gating path; `bench/reference_runner_v3.py` reads a model-asserted float. `confidence` and the HARD/SOFT class are not collected (0 of **3,170** distinct archived entries carry either), and the §7.7 KEY PROPERTY is violated on **27 of 32** disproved findings — **84.3750%**, Wilson [68.2459%, 93.1356%], Clopper-Pearson [67.2121%, 94.7249%]. **★ CORRECTED 2026-11-04, AND THE PREVIOUS FIGURE WAS INFLATED BY THIS PROJECT'S OWN EVIDENCE-PRESERVATION STEP.** This row read *37 of 42, 88.0952%, Wilson [74.9996%, 94.8062%]* and that denominator triple-counted 5 findings. `scripts/severity_was_never_computed_from_the_model_2026-10-12.py` globbed `bench/logs/**/runner_state.json`, which matches **77** files of which **10** sit under `sandbox_harvest/` — the directory a PANEL RUN writes to preserve what its seats produced. Content-hash deduplication leaves **67** distinct registries, and the 5 REFUTED findings of `commissioning_arm1_panel_20260929T214647Z` had each entered the tally 3 times: `42 = 32 + 2*5` and `37 = 27 + 2*5`, both exact to the integer. **Found by the `fable` seat of the 2026-11-04 severity panel and reproduced independently before adoption**; the producer now deduplicates by content hash and PRINTS the skip, because a rate whose denominator is not stated cannot be checked by its reader. The direction of the finding is unchanged: the key property is still violated on most disproved findings. The earlier 35 of 40 / 87.5000% recorded here carries the same defect and is superseded rather than merely stale. Applied advisory-only by `FindingRegistry.severity_spec_shadow`, which GATES NOTHING. Producers: `scripts/severity_was_never_computed_from_the_model_2026-10-12.py`, `scripts/the_severity_cut_collapses_the_formula_2026-10-13.py`. (Row corrected 2026-10-13; it read "Implemented in pipeline" and that was false.) |
++| Severity as an ordered pair `( c_d , credence )` (§7.7.1) | Defined 2026-11-11; ordinal admissibility verified on 2 tools; finding J-A open (the `credence` coordinate contains the class weight `W`) | **NOT implemented.** No call site takes a domain, an ordering `≽_d` or a critical level `θ_d`; the live release door compares a model-asserted float with a fixed cut and requires only that `R_k` reproduces (`rk_arithmetic_reproduces`, a residual-risk check that reads 0 severity fields). Entries released on that door with no resolved falsifier are reported each round by `FindingRegistry.released_on_rk_proof`. |
+ | Multi-verifier (§7.8) | Verified, Λ notation, both approaches | Ready for implementation |
+ | Fingerprint (§7.9) | Verified | Partially implemented |
+ | Manager selection (§7.11) | Defined, uses §7.7/§7.8 | Ready for implementation |
+
+### fable:attempt-1:scripts/does_r1_move_the_live_blocker_set_2026-12-12.py
+--- /dev/null	2026-12-12 22:27:20
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_sxbtd5xv/repo/scripts/does_r1_move_the_live_blocker_set_2026-12-12.py	2026-12-12 22:25:06
+@@ -0,0 +1,129 @@
++#!/usr/bin/env python3
++# MATERIAL-IMPACT: DIRECTED -- founder instruction of 2026-12-12 on entry B143,
++# authorising a free panel to settle R1. Written by the `fable` seat.
++"""B143: does repointing or removing the R_k proof conjunct move the LIVE blocker set?
++
++`scripts/does_the_proof_licence_change_any_outcome_2026-12-12.py` RECONSTRUCTS the
++SITE A branch (2 of its clauses) over a flat list of archived entries. The live
++reader, `FindingRegistry.blocking_entry_ids`, has MORE doors in front of that
++branch: `status == "UNCONFIRMED"`, `_integrity_violation_excluded`, the
++irreducible-escalation hand-off and the `exhausted` marking. An entry stopped by
++any of those never reaches the proof conjunct, so a count taken without them is an
++UPPER BOUND on decisions moved, not a count.
++
++This producer CALLS `blocking_entry_ids` on every archived registry, once per
++variant of the module-level `severity_is_proven`, and diffs the returned sets:
++
++  LIVE      the predicate as shipped (R_k reproduces: PASS or WARN)
++  R1        LIVE and |effective_severity - proven R_k| <= tol
++  ALWAYS    the conjunct removed, the release kept (raw-float release)
++  NEVER     the release removed outright (falsifier condition alone)
++
++It reports, per variant, entries whose blocking status changes and RUNS whose
++blocker count crosses 0, which is the quantity convergence reads.
++"""
++from __future__ import annotations
++
++import argparse
++import hashlib
++import json
++import pathlib
++import sys
++
++REPO = pathlib.Path(__file__).resolve().parents[1]
++LOGS = REPO / "bench" / "logs"
++sys.path.insert(0, str(REPO))
++
++
++def measure(tol: float = 0.05) -> dict:
++    import bench.reference_runner_v3 as rr
++
++    live = rr.severity_is_proven
++
++    def r1(e):
++        if not live(e):
++            return False
++        proof = e.get("severity_proof") or {}
++        rk = proof.get("recomputed_rk", proof.get("model_rk"))
++        if not isinstance(rk, (int, float)):
++            return False
++        return abs(rr.effective_severity(e) - float(rk)) <= tol
++
++    variants = {"LIVE": live, "R1": r1,
++                "ALWAYS": lambda e: True, "NEVER": lambda e: False}
++    out = {k: {"blockers": 0, "runs_blocked": 0} for k in variants}
++    diff = {k: {"gained": 0, "lost": 0, "runs_0_to_pos": 0, "runs_pos_to_0": 0}
++            for k in variants if k != "LIVE"}
++    runs = entries = unconfirmed = proven_total = skipped = 0
++    seen: set = set()
++    r1_equals_never = True
++    try:
++        for fp in sorted(LOGS.glob("**/runner_state.json")):
++            try:
++                d = json.loads(fp.read_text(encoding="utf-8", errors="ignore"))
++                reg = rr.FindingRegistry.from_dict((d or {}).get("registry") or {})
++            except Exception:                                  # noqa: BLE001
++                continue
++            if not reg.entries:
++                continue
++            # Content-hash deduplication, per the 2026-11-04 correction: panel
++            # runs copy registries under `sandbox_harvest/`, and counting a copy
++            # counts its findings again.
++            h = hashlib.sha256(json.dumps(reg.entries, sort_keys=True,
++                                          default=str).encode()).hexdigest()
++            if h in seen:
++                skipped += 1
++                continue
++            seen.add(h)
++            runs += 1
++            entries += len(reg.entries)
++            unconfirmed += sum(1 for e in reg.entries.values()
++                               if e.get("status") == "UNCONFIRMED")
++            proven_total += sum(1 for e in reg.entries.values() if live(e))
++            sets = {}
++            for name, fn in variants.items():
++                rr.severity_is_proven = fn
++                sets[name] = set(reg.blocking_entry_ids())
++                out[name]["blockers"] += len(sets[name])
++                out[name]["runs_blocked"] += bool(sets[name])
++            r1_equals_never &= (sets["R1"] == sets["NEVER"])
++            for name in diff:
++                diff[name]["gained"] += len(sets[name] - sets["LIVE"])
++                diff[name]["lost"] += len(sets["LIVE"] - sets[name])
++                diff[name]["runs_0_to_pos"] += (not sets["LIVE"]) and bool(sets[name])
++                diff[name]["runs_pos_to_0"] += bool(sets["LIVE"]) and (not sets[name])
++    finally:
++        rr.severity_is_proven = live
++    return {"runs": runs, "entries": entries, "unconfirmed": unconfirmed,
++            "proven": proven_total, "tol": tol, "skipped": skipped,
++            "r1_equals_never": r1_equals_never, "totals": out, "diff": diff}
++
++
++def main() -> int:
++    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
++    ap.add_argument("--tol", type=float, default=0.05)
++    r = measure(ap.parse_args().tol)
++    if not r["runs"]:
++        raise SystemExit("0 archived registries: refusing to report over an empty "
++                         "population")
++    print(f"archived registries          : {r['runs']} distinct "
++          f"({r['skipped']} byte-identical copies skipped)")
++    print(f"entries                      : {r['entries']}")
++    print(f"  status UNCONFIRMED         : {r['unconfirmed']}")
++    print(f"  severity_is_proven (LIVE)  : {r['proven']}")
++    print(f"tolerance                    : {r['tol']}")
++    print(f"\n{'variant':<8} {'blockers':>9} {'runs blocked':>13}")
++    for k, v in r["totals"].items():
++        print(f"{k:<8} {v['blockers']:>9} {v['runs_blocked']:>13}")
++    print(f"\n{'vs LIVE':<8} {'gain block':>10} {'lose block':>10} "
++          f"{'runs 0->pos':>12} {'runs pos->0':>12}")
++    for k, v in r["diff"].items():
++        print(f"{k:<8} {v['gained']:>10} {v['lost']:>10} "
++              f"{v['runs_0_to_pos']:>12} {v['runs_pos_to_0']:>12}")
++    print(f"\nR1 blocker set == NEVER blocker set in every registry: "
++          f"{r['r1_equals_never']}")
++    return 0
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())

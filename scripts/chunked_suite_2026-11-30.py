@@ -35,7 +35,7 @@ silently dropped, which is the `no silent caps` rule.
 per-chunk pytest tails first, then 1 line carrying the word CHUNKED.
 """
 from __future__ import annotations
-import os, pathlib, re, shutil, signal, subprocess, sys, tempfile, time
+import json, os, pathlib, re, shlex, shutil, signal, subprocess, sys, tempfile, time, uuid
 
 #: ★ --help MUST BE ANSWERED, NOT RUN. Added 2026-11-29 after the founder
 #: caught `chunked_suite_v2.py --help` LAUNCHING A REAL RUN FROM CHUNK 1,
@@ -45,7 +45,10 @@ import os, pathlib, re, shutil, signal, subprocess, sys, tempfile, time
 #: unrecognised argument rather than ignoring it. Its own docstring names the
 #: rule: "a script that accepts `--fix-timestamps` and does nothing with it
 #: is the 118-day no-op again".
-sys.path.insert(0, "/Users/georgejackson/Developer_Projects/Constraint_Engineering/scripts")
+#: ★ THE FOLDER IS THIS FILE'S OWN, 2026-12-23. Both this line and `REPO` below named
+#: 1 machine's absolute path, so nobody else could run the board at all, and a board
+#: started in a copy or a clone tested the original instead of itself.
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from _cli_help import answer_help  # noqa: E402
 #: ★ THE CALL MOVED INTO `__main__`, 2026-12-01, and the cause is measured.
 #: At module level `answer_help` reads sys.argv AT IMPORT, so importing
@@ -66,7 +69,7 @@ from _cli_help import answer_help  # noqa: E402
 #: test_operational_scripts.py::test_help_builds_and_lists_every_advertised_flag
 #: and it needs the docstring to advertise them, which is a separate item.
 
-REPO = pathlib.Path("/Users/georgejackson/Developer_Projects/Constraint_Engineering")
+REPO = pathlib.Path(__file__).resolve().parents[1]
 #: .cdsfl_tmp/ is ignored (.gitignore:83, 0 tracked files). This log used to
 #: live in scripts/ AS A TRACKED FILE, so every chunked run dirtied the tree
 #: it was measuring, and tree_clean_at_record_time was then false at the
@@ -77,6 +80,23 @@ REPO = pathlib.Path("/Users/georgejackson/Developer_Projects/Constraint_Engineer
 #: would clobber a real sweep's log mid-sweep. The behavioural stitch test added
 #: the same day does exactly that. The DEFAULT is unchanged, so no existing
 #: reader of `.cdsfl_tmp/suite_chunked_v2.log` moves.
+#: ★ THE NAME SAYS SUITE AND THE FILE SERVES BOTH POPULATIONS -- noted
+#: 2026-12-09. `scripts/chunked_board_2026-11-30.py` delegates here, so a
+#: 373-file BOARD run writes this same log; its first line read
+#: "CHUNKED SUITE RUN v2 -- 373 files", which is the board/suite conflation
+#: his ruling of that day forbids. The BANNER no longer claims a population
+#: it cannot know. The FILENAME is left alone deliberately: it is pinned by
+#: `test_a_partial_suite_cannot_be_recorded_2026-11-30.py:1474` and shared by
+#: both runners, so renaming it is a 3-site change with readers to repoint
+#: ★ AND THE BANNER IS A SENTINEL, NOT JUST A LABEL -- learned 2026-12-09 the
+#: hard way. `test_the_chunked_runner_is_reached_2026-11-30.py` asserts it is
+#: ABSENT from `--help` and from an unrecognised flag, guarding the defect
+#: where `--help` launched a run from chunk 1. Changing the banner here made
+#: both assertions match NOTHING, so they passed VACUOUSLY and the test suite
+#: stayed green. Running the tests did not catch it; asking who DEPENDS on the
+#: string did. CHANGE THE 2 TOGETHER.
+#: rather than a 1-word correction. Tracked as pf:92ad7efe2f5d, A BOARD RUN
+#: WRITES A LOG NAMED FOR THE SUITE.
 _OUT_DIR = os.environ.get("CDSFL_CHUNK_LOGDIR", "").strip()
 OUT  = ((pathlib.Path(_OUT_DIR) if _OUT_DIR
          else pathlib.Path(__file__).resolve().parent.parent / ".cdsfl_tmp")
@@ -98,57 +118,50 @@ CHUNK        = int(os.environ.get("CDSFL_CHUNK", "12"))
 #: population a helper defines"; it cost nothing only because the real log was
 #: read before shipping.
 _START_RAW = os.environ.get("CDSFL_CHUNK_START", "1").strip().lower()
-#: ★ WHETHER THE POSITION WAS CHOSEN OR DERIVED, 2026-12-08, and the difference
-#: decides who may overrule it. An EXPLICIT `CDSFL_CHUNK_START=<n>` is the
-#: operator's own decision and is honoured untouched -- `hooks/pre-commit`
-#: relies on that. `auto` is this script's own INFERENCE from a previous leg's
-#: failure log, and an inference that can be shown worthless before any chunk
-#: runs must not be acted on. Only the derived position is subject to the
-#: recordability downgrade in `main`.
+#: ★ CHOSEN OR DERIVED. An explicit `CDSFL_CHUNK_START=<n>` is the operator's own
+#: decision and runs exactly `n` to the end. `auto` is settled in `main`, by
+#: `chunks_to_run`, once the list of files is known. Until 2026-12-23 it was
+#: settled here, at import, before the results of earlier legs could be read.
 _START_WAS_AUTO = (_START_RAW == "auto")
-if _START_RAW == "auto":
-    def _resume_chunk() -> tuple:
-        """Delegate to the resume producer. 2 routes, and the 2nd was added
-        2026-12-05 as fix 7: the chunked runner's own failure log FIRST, then
-        the COMMIT GATE's cost ledger, which records its first failing guard and
-        which nothing read -- 46 of 121 recorded refusals name a guard and 46 of
-        46 are inside the board's own population, so every one of them mapped to
-        a chunk and not one could be acted upon.
+START = 1 if _START_WAS_AUTO else int(_START_RAW)      # 1-based
 
-        THE PARSE IS NO LONGER DUPLICATED HERE, and that is this block's own
-        earlier warning applied to itself: the first draft re-derived the row
-        pattern and the log location and got BOTH wrong, and would have re-run
-        all 1005 files while reporting a resume.
 
-        THE POPULATION COMES FROM `CDSFL_CHUNK_FILES`, which is the board's own
-        handoff rather than a second derivation. A guard NAME is chunk-size
-        independent; a chunk INDEX depends on both the size and WHICH list is
-        being chunked, so the gate's board position is only meaningful when the
-        board's list is the one in play. Without that list the gate route
-        declines and says so, instead of indexing into the wrong population.
-        """
-        import importlib.util
-        src = pathlib.Path(__file__).resolve().parent / "cy_resume_2026-12-01.py"
-        if not src.is_file():
-            return 1, "resume producer missing at " + str(src)
-        spec = importlib.util.spec_from_file_location("_cy_resume", src)
-        mod = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(mod)
-        pop = None
-        _lf = os.environ.get("CDSFL_CHUNK_FILES", "").strip()
-        if _lf and pathlib.Path(_lf).is_file():
-            pop = [ln.strip() for ln
-                   in pathlib.Path(_lf).read_text(encoding="utf-8").splitlines()
-                   if ln.strip()]
-        return mod.resume_point(files=pop, chunk=CHUNK)
-    START, _why = _resume_chunk()
-    #: NEVER SILENT. A resume that cannot find its log falls back to 1, and a
-    #: fallback that does not announce itself is a full re-run reported as a
-    #: resume -- the silent-wrong-answer class.
-    print("[cy] CDSFL_CHUNK_START=auto -> chunk " + str(START) + "  (" + _why + ")",
-          file=sys.stderr)
-else:
-    START = int(_START_RAW)                       # 1-based, resume here
+def _resume_chunk() -> tuple:
+    """Delegate to the resume producer. 2 routes, and the 2nd was added
+    2026-12-05 as fix 7: the chunked runner's own failure log FIRST, then
+    the COMMIT GATE's cost ledger, which records its first failing guard and
+    which nothing read -- 46 of 121 recorded refusals name a guard and 46 of
+    46 are inside the board's own population, so every one of them mapped to
+    a chunk and not one could be acted upon.
+
+    THE PARSE IS NO LONGER DUPLICATED HERE, and that is this block's own
+    earlier warning applied to itself: the first draft re-derived the row
+    pattern and the log location and got BOTH wrong, and would have re-run
+    all 1005 files while reporting a resume.
+
+    THE POPULATION COMES FROM `CDSFL_CHUNK_FILES`, which is the board's own
+    handoff rather than a second derivation. A guard NAME is chunk-size
+    independent; a chunk INDEX depends on both the size and WHICH list is
+    being chunked, so the gate's board position is only meaningful when the
+    board's list is the one in play. Without that list the gate route
+    declines and says so, instead of indexing into the wrong population.
+    """
+    import importlib.util
+    src = pathlib.Path(__file__).resolve().parent / "cy_resume_2026-12-01.py"
+    if not src.is_file():
+        return 1, "resume producer missing at " + str(src)
+    spec = importlib.util.spec_from_file_location("_cy_resume", src)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    pop = None
+    _lf = os.environ.get("CDSFL_CHUNK_FILES", "").strip()
+    if _lf and pathlib.Path(_lf).is_file():
+        pop = [ln.strip() for ln
+               in pathlib.Path(_lf).read_text(encoding="utf-8").splitlines()
+               if ln.strip()]
+    return mod.resume_point(files=pop, chunk=CHUNK)
+
+
 _LIMIT       = int(os.environ.get("CDSFL_CHUNK_LIMIT", "0"))   # smoke-test seam
 #: ★ RUN ONLY NAMED CHUNKS. Added 2026-11-30 because the first 2 legs banked
 #: 23 failed tests across 11 chunks and NOT ONE NAME: `summarise()` kept only the
@@ -230,6 +243,106 @@ def founder_quota_ceiling(headroom_mib: float) -> float:
     return max(0.0, headroom_mib - FOUNDER_RESERVE_MIB)
 
 
+#: ★ THE CEILING HAS A FLOOR THAT DOES NOT MOVE, 2026-12-10. `free + inactive`
+#: is a snapshot of pages the OS has not YET reclaimed: sampled every 2 s for
+#: 90 s on the founder's machine it ranged 1136.4 to 1853.5 MiB, a factor of
+#: 1.631, so a ceiling derived from it alone is a different number each pass
+#: and pass 12 refused a commit with 0 test failures. A kill cannot LOWER a
+#: lone file's demand -- the file must still run for the commit to land -- so
+#: below the demand of known-healthy work the ceiling protects nobody.
+#: THE FLOOR is 2.0 x 1037.5 MiB, the summed `ri_phys_footprint` this seat
+#: measured on the heaviest known gate file
+#: (`test_the_two_decision_surfaces_cannot_diverge_2026-11-01.py`, 5 processes,
+#: 17 passed). The snapshot can now only RAISE the ceiling above the floor.
+#: HIS NEED IS STILL PROTECTED, on a base that is stable: `main` refuses to
+#: start unless floor + FOUNDER_RESERVE_MIB + wired fits in hw.memsize.
+MEASURED_HEAVIEST_GROUP_FOOTPRINT_MIB = 1037.5
+#: ★ THE ENVIRONMENT MAY LOWER THIS FLOOR AND MAY NEVER RAISE IT — 2026-12-11,
+#: on `cc2`'s finding in the blind round `batch_the_25_and_the_gate_2026-12-11_blind`,
+#: REPRODUCED before adoption: `CDSFL_GATE_CEILING_FLOOR=5500.0` set the floor
+#: to 5500.0, and since `gate_ceiling` takes `max(derived, floor)` a RAISED
+#: floor overrides his memory quota harder, not less.
+#:
+#: ★★★ AND I HAD THE DIRECTION BACKWARDS WHEN I RAISED THIS WITH HIM.
+#: `qs:9f8b48e0a31f` as first filed said the risk was that an environment
+#: variable could LOWER a figure whose whole purpose is not to fall. BOTH free
+#: seats corrected it independently: LOWERING is the SAFE direction, because the
+#: floor falls back toward the DERIVED ceiling, which is stricter on his quota.
+#: RAISING is what bypasses his reserve. The clamp below is therefore the half
+#: that is mine -- it only ever tightens -- and it is a `min`, not a `max`.
+#:
+#: WHAT IS STILL HIS, AND IS NOT DECIDED HERE: whether a 2075.0 MiB floor may
+#: override `founder_quota_ceiling` AT ALL. `fable` declined to write that fix
+#: and was right to: it is his own stated constraint and nobody else may pick
+#: it. Its own guard is near-vacuous, which is the measurement he needs --
+#: `floor_fits_machine` compares against TOTAL RAM, so at hw 8192.0 and reserve
+#: 430.1 it refuses only when wired pages exceed 5686.9 MiB, and across the
+#: whole measured headroom range the floor ALONE exceeds available headroom. So
+#: the comment below claiming HIS NEED IS STILL PROTECTED is FALSE by this
+#: module's own numbers, and it is left standing with this correction beside it
+#: rather than quietly deleted.
+#: HIS AUTHORISED FLOOR, 2026-12-10, APPLIED 2026-12-13 as fix list item 16.
+#: His guidance, verbatim: *"you can set it at above the largest peak the board
+#: would need (maybe 3GB), plus some sensible headroom in the event you might
+#: need it. You can test this when we get to that fix."*
+#:
+#: WHY 4096.0 AND NOT HIS 3072.0 FLOOR. 4096.0 clears all 3 bars at once, each
+#: computed rather than asserted: his own 3 GB minimum; the largest peak in 80
+#: board logs, 1846.8 MiB, at 2.2179x it; and the project's own 2.0x rule
+#: applied to that record maximum, 3693.6 MiB. It was tested at this item rather
+#: than asserted at the one that proposed it, which is what he asked for.
+#:
+#: MEASURED LIVE ON HIS MACHINE, 2026-12-13: hw 8192.0 MiB, wired 1940.0 MiB,
+#: so 4096.0 + 430.1 + 1940.0 = 6466.1 <= 8192.0 and `floor_fits_machine`
+#: returns True with 1725.9 MiB of slack beyond his 430.1 MiB reserve -- 4.01x
+#: the most he has ever been measured to need. The refusal threshold is wired
+#: pages above 3665.9 MiB, against 1940.0 measured.
+#:
+#: ★ THE TRAP, STATED SO IT IS NOT RE-DISCOVERED: his reserve must STAY at
+#: 430.1 MiB. Raising BOTH to 4096.0 gives 4096.0 + 4096.0 + 1940.0 = 10132.0 >
+#: 8192.0 and `main` REFUSES TO START. "4 GiB each" means 4 GiB for the work and
+#: the remainder for him, never 2 reservations of 4 GiB.
+FOUNDER_AUTHORISED_FLOOR_MIB = 4096.0
+
+#: ★ THE 2.0x DERIVATION IS KEPT RATHER THAN REPLACED, which `additive-standard`
+#: requires: a removal needs a committed measurement showing the replacement
+#: dominates, and while 4096.0 does dominate TODAY (2075.0 clears the record
+#: peak by 1.1236x against 2.2179x), the derived rule must still be able to
+#: RAISE the floor if the measured footprint ever grows past 2048.0 MiB. So the
+#: default is the MAXIMUM of the 2, and the environment clamp below is unchanged
+#: and still a `min`: the environment may LOWER this floor and may never raise
+#: it, because a raised floor overrides his memory quota harder, not less.
+_DEFAULT_GATE_CEILING_FLOOR_MIB = max(
+    2.0 * MEASURED_HEAVIEST_GROUP_FOOTPRINT_MIB, FOUNDER_AUTHORISED_FLOOR_MIB)
+
+GATE_CEILING_FLOOR_MIB = min(
+    float(os.environ.get("CDSFL_GATE_CEILING_FLOOR",
+                         str(_DEFAULT_GATE_CEILING_FLOOR_MIB))),
+    _DEFAULT_GATE_CEILING_FLOOR_MIB)
+
+
+def gate_ceiling(derived_mib: float, floor_mib: float = None) -> float:
+    """The ceiling the watchdog enforces: the derived one, never below the floor."""
+    return max(derived_mib, GATE_CEILING_FLOOR_MIB if floor_mib is None else floor_mib)
+
+
+def floor_fits_machine(hw_mib: float, wired_mib: float, floor_mib: float = None) -> bool:
+    """True when the floor, his reserve and the kernel's wired pages fit in RAM."""
+    f = GATE_CEILING_FLOOR_MIB if floor_mib is None else floor_mib
+    return f + FOUNDER_RESERVE_MIB + wired_mib <= hw_mib
+
+
+def machine_mib() -> tuple:
+    """(hw.memsize, wired) in MiB. wired moved by a factor of 1.056 over the
+    same 90 s in which free + inactive moved by 1.631."""
+    hw = int(subprocess.run(["sysctl", "-n", "hw.memsize"], capture_output=True,
+                            text=True).stdout) / 1048576.0
+    out = subprocess.run(["vm_stat"], capture_output=True, text=True).stdout
+    psz = int(re.search(r"page size of (\d+) bytes", out).group(1))
+    wired = int(re.search(r"Pages wired down:\s+(\d+)", out).group(1))
+    return hw, wired * psz / 1048576.0
+
+
 def chunk_size_for_peak(n_files: int, observed_peak_mib: float,
                         cap_mib: float) -> int:
     """Shrink the NEXT chunk from the peak the LAST one actually reached.
@@ -269,7 +382,39 @@ OBSERVED_HEALTHY_MAX_MIB = float(os.environ.get("CDSFL_HEALTHY_MAX", "971.9"))
 OBSERVED_AT_CHUNK = float(os.environ.get("CDSFL_HEALTHY_AT_CHUNK", "12"))
 
 TOKEN = re.compile(r"(\d[\d,]*)\s+(failed|passed|skipped|xfailed|xpassed|error|errors|deselected)")
+#: ★ `peak memory footprint` IS THE PARENT'S OWN HIGH-WATER AND IS BLIND TO
+#: CHILDREN. Measured 2026-12-10 by
+#: `scripts/which_peak_field_sees_the_children_2026-12-10.py`, 4 runs: a child
+#: holding 600 MiB moved this field by -0.14, +0.06, +0.14 and +0.19 MiB, a
+#: share of the child's allocation between -0.000234 and +0.000313. It matters
+#: because 151 of 373 board files spawn subprocesses, 0.404826, Wilson
+#: [0.356227, 0.455365], so on about 2 files in 5 the field that drives the
+#: chunk shrink cannot see where the memory went.
 PEAK  = re.compile(r"(\d+)\s+peak memory footprint")
+#: ★ AND THE FIELD THAT DOES SEE THEM IS PRINTED IN THE SAME OUTPUT, UNUSED
+#: UNTIL NOW. `/usr/bin/time` accumulates `RUSAGE_CHILDREN` over waited-for
+#: descendants, so this moved by +197.3 to +490.3 MiB for the same 600 MiB
+#: child across those runs. It UNDER-reads, variably -- 0.329 to 0.817 of the
+#: allocation -- because the macOS compressor takes the child's pages out of
+#: its resident set, so it is not a substitute for the footprint either.
+#:
+#: ★ AND NEITHER FIELD IS "THE PEAK", which the `fable` seat corrected on
+#: 2026-12-11: max rss is a PER-PROCESS high-water accumulated over
+#: waited-for children, so it over-counts clean mapped pages shared
+#: between them and under-counts compressed ones. `max` of the 2 remains
+#: admissible because the only consumer is ADVISORY -- a breach warning
+#: and a suggested chunk size, never a kill -- but the result must be
+#: called the DEMAND figure and not the peak.
+#: NEITHER FIELD DOMINATES THE OTHER, which is what decides the repair. This
+#: repository holds a committed case running the other way:
+#: `scripts/which_of_his_routing_clauses_are_unbuilt_2026-11-10.py:118-119`
+#: records footprint 7566.7 MiB against max rss 1992.6 MiB, a factor of 3.7974,
+#: because the footprint counts compressed and swapped pages that a resident
+#: set does not. So `max` of the 2 is taken: it is >= either, so the shrink can
+#: only shrink MORE and the breach warning can only fire MORE OFTEN. It cannot
+#: weaken the gate, which is what makes it admissible without a second
+#: measurement under `additive-standard`.
+MAXRSS = re.compile(r"(\d+)\s+maximum resident set size")
 #: A short-summary line naming ONE failing item. `-q` prints these above the
 #: counted tail, so they are available and were simply being discarded.
 _FAILNAME = re.compile(r"^(FAILED|ERROR)\s+\S")
@@ -291,17 +436,60 @@ _FAILNAME = re.compile(r"^(FAILED|ERROR)\s+\S")
 #: write_bytes, unlink, mkdir, makedirs, remove, rename, copy, copy2, move,
 #: rmtree -- and `open` is NOT among them. Measured over all 893 swept scripts,
 #: exactly 1 file fell through that hole, and it was this one.
-#: ★ AND THE DEFAULT IS THE SYSTEM TEMP DIRECTORY, NOT THE WORKING DIRECTORY.
-#: A first version of this repair defaulted to `pathlib.Path.cwd()`, which is
-#: the repository root in ordinary use, and `suite_chunked_failures.log` matches
-#: no rule in `.gitignore` -- so a plain run would still have left an untracked
-#: file in the tree. The same defect in a milder form, caught by asking
-#: `git check-ignore` rather than by assuming. `CDSFL_CHUNK_LOGDIR` overrides it
-#: when the log should sit beside a run's other output.
+#: ★ AND THE DEFAULT IS `.cdsfl_tmp`, NOT THE WORKING DIRECTORY, where an earlier
+#: version left an untracked file in the tree: git ignores `.cdsfl_tmp`. It was the
+#: system temporary folder until 2026-12-23, and a restart empties that one, so a power
+#: cut in a run of hours lost its place. The same folder as `suite_record.progress_dir`;
+#: `CDSFL_CHUNK_LOGDIR` moves all of it.
 FAILLOG_DIR = pathlib.Path(
-    os.environ.get("CDSFL_CHUNK_LOGDIR") or tempfile.gettempdir())
+    os.environ.get("CDSFL_CHUNK_LOGDIR") or REPO / ".cdsfl_tmp")
 FAILLOG_PATH = FAILLOG_DIR / "suite_chunked_failures.log"
 _FAILLOG = None
+
+
+_STATE: dict = {}
+
+
+def say_where(state: str = "", **more) -> None:
+    """Write down where this run is, for the Stop hook `hooks/cy_monitor_gate.py`, which
+    keeps the session from going idle until the run says `finished`.
+
+    WHY, 2026-12-23. The runner exits when it pauses at a failing chunk, so the hook saw
+    nothing running and let the session stop with the repair still to do: 2 of 2 tried.
+    A killed run cannot say so itself, and is known by a state that is not `finished`
+    under a process that is gone. With no `state` this only repeats the last one, at most
+    once a minute, so a run that has stopped speaking can be told from a working one.
+    Re-checking a chunk by number says nothing: the run it belongs to is still paused.
+    """
+    now = time.time()
+    if _ONLY or not (state or _STATE) or (
+            not state and now - _STATE["written_at"] < 60):
+        return
+    _STATE.update(more, state=state or _STATE["state"], written_at=now,
+                  pid=os.getpid(), log=str(OUT))
+    p = FAILLOG_DIR / "cy_run" / "cy_pulse.json"
+    try:
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.with_suffix(".new").write_text(json.dumps(_STATE), encoding="utf-8")
+        p.with_suffix(".new").replace(p)
+    except OSError as exc:
+        print(f"[cy] could not write down where this run is: {exc}", file=sys.stderr)
+
+
+def same_run(how: str, listfile="") -> str:
+    """The command for this same run again: its own list and chunk size, and `how`.
+
+    The advice at a pause left both out until 2026-12-23, so copied from a board at 6
+    files a chunk it started the full suite at the default size, where nothing is known
+    to have passed.
+    """
+    keep = {k: v for k, v in os.environ.items() if k.startswith("CDSFL_CHUNK")
+            and k not in ("CDSFL_CHUNK_ONLY", "CDSFL_CHUNK_START")}
+    keep.update(CDSFL_CHUNK=CHUNK, CDSFL_CHUNK_STOP_ON_FAIL=1)
+    if listfile:
+        keep["CDSFL_CHUNK_FILES"] = listfile
+    return " ".join([*(f"{k}={shlex.quote(str(v))}" for k, v in sorted(keep.items())),
+                     how, "python3 scripts/chunked_suite_2026-11-30.py"])
 
 
 def faillog():
@@ -374,7 +562,7 @@ try:                                                    # pragma: no cover
     from suite_record import (COMPLETE_SENTINEL,        # noqa: PLC0415
                               PARTIAL_SENTINEL,
                               GitUnavailable, append_coverage,
-                              coverage_gap, coverage_missing,
+                              chunks_to_run, coverage_gap,
                               population_digest,
                               source_digest, stitched_counts)
 except ImportError:                                     # pragma: no cover
@@ -395,12 +583,11 @@ except ImportError:                                     # pragma: no cover
         return ("suite_record could not be imported, so no coverage ledger "
                 "could be read: this run speaks only for the chunks it ran")
 
-    def coverage_missing(**_kw):                        # noqa: ARG001
-        #: FAIL CLOSED LIKE ITS SIBLING: with no ledger reader NOTHING is known
-        #: to be covered, so every chunk is reported missing. The consequence is
-        #: that an `auto` resume downgrades to a full sweep, which is the honest
-        #: answer -- a resume cannot be recordable when no record can be read.
-        return list(range(1, int(_kw.get("n_chunks", 0) or 0) + 1)), [], []
+    def chunks_to_run(*, start, n_chunks, **_kw):       # noqa: ARG001
+        #: FAIL CLOSED LIKE ITS SIBLING: with no ledger reader nothing is known
+        #: to have passed, so every chunk is run.
+        start = start if 1 <= start <= n_chunks else 1
+        return [*range(start, n_chunks + 1), *range(1, start)]
 
     def population_digest(_paths):
         return "unknown"
@@ -413,6 +600,17 @@ except ImportError:                                     # pragma: no cover
 
     def stitched_counts(**_kw):                         # noqa: ARG001
         return {}, 0, 0.0
+
+
+def _in_order(nums) -> str:
+    """`10-64, 1-9`: the running order as a reader would say it."""
+    out: list = []
+    for n in nums:
+        if out and n == out[-1][1] + 1:
+            out[-1][1] = n
+        else:
+            out.append([n, n])
+    return ", ".join(str(a) if a == b else f"{a}-{b}" for a, b in out)
 
 
 def aggregate_lines(parts: str, total_el: float, n_runs: int, *,
@@ -542,6 +740,38 @@ def red_for_exit(leg_red: int, stitched: dict | None) -> int:
     return max(leg, red_of(stitched))
 
 
+def leave_board_record(files, *, partial: bool, red: int, unknown: bool,
+                       passed: int, seconds: float) -> str:
+    """Leave the BOARD's own record behind, and say in 1 line what was done.
+
+    Before 2026-12-23 a green board left nothing a start check could read. This writes
+    `bench/board_budget.BOARD_RECORD` and NEVER the suite's record; a full-suite run
+    does not come here at all (his ruling of 2026-12-09: neither stands in for the
+    other). A red or unfinished chunk writes a RED record at once, so an earlier green
+    on the same files cannot outlive it. A clean leg that covered only part of the
+    board says nothing either way and leaves the record alone.
+    """
+    if partial and not (red or unknown):
+        return "board record: left as it was, because only part of the board ran"
+    try:
+        import importlib.util                                      # noqa: PLC0415
+        spec = importlib.util.spec_from_file_location(
+            "_board_budget_for_record", REPO / "bench" / "board_budget.py")
+        bb = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(bb)
+        if set(bb.board_files()) - set(files):
+            return "board record: none, because these files are not the whole board"
+        bad = bool(red or unknown)
+        bb.record_board(files, passed=passed, failed=red, exit_code=int(bad),
+                        seconds=round(seconds, 2))
+        return (f"board record: {'RED' if bad else 'GREEN'} over {len(files)} "
+                f"file(s) -> {bb.BOARD_RECORD}")
+    except Exception as exc:                                       # noqa: BLE001
+        #: The record is evidence for a LATER decision. Failing to leave it must not
+        #: change this run's own verdict, and a missing record refuses a start.
+        return f"board record: NOT written ({type(exc).__name__}: {exc})"
+
+
 def run_exit_code(*, red: int, aborted, membound, hung, partial: bool) -> int:
     """This leg's exit code. 0 ONLY for a COMPLETE, all-green sweep.
 
@@ -579,51 +809,6 @@ def run_exit_code(*, red: int, aborted, membound, hung, partial: bool) -> int:
         return 1
     return 0 if (red == 0 and not aborted and not membound
                  and not hung) else 1
-
-
-def resume_is_recordable(*, start: int, missing, unknown) -> tuple:
-    """(can a leg starting at `start` yield a RECORDABLE sweep, why not).
-
-    ★ THE 4TH PRE-B20 BOARD SPENT 6743.78 s = 1.87 h ESTABLISHING THAT IT
-    CANNOT, 2026-12-08. `auto` resolved to chunk 10 from the 3rd board's
-    failure log, ran chunks 10 to 64 and every one was green -- 4532 passed,
-    19 skipped, 1 xfailed, 0 failed -- and the recorder then refused the whole
-    thing, correctly: chunks 1 to 9 were banked at the PREVIOUS source digest,
-    and the repair that unblocked chunk 10 is itself a source change.
-
-    `run_exit_code`'s docstring NAMED THIS EXACT ROUTE already and treats it as
-    a reason the exit code must be 1, which it was. So the exit code was right
-    and the hour was still spent: nothing consulted the coverage ledger BEFORE
-    the sweep, where the same verdict is available for the cost of 1 read.
-
-    A LEG CANNOT COVER WHAT IT WILL NOT RUN, which is the whole predicate. Any
-    chunk below `start` that has no known outcome AT THE CURRENT DIGEST stays
-    uncovered when this leg finishes, so the sweep is unrecordable from the
-    outset. Where the digest has NOT moved, those chunks are covered and the
-    resume is kept -- so this narrows `auto` rather than removing it.
-
-    PER-CHUNK INVALIDATION IS NOT THE ALTERNATIVE, and that was measured rather
-    than assumed: `scripts/can_a_resumed_suite_be_recorded_2026-12-06.py`
-    reports it would spare 21 of 170 chunks, because 149 of 170 = 0.876471,
-    Wilson [0.818536, 0.917767], hold a guard that builds its subject set at
-    runtime, so no diff can say which are unaffected.
-
-    THE SAFE DIRECTION IS DOWNWARD. A wrong True spends a sweep that cannot be
-    recorded, which is today's behaviour. A wrong False spends a full sweep that
-    CAN be recorded. Only the first loses the result, so the predicate is
-    allowed to be conservative and is not allowed to be optimistic.
-    """
-    stale = sorted({int(i) for i in list(missing) + list(unknown)
-                    if int(i) < int(start)})
-    if not stale:
-        return True, ""
-    return False, (
-        f"{len(stale)} chunk(s) below the resume point have no known outcome "
-        f"at the CURRENT source digest: {stale[0]}"
-        + (f"-{stale[-1]}" if len(stale) > 1 else "")
-        + f". A leg starting at {start} will not run them, so the sweep could "
-          f"not be recorded however green it came back. Sweeping from 1 "
-          f"instead.")
 
 
 def current_digest() -> str | None:
@@ -836,6 +1021,285 @@ def group_rss_mib(pgid: int) -> float:
     return tot / 1024.0
 
 
+#: ★ THE COMMITMENT INSTRUMENT, 2026-12-10 (`fable` seat, round
+#: `batch_the_gate_is_the_blocker_2026-12-10`). Summed `ps rss` is wrong in BOTH
+#: directions and that is measured against a CONSTRUCTED answer, not against a
+#: third instrument: `scripts/memory_instrument_known_answer_2026-12-10.py` has
+#: each child hold a known 120 MiB. For private anonymous memory, on a machine
+#: at vm pressure level 2, summed rss reported 13.6 MiB per child (error
+#: -114.5 MiB: the pages were compressed or swapped, and rss counts neither).
+#: For ONE file mapped read-only by every child it reported 136.6 MiB per child
+#: (error +128.6 MiB: a shared page is charged to every mapper). Summed
+#: `ri_phys_footprint` read 130.4 and 7.9 against truths of 127.8 and 7.8.
+#: So rss goes BLIND exactly when the machine is loaded, which is when the
+#: watchdog is needed. `ri_phys_footprint` is the kernel ledger jetsam and
+#: Activity Monitor's "Memory" column use: private dirty + compressed + swapped.
+#: It is read through libproc, so it also removes 1 `ps` fork per poll, and `ps`
+#: is setuid and refused inside a sandbox, where the rss watchdog reads 0.0.
+_RUSAGE_INFO_V4 = 4
+_RI_PHYS_FOOTPRINT_WORD = 2 + 7   # 16-byte ri_uuid, then the 8th uint64
+#: ★ THE KERNEL HIGH-WATER, fix-list item 19, added 2026-12-15. Word 30 of
+#: rusage_info_v4 is `ri_lifetime_max_phys_footprint`. VERIFIED ON 2 ROUTES
+#: before it was used, because a wrong offset reads a neighbouring field and
+#: silently returns a plausible number:
+#:   1. LAYOUT. Parsing `struct rusage_info_v4` out of the SDK header and
+#:      counting uint64 words puts ri_phys_footprint at 9 -- which reproduces
+#:      the constant above -- ri_lifetime_max_phys_footprint at 30 and
+#:      ri_interval_max_phys_footprint at 35, in a 37-word struct. The buffer
+#:      below is already 64 words, so nothing needs resizing.
+#:   2. BEHAVIOUR. mmap 260 MiB, touch every page, then munmap: the CURRENT
+#:      footprint fell 260.2 MiB back to 8.095 MiB while word 30 RETAINED
+#:      268.252 MiB. A poll landing after the release sees 8.1 MiB and misses
+#:      a 268.3 MiB peak -- this defect, reproduced in miniature.
+#: A first behavioural attempt using bytearray/del showed no fall at all,
+#: because the Python allocator holds freed pages; it discriminated nothing and
+#: is recorded so the weaker test is not repeated.
+_RI_LIFETIME_MAX_FOOTPRINT_WORD = 30
+
+
+def _libproc():
+    """libproc handle, or None off Darwin. Cached on the function object."""
+    if not hasattr(_libproc, "h"):
+        try:
+            import ctypes
+            _libproc.h = ctypes.CDLL("/usr/lib/libproc.dylib", use_errno=True)
+        except OSError:
+            _libproc.h = None
+    return _libproc.h
+
+
+def _group_pids(pgid: int):
+    """Pids in the process group, or None where libproc or the group is absent."""
+    lib = _libproc()
+    if lib is None:
+        return None
+    import ctypes
+    pids = (ctypes.c_int * 4096)()
+    n = lib.proc_listpgrppids(int(pgid), ctypes.byref(pids), ctypes.sizeof(pids))
+    return [p for p in pids[:n] if p > 0] if n > 0 else None
+
+
+def _pids_footprint_mib(pids, lifetime: bool = False):
+    """Summed footprint of `pids` in MiB, or None when none could be read.
+
+    `lifetime` sums each process's own kernel high-water instead; it takes the
+    max of the 2 fields so it can never read BELOW the current footprint.
+    """
+    lib = _libproc()
+    if lib is None:
+        return None
+    import ctypes
+    tot, seen, buf = 0, 0, (ctypes.c_uint64 * 64)()
+    for pid in pids:
+        if lib.proc_pid_rusage(int(pid), _RUSAGE_INFO_V4, ctypes.byref(buf)) == 0:
+            tot += max(buf[_RI_PHYS_FOOTPRINT_WORD],
+                       buf[_RI_LIFETIME_MAX_FOOTPRINT_WORD] if lifetime else 0)
+            seen += 1
+    return tot / 1048576.0 if seen else None
+
+
+def group_footprint_mib(pgid: int):
+    """Summed ri_phys_footprint of every process in the group, in MiB.
+
+    Returns None -- NOT 0.0 -- when libproc is absent or the group cannot be
+    listed, so a caller can tell "no instrument" from "no memory" and fall back
+    to `group_rss_mib` instead of watching a constant zero.
+    """
+    pids = _group_pids(pgid)
+    return None if pids is None else _pids_footprint_mib(pids)
+
+
+def group_lifetime_max_mib(pgid: int):
+    """Summed per-process kernel high-water of the group, in MiB, or None.
+
+    ★ IT IS AN UPPER BOUND, NOT THE PEAK, AND THAT IS WHY IT ONLY DETECTS.
+    Each member reports the maximum IT ever reached; the maxima need not have
+    been simultaneous, so the sum can exceed any moment that actually occurred.
+    An upper bound cannot produce a FALSE NEGATIVE, which makes it sound for a
+    breach RECORD and unsound for a kill.
+
+    ★ AND IT IS NOT TOTALLY SPIKE-PROOF EITHER, stated rather than overclaimed:
+    the group is re-listed on every call, so a member that has already EXITED is
+    absent from the sum and its high-water leaves with it. A spike inside a
+    short-lived child is still invisible. What this closes is the spike in a
+    process that is still alive at the next poll, which is the case the 14
+    recorded breaches came from.
+
+    Separate from `group_footprint_mib` deliberately: that function's float
+    return is pinned by a board guard that monkeypatches it to a lambda and
+    asserts an exact equality, so widening it to a tuple would redden a guard
+    that is right about what it was written for.
+    """
+    pids = _group_pids(pgid)
+    return None if pids is None else _pids_footprint_mib(pids, lifetime=True)
+
+
+def group_demand_mib(pgid: int) -> tuple:
+    """(MiB, instrument name): footprint where it can be read, else summed rss.
+
+    THE FALLBACK KEEPS `group_rss_mib` REACHED: nothing is removed, and a host
+    without libproc is watched exactly as it was before.
+    """
+    fp = group_footprint_mib(pgid)
+    if fp is not None:
+        return fp, "ri_phys_footprint"
+    return group_rss_mib(pgid), "ps rss"
+
+
+def peak_demand(res: dict) -> float:
+    """The peak figure a post-hoc check should use: max(parent, children).
+
+    ★ A DEFENSIVE READ ON PURPOSE. Committed test doubles supply only
+    `peak_mib` -- see
+    `bench/tests/test_a_partial_suite_cannot_be_recorded_2026-11-30.py:2122` --
+    so demanding the new key would break a correct repair on a stale fixture,
+    which this project records as
+    `a stale test double makes a correct repair look broken`. Falling back to
+    `peak_mib` reproduces the OLD behaviour exactly, so an old caller is never
+    made worse.
+    """
+    if "peak_demand_mib" in res:
+        return float(res["peak_demand_mib"])
+    return max(float(res.get("peak_mib", 0.0)),
+               float(res.get("peak_children_mib", 0.0)))
+
+
+def breach_report(res: dict, cap_mib: float, n_files: int) -> tuple:
+    """(exceeded, demand_mib, suggested_chunk, source) for the post-hoc check.
+
+    ★ A SEAM, ADDED 2026-12-10 BECAUSE 2 STRUCTURAL GUARDS LOST TO 1 TRIVIAL
+    REVERSION. The decision lived inline in `main`'s chunk loop, so the only
+    available checks were AST ones, and both were satisfied by the reversion
+    that put the parent-only field back:
+      * a membership check on main()'s called names passed, because
+        `peak_demand` is also called at `peaks.append(peak_demand(res))` -- a
+        DIFFERENT call site than the one the test protected;
+      * a check that no `ast.Compare` names `res["peak_mib"]` passed, because
+        the reversion assigns it to a local first and compares the local.
+    Extracting the decision makes it DRIVABLE, which is this project's own
+    `a seam makes an unrunnable test runnable`. Behaviour is unchanged.
+    """
+    demand = peak_demand(res)
+    if demand <= cap_mib:
+        return False, demand, n_files, ""
+    source = ("the parent footprint"
+              if demand == float(res.get("peak_mib", 0.0))
+              else "max rss including children")
+    return True, demand, chunk_size_for_peak(n_files, demand, cap_mib), source
+
+
+#: ★ A PROGRAM THAT LEAVES THE CHUNK'S GROUP, fix-list item 19, 2026-12-23.
+#: Everything above reads 1 process group and the kill reaches 1 process group.
+#: A test that starts a program with `start_new_session=True` puts it in a group
+#: of its own, so its memory was in NEITHER sum and it outlived the kill. The
+#: `fable` seat measured 207.9 MiB held by such a program and read as 8.8 MiB
+#: (round `joint_the_class_and_the_sanity_question_2026-12-15`). That is the
+#: failure this watchdog exists to prevent, invisible at the only surface that
+#: could show it: the machine fills up and the log says nothing is wrong.
+#:
+#: 3 ROUTES, COMPOSED ON A MEASUREMENT. The seat's `--self-check`, re-run here
+#: before adoption, builds 7 real process trees. What each route sees BY
+#: CONSTRUCTION: group 3, parent 4, token 3, all together 6; dropping any 1
+#: leaves 5. The 7th, a daemon started with a scrubbed environment, is seen only
+#: if a poll lands before its parent exits. Darwin has no subreaper, so nothing
+#: in user space closes that one, and it is stated rather than hidden.
+CHUNK_TOKEN_VAR = "CDSFL_CHUNK_TOKEN"
+
+
+def process_table():
+    """{pid: (ppid, pgid, start)} for every readable process, or None.
+
+    None means NO INSTRUMENT and must not be read as an empty table. `start` is
+    in microseconds; with the pid it is the identity, because pids are reused.
+    """
+    lib = _libproc()
+    if lib is None:
+        return None
+    import ctypes
+    n = lib.proc_listallpids(None, 0)
+    if n <= 0:
+        return None
+    pids = (ctypes.c_int * (n + 256))()
+    n = lib.proc_listallpids(pids, ctypes.sizeof(pids))
+    #: `struct proc_bsdinfo`, 136 bytes: pid, ppid and pgid are uint32 words 3,
+    #: 4 and 25; start seconds and microseconds are uint64 words 15 and 16.
+    out, w = {}, (ctypes.c_uint32 * 34)()
+    for pid in pids[:max(n, 0)]:
+        if pid > 0 and lib.proc_pidinfo(pid, 3, ctypes.c_uint64(0),
+                                        ctypes.byref(w), 136) == 136:
+            q = ctypes.cast(w, ctypes.POINTER(ctypes.c_uint64))
+            out[pid] = (w[4], w[25], q[15] * 1_000_000 + q[16])
+    return out or None
+
+
+def carries_token(pid: int, token: str):
+    """True/False if `pid` was started with this chunk's token, None if unreadable."""
+    import ctypes
+    libc = ctypes.CDLL(None, use_errno=True)
+    mib = (ctypes.c_int * 3)(1, 49, pid)            # CTL_KERN, KERN_PROCARGS2
+    size = ctypes.c_size_t(1 << 20)
+    buf = ctypes.create_string_buffer(size.value)
+    if libc.sysctl(mib, 3, buf, ctypes.byref(size), None, ctypes.c_size_t(0)) != 0:
+        return None
+    return token.encode() in buf.raw[:size.value]
+
+
+class Lineage:
+    """Every process a chunk started, remembered after it leaves the group."""
+
+    def __init__(self, root: int, token: str):
+        self.root, self.token = root, token
+        self.known: dict = {}        # (pid, start) -> True
+        self._judged: set = set()    # identities whose token has been read
+        self._floor = int(time.time() * 1_000_000) - 2_000_000
+
+    def alive(self) -> dict:
+        """{pid: pgid} of every remembered process still running."""
+        t = process_table()
+        if t is None:
+            return {}
+        now = {(pid, st): (ppid, pgid) for pid, (ppid, pgid, st) in t.items()}
+        for idn, (_, pgid) in now.items():
+            if pgid == self.root:
+                self.known[idn] = True
+            elif idn[1] >= self._floor and idn not in self._judged:
+                self._judged.add(idn)
+                if carries_token(idn[0], self.token):
+                    self.known[idn] = True
+        grew = True
+        while grew:
+            parents = {pid for pid, st in self.known if (pid, st) in now}
+            new = [i for i, (ppid, _) in now.items()
+                   if ppid in parents and i not in self.known]
+            self.known.update(dict.fromkeys(new, True))
+            grew = bool(new)
+        return {pid: now[(pid, st)][1] for pid, st in self.known if (pid, st) in now}
+
+    def escaped(self) -> list:
+        """Remembered, running, and outside the chunk's own group."""
+        return [pid for pid, pgid in self.alive().items() if pgid != self.root]
+
+    def reap(self) -> list:
+        """Stop everything this chunk started; return what had to be stopped.
+
+        Only ever signals an identity this chunk is known to have started, so a
+        recycled pid or somebody else's program cannot be hit.
+        """
+        stopped = []
+        for _ in range(3):           # a process may start another while dying
+            left = sorted(self.alive())
+            if not left:
+                break
+            for pid in left:
+                try:
+                    os.kill(pid, signal.SIGKILL)
+                    stopped.append(pid)
+                except (ProcessLookupError, PermissionError):
+                    pass
+            time.sleep(0.1)
+        return sorted(set(stopped))
+
+
 def run_files(files: list[str], cap_mib: float, cap_s: float) -> dict:
     """One real pytest invocation under an RSS watchdog AND a wall-clock cap.
 
@@ -865,17 +1329,35 @@ def run_files(files: list[str], cap_mib: float, cap_s: float) -> dict:
     """
     out_path = pathlib.Path(tempfile.mkdtemp(prefix="cdsfl_chunk_")) / "out.txt"
     cmd = ["/usr/bin/time", "-l", sys.executable, "-m", "pytest", "-q", "--no-header", *files]
+    token = uuid.uuid4().hex
+    #: CHAINED, not replaced: a board test that calls this function starts a
+    #: chunk inside a chunk, and the outer one must still recognise its own.
+    chained = ":".join(filter(None, [os.environ.get(CHUNK_TOKEN_VAR), token]))
     with out_path.open("w", encoding="utf-8", errors="replace") as fh:
         p = subprocess.Popen(cmd, stdout=fh, stderr=subprocess.STDOUT,
-                             env=child_env(),
+                             env={**child_env(), CHUNK_TOKEN_VAR: chained},
                              cwd=str(REPO), start_new_session=True)
         pgid = os.getpgid(p.pid)
+        lineage, escaped_max = Lineage(pgid, token), 0.0
         watched, breached, timed_out = 0.0, False, False
+        #: fix-list item 19: the kernel high-water, tracked beside the poll so a
+        #: spike BETWEEN polls is recorded even though it fires no kill.
+        lifetime_max = 0.0
+        instrument = "none (exited before the first poll)"
         started = time.time()
         while p.poll() is None:
-            r = group_rss_mib(pgid)
+            r, instrument = group_demand_mib(pgid)
+            out_of_group = lineage.escaped()
+            esc = _pids_footprint_mib(out_of_group) or 0.0
+            escaped_max = max(escaped_max, esc)
+            r += esc
             if r > watched:
                 watched = r
+            hw = group_lifetime_max_mib(pgid)
+            if hw is not None:
+                hw += _pids_footprint_mib(out_of_group, lifetime=True) or 0.0
+                if hw > lifetime_max:
+                    lifetime_max = hw
             if r > cap_mib or (time.time() - started) > cap_s:
                 breached = r > cap_mib
                 timed_out = not breached
@@ -884,18 +1366,53 @@ def run_files(files: list[str], cap_mib: float, cap_s: float) -> dict:
                 except ProcessLookupError:
                     pass
                 break
+            say_where()
             time.sleep(POLL_S)
         p.wait()
+        #: AFTER EVERY CHUNK, passed or not: a program left running by a green
+        #: chunk holds its memory through every later one.
+        left_behind = lineage.reap()
     out = out_path.read_text(encoding="utf-8", errors="replace")
     try:
         shutil.rmtree(out_path.parent)
     except OSError:
         pass
     pm = PEAK.search(out)
+    rm = MAXRSS.search(out)
+    _parent = int(pm.group(1)) / 1048576.0 if pm else 0.0
+    _group = int(rm.group(1)) / 1048576.0 if rm else 0.0
     return {"rc": p.returncode, "out": out, "breached": breached,
             "timed_out": timed_out,
-            "peak_mib": int(pm.group(1)) / 1048576.0 if pm else 0.0,
-            "watched_max_mib": watched}
+            #: RETAINED with its original meaning: the PARENT's own footprint.
+            "peak_mib": _parent,
+            #: NEW: max rss as /usr/bin/time accumulates it over waited-for
+            #: children. Named for what it is, not for what it is hoped to be.
+            "peak_children_mib": _group,
+            #: NEW: what the post-hoc check should compare against. max of the 2,
+            #: so it is never below either and can never weaken a decision.
+            "peak_demand_mib": max(_parent, _group),
+            "watched_max_mib": watched, "instrument": instrument,
+            #: fix-list item 19: the most held at once by programs that left the
+            #: chunk's group, and the ones still running when it ended.
+            "escaped_max_mib": escaped_max, "left_behind": left_behind,
+            #: fix-list item 19. An UPPER BOUND on the group's peak, so it can
+            #: never miss a breach; it can over-report one, which is why it
+            #: records and does not kill.
+            "lifetime_max_mib": lifetime_max,
+            #: the ceiling this chunk was judged against, carried so a
+            #: caller can report it. Added after ruff caught F821: the
+            #: first version of the missed-breach report read `cap_mib`
+            #: from an enclosing scope that does not have it, so it
+            #: would have raised NameError at the exact moment it had
+            #: something to say.
+            "cap_mib": cap_mib,
+            #: ★ THE WHOLE POINT: a ceiling crossing the POLL never saw. Before
+            #: this, 14 such crossings were found weeks later by reading board
+            #: logs -- peaks to 1846.8 MiB against ceilings from 806.9 MiB --
+            #: and every kill count in the record was therefore an accurate
+            #: count of KILLS and a LOWER BOUND on BREACHES. It now says so at
+            #: the moment it happens.
+            "missed_breach": bool(lifetime_max > cap_mib and not breached)}
 
 
 #: ★ A pytest `--durations` ROW, and the pattern is the READER'S, not a second
@@ -919,13 +1436,10 @@ _DURATION_ROW = re.compile(r"^\s*([\d.]+)s\s+(setup|call|teardown)\s+(\S+)\s*$")
 
 
 def durations_path() -> pathlib.Path:
-    """Where the per-guard table lands. Same directory as the failure log, and
-    `CDSFL_CHUNK_LOGDIR` moves all 3 together -- a 4th convention would be a 4th
-    thing to keep in step."""
-    d = os.environ.get("CDSFL_CHUNK_LOGDIR") or tempfile.gettempdir()
-    return pathlib.Path(d) / ("board_durations_"
-                              + time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
-                              + ".log")
+    """Where the per-guard table lands: with the run. 2 scripts read the newest
+    `.cdsfl_tmp/board_durations_*` as a WHOLE board, and 1 re-checked chunk is not one."""
+    stamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
+    return FAILLOG_DIR / "cy_run" / f"board_durations_{stamp}.log"
 
 
 def summarise(out: str) -> str:
@@ -934,8 +1448,8 @@ def summarise(out: str) -> str:
 
 
 def main() -> int:
-    #: `START` is reassigned below when an `auto` resume is shown unrecordable
-    #: before any chunk runs. The `global` is the pattern `faillog()` already
+    #: `START` is reassigned below when an `auto` position is settled, before any
+    #: chunk runs. The `global` is the pattern `faillog()` already
     #: uses in this module; the alternative was threading an effective start
     #: through the 4 later sites that read it.
     global START
@@ -962,6 +1476,19 @@ def main() -> int:
     #: tighter -- nothing is loosened, which is what `additive-standard` requires.
     _quota_cap = founder_quota_ceiling(head)
     cap = min(RSS_FRACTION * head, _quota_cap)
+    _derived_cap = cap
+    cap = gate_ceiling(_derived_cap)
+    _hw, _wired = machine_mib()
+    if not floor_fits_machine(_hw, _wired):
+        print(f"REFUSING TO START: the ceiling floor {GATE_CEILING_FLOOR_MIB:.1f} MiB plus his "
+              f"reserve {FOUNDER_RESERVE_MIB:.1f} MiB plus wired {_wired:.1f} MiB exceeds "
+              f"hw.memsize {_hw:.1f} MiB. Lower CDSFL_GATE_CEILING_FLOOR or free the machine.",
+              file=sys.stderr)
+        return 2
+    if cap > _derived_cap:
+        print(f"CEILING RAISED TO ITS FLOOR {cap:.1f} MiB: the snapshot-derived "
+              f"{_derived_cap:.1f} MiB is below 2.0 x the heaviest healthy group "
+              f"footprint ({MEASURED_HEAVIEST_GROUP_FOOTPRINT_MIB:.1f} MiB)", flush=True)
     _cap_source = ("his quota (headroom - reserve)" if _quota_cap < RSS_FRACTION * head
                    else f"the {RSS_FRACTION} fraction")
     print(f"CEILING {cap:.1f} MiB, set by {_cap_source}; "
@@ -1012,10 +1539,7 @@ def main() -> int:
     #: expectation and 93.43 min at the live mean of 2499.817568 s. A re-check
     #: of 1 failing chunk is 1 of 31 of the files instead.
     #:
-    #: IT DOES NOT TOUCH THE GATE. `hooks/pre-commit` still runs its own
-    #: monolithic board, which is what LANDS a commit; this chunks the
-    #: VERIFICATION run before it. Chunking the gate itself changes when a live
-    #: gate refuses and goes to a free panel first.
+    #: `hooks/pre-commit` calls this same runner for its own checks.
     _listfile = os.environ.get("CDSFL_CHUNK_FILES", "").strip()
     if _listfile:
         _lp = pathlib.Path(_listfile)
@@ -1105,9 +1629,22 @@ def main() -> int:
               "  DO THIS:        CDSFL_CHUNK_STOP_ON_FAIL=1 python3 "
               + str(pathlib.Path(__file__).name) + "\n"
               "  RE-CHECK 1:     CDSFL_CHUNK_STOP_ON_FAIL=1 CDSFL_CHUNK_ONLY=<n> ...\n"
-              "  RESUME:         CDSFL_CHUNK_STOP_ON_FAIL=1 CDSFL_CHUNK_START=<n> ...\n"
+              "  CARRY ON:       CDSFL_CHUNK_STOP_ON_FAIL=1 CDSFL_CHUNK_START=auto ...\n"
               "  DELIBERATE SWEEP, if you truly want one:\n"
               "                  CDSFL_SWEEP_OK=1 ...", file=sys.stderr)
+        return 2
+    #: ★ IN ORDER BEFORE THE 1ST CHUNK, 2026-12-23. Most tests on record as failing
+    #: said that a file made from other files had not been made again, or that a new
+    #: file broke a written rule, and a run could be hours in when it reached them.
+    #: THE FULL SUITE ONLY: a list of files comes from the commit check or from the
+    #: board's starter, and each of them does this itself. Not for a re-check of
+    #: named chunks, and never between 2 chunks: this is the start of a leg, and the
+    #: position it carries on from is worked out below, on the files as they then are.
+    if not _listfile and not _ONLY and subprocess.run(
+            [sys.executable, str(REPO / "scripts" / "ready_for_a_run_2026-12-23.py")],
+            cwd=REPO).returncode:
+        print("REFUSING TO START: the lines above name what has to be put right "
+              "first. No test has run.", file=sys.stderr)
         return 2
     if _LIMIT:
         files = files[:_LIMIT]
@@ -1117,37 +1654,24 @@ def main() -> int:
     #: identity the 2 populations would stitch into one another.
     _POP = population_digest(files)
 
-    #: ★ DECIDE THE RESUME BEFORE SPENDING THE SWEEP, 2026-12-08. See
-    #: `resume_is_recordable` for the board that paid 1.87 h to find this out.
-    #: It runs HERE and not in the `auto` block at import, because only here is
-    #: the population AUTHORITATIVE: the `auto` block reads `CDSFL_CHUNK_FILES`
-    #: to translate a chunk index, while `files` above has been through the
-    #: existence checks, the sweep refusal and `_LIMIT`. Deriving the digest
-    #: against a different population than the chunks are cut from is exactly
-    #: the mismatch `population_digest` exists to make impossible.
-    #: `_ONLY` IS EXCLUDED DELIBERATELY. With named chunks the run is already
-    #: declared partial and the operator chose the selection, and the 2 controls
-    #: compose badly: `CDSFL_CHUNK_ONLY=3` under an `auto` of 10 currently runs
-    #: NOTHING, because `elif i < START` skips chunk 3. Lowering START would
-    #: quietly start running it. That is arguably an improvement and it is NOT
-    #: this fix, so the selection path is left exactly as it was.
-    if _START_WAS_AUTO and START > 1 and not _ONLY:
-        _dig = current_digest()
-        if _dig is None:
-            print("[cy] resume DISCARDED -> chunk 1: the source digest cannot "
-                  "be determined, so no banked outcome can be matched to this "
-                  "tree.", file=sys.stderr)
-            START = 1
-        else:
-            _miss, _unk, _ = coverage_missing(
-                n_chunks=len(chunks), chunk_size=CHUNK, population=_POP,
-                digest=_dig)
-            _ok, _rwhy = resume_is_recordable(start=START, missing=_miss,
-                                              unknown=_unk)
-            if not _ok:
-                print("[cy] resume DISCARDED -> chunk 1: " + _rwhy,
-                      file=sys.stderr)
-                START = 1
+    #: ★ WHICH CHUNKS THIS LEG RUNS, IN ORDER, SETTLED BEFORE ANY OF THEM RUNS.
+    #: Settled HERE because only here is the list of files final: it has been
+    #: through the existence checks, the sweep refusal and `_LIMIT`.
+    if _ONLY:
+        _order = [i for i in range(1, len(chunks) + 1) if i in _ONLY]
+    elif _START_WAS_AUTO:
+        _from, _fwhy = _resume_chunk()
+        _order = chunks_to_run(start=_from, n_chunks=len(chunks),
+                               chunk_size=CHUNK, population=_POP,
+                               digest=current_digest())
+        START = _order[0] if _order else 1
+        #: NEVER SILENT, so a full run can never be reported as a resume.
+        print(f"[cy] carrying on: {len(_order)} of {len(chunks)} chunk(s) have not "
+              f"passed on the files as they are now"
+              + (f". Order: {_in_order(_order)}" if _order else "")
+              + f"  (last recorded failure: {_fwhy})", file=sys.stderr)
+    else:
+        _order = list(range(START, len(chunks) + 1))
 
     totals: dict[str, int] = {}
     dur_rows: list[str] = []
@@ -1157,13 +1681,14 @@ def main() -> int:
     hung: list[str] = []
     bisected: list[int] = []
     t0 = time.time()
+    OUT.parent.mkdir(parents=True, exist_ok=True)     # a fresh clone has no `.cdsfl_tmp`
     with OUT.open("w") as log:
         def emit(line: str) -> None:
             print(line, flush=True)
             log.write(line + "\n")
             log.flush()
 
-        emit(f"CHUNKED SUITE RUN v2 -- {len(files)} files in {len(chunks)} chunks of {CHUNK}")
+        emit(f"CHUNKED RUN v2 -- {len(files)} files in {len(chunks)} chunks of {CHUNK}")
         emit(f"RSS ceiling {cap:.1f} MiB = {RSS_FRACTION} x {head:.1f} MiB (free+inactive at start)")
         #: ★ THE MULTIPLE IS NAMED FROM THE CODE, NOT TYPED INTO THE MESSAGE.
         #: This line said "4 x" after the multiple had been lowered to 3.0, so a
@@ -1177,7 +1702,12 @@ def main() -> int:
             emit(f"★ PARTIAL RUN -- only chunks {list(_ONLY)} of {len(chunks)}. "
                  f"This is NOT a full-suite record and must never be recorded as one.")
         else:
-            emit(f"resuming at chunk {START} of {len(chunks)}")
+            emit(f"running {len(_order)} of {len(chunks)} chunk(s)"
+                 + (f": {_in_order(_order)}" if _order else
+                    ": every one has already passed on these exact files"))
+        emit("programs that leave a chunk's group: "
+             + ("counted against the ceiling and stopped with it" if process_table()
+                else "NOT COUNTED, the process table cannot be read here"))
         emit("Each block below is ONE real pytest invocation's own tail.")
         emit("")
 
@@ -1185,6 +1715,12 @@ def main() -> int:
             s = time.time()
             res = run_files(group, cap, tcap)
             el = time.time() - s
+            if res.get("escaped_max_mib") or res.get("left_behind"):
+                emit(f"chunk {idx:3d}/{len(chunks)}{'.' * depth}  programs that left "
+                     f"the chunk's own group held up to "
+                     f"{res.get('escaped_max_mib', 0.0):.1f} MiB (counted above the "
+                     f"group's own); {len(res.get('left_behind', []))} still running "
+                     f"at its end, now stopped")
             #: ★ 2 BREACH KINDS, 1 RESPONSE. Memory and wall-clock are different
             #: faults with the same remedy: kill, halve, retry, and name the
             #: single file if it still breaches alone. Keeping them as separate
@@ -1208,6 +1744,13 @@ def main() -> int:
                 emit(f"    HUNG GROUP, {len(group)} file(s), identify with a "
                      f"targeted pass: {' '.join(pathlib.Path(g).name for g in group)}")
                 return
+            if res.get("missed_breach"):
+                emit(f"chunk {idx:3d}/{len(chunks)}{'.' * depth}  "
+                     f"MISSED BREACH: the kernel high-water reached "
+                     f"{res['lifetime_max_mib']:7.1f} MiB against a "
+                     f"{res['cap_mib']:.1f} MiB ceiling while the poll only ever saw "
+                     f"{res['watched_max_mib']:7.1f} MiB, so NO KILL fired. "
+                     f"The figure is an UPPER BOUND over all it started.")
             if res["breached"]:
                 emit(f"chunk {idx:3d}/{len(chunks)}{'.' * depth}  {el:7.1f}s  "
                      f"watched {res['watched_max_mib']:7.1f} MiB  OVER MEMORY "
@@ -1241,7 +1784,7 @@ def main() -> int:
                 for one in group:
                     attempt(idx, [one], depth + 1)
                 return
-            peaks.append(res["peak_mib"])
+            peaks.append(peak_demand(res))
             #: ★ CAPTURE THE PER-GUARD DURATIONS on the SAME seam the failure
             #: names use, and for the same reason: `summarise()` keeps only the
             #: counted tail, so anything not lifted here is lost when the chunk's
@@ -1306,7 +1849,9 @@ def main() -> int:
             for m in TOKEN.finditer(summary):
                 totals[m.group(2)] = totals.get(m.group(2), 0) + int(m.group(1).replace(",", ""))
             emit(f"chunk {idx:3d}/{len(chunks)}{'.' * depth}  {el:7.1f}s  "
-                 f"peak {res['peak_mib']:7.1f} MiB  watched {res['watched_max_mib']:7.1f} MiB  "
+                 f"peak(parent) {res['peak_mib']:7.1f} MiB  "
+                 f"peak(+children) {res.get('peak_children_mib', 0.0):7.1f} MiB  "
+                 f"watched {res['watched_max_mib']:7.1f} MiB  "
                  f"rc={res['rc']}  {summary}")
             #: ★ THE POST-HOC PEAK IS NOW REPORTED AGAINST THE CEILING, AND
             #: `chunk_size_for_peak` FINALLY HAS A CALLER. On 2026-12-01 three
@@ -1322,11 +1867,11 @@ def main() -> int:
             #: shrinks under an affine peak law and can need up to 3 breaches to
             #: settle, so silently re-chunking would hide that. Reporting makes
             #: the breach and the remedy visible, which is the gap that mattered.
-            if res["peak_mib"] > cap:
-                _smaller = chunk_size_for_peak(len(ch), res["peak_mib"], cap)
-                emit(f"  ★ PEAK {res['peak_mib']:.1f} MiB EXCEEDED THE CEILING "
-                     f"{cap:.1f} MiB by {res['peak_mib'] - cap:.1f} MiB. "
-                     f"The live check reads a SAMPLED rss "
+            _over, _demand, _smaller, _src = breach_report(res, cap, len(ch))
+            if _over:
+                emit(f"  ★ PEAK {_demand:.1f} MiB EXCEEDED THE CEILING "
+                     f"{cap:.1f} MiB by {_demand - cap:.1f} MiB, from the "
+                     f"{_src}. The live check reads a SAMPLED figure "
                      f"({res['watched_max_mib']:.1f} MiB here) and cannot see "
                      f"this. For a run of this shape use CDSFL_CHUNK={_smaller} "
                      f"instead of {len(ch)}.")
@@ -1360,6 +1905,12 @@ def main() -> int:
         #:    and 0 run it as a subprocess, so main() is unreachable from a
         #:    guard and this line cannot fire during a board.
         faillog()
+        say_where("running", of=len(chunks))
+        #: the commit check deletes its list when it ends, so a copy is kept
+        if _listfile and not _ONLY:
+            _listfile = FAILLOG_DIR / "cy_run" / "files.txt"
+            _listfile.parent.mkdir(parents=True, exist_ok=True)
+            _listfile.write_text("\n".join(files) + "\n", encoding="utf-8")
         _stopped_at = None
         #: ★ CHUNKS THIS LEG RAN, counted at the TOP LEVEL. `len(peaks)` was
         #: used for this and is inflated by bisection -- `attempt()` recurses
@@ -1367,12 +1918,8 @@ def main() -> int:
         #: reported having run more chunks than it did. CONFIRMED by the
         #: 2026-12-06 adversarial pass.
         _legs_ran = 0
-        for i, ch in enumerate(chunks, 1):
-            if _ONLY:
-                if i not in _ONLY:
-                    continue
-            elif i < START:
-                continue
+        for i in _order:
+            ch = chunks[i - 1]
             _before = (totals.get("failed", 0) + totals.get("error", 0)
                        + totals.get("errors", 0) + len(aborted))
             #: ★ SNAPSHOT THE UNKNOWN LISTS TOO. `aborted`, `hung` and
@@ -1394,6 +1941,7 @@ def main() -> int:
             #: attributable to NEITHER state, which is exactly what `unknown`
             #: means.
             _dig_before = current_digest()
+            say_where("running", chunk=i)
             _t_chunk = time.time()
             attempt(i, ch, 0)
             _el_chunk = time.time() - _t_chunk
@@ -1415,6 +1963,7 @@ def main() -> int:
             #: completeness fails -- which is entry B217 and the recorded lesson
             #: `never edit the tree while a board runs`, enforced rather than
             #: merely stated.
+            _stuck = len(hung) > _snap[1] or len(membound) > _snap[2]
             append_coverage(
                 index=i, n_chunks=len(chunks), chunk_size=CHUNK,
                 population=_POP, digest=_dig_after or "SOURCE-STATE-UNKNOWN",
@@ -1428,18 +1977,31 @@ def main() -> int:
             #: ★ THE PAUSE. Compared BEFORE and AFTER this chunk rather than
             #: against 0, so a resume that starts after an earlier failure does
             #: not stop immediately on a count it inherited.
-            if _STOP_ON_FAIL and _after > _before:
+            #: ★ AND A HANG, A MEMORY KILL OR A CHANGED FILE PAUSES IT TOO, since
+            #: 2026-12-23. All 3 used to be written down and run past. A changed file
+            #: is the dearest: every chunk that passed before it has to run again, so
+            #: the run stops at the 1st instead of finding out at the end.
+            _changed = _straddled and None not in (_dig_before, _dig_after)
+            if _STOP_ON_FAIL and (_after > _before or _stuck or _changed):
                 _stopped_at = i
+                _next = [same_run(f"CDSFL_CHUNK_ONLY={i}", _listfile),
+                         same_run("CDSFL_CHUNK_START=auto", _listfile)]
+                say_where("paused", chunk=i, next=_next)
                 emit("")
                 emit(f"★ PAUSED AT CHUNK {i} of {len(chunks)}: it added "
-                     f"{_after - _before} failure(s)/abort(s). Chunks {i+1} to "
-                     f"{len(chunks)} were NOT run, so this run speaks for "
-                     f"chunks {START if not _ONLY else min(_ONLY)} to {i} only.")
-                emit(f"  the failing identities are in the fail log; fix them, "
-                     f"then re-check THIS chunk alone with "
-                     f"CDSFL_CHUNK_STOP_ON_FAIL=1 CDSFL_CHUNK_ONLY={i}, or "
-                     f"resume the rest with CDSFL_CHUNK_STOP_ON_FAIL=1 "
-                     f"CDSFL_CHUNK_START={i}.")
+                     f"{_after - _before} failure(s)/abort(s)"
+                     + (", hung or ran out of memory" if _stuck else "")
+                     + (", and the project's files CHANGED while it ran: put them "
+                        "back, or every chunk that passed before has to run again"
+                        if _changed else "") + ". "
+                     f"{len(_order) - _order.index(i) - 1} more chunk(s) were "
+                     f"still to come and were not run.")
+                emit("  the failing identities are in the fail log; fix them, "
+                     "then re-check THIS chunk alone, then CARRY ON FROM HERE. It "
+                     "never goes back to chunk 1: the earlier chunks are re-checked "
+                     "once, at the end.")
+                for _cmd in _next:
+                    emit(f"    {_cmd}")
                 #: ★ BOTH COMMANDS CARRY THE FLAG, and this message used to omit
                 #: it: it advised a BARE `CDSFL_CHUNK_START={i}`, which runs from
                 #: i to the LAST chunk without pausing. So the advice recreated
@@ -1571,6 +2133,7 @@ def main() -> int:
         _why = _nodigest or _gap or _trunc
         _partial = bool(_why)
         _parts, _el, _covered = parts, total_el, 0
+        _passed = totals.get("passed", 0)
         if not _partial:
             #: ★ THE DECLARED COUNTS AND DURATION BECOME THE STITCHED ONES.
             #: Without this a final leg of 2 chunks would emit its own
@@ -1600,6 +2163,7 @@ def main() -> int:
             else:
                 _parts = ", ".join(f"{v} {k}" for k, v in sorted(_st.items()))
                 _el = _st_el
+                _passed = _st.get("passed", 0)
                 #: ★ THE EXIT CODE FOLLOWS THE TAIL IT PRINTS. The 2 lines
                 #: above make the declared counts the STITCHED ones; without
                 #: this line the exit code stayed this leg's, so the board
@@ -1612,6 +2176,10 @@ def main() -> int:
                     if _covered != _legs_ran else ""))
         else:
             emit(f"NOT RECORDABLE at source digest {_digest}: {_why}")
+        if _listfile:
+            emit(leave_board_record(files, partial=_partial, red=red,
+                                    unknown=_unknown, passed=_passed,
+                                    seconds=_el))
         emit("")
         for _line in aggregate_lines(_parts, _el, _legs_ran,
                                      #: ★ `_LIMIT` ADDED 2026-11-30. It is
@@ -1630,6 +2198,8 @@ def main() -> int:
                                      unknown=_unknown, why=_why,
                                      covered=_covered):
             emit(_line)
+    if _stopped_at is None:
+        say_where("finished")
     print(f"log: {OUT}")
     return run_exit_code(red=red, aborted=aborted, membound=membound,
                          hung=hung, partial=_partial)

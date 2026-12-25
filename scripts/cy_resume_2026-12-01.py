@@ -55,10 +55,9 @@ import json
 import os
 import pathlib
 import re
-import tempfile
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
-FAILLOG = pathlib.Path(os.environ.get("CDSFL_CHUNK_LOGDIR") or tempfile.gettempdir()) \
+FAILLOG = pathlib.Path(os.environ.get("CDSFL_CHUNK_LOGDIR") or REPO / ".cdsfl_tmp") \
     / "suite_chunked_failures.log"
 #: The commit gate's OWN ledger. Unversioned by design (.gitignore) and it grows
 #: by a row per board, so anything measured over it is re-derived, never quoted.
@@ -322,19 +321,89 @@ def _board_population():
     return mod.board_files()[0]
 
 
+def full_prefix_streak(logdir: pathlib.Path | None = None,
+                       *, glob: str = "*.log") -> tuple[int, int, list[str]]:
+    """How many of the MOST RECENT board attempts re-ran the whole prefix?
+
+    ★ WHY THIS EXISTS, and it is the defect this file could not see. On
+    2026-12-09, 9 boards ran from chunk 1 and 8 of them refused, because
+    `git commit` was used as the ITERATION loop instead of
+    `--only` / `--resume-from`. Measured over those logs: 0.690855 of all board
+    time bought nothing -- 318.8 of 461.5 min -- and by chunk executions 203 of
+    287 were re-runs, 0.707317, Wilson [0.652216, 0.756941], Clopper-Pearson
+    [0.650980, 0.759315]. Chunk 13, at 932 s, was paid 6 times.
+
+    EVERY PIECE OF ADVICE WAS ALREADY PRESENT and none of it fired: this script
+    prints the 2 commands, `hooks/pre-commit:1944` prints "RESUME RATHER THAN
+    RE-RUN", and `hooks/chunk_the_board.py` names both flags. His own
+    `no-word-numbers` ruling is the lesson -- "The failure was never the absence
+    of a rule or a checker; it was never running the checker." So this does not
+    add advice. It COUNTS, so the omission is visible as a number.
+
+    A "full-prefix attempt" is a log whose lowest recorded chunk is 1. The streak
+    is the run of such attempts at the END of the ordered list, because only the
+    trailing run says anything about what is happening NOW.
+    """
+    d = logdir if logdir is not None else pathlib.Path(".cdsfl_tmp")
+    if not d.is_dir():
+        return 0, 0, []
+    rows = []
+    for f in sorted(d.glob(glob), key=lambda q: q.stat().st_mtime):
+        try:
+            t = f.read_text(errors="replace")
+        except OSError:                      # unreadable is "cannot tell"
+            continue
+        seen = re.findall(r"^chunk +(\d+)/(\d+)", t, re.M)
+        if not seen:                         # ran no chunks: not a board attempt
+            continue
+        #: ★ THE DENOMINATOR IS THE POPULATION KEY. A board prints `/63` and a
+        #: full suite a different total, so counting both would be
+        #: `two rates may be two populations`: a suite legitimately runs from
+        #: chunk 1 every time, being a MILESTONE run, and folding those in would
+        #: inflate the streak with runs that are not misuse at all. Only
+        #: attempts over the SAME total as the newest attempt are compared.
+        rows.append((f.name, min(int(a) for a, _ in seen), seen[0][1]))
+    if not rows:
+        return 0, 0, []
+    total = rows[-1][2]
+    same = [(n, lo) for n, lo, d in rows if d == total]
+    streak = 0
+    for _name, lo in reversed(same):
+        if lo != 1:
+            break
+        streak += 1
+    return streak, len(same), [n for n, _ in same[len(same) - streak:]]
+
+
 def main(argv: list | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--faillog", default=str(FAILLOG),
-                    help="the runner's failure log (default: the temp-dir copy)")
+                    help="the runner's failure log (default: the project's own copy)")
     ap.add_argument("--board", action="store_true",
                     help="emit chunked_board_2026-11-30.py commands instead of suite ones")
     ap.add_argument("--ledger", default=str(LEDGER),
                     help="the commit gate's cost ledger, used when no chunked "
                          "failure log exists (default: the repository copy)")
-    ap.add_argument("--chunk", type=int, default=12,
+    ap.add_argument("--chunk", type=int, default=0,
                     help="files per chunk, which is what turns a guard NAME into "
-                         "a chunk INDEX (default 12, matching the runners)")
+                         "a chunk INDEX (default: the size the run was recorded at, "
+                         "because at any other size nothing is known to have "
+                         "passed; 12 when no run is recorded)")
     a = ap.parse_args(argv)
+    a.chunk = a.chunk or last_run_chunk_size(pathlib.Path(a.faillog)) or 12
+    #: ★ REPORTED BEFORE ANYTHING ELSE, because an advisory printed after the
+    #: thing it warns about is advice nobody acts on. 2 or more consecutive
+    #: full-prefix attempts means `git commit` is being used as the iteration
+    #: loop, which is what cost 8.54 h on 2026-12-09.
+    _streak, _seen, _which = full_prefix_streak()
+    if _streak >= 2:
+        print(f"★ {_streak} of the last {_seen} board attempts re-ran the WHOLE "
+              f"prefix from chunk 1.")
+        print("  That is `git commit` used as the ITERATION loop. Use --only to "
+              "re-check a fixed")
+        print("  chunk, then --resume-from auto to carry on from it.")
+        print(f"  attempts: {', '.join(_which[-4:])}")
+        print()
     f = failures(pathlib.Path(a.faillog))
     if not f:
         print(f"no recorded failures in {a.faillog}")
@@ -352,9 +421,10 @@ def main(argv: list | None = None) -> int:
         print(f"  {why}")
         print("\nRE-CHECK ONLY THE CHUNK THAT FAILED:")
         print(f"  python3 scripts/chunked_board_2026-11-30.py --chunk {a.chunk} --only {idx}")
-        print("THEN RESUME THE REST:")
-        print(f"  python3 scripts/chunked_board_2026-11-30.py --chunk {a.chunk} --resume-from {idx}")
-        print("\nA full un-chunked board is still required to LAND the commit.")
+        print("THEN CARRY ON FROM THERE:")
+        print(f"  python3 scripts/chunked_board_2026-11-30.py --chunk {a.chunk} --resume-from auto")
+        print("\nIt never goes back to chunk 1. The earlier chunks are re-checked "
+              "once, at the\nend, because the fix changed the files they passed on.")
         return 0
     chunks = sorted(f)
     print(f"FAILURE LOG {a.faillog}")
@@ -381,24 +451,25 @@ def main(argv: list | None = None) -> int:
               f"chunk(s) {chunks} are chunk(s) {only} at size {a.chunk}.")
     print(f"\nNEAREST PRACTICAL RESUME POINT: chunk {first} at chunk size {a.chunk}, "
           f"holding the first file of the FIRST failing chunk.")
-    print("Everything before it ran against the tree as it was and stands; everything")
+    print("Everything before it passed on the files as they were BEFORE the fix, so it is")
+    print("re-checked once, at the end; everything")
     print("from it onward may have been measured against a tree a repair has changed,")
     print("or -- as on 2026-12-01 -- against code a dead mutation harness had patched.\n")
     if a.board:
         print("RE-CHECK ONLY THE CHUNKS YOU FIXED:")
         print(f"  python3 scripts/chunked_board_2026-11-30.py --chunk {a.chunk} "
               f"--only {','.join(map(str, only))}")
-        print("THEN RESUME THE REST:")
+        print("THEN CARRY ON FROM THERE:")
         print(f"  python3 scripts/chunked_board_2026-11-30.py --chunk {a.chunk} "
-              f"--resume-from {first}")
+              f"--resume-from auto")
     else:
         print("RE-CHECK ONLY THE CHUNKS YOU FIXED:")
         print(f"  CDSFL_CHUNK={a.chunk} CDSFL_CHUNK_STOP_ON_FAIL=1 "
               f"CDSFL_CHUNK_ONLY={','.join(map(str, only))} \\")
         print("      python3 scripts/chunked_suite_2026-11-30.py")
-        print("THEN RESUME THE REST:")
+        print("THEN CARRY ON FROM THERE:")
         print(f"  CDSFL_CHUNK={a.chunk} CDSFL_CHUNK_STOP_ON_FAIL=1 "
-              f"CDSFL_CHUNK_START={first} \\")
+              f"CDSFL_CHUNK_START=auto \\")
         print("      python3 scripts/chunked_suite_2026-11-30.py")
     print("\nBOTH carry CDSFL_CHUNK_STOP_ON_FAIL=1, so the next failure PAUSES rather")
     print("than being swept past. That is the half of cy that was missing.")

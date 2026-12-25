@@ -13,7 +13,7 @@ and closing an entry means changing 3 things at once:
 
   1. the TASK-LIST MARKER      state OPEN -> DONE, status -> COMMITTED, evidence
   2. the REGISTER TICKET       close(tid, resolution, verification)
-  3. the AUTHORED DETAIL       remove the entry from
+  3. the AUTHORED DETAIL       move the entry's text into the archive part of
                                experimental_notes/data/morning_report_decisions.json
 
 I touched 1 or 2 of the 3 on every attempt. Attempt 1 left B61, C0036 and C0037
@@ -68,9 +68,12 @@ OK_WITH_DONE = ("COMMITTED", "ENABLED")
 #: manage are PRESERVED on rewrite rather than dropped, which the old rebuild
 #: would have done to `responded:` even with a widened pattern -- a silent
 #: loss of the thing N1 exists to record.
+#: ★ AT THE START OF ITS LINE, 2026-12-24. Entry C16 quotes the marker of R1 in its own
+#: text, 183 lines above the real one. Closing R1 rewrote the quotation, closed its tickets
+#: and left R1 itself open.
 def _marker_re(ident: str) -> re.Pattern:
     return re.compile(
-        r"<!--\s*task:\s*" + re.escape(ident) + r"\s*\|([^>]*?)-->")
+        r"^<!--\s*task:\s*" + re.escape(ident) + r"\s*\|([^>]*?)-->", re.M)
 
 
 #: The fields this tool sets itself. Everything else is carried through.
@@ -243,22 +246,19 @@ def close_entry(ident: str, *, evidence: str, resolution: str,
         else:
             st.close(_tid, resolution=resolution, verification=verification)
     # 3. the authored detail
+    #
+    #: ★ MOVED, NOT DELETED, AND IN THE FILE'S OWN LAYOUT, SINCE 2026-12-24. The file
+    #: says of itself "POINT, NEVER PRUNE": the text of a closed item goes to its
+    #: archive part. This deleted it, there too, and wrote the whole file again in another
+    #: layout. No test had ever let this tool write, so neither showed.
     try:
-        d = json.loads(DETAIL.read_text())
-        removed = []
-        def prune(o):
-            if isinstance(o, dict):
-                for k in list(o):
-                    if k in (f"task:{ident}", ident):
-                        removed.append(k); o.pop(k)
-                    else:
-                        prune(o[k])
-            elif isinstance(o, list):
-                for x in o:
-                    prune(x)
-        prune(d)
-        DETAIL.write_text(json.dumps(d, indent=1) + "\n")
-        rec["detail_removed"] = removed
+        d = json.loads(DETAIL.read_text(encoding="utf-8"))
+        moved = [k for k in (f"task:{ident}", ident) if k in d]
+        for k in moved:
+            d.setdefault("_archived_authored_detail", {})[k] = d.pop(k)
+        DETAIL.write_text(json.dumps(d, indent=2, ensure_ascii=False) + "\n",
+                          encoding="utf-8")
+        rec["detail_removed"] = moved
     except Exception as exc:                                 # noqa: BLE001
         rec["refused"] = (f"the marker and ticket(s) were updated but the "
                           f"authored detail could not be rewritten: {exc}. "
@@ -295,7 +295,7 @@ def main() -> int:
         s = stale_detail()
         print(f"stale authored detail: {len(s)}")
         for k in s:
-            print(f"  {k}  -> remove from {DETAIL.name}")
+            print(f"  {k}  -> move to the archive part of {DETAIL.name}")
         if not a.entry:
             print("\ngive --entry with --evidence, --resolution and "
                   "--verification to close one, and --apply to write.")

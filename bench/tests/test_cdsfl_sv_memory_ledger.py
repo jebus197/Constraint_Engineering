@@ -104,3 +104,38 @@ The directory holds **3 files**, of which one is `MEMORY.md` itself
     assert _stated(text, "Session handoffs") == 1
     assert _stated(text, "Unclassified") == 1
     assert _stated(text, "total") == 4
+
+
+def test_the_same_figures_keep_their_date(tmp_path: Path) -> None:
+    """A recount that finds nothing new leaves every byte alone, the time included."""
+    ledger = tmp_path / "resources" / "MEMORY_EXCLUSIONS.md"
+    ledger.parent.mkdir()
+    ledger.write_text(
+        "# Ledger\n\n## Accounting (counted 2026-08-08 07:40 BST)\n\n"
+        "The directory holds **9 files**, of which one is `MEMORY.md` itself\n"
+        "(the index), leaving **8 individual memory files**. They partition as:\n\n"
+        "| bucket | count |\n|---|---|\n"
+        "| Mirrored (in summarised form) in `MEMORY.md` | 0 |\n"
+        "| Named as excluded, with a reason, below | 0 |\n"
+        "| Session handoffs, declared in `MEMORY.md` as retained privately and "
+        "deliberately not mirrored | 0 |\n"
+        "| **Unclassified — neither mirrored nor previously declared** | **0** |\n"
+        "| total | 0 |\n\n## Excluded Entries\n\n"
+        "## Unclassified — awaiting review\n\n## Verification\n", encoding="utf-8")
+    mem = tmp_path / "memory"
+    mem.mkdir()
+    (mem / "MEMORY.md").write_text("index\n", encoding="utf-8")
+    (mem / "a.md").write_text("a\n", encoding="utf-8")
+
+    def recount(when: str) -> tuple:
+        changed = sv._update_memory_exclusions_ledger(tmp_path, mem_dir=mem, counted_at=when)
+        text = ledger.read_text(encoding="utf-8")
+        return changed, re.search(r"\(counted ([^)]+)\)", text).group(1), _stated(text, "total")
+
+    assert recount("2026-08-22 10:00 BST") == (True, "2026-08-22 10:00 BST", 1)
+    assert recount("2026-08-23 11:00 BST") == (False, "2026-08-22 10:00 BST", 1)
+    (mem / "b.md").write_text("b\n", encoding="utf-8")
+    assert recount("2026-08-24 12:00 BST") == (True, "2026-08-24 12:00 BST", 2)
+    ledger.write_text(ledger.read_text(encoding="utf-8").replace(
+        "counted 2026-08-24 12:00 BST", "counted NO DATE AT ALL"), encoding="utf-8")
+    assert recount("2026-08-25 13:00 BST") == (True, "2026-08-25 13:00 BST", 2)

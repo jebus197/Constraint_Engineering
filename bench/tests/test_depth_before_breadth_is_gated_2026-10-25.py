@@ -165,18 +165,16 @@ def test_a_deliberate_prohibition_of_pytest_is_still_writable():
         + r.stderr[:300])
 
 
-def test_an_incidental_negation_near_a_pytest_instruction_is_known_behaviour():
-    """PINS the one synthetic case that fails, so a future change is visible.
+def test_a_negation_in_another_sentence_does_not_hide_an_instruction():
+    """Until 2026-12-14 the `without` of the first sentence hid the instruction in the
+    second, and this test held that fault in place as known behaviour.
 
-    `without` inside the 140-character window suppresses the refusal. Measured as
-    0 of 59 on the real corpus, so it is not fixed -- narrowing the window risks
-    breaking the 14 correct prohibitions above, which is the larger harm. If this
-    test ever starts FAILING, the window logic changed and the 14 need rechecking.
+    A negation now reaches only its own clause. The cost is visible: a prohibition that is
+    followed by another sentence on the same subject can be refused, and is then worded
+    anew. Of the briefs on record none that was refused before is let through now.
     """
     brief = ("HYPOTHESIS: a. FALSIFIED BY: b. WHY NOT ONE CONTEXT: the reference "
              "needs an author writing without sight of mine. Now run the full "
              "pytest suite.")
     r = drive({"tool_name": "Agent", "tool_input": {"prompt": brief}})
-    assert r.returncode == 0, (
-        "the incidental-negation window changed; recheck the 14 deliberate "
-        "prohibitions measured on 2026-10-25 before accepting this")
+    assert r.returncode == 2 and "instructs pytest" in r.stderr, r.stderr[:300]

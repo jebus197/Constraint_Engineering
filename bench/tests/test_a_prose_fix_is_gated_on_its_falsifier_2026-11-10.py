@@ -110,10 +110,7 @@ class TestTheGatesSentinelIsAVerdictTheProbeCanProduce:
         reach = _verdicts_reachable_from_probe()
         admitted = []
         for name, value in sorted(reach.items()):
-            class _R:
-                pass
-            r = _R()
-            r.verdict = value
+            r = fe.FixEfficacyResult(value)       # the real class, not a stand-in
             monkeypatch.setattr(fe, "probe", lambda *a, **k: r)
             ok, _why = rr._apply_back_gate(
                 "repaired prose", "notes/thing.md", "",
@@ -156,10 +153,7 @@ class TestTheFalsifierBranchIsReached:
     def _probe_returning(self, rr, monkeypatch, verdict):
         import fix_efficacy as fe
 
-        class _R:
-            pass
-        r = _R()
-        r.verdict = verdict
+        r = fe.FixEfficacyResult(verdict)         # the real class, not a stand-in
         monkeypatch.setattr(fe, "probe", lambda *a, **k: r)
         return fe
 
@@ -270,3 +264,24 @@ class TestTheCallerHandsTheFindingOver:
         assert not without, (
             f"{len(without)} call(s) omit `domain=`, so the domain "
             f"verification route cannot be reached: {without}")
+
+
+class TestTheRealProbeDecides:
+    """No stand-in anywhere: the gate and the probe that feeds it, run together."""
+
+    @pytest.mark.parametrize("fix_to,admitted", [("100 C", True), ("90 C or so", False)])
+    def test_a_real_cure_is_admitted_and_a_real_failure_is_not(
+            self, rr, tmp_path, monkeypatch, fix_to, admitted):
+        import fix_efficacy as fe
+        bad = "The boiling point of water at 1 atm is 90 C.\n"
+        good = bad.replace("90 C", fix_to)
+        (tmp_path / "docs").mkdir()
+        note = tmp_path / "docs" / "note.md"
+        note.write_text(bad)
+        monkeypatch.setattr(fe, "REPO_ROOT", tmp_path)
+        ok, why = rr._apply_back_gate(good, "docs/note.md", "", finding={
+            "falsifier_code": (f"t = open({str(note)!r}).read()\n"
+                               "print('FALSIFIED: wrong' if '90 C' in t else 'NOT FALSIFIED')\n"),
+            "proposed_fix": f"<<<<<<< SEARCH\n{bad}=======\n{good}>>>>>>> REPLACE\n"})
+        assert ok is admitted, why
+        assert "INDETERMINATE" not in why, why

@@ -139,12 +139,216 @@ _C = "b20_" + "freeze"
 #: DIRECTION: a TIGHTENING. It can only ADD refusals, so its risk is a false
 #: positive -- which costs 1 declaration -- and never a missed launch.
 _D = "run_simulated" + "_experiment"
+#: ★ THE 2 SHELL FILES THAT START THE RUN, ADDED 2026-12-23. The recorded start command
+#: is a shell script since 2026-11-24 and every name above ends in .py, so handing that
+#: script to `bash` was ALLOWED: driven on 2026-12-23, exit 0. Reading, listing or
+#: syntax-checking (`bash -n`) either file still is. NOT SEEN: a name held in a variable,
+#: and a copy under another name.
+_E = "launch_the_" + "orchestrator_run"
+_SH = r"\b(?:" + _E + r"|" + _D + r"_sandboxed)[\w-]*\.sh"
 _B20_LAUNCH = re.compile(
     r"(?:(?:python[0-9.]*|uv\s+run)\s+(?:\S+\s+)*?|\./)"
     r"\S*\b(?:" + _A + r"[\w-]*\.py|" + _B + r"[\w-]*\.py|"
-    + _D + r"[\w-]*\.py|" + _C + r")",
-    re.I)
+    + _D + r"[\w-]*\.py|" + _C + r")"
+    #: handed to a shell or a wrapper, on a command line or in a Python list
+    r"|(?<![\w.-])(?:(?:ba|z|da|k)?sh(?![\"',\s]+-n\b)|source|eval|exec|nohup|env|time|nice"
+    r"|caffeinate)[\"',\s](?:[^;&|\n]|\\\n)*?" + _SH
+    #: or standing where a command stands
+    + r"|(?:(?<!\\\n)^|[;&|{!]|(?<![\w\]])\(|\b(?:if|then|do|else)\b)"
+    r"\s*(?:\w+=\S*\s+)*(?:\.\s+)?\S*?" + _SH,
+    re.I | re.M)
 _B20_OK = re.compile(r"^[ \t]*(?:#+[ \t]*)?B20-AUTHORISED:[ \t]*\S", re.M | re.I)
+
+#: * 2b. A WRITE TO EITHER CLAUDE.md, ADDED 2026-12-15. FIX-LIST ITEM 18.
+#: HIS WORDS, verbatim, 2026-12-10: "It's also alarming that you can write rules
+#: to your own Claude.md files without me knowing what they are, or anything
+#: about them? Preferably you should only be able to add rules to either your
+#: local project and global CLAUDE.md files with an explicit agreement from me."
+#:
+#: * WHY THE REFUSE-FIRST SHAPE AND NOT ALLOW-THEN-MIRROR. The fix-list entry
+#: recorded 2 candidate shapes and said the choice was his. His own sentence
+#: settles it: "only be able to add ... with an explicit agreement from me"
+#: makes agreement a PRECONDITION of the addition. Allow-then-mirror permits the
+#: addition first and notifies after, which his sentence excludes. The shape is
+#: therefore read off his words rather than chosen, and he can reverse it.
+#:
+#: * IT SITS BEFORE `_DECLARED` AND A MATERIAL-IMPACT DECLARATION DOES NOT
+#: SATISFY IT -- the same reasoning the B20 launch check already carries in this
+#: file. The 3 material-impact classes govern whether work may EXPAND THE BATCH.
+#: They say nothing about whether the text that INSTRUCTS this session may
+#: change, and I write those declarations myself, so letting one pass a rule
+#: addition would be a bound whose every input the bounded party controls.
+#:
+#: * 2 TOKENS, AND THE WEAKER ONE IS CONDITIONAL.
+#:   CLAUDE-MD-AGREED: "<his verbatim words>"  -- claims his agreement. The
+#:       quote must run to at least _MIN_QUOTE characters, for the same reason
+#:       `set_severity` and `set_blocks` refuse a reason under 12: a token with
+#:       no content is a label, and a label is not a record.
+#:   CLAUDE-MD-REFRESH: <reason>               -- claims NO agreement, for a
+#:       figure refresh, a typo or a drift repair. It is accepted ONLY where the
+#:       edit adds no new directive key and no new section heading. That parse
+#:       can only ever REFUSE; it can never silently admit a rule addition, so
+#:       the one input I choose freely cannot produce a silent omission.
+#:
+#: * THE WORDS ARE LOOKED UP, NOT TAKEN ON TRUST, SINCE 2026-12-23: see
+#: `_never_typed`. Until then any invented sentence of 24 characters passed, which
+#: seat `fable` showed by running it. What remains out of reach: whether words he
+#: did type were about THIS rule. Every refusal lands in the ledger.
+#:
+#: * SCOPE IS HIS 2 FILES AND NOT A WIDER FAMILY. `AGENTS.md` carries a full
+#: directive set for a different model and would be the same consequence, but
+#: his sentence names CLAUDE.md; widening it here would be my rule entering by
+#: the very route this gate exists to close. Raised for him as a question.
+_MIN_QUOTE = 24
+_CLAUDE_MD = re.compile(r"(?<![\w.-])((?:[~\w./-]*/)?CLAUDE\.md)(?![\w.-])")
+_CLAUDE_MD_AGREED = re.compile(
+    r'^[ \t]*(?:[#*\s]*)?CLAUDE-MD-AGREED:[ \t]*"(?P<q>[^"]{'
+    + str(_MIN_QUOTE) + r',})"', re.M | re.I)
+_CLAUDE_MD_REFRESH = re.compile(
+    r"^[ \t]*(?:[#*\s]*)?CLAUDE-MD-REFRESH:[ \t]*(?P<r>\S[^\n]{"
+    + str(_MIN_QUOTE - 1) + r",})", re.M | re.I)
+#: A RULE, as these 2 files actually spell one: a backticked directive key at a
+#: line start, or a section heading. Both are syntax, not judgement.
+_DIRECTIVE_KEY = re.compile(r"^[ \t]*[*-]?[ \t]*`([a-z][a-z0-9-]{2,})`[ \t]*:", re.M)
+_SECTION_HEAD = re.compile(r"^[ \t]*(#{2,4})[ \t]+(\S[^\n]*)$", re.M)
+#: ★ THE WRITE MUST TARGET THE FILE, NOT MERELY CO-OCCUR WITH IT. The first
+#: version of this rule asked "does the segment mention CLAUDE.md" AND "does the
+#: segment write ANYTHING", and that is the polarity-blind shape fix-list item 12
+#: closed in the resource hook on this same day. Driven 2026-12-15, it refused
+#: this gate's OWN falsification harness -- a python heredoc holding
+#: `cat >> ~/.claude/CLAUDE.md` as a FIXTURE STRING -- and it would refuse every
+#: patch to any file whose patch text happens to name CLAUDE.md. A mention is a
+#: read; only an adjacency is a write, which is Rule F8's lesson in this file
+#: already: a token matched as DATA declares nothing.
+#: ★ 2 LANGUAGES, 2 SCOPES -- attempt 3 on this surface, and the 2 before it are
+#: named because `when_a_surface_defeats_three_predicates_stop` is in force.
+#:   1. CO-PRESENCE (mention + any write) refused this gate's own harness.
+#:   2. ADJACENCY still refused 2 arms, both a path inside a quoted STRING: a
+#:      fixture holding `cat >> ...CLAUDE.md`, and `write_text('... CLAUDE.md')`
+#:      patching an unrelated file whose text merely names it.
+#: The discriminator is that a SHELL redirect inside a python heredoc body is
+#: inert text, while a PYTHON write there is live. So the shell branches read the
+#: shell text with heredoc bodies stripped -- the same move
+#: `~/.claude/hooks/bash_heavy_budget.py:_split_heredocs` already makes on this
+#: machine -- and the python branches read the whole command. `write_text` takes
+#: CONTENT and never a path, so only a path BEFORE it is a write to it; `open`
+#: takes the path first, so there the token must be its first argument.
+_CM = r"(?:[~\w./-]*/)?CLAUDE\.md"
+_SHELL_WRITES_CM = re.compile("|".join((
+    #: a redirect whose target IS the file
+    r">{1,2}[|!]?\s*['\"]?" + _CM,
+    #: a copy-like command with the file among its arguments
+    r"(?<![\w-])(?:tee|cp|mv|install|ln|truncate|dd|patch)(?![\w-])[^|;&\n]*?" + _CM,
+    #: an in-place stream edit of the file
+    r"sed\b[^|;&\n]*-i[^|;&\n]*?" + _CM,
+)), re.I)
+_PY_WRITES_CM = re.compile("|".join((
+    #: `Path("…/CLAUDE.md").write_text(…)` -- the path precedes the verb
+    _CM + r"['\"]?\s*\)?\s*[^\n]{0,40}?(?:write_text|writelines|\.write\()",
+    #: `open("…/CLAUDE.md", "w")` -- the path IS the first argument
+    r"open\(\s*['\"]" + _CM,
+)), re.I)
+#: a heredoc body, so shell text can be read without it
+_HEREDOC = re.compile(r"<<-?\s*['\"]?(\w+)['\"]?\n(.*?)(?:^\1$|\Z)",
+                      re.S | re.M)
+
+
+def _shell_text(cmd: str) -> str:
+    """`cmd` with every heredoc BODY removed, delimiters included."""
+    return _HEREDOC.sub(lambda m: "<<" + m.group(1) + "\n", cmd)
+
+
+def _rules_in(blob: str) -> set:
+    """The directive keys and section headings a blob declares."""
+    return ({("key", m.group(1).lower()) for m in _DIRECTIVE_KEY.finditer(blob)}
+            | {("head", m.group(2).strip().lower())
+               for m in _SECTION_HEAD.finditer(blob)})
+
+
+def _claude_md_verdict(tool_name: str, tool_input: dict):
+    """(2, reason) to refuse a CLAUDE.md write, None where this rule is silent.
+
+    FAILS CLOSED on anything it cannot read: a gate that cannot establish what a
+    write adds must not be the one to let it through, which is the opposite
+    polarity to `bash_heavy_budget` and deliberately so.
+    """
+    if tool_name == "Bash":
+        cmd = tool_input.get("command") or ""
+        if _PY_WRITES_CM.search(cmd):
+            return 2, ("CLAUDE.md write via Bash: the resulting text cannot "
+                       "be judged before the command runs. Use Write or Edit "
+                       "so the addition is visible, and carry "
+                       "CLAUDE-MD-AGREED with his words")
+        for seg in _SEGMENTS.split(_shell_text(cmd)):
+            if _SHELL_WRITES_CM.search(seg):
+                return 2, ("CLAUDE.md write via Bash: the resulting text cannot "
+                           "be judged before the command runs. Use Write or Edit "
+                           "so the addition is visible, and carry "
+                           "CLAUDE-MD-AGREED with his words")
+        return None
+    if tool_name not in ("Write", "Edit"):
+        return None
+    fp = str(tool_input.get("file_path") or "")
+    if not _CLAUDE_MD.search(fp):
+        return None
+    blob = (str(tool_input.get("content") or "")
+            + "\n" + str(tool_input.get("new_string") or ""))
+    if _CLAUDE_MD_AGREED.search(blob):
+        return None                        # his agreement claimed and recorded
+    if _CLAUDE_MD_REFRESH.search(blob):
+        if tool_name == "Edit":
+            added = (_rules_in(str(tool_input.get("new_string") or ""))
+                     - _rules_in(str(tool_input.get("old_string") or "")))
+        else:
+            try:
+                added = _rules_in(blob) - _rules_in(
+                    pathlib.Path(fp).expanduser().read_text(errors="replace"))
+            except OSError:
+                return 2, ("CLAUDE.md refresh: the current file could not be "
+                           "read, so what this adds cannot be established. "
+                           "CLAUDE-MD-AGREED with his words is required")
+        if not added:
+            return None                    # a figure or prose edit, no new rule
+        names = ", ".join(sorted(k for _kind, k in added))[:160]
+        return 2, (f"CLAUDE.md rule addition declared as a REFRESH: {names}. "
+                   "A refresh may not add a directive key or a section heading. "
+                   "Carry CLAUDE-MD-AGREED with his verbatim words instead")
+    return 2, ("CLAUDE.md write with no consent declaration: his instruction of "
+               "2026-12-10 makes his explicit agreement a precondition. Carry "
+               'CLAUDE-MD-AGREED: "<his words, ' + str(_MIN_QUOTE) + '+ chars>", '
+               "or CLAUDE-MD-REFRESH: <reason> for an edit that adds no rule. "
+               "A MATERIAL-IMPACT declaration does NOT satisfy this")
+
+
+def _never_typed(blob: str, transcript) -> str:
+    """Why an agreement quoted in `blob` does not count, or "". FAILS CLOSED.
+
+    Every session record beside this one is read, newest first, because a rule may rest
+    on what he said weeks ago: 0.1 to 4.4 s over 2.0 GB, paid only by such a write.
+    """
+    left = {" ".join(m.group("q").split()) for m in _CLAUDE_MD_AGREED.finditer(blob)}
+    if not left:
+        return ""
+    try:
+        sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+        from chunk_the_board import _typed_by_him
+        for record in sorted(pathlib.Path(transcript).parent.glob("*.jsonl"),
+                             key=lambda p: p.stat().st_mtime, reverse=True):
+            with record.open("rb") as fh:
+                for line in fh:
+                    if b'"human"' not in line:
+                        continue
+                    try:
+                        said = _typed_by_him(json.loads(line))
+                    except ValueError:             # the last line may still be being written
+                        continue
+                    left = {w for w in left if w not in said}
+                    if not left:
+                        return ""
+    except Exception as exc:                                   # noqa: BLE001
+        return f"CLAUDE.md agreement: his words could not be checked ({type(exc).__name__}: {exc})"
+    return f"CLAUDE.md agreement: he typed these words in no session: {min(left)!r}"
+
 
 #: ★ 3. A NEW TASK-LIST ENTRY, ADDED 2026-12-04. MATERIAL-IMPACT: DIRECTED.
 #: THE GAP, measured: raising a task-list entry was gated by NOTHING. The
@@ -384,6 +588,9 @@ def verdict(tool_name: str, tool_input: dict,
         if _B20_LAUNCH.search(cmd) and not _B20_OK.search(cmd):
             return 2, ("B20 launch: his explicit instruction is required and "
                        "no B20-AUTHORISED declaration is present")
+        _cm = _claude_md_verdict("Bash", tool_input)
+        if _cm:
+            return _cm
         if _DECLARED.search(cmd):
             return 0, ""
         _new = _new_entries(cmd, repo)
@@ -425,6 +632,9 @@ def verdict(tool_name: str, tool_input: dict,
     if tool_name in ("Write", "Edit"):
         fp = str(tool_input.get("file_path") or "")
         blob = fp + "\n" + str(tool_input.get("content") or "")
+        _cm = _claude_md_verdict(tool_name, tool_input)
+        if _cm:
+            return _cm
         if _DECLARED.search(blob):
             return 0, ""
         _new = _new_entries(blob, repo)
@@ -718,6 +928,8 @@ def _rule_for(why: str) -> str:
         return "b20_launch"
     if w.startswith("delivery"):
         return "delivery"
+    if w.startswith("claude.md"):
+        return "claude_md"
     return "expansion"
 
 
@@ -734,7 +946,9 @@ def _record(rule: str, why: str, tool: str, blob: str) -> None:
             "tool": tool,
             "head": blob[:240],
             "sha256": hashlib.sha256(blob.encode("utf-8", "replace")).hexdigest()[:16],
-            "triage": "",          # "" = UNTRIAGED; CORRECT | FALSE_POSITIVE
+            #: "" = UNTRIAGED; CORRECT; ACCEPTED_LIMIT, needless and the gate stays
+            #: as it is; FALSE_POSITIVE, needless and the gate now allows it.
+            "triage": "",
             "triage_why": "",
         }
         with REFUSAL_LEDGER.open("a", encoding="utf-8") as fh:
@@ -762,6 +976,11 @@ def main() -> int:
         payload = json.loads(raw)
         code, why = verdict(payload.get("tool_name") or "",
                             payload.get("tool_input") or {})
+        _new = payload.get("tool_input") or {}
+        if code == 0 and _CLAUDE_MD.search(str(_new.get("file_path") or "")):
+            why = _never_typed(f"{_new.get('content') or ''}\n{_new.get('new_string') or ''}",
+                               payload.get("transcript_path"))
+            code = 2 if why else 0
         #: an AUTHORISATION CLAIM is recorded even though it is ALLOWED, because
         #: the whole value of the B20 gate is that the claim is auditable
         if code == 0:

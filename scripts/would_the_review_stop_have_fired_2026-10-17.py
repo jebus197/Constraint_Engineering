@@ -101,21 +101,21 @@ def replay(path: Path, th: Thresholds) -> dict:
         running += int(r.get("findings_count") or 0)
         cumulative_findings.append(running)
 
-    # ★ A RUN THAT CONVERGED STOPPED THERE, so a later round never happens and
-    # must not be replayed. Measured 2026-10-17: without this bound the replay
-    # reported a pause at round 4 on a run that converged at round 3 -- an
-    # assessment the runner would never have made. That was a defect in this
-    # instrument, not in the predicate, and it inflated the false-pause count
-    # from 2 to 3 before it was caught.
+    # ★ A RUN THAT CONVERGED STOPPED THERE, so a later round must not be replayed. The round
+    # in which it converged must be: the runner asks before it acts on convergence. Until
+    # 2026-12-24 this replay left that round out and counted rounds from 1 where the runner
+    # counts from 0, so it could not see that a run with nothing critical was paused in the
+    # round in which it converged.
     converged_at = d.get("converged_at")
     last_round = len(hist)
-    if isinstance(converged_at, int) and converged_at >= 1:
-        last_round = min(last_round, converged_at)
+    if isinstance(converged_at, int):
+        last_round = min(last_round, converged_at + 1)
 
     first_pause = None
     for i in range(last_round):
+        gate = (rounds[i].get("hardened_gate_telemetry") if i < len(rounds) else None) or {}
         ev = RunEvidence(
-            round_idx=i + 1,
+            round_idx=i,
             max_rounds=int(maxr),
             gamma_critical=float(hist[i]),
             gamma_critical_threshold=float(thr),
@@ -123,10 +123,12 @@ def replay(path: Path, th: Thresholds) -> dict:
             gamma_critical_history=tuple(float(x) for x in hist[: i + 1]),
             mechanical_faults=mech[i] if i < len(mech) else 0,
             total_findings=cumulative_findings[i] if i < len(cumulative_findings) else 0,
+            converged=i == converged_at,
+            gamma_side_met=gate.get("mode") == "vacuous_curve_converged",
         )
         v = assess(ev, th)
         if v.should_pause:
-            first_pause = (i + 1, v.clause, v.reasons)
+            first_pause = (i, v.clause, v.reasons)
             break
 
     return {

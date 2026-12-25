@@ -32,6 +32,7 @@ import re
 import sys
 
 import pytest
+from _planted_decisions import DETAIL, planted_rows
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
 KINDS = ("pf", "qs", "fr", "frx", "stm", "disc", "dis", "ds", "wr")
@@ -52,17 +53,56 @@ def _newest_decisions_file() -> pathlib.Path | None:
     return pathlib.Path(c[-1]) if c else None
 
 
-@pytest.fixture(scope="module")
-def mrb():
-    spec = importlib.util.spec_from_file_location(
-        "mrb_fields", REPO / "scripts" / "morning_report_build_2026-10-12.py")
+def _load(name: str, script: str):
+    spec = importlib.util.spec_from_file_location(name, REPO / "scripts" / script)
     m = importlib.util.module_from_spec(spec)
-    sys.modules["mrb_fields"] = m
+    sys.modules[name] = m
     try:
         spec.loader.exec_module(m)
     except SystemExit:
         pass
     return m
+
+
+@pytest.fixture(scope="module")
+def mrb():
+    return _load("mrb_fields", "morning_report_build_2026-10-12.py")
+
+
+@pytest.fixture(scope="module")
+def gen():
+    return _load("gen_fields", "build_decisions_file_2026-11-07.py")
+
+
+@pytest.fixture(scope="module")
+def made_up(gen, mrb):
+    """3 made-up decisions, as the file's own program writes them.
+
+    WHY, 2026-12-24. These tests read the newest file on disk. On this day it says that no
+    decision is waiting for him, so 2 of them were red because he owed nothing.
+    """
+    return gen.render(mrb, planted_rows(gen, mrb), spoken=False)
+
+
+@pytest.fixture(scope="module")
+def texts(made_up):
+    """Those 3, and the newest file he was given where this checkout has one."""
+    f = _newest_decisions_file()
+    return [("made up", made_up)] + (
+        [(f.name, f.read_text(encoding="utf-8"))] if f else [])
+
+
+def _blocks(text: str) -> list[str]:
+    return re.split(r"(?=^## DECISION \d+\.)", text, flags=re.M)[1:]
+
+
+def _too_long(text: str) -> list[tuple[str, int]]:
+    out = []
+    for b in _blocks(text):
+        m = re.search(r"\*\*WHAT IT IS\.\*\*\n(.+?)(?=\n\*\*|\Z)", b, re.S)
+        if m and len(m.group(1).split()) > 300:
+            out.append((b.splitlines()[0][:70], len(m.group(1).split())))
+    return out
 
 
 class TestTheOnDiskHashAccessor:
@@ -97,35 +137,25 @@ class TestTheOnDiskHashAccessor:
 
 
 class TestEveryRenderedDecisionCarriesAllFour:
-    def test_the_file_exists_and_is_not_empty(self):
+    def test_the_file_exists_and_is_not_empty(self, texts):
         """NON-VACUITY. A scan that matches nothing passes forever."""
-        f = _newest_decisions_file()
-        if f is None:
-            pytest.skip("no generated decisions file in this checkout")
-        blocks = re.split(r"(?=^## DECISION \d+\.)", f.read_text(encoding="utf-8"),
-                          flags=re.M)[1:]
-        assert len(blocks) >= 1, (
-            f"{f.name} rendered 0 decision blocks, so every check below would "
-            f"pass on an empty file")
+        assert len(_blocks(texts[0][1])) == 3
+        for name, text in texts[1:]:
+            assert _blocks(text) or "No decision is waiting for you" in text, (
+                f"{name} holds no decision and does not say that none is waiting")
 
-    def test_field_one_and_two_are_in_every_heading(self):
-        f = _newest_decisions_file()
-        if f is None:
-            pytest.skip("no generated decisions file in this checkout")
-        text = f.read_text(encoding="utf-8")
-        heads = [ln for ln in text.splitlines()
-                 if ln.startswith("## DECISION ")]
-        bad = [h for h in heads if not HEAD.match(h)]
-        assert not bad, (
-            f"{len(bad)} of {len(heads)} heading(s) lack his field 1 (the entry "
-            f"code) or field 2 (the hash as recorded on disk, kind and digest). "
-            f"First: {bad[0][:160]}")
+    def test_field_one_and_two_are_in_every_heading(self, texts):
+        for name, text in texts:
+            heads = [ln for ln in text.splitlines()
+                     if ln.startswith("## DECISION ")]
+            bad = [h for h in heads if not HEAD.match(h)]
+            assert not bad, (
+                f"{name}: {len(bad)} of {len(heads)} heading(s) lack his field 1 (the "
+                f"entry code) or field 2 (the hash as recorded on disk, kind and "
+                f"digest). First: {bad[0][:160]}")
 
-    def test_the_hash_in_every_heading_exists_on_disk(self):
+    def test_the_hash_in_every_heading_exists_on_disk(self, gen, mrb, texts):
         """A hash he cannot look up is worse than no hash: it reads as checked."""
-        f = _newest_decisions_file()
-        if f is None:
-            pytest.skip("no generated decisions file in this checkout")
         store = REPO / "bench" / "tickets" / "tickets.jsonl"
         if not store.is_file():
             pytest.skip("no ticket store in this checkout")
@@ -140,19 +170,21 @@ class TestEveryRenderedDecisionCarriesAllFour:
                 continue
             if row.get("tid"):
                 on_disk.add(f"{row.get('kind')}:{row['tid']}")
-        refs = [m.group(4) for m in HEAD.finditer(f.read_text(encoding="utf-8"))]
-        assert refs, "no heading matched, so this check is vacuous"
-        missing = [r for r in refs if r not in on_disk]
-        assert not missing, (
-            f"{len(missing)} heading hash(es) name no ticket on disk: {missing[:4]}")
 
-    def test_fields_three_and_four_are_in_every_block(self):
-        f = _newest_decisions_file()
-        if f is None:
-            pytest.skip("no generated decisions file in this checkout")
-        blocks = re.split(r"(?=^## DECISION \d+\.)", f.read_text(encoding="utf-8"),
-                          flags=re.M)[1:]
-        for b in blocks:
+        def missing(text: str) -> list[str]:
+            return [m.group(4) for m in HEAD.finditer(text) if m.group(4) not in on_disk]
+
+        assert len(missing(texts[0][1])) == 3, "3 made-up hashes were not missed"
+        real = gen.render(mrb, gen.rows_from(
+            mrb, [("B77", DETAIL["B9001"]["spoken_heading"])],
+            {"B77": DETAIL["B9001"]}, {}), spoken=False)
+        assert HEAD.search(real) and not missing(real), "a real entry lost its hash"
+        for name, text in texts[1:]:
+            assert not missing(text), (
+                f"{name}: heading hash(es) name no ticket on disk: {missing(text)[:4]}")
+
+    def test_fields_three_and_four_are_in_every_block(self, texts):
+        for b in (b for _name, text in texts for b in _blocks(text)):
             head = b.splitlines()[0][:90]
             assert "**WHAT IT IS.**" in b, f"{head}: no descriptor (his field 3)"
             assert "**WHY IT MATTERS.**" in b, f"{head}: no 'why it matters'"
@@ -162,19 +194,12 @@ class TestEveryRenderedDecisionCarriesAllFour:
                 f"{head}: the recommendation names no formal standard, so it "
                 f"gives him a verdict without the reasoning he asked for")
 
-    def test_the_descriptor_is_brief_as_he_asked(self):
+    def test_the_descriptor_is_brief_as_he_asked(self, texts):
         """*"brief but comprehensible"*. Measured before this guard: 1 of 19 ran
         to 812 words, which is not a glance surface."""
-        f = _newest_decisions_file()
-        if f is None:
-            pytest.skip("no generated decisions file in this checkout")
-        blocks = re.split(r"(?=^## DECISION \d+\.)", f.read_text(encoding="utf-8"),
-                          flags=re.M)[1:]
-        long = []
-        for b in blocks:
-            m = re.search(r"\*\*WHAT IT IS\.\*\*\n(.+?)(?=\n\*\*|\Z)", b, re.S)
-            if m and len(m.group(1).split()) > 300:
-                long.append((b.splitlines()[0][:70], len(m.group(1).split())))
-        assert not long, (
-            f"{len(long)} descriptor(s) over 300 words: {long[:3]}. The detail "
-            f"belongs in the task-list entry, which each block names.")
+        assert len(_too_long(texts[0][1])) == 3, "3 made-up ones of 510 words were not seen"
+        for name, text in texts[1:]:
+            long = _too_long(text)
+            assert not long, (
+                f"{name}: {len(long)} descriptor(s) over 300 words: {long[:3]}. The "
+                f"detail belongs in the task-list entry, which each block names.")

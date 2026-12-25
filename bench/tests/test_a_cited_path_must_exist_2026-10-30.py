@@ -41,6 +41,7 @@ from __future__ import annotations
 
 import importlib.util
 import pathlib
+import subprocess
 import sys
 import tempfile
 
@@ -149,6 +150,32 @@ class TestTheAllowlistIsHonest:
             assert not (REPO / path).exists(), (
                 f"{path} is allowlisted but exists; remove the entry so the "
                 f"path is checked like any other")
+
+
+def test_a_copy_without_the_logs_is_not_blamed_for_them(tmp_path, monkeypatch, capsys):
+    """Git keeps a run's logs out of every copy, so there a cited log is no dead citation."""
+    mod = _producer()
+    (tmp_path / "bench" / "logs").mkdir(parents=True)
+    (tmp_path / ".gitignore").write_text("bench/logs/**\n", encoding="utf-8")
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True, capture_output=True)
+    doc = tmp_path / "list.md"
+    doc.write_text("`bench/logs/kept.json` `bench/logs/lost.json` `scripts/gone.py`\n",
+                   encoding="utf-8")
+    monkeypatch.setattr(mod, "REPO", tmp_path)
+    monkeypatch.setattr(mod, "TASKLIST", doc)
+    monkeypatch.setattr(sys, "argv", ["probe"])
+
+    def dead() -> list:
+        return [d["cited"] for d in mod.dead_citations(doc)]
+
+    assert dead() == ["scripts/gone.py"]
+    monkeypatch.setattr(mod.dead_citations, "__defaults__", (doc,))
+    mod.main()
+    assert "NOT JUDGED: cited logs" in capsys.readouterr().out
+    (tmp_path / "bench" / "logs" / "kept.json").write_text("{}", encoding="utf-8")
+    assert dead() == ["bench/logs/lost.json", "scripts/gone.py"]
+    mod.main()
+    assert "NOT JUDGED" not in capsys.readouterr().out
 
 
 def test_the_task_list_has_no_unexplained_dead_citation(mod):

@@ -45,6 +45,7 @@ Run:
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import json
 import os
 import pathlib
@@ -780,6 +781,55 @@ def _pid_alive(pid) -> bool:
         return True
 
 
+#: How often the watch looks at memory, in seconds. The program that froze his Mac grew
+#: by about 23 MiB a second, so it is caught within some 120 MiB of the limit.
+MEMORY_LOOK_S = 5
+
+
+def end_a_runaway(pid: int | None, limit_mib: float) -> list[tuple[int, float]]:
+    """End every program BELOW `pid` that holds more than `limit_mib`, and say so.
+
+    ★ 1 PROGRAM MAY NOT TAKE THE WHOLE MACHINE, 2026-12-23. On 2026-12-14 a single
+    `sympy.solve` reached 9,858 MiB on a machine that holds 8,192, and macOS ended 637
+    other programs to keep it going (ticket `pf:82125699d9da`, the memory freeze). Each
+    stand-in seat of a run may start such a program, and nothing on the run's path looked
+    at memory. The seat is told that its command failed, and the run goes on: `pid`, the
+    run itself, is never ended. A program whose own parent has gone is not below `pid`
+    any more and is not seen.
+    """
+    if not pid or not limit_mib:
+        return []
+    ended = []
+    try:
+        table = [line.split(None, 2) for line in subprocess.run(
+            ["ps", "-axo", "pid=,ppid=,command="], capture_output=True, text=True,
+            timeout=10).stdout.splitlines()]
+        below, grew = {int(pid)}, True
+        while grew:
+            more = {int(r[0]) for r in table if int(r[1]) in below} - below
+            below |= more
+            grew = bool(more)
+        spec = importlib.util.spec_from_file_location(
+            "chunked_suite_for_memory",
+            pathlib.Path(__file__).with_name("chunked_suite_2026-11-30.py"))
+        held = sys.modules.get(spec.name)
+        if held is None:
+            held = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(held)
+            sys.modules[spec.name] = held
+        for row in table:
+            q = int(row[0])
+            mib = (held._pids_footprint_mib([q]) or 0.0) if q in below - {int(pid)} else 0.0
+            if mib > limit_mib:
+                os.kill(q, signal.SIGKILL)
+                ended.append((q, mib))
+                say("MEMORY", f"ended pid {q}, which held {mib:.0f} MiB against a limit of "
+                              f"{limit_mib:.0f}: {row[2][:160]}")
+    except (OSError, ValueError, IndexError, ImportError, subprocess.SubprocessError) as e:
+        say("WATCHDOG", f"could not look at memory: {type(e).__name__}: {e}")
+    return ended
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(
         description=(__doc__ or "").strip().split("\n")[0] or None)
@@ -807,6 +857,9 @@ def main() -> int:
     ap.add_argument("--pulse-file", default=None,
                     help="machine-readable liveness file a Stop gate "
                          "can read (default: <outcome dir>/" + PULSE_NAME + ")")
+    ap.add_argument("--max-process-mib", type=float, default=0,
+                    help="end any 1 program below --pid that holds more memory than "
+                         "this, looking every few seconds; 0 looks at nothing")
     ap.add_argument("--once", action="store_true", help="single probe, then exit")
     args = ap.parse_args()
     if not args.log:
@@ -868,7 +921,12 @@ def main() -> int:
             say("WATCHDOG", f"giving up after {args.max_hours} h — re-arm if the "
                             f"run is still expected to be alive")
             break
-        time.sleep(max(1, args.interval))
+        wake = time.time() + max(1, args.interval)
+        while args.max_process_mib and not stop["now"] and time.time() < wake:
+            end_a_runaway(pid, args.max_process_mib)
+            time.sleep(max(0.0, min(MEMORY_LOOK_S, wake - time.time())))
+        if not args.max_process_mib:
+            time.sleep(max(1, args.interval))
 
     # EVERY EXIT PATH SPEAKS THE OUTCOME. One more stdout line is one more
     # Monitor wake, which is exactly what a halt deserves and what it did not

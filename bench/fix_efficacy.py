@@ -68,7 +68,10 @@ if str(REPO_ROOT) not in sys.path:
 #: is the distinction the whole project keeps having to relearn.
 FIX_CURES = "FIX_CURES_ITS_OWN_FALSIFIER"
 FIX_INEFFECTIVE = "FIX_DOES_NOT_CURE_ITS_OWN_FALSIFIER"
-NOT_INTERCEPTED = "INDETERMINATE_NOT_INTERCEPTED"   # falsifier never read the target
+#: ★ CORRECTED 2026-12-09, comment AND rendered string. Both said "the
+#: falsifier never read the target", which is an apparatus limitation
+#: reported as a property of the falsifier. In fact the CONTROL did not intercept a read; this does NOT mean the falsifier read nothing -- measured 2026-12-09, 36 of 36 parseable falsifiers in severity_bounds_validation_20261102T004713Z DO read a file, Wilson [0.903581, 1.000000]. Producer: scripts/do_the_falsifiers_read_their_target_2026-12-09.py.
+NOT_INTERCEPTED = "INDETERMINATE_NOT_INTERCEPTED"   # the probe did not intercept a read
 NO_BASELINE = "INDETERMINATE_NO_BASELINE"           # falsifier does not reproduce
 NO_FIX = "INDETERMINATE_NO_APPLICABLE_FIX"          # fix did not apply
 #: The finding carries a fix but NO falsifier, so there is nothing to run the
@@ -120,7 +123,7 @@ PROBE_BROKEN_AFTER_BASELINE = "INDETERMINATE_PROBE_BROKEN_AFTER_BASELINE"
 OUTCOME_MEANINGS = {
     FIX_CURES: "The fix was applied and its own falsifier then passed: measured, and it worked.",
     FIX_INEFFECTIVE: "The fix was applied and its own falsifier still fired: measured, and it did NOT work.",
-    NOT_INTERCEPTED: "Indeterminate: the falsifier never read the target, so applying the fix could not have changed its verdict.",
+    NOT_INTERCEPTED: ("Indeterminate: the probe did not intercept a read of the target, so it cannot say whether applying the fix changed the verdict. This is a limit of the PROBE and not a finding about the falsifier: measured 2026-12-09, 36 of 36 parseable falsifiers in severity_bounds_validation_20261102T004713Z do read a file."),
     NO_BASELINE: "Indeterminate: the falsifier does not reproduce the defect on the UNMODIFIED target, so there was no baseline to improve on.",
     NO_FIX: "Indeterminate: the proposed fix did not apply to the target.",
     NO_FALSIFIER: "Not probed: the finding carries a fix but no falsifier, so there was nothing to run the fix against.",

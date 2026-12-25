@@ -114,6 +114,24 @@ class TestG4AnythingUnrecognisedHolds:
         r = A.classify(0, _pulse(pid=DEAD_PID, ended=True))
         assert r["decision"] == "DONE"
 
+    def test_a_clean_exit_the_watch_calls_bad_holds_and_says_so(self, A):
+        """A run the irreducible-queue alarm halts exits 0, and its watch records BAD. Until
+        2026-12-24 that was DONE, "the run completed and its watch agrees" (seat `cc2`)."""
+        r = A.classify(0, _pulse(pid=DEAD_PID, ended=True, verdict="BAD",
+                                 detail="status='INCOMPLETE' reason='HALTED_IRREDUCIBLE_QUEUE_ALARM'"))
+        assert r["decision"] == "HOLD", r
+        assert "BAD" in r["reason"] and "agrees" not in r["reason"], r["reason"]
+        # Nor a disagreement: a run that used its last round exits 0 and is BAD too (seat
+        # `fable`, 2026-12-24), and that was half of what this row was written for.
+        assert "disagree" not in r["reason"] and "not a convergence" in r["reason"], r["reason"]
+        # A clean exit with no end signal at all IS one, and is still called so.
+        r2 = A.classify(0, _pulse(pid=DEAD_PID, ended=True, verdict="NO_SIGNAL",
+                                  detail="the run recorded no verdict at all"))
+        assert r2["decision"] == "HOLD" and "disagree" in r2["reason"], r2
+        assert "not by itself a fault" not in r2["reason"], r2["reason"]
+        assert r["evidence"]["pulse_verdict"] == "BAD"
+        assert A.classify(0, _pulse(pid=DEAD_PID, ended=True, verdict="CLEAN"))["decision"] == "DONE"
+
     def test_a_clean_exit_with_no_watch_says_nothing_corroborates_it(self, A):
         r = A.classify(0, {})
         assert r["decision"] == "DONE"
@@ -425,6 +443,50 @@ class TestTheRemedyForADriftedCitation:
             f"distinct and in block order, or one citation is on the wrong "
             f"block with this guard still green")
 
+    @pytest.mark.parametrize("inside", [False, True],
+                             ids=["all-moved-alike", "the-block-changed-too"])
+    def test_what_the_commit_check_may_write_by_itself(self, tmp_path, monkeypatch,
+                                                       capsys, inside):
+        """`--apply-clean`, 2026-12-23. The commit check and the step before a run
+        call it, so that moved line numbers no longer turn a board red.
+
+        1. Every cited line moved by the same amount: it writes, says which file the
+           commit must take, and nothing is left to repair.
+        2. Lines were also added BETWEEN 2 cited ones: it writes nothing, says so and ends
+           with 1, or the step before a run would call them in order. Somebody has to
+           read those, and this file stays red until they have.
+        """
+        m = self._drifted(tmp_path, monkeypatch, inside)
+        before = m.ACTUATOR.read_text(encoding="utf-8")
+        assert m.main(["--apply-clean"]) == int(inside)
+        said, after = capsys.readouterr().out, m.ACTUATOR.read_text(encoding="utf-8")
+        if inside:
+            assert after == before and "NOT WRITTEN" in said and "STAGE:" not in said
+        else:
+            assert f"  STAGE: {m.ACTUATOR.relative_to(tmp_path)}" in said
+            assert all(old == new for _m, old, new, *_ in m._plan(after)), said
+            assert after.count("\n") == before.count("\n")
+
+    def _drifted(self, tmp_path, monkeypatch, inside=False):
+        """The tool, pointed at a copy in which every cited line has moved."""
+        m = self._mod()
+        plan = m._plan(m.ACTUATOR.read_text(encoding="utf-8"))
+        cited = [(e[0].group("path"), e[2]) for e in plan]
+        runner = max({p for p, _ in cited}, key=[p for p, _ in cited].count)
+        at = sorted(n for p, n in cited if p == runner)
+        for rel in {p for p, _ in cited} | {str(m.ACTUATOR.relative_to(m.REPO))}:
+            copy = tmp_path / rel
+            copy.parent.mkdir(parents=True, exist_ok=True)
+            lines = (m.REPO / rel).read_text(encoding="utf-8").splitlines(keepends=True)
+            if rel == runner:
+                if inside:
+                    lines[at[-1] - 1:at[-1] - 1] = ["# 1 more line inside the block\n"]
+                lines[:0] = ["# a new line above everything\n"] * 3
+            copy.write_text("".join(lines), encoding="utf-8")
+        monkeypatch.setattr(m, "ACTUATOR", tmp_path / m.ACTUATOR.relative_to(m.REPO))
+        monkeypatch.setattr(m, "REPO", tmp_path)
+        return m
+
     def test_the_drifted_case_is_what_the_floor_is_for(self, A):
         """RE-RUN THE INPUT THAT FAILED, not the one that passes.
 
@@ -564,18 +626,21 @@ class TestTheRemedyForADriftedCitation:
         assert old_line == 7
         assert "gone" in why or "not found" in why, why
 
-    def test_reporting_is_the_default_and_writing_is_opt_in(self):
+    def test_reporting_is_the_default_and_writing_is_opt_in(self, tmp_path,
+                                                            monkeypatch, capsys):
         """A REMEDY THAT WRITES BY DEFAULT CAN DESTROY WORK.
 
         Recorded 2026-11-04: an instrument's own remedy pointed at
         destruction. This one must say what it would do unless asked to act.
+
+        RUN SINCE 2026-12-23. It looked for 1 line of the source, and went red
+        when that line was reworded and nothing about the writing had changed.
         """
-        m = self._mod()
-        import argparse, inspect
-        src = inspect.getsource(m.main)
-        assert '"--apply"' in src, "there is no opt-in flag at all"
-        assert 'action="store_true"' in src, (
-            "--apply is not a flag, so it cannot default to off")
-        assert "if args.apply and moved:" in src, (
-            "the write is not gated on --apply")
+        m = self._drifted(tmp_path, monkeypatch)
+        before = m.ACTUATOR.read_text(encoding="utf-8")
+        assert m.main([]) == 0
+        assert m.ACTUATOR.read_text(encoding="utf-8") == before, "it wrote unasked"
+        assert "report only" in capsys.readouterr().out
+        assert m.main(["--apply"]) == 0
+        assert m.ACTUATOR.read_text(encoding="utf-8") != before
 

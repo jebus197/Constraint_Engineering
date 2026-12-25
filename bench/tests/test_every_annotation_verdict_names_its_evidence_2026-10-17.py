@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import importlib.util
 import pathlib
+import re
 import sys
 
 import pytest
@@ -195,6 +196,21 @@ def test_it_refuses_an_unknown_flag():
     assert out.returncode != 0
 
 
+def _its_entry_is_finished(evidence: str, states: dict) -> bool:
+    """Is the entry that governs a row finished? `states` is entry code -> state.
+
+    The code is written as `task:B269`, as "entry C4", or as "entries A10, A26 and C14".
+    Until 2026-12-24 the 1st form was not read and "entry B274." was looked up with its
+    full stop, so 3 rows would have been refused on the day their entries were closed."""
+    codes = re.findall(r"\btask:([A-Z]?\d+[A-Za-z0-9.]*)", evidence)
+    if not codes:
+        for clause in re.findall(
+                r"entr(?:y|ies)\s+((?:[A-Z]?\d+[A-Za-z0-9.]*[,\s]*(?:and\s+)?)+)", evidence):
+            codes += re.findall(r"[A-Z]?\d+[A-Za-z0-9.]*", clause)
+    return any(states.get(c.rstrip(".")) in {"DONE", "WITHDRAWN", "DEFERRED"}
+               for c in codes)
+
+
 def test_a_tracked_row_whose_entry_is_open_has_not_settled_its_ticket(rows):
     """THE PROPERTY, CHECKED AGAINST THE LIVE REGISTER rather than against the
     close path's source. A TRACKED verdict says an entry GOVERNS the
@@ -254,36 +270,16 @@ def test_a_tracked_row_whose_entry_is_open_has_not_settled_its_ticket(rows):
     # guard was reading a description of the state instead of the state. That is
     # the shape `execute-do-not-grep` names, inside a guard whose whole job is to
     # compare the record against the live register.
-    import re as _re
     import sys as _sys
     _sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "scripts"))
     import task_list_markers as _tlm                             # noqa: PLC0415
-    _entries = {e.ident: e for e in _tlm.parse_entries(
-        pathlib.Path(__file__).resolve().parents[2]
-        / "experimental_notes" / "CDSFL_MASTER_TASK_LIST.md")}
-    _FINISHED = {"DONE", "WITHDRAWN", "DEFERRED"}
-
-    def _its_entry_is_finished(row) -> bool:
-        # PLURAL AND LISTS TOO. The first form of this read `entry X` only, and
-        # missed "entries A10, A26 and C14 are DONE" entirely -- 1 of the 2 rows
-        # still refused after the live-marker fix was a miss of exactly that
-        # shape. Identifiers are harvested from the whole clause instead.
-        ev = row.get("evidence") or ""
-        idents = []
-        for clause in _re.findall(
-                r"entr(?:y|ies)\s+((?:[A-Z]?\d+[A-Za-z0-9.]*[,\s]*(?:and\s+)?)+)", ev):
-            idents += _re.findall(r"[A-Z]?\d+[A-Za-z0-9.]*", clause)
-        for ident in idents:
-            e = _entries.get(ident)
-            if e is not None and e.state in _FINISHED:
-                return True
-        return False
+    states = {e.ident: e.state for e in _tlm.parse_entries()}
 
     wrong = []
     for r in rows:
         if r.get("verdict") != "TRACKED":
             continue
-        if _its_entry_is_finished(r):
+        if _its_entry_is_finished(r.get("evidence") or "", states):
             continue
         if key(r["file"], r["text"]) not in live_keys:
             wrong.append(r["text"][:60])
@@ -388,43 +384,20 @@ def test_every_verdict_class_is_actually_used(rows):
 def test_the_finished_entry_escape_is_not_a_blanket_pass():
     """ANTI-VACUITY FOR THE ESCAPE ITSELF, added 2026-10-20 after a mutation.
 
-    Replacing `if _its_entry_is_finished(r)` with `if True` left the whole file
-    GREEN, because no live row currently sits in the state the escape exists to
-    refuse. So the guard above could not distinguish a working escape from one
-    that passes everything, and the escape is the half that was just rewritten.
-
-    This exercises the predicate directly against constructed rows, so it holds
-    whatever the live record happens to contain."""
-    import re
-    import sys as _sys
-    repo = pathlib.Path(__file__).resolve().parents[2]
-    _sys.path.insert(0, str(repo / "scripts"))
-    import task_list_markers as tlm                              # noqa: PLC0415
-    entries = {e.ident: e for e in tlm.parse_entries(
-        repo / "experimental_notes" / "CDSFL_MASTER_TASK_LIST.md")}
-    FINISHED = {"DONE", "WITHDRAWN", "DEFERRED"}
-
-    def finished(evidence: str) -> bool:
-        idents = []
-        for clause in re.findall(
-                r"entr(?:y|ies)\s+((?:[A-Z]?\d+[A-Za-z0-9.]*[,\s]*(?:and\s+)?)+)",
-                evidence):
-            idents += re.findall(r"[A-Z]?\d+[A-Za-z0-9.]*", clause)
-        return any(entries.get(i) and entries[i].state in FINISHED for i in idents)
-
-    open_ids = [i for i, e in entries.items() if e.state == "OPEN"]
-    done_ids = [i for i, e in entries.items() if e.state == "DONE"]
-    assert open_ids and done_ids, "need both an open and a done entry to test this"
-
-    assert not finished(f"entry {open_ids[0]} is OPEN; the work is outstanding"), (
-        "the escape fired for an entry that is OPEN, so it is a blanket pass and "
-        "the settlement guard asserts nothing")
-    assert finished(f"entry {done_ids[0]} is DONE"), (
-        "the escape did not fire for a finished entry, so every finished row "
-        "would be reported as a wrongly-settled ticket")
-    assert finished(
-        f"entries {done_ids[0]}, {done_ids[1]} and {done_ids[2]} are DONE"), (
-        "the plural, comma-separated form is not matched; this is the exact "
-        "miss that left 1 row refused on 2026-10-20")
-    assert not finished("bench/some_file.py and a note, with no entry named"), (
-        "evidence naming no entry at all was treated as finished")
+    Replacing `if _its_entry_is_finished(...)` with `if True` left the whole file GREEN,
+    because no live row sits in the state the escape exists to refuse. It is asked here
+    about 4 made-up entries, and since 2026-12-24 it is the guard's own function rather
+    than a copy of it."""
+    states = {"A1": "OPEN", "A2": "DONE", "A3": "WITHDRAWN", "1.10": "DONE"}
+    for text, finished in (
+            ("entry A1 is OPEN; the work is outstanding", False),
+            ("task:A1; tickets pf:0 OPEN; put it to the panel", False),
+            ("task:A1; it is the same answer as entry A2", False),   # A1 governs
+            ("bench/some_file.py and a note, with no entry named", False),
+            ("entry A9 is not on the list", False),
+            ("entry A2 is DONE", True),
+            ("tracked under entry A2.", True),
+            ("entries A1, A3 and A2 are settled", True),
+            ("task:A2; tickets pf:0 OPEN", True),
+            ("entry 1.10 is DONE", True)):
+        assert _its_entry_is_finished(text, states) is finished, text

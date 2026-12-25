@@ -39,6 +39,8 @@ import pytest
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
 
+PLANTED = ("B9267", "B9268", "B9269", "B9270", "B9271", "B9272")
+
 
 @pytest.fixture(scope="module")
 def tlm():
@@ -60,6 +62,16 @@ def copy_of_the_list(tlm, tmp_path):
     """
     dst = tmp_path / "CDSFL_MASTER_TASK_LIST.md"
     shutil.copy(tlm.LIST, dst)
+    #: ★ THE WALK IS SHOWN ON 6 ENTRIES PLANTED HERE, 2026-12-23. Until then it was
+    #: shown on the live B267 to B272, and it went red when B267 was closed: a marker
+    #: that says DONE is refused where its evidence is not found, which is right, and
+    #: beside a copy nothing is found.
+    lines = dst.read_text(encoding="utf-8").splitlines(keepends=True)
+    first = next(i for i, line in enumerate(lines) if tlm.ENTRY.match(line))
+    lines[first:first] = [
+        f"**{e}. A PLANTED ENTRY**\n"
+        f"<!-- task: {e} | state: OPEN | status: PROPOSED -->\n\n" for e in PLANTED]
+    dst.write_text("".join(lines), encoding="utf-8")
     return dst
 
 
@@ -106,22 +118,22 @@ def _chain(tlm, path, links):
 
 def test_depth_counts_parent_links(tlm, copy_of_the_list):
     es = _chain(tlm, copy_of_the_list,
-                [("B270", "B269"), ("B269", "B268"), ("B268", "B267"),
-                 ("B271", "B270")])
+                [("B9270", "B9269"), ("B9269", "B9268"), ("B9268", "B9267"),
+                 ("B9271", "B9270")])
     got = {i: tlm.depth(i, copy_of_the_list, es)
-           for i in ("B267", "B268", "B269", "B270", "B271")}
-    assert got == {"B267": 0, "B268": 1, "B269": 2, "B270": 3, "B271": 4}, got
+           for i in ("B9267", "B9268", "B9269", "B9270", "B9271")}
+    assert got == {"B9267": 0, "B9268": 1, "B9269": 2, "B9270": 3, "B9271": 4}, got
 
 
 def test_it_fires_past_the_limit_and_is_silent_at_it(tlm, copy_of_the_list):
     es = _chain(tlm, copy_of_the_list,
-                [("B270", "B269"), ("B269", "B268"), ("B268", "B267"),
-                 ("B271", "B270")])
-    assert tlm.beyond_depth_limit("B271", path=copy_of_the_list, _entries=es)
-    assert not tlm.beyond_depth_limit("B270", path=copy_of_the_list, _entries=es), (
+                [("B9270", "B9269"), ("B9269", "B9268"), ("B9268", "B9267"),
+                 ("B9271", "B9270")])
+    assert tlm.beyond_depth_limit("B9271", path=copy_of_the_list, _entries=es)
+    assert not tlm.beyond_depth_limit("B9270", path=copy_of_the_list, _entries=es), (
         "depth 3 equals the limit and must NOT escalate; an off-by-one here "
         "escalates every third finding")
-    assert not tlm.beyond_depth_limit("B267", path=copy_of_the_list, _entries=es)
+    assert not tlm.beyond_depth_limit("B9267", path=copy_of_the_list, _entries=es)
 
 
 def test_the_checker_reports_the_escalation(tlm, copy_of_the_list):
@@ -130,11 +142,11 @@ def test_the_checker_reports_the_escalation(tlm, copy_of_the_list):
     before = [p for p in tlm.check(copy_of_the_list)[1] if "past the limit" in p]
     assert before == [], before
     _chain(tlm, copy_of_the_list,
-           [("B270", "B269"), ("B269", "B268"), ("B268", "B267"),
-            ("B271", "B270")])
+           [("B9270", "B9269"), ("B9269", "B9268"), ("B9268", "B9267"),
+            ("B9271", "B9270")])
     after = [p for p in tlm.check(copy_of_the_list)[1] if "past the limit" in p]
     assert len(after) == 1, after
-    assert "B271" in after[0] and "depth 4" in after[0]
+    assert "B9271" in after[0] and "depth 4" in after[0]
     assert "ESCALATES" in after[0], (
         "the message must say the entry escalates rather than closes; nothing "
         "is deleted by exceeding the limit")
@@ -142,23 +154,23 @@ def test_the_checker_reports_the_escalation(tlm, copy_of_the_list):
 
 def test_escalation_is_reported_deepest_first(tlm, copy_of_the_list):
     _chain(tlm, copy_of_the_list,
-           [("B270", "B269"), ("B269", "B268"), ("B268", "B267"),
-            ("B271", "B270"), ("B272", "B271")])
+           [("B9270", "B9269"), ("B9269", "B9268"), ("B9268", "B9267"),
+            ("B9271", "B9270"), ("B9272", "B9271")])
     rows = tlm.depth_escalations(path=copy_of_the_list)
     assert [r[1] for r in rows] == sorted([r[1] for r in rows], reverse=True), rows
-    assert {r[0] for r in rows} == {"B271", "B272"}, rows
+    assert {r[0] for r in rows} == {"B9271", "B9272"}, rows
 
 
 # ─────────────────── the refusals, which make the walk safe ───────────────────
 
 def test_a_self_parent_is_refused(tlm, copy_of_the_list):
     with pytest.raises(ValueError, match="its own parent"):
-        tlm.set_marker("B267", parent="B267", path=copy_of_the_list)
+        tlm.set_marker("B9267", parent="B9267", path=copy_of_the_list)
 
 
 def test_a_dangling_parent_is_refused(tlm, copy_of_the_list):
     with pytest.raises(ValueError, match="no such entry"):
-        tlm.set_marker("B267", parent="B9999", path=copy_of_the_list)
+        tlm.set_marker("B9267", parent="B9999", path=copy_of_the_list)
 
 
 def test_a_cycle_raises_rather_than_hanging(tlm, copy_of_the_list):
@@ -172,10 +184,10 @@ def test_a_cycle_raises_rather_than_hanging(tlm, copy_of_the_list):
     chain has no depth and inventing one is the fail-safe-as-fact failure.
     """
     _chain(tlm, copy_of_the_list,
-           [("B270", "B269"), ("B269", "B268"), ("B268", "B267"),
-            ("B271", "B270"), ("B267", "B271")])
+           [("B9270", "B9269"), ("B9269", "B9268"), ("B9268", "B9267"),
+            ("B9271", "B9270"), ("B9267", "B9271")])
     with pytest.raises(ValueError, match="cycles at"):
-        tlm.depth("B271", copy_of_the_list)
+        tlm.depth("B9271", copy_of_the_list)
     cyc = [p for p in tlm.check(copy_of_the_list)[1] if "CYCLIC" in p]
     assert cyc, "a cycle must be REPORTED, not silently skipped"
 
@@ -338,30 +350,66 @@ def test_path_is_the_second_positional_on_both_siblings(tlm):
 # of the derivation's own inputs were also typed rather than read, and 1 had
 # already gone stale against the live list. Those now come from the parser.
 #
-# This does NOT re-derive the limit, which would make the guard the producer.
-# It executes the committed producer and asserts the 2 agree, so a drift in
-# either direction turns this red and forces a decision instead of passing.
+# ★ ON THE COUNTS OF THE DAY IT WAS ACCEPTED, SINCE 2026-12-24. Until then the
+# literal was held against TODAY'S list, so that a drift would force a decision.
+# But the list drifts by being worked: closing 1 of the 2 entries on the path
+# makes the answer 5, and a finished list has none to limit. Either would have
+# stopped a board with no code at fault. So the literal, the band and the sum
+# are held together on the counts he accepted, and the program itself says each
+# time how today's answer stands to the limit in use.
 # ---------------------------------------------------------------------------
 
-def test_the_typed_depth_limit_matches_what_the_producer_derives(tlm):
-    prod = REPO / "scripts" / "what_depth_limit_does_his_own_band_imply_2026-11-26.py"
-    assert prod.is_file(), prod
-    r = subprocess.run([sys.executable, str(prod)], cwd=REPO,
-                       capture_output=True, text=True, timeout=300)
-    assert r.returncode == 0, r.stderr[-500:]
+@pytest.fixture(scope="module")
+def derivation():
+    """The program that works the limit out, loaded as a module."""
+    path = REPO / "scripts" / "what_depth_limit_does_his_own_band_imply_2026-11-26.py"
+    sp = importlib.util.spec_from_file_location("_depthprod", path)
+    mod = importlib.util.module_from_spec(sp)
+    saved, sys.argv = sys.argv, [str(path)]
+    try:
+        sp.loader.exec_module(mod)
+    finally:
+        sys.argv = saved
+    return mod
 
-    line = [l for l in r.stdout.splitlines()
-            if "LARGEST D inside the band's strict end" in l]
-    assert line, f"the producer no longer reports the strict-end depth:\n{r.stdout[-800:]}"
-    derived = int(line[0].rsplit(":", 1)[1].strip())
 
-    assert derived == tlm.DEPTH_LIMIT, (
-        f"DEPTH_LIMIT is typed as {tlm.DEPTH_LIMIT} and the committed producer "
-        f"now derives {derived} from the live list and his stated band. One of "
-        f"the 2 must change, and the choice is a DECISION rather than a "
-        f"refactor: either the literal is re-set to {derived}, or the band or "
-        f"the on-path founding count has moved and the derivation must be "
-        f"re-read. Do not silence this by editing the test.")
+def test_the_typed_depth_limit_matches_what_the_producer_derives(tlm, derivation):
+    """416 entries, 333 of them closed and 2 on the path: the counts of 2026-11-26."""
+    mean = derivation.offspring(416, 333)[2]
+    rows, strict, loose = derivation.depths(mean, 2)
+    assert (strict, loose) == (3, 5), rows
+    assert derivation.checked_by_z3(mean, 2, rows, strict)
+    assert not derivation.checked_by_z3(mean, 2, rows, strict - 1), (
+        "z3 agreed that 2 is the largest depth, so it cannot object to anything")
+    assert strict == tlm.DEPTH_LIMIT, (
+        f"DEPTH_LIMIT is typed as {tlm.DEPTH_LIMIT}, and his band gives {strict} on the "
+        f"counts he accepted it on. To move the limit is a DECISION: change it here, in "
+        f"the program's words and in the literal together, with the reason.")
+
+
+@pytest.mark.parametrize("created,closed,on_path,says", [
+    (416, 333, 2, "today's list gives the same"),
+    (452, 366, 1, "today's list gives 5"),
+    (452, 366, 0, "NOTHING IS ON THE PATH TODAY"),
+    (452, 366, 13, "THE BAND ADMITS NO DEPTH LIMIT AT ALL"),
+    (452, 446, 1, "THE HYPOTHESIS IS REFUTED")])
+def test_it_answers_on_any_day_and_names_the_limit_in_use(
+        created, closed, on_path, says, derivation, monkeypatch, capsys):
+    """An ordinary day, 1 entry fewer, a finished path, a crowded one, a list almost done."""
+    monkeypatch.setattr(derivation, "live_counts", lambda: (created, closed))
+    monkeypatch.setattr(derivation, "on_path_now", lambda: on_path)
+    assert derivation.main() == 0
+    said = capsys.readouterr().out
+    assert says in said, said
+    assert "THE LIMIT IN USE IS 3" in said, said
+
+
+def test_it_fails_when_its_2_tools_disagree(derivation, monkeypatch):
+    """The 1 thing its exit code still reports."""
+    monkeypatch.setattr(derivation, "on_path_now", lambda: 2)
+    right = derivation.depths
+    monkeypatch.setattr(derivation, "depths", lambda m, z0: (right(m, z0)[0], 1, 5))
+    assert derivation.main() == 1
 
 
 def test_the_producer_reports_its_own_sensitivity(tlm):
@@ -381,7 +429,7 @@ def test_the_producer_reports_its_own_sensitivity(tlm):
     assert len(rows) >= 5, f"the sensitivity table is missing rows:\n{r.stdout[-900:]}"
 
 
-def test_the_derivation_reads_its_counts_rather_than_typing_them(tlm):
+def test_the_derivation_reads_its_counts_rather_than_typing_them(tlm, derivation):
     """2 inputs were literals under a banner claiming every input came 'from the
     record rather than from memory', and 1 was already stale.
 
@@ -391,21 +439,7 @@ def test_the_derivation_reads_its_counts_rather_than_typing_them(tlm):
     (`execute-do-not-grep`). So the producer's own helper is CALLED and its
     answer compared against the parser.
     """
-    import importlib.util
-    sp = importlib.util.spec_from_file_location(
-        "_depthprod", REPO / "scripts"
-        / "what_depth_limit_does_his_own_band_imply_2026-11-26.py")
-    mod = importlib.util.module_from_spec(sp)
-    sys.modules["_depthprod"] = mod
-    saved = sys.argv[:]
-    sys.argv = [str(REPO / "scripts"
-                    / "what_depth_limit_does_his_own_band_imply_2026-11-26.py")]
-    try:
-        sp.loader.exec_module(mod)
-    finally:
-        sys.argv = saved
-
-    created, closed = mod.live_counts()
+    created, closed = derivation.live_counts()
     entries = tlm.parse_entries()
     settled = sum(1 for e in entries
                   if (e.state or "") in ("DONE", "WITHDRAWN", "DEPRECATED"))
@@ -414,3 +448,18 @@ def test_the_derivation_reads_its_counts_rather_than_typing_them(tlm):
         f"{len(entries)}. A typed 416 was already stale against a live 418.")
     assert closed == settled, (created, closed, settled)
     assert created > 0 and closed > 0
+
+
+def test_the_count_on_the_path_is_the_one_its_sibling_prints(derivation, monkeypatch):
+    """Since the literal is no longer held to today's list, a reader that always said 0 would
+    have passed every test here (seat `fable`, 2026-12-24)."""
+    real = derivation.subprocess.run
+    said = real([sys.executable, str(REPO / "scripts/goal_scoped_stop_and_board_tiers_2026-11-25.py")],
+                capture_output=True, text=True, timeout=600)
+    line, = (l for l in said.stdout.splitlines() if l.strip().startswith("on the path to B20"))
+    today = line.split(":", 1)[1].split()[0]
+    for count in (today, "7"):
+        text = said.stdout.replace(line, line.replace(f" {today} ", f" {count} ", 1))
+        monkeypatch.setattr(derivation.subprocess, "run", lambda *a, _t=text, **k: (
+            subprocess.CompletedProcess(a, 0, _t, "")))
+        assert derivation.on_path_now() == int(count), line

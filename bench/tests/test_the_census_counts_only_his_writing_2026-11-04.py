@@ -474,6 +474,27 @@ def test_the_census_check_goes_red_on_a_reverted_census(m):
         "own check measures nothing")
 
 
+def test_a_fact_about_the_file_is_asked_once_and_not_at_every_line(m, tmp_path,
+                                                                  monkeypatch):
+    """★ THE COST, HELD BY A NUMBER OF QUESTIONS AND NOT BY A NUMBER OF SECONDS.
+
+    From 27 November to 23 December the reader searched the whole file again at every
+    line he had marked: 780 searches of the same 11 MB. The board took about twice as
+    long from that day, and the test below this one stood at 252 s of a 300 s limit, so
+    a busy machine would have stopped the board on it. Seconds depend on the machine and
+    on his folder. The number of questions does not.
+    """
+    asked = []
+    for name in ("declares_attribution", "_oracle_is_contemporaneous"):
+        real = getattr(m, name)
+        monkeypatch.setattr(m, name, lambda x, _r=real, _n=name:
+                            asked.append(_n) or _r(x))
+    f = tmp_path / "his_reply.txt"
+    f.write_text("\n\n".join(f"# his comment {i}" for i in range(40)), encoding="utf-8")
+    assert len(m._annotations_in(f)) == 40
+    assert sorted(asked) == ["_oracle_is_contemporaneous", "declares_attribution"]
+
+
 def test_the_census_check_is_green_on_the_real_reader(m):
     """The other side of the pair: it must pass on the unmodified reader.
 

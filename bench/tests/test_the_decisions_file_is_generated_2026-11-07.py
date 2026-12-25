@@ -36,6 +36,8 @@ import sys
 
 import pytest
 
+from _planted_decisions import DETAIL, with_planted
+
 REPO = pathlib.Path(__file__).resolve().parents[2]
 GEN = REPO / "scripts" / "build_decisions_file_2026-11-07.py"
 SURFACES = REPO / "scripts" / "do_the_two_decision_surfaces_agree_2026-11-01.py"
@@ -58,18 +60,36 @@ def gen():
 
 @pytest.fixture(scope="module")
 def rendered(gen):
-    mrb, rows = gen.collect()
+    mrb, rows = with_planted(gen)
     return rows, gen.render(mrb, rows, spoken=False), gen.render(mrb, rows, spoken=True)
 
 
 class TestCoverage:
     def test_every_live_decision_is_rendered(self, gen, rendered):
-        rows, _md, _tts = rendered
+        rows, md, tts = rendered
         sf = _load(SURFACES, "sf_decgen")
-        assert len(rows) == len(sf.derived()), (
-            "the renderer and the agreement checker disagree about how many "
+        live = sf.derived()
+        assert [r["ident"] for r in rows] == [i for i, _h in live] + list(DETAIL), (
+            "the renderer and the agreement checker disagree about which "
             "decisions are live, which is the 2-surface defect this file exists for")
-        assert len(rows) >= 5, f"only {len(rows)} decisions; these tests say little"
+        #: ★ NO FLOOR ON HOW MANY HE OWES, 2026-12-23. It stood at 5, then at 1, and
+        #: each time it accused his own progress: he owed 0 that day and this refused
+        #: the board. The planted rows are what keeps every test here from passing on
+        #: nothing, and they do not leave when he answers.
+        for r in rows:
+            assert r["heading"] in md and r["heading"] in tts, r["ident"]
+
+    def test_with_nothing_owed_it_says_so_and_exits_0(self, gen, monkeypatch, capsys):
+        """An empty queue is what everyone wants, so it is an answer and not a fault."""
+        report = _load(REPO / "scripts" / "morning_report_build_2026-10-12.py", "mrb_none")
+        monkeypatch.setattr(gen, "collect", lambda: (report, []))
+        for spoken in (True, False):
+            text = gen.render(report, [], spoken=spoken)
+            assert "No decision is waiting for you" in text and "0 of 0" not in text, text
+            assert "\n* " not in text, "Read Aloud speaks that asterisk"
+            assert text.splitlines()[-1].startswith("Written under CDSFL note standard")
+        assert gen.main([]) == 0
+        assert "decisions rendered : 0" in capsys.readouterr().out
 
     def test_each_carries_a_heading_and_options(self, rendered):
         rows, _md, _tts = rendered
@@ -178,6 +198,10 @@ class TestB132TheWrittenSurfaceCarriesTheTicketIdentity:
         assert len(with_tid) == len(rows), (
             f"only {len(with_tid)} of {len(rows)} decisions resolve a ticket "
             f"identity; the rest would be rendered with no identifier")
+        #: The planted rows are GIVEN an identity, so the lookup itself is shown to
+        #: work on an entry whose tickets can only grow in number.
+        mrb, _live = gen.collect()
+        assert re.fullmatch(r"[0-9a-f]{12}", mrb.ticket_id("B20"))
 
     def test_the_markdown_carries_one_per_decision(self, rendered):
         """★ ASSERTED ON THE HEADING LINES, not on the whole document.

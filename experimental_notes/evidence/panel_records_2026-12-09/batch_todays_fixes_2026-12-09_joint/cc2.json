@@ -1,0 +1,332 @@
+{
+  "model": "cc2",
+  "route": "claude_cli",
+  "ok": true,
+  "chars": 14796,
+  "tool_calls": [
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd $PWD; ls; grep -n \\\"def quarantine_findings\\\\|def lane_ratchet_findings\\\\|def smoke_files\\\\|QUARANTINE\\\\|12\\\" bench/board_budget.py | head -50; grep -n \\\"SMOKE_GUARDS\\\" -A12 hooks/pre-commit | head -40\"}",
+      "t_offset_s": 3.523
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"bench/board_budget.py\", \"offset\": 60, \"limit\": 340}",
+      "t_offset_s": 4.782
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd $PWD; sed -n 400,560p bench/board_budget.py; grep -rn \\\"quarantine_findings\\\\|lane_ratchet_findings\\\\|smoke_findings\\\" --include=*.py --include=pre-commit . | grep -v \\\"^./bench/board_budget.py\\\" | head -20\"}",
+      "t_offset_s": 14.645
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd $PWD; grep -rn \\\"quarantine_findings\\\\|lane_ratchet_findings\\\\|smoke_findings\\\\|board_budget\\\" hooks/pre-commit bench/tests scripts 2>/dev/null | grep -v \\\"^bench/board_budget.py\\\" | head -30\"}",
+      "t_offset_s": 16.741
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd $PWD; grep -n \\\"def main\\\" -A40 bench/board_budget.py | head -60; grep -n \\\"lane_ratchet\\\\|lane_at_head\\\" bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py | head\"}",
+      "t_offset_s": 21.363
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd $PWD; sed -n 1265,1300p hooks/pre-commit\"}",
+      "t_offset_s": 24.968
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd $PWD; grep -n \\\"_CDSFL_LADDER=\\\" -B3 -A6 hooks/pre-commit | head -40\"}",
+      "t_offset_s": 38.055
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd $PWD; sed -n 1040,1070p bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py\"}",
+      "t_offset_s": 40.796
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"mkdir -p /tmp/q1s && cd /tmp/q1s && rm -rf r && mkdir -p r/bench/tests r/hooks && cd r && git init -q && cp $OLDPWD/../../$(basename $OLDPWD) /dev/null 2>/dev/null; R=/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_fnxnom_s/repo; cp $R/bench/board_budget.py bench/; cp $R/hooks/pre-commit hooks/; touch bench/__init__.py; python3 - <<'EOF'\\nimport re,pathlib\\np=path",
+      "t_offset_s": 55.236
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd $PWD; python3 - <<'EOF'\\nimport pathlib\\np=pathlib.Path('bench/board_budget.py'); s=p.read_text()\\nold_start=s.index(\\\"def lane_at_head(\\\")\\nold_end=s.index(\\\"def quarantined(\\\")\\nnew='''def _lane_from_source(text: str) -> set[str] | None:\\n    \\\"\\\"\\\"The QUARANTINE keys declared in `text`, or None if not a LITERAL dict.\\n\\n    Parsed with `ast`, never with a regex: the dict's value",
+      "t_offset_s": 72.702
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd $PWD; python3 - <<'EOF'\\nimport pathlib\\np=pathlib.Path('bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py'); s=p.read_text()\\nold='''    def test_an_unreadable_head_does_not_refuse(self, bb, monkeypatch):\\n        \\\"\\\"\\\"`lane_at_head` returning None means git could not answer, which the\\n        board-size ratchet already refuses on separately. Refusing twice for one\\n  ",
+      "t_offset_s": 86.789
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd $PWD; python3 -m pytest -q bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py -k \\\"unreadable_lane or head_without\\\" -p no:cacheprovider 2>&1 | tail -2; python3 -m pytest -q bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py -p no:cacheprovider 2>&1 | tail -3\"}",
+      "t_offset_s": 92.035
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd $PWD; python3 -m pytest -q bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py -p no:cacheprovider 2>&1 | grep -E \\\"^FAILED|Error\\\" | head -20\"}",
+      "t_offset_s": 98.132
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd $PWD; grep -n \\\"12\\\\b\\\" bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py | grep -i \\\"lane\\\\|quarant\\\\|len\\\" | head\"}",
+      "t_offset_s": 104.834
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd $PWD; for f in test_documentation_drift_guards_2026-08-25 test_every_recent_guard_is_on_the_board_2026-12-06 test_an_anchor_string_is_not_a_write_target_2026-11-26 test_desktop_mirrors_stay_current_2026-09-10; do echo \\\"== $f\\\"; sed -n 1,25p bench/tests/$f.py | cut -c1-160; grep -c \\\"def test_\\\" bench/tests/$f.py; done; grep -n \\\"mirror\\\" hooks/pre-commit | head -20\"}",
+      "t_offset_s": 109.485
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd $PWD; grep -n \\\"def test_\\\" bench/tests/test_documentation_drift_guards_2026-08-25.py bench/tests/test_every_recent_guard_is_on_the_board_2026-12-06.py; grep -n \\\"mirror\\\\|Desktop\\\" bench/tests/test_documentation_drift_guards_2026-08-25.py | head -5; grep -n \\\"SMOKE_GUARDS\\\\|_CDSFL_BOARD_LIST\\\\|tier\\\" bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py | head -20\"}",
+      "t_offset_s": 114.668
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd $PWD; sed -n 1700,1720p hooks/pre-commit; sed -n 1541,1575p hooks/pre-commit | grep -v \\\"^ *#\\\"\"}",
+      "t_offset_s": 121.158
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd $PWD; python3 scripts/which_guards_does_this_commit_risk_2026-11-22.py --paths-only; echo \\\"rc=$?\\\"; grep -n \\\"sys.exit\\\\|SystemExit\\\\|return [0-9]\\\" scripts/which_guards_does_this_commit_risk_2026-11-22.py | head\"}",
+      "t_offset_s": 128.81
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd $PWD; python3 - <<'EOF'\\nimport pathlib\\np=pathlib.Path('hooks/pre-commit'); s=p.read_text()\\nold='''    _CDSFL_LADDER=$(python3 scripts/which_guards_does_this_commit_risk_2026-11-22.py --paths-only 2>/dev/null)\\n'''\\nnew='''    _CDSFL_LADDER=$(python3 scripts/which_guards_does_this_commit_risk_2026-11-22.py --paths-only 2>/dev/null)\\n    # \\u2605 THE EXIT CODE IS KEPT, 2026-12-09 ",
+      "t_offset_s": 137.025
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd $PWD; python3 - <<'EOF'\\nimport pathlib\\np=pathlib.Path('bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py'); s=p.read_text()\\nanchor='''    def test_between_milestones_the_gate_is_the_diff_derived_set(self,\\n'''\\nnew='''    def test_a_FAILED_ladder_runs_the_full_board_not_smoke(self, tmp_path):\\n        \\\"\\\"\\\"2026-12-09 joint round. The ladder's exit code was discarded, ",
+      "t_offset_s": 143.604
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd $PWD; grep -n \\\"def validity_state\\\" -A45 scripts/suite_record.py | head -70; grep -n \\\"validity_state\\\\|def run_preflight\\\" bench/reference_runner_v3.py | head\"}",
+      "t_offset_s": 148.117
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd $PWD; grep -n \\\"run_preflight(\\\" bench/*.py scripts/*.py | grep -v \\\"def run_preflight\\\" | head; sed -n 48760,48790p bench/reference_runner_v3.py; sed -n 48870,48920p bench/reference_runner_v3.py\"}",
+      "t_offset_s": 149.017
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd $PWD; sed -n 18940,18975p bench/reference_runner_v3.py; sed -n 23600,23680p bench/reference_runner_v3.py | grep -n \\\"preflight\\\\|skip\\\\|args\\\\.\\\\|if \\\\|def \\\" | head -40\"}",
+      "t_offset_s": 151.12
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd $PWD; sed -n 23674,23720p bench/reference_runner_v3.py\"}",
+      "t_offset_s": 152.618
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd $PWD; grep -rn \\\"run_experiment(\\\" bench scripts --include=*.py 2>/dev/null | grep -v \\\"def run_experiment\\\" | grep -i \\\"v3\\\\|reference_runner_v3\\\\|rr3\\\\|runner\\\\.\\\" | head; grep -rln \\\"from reference_runner_v3 import\\\\|import reference_runner_v3\\\\|bench.reference_runner_v3\\\" bench scripts | head; grep -n \\\"cfg.resume\\\\|if resume\\\\|\\\\.resume\\\" bench/reference_runner_v3.py | head -2",
+      "t_offset_s": 157.752
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd $PWD; sed -n 19120,19135p bench/reference_runner_v3.py; sed -n 19915,19925p bench/reference_runner_v3.py; grep -n \\\"run_experiment\\\\|run_preflight\\\\|import\\\" bench/launch_exp41.py | head\"}",
+      "t_offset_s": 163.249
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd $PWD; grep -rln \\\"validity_state\\\" bench/tests | head; \"}",
+      "t_offset_s": 167.819
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd $PWD; grep -n \\\"validity_state\\\\|def test_\\\\|^class\\\\|^import\\\\|^from\\\\|^REPO\\\\|RUNNER\\\" bench/tests/test_a_partial_suite_cannot_be_recorded_2026-11-30.py | tail -30\"}",
+      "t_offset_s": 169.408
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd $PWD; sed -n 2389,2400p bench/tests/test_a_partial_suite_cannot_be_recorded_2026-11-30.py; sed -n 2430,2480p bench/tests/test_a_partial_suite_cannot_be_recorded_2026-11-30.py\"}",
+      "t_offset_s": 170.774
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd $PWD; python3 - <<'EOF'\\nimport pathlib\\np=pathlib.Path('bench/reference_runner_v3.py'); s=p.read_text()\\nold='''        except SystemExit:\\n            _log(\\\"  RESUME REFUSED: the last full-suite record is not green. \\\"\\n                 \\\"Set RUNNER_SUITE_UNCHECKED=1 to resume anyway.\\\")\\n            sys.exit(1)\\n\\n    result = run_experiment(exp_config, cdsfl_text, cfg)\\n'''\\nn",
+      "t_offset_s": 181.995
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd $PWD; grep -n \\\"def .*digest\\\\|def .*batch\\\\|rev-parse\\\\|ls-files\\\\|status --porcelain\\\\|HEAD\\\" bench/confer_maths_panel_2026-09-05.py | head -40\"}",
+      "t_offset_s": 187.99
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"bench/confer_maths_panel_2026-09-05.py\", \"offset\": 1847, \"limit\": 100}",
+      "t_offset_s": 189.369
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"mkdir -p /tmp/q4 && cat > /tmp/q4/probe.py <<'EOF'\\nimport importlib.util, pathlib, subprocess, sys, shutil, os\\nR = pathlib.Path(sys.argv[1]); S = pathlib.Path(sys.argv[2])\\nspec = importlib.util.spec_from_file_location(\\\"cmp\\\", R/\\\"bench/confer_maths_panel_2026-09-05.py\\\")\\nm = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)\\ndef fresh(name):\\n    d = S/name\\n    i",
+      "t_offset_s": 205.257
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd $PWD; python3 - <<'EOF'\\nimport pathlib\\np=pathlib.Path('bench/confer_maths_panel_2026-09-05.py'); s=p.read_text()\\nold='''    paths = [rel for rel in records\\n             if rel and not rel.startswith(_BATCH_EXCLUDE)]\\n    acc = _hashlib.sha256()\\n'''\\nnew='''    paths = [rel for rel in records\\n             if rel and not rel.startswith(_BATCH_EXCLUDE)]\\n    #: \\u2605 TRACKED FI",
+      "t_offset_s": 225.686
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd $PWD; sed -i '' 's/            for _root, _dirs, _files in _os.walk(f, followlinks=False):/            for _root, _dirs, _files in os.walk(f, followlinks=False):/; s/                    _fp = pathlib.Path(_root) \\\\/ _name/                    _fp = Path(_root) \\\\/ _name/' bench/confer_maths_panel_2026-09-05.py; grep -n \\\"^_subprocess\\\\|^_hashlib\\\\|_subprocess =\\\\|_hashlib =\\\\|as _su",
+      "t_offset_s": 228.202
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd $PWD; grep -rln \\\"batch_source_digest\\\" bench/tests | head; \"}",
+      "t_offset_s": 231.963
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd $PWD; grep -n \\\"^def \\\\|^class \\\\|^import\\\\|^from\\\\|^REPO\\\\|^PANEL\\\\|_REPO\\\\b\\\" bench/tests/test_c2_reopens_the_batch_2026-12-07.py | head -30\"}",
+      "t_offset_s": 233.8
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd $PWD; sed -n 500,580p bench/tests/test_c2_reopens_the_batch_2026-12-07.py\"}",
+      "t_offset_s": 234.936
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd $PWD; python3 - <<'EOF'\\nimport pathlib\\np=pathlib.Path('bench/tests/test_c2_reopens_the_batch_2026-12-07.py'); s=p.read_text()\\nanchor='''    def test_an_edit_to_a_staged_rename_moves_the_digest(self, tree):\\n'''\\nadd='''    @pytest.mark.parametrize(\\\"flag\\\", [\\\"--skip-worktree\\\", \\\"--assume-unchanged\\\"])\\n    def test_an_edit_git_is_told_to_hide_moves_the_digest(self, tree, flag)",
+      "t_offset_s": 241.87
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd $PWD; sed -n 1,200p scripts/do_the_falsifiers_read_their_target_2026-12-09.py | grep -v \\\"^#\\\" | head -150\"}",
+      "t_offset_s": 250.64
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd $PWD; python3 scripts/do_the_falsifiers_read_their_target_2026-12-09.py 2>&1 | head -12; ls bench/logs/ 2>/dev/null | grep severity_bounds | head\"}",
+      "t_offset_s": 256.898
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd $PWD; python3 - <<'EOF'\\nimport json,ast,pathlib,collections,re\\np=pathlib.Path('bench/logs/severity_bounds_validation_20261102T004713Z_20261102T004713Z/severity_bounds_validation_20261102T004713Z_report.json')\\nd=json.loads(p.read_text(errors='replace'))\\nprint({k:(v if not isinstance(v,(dict,list)) else type(v).__name__) for k,v in d.items() if 'target' in k.lower() or 'article' ",
+      "t_offset_s": 267.918
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd $PWD; python3 - <<'EOF'\\nimport json,ast,pathlib,hashlib,collections\\np=pathlib.Path('bench/logs/severity_bounds_validation_20261102T004713Z_20261102T004713Z/severity_bounds_validation_20261102T004713Z_report.json')\\nd=json.loads(p.read_text(errors='replace'))\\nfound=[]\\ndef walk(o,path=()):\\n    if isinstance(o,dict):\\n        if o.get('falsifier_code'): found.append((path,o))\\n  ",
+      "t_offset_s": 276.394
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd $PWD; grep -rn \\\"INDETERMINATE_NOT_INTERCEPTED\\\" bench scripts 2>/dev/null | grep -v \\\"tickets\\\\|logs/\\\" | head -8\"}",
+      "t_offset_s": 282.62
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd $PWD; grep -n \\\"DISC_NOT_INTERCEPTED\\\" bench/reference_runner_v3.py | head -5; sed -n 250,262p bench/tests/test_three_gaps_2026-08-23.py\"}",
+      "t_offset_s": 303.447
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd $PWD; sed -n 7700,7780p bench/reference_runner_v3.py; grep -n \\\"def _retarget_falsifier\\\" -A30 bench/reference_runner_v3.py | head -50\"}",
+      "t_offset_s": 304.9
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd $PWD; grep -n \\\"CDSFL_TARGET\\\" bench/reference_runner_v3.py bench/*.py 2>/dev/null | head -15; grep -rn \\\"def _substitute_root\\\" -A5 bench/reference_runner_v3.py | head; python3 - <<'EOF'\\nimport json,pathlib\\np=pathlib.Path('bench/logs/severity_bounds_validation_20261102T004713Z_20261102T004713Z/severity_bounds_validation_20261102T004713Z_report.json')\\nd=json.loads(p.read_text(er",
+      "t_offset_s": 312.121
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd $PWD; python3 - <<'EOF'\\nimport pathlib\\np=pathlib.Path('scripts/do_the_falsifiers_read_their_target_2026-12-09.py'); s=p.read_text()\\nold='''    return {\\\"total\\\": len(found), \\\"parsed\\\": parsed, \\\"unparsed\\\": unparsed,\\n            \\\"read_a_file\\\": reads, \\\"read_nothing\\\": no_read,\\n            \\\"report\\\": str(p.relative_to(REPO))}\\n'''\\nnew='''    #: \\u2605 ADDED 2026-12-09, joi",
+      "t_offset_s": 333.102
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 -c \\\"\\nfrom statsmodels.stats.proportion import proportion_confint as c\\nprint(c(20,20,method='wilson'), c(20,20,method='beta'))\\\"; cd $PWD; grep -rln \\\"do_the_falsifiers_read_their_target\\\" bench/tests | head -3\"}",
+      "t_offset_s": 336.833
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd $PWD; grep -n \\\"do_the_falsifiers_read_their_target\\\" -B3 -A20 bench/tests/test_two_sided_gate.py | head -50\"}",
+      "t_offset_s": 339.253
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd $PWD; cat >> bench/tests/test_two_sided_gate.py <<'EOF'\\n\\n\\ndef test_the_read_producer_separates_rows_sources_target_and_apparatus(tmp_path):\\n    \\\"\\\"\\\"2026-12-09 joint round. `read_a_file` counts REGISTRY ROWS that open ANY\\n    file. The producer must also report distinct sources, how many NAME the\\n    target, and how many NOT_INTERCEPTED records had 0 retarget substitutions\\n",
+      "t_offset_s": 346.914
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd $PWD; sed -n 1,60p bench/directives/universal/hil_interaction_spec_2026-12-09.md | cut -c1-220; grep -n \\\"def interaction_record\\\" -A40 bench/hil_review_trigger.py | head -60\"}",
+      "t_offset_s": 350.876
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd $PWD; grep -rn \\\"interaction_record(\\\" bench scripts 2>/dev/null | grep -v \\\"def interaction_record\\\\|logs/\\\" | head; grep -rn \\\"either_or\\\\|both\\\" bench/tests/*hil* 2>/dev/null | head\"}",
+      "t_offset_s": 356.36
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd $PWD; grep -n \\\"hil_review_trigger\\\\|_hrt\\\\.\\\\|\\\\.assess(\\\" bench/reference_runner_v3.py | head -12\"}",
+      "t_offset_s": 385.032
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd $PWD; sed -n 22400,22500p bench/reference_runner_v3.py\"}",
+      "t_offset_s": 386.113
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd $PWD; python3 - <<'EOF'\\nimport pathlib\\np=pathlib.Path('bench/reference_runner_v3.py'); s=p.read_text()\\nwire=('{ind}# \\u2605 THE INTERACTION RECORD IS EMITTED HERE, 2026-12-09 (joint round of\\\\n'\\n      '{ind}# batch_board_ceiling_tier_gate_b215_2026-12-08). `interaction_record`\\\\n'\\n      '{ind}# was defined with NO production caller -- only tests reached it -- so\\\\n'\\n      '{i",
+      "t_offset_s": 396.872
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd $PWD; cat >> bench/tests/test_two_sided_gate.py <<'EOF'\\n\\n\\ndef test_every_hil_pause_emits_the_interaction_record():\\n    \\\"\\\"\\\"2026-12-09 joint round. `interaction_record` had no production caller.\\n    Every `sys.exit(42)` (the HIL pause) in the runner must be preceded, in the\\n    same block, by a call to `interaction_record`.\\\"\\\"\\\"\\n    import ast, pathlib\\n    src = (pathlib.",
+      "t_offset_s": 403.315
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd $PWD; grep -n \\\"sys.exit(42)\\\" bench/reference_runner_v3.py\"}",
+      "t_offset_s": 406.593
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd $PWD; python3 -m pytest -q -p no:cacheprovider bench/tests/test_two_sided_gate.py -k every_hil 2>&1 | grep -E \\\"assert|Error\\\" | head\"}",
+      "t_offset_s": 409.338
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd $PWD; python3 - <<'EOF'\\nimport pathlib\\np=pathlib.Path('bench/tests/test_two_sided_gate.py'); s=p.read_text()\\nold='''    for node in ast.walk(tree):\\n        body = getattr(node, \\\"body\\\", None)\\n        if not isinstance(body, list):\\n            continue\\n        for i, st in enumerate(body):'''\\nnew='''    blocks = [getattr(n, f) for n in ast.walk(tree)\\n              for f in",
+      "t_offset_s": 414.155
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd $PWD; ls bench/tests | grep -i \\\"cheap_checks_run_before\\\\|what_the_commit_gate_runs\\\\|precommit_stage0\\\" ; timeout 200 python3 -m pytest -q -p no:cacheprovider bench/tests/test_the_cheap_checks_run_before_the_board_2026-11-09.py 2>&1 | tail -3\"}",
+      "t_offset_s": 421.522
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd $PWD; python3 -m pytest -q -x -p no:cacheprovider bench/tests/test_the_cheap_checks_run_before_the_board_2026-11-09.py bench/tests/test_precommit_stage0_order_2026-09-10.py 2>&1 | tail -4\"}",
+      "t_offset_s": 423.103
+    }
+  ],
+  "n_tool_calls": 62,
+  "stopped_reason": null,
+  "tool_iterations": null,
+  "elapsed_s": 481.4,
+  "response": "Delivered: 6 repairs written into the tree at their real paths, each held by a new or extended guard. All new and touched guards pass locally. The two biggest results are a two-commit route that deletes a quarantined file with nothing noticing (Q1), and the finding that the Q5 `open`-call count measures the wrong thing. Below that measurement there is a mechanical explanation: in that run the control's overlay never sat on any path a falsifier read.\n\n## Q1: quarantine lane and its ratchet\n\n**VERDICT:** Not sound. The lane can lose a file over two commits, and the docstring's reason for failing open is false.\n\n**FALSIFICATION:** I built a scratch git repo with the real module and `hooks/pre-commit`.\n- **Commit A** rewrites the lane as `_LANE = {...}; QUARANTINE = dict(_LANE)` with the same keys. It passes, because HEAD is still a literal and no key left.\n- **Commit B** drops one entry and runs `git rm` on its file. `lane_at_head` now returns `None`, so `lane_ratchet_findings` returns `[]`. `quarantine_findings` also returns `[]`, because the entry is gone.\n- **Root cause:** `None` meant three things: git unavailable, module absent at HEAD, and a non-literal lane at HEAD. Only the first two are the self-seed case. The docstring says \"the board ratchet already refuses on that separately\", but `board_at_head` returning `None` refuses nothing.\n\n**What would refute me:** some other caller that refuses on a non-literal `QUARANTINE`. I found none.\n\n**Other points:**\n- **The bound of 12:** no lane-size bound of 12 exists. 12 is the smoke-tier cap in `smoke_findings()`, so I have no repair to make there.\n- **Self-seed:** it can now recur only if `bench/board_budget.py` leaves HEAD. The commit that deletes it makes the hook's import fail, which refuses unless `CDSFL_BOARD_BUDGET_OK=1` is set.\n- **Gap outside the lane:** `check()` lets a guard leave `GUARDS` and be deleted outright, because the board size simply falls. That loses coverage without going through the lane, and none of the 3 properties covers it. I did not write this repair. The candidate is that every file in `board_at_head \u222a lane_at_head` must still be in `board \u222a lane`, but that refuses renames, so first count how often board files are renamed (`git log --diff-filter=R -- bench/tests`).\n\n**FIX (written):**\n- `bench/board_budget.py`: new `_lane_from_source()`. `lane_ratchet_findings` now:\n  - refuses a non-literal lane in the working tree, which closes commit A;\n  - refuses an unparseable lane at a HEAD where `git cat-file -e HEAD:bench/board_budget.py` succeeds, which closes commit B;\n  - still seeds only when git is unavailable or the module is absent at HEAD.\n- `bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py`:\n  - `test_an_unreadable_head_does_not_refuse` is replaced by a scratch-repo version (`test_a_head_without_the_module_does_not_refuse`). The old one monkeypatched `None` onto the real repo and would now fail for the right reason.\n  - New `test_an_unreadable_lane_cannot_be_used_to_delete_a_quarantined_file` replays commits A and B.\n\n## Q2: the smoke tier\n\n**VERDICT:** The 4 files roughly hold the stated property when the ladder genuinely selects 0. The defect is upstream: the hook discards the ladder's exit code, so a crashed ladder is treated as a 0-selection and the commit gets smoke.\n\n**FALSIFICATION:** In this sandbox `which_guards_does_this_commit_risk_2026-11-22.py --paths-only` exits 1 on a `CalledProcessError` with empty stdout. Its own `raise SystemExit(\"could not locate GUARDS ...\")` does the same. Stderr goes to `/dev/null`, so `_CDSFL_LADDER=\"\"` and the commit takes the smoke branch. The hook's own comment says \"FAIL CLOSED IN BOTH DEGENERATE CASES\", which stopped being true when 0-selection moved to smoke. A commit that breaks the ladder therefore drops itself, and every later commit, to 4 guards.\n\n**DISAGREEMENT:** `test_an_anchor_string_is_not_a_write_target_2026-11-26.py` guards `hooks/ffafp_audit.py`'s write attribution. That is none of the 4 named properties. Either the property statement is missing a fifth clause or this file is in the wrong set. Under the additive standard I did not remove it.\n\n**Which file holds which property:**\n\n| Property | Held by |\n|---|---|\n| Gate not removed (board-budget and tier blocks, markers, order) | `test_the_board_ceiling_only_falls` |\n| Board not mis-declared | `test_the_board_ceiling_only_falls` and `test_every_recent_guard_is_on_the_board` |\n| No guard that gates nothing | `test_every_recent_guard_is_on_the_board`, but only for files dated 2026-11-30 or later |\n| No stale declared mirror | `test_documentation_drift_guards`, guard 2 |\n\n**FIX (written):**\n- `hooks/pre-commit`: captures `_CDSFL_LADDER_RC=$?` straight after the ladder runs. The tier gate gains a branch: if the ladder failed, the full board runs. `bash -n` passes.\n- `bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py`: `test_a_FAILED_ladder_runs_the_full_board_not_smoke` runs the extracted tier block with `_CDSFL_LADDER_RC=1`, and `test_the_ladder_exit_code_is_captured_by_the_hook` checks the capture is there.\n- `test_the_cheap_checks_run_before_the_board` and `test_precommit_stage0_order` still pass (14/14).\n\n## Q3: validity is not spend\n\n**VERDICT:** This does not recreate the 2026-09-20 deadlock: reviews reach `gate()` through the confer script, not through `run_preflight`. But there is a bypass. `--resume` skips `run_preflight`, the resume branch calls only `gate()` (which exempts 0 paid seats), and `_resolve_logs_dir` falls back to a fresh directory when no checkpoint exists. So `run --resume` on a new experiment name with CLI-only seats starts a fresh experiment on a RED or MISSING record.\n\n**FALSIFICATION:** By reading the code: `main` checks `if not cfg.resume`, the `else` branch reaches `run_experiment` with only `gate()`, and `run_experiment` only resumes if `brain.load_checkpoint()` succeeds. **What would refute me:** a validity check inside `run_experiment` itself. There is none.\n\n**Residual:** `reference_runner.py`, `run_baseline_confer.py`, `run_exp16_plan_review.py` and `bench/experiment_11_orchestrator.py` each have their own `run_preflight` with no validity check. I did not fix these because I could not establish whether they are still used to start experiments. `git log --since=2026-11-01` on them would settle it.\n\n**FIX (written):**\n- `bench/reference_runner_v3.py` `main()`, resume branch: the same `validity_state()` refusal, with no override, after `gate()`.\n- `bench/tests/test_a_partial_suite_cannot_be_recorded_2026-11-30.py`: `test_the_resume_branch_also_refuses_on_validity` checks, by AST, that the `else` branch of `not cfg.resume` calls `validity_state` and exits on it. Validity tests: 6/6 pass.\n\n## Q4: C1's batch digest\n\n**VERDICT:** The HEAD fix holds: commit-after-freeze is now detected. Of fable's routes, 5 still reported CLEAN against the live function; 4 are fixed and 1 is a stated non-fix.\n\n**MEASUREMENT:** Each route was run in its own scratch repo against the live `batch_source_digest()`:\n\n| Route | Before | After |\n|---|---|---|\n| plain edit | detected | detected |\n| commit after freeze | detected | detected |\n| skip-worktree | **CLEAN** | detected |\n| assume-unchanged | **CLEAN** | detected |\n| nested repository | **CLEAN** | detected |\n| untracked symlink to a directory | **CLEAN** | detected |\n| gitignored path | CLEAN | CLEAN (no fix) |\n\n**No fix for gitignored:** a gitignored file is outside \"the batch as version control sees it\" by definition. Hashing it would pull in logs, caches and virtual environments. Named artefacts are still covered by their own per-file sha256 stamps.\n\n**FIX (written):**\n- `bench/confer_maths_panel_2026-09-05.py`:\n  - Adds every path that `git ls-files -v -z` tags `S` (skip-worktree) or lower-case (assume-unchanged).\n  - Hashes any directory row by walking its contents with `os.walk(followlinks=False)`, skipping `.git`.\n  - A failing `ls-files` returns `(None, 0)`, which is the existing \"could not answer\" value.\n- `bench/tests/test_c2_reopens_the_batch_2026-12-07.py`: 4 new cases (skip-worktree and assume-unchanged as one parametrised test, nested repo, directory symlink). The file passes 47/47.\n\n## Q5: the 4 B20 blockers\n\n**Item 3 is the one you expected to be wrong, and the instrument does over-claim:**\n- **It counts registry rows, not falsifiers.** 37 rows hold 21 distinct sources, 20 of which parse. So \"36 of 36, Wilson [0.9036, 1]\" should be 20 of 20, Wilson [0.8389, 1], Clopper-Pearson [0.8316, 1] (statsmodels).\n- **`open` and `read` show that some file is read, not the target.** Two sources open `bench/cdsfl_registry/targets/...` (the repository's registry copy), not the staged target.\n- **The better measurement explains the blocker.** All 13 `INDETERMINATE_NOT_INTERCEPTED` records have `retarget_substitutions = 0`. Nothing in the runner exports `CDSFL_TARGET`. The staged target is at `/Users/.../CDSFL_review_targets/...`, outside the repo, so `_retarget_falsifier`, which rewrites only repo-root paths, has nothing to substitute. The overlay was never on the path any falsifier read, so the identical verdicts are the apparatus by construction.\n- **Your corrected wording of the 3 sites stands**, and on stronger evidence than the `open` count: 20 of 20 distinct sources name the target file in a string literal (necessary, not sufficient).\n- **The right instrument** is the bound path resolved against where the overlay is placed, plus the stored substitution count. Decisive would be running each falsifier under `sys.addaudithook` and checking that the `open` events include the overlay's target path.\n- **The repair for the control itself** \u2014 export `CDSFL_TARGET` pointing at the overlay, and retarget the staged-target root as well as the repo root \u2014 is not written. It sits in `_retarget_falsifier` and the overlay builder, which I did not have time to trace safely.\n\n**FIX (written):**\n- `scripts/do_the_falsifiers_read_their_target_2026-12-09.py`: `measure()` keeps its existing fields and adds `distinct*`, `names_target` and `not_intercepted_zero_retarget`, all printed. Re-run on the archived report it gives 21 / 20 / 20 of 20 / 13 of 13.\n- `bench/tests/test_two_sided_gate.py`: `test_the_read_producer_separates_rows_sources_target_and_apparatus`, on a synthetic report where `/etc/hosts` counts as reading a file but not as naming the target.\n\n**Item 1, the interaction specification:**\n- **Defect:** `interaction_record()` had no production caller; only tests reached it. So the spec's \"What a pause must emit\" was false in the runner.\n- **FIX (written):** `bench/reference_runner_v3.py` sets `result[\"hil_interaction\"] = _hil_trigger.interaction_record(...)` before both `sys.exit(42)` pause sites. Nothing in the runner supplies the 5 values yet, so every element records as MISSING by name. That is honest under the spec, but someone still needs to add a way to supply them.\n- **Guard:** `test_every_hil_pause_emits_the_interaction_record` checks every pause site by AST. `test_two_sided_gate.py` passes 20/20.\n- **DISAGREEMENT, no code change:** the spec makes elements 3 and 4 *exactly one of*. The founder's words are conditional: name the target, and *where no target exists* explain the nature. Nothing in them makes \"both\" ambiguous; a briefing with both is richer, not unclear. The repair is one line: `either_ok = len(either) >= 1`. I left it unapplied because the spec's text would need the same change, and that wording is for whoever owns the spec.\n\n**Item 2, the aggregate:** the determinate/indeterminate split hides the cause. Indeterminate should be split into \"zero retarget substitutions\" (the apparatus never reached the falsifier) and everything else; my producer does that for this run. No runner change from me.\n\n**Item 4:** not examined, so no verdict.\n\n## WHERE I DISAGREE\n\n- **With the brief on Q5 item 3:** \"every parseable falsifier reads a file\" counts rows and any file. Its conclusion survives only because a different measurement, the substitution count, explains the identical verdicts.\n- **With the brief on Q1:** there is no lane bound of 12; it is the smoke cap.\n- **With the brief on Q2:** the stated property does not explain why the anchor-string guard is in the smoke set.\n- **With the hook's own comment:** \"FAIL CLOSED IN BOTH DEGENERATE CASES\" was false until the Q2 fix.\n- **With the spec:** elements 3 and 4 should be \"at least one\", not \"exactly one\".\n- **With the docstring of `lane_ratchet_findings`:** \"the board ratchet already refuses on that separately\" was false.\n\n## Caveats\n\n- 7 tests in `test_the_board_ceiling_only_falls_2026-12-08.py` fail in this sandbox because the copy is not a git repository (\"git could not be reached\", \"no tracked file cites ...\"). They are environmental and not caused by these edits.\n- I did not run the full suite.\n- No claim here needed a Wolfram cross-check; the confidence intervals come from statsmodels.\n\nTRIAGE | Lane ratchet fails open on a non-literal QUARANTINE at HEAD | severity=CRITICAL | escalate=NONE | why=two-commit route deletes a quarantined file with every check silent; demonstrated in a scratch repo\nTRIAGE | Ladder exit code discarded, so a crashed ladder gets smoke | severity=CRITICAL | escalate=NONE | why=a broken ladder drops every commit to 4 guards; the hook's fail-closed comment was false\nTRIAGE | --resume starts a fresh experiment without the validity refusal | severity=CRITICAL | escalate=NONE | why=no checkpoint means a fresh run; gate() exempts 0 paid seats and run_preflight is skipped\nTRIAGE | C1 digest blind to skip-worktree, assume-unchanged, nested repo, dir symlink | severity=CRITICAL | escalate=NONE | why=4 of fable's routes still reported CLEAN against the live function before this repair\nTRIAGE | Read-producer counts rows and any open, not the target | severity=NON_CRITICAL | escalate=NONE | why=37 rows are 21 sources; the 13 NOT_INTERCEPTED records all had 0 retarget substitutions\nTRIAGE | Discrimination overlay never reaches a staged target outside the repo | severity=CRITICAL | escalate=SPEC_OR_PERFORMANCE | why=13 of 13 NOT_INTERCEPTED had 0 substitutions, so the control cannot test any falsifier in such runs\nTRIAGE | interaction_record had no production caller | severity=NON_CRITICAL | escalate=NONE | why=a HIL pause emitted no interaction record; now wired at both sys.exit(42) sites\nTRIAGE | Elements 3 and 4 made exclusive against his conditional wording | severity=NON_CRITICAL | escalate=NONE | why=a briefing naming a target and explaining the nature is marked incomplete\nTRIAGE | Board guard deleted outright passes check() | severity=NON_CRITICAL | escalate=NONE | why=a board shrink with deletion is not routed through the lane; the repair needs a rename-rate measurement first",
+  "t_start_epoch": 1796777888.292863,
+  "t_end_epoch": 1796778369.7054,
+  "attempts": [
+    {
+      "attempt": 1,
+      "path": "/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_fnxnom_s/repo",
+      "built": false
+    }
+  ]
+}

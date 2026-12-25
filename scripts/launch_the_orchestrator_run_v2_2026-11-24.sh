@@ -64,21 +64,19 @@ set -u
 # A bare absolute path would have been a REGRESSION against `dirname`: it stops
 # working the moment the repository moves, which is precisely the case `dirname`
 # handles. Candidates are tried in order and the first carrying the marker wins,
-# so the script is correct in `scripts/`, correct in the scratchpad, and correct
-# after a move.
+# so the script is correct in `scripts/` and after a move. From anywhere else it needs
+# CDSFL_REPO: with a typed path here, a copy of it elsewhere acted on the original
+# repository (2026-12-23).
 _marker() { [ -f "$1/experimental_notes/CDSFL_MASTER_TASK_LIST.md" ] \
             && [ -d "$1/bench/tools" ]; }
 REPO=""
-for _cand in "$(cd "$(dirname "$0")/.." 2>/dev/null && pwd)" \
-             "${CDSFL_REPO:-}" \
-             "/Users/georgejackson/Developer_Projects/Constraint_Engineering"; do
+for _cand in "$(cd "$(dirname "$0")/.." 2>/dev/null && pwd)" "${CDSFL_REPO:-}"; do
   [ -n "$_cand" ] || continue
   if _marker "$_cand"; then REPO="$_cand"; break; fi
 done
 if [ -z "$REPO" ]; then
   echo "REFUSING: no candidate directory is the CDSFL repository root." >&2
-  echo "  Tried, in order: the parent of this script's own directory," >&2
-  echo "  \$CDSFL_REPO, then the recorded absolute path." >&2
+  echo "  Tried the parent of this script's own directory, then \$CDSFL_REPO." >&2
   echo "  A root must carry BOTH experimental_notes/CDSFL_MASTER_TASK_LIST.md" >&2
   echo "  and bench/tools/. Set CDSFL_REPO and re-run." >&2
   echo "  This is reported as a WRONG ROOT and not as a missing wrapper, because" >&2
@@ -88,9 +86,26 @@ fi
 cd "$REPO" || { echo "REFUSING: cannot enter REPO=$REPO" >&2; exit 2; }
 echo "repo    : $REPO"
 
-STAMP=$(date -u +%Y%m%dT%H%M%SZ)
-DIR="bench/logs/orchestrator_sim_${STAMP}"
-LOG="/tmp/orchestrator_sim_${STAMP}.log"
+# A run that paused is carried on by naming its folder:
+#   bash scripts/launch_the_orchestrator_run_v2_2026-11-24.sh bench/logs/<name>
+DIR="bench/logs/orchestrator_sim_$(date -u +%Y%m%dT%H%M%SZ)"
+if [ -n "${1:-}" ]; then
+  # By NAME: with a slash at the end nothing was carried on, and with a full path a new
+  # run wrote over the paused one (both reviewers, 2026-12-23).
+  DIR="bench/logs/$(basename "$1")"
+  if pgrep -qf -- "--logs?-dir $DIR( |\$)"; then
+    echo "REFUSING: $DIR is still running." >&2
+    exit 2
+  fi
+  # Cut off, by a power failure say, it never came home from the copy it ran in.
+  CUT="$(cat "$DIR.copy" 2>/dev/null)/$DIR"
+  if [ -f "$CUT/checkpoint.json" ]; then mkdir -p "$DIR" && cp -R "$CUT/." "$DIR/"; fi
+  if [ ! -f "$DIR/checkpoint.json" ]; then
+    echo "REFUSING: $DIR holds no checkpoint.json, so there is nothing to carry on." >&2
+    exit 2
+  fi
+fi
+LOG="$DIR.log"                 # beside the folder, which is copied in and out whole
 # ★ THE RUN DIRECTORY IS **NOT** CREATED HERE, AND THAT ORDERING IS A FIX.
 # It used to read `mkdir -p "$DIR" || exit 1` at this line, BEFORE the wrapper
 # and dirty-tree checks below. Measured 2026-11-25: 3 falsification arms of
@@ -104,40 +119,35 @@ LOG="/tmp/orchestrator_sim_${STAMP}.log"
 # indistinguishable downstream from evidence of a real run.
 # The directory is created after every check has passed, just before the run.
 
-TARGET="bench/dm/_memory.py"   # 489 lines, exp45, shortest experiment on record
-ROUNDS=16                      # matches the real exp45, which converged at round 3
-MODELS=6                       # all 6 seats, each on a free CLI route
 TIMEOUT=5400                   # SET EXPLICITLY, never inherited
 
-# ★★★ ADDED 2026-11-25, AND WITHOUT IT THIS COMMISSIONING RUN WOULD HAVE
-# PROMOTED NOTHING AT ALL. `--test-cmd` has NO argparse default, deliberately:
-# an absent suite EXCLUDES the apply-back gate rather than faking it, which was
-# the right repair. But `_apply_back_gate` returns `(False, "no test_cmd
-# configured (cannot gate)")` when none is set, and its caller at
-# `bench/reference_runner_v3.py:13470` does `if not ok: rejected.append(...);
-# continue`. So FALSE MEANS REJECTED, NOT UNGATED: with no suite named, every
-# apply-back candidate is refused by construction and the promotion path --
-# a central part of what the orchestrator does -- is dead for the whole run.
-# A commissioning run that cannot promote has not commissioned promotion.
+# THE TARGET AND ITS BOUNDS COME FROM 1 FILE, CHOSEN WITH THE FOUNDER, 2026-12-23. They
+# were typed here (bench/dm/_memory.py, 16 rounds, 6 seats) AND in bench/b20_configs/
+# (bench/runner_core.py, 4 rounds, 5 seats), and the 2 disagreed. The file is outside
+# `bench/`, so choosing a target does not undo the board's result.
 #
-# WHY THIS SUITE IS THE HONEST ONE RATHER THAN A SUBSTITUTION. The defect the
-# no-default repair cured was a run silently inheriting the immune-memory suite
-# on an UNRELATED target, where the gate "RAN AND COULD NOT SEE ITS SUBJECT" and
-# returned 0.9454545454545454 for a document both intact and destroyed. That
-# suite is tied to `bench/dm/_memory.py`, which is EXACTLY this run's target, so
-# naming it here is the matched case the repair explicitly left available: its
-# own words are that nothing is removed and the suite is still available to any
-# run that NAMES it.
+# `test_cmd` IS REQUIRED. Without one `_apply_back_gate` returns False for every proposed
+# repair, and False means REJECTED: a run that names no test command can promote nothing.
+# It must be the tests of the target itself; an unrelated suite cannot see the repair.
 #
-# THE LIMITATION IS STATED SO NO READER MISTAKES THE GREEN. Measured 2026-11-25:
-# the suite is 28 passed, 6 skipped in 2.37 s. The 6 skips are the substantive
-# memory-population assertions and they skip for a RECORDED reason attributable
-# to his ruling -- the immune memory was reset on his instruction of 2026-10-16
-# and the suite re-arms itself when those 3 named runs are present again. So the
-# gate here is gated on 28 live assertions, not 34, and a seat's repair can pass
-# it without the 6 behavioural checks. That is a weaker gate than the suite was
-# designed to be and a far stronger one than refusing every candidate.
-TEST_CMD="python3 -m pytest -p no:cacheprovider -q bench/tests/test_immune_memory_evaluation.py"
+# `hil_interaction` IS REQUIRED: what a pause must tell him, by his specification of
+# 2026-10-19. Without it the record of every pause says MISSING.
+SETTINGS="experimental_notes/data/b20_run_settings.json"
+if [ ! -f "$SETTINGS" ]; then
+  echo "REFUSING: no target has been chosen for this run ($SETTINGS is not there)." >&2
+  echo "  The proposals to start from are experimental_notes/data/b20_settings_proposal_*.json." >&2
+  exit 2
+fi
+JSON="$(python3 - "$SETTINGS" <<'PY'
+import json, sys
+s = {k: v for k, v in json.load(open(sys.argv[1])).items() if not k.startswith("_")}
+missing = [k for k in ("test_article", "test_cmd", "max_rounds", "models", "hil_interaction")
+           if not s.get(k)]
+if missing:
+    sys.exit(f"REFUSING: {sys.argv[1]} does not say {', '.join(missing)}")
+print(json.dumps(s))
+PY
+)" || exit 2
 
 WRAPPER="bench/tools/run_simulated_experiment_sandboxed.sh"
 if [ ! -f "$WRAPPER" ]; then
@@ -155,37 +165,39 @@ if [ -n "$DIRTY" ]; then
   echo "$DIRTY" | head -20 >&2
   exit 2
 fi
+# So is the start check, or a refused start would leave its folder behind.
+python3 scripts/suite_record.py may-start >/dev/null || exit 1
 
 echo "run dir : $DIR"
 echo "log     : $LOG"
-echo "target  : $TARGET  (exp45 reference: converged at round 3 of $ROUNDS)"
+echo "settings: $JSON"
 echo "route   : $WRAPPER  (seats cannot reach the live target from inside it)"
 # every check has passed; only NOW does this script leave anything on disk
 mkdir -p "$DIR" || { echo "REFUSING: cannot create $DIR" >&2; exit 2; }
-: > "$LOG"
 
-nohup bash "$WRAPPER" \
-    --target "$TARGET" --rounds "$ROUNDS" --models "$MODELS" --hil-review \
-    --timeout "$TIMEOUT" --test-cmd "$TEST_CMD" \
-    > "$LOG" 2>&1 &
+CDSFL_RUN_FOLDER="$DIR" nohup bash "$WRAPPER" \
+    --settings "$JSON" --hil-review --timeout "$TIMEOUT" \
+    >> "$LOG" 2>&1 &
 RUNPID=$!
-echo "$RUNPID" > /tmp/orchestrator_pid.txt
-echo "pid     : $RUNPID  (also in /tmp/orchestrator_pid.txt)"
+echo "$RUNPID" > "$DIR.pid"
+echo "pid     : $RUNPID  (also in $DIR.pid)"
 
 # ARM THE cy WATCHDOG ON THE RUN, so a pulse exists and the Stop gate can read
 # the run's state. The pid is passed as its OWN token: a collapsed expansion
 # once armed a watchdog on pid 1, which would have reported a dead run as alive
-# for ever.
+# for ever. 9 hours, because the runner's own limit is 8. Without --outcome-dir it looks
+# for the rounds beside the log, where there are none, and calls a finished run 0 rounds.
 sleep 2
 if [ -n "${RUNPID}" ] && kill -0 "$RUNPID" 2>/dev/null; then
   nohup python3 -u scripts/cy_watchdog_2026-10-02.py \
       --log "$LOG" \
       --pid "$RUNPID" \
+      --outcome-dir "$DIR" \
       --pulse-file "$DIR/cy_pulse.json" \
       --interval 60 \
       --heartbeat-minutes 10 \
-      --max-hours 3 \
-      > "$DIR/cy_watchdog.log" 2>&1 &
+      --max-hours 9 \
+      >> "$DIR.watch.log" 2>&1 &
   echo "watchdog: $! -> $DIR/cy_pulse.json"
 else
   echo "WARNING: the run exited within 2 s; not arming a watchdog on a dead pid" >&2

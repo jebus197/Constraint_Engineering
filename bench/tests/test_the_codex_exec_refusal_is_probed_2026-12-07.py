@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """`codex_exec` joins the tripwire's covered set only on a PROBED refusal. 2026-12-07.
 
+IT CAN FAIL: `scripts/the_codex_exec_probe_mutations_2026-12-07.py` breaks it 5 ways.
+
 THE QUESTION THIS ANSWERS -- `qs:366f5e4d1804`, raised by the `fable` seat about
 its own fix: "ChatGPT and Codex carry a codex_exec secondary, so the dry-run arm
 is refused on a red suite record again. I left codex_exec out of the covered set

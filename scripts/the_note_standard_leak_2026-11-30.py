@@ -45,11 +45,11 @@ import sys
 
 #: The run whose failures are read. Passed in rather than re-run: this script
 #: must not launch a suite, and a figure that needs a 3-hour run to reproduce is
-#: not reproducible in practice. The log is a committed artefact under
-#: `experimental_notes/evidence/` once the batch lands.
-DEFAULT_LOG = pathlib.Path(
-    "/private/tmp/claude-501/-Users-georgejackson-Developer-Projects/"
-    "3a65c091-c999-4ecd-a692-bbfa365807f3/scratchpad/the_11_at_head.log")
+#: not reproducible in practice. This is the failure list of that run, taken from the
+#: session record on 2026-12-23: the log itself was only ever in a temporary folder,
+#: and a restart emptied it.
+DEFAULT_LOG = (pathlib.Path(__file__).resolve().parents[1] / "experimental_notes"
+               / "evidence" / "the_11_failing_files_at_head_2026-11-30.txt")
 
 GENERATED = re.compile(r"\[(\w+?)_(\d{4}-\d{2}-\d{2})_GENERATED\.md\]")
 NOTE_GUARD = "note_standard_v17"

@@ -56,7 +56,45 @@ RESPONSES = pathlib.Path.home() / "Developer_Projects" / "Responses"
 _ADVISORY = re.compile(r"advisor", re.I)
 #: A numbered section heading inside an advisory, so the instruction COUNT is
 #: derived from the file rather than guessed at.
-_SECTION = re.compile(r"^\s*(\d+)\.\s+[A-Z][A-Z —,'\-]{6,}", re.M)
+#:
+#: ★ 2 FORMS, NOT 1 -- FOUND 2026-12-09 WHEN HE ASKED WHETHER THIS MECHANISM
+#: STILL WORKS. `_SECTION_TEXT` matches the PLAIN-TEXT advisories, whose
+#: headings read `2. COMPULSORY PROCESS RULES` in capitals. It cannot match a
+#: MARKDOWN heading: `## 2. Compulsory Process Rules` begins with `#`, which
+#: `^\s*` does not admit, and its title is mixed case. Measured over the 7
+#: live advisories: the text form alone saw 26 of 36 numbered sections, and all
+#: 10 it missed were in ONE file --
+#: `Orchestrator_Advisory_Standing_Rules_and_B20_2026-12-01.md`, the advisory
+#: that carries the COMPULSORY PROCESS RULES. It reported 0 sections there, so
+#: `assessed`'s `max(1, n_sections)` floor reduced the requirement from a
+#: verdict per section to a SINGLE verdict. The assessment happens to record
+#: 11, so nothing was lost -- but the check was vacuous, and this file's own
+#: banner says "ADOPTION NOW REQUIRES A VERDICT PER SECTION, not a mention".
+#: A predicate weaker than the sentence printed beside it is the exact defect
+#: this file was built to catch, committed by its own author.
+_SECTION_TEXT = re.compile(r"^\s*(\d+)\.\s+[A-Z][A-Z —,'\-]{6,}", re.M)
+#: An ATX heading whose title STARTS with a dotted number: `## 4. Mechanical`,
+#: `### 2.1 Material-Impact Rule`. The number is captured so containers can be
+#: removed below; the title is not inspected for case, because markdown
+#: headings are written in sentence case by convention.
+_SECTION_MD = re.compile(r"^#{1,6}\s+(\d+(?:\.\d+)*)\.?\s+\S", re.M)
+
+
+def section_numbers(text: str) -> set[str]:
+    """The advisory's numbered sections, as a SET of their numbers.
+
+    ★ A CONTAINER IS NOT AN INSTRUCTION, and excluding it is a correction
+    rather than a weakening. `## 2. Compulsory Process Rules` exists only to
+    introduce 2.1 to 2.5; it states no rule of its own, so demanding a verdict
+    for it would demand a verdict on a heading. A number is a container when
+    another number in the same file extends it by a DOT -- `2` against `2.1`.
+    The dot matters: `1` is not a container of `11`.
+
+    A SET and not a count, so a heading that appears twice is 1 section.
+    """
+    got = set(_SECTION_TEXT.findall(text)) | set(_SECTION_MD.findall(text))
+    return {n for n in got
+            if not any(o != n and o.startswith(n + ".") for o in got)}
 
 
 def advisories() -> list[pathlib.Path]:
@@ -144,7 +182,7 @@ def main() -> int:
         stem = p.stem
         where = cited(stem)
         try:
-            n_sections = len(_SECTION.findall(p.read_text(errors="replace")))
+            n_sections = len(section_numbers(p.read_text(errors="replace")))
         except OSError:
             n_sections = 0
         ok_assessed, why_assessed = assessed(stem, n_sections)

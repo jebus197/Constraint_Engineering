@@ -205,9 +205,10 @@ def ceiling() -> int:
 def main(argv: list | None = None) -> int:
     if argv is None:
         argv = sys.argv[1:]
-    if "--help" in argv or "-h" in argv:
-        print(__doc__)
-        return 0
+    import argparse                                         # noqa: PLC0415
+    argparse.ArgumentParser(
+        description=(__doc__ or "").strip(),
+        formatter_class=argparse.RawDescriptionHelpFormatter).parse_args(argv)
     rc = growth()
     rc = scope() or rc
     rc = ceiling() or rc

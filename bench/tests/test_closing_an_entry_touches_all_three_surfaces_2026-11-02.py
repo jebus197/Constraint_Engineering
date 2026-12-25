@@ -141,6 +141,44 @@ def test_it_reports_all_three_surfaces_for_a_live_entry(mod):
     assert rec["detail_removed"], "the detail keys must be named"
 
 
+def test_closing_changes_all_3_and_loses_nothing(mod, tmp_path, monkeypatch):
+    """The tests above only ask what it WOULD do. Here it closes a made-up entry in a
+    small project of its own."""
+    import bench.ticket_store as store
+    from task_list_markers import parse_entries
+    lst, det = tmp_path / "LIST.md", tmp_path / "detail.json"
+    marker = ("<!-- task: B9001 | state: OPEN | status: TESTED | ruled: 2026-10-30 | "
+              "responded: 2026-11-08 -->")
+    quotes_it = f"**B9002. WORK THAT IS NOT** The other one carries `{marker}`.\n"
+    lst.write_text(
+        f"{quotes_it}<!-- task: B9002 | state: OPEN | status: PROPOSED -->\n\n"
+        f"**B9001. WORK THAT IS FINISHED**\n{marker}\n", encoding="utf-8")
+    old = {"task:B1": {"title": "an earlier one"}}
+    text = {"title": "What it was — in full", "why": "é"}
+    before = {"_archived_authored_detail": old, "task:B9001": text, "task:B9002": {"title": "b"}}
+    det.write_text(json.dumps(before, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    monkeypatch.setattr(mod, "LIST", lst)
+    monkeypatch.setattr(mod, "DETAIL", det)
+    monkeypatch.setattr(store, "STORE", tmp_path / "tickets.jsonl")
+    mine, other = (store.TicketStore().propose(
+        kind="pf", title=f"made up {ref}", verbatim=f"a made-up fault, {ref}", source="test",
+        task_ref=ref)[0].tid for ref in ("B9001", "B9002"))
+
+    this = "bench/tests/" + pathlib.Path(__file__).name
+    rec = mod.close_entry("B9001", evidence=this, resolution="built and tested",
+                          verification=this, dry_run=False)
+    assert not rec["refused"], rec
+    assert lst.read_text(encoding="utf-8").startswith(quotes_it)
+    [b, a] = parse_entries(lst)
+    assert (a.state, a.status, list(a.evidence)) == ("DONE", "COMMITTED", [this])
+    assert (a.ruled, a.responded, b.state) == ("2026-10-30", "2026-11-08", "OPEN")
+    now = store.TicketStore()
+    assert (now.get(mine).status, now.get(other).status) == ("CLOSED", "OPEN")
+    assert det.read_text(encoding="utf-8") == json.dumps(
+        {"_archived_authored_detail": {**old, "task:B9001": text}, "task:B9002": {"title": "b"}},
+        indent=2, ensure_ascii=False) + "\n"
+
+
 def test_the_staleness_check_calls_the_GUARDS_OWN_PRODUCER(mod):
     """Not a second spelling of the rule.
 

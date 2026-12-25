@@ -2522,13 +2522,6 @@ def _update_memory_exclusions_ledger(
         "total": len(individual),
     }
 
-    stamp = counted_at or datetime.now().astimezone().strftime("%Y-%m-%d %H:%M %Z")
-    updated = re.sub(
-        r"## Accounting \(counted [^)]+\)",
-        f"## Accounting (counted {stamp})",
-        text,
-        count=1,
-    )
     updated = re.sub(
         r"The directory holds \*\*\d+ files\*\*, of which one is `MEMORY\.md` itself\s*\n"
         r"\(the index\), leaving \*\*\d+ individual memory files\*\*\.",
@@ -2536,14 +2529,24 @@ def _update_memory_exclusions_ledger(
             f"The directory holds **{len(on_disk) - len([n for n in on_disk if n.startswith(_MEMORY_BACKUP_PREFIX)])} files**, of which one is `MEMORY.md` itself\n"
             f"(the index), leaving **{len(individual)} individual memory files**."
         ),
-        updated,
+        text,
         count=1,
     )
     for label, count in counts.items():
         updated = _replace_memory_ledger_count_row(updated, label, count)
 
-    if updated == text:
+    #: ★ THE SAME FIGURES KEEP THEIR DATE, 2026-12-24. The time of the recount was
+    #: written first, so the file differed after every commit although no figure had.
+    #: A heading that holds no date is still given 1.
+    if updated == text and re.search(r"\(counted \d{4}-\d\d-\d\d", text):
         return False
+    stamp = counted_at or datetime.now().astimezone().strftime("%Y-%m-%d %H:%M %Z")
+    updated = re.sub(
+        r"## Accounting \(counted [^)]+\)",
+        f"## Accounting (counted {stamp})",
+        updated,
+        count=1,
+    )
     if not dry_run:
         ledger.write_text(updated, encoding="utf-8")
     return True
@@ -4387,6 +4390,16 @@ def main() -> None:
     #    sv commit, so its git block must label itself as a pre-commit snapshot.
     will_commit = args.commit and not args.dry_run
     state_content = generate_current_state(gs, tests, exp, root, will_commit=will_commit)
+    if not will_commit:
+        #    Without a commit the label above would be untrue, but the file needs one: a
+        #    later commit takes it along, and its "Last commit" is then the one before.
+        #    Until 2026-12-24 it had none, and a board test refused the next commit.
+        state_content = state_content.replace(
+            "## Git\n",
+            "## Git\n\n"
+            "> **NOT CURRENT TRUTH ONCE ANYTHING IS COMMITTED.** This file was written\n"
+            f"> without a commit of its own, after `{gs['last_hash']}`, the \"Last commit\"\n"
+            "> below, and it still describes that one when a later commit carries it.\n", 1)
     state_path = root / "docs" / "CURRENT_STATE.md"
 
     if args.dry_run:

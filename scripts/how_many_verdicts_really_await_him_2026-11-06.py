@@ -55,6 +55,9 @@ def iv(k, n):
     return (wl, wh), (wl2, wh2), (cl, ch)
 
 def show(label, k, n):
+    if not n:
+        print(f"  {label}: 0 of 0, so there is no rate to give")
+        return
     r = iv(k, n)
     print(f"  {label}: {k} of {n} = {k/n:.6f}")
     print(f"      Wilson [{r[0][0]:.6f}, {r[0][1]:.6f}] statsmodels / "

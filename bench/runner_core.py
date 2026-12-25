@@ -49,6 +49,7 @@ from experiment_11_orchestrator import (
     ExperimentConfig,
     ModelConfig,
 )
+from live_dispatch_policy import install_paid_tripwire, paid_tripwire_installed
 from dynamic_management import (
     ModelSpec,
     CapabilityFingerprint,
@@ -583,7 +584,8 @@ def _structurally_valid_fid(fid: str) -> bool:
 
     Strict: a finding ID is a single token of alphanumeric characters
     and underscores only. Whitespace, braces, backticks, hyphens,
-    operators, and any other punctuation are rejected.
+    operators, and any other punctuation are rejected. A seat's own full
+    name (`CC2-SIM_`) is taken off by the callers first: its hyphen is ours.
 
     All five model paths (JSON array, JSON object, tuple, marker, bare)
     must call this on the candidate ID after `_sanitize_fstring_id` and
@@ -604,7 +606,45 @@ def _structurally_valid_fid(fid: str) -> bool:
     return bool(_VALID_FID_STRUCTURE.match(fid))
 
 
-def _parse_findings_core(model_id: str, round_idx: int, response: str) -> List[Finding]:
+def _say_dropped(fid: str, model_id: str) -> None:
+    """Say that a declared finding was thrown away because of its name.
+
+    2026-12-24: the hyphen in `-SIM` is the harness's own, and a stand-in seat
+    that wrote its full name (`CC2-SIM_F009`) lost the finding without a word.
+    The callers now take the seat's own name off first; what is still refused
+    is said here. Only a name that holds a finding number is a finding: the
+    labelled arm also meets prose such as "finding ID-dependent operations".
+    """
+    if re.search(r"F\d{2,4}\b", fid):
+        _log(f"  finding DROPPED [{model_id}]: its name {fid[:60]!r} "
+             f"is not 1 plain word")
+
+
+def _json_or_labelled(from_json: List[Finding], model_id: str, round_idx: int,
+                      reply: str) -> List[Finding]:
+    """The findings a reply declares, when it holds JSON that looks like findings.
+
+    2026-12-24: the JSON arms run first and used to win outright, so a reply that
+    QUOTED findings as test data (`[{"id": "F002", "severity": 0.8}]`) was read as
+    that example, and the findings it declared on labelled lines were lost without
+    a word. Whichever holds more findings with words in them is the reply's own
+    list; on a tie it is the JSON, as before.
+    """
+    labelled = [f for f in _parse_findings_core(model_id, round_idx, reply,
+                                                json_arms=False)
+                if f.finding_id != f"{model_id}_UNSTRUCTURED"]
+
+    def worded(findings: List[Finding]) -> int:
+        return sum(bool((f.description or "").strip()) for f in findings)
+    if worded(labelled) <= worded(from_json):
+        return from_json
+    _log(f"  reply [{model_id}]: {len(from_json)} finding(s) quoted as JSON set "
+         f"aside for the {len(labelled)} it declares on labelled lines")
+    return labelled
+
+
+def _parse_findings_core(model_id: str, round_idx: int, response: str, *,
+                         json_arms: bool = True) -> List[Finding]:
     """Extract structured findings from model response.
 
     Parser priority (first match wins):
@@ -625,6 +665,7 @@ def _parse_findings_core(model_id: str, round_idx: int, response: str) -> List[F
     No model is penalised for format variation.
     """
     findings: List[Finding] = []
+    _reply = response       # as it came: `_json_or_labelled` reads it again
 
     # PANEL REPAIR 2026-09-01: keep the pre-strip text. The fence strip below
     # promotes a heading written INSIDE a ``` fence to a top-level heading, so
@@ -673,7 +714,8 @@ def _parse_findings_core(model_id: str, round_idx: int, response: str) -> List[F
     # first. Models (esp. Codex) emit non-findings arrays before the
     # findings array (e.g. responses_to_addressed_messages, directed_messages).
     _FINDINGS_KEYS = {"FINDING_ID", "SEVERITY"}
-    for json_match in re.finditer(r'\[[\s\n]*\{', response):
+    for json_match in (re.finditer(r'\[[\s\n]*\{', response)
+                       if json_arms else ()):
         start = json_match.start()
         bracket_depth = 0
         end = start
@@ -718,8 +760,9 @@ def _parse_findings_core(model_id: str, round_idx: int, response: str) -> List[F
                     # producing a legitimate ID with trivial noise — not
                     # a code-fragment leak — so normalise before the
                     # structural gate rather than dropping the finding.
-                    fid = fid.strip()
+                    fid = _strip_redundant_vendor_prefix(fid.strip(), model_id)
                     if not _structurally_valid_fid(fid):
+                        _say_dropped(fid, model_id)
                         continue
                     severity = float(norm.get("SEVERITY", 0.5))
                     severity = max(0.0, min(1.0, severity))
@@ -766,14 +809,16 @@ def _parse_findings_core(model_id: str, round_idx: int, response: str) -> List[F
                         origin_type="model",
                     ))
                 if findings:
-                    return findings
+                    return _json_or_labelled(findings, model_id, round_idx, _reply)
         except (json.JSONDecodeError, ValueError, TypeError):
             continue  # Not valid JSON — try next JSON array
 
     # ── 1b. JSON object parser (Gemini format) ────────────────────────
     # Gemini outputs: {"F001": {"FINDING_ID": "F001", ...}, "F002": {...}}
     # Outer keys are finding IDs, values are finding dicts.
-    for json_obj_match in re.finditer(r'\{[\s\n]*"[^"]+"\s*:\s*\{', response):
+    for json_obj_match in (
+            re.finditer(r'\{[\s\n]*"[^"]+"\s*:\s*\{', response)
+            if json_arms else ()):
         start = json_obj_match.start()
         brace_depth = 0
         end = start
@@ -808,8 +853,9 @@ def _parse_findings_core(model_id: str, round_idx: int, response: str) -> List[F
                     continue
                 # Exp 40 fix 1a: strip then reject mangled IDs (see
                 # JSON-array path above for rationale).
-                fid = fid.strip()
+                fid = _strip_redundant_vendor_prefix(fid.strip(), model_id)
                 if not _structurally_valid_fid(fid):
+                    _say_dropped(fid, model_id)
                     continue
                 severity = float(norm.get("SEVERITY", 0.5))
                 severity = max(0.0, min(1.0, severity))
@@ -855,7 +901,7 @@ def _parse_findings_core(model_id: str, round_idx: int, response: str) -> List[F
                     origin_type="model",
                 ))
             if findings:
-                return findings
+                return _json_or_labelled(findings, model_id, round_idx, _reply)
         except (json.JSONDecodeError, ValueError, TypeError):
             continue
 
@@ -1056,7 +1102,8 @@ def _parse_findings_core(model_id: str, round_idx: int, response: str) -> List[F
         )
 
         if fid_match:
-            raw_fid = fid_match.group(1).strip().strip("*")
+            raw_fid = _strip_redundant_vendor_prefix(
+                fid_match.group(1).strip().strip("*"), model_id)
             # P2 fix (Exp 38): tighten ID extraction — only keep the
             # F-prefix ID, not trailing description text that leaked in.
             fid_only = re.match(r'([A-Z0-9_]*F\d{2,4})', raw_fid)
@@ -1092,6 +1139,7 @@ def _parse_findings_core(model_id: str, round_idx: int, response: str) -> List[F
         # `experimental_notes/Exp40_Continuation_Postmortem_2026-05-15.md`
         # Anomaly 2.
         if not _structurally_valid_fid(finding_id):
+            _say_dropped(finding_id, model_id)
             continue
         severity = float(sev_match.group(1)) if sev_match else 0.5
         flaw_class = _parse_flaw_class(fc_match.group(1)) if fc_match else 1
@@ -1165,22 +1213,40 @@ def _parse_findings_core(model_id: str, round_idx: int, response: str) -> List[F
     # PROPOSED_FIX incl. chevrons, TARGET_FILE inference, VERIFIED)
     # instead of re-implementing a lossy subset of it.
     if not findings:
+        # DISCOVERY, NEW FINDING and the seat's own name, since 2026-12-24: the
+        # archived stand-in seats head whole findings that way.
         _MD_HDR = re.compile(
-            r'^[ \t]{0,3}#{1,6}[ \t]*(?:FINDING[ \t]+)?(F\d{2,4})\b'
+            r'^[ \t]{0,3}#{1,6}[ \t]*'
+            r'(?:(?i:(?:NEW[ \t]+)?(?:FINDING|DISCOVERY))[ \t]*[\u2014\u2013:\-]?[ \t]*)?'
+            r'([\w:\-]*F\d{2,4})\b'
             r'[ \t]*[\u2014\u2013:.\-]?[ \t]*(.*)$', re.M)
         _hits = [h for h in _MD_HDR.finditer(response)
-                 if h.group(0).strip() in _unfenced_src]
+                 if h.group(0).strip() in _unfenced_src
+                 and re.fullmatch(r'F\d{2,4}', _strip_redundant_vendor_prefix(
+                     h.group(1), model_id))]
         # Same guard the fallback applies: a round-review/summary that cites
         # canonical registry ids is not a new finding (exp43 C0040).
         if _hits:
             _parts, _prev = [], 0
             _seen = set()
             for _i, _m in enumerate(_hits):
-                _fid, _title = _m.group(1), (_m.group(2) or "").strip()
+                _fid = _strip_redundant_vendor_prefix(_m.group(1), model_id)
+                _title = (_m.group(2) or "").strip()
                 _end = _hits[_i + 1].start() if _i + 1 < len(_hits) else len(response)
                 _body = response[_m.end():_end]
                 if re.match(r'\s*(?:CONFIRM|CHALLENGE|EXTEND|MERGE|REOPEN)\s+C\d{4}',
                             _title):
+                    continue
+                # A WITHDRAWAL IS NO FINDING (seat `fable`, 2026-12-24). The stand-in
+                # seats head one with their own full name, `### Codex-SIM_F201 (C0022)
+                # — WITHDRAWN`, and since that name is a heading here it was read as
+                # a finding: 3 of the 145 names the archive gained, each registered a
+                # 2nd time beside the finding it withdrew, 1 with the words and the
+                # falsifier of the `CONFIRM C0009` section below it. It still ends the
+                # finding above it; it only mints nothing.
+                if re.match(r'\s*(?:\(?C\d{4}\)?\s*)?[\u2014\u2013\u2192:\-]*\s*WITHDRAWN\b',
+                            _title):
+                    _log(f"  not read as a finding [{model_id}]: {_fid}, headed WITHDRAWN")
                     continue
                 # PER-HEADING CONTENT TEST (CC2, panel round 2, 2026-09-01).
                 # The reply-level review guard was the wrong instrument at the
@@ -1778,7 +1844,7 @@ def _apply_field_envelopes(
     ambiguous = {k for k, n in counts.items() if n > 1}
 
     out = list(findings)
-    minted = 0
+    minted = declared = 0
     for owner, fields in by_owner.items():
         changes, rejected = _envelope_field_changes(fields)
         if rejected:
@@ -1818,6 +1884,21 @@ def _apply_field_envelopes(
 
         if "description" not in changes:
             continue
+        # A DECLARED CONVERGENCE IS NO FINDING (seat `fable`, 2026-12-24, the panel
+        # round after the one below). A seat that finds nothing material says CONVERGED
+        # and why, as its directive asks, and the stand-in seats put that into a
+        # DESCRIPTION envelope under a name of their own making: `R1_CONVERGED`,
+        # `CODEXSIM_CONVERGENCE`, `CC_CONVERGED`, `C_round4_convergence`, the 4
+        # archived. Each is 1 plain word, so each was minted at severity 0.5 and
+        # registered OPEN in the round its seat said nothing was new; 2 ended
+        # CONFIRMED and 2 CORROBORATED. The name cannot tell them apart from a
+        # finding, so the first word of what is claimed does. It stands the
+        # fallback down like a minted finding: the envelope read something.
+        if re.match(r"\W{0,4}CONVERGED\b", changes["description"]):
+            _log(f"  not read as a finding [{model_id}]: {owner}, a declaration "
+                 f"that begins CONVERGED")
+            declared += 1
+            continue
         # THE SAME STRUCTURAL GATE THE 5 ARMS APPLY, mirrored rather than
         # skipped. `_structurally_valid_fid` is called on the MODEL-WRITTEN id in
         # every one of arms 1, 1b, 2, 3 and 4 before the prefix is added, and a
@@ -1826,7 +1907,14 @@ def _apply_field_envelopes(
         # The OVERLAY path above is deliberately not gated: matching an existing
         # finding creates no id, so a seat writing a prefixed alias such as
         # `Fable-SIM_F609` can still enrich a finding that already exists.
-        if not _structurally_valid_fid(owner):
+        # The seat's own name is taken off only in front of a finding number (seat
+        # `fable`, 2026-12-24). Taken off any owner, `id=CC2-SIM-CONVERGE`, a seat's
+        # declaration that the review has CONVERGED, became the finding `CONVERGE`:
+        # registered OPEN and counted as new in the round the seat said nothing was.
+        _bare = _strip_redundant_vendor_prefix(owner, model_id)
+        if not (_structurally_valid_fid(owner) or (
+                _structurally_valid_fid(_bare) and re.search(r"F\d{2,4}\b", _bare))):
+            _say_dropped(owner, model_id)
             continue
         fid = _compose_finding_id(owner, model_id)
         # AND NEVER MINT A SECOND FINDING UNDER AN ID THAT IS ALREADY TAKEN.
@@ -1863,7 +1951,7 @@ def _apply_field_envelopes(
     # ONE EXTRACTION, NOT TWO. `by_owner` is already in hand, so the verdict
     # check reads it rather than re-scanning the reply -- 2 scans of 1 text
     # are 2 representations of 1 truth with no comparator.
-    if minted or verdicts_from_fields(by_owner):
+    if minted or declared or verdicts_from_fields(by_owner):
         out = [f for f in out
                if str(getattr(f, "finding_id", "")) != f"{model_id}_UNSTRUCTURED"]
     return out
@@ -1893,14 +1981,21 @@ def parse_findings(model_id: str, round_idx: int, response: str) -> List[Finding
 # ─────────────────────────────────────────────────────────────────────────────
 
 def _dispatch_worker(model_config, prompt, cdsfl_text, result_queue,
-                     enable_tools=True):
+                     enable_tools=True, refuse_paid=False):
     """Worker function for multiprocessing watchdog.
 
     ``enable_tools`` (GATED, default OFF) is forwarded to ``dispatch`` so the
     OpenAI-compatible routes get the execute_python tool loop when the
     falsifier gate is on. Default False keeps behaviour byte-identical.
+
+    ``refuse_paid`` is the PARENT's answer to "am I refusing paid hosts?". This is
+    the process that makes the call, and it starts fresh, so it must install the
+    same block itself. Inside the ``try`` on purpose: a block that cannot be
+    installed is reported as a failed call, never as permission to make one.
     """
     try:
+        if refuse_paid:
+            install_paid_tripwire()
         response = dispatch(model_config, prompt, cdsfl_text,
                             enable_tools=enable_tools)
         result_queue.put(("ok", response))
@@ -1977,7 +2072,8 @@ def dispatch_to_model(
     result_queue = mp.Queue()
     proc = mp.Process(
         target=_dispatch_worker,
-        args=(model_config, prompt, cdsfl_text, result_queue, enable_tools),
+        args=(model_config, prompt, cdsfl_text, result_queue, enable_tools,
+              paid_tripwire_installed()),
         daemon=True,
     )
     proc.start()

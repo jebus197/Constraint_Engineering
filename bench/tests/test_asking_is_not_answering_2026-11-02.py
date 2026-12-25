@@ -26,6 +26,10 @@ import re
 
 import pytest
 
+import _planted_decisions as planted
+
+either_list = planted.either_list      # a fixture: the real task list, then a made-up one
+
 REPO = pathlib.Path(__file__).resolve().parents[2]
 PRODUCER = (REPO / "scripts"
             / "which_entries_ask_for_a_ruling_he_has_given_2026-11-01.py")
@@ -132,7 +136,7 @@ class TestTheCALLERUsesTheMaskedPredicate:
     returns None -- so the sets diverge and this fails.
     """
 
-    def test_every_entry_the_producer_calls_ruled_survives_the_mask(self, mod):
+    def test_every_entry_the_producer_calls_ruled_survives_the_mask(self, mod, either_list):
         import re as _re
         import subprocess as _sp
         import sys as _sys
@@ -142,10 +146,10 @@ class TestTheCALLERUsesTheMaskedPredicate:
         block = out.split("M1.")[-1].split("M2.")[0]
         # Each reported row opens with "  <IDENT>  state=..."
         idents = _re.findall(r"^\s{2}([A-Z]+\d+)\s+state=", block, _re.M)
-        assert idents, (
-            "the producer reported no entries under M1, so this test would "
-            f"pass vacuously. Output head: {block[:300]!r}")
-        bodies = _entry_bodies()
+        #: B9002 only asks, and so does B9003. B9001 asks, and he has ruled on it.
+        assert not either_list.made_up or idents == ["B9001"], block[:300]
+        either_list.must_show(idents, "entry that asks and records a ruling")
+        bodies = _entry_bodies(either_list.path)
         disagreed = [i for i in idents
                      if mod["gave_outside_the_ask"](bodies.get(i, "")) is None]
         assert not disagreed, (
@@ -154,11 +158,10 @@ class TestTheCALLERUsesTheMaskedPredicate:
             f"phrase. The caller is not using the mask.")
 
 
-def _entry_bodies() -> dict:
+def _entry_bodies(path: pathlib.Path) -> dict:
     """code -> its text, from the task list the producer itself reads."""
     import re as _re
-    t = (REPO / "experimental_notes" / "CDSFL_MASTER_TASK_LIST.md").read_text(
-        errors="replace")
+    t = path.read_text(errors="replace")
     out = {}
     for m in _re.finditer(r"^\*\*([A-Z]*[0-9]+)\.", t, _re.M):
         nxt = _re.compile(r"^\*\*[A-Z]*[0-9]+\.", _re.M).search(t, m.end())

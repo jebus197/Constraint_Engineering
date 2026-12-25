@@ -134,7 +134,7 @@ def test_a_deferral_demands_a_reason_and_a_timestamp():
 
 
 def _partition_faults(s, LIVE) -> list[str]:
-    """The 4 properties the gate depends on, as a list of faults (empty = sound).
+    """The properties the gate depends on, as a list of faults (empty = sound).
 
     Extracted so the LIVE store and a CONSTRUCTED store are judged by the SAME
     predicate. Two copies of a check are how a producer and a consumer come to
@@ -144,16 +144,22 @@ def _partition_faults(s, LIVE) -> list[str]:
     w = {t.tid for t in s.workable()}
     d = {t.tid for t in s.deferred_tickets()}
     b = {t.tid for t in s.blockers()}
+    #: HIS QUEUE IS THE 4TH GROUP, 2026-12-25. Since his instruction of 2026-11-26
+    #: `workable()` leaves out what is stamped for him, and this predicate had not
+    #: been brought along: it was red over a sound store from the first stamp on. A
+    #: stamp may sit on a deferred or a blocking ticket, so only workable AND
+    #: stamped is an overlap.
+    h = {t.tid for t in s.his_queue()}
     faults = []
-    if w | b != o - d:
+    if (w | b | h) - d != o - d:
         faults.append(
-            "workable + blocked must be exactly the open set minus the "
-            f"deferrals; unclassified open={sorted(o - d - w - b)}, "
-            f"claimed but not open={sorted((w | b) - o)}")
-    if (w & d) or (w & b) or (d & b):
-        faults.append("the 3 sets overlap")
-    if not (w | b) <= o:
-        faults.append(f"workable/blocking but not open: {sorted((w | b) - o)}")
+            "workable + blocked + his queue must be exactly the open set minus the "
+            f"deferrals; unclassified open={sorted(o - d - w - b - h)}, "
+            f"claimed but not open={sorted((w | b | h) - o)}")
+    if (w & d) or (w & b) or (d & b) or (w & h):
+        faults.append("the sets overlap")
+    if not (w | b | h) <= o:
+        faults.append(f"grouped but not open: {sorted((w | b | h) - o)}")
     #: ★ NO 4TH CHECK HERE, AND THE ABSENCE IS DELIBERATE. A first version of
     #: this helper also asserted that no row in `d` was in a dead state. That
     #: is a TAUTOLOGY: `deferred_tickets()` filters `status in LIVE` itself, so
@@ -191,6 +197,26 @@ def test_the_store_separates_the_three_sets():
     sys.path.insert(0, str(ROOT))
     from bench.ticket_store import TicketStore, LIVE
     assert not _partition_faults(TicketStore(), LIVE)
+
+
+def test_a_ticket_stamped_for_him_is_in_his_queue_and_is_not_workable():
+    """The 4th group on a CONSTRUCTED store, so it is held when he owes nothing."""
+    import pathlib as _pl
+    import tempfile
+    sys.path.insert(0, str(ROOT))
+    from bench.ticket_store import TicketStore, LIVE
+    s = TicketStore(_pl.Path(tempfile.mkdtemp()) / "t.jsonl")
+    mine, _ = s.propose("pf", "a constructed ticket that is mine to work",
+                        "Built by this test beside a stamped one.",
+                        "test", task_ref="SYNTH-3")
+    his, _ = s.propose("pf", "a constructed ticket stamped for him",
+                       "Built by this test to hold the 4th group.",
+                       "test", task_ref="SYNTH-4")
+    assert not _partition_faults(s, LIVE)
+    s.set_escalation(his.tid, "SAFETY", "constructed, so the 4th group has a case")
+    assert {t.tid for t in s.workable()} == {mine.tid}
+    assert {t.tid for t in s.his_queue()} == {his.tid}
+    assert not _partition_faults(s, LIVE)
 
 
 def test_a_deferral_in_a_dead_state_is_not_presented_as_work():

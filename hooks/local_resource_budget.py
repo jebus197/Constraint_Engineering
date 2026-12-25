@@ -171,11 +171,55 @@ _IMPERATIVE = re.compile(
     #: hyphenated and was never at risk; the minority form is 444 occurrences,
     #: which is not 0.
     r"rerun|reruns|rerunning|reran)\b", re.IGNORECASE)
+#: ★ WIDENED 2026-12-13, fix-list item 12. BOTH free seats endorse this half
+#: and BOTH refuted the scope half CC1 proposed alongside it, so only this
+#: lands. The list held `cannot` and `can't` but not `could not`, `would
+#: not`, `will not`, `should not`, `can not`, `unable to` or `may not`, so a
+#: prohibition written in any of those forms read as an INSTRUCTION and the
+#: gate REFUSED a well-formed brief: 9 of 10 fixtures.
+#:
+#: MEASURED BEFORE APPLYING, on 2 independent producers over 1431 inputs --
+#: 20 hand-built fixtures, 181 committed guard fixtures and 1230 real brief
+#: sentences: widening alone gives 0 of 10 false refusals, breaks 0 committed
+#: fixtures and moves 0 archived brief verdicts. Producers:
+#: scripts/the_negation_scope_fix_measured_both_ways_2026-12-13.py (cc2) and
+#: scripts/the_negation_and_the_verb_reach_only_their_own_sentence_2026-12-13.py (fable).
+#:
+#: WHAT IS NOT FIXED, AND IT IS THE DANGEROUS DIRECTION: 5 of 10 genuine
+#: instructions still pass, because a LISTED negation anywhere in the window
+#: suppresses even when it does not govern the verb. Widening does not touch
+#: that. The 2 seats proposed different scope rules and disagree on the
+#: trade -- 3 missed with 0 false positives, against 0 missed with 1 new
+#: false-positive class on prohibition LISTS. That question is back with them.
 _NEGATION = re.compile(
-    r"\b(do not|don't|dont|never|must not|mustn't|cannot|can't|without|avoid|"
+    r"\b(do not|don't|dont|never(?!\s+mind\b)|must not|mustn't|cannot|can't|without|avoid|"
     r"refrain|no need to|skip|forbid|forbidden|prohibit|prohibited|"
-    r"not to|rather than|instead of)\b", re.IGNORECASE)
+    r"not to|rather than|instead of|"
+    r"could not|couldn't|couldnt|would not|wouldn't|wouldnt|will not|won't|"
+    r"wont|should not|shouldn't|shouldnt|can not|cant|is not able|"
+    r"are not able|unable to|incapable of|may not|"
+    r"does not|doesn't|doesnt|did not|didn't|didnt|need not|needn't)\b",
+    re.IGNORECASE)
 _BEFORE, _AFTER = 140, 60
+#: ★ SCOPED 2026-12-14, fix-list item 12, and BOTH free seats produced
+#: equivalent code for it independently after a round in which each had
+#: conceded to the other. A negation governs only its OWN clause: a sentence
+#: end or a subordinating `until`/`unless` stops its reach.
+#:
+#: THE VERB KEEPS THE FULL WINDOW, DELIBERATELY. Cutting it loses an
+#: instruction written across 2 sentences. Cutting only the negation can never
+#: ALLOW what the unscoped rule refuses, so it adds no silent omission --
+#: which is why this dominates rather than merely trading.
+#:
+#: NOT THE SEMICOLON: the replayed brief v2 of 2026-10-17 is a prohibition
+#: joined by one, so a semicolon break would reopen a known false positive.
+#:
+#: MEASURED, 2 independent producers agreeing:
+#:   scripts/the_negation_alone_is_scoped_and_the_verb_is_not_2026-12-14.py
+#:   scripts/the_scope_rules_measured_on_the_widened_hook_2026-12-14.py
+#: grid of 108 non-governing positions: HEAD 0 missed, LIVE 108, this rule 27.
+#: archived briefs newly ALLOWED: 0. Newly REFUSED: 5, all visible over-reports.
+_CLAUSE_BREAK = re.compile(r"[.!?](?=\s|$)|\b(?:until|unless)\b", re.IGNORECASE)
 
 
 def _instructs_heavy_verification(text: str) -> bool:
@@ -189,7 +233,8 @@ def _instructs_heavy_verification(text: str) -> bool:
         for m in pattern.finditer(text):
             before = text[max(0, m.start() - _BEFORE):m.start()]
             after = text[m.end():m.end() + _AFTER]
-            if _NEGATION.search(before) or _NEGATION.search(after):
+            if (_NEGATION.search(_CLAUSE_BREAK.split(before)[-1])
+                    or _NEGATION.search(_CLAUSE_BREAK.split(after)[0])):
                 continue                  # a prohibition, not an instruction
             if not needs_a_verb:
                 return True               # a command name needs no verb

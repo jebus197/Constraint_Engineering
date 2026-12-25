@@ -401,6 +401,10 @@ def main() -> int:
     # Delegate to the runner's entry point with the correct signature:
     # run_experiment(exp_config: ExperimentConfig, cdsfl_text: str,
     #                cfg: RunnerConfig)
+    # VALIDITY, 2026-12-09: this launcher calls `run_experiment` directly and so
+    # passed neither `run_preflight` nor `launcher_core.dispatch_experiment`.
+    from bench import launcher_core as _launcher_core
+    _launcher_core._refuse_on_validity()
     result = run_experiment(exp_config_obj, cdsfl_text, runner_cfg)
 
     if result.get("terminated"):

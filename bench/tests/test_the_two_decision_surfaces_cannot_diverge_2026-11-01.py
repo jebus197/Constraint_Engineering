@@ -414,20 +414,58 @@ class TestTheInverseDirectionAlsoHolds:
         "B306": "ruled 2026-12-07 'adopted immediately' and the ladder is wired; "
                 "OPEN because the 3 unassessed advisories and the 7 refuted "
                 "scripts in B303 remain parked",
+        #: ★ PINNED 2026-12-11, each with its reason, because all 4 stopped being
+        #: decisions for him on evidence. Their authored detail is KEPT rather than
+        #: deleted: the guard offers "remove its authored detail, or pin it WITH ITS
+        #: REASON", and pinning preserves the write-up, so it is the additive choice.
+        "B94": "RETIRED 2026-12-11: his 2026-11-08 ruling that capability "
+               "fingerprinting needs no HIL, plus the standing no-model-voting "
+               "correction, leave nothing to choose. The v_bar defect is CONFIRMED "
+               "by execution and its proposed fix REFUTED on z3, SymPy and Wolfram "
+               "-- it would zero a live scoring dimension -- so what remains is a "
+               "design question for the free panel, not a ruling for him",
+        "B160": "RETIRED 2026-12-11: both free seats routed it to me independently. "
+                "first_seen is generalised and verified; the _later re-point is "
+                "refused because nothing has validated the ask-set it would read, "
+                "which is a measurement of mine and not a decision of his",
+        "B219": "RETIRED 2026-12-11: the entry's text is TRUE as written and my "
+                "proposed correction to it was refuted -- sibling entry B241 owns "
+                "the built ladder. The post-experiment trigger that remains is "
+                "Priority 3 board-cost work of mine",
+        "B256": "RETIRED 2026-12-11: he ruled it inside this very entry on "
+                "2026-11-26 -- shrink it once they are audited, do not wait for me "
+                "-- and both free seats then routed it to me. The before/after "
+                "reader executor that remains is work, not a decision",
     }
 
     @staticmethod
-    def _authored() -> set[str]:
+    def _authored(closed_too: bool = False) -> set[str]:
         import json
         p = (REPO / "experimental_notes" / "data" / "morning_report_decisions.json")
         d = json.loads(p.read_text(encoding="utf-8"))
+        if closed_too:
+            d = {**d["_archived_authored_detail"], **d}
         return {k[5:] for k, v in d.items()
                 if k.startswith("task:") and isinstance(v, dict)
                 and v.get("spoken_heading")}
 
+    @staticmethod
+    def _answered() -> set[str]:
+        """Rows whose OWN data says he has ruled, with the date.
+
+        ★ READ AND NOT TYPED, 2026-12-23. Each time he ruled, the entry left his queue
+        and this file went red until its code was added to the list above: 6 of the
+        rows it held that day carried the date of his ruling already.
+        """
+        import json
+        d = json.loads((REPO / "experimental_notes" / "data"
+                        / "morning_report_decisions.json").read_text(encoding="utf-8"))
+        return {k[5:] for k, v in d.items()
+                if isinstance(v, dict) and v.get("ruled")}
+
     def test_every_authored_heading_is_rendered_or_pinned(self, surfaces):
         rendered = {ident for ident, _ in surfaces.derived()}
-        unrendered = sorted(self._authored() - rendered)
+        unrendered = sorted(self._authored() - rendered - self._answered())
         new = [u for u in unrendered if u not in self.RENDERED_NOWHERE_BY_DESIGN]
         assert not new, (
             f"{len(new)} authored decision(s) carry a spoken_heading and are "
@@ -449,15 +487,159 @@ class TestTheInverseDirectionAlsoHolds:
             f"remove them from the pin rather than leaving slack in it")
 
     def test_the_check_is_not_vacuous(self, surfaces):
-        """ANTI-VACUITY. Without this, an empty authored set or an empty
-        rendered set would satisfy both tests above on nothing."""
-        authored = self._authored()
-        rendered = {ident for ident, _ in surfaces.derived()}
-        assert len(authored) >= 5, (
-            f"only {len(authored)} authored heading(s); the tests above would "
-            f"pass on almost nothing")
-        assert len(rendered) >= 5, (
-            f"only {len(rendered)} rendered decision(s); same problem")
-        assert authored & rendered, (
-            "the 2 sets are disjoint, which means the identifiers are not "
-            "comparable and the comparison above is meaningless")
+        """ANTI-VACUITY, ON THE LIVE SURFACES, through the SAME function the
+        constructed cases below drive. The assertions used to be written inline
+        here, so nothing could exercise them except the live data -- and live
+        data that happens to pass cannot show that a defence works, which is
+        `the_passing_input_cannot_test_a_defence`."""
+        completed, rendered_pairs = _producer_completed(surfaces)
+        rendered = {ident for ident, _ in rendered_pairs}
+        #: ★ WITH THE CLOSED ENTRIES' WRITE-UPS, 2026-12-24. A finished list has no live 1,
+        #: so the floor would have refused it. What is written stays in the file for good,
+        #: so this number can only rise, and a reader that no longer reads still finds 0.
+        found = vacuity_findings(self._authored(closed_too=True), rendered, completed)
+        assert not found, "; ".join(found)
+
+
+#: ★ F6, 2026-12-13: THE FLOORS WERE ASSERTED AND NEVER DRIVEN.
+#:
+#: Both free seats raised this in the round of 2026-12-12 and neither could test
+#: it, because the report generator was exiting 3 on this tree and `derived()`
+#: raised before any floor was reached. `fable` marked its own green result
+#: [SPECULATIVE] for exactly that reason. With the generator at exit 0 the floors
+#: are reachable, so they are now EXTRACTED into 1 function and driven over
+#: constructed positives and negatives rather than over whatever the live record
+#: happens to hold.
+#:
+#: ★ AND 1 CLAIM THE 2026-12-11 COMMENT MADE IS FALSE, corrected here rather than
+#: left standing. It reads that `authored` "is an append-only record of decision
+#: write-ups, so a floor on it IS on a monotone quantity and remains sound". The
+#: store is NOT append-only: `test_no_authored_detail_survives_its_entry_closing`
+#: REQUIRES a row to be removed when its entry closes, and measured on 2026-12-13
+#: the file held 115 top-level rows at HEAD against 93 in the working tree, so 19
+#: had been removed in a single batch. The floor of 5 was therefore sound only
+#: because the store was far from empty, not because it could not fall. ★ SINCE 2026-12-24
+#: it is asked of the live and the closed entries' write-ups together: closing an entry
+#: MOVES its write-up and no longer deletes it, so that number cannot fall.
+MIN_AUTHORED = 5
+
+
+def _producer_completed(surfaces):
+    """(completed, pairs). A refusal is a REPORTED state, never an exception
+    escaping into a test error, because an error says nothing about which of the
+    2 surfaces was absent."""
+    try:
+        return True, list(surfaces.derived())
+    except surfaces.GeneratorRefused:
+        return False, []
+
+
+def vacuity_findings(authored: set, rendered: set, producer_completed: bool) -> list:
+    """Every reason the agreement check above would be vacuous, as a list.
+
+    A LIST AND NOT A BOOLEAN, so a caller can say WHICH property failed. The
+    floors are named separately for the same reason 2 surfaces are compared by
+    SET and not by COUNT: 2 different emptinesses are not 1 fact.
+    """
+    out = []
+    if not producer_completed:
+        out.append("the report generator did not run to completion, so the "
+                   "derived surface is ABSENT rather than empty and no "
+                   "agreement verdict exists to be checked")
+    if len(authored) < MIN_AUTHORED:
+        out.append(f"only {len(authored)} authored heading(s), under the floor "
+                   f"of {MIN_AUTHORED}; the agreement tests would pass on "
+                   f"almost nothing")
+    if authored and rendered and not (authored & rendered):
+        out.append("the 2 sets are disjoint, so the identifiers are not "
+                   "comparable and the comparison is meaningless")
+    return out
+
+
+class TestTheFloorsThemselvesAreDriven:
+    """★ THE FLOORS ARE EXERCISED, NOT MERELY SATISFIED.
+
+    Each case below is a CONSTRUCTED state, so the test fails if the predicate
+    stops deciding -- which is what a floor read only against a passing live
+    record cannot show.
+    """
+
+    FULL = {f"B{i}" for i in range(1, 9)}
+
+    def test_a_healthy_state_is_clean(self):
+        assert vacuity_findings(self.FULL, {"B1", "B2"}, True) == []
+
+    def test_a_refused_producer_is_caught(self):
+        found = vacuity_findings(self.FULL, {"B1"}, False)
+        assert any("did not run to completion" in f for f in found), found
+
+    def test_an_empty_authored_store_is_caught(self):
+        found = vacuity_findings(set(), {"B1"}, True)
+        assert any("authored heading" in f for f in found), found
+
+    def test_an_authored_store_one_under_the_floor_is_caught(self):
+        found = vacuity_findings({f"B{i}" for i in range(1, MIN_AUTHORED)},
+                                 {"B1"}, True)
+        assert any("under the floor" in f for f in found), found
+
+    def test_an_authored_store_exactly_at_the_floor_is_clean(self):
+        """THE BOUNDARY, BOTH SIDES. A floor tested only from below passes for
+        an off-by-one that moves it, which this project has measured 3 times in
+        1 day: `a_decimal_literal_is_not_the_number_it_spells`."""
+        at = {f"B{i}" for i in range(1, MIN_AUTHORED + 1)}
+        assert len(at) == MIN_AUTHORED
+        assert vacuity_findings(at, {"B1"}, True) == []
+
+    def test_an_empty_queue_is_a_right_answer(self):
+        """★ TURNED ROUND 2026-12-23. This used to demand that an empty surface be
+        REPORTED, so the board was refused on the day he owed nothing. What it was for,
+        a reader that has stopped reading, is asked of a fixed report just below."""
+        assert vacuity_findings(self.FULL, set(), True) == []
+
+    def test_the_reader_reads_a_fixed_report(self, surfaces):
+        report = ("## 1. Decisions that need you\n\n### 1. B9001. One thing\n\ntext\n\n"
+                  "### 2. B9002. Another\n\ntext\n\n## 2. Work done this session\n\n"
+                  "### 3. B9003. Not a decision\n")
+        detail = {"task:B9001": {"spoken_heading": "ONE THING"}}
+        assert surfaces.decisions_in(report, detail) == [("B9001", "ONE THING"),
+                                                         ("B9002", None)]
+        with pytest.raises(ValueError):
+            surfaces.decisions_in("a report without its sections", detail)
+
+    def test_disjoint_sets_are_caught(self):
+        found = vacuity_findings(self.FULL, {"B999"}, True)
+        assert any("disjoint" in f for f in found), found
+
+    def test_a_drained_rendered_surface_is_not_accused_above_one(self):
+        """★ THE DIRECTION THE 2026-12-11 REPAIR PROTECTS, pinned so it cannot
+        regress. `rendered` counts decisions STILL AWAITING HIM, which FALLS as
+        the project succeeds, so a floor above 1 on it accuses correct work.
+        1 rendered decision in the authored set is a healthy state."""
+        assert vacuity_findings(self.FULL, {"B1"}, True) == []
+
+    def test_the_floor_is_pinned_at_its_agreed_value(self):
+        """★ THE HOLE A MUTATION FOUND, 2026-12-13, AND THE TEST THAT CLOSES IT.
+
+        Lowering `MIN_AUTHORED` from 5 to 1 left all 9 cases GREEN, because
+        `test_an_authored_store_one_under_the_floor_is_caught` builds its set as
+        `range(1, MIN_AUTHORED)` -- it DERIVES the case from the constant, so the
+        case moves with the constant and the test agrees with itself. That is
+        `derive_the_anchor_never_the_expectation`, and the derived boundary tests
+        are KEPT because they check the BEHAVIOUR at whatever the floor is; this
+        one pins the VALUE, so a silent loosening fails.
+
+        5 is not arbitrary. It is the count below which the agreement tests
+        compare almost nothing, and it was chosen when this guard was written.
+        Changing it is a decision, and a decision should cost a red test.
+        """
+        assert MIN_AUTHORED == 5, (
+            f"the authored floor moved to {MIN_AUTHORED}; a floor may be changed, "
+            f"but not silently -- say why in the comment above it and update this "
+            f"pin in the same edit")
+
+    def test_every_finding_names_what_failed(self):
+        """A finding that does not say WHICH property failed is a refusal with
+        no diagnosis, which this project records as costing a whole evening."""
+        found = vacuity_findings(set(), set(), False)
+        assert len(found) == 2, found
+        assert all(len(f) > 40 for f in found), found

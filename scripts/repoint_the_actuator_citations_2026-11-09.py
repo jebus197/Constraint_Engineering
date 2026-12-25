@@ -25,8 +25,11 @@ nothing within the block moved relative to anything else -- the cheap signal
 that the move was mechanical. SEVERAL deltas mean the block itself changed
 shape, and every citation then needs reading by eye before it is accepted.
 
-    python3 scripts/repoint_the_actuator_citations_2026-11-09.py            # report only
-    python3 scripts/repoint_the_actuator_citations_2026-11-09.py --apply    # write
+    python3 scripts/repoint_the_actuator_citations_2026-11-09.py                # report only
+    python3 scripts/repoint_the_actuator_citations_2026-11-09.py --apply        # write
+    python3 scripts/repoint_the_actuator_citations_2026-11-09.py --apply-clean  # write, but
+                    # only a clean block shift; the commit check and the step before a run
+                    # use this one, since 2026-12-23
 """
 from __future__ import annotations
 
@@ -74,6 +77,9 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--apply", action="store_true",
                     help="write the new line numbers (default: report only)")
+    ap.add_argument("--apply-clean", action="store_true",
+                    help="write them only when every line moved by the same "
+                         "amount and none was lost; otherwise a person has to look")
     args = ap.parse_args(argv)
 
     src = ACTUATOR.read_text(encoding="utf-8")
@@ -111,7 +117,12 @@ def main(argv=None) -> int:
         for key, why in broken:
             print(f"  {key}: {why}")
 
-    if args.apply and moved:
+    #: ★ THE STEP THAT RUNS BY ITSELF MAY WRITE ONLY THE CLEAN CASE, 2026-12-23. When
+    #: every line moved by 1 and the same amount, nothing inside the block changed and
+    #: the new numbers need no judgement. In any other case this writes nothing, and
+    #: the contract test goes red until somebody has read the lines.
+    clean = args.apply_clean and len(deltas) == 1 and not broken
+    if moved and (args.apply or clean):
         out = src
         for m, old, new in moved:
             out = out.replace(m.group(0),
@@ -119,10 +130,17 @@ def main(argv=None) -> int:
         compile(out, str(ACTUATOR), "exec")
         ACTUATOR.write_text(out, encoding="utf-8")
         print(f"\nwrote {len(moved)} new line number(s) to {ACTUATOR.relative_to(REPO)}")
+        #: read by `cdsfl_restage_from_render_output`, so the commit takes the repair
+        print(f"  STAGE: {ACTUATOR.relative_to(REPO)}")
+    elif moved and args.apply_clean:
+        print("\nNOT WRITTEN: the lines did not all move by the same amount. Read each "
+              "one, then pass --apply.")
     elif moved:
         print("\nreport only; pass --apply to write")
 
-    return 1 if broken else 0
+    #: and 1 when `--apply-clean` had to leave them: it ended with 0 until 2026-12-24, so
+    #: the step before a run said "in order" while the supervisor cited the wrong lines
+    return 1 if broken or (moved and args.apply_clean and not (args.apply or clean)) else 0
 
 
 if __name__ == "__main__":

@@ -25,7 +25,7 @@ import sys
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
 WRAPPER = REPO / "bench/tools/run_simulated_resumable_2026-11-08.py"
-RSE = REPO / "bench/tools/run_simulated_experiment.py"
+POLICY = REPO / "bench/live_dispatch_policy.py"
 GUARD = REPO / "bench/tests/test_a_simulated_run_can_be_resumed_2026-11-08.py"
 
 MUTATIONS = [
@@ -50,17 +50,17 @@ MUTATIONS = [
      "        _sock.getaddrinfo = original",
      "        pass",
      "the_resolver_is_restored_afterwards"),
-    (RSE, "the installer chains instead of being idempotent",
-     "    if getattr(_sock.getaddrinfo, \"_cdsfl_paid_tripwire\", False):\n"
-     "        return getattr(_sock.getaddrinfo, \"_cdsfl_original\")",
-     "    pass",
-     "the_installer_is_idempotent_and_returns_the_original"),
+    (POLICY, "a nested restore takes the block away",
+     "    if paid_tripwire_installed():\n        return socket.getaddrinfo\n",
+     "    if paid_tripwire_installed():\n"
+     "        return socket.getaddrinfo._cdsfl_original\n",
+     "a_nested_restore_leaves_the_guard_INSTALLED"),
 ]
 
 
 def main() -> int:
     argparse.ArgumentParser(description=__doc__.splitlines()[0]).parse_args()
-    good = {p: p.read_bytes() for p in (WRAPPER, RSE)}
+    good = {p: p.read_bytes() for p in (WRAPPER, POLICY)}
     shas = {p: hashlib.sha256(b).hexdigest() for p, b in good.items()}
     for p, h in shas.items():
         print(f"subject : {p.relative_to(REPO)}  sha256 {h[:16]}")

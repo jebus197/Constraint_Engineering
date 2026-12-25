@@ -149,12 +149,12 @@ def check(ident: str) -> list[tuple[str, bool, str]]:
                 if (rc.stdout or rc.stderr).strip() else f"exit {rc.returncode}"))
 
     # 5 -- the 2 decision surfaces agree, by the producer the gate runs
-    rc = subprocess.run([sys.executable, str(REPO / "scripts" /
-                         "do_the_two_decision_surfaces_agree_2026-11-01.py")],
-                        capture_output=True, text=True, cwd=str(REPO))
-    tail = [l.strip() for l in (rc.stdout or "").splitlines() if l.strip()]
-    out.append(("5. the 2 decision surfaces agree", rc.returncode == 0,
-                tail[-1][:110] if tail else f"exit {rc.returncode}"))
+    asked = subprocess.run([sys.executable, str(REPO / "scripts" /
+                            "do_the_two_decision_surfaces_agree_2026-11-01.py")],
+                           capture_output=True, text=True, cwd=str(REPO), timeout=600)
+    tail = [l.strip() for l in (asked.stdout or "").splitlines() if l.strip()]
+    out.append(("5. the 2 decision surfaces agree", asked.returncode == 0,
+                tail[-1][:110] if tail else f"exit {asked.returncode}"))
 
     # 6 -- the spoken mirrors
     repo_txt, desk_txt = _spoken_pair()
@@ -257,11 +257,9 @@ def check(ident: str) -> list[tuple[str, bool, str]]:
         # and must not be required to read as one. Found by running this check
         # on a 2nd entry rather than trusting it after 1 pass, which is the
         # discrimination control applied to my own tool.
-        agree = REPO / "scripts" / "do_the_two_decision_surfaces_agree_2026-11-01.py"
-        rendered: set = set()
-        g = subprocess.run([sys.executable, str(agree)], capture_output=True,
-                           text=True, cwd=str(REPO), timeout=600)
-        blob = (g.stdout + g.stderr).split("generated report")[-1].split(
+        # Read from surface 5's answer: it is the same program, and it was started
+        # twice until 2026-12-24.
+        blob = (asked.stdout + asked.stderr).split("generated report")[-1].split(
             "spoken file")[0]
         rendered = set(re.findall(r"^\s+([A-Z0-9]+)\s+->", blob, re.M))
         r = rows.get(ident)
@@ -274,7 +272,7 @@ def check(ident: str) -> list[tuple[str, bool, str]]:
         #: 2 codes from a healthy blob, so the 0 was the crash and not the
         #: pattern. A green verdict whose stated reason is false is worse than a
         #: loud failure, so the EXIT CODE is read before the text.
-        unreadable = _producer_unreadable(g.returncode)
+        unreadable = _producer_unreadable(asked.returncode)
         if unreadable is not None:
             out.append((
                 "7. the entry-text producer agrees it is a decision", False,

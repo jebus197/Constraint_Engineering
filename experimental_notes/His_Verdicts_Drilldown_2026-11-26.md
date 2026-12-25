@@ -20,8 +20,8 @@ All 20 of the founder's verdicts on the status report of 25 November 2026, each 
 | 6 | B273 THE BARE-DATE FORM OF THE VERSION-CONTROL WIND | Fix the bare-date window defect in the version-control query | `frx` | `frx:2b152f35fbc5` | NON_CRITICAL | - | CLOSED |
 | 7 | B274 THE DEVELOPMENT PROCESS HAS NO TERMINATION CON | Define and implement a termination condition from industry practice | `frx` | `frx:6db8a4ca674c` | CRITICAL | B20 | OPEN |
 | 8 | B255 THE MASTER TASK LIST IS A FINDINGS LOG AND A W | Convert the master task list to the 1-line machine-readable format | `frx` | `frx:0567b03e2c79` | NON_CRITICAL | - | CLOSED |
-| 9 | B256 ARCHIVE THE 333 SETTLED ENTRIES: 2.37 MiB FALL | Fix whatever the archive-constraint section leaves broken | `frx` | `frx:61e09dc375e1` | NON_CRITICAL | - | CLOSED |
-| 10 | B256 ARCHIVE THE 333 SETTLED ENTRIES: 2.37 MiB FALL | Fix the 2 defects inside the archive proposal; aim to retire the list | `stm` | `stm:95cd72c13b06` | NON_CRITICAL | - | CLOSED |
+| 9 | B256 ARCHIVE THE SETTLED ENTRIES, AGAINST THE DIREC | Fix whatever the archive-constraint section leaves broken | `frx` | `frx:61e09dc375e1` | NON_CRITICAL | - | CLOSED |
+| 10 | B256 ARCHIVE THE SETTLED ENTRIES, AGAINST THE DIREC | Fix the 2 defects inside the archive proposal; aim to retire the list | `stm` | `stm:95cd72c13b06` | NON_CRITICAL | - | CLOSED |
 | 11 | B234 THE TICKET IDENTITY FUNCTION MIXES 2 NAMESPACE | Consolidate the 2 issue stores or not, and which statuses the harness needs | `qs` | `qs:732059e5089a` | NON_CRITICAL | - | OPEN |
 | 12 | B144 THE CRITICAL CUT OF 0.7 IS NOT A SEVERITY MEAS | The 0.7 critical cut is defunct; find the severity work and say if it was built or switched on | `frx` | `frx:a8e2a3c18309` | CRITICAL | B20 | CLOSED |
 | 13 | B191 THE SEVERITY WORK HE ORDERED APPLIED AS A PRIO | Write the agreed severity definition into the project instruction file | `frx` | `frx:f4f32dc2eaad` | CRITICAL | B20 | CLOSED |
@@ -83,13 +83,13 @@ In short: Convert the master task list to the 1-line machine-readable format.
 
 Generate the 1-line format from the existing entries, archive the settled prose to a dated file rather than deleting it, and audit the 110 to 165 readers that resolve paths into the list before the file moves.
 
-**9. B256 ARCHIVE THE 333 SETTLED ENTRIES: 2.37 MiB FALLS TO 0.98 MiB, AGAINST 47 DIRECT READERS THAT MUST BE AUDITED FIRST Added 2026-11-24. STATUS: COSTED, NOT DONE. HIS JUDGEMENT, AND** (`frx:61e09dc375e1`)
+**9. B256 ARCHIVE THE SETTLED ENTRIES, AGAINST THE DIRECT READERS THAT MUST BE AUDITED FIRST -- AND EVERY FIGURE THIS TITLE USED TO PIN HAD DRIFTED Added 2026-11-24. STATUS: COSTED, NOT** (`frx:61e09dc375e1`)
 
 In short: Fix whatever the archive-constraint section leaves broken.
 
 Archive rather than delete, because 355 of 1139 measurements in the settled prose have no witness elsewhere in the repository. The live file falls from 2,567,900 bytes to 612,495 bytes.
 
-**10. B256 ARCHIVE THE 333 SETTLED ENTRIES: 2.37 MiB FALLS TO 0.98 MiB, AGAINST 47 DIRECT READERS THAT MUST BE AUDITED FIRST Added 2026-11-24. STATUS: COSTED, NOT DONE. HIS JUDGEMENT, AND** (`stm:95cd72c13b06`)
+**10. B256 ARCHIVE THE SETTLED ENTRIES, AGAINST THE DIRECT READERS THAT MUST BE AUDITED FIRST -- AND EVERY FIGURE THIS TITLE USED TO PIN HAD DRIFTED Added 2026-11-24. STATUS: COSTED, NOT** (`stm:95cd72c13b06`)
 
 In short: Fix the 2 defects inside the archive proposal; aim to retire the list.
 
@@ -164,7 +164,7 @@ He asked for these to be added, and settled the name: drill-down and burndown ar
 | 1 | B260 THE PROTOCOL HE NAMED FOR THE STAND-IN R | The asterisk attribution convention works and stays | `stm` | `stm:8738b2a68a36` | NON_CRITICAL | - | CLOSED |
 | 2 | B274 THE DEVELOPMENT PROCESS HAS NO TERMINATI | Build the depth limit and the parentage field now | `stm` | `stm:ced1d9296e77` | CRITICAL | B20 | CLOSED |
 | 3 | B144 THE CRITICAL CUT OF 0.7 IS NOT A SEVERIT | Replace the frozen cut with the agreed calculation, never the 0.7 cut again | `frx` | `frx:f899dac1abef` | CRITICAL | B20 | CLOSED |
-| 4 | B256 ARCHIVE THE 333 SETTLED ENTRIES: 2.37 Mi | Shrink the live task list once the readers are audited, and do not wait for him | `frx` | `frx:0513103cf55f` | NON_CRITICAL | - | OPEN |
+| 4 | B256 ARCHIVE THE SETTLED ENTRIES, AGAINST THE | Shrink the live task list once the readers are audited, and do not wait for him | `frx` | `frx:0513103cf55f` | NON_CRITICAL | - | OPEN |
 | 5 | R1 Restart Exp 53, the zero-plant control | Add the domain severity protocols to the start of the runway, bundled with the B-cell builds | `stm` | `stm:01983d4eaa18` | CRITICAL | BR2 | CLOSED |
 | 6 | B215 THE JOINT PANEL ROUND ON BATCHES 2 TO 10 | Put this batch to a free panel before committing it | `stm` | `stm:03fdab5dc3db` | CRITICAL | - | OPEN |
 | 7 | B104 NO SPOKEN REPORT OF THE 12 WRITTEN TODAY | Extend the burndown list to cover his last 2 responses and use it to verify completion | `frx` | `frx:d16896498bc4` | NON_CRITICAL | - | CLOSED |
@@ -189,7 +189,7 @@ He asked: Replace the frozen cut with the agreed calculation, never the 0.7 cut 
 
 Replaced at all 7 live sites, and then CORRECTED TWICE after a free panel round. First, the run's own domain never reached the gate: the boundary was computed once at load time from the default domain, so a chemistry run used 0.70 where its published scale says 0.80 and a statistics run used 0.70 where no scale exists. Both free seats found that independently. Second, the panel refuted the repair itself: enforcing a domain boundary on a plain number moves 4,747 past decisions one way and 6,573 the other across 36,928 archived scores, none of which was produced on those scales, because the same clinical grade converts to either 0.600 or 0.500 under 2 order-preserving maps and the boundary of 0.6 splits them. So the boundary is now RESOLVED per domain and RECORDED in every run result, and ACTING on it is switched off until findings carry a value and the name of its scale, which is his STAGE 0 runway item.
 
-**4. B256 ARCHIVE THE 333 SETTLED ENTRIES: 2.37 MiB FALLS TO 0.98 MiB, AGAINST 47 DIRECT READERS THAT MUST BE AUDITED FIRST Added 2026-11-24. STATUS: COSTED, NOT DONE. HIS JUDGEMENT, AND** (`frx:0513103cf55f`)
+**4. B256 ARCHIVE THE SETTLED ENTRIES, AGAINST THE DIRECT READERS THAT MUST BE AUDITED FIRST -- AND EVERY FIGURE THIS TITLE USED TO PIN HAD DRIFTED Added 2026-11-24. STATUS: COSTED, NOT** (`frx:0513103cf55f`)
 
 He asked: Shrink the live task list once the readers are audited, and do not wait for him.
 

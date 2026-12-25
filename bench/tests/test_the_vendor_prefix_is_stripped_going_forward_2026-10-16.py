@@ -31,6 +31,7 @@ import pytest
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "bench"))
 
+import field_envelope  # noqa: E402
 import runner_core  # noqa: E402
 
 STRIP = runner_core._strip_redundant_vendor_prefix
@@ -235,6 +236,15 @@ PATHS = {
               "ABSTRACTION: 0.5\nDESCRIPTION: a planted variance estimator defect\n"
               "PROPOSED_FIX: use the unbiased denominator\nTARGET_FILE: x.py\n"
               "VERIFIED: FALSE\n",
+    # Read only when no labelled line names a finding: here the heading alone does.
+    "heading": "## DISCOVERY \u2014 GEMINI_F004: the title\n\nSEVERITY: 0.8\nFLAW_CLASS: 1\n"
+               "ABSTRACTION_INDEX: 0.5\nFIND: a planted variance estimator defect\n"
+               "PROPOSED_FIX: use the unbiased denominator\nVERIFIED: FALSE\n",
+    "envelope": "".join(
+        f"{field_envelope.FIELD_BEGIN_PREFIX} field={field} id=GEMINI_F004>>>{value}"
+        f"{field_envelope.FIELD_END_TOKEN}\n"
+        for field, value in {"DESCRIPTION": "a planted variance estimator defect",
+                             "SEVERITY": "0.8", "FLAW_CLASS": "1"}.items()),
 }
 
 
@@ -255,6 +265,45 @@ def test_a_clean_identifier_is_unaffected_on_every_format(fmt):
     out = runner_core.parse_findings("Gemini-SIM", 0, PATHS[fmt].replace("GEMINI_F004", "F004"))
     assert out, f"{fmt}: the parser returned no findings at all"
     assert any(f.finding_id == "Gemini-SIM_F004" for f in out), [f.finding_id for f in out]
+
+
+#: The tuple format takes capitals only, and no archived reply wrote a full name in it.
+@pytest.mark.parametrize("fmt", sorted(set(PATHS) - {"tuple"}))
+def test_a_seats_own_full_name_is_read_like_the_short_one(fmt):
+    """Until 2026-12-24 a stand-in seat that wrote `Gemini-SIM_F004` lost the finding without
+    a word: the hyphen failed the check on the name, and that hyphen is the harness's own."""
+    short, full = (runner_core.parse_findings(
+        "Gemini-SIM", 0, PATHS[fmt].replace("GEMINI_F004", name))
+        for name in ("F004", "Gemini-SIM_F004"))
+    assert [f.finding_id for f in full] == ["Gemini-SIM_F004"]
+    assert "planted variance" in full[0].description
+    assert full == short
+
+
+@pytest.mark.parametrize("fmt", ["envelope", "json_array", "json_object", "marker"])
+def test_another_seats_full_name_is_refused_and_said(fmt, capsys):
+    out = runner_core.parse_findings(
+        "Gemini-SIM", 0, PATHS[fmt].replace("GEMINI_F004", "Fable-SIM_F004"))
+    assert [f.finding_id for f in out if "F004" in f.finding_id] == []
+    assert ("finding DROPPED [Gemini-SIM]: its name 'Fable-SIM_F004'"
+            in capsys.readouterr().err)
+
+
+def test_prose_about_an_id_is_not_reported_as_a_lost_finding(capsys):
+    runner_core.parse_findings(
+        "Gemini-SIM", 0, "Every finding ID-dependent path was read, and none is wrong. " * 3)
+    assert "DROPPED" not in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("name", ["F004", "Gemini-SIM_F004", "GEMINI_F004"])
+@pytest.mark.parametrize("lead", ["", "FINDING ", "DISCOVERY ", "DISCOVERY \u2014 ",
+                                  "NEW FINDING ", "New Finding: "])
+def test_a_finding_that_only_its_heading_names_is_read(lead, name):
+    """The archived stand-in seats head whole findings with each of these."""
+    body = PATHS["heading"].split("\n", 1)[1]
+    out = runner_core.parse_findings("Gemini-SIM", 0, f"### {lead}{name}: the title\n{body}")
+    assert [(f.finding_id, f.severity, f.proposed_fix) for f in out] == [
+        ("Gemini-SIM_F004", 0.8, "use the unbiased denominator")]
 
 
 def test_every_composition_site_routes_through_one_function():
@@ -281,36 +330,106 @@ def test_every_composition_site_routes_through_one_function():
         runner_core._compose_finding_id = original
 
 
-def test_the_strip_is_inert_at_the_heading_site_and_that_is_proved_not_assumed():
-    """The heading fallback's token cannot carry a vendor name, so the strip is a no-op.
-
-    An earlier version of this file asserted that routing the heading lookup
-    through the shared composer REPAIRED a live defect. A mutation reverting that
-    key to the bare compose left the suite green, which was the correct verdict:
-    `_MD_HDR` captures `F\\d{2,4}`, so no vendor token can ever appear there.
-    The honest property is therefore the inertness itself, exhausted over the
-    token language the capture admits.
-    """
-    hdr = re.compile(
-        r"^[ \t]{0,3}#{1,6}[ \t]*(?:FINDING[ \t]+)?(F\d{2,4})\b"
-        r"[ \t]*[\u2014\u2013:.\-]?[ \t]*(.*)$",
-        re.M,
-    )
-    # Every token the capture admits, against every seat label in the roster.
+def test_the_heading_site_takes_the_seats_own_name_off_and_no_other():
+    """Until 2026-12-24 this test proved the strip inert here, because the heading took a bare
+    `F004` only. A seat's own name in a heading then lost the finding, so it is taken off now."""
     tokens = sorted({f"F{str(n).zfill(w)}" for w in (2, 3, 4)
                      for n in (0, 1, 7, 42, 999, 9999) if len(str(n)) <= w})
     seats = [f"{v}-SIM" for v in VENDORS] + list(VENDORS)
     assert tokens, "the token language came out empty -- the generator is wrong"
     for tok in tokens:
         for seat in seats:
-            bare = tok if tok.startswith(f"{seat}_") else f"{seat}_{tok}"
-            assert runner_core._compose_finding_id(tok, seat) == bare, (tok, seat)
+            assert runner_core._compose_finding_id(tok, seat) == f"{seat}_{tok}", (tok, seat)
 
-    # And a heading that DOES carry a vendor name matches nothing, so it mints
-    # no finding at all -- which is why there is no defect to repair there.
-    for line in ("## GEMINI_F004 - t", "### Gemini-SIM_F004 - t", "#### CODEX_F12 t"):
-        assert hdr.search(line) is None, line
-    assert hdr.search("## F004 - t").group(1) == "F004"
+    def read(heading):
+        return [f.finding_id for f in runner_core.parse_findings(
+            "Gemini-SIM", 0, f"{heading}\n\nSEVERITY: 0.8\nFIND: a planted defect\n")
+            if not f.finding_id.endswith("_UNSTRUCTURED")]
+    for own in ("## F004 - t", "## GEMINI_F004 - t", "### Gemini-SIM_F004 - t"):
+        assert read(own) == ["Gemini-SIM_F004"], own
+    for other in ("#### CODEX_F12 t", "## Fable-SIM_F004 - t", "## C0036 - F004"):
+        assert read(other) == [], other
+
+
+def _named(seat, reply):
+    return [(f.finding_id, f.description) for f in runner_core.parse_findings(seat, 5, reply)
+            if not f.finding_id.endswith("_UNSTRUCTURED")]
+
+
+def test_a_withdrawal_headed_with_the_seats_own_name_is_no_finding(capsys):
+    """Read as a finding once the seat's own full name was a heading (2026-12-24): 3 of the 145
+    names the archived stand-in answers gained, each registered a 2nd time beside the finding
+    its seat had withdrawn, 1 of them with the words and the falsifier of the section below it
+    (seat `fable`, panel round joint_the_late_repairs_2026-12-24,
+    qa_what_the_runner_does_with_a_withdrawal.py). The forms are those of the archived answers.
+    A finding beside them is still read, so the answer cannot come from a reader that returns
+    nothing."""
+    real = ("### Codex-SIM_F203 \u2014 a real one\n\nSEVERITY: 0.6\n"
+            "FIND: the layer scan reads a file it never closes\n\n")
+    withdrawn = ("### Codex-SIM_F201 (C0022) \u2014 **WITHDRAWN**\n\nI cannot supply the 5 gates.\n\n"
+                 "### Codex-SIM_F202 \u2014 WITHDRAWN\n\nFlagged NEAR-DUPLICATE, and I agree.\n\n"
+                 "### **CONFIRM C0009** \u2014 with a receipt\n\n"
+                 "FIND: `engine.py:493` is unguarded, as C0009 says.\n")
+    assert _named("Codex-SIM", withdrawn) == []
+    said = capsys.readouterr().err                  # so that none is passed over in silence
+    assert "F201, headed WITHDRAWN" in said and "F202, headed WITHDRAWN" in said, said
+    assert _named("Codex-SIM", real + withdrawn) == [
+        ("Codex-SIM_F203", "the layer scan reads a file it never closes")]
+
+
+def test_the_seats_name_is_taken_off_an_envelope_only_before_a_finding_number():
+    """`id=CC2-SIM-CONVERGE`, a seat's declaration that the review has converged, became the
+    finding `CONVERGE` once the seat's own name was taken off before the check on the name
+    (2026-12-24): registered OPEN and counted as new in the round the seat said nothing was
+    (1 archived answer; seat `fable`, the same round). A finding under the seat's full name
+    is still made."""
+    def envelope(owner, words):
+        return (f"{field_envelope.FIELD_BEGIN_PREFIX} field=DESCRIPTION id={owner}>>>\n{words}\n"
+                f"{field_envelope.FIELD_END_TOKEN}\n")
+    said = "CONFIRM C0006 | reproduced\n\n" + envelope(
+        "CC2-SIM-CONVERGE", "CONVERGED. Justification: both defects are confirmed by tool.")
+    assert _named("CC2-SIM", said) == []
+    # A declaration is refused for its first word too, since the next panel round (the test
+    # below), so the name is tried with other words as well: only the check on the name
+    # refuses these.
+    assert _named("CC2-SIM", "CONFIRM C0006 | reproduced\n\n" + envelope(
+        "CC2-SIM-CLOSE", "Nothing material remains in the target.")) == []
+    assert [name for name, _ in _named(
+        "CC2-SIM", said + envelope("CC2-SIM_F004", "a planted defect"))] == ["CC2-SIM_F004"]
+
+
+def test_a_declared_convergence_under_a_name_of_the_seats_own_making_is_no_finding(capsys):
+    """`id=R1_CONVERGED`, `CODEXSIM_CONVERGENCE`, `CC_CONVERGED`, `C_round4_convergence`: the 4
+    archived stand-in answers that declare CONVERGED in an envelope whose name is 1 plain word,
+    so the check on the name lets it through. Each was a finding at severity 0.5, registered OPEN
+    in the round its seat said nothing was new, and in the registries of those 3 runs 2 ended
+    CONFIRMED and 2 CORROBORATED (seat `fable`, panel round joint_the_ends_of_a_run_2026-12-24,
+    qd_falsifier_a_declared_convergence_is_read_as_a_finding.py). The first words are those of
+    the archived answers. A finding beside the declaration is still made, and so is a finding
+    that only speaks of convergence."""
+    def envelope(owner, words):
+        return (f"{field_envelope.FIELD_BEGIN_PREFIX} field=DESCRIPTION id={owner}>>>\n{words}\n"
+                f"{field_envelope.FIELD_END_TOKEN}\n")
+    declared = {
+        "R1_CONVERGED": "CONVERGED.\n\nJustification — what was assessed and why no material "
+                        "defect remains under the five categories:",
+        "CODEXSIM_CONVERGENCE": "CONVERGED. Justification: each claim carries 1 defect.",
+        "C_round4_convergence": "CONVERGED for this seat. Scoped null-finding justification:",
+    }
+    for owner, words in declared.items():
+        said = "CONFIRM C0006 | reproduced\n\n" + envelope(owner, words)
+        assert _named("Codex-SIM", said) == [], owner
+        # so that none is passed over in silence
+        assert f"{owner}, a declaration that begins CONVERGED" in capsys.readouterr().err, owner
+        assert [name for name, _ in _named(
+            "Codex-SIM", said + envelope("F004", "a planted defect"))] == ["Codex-SIM_F004"]
+    # With no verdict beside it, the answer does not come back as 1 unstructured finding either.
+    alone = (envelope("CC_CONVERGED", declared["R1_CONVERGED"])
+             + "Nothing else is new in this round, by every test that I ran on the target.")
+    assert runner_core.parse_findings("CC2-SIM", 3, alone) == []
+    words = "The gate reports CONVERGED while a critical finding is open."
+    assert _named("CC2-SIM", envelope("F007_CONVERGENCE", words)) == [
+        ("CC2-SIM_F007_CONVERGENCE", words)]
 
 
 def test_the_envelope_mint_path_strips_the_vendor_too():

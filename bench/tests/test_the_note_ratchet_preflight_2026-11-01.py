@@ -19,6 +19,7 @@ import importlib.util
 import pathlib
 import subprocess
 import sys
+import types
 
 import pytest
 
@@ -53,37 +54,31 @@ class TestItRunsAndCostsNothing:
 
 
 class TestItUsesTheLogicalPath:
-    """★ THE LOAD-BEARING DETAIL, asserted by intercepting the real call."""
+    """★ THE LOAD-BEARING DETAIL, asked of the real linter since 2026-12-24.
 
-    def test_as_is_passed_when_scoring_a_copy(self, mod, monkeypatch):
-        seen = []
+    Only a note under `experimental_notes/` owes a closing line, so the same bytes must
+    be worth 1 finding more under such a name than under none.
+    """
 
-        class R:
-            stdout = "  0 finding(s).\n"
+    def test_a_copy_is_judged_under_the_name_it_is_given(self, mod, tmp_path):
+        copy = tmp_path / "copy.md"
+        copy.write_text("# A title\n\nA sentence with no closing line below it.\n",
+                        encoding="utf-8")
+        plain = mod._findings(copy)
+        assert plain is not None
+        assert mod._findings(copy, logical="experimental_notes/x_2026-12-24.md") == plain + 1
+        assert mod._findings(copy) == plain, "it was judged under the name of the one before"
 
-        monkeypatch.setattr(mod.subprocess, "run",
-                            lambda cmd, **kw: (seen.append(cmd), R())[1])
-        mod._findings(pathlib.Path("/tmp/copy.md"), logical="experimental_notes/x.md")
-        assert "--as" in seen[-1], seen[-1]
-        assert seen[-1][seen[-1].index("--as") + 1] == "experimental_notes/x.md"
+    def test_an_unscoreable_file_is_not_silently_zero(self, mod, monkeypatch, capsys):
+        def stops():
+            raise RuntimeError("a rule fell over")
 
-    def test_as_is_absent_for_the_working_copy(self, mod, monkeypatch):
-        seen = []
-
-        class R:
-            stdout = "  3 finding(s).\n"
-
-        monkeypatch.setattr(mod.subprocess, "run",
-                            lambda cmd, **kw: (seen.append(cmd), R())[1])
-        assert mod._findings(pathlib.Path("experimental_notes/x.md")) == 3
-        assert "--as" not in seen[-1]
-
-    def test_an_unscoreable_file_is_not_silently_zero(self, mod, monkeypatch):
-        class R:
-            stdout = "the linter crashed\n"
-
-        monkeypatch.setattr(mod.subprocess, "run", lambda cmd, **kw: R())
-        assert mod._findings(pathlib.Path("x.md")) is None
+        for main in (lambda: print("no figure in here"), stops):
+            monkeypatch.setattr(mod, "_linter", lambda m=main: types.SimpleNamespace(main=m))
+            assert mod._findings(pathlib.Path("x.md")) is None
+        assert "x.md: the linter stopped on it, RuntimeError: a rule fell over" in (
+            capsys.readouterr().out)
+        assert sys.argv[-1] != "x.md", "the next program would read this one's arguments"
 
 
 class TestItCanRefuse:

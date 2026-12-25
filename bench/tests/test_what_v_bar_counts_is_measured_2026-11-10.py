@@ -124,6 +124,7 @@ def test_a_literal_is_never_classed_as_a_parsed_reply(scanned):
 @pytest.mark.parametrize("label,snippet,bucket", [
     ("constructor", "f = Finding(finding_id='x', verified=True)\n", 0),
     ("dict subscript", "entry = {}\nentry['verified'] = True\n", 1),
+    ("dict call", "row = dict(verified=bool(e.get('verified')))\n", 1),
     ("dataclasses.replace",
      "import dataclasses\nx = dataclasses.replace(f, verified=True)\n", 2),
     ("setattr", "setattr(f, 'verified', True)\n", 3),

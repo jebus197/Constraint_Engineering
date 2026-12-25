@@ -149,6 +149,9 @@ class VerificationResult:
     vetoes_run: list[str] = field(default_factory=list)
     failures: list[str] = field(default_factory=list)  # human-readable reasons
     elapsed_s: float = 0.0
+    # Static diagnostics the UNMODIFIED target already carries, so not the fix's;
+    # filled only when `baseline_path` was given. See `run_verification`.
+    baseline_excused: list[str] = field(default_factory=list)
 
     def __post_init__(self) -> None:
         if not isinstance(self.outcome, VerificationOutcome):
@@ -390,6 +393,48 @@ def _extract_python(path: Path) -> Path | None:
     return out
 
 
+#: The 3 static checks, defined ONCE: the verdict and the baseline comparison
+#: must run the identical command or the comparison compares 2 different tools.
+_STATIC_CMDS = {
+    "ruff": lambda p: ["python3", "-m", "ruff", "check", str(p), "--no-cache"],
+    "mypy": lambda p: ["python3", "-m", "mypy", "--ignore-missing-imports",
+                       "--follow-imports=silent", str(p)],
+    "bandit": lambda p: ["python3", "-m", "bandit", "-q", "-r", str(p)],
+}
+
+#: 1 reported diagnostic per match, as (rule, message), with no path or position:
+#: ruff "F401 [*] msg" (full) or "path:12:3: F401 msg" (concise); mypy
+#: "path:12: error: msg  [code]"; bandit ">> Issue: [B404:blacklist] msg".
+_DIAGNOSTIC = {
+    "ruff": _re_mod.compile(r"(?:^|:\d+:\d+: )([A-Z]{1,4}\d{2,4}) (?:\[\*\] )?(.+?)\s*$",
+                            _re_mod.M),
+    "mypy": _re_mod.compile(r":\d+(?::\d+)?: (error|warning): (.+?)\s*$", _re_mod.M),
+    "bandit": _re_mod.compile(r">> Issue: \[([A-Z]\d+)[^\]]*\] (.+?)\s*$", _re_mod.M),
+}
+
+
+def _tool_diagnostics(tool: str, path: Path, timeout: int):
+    """The diagnostics `tool` reports for `path`, as a Counter of (rule, message)
+    with every path and position removed -- or None when it reached no verdict:
+    missing, timed out, crashed, or exited non-zero with nothing parseable. Run
+    here rather than through `_run_tool`, which keeps only 1000 characters: a
+    window that short would hide a diagnostic the fix added further down."""
+    from collections import Counter
+    try:
+        r = subprocess.run(_STATIC_CMDS[tool](path), capture_output=True,
+                           text=True, timeout=timeout)
+    except (subprocess.TimeoutExpired, OSError):
+        return None
+    if r.returncode not in (0, 1):
+        return None
+    out = (r.stdout or "") + (r.stderr or "")
+    found = Counter((rule, _re_mod.sub(r"\bline \d+", "line N", msg))
+                    for rule, msg in _DIAGNOSTIC[tool].findall(out))
+    if r.returncode == 1 and not found:
+        return None
+    return found
+
+
 def run_verification(
     sandbox_path: Path,
     test_cmd: str | None,
@@ -411,15 +456,13 @@ def run_verification(
     fix did not introduce syntax errors, type errors, or new security
     findings.
 
-    For the test_cmd (a string like "python3 -m pytest <path> -q"),
-    the runner first verifies the test would pass against the unmodified
-    target before substituting the sandbox; if the original tests don't
-    pass cleanly the test step is skipped because the baseline is
-    already broken.
-
-    For this initial implementation, test_cmd is run AS-IS against the
-    sandbox by monkey-importing the sandbox path. A future refinement
-    can copy the entire test fixture into a temp directory.
+    The test_cmd (a string like "python3 -m pytest <path> -q") is run where the
+    experiment runs, WITHOUT the fix, and the record names it so: it says whether
+    those tests pass at all, never what the fix does to them. The launcher
+    refuses to start with a command that fails before any repair, because every
+    fix would be refused here for it. What a fix does to the tests is measured by
+    the runner's `_run_effect_regression` and `_apply_back_gate`, which put the
+    fix in place first.
     """
     import time as _time
     t0 = _time.monotonic()
@@ -575,25 +618,16 @@ def run_verification(
 
     checks_run: list[str] = ["ruff", "mypy", "bandit"]
 
-    ruff_ok, ruff_out = _run_tool(
-        ["python3", "-m", "ruff", "check", str(sandbox_path), "--no-cache"],
-        timeout=timeout,
-    )
+    ruff_ok, ruff_out = _run_tool(_STATIC_CMDS["ruff"](sandbox_path), timeout=timeout)
     if not ruff_ok:
         failures.append(f"ruff: {ruff_out[:200]}")
 
-    mypy_ok, mypy_out = _run_tool(
-        ["python3", "-m", "mypy", "--ignore-missing-imports",
-         "--follow-imports=silent", str(sandbox_path)],
-        timeout=timeout,
-    )
+    mypy_ok, mypy_out = _run_tool(_STATIC_CMDS["mypy"](sandbox_path), timeout=timeout)
     if not mypy_ok:
         failures.append(f"mypy: {mypy_out[:200]}")
 
-    bandit_ok, bandit_out = _run_tool(
-        ["python3", "-m", "bandit", "-q", "-r", str(sandbox_path)],
-        timeout=timeout,
-    )
+    bandit_ok, bandit_out = _run_tool(_STATIC_CMDS["bandit"](sandbox_path),
+                                      timeout=timeout)
     if not bandit_ok:
         # bandit exits non-zero when it finds ANY issue at the medium+
         # severity level. Treat informational-only outputs as pass.
@@ -601,6 +635,48 @@ def run_verification(
             bandit_ok = True
         else:
             failures.append(f"bandit: {bandit_out[:200]}")
+
+    # ★ A DIAGNOSTIC THE TARGET ALREADY CARRIES IS NOT THE FIX'S, 2026-12-23.
+    # Panel round joint_the_last_review_before_the_board_2026-12-23, question H.
+    # Both B20 targets FAIL these tools UNMODIFIED -- bench/dm/_memory.py ruff
+    # F401 (`dataclasses.field` unused), bench/runner_core.py ruff E402 and mypy
+    # no-redef -- so every fix to either was refused whatever it changed, and the
+    # refusal was logged as the fix's failure: 0 of 37 close attempts verified
+    # across the archived _memory.py runs (Wilson 95% [0, 0.094058]). A verdict
+    # that cannot depend on its input is the uninterpretable outcome the
+    # apply-back gate's baseline cured on 2026-11-02 (`_apply_back_gate`); this
+    # is that rule here: refuse only what the fix ADDED. A tool that reached no
+    # verdict (missing, timed out, crashed) still fails, exactly as before, and
+    # nothing changes for a caller that passes no `baseline_path`.
+    baseline_excused: list[str] = []
+    if (baseline_path is not None and is_python_target(baseline_path)
+            and Path(baseline_path).is_file()):
+        verdicts = {"ruff": ruff_ok, "mypy": mypy_ok, "bandit": bandit_ok}
+        base_dir = Path(tempfile.mkdtemp(prefix="bugzilla_baseline_"))
+        try:
+            # Same file NAME, beside nothing: the same module name for mypy and
+            # no repository config for ruff, so the 2 runs differ only by the fix.
+            base = base_dir / Path(sandbox_path).name
+            shutil.copyfile(baseline_path, base)
+            for tool in [t for t, ok in verdicts.items() if not ok]:
+                now = _tool_diagnostics(tool, Path(sandbox_path), timeout)
+                before = _tool_diagnostics(tool, base, timeout)
+                if not now or before is None:
+                    continue                  # no verdict to compare: it stays failed
+                added = now - before
+                failures[:] = [f for f in failures if not f.startswith(f"{tool}: ")]
+                if not added:
+                    verdicts[tool] = True
+                    baseline_excused.append(
+                        f"{tool}: {sum(now.values())} diagnostic(s) present unmodified, 0 new")
+                else:
+                    # Still refused, and the reason names what the FIX added, not
+                    # the first 200 characters, which open on the target's own.
+                    failures.append(f"{tool}: new since unmodified: " + "; ".join(
+                        f"{rule} {msg}" for rule, msg in sorted(added))[:300])
+        finally:
+            shutil.rmtree(base_dir, ignore_errors=True)
+        ruff_ok, mypy_ok, bandit_ok = verdicts["ruff"], verdicts["mypy"], verdicts["bandit"]
 
     test_ok = False
     test_skipped = True
@@ -610,11 +686,25 @@ def run_verification(
             timeout=timeout,
         )
         test_skipped = False
-        checks_run.append("test_cmd")
+        checks_run.append("test_cmd on the unmodified target")
         if not test_ok:
             failures.append(f"test_cmd: {test_out[:300]}")
 
-    passed = ruff_ok and mypy_ok and bandit_ok and (test_ok or test_skipped)
+    # ★ A FIX THAT CANNOT BE COMPILED IS NEVER VERIFIED (both reviewers, 2026-12-24). mypy and
+    # bandit do not report such an error, and ruff names it without a rule code, so on a target
+    # that carries a diagnostic of its own, as both targets proposed for B20 do, it was read as
+    # "0 new" and the finding was closed as verified. A veto: it can only refuse, so it is no
+    # entry in `checks_run`.
+    veto, compiles = "compile() of the fixed file", True
+    try:
+        compile(Path(sandbox_path).read_text(encoding="utf-8", errors="replace"),
+                str(sandbox_path), "exec", dont_inherit=True)
+    except (SyntaxError, ValueError) as exc:
+        compiles = False
+        failures.append(f"compile: the fixed file cannot be compiled: {exc}"[:300])
+
+    passed = (compiles and ruff_ok and mypy_ok and bandit_ok
+              and (test_ok or test_skipped))
     elapsed = _time.monotonic() - t0
 
     # A Python target always has applicable checks — ruff, mypy and bandit can
@@ -631,8 +721,10 @@ def run_verification(
         test_passed=test_ok,
         test_skipped=test_skipped,
         checks_run=checks_run,
+        vetoes_run=[veto],
         failures=failures,
         elapsed_s=round(elapsed, 2),
+        baseline_excused=baseline_excused,
     )
 
 
@@ -754,7 +846,10 @@ def attempt_close(
             verification=verify,
             outcome=VerificationOutcome.PASS,
             efficacy=eff_outcome, efficacy_detail=efficacy_detail,
-            reason="verified by " + ", ".join(verify.checks_run),
+            reason="verified by " + ", ".join(verify.checks_run) + (
+                "; not the fix's, present unmodified: "
+                + "; ".join(verify.baseline_excused)
+                if verify.baseline_excused else ""),
         )
 
     if verify.outcome is VerificationOutcome.NO_APPLICABLE_CHECKS:

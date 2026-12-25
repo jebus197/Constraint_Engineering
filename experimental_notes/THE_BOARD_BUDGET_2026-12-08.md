@@ -10,7 +10,12 @@ measured, why a written rule did not stop it, and the non-increasing ceiling in 
 The mechanism is `bench/board_budget.py` and it refuses from inside
 `hooks/pre-commit`. It is guarded by
 `bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py` and falsified by
-`scripts/the_board_ceiling_mutations_2026-12-08.py`, 9 of 9 mutations caught.
+`scripts/the_board_ceiling_mutations_2026-12-08.py`.
+
+AMENDED LATER THE SAME DAY, 20:05 GMT. The board has since FALLEN for the first
+time in its history, 383 files to 373, because a quarantine lane was built and 10
+files were moved into it. The sections below marked as not-yet-mechanised have
+changed and are corrected in place rather than left to be read as current.
 
 ## What the board is
 
@@ -111,8 +116,19 @@ so each chunk's durations table was discarded before the hook could find it. The
 last retained table is dated 6 December 2026 and its header reads
 `guards=378 exit=0`, a monolithic run.
 
-That capture is repaired in the same batch as this note. A seconds ceiling
-becomes derivable from the next board and should replace the ceiling of 383 files then.
+That capture is repaired in the same batch as this note, AND IT PRODUCED ON THE
+FIRST BOARD THAT FOLLOWED: the gate of 8 December 2026 at 12:05 GMT wrote 399
+rows over 75 files totalling 1424.37 seconds, the first per-guard cost table this
+project has retained. 3 of those 75 files hold half the measured time and 10 hold
+0.807817 of it.
+
+A seconds ceiling is still NOT adopted, and the reason is a measurement rather
+than an omission. Across 283 consecutive reruns of the same chunk with the same
+files the later run was slower 146 times, 0.515901, with a 95 per cent Wilson
+interval of 0.457854 to 0.573522, so a non-increasing bound on elapsed time would
+refuse an unchanged board about half the time. A floor is only available on a
+monotone quantity and elapsed time is not one. What the table is used for instead
+is SELECTION: it names which files to move off the board, which is what happened.
 
 ## What is deliberately not mechanised
 
@@ -123,11 +139,48 @@ landing attempt without guessing at intent, and shipping a rule nothing can
 reach is the failure the additive standard names. It is stated here so that its
 absence is visible rather than assumed.
 
-The tier split is also not decided here. A commit gate measured in minutes, an
-experiment gate run once before a run, and the full suite on a schedule is the
-established industry shape, and the measured consequence is that scoping alone
-does not reach it: the harness-guarding subset is 177 files, which is about 55.75
-minutes at the current per-file cost. That decision changes when a live gate
-refuses, so it goes to the free panel before it lands.
+The tier split is NO LONGER undecided, and this paragraph is corrected rather
+than deleted so a reader who remembers it can see what moved. It is wired in
+`hooks/pre-commit` at the `CDSFL_MILESTONE_GATE` switch, default 0, so between
+milestones the gate is the diff-derived ladder and the full board is a milestone
+gate only. The measured effect on the first commit to use it: 97 guards in 2975
+seconds, against 8489 seconds for the full board earlier the same day.
+
+What remains undecided is the COST BOUND on the between-milestone gate. 49.58
+minutes is not the single-digit minutes industry practice implies, and the
+quarantine lane has since removed 0.807817 of the measured cost, leaving 4.56
+minutes on the measured set. The bound itself is not mechanised.
+
+## The quarantine lane, and the board's first fall
+
+The ceiling bounded growth and offered no route down: across 99 commits touching
+the hook the board rose 77 times and fell 0 times, falls being 0 of 98
+size-changing transitions with a 95 per cent Wilson interval of 0.000000 to
+0.037720. Its own refusal message said to move a guard into the full collection,
+and no mechanism existed to do that.
+
+`QUARANTINE` in `bench/board_budget.py` is that mechanism. Each entry names a
+file and the reason it left the commit gate. Nothing is deleted: the full
+collection is built by a glob over the test directory, so a file off the board
+still runs there every time, and `quarantine_findings` refuses an entry that is
+absent, that is still declared on the board, or that the glob would not collect.
+The ceiling fell to 373 with the board, because the low-water mark is the smaller
+of the board and the ceiling and leaving the ceiling at 383 would have made the
+surrendered headroom recoverable.
+
+All 10 files moved are bookkeeping or gate machinery. Not one guards the
+experiment harness, which is the only thing the board exists to protect. The most
+expensive single file was 485.26 seconds, 0.3407 of the whole measured run, and
+it tests a marker vocabulary.
+
+2 defects in that mechanism were found by falsifying it rather than by reading
+it. A constraint solver and an exhaustive enumeration over all 18 states agreed
+that 1 coverage-losing state survived the 3 properties above: a quarantined
+file deleted together with its own lane entry, which a check that iterates the
+lane cannot see. That is closed by `lane_ratchet_findings`, which refuses an entry
+that left the lane unless the file returned to the board. And all 4 of the
+lane's clauses came back as mutation holes, because the guard asserted that the
+findings list was empty on a healthy tree and removing a clause can only make that
+list shorter. Each clause is now driven with a violating input that isolates it.
 
 Written under CDSFL note standard v2.0 (26 November 2026).

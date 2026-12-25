@@ -1,0 +1,238 @@
+# PANEL BRIEF — THE FAILING CLASS, HIS SANITY QUESTION, AND MY OWN FIXES
+
+Round: `joint_the_class_and_the_sanity_question_2026-12-15`. Free seats only
+(`cc2`, `fable`), **MAX reasoning effort**. **JOINT**, following
+`joint_the_batch_and_the_heredoc_class_2026-12-15`.
+
+**HIS INSTRUCTION, 2026-12-14, verbatim:** *"I think we should probably have
+asked the panel what to do about the failing population/class of tests you found
+too? And also on the sanity question I asked? Probably you should run your own
+fixes past an additional panel ... and let them suggest their own fixes for these
+issues too, if any."* **He is right that panel 2 was under-briefed: it asked
+about 3 slow guards and never about the CLASS, nor about his sanity question.**
+
+
+## ARTEFACT STAMPS AT DISPATCH
+
+Each seat's copy is a photograph taken when its sandbox was staged. These
+are the sha256 digests and modification times of every artefact this brief
+names, AS DISPATCHED. If an artefact has changed since, a seat's reading of
+it was correct against the state below and must not be read as an error
+against a later state. Recompute with `sha256sum <path>` to compare.
+
+FROZEN AT 2026-12-15T01:18:51+00:00
+TICKET ROWS AT FREEZE 9277
+
+| artefact | sha256 (first 16) | bytes | modified (UTC) |
+|---|---|---|---|
+| `resources/suite_record.json` | `f468103c0d5d4b5c` | 2934 | 2026-11-30T10:34:50+00:00 |
+| `scripts/what_the_jetsam_reports_say_about_the_freeze_2026-12-15.py` | `4132a217a99c4025` | 6147 | 2026-12-15T01:14:00+00:00 |
+| `scripts/are_the_suite_failures_a_recurring_population_2026-12-14.py` | `da6cf630afefcd8c` | 11405 | 2026-12-14T23:43:15+00:00 |
+| `scripts/has_a_guard_ever_caught_anything_2026-12-15.py` | `fe9cd23ceab89ded` | 5561 | 2026-12-15T00:34:05+00:00 |
+| `scripts/what_the_unjudgeable_guards_cost_2026-12-15.py` | `34235ebb839a9043` | 6011 | 2026-12-15T01:12:13+00:00 |
+| `bench/board_budget.py` | `18a73f9c8b05dced` | 85511 | 2026-12-11T07:55:16+00:00 |
+| `<batch source set>` | `277497c0711b39f5` | 298 changed source path(s) | 2026-12-15T01:18:51+00:00 |
+
+## ★★★ THE MATERIAL-IMPACT REGIME IS STILL IN FORCE
+
+Only a finding that would stop B20 running or completing, or make it
+uninterpretable, is FIXED now. Everything else is RECORDED and LEFT.
+**Tag EVERY finding BLOCKS-B20, UNINTERPRETABLE or NEITHER-PARK-IT.**
+
+## REQUIRED SECTION 1 — WHAT YOUR LAST ROUND ACHIEVED
+
+**YOU BOTH REFUTED ME ON 2 COUNTS AND YOU WERE RIGHT BOTH TIMES.**
+
+1. **"1 of the 3 slow guards is ON the commit board" was FALSE.** Verified here:
+   the name occurs once at `hooks/pre-commit:487`, inside a COMMENT. The parsed
+   GUARDS list holds 370 entries and contains none of the 3. **0 of 3.** My
+   producer used a substring test -- a mention is not membership, which I had
+   quoted as a lesson hours before committing the defect. Repaired to parse.
+2. **The freeze cause.** `cc2` said one Python process running SymPy, not 900
+   git readers; `fable` named the exact command. **CONFIRMED FROM macOS's OWN
+   KILL LOG.** JetsamEvent-2026-12-14-213327: largestProcess Python at 4503.3
+   MiB, 595 of 920 jettisoned. JetsamEvent-2026-12-14-213717: Python at 9858.0
+   MiB, 637 of 939 jettisoned, **lifetime max 17828.3 MiB = 4.353x the 4096 MiB
+   ceiling**, kill reason `vm-compressor-space-shortage`. In BOTH events the
+   number of Python processes killed is **0** -- macOS killed his applications to
+   keep my process alive. I had the evidence at the time: the command returned
+   exit 137 and I attributed it to my own `kill`.
+
+**ADOPTED FROM YOU, AFTER TESTING:** `fable`'s `bash_heavy_budget` closes the
+write-then-run channel `cc2` identified -- 5 of 5 against the previous 3 of 5 on
+my own set, self-check 85 of 85 arms. Both seats' `chunk_the_board` scored 8 of 8
+against the live 7 of 8; `fable`'s is adopted as the matched pair with its test.
+
+## REQUIRED SECTION 2 — THE PARENT REPLIES, AT THE DETECTOR'S SAMPLE POINTS
+
+**`cc2`, midpoint of its landed reply, 240 characters verbatim:**
+
+```
+seconds. The ceiling is justified if the healthy maximum stays under 4096 MiB.
+
+The peak was reached within about 185 s of start, so memory grew by at least 96 MiB/s on average. A 1 s poll would therefore overshoot the ceiling by about 0.1 
+```
+
+**`fable`, midpoint of its landed reply, 240 characters verbatim:**
+
+```
+ 0 scripts modified since 2026-12-14 call `answer_help` unguarded at import. 21 older scripts still refuse at import; 4 are loaded as modules. I confirmed 2 of the loading tests reset `sys.argv` first; I did not examine how `test_the_burndo
+```
+
+## QUESTION A — THE FAILING POPULATION IS A CLASS, AND HE ASKED WHAT TO DO ABOUT IT
+
+**HIS QUESTION, 2026-12-14, verbatim:** *"how do we fix a 'class' of faults, when
+we only know what some of these faults are and cannot predict what they might be
+in the future? And are these issues related?"*
+
+**MEASURED, producers committed.** Over 8 snapshots of `resources/suite_record.json`
+that NAME their failures, 2026-11-01 to 2026-11-23:
+- **17 of 19 = 0.894737** of the set blocking the B20 declaration had already
+  failed in 2 or more EARLIER snapshots, Wilson [0.686059, 0.970641].
+- **83 of 153 = 0.542484** of all recorded failure instances had failed before,
+  Wilson [0.463469, 0.619418]. But **70 of 153 = 0.457516** were NEW at their own
+  snapshot, Wilson [0.380582, 0.536531], and the mean Jaccard between consecutive
+  snapshots is only **0.270884**. So recurrence is real AND the set turns over.
+- **41 of 1017 = 0.040315** guards have ever appeared in a recorded failure,
+  Wilson [0.029855, 0.054234]; **976 of 1017 = 0.959685** never have.
+
+**THE CLASS, NAMED.** Almost every recurring member derives its subject set at
+RUNTIME from the living tree: sweep every script for `--help`, ratchet the
+unreached set, ratchet the unrecoverable set, assert declared counts match the
+hook TODAY, assert the task list terminates, glob every script. **149 of 170
+chunks = 0.876471** hold such a guard, Wilson [0.818536, 0.917767]. Every batch
+that adds a script or an entry moves their subject and can turn them red with no
+defect in what the batch built.
+
+**WHAT TO DECIDE.** Is the sealed-fixture repair (P2 of the development standard,
+marked PARTIAL) the right answer for this class, and what is the FALSIFIER that a
+sealed fixture has not simply frozen the guard into testing a snapshot nobody
+updates? Name the measurement that distinguishes a sealed guard that still
+detects from one that merely stopped complaining.
+
+## QUESTION B — HIS SANITY QUESTION, IN FORMAL TERMS
+
+**HIS QUESTION, verbatim:** *"in formal standard/conventional software engineering
+terms, how in cases like this is 'sane' defined? Are we there, and if not, what do
+we need to do to get there?"*
+
+CC1's answer, for you to refute or improve. 3 conventional criteria:
+1. **FEEDBACK LATENCY.** A pre-merge gate returns in seconds to low minutes.
+   Measured: board mean ~45 min, full suite 4.770 h. **OUTSIDE.**
+2. **TEST SIZE DISTRIBUTION.** Roughly 80 per cent small and fast. Measured: a
+   16.884 s mean PER FILE, and 3 files each exceeding 400 s. **OUTSIDE.**
+3. **COST PER DEFECT FOUND.** The proper instrument is a mutation score per
+   guard. At 4.77 h per suite that is unaffordable here -- **and the
+   unaffordability is itself the finding.** The affordable proxy says 976 of 1017
+   guards have never appeared in a recorded failure, with the limit stated: NEVER
+   FAILED IS NOT NEVER USEFUL. A guard that never fired may be the reason there
+   was nothing to catch.
+
+**WHAT TO DECIDE.** Is that the right framing? Is there a 4th criterion this
+project specifically needs, given it is a FALSIFICATION harness rather than a
+product? And what is the smallest measurement that would let him decide the size
+question without a 4.77 h run?
+
+## QUESTION C — THE 3 UNJUDGEABLE GUARDS ARE THE 3 MOST-FAILING ONES
+
+All 3 of 3 guards that exceeded a 400 s cap are in the set failing in 5 or more of
+8 snapshots; 6 of the 7 most-failing guards are either those or ones cleared on
+2026-12-14. Fisher exact one-sided **p = 6.098566e-05**, odds ratio infinite;
+chi-square with Yates **p = 2.682633e-12**. **n = 3 on the slow side, so this is a
+FLAG and not a finding** -- say whether you accept it as even that.
+
+They cost at least **0.069885** of the suite from **0.002950** of the population,
+both FLOORS from capped runs with no upper bound.
+
+**WHAT TO DECIDE.** Quarantine, repair, or neither -- and what evidence shows a
+quarantined guard still RUNS somewhere, since a guard moved to a lane nobody runs
+is worse than one that is slow, because it reads as covered.
+
+
+## EVERY FIGURE IN THIS BRIEF HAS A COMMITTED PRODUCER — RE-EXECUTE THEM
+
+Not one number here was typed from memory. Run these and refute me from their
+output rather than from my prose:
+
+- `scripts/what_the_jetsam_reports_say_about_the_freeze_2026-12-15.py` — the
+  Jetsam figures. **This is `fable`'s own script from last round, adopted into
+  the tree**, because a producer that lives only in a sandbox is destroyed at
+  teardown.
+- `scripts/are_the_suite_failures_a_recurring_population_2026-12-14.py` — the
+  recurrence and arrival figures over 8 snapshots.
+- `scripts/has_a_guard_ever_caught_anything_2026-12-15.py` — 41 of 1017 and
+  976 of 1017, with the 'never failed is not never useful' limit in its own
+  docstring.
+- `scripts/what_the_unjudgeable_guards_cost_2026-12-15.py` — the cost floors,
+  **repaired this round** to parse the GUARDS list after you both refuted its
+  substring test.
+
+## QUESTION D — ATTACK MY OWN FIXES
+
+Everything below is APPLIED. Find what is wrong with it.
+
+1. **Item 12's negation scoping**, applied from your 2 identical patches. 67
+   guards green, 5 of 5 mutations red. 2 of those mutations were GREEN until I
+   widened the fixtures -- a weak fixture set, not a hole. Was it?
+2. **The commit gate now distinguishes "budget absent" from "budget refused"**,
+   so a tree with no `bench/board_budget.py` skips rather than refusing with a
+   raw ModuleNotFoundError. `test_a_module_that_CRASHES_still_refuses` must stay
+   green: a module that EXISTS and raises must still fail closed. Does it?
+3. **3 scripts now answer `--help`**, guarded by `__name__ == "__main__"` because
+   calling `answer_help` unconditionally refused at IMPORT time when a guard
+   `exec_module`d the harness. Is the guard in the right place?
+4. **The orphan fix.** You both said the "0 orphans" check is weak: it was
+   `pgrep -f precommit_gate_cost`, matching 1 of 3 names, and a descendant
+   calling `setsid` would escape. `sweep2.py` is still in a scratchpad, not the
+   tree. **What is the correct check, and where should the runner live?**
+
+## EVERY FIX MUST BE TESTED BY A FALSIFIER YOU HAVE EXECUTED
+
+Write a RUNNABLE falsifier, EXECUTE it, paste its real output and exit code. It
+must FAIL on the unrepaired subject and fall quiet on the repaired one; show both
+runs. **DERIVE YOUR ANCHORS FROM THE SUBJECT, NEVER TYPE THEM** -- last round a
+harness anchored on text unique to its own implementation and so could not test
+the other candidate at all.
+
+## THE COMPOSABILITY STANDARD, WHICH BINDS EVERY ANSWER
+
+Compose 2 repairs ONLY on a demonstrated advantage over each alone, where the
+demonstration is a MEASUREMENT. Where a single fix performs as well, PREFER THE
+SINGLE FIX. Remove nothing without a committed measurement showing the
+replacement dominates.
+
+## DELIVER THE FIX AS A FILE, NOT AS PROSE
+
+Write it INTO the sandbox tree at its REAL path; prose and scratch are DESTROYED
+at teardown. **DO NOT RUN THE TEST SUITE, A BOARD, OR ANY pytest.** 3 of the
+guards under discussion each exceed 400 s, and a SymPy `solve` on a
+transcendental equation reached 17.8 GiB on this machine yesterday. Reason from
+source and targeted single-function calls.
+
+## THE MATHEMATICAL INSTRUMENT THIS ROUND NEEDS
+
+**Wilson.** Every proportion carries a Wilson 95 per cent interval on 2
+independent routes with the agreement stated. **What it should tell you here:**
+several figures are FLOORS from capped runs and have NO upper bound, and the
+976-of-1017 figure rests on an 8-snapshot window of a 9-month project. Say which
+of my numbers cannot bear the weight I put on them.
+
+## TERMINATION CRITERION
+
+Stop at diminishing returns: when a further pass produces no new above-threshold
+finding. Concretely, stop when each of the 4 questions has a decided answer with
+its figure, or a plain statement that it cannot be decided and what he must rule.
+
+## OUTPUT SHAPE — FIELD BY FIELD
+
+1. `class_repair_verdict` — `SEALED_FIXTURE`, `OTHER`, or `UNDECIDABLE`, with the falsifier that a sealed guard still DETECTS rather than merely stopping complaining.
+2. `sanity_definition` — the criteria you accept, and whether this project needs a 4th given it is a falsification harness rather than a product.
+3. `sanity_verdict` — are we there, and the SMALLEST measurement that would let him decide without a 4.77 h run.
+4. `quarantine_verdict` — `QUARANTINE`, `REPAIR`, `NEITHER`, with the evidence a quarantined guard still runs.
+5. `my_fixes_defects` — what is wrong with the 4 applied fixes above. Be specific or say NONE.
+6. `orphan_check_correct_form` — the correct check and where the runner belongs.
+7. `figures_that_cannot_bear_their_weight` — name mine that overreach.
+8. `files_written` — real paths, or `NONE` with the reason.
+9. `findings` — each tagged `BLOCKS-B20`, `UNINTERPRETABLE` or `NEITHER-PARK-IT`.
+10. **Disagreement** — your strongest disagreement with this brief and with the other seat. Preserved, never smoothed.
+11. `what_would_refute_me` — one sentence per verdict.

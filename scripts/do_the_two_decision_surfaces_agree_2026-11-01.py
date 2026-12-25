@@ -104,7 +104,16 @@ def derived() -> list[tuple[str, str]]:
             [line.strip() for line in (md + p.stderr).splitlines()
              if "NO AUTHORED DETAIL" in line],
             A1 in md and A2 in md)
-    detail = json.loads(DETAIL.read_text(encoding="utf-8"))
+    return decisions_in(md, json.loads(DETAIL.read_text(encoding="utf-8")))
+
+
+def decisions_in(md: str, detail: dict) -> list[tuple[str, str]]:
+    """(ident, spoken_heading) for each decision in a report's own text.
+
+    ON ITS OWN SINCE 2026-12-23, so that a test can hand it a fixed report. An empty
+    answer then means he owes nothing, and not that this stopped reading: until then
+    nothing told the 2 apart once the live queue had reached 0.
+    """
     i1 = md.index("## 1. Decisions that need you")
     i2 = md.index("## 2. Work done this session")
     out = []
@@ -185,6 +194,8 @@ def main() -> int:
             print("      which is the generator's own stated reason:")
             for line in e.missing[:20]:
                 print(f"        {line}")
+            if len(e.missing) > 20:
+                print(f"        ... and {len(e.missing) - 20} more")
             print("    FIX: author a detail block for each, then re-run.")
         return 5
     path, s = spoken()

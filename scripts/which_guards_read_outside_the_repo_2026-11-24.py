@@ -153,6 +153,8 @@ def main() -> int:
         print(f"      digest {was or '-'} -> {now}; {len(g)} guard(s) name it")
         for x in g[:6]:
             print(f"        {x}")
+        if len(g) > 6:
+            print(f"        ... and {len(g) - 6} more")
     print(f"\n  guards the ladder should ADD this run: {len(add)}")
     for x in sorted(add):
         print(f"    {x}")

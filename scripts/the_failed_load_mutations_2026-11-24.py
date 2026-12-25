@@ -65,10 +65,28 @@ def main() -> int:
     src = SUBJ.read_text(encoding="utf-8")
     before = hashlib.sha256(src.encode()).hexdigest()
     red = 0
+    unresolved = 0
     try:
         for old, new, what in MUTATIONS:
             if src.count(old) != 1:
-                print(f"SKIP   anchor appears {src.count(old)} time(s): {what}")
+                #: ★ AN UNRESOLVED ANCHOR IS A REFUSAL, NOT A SKIP.
+                #: Corrected 2026-12-08. All 3 anchors here resolved 0
+                #: times after the subject was re-indented on
+                #: 2026-11-30, so this harness printed "0 of 3 mutations
+                #: turned the guard red" and EXITED 0 -- a clean verdict
+                #: from an instrument that tested nothing, for 8 days. A
+                #: skipped mutation is not a passed mutation, and the
+                #: sibling harness
+                #: scripts/the_board_ceiling_mutations_2026-12-08.py
+                #: already counts `unresolved` and returns non-zero. The
+                #: anchors themselves are still stale and that is a
+                #: SEPARATE job: re-indenting the string literals is what
+                #: broke them, so they must be re-derived from the current
+                #: subject rather than reformatted.
+                print(f"UNRESOLVED  anchor appears {src.count(old)} "
+                      f"time(s), expected 1 -- this mutation tested "
+                      f"NOTHING: {what}")
+                unresolved += 1
                 continue
             SUBJ.write_text(src.replace(old, new, 1), encoding="utf-8")
             r = subprocess.run([sys.executable, "-m", "pytest", "-q", "--no-header",
@@ -85,9 +103,15 @@ def main() -> int:
         SUBJ.write_text(src, encoding="utf-8")
         after = hashlib.sha256(SUBJ.read_text(encoding='utf-8').encode()).hexdigest()
         print(f"\nsubject restored byte-identically: {after == before}")
-    print(f"{red} of {len(MUTATIONS)} mutations turned the guard red")
+    print(f"{red} of {len(MUTATIONS)} mutations turned the guard red, "
+          f"{unresolved} unresolved")
+    if unresolved:
+        print(f"\n\u2605 REFUSING: {unresolved} anchor(s) did not resolve, so "
+              f"this harness tested {len(MUTATIONS) - unresolved} of "
+              f"{len(MUTATIONS)} mutations. Reporting that as a clean "
+              f"result is what this exit code now prevents.")
 
-    return 0
+    return 0 if (red == len(MUTATIONS) and not unresolved) else 1
 
 
 if __name__ == "__main__":

@@ -34,10 +34,16 @@ be satisfied by one of them being wrong in a convenient direction.
 from __future__ import annotations
 
 import importlib.util
+import json
 import pathlib
 import sys
 
 import pytest
+
+import _planted_decisions as planted
+
+either_list = planted.either_list      # a fixture: the real task list, then a made-up one
+made_up_list = planted.made_up_list    # the made-up one alone
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
 for p in (str(REPO), str(REPO / "scripts")):
@@ -64,8 +70,7 @@ def prod():
                  / "how_many_decisions_actually_need_him_2026-11-01.py", "hmd_t")
 
 
-@pytest.fixture(scope="module")
-def decided(gen):
+def _shown(gen) -> list[str]:
     """The decision set the generator would actually render."""
     import io
     import contextlib
@@ -75,7 +80,32 @@ def decided(gen):
     assert rc == 0, buf.getvalue()[-800:]
     out = buf.getvalue()
     import re
-    return [m.group(1) for m in re.finditer(r"^### \d+\.\s+(\S+)", out, re.M)]
+    #: the code alone: a heading reads "B24 — ..." where its title was written by hand, and
+    #: "B24. ..." where the entry's own title stands.
+    return [m.group(1) for m in re.finditer(r"^### \d+\.\s+(\w+)", out, re.M)]
+
+
+@pytest.fixture(scope="module")
+def decided(gen):
+    return _shown(gen)
+
+
+@pytest.fixture
+def on_either(either_list, gen, prod, decided, tmp_path, monkeypatch):
+    """(the list, what the generator shows him of it, what the classifier says of it)."""
+    either_list.read_by(gen, prod)
+    if either_list.made_up:
+        rows = {k: v for k, v in json.loads(gen.DETAIL.read_text(encoding="utf-8")).items()
+                if not k.startswith("task:")}               # what is not on the list stays
+        rows |= {f"task:{e[0]}": planted.DETAIL.get(e[0], {"what": e[-1]})
+                 for e in planted.ENTRIES if e[1] != "DONE"}
+        texts = tmp_path / "decisions.json"
+        texts.write_text(json.dumps(rows), encoding="utf-8")
+        monkeypatch.setattr(gen, "DETAIL", texts)
+        monkeypatch.setattr(gen, "_TICKET_IDS", {e[0]: "0" * 12 for e in planted.ENTRIES})
+        decided = _shown(gen)
+        assert decided == ["B9001", "B9002", "B9003"]
+    return either_list, decided, prod.classify()
 
 
 class TestInflationIsGone:
@@ -111,7 +141,8 @@ class TestInflationIsGone:
             f"{leaked} wait on another entry's decision by their own text and "
             f"are still presented as decisions of their own")
 
-    def test_a_settled_register_entry_with_no_live_ask_is_dropped(self, gen):
+    def test_a_settled_register_entry_with_no_live_ask_is_dropped(
+            self, gen, tmp_path, monkeypatch):
         """FORWARD GUARD, DRIVEN BY A CONSTRUCTED CASE because no live entry is
         in this state today: closing an entry properly also closes its tickets,
         so the filter fires on 0 of 16 live items. A guard whose only evidence
@@ -120,45 +151,20 @@ class TestInflationIsGone:
         settled, why = gen.settled_in_the_register("B64")
         assert settled and "CLOSED" in why, why
         assert not gen.still_asks("B64")
-        # and the other direction, so it is not merely refusing everything.
-        #
-        # ★ REPOINTED FROM B61 TO C0001, 2026-11-02, AND THE OLD CONTROL WAS
-        # RIGHT TO FAIL. B61's ticket was CLOSED on 2026-11-02 when its entry
-        # was closed, so B61 became settled in the register and stopped being a
-        # control -- the same staleness shape as a ratchet holding a name that
-        # is no longer unreached. C0001 is chosen because its single register
-        # ticket is open AND its entry is deliberately left open pending the
-        # founder's judgement on whether a finding whose code path is switched
-        # off stays listed, so it is unlikely to settle as a side effect of
-        # other work. If it ever does, repoint this at another entry with an
-        # open ticket rather than deleting the assertion: without it the test
-        # passes by refusing everything.
-        # ★ AND REPOINTED AGAIN 2026-11-09, THIS TIME BY SEARCH RATHER THAN BY
-        # NAME. C0001 was CLOSED that night on his ruling, so the control went
-        # stale for the 3rd time -- B61, then C0001. A control that names its
-        # subject will keep going stale every time that subject is settled,
-        # which is the "pin a set, not a count" rule applied to a fixture. It
-        # now takes whichever live entry currently has an open register ticket,
-        # and says so loudly if none does.
-        import sys as _s, pathlib as _p
-        _s.path.insert(0, str(_p.Path(__file__).resolve().parents[2] / "scripts"))
-        from task_list_markers import parse_entries as _pe2       # noqa: E402
-        _subject = None
-        for _e in _pe2():
-            if _e.state in ("DONE", "WITHDRAWN"):
-                continue
-            _st, _ = gen.settled_in_the_register(_e.ident)
-            if not _st:
-                _subject = _e.ident
-                break
-        assert _subject, (
-            "every live entry is now settled in the register, so this control "
-            "cannot control: the assertion would pass by refusing everything. "
-            "That state is worth seeing rather than skipping past.")
-        open_settled, why_open = gen.settled_in_the_register(_subject)
-        assert not open_settled, (
-            f"{_subject} reports settled ({why_open}) immediately after being "
-            f"selected as unsettled, so the predicate is not deterministic")
+        #: ★ AND THE OTHER DIRECTION, ON A MADE-UP TICKET, 2026-12-24. It stood on a live
+        #: entry with an open ticket, B61, then C0001, then whichever was found, and each
+        #: was closed in its turn. The last 1 of them will be too.
+        import bench.ticket_store as store
+        monkeypatch.setattr(store, "STORE", tmp_path / "tickets.jsonl")
+        ticket, _ = store.TicketStore().propose(
+            kind="pf", title="made up", verbatim="a made-up fault", source="test",
+            task_ref="B9001")
+        settled, why = gen.settled_in_the_register("B9001")
+        assert not settled and "1 of 1 ticket(s) still open" in why, why
+        store.TicketStore().close(ticket.tid, "built and tested",
+                                  "bench/tests/" + pathlib.Path(__file__).name)
+        settled, why = gen.settled_in_the_register("B9001")
+        assert settled and "CLOSED" in why, why
 
     def test_the_register_filter_IS_WIRED_not_merely_defined(self, gen, monkeypatch):
         """THE WIRING, WHICH NO LIVE MUTATION CAN REACH. `settled_in_the_register`
@@ -201,7 +207,8 @@ class TestInflationIsGone:
 
 
 class TestSuppressionIsGone:
-    def test_a_ruling_older_than_its_questions_does_not_silence_them(self, gen, decided):
+    def test_a_ruling_older_than_its_questions_does_not_silence_them(
+            self, gen, decided, monkeypatch):
         """An entry whose questions POSTDATE its ruling must stay in the list.
 
         ★ THE SUBJECT IS FOUND, NOT NAMED, 2026-11-09. This test pinned B21 and
@@ -231,54 +238,27 @@ class TestSuppressionIsGone:
         bearers = [e.ident for e in _pe()
                    if e.state not in ("DONE", "WITHDRAWN", "DEFERRED") and e.ruled
                    and gen.asks_newer_than_the_ruling(e.ident, e.ruled)]
-        if not bearers:
-            #: ★ THE LIVE SET IS EMPTY AS OF 2026-11-09, AND THAT IS RECORDED
-            #: RATHER THAN SILENTLY ACCEPTED. Every entry that carried a
-            #: question postdating its own ruling was either closed that night
-            #: or ruled on again: B21 on his "build it and implement it, on
-            #: steps through 1 to 5 in full", and B13 is DEFERRED by him and so
-            #: excluded above. An empty live set makes the scan above vacuous,
-            #: so the DETECTOR is driven instead and must still discriminate.
-            #: Without this branch the test would pass on an absence, which is
-            #: exactly what its own message forbade.
-            live = [e for e in _pe()
-                    if e.state not in ("DONE", "WITHDRAWN", "DEFERRED")]
-            assert live, "no live entry at all, so nothing can be checked"
-            #: THE PROBE MUST BE ABLE TO ANSWER. `live[0]` was B22, which
-            #: carries no DATED ask at all, so the detector correctly returned
-            #: False for 1970 and the probe accused it of being broken. An
-            #: entry is a usable probe only if something in it is dated.
-            probe = next((e.ident for e in live
-                          if gen.asks_newer_than_the_ruling(e.ident, "1970-01-01")),
-                         None)
-            assert probe, (
-                "no live entry carries a DATED ask, so the detector cannot be "
-                "driven at all. That is itself worth seeing: either every live "
-                "entry has stopped asking anything, or the date parser has.")
-            assert not gen.asks_newer_than_the_ruling(probe, "2099-01-01"), (
-                f"the detector reports an ask in {probe} newer than 2099, so it "
-                f"is answering True regardless of the date")
-            #: ★ AND THE ROUTING PREDICATE ITSELF, because the branch above only
-            #: proves the ASK DETECTOR works. Mutation-tested 2026-11-10: with
-            #: only the 2 assertions above, forcing `ruling_is_spent` to return
-            #: False for everything -- which routes every entry to
-            #: `no_ruling_needed` and suppresses the whole decision list -- left
-            #: this file GREEN. That is a guard weakened to go green, which is
-            #: exactly what the FFAFP gate asks to be distinguished from a
-            #: predicate defect. The empty live set removes the subject, not the
-            #: obligation, so the predicate is driven directly instead.
-            spent_when_old = gen.ruling_is_spent(probe, "1970-01-01", "OPEN")
-            spent_when_new = gen.ruling_is_spent(probe, "2099-01-01", "OPEN")
-            assert spent_when_old, (
-                f"{probe} has asks newer than 1970 and `ruling_is_spent` says "
-                f"the ruling still settles it, so every such entry would be "
-                f"routed out of the decision list -- the suppression this test "
-                f"exists to catch")
-            assert not spent_when_new, (
-                f"`ruling_is_spent` reports a 2099 ruling as spent for {probe}, "
-                f"so it is answering the same way regardless of the date and "
-                f"the inflation direction would return")
-            return
+        #: ★ THE DETECTOR IS DRIVEN ON A PLANTED ENTRY, EVERY TIME, 2026-12-23. When
+        #: no live entry exhibited the case this looked for a live one that carried a
+        #: dated question. On this day none did, because he had answered them all, and
+        #: it refused the board. What a mutation showed on 2026-11-10 still holds: the
+        #: routing predicate is driven as well as the ask detector.
+        real = gen._load
+
+        class _Planted:
+            def __init__(self, mod): self._mod = mod
+            def __getattr__(self, name): return getattr(self._mod, name)
+            def bodies(self): return {"B9001": "**NEEDS HIS RULING**, asked on 2026-11-08."}
+
+        with monkeypatch.context() as m:
+            m.setattr(gen, "_load", lambda path, name: (
+                _Planted(real(path, name)) if name == "decide_probe" else real(path, name)))
+            for ruled, newer in (("1970-01-01", True), ("2026-11-07", True),
+                                 ("2026-11-08", False), ("2099-01-01", False)):
+                assert gen.asks_newer_than_the_ruling("B9001", ruled) is newer, ruled
+                assert gen.ruling_is_spent("B9001", ruled, "OPEN") is newer, (
+                    f"a ruling of {ruled} against a question of 2026-11-08: routed "
+                    f"the wrong way, so a live question is hidden or a settled one asked")
         missing = [b for b in bearers if b not in decided]
         assert not missing, (
             f"these entries carry questions raised AFTER their own ruling and "
@@ -291,18 +271,33 @@ class TestSuppressionIsGone:
         the inflation: a ruling dated after everything in the entry settles it."""
         assert not gen.asks_newer_than_the_ruling("B21", "2099-01-01")
 
-    def test_an_entry_he_deferred_is_never_a_decision(self, decided, prod):
+    def test_an_entry_he_deferred_is_never_a_decision(self, on_either):
         """LIVE CASE: the zero-plant control, deferred on his own ruling with
         the words that it is to stop surfacing."""
-        rows = prod.classify()
+        the_list, decided, rows = on_either
         deferred = [r["ident"] for r in rows if r["state"] == "DEFERRED"]
-        assert deferred, "no deferred entry exists, so this test is vacuous"
         leaked = [d for d in deferred if d in decided]
         assert not leaked, f"{leaked} were deferred by him and are back on the list"
+        the_list.must_show(deferred, "entry that he put off")
 
 
 class TestTheTwoInstrumentsAgree:
-    def test_the_generator_and_the_producer_name_the_same_decisions(self, decided, prod):
+    @pytest.mark.parametrize("asked", ["2026-12-30", "2027-01-02", "2031-06-07"])
+    def test_a_question_asked_after_the_ruling_reaches_him_in_any_year(
+            self, made_up_list, gen, prod, asked):
+        """Both looked for dates that open with 2026. From January on, a question asked again
+        after his ruling would have left his list without a word."""
+        made_up_list.read_by(gen, prod)
+        text = made_up_list.path.read_text(encoding="utf-8")
+        assert text.count("Asked on 2026-11-20") == 1
+        made_up_list.path.write_text(
+            text.replace("Asked on 2026-11-20", f"Asked on {asked}"), encoding="utf-8")
+        assert gen.ruling_is_spent("B9001", "2026-11-08", "OPEN") is True
+        row, = (r for r in prod.classify() if r["ident"] == "B9001")
+        assert row["kind"] == "OWED", row["kind"]
+        assert [r["ident"] for r in prod.suppressed([row])] == ["B9001"]
+
+    def test_the_generator_and_the_producer_name_the_same_decisions(self, on_either):
         """THE CHECK THAT MATTERS. These 2 were written separately, read
         different inputs — the generator reads authored detail and markers, the
         producer reads each entry's own text — and reach the decision set by
@@ -310,7 +305,8 @@ class TestTheTwoInstrumentsAgree:
         of them, and on 2026-11-01 it was 4 against 3 because an entry's
         authored detail said it was his while the entry itself asked nothing.
         """
-        owed = sorted(r["ident"] for r in prod.classify() if r["kind"] == "OWED")
+        _list, decided, rows = on_either
+        owed = sorted(r["ident"] for r in rows if r["kind"] == "OWED")
         assert sorted(decided) == owed, (
             f"the generator renders {sorted(decided)} and the producer derives "
             f"{owed}. One of them is wrong; a count would have hidden a swap.")

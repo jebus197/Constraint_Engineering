@@ -28,8 +28,22 @@ headroom is sampled per call. So this refuses the SECOND concurrent heavy
 command outright and reports the derived budget for information only.
 
 ★ IT CANNOT TRAP A SESSION. Any exception exits 0, like every other Stop and
-PreToolUse gate here. It refuses only on a POSITIVE detection of an already
-running heavy process, so the failure mode is permitting, never blocking.
+PreToolUse gate here -- and that is the NORM on this machine rather than this
+gate's peculiarity. Measured 2026-12-15 across all 4 registered PreToolUse
+hooks: 0 of 4 fail closed on an internal error. `chunk_the_board.py` says
+"IT FAILS OPEN" in its own docstring, `material_impact_gate.py` returns 0 from
+its blanket handler, and `local_resource_budget.py` exits 1 on a crash, which
+does not block either, because only exit 2 blocks in the hook protocol.
+
+★ THE SENTENCE THAT STOOD HERE WAS TRUE WHEN WRITTEN AND IS NOW FALSE, which
+is why it is replaced rather than annotated. It read: "It refuses only on a
+POSITIVE detection of an already running heavy process, so the failure mode is
+permitting, never blocking." The `exit_code_is_not_the_payloads` refusal added
+2026-12-06 is SHAPE-BASED with no live detection at all -- its own comment says
+it is checked before the heavy-command return, deliberately -- so this gate now
+has a refusal path that fires when nothing whatever is running. The concurrency
+refusal still needs a positive detection; the gate as a whole no longer does.
+`docs-defect-parity`: a stale instruction is a defect of equal standing.
 
 ★ IT IS A NEW FILE DELIBERATELY.
 `bench/tests/test_the_local_resource_budget_binds_2026-10-11.py:292`
@@ -222,32 +236,302 @@ def _segments(cmd: str) -> list[str]:
 #: `sub("")` is the simplest sufficient form and the rationale above is now the
 #: true one. `python3 -m pytest - <<EOF ... EOF` is still heavy, and the
 #: 26-arm matrix has an arm for exactly that.
+#: ★ THE OPENING LINE MAY CARRY MORE SHELL AFTER THE DELIMITER, 2026-12-14.
+#: Group 3 is that remainder (`| tail -5`, `> out.txt`, `&& next`) and it is
+#: KEPT, because it is command text. The earlier form demanded a newline
+#: directly after the delimiter, so `python3 - <<'EOF' | tail -5` was not
+#: recognised as a heredoc at all: its body was split on newlines and judged
+#: line by line as shell, which is wrong in both directions (executed below as
+#: matrix arms, 1 each way). Group 4 is the body.
 _HEREDOC = re.compile(
-    r"<<-?\s*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\1\s*\n.*?^\s*\2\s*$",
+    r"<<-?\s*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\1([^\n]*)\n(.*?)^\s*\2\s*$",
     re.S | re.M)
+
+
+_FD_DUPLICATION = re.compile(r"\d*>&\d+")
+
+
+def _split_heredocs(cmd: str) -> tuple:
+    """(the command with heredoc BODIES removed, [(consumer, rest, body), ...]).
+
+    `consumer` is the text of the pipeline segment to the LEFT of the `<<`,
+    which is the command that will read the body on its standard input, and
+    `rest` is what follows the delimiter on the opening line.
+    """
+    out: list[str] = []
+    payloads: list[tuple] = []
+    pos = 0
+    for m in _HEREDOC.finditer(cmd):
+        out.append(cmd[pos:m.start()])
+        #: `2>&1` holds an `&` that the splitter would read as a list operator,
+        #: leaving `1` as the consumer; it duplicates a descriptor and names
+        #: no command, so it is blanked before the consumer is cut out.
+        left = _FD_DUPLICATION.sub(" ", "".join(out)).replace("&>", ">")
+        payloads.append((_segments(left)[-1], m.group(3), m.group(4)))
+        out.append(m.group(3))
+        pos = m.end()
+    out.append(cmd[pos:])
+    return "".join(out), payloads
 
 
 def _strip_heredocs(cmd: str) -> str:
     """Remove heredoc BODIES. Quoted data is not a command list."""
-    return _HEREDOC.sub("", cmd)
+    return _split_heredocs(cmd)[0]
 
 
-def _is_heavy_command(cmd: str) -> bool:
+#: ★ A HEREDOC BODY IS DATA -- UNLESS ITS CONSUMER EXECUTES IT. Defect (8),
+#: 2026-12-14, and it is the false-negative half of defect (4)'s repair.
+#:
+#: WHAT HAPPENED. A 14-file pytest was running and a second command went
+#: through this gate as `python3 - <<'EOF' ... EOF`. Stripping reduced it to
+#: the 10 characters `python3 - ` and the whole program was erased before
+#: classification. His machine ran out of memory and froze.
+#:
+#: MEASURED BEFORE THE REPAIR by calling `_is_heavy_command` on 9 commands whose
+#: executed program launches a heavy run by NAME: 7 passed ungated -- every one
+#: carried as a heredoc program or as a `python3 -c` argument.
+#:
+#: THE PREDICATE, AND WHY IT IS NOT A 9TH PATTERN FOR "WHAT COUNTS AS HEAVY".
+#: It asks 2 questions the stripper never asked, and reuses the existing answer
+#: to the 3rd:
+#:   1. WHO READS THE BODY? `cat > brief.txt <<EOF` writes it to a file: data,
+#:      exactly as before, and the quoted-mention false positive stays closed.
+#:      `python3 - <<EOF` and `bash <<EOF` EXECUTE it: it is a program.
+#:   2. WHERE IN THE PROGRAM IS THE NAME? Only COMMAND POSITION counts, the
+#:      same discipline as defect (5). In a shell program that is the existing
+#:      segment rule, applied recursively. In a Python program it is the
+#:      argument of a call that starts a process -- `subprocess.run([...])`,
+#:      `os.system("...")` -- found with `ast`, which PARSES and never runs.
+#:      A string that is printed, searched for or written to a file is in no
+#:      such position, so `print("never run pytest")` is not a run.
+#:   3. IS THAT COMMAND HEAVY? `_is_heavy_command` itself. Nothing new.
+#:
+#: ★ WHAT THIS DOES NOT DO, STATED SO NOBODY RELIES ON IT. It classifies by
+#: NAME, like everything above it. The command that actually ran on 2026-12-14
+#: was a loop of 900 `git` readers; no heavy NAME occurs anywhere in it, so
+#: this predicate passes it and no name-based predicate can do otherwise.
+#: Whether such a command is heavy is a question about its EFFECT, which only
+#: a measurement can answer. An unparseable Python body (a shell-interpolated
+#: `<<EOF` with `$VAR` in it) is judged line by line with the shell rule, which
+#: sees a heavy name only where a shell would have run it.
+_WRAPPERS = (r"^\s*(?:(?:env|nohup|time|exec|command|caffeinate|nice)(?:\s+-\S+)*\s+"
+             r"|timeout\s+\S+\s+|\w+=\S*\s+)*")
+_STDIN_PYTHON = re.compile(
+    _WRAPPERS + r"(?:[\w.~$/-]*/)?(?:python3?(?:\.\d+)?|pypy3?)"
+    r"(?:\s+-(?![cm]\b)[A-Za-z]+)*(?:\s+-)?\s*$", re.I)
+_STDIN_SHELL = re.compile(
+    _WRAPPERS + r"(?:[\w.~$/-]*/)?(?:bash|sh|zsh|dash)"
+    r"(?:\s+-(?!c\b)[A-Za-z]+)*\s*$", re.I)
+#: A redirection on the consumer (`python3 - > out.txt <<EOF`) and a command
+#: substitution around it (`OUT=$(python3 - <<EOF`) do not change who reads
+#: the body, so both are removed before the consumer is matched.
+_REDIRECT = re.compile(r"(?:\d+|&)?>>?\s*&?\s*[^\s|;&<>]+")
+_SUBSTITUTION = re.compile(r"^\s*(?:\w+=)?[\"']?(?:\$\(|\(|`)\s*")
+
+
+def _executor(consumer: str, rest: str) -> str:
+    """`python`, `shell` or `` -- what EXECUTES a heredoc body, if anything.
+
+    The consumer itself, or the stage it is piped into: `cat <<EOF | bash`
+    hands the body to a shell exactly as `bash <<EOF` does.
+    """
+    stages = [consumer]
+    piped = rest.lstrip()
+    if piped.startswith("|") and not piped.startswith("||"):
+        stages.append(_segments(piped[1:])[0])
+    for stage in stages:
+        stage = _REDIRECT.sub(" ", _SUBSTITUTION.sub("", stage))
+        if _STDIN_PYTHON.match(stage):
+            return "python"
+        if _STDIN_SHELL.match(stage):
+            return "shell"
+    return ""
+
+
+#: ★ A BODY WRITTEN TO A FILE THAT THE SAME COMMAND THEN RUNS IS A PROGRAM.
+#: Defect (9), 2026-12-15, and it is the carrier defect (8)'s repair left open
+#: by name: "a program written to a file and then run".
+#:
+#: MEASURED ON THE RECORD, not constructed, by
+#: `scripts/what_the_chunk_gate_refuses_on_the_record_2026-12-15.py` over the 5
+#: session transcripts dated 2026-12-07 or later: 4698 distinct Bash calls hold
+#: 1685 with a recognised heredoc, and 135 of those write a file from the body
+#: and run that file in the SAME call (0.080119, Wilson [0.068091, 0.094056]).
+#: In 12 of the 135 this gate answers heavy ONLY because the written body is
+#: read -- 0.088889, Wilson [0.051579, 0.148948], closed form and statsmodels
+#: agreeing to 2.8e-17 -- measured by switching `_written_then_run` off on the
+#: loaded module and asking again. Without it `cat > sweep.py <<EOF` is a
+#: writer, so the body was data, and `python3 sweep.py` names nothing heavy. 2
+#: of the 12 are the sweep of 2026-12-14 23:58, which ran 3 pytest files, 1 of
+#: them nesting a whole commit board. RE-RUN THE PRODUCER BEFORE QUOTING.
+#:
+#: THE PREDICATE IS THE SAME QUESTION ASKED 1 STEP LATER: who consumes the
+#: body. A writer hands it to a file; if an interpreter is then run on that
+#: same path, spelled the same way, the interpreter is the consumer.
+#:
+#: ★ WHAT IT DOES NOT DO. A file written by one call and run by the NEXT is
+#: invisible to any gate that reads 1 command, and so is a file made with the
+#: Write tool. Neither is closed here and neither can be from this surface.
+#: NOR CAN ANY LAUNCH GATE BOUND WHAT A COMMAND DOES ONCE IT IS RUNNING. The
+#: freeze of 2026-12-14 was 1 Python process that named nothing heavy and
+#: reached 17,828.3 MiB on an 8 GiB machine; this gate answers NOT heavy for
+#: it, correctly. `scripts/what_the_jetsam_reports_say_about_the_freeze_2026-12-15.py`
+#: prints that from the operating system's own reports.
+#: THE ARMS THAT PIN THIS REPAIR are in `_MATRIX_GATE` and `_MATRIX_PASS`, and
+#: `scripts/the_bash_gate_write_then_run_mutations_2026-12-15.py` shows each
+#: one goes red when the rule is undone on the loaded module.
+_WRITE_TARGET = re.compile(r"(?:>>?|\btee\s+(?:-a\s+)?)\s*[\"']?([^\s\"'|;&<>()]+)")
+
+
+def _written_then_run(consumer: str, rest: str, shell_line: str) -> str:
+    """`python`, `shell` or `` -- what later RUNS the file this body is written to."""
+    for m in _WRITE_TARGET.finditer(consumer + " " + rest):
+        path = m.group(1)
+        if len(path) < 3 or path.startswith("&"):
+            continue
+        ran = re.search(
+            r"(?:^|[;&|\s(])(?:[\w.~$/-]*/)?(python3?(?:\.\d+)?|pypy3?|bash|sh|zsh|dash)"
+            r"\s+(?:-(?![cm]\b)\S+\s+)*[\"']?" + re.escape(path) + r"(?=[\"'\s;&|)]|$)",
+            shell_line, re.I)
+        if ran:
+            return ("python" if ran.group(1).lower().startswith(("python", "pypy"))
+                    else "shell")
+    return ""
+
+
+_PYTHON_WORD = re.compile(r"^(?:[\w.~$/-]*/)?(?:python3?(?:\.\d+)?|pypy3?)$", re.I)
+
+#: Calls that start a process or run a module in this one, by their LAST name,
+#: so `sp.run`, `subprocess.run` and a bare imported `run` are 1 case. Matching
+#: on the name alone is safe because the name decides nothing: the ARGUMENT
+#: must be a literal command that `_is_heavy_command` already calls heavy.
+_SPAWN_NAMES = frozenset((
+    "run", "Popen", "call", "check_call", "check_output", "getoutput",
+    "getstatusoutput", "system", "popen", "execv", "execve", "execvp",
+    "execvpe", "execl", "execlp", "spawnv", "spawnvp", "spawnl", "spawnlp",
+    "posix_spawn", "posix_spawnp", "create_subprocess_exec",
+    "create_subprocess_shell", "run_path", "run_module"))
+
+
+def _python_program_is_heavy(source: str, depth: int = 0) -> bool:
+    """True when a Python PROGRAM starts a heavy run from command position.
+
+    Parses, never executes. A body `ast` cannot parse -- a shell-interpolated
+    `<<EOF` holding `$VAR` -- is judged line by line with the shell rule
+    instead, which is what this gate did, by accident, for every heredoc
+    whose opening line carried a trailing pipe.
+    """
+    import ast
+    try:
+        tree = ast.parse(source)
+    except Exception:                                       # noqa: BLE001
+        return _is_heavy_command(source, depth + 1)
+    assigned: dict = {}
+    for node in ast.walk(tree):
+        if (isinstance(node, ast.Assign) and len(node.targets) == 1
+                and isinstance(node.targets[0], ast.Name)):
+            assigned.setdefault(node.targets[0].id, []).append(node.value)
+
+    def lit(node, seen=()) -> str:
+        """The command text a node spells, with `X` for what is not literal."""
+        if isinstance(node, ast.Constant):
+            return str(node.value)
+        if isinstance(node, (ast.List, ast.Tuple)):
+            return " ".join(lit(e, seen) for e in node.elts)
+        if isinstance(node, ast.Starred):
+            return lit(node.value, seen)
+        if isinstance(node, ast.JoinedStr):
+            return "".join(str(v.value) if isinstance(v, ast.Constant) else "X"
+                           for v in node.values)
+        if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):
+            return lit(node.left, seen) + " " + lit(node.right, seen)
+        if isinstance(node, ast.Attribute):
+            return "python3" if node.attr == "executable" else "X"
+        if isinstance(node, ast.Name):
+            if node.id in seen or len(seen) > 4:
+                return "X"
+            vals = assigned.get(node.id)
+            return ("; ".join(lit(v, seen + (node.id,)) for v in vals)
+                    if vals else "X")
+        if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+                and node.func.attr == "split" and not node.args):
+            #: `"python3 -m pytest".split()`
+            return lit(node.func.value, seen)
+        if isinstance(node, ast.Call) and node.args:
+            #: `shlex.split("...")`
+            return lit(node.args[0], seen)
+        return "X"
+
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Call):
+            continue
+        f = node.func
+        name = f.attr if isinstance(f, ast.Attribute) else getattr(f, "id", "")
+        if (name == "main" and isinstance(f, ast.Attribute)
+                and isinstance(f.value, ast.Name) and f.value.id == "pytest"):
+            return True                       # `pytest.main(...)`, in-process
+        if name not in _SPAWN_NAMES or not node.args:
+            continue
+        if _is_heavy_command(" ".join(lit(a) for a in node.args), depth + 1):
+            return True
+    return False
+
+
+def _python_c_program(seg: str):
+    """The program text of `python3 -c '<program>'`, or None."""
+    import shlex
+    try:
+        toks = shlex.split(seg, posix=True)
+    except Exception:                                       # noqa: BLE001
+        return None
+    for i, t in enumerate(toks):
+        if _PYTHON_WORD.match(t):
+            for j in range(i + 1, len(toks) - 1):
+                if toks[j] == "-c":
+                    return toks[j + 1]
+                if not toks[j].startswith("-") or toks[j] in ("-", "-m"):
+                    return None
+            return None
+    return None
+
+
+def _is_heavy_command(cmd: str, _depth: int = 0) -> bool:
     """True when ANY pipeline segment is itself a heavy run.
 
     Executed, not assumed: the matrix in `_self_check()` below is the evidence,
-    and `--self-check` runs it. Heredoc bodies are stripped FIRST, because
-    quoted data is not a command list.
+    and `--self-check` runs it. Heredoc bodies are removed from the SHELL line
+    first, because quoted data is not a command list; a body whose consumer
+    EXECUTES it is then judged as the program it is.
     """
-    #: A stop is never heavy, checked on the WHOLE line before anything else.
-    if _A_STOP.search(cmd):
+    stripped, payloads = _split_heredocs(cmd)
+    #: A stop is never heavy, checked on the whole SHELL line before anything
+    #: else. ★ ON THE SHELL LINE, NOT ON PROGRAM TEXT, since 2026-12-14: read
+    #: over the raw command, any Python body holding `proc.kill()` -- which is
+    #: how a driver cleans up after a timeout -- made its whole command "a
+    #: stop" and so never heavy. A stop INSIDE a shell program is still seen,
+    #: by the recursion below, and a Python program that only stops things
+    #: starts no heavy run and passes on that ground.
+    if _A_STOP.search(stripped):
         return False
-    for seg in _segments(_strip_heredocs(cmd)):
+    for seg in _segments(stripped):
         seg = seg.strip()
         if not seg or _NOT_A_RUN.search(seg):
             continue
         if _HEAVY.search(seg):
             return True
+        if _depth < 3:
+            program = _python_c_program(seg)
+            if program and _python_program_is_heavy(program, _depth):
+                return True
+    if _depth < 3:
+        for consumer, rest, body in payloads:
+            executor = _executor(consumer, rest)
+            if not executor:
+                executor = _written_then_run(consumer, rest, stripped)
+            if executor == "python" and _python_program_is_heavy(body, _depth):
+                return True
+            if executor == "shell" and _is_heavy_command(body, _depth + 1):
+                return True
     return False
 
 #: What counts as an already-running heavy process.
@@ -272,10 +556,31 @@ _IS_PYTHON = re.compile(r"(^|/)(Python|python3?)(\s|$)")
 
 
 def _running_heavy() -> list:
+    """Heavy processes the OS reports right now. [] also means CANNOT SEE.
+
+    ★ THE BLINDNESS IS NOW LOUD, fix-list item 20, 2026-12-15. This returned []
+    SILENTLY when `ps` failed or hit its 10 s timeout, and the caller reads []
+    as "nothing is running" and permits. The timeout is likeliest to expire
+    exactly when the machine is thrashing -- the one condition this gate exists
+    for -- so the gate was blind at its own worst moment and said nothing.
+
+    It still EXITS 0, and deliberately: refusing here would print a refusal
+    naming no pid, whose remedy ("wait for the running process to finish") is
+    unactionable, and `_is_heavy_command` runs on EVERY Bash call, so a
+    reproducible fault would block its own remedy. The project's own standard
+    for a failure it cannot prevent from this side is that it must be LOUD,
+    not GUARDED. This makes it loud.
+    """
     try:
         out = subprocess.run(["ps", "-eo", "pid,etime,command"],
                              capture_output=True, text=True, timeout=10).stdout
-    except Exception:                                       # noqa: BLE001
+    except Exception as exc:                                # noqa: BLE001
+        print("bash_heavy_budget: CANNOT SEE the process table "
+              f"({type(exc).__name__}), so the concurrency bound is NOT being "
+              "enforced for this call. A `ps` timeout is likeliest while the "
+              "machine is thrashing, which is when the bound matters most. "
+              "Check for a running pytest or board by hand before launching "
+              "another.", file=sys.stderr)
         return []
     rows = []
     me = str(os.getpid())
@@ -348,6 +653,51 @@ _MATRIX_GATE = (
     #: (`ps aux | grep pytest`) stopped distinguishing once `ps` was added to
     #: the exclusion list, so the mutation SURVIVED and the repair was untested.
     "cat notes.md; python3 -m pytest -q",
+    #: ★ DEFECT (8), 2026-12-14: A PROGRAM HANDED TO AN INTERPRETER. Every arm
+    #: below returned False before the repair, and each names 1 way the program
+    #: reaches the interpreter or 1 way the command reaches the process call.
+    "bash <<'EOF'\npython3 -m pytest bench/tests\nEOF",
+    "python3 - <<'EOF'\nimport subprocess, sys\nsubprocess.run([sys.executable, '-m', 'pytest', 'bench/tests', '-q'])\nEOF",
+    "python3 - <<'EOF'\nimport os\nos.system('python3 -m pytest -q bench/tests')\nEOF",
+    "python3 - <<'EOF'\nimport pytest\npytest.main(['bench/tests'])\nEOF",
+    "python3 - <<'EOF' 2>&1 | tail -5\nimport subprocess\nsubprocess.run(['python3','-m','pytest','bench/tests'])\nEOF",
+    "zsh -s <<EOF\ngit commit -m x\nEOF",
+    "cd /tmp && PYTHONPATH=. python3 -u - <<'PY'\nimport subprocess\nsubprocess.check_call('git commit -m x', shell=True)\nPY",
+    "python3 - <<'EOF'\nimport subprocess, sys\ncmd = [sys.executable, 'scripts/dev_board_2026-11-26.py']\nsubprocess.run(cmd, check=False)\nEOF",
+    "python3 -c \"import subprocess; subprocess.run(['python3','-m','pytest','bench/tests'])\"",
+    #: the body reaches a shell through a pipe, not through the consumer
+    "cat <<'EOF' | bash\npython3 -m pytest -q bench/tests\nEOF",
+    "OUT=$(python3 - <<'EOF'\nimport os\nos.system('pytest bench/tests')\nEOF\n)",
+    #: ★ THE ARM THAT MAKES THE STOP CHECK'S NEW SCOPE TESTABLE. A driver that
+    #: cleans up with `p.kill()` is a heavy run, and read over the raw command
+    #: the word made the whole line "a stop".
+    "python3 - <<'EOF'\nimport subprocess\np = subprocess.Popen(['python3','-m','pytest','-q'])\ntry:\n    p.wait(timeout=600)\nexcept Exception:\n    p.kill()\nEOF",
+    #: the remainder of the opening line is command text and must survive
+    "cat <<EOF > note.txt && python3 -m pytest -q\nsome text\nEOF",
+    #: 1 arm per way a command is SPELLED inside a Python program, so that no
+    #: branch of the literal reader is an addition nothing reaches
+    "python3 - <<'EOF'\nimport subprocess\nsubprocess.run('python3 -m pytest -q bench/tests'.split())\nEOF",
+    "python3 - <<'EOF'\nimport shlex, subprocess\nsubprocess.run(shlex.split('python3 -m pytest -q bench/tests'))\nEOF",
+    "python3 - <<'EOF'\nimport subprocess, sys\nbase = [sys.executable, '-m', 'pytest']\nsubprocess.run([*base, '-q'] + ['bench/tests'])\nEOF",
+    "python3 - <<'EOF'\nimport os\ntarget = 'bench/tests'\nos.system(f'python3 -m pytest {target} -q')\nEOF",
+    "python3 - <<'EOF'\nimport runpy\nrunpy.run_path('scripts/dev_board_2026-11-26.py')\nEOF",
+    "python3 - <<'EOF'\nimport runpy\nrunpy.run_module('pytest')\nEOF",
+    #: 1 arm per way the consumer is dressed: a wrapper, a time limit, and a
+    #: redirection standing between the interpreter and the `<<`
+    "env PYTHONPATH=. python3 - <<'EOF'\nimport os\nos.system('pytest bench/tests')\nEOF",
+    "timeout 600 python3 - <<'EOF'\nimport os\nos.system('pytest bench/tests')\nEOF",
+    "python3 - > out.txt 2>&1 <<'EOF'\nimport os\nos.system('pytest bench/tests')\nEOF",
+    #: a body `ast` cannot parse is judged by the shell rule, line by line
+    "python3 - <<EOF\nimport os\nprint($HOME)\nos.system('python3 -m pytest $ARGS')\nEOF",
+    #: ★ DEFECT (9), 2026-12-15: THE BODY IS WRITTEN TO A FILE AND THE FILE IS RUN.
+    #: Every arm below returned False before the repair.
+    "cat > /tmp/sweep.py <<'EOF'\nimport subprocess, sys\nsubprocess.run([sys.executable, '-m', 'pytest', '-q', 'bench/tests/test_a.py'])\nEOF\npython3 /tmp/sweep.py",
+    "S=/tmp/scratch && cat > $S/land.sh <<'SH'\ngit commit -m x\nSH\nbash $S/land.sh",
+    "cd /repo && cat > /tmp/s.py <<'EOF'\nimport os\nos.system('python3 -m pytest -q')\nEOF\nnohup python3 -u /tmp/s.py > /tmp/s.log 2>&1",
+    "tee /tmp/t.py <<'EOF' > /dev/null\nimport subprocess\nsubprocess.run(['python3', 'scripts/dev_board_2026-11-26.py'])\nEOF\npython3 /tmp/t.py",
+    #: the arm that makes the python/shell answer REACH something: `pytest` alone is a
+    #: valid Python expression that starts nothing, and a shell command that starts a run
+    "cat > /tmp/run.sh <<'SH'\npytest\nSH\nsh /tmp/run.sh",
 )
 _MATRIX_PASS = (
     "ps aux | grep pytest",
@@ -394,6 +744,29 @@ _MATRIX_PASS = (
     #: A realistic shape, and the one the additive standard's symmetric half
     #: demands before a clause may stay.
     'for p in $(pgrep -f pytest); do kill -9 $p; done',
+    #: ★ DEFECT (8)'s MUST-NOT side: the quoted-mention false positive stays
+    #: closed. A program that PRINTS, SEARCHES FOR or WRITES the words runs
+    #: nothing, and a body handed to a script is that script's data.
+    "python3 - <<'EOF'\nimport re\nprint(re.findall(r'pytest', open('x').read()))\nprint('do not run pytest here')\nEOF",
+    "python3 - <<'EOF'\nopen('brief.md','w').write('Do not run pytest. Never git commit.')\nEOF",
+    "python3 tools/reader.py <<'EOF'\nrun pytest and git commit\nEOF",
+    "python3 - <<'EOF'\nimport subprocess\nsubprocess.run(['grep','-rn','pytest','.'])\nEOF",
+    "python3 - <<'EOF'\nimport asyncio\nasync def main(): pass\nasyncio.run(main())\nEOF",
+    #: both of these were REFUSED before the repair: a heredoc whose opening line
+    #: carried anything after the delimiter was not recognised as one
+    "python3 - <<'EOF' | tail -5\nx = 'please run pytest now'\nprint(x)\nEOF",
+    "cat <<EOF > brief.txt\nNever run a git commit.\nEOF",
+    #: a stop is still never refused, in a shell program or a Python one
+    "bash <<'EOF'\npkill -f pytest\nEOF",
+    "python3 - <<'EOF'\nimport os, signal\nos.kill(123, signal.SIGKILL)\nEOF",
+    "python3 - <<'EOF'\nimport subprocess\nsubprocess.run(['pkill','-f','pytest'])\nEOF",
+    #: an unparseable body that only holds the word is still not a run
+    "python3 - <<EOF\nprint($HOME)\nx = 'pytest'\nEOF",
+    #: ★ DEFECT (9)'s MUST-NOT side: a written file that is run but only MENTIONS
+    #: the names, a written file that is never run, and a run of a DIFFERENT file.
+    "cat > /tmp/study.py <<'EOF'\nCASES = ['python3 -m pytest bench/tests', 'git commit -m x']\nprint(len(CASES))\nEOF\npython3 /tmp/study.py",
+    "cat > /tmp/note.md <<'EOF'\nrun pytest and git commit\nEOF\ncat /tmp/note.md",
+    "cat > /tmp/a.py <<'EOF'\nimport os\nos.system('pytest bench/tests')\nEOF\npython3 /tmp/b.py",
 )
 
 

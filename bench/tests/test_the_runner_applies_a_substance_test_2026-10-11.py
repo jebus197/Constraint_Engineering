@@ -179,6 +179,24 @@ class TestTheSimulationSeamCarriesItToo:
         finally:
             S.subprocess.run = real
 
+    def test_a_notice_with_an_error_code_is_no_reply(self):
+        """The Claude program prints its notices where an answer stands and ends with 1. Only an
+        EMPTY output counted as a failure until 2026-12-24, so on every path that does not ask
+        for substance, the question for a runnable test among them, a used-up allowance was a
+        seat that had answered. The 2nd route asks for substance as the 1st does."""
+        notice = "You've hit your limit \u00b7 resets 3am"
+        S, shim, Result = self._shim_with_reply(notice)
+        real = S.subprocess.run
+        try:
+            S.subprocess.run = lambda *a, **k: Result()
+            with pytest.raises(RuntimeError, match="answered without answering"):
+                S.make_multiturn_shim(shim)(_MC(), "p", "c", "code", 1, "pattern", None)
+            Result.returncode = 1
+            with pytest.raises(RuntimeError, match=r"exit code 1\): You've hit your limit"):
+                shim(_MC(), "p", "c")
+        finally:
+            S.subprocess.run = real
+
     def test_a_substantive_reply_is_not_rejected(self):
         S, shim, Result = self._shim_with_reply(
             "FINDING_ID: F001\nSEVERITY: 0.8\nDESCRIPTION: " + "a real finding " * 20)

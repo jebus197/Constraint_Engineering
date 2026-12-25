@@ -1,0 +1,891 @@
+### cc2:attempt-1:.cdsfl_deny_canonical_writes.sb
+--- /dev/null	2026-12-11 02:12:31
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_yn1omt7q/repo/.cdsfl_deny_canonical_writes.sb	2026-12-11 02:06:47
+@@ -0,0 +1,19 @@
++(version 1)
++(allow default)
++(deny file-write* (subpath "/Users/georgejackson/Developer_Projects/Constraint_Engineering"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/commands"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/agents"))
++(deny file-write* (literal "/Users/georgejackson/.claude/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/.claude/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/.claude/mcp_settings.json"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/commands"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/agents"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/mcp_settings.json"))
+
+### cc2:attempt-1:bench/board_budget.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/board_budget.py	2026-12-11 00:41:38
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_yn1omt7q/repo/bench/board_budget.py	2026-12-11 02:08:23
+@@ -578,7 +578,12 @@
+                        f"{st.get('exit_code')!r}, {st.get('failed', '?')} failed")
+     if head is None:
+         try:
+-            head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=str(REPO),
++            #: ★ WAS `cwd=str(REPO)`, and `REPO` IS NOT DEFINED IN THIS MODULE
++            #: (ruff F821). The NameError was swallowed below, so on the
++            #: production path (head=None) this route ALWAYS refused and 7d's
++            #: cheap alternative was dead: every test passed `head=` explicitly.
++            #: Free joint round `batch_the_board_and_the_25_2026-12-11_joint`.
++            head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=str(repo_root()),
+                                   capture_output=True, text=True,
+                                   check=True).stdout.strip()
+         except Exception as exc:                                   # noqa: BLE001
+@@ -592,8 +597,39 @@
+         return False, (f"the lane record covers {len(covered)} file(s) and "
+                        f"misses {len(missing)} currently in the lane: "
+                        f"{missing[:3]}")
++    if st.get("tree_clean") is False:
++        return False, ("the lane record was taken on a DIRTY tree, so its HEAD "
++                       "commit does not name what was tested")
+     return True, (f"the lane passed at HEAD over {len(covered)} file(s)")
+ 
++
++def record_lane(path=None, run=None) -> dict:
++    """THE PRODUCER `lane_record_state` READS. Before 2026-12-11 there was none:
++    nothing in the tree wrote `resources/lane_record.json`, so 7d's cheap route
++    could be satisfied only by hand-writing JSON. Runs pytest over the declared
++    lane at HEAD and records exit code, full HEAD sha, the files and tree state.
++    """
++    import datetime as _dt
++    import sys as _sys
++    r = repo_root()
++    run = run or subprocess.run
++    files = sorted(QUARANTINE)
++    head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=str(r),
++                          capture_output=True, text=True,
++                          check=True).stdout.strip()
++    clean = not subprocess.run(["git", "status", "--porcelain"], cwd=str(r),
++                               capture_output=True, text=True,
++                               check=True).stdout.strip()
++    res = run([_sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider",
++               *files], cwd=str(r))
++    out = {"exit_code": res.returncode, "commit": head, "files": files,
++           "tree_clean": clean,
++           "when": _dt.datetime.now().astimezone().isoformat(timespec="seconds")}
++    rec = pathlib.Path(path) if path is not None else LANE_RECORD
++    rec.parent.mkdir(parents=True, exist_ok=True)
++    rec.write_text(json.dumps(out, indent=2) + "\n", encoding="utf-8")
++    return out
++
+ def launch_precondition(record_population: list | None = None,
+                         state_reader=None) -> tuple:
+     """(ok, why) -- may a milestone experiment start over a quarantined board?
+@@ -1332,6 +1368,11 @@
+     if "--help" in argv or "-h" in argv:
+         print(__doc__)
+         return 0
++    if "--record-lane" in argv:
++        rec = record_lane()
++        print(f"lane record: exit {rec['exit_code']} at {rec['commit'][:12]} "
++              f"over {len(rec['files'])} file(s), tree_clean={rec['tree_clean']}")
++        return 0 if rec["exit_code"] == 0 else 1
+     ok, why = check()
+     print(("board budget OK: " if ok else "board budget REFUSES: ") + why)
+     if not ok:
+
+### cc2:attempt-1:bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py	2026-12-11 00:43:55
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_yn1omt7q/repo/bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py	2026-12-11 02:08:17
+@@ -1141,6 +1141,50 @@
+         ok, why = bb.lane_record_state(path=good, head="0123456789ab")
+         assert ok, why
+         assert "passed at HEAD" in why, why
++
++    def test_the_lane_record_is_read_on_the_PRODUCTION_path(self, bb, tmp_path,
++                                                          monkeypatch):
++        """head=None is the path launch_precondition uses. It raised NameError
++        on the undefined `REPO`, swallowed into a refusal, so the cheap route
++        could never succeed. Every other test passed `head=` and missed it."""
++        import json, subprocess, types
++        real = subprocess.run
++        def fake(cmd, *a, **k):
++            if cmd[:2] == ["git", "rev-parse"]:
++                return types.SimpleNamespace(stdout="0123456789abcdef\n",
++                                             returncode=0)
++            if cmd[:2] == ["git", "status"]:
++                return types.SimpleNamespace(stdout="", returncode=0)
++            return real(cmd, *a, **k)
++        monkeypatch.setattr(subprocess, "run", fake)
++        good = tmp_path / "good.json"
++        good.write_text(json.dumps({"exit_code": 0, "commit": "0123456789ab",
++                                    "files": list(bb.QUARANTINE)}))
++        ok, why = bb.lane_record_state(path=good)
++        assert ok, why
++
++    def test_record_lane_PRODUCES_what_the_state_reader_accepts(self, bb,
++                                                               tmp_path,
++                                                               monkeypatch):
++        """The cheap route needs a writer, or it is an addition nothing reaches."""
++        import subprocess, types
++        real = subprocess.run
++        def fake(cmd, *a, **k):
++            if cmd[:2] == ["git", "rev-parse"]:
++                return types.SimpleNamespace(stdout="0123456789abcdef\n",
++                                             returncode=0)
++            if cmd[:2] == ["git", "status"]:
++                return types.SimpleNamespace(stdout="", returncode=0)
++            return real(cmd, *a, **k)
++        monkeypatch.setattr(subprocess, "run", fake)
++        out = tmp_path / "lane.json"
++        rec = bb.record_lane(path=out,
++                             run=lambda *a, **k: types.SimpleNamespace(returncode=0))
++        assert rec["files"] == sorted(bb.QUARANTINE)
++        assert bb.lane_record_state(path=out)[0]
++        bb.record_lane(path=out,
++                       run=lambda *a, **k: types.SimpleNamespace(returncode=1))
++        assert not bb.lane_record_state(path=out)[0]
+ 
+     def test_the_lane_route_is_WIRED_into_the_precondition(self, bb, monkeypatch):
+         """The cheap route must be REACHED, not merely defined.
+
+### cc2:attempt-1:experimental_notes/THE_25_VERDICTS_TRIAGED_2026-12-11.md
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/experimental_notes/THE_25_VERDICTS_TRIAGED_2026-12-11.md	2026-12-11 02:07:17
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_yn1omt7q/repo/experimental_notes/THE_25_VERDICTS_TRIAGED_2026-12-11.md	2026-12-11 01:37:32
+@@ -181,126 +181,7 @@
+ removal half with the corrected 140, and the duplicative daily snapshot is
+ recorded as a defect in its own right.**
+ 
+-### ★ 6 MORE RULED 2026-12-11, EACH ON A 6-READER MEASUREMENT, AND EVERY ONE REFUTES PART OF ITS OWN ENTRY
+-
+-A fan-out of 6 light readers measured these before any was ruled; 995.7 s,
+-6 of 6 returned, 0 errors.
+-
+-### ~~B220 WHETHER THE GATE-SIZE GUARD SHOULD RUN ON THE GATE~~ · RULED 2026-12-11
+-
+-**RULED: DO NOT BOARD IT. RECONCILE THE DECLARATION INSTEAD.** The file count is
+-already pinned EXACTLY on the board by `BOARD_CEILING = 371` together with
+-`test_the_ceiling_fell_with_the_board`, so a third on-board check on the same
+-number is the addition-nothing-needs shape. **The marker was STALE BY 2** --
+-`files=373` against a live 371, because the worktree removed 2 files the index
+-still held. Refreshed by execution to **`files=371 collected=6668`** using
+-`--repeats 0`, which pays 1 collection and **0 boards**; the guard's 11 other
+-tests then pass. **The COLLECTED half stays suite-only BY DECISION:** 41 of 371
+-board files derive their test count at RUNTIME, 0.110512, Wilson
+-[0.082514, 0.146493], so it cannot be checked statically -- and that guard's own
+-`TestItRuns` runs a whole board as a subprocess and must never be boarded.
+-
+-**★ AND I PROVED THAT LAST POINT THE EXPENSIVE WAY.** I ran the producer BARE to
+-read the marker. Its `--repeats` defaults to **5**, so it launched a full board.
+-I found it in `pgrep` after 9 minutes 45 seconds and killed it: 0 boards, 0
+-producers, 0 pytest survived, and the marker had not been written. **The reader
+-had warned me of exactly this in the result I was reading at the time.** He had
+-forbidden board runs without his word on 2026-12-10, and this was a second
+-breach of that by accident rather than intent.
+-
+-### ~~B221 HOW MANY CHARACTERS MAY BE INJECTED INTO EVERY TURN~~ · RULED 2026-12-11
+-
+-**RULED: CAP THE 2 UNBOUNDED PASS-THROUGHS; LEAVE THE GOAL BLOCK UNCAPPED BY
+-DECISION; LEAVE THE ROSTER'S 4000 ALONE.** Measured by executing the hook:
+-**6248 characters** per turn, of which the roster is 3739 and self-caps.
+-Census: `[entries]` 3789 = 0.606434, `[goal]` 1793 = 0.286971, `[suite]` 240,
+-`[gate]` 222, `[tasks]` 178.
+-
+-**THE ENTRY'S PREMISE IS HALF REFUTED.** "The roster grows with the backlog" --
+-the first clause holds, the second does not. It is bounded at 4000, maxes at
+-**3981 even at 1200 entries**, and is **NOT MONOTONE: 3 of 31 count-decrements
+-INCREASED it, by +492, +371 and +346 characters** with content held fixed. The
+-slope is real but LOCAL: 40.663043 chars/entry on 2 routes agreeing to 4.443e-01,
+-95 per cent t-interval [39.031436, 42.294651].
+-
+-**A TOTAL CEILING WAS REFUSED ON MEASUREMENT:** the only block large enough for
+-it to reach is `[goal]` at 1793, which the hook's own comment records as the most
+-important instruction in the project by his own assessment. **APPLIED:**
+-`PROBLEM_TAIL_BUDGET = 360` on the marker-problem tail and 600 on the advisory
+-stdout, each with an ANNOUNCED overflow count so a cut can never read as
+-complete. Injection fell to **6025** and the hook still exits 0. **3 reversions
+-red**, including 1 that pins the goal block's exemption as a DECISION so a
+-later tidy-up cannot quietly reverse it.
+-
+-### ~~B225 THE EXPOSURE CEILING AND WHETHER MODEL AND CLIENT SHARE A RECORD~~ · RULED 2026-12-11
+-
+-**RULED: KEEP 0.01 AND DERIVE THE WINDOW PER ROW; KEEP CLIENT AND MODEL VERSION
+-IN A SEPARATE RECORD.** Derived on SymPy, mpmath and a scipy root: at a 0.01
+-ceiling the per-feed windows are GHS **14.6100 d**, CVSS **32.8725 d**, CTCAE
+-**51.1351 d**, FMEA **65.7451 d** -- so the typed 14 is calibrated to a feed this
+-record does not track. **1 SHARED RECORD IS REFUSED ON MEASUREMENT:**
+-**1483.2713x** worse on tamper-alert precision, implying a 1 per cent window of
+-**7.265 minutes**, which is not a cadence anybody can keep.
+-
+-**★ AND THE RULING IS INERT UNTIL THE CEILING IS WIRED -- the finding that
+-matters.** Moving `exposure_ceiling` across 5 values from 0.0001 to 0.9 changed
+-the DUE set **0 times**; moving `backstop_days` across 7 values changed it 4
+-times. `backstop_for` has 1 call site, in a print branch, with 0.01 HARD-CODED
+-rather than read from the policy. Ticket `pf:fa78d6f97b27`.
+-
+-### ~~B226 WHETHER THE NOT-IN-FORCE MARKER IS REQUIRED~~ · RULED NO, 2026-12-11
+-
+-**RULED NO.** The marker's suppression reaches **1 of 60** directive text files,
+-and **0 of 128** blocks in that 1 file announce themselves as proposed under any
+-predicate tried -- so the requirement would refuse nothing and prevent nothing,
+-which is exactly the addition-nothing-reaches that the additive standard's
+-symmetric half forbids. The broad form refuses 20 of 1521 blocks at a
+-false-positive rate of **0.950000**. The synonym form is **SELF-REFUTING**: it
+-refuses 3 blocks of `composer.py`'s own not-in-force documentation, 2 of them HARD, which
+-moves a hard-set count pinned at exactly 28 by an on-board guard. **THE REAL
+-HAZARD IS THE REACH**, which is a different question: `pf:b6ef005d9168`.
+-
+-### ~~B227 WHETHER THE GUARD GAP MAY BE GATED AT ALL~~ · RULED 2026-12-11
+-
+-**RULED: RATIFY WHAT IS ALREADY RUNNING, AND REPORT THE PRE-EMPTION.** B227 asks
+-whether the gap MAY be gated. **IT IS GATED, AND HAS BEEN SINCE 2026-12-06.**
+-`test_every_recent_guard_is_on_the_board_2026-12-06.py:59` refuses any
+-`bench/tests/test_*_<date>.py` dated at or after 2026-11-30 that is not named in
+-`GUARDS`; it is declared on the board AND is 1 of the 4 SMOKE-tier files, and it
+-goes red by execution against a substituted population.
+-
+-**3 SURFACES ASSERTED THE OPPOSITE** -- this entry, B271, and the hook's own
+-comment at `hooks/pre-commit:1163`, which read *"That is his call and he has not
+-made it"*. **That comment is corrected in place today, naming the pre-emption
+-rather than hiding it.** What remains HIS is the WIDTH, not the principle:
+-whether the cutoff moves back to 2026-10-29. **2 HOLES RECORDED:** 147 of 1016
+-guard files carry no filename date, so an undated name escapes the population
+-entirely; and the guard is not in the pre-board ladder's ALWAYS set.
+-
+-### ~~B231 WHETHER THE SPOKEN RENDERER WRAPS QUOTED MATERIAL~~ · RULED 2026-12-11
+-
+-**RULED: NARROW THE WRITTEN REGION. THE ENTRY HAD THE DIRECTION BACKWARDS.** It
+-presupposes the spoken path is deficient; by execution the **SPOKEN path is the
+-STRICTER one** -- narrowed to per-headline on 2026-11-14, 3 spans covering
+-0.908218 of the report, silencing 39 of 39 blocking findings -- while the
+-**WRITTEN** path still wrapped the entire outstanding loop in 1 region. On a
+-constructed input the same recorded-status text came back **EXEMPT written and
+-COUNTED spoken**.
+-
+-**APPLIED:** the written region now opens inside the loop and names each
+-headline as its subject. The alternatives were refused on measurement: literal
+-markers in the spoken file turn an on-board guard RED and would read aloud as
+-noise, and a sidecar span record is an addition 0 board guards would read. **2
+-guards added, 1 reversion red** -- and a second guard RECORDS, rather than
+-closes, a separate blindness: 0 of 3 spoken-file lint patterns match an HTML
+-comment, so option 2 would have been undetectable.
+-
+-**THE 10 THAT REMAIN AND NO STRIKETHROUGH IS CLAIMED FOR ANY OF THEM:** B94,
+-B143, B144 (the 3 narrowed), B154, B160, B219, B256 (re-scoped), B261, B264,
+-B267. **Plus the 2 that are HIS: B186 and B224.** Entries awaiting him: **25 at
+-the start of this work, 12 now.**
+-
+-**SUPERSEDED LINE, NAMED SO A READER SEES WHAT MOVED:**
++**THE OTHER 14 ARE NOT DONE AND NO STRIKETHROUGH IS CLAIMED FOR ANY OF THEM:**
+ B154, B160, B219, B220, B221, B225, B226, B227, B231, B255, B256, B261, B264,
+ B267 -- plus the 3 narrowed, B94, B143 and B144.
+ 
+
+### cc2:attempt-1:experimental_notes/THE_FIX_LIST_LIVE_2026-12-10.md
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/experimental_notes/THE_FIX_LIST_LIVE_2026-12-10.md	2026-12-11 02:11:23
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_yn1omt7q/repo/experimental_notes/THE_FIX_LIST_LIVE_2026-12-10.md	2026-12-11 00:44:51
+@@ -232,10 +232,10 @@
+   fine; making the digest order-insensitive to preserve banked rows is not.
+ - **The ratchet is unmoved because the count is unmoved:** `board_budget.check()` returns
+   `(True, "board 371 of 371: at the ceiling, one-in-one-out.")`, `lane_check()` True at 12
+-  files, `quarantine_findings()` empty. **There is 0 ceiling headroom**, so co-locating
++  files, `quarantine_findings()` empty. **There is ZERO ceiling headroom**, so co-locating
+   by ADDING a file would have been refused outright by a guard that is itself on the board.
+ - **COST: the population digest moves, so every banked chunk row for the old key is
+-  orphaned and the next sweep is a full one. The marginal cost of that is 0 against
++  orphaned and the next sweep is a full one. The marginal cost of that is ZERO against
+   today's state: 884 of 884 live ledger rows were ALREADY orphaned.**
+ 
+ **★ 2 CLAIMS IN THE EARLIER VERSION OF THIS ENTRY ARE WITHDRAWN.**
+@@ -299,43 +299,7 @@
+ tests red; R3' the seam decides on the parent field -> the breach-decision test
+ red. The runner was restored byte-identical each time, sha256 `bc98f3e0...`.
+ **Regression: 138 passed** in the guard file and 11 in the chunked-runner guard.
+-
+-### ~~9. HIS 25 OWED VERDICTS: 13 CLOSED, 12 LEFT, 2 OF THEM HIS~~ · DONE 2026-12-11
+-
+-**His instruction, 2026-12-11: *"Continue with B220 through B256."*** That range
+-is now complete. Full record:
+-`experimental_notes/THE_25_VERDICTS_TRIAGED_2026-12-11.md`.
+-
+-**CLOSED AND VERIFIED, 13:** B190, B222, B223, B232, B233 (superseded, the
+-settling ruling verified present for 7 of 7, Wilson [0.645670, 1.000000]); B229
+-(ruled and adopted, reversion exit 1 and restored exit 0); B255 (no document
+-split; its premise refuted at 94 OPEN of 451 = 0.208426); and the 6 ruled on a
+-6-reader fan-out -- B220, B221, B225, B226, B227, B231.
+-
+-**EVERY ONE OF THOSE 6 REFUTES PART OF ITS OWN ENTRY**, which is the finding of
+-the night: B220's marker was stale by 2 and its file count already pinned
+-elsewhere; B221's roster is NOT monotone, 3 of 31 decrements raised it; B225's
+-ceiling reaches 0 decisions; B226's requirement would refuse 0 blocks and its
+-synonym form is self-refuting; B227 was ALREADY GATED since 2026-12-06 with 3
+-surfaces saying otherwise; B231 had the direction backwards -- the spoken path is
+-the stricter one.
+-
+-**ENTRIES AWAITING HIM: 25 -> 12.** OPEN fell 99 -> 86. Of the 12, **2 are
+-genuinely his** (B186 the 4th formal standard, B224 the resource hook behind his
+-tripwire) and 10 are mine: B94, B143, B144 (narrowed), B154, B160, B219, B256
+-(re-scoped), B261, B264, B267.
+ 
+-**REGRESSION: 217 passed** across every guard file this batch touched, 0 boards.
+-
+-**★ AND A SECOND ACCIDENTAL BOARD RUN, REPORTED NOT HIDDEN.** Reading B220's
+-marker, I ran `scripts/precommit_gate_cost_2026-09-10.py` BARE. Its `--repeats`
+-defaults to **5**, so it launched a full board. Found in `pgrep` after 9 minutes
+-45 seconds and killed: 0 boards, 0 producers, 0 pytest survived, marker unwritten.
+-The reader's own result -- which I was reading at that moment -- had warned that
+-this producer runs a whole board as a subprocess. The documented path is
+-`--repeats 0`, which pays 1 collection and 0 boards, and that is what refreshed
+-the marker.
+-
+ ## REMAINING, IN ORDER
+ 
+ ### 7. F7 SPLIT INTO 7a, 7b, 7c — F7 AS WRITTEN IS REFUTED BY BOTH FREE SEATS
+@@ -493,7 +457,7 @@
+ **1150.63 s over the 10 of 12 lane entries carrying a recorded cost, 14.9240x
+ cheaper by time and 84.6667x by file count**; SymPy and mpmath agree on the sum
+ to 1.12e-10. `lane_record_state` FAILS CLOSED on every route -- absent,
+-unreadable, an exit code other than 0, the wrong commit, or a population that misses a live lane
++unreadable, non-zero exit, wrong commit, or a population that misses a live lane
+ entry. The refusal names the cheap route in its own text.
+ 
+ **P-pass: 3 reversions, each red on the right test.** R1 `validity_refusal`
+@@ -516,7 +480,7 @@
+ 
+ **BUILT: `scripts/does_the_lane_reach_the_run_path_2026-12-11.py`, exit 0.**
+ `fable`'s static route, implemented because it needs no full-collection run;
+-`cc2`'s coverage route is recorded and waits on 1 of those.
++`cc2`'s coverage route is recorded and waits on one.
+ 
+ **★ ITS FIRST VERSION WAS NEAR-VACUOUS AND THE MEASUREMENT SAID SO.** A
+ dotted-import closure reported a first-party closure of **0 modules for 10 of
+@@ -548,7 +512,7 @@
+ wrong proxy for whether it is safe. Use cost to rank candidates and reach to admit
+ them."*
+ 
+-**THE RULE ADOPTED: cost RANKS candidates; REACH ADMITS them. A file with other than 0
++**THE RULE ADOPTED: cost RANKS candidates; REACH ADMITS them. A file with non-zero
+ unique coverage of the run or reporting path is never quarantined, whatever it
+ costs.**
+ 
+@@ -748,7 +712,7 @@
+ 228.2 MiB.** His split is therefore MORE consistent with the project's own stated rule
+ than the floor I set today.
+ 
+-**1 PRECISION ABOUT FIX 2, so nothing here overstates it: the floor is APPLIED TO THE
++**ONE PRECISION ABOUT FIX 2, so nothing here overstates it: the floor is APPLIED TO THE
+ WORKING TREE AND NOT YET COMMITTED** -- `git show HEAD:scripts/chunked_suite_2026-11-30.py`
+ contains `GATE_CEILING_FLOOR_MIB` 0 times, and 0 of 64 records carry the
+ `CEILING RAISED TO ITS FLOOR` line the runner prints whenever the floor binds. So there is
+
+### fable:attempt-1:.cdsfl_deny_canonical_writes.sb
+--- /dev/null	2026-12-11 02:12:43
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_e7l3ssqc/repo/.cdsfl_deny_canonical_writes.sb	2026-12-11 02:07:07
+@@ -0,0 +1,19 @@
++(version 1)
++(allow default)
++(deny file-write* (subpath "/Users/georgejackson/Developer_Projects/Constraint_Engineering"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/commands"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/agents"))
++(deny file-write* (literal "/Users/georgejackson/.claude/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/.claude/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/.claude/mcp_settings.json"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/commands"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/agents"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/mcp_settings.json"))
+
+### fable:attempt-1:bench/board_budget.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/board_budget.py	2026-12-11 02:12:33
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_e7l3ssqc/repo/bench/board_budget.py	2026-12-11 02:10:39
+@@ -554,20 +554,7 @@
+ #: on the sum to 1.12e-10. So the lane route closes the SAME hole at a small
+ #: fraction of the cost, and the composition is justified by measurement rather
+ #: than by preference.
+-#: ★ NAMED, 2026-12-11, BECAUSE ITS ABSENCE KILLED THE CHEAP ROUTE SILENTLY.
+-#: `lane_record_state` read `cwd=str(REPO)` and this module defines no `REPO`,
+-#: so the head-reading branch raised NameError, the bare `except` swallowed it,
+-#: and the function answered "HEAD could not be read" every time -- meaning the
+-#: 14.9240x cheaper lane route NEVER fired and every start would have needed the
+-#: full-collection record. Found by the `cc2` seat, round
+-#: `batch_the_board_and_the_25_2026-12-11_joint`, severity CRITICAL, and
+-#: reproduced here before accepting it.
+-#:
+-#: MY OWN TEST COULD NOT HAVE CAUGHT IT: it passed `head=` explicitly, so the
+-#: no-argument branch the caller uses was never exercised. That is the 4th
+-#: `the passing input cannot test a defence` of this batch.
+-BOARD_BUDGET_REPO = pathlib.Path(__file__).resolve().parents[1]
+-LANE_RECORD = BOARD_BUDGET_REPO / "resources" / "lane_record.json"
++LANE_RECORD = pathlib.Path(__file__).resolve().parents[1] / "resources" / "lane_record.json"
+ 
+ 
+ def lane_record_state(path=None, head=None) -> tuple:
+@@ -591,8 +578,7 @@
+                        f"{st.get('exit_code')!r}, {st.get('failed', '?')} failed")
+     if head is None:
+         try:
+-            head = subprocess.run(["git", "rev-parse", "HEAD"],
+-                                  cwd=str(BOARD_BUDGET_REPO),
++            head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=str(repo_root()),
+                                   capture_output=True, text=True,
+                                   check=True).stdout.strip()
+         except Exception as exc:                                   # noqa: BLE001
+@@ -600,13 +586,6 @@
+     if (st.get("commit") or "")[:12] != (head or "")[:12]:
+         return False, (f"the lane record is at {str(st.get('commit'))[:12]}, "
+                        f"HEAD is {str(head)[:12]}")
+-    #: ★ `cc2`'s 3rd finding, adopted: a HEAD sha does NOT name the tested
+-    #: content when the tree is dirty, so a lane record claiming HEAD while the
+-    #: tree has moved is evidence of nothing. The recorder stamps `tree_clean`
+-    #: and this refuses without it.
+-    if st.get("tree_clean") is not True:
+-        return False, ("the lane record does not assert a clean tree, so its "
+-                       "commit sha does not name the content that was run")
+     covered = set(st.get("files") or ())
+     missing = [f for f in QUARANTINE if f not in covered]
+     if missing:
+@@ -615,57 +594,53 @@
+                        f"{missing[:3]}")
+     return True, (f"the lane passed at HEAD over {len(covered)} file(s)")
+ 
+-def record_lane(files=None, out=None) -> dict:
+-    """Run the quarantine lane and WRITE its record. Returns the record.
++def record_lane(runner=None, path=None, head=None) -> dict:
++    """Run the quarantine lane and WRITE the record `lane_record_state` reads.
+ 
+-    ★ `cc2`'s 2nd CRITICAL finding, adopted: before this, NOTHING wrote
+-    `resources/lane_record.json`, so the cheap route of `launch_precondition`
+-    was satisfiable only by a hand-written file -- an addition nothing reaches,
+-    which `additive-standard`'s symmetric half forbids. The reader existed and
+-    the writer did not.
++    ★ THE READER HAD NO WRITER, 2026-12-11, seat `fable`. `lane_record_state`
++    and the refusal text in `suite_record.validity_refusal()` both name a
++    lane-only pass at HEAD as the cheap route, and a search of the whole tree
++    found 0 writers of `resources/lane_record.json`: the route was satisfiable
++    only by a hand-written JSON file, which is an assertion and not a run.
++    The exit code recorded is the one pytest returned, and `files` is the
++    list that was actually passed to it.
+ 
+-    IT STAMPS `tree_clean` BECAUSE A SHA IS NOT CONTENT. `git status
+-    --porcelain` deciding it, with the record's own generated paths excluded by
+-    the same names the panel's churn bound uses, so a log line cannot make the
+-    tree look dirty.
+-
+-    IT IS NOT CALLED FROM ANY GATE. It is an operator step, deliberately: a gate
+-    that ran the lane to satisfy itself would be paying the cost it exists to
+-    avoid.
++    `runner` takes the file list and returns an exit code; it is a seam so a
++    test can drive the write without a 1150 s run.
+     """
++    import datetime as _dt
+     import json
+     import subprocess
+-    import sys
+-    import time
++    import sys as _sys
+ 
+-    sel = list(files if files is not None else QUARANTINE)
+-    rec = pathlib.Path(out) if out is not None else LANE_RECORD
+-    t0 = time.time()
+-    head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=str(BOARD_BUDGET_REPO),
+-                          capture_output=True, text=True).stdout.strip()
+-    dirty = [ln for ln in subprocess.run(
+-        ["git", "status", "--porcelain"], cwd=str(BOARD_BUDGET_REPO),
+-        capture_output=True, text=True).stdout.splitlines()
+-        if ln.strip() and not any(
+-            x in ln for x in ("bench/logs/", ".cdsfl_tmp/", "bench/tickets/",
+-                              "resources/lane_record.json", ".pytest_cache/"))]
+-    r = subprocess.run([sys.executable, "-m", "pytest", "-q", "--no-header",
+-                        "-p", "no:cacheprovider", *sel],
+-                       cwd=str(BOARD_BUDGET_REPO), capture_output=True, text=True)
+-    state = {
+-        "when": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+-        "commit": head,
+-        "tree_clean": not dirty,
+-        "dirty_paths": len(dirty),
+-        "exit_code": r.returncode,
+-        "files": sel,
+-        "seconds": round(time.time() - t0, 2),
+-        "tail": (r.stdout or "")[-400:],
+-    }
++    files = quarantined()
++
++    def _git(*a: str) -> str:
++        return subprocess.run(["git", *a], cwd=str(repo_root()), capture_output=True,
++                              text=True, check=True).stdout.strip()
++
++    if head is None:
++        head = _git("rev-parse", "HEAD")
++    try:
++        clean = not _git("status", "--short")
++    except Exception:                                              # noqa: BLE001
++        clean = None
++    if runner is None:
++        def runner(fs):
++            return subprocess.run([_sys.executable, "-m", "pytest", "-q",
++                                   "--netguard-strict", *fs],
++                                  cwd=str(repo_root())).returncode
++    rc = int(runner(list(files)))
++    out = {"command": "python3 -m pytest -q --netguard-strict <lane files>",
++           "population": "lane", "commit": head, "exit_code": rc,
++           "files": list(files), "tree_clean_at_record_time": clean,
++           "when": _dt.datetime.now().astimezone().isoformat(timespec="seconds")}
++    rec = pathlib.Path(path) if path is not None else LANE_RECORD
+     rec.parent.mkdir(parents=True, exist_ok=True)
+-    rec.write_text(json.dumps(state, indent=2), encoding="utf-8")
+-    return state
++    rec.write_text(json.dumps(out, indent=2) + "\n", encoding="utf-8")
++    return out
+ 
++
+ def launch_precondition(record_population: list | None = None,
+                         state_reader=None) -> tuple:
+     """(ok, why) -- may a milestone experiment start over a quarantined board?
+@@ -720,16 +695,18 @@
+     #: `a falsifier on a satisfied precondition proves nothing`. Driving the
+     #: population check out of the function left the suite GREEN until this
+     #: parameter let a test reach past the record.
+-    #: ★ 7d: THE LANE ROUTE IS TRIED FIRST BECAUSE IT IS 14.9240x CHEAPER.
+-    #: An honest lane that passed at HEAD in its own right answers the whole
+-    #: question this function exists to ask, without a 4.77 h run.
+-    _lane_ok, _lane_why = lane_record_state()
+-    if _lane_ok:
+-        ok0, lane_why0 = lane_check()
+-        if ok0:
+-            return True, f"{_lane_why}, and the lane is honest"
+-        return False, f"the quarantine lane is not honest: {lane_why0}"
+-
++    #: ★ CONJUNCT 1 IS NOT SKIPPED BY THE LANE ROUTE, 2026-12-11, seat `fable`,
++    #: round `batch_the_board_and_the_25_2026-12-11_joint`. The lane route was
++    #: tried FIRST, before the record was read, so a lane-only pass returned
++    #: True on a RED or MISSING full-collection record. Driven before repair:
++    #: `launch_precondition(state_reader=lambda: ("RED", ...))` with the lane
++    #: record stubbed green answered `ok=True`. Through
++    #: `suite_record.validity_refusal()` that was unreachable, because it asks
++    #: for GREEN before calling here; through
++    #: `scripts/the_b20_target_is_declared_and_verified_2026-12-01.py`, which
++    #: calls this bare and reads the record nowhere else, it was live.
++    #: A lane pass at HEAD is evidence about the LANE's 12 files. It replaces
++    #: conjuncts 3 and 4 -- population and at-HEAD -- and nothing else.
+     state, why = (state_reader or _m.validity_state)()
+     if state != "GREEN":
+         return False, (f"the full-collection record is {state} -- {why}. A "
+@@ -739,6 +716,11 @@
+     ok, lane_why = lane_check()
+     if not ok:
+         return False, f"the quarantine lane is not honest: {lane_why}"
++
++    #: ★ 7d: THE LANE ROUTE, 14.9240x CHEAPER THAN A FULL COLLECTION AT HEAD.
++    _lane_ok, _lane_why = lane_record_state()
++    if _lane_ok:
++        return True, f"record GREEN, {_lane_why}, and the lane is honest"
+ 
+     #: ★ CONJUNCT 3, REPAIRED 2026-12-10 AFTER BOTH FREE SEATS SHOWED IT WAS
+     #: DEAD. The first version asked `_m.recorded_population()`, and
+@@ -1404,6 +1386,11 @@
+     if "--help" in argv or "-h" in argv:
+         print(__doc__)
+         return 0
++    if "--record-lane" in argv:
++        rec = record_lane()
++        print(f"lane record written: exit code {rec['exit_code']} over "
++              f"{len(rec['files'])} file(s) at {rec['commit'][:12]}")
++        return 0 if rec["exit_code"] == 0 else 1
+     ok, why = check()
+     print(("board budget OK: " if ok else "board budget REFUSES: ") + why)
+     if not ok:
+
+### fable:attempt-1:bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py	2026-12-11 00:43:55
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_e7l3ssqc/repo/bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py	2026-12-11 02:10:15
+@@ -1152,12 +1152,55 @@
+         """
+         monkeypatch.setattr(bb, "lane_record_state",
+                             lambda *a, **k: (True, "stubbed lane pass at HEAD"))
+-        ok, why = bb.launch_precondition()
++        #: GREEN is stubbed since 2026-12-11: the lane route replaces the
++        #: population and at-HEAD conjuncts, NOT the green record. Without the
++        #: lane route this call still refuses, on the stale conjunct, because
++        #: the committed record is not at HEAD -- so the test discriminates.
++        ok, why = bb.launch_precondition(
++            state_reader=lambda: ("GREEN", "stubbed green"))
+         assert ok, (
+             f"a green lane record did not satisfy the control, so the 14.9240x "
+             f"cheaper route is not wired: {why}")
+         assert "lane" in why.lower(), why
++
++    def test_a_lane_pass_does_NOT_release_a_RED_or_MISSING_record(self, bb, monkeypatch):
++        """★ Seat `fable`, 2026-12-11. The lane route ran BEFORE the record was
++        read, so `the_b20_target_is_declared_and_verified`, which calls the
++        control bare, was released by 12 lane files over a RED collection."""
++        monkeypatch.setattr(bb, "lane_record_state",
++                            lambda *a, **k: (True, "stubbed lane pass at HEAD"))
++        for state in ("RED", "MISSING", "UNREADABLE"):
++            ok, why = bb.launch_precondition(
++                state_reader=lambda state=state: (state, "stubbed"))
++            assert not ok and state in why, (state, ok, why)
+ 
++    def test_the_lane_record_reads_HEAD_without_an_injected_head(self, bb, tmp_path):
++        """★ Seat `fable`, 2026-12-11. Every other test here injects `head=`.
++        The path production uses read `cwd=str(REPO)`, and this module defines
++        no `REPO`: the NameError was swallowed by the fail-closed `except`, so
++        the cheap route could not be satisfied by ANY record."""
++        import json
++        rec = tmp_path / "lane.json"
++        rec.write_text(json.dumps({"exit_code": 0, "commit": "0" * 40,
++                                   "files": list(bb.QUARANTINE)}))
++        ok, why = bb.lane_record_state(path=rec)
++        assert not ok and "NameError" not in why, why
++
++    def test_the_lane_record_has_a_WRITER_the_reader_accepts(self, bb, tmp_path):
++        """★ Seat `fable`, 2026-12-11. 0 writers of resources/lane_record.json
++        existed, so the route the refusal text advertises was unreachable."""
++        rec = tmp_path / "lane.json"
++        seen = []
++        out = bb.record_lane(runner=lambda fs: (seen.append(fs), 0)[1],
++                             path=rec, head="0123456789abcdef")
++        assert seen == [bb.quarantined()], "the runner was not given the lane"
++        ok, why = bb.lane_record_state(path=rec, head="0123456789abcdef")
++        assert ok, why
++        assert not bb.lane_record_state(path=rec, head="f" * 16)[0]
++        bb.record_lane(runner=lambda fs: 1, path=rec, head="0123456789abcdef")
++        ok, why = bb.lane_record_state(path=rec, head="0123456789abcdef")
++        assert not ok and "not green" in why, why
++
+     def test_the_start_predicate_REFUSES_a_green_record_with_an_uncovered_lane(self):
+         """★ 7d's whole point. Before this, GREEN returned None unconditionally."""
+         import importlib.util
+
+### fable:attempt-1:experimental_notes/THE_25_VERDICTS_TRIAGED_2026-12-11.md
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/experimental_notes/THE_25_VERDICTS_TRIAGED_2026-12-11.md	2026-12-11 02:07:17
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_e7l3ssqc/repo/experimental_notes/THE_25_VERDICTS_TRIAGED_2026-12-11.md	2026-12-11 01:37:32
+@@ -181,126 +181,7 @@
+ removal half with the corrected 140, and the duplicative daily snapshot is
+ recorded as a defect in its own right.**
+ 
+-### ★ 6 MORE RULED 2026-12-11, EACH ON A 6-READER MEASUREMENT, AND EVERY ONE REFUTES PART OF ITS OWN ENTRY
+-
+-A fan-out of 6 light readers measured these before any was ruled; 995.7 s,
+-6 of 6 returned, 0 errors.
+-
+-### ~~B220 WHETHER THE GATE-SIZE GUARD SHOULD RUN ON THE GATE~~ · RULED 2026-12-11
+-
+-**RULED: DO NOT BOARD IT. RECONCILE THE DECLARATION INSTEAD.** The file count is
+-already pinned EXACTLY on the board by `BOARD_CEILING = 371` together with
+-`test_the_ceiling_fell_with_the_board`, so a third on-board check on the same
+-number is the addition-nothing-needs shape. **The marker was STALE BY 2** --
+-`files=373` against a live 371, because the worktree removed 2 files the index
+-still held. Refreshed by execution to **`files=371 collected=6668`** using
+-`--repeats 0`, which pays 1 collection and **0 boards**; the guard's 11 other
+-tests then pass. **The COLLECTED half stays suite-only BY DECISION:** 41 of 371
+-board files derive their test count at RUNTIME, 0.110512, Wilson
+-[0.082514, 0.146493], so it cannot be checked statically -- and that guard's own
+-`TestItRuns` runs a whole board as a subprocess and must never be boarded.
+-
+-**★ AND I PROVED THAT LAST POINT THE EXPENSIVE WAY.** I ran the producer BARE to
+-read the marker. Its `--repeats` defaults to **5**, so it launched a full board.
+-I found it in `pgrep` after 9 minutes 45 seconds and killed it: 0 boards, 0
+-producers, 0 pytest survived, and the marker had not been written. **The reader
+-had warned me of exactly this in the result I was reading at the time.** He had
+-forbidden board runs without his word on 2026-12-10, and this was a second
+-breach of that by accident rather than intent.
+-
+-### ~~B221 HOW MANY CHARACTERS MAY BE INJECTED INTO EVERY TURN~~ · RULED 2026-12-11
+-
+-**RULED: CAP THE 2 UNBOUNDED PASS-THROUGHS; LEAVE THE GOAL BLOCK UNCAPPED BY
+-DECISION; LEAVE THE ROSTER'S 4000 ALONE.** Measured by executing the hook:
+-**6248 characters** per turn, of which the roster is 3739 and self-caps.
+-Census: `[entries]` 3789 = 0.606434, `[goal]` 1793 = 0.286971, `[suite]` 240,
+-`[gate]` 222, `[tasks]` 178.
+-
+-**THE ENTRY'S PREMISE IS HALF REFUTED.** "The roster grows with the backlog" --
+-the first clause holds, the second does not. It is bounded at 4000, maxes at
+-**3981 even at 1200 entries**, and is **NOT MONOTONE: 3 of 31 count-decrements
+-INCREASED it, by +492, +371 and +346 characters** with content held fixed. The
+-slope is real but LOCAL: 40.663043 chars/entry on 2 routes agreeing to 4.443e-01,
+-95 per cent t-interval [39.031436, 42.294651].
+-
+-**A TOTAL CEILING WAS REFUSED ON MEASUREMENT:** the only block large enough for
+-it to reach is `[goal]` at 1793, which the hook's own comment records as the most
+-important instruction in the project by his own assessment. **APPLIED:**
+-`PROBLEM_TAIL_BUDGET = 360` on the marker-problem tail and 600 on the advisory
+-stdout, each with an ANNOUNCED overflow count so a cut can never read as
+-complete. Injection fell to **6025** and the hook still exits 0. **3 reversions
+-red**, including 1 that pins the goal block's exemption as a DECISION so a
+-later tidy-up cannot quietly reverse it.
+-
+-### ~~B225 THE EXPOSURE CEILING AND WHETHER MODEL AND CLIENT SHARE A RECORD~~ · RULED 2026-12-11
+-
+-**RULED: KEEP 0.01 AND DERIVE THE WINDOW PER ROW; KEEP CLIENT AND MODEL VERSION
+-IN A SEPARATE RECORD.** Derived on SymPy, mpmath and a scipy root: at a 0.01
+-ceiling the per-feed windows are GHS **14.6100 d**, CVSS **32.8725 d**, CTCAE
+-**51.1351 d**, FMEA **65.7451 d** -- so the typed 14 is calibrated to a feed this
+-record does not track. **1 SHARED RECORD IS REFUSED ON MEASUREMENT:**
+-**1483.2713x** worse on tamper-alert precision, implying a 1 per cent window of
+-**7.265 minutes**, which is not a cadence anybody can keep.
+-
+-**★ AND THE RULING IS INERT UNTIL THE CEILING IS WIRED -- the finding that
+-matters.** Moving `exposure_ceiling` across 5 values from 0.0001 to 0.9 changed
+-the DUE set **0 times**; moving `backstop_days` across 7 values changed it 4
+-times. `backstop_for` has 1 call site, in a print branch, with 0.01 HARD-CODED
+-rather than read from the policy. Ticket `pf:fa78d6f97b27`.
+-
+-### ~~B226 WHETHER THE NOT-IN-FORCE MARKER IS REQUIRED~~ · RULED NO, 2026-12-11
+-
+-**RULED NO.** The marker's suppression reaches **1 of 60** directive text files,
+-and **0 of 128** blocks in that 1 file announce themselves as proposed under any
+-predicate tried -- so the requirement would refuse nothing and prevent nothing,
+-which is exactly the addition-nothing-reaches that the additive standard's
+-symmetric half forbids. The broad form refuses 20 of 1521 blocks at a
+-false-positive rate of **0.950000**. The synonym form is **SELF-REFUTING**: it
+-refuses 3 blocks of `composer.py`'s own not-in-force documentation, 2 of them HARD, which
+-moves a hard-set count pinned at exactly 28 by an on-board guard. **THE REAL
+-HAZARD IS THE REACH**, which is a different question: `pf:b6ef005d9168`.
+-
+-### ~~B227 WHETHER THE GUARD GAP MAY BE GATED AT ALL~~ · RULED 2026-12-11
+-
+-**RULED: RATIFY WHAT IS ALREADY RUNNING, AND REPORT THE PRE-EMPTION.** B227 asks
+-whether the gap MAY be gated. **IT IS GATED, AND HAS BEEN SINCE 2026-12-06.**
+-`test_every_recent_guard_is_on_the_board_2026-12-06.py:59` refuses any
+-`bench/tests/test_*_<date>.py` dated at or after 2026-11-30 that is not named in
+-`GUARDS`; it is declared on the board AND is 1 of the 4 SMOKE-tier files, and it
+-goes red by execution against a substituted population.
+-
+-**3 SURFACES ASSERTED THE OPPOSITE** -- this entry, B271, and the hook's own
+-comment at `hooks/pre-commit:1163`, which read *"That is his call and he has not
+-made it"*. **That comment is corrected in place today, naming the pre-emption
+-rather than hiding it.** What remains HIS is the WIDTH, not the principle:
+-whether the cutoff moves back to 2026-10-29. **2 HOLES RECORDED:** 147 of 1016
+-guard files carry no filename date, so an undated name escapes the population
+-entirely; and the guard is not in the pre-board ladder's ALWAYS set.
+-
+-### ~~B231 WHETHER THE SPOKEN RENDERER WRAPS QUOTED MATERIAL~~ · RULED 2026-12-11
+-
+-**RULED: NARROW THE WRITTEN REGION. THE ENTRY HAD THE DIRECTION BACKWARDS.** It
+-presupposes the spoken path is deficient; by execution the **SPOKEN path is the
+-STRICTER one** -- narrowed to per-headline on 2026-11-14, 3 spans covering
+-0.908218 of the report, silencing 39 of 39 blocking findings -- while the
+-**WRITTEN** path still wrapped the entire outstanding loop in 1 region. On a
+-constructed input the same recorded-status text came back **EXEMPT written and
+-COUNTED spoken**.
+-
+-**APPLIED:** the written region now opens inside the loop and names each
+-headline as its subject. The alternatives were refused on measurement: literal
+-markers in the spoken file turn an on-board guard RED and would read aloud as
+-noise, and a sidecar span record is an addition 0 board guards would read. **2
+-guards added, 1 reversion red** -- and a second guard RECORDS, rather than
+-closes, a separate blindness: 0 of 3 spoken-file lint patterns match an HTML
+-comment, so option 2 would have been undetectable.
+-
+-**THE 10 THAT REMAIN AND NO STRIKETHROUGH IS CLAIMED FOR ANY OF THEM:** B94,
+-B143, B144 (the 3 narrowed), B154, B160, B219, B256 (re-scoped), B261, B264,
+-B267. **Plus the 2 that are HIS: B186 and B224.** Entries awaiting him: **25 at
+-the start of this work, 12 now.**
+-
+-**SUPERSEDED LINE, NAMED SO A READER SEES WHAT MOVED:**
++**THE OTHER 14 ARE NOT DONE AND NO STRIKETHROUGH IS CLAIMED FOR ANY OF THEM:**
+ B154, B160, B219, B220, B221, B225, B226, B227, B231, B255, B256, B261, B264,
+ B267 -- plus the 3 narrowed, B94, B143 and B144.
+ 
+
+### fable:attempt-1:experimental_notes/THE_FIX_LIST_LIVE_2026-12-10.md
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/experimental_notes/THE_FIX_LIST_LIVE_2026-12-10.md	2026-12-11 02:11:23
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_e7l3ssqc/repo/experimental_notes/THE_FIX_LIST_LIVE_2026-12-10.md	2026-12-11 00:44:51
+@@ -232,10 +232,10 @@
+   fine; making the digest order-insensitive to preserve banked rows is not.
+ - **The ratchet is unmoved because the count is unmoved:** `board_budget.check()` returns
+   `(True, "board 371 of 371: at the ceiling, one-in-one-out.")`, `lane_check()` True at 12
+-  files, `quarantine_findings()` empty. **There is 0 ceiling headroom**, so co-locating
++  files, `quarantine_findings()` empty. **There is ZERO ceiling headroom**, so co-locating
+   by ADDING a file would have been refused outright by a guard that is itself on the board.
+ - **COST: the population digest moves, so every banked chunk row for the old key is
+-  orphaned and the next sweep is a full one. The marginal cost of that is 0 against
++  orphaned and the next sweep is a full one. The marginal cost of that is ZERO against
+   today's state: 884 of 884 live ledger rows were ALREADY orphaned.**
+ 
+ **★ 2 CLAIMS IN THE EARLIER VERSION OF THIS ENTRY ARE WITHDRAWN.**
+@@ -299,43 +299,7 @@
+ tests red; R3' the seam decides on the parent field -> the breach-decision test
+ red. The runner was restored byte-identical each time, sha256 `bc98f3e0...`.
+ **Regression: 138 passed** in the guard file and 11 in the chunked-runner guard.
+-
+-### ~~9. HIS 25 OWED VERDICTS: 13 CLOSED, 12 LEFT, 2 OF THEM HIS~~ · DONE 2026-12-11
+-
+-**His instruction, 2026-12-11: *"Continue with B220 through B256."*** That range
+-is now complete. Full record:
+-`experimental_notes/THE_25_VERDICTS_TRIAGED_2026-12-11.md`.
+-
+-**CLOSED AND VERIFIED, 13:** B190, B222, B223, B232, B233 (superseded, the
+-settling ruling verified present for 7 of 7, Wilson [0.645670, 1.000000]); B229
+-(ruled and adopted, reversion exit 1 and restored exit 0); B255 (no document
+-split; its premise refuted at 94 OPEN of 451 = 0.208426); and the 6 ruled on a
+-6-reader fan-out -- B220, B221, B225, B226, B227, B231.
+-
+-**EVERY ONE OF THOSE 6 REFUTES PART OF ITS OWN ENTRY**, which is the finding of
+-the night: B220's marker was stale by 2 and its file count already pinned
+-elsewhere; B221's roster is NOT monotone, 3 of 31 decrements raised it; B225's
+-ceiling reaches 0 decisions; B226's requirement would refuse 0 blocks and its
+-synonym form is self-refuting; B227 was ALREADY GATED since 2026-12-06 with 3
+-surfaces saying otherwise; B231 had the direction backwards -- the spoken path is
+-the stricter one.
+-
+-**ENTRIES AWAITING HIM: 25 -> 12.** OPEN fell 99 -> 86. Of the 12, **2 are
+-genuinely his** (B186 the 4th formal standard, B224 the resource hook behind his
+-tripwire) and 10 are mine: B94, B143, B144 (narrowed), B154, B160, B219, B256
+-(re-scoped), B261, B264, B267.
+ 
+-**REGRESSION: 217 passed** across every guard file this batch touched, 0 boards.
+-
+-**★ AND A SECOND ACCIDENTAL BOARD RUN, REPORTED NOT HIDDEN.** Reading B220's
+-marker, I ran `scripts/precommit_gate_cost_2026-09-10.py` BARE. Its `--repeats`
+-defaults to **5**, so it launched a full board. Found in `pgrep` after 9 minutes
+-45 seconds and killed: 0 boards, 0 producers, 0 pytest survived, marker unwritten.
+-The reader's own result -- which I was reading at that moment -- had warned that
+-this producer runs a whole board as a subprocess. The documented path is
+-`--repeats 0`, which pays 1 collection and 0 boards, and that is what refreshed
+-the marker.
+-
+ ## REMAINING, IN ORDER
+ 
+ ### 7. F7 SPLIT INTO 7a, 7b, 7c — F7 AS WRITTEN IS REFUTED BY BOTH FREE SEATS
+@@ -493,7 +457,7 @@
+ **1150.63 s over the 10 of 12 lane entries carrying a recorded cost, 14.9240x
+ cheaper by time and 84.6667x by file count**; SymPy and mpmath agree on the sum
+ to 1.12e-10. `lane_record_state` FAILS CLOSED on every route -- absent,
+-unreadable, an exit code other than 0, the wrong commit, or a population that misses a live lane
++unreadable, non-zero exit, wrong commit, or a population that misses a live lane
+ entry. The refusal names the cheap route in its own text.
+ 
+ **P-pass: 3 reversions, each red on the right test.** R1 `validity_refusal`
+@@ -516,7 +480,7 @@
+ 
+ **BUILT: `scripts/does_the_lane_reach_the_run_path_2026-12-11.py`, exit 0.**
+ `fable`'s static route, implemented because it needs no full-collection run;
+-`cc2`'s coverage route is recorded and waits on 1 of those.
++`cc2`'s coverage route is recorded and waits on one.
+ 
+ **★ ITS FIRST VERSION WAS NEAR-VACUOUS AND THE MEASUREMENT SAID SO.** A
+ dotted-import closure reported a first-party closure of **0 modules for 10 of
+@@ -548,7 +512,7 @@
+ wrong proxy for whether it is safe. Use cost to rank candidates and reach to admit
+ them."*
+ 
+-**THE RULE ADOPTED: cost RANKS candidates; REACH ADMITS them. A file with other than 0
++**THE RULE ADOPTED: cost RANKS candidates; REACH ADMITS them. A file with non-zero
+ unique coverage of the run or reporting path is never quarantined, whatever it
+ costs.**
+ 
+@@ -748,7 +712,7 @@
+ 228.2 MiB.** His split is therefore MORE consistent with the project's own stated rule
+ than the floor I set today.
+ 
+-**1 PRECISION ABOUT FIX 2, so nothing here overstates it: the floor is APPLIED TO THE
++**ONE PRECISION ABOUT FIX 2, so nothing here overstates it: the floor is APPLIED TO THE
+ WORKING TREE AND NOT YET COMMITTED** -- `git show HEAD:scripts/chunked_suite_2026-11-30.py`
+ contains `GATE_CEILING_FLOOR_MIB` 0 times, and 0 of 64 records carry the
+ `CEILING RAISED TO ITS FLOOR` line the runner prints whenever the floor binds. So there is

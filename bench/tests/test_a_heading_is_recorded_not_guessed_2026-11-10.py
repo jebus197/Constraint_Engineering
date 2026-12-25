@@ -36,6 +36,8 @@ import sys
 
 import pytest
 
+from _planted_decisions import with_planted
+
 REPO = pathlib.Path(__file__).resolve().parents[2]
 MRB = REPO / "scripts" / "morning_report_build_2026-10-12.py"
 
@@ -359,34 +361,36 @@ class TestNoProseParagraphGoesUnmarked:
             return True                      # an all-caps section label
         return False
 
+    def _walk(self, text: str) -> tuple[list, list]:
+        """(every line that opens a paragraph, those of mine without the marker)."""
+        lines = text.splitlines()
+        first_nb = next((i for i, l in enumerate(lines) if l.strip()), 0)
+        openers = [(i, l) for i, l in enumerate(lines)
+                   if l.strip() and (i == 0 or not lines[i - 1].strip())]
+        return openers, [(i, l.strip()[:70]) for i, l in openers
+                         if not l.startswith("*") and not self._spared(l, i, first_nb)]
+
     def test_every_prose_paragraph_in_the_spoken_file_is_marked(self):
+        """With 3 planted decisions, since 2026-12-24. It read the newest file on disk
+        and wanted more than 20 paragraphs in it, so it failed on the first day when he
+        owed nothing, whose file has 3."""
+        gen, _path = TestEverySpokenGeneratorAppliesTheConvention._decisions_generator()
+        openers, unmarked = self._walk(gen.render(*with_planted(gen), spoken=True))
+        assert len(openers) > 20, f"only {len(openers)} paragraphs; the walk has drifted"
+        assert unmarked == [], (
+            f"{len(unmarked)} prose paragraph(s) carry no marker, so his convention "
+            f"reaches some of my prose and not the rest. This is the state `L = [head]` "
+            f"produced -- the header block in 1 list element, invisible to the per-line "
+            f"walk -- and the file still carried 4 marks, which a 'does it carry any "
+            f"marks' check passes: {unmarked}")
+
+    def test_the_file_he_was_given_is_marked_too(self):
         files = sorted((REPO / "experimental_notes").glob(
             "Decisions_Awaiting_You_*_GENERATED.txt"))
         if not files:
             pytest.skip("no generated spoken decisions file in this checkout")
-        lines = files[-1].read_text(encoding="utf-8").splitlines()
-        first_nb = next((i for i, l in enumerate(lines) if l.strip()), 0)
-        openers, at_start = [], True
-        for i, l in enumerate(lines):
-            if not l.strip():
-                at_start = True
-                continue
-            if at_start:
-                openers.append((i, l))
-            at_start = False
-        assert len(openers) > 20, (
-            f"only {len(openers)} paragraph openers found in "
-            f"{files[-1].name}; this guard's own walk has drifted")
-        unmarked = [(i, l.strip()[:70]) for i, l in openers
-                    if not l.startswith("*")
-                    and not self._spared(l, i, first_nb)]
-        assert unmarked == [], (
-            f"{len(unmarked)} prose paragraph(s) in {files[-1].name} carry no "
-            f"marker, so his convention reaches some of my prose and not the "
-            f"rest. This is the state `L = [head]` produced -- the header "
-            f"block in 1 list element, invisible to the per-line walk -- and "
-            f"the file still carried 4 marks, which a 'does it carry any "
-            f"marks' check passes: {unmarked}")
+        openers, unmarked = self._walk(files[-1].read_text(encoding="utf-8"))
+        assert openers and unmarked == [], f"{files[-1].name}: {unmarked}"
 
     def test_the_header_is_a_list_of_lines_not_one_block(self):
         """The mechanism, pinned directly, because the end-to-end test above

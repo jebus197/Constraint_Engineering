@@ -182,7 +182,7 @@ except ImportError:                                                # pragma: no 
 
 
 def _hil_evidence(cfg, round_idx, gamma_critical, gamma_critical_history,
-                  registry, experiment_start):
+                  registry, experiment_start, *, converged, gamma_side_met):
     """Assemble the B27 evidence for a candidate human-review stop.
 
     ONE builder for BOTH call sites. Duplicating it let the monolithic and
@@ -201,6 +201,8 @@ def _hil_evidence(cfg, round_idx, gamma_critical, gamma_critical_history,
         total_findings=len(getattr(registry, "entries", ()) or ()),
         elapsed_s=max(0.0, time.monotonic() - experiment_start),
         wall_clock_cap_s=float(getattr(cfg, "wall_clock_cap_s", 0) or 0),
+        converged=bool(converged),
+        gamma_side_met=bool(gamma_side_met),
     )
 
 
@@ -229,6 +231,36 @@ def _hil_log_verdict(log, verdict, heading, extra=()):
     log("  ═══════════════════════════════════════════════════\n")
 
 
+def _keep_only_judged_rounds(brain, ckpt_data: Dict[str, Any]) -> int:
+    """How many rounds a carried-on run keeps, with `brain` cut back to exactly those.
+
+    A round is saved twice: in `checkpoint.json` when its seats have answered, and in
+    `runner_state.json` when their answers have been judged. A run stopped in between went on
+    at the NEXT round with the registry of the round BEFORE, so everything found in that round
+    was lost without a word (reproduced 2026-12-23: 6 findings in a whole run, 4 in the same run
+    stopped in round 1 and carried on). Such a round is now run again, and its unused answers
+    are kept in `round_NN_cut_off/`. Any other gap cannot be made good that way, so it refuses.
+    """
+    answered = brain.state.current_round + 1
+    judged = 1 + ckpt_data.get("completed_round",
+                               len(ckpt_data.get("novel_critical_history", [])) - 1)
+    if judged == answered:
+        return answered
+    if judged != answered - 1:
+        raise RuntimeError(
+            f"the seats answered {answered} round(s) but runner_state.json covers {judged}. "
+            f"Refusing to carry on: the findings of the rounds between are in neither. "
+            f"Repair {brain.logs_dir} or start again.")
+    brain.load_checkpoint(keep_rounds=judged)
+    aside = brain.logs_dir / f"round_{judged:02d}_cut_off"
+    aside.mkdir(exist_ok=True)
+    for answer in brain.logs_dir.glob(f"r{judged}_*.json"):
+        answer.replace(aside / answer.name)
+    _log(f"  ROUND {judged} WAS CUT OFF before its answers were judged, so it is run again. "
+         f"The unused answers are kept in {aside.name}/")
+    return judged
+
+
 def _hil_count_mechanical(registry) -> int:
     """How many registry entries carry a mechanical-fault stamp.
 
@@ -239,7 +271,10 @@ def _hil_count_mechanical(registry) -> int:
     MECHANICALLY_BROKEN clause and a false pause is the expensive error.
     """
     try:
-        entries = list(getattr(registry, "entries", ()) or ())
+        # The live registry keeps its entries in a dictionary, keyed by finding: iterating
+        # that gives the keys, so this counted 0 faults in every real run until 2026-12-23.
+        entries = getattr(registry, "entries", ()) or ()
+        entries = list(entries.values() if isinstance(entries, dict) else entries)
     except Exception:                                              # noqa: BLE001
         return 0
     n = 0
@@ -1703,6 +1738,10 @@ def live_seat_count(round_idx: int, counts_per_model: dict | None) -> int:
     A seat with no entry for the round, or a `None` at that position, did not
     answer. 0 is returned rather than guessed at, and `required_quiet_run`
     treats 0 as the STRICTEST case.
+
+    ★ PASS ONLY THE SEATS THAT ANSWERED (2026-12-24). The round loop writes a 0
+    for a seat that said nothing, since the readers of the series want whole
+    numbers, so given the whole mapping this counts every known seat.
     """
     if not isinstance(counts_per_model, dict) or round_idx < 0:
         return 0
@@ -2422,6 +2461,11 @@ class RunnerConfig:
     # Resume with --resume to continue.  This enables the collaborative
     # test-discover-analyse-fix-fold cycle between the operator and CC.
     hil_review: bool = False
+    # The founder-supplied elements of the interaction specification
+    # (`hil_review_trigger.INTERACTION_ELEMENTS`), keyed by element name. Empty
+    # by default; an element nobody supplied is recorded as MISSING at a pause,
+    # never invented. 2026-12-09, seat `fable`, joint round.
+    hil_interaction: Dict[str, Any] = field(default_factory=dict)
 
     # ── Experimental factor switches (Exp 52 2x2 factorial, 2026-07-29) ──
     #
@@ -4158,8 +4202,18 @@ class FindingRegistry:
                 out.append(cid)
         return sorted(out)
 
-    def blocking_entry_ids(self, current_round: Optional[int] = None) -> List[str]:
+    def blocking_entry_ids(self, current_round: Optional[int] = None,
+                           _released_on_rk_proof: Optional[List[str]] = None
+                           ) -> List[str]:
         """A4 fail-safe signal: UNCONFIRMED candidates no tool has resolved.
+
+        `_released_on_rk_proof` is an OUT-PARAMETER for the paired reader
+        `released_on_rk_proof` (entry B143, part P3, 2026-12-12). When a list is
+        passed, every id released by the sub-critical R_k-proof branch AND by
+        nothing else is appended to it. It defaults to None, so every existing
+        caller -- and there are many -- is unaffected, and it carries 0 weight on
+        the returned blocker set. Fed from inside the gate's own loop on purpose:
+        a record computed separately is a record that can disagree with the gate.
 
         THE SEVERITY RULE IS NOT `severity >= CRITICAL_SEVERITY_THRESHOLD`, and
         this paragraph replaces a claim that said it was -- stale from
@@ -4462,13 +4516,61 @@ class FindingRegistry:
             # this door. Every reporting read still shows the asserted number,
             # so a reader can always see both.
             _sev = effective_severity(e)
-            if _sev < CRITICAL_SEVERITY_THRESHOLD and severity_is_proven(e):
-                continue
+            #: HOISTED above the release branch on 2026-12-12 so the SAME loop can
+            #: feed the paired reader. Both reads are pure, so the decision below
+            #: is byte-for-byte what it was -- verified over all 67 archived
+            #: registries, blocker set identical.
             _fc = (e.get("falsifier_code") or "").strip()
             _fv = (e.get("falsifier_verdict") or "").strip().upper()
-            if (not _fc) or _fv not in _FALSIFIER_RESOLVED_VERDICTS:
+            _unresolved = (not _fc) or _fv not in _FALSIFIER_RESOLVED_VERDICTS
+            if _sev < CRITICAL_SEVERITY_THRESHOLD and rk_arithmetic_reproduces(e):
+                # ★ B143 PART P3, 2026-12-12, from the `fable` seat and ADOPTED
+                # AFTER TESTING. THE DECISION IS UNCHANGED; IT IS NOW NAMED.
+                # What reproduced is this entry's R_k -- the residual-risk
+                # recursion -- and NOT the severity compared with the cut on the
+                # same line. The appendix calls R_k an independent dimension
+                # measuring validity (:420) and puts severity on the consequence
+                # side (:1479). When the falsifier is UNRESOLVED this `continue`
+                # is the only thing releasing the entry, so it is handed to the
+                # paired reader `released_on_rk_proof` -- same loop, same
+                # predicate, so the record cannot drift from the gate.
+                if _unresolved and _released_on_rk_proof is not None:
+                    _released_on_rk_proof.append(_cid)
+                continue
+            if _unresolved:
                 blocking.append(_cid)
         return blocking
+
+    def released_on_rk_proof(self, current_round: Optional[int] = None) -> List[str]:
+        """Ids released from the blocker set by the R_k proof and by nothing else.
+
+        ★ THE PAIRED RECORD for the sub-critical release in `blocking_entry_ids`
+        (entry B143 THE APPENDIX'S SEVERITY FORMULA CANNOT BE COMPUTED, part P3).
+        Written by the `fable` seat in the free round of 2026-12-12 and adopted
+        here after its own measurement was reproduced against this tree.
+
+        Each id returned is UNCONFIRMED, carries no resolved falsifier, and is
+        not blocking ONLY because its asserted severity sits below the cut AND
+        `rk_arithmetic_reproduces` holds. That predicate checks the arithmetic of
+        the residual-risk figure R_k and reads 0 severity fields. So these are
+        exactly the entries whose release rests on a model-asserted severity that
+        no tool has checked.
+
+        WHY IT EXISTS RATHER THAN A GATE CHANGE. Repointing the proof at the
+        severity (recommendation R1) was REJECTED by both free seats and by
+        measurement: it yields the same blocker set as deleting the release
+        outright. Removing the conjunct instead frees 105 of 208 reachable
+        entries, 0.504808, Wilson [0.437393, 0.572048]. So the door keeps its
+        behaviour and the gap becomes VISIBLE instead of silent -- which is the
+        founder's own consequence ordering, where a silent omission outranks a
+        visible over-report.
+
+        Computed by the SAME loop as the gate, through its out-parameter.
+        A pure reader: it carries 0 weight on any gate.
+        """
+        released: List[str] = []
+        self.blocking_entry_ids(current_round, _released_on_rk_proof=released)
+        return sorted(released)
     def unverified_critical_count(self, current_round: Optional[int] = None) -> int:
         """The number of entries blocking release. A thin wrapper, deliberately.
 
@@ -6499,7 +6601,11 @@ DISC_TRIPWIRE_BODY = (
 DISC_PASSED = "DISCRIMINATES"                  # quiet on the corrected copy
 DISC_FAILED = "NO_DISCRIMINATION"              # fired on the corrected copy
 DISC_ERROR = "INDETERMINATE_ERROR"             # crashed on the corrected copy
-DISC_NOT_INTERCEPTED = "INDETERMINATE_NOT_INTERCEPTED"   # never read the target
+#: ★ CORRECTED 2026-12-09. This comment read "never read the target", which
+#: attributes an APPARATUS limitation to the FALSIFIER and is the misreading
+#: that makes pf:656ef00432e2 frightening. What the outcome means is that
+#: the CONTROL did not intercept a read; this does NOT mean the falsifier read nothing -- measured 2026-12-09, 36 of 36 parseable falsifiers in severity_bounds_validation_20261102T004713Z DO read a file, Wilson [0.903581, 1.000000]. Producer: scripts/do_the_falsifiers_read_their_target_2026-12-09.py.
+DISC_NOT_INTERCEPTED = "INDETERMINATE_NOT_INTERCEPTED"   # the CONTROL did not intercept a read
 DISC_NONDETERMINISTIC = "INDETERMINATE_NONDETERMINISTIC"  # unstable output
 DISC_BASELINE = "INDETERMINATE_BASELINE"       # apparatus not faithful
 DISC_COPY_UNCHANGED = "INDETERMINATE_COPY_UNCHANGED"  # nothing was corrected
@@ -6549,6 +6655,13 @@ DISC_INDETERMINATE = frozenset({
 def _disc_sha(text: str) -> str:
     import hashlib as _hashlib
     return _hashlib.sha256((text or "").encode("utf-8", "replace")).hexdigest()[:16]
+
+
+def _disc_code_sha() -> str:
+    """The code that computes a control's outcome: this file and the falsifier runner."""
+    here = Path(__file__)
+    return _disc_sha("".join(p.read_text(encoding="utf-8", errors="replace")
+                             for p in (here, here.with_name("falsifier_verify.py"))))
 
 
 #: Never mirrored at the OVERLAY ROOT. `.git` is the whole answer key.
@@ -6795,7 +6908,40 @@ def _build_discrimination_overlay(repo_root: Path, target_rel: str,
     leaf.write_text(content, encoding="utf-8")
     if leaf.is_symlink() or leaf.read_text(encoding="utf-8") != content:  # pragma: no cover
         raise RuntimeError("discrimination control: overlay leaf did not take")
+    # THE COPY THE MODELS REVIEW IS OUTSIDE THE PROJECT, so it needs its own stand-in
+    # here (ticket pf:e747a68642d8). `_apply_back_setup` has staged that copy under
+    # STAGED_TARGET_ROOT since 2026-10-15 and every falsifier is handed that path, which
+    # no overlay contained. Over the 4 archived runs made since then the control returned
+    # INDETERMINATE_NOT_INTERCEPTED for 66 of the 68 falsifiers that name it, and reached
+    # a conclusion on 0. `_retarget_falsifier` points the staged path at these files.
+    for run_name in _staged_run_folders(parts[-1]):
+        twin = root / _STAGED_MIRROR / run_name / parts[-1]
+        twin.parent.mkdir(parents=True, exist_ok=True)
+        twin.write_text(content, encoding="utf-8")
     return root
+
+
+#: Where an overlay keeps its stand-in for the staged review copies.
+_STAGED_MIRROR = "CDSFL_review_targets"
+
+
+def _staged_root() -> str:
+    """The folder outside the project that holds the copies under review, or ""."""
+    try:
+        from bench.falsifier_verify import STAGED_TARGET_ROOT
+    except ImportError:                                   # pragma: no cover
+        from falsifier_verify import STAGED_TARGET_ROOT   # type: ignore
+    return str(STAGED_TARGET_ROOT or "")
+
+
+def _staged_run_folders(name: str) -> List[str]:
+    """The runs that have staged a file called `name`. Read from disk rather than from
+    this module's own state, because `execution_based_matcher` loads a second copy of it."""
+    try:
+        return sorted(d.name for d in Path(_staged_root() or os.devnull).iterdir()
+                      if (d / name).is_file())
+    except OSError:
+        return []
 
 
 def _retarget_falsifier(code: str, repo_root: Path, overlay_root: Path) -> Tuple[str, int]:
@@ -6845,6 +6991,13 @@ def _retarget_falsifier(code: str, repo_root: Path, overlay_root: Path) -> Tuple
         if stale == str(overlay_root) or stale == real:
             continue
         added, text = _substitute_root(text, stale, str(overlay_root))
+        n += added
+    # The staged review copy: the same literal swap, onto the stand-in that
+    # `_build_discrimination_overlay` wrote. Only the folder is swapped, so a path a
+    # falsifier writes in 2 pieces is redirected too (18 of 76 archived ones do).
+    twin = Path(overlay_root) / _STAGED_MIRROR
+    if twin.is_dir():
+        added, text = _substitute_root(text, _staged_root(), str(twin))
         n += added
     return text, n
 
@@ -7843,7 +7996,7 @@ def _apply_discrimination_control(
     corrected = entry.get("corrected_copy") or ""
     if not corrected.strip():
         if tally is not None:
-            tally["no_control"] = tally.get("no_control", 0) + 1
+            tally[DISC_ABSENT] = tally.get(DISC_ABSENT, 0) + 1
         return DISC_ABSENT
     # THE REACH BOUND IS REAL AND THE FIX FOR IT IS NOT INLINE. MEASURED TWICE,
     # 2026-10-03, and the second measurement overturned the first.
@@ -7881,7 +8034,9 @@ def _apply_discrimination_control(
     # executions and cannot change its own answer. The target belongs in the key
     # because `apply_fixes_back_enabled` rewrites the reviewed target between
     # rounds — a cache keyed on the falsifier alone would answer a question
-    # about a file that no longer exists.
+    # about a file that no longer exists. The code belongs in it because a run that
+    # carries on after a repair to the control would otherwise keep every answer the
+    # faulty control gave (free panel, 2026-12-23).
     target_rel = (getattr(cfg, "test_article", "") or "") if cfg else ""
     try:
         target_sha = _disc_sha(
@@ -7893,6 +8048,7 @@ def _apply_discrimination_control(
     fresh = not (prior.get("falsifier_sha") == _disc_sha(fcode)
                  and prior.get("corrected_sha") == _disc_sha(corrected)
                  and prior.get("target_sha") == target_sha
+                 and prior.get("code_sha") == _disc_code_sha()
                  and prior.get("outcome"))
 
     if fresh:
@@ -7914,6 +8070,7 @@ def _apply_discrimination_control(
                    "retarget_substitutions": 0, "target": ""}
         rec["round"] = round_idx
         rec["target_sha"] = target_sha
+        rec["code_sha"] = _disc_code_sha()
         entry["discrimination"] = rec
         _record_computed_evidence(
             entry, kind=f"discrimination_control:{rec['outcome']}",
@@ -8284,8 +8441,45 @@ def apply_falsifier_verdicts(
         # NO_CONTROL case. "0 corrected copies supplied" is the reading that
         # tells a human the control is silent rather than passing, and a silent
         # control that looks like a passing one is this project's house defect.
-        _log("  discrimination control: " + ", ".join(
+        # ★ THE DETERMINATE/INDETERMINATE SPLIT, ADDED 2026-12-09 -- pf:573681c2b46f.
+        # The per-outcome breakdown was already printed, and that is NOT the same
+        # as saying how many controls actually DECIDED anything: a reader had to
+        # know for themselves which outcome names count as determinate. In run
+        # severity_bounds_validation_20261102T004713Z, 9 of 9 outcomes were
+        # indeterminate and 0 determinate, yet 9 per-finding lines appeared and
+        # could reasonably be read as 9 controls having run. Each line does say
+        # "CONFIRMED stands, flagged for a human", so nothing is lost and the
+        # apparatus names its own limit -- the design working. What was missing is
+        # the AGGREGATE, which is the only form in which "this control provided no
+        # discrimination evidence at all" can be seen at a glance.
+        _disc_det = sum(v for k, v in disc_tally.items()
+                        if k in (DISC_PASSED, DISC_FAILED))
+        _disc_ind = sum(v for k, v in disc_tally.items()
+                        if str(k).startswith("INDETERMINATE"))
+        _disc_none = sum(v for k, v in disc_tally.items() if k == DISC_ABSENT)
+        _disc_tot = sum(disc_tally.values())
+        # THE 3 BINS ARE NOT EXHAUSTIVE BY CONSTRUCTION, 2026-12-09, seat `fable`:
+        # `DISC_INVARIANT` neither starts with INDETERMINATE nor equals
+        # `DISC_ABSENT`, and any outcome name added later may not either. A
+        # residual that is not printed makes the line fail to add up silently.
+        _disc_other = _disc_tot - _disc_det - _disc_ind - _disc_none
+        if _disc_other:
+            _log(f"  discrimination control: {_disc_other} outcome(s) fall in NONE "
+                 f"of determinate / indeterminate / no-control and are counted "
+                 f"in the total only -- see the breakdown")
+        _log(f"  discrimination control: {_disc_det} of {_disc_tot} DETERMINATE"
+             f" ({disc_tally.get(DISC_PASSED, 0)} discriminate,"
+             f" {disc_tally.get(DISC_FAILED, 0)} no-discrimination),"
+             f" {_disc_ind} indeterminate, {_disc_none} with no control supplied")
+        _log("    breakdown: " + ", ".join(
             f"{k}={v}" for k, v in sorted(disc_tally.items())))
+        if _disc_tot and not _disc_det:
+            _log("  ★ THE DISCRIMINATION CONTROL PROVIDED NO DISCRIMINATION "
+                 "EVIDENCE: 0 of "
+                 f"{_disc_tot} outcomes were determinate. Every CONFIRMED above "
+                 "stands and is flagged for a human, so no finding is lost -- but "
+                 "the per-finding control lines must NOT be read as controls that "
+                 "ran and passed. pf:573681c2b46f.")
 
 
 # ── Routing: capability-aware falsifier routing (2026-06-07, gated; renamed from
@@ -9760,8 +9954,43 @@ def _post_convergence_sweep(registry, exp_config, cfg, round_idx, repo_root=None
                 # Unproven is therefore treated as critical is treated -- the
                 # reasoning is RECORDED for the human, the finding is not retired,
                 # and nothing is deleted.
+                # ★ AND PROSE MAY NOT REVERSE A TOOL'S CONFIRMATION (2026-12-13,
+                # panel round `the_unreconciled_count_and_item9_2026-12-13`, seat
+                # `fable`, found while reconciling what this door retires on the
+                # R_k licence). The 2 conjuncts below ask whether the SEVERITY may
+                # buy the closure. Neither asks what a tool has already said, and
+                # CONFIRMED is not in `_TERMINAL` at this scope, so a finding whose
+                # falsifier RAN AND DEMONSTRATED THE DEFECT was retired to REFUTED
+                # by 1 line of model prose -- and `registry.resolve` logged the
+                # transition with its default `adjudicator="tool"`, although no
+                # tool runs at this door.
+                #
+                # MEASURED, NOT ARGUED. Over the 67 distinct archived registries,
+                # 2 of the 38 prose retirements made on the R_k licence carry
+                # `falsifier_verdict` CONFIRMED and `verified` True -- 0.052632,
+                # Wilson [0.014554, 0.172855]: C0036 in
+                # commissioning_arm1_panel_20260929T194414Z and C0016 in
+                # free_run2_severity_spec_20261015T073418Z, each
+                # CONFIRMED -> CONTESTED -> CONFIRMED by a tool and then REFUTED
+                # here. Driven end to end through this function by
+                # scripts/panel_falsifiers/a_tool_confirmed_finding_is_withdrawn_on_prose_2026-12-13.py,
+                # which also shows the same-reply form: branch (a) guards on
+                # `cid in _handled` and this branch did not, so 1 finding was
+                # counted cleared AND withdrawn.
+                #
+                # STRICTER ONLY, AND AFTER THE VERDICT. It retires FEWER findings
+                # and can move no convergence outcome; the reasoning is still
+                # RECORDED for the human by the branch below, exactly as it is
+                # for a critical. `falsifier_verdict` is the field branch (a)
+                # itself writes on a CONFIRMED re-verification, so 1 conjunct
+                # covers both the cross-round and the same-reply case.
+                # Guarded by
+                # bench/tests/test_the_blocker_set_has_one_predicate_2026-10-17.py
+                _tool_confirmed = (
+                    (e.get("falsifier_verdict") or "").strip().upper() == "CONFIRMED")
                 if (float(e.get("severity") or 0.0) >= CRITICAL_SEVERITY_THRESHOLD
-                        or not severity_is_proven(e)):
+                        or not severity_is_proven(e)
+                        or _tool_confirmed):
                     # Same ruling. A reasoned withdrawal may not RETIRE a critical,
                     # but the reasoning is evidence a human should see rather than
                     # something the machine swallows without trace.
@@ -10267,6 +10496,102 @@ def build_irreducible_queue_alarm(
         "notify": notify,
         "evidence": evidence,
     }
+
+
+def _floats_to_strings(obj: Any) -> Any:
+    """A record as its JSON file holds it, with every float as text.
+
+    Floats have platform-dependent repr; stringify for deterministic Merkle hashing
+    (original spec, run_exp37_evidence.py). Through JSON first, since 2026-12-24: until
+    then a PAIR kept its float. The record of a scored repair holds (True, 0.0) since
+    2026-09-07, and no run on program code after that day could be sealed, 8 of 8.
+    """
+    def text(x: Any) -> Any:
+        if isinstance(x, float):
+            return f"{x:.6g}"
+        if isinstance(x, dict):
+            return {k: text(v) for k, v in x.items()}
+        if isinstance(x, list):
+            return [text(v) for v in x]
+        return x
+    return text(json.loads(json.dumps(obj, default=str)))
+
+
+def _save_runner_state(path, state: dict) -> None:
+    """Atomic write to prevent corruption on interrupt."""
+    tmp = path.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(state, indent=2, default=str), encoding="utf-8")
+    tmp.replace(path)
+
+
+def _hil_interaction_at_pause(cfg, verdict, round_idx) -> dict:
+    """The interaction record a pause emits, from what the run was actually told.
+
+    ★ THE CALLER `interaction_record` DID NOT HAVE, 2026-12-09, seat `fable`,
+    joint round. `bench/hil_review_trigger.py:interaction_record` was reached by
+    its own test and by nothing else, so the specification's section on what a
+    pause must emit described a record no pause emitted. Both pause sites in
+    `run_experiment` now call this.
+
+    The elements come from `cfg.hil_interaction` and NOTHING IS INVENTED: the 1
+    derivation is `which_target_to_use` from `cfg.test_article`, which is a fact
+    of the run, and it is made only when the caller named neither alternative.
+    Purpose, onboarding and register have no other source, so a run that was not
+    told them records MISSING -- which is the specification working.
+    """
+    elements = dict(getattr(cfg, "hil_interaction", None) or {})
+    if not elements.get("which_target_to_use") and not elements.get(
+            "nature_of_the_experiment_when_no_target"):
+        target = getattr(cfg, "test_article", "") or ""
+        if target:
+            elements["which_target_to_use"] = str(target)
+    return _hil_trigger.interaction_record(verdict, round_idx, elements)
+
+
+def count_side_earliest_close(novel_critical_history, k: int):
+    """The earliest 1-based round at which K consecutive ZERO-new-critical rounds
+    close, or None if the count side never closed. PURE, and it decides nothing.
+
+    ★ WHY IT EXISTS SEPARATELY, 2026-12-09. `qs:e85f3d2e1c13` asks whether the
+    state gate may stop a run while the two-sided gate's COUNT side never closed.
+    In run `severity_bounds_validation_20261102T004713Z` the series was
+    [2, 1, 0, 0, 1, 0], so the count side never closed at any round -- NumPy and
+    z3 agreed the earliest such round is None -- and the run nevertheless stopped
+    at round 5 on STATE_CONVERGED, whose `max_novel_findings` tolerance of 2
+    admits novel=1 as a met condition. 2 enabled criteria disagreed and the more
+    permissive one decided, SILENTLY.
+
+    ★ THIS DOES NOT CHANGE THE DECISION, AND THAT IS DELIBERATE. Whether a run
+    may declare convergence on the state gate while the count side is open is a
+    change to what CONVERGENCE MEANS in CDSFL, which is the founder's 4th
+    human-in-the-loop category and HIS ruling, not mine. The state gate NOT
+    requiring a zero count is also a long-standing documented property --
+    `bench/convergence_location.py` records it in as many words and tabulates 3
+    of 6 completed runs closing that way. So the semantics are left exactly as
+    they are.
+
+    WHAT IS MINE IS THE INTERPRETABILITY, which is the half that makes this a
+    B20 blocker: a reader of the B20 artefact must be able to SEE that 2 criteria
+    disagreed, rather than meeting the word CONVERGED and nothing else. The
+    caller logs and records this; the run stops where it always would have.
+    """
+    try:
+        k = int(k)
+    except (TypeError, ValueError):
+        return None
+    if k <= 0:
+        return None
+    series = list(novel_critical_history or [])
+    run = 0
+    for i, v in enumerate(series, start=1):
+        try:
+            zero = int(v) == 0
+        except (TypeError, ValueError):
+            zero = False
+        run = run + 1 if zero else 0
+        if run >= k:
+            return i
+    return None
 
 
 def _check_gamma_alt_convergence(
@@ -10928,14 +11253,63 @@ def severity_proof_status(entry: dict) -> str:
     return (proof.get("status") or "ABSENT").strip().upper()
 
 
-def severity_is_proven(entry: dict) -> bool:
+def rk_arithmetic_reproduces(entry: dict) -> bool:
     """True when the model's stated R_k reproduces from its own stated inputs.
+
+    ★ THIS IS AN EVIDENCE-OF-EFFORT FILTER, NOT A SEVERITY PROOF. Named for what
+    it computes on 2026-12-12, entry B143 THE APPENDIX'S SEVERITY FORMULA CANNOT
+    BE COMPUTED, part P1, after a free panel round (`cc2` and `fable`, both ADOPT).
+
+    WHAT IT ACTUALLY TESTS. `bench/reference_runner.py:_validate_rk_computation`
+    recomputes `R_k` -- the residual-risk recursion -- from `R_old`, `q`, `S_k` and
+    `nu_eff`, and reads **0** severity fields (verified by AST, not by grep). So the
+    property is: the model produced a corroboration block whose arithmetic
+    reproduces. That is real and tool-checked, and it is EFFORT, not consequence.
+
+    WHY THE OLD NAME WAS WRONG. `docs/MATHEMATICAL_APPENDIX.md:420` states
+    *"R_k measures validity. These three are independent dimensions."*, and the
+    settled definition at `:1479` is the ordered pair
+    `severity_d(f) = ( c_d(f) , credence(f) )` -- `R_k` is NEITHER coordinate.
+    0 directives couple severity to `R_k`. The founder named the conflation
+    himself on 2026-12-12, asking whether residual risk and severity had been run
+    together; they had been, here, under this name.
+
+    WHY THE PROOF IS NOT REPOINTED AT THE SEVERITY (recommendation R1, REJECTED).
+    Requiring `|severity - R_k| <= 0.05` demands that 2 different KINDS of quantity
+    coincide numerically. Measured over the 67 distinct archived registries
+    (3,170 entries, 10 byte-identical copies excluded) by CALLING
+    `FindingRegistry.blocking_entry_ids` under each variant: the repointed
+    predicate yields **the same blocker set as deleting the sub-critical release
+    outright**, in every registry -- 181 blockers against 181, 11 entries gained
+    and 0 lost. It is not a tightening of this door; it is this door's removal,
+    which the comment at the SITE A call site records the founder rejecting. And
+    the equality is an artefact of the tolerance: at 0.05 it equals deletion, at
+    0.35 it is a no-op. 0.05 is the WARN rounding tolerance of a DIFFERENT check.
+
+    THE CONJUNCT STAYS (part P2), AND THAT IS MEASURED RATHER THAN PREFERRED.
+    Removing it while keeping the release frees **105 of 208** entries that can
+    reach it, 0.504808, Wilson [0.437393, 0.572048], and takes 10 of 23 blocked
+    runs to 0 blockers. An unproven severity may never make the gate LOOSER.
 
     WARN is accepted alongside PASS: WARN is a rounding-scale discrepancy
     (tolerance 0.05), which is a model writing 3 significant figures, not a model
     asserting a number it did not compute.
     """
     return severity_proof_status(entry) in _RK_PROOF_ACCEPTED
+
+
+def severity_is_proven(entry: dict) -> bool:
+    """DEPRECATED NAME for `rk_arithmetic_reproduces`. Behaviour is identical.
+
+    ★ KEPT AS A REAL DELEGATING FUNCTION, NOT REMOVED AND NOT AN ASSIGNMENT.
+    `severity_is_proven` is named in 10 live files -- the runner, the simulated
+    runner and 8 guards -- and renaming in place would break every one. The
+    `additive-standard` forbids the removal; its symmetric form forbids an
+    addition nothing reaches, so the NEW name holds the body and is on the live
+    path while this one delegates. Both names answer the same question; only one
+    of them says what the question is.
+    """
+    return rk_arithmetic_reproduces(entry)
 
 
 #: Is the appendix's section 7.7 severity specification DECIDING, or merely
@@ -13295,6 +13669,76 @@ class _FindingView:
             e.get("proposed_fix") or e.get("fix") or e.get("fix_text") or "")
 
 
+#: ★ THE APPLY-BACK EXEC TIMEOUT, NAMED ONCE. Added 2026-12-13, fix-list item 23
+#: (F18 — B20's test command runs the whole test directory under a 300 s timeout).
+#: It replaces 2 bare `timeout=300` literals at the baseline and candidate exec
+#: sites, which is the same defect B191 recorded for the 4 bare `0.7` severity
+#: literals: moving the value would have left the duplicates behind.
+APPLY_BACK_EXEC_TIMEOUT_S = 300.0
+
+#: The cheapest TRUE lower bound on the unscoped suite's wall-clock, taken from
+#: the project's own 2 committed figures and deliberately the SMALLER of them:
+#: 11273.03 s last measured for `pytest bench/tests/`, against 1016 guard files
+#: x 16.884 s = 17154 s from the per-turn suite line. Using the smaller means the
+#: refusal below fires only when even the most generous estimate cannot fit, so
+#: it cannot be accused of refusing a command that might have finished.
+UNSCOPED_SUITE_FLOOR_S = 11273.03
+
+
+def apply_back_command_fits_timeout(test_cmd: str,
+                                    timeout_s: float = None) -> Tuple[bool, str]:
+    """Can `test_cmd` possibly finish inside the exec timeout? (ok, why)
+
+    ★ WHY A PRE-FLIGHT RATHER THAN A BIGGER TIMEOUT OR A SMALLER COMMAND.
+    `bench/b20_configs/b20_dry_run_arm.json` sets
+    `test_cmd = "python3 -m pytest bench/tests/ -q --tb=line"` -- the WHOLE
+    directory -- and `_apply_back_gate` runs it TWICE, once for the baseline and
+    once for the candidate. At the floor above that is 22546.06 s against 600 s
+    of allowance: over by 37.576767x per leg, agreed on NumPy, mpmath and SymPy,
+    with z3 returning unsat for completing inside it.
+
+    WHAT WAS ACTUALLY WRONG, stated more narrowly than the fix-list entry did.
+    The entry says the timeout is caught and returned as a refusal rather than a
+    crash, which is true, and it says that makes the failure silent, which
+    overstates it: the returned detail DOES carry `TimeoutExpired`. The real
+    defect is that a configuration which can NEVER pass is accepted, discovered
+    600 s later, and reported with the same `False` a genuine regression returns
+    -- so an apply-back that never promoted anything would read as a working
+    gate with nothing to promote. That is the uninterpretable outcome, and it is
+    checkable BEFORE the first subprocess starts.
+
+    WHAT THIS DOES NOT DECIDE, on purpose. It does NOT choose a narrower command
+    for the gate. `_apply_back_gate`'s own docstring calls it the "full canonical
+    suite" gate, and substituting a scoped run for the suite inside a gate is the
+    board-is-not-the-suite alias his 2026-12-09 ruling refuses by name. What
+    command B20's apply-back gate SHOULD run is a separate question and is
+    recorded as one; this only stops the run spending 600 s to learn that the
+    configured answer cannot work.
+    """
+    import re as _re
+    t = float(APPLY_BACK_EXEC_TIMEOUT_S if timeout_s is None else timeout_s)
+    cmd = (test_cmd or "").strip()
+    if not cmd:
+        return True, "no test command: the gate's own no-command path applies"
+    #: UNSCOPED means the command names the test DIRECTORY rather than files
+    #: inside it. Matched on a path ending in a separator or on the bare
+    #: directory token, because `bench/tests/test_one.py` is scoped and
+    #: `bench/tests/` is not -- a prefix is not an identity.
+    unscoped = bool(_re.search(r"(?:^|\s)bench/tests/?(?:\s|$)", cmd))
+    if unscoped and UNSCOPED_SUITE_FLOOR_S > t:
+        over = UNSCOPED_SUITE_FLOOR_S / t
+        return False, (
+            f"gate_config:UNSCOPED_SUITE_CANNOT_FIT: test_cmd runs the whole "
+            f"test directory, whose cheapest committed estimate is "
+            f"{UNSCOPED_SUITE_FLOOR_S:.2f} s, against a {t:.0f} s timeout -- "
+            f"over by {over:.6f}x PER LEG, and this gate runs 2 legs. Every "
+            f"promotion attempt would spend {2 * t:.0f} s and then refuse, and "
+            f"that refusal is indistinguishable from finding no regression. "
+            f"Scope the command to the files the target affects, or raise the "
+            f"timeout deliberately above the suite's cost. Fix-list item 23.")
+    return True, f"the command may fit inside {t:.0f} s"
+
+
 def _apply_back_gate(candidate_source: str, rel_target: str,
                      test_cmd: str, finding: Optional[Dict[str, Any]] = None,
                      domain: str = "") -> Tuple[bool, str]:
@@ -13435,7 +13879,11 @@ def _apply_back_gate(candidate_source: str, rel_target: str,
                 sys.path.insert(0, str(REPO_ROOT / "bench"))
                 import fix_efficacy as _fe
                 _probe = _fe.probe(dict(finding or {}), str(rel_target))
-                _verdict = getattr(_probe, "verdict", None)
+                # `outcome` IS THE FIELD THE PROBE HAS. This read `getattr(_probe,
+                # "verdict", None)` until 2026-12-23: `FixEfficacyResult` has no
+                # `verdict`, so every real cure was refused as INDETERMINATE while the
+                # tests passed on stand-ins that did carry the invented name.
+                _verdict = _probe.outcome
                 # THE SENTINEL IS `FIX_CURES`, AND THE FIRST VERSION OF THIS
                 # BRANCH GOT IT WRONG. It read `getattr(_fe, "CURED", "CURED")`
                 # and `fix_efficacy` defines no `CURED`, so the fallback literal
@@ -13579,13 +14027,23 @@ def _apply_back_gate(candidate_source: str, rel_target: str,
         # counts collection ERRORs alongside FAILEDs -- a lesson of 2026-08-23,
         # where matching only FAILED returned an empty set for a patch that broke
         # every test in the repository and the empty set read as "nothing went red".
+        #: ★ FEASIBILITY BEFORE EXECUTION. Fix-list item 23, added 2026-12-13.
+        #: Checked HERE rather than at config load because this is the only
+        #: place that knows both the command and the timeout, and a check that
+        #: does not see both cannot compare them. Returns a `gate_config:`
+        #: prefix so it can never be read as a `gate_exec:` result -- a
+        #: configuration that cannot work and a candidate that broke something
+        #: are different facts and must not share a label.
+        _fits, _fits_why = apply_back_command_fits_timeout(test_cmd)
+        if not _fits:
+            return False, _fits_why
         base_key = (rel_target, test_cmd)
         baseline = _APPLY_BACK_BASELINE.get(base_key)
         if baseline is None:
             try:
                 b = subprocess.run(
                     shlex.split(test_cmd), capture_output=True, text=True,
-                    cwd=str(sb), timeout=300,
+                    cwd=str(sb), timeout=APPLY_BACK_EXEC_TIMEOUT_S,
                     env={**_seat_environment(), "PYTHONDONTWRITEBYTECODE": "1"},
                 )
             except (subprocess.TimeoutExpired, Exception) as e:
@@ -13608,7 +14066,7 @@ def _apply_back_gate(candidate_source: str, rel_target: str,
         try:
             r = subprocess.run(
                 shlex.split(test_cmd), capture_output=True, text=True,
-                cwd=str(sb), timeout=300,
+                cwd=str(sb), timeout=APPLY_BACK_EXEC_TIMEOUT_S,
                 # Secrets out and the Wolfram gate first, 2026-09-17: this runs a
                 # MODEL-PROPOSED source under pytest. Measured before the change:
                 # scripts/gate_environment_secrets_2026-09-17.py, 11 of 11 selections
@@ -18850,6 +19308,47 @@ def run_preflight(
         _log("  PREFLIGHT REFUSED: the last full-suite record is not green. "
              "Set RUNNER_SUITE_UNCHECKED=1 to dispatch anyway.")
         return False
+    # ★ VALIDITY IS NOT SPEND, AND THE PAID-SEAT COUNT CANNOT DECIDE IT.
+    # `suite_record.gate` above protects MONEY and deliberately EXEMPTS a round
+    # with 0 paid seats -- correct, and documented there with its reason. But a
+    # free-seat experiment on a broken harness yields a result that must be
+    # discarded whether or not it cost anything, so the exemption cannot stand in
+    # for a validity check. `cc2`, free panel round 2026-12-08, rated CRITICAL:
+    # a dry run of `claude_cli` seats passes `paid_seats=0` and the gate returns
+    # without refusing even on a RED or MISSING record. Ticket pf:ece1a1e95b37.
+    #
+    # THERE IS NO OVERRIDE HERE, DELIBERATELY. `RUNNER_SUITE_UNCHECKED` governs
+    # the SPEND gate above and is forbidden by his standing instruction; giving
+    # validity its own escape would recreate the hole under a new name. The way
+    # past this refusal is a green record, which is what the milestone board
+    # before an experiment is for.
+    #
+    # IT DOES NOT RECREATE THE 2026-09-20 DEADLOCK. That deadlock was a red
+    # suite blocking the free REVIEW that clears it; a review reaches the gate
+    # through `bench/confer_maths_panel_2026-09-05.py`, not through this
+    # preflight, so refusing an EXPERIMENT leaves the route that fixes the
+    # redness open.
+    #: ★ NOT `if _paid and ...` -- CAUGHT 2026-12-09 BY THE MUTATION
+    #: HARNESS'S ANCHOR CHECK, which reported this mutation UNRESOLVED
+    #: because the live code was ALREADY IN THE MUTATED STATE. The 20
+    #: lines of comment directly above say "THE PAID-SEAT COUNT CANNOT
+    #: DECIDE IT", and the condition consulted it anyway; the log line
+    #: directly below says the refusal "does NOT depend on the paid-seat
+    #: count" while the guard it reports on did. A dry run of claude_cli
+    #: seats passes 0 paid seats, so `_paid` was falsy and the refusal
+    #: never fired -- which is EXACTLY cc2's CRITICAL finding
+    #: (pf:ece1a1e95b37), reintroduced one line under its own repair.
+    #: B20's dry-run arm is a 0-paid-seat run by construction, so this
+    #: would have let it start on the RED record live today.
+    #: ★ THE SAME PREDICATE AS EVERY OTHER ENTRY, 2026-12-23. This asked
+    #: `validity_state`, which knows only the suite record and nothing of the
+    #: quarantine lane, so the ordinary start was weaker than a resume.
+    _vrefusal = _suite_record.validity_refusal()
+    if _vrefusal is not None:
+        _log("  PREFLIGHT REFUSED on VALIDITY. " + _vrefusal)
+        _log(f"  This refusal does NOT depend on the paid-seat count "
+             f"(it was {_paid}).")
+        return False
     test_prompt = (
         "This is a connectivity test. Respond with exactly:\n"
         "STATUS: OK\nMODEL: [your model name]\nNothing else."
@@ -19809,8 +20308,20 @@ def run_experiment(
     # check_sibling_admissibility on the next round's build.
     prior_round_alternatives_by_finding: Dict[str, List[Any]] = {}
 
+    #: What the runner saved at the end of the last judged round; empty on a fresh start.
+    ckpt_data: Dict[str, Any] = {}
+    #: The rounds at which this run was stopped and carried on, for whoever reads its report.
+    carried_on_at: List[int] = []
     if cfg.resume and brain.load_checkpoint():
-        start_round = brain.state.current_round + 1
+        runner_ckpt = brain.logs_dir / "runner_state.json"
+        if runner_ckpt.exists():
+            try:
+                ckpt_data = json.loads(runner_ckpt.read_text(encoding="utf-8"))
+            except (json.JSONDecodeError, OSError) as _ckpt_err:
+                _log(f"  WARNING: runner_state.json corrupted ({_ckpt_err}), "
+                     f"falling back to brain checkpoint only")
+        start_round = _keep_only_judged_rounds(brain, ckpt_data)
+        carried_on_at = [*ckpt_data.get("carried_on_at", []), start_round]
         # Partial-round contamination guard (Exp 43 lesson, 2026-07-22): the
         # 18 July OpenRouter-402 cascade left a checkpoint whose last "completed"
         # round held responses from only 2 of 5 models; a naive resume would have
@@ -19830,7 +20341,7 @@ def run_experiment(
                 _parts = _p.name.split("_")
                 if len(_parts) >= 3:
                     _seen.add(_parts[1].lower())
-            _missing = _expected - _seen
+            _missing = _expected - _seen if start_round else set()
             if _missing:
                 raise RuntimeError(
                     f"checkpoint round {_last} is PARTIAL — no response file for: "
@@ -19843,19 +20354,35 @@ def run_experiment(
             _log(f"  WARNING: partial-round guard inconclusive ({_grd_exc}); "
                  f"verify round {brain.state.current_round} coverage manually")
         _log(f"  RESUMED from round {start_round}")
-        runner_ckpt = brain.logs_dir / "runner_state.json"
-        if runner_ckpt.exists():
-            try:
-                ckpt_data = json.loads(runner_ckpt.read_text(encoding="utf-8"))
-            except (json.JSONDecodeError, OSError) as _ckpt_err:
-                _log(f"  WARNING: runner_state.json corrupted ({_ckpt_err}), "
-                     f"falling back to brain checkpoint only")
-                ckpt_data = {}
-            registry = FindingRegistry.from_dict(ckpt_data.get("registry", {}))
+        if ckpt_data:
+            # Filled, not replaced: a new registry forgot which model answers for which seat and
+            # what kind of target this is, and the first of those decides whose challenge counts.
+            # As the last ROUND left it: once a close has swept, `registry` is the swept one, and
+            # a 2nd close of that gave another report (seat `fable`, 2026-12-24, see the sweep).
+            _saved = FindingRegistry.from_dict(
+                ckpt_data.get("registry_before_the_close") or ckpt_data.get("registry", {}))
+            for _part in ("entries", "_next_id", "_alias_map"):
+                setattr(registry, _part, getattr(_saved, _part))
+            if "survival_ledger" in ckpt_data:
+                survival_ledger.restore(ckpt_data["survival_ledger"])
+            _INTAKE_TALLY.update(ckpt_data.get("intake_tally", {}))
+            brain._rt_bias_window_state = ckpt_data.get("rt_bias_window_state", {})
+            # The target as it was before the run, and as the last round saw it: a target edited
+            # while the run was stopped is still a change in mid-run, and is reported as one.
+            if ckpt_data.get("pre_run_target"):
+                _PRE_RUN_TARGET[str(runner_ckpt)] = ckpt_data["pre_run_target"]
+            for _seen_hash in ckpt_data.get("report_so_far", {}).get("target_hashes", {}).values():
+                _TARGET_HASH_PREV[str(Path(REPO_ROOT) / cfg.test_article)] = _seen_hash
             novelty_counts = ckpt_data.get("novelty_counts", [])
             raw_counts = ckpt_data.get("raw_counts", [])
             rho_history = ckpt_data.get("rho_history", [])
             gamma_history = ckpt_data.get("gamma_history", [])
+            gamma_all_history = ckpt_data.get("gamma_all_history", [])
+            gamma_critical_history = ckpt_data.get("gamma_critical_history", [])
+            round_withdrawals = ckpt_data.get("round_withdrawals", [])
+            round_falsifier_reattachments = ckpt_data.get("round_falsifier_reattachments", [])
+            mode_effects.update(ckpt_data.get("mode_effects", {}))
+            observed_fingerprints.update(ckpt_data.get("observed_fingerprints", {}))
             gate_history = ckpt_data.get("gate_history", [])
             round_wall_clock = ckpt_data.get("round_wall_clock", [])
             open_ch_history = ckpt_data.get("open_ch_history", [])
@@ -20213,12 +20740,17 @@ def run_experiment(
             for _f in DIRECTIVE_FACTOR_FIELDS
         },
         "rounds": [],
+        "carried_on_at": carried_on_at,
     }
+    # The header above is this leg's own. What the rounds put into the report is carried over.
+    _report_header = set(result) - {"rounds"}
+    result.update(ckpt_data.get("report_so_far", {}))
 
     # Feedback channel state — populated at end of round K, consumed at start
     # of round K+1. cdsfl_operational.md §17. See bench/dm/_feedback.py for
     # the constructor; this variable holds the rendered per-model sections.
-    feedback_sections_for_next_round: Dict[str, str] = {}
+    feedback_sections_for_next_round: Dict[str, str] = ckpt_data.get(
+        "feedback_sections_for_next_round", {})
     # Runner-pass halves of the two experimental factors. Under the default
     # "absent" off-mode these follow the *_enabled switch exactly; the
     # narrower off-modes split text from pass (see RunnerConfig).
@@ -20229,7 +20761,8 @@ def run_experiment(
     # Populated at end of round K with (canonical_id, diagnostic_reason)
     # pairs for findings whose proposed_fix did not parse as an S_k block.
     # Consumed at start of round K+1 as a reformat-request prompt section.
-    sk_reformat_requests_for_next_round: List[Tuple[str, str]] = []
+    sk_reformat_requests_for_next_round: List[Tuple[str, str]] = [
+        tuple(r) for r in ckpt_data.get("sk_reformat_requests_for_next_round", [])]
     # INITIALISED BEFORE THE ROUND LOOP, LIKE ITS SIBLING ABOVE (2026-09-08).
     # This was missing. `rk_proof_requests_for_next_round` is READ at the top of
     # every round when the context prefix is built (2 sites, one per topology
@@ -20244,14 +20777,16 @@ def run_experiment(
     # and its unit tests exercise the builder and the stamp in isolation rather
     # than through `run_experiment`. A feature whose tests pass and whose only
     # real caller cannot reach round 0 is the project's own most repeated shape.
-    rk_proof_requests_for_next_round: List[Tuple[str, str, Optional[float], Optional[float]]] = []
+    rk_proof_requests_for_next_round: List[Tuple[str, str, Optional[float], Optional[float]]] = [
+        tuple(r) for r in ckpt_data.get("rk_proof_requests_for_next_round", [])]
 
     # Ouroboros loop-close (2026-07-31). The cell runs BETWEEN rounds, so the
     # literature it retrieves after round K is what round K+1 sees — the
     # one-round lag is the cell's original design, not a compromise. Empty
     # string means "inject nothing", which is the OFF path and also the
     # "on, but nothing relevant came back" path: identical bytes either way.
-    ouroboros_brief_section_for_next_round: str = ""
+    ouroboros_brief_section_for_next_round: str = ckpt_data.get(
+        "ouroboros_brief_section_for_next_round", "")
     # (c_ext, per-finding nu_k) from the Stage 6 calibrator's read of that same
     # retrieval, consumed by the S_k -> R_k channel later in the SAME round the
     # shadow cells run (shadow cells at 6666, S_k at 6681).
@@ -20261,8 +20796,24 @@ def run_experiment(
     # ★ THE CARRIED RESIDUAL RISK, one entry per flaw class, owned HERE so it
     # survives the round loop. His instruction of 2026-10-31: "carry R forward
     # across passes". Empty on entry, so round 1 behaves exactly as before and
-    # the change is confined to rounds 2 and later.
-    _rk_carry: Dict[int, float] = {}
+    # the change is confined to rounds 2 and later. A carried-on run goes on from its own.
+    _rk_carry: Dict[int, float] = {
+        int(k): float(v) for k, v in ckpt_data.get("rk_carry", {}).items()}
+    # ★ A LEG THAT PLAYS NO ROUND STILL CLOSES THE RUN (seat `fable`, 2026-12-23). A run that
+    # paused at its LAST round, or was cut off after it, is carried on with every round already
+    # judged, so the loop below is entered 0 times and the closing stage read 3 names only the
+    # loop set: it ended on `UnboundLocalError: converged` with no report written. At 4 rounds
+    # the stall clause can fire at the last round only, so that was every paused run's end.
+    # The verdict is the last judged round's own, saved with the rest of what it hands on.
+    round_idx = start_round - 1
+    converged = bool(ckpt_data.get("converged", False))
+    # Saved too, and not worked out again: a round moves findings on after it has read this
+    # series, so the same registry gives another answer by the time the round is over.
+    location_crit_history = [int(n) for n in ckpt_data.get("location_crit_history", [])]
+    # A halt on the irreducible-queue alarm ends them too (seat `fable`, 2026-12-24): cut off in
+    # its close and carried on, such a run played the next round as if it had never halted.
+    if "converged_at" in result or result.get("halted"):    # only the close is left
+        loop_cap = start_round
 
     for round_idx in range(start_round, loop_cap):
         if round_idx >= effective_max:
@@ -20276,6 +20827,11 @@ def run_experiment(
         wall_elapsed = round_start - experiment_start
         if wall_elapsed > cfg.wall_clock_cap_s:
             _log(f"\nWALL CLOCK CAP reached ({wall_elapsed:.0f}s). Stopping.")
+            # Named since 2026-12-24 (seat `cc2`): only that line said so, the report gave no
+            # reason. Not in `convergence_reason`: 3 launchers take any reason there for a verdict.
+            brain.state.stop_reason = (
+                f"WALL_CLOCK_CAP: {wall_elapsed:.0f} s had passed, of {cfg.wall_clock_cap_s} s "
+                f"allowed, before round {round_idx} could start")
             break
 
         _log(f"\n{'---' * 20}")
@@ -21760,6 +22316,38 @@ def run_experiment(
             rho_rolling_avg=rho_avg, rho_churn=rho_churn,
         )
         _log(f"  Convergence: {conv_reason}")
+        # ★ RECORD WHEN 2 ENABLED CRITERIA DISAGREE -- qs:e85f3d2e1c13, 2026-12-09.
+        # The decision above is UNCHANGED: whether the state gate may stop a run
+        # while the two-sided gate's COUNT side is open changes what convergence
+        # MEANS, which is his ruling and not mine, and the state gate's not
+        # requiring a zero count is a documented property of long standing.
+        # What was missing is that the disagreement was SILENT, so a reader of
+        # the artefact met the word CONVERGED and nothing else. Now it is on the
+        # record either way.
+        _count_close = count_side_earliest_close(
+            novel_critical_history,
+            getattr(cfg, "gamma_alt_consecutive_zero_crit", 0))
+        _two_sided_disagrees = bool(converged) and _count_close is None
+        _state_vs_count = {
+            "state_gate_converged": bool(converged),
+            "count_side_earliest_close_round": _count_close,
+            "novel_critical_history": list(novel_critical_history or []),
+            "consecutive_zero_crit_required": getattr(
+                cfg, "gamma_alt_consecutive_zero_crit", None),
+            "criteria_disagree": _two_sided_disagrees,
+            "ruling_owed": ("qs:e85f3d2e1c13 -- may the state gate stop a run "
+                            "whose count side never closed? HIS ruling; the "
+                            "decision here is unchanged pending it")
+                           if _two_sided_disagrees else "",
+        }
+        if _two_sided_disagrees:
+            _log("  ★ CRITERIA DISAGREE: the state gate converged while the "
+                 "two-sided gate's COUNT side never closed "
+                 f"(series {list(novel_critical_history or [])}, needs "
+                 f"{getattr(cfg, 'gamma_alt_consecutive_zero_crit', '?')} "
+                 "consecutive zero-new-critical rounds, earliest close None). "
+                 "The more permissive criterion decided. Recorded, not changed: "
+                 "qs:e85f3d2e1c13 is his ruling.")
 
         # Critical-quiescence convergence path (panel redesign
         # 2026-05-23). Fires SOLELY on K consecutive rounds with zero
@@ -21802,6 +22390,36 @@ def run_experiment(
                  f"only -- the claims remain UNTESTED and this run's "
                  f"convergence must be read with that stated. A non-empty list "
                  f"here is an INSTRUMENT defect, not a document defect.")
+        # ★ THE PAIRED RECORD for the R_k-proof release in `blocking_entry_ids`
+        # (entry B143 THE APPENDIX'S SEVERITY FORMULA CANNOT BE COMPUTED, part
+        # P3). WIRED 2026-12-13, FROM THE `fable` SEAT'S JOINT-ROUND DELIVERY,
+        # AND IT IS A CORRECTION OF MY OWN REPORT.
+        #
+        # I landed `released_on_rk_proof` on 2026-12-13 and told him it was
+        # "applied and verified". It had 0 callers and 0 committed tests, so the
+        # release it exists to make visible was still silent in every round --
+        # an addition nothing reaches, which is `additive-standard`'s symmetric
+        # form, quoted in this module's own P1 docstring in the same session.
+        # Found by the `fable` seat, which wrote a falsifier named for the
+        # defect; that falsifier returns FALSIFIED against the unwired tree and
+        # the finding was confirmed independently by AST before this repair.
+        #
+        # SAME DISCIPLINE AS THE 2 ADVISORIES ABOVE: the A4 blocker count DROPS
+        # these entries, so this line is the ONLY place a reader of the run
+        # learns of them. ZERO weight on any gate -- nothing downstream branches
+        # on `_rk_released`, and the blocker set is unchanged at 170 across 23
+        # of 67 archived registries with and without it.
+        _rk_released = registry.released_on_rk_proof(round_idx)
+        if _rk_released:
+            _log(f"  RK-PROOF RELEASE ADVISORY: {len(_rk_released)} UNCONFIRMED "
+                 f"finding(s) with no resolved falsifier are NOT blocking "
+                 f"because their asserted severity is below "
+                 f"{CRITICAL_SEVERITY_THRESHOLD} and their R_k arithmetic "
+                 f"reproduces: {_rk_released}. The recomputation checks R_k, "
+                 f"the residual-risk figure, and reads NO severity field, so "
+                 f"the severity of each remains MODEL-ASSERTED and unchecked. "
+                 f"Reporting only -- this run's convergence must be read with "
+                 f"that stated.")
         _unresolved_crit = registry.unverified_critical_count(round_idx)
         if _unresolved_crit > 0:
             _log(f"  A4: {_unresolved_crit} unverified critical-severity "
@@ -21848,15 +22466,15 @@ def run_experiment(
                  f"({_q_locked} ladder-exhausted, {_q_deferred} never assessed "
                  f"— no runnable falsifier) — excluded from the A4 blocker; "
                  f"HALT ALARM if > {cfg.max_irreducible_queue}")
+        #: ★ B77: the MEASURED live-seat count reaches the gate: the seats that ANSWERED in
+        #: this round. Until 2026-12-24 it was every known seat, whether it had answered or
+        #: not, so a panel that had lost seats converged on the short window of a full one.
+        _n_live_now = live_seat_count(round_idx, {
+            _m: _c for _m, _c in raw_counts_per_model.items() if _m in responses}) or None
         if getattr(cfg, "hardened_gate_enabled", HARDENED_GATE_DEFAULT):
             # F4/F6/conjunction hardened gate: settled-registry γ,
             # critical/structural conjunction, all-novelty γ as
             # diagnostic only. Legacy γ-alt is bypassed entirely.
-            #: ★ B77: the MEASURED live-seat count reaches the gate. 0 seats
-            #: recorded for this round means `live_seat_count` found none, and
-            #: `required_quiet_run` treats a measured 0 as the strictest case --
-            #: distinct from `None`, which means no counter was supplied.
-            _n_live_now = live_seat_count(round_idx, raw_counts_per_model) or None
             gamma_alt_converged, gamma_alt_reason, _hg_telem = (
                 _check_hardened_convergence(round_idx, registry, cfg,
                                             n_live=_n_live_now)
@@ -21880,6 +22498,10 @@ def run_experiment(
             # standing requirement that a researcher be able to retrace what
             # happened. The round record is the place a researcher looks.
             _hardened_gate_telem_for_record = dict(_hg_telem)
+            # For the pause rule: nothing critical was ever found, so there is no curve to be
+            # low, and only quiet rounds are missing, as when a depleted panel owes more of them.
+            _gamma_side_met = (gamma_alt_converged
+                               or _hg_telem.get("mode") == "vacuous_curve_window_unmet")
         else:
             # Critical-quiescence path enforces review-clean (not
             # contested, not churning) directly so it does not converge
@@ -21887,7 +22509,7 @@ def run_experiment(
             gamma_alt_converged, gamma_alt_reason = (
                 _check_gamma_alt_convergence(
                     round_idx, gamma, novel_critical_history, cfg,
-                    n_live=(live_seat_count(round_idx, raw_counts_per_model) or None),
+                    n_live=_n_live_now,
                     unresolved_critical=_unresolved_crit,
                     contested=registry.contested_count(round_idx, subcritical_exclusion=bool(getattr(cfg, 'falsifier_gate_enabled', False))),
                     rho_churn=rho_churn,
@@ -21898,6 +22520,7 @@ def run_experiment(
                     total_findings=len(registry.entries),
                 )
             )
+            _gamma_side_met = gamma_alt_converged
             # CAPTURED FOR THE PRE-VERDICT SWEEP SHADOW, which replays this gate
             # against the SWEPT ledger after the sweep has run. Capturing beats
             # re-deriving these at sweep time: they are round-local, and a shadow
@@ -21913,8 +22536,8 @@ def run_experiment(
                 gamma_critical=gamma_critical,
                 # ★ n_live ADDED 2026-11-13. The shadow below replayed this
                 # gate WITHOUT it, so it used the unscaled quiet window while
-                # the live call 20 lines above passes
-                # `live_seat_count(round_idx, raw_counts_per_model) or None`.
+                # the live call above passes `_n_live_now`, the seats that
+                # answered.
                 # On a DEGRADED roster the 2 windows differ -- B77's own
                 # figures give 18 quiet rounds against 3 at 1 live seat of 6 --
                 # so `verdict_would_differ` could report a disagreement caused
@@ -21922,7 +22545,7 @@ def run_experiment(
                 # the one thing this shadow exists to measure. Captured rather
                 # than re-derived, for the reason this block already states: a
                 # shadow that guessed at them would measure a gate nobody ran.
-                n_live=(live_seat_count(round_idx, raw_counts_per_model) or None),
+                n_live=_n_live_now,
             )
         # ★ B76, 2026-11-08 on his ruling: BOTH gates must agree. This was an
         # OR, under which either gate alone terminated the run and the state
@@ -21985,89 +22608,6 @@ def run_experiment(
         stall_result = _check_stall_convergence(
             round_idx, registry, gamma, stall_history, cfg,
             consecutive_churn_rounds=consecutive_churn_rounds)
-
-        # Checkpoint — atomic write to prevent corruption on interrupt
-        ckpt_path = brain.logs_dir / "runner_state.json"
-        # ★ STAMPED BEFORE THE CHECKPOINT IS SERIALISED, and the first draft of
-        # this got it wrong in a way worth recording. The stamp was placed just
-        # above the atomic rename, which is AFTER `json.dumps` has already read
-        # the list -- so every checkpoint would have persisted one round short,
-        # and round 0's time would not have appeared until round 1. The key
-        # would have been present and quietly lagging, which is the hardest
-        # kind of defect to notice. Caught by grepping the line numbers of the
-        # patch rather than by trusting it.
-        #
-        # STAMPED HERE, not where the gate appends, so a round is recorded
-        # whether or not the gate ran on it. UTC with an EXPLICIT offset,
-        # because `compaction_watch.py` already cost this project an inverted
-        # ordering by reading a naive UTC stamp as local time.
-        if len(round_wall_clock) <= round_idx:
-            round_wall_clock.append(
-                datetime.now(timezone.utc).isoformat(timespec="seconds"))
-        _ckpt_data = json.dumps({
-            # Stamped here as well as in the report: the state file is what the
-            # archive guards walk, and a run that cannot say which runner wrote
-            # it has to be classified by its DIRECTORY NAME instead -- which
-            # misfiled this run as pre-v3 archive on 2026-08-30.
-            "runner_version": RUNNER_VERSION,
-            # ★ B84 FIELD 1, 2026-11-08 on his ruling. The 21 keys below all
-            # describe what HAPPENED; this one describes what the run started
-            # from, which is the only kind of feature a difficulty estimator
-            # can use without becoming a round counter. See
-            # `pre_run_target_description` for why it is captured once.
-            "pre_run_target": pre_run_target_description(cfg, ckpt_path),
-            "registry": registry.to_dict(),
-            "novelty_counts": novelty_counts,
-            "raw_counts": raw_counts,
-            # Exp 40 1D.3: per-model rho history persists across resumes
-            "novelty_counts_per_model": novelty_counts_per_model,
-            "raw_counts_per_model": raw_counts_per_model,
-            "rho_history": [round(r, 6) for r in rho_history],
-            "gamma_history": [round(g, 6) for g in gamma_history],
-            # THE GATE'S OWN SERIES WAS MISSING FROM THE SAVED STATE (2026-10-03).
-            # `gamma_history` is the ALL-SEVERITY curve. The two-sided gate reads
-            # `gamma_critical`, the critical-only curve, and that series was built
-            # here (:15072, appended :16886) and written to the REPORT (:17544) but
-            # never to this checkpoint. Measured across the archive: 76 of 81
-            # directories carrying a state or report file have no
-            # `gamma_critical_history` at all, 93.8272%, Wilson [86.3508%,
-            # 97.3347%], and only 2 of those 76 can recover it from a log line,
-            # 2.6316%, Wilson [0.7247%, 9.0966%]. So 74 archived runs hold the
-            # convergence gate's deciding input in no durable place.
-            #
-            # THE COST WAS NOT HYPOTHETICAL. A replay script fell back to
-            # `gamma_history` when it could not find this key and printed 0.4274
-            # under the label `gamma_critical`; the run's real value was 0.732, and
-            # the wrong figure was reported to the founder repeatedly before the
-            # fable seat caught it in panel round 1. A substitution under the same
-            # name is worse than an absent value, because the absent value is
-            # visible.
-            #
-            # The founder's position is that the registry is the single source of
-            # truth for any experiment a researcher may wish to run. That cannot
-            # hold while the series the gate decides on lives only in a log line.
-            # Producer for the figures above:
-            # scripts/gate_input_is_not_persisted_2026-10-03.py
-            "gamma_critical_history": [round(g, 6) for g in gamma_critical_history],
-            # Founder ruling 2026-10-04: a recorded metric, blocking nothing. It is
-            # persisted so the registry can show that a seat reviewed a finding and
-            # when, which is the evidence study_run1b held only after its verdict.
-            "round_withdrawals": round_withdrawals,
-            "round_falsifier_reattachments": round_falsifier_reattachments,
-            "gate_history": gate_history,
-            "round_wall_clock": round_wall_clock,
-            "open_ch_history": open_ch_history,
-            "stall_history": stall_history,
-            "novel_critical_history": novel_critical_history,
-            "cumulative_context_chars": cumulative_context_chars,
-            "consecutive_churn_rounds": consecutive_churn_rounds,
-            "itc_model_state": _itc_model_state,
-            "itc_hil_flags": _itc_hil_flags,
-            "burst_state": burst_state if burst_state else None,
-        }, indent=2, default=str)
-        _ckpt_tmp = ckpt_path.with_suffix(".json.tmp")
-        _ckpt_tmp.write_text(_ckpt_data, encoding="utf-8")
-        _ckpt_tmp.replace(ckpt_path)
 
         # Round data for report
         # Gemini 3.1 Pro + Codex 5.3 confer (13 April 2026): round report was
@@ -22199,6 +22739,7 @@ def run_experiment(
             # gamma condition failed when it held. That misreading is the whole
             # source of the impression that gamma "does not work".
             "gamma_gate_series": "gamma_critical",
+            "state_vs_count": _state_vs_count,
             "location_crit_shadow": (location_crit_history[round_idx]
                                      if round_idx < len(location_crit_history) else 0),
             "rho": round(rho_current, 4),
@@ -22215,6 +22756,107 @@ def run_experiment(
             "routing": locals().get("_routing_telemetry"),
         }
         result["rounds"].append(round_data)
+
+        ckpt_path = brain.logs_dir / "runner_state.json"
+        # ★ STAMPED BEFORE THE CHECKPOINT IS SERIALISED, and the first draft of
+        # this got it wrong in a way worth recording. The stamp was placed just
+        # above the atomic rename, which was AFTER `json.dumps` had already read
+        # the list -- so every checkpoint would have persisted one round short,
+        # and round 0's time would not have appeared until round 1. The key
+        # would have been present and quietly lagging, which is the hardest
+        # kind of defect to notice. Caught by grepping the line numbers of the
+        # patch rather than by trusting it.
+        #
+        # STAMPED HERE, not where the gate appends, so a round is recorded
+        # whether or not the gate ran on it. UTC with an EXPLICIT offset,
+        # because `compaction_watch.py` already cost this project an inverted
+        # ordering by reading a naive UTC stamp as local time.
+        if len(round_wall_clock) <= round_idx:
+            round_wall_clock.append(
+                datetime.now(timezone.utc).isoformat(timespec="seconds"))
+        _ckpt = {
+            # Stamped here as well as in the report: the state file is what the
+            # archive guards walk, and a run that cannot say which runner wrote
+            # it has to be classified by its DIRECTORY NAME instead -- which
+            # misfiled this run as pre-v3 archive on 2026-08-30.
+            "runner_version": RUNNER_VERSION,
+            # ★ B84 FIELD 1, 2026-11-08 on his ruling. The 21 keys below all
+            # describe what HAPPENED; this one describes what the run started
+            # from, which is the only kind of feature a difficulty estimator
+            # can use without becoming a round counter. See
+            # `pre_run_target_description` for why it is captured once.
+            "pre_run_target": pre_run_target_description(cfg, ckpt_path),
+            "registry": registry.to_dict(),
+            "novelty_counts": novelty_counts,
+            "raw_counts": raw_counts,
+            # Exp 40 1D.3: per-model rho history persists across resumes
+            "novelty_counts_per_model": novelty_counts_per_model,
+            "raw_counts_per_model": raw_counts_per_model,
+            "rho_history": [round(r, 6) for r in rho_history],
+            "gamma_history": [round(g, 6) for g in gamma_history],
+            # THE GATE'S OWN SERIES WAS MISSING FROM THE SAVED STATE (2026-10-03).
+            # `gamma_history` is the ALL-SEVERITY curve. The two-sided gate reads
+            # `gamma_critical`, the critical-only curve, and that series was built
+            # here (:15072, appended :16886) and written to the REPORT (:17544) but
+            # never to this checkpoint. Measured across the archive: 76 of 81
+            # directories carrying a state or report file have no
+            # `gamma_critical_history` at all, 93.8272%, Wilson [86.3508%,
+            # 97.3347%], and only 2 of those 76 can recover it from a log line,
+            # 2.6316%, Wilson [0.7247%, 9.0966%]. So 74 archived runs hold the
+            # convergence gate's deciding input in no durable place.
+            #
+            # THE COST WAS NOT HYPOTHETICAL. A replay script fell back to
+            # `gamma_history` when it could not find this key and printed 0.4274
+            # under the label `gamma_critical`; the run's real value was 0.732, and
+            # the wrong figure was reported to the founder repeatedly before the
+            # fable seat caught it in panel round 1. A substitution under the same
+            # name is worse than an absent value, because the absent value is
+            # visible.
+            #
+            # The founder's position is that the registry is the single source of
+            # truth for any experiment a researcher may wish to run. That cannot
+            # hold while the series the gate decides on lives only in a log line.
+            # Producer for the figures above:
+            # scripts/gate_input_is_not_persisted_2026-10-03.py
+            "gamma_critical_history": [round(g, 6) for g in gamma_critical_history],
+            # Founder ruling 2026-10-04: a recorded metric, blocking nothing. It is
+            # persisted so the registry can show that a seat reviewed a finding and
+            # when, which is the evidence study_run1b held only after its verdict.
+            "round_withdrawals": round_withdrawals,
+            "round_falsifier_reattachments": round_falsifier_reattachments,
+            "gate_history": gate_history,
+            "round_wall_clock": round_wall_clock,
+            "open_ch_history": open_ch_history,
+            "stall_history": stall_history,
+            "novel_critical_history": novel_critical_history,
+            "cumulative_context_chars": cumulative_context_chars,
+            "consecutive_churn_rounds": consecutive_churn_rounds,
+            "itc_model_state": _itc_model_state,
+            "itc_hil_flags": _itc_hil_flags,
+            "burst_state": burst_state if burst_state else None,
+            # ★ WHAT A RUN CARRIED ON AFTER A STOP NEEDS TO BE THE SAME RUN (2026-12-23).
+            # Everything the loop carries from 1 round to the next is saved here or named, with
+            # its reason, in bench/tests/test_a_simulated_run_can_be_resumed_2026-11-08.py.
+            # Before this a carried-on run dropped its report's earlier rounds, the carried
+            # risk, and what each seat is told about its last answer, all without a word.
+            "completed_round": round_idx,
+            "converged": bool(converged),
+            "location_crit_history": location_crit_history,
+            "carried_on_at": carried_on_at,
+            "report_so_far": {k: v for k, v in result.items() if k not in _report_header},
+            "survival_ledger": survival_ledger.state(),
+            "intake_tally": _INTAKE_TALLY,
+            "rt_bias_window_state": getattr(brain, "_rt_bias_window_state", {}),
+            "gamma_all_history": [round(g, 6) for g in gamma_all_history],
+            "mode_effects": mode_effects,
+            "observed_fingerprints": observed_fingerprints,
+            "rk_carry": _rk_carry,
+            "feedback_sections_for_next_round": feedback_sections_for_next_round,
+            "sk_reformat_requests_for_next_round": sk_reformat_requests_for_next_round,
+            "rk_proof_requests_for_next_round": rk_proof_requests_for_next_round,
+            "ouroboros_brief_section_for_next_round": ouroboros_brief_section_for_next_round,
+        }
+        _save_runner_state(ckpt_path, _ckpt)
 
         # ── A7: irreducible-queue alarm — HALT, NOTIFY, ATTACH ───────────────
         # Runs after this round's telemetry is recorded (the round record is
@@ -22256,8 +22898,8 @@ def run_experiment(
             break
 
         # ── HIL review gate (13 April 2026, agreed scope refinement) ──
-        # In monolithic mode: pause after every round.
-        # In burst mode: pause only at phase transitions (handled below).
+        # In monolithic mode: weighed after every round.
+        # In burst mode: weighed only at phase transitions (handled below).
         # The operator reviews findings with CC, fixes issues, and resumes.
         if cfg.hil_review and not (burst_plan and burst_state):
             # B27: a stop requires EVIDENCE, not merely the flag. His design of
@@ -22265,8 +22907,13 @@ def run_experiment(
             # all in `bench/hil_review_trigger.py`. It reads `gamma_critical`.
             _hil_verdict = _hil_trigger.assess(_hil_evidence(
                 cfg, round_idx, gamma_critical, gamma_critical_history,
-                registry, experiment_start))
+                registry, experiment_start,
+                converged=converged, gamma_side_met=_gamma_side_met))
             result.update(_hil_verdict.as_report_fields())
+            # Saved again with the verdict. A run that pauses in its last round is closed from
+            # this state, and until 2026-12-24 that gave it the verdict of the round before.
+            _ckpt["report_so_far"].update(_hil_verdict.as_report_fields())
+            _save_runner_state(ckpt_path, _ckpt)
             _hil_log_verdict(_log, _hil_verdict, f"round {round_idx} complete", extra=(
                 f"Findings this round: {len(findings)}, novel: {novel_this_round}",
                 f"Registry total: {len(registry.entries)}",
@@ -22281,6 +22928,8 @@ def run_experiment(
                 # Write partial report for review
                 result["hil_paused_at_round"] = round_idx
                 result["hil_status"] = "paused_for_review"
+                result["hil_interaction"] = _hil_interaction_at_pause(
+                    cfg, _hil_verdict, round_idx)
                 partial_report = logs_dir / f"{cfg.experiment_name}_hil_r{round_idx:02d}.json"
                 _write_report_json(partial_report, result)
                 sys.exit(42)
@@ -22326,7 +22975,10 @@ def run_experiment(
                 if cfg.hil_review:
                     _hil_verdict = _hil_trigger.assess(_hil_evidence(
                         cfg, round_idx, gamma_critical, gamma_critical_history,
-                        registry, experiment_start))
+                        registry, experiment_start,
+                        # a phase that converged is not yet a run that converged
+                        converged=converged and burst_state["integration_started"],
+                        gamma_side_met=_gamma_side_met))
                     result.update(_hil_verdict.as_report_fields())
                     if not _hil_verdict.should_pause:
                         _log(f"\n  ─── HIL review gate CONSULTED at phase "
@@ -22351,6 +23003,8 @@ def run_experiment(
                         result["hil_paused_at_round"] = round_idx
                         result["hil_paused_at_phase"] = current_phase_name
                         result["hil_status"] = "paused_for_review"
+                        result["hil_interaction"] = _hil_interaction_at_pause(
+                            cfg, _hil_verdict, round_idx)
                         partial_report = logs_dir / f"{cfg.experiment_name}_hil_phase_{phase_idx}.json"
                         _write_report_json(partial_report, result)
                         sys.exit(42)
@@ -22475,7 +23129,8 @@ def run_experiment(
             # Budget extension (only in non-burst or during integration)
             if (not burst_plan or (burst_state and
                     burst_state.get("integration_started"))) and \
-                    round_idx == cfg.max_rounds - 1 and not extended:
+                    round_idx == cfg.max_rounds - 1 and not extended and \
+                    cfg.extension_cap > cfg.max_rounds:     # else it is no extension
                 gamma_prev = (gamma_history[-2]
                               if len(gamma_history) >= 2 else 0.0)
                 should_extend, ext_reason = _check_budget_extension(
@@ -22498,6 +23153,23 @@ def run_experiment(
                     result["converged_at"] = round_idx
                     result["convergence_reason"] = "EXTENSION_STALLED"
                     break
+
+    # ★ ALL ROUNDS PLAYED IS A REASON (2026-12-24). Such a run said it had stopped "by a path that
+    # names no reason", as if nobody knew. An exit nobody named in an earlier round still says so.
+    if (len(result["rounds"]) >= effective_max and "converged_at" not in result
+            and not result.get("halted")):
+        brain.state.stop_reason = (
+            f"ROUNDS_USED_UP: all {effective_max} rounds allowed were played and the 2 stop gates "
+            f"never agreed")
+
+    # ★ THE VERDICT IS SAVED BEFORE THE CLOSE (2026-12-24). The close asks every seat again and
+    # takes minutes. A run that had converged and was cut off in it played another round when it
+    # was carried on or, after its last round, ended without a word about having converged.
+    if ("converged_at" in result or result.get("halted")) and round_idx >= start_round:
+        _ckpt["converged"] = bool(converged)    # the alarm unsets it after the round has saved it
+        _ckpt["report_so_far"] = {k: v for k, v in result.items() if k not in _report_header}
+        _save_runner_state(ckpt_path, _ckpt)
+        brain._save_checkpoint()
 
     # Finalise
     final_round = len(brain.state.all_findings) - 1
@@ -22567,7 +23239,7 @@ def run_experiment(
         # record why" cannot be mistaken for a reason. Naming this branch would
         # have made the 2 indistinguishable, which is the defect the sentinel
         # exists to prevent. The round-cap case is reported in words by the
-        # exhaustion advisory below, which is where it belonged.
+        # exhaustion advisory below, and named above by a test of its own (2026-12-24).
         brain.state.stop_reason = _fallback.strip() or (
             "UNRECORDED_STOP (the round loop exited by a path that names no "
             "reason; see the run log)")
@@ -22997,9 +23669,18 @@ def run_experiment(
             try:
                 _rs_path = logs_dir / "runner_state.json"
                 _rs = json.loads(_rs_path.read_text(encoding="utf-8")) if _rs_path.exists() else {}
+                # ★ THE REGISTRY THE CLOSE STARTED FROM IS KEPT BESIDE THE SWEPT ONE (seat
+                # `fable`, 2026-12-24). A run cut off AFTER this line and carried on closed a 2nd
+                # time from the swept registry: its report gave the 2nd sweep's counts (1 cleared
+                # where the run had cleared 3), an empty list of what was settled, and the
+                # figures taken before a sweep on a registry already swept; 54 places differed
+                # from the run that was never stopped. From the kept registry the 2nd close is
+                # the 1st over again. Written in 1 move, too: cut off inside `write_text`, the
+                # file was half there and the run could not be carried on at all.
+                _rs.setdefault("registry_before_the_close", _rs.get("registry", {}))
                 _rs["registry"] = registry.to_dict()
                 _rs["post_convergence_sweep"] = result["post_convergence_sweep"]
-                _rs_path.write_text(json.dumps(_rs, indent=2, default=str), encoding="utf-8")
+                _save_runner_state(_rs_path, _rs)
                 _log("  post-sweep registry persisted to runner_state.json")
             except Exception as _ps_exc:  # noqa: BLE001
                 _log(f"  WARNING: post-sweep persistence failed ({_ps_exc})")
@@ -23178,17 +23859,6 @@ def run_experiment(
     # record, then an RFC 9162 Merkle epoch seal.
     try:
         from bench.verification_chain import VerificationChain
-
-        def _floats_to_strings(obj):
-            """Floats have platform-dependent repr; stringify for deterministic
-            Merkle hashing (original spec, run_exp37_evidence.py)."""
-            if isinstance(obj, float):
-                return f"{obj:.6g}"
-            if isinstance(obj, dict):
-                return {k: _floats_to_strings(v) for k, v in obj.items()}
-            if isinstance(obj, list):
-                return [_floats_to_strings(v) for v in obj]
-            return obj
 
         _chain = VerificationChain()
         _who = cfg.experiment_name or "reference_runner_v3"
@@ -23392,6 +24062,31 @@ def run_experiment(
         _log(f"  WARNING: key-access advisory could not run ({_ka_exc}); the "
              f"run is UNVERIFIED for key access, not clean")
 
+    # ★ WHETHER THIS RUN EVER STOPPED FOR A PERSON (seat `fable`, 2026-12-24). The 5 `hil_*`
+    # fields are the verdict of the LAST round the gate was asked in. A run that paused in an
+    # earlier round and was carried on therefore closed saying "no pause", with only
+    # `carried_on_at` to say otherwise, and a cut by a power failure fills that in the same way.
+    # And a run that nothing stopped could be read as a test of the pause, which it is not.
+    # Read from the records the pauses themselves left in the run's folder, not from a flag.
+    try:
+        _paused = [(_pf.name, json.loads(_pf.read_text(encoding="utf-8")))
+                   for _pf in sorted(logs_dir.glob(f"{cfg.experiment_name}_hil_r*.json"))]
+        _paused = [{"round": _pj.get("hil_paused_at_round"), "clause": _pj.get("hil_clause"),
+                    "record": _pn} for _pn, _pj in _paused if isinstance(_pj, dict)]
+        result["hil_paused_at"] = {
+            "rounds": _paused,
+            "reading": (
+                "The review gate was OFF, so nothing could pause this run. It says nothing "
+                "about a pause." if not cfg.hil_review else
+                "NO PAUSE. The review gate was asked and never fired, so this run did not "
+                "exercise a pause, the watch's decision at a pause, or the carrying on, and "
+                "is NO TEST of them." if not _paused else
+                f"PAUSED {len(_paused)} time(s) for review, at round(s) "
+                f"{[_p['round'] for _p in _paused]} on {[_p['clause'] for _p in _paused]}. "
+                f"Carried on at {carried_on_at}, pauses and cuts together.")}
+    except Exception as _hp_exc:  # noqa: BLE001 -- never lose a report to bookkeeping
+        result["hil_paused_at"] = {"error": f"{type(_hp_exc).__name__}: {_hp_exc}"}
+
     # Save report
     report_path = logs_dir / f"{cfg.experiment_name}_report.json"
     _write_report_json(report_path, result)
@@ -23558,6 +24253,15 @@ def main():
         except SystemExit:
             _log("  RESUME REFUSED: the last full-suite record is not green. "
                  "Set RUNNER_SUITE_UNCHECKED=1 to resume anyway.")
+            sys.exit(1)
+        # ★ VALIDITY ON RESUME, 2026-12-09 (seat `fable`, joint round). The
+        # validity refusal lived only in `run_preflight`, which this branch
+        # skips, and the spend gate above exempts 0 paid seats -- so `--resume`
+        # was a complete route past it: with no checkpoint on disk a resumed run
+        # is a fresh run. Same predicate, no override, no paid-seat dependence.
+        _vr_resume = _suite_record.validity_refusal()
+        if _vr_resume:
+            _log(f"  RESUME {_vr_resume}")
             sys.exit(1)
 
     result = run_experiment(exp_config, cdsfl_text, cfg)

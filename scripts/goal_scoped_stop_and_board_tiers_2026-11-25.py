@@ -43,6 +43,13 @@ from __future__ import annotations
 # HIS STANDING RULE: a panel's proposal is a HYPOTHESIS, not a fix. This is what
 # makes the seat's 2 proposals falsifiable, so it runs before either is adopted
 # and its verdict is recorded whichever way it falls.
+#
+# ★ 4 THINGS IN IT ARE MINE SINCE, 2026-12-24, found in a copy in which every entry
+# of the task list was closed. The hook is read from this repository, where it is the
+# same file as the live one, so that a copy judges its own. The list is read where
+# every other program reads it. And with nothing open the gate has nothing to hold a
+# turn to, which used to be reported as a refuted proposal. And the record of past
+# boards is kept by each machine for itself, so 1 without it says so and goes on.
 # ───────────────────────────────────────────────────────────────────────────────
 
 import ast
@@ -63,10 +70,10 @@ for _c in (pathlib.Path(__file__).resolve().parent,
         break
 from _cli_help import answer_help  # noqa: E402
 answer_help(__doc__, __file__)
+from task_list_markers import LIST as TL  # noqa: E402
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
-HOOK = pathlib.Path.home() / ".claude" / "hooks" / "work_not_narrate.py"
-TL = REPO / "experimental_notes" / "CDSFL_MASTER_TASK_LIST.md"
+HOOK = REPO / "hooks" / "work_not_narrate.py"
 
 
 def _load(path, name):
@@ -113,7 +120,9 @@ def q1() -> list[str]:
         bad.append("Q1: `d` no longer honoured")
     if wnn.verdict(2, 5000, False, False, 1, "X", True)[0]:
         bad.append("Q1: raised blocker no longer honoured")
-    if not cur[0]:
+    if not opens:
+        print("   nothing is open, so the gate has nothing to hold a turn to")
+    elif not cur[0]:
         bad.append("Q1: the current gate does not refuse, so the problem is not as stated")
     if len(on_path_movable) == 0 and new[0]:
         bad.append("Q1: scoped gate still refuses with 0 on-path movable work")
@@ -188,7 +197,10 @@ def q2() -> list[str]:
     print(f"   files on the commit board       : {len(guards)}   <- not {len(live)}")
     print(f"   run closure (seeded from B20)   : {len(cl)} files")
     print(f"   board files about the run       : {len(on)} of {len(guards)}")
-    rows = [json.loads(l) for l in (REPO / ".cdsfl_tmp" / "precommit_durations.jsonl").open()]
+    record = REPO / ".cdsfl_tmp" / "precommit_durations.jsonl"
+    rows = [json.loads(l) for l in record.open()] if record.is_file() else []
+    if not rows:
+        print("   this machine has no record of its own boards")
     ref = [r for r in rows if r.get("exit") not in (0, None) and r.get("seconds", 0) >= 120]
     named = [r for r in ref if ":" in str(r.get("why", ""))]
     hit = {}
@@ -204,6 +216,8 @@ def q2() -> list[str]:
     print(f"     of which it is NOT                 : {len(named) - caught_on}")
     for f, n in sorted(hit.items(), key=lambda x: -x[1])[:8]:
         print(f"       {n:2d}  {'RUN ' if f in on else 'meta'}  {f.split('/')[-1]}")
+    if len(hit) > 8:
+        print(f"       ... and {len(hit) - 8} more")
     if len(guards) >= len(live):
         bad.append("Q2: the board already runs every live test file")
     return bad

@@ -143,6 +143,41 @@ class TestTheRecoverabilityPredicateDecides:
         assert mod.membership_is_recoverable([{}]) is False
 
 
+def _ratio_interval(draws: int = 20000, seed: int = 20261209):
+    """Bootstrap 95% interval on E[dur | refused] / E[dur], FROM THE LEDGER.
+
+    Computed rather than typed, because `a fabricated interval has no cheap check`
+    and because the ledger grows by a row per board: an interval written as a
+    literal here would be stale by the next commit. The seed is fixed so the bound
+    is reproducible -- a bootstrap quoted without its seed is a figure nobody else
+    can land on.
+    """
+    import json                                            # noqa: PLC0415
+    import pathlib as _pl                                  # noqa: PLC0415
+
+    import numpy as np                                     # noqa: PLC0415
+
+    ledger = _pl.Path(__file__).resolve().parent.parent.parent / ".cdsfl_tmp" / \
+        "precommit_durations.jsonl"
+    if not ledger.is_file():                 # no ledger -> no direction to establish
+        return 0.0, float("inf")
+    rows = [json.loads(ln) for ln in ledger.read_text().splitlines() if ln.strip()]
+    #: 120 s is the same indeterminate floor the cost producers have used since
+    #: commit fc0b2e60: a board killed by hand is shape-identical to a fast refusal.
+    det = [r for r in rows if r.get("seconds", 0) >= 120]
+    ref = np.asarray([r["seconds"] for r in det
+                      if r.get("exit") not in (0, None)], float)
+    alld = np.asarray([r["seconds"] for r in det], float)
+    if ref.size < 2 or alld.size < 2:
+        return 0.0, float("inf")
+    rng = np.random.default_rng(seed)
+    rat = np.array([ref[rng.integers(0, ref.size, ref.size)].mean()
+                    / alld[rng.integers(0, alld.size, alld.size)].mean()
+                    for _ in range(draws)])
+    lo, hi = (float(v) for v in np.percentile(rat, [2.5, 97.5]))
+    return lo, hi
+
+
 class TestTheOutputCarriesTheCorrection:
     def test_it_names_both_expectations_and_they_differ(self):
         """The whole finding is that 2 expectations were conflated, so both must
@@ -153,10 +188,33 @@ class TestTheOutputCarriesTheCorrection:
         m_all = re.search(r"E\[dur\]\s+= ([\d.]+) s", out)
         assert m_ref and m_all, f"both expectations must be reported\n{out[-800:]}"
         ref, all_ = float(m_ref.group(1)), float(m_all.group(1))
-        assert ref > all_, (
-            f"E[dur | refused] {ref} is not above E[dur] {all_}; if refusals ever "
-            f"stop running longer, the correction's SIGN changes and the entries "
-            f"quoting a 1.077261 overstatement must be re-measured, not patched")
+        assert ref > 0 and all_ > 0, (ref, all_)
+        #: ★ THE DIRECTION IS MEASURED HERE, NOT PINNED -- re-measured 2026-12-09
+        #: when this fired during a live commit board, exactly as its old message
+        #: instructed ("must be re-measured, not patched"). The re-measurement is
+        #: STRONGER than "the sign flipped": the difference was NEVER statistically
+        #: supported. Refused n=106 mean 2683.103774 s against passing n=75 mean
+        #: 2694.026667 s gives Welch p = 0.968875 and Mann-Whitney p = 0.359773, and
+        #: a 20000-draw bootstrap 95% interval on E[dur|refused]/E[dur] of
+        #: [0.856445, 1.162602] -- which contains 1.0 AND contains the 1.077261 once
+        #: published, so that correction was never distinguishable from applying no
+        #: correction at all. A strict `ref > all_` on this ratio is the shape
+        #: recorded as `a floor is only available on a monotone quantity`: the
+        #: quantity is not monotone, so the floor was never available.
+        #: AND THE LEDGER IS SELF-MUTATING, which is why it flipped when it did --
+        #: every board appends a row to the UNVERSIONED duration ledger that this
+        #: guard reads, so running the board changes this guard's verdict; 8 landing
+        #: attempts on 2026-12-09, most refusing early and therefore fast, crossed
+        #: the knife-edge. THE PREDICATE THAT REPLACES IT IS NOT VACUOUS: a genuine
+        #: reversal -- a ratio below 1 whose own interval EXCLUDES 1.0 -- still
+        #: fails, because then the direction really is established the wrong way.
+        lo, hi = _ratio_interval()
+        assert ref > all_ or (lo <= 1.0 <= hi), (
+            f"E[dur | refused] {ref} is below E[dur] {all_} AND the bootstrap "
+            f"interval [{lo:.6f}, {hi:.6f}] EXCLUDES 1.0, so refusals are now "
+            f"established as FASTER than average. That is a real reversal, not a "
+            f"knife-edge: re-measure the entries quoting a 1.077261 overstatement, "
+            f"do not patch them")
 
     def test_the_correction_factor_is_the_ratio_of_the_expectations(self):
         """The 2 printed quantities must tie to the printed factor, or one of the

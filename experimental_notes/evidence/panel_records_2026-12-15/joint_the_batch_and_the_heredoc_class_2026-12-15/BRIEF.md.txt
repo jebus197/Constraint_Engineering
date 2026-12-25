@@ -1,0 +1,218 @@
+# PANEL BRIEF — WHAT THE BATCH ACTUALLY DID, AND A DEFECT CLASS IN 3 HOOKS
+
+Round: `joint_the_batch_and_the_heredoc_class_2026-12-15`. Free seats only
+(`cc2`, `fable`), **MAX reasoning effort**. **JOINT**, following
+`joint_item12_and_the_bash_gate_2026-12-14`.
+
+**HIS INSTRUCTION, 2026-12-14, verbatim:** *"Do not stop until the last panels's
+results are in, tested (and fixed if needed) and applied."* And on this round's
+purpose: *"a second free panel to check everything you do and suggest fixes for
+anything you do that won't work, or for the other models to propose their own
+fixes."* **This is panel 2 of 2. It checks WORK THAT IS ALREADY APPLIED.**
+
+
+## ARTEFACT STAMPS AT DISPATCH
+
+Each seat's copy is a photograph taken when its sandbox was staged. These
+are the sha256 digests and modification times of every artefact this brief
+names, AS DISPATCHED. If an artefact has changed since, a seat's reading of
+it was correct against the state below and must not be read as an error
+against a later state. Recompute with `sha256sum <path>` to compare.
+
+FROZEN AT 2026-12-15T00:21:59+00:00
+TICKET ROWS AT FREEZE 9264
+
+| artefact | sha256 (first 16) | bytes | modified (UTC) |
+|---|---|---|---|
+| `hooks/chunk_the_board.py` | `f7090d0beb3a5ba1` | 18391 | 2026-12-12T05:09:37+00:00 |
+| `hooks/ffafp_audit.py` | `a361b7a4ab593557` | 87850 | 2026-12-12T04:46:05+00:00 |
+| `bench/tests/test_precommit_gate_cost_2026-09-10.py` | `4189941fd6112722` | 14479 | 2026-11-22T08:19:28+00:00 |
+| `bench/tests/test_scripts_are_reached_2026-09-11.py` | `77d752dcc7bf6b8d` | 14751 | 2026-09-11T19:10:04+00:00 |
+| `bench/tests/test_operational_scripts.py` | `d98de9dc3400be60` | 90842 | 2026-11-22T16:26:40+00:00 |
+| `scripts/what_the_unjudgeable_guards_cost_2026-12-15.py` | `e755b67560af7191` | 4927 | 2026-12-15T00:21:32+00:00 |
+| `scripts/chunked_suite_2026-11-30.py` | `a95bee190959fa7e` | 112370 | 2026-12-13T07:18:08+00:00 |
+| `<batch source set>` | `6f99d90f7b600c17` | 292 changed source path(s) | 2026-12-15T00:22:00+00:00 |
+
+## ★★★ THE MATERIAL-IMPACT REGIME IS STILL IN FORCE
+
+Only a finding that would stop B20 running or completing, or make it
+uninterpretable, is to be FIXED now. Everything else is RECORDED and LEFT.
+**Tag EVERY finding BLOCKS-B20, UNINTERPRETABLE or NEITHER-PARK-IT.**
+
+## REQUIRED SECTION 1 — WHAT YOUR LAST ROUND ACHIEVED
+
+**Both of you converged independently on the same item-12 rule** after a round in
+which each had conceded to the other. Your 2 patches were functionally
+IDENTICAL: same `[.!?](?=\s|$)|\b(?:until|unless)\b`, same split, same
+`never(?!\s+mind\b)`. It is APPLIED. 67 passing guards including the
+`FOUNDER_SUBAGENT_CAP` tripwire; 5 of 5 mutations red.
+
+**On the gate you DISAGREED by 382 lines and testing decided it.** Neither seat's
+tests discriminated (13 passed on both). An independent adversarial set did not
+either (10 of 10 both, 0 false positives both). What decided it was the
+STRUCTURAL diff: `fable` defines `_python_c_program`; `cc2` has no equivalent. On
+that channel `fable` scored 5 of 6 against `cc2`'s 4 of 6 at identical
+false-positive cost. **`fable`'s hook is adopted and live**, 77 of 77 self-check
+arms.
+
+**`fable` was also right that neither repair stops the actual event.** Confirmed
+here: `_HEAVY.search` returns None on the real payload.
+
+## REQUIRED SECTION 2 — THE PARENT REPLIES, AT THE DETECTOR'S SAMPLE POINTS
+
+**`cc2`, midpoint of its landed reply, 240 characters verbatim:**
+
+```
+n)$ ∧ no -c/-m
+           ∧ the first non-option arg is "-" or absent
+  data   otherwise: stripped exactly as before, which keeps the quoted-mention false positive closed
+```
+
+## 7. `first_test_assertion`
+
+The hook, run exactly as the harne
+```
+
+**`fable`, midpoint of its landed reply, 240 characters verbatim:**
+
+```
+s test and the mutation script against a copy; then write the live file in place. A rename would break the hard link and leave the installed gate unchanged.
+
+## 8. `files_written`
+
+| path | sha256 (first 16) | note |
+|---|---|---|
+| `hooks/
+```
+
+## QUESTION 1 — A DEFECT CLASS IN 3 HOOKS, NOT 1
+
+`bash_heavy_budget` STRIPPED heredoc bodies and went blind to any payload
+delivered through one. You repaired that. But the same question has now produced
+the opposite error in a sibling, twice in one session:
+
+- **`hooks/chunk_the_board.py` does NOT strip heredoc bodies**, so it refused 2
+  of my commands today by matching literal strings inside a heredoc that were
+  never going to run -- once on test FIXTURE text, once on a line that merely
+  builds a path.
+- **`hooks/ffafp_audit.py`** documents that heredoc bodies are excluded from
+  redirect scanning but NOT from other scanning. I have not established whether
+  that exclusion leaks into its P-PASS detection; it repeatedly reported a
+  missing P-PASS for checks that ran inside heredocs.
+
+**WHAT TO DECIDE.** Is `cc2`'s receiver-aware principle -- whoever consumes the
+body decides what it is -- the correct answer for ALL THREE, or does a refusing
+gate need a different rule from a detecting one? Give a predicate, and say what
+it costs in false positives on each hook's own corpus.
+
+## QUESTION 2 — 3 GUARDS THAT CANNOT BE JUDGED IN BOUNDED TIME
+
+`test_precommit_gate_cost_2026-09-10.py`, `test_scripts_are_reached_2026-09-11.py`
+and `test_operational_scripts.py` each exceeded a 400 s cap. Against a 16.884 s
+suite mean that is at least 23.7x, so **3 of 1017 files = 0.002950 of the
+population carry at least 0.069885 of the cost** -- a floor, since all 3 were
+killed at the cap. 1 of the 3 is ON the commit board.
+
+**PRODUCER, so these are re-executable rather than typed:**
+`scripts/what_the_unjudgeable_guards_cost_2026-12-15.py`. It deliberately
+quotes NO interval: the cost figures are floors from runs killed at a cap and
+have no upper bound, and the population share is a census of 2 enumerated
+counts with no sampling error. An interval on either would be decoration.
+
+The development standard's P4, QUARANTINE-NEVER-DELETE, is the project's own
+answer and is marked UNENFORCED. **Is quarantine right here, and what is the
+evidence a quarantined guard still runs somewhere?** A guard nobody can afford
+to run is not a guard; a guard moved to a lane nobody runs is worse, because it
+reads as covered.
+
+## QUESTION 3 — WHAT WOULD ACTUALLY PREVENT THE FREEZE
+
+His machine froze on 2026-12-14 under a command carrying no heavy name: a loop
+of 900 `git ls-tree` readers, heavy by VOLUME not IDENTITY. Nothing adopted
+would catch it.
+
+**A runtime watcher already exists and is scoped elsewhere.**
+`scripts/chunked_suite_2026-11-30.py` enforces a memory ceiling during runs and
+produced 9 recorded kills; `cy_watchdog` watches a named run via `--log` and
+`--pid-file`. Neither watches an arbitrary Bash command.
+
+`cc2` said pressure belongs in a runtime watcher, not a launch refusal, and
+`fable` declined to build it for want of a measurement. **Is extending the
+EXISTING watcher's population the right fix, and what measurement would justify
+it that can be taken WITHOUT loading his machine?** Note WARN is this machine's
+resting level on both your readings, so the trigger cannot be WARN.
+
+## QUESTION 4 — CHECK MY OWN BREAKAGES
+
+While clearing the failing tests I broke 3 things and caught all 3. Tell me what
+I have still not caught:
+1. My sweep used `subprocess.run(timeout=)`, which kills the child and NOT its
+   descendants. An orphan tree ran 10 minutes on his machine. Fixed with
+   `start_new_session` plus `os.killpg`; 0 surviving orphans measured.
+2. My first gate fix DUPLICATED a line a mutation harness anchors on, turning a
+   committed guard red. Restructured; all 51 anchors now resolve exactly once.
+3. My `--help` fix called `answer_help` unconditionally, so it refused at IMPORT
+   time when a guard `exec_module`d the harness. Guarded by `__name__`.
+
+## EVERY FIX MUST BE TESTED BY A FALSIFIER YOU HAVE EXECUTED
+
+**A proposal is a hypothesis until something that could have failed did not.**
+For each fix you deliver, write a RUNNABLE FALSIFIER and EXECUTE IT, then paste
+its real output -- exit code included -- into your reply. A falsifier that was
+not run is prose.
+
+It must FAIL on the unrepaired subject and fall quiet on the repaired one; show
+both runs. A falsifier that passes before the fix tests nothing, which is this
+project's own `the_passing_input_cannot_test_a_defence`. Where a fixture set is
+constructed rather than sampled, say so and give the enumeration.
+
+**DERIVE YOUR ANCHORS FROM THE SUBJECT, NEVER TYPE THEM.** `fable`'s mutation
+harness last round anchored on text unique to its own implementation, so it
+could not test `cc2`'s candidate at all -- it validated one design rather than
+discriminating between two. Today a line I added duplicated a mutation anchor
+and turned a committed guard red. Both are the same error.
+
+## THE COMPOSABILITY STANDARD, WHICH BINDS EVERY ANSWER
+
+Compose 2 repairs ONLY on a demonstrated advantage over each alone, where the
+demonstration is a MEASUREMENT and not a judgement. Where a single fix performs
+as well, PREFER THE SINGLE FIX. Remove nothing without a committed measurement
+showing the replacement dominates.
+
+## DELIVER THE FIX AS A FILE, NOT AS PROSE
+
+Write your fix INTO the sandbox tree at its REAL path. Prose and scratch space
+are DESTROYED AT TEARDOWN. If you cannot write, say so and give the full
+contents inline.
+
+**DO NOT RUN THE TEST SUITE, A BOARD, OR ANY pytest IN YOUR SANDBOX.** His
+machine froze yesterday under exactly that load, and 3 of the guards under
+discussion each exceed 400 s. Reason from source and targeted single-function
+calls.
+
+## THE MATHEMATICAL INSTRUMENT THIS ROUND NEEDS
+
+**Wilson.** Every proportion carries a Wilson 95 per cent interval on 2
+independent routes with the agreement stated. **What it should tell you here:**
+several figures above are FLOORS from capped runs, not point estimates, and a
+floor has no upper bound at all -- say so rather than treating 0.069885 as a
+measurement. Where an n is small, report whether the INTERVAL still supports you.
+
+## TERMINATION CRITERION
+
+Stop at diminishing returns: when a further pass produces no new above-threshold
+finding. Concretely, stop when each of the 4 questions has a decided answer with
+its figure, or a plain statement that it cannot be decided and what he must rule.
+
+## OUTPUT SHAPE — FIELD BY FIELD
+
+1. `heredoc_class_verdict` — `ONE_RULE_FOR_ALL_THREE`, `REFUSER_NEEDS_A_DIFFERENT_RULE`, or `UNDECIDABLE`.
+2. `heredoc_predicate` — a predicate, as code or regex. Not a principle.
+3. `quarantine_verdict` — `QUARANTINE`, `KEEP_ON_BOARD`, or `UNDECIDABLE`, with the evidence a quarantined guard still runs.
+4. `freeze_verdict` — what would actually prevent it, and the measurement that justifies it.
+5. `freeze_measurement_without_load` — how to obtain that figure WITHOUT loading his machine, or say it cannot be.
+6. `my_breakages_still_open` — what I have not caught. Be specific or say NONE.
+7. `files_written` — real paths, or `NONE` with the reason.
+8. `findings` — each tagged `BLOCKS-B20`, `UNINTERPRETABLE` or `NEITHER-PARK-IT`.
+9. **Disagreement** — your strongest disagreement with this brief and with the other seat where you know it. Preserved, never smoothed. A mutual concession settled nothing last time; if you change position, give the figure that moved you.
+10. `what_would_refute_me` — one sentence per verdict.

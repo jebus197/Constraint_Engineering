@@ -1,0 +1,222 @@
+# JOINT ROUND: the 7.x repairs, and 25 decisions that have waited on him
+
+Round: `batch_7x_and_his_25_verdicts_2026-12-10_joint`
+Parent (blind): `batch_the_gate_is_the_blocker_2026-12-10`
+Seats: free only. 0 paid.
+
+
+## ARTEFACT STAMPS AT DISPATCH
+
+Each seat's copy is a photograph taken when its sandbox was staged. These
+are the sha256 digests and modification times of every artefact this brief
+names, AS DISPATCHED. If an artefact has changed since, a seat's reading of
+it was correct against the state below and must not be read as an error
+against a later state. Recompute with `sha256sum <path>` to compare.
+
+FROZEN AT 2026-12-10T23:56:25+00:00
+TICKET ROWS AT FREEZE 8979
+
+| artefact | sha256 (first 16) | bytes | modified (UTC) |
+|---|---|---|---|
+| `scripts/how_many_decisions_actually_need_him_2026-11-01.py` | `165dc41aa669965b` | 29079 | 2026-12-09T23:04:12+00:00 |
+| `scripts/task_list_markers.py` | `6748a1a21ae09cc2` | 64978 | 2026-11-30T01:47:04+00:00 |
+| `bench/board_budget.py` | `8fe33784b2d87f6d` | 65562 | 2026-12-10T23:54:31+00:00 |
+| `scripts/the_b20_target_is_declared_and_verified_2026-12-01.py` | `dababa19eb1eba52` | 12050 | 2026-12-10T23:54:05+00:00 |
+| `bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py` | `eff0a9c928790d77` | 130947 | 2026-12-10T23:54:29+00:00 |
+| `<batch source set>` | `dc27e92a66e4bac1` | 129 changed source path(s) | 2026-12-10T23:56:25+00:00 |
+
+## WHY THIS ROUND EXISTS, in his words
+
+He asked, 2026-12-10: *"Start with 7a, and run the joint round now."* And on the
+backlog: *"my recollection is that you recently said several days ago that there
+were '29 fixes/verdicts awaiting your ruling' and I told you to put them to a
+free panel to fix/clear."*
+
+**HIS RECOLLECTION IS CORRECT AND IT IS A DIFFERENT 29 FROM THE ONE IN THE
+PARENT ROUND.** His own words, found in an earlier session: *"Also you say there
+are 29 verdicts awaiting me."* That is a RULING BACKLOG. The parent round's 29
+is the count of files surviving an adversarial challenge of a 147-file cull
+candidate set. 2 unrelated quantities, 1 number.
+
+**THE BACKLOG HAS NOT CLEARED.** Counted by the project's own classifier
+(`scripts/how_many_decisions_actually_need_him_2026-11-01.py:classify_text` over
+`scripts/task_list_markers.py:parse_entries`): **25 OPEN entries are classified
+OWED** today against the 29 he remembers. So 4 discharged and 25 stand.
+
+## PART 1 -- CONFIRM OR REFUTE WHAT THE PARENT ROUND CONCLUDED
+
+Both parent seats refuted the cull. Verbatim, 260 contiguous characters each.
+
+**`cc2`, parent reply:**
+
+> confidence** — Medium. The audit-hook events are verified; the overall design is not built.
+
+## Q4: Which checks can be culled?
+
+**verdict** — Quarantine with no deletion is correct. But quarantine on its own is the simplest sufficient fix. The fixture rewrite
+
+**`fable`, parent reply:**
+
+> hook route is unsound; medium that no other route exists.
+
+## Q4 — which checks are needed
+
+**verdict** — Nothing needs culling; quarantine alone clears the blocker, and one roughly 306 s cost is a duplicated producer run that can be shared.
+
+**reasoning**
+- *
+
+**WHAT I DID WITH THAT.** `fable`'s duplicated-producer finding was applied: the
+2 census guards now sit in 1 chunk, so the producer runs once. `cc2`'s staging
+order was applied: the memory instrument was switched only after the ceiling
+gained a floor. **The ordering control both of you named was NOT applied, and I
+quarantined 2 files without it.** That is 7a, below.
+
+## PART 2 -- 7a, BUILT. CHALLENGE IT.
+
+`bench/board_budget.py:launch_precondition(record_population=None,
+state_reader=None)` returns `(ok, why)` conjoining 3 things: the full-collection
+record is GREEN; `lane_check()` says the lane is honest; and the recorded
+population ACTUALLY CONTAINED the quarantined files. It is consulted by
+`scripts/the_b20_target_is_declared_and_verified_2026-12-01.py:verify()`, which
+appends a problem and exits 2 on drift, and it FAILS CLOSED on any exception.
+
+It is NOT in the per-commit gate, deliberately: a quarantined guard is removed
+from the board on purpose, and putting this in `check()` would make every commit
+wait on a full-collection record and reinstate the cost the lane removes.
+
+**Measured before building it: 0 references to the quarantine lane in any
+start-side check, and the freeze script that would sequence a milestone run is
+absent from the tree (entry B291, drafted and uncommitted).** So the condition
+had nowhere to attach.
+
+**Live right now it REFUSES:** *the full-collection record is RED -- exit code 1,
+18 failed at 7e1cbb0b.*
+
+**ITS OWN WEAKNESSES, STATED SO YOU DO NOT HAVE TO FIND THEM:**
+1. The 3rd conjunct holds by construction today, because the record covers the
+   whole collection. It is checked rather than assumed, but it has never fired.
+2. `state_reader` exists because the first reversion showed the record conjunct
+   masks the population conjunct. An injectable reader is a test seam in
+   production code; say if that is the wrong trade.
+3. The control gates `verify()`, not an actual start, because no start predicate
+   exists. A caller that never runs is an addition reaching nothing.
+
+**QUESTIONS.** (a) Is the 3-conjunct form right, or is there a 4th? (b) Is
+`verify()` the correct attachment point given the freeze script is absent, or
+should the control refuse somewhere else? (c) Does gating `verify()` rather than
+a start leave the hole open?
+
+## PART 3 -- 7b AND 7c, PROPOSED, NOT BUILT
+
+**7b: quarantine by MEASURED SECONDS, not by taxonomy label.** Both of you said
+the criterion should be whether a check's subject is reached by the run or
+reporting path, measured, not judged from the check's subject. Is per-file
+measured cost the right proxy, or does it select slow VALIDITY checks and
+quarantine exactly the wrong ones?
+
+**7c: retire the parent round's 29.** `430.47` and `118 overturned` appear in
+exactly 1 file in this repository -- my own fix list -- and no committed producer
+emits them, so under `measured-rate-travels-with-its-script` they are claims
+about evidence. Retire, or reproduce? If reproduce, what is the honest
+adversarial protocol, given the original adversary was instructed to default to
+overturning and so measured how easily a route can be constructed?
+
+## PART 4 -- THE 25 DECISIONS THAT HAVE WAITED ON HIM
+
+His standing instruction is that only 4 classes reach him: computationally
+irreducible, safety, legality, or a material negative impact on how the harness
+runs as a whole. **For each entry below, say which of 3 it is: (i) genuinely
+his, naming which of the 4 classes; (ii) MINE and I should simply decide it;
+(iii) ALREADY SETTLED elsewhere in the record and the entry is stale.**
+
+Be willing to say (ii) or (iii) for most of them. The failure mode this round
+exists to correct is a backlog that grows because I route my own hard judgements
+to him.
+
+```
+B255 THE MASTER TASK LIST IS A FINDINGS LOG
+B256 ARCHIVE THE 333 SETTLED ENTRIES: 2.37 MiB FALLS
+B261 THE DIRECTIVE EVERY SEAT RECEIVES CONTAINS 0 MENTIONS
+B264 THE DEEPSEEK SEAT'S IDENTITY REJECTION LIST IS EMPTY WHERE
+B267 THE BOOT HEALTH CHECK VERIFIES SEAT REGISTRATION ACROSS 5
+B94 The 2 decisions left over from the verified-flag repair
+B143 THE APPENDIX'S SEVERITY FORMULA CANNOT BE COMPUTED BECAUSE
+B144 THE CRITICAL CUT OF 0.7 IS NOT A SEVERITY
+B154 2 DECISIONS ARE OWED TO HIM FROM THE NIGHT'S
+B160 THE FIGURE THE TURN HOOK PRINTS TO HIM RESTS
+B186 HE PROPOSES A 4th FORMAL PROJECT STANDARD, REAL-WORLD APPLICABILITY
+B190 A PANEL ANSWERED A QUESTION HE ASKED
+B219 A WRITE OUTSIDE THE REPOSITORY CAN REFUSE A COMMIT
+B220 WHETHER THE GUARD THAT CHECKS THE GATE'S OWN DECLARED
+B221 HOW MANY CHARACTERS MAY BE INJECTED INTO EVERY TURN
+B222 WHETHER THE 26 OUTSTANDING INSTRUCTIONS ARE WORKED
+B223 3 POINTS ON THE SECONDARY FALSIFIER: DEFAULT-ON
+B224 local_resource_budget.py LETS 126 OF 150 REAL INSTRUCTIONS THROUGH
+B225 THE EXPOSURE CEILING, RECOMMENDED AT 1 PER CENT
+B226 WHETHER THE NOT-IN-FORCE MARKER IS REQUIRED ON ANY BLOCK
+B227 WHETHER THE GUARD GAP MAY BE GATED AT ALL
+B229 THE ASKING AND GIVING PATTERNS OVERLAP BY SUBSTRING
+B231 WHETHER THE TEXT-TO-SPEECH RENDERER WRAPS GENUINELY QUOTED MATERIAL
+B232 THAT THE COMPOSED HALF IS UNBUILT AND ITS DOMINANCE
+B233 WHICH OLDER MEMORY POINTERS MOVE TO THE ARCHIVE qs:9050c9958c85
+```
+
+## THE 3 FORMAL STANDARDS THAT GOVERN YOUR ANSWER
+
+1. **simplest sufficient** -- the smallest change that addresses root cause.
+2. **additive** -- nothing removed unless a committed measurement shows the
+   replacement dominates on a named property; AND nothing added that no caller
+   reaches and no test executes.
+3. **composability requires a measurement** -- a composed fix may be
+   recommended only with a measurement showing it dominates either part alone.
+
+## USE THE HARNESS
+
+Every claim must come from a tool. SymPy, z3, NumPy, SciPy, statsmodels, mpmath,
+uncertainties, pint, AST, dis, inspect, crosshair, ruff; Wolfram Language via the
+serial gate. Any proportion carries a confidence interval on 2 routes. Do not
+run the test runner over the whole collection; it costs 4.77 h.
+
+Close with TRIAGE lines: `TRIAGE | finding | severity= | escalate= | why=`.
+
+## DELIVER THE FIX AS A FILE, NOT AS PROSE
+
+Where you propose a change, **WRITE IT INTO THE SANDBOX REPOSITORY TREE AT ITS
+REAL PATH** — edit `bench/board_budget.py`, `scripts/the_b20_target_is_declared_and_verified_2026-12-01.py`
+or `bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py` in place. A fix
+left in prose, in a scratch directory, or in a temporary file is destroyed at
+teardown and is NOT delivered: it will be harvested as a diff from the tree and
+nothing else. Add or amend the falsifier in the same edit, so the fix arrives
+with the test that would catch its reversion.
+
+## WHEN TO STOP
+
+Stop at diminishing returns, which is this project's own criterion: when a
+further pass produces no finding that would change a decision, stop and say so.
+Concretely — stop when every Part 2 question has an answer backed by a tool
+result, every Part 4 entry carries one of the 3 labels, and a further pass over
+the same material adds no new above-threshold finding. Do not pad to length. A
+short answer that names 1 real defect beats a long one that confirms me.
+
+## THE OUTPUT SHAPE, FIELD BY FIELD
+
+Return exactly these fields, in this order:
+
+- **verdict** — 1 paragraph. For 7a: SOUND, SOUND-WITH-CHANGES or REFUTED.
+- **reasoning** — the tool results that decide it. Name the tool and paste the
+  output. A claim with no tool behind it does not count.
+- **7a answers** — (a), (b), (c) from Part 2, each answered explicitly.
+- **7b** — is measured cost the right proxy? If not, name the proxy you would
+  use and how to measure it.
+- **7c** — RETIRE or REPRODUCE, and if reproduce, the adversarial protocol.
+- **part 4 table** — one row per entry: `ENTRY | (i) HIS + which of the 4 classes
+  | (ii) MINE | (iii) STALE`, with 1 line of why.
+- **what would refute this** — the observation that would overturn your own
+  verdict. Mandatory.
+- **disagreement** — where you disagree with the other seat or with me. Keep it;
+  do not smooth it to consensus.
+- **delivered files** — the real paths you edited in the sandbox tree.
+- **TRIAGE lines** — `TRIAGE | finding | severity= | escalate= | why=` for every
+  finding, severity CRITICAL or NON_CRITICAL, escalate NONE unless it is one of
+  his 4 classes.

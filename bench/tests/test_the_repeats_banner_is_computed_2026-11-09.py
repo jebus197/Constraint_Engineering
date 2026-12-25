@@ -27,6 +27,8 @@ import sys
 
 import pytest
 
+from _planted_decisions import with_planted
+
 REPO = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "scripts"))
 FROZEN = ("0.116970", "0.119445")
@@ -44,7 +46,7 @@ def bdf():
 
 @pytest.fixture(scope="module")
 def rendered(bdf):
-    mrb, rows = bdf.collect()
+    mrb, rows = with_planted(bdf)
     return {s: bdf.render(mrb, rows, spoken=s) for s in (True, False)}, rows
 
 

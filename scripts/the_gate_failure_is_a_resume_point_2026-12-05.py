@@ -77,6 +77,25 @@ def wilson(k: int, n: int, z: float = 1.959963984540054) -> tuple[float, float]:
     return (c - h) / d, (c + h) / d
 
 
+
+def _board_budget():
+    """The canonical quarantine lane, loaded from the module that DECLARES it.
+
+    Imported through a loader rather than re-derived, because this project has
+    already recorded 2 live board derivations disagreeing -- and in fact
+    `scripts/chunked_board_2026-11-30.py:board_files()` answers 375 where
+    `bench/board_budget.py:board_files()` answers 373, over
+    `test_desktop_mirrors_stay_current_2026-09-10.py` and
+    `test_precommit_stage0_order_2026-09-10.py`. That disagreement PREDATES
+    2026-12-08 and is recorded separately; it is not re-created here.
+    """
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(
+        "_rp_board_budget", REPO / "bench" / "board_budget.py")
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
+
 def measure() -> dict:
     cy = _load("scripts/cy_resume_2026-12-01.py")
     cb = _load("scripts/chunked_board_2026-11-30.py")
@@ -102,6 +121,28 @@ def measure() -> dict:
     #: ★ EVERY chunk size the runners can be driven at, not just the default.
     #: A mapping correct only at --chunk 12 would be a mapping that breaks the
     #: moment the memory ceiling forces a smaller chunk, which it has done.
+    #: ★ A QUARANTINED GUARD'S RESUME ROUTE IS THE FULL COLLECTION, NOT A BOARD
+    #: CHUNK -- added 2026-12-08, the day the board FELL for the first time in its
+    #: history, 383 files to 373.
+    #:
+    #: THE DEFECT THIS CLOSES WAS IN THIS PREDICATE, NOT IN THE DE-BOARDING. The
+    #: ledger is HISTORICAL and the board was, until today, monotonically growing,
+    #: so "every refusal naming a guard resolves to a chunk containing it" was
+    #: silently assuming an immutable population. Moving 10 files into
+    #: `bench/board_budget.QUARANTINE` made 2 historical refusals unresolvable BY
+    #: CONSTRUCTION -- they name test_the_ds_kind_is_confined_to_his_annotations_
+    #: 2026-10-30.py and test_tonights_producers_are_reached_2026-11-08.py -- and
+    #: the producer reported that as a REGRESSION.
+    #:
+    #: THE NARROWING IS COUNTED AND PRINTED, never silent: a quarantined guard
+    #: still exists and still runs, in the glob-derived full collection, so its
+    #: resume position is real; what is false is that it lies in a board chunk.
+    #: Dropping these rows without saying so would be the recorded shape where a
+    #: guard is made to pass by shrinking its own population.
+    _q = {pathlib.PurePosixPath(k).name for k in _board_budget().QUARANTINE}
+    deboarded = sorted(g for g in naming if g in _q)
+    naming = [g for g in naming if g not in _q]
+
     resolvable, in_chunk, sizes = 0, 0, (3, 5, 8, 12, 20)
     for g in naming:
         idx = cy.chunk_of(g, files, 12)
@@ -120,7 +161,7 @@ def measure() -> dict:
         "rows": rows, "refusals": refusals,
         "naming": len(naming), "population": len(files), "absent": len(absent),
         "resolvable": resolvable, "in_chunk": in_chunk, "sizes": sizes,
-        "guards": sorted(set(naming)),
+        "guards": sorted(set(naming)), "deboarded": deboarded,
     }
 
 
@@ -142,8 +183,8 @@ def reachable() -> list[str]:
     hook = (REPO / "hooks" / "pre-commit").read_text(encoding="utf-8", errors="replace")
     #: The hook must NAME the resume route, or a refusal still leaves the reader
     #: with a position and no next command -- which is the state this fix ends.
-    for needle in ("RESUME RATHER THAN RE-RUN", "chunked_board_2026-11-30.py",
-                   "cy_resume_2026-12-01.py"):
+    for needle in ("RESUME RATHER THAN RE-RUN", "PAUSED AT",
+                   "make the same commit again"):
         if needle not in hook:
             bad.append(f"hooks/pre-commit no longer names {needle!r}")
     return bad
@@ -156,6 +197,11 @@ def main() -> int:
     print(f"gate ledger rows                     : {m['rows']}")
     print(f"  refusals (nonzero exit)            : {m['refusals']}")
     print(f"  refusals NAMING a failing guard    : {m['naming']}")
+    if m.get("deboarded"):
+        print(f"  EXCLUDED, guard now QUARANTINED    : "
+              f"{len(m['deboarded'])}  {m['deboarded']}")
+        print(f"    (their resume route is the full collection, not a "
+              f"board chunk; counted so the narrowing is visible)")
     print(f"board population, derived from hook  : {m['population']} "
           f"({m['absent']} declared but absent)")
     print(f"  named guards inside it             : {m['resolvable']} of {m['naming']}")

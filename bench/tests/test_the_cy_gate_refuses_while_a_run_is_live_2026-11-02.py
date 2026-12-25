@@ -46,6 +46,8 @@ def run(tmp_path, *, parked=False, state=None, env_extra=None):
         env.update(env_extra)
     p = subprocess.run([sys.executable, str(HOOK)], input=PAYLOAD,
                        capture_output=True, text=True, env=env, timeout=30)
+    #: a crash also lets the stop through, so it reads as "silent" unless it is named
+    assert "internal error" not in p.stderr, p.stderr
     return p.returncode, p.stderr
 
 

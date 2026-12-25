@@ -121,6 +121,44 @@ class TestTheCensusDetectorSeesItsOwnWorkedExamples:
         rows, total = m.survey()
         assert total == 1 and rows == [], rows
 
+    #: (what stands above the test, its name and arguments, its body, listed or not)
+    LOOKED_UP = [
+        ("a path in a constant", "RUNNER = Path('bench') / 'x.py'\n",
+         "def test_it(self):\n    assert 'literal' in RUNNER.read_text()\n", True),
+        ("a path in a class attribute", "class TestIt:\n    HOOK = Path('hooks/pre-commit')\n",
+         "    def test_it(self):\n        assert 'literal' in self.HOOK.read_text()\n", True),
+        ("a path handed in as an argument",
+         "FILES = ['scripts/x.py']\n@pytest.mark.parametrize('rel', FILES)\n",
+         "def test_it(rel):\n    assert 'literal' in (Path('.') / rel).read_text()\n", True),
+        ("the source of a function", "",
+         "def test_it():\n    assert 'literal' in inspect.getsource(len)\n", True),
+        ("the parsed program", "RUNNER = Path('bench/x.py')\n",
+         "def test_it():\n    tree = ast.parse(RUNNER.read_text())\n"
+         "    names = {n.id for n in ast.walk(tree) if isinstance(n, ast.Name)}\n"
+         "    assert 'literal' in names\n", True),
+        ("the same name holds source text in ANOTHER test",
+         "def test_other():\n    out = Path('bench/x.py').read_text()\n    assert out\n",
+         "def test_it():\n    out = subprocess.run(['python3', 'bench/x.py']).stdout\n"
+         "    assert 'literal' in out\n", False),
+        ("a program is run by its path", "RUNNER = Path('bench/x.py')\n",
+         "def test_it():\n    r = subprocess.run(['python3', str(RUNNER)])\n"
+         "    assert 'literal' in r.stdout\n", False),
+        ("a note is read", "NOTE = Path('docs/x.md')\n",
+         "def test_it():\n    assert 'literal' in NOTE.read_text()\n", False),
+    ]
+
+    @pytest.mark.parametrize(("above", "test", "listed"), [c[1:] for c in LOOKED_UP],
+                             ids=[c[0] for c in LOOKED_UP])
+    def test_a_name_means_what_it_means_in_that_test(self, tmp_path, above, test, listed):
+        """Until 2026-12-24 a name counted in every test of its file once it had held source
+        text in 1 of them, so 11 of 152 listed tests RAN a program; and the first 5 forms
+        here were not seen at all."""
+        m = _load(CENSUS, "census_probe3")
+        (tmp_path / "test_probe.py").write_text(above + test, encoding="utf-8")
+        m.TESTS = tmp_path
+        rows, _ = m.survey()
+        assert [r[1] for r in rows] == (["test_it"] if listed else []), rows
+
 
 class TestTheCensusIsCurrent:
     def test_the_class_has_not_grown_silently(self):

@@ -49,6 +49,10 @@ import sys
 
 import pytest
 
+import _planted_decisions as planted
+
+either_list = planted.either_list      # a fixture: the real task list, then a made-up one
+
 REPO = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "scripts"))
 
@@ -129,26 +133,21 @@ def test_the_live_list_parses_and_carries_the_seeded_rulings():
 # A ruled entry leaves the decision list and arrives, visibly, in section 3.
 # --------------------------------------------------------------------------
 
-def test_task_items_carries_the_ruled_field():
+def test_task_items_carries_the_ruled_field(either_list):
+    """The date itself, for each entry whose marker has 1, and for no other.
+
+    ★ NOT R1 AND NOT "MORE THAN 5" SINCE 2026-12-24. Both were true of the list of that day,
+    and closing entries is what the list is for.
+    """
     g = _gen()
-    items = {i["ident"]: i for i in g.task_items()}
-    assert "ruled" in next(iter(items.values())), (
-        "task_items() dropped the field, so the routing below cannot see it"
-    )
-    # Not pinned to a literal: see the note in
-    # test_the_live_list_parses_and_carries_the_seeded_rulings. His 2026-10-30
-    # deferral moved R1's ruled date, and the property here is that the
-    # generator CARRIES the field rather than what today's value is.
-    import re as _re
-    assert _re.fullmatch(r"20\d\d-\d\d-\d\d", items["R1"]["ruled"]), items["R1"]
-    # A19 is not asserted here: `task_items()` yields only the entries the
-    # generator routes, and A19 is not among them. The teeth instead come from
-    # requiring that every ruled value the generator DOES carry is a date, so a
-    # generator emitting an empty or malformed field is caught.
-    dated = [i for i in items.values() if i.get("ruled")]
-    assert len(dated) > 5, f"only {len(dated)} routed items carry a ruled date"
-    for i in dated:
-        assert _re.fullmatch(r"20\d\d-\d\d-\d\d", i["ruled"]), i
+    either_list.read_by(g)
+    ruled = {e.ident: e.ruled for e in tlm.parse_entries(either_list.path)
+             if e.ruled and e.state not in ("DONE", "WITHDRAWN")}
+    assert {i["ident"]: i["ruled"] for i in g.task_items() if i.get("ruled")} == ruled, (
+        "task_items() dropped the field, so the routing below cannot see it")
+    for ident, date in ruled.items():
+        assert re.fullmatch(r"20\d\d-\d\d-\d\d", date), (ident, date)
+    either_list.must_show(ruled, "live entry that he ruled on")
 
 
 def test_a_ruled_entry_is_not_in_the_decision_list():

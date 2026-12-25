@@ -43,6 +43,15 @@ REPO = pathlib.Path(__file__).resolve().parents[2]
 GEN = REPO / "scripts" / "regenerate_the_parked_file_2026-10-17.py"
 MEASURE = REPO / "scripts" / "has_he_already_ruled_on_the_parked_2026-10-13.py"
 PARKED = REPO / "experimental_notes" / "PARKED_FOR_THE_FOUNDER.md"
+#: The 2 lines the regenerator writes on top of an item, TYPED HERE and not read from it.
+#: Read from the program (`gen._OWN_LINE`, 2026-12-23), the test forgave whatever the program
+#: took out: with that pattern widened to any line in italics, 94 lines that are not its own
+#: left the file, the program said "items preserved, bodies verbatim" and all 10 functions of
+#: this file passed. Found by the `fable` seat on 2026-12-24 by running it: its program
+#: qd5_the_parked_file_test_takes_its_excuse_from_the_program_it_tests.py is kept below
+#: experimental_notes/seat_evidence/joint_the_repairs_since_the_last_review_2026-12-24/fable/.
+#: A line of a new kind that the program writes is added here by hand, with what it is.
+_STATE_LINE = re.compile(r"^\*(?:SETTLED|RULED BY HIM)\b.*\*\s*$", re.M)
 
 
 def _load(path, name):
@@ -212,6 +221,9 @@ def test_every_item_survives_a_real_apply(tmp_path):
         tail = "\n".join(p.splitlines()[1:])
         body = re.split(r"^(?:---\s*$|# |Written under CDSFL note standard)",
                         tail, flags=re.M)[0].strip()
+        # The state line on top is the generator's own and follows the task list: with R1
+        # (the restart of experiment 53) closed it changes, and no word of his is lost.
+        body = _STATE_LINE.sub("", body).strip()
         if body:
             assert body in after_text, f"body lost: {p.splitlines()[0][:70]}"
 

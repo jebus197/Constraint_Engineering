@@ -50,6 +50,7 @@ import argparse
 import importlib.util
 import json
 import pathlib
+import re
 import sys
 
 REPO = pathlib.Path(__file__).resolve().parents[1]
@@ -83,16 +84,87 @@ def replay(mod, row: dict) -> int:
 
 
 def _target_now_exists(row: dict) -> bool:
-    """Is this row's recorded target a file that EXISTS today?
+    """Does the file that the gate called new exist in the project today?
 
-    Only meaningful for a Write/Edit row, whose head IS the path. For a Bash row
-    the target is not recoverable from a truncated head, so this answers False
-    and the row is judged on its verdict alone.
+    Asked as the gate asks it: by the name in its own reason, "creates a new script
+    (scripts/x.py)", looked up in the project. This used to look for the path that was
+    typed, so a file first written in a scratch copy and later put into the project
+    (row 105, 2026-12-23) counted as a refusal that had stopped working.
     """
-    if (row.get("tool") or "Bash") not in ("Write", "Edit"):
+    named = re.search(r"\(([^()]+)\)$", row.get("why") or "")
+    return bool(named) and (REPO / named.group(1)).is_file()
+
+
+#: ★ THE CANDIDATE _DELIVERY EXCLUSION (2026-12-12, fix list item 14).
+#:
+#: Ledger row 69 was triaged FALSE_POSITIVE: the gate refused
+#: `python3 scripts/build_decisions_file_2026-11-07.py --help 2>&1 | head -18`,
+#: which prints usage and exits and can deliver nothing. `_DELIVERY` was already
+#: repaired once for the adjacent defect -- F2, "an invocation is required, not a
+#: mere mention" -- and this is the next layer down: an invocation that CANNOT
+#: produce the artefact.
+#:
+#: WHY THE EXCLUSION IS SEGMENT-SCOPED AND NOT A BARE `--help in cmd`. A bare
+#: test is evadable: appending `; true --help` to a real delivery would silence
+#: the gate. The segment runs from the matched invocation to the next shell
+#: separator, so the flag has to sit in the GENERATOR'S OWN argument list -- and
+#: there it is not merely a signal, because argparse short-circuits on `--help`
+#: before any write.
+#:
+#: IT IS A LIVE GATE CHANGE, so it is MEASURED here and goes to the free panel
+#: with this batch rather than landing unexamined. `--candidate` applies it to a
+#: COPY of the predicate; the hook is untouched by this script.
+_HELP_ONLY = re.compile(r"^\s*(?:-h|--help)\b")
+_SEPARATOR = re.compile(r"[;|&\n]|\|\||&&")
+
+
+def delivery_is_help_only(cmd: str, mod) -> bool:
+    """True when every _DELIVERY invocation in `cmd` is a help-only invocation."""
+    hits = list(mod._DELIVERY.finditer(cmd or ""))
+    if not hits:
         return False
-    p = pathlib.Path((row.get("head") or "").split("\n")[0])
-    return p.is_file()
+    for m in hits:
+        rest = cmd[m.end():]
+        cut = _SEPARATOR.search(rest)
+        segment = rest[:cut.start()] if cut else rest
+        if not _HELP_ONLY.search(segment):
+            return False
+    return True
+
+
+def candidate_verdict(mod, row: dict) -> int:
+    """The verdict the gate WOULD give with the help-only exclusion applied."""
+    live = replay(mod, row)
+    if live != 2:
+        return live
+    tool = row.get("tool") or "Bash"
+    if tool != "Bash":
+        return live
+    cmd = row.get("head") or ""
+    #: only the DELIVERY class is in scope; every other refusal is untouched
+    if mod.verdict("Bash", {"command": cmd})[1].startswith("delivery") \
+            and delivery_is_help_only(cmd, mod):
+        return 0
+    return live
+
+
+def measure_candidate(path: pathlib.Path | None = None) -> dict:
+    """Verdict deltas across the WHOLE ledger, by triage class."""
+    mod = _gate()
+    rs = rows(path)
+    moved, held = [], 0
+    by_class = {}
+    for i, r in enumerate(rs):
+        live = replay(mod, r)
+        cand = candidate_verdict(mod, r)
+        if live == cand:
+            held += 1
+            continue
+        tri = (r.get("triage") or "UNTRIAGED").strip() or "UNTRIAGED"
+        by_class[tri] = by_class.get(tri, 0) + 1
+        moved.append({"row": i, "triage": tri, "live": live, "candidate": cand,
+                      "why": r.get("why", ""), "head": (r.get("head") or "")[:110]})
+    return {"rows": len(rs), "unchanged": held, "moved": moved, "by_class": by_class}
 
 
 def measure(path: pathlib.Path | None = None) -> dict:
@@ -156,7 +228,30 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--ledger", type=pathlib.Path, default=None)
+    ap.add_argument("--candidate", action="store_true",
+                    help="measure the proposed help-only _DELIVERY exclusion "
+                         "against the whole ledger; the hook is NOT modified")
     a = ap.parse_args()
+
+    if a.candidate:
+        c = measure_candidate(a.ledger)
+        print("THE PROPOSED help-only _DELIVERY EXCLUSION, measured on the live ledger")
+        print(f"  rows replayed            : {c['rows']}")
+        print(f"  verdict UNCHANGED        : {c['unchanged']}")
+        print(f"  verdict MOVED            : {len(c['moved'])}  by triage class: "
+              f"{c['by_class'] or '{}'}")
+        for m2 in c["moved"]:
+            print(f"    row {m2['row']} [{m2['triage']}] {m2['live']} -> "
+                  f"{m2['candidate']}  {m2['why']}")
+            print(f"        {m2['head']!r}")
+        bad2 = [m2 for m2 in c["moved"] if m2["triage"] == "CORRECT"]
+        print()
+        print("  a CORRECT row moving to ALLOW would be a loosening of a sound "
+              "refusal:")
+        print(f"    {len(bad2)} such row(s) -> "
+              f"{'SOUND so far' if not bad2 else 'REFUSE THE CANDIDATE'}")
+        return 0 if not bad2 else 1
+
 
     m = measure(a.ledger)
     print(f"ledger rows replayed              : {m['rows']}")
@@ -179,7 +274,9 @@ def main() -> int:
 
     problems = []
     if m["fp_still_refused"]:
-        problems.append(f"{len(m['fp_still_refused'])} recorded false positive(s) are refused again")
+        problems.append(f"{len(m['fp_still_refused'])} row(s) labelled FALSE_POSITIVE are still refused. "
+                        f"The word promises that the gate now allows the command. Either the gate went "
+                        f"back, or it was never changed and the word is ACCEPTED_LIMIT")
     if m["correct_now_allowed_UNEXPLAINED"]:
         problems.append(f"{len(m['correct_now_allowed_UNEXPLAINED'])} correct refusal(s) now allowed "
                         f"with no existence explanation -- a possible under-refusal")

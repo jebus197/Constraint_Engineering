@@ -12,6 +12,8 @@ These run the producers END TO END rather than reading them, per
 `execute-do-not-grep`: a test asserting on a script's source text asserts only
 that the script describes itself consistently.
 """
+import importlib.util
+import os
 import pathlib
 import subprocess
 import sys
@@ -93,6 +95,20 @@ def test_the_producer_exists(name, what):
 def test_the_producer_runs_green(name, what):
     r = _run(name)
     assert r.returncode == 0, f"{what}\n{r.stdout[-1200:]}\n{r.stderr[-400:]}"
+
+
+def test_the_probe_of_the_monitoring_hook_keeps_a_counter_of_its_own(tmp_path, monkeypatch):
+    """The hook lets a stop through after 60 refusals. The probe used the live counter
+    until 2026-12-24, so each run of it used 1 up, and at 81 it could only fail."""
+    spec = importlib.util.spec_from_file_location(
+        "probe_of_the_pulse", S / "the_gate_decides_on_the_pulse_2026-11-22.py")
+    probe = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(probe)
+    live, logs = tmp_path / "live_counter.json", tmp_path / "logs"
+    monkeypatch.setenv("CDSFL_CY_STATE", str(live))
+    probe.plant(logs, os.getpid(), pulse_age=10, log_age=10)
+    assert "Monitor on" in probe.advice(probe.GATE, logs)
+    assert not live.exists(), "the hook counted this probe among the real refusals"
 
 
 def test_the_vocabulary_producer_catches_the_projects_own_sentences():

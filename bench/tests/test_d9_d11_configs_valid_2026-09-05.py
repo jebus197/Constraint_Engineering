@@ -584,16 +584,21 @@ class TestSeatContrastArm:
             f"phenotypes have been collapsed, Arm C is a null arm and the "
             f"design note must say so.")
 
-    def test_the_truncation_marker_still_matches_the_composer(self):
+    def test_the_truncation_marker_still_matches_the_composer(self, monkeypatch):
         """The marker is a literal in 2 files. A drift makes `_body` a no-op and
-        the cap-aware comparison silently becomes the raw one it replaced."""
-        src = (REPO / "bench" / "cdsfl_registry" / "composer.py").read_text(
-            encoding="utf-8")
-        assert _TRUNCATION_MARKER.replace(
-            "[... work truncated for model capacity; ", "") in src, (
-            "the composer's truncation marker no longer contains this file's "
-            "copy; update _TRUNCATION_MARKER")
-        assert "work truncated for model capacity" in src
+        the cap-aware comparison silently becomes the raw one it replaced. So a packet is
+        composed whose work is certain to be cut, and it has to end with this file's copy."""
+        from bench.cdsfl_registry import composer
+        from bench.reference_runner_v3 import _compose_for_model
+        for seat, transform in composer.PHENOTYPE_TRANSFORMS.items():
+            monkeypatch.setitem(composer.PHENOTYPE_TRANSFORMS, seat,
+                                dataclasses.replace(transform, max_directive_chars=100))
+        c = self._c()
+        for seat in c["models"]:
+            text = _compose_for_model(seat, c["pattern"], c["domain"]).rendered_text
+            assert text.endswith("\n" + _TRUNCATION_MARKER), (
+                "the composer no longer ends a cut packet with this file's copy of the "
+                "marker; update _TRUNCATION_MARKER", text[-200:])
 
     def test_a_real_content_difference_is_still_reported(self):
         """ANTI-VACUITY, in the direction that matters.

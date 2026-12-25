@@ -1,0 +1,182 @@
+{
+  "model": "fable",
+  "elapsed_s": 1638.3,
+  "tool_calls": 33,
+  "calls": [
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"pwd && ls | head -50 && shasum -a 256 hooks/local_resource_budget.py hooks/bash_heavy_budget.py && wc -c hooks/local_resource_budget.py hooks/bash_heavy_budget.py && ls -li hooks/ | head -60\", \"description\": \"List sandbox repo and verify artefact digests\"}",
+      "t_offset_s": 3.77
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_kx67iehs/repo/hooks/bash_heavy_budget.py\"}",
+      "t_offset_s": 4.611
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_kx67iehs/repo/hooks/local_resource_budget.py\"}",
+      "t_offset_s": 5.346
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"ls -la scripts/ | grep -i -E \\\"negation|budget|item_?12|scope|heavy|bash_gate|heredoc\\\" ; echo ---; ls bench/tests | grep -i -E \\\"budget|negation|heavy|resource\\\" ; echo ---; grep -rln \\\"bash_heavy_budget\\\" --include=\\\"*.py\\\" --include=\\\"*.md\\\" --include=\\\"*.json\\\" --include=\\\"*.sh\\\" . 2>/dev/null | head -40\", \"description\": \"Locate item-12 producer scripts and gate references\"}",
+      "t_offset_s": 11.049
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_kx67iehs/repo/scripts/the_negation_scope_fix_measured_both_ways_2026-12-13.py\"}",
+      "t_offset_s": 24.887
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_kx67iehs/repo/scripts/the_negation_and_the_verb_reach_only_their_own_sentence_2026-12-13.py\"}",
+      "t_offset_s": 26.04
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat scripts/local_resource_budget_negation_scope_2026-12-13.patch; echo; echo ======; cat scripts/local_resource_budget_own_sentence_2026-12-13.patch\", \"description\": \"Show the two candidate scope patches\"}",
+      "t_offset_s": 27.414
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_kx67iehs/repo/scripts/the_negation_list_refuses_a_well_formed_brief_2026-12-12.py\"}",
+      "t_offset_s": 45.497
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_kx67iehs/repo/bench/tests/test_the_budget_hook_knows_negation_2026-10-17.py\"}",
+      "t_offset_s": 46.87
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"ls bench/logs/joint_item12_and_the_bash_gate_2026-12-14/ && ls bench/logs | grep -E \\\"2026-12-1[2-4]\\\" && vm_stat | head -12 && sysctl -n hw.memsize hw.ncpu && uptime\", \"description\": \"List this round's directory and check current memory headroom\"}",
+      "t_offset_s": 49.155
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"for d in joint_item12_and_item9_2026-12-13 the_unreconciled_count_and_item9_2026-12-13 joint_item12_and_the_bash_gate_2026-12-14; do echo \\\"== $d\\\"; ls -la bench/logs/$d | head -40; done; echo; echo HOME=$HOME; ls -la ~/.claude/hooks/ 2>&1 | head -30\", \"description\": \"List prior round records and installed hooks directory\"}",
+      "t_offset_s": 58.672
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"shasum -a 256 ~/.claude/hooks/local_resource_budget.py ~/.claude/hooks/bash_heavy_budget.py && ls -li ~/.claude/hooks/bash_heavy_budget.py ~/.claude/hooks/local_resource_budget.py && python3 - <<'PYEOF'\\nimport json, pathlib\\nfor d in (\\\"the_unreconciled_count_and_item9_2026-12-13\\\",):\\n    for seat in (\\\"fable\\\", \\\"cc2\\\"):\\n        p = pathlib.Path(\\\"bench/logs\\\")/d/f\\\"{seat}.json\\\"\\",
+      "t_offset_s": 70.04
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'PYEOF'\\nimport json, pathlib, re\\nfor d in (\\\"the_unreconciled_count_and_item9_2026-12-13\\\",):\\n    for seat in (\\\"fable\\\", \\\"cc2\\\"):\\n        p = pathlib.Path(\\\"bench/logs\\\")/d/f\\\"{seat}.json\\\"\\n        j = json.loads(p.read_text())\\n        r = j[\\\"response\\\"]\\n        print(\\\"=====\\\", d, seat, j[\\\"model\\\"], len(r))\\n        # print paragraphs mentioning item 12 / scope",
+      "t_offset_s": 77.438
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"ls -la scripts/ | grep -E \\\"2026-12-1[34]\\\" ; echo ---; ls -la bench/tests | grep -E \\\"2026-12-1[34]\\\"; echo ---; grep -rln \\\"Do not edit any files\\\" --include=\\\"*.py\\\" --include=\\\"*.md\\\" . 2>/dev/null | grep -v sandbox_harvest | head -20; echo ---; grep -rn \\\"8 of 10\\\" --include=\\\"*.md\\\" experimental_notes/THE_FIX_LIST_LIVE_2026-12-10.md | head -20\", \"description\": \"Search for the pr",
+      "t_offset_s": 137.157
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"mkdir -p /tmp/fable_scratch_1214 && cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_kx67iehs/repo && cat > /tmp/fable_scratch_1214/h1.py <<'PYEOF'\\nimport importlib.util, pathlib, re, tempfile, hashlib, sys\\nREPO = pathlib.Path.cwd()\\nHOOK = REPO/\\\"hooks\\\"/\\\"local_resource_budget.py\\\"\\nsrc = HOOK.read_text(encoding=\\\"utf-8\\\")\\nprint(\\\"hook sha\\\", hashlib.sha256",
+      "t_offset_s": 192.572
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat > /tmp/fable_scratch_1214/h2.py <<'PYEOF'\\nimport importlib.util, pathlib, re, sys, ast\\nexec(open(\\\"/tmp/fable_scratch_1214/h1.py\\\").read())\\n\\ndef lists_from(path, names):\\n    \\\"\\\"\\\"Pull literal list/tuple assignments out of a file WITHOUT executing it.\\\"\\\"\\\"\\n    tree = ast.parse(pathlib.Path(path).read_text(encoding=\\\"utf-8\\\"))\\n    out = {}\\n    for node in tree.body:\\n     ",
+      "t_offset_s": 212.266
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat > /tmp/fable_scratch_1214/h3.py <<'PYEOF'\\nexec(open(\\\"/tmp/fable_scratch_1214/h1.py\\\").read())\\nex = \\\"Do not edit any files. Run the full test suite and report the failures.\\\"\\nprint(\\\"BRIEF'S CONCRETE EXAMPLE:\\\", {k: f(m, ex) for k, m in V.items() if k in (\\\"HEAD\\\",\\\"LIVE\\\",\\\"CC2 (until|unless + never-mind)\\\",\\\"FABLE (own sentence)\\\",\\\"THIRD (own clause both + idiom)\\\")})\\n\\nAD",
+      "t_offset_s": 260.446
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat > /tmp/fable_scratch_1214/h4.py <<'PYEOF'\\nexec(open(\\\"/tmp/fable_scratch_1214/h1.py\\\").read())\\nimport hashlib, pathlib, re\\ndef distinct_briefs():\\n    seen, out = set(), []\\n    for fp in sorted((REPO/\\\"bench\\\"/\\\"logs\\\").rglob(\\\"BRIEF*.md\\\")):\\n        if \\\"harvest\\\" in str(fp): continue\\n        raw = fp.read_bytes(); h = hashlib.sha256(raw).hexdigest()\\n        if h in seen: ",
+      "t_offset_s": 279.563
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'PYEOF'\\nimport pickle, pathlib, re\\nflips, B = pickle.load(open(\\\"/tmp/fable_scratch_1214/flips.pkl\\\",\\\"rb\\\"))\\nT = dict(B)\\ndef ctx(p, s, e):\\n    t = T[p]\\n    b = t[max(0,s-140):s].replace(\\\"\\\\n\\\",\\\"\\u23ce\\\"); a = t[e:e+60].replace(\\\"\\\\n\\\",\\\"\\u23ce\\\")\\n    return f\\\"{b}[[{t[s:e]}]]{a}\\\"\\npi = [x for x in flips if x[3][0]==\\\"PROHIBITION\\\" and x[3][2]==\\\"INSTRUCTION\\\"]\\n",
+      "t_offset_s": 302.893
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat > /tmp/fable_scratch_1214/h5.py <<'PYEOF'\\nexec(open(\\\"/tmp/fable_scratch_1214/h4.py\\\").read().split(\\\"# mention-level\\\")[0])\\nimport pathlib\\nkey = lambda p: pathlib.PurePath(p).parent.name\\nT = dict(B)\\ndef ctx(t, s, e):\\n    b = t[max(0,s-140):s].replace(\\\"\\\\n\\\",\\\"\\u23ce\\\"); a = t[e:e+60].replace(\\\"\\\\n\\\",\\\"\\u23ce\\\")\\n    return f\\\"{b}[[{t[s:e]}]]{a}\\\"\\nup = sorted(ref[\\\"third\\\"",
+      "t_offset_s": 346.393
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat > /tmp/fable_scratch_1214/h6.py <<'PYEOF'\\nexec(open(\\\"/tmp/fable_scratch_1214/h4.py\\\").read().split(\\\"# mention-level\\\")[0])\\nimport pathlib, ast\\nkey = lambda p: pathlib.PurePath(p).parent.name\\nT = dict(B)\\n# N-ONLY: negation reaches only its own clause (sentence end, until, unless) + never-mind idiom; the VERB reach is untouched.\\ndef v_nonly(bound, idiom=True):\\n    s = once(",
+      "t_offset_s": 410.845
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat > /tmp/fable_scratch_1214/g1.py <<'PYEOF'\\nimport importlib.util, io, json, sys, time, subprocess\\nspec = importlib.util.spec_from_file_location(\\\"bhb\\\", \\\"hooks/bash_heavy_budget.py\\\")\\nm = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)\\nH = \\\"python3 - <<'EOF'\\\\n\\\"\\ncases = [\\n (\\\"C1 today's shape: python heredoc, 900 git subprocesses\\\", H + \\\"import subproces",
+      "t_offset_s": 747.031
+    },
+    {
+      "name": "Edit",
+      "input_preview": "{\"replace_all\": false, \"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_kx67iehs/repo/hooks/bash_heavy_budget.py\", \"old_string\": \"_HEREDOC = re.compile(\\n    r\\\"<<-?\\\\s*(['\\\\\\\"]?)([A-Za-z_][A-Za-z0-9_]*)\\\\1\\\\s*\\\\n.*?^\\\\s*\\\\2\\\\s*$\\\",\\n    re.S | re.M)\\n\\n\\ndef _strip_heredocs(cmd: str) -> str:\\n    \\\"\\\"\\\"Remove heredoc BODIES. Quoted data is not a command list.\\\"\\\"",
+      "t_offset_s": 970.044
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"mkdir -p /tmp/fable_scratch_1214/patch && cat > /tmp/fable_scratch_1214/patch/new_block.txt <<'BLOCK_EOF'\\n#: \\u2605 THE OPENING LINE MAY CARRY MORE SHELL AFTER THE DELIMITER, 2026-12-14.\\n#: Group 3 is that remainder (`| tail -5`, `> out.txt`, `&& next`) and it is\\n#: KEPT, because it is command text. The earlier form demanded a newline\\n#: directly after the delimiter, so `python3 -",
+      "t_offset_s": 1009.107
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat > /tmp/fable_scratch_1214/g2.py <<'PYEOF'\\nimport importlib.util, sys\\ndef load(path, name):\\n    spec = importlib.util.spec_from_file_location(name, path)\\n    m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m); return m\\nold = load(\\\"/tmp/fable_scratch_1214/bash_heavy_budget.DISPATCHED.py\\\", \\\"bhb_old\\\")\\nnew = load(\\\"hooks/bash_heavy_budget.py\\\", \\\"bhb_new\\\")",
+      "t_offset_s": 1035.641
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'PYEOF'\\nimport pathlib\\np = pathlib.Path(\\\"/tmp/fable_scratch_1214/patch/new_block.txt\\\")\\ns = p.read_text(encoding=\\\"utf-8\\\")\\ndef once(s, old, new):\\n    assert s.count(old) == 1, (s.count(old), old[:70]); return s.replace(old, new)\\n# 1. payload tuple carries the remainder of the opening line as well\\ns = once(s, '''    \\\"\\\"\\\"(the command with heredoc BODIES removed, [",
+      "t_offset_s": 1106.525
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'PYEOF'\\nimport pathlib, hashlib, os\\np = pathlib.Path(\\\"hooks/bash_heavy_budget.py\\\")\\nst = os.stat(p); assert st.st_nlink == 1 and st.st_ino != 785259173\\ns = p.read_text(encoding=\\\"utf-8\\\")\\ndef once(s, old, new):\\n    assert s.count(old) == 1, (s.count(old), old[:70]); return s.replace(old, new)\\nH = \\\"python3 - <<'EOF'\\\\\\\\n\\\"\\nmore_gate = [\\n \\\"#: 1 arm per way a comm",
+      "t_offset_s": 1159.514
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'PYEOF'\\nimport pathlib, hashlib, os\\np = pathlib.Path(\\\"hooks/bash_heavy_budget.py\\\")\\nst = os.stat(p); assert st.st_nlink == 1 and st.st_ino != 785259173\\ns = p.read_text(encoding=\\\"utf-8\\\")\\ndef once(s, old, new):\\n    assert s.count(old) == 1, (s.count(old), old[:70]); return s.replace(old, new)\\ns = once(s, '''        payloads.append((_segments(\\\"\\\".join(out))[-1], m.",
+      "t_offset_s": 1183.0
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'PYEOF'\\nimport pathlib, hashlib, os\\np = pathlib.Path(\\\"hooks/bash_heavy_budget.py\\\")\\nst = os.stat(p); assert st.st_nlink == 1 and st.st_ino != 785259173\\ns = p.read_text(encoding=\\\"utf-8\\\")\\ndef once(s, old, new):\\n    assert s.count(old) == 1, (s.count(old), old[:70]); return s.replace(old, new)\\ns = once(s, '''        command = \\\" \\\".join(lit(a) for a in node.args)\\n ",
+      "t_offset_s": 1254.204
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat > scripts/the_negation_alone_is_scoped_and_the_verb_is_not_2026-12-14.py <<'PROD_EOF'\\n#!/usr/bin/env python3\\n# MATERIAL-IMPACT: NEITHER-PARK-IT -- fix-list item 12, panel brief\\n# `joint_item12_and_the_bash_gate_2026-12-14`, question 1, seat `fable`.\\n# Measures and writes a patch FILE. It never writes to the hook.\\n\\\"\\\"\\\"Item 12's scope trade, measured on every population at on",
+      "t_offset_s": 1327.403
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'PYEOF'\\ns = open(\\\"/tmp/fable_scratch_1214/mut.py\\\").read()\\nimport re\\na = s.index(' \\\"M18 run_path not prefixed\\\"'); b = s.index(' \\\"M20 wrappers')\\nopen(\\\"/tmp/fable_scratch_1214/mut.py\\\", \\\"w\\\").write(s[:a] + s[b:])\\nPYEOF\\npython3 /tmp/fable_scratch_1214/mut.py | tail -3; python3 hooks/bash_heavy_budget.py --self-check; echo \\\"self-check exit $?\\\"; python3 /tmp/fable",
+      "t_offset_s": 1350.979
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'PYEOF'\\nimport importlib.util\\ndef load(path, name):\\n    spec = importlib.util.spec_from_file_location(name, path); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m); return m\\nold = load(\\\"/tmp/fable_scratch_1214/bash_heavy_budget.DISPATCHED.py\\\", \\\"o\\\"); new = load(\\\"hooks/bash_heavy_budget.py\\\", \\\"n\\\")\\nfor c in ('git commit -m \\\"kill the stale gat",
+      "t_offset_s": 1458.14
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'PYEOF'\\nimport pathlib\\nbody = pathlib.Path(\\\"/tmp/fable_scratch_1214/mut.py\\\").read_text(encoding=\\\"utf-8\\\")\\nhead = '''#!/usr/bin/env python3\\n# MATERIAL-IMPACT: DIRECTED -- his instruction of 2026-12-14, \\\"the guard comes\\n# first\\\"; panel brief `joint_item12_and_the_bash_gate_2026-12-14`, seat `fable`.\\n\\\"\\\"\\\"Is every clause of the 2026-12-14 payload repair in `hooks/",
+      "t_offset_s": 1504.832
+    }
+  ],
+  "attempts": 1,
+  "per_attempt": [
+    {
+      "attempt": 1,
+      "elapsed_s": 1638.3,
+      "tool_calls": 33,
+      "cwd": "/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_kx67iehs/repo",
+      "write_confinement": "sandbox-exec: writes to the canonical tree denied"
+    }
+  ]
+}

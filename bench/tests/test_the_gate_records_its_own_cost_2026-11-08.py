@@ -209,10 +209,12 @@ def test_an_interrupted_board_is_not_counted_as_a_refusal(prod):
         "the producer no longer separates interrupted runs, so an "
         "interruption would be reported as a verdict about the gate's cost")
     rows = [{"seconds": 700, "exit": 0}, {"seconds": 12, "exit": 1},
-            {"seconds": 680, "exit": 1}, {"seconds": 119, "exit": 1}]
+            {"seconds": 680, "exit": 1}, {"seconds": 119, "exit": 1},
+            #: 1 stopped after 85 minutes is no evidence of the cost either
+            {"seconds": 5087, "exit": 130, "why": prod.KILLED}]
     done, short = prod.split_rows(rows)
     assert [r["seconds"] for r in done] == [700, 680], done
-    assert [r["seconds"] for r in short] == [12, 119], short
+    assert [r["seconds"] for r in short] == [12, 119, 5087], short
 
 
 def test_the_threshold_is_below_any_real_board(prod):
@@ -232,9 +234,10 @@ def test_the_threshold_is_below_any_real_board(prod):
     done, _short = prod.split_rows(live)
     for r in done:
         assert r["seconds"] >= prod.INTERRUPTED_UNDER_SECONDS
-    # every row at or above the cutoff is kept: nothing real is dropped
+    # every finished row at or above the cutoff is kept: nothing real is dropped
     assert len(done) == sum(
-        1 for r in live if r["seconds"] >= prod.INTERRUPTED_UNDER_SECONDS)
+        1 for r in live if r["seconds"] >= prod.INTERRUPTED_UNDER_SECONDS
+        and r.get("why") != prod.KILLED)
 
 
 def test_a_ledger_of_only_interrupted_rows_claims_nothing(prod, tmp_path):

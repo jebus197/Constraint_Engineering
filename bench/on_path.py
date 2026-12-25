@@ -348,7 +348,7 @@ def _task_list_on_path(entries, milestone: str) -> set[str]:
     `scripts/what_actually_blocks_the_orchestrator_run_2026-11-24.py:103`
     exposes `blocks_the_run(entry_text, goal_text, ident, unbuilt)` as a callable
     specifically so it can be tested on known answers, and
-    `scripts/goal_scoped_stop_and_board_tiers_2026-11-25.py:89` is the existing
+    `q1` in `scripts/goal_scoped_stop_and_board_tiers_2026-11-25.py` is the existing
     caller. This is the SAME call with the SAME arguments, so the 2 surfaces
     cannot disagree by construction.
 

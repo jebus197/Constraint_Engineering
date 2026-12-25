@@ -82,6 +82,33 @@ class TestThePredicate:
         assert stalled_mid_stream(partial), (
             "a truncated registry would be recorded as a complete one")
 
+    @pytest.mark.parametrize("says", [
+        "Connection lost mid-response. The response above may be incomplete.",
+        "Server error mid-response. The response above may be incomplete.",
+        "Your computer went to sleep mid-response. The response above may be incomplete.",
+        "The response stopped arriving. The response above may be incomplete.",
+        "Part of the response never arrived. The response above may be incomplete.",
+        "The response stream was malformed. The response above may be incomplete.",
+        "The response stalled before a response was produced. Try again.",
+        "Part of the response never arrived and no response was produced. Try again.",
+        "Your computer went to sleep before a response was produced. Try again.",
+        "The response stream was malformed and no response was produced. Try again.",
+        "Connection lost before a response was produced. Try again.",
+    ])
+    def test_what_the_program_says_today_of_a_broken_stream_is_recognised(self, says):
+        """Claude Code 2.1.346 no longer prints the text of 2026-10-02: these 11 stand in its
+        binary instead, and none holds an older marker, so a partial answer ending in one was
+        an answer again (seat `fable`, panel round joint_the_ends_of_a_run_2026-12-24,
+        qa_falsifier_a_broken_stream_of_todays_program_is_an_answer.py). Alone and after a
+        partial answer; and an answer that only QUOTES one in its body is left alone."""
+        partial = "FINDING_ID: F1\nSEVERITY: 0.6\nDESCRIPTION: the store keeps a record\n\n"
+        assert stalled_mid_stream(f"API Error: {says}"), says
+        assert stalled_mid_stream(f"{partial}API Error: {says}\n"), says
+        quoted = (f"{partial}The program ends a broken stream with the words \"{says}\" and the "
+                  f"stall test did not know them.\n\nPROPOSED_FIX: look for that sentence in the "
+                  f"last characters of the reply, and nowhere else, so that quoting it costs nothing.")
+        assert stalled_mid_stream(quoted) is None, "an answer that quotes the sentence was thrown away"
+
     def test_the_wait_is_seconds_not_milliseconds(self):
         """A VPN handshake outlasts backoff_base=1.0."""
         assert STALL_RETRY_MIN_WAIT >= 10.0
@@ -94,7 +121,7 @@ def shim(monkeypatch):
     return S
 
 
-def _fake_run(sequence):
+def _fake_run(sequence, code_of_the_first=0):
     """subprocess.run that returns each queued stdout in turn."""
     calls = {"n": 0}
 
@@ -102,7 +129,8 @@ def _fake_run(sequence):
         i = calls["n"]
         calls["n"] += 1
         out = sequence[min(i, len(sequence) - 1)]
-        return subprocess.CompletedProcess(args=["claude"], returncode=0,
+        return subprocess.CompletedProcess(args=["claude"],
+                                           returncode=0 if i else code_of_the_first,
                                            stdout=out, stderr="")
     return run, calls
 
@@ -112,13 +140,29 @@ class TestTheSimulatedShimRetries:
     def _mc(self):
         return types.SimpleNamespace(label="CC2", api="sim")
 
-    def test_a_stall_then_a_good_reply_returns_the_good_reply(self, shim, monkeypatch):
+    @pytest.mark.parametrize("exit_code", [0, 1])
+    def test_a_stall_then_a_good_reply_returns_the_good_reply(self, shim, monkeypatch, exit_code):
+        """With exit code 1 too: any other text printed beside one is a failure, not a retry."""
         good = "Finding 1: a real finding with substance." * 5
-        run, calls = _fake_run([REAL_STALL, good])
+        run, calls = _fake_run([REAL_STALL, good], exit_code)
         monkeypatch.setattr(shim.subprocess, "run", run)
         dispatch = shim.make_shim(model="opus", timeout=60)
         text, _el = dispatch(self._mc(), "prompt", "")
         assert text.strip() == good.strip(), "the stall was returned as the reply"
+        assert calls["n"] == 2, f"expected a retry, made {calls['n']} call(s)"
+
+    @pytest.mark.parametrize("exit_code", [0, 1])
+    def test_a_stream_broken_in_todays_words_is_asked_again(self, shim, monkeypatch, exit_code):
+        """With exit code 0 the partial answer was returned as the reply, where substance is
+        asked too, since it holds a finding; with exit code 1 it failed without being asked again."""
+        broken = ("FINDING_ID: F1\nSEVERITY: 0.6\nDESCRIPTION: the store keeps a record\n\n"
+                  "API Error: The response stopped arriving. The response above may be incomplete.")
+        good = "Finding 1: a real finding with substance." * 5
+        run, calls = _fake_run([broken, good], exit_code)
+        monkeypatch.setattr(shim.subprocess, "run", run)
+        text, _el = shim.make_shim(model="opus", timeout=60)(
+            self._mc(), "prompt", "", require_substance=True)
+        assert text.strip() == good.strip(), "the broken stream was returned as the reply"
         assert calls["n"] == 2, f"expected a retry, made {calls['n']} call(s)"
 
     def test_all_attempts_stalling_RAISES_rather_than_returning_the_stall(

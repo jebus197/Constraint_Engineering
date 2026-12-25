@@ -213,7 +213,17 @@ class TestItRuns:
     # This one does. Widens a timeout; weakens no assertion.
     @pytest.mark.timeout(BOARD_BUDGET_SECONDS + 60)
     def test_the_script_exits_zero(self):
-        r = subprocess.run([sys.executable, str(SCRIPT), "--repeats", "1"],
+        # ★ FIX-LIST ITEM 21, 2026-12-15: THIS GUARD USED TO SPAWN THE WHOLE
+        # BOARD. `--repeats 1` reaches `time_once`, which runs
+        # `pytest <every gate file> -q --netguard-strict` as a subprocess, so
+        # running this one guard file cost 1888.36 s = 31:28 on 2026-12-15 and
+        # was the 371-file board observed by pgrep at 2026-12-10 23:01.
+        # `--time-sample 2` exercises the IDENTICAL timing path over 2 files.
+        # Every assertion below is unchanged; only the population shrinks, and
+        # the producer refuses `--time-sample` together with `--write` so a
+        # sample can never be recorded as a board figure.
+        r = subprocess.run([sys.executable, str(SCRIPT), "--repeats", "1",
+                            "--time-sample", "2"],
                            cwd=ROOT, capture_output=True, text=True,
                            timeout=BOARD_BUDGET_SECONDS)
         assert r.returncode == 0, f"{r.stdout[-1500:]}\n{r.stderr[-1500:]}"

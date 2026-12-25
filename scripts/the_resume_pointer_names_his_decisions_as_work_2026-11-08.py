@@ -103,7 +103,11 @@ def main() -> int:
               "below would have a denominator this script invented.")
         return 1
 
-    keys = INDEX_LINE.findall(idx.read_text(encoding="utf-8"))
+    index = idx.read_text(encoding="utf-8")
+    keys = INDEX_LINE.findall(index)
+    if not keys and "No decision is waiting for you" in index:
+        print(f"No decision is waiting for him, says {idx.name}, so there is no state to check.")
+        return 0
     states = {m.group(1): m.group(2)
               for m in MARKER.finditer(TASKLIST.read_text(encoding="utf-8"))}
 

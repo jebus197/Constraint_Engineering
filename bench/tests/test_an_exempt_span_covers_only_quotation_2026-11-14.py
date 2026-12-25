@@ -37,6 +37,7 @@ import io
 import contextlib
 import json
 import pathlib
+import re
 import sys
 
 import pytest
@@ -183,3 +184,62 @@ class TestTheQuotedHeadlinesAreExempt:
         assert hits >= 1, (
             "no rendered headline sits inside an exempt span, so the repair "
             "removed the exemption rather than scoping it")
+
+# ========================================================================
+# B231, RULED 2026-12-11: the WRITTEN region is per-headline too
+# ========================================================================
+#: ★ WHY THIS EXISTS. The free seat that measured B231 reported that narrowing
+#: the written region turns NOTHING red -- so the narrowing was unguarded and a
+#: reversion to the wide region would be invisible. That is `additive-standard`'s
+#: symmetric half: a repair no test reaches. B231's own premise was backwards --
+#: the SPOKEN path was already the stricter one, narrowed per-headline on
+#: 2026-11-14, while the written path wrapped the entire outstanding loop in 1
+#: region, so the same recorded-status text was EXEMPT written and COUNTED
+#: spoken.
+def test_the_written_outstanding_region_wraps_only_the_headline():
+    """1 made-up item, written by the renderer itself: its headline is exempt, and what the
+    report says ABOUT the item is not."""
+    spec = importlib.util.spec_from_file_location("_mrb_written", GEN)
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    text = m.render_md([], [{"ident": "PLANTED", "headline": "THE HEADLINE AS QUOTED",
+                             "source": "programme of study", "status": "THE RECORDED STATUS",
+                             "ruled": "2026-12-01"}], [], [], [], "2026-12-01")
+    opens = re.escape(m._VB).replace(re.escape("{}"), ".*?")
+    exempt = re.findall(f"{opens}\n(.*?){re.escape(m._VE)}", text, re.S)
+    assert "  THE HEADLINE AS QUOTED\n" in exempt, exempt
+    ours = [said for said in ("THE RECORDED STATUS", "YOU RULED THIS ON 2026-12-01")
+            if said in text and said not in "".join(exempt)]
+    assert len(ours) == 2, (
+        "a verbatim region opens BEFORE the outstanding loop, so the whole listing is "
+        "exempt: that is the wide region B231's ruling removed, and it makes the written "
+        "copy laxer than the spoken one", ours, exempt)
+
+
+def test_the_lint_is_blind_to_an_html_comment_in_a_spoken_file():
+    """★ A SEPARATE FINDING FROM THE SAME MEASUREMENT, PINNED SO IT IS VISIBLE.
+
+    The seat measured that 0 of 3 MARKDOWN_IN_TTS patterns match an HTML
+    comment, so a spoken file carrying `<!-- verbatim-begin -->` would pass the
+    lint silently. This test RECORDS that blindness rather than fixing it:
+    adding a pattern to a BLOCKING rule is a loosening in reverse and must be
+    measured against the corpus first. If someone closes it, this test goes red
+    and should then be inverted -- which is the signal, not a failure.
+    """
+    import importlib.util
+    import pathlib as _pl
+    lint = (_pl.Path(__file__).resolve().parents[2] / "scripts"
+            / "note_vagueness_lint.py")
+    spec = importlib.util.spec_from_file_location("_nvl_b231", lint)
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    pats = getattr(m, "MARKDOWN_IN_TTS", None)
+    if pats is None:
+        pytest.skip("MARKDOWN_IN_TTS is not exposed under that name")
+    probe = "<!-- verbatim-begin: a quoted headline -->"
+    hits = sum(1 for pat in (pats if isinstance(pats, (list, tuple)) else [pats])
+               if getattr(pat, "search", None) and pat.search(probe))
+    assert hits == 0, (
+        f"{hits} pattern(s) now match an HTML comment in a spoken file. The "
+        f"blindness this test records has been closed -- invert this assertion "
+        f"and measure the new pattern against the corpus before it blocks")

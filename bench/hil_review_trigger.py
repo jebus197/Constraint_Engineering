@@ -34,7 +34,10 @@ THE TWO CLAUSES, each a distinct way a run becomes unlikely to converge:
       improvement unable to close the remaining gap in the rounds or wall clock
       that remain. This is his phrase "unlikely to converge UNDER THE GIVEN
       CONDITIONS AND WITH THE AVAILABLE RESOURCES" read literally: convergence and
-      resources are one joint judgement, not two separate alarms.
+      resources are one joint judgement, not two separate alarms. A run in which
+      nothing critical was found has no curve, and its 0.0 is no lack of progress:
+      it is not stalled (2026-12-24; what that changes, over every course of 6
+      rounds: experimental_notes/evidence/archive_counts_2026-12-24/every_course.py).
 
   MECHANICALLY_BROKEN -- the run's findings are dominated by mechanical faults
       rather than substantive ones. More rounds cannot help a run whose output is
@@ -114,6 +117,12 @@ class RunEvidence:
     total_findings: int = 0
     elapsed_s: float = 0.0
     wall_clock_cap_s: float = 0.0
+    #: Both stop gates agreed in this round and no phase is left, so the run ends by itself.
+    converged: bool = False
+    #: The gamma gate has nothing against the run: its side is met, or nothing critical was ever
+    #: found and only quiet rounds are missing. `gamma_critical` is 0.0 then too: while no
+    #: critical finding has settled there is no curve, and that 0.0 is not a slope.
+    gamma_side_met: bool = False
 
     def round_fraction(self) -> float:
         if self.max_rounds <= 0:
@@ -170,6 +179,91 @@ def _progress_per_round(history: tuple[float, ...], window: int) -> Optional[flo
     return (span[-1] - span[0]) / float(len(span) - 1)
 
 
+#: ★ THE INTERACTION SPECIFICATION, WIRED 2026-12-09 -- fr:3599a74cc1aa.
+#: This module decides WHEN a human-review stop is warranted. It did not say WHAT
+#: HAPPENS when one fires, so a pause produced NO DEFINED RECORD: the run halted
+#: and what the human was told was whatever the session happened to say. A paused
+#: run could not be reproduced and 2 paused runs could not be compared.
+#:
+#: The 5 elements are HIS, from his worked example of 2026-10-19, kept in his
+#: sequence. The specification lives in a directive file rather than in this
+#: module so he can read and amend it without touching code.
+INTERACTION_SPEC = ("bench/directives/universal/"
+                    "hil_interaction_spec_2026-12-09.md")
+#: Element keys, in his order. A record must carry all 5; 3 and 4 are
+#: alternatives and exactly 1 must have a value.
+INTERACTION_ELEMENTS = (
+    "onboarding_first_skipping_installed",
+    "purpose_of_the_experiment",
+    "which_target_to_use",
+    "nature_of_the_experiment_when_no_target",
+    "same_register_he_uses_now",
+)
+_EITHER_OR = ("which_target_to_use",
+              "nature_of_the_experiment_when_no_target")
+
+
+def interaction_spec_path(repo=None):
+    """The specification file. Raises if it is absent, rather than returning a
+    default: a pause under NO specification is the defect this closes, and a
+    silent fallback would recreate it."""
+    import pathlib as _p
+    r = _p.Path(repo) if repo else _p.Path(__file__).resolve().parents[1]
+    f = r / INTERACTION_SPEC
+    if not f.is_file():
+        raise FileNotFoundError(
+            f"the human-in-the-loop interaction specification is missing at "
+            f"{INTERACTION_SPEC}; a pause under no specification produces no "
+            f"defined record, which is fr:3599a74cc1aa")
+    return f
+
+
+def interaction_record(verdict, round_idx, elements=None, repo=None) -> dict:
+    """The record a pause MUST emit. Every element named, present or MISSING.
+
+    ★ AN ABSENT ELEMENT IS RECORDED BY NAME, never omitted. An omitted element
+    and a satisfied one must not look the same in an artefact -- this project's
+    house defect, and the reason `complete` is derived here rather than assumed
+    by a reader counting keys.
+    """
+    supplied = dict(elements or {})
+    out, missing = {}, []
+    for key in INTERACTION_ELEMENTS:
+        val = supplied.get(key)
+        if val is None or (isinstance(val, str) and not val.strip()):
+            out[key] = "MISSING"
+            missing.append(key)
+        else:
+            out[key] = val
+    #: elements 3 and 4 are ALTERNATIVES: exactly 1 must be supplied.
+    either = [k for k in _EITHER_OR if out[k] != "MISSING"]
+    either_ok = len(either) == 1
+    #: so a missing one of the pair is not counted against completeness, but
+    #: having neither or both is.
+    hard_missing = [k for k in missing if k not in _EITHER_OR]
+    return {
+        "spec": INTERACTION_SPEC,
+        "spec_present": (interaction_spec_path(repo).is_file()
+                         if _spec_readable(repo) else False),
+        "round": round_idx,
+        "verdict": verdict.clause,
+        "reason": "; ".join(verdict.reasons),
+        "elements": out,
+        "missing_elements": hard_missing,
+        "either_or_satisfied": either_ok,
+        "either_or_supplied": either,
+        "complete": (not hard_missing) and either_ok,
+    }
+
+
+def _spec_readable(repo=None) -> bool:
+    try:
+        interaction_spec_path(repo)
+        return True
+    except FileNotFoundError:
+        return False
+
+
 def assess(evidence: RunEvidence, thresholds: Thresholds | None = None) -> Verdict:
     """Decide whether a human-review stop is warranted. Pauses nothing by itself."""
     th = thresholds or Thresholds()
@@ -184,6 +278,8 @@ def assess(evidence: RunEvidence, thresholds: Thresholds | None = None) -> Verdi
         "gamma_critical_threshold": evidence.gamma_critical_threshold,
         "mechanical_faults": evidence.mechanical_faults,
         "total_findings": evidence.total_findings,
+        "converged": evidence.converged,
+        "gamma_side_met": evidence.gamma_side_met,
     }
     clock = evidence.clock_fraction()
     if clock is not None:
@@ -191,8 +287,20 @@ def assess(evidence: RunEvidence, thresholds: Thresholds | None = None) -> Verdi
     rate = _progress_per_round(evidence.gamma_critical_history, th.window)
     measured["gamma_critical_progress_per_round"] = None if rate is None else round(rate, 6)
 
+    # ── A converged run ends by itself ────────────────────────────────────────
+    # The runner asks before it acts on convergence. Until 2026-12-24 a run of 6 rounds in which
+    # nothing critical was found was called stalled in the very round in which both stop gates
+    # agreed, again in every round after it, and was closed as INCOMPLETE.
+    if evidence.converged:
+        return Verdict(
+            False, None,
+            reasons=("both stop gates agreed in this round, so the run ends by itself and a "
+                     "pause could only interrupt it",),
+            measured=measured, caveat=caveat,
+        )
+
     # ── MECHANICALLY_BROKEN ───────────────────────────────────────────────────
-    # Checked FIRST and without the earliest-round guard: a run that is mostly
+    # Checked before the stall and without the earliest-round guard: a run that is mostly
     # malfunction is broken from its first rounds, and waiting for round 3 to say
     # so spends paid dispatch on a run already known to be producing noise.
     if evidence.total_findings >= th.mechanical_min_findings:
@@ -235,6 +343,11 @@ def assess(evidence: RunEvidence, thresholds: Thresholds | None = None) -> Verdi
         failed.append(
             f"the convergence measure {evidence.gamma_critical:.4f} already meets its threshold "
             f"{evidence.gamma_critical_threshold:.4f}, so the run is converging, not stalling"
+        )
+    elif evidence.gamma_side_met:
+        failed.append(
+            f"the gamma gate has nothing against this run (its side is met, or nothing critical "
+            f"was ever found), so the {evidence.gamma_critical:.4f} is not read as a stall"
         )
     if rate is None:
         failed.append(

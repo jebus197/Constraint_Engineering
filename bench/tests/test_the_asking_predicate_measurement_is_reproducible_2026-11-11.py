@@ -37,6 +37,10 @@ from pathlib import Path
 
 import pytest
 
+import _planted_decisions as planted
+
+either_list = planted.either_list      # a fixture: the real task list, then a made-up one
+
 ROOT = Path(__file__).resolve().parents[2]
 PRODUCER = ROOT / "scripts" / "the_asking_predicate_misses_three_phrasings_2026-11-10.py"
 CLASSIFIER = ROOT / "scripts" / "how_many_decisions_actually_need_him_2026-11-01.py"
@@ -119,10 +123,11 @@ class TestItAgreesWithTheLiveClassifier:
         assert prod_owed == live_owed, (prod_owed ^ live_owed)
         assert prod_mine == live_mine, (prod_mine ^ live_mine)
 
-    def test_every_open_entry_is_classified_exactly_once(self, measured):
-        idents = [r["ident"] for r in measured["open"]]
+    def test_every_open_entry_is_classified_exactly_once(self, prod, either_list):
+        idents = [r["ident"] for r in prod.measure()["open"]]
         assert len(idents) == len(set(idents)), "an entry was counted twice"
-        assert idents, "no OPEN entry at all, so the producer measures nothing"
+        assert not either_list.made_up or idents == [f"B900{i}" for i in range(1, 6)]
+        either_list.must_show(idents, "open entry")
 
 
 class TestTheControlArmStillRefutesThePattern:

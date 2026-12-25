@@ -1,0 +1,3868 @@
+{
+  "paid calls are refused in child processes": {
+    "tests": [
+      "bench/tests/test_a_simulated_run_can_be_resumed_2026-11-08.py"
+    ],
+    "cases": [
+      [
+        "bench/runner_core.py",
+        "the parent stops telling the child",
+        "              paid_tripwire_installed()),\n",
+        "              False),\n",
+        "test_the_child_refuses_when_its_parent_does"
+      ],
+      [
+        "bench/runner_core.py",
+        "the child reads the flag and installs nothing",
+        "        if refuse_paid:\n            install_paid_tripwire()\n",
+        "        if refuse_paid:\n            pass\n",
+        "test_the_worker_blocks_its_OWN_resolver_too"
+      ],
+      [
+        "bench/runner_core.py",
+        "the child always blocks",
+        "        if refuse_paid:\n",
+        "        if True:\n",
+        "test_the_child_does_NOT_refuse_when_its_parent_does_not"
+      ],
+      [
+        "bench/experiment_11_orchestrator.py",
+        "named routes are no longer refused before a client is built",
+        "    if (config.api != \"claude_cli\"\n            and getattr(",
+        "    if (config.api == \"no such route\"\n            and getattr(",
+        "test_the_child_refuses_when_its_parent_does"
+      ],
+      [
+        "bench/live_dispatch_policy.py",
+        "the block is installed but refuses nothing",
+        "        if any(h == d or h.endswith(\".\" + d) for d in PAID_HOSTS):\n            raise RuntimeError(",
+        "        if False:\n            raise RuntimeError(",
+        "test_a_paid_host_is_refused_once_installed"
+      ],
+      [
+        "bench/live_dispatch_policy.py",
+        "1 vendor is not on the list",
+        " \"api.moonshot.ai\",",
+        "",
+        "test_every_vendor_the_panel_can_call_is_on_it"
+      ]
+    ]
+  },
+  "the carry-on order after a repair": {
+    "tests": [
+      "bench/tests/test_a_partial_suite_cannot_be_recorded_2026-11-30.py::TestAResumeCarriesOnAndNeverGoesBackToTheStart",
+      "-k",
+      "where_it_carries or another_boards or position_past or small_board or after_a_fix or passed_on_these or explicit_start or named_chunk"
+    ],
+    "git": true,
+    "cases": [
+      [
+        "scripts/chunked_suite_2026-11-30.py",
+        "runner: auto sweeps from chunk 1 again",
+        "        _order = chunks_to_run(start=_from, n_chunks=len(chunks),\n                               chunk_size=CHUNK, population=_POP,\n                               digest=current_digest())",
+        "        _order = list(range(1, len(chunks) + 1))",
+        "test_"
+      ],
+      [
+        "scripts/chunked_suite_2026-11-30.py",
+        "runner: the automatic order seizes the named-chunk path",
+        "    if _ONLY:\n        _order = [",
+        "    if _ONLY and not _START_WAS_AUTO:\n        _order = [",
+        "test_"
+      ],
+      [
+        "scripts/chunked_suite_2026-11-30.py",
+        "runner: an explicit start is treated as automatic",
+        "    elif _START_WAS_AUTO:",
+        "    elif True:",
+        "test_"
+      ],
+      [
+        "scripts/suite_record.py",
+        "recorder: the earlier chunks are never gone round to",
+        "    return [i for i in (*range(start, n_chunks + 1), *range(1, start))\n",
+        "    return [i for i in (*range(start, n_chunks + 1),)\n",
+        "test_"
+      ],
+      [
+        "scripts/suite_record.py",
+        "recorder: a red chunk is stepped over",
+        "                and not any(c.get(k) for k in (\"failed\", \"error\", \"errors\")))",
+        "                )",
+        "test_"
+      ],
+      [
+        "scripts/suite_record.py",
+        "recorder: an aborted chunk counts as passed",
+        "        return (bool(c) and not r.get(\"unknown\")\n",
+        "        return (bool(c)\n",
+        "test_"
+      ],
+      [
+        "scripts/suite_record.py",
+        "recorder: a pass on older files counts as current",
+        "            if digest is not None and r.get(\"digest\") == digest}\n    return [i for i in",
+        "            }\n    return [i for i in",
+        "test_"
+      ],
+      [
+        "scripts/suite_record.py",
+        "recorder: a re-checked chunk is run a second time",
+        "        start = last[\"index\"] % n_chunks + 1 if passed(last) else last[\"index\"]",
+        "        start = 1",
+        "test_"
+      ]
+    ]
+  },
+  "monitoring: a run that stopped": {
+    "tests": [
+      "bench/tests/test_cy_is_mechanical_2026-12-01.py",
+      "-k",
+      "TestARunThatStopped"
+    ],
+    "cases": [
+      [
+        "scripts/chunked_suite_2026-11-30.py",
+        "a pause is not written down",
+        "say_where(\"paused\", chunk=i, next=_next)",
+        "pass",
+        "test_paused_is_not_finished"
+      ],
+      [
+        "scripts/chunked_suite_2026-11-30.py",
+        "a finish is not written down",
+        "        say_where(\"finished\")",
+        "        pass",
+        "test_paused_is_not_finished"
+      ],
+      [
+        "scripts/chunked_suite_2026-11-30.py",
+        "the list is not kept",
+        "            _listfile = FAILLOG_DIR / \"cy_run\" / \"files.txt\"\n",
+        "            _listfile = pathlib.Path(_listfile)\n",
+        "test_paused_is_not_finished"
+      ],
+      [
+        "scripts/chunked_suite_2026-11-30.py",
+        "the advice forgets the size",
+        "keep.update(CDSFL_CHUNK=CHUNK, CDSFL_CHUNK_STOP_ON_FAIL=1)",
+        "keep.update(CDSFL_CHUNK_STOP_ON_FAIL=1); keep.pop(\"CDSFL_CHUNK\", 0)",
+        "test_paused_is_not_finished"
+      ],
+      [
+        "scripts/chunked_suite_2026-11-30.py",
+        "a hang is run past",
+        "(_after > _before or _stuck or _changed)",
+        "(_after > _before or _changed)",
+        "test_what_else_pauses_it[a"
+      ],
+      [
+        "scripts/chunked_suite_2026-11-30.py",
+        "a changed file is run past",
+        "(_after > _before or _stuck or _changed)",
+        "(_after > _before or _stuck)",
+        "test_what_else_pauses_it[a"
+      ],
+      [
+        "scripts/chunked_suite_2026-11-30.py",
+        "it never repeats itself",
+        "            say_where()\n            time.sleep(POLL_S)",
+        "            time.sleep(POLL_S)",
+        "test_it_says_so_again"
+      ],
+      [
+        "scripts/chunked_suite_2026-11-30.py",
+        "a re-check claims the run is over",
+        "    if _ONLY or not (state or _STATE) or (",
+        "    if not (state or _STATE) or (",
+        "test_paused_is_not_finished"
+      ],
+      [
+        "scripts/chunked_suite_2026-11-30.py",
+        "a fresh clone has no log folder",
+        "    OUT.parent.mkdir(parents=True, exist_ok=True)",
+        "    pass",
+        "test_"
+      ],
+      [
+        "scripts/chunked_suite_2026-11-30.py",
+        "progress is kept where a restart wipes it",
+        "os.environ.get(\"CDSFL_CHUNK_LOGDIR\") or REPO / \".cdsfl_tmp\")",
+        "os.environ.get(\"CDSFL_CHUNK_LOGDIR\") or tempfile.gettempdir())",
+        "test_paused_is_not_finished"
+      ],
+      [
+        "hooks/cy_monitor_gate.py",
+        "the hook does not look there",
+        "            pulses += sorted((REPO / \".cdsfl_tmp\").glob(\"*/cy_pulse.json\"))",
+        "            pass",
+        "test_paused_is_not_finished"
+      ],
+      [
+        "hooks/cy_monitor_gate.py",
+        "a stopped process is a finished run",
+        "        if gone and not said:",
+        "        if gone:",
+        "test_paused_is_not_finished"
+      ],
+      [
+        "hooks/cy_monitor_gate.py",
+        "a finished run is refused",
+        "if d.get(\"ended\") or said == \"finished\":",
+        "if d.get(\"ended\"):",
+        "test_paused_is_not_finished"
+      ],
+      [
+        "hooks/cy_monitor_gate.py",
+        "a killed run reads as paused",
+        "\"PAUSED\" if said == \"paused\" else \"KILLED\"",
+        "\"PAUSED\"",
+        "test_a_live_run_and_a_killed_one"
+      ],
+      [
+        "hooks/pre-commit",
+        "a killed check is a pass",
+        "[ \"$_rc\" -ne 0 ] || _rc=130",
+        ":",
+        "test_a_killed_commit_check"
+      ],
+      [
+        "hooks/pre-commit",
+        "a killed check gives no reason",
+        "CDSFL_REFUSAL=\"stopped-before-the-end\"",
+        ":",
+        "test_a_killed_commit_check"
+      ],
+      [
+        "hooks/pre-commit",
+        "a finished check is not marked",
+        "\nCDSFL_REACHED_THE_END=1\n",
+        "\n:\n",
+        "test_a_killed_commit_check"
+      ],
+      [
+        "hooks/pre-commit",
+        "a landed commit leaves the pause",
+        "rm -f .cdsfl_tmp/cy_run/cy_pulse.json ",
+        ": ",
+        "test_a_killed_commit_check"
+      ],
+      [
+        "scripts/suite_record.py",
+        "the 2 readers use different folders",
+        "os.environ.get(\"CDSFL_CHUNK_LOGDIR\") or REPO / \".cdsfl_tmp\")",
+        "os.environ.get(\"CDSFL_CHUNK_LOGDIR\") or REPO / \".cdsfl_tmp\" / \"x\")",
+        "test_paused_is_not_finished"
+      ]
+    ]
+  },
+  "monitoring: the resume helper and the cost record": {
+    "tests": [
+      "bench/tests/test_the_resume_index_is_translated_2026-12-06.py",
+      "bench/tests/test_the_gate_records_its_own_cost_2026-11-08.py",
+      "bench/tests/test_the_chunked_runner_is_reached_2026-11-30.py::TestTheImportContract",
+      "bench/tests/test_a_partial_suite_cannot_be_recorded_2026-11-30.py",
+      "-k",
+      "left_to_itself or interrupted or git_cannot_see or CANNOT_SEE_IT"
+    ],
+    "cases": [
+      [
+        "scripts/cy_resume_2026-12-01.py",
+        "the helper assumes 12",
+        "a.chunk = a.chunk or last_run_chunk_size(pathlib.Path(a.faillog)) or 12",
+        "a.chunk = a.chunk or 12",
+        "left_to_itself"
+      ],
+      [
+        "scripts/what_the_commit_gate_actually_costs_over_time_2026-11-08.py",
+        "a stopped board counts as a cost",
+        " and r.get(\"why\") != KILLED)",
+        ")",
+        "interrupted"
+      ],
+      [
+        "scripts/suite_record.py",
+        "git can see the ledger",
+        "os.environ.get(\"CDSFL_CHUNK_LOGDIR\") or REPO / \".cdsfl_tmp\")",
+        "os.environ.get(\"CDSFL_CHUNK_LOGDIR\") or REPO)",
+        "CANNOT_SEE_IT"
+      ]
+    ]
+  },
+  "the hook that refuses to idle beside a live run": {
+    "tests": [
+      "bench/tests/test_the_cy_gate_refuses_while_a_run_is_live_2026-11-02.py",
+      "-x"
+    ],
+    "cases": [
+      [
+        "hooks/cy_monitor_gate.py",
+        "the refusal itself: exit 2 -> exit 0",
+        "          f\"(cy refusal {used} of {MAX_REFUSALS} for this run)\", file=sys.stderr)\n    return 2",
+        "          f\"(cy refusal {used} of {MAX_REFUSALS} for this run)\", file=sys.stderr)\n    return 0",
+        "test_"
+      ],
+      [
+        "hooks/cy_monitor_gate.py",
+        "an ENDED run is no longer skipped",
+        "        if d.get(\"ended\") or said == \"finished\":\n            continue",
+        "        if False:\n            continue",
+        "test_"
+      ],
+      [
+        "hooks/cy_monitor_gate.py",
+        "a dead run process is no longer skipped",
+        "        if gone and not said:\n            continue",
+        "        if False:\n            continue",
+        "test_"
+      ],
+      [
+        "hooks/cy_monitor_gate.py",
+        "an unknown pid reads as DEAD instead of alive",
+        "    if not pid:\n        return True",
+        "    if not pid:\n        return False",
+        "test_"
+      ],
+      [
+        "hooks/cy_monitor_gate.py",
+        "the staleness threshold swallows every stale pulse",
+        "PULSE_STALE_SECONDS = 180",
+        "PULSE_STALE_SECONDS = 10 ** 9",
+        "test_"
+      ],
+      [
+        "hooks/cy_monitor_gate.py",
+        "an abandoned pulse never ages out",
+        "MAX_PULSE_AGE_HOURS = 36",
+        "MAX_PULSE_AGE_HOURS = 10 ** 9",
+        "test_"
+      ],
+      [
+        "hooks/cy_monitor_gate.py",
+        "parking stops working",
+        "    if parked():\n        return 0",
+        "    if False:\n        return 0",
+        "test_"
+      ],
+      [
+        "hooks/cy_monitor_gate.py",
+        "the budget becomes unbounded, so a session CAN be trapped",
+        "MAX_REFUSALS = 60",
+        "MAX_REFUSALS = 10 ** 9",
+        "test_"
+      ],
+      [
+        "hooks/cy_monitor_gate.py",
+        "the refusal no longer names Monitor, the channel that works",
+        "        \"6 h 01 min.\")\n    return \"\\n\".join(out)",
+        "        \"6 h 01 min.\")\n    return \"\\n\".join(out).replace(\"Monitor\", \"something\")",
+        "test_"
+      ],
+      [
+        "hooks/cy_monitor_gate.py",
+        "the refusal no longer names tail -f, the channel that FAILED",
+        "        \"6 h 01 min.\")\n    return \"\\n\".join(out)",
+        "        \"6 h 01 min.\")\n    return \"\\n\".join(out).replace(\"tail -f\", \"a command\")",
+        "test_"
+      ],
+      [
+        "hooks/cy_monitor_gate.py",
+        "a corrupt pulse crashes instead of being skipped",
+        "        except Exception:                                    # noqa: BLE001\n            continue\n        age = now",
+        "        except Exception:                                    # noqa: BLE001\n            raise\n        age = now",
+        "test_"
+      ]
+    ]
+  },
+  "the falsifier control reaches the reviewed copy": {
+    "tests": [
+      "bench/tests/test_the_staged_target_root_is_in_scope_2026-11-08.py",
+      "bench/tests/test_a_prose_fix_is_gated_on_its_falsifier_2026-11-10.py"
+    ],
+    "cases": [
+      [
+        "bench/reference_runner_v3.py",
+        "no stand-in is written",
+        "    for run_name in _staged_run_folders(parts[-1]):",
+        "    for run_name in ():",
+        "reaches_a_falsifier_that_opens_the_staged_copy"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "the stand-in keeps the old text",
+        "        twin.write_text(content, encoding=\"utf-8\")",
+        "        twin.write_text(real_target.read_text(), encoding=\"utf-8\")",
+        "reaches_a_falsifier_that_opens_the_staged_copy"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "the path is not swapped",
+        "    if twin.is_dir():\n",
+        "    if False:\n",
+        "written_in_2_pieces"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "the swap ignores climbing paths",
+        "        added, text = _substitute_root(text, _staged_root(), str(twin))",
+        "        added, text = 1, text.replace(_staged_root(), str(twin))",
+        "climbs_out"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "the gate reads the invented field again",
+        "                _verdict = _probe.outcome",
+        "                _verdict = getattr(_probe, \"verdict\", None)",
+        "a_real_cure_is_admitted"
+      ],
+      [
+        "scripts/do_the_falsifiers_read_their_target_2026-12-09.py",
+        "repeats are counted twice",
+        "                        seen[(d.get(\"falsifier_sha\"), d.get(\"corrected_sha\"))] = (",
+        "                        seen[len(seen)] = (",
+        "archive_table"
+      ]
+    ]
+  },
+  "what counts as a covered chunk": {
+    "tests": [
+      "bench/tests/test_a_partial_suite_cannot_be_recorded_2026-11-30.py",
+      "-k",
+      "FOREIGN_population or DIFFERENT_chunk_size or PASSES_the_env or runtime_subject_rate"
+    ],
+    "cases": [
+      [
+        "scripts/suite_record.py",
+        "recorder: gap ignores the POPULATION",
+        "            if r.get(\"population\") == population\n            and r.get(\"chunk_size\") == chunk_size\n            and r.get(\"n_chunks\") == n_chunks]",
+        "            if r.get(\"chunk_size\") == chunk_size\n            and r.get(\"n_chunks\") == n_chunks]",
+        "test_"
+      ],
+      [
+        "scripts/suite_record.py",
+        "recorder: gap ignores the CHUNK SIZE",
+        "            if r.get(\"population\") == population\n            and r.get(\"chunk_size\") == chunk_size\n            and r.get(\"n_chunks\") == n_chunks]",
+        "            if r.get(\"population\") == population\n            and r.get(\"n_chunks\") == n_chunks]",
+        "test_"
+      ],
+      [
+        "scripts/chunked_suite_2026-11-30.py",
+        "runner: stop passing the env to the child",
+        "                             env={**child_env(), CHUNK_TOKEN_VAR: chained},\n",
+        "                             env={**os.environ, CHUNK_TOKEN_VAR: chained},\n",
+        "test_"
+      ],
+      [
+        "scripts/suite_record.py",
+        "recorder: the refusal quotes a frozen runtime-subject rate again",
+        "{_runtime_subject_rate()}\")",
+        "149 of 170 suite chunks = 0.876471 hold a guard\")",
+        "test_"
+      ]
+    ]
+  },
+  "the board starter hands over what was asked": {
+    "tests": [
+      "bench/tests/test_the_board_and_suite_are_chunked_2026-11-30.py::TestTheStarterHandsTheRunnerWhatWasAsked"
+    ],
+    "cases": [
+      [
+        "scripts/chunked_board_2026-11-30.py",
+        "auto is turned back into a number here",
+        "        a.resume_from = \"auto\"\n",
+        "        a.resume_from = 1\n",
+        "test_"
+      ],
+      [
+        "scripts/chunked_board_2026-11-30.py",
+        "the position never reaches the runner",
+        "    env[\"CDSFL_CHUNK_START\"] = str(a.resume_from)",
+        "    env[\"CDSFL_CHUNK_START\"] = \"1\"",
+        "test_"
+      ],
+      [
+        "scripts/chunked_board_2026-11-30.py",
+        "--only never reaches the runner",
+        "        env[\"CDSFL_CHUNK_ONLY\"] = a.only",
+        "        pass",
+        "test_"
+      ],
+      [
+        "scripts/chunked_board_2026-11-30.py",
+        "the runner is not told to pause",
+        "    env[\"CDSFL_CHUNK_STOP_ON_FAIL\"] = \"1\"",
+        "    env[\"CDSFL_CHUNK_STOP_ON_FAIL\"] = \"0\"",
+        "test_"
+      ],
+      [
+        "scripts/chunked_board_2026-11-30.py",
+        "the board's list is not handed on",
+        "    env[\"CDSFL_CHUNK_FILES\"] = str(listfile)",
+        "    env[\"CDSFL_CHUNK_FILES\"] = \"\"",
+        "test_"
+      ]
+    ]
+  },
+  "the launcher asks before it starts": {
+    "tests": [
+      "bench/tests/test_a_simulated_run_can_be_resumed_2026-11-08.py",
+      "-k",
+      "TestTheLauncherIsAsked"
+    ],
+    "cases": [
+      [
+        "bench/tools/run_simulated_experiment.py",
+        "goes on when refused",
+        "    if refusal:\n",
+        "    if False:\n",
+        "test_a_refused_start_leaves_nothing"
+      ],
+      [
+        "bench/tools/run_simulated_experiment.py",
+        "unknown setting ignored",
+        "    if unknown:\n",
+        "    if False:\n",
+        "test_a_setting_the_runner_does_not_have"
+      ],
+      [
+        "bench/tools/run_simulated_experiment.py",
+        "resume with nothing there",
+        "    if args.resume and not (logs / \"checkpoint.json\").is_file():",
+        "    if False:",
+        "test_a_resume_with_no_checkpoint"
+      ],
+      [
+        "bench/tools/run_simulated_experiment.py",
+        "resume not passed on",
+        "        resume=args.resume,\n",
+        "        resume=False,\n",
+        "test_it_carries_on_in_the_folder"
+      ],
+      [
+        "bench/tools/run_simulated_experiment.py",
+        "real names given to stand-ins",
+        "        if name != \"models\":\n",
+        "        if True:\n",
+        "test_the_chosen_settings_reach"
+      ],
+      [
+        "bench/tools/run_simulated_experiment.py",
+        "seats not taken from the settings",
+        "    if settings.get(\"models\"):\n",
+        "    if False:\n",
+        "test_the_chosen_settings_reach"
+      ],
+      [
+        "bench/tools/run_simulated_experiment.py",
+        "settings dropped",
+        "    for name, value in settings.items():\n",
+        "    for name, value in ():\n",
+        "test_the_chosen_settings_reach"
+      ],
+      [
+        "bench/tools/run_simulated_experiment.py",
+        "the run keeps the keys it was started with",
+        "        del os.environ[name]\n",
+        "        pass\n",
+        "test_a_simulated_run_holds_no_key"
+      ]
+    ]
+  },
+  "a repair check that cannot finish": {
+    "tests": [
+      "bench/tests/test_a_simulated_run_can_be_resumed_2026-11-08.py",
+      "-k",
+      "repair_check"
+    ],
+    "cases": [
+      [
+        "bench/tools/run_simulated_experiment.py",
+        "a repair check that cannot finish is let through",
+        "    if not fits:\n",
+        "    if False:\n",
+        "test_a_repair_check_that_can_never_finish_is_refused"
+      ]
+    ]
+  },
+  "where a stopped commit check resumes": {
+    "tests": [
+      "bench/tests/test_the_gate_failure_is_a_resume_point_2026-12-05.py"
+    ],
+    "cases": [
+      [
+        "scripts/cy_resume_2026-12-01.py",
+        "stage-awareness removed: any naming row wins",
+        "if why in pre:\n            continue                        # the board never ran on this row",
+        "if why in pre:\n            pass                            # MUTATED: no longer skipped",
+        "test_"
+      ],
+      [
+        "scripts/cy_resume_2026-12-01.py",
+        "a passing board no longer retires the position",
+        "if r.get(\"exit\") in (0, None):\n            last = (\"passed\", \"\")\n            continue",
+        "if r.get(\"exit\") in (0, None):\n            continue  # MUTATED",
+        "test_"
+      ],
+      [
+        "scripts/cy_resume_2026-12-01.py",
+        "chunk index off by one",
+        "return i // chunk + 1",
+        "return i // chunk if i >= chunk else 1  # MUTATED",
+        "test_"
+      ],
+      [
+        "scripts/cy_resume_2026-12-01.py",
+        "the full-re-run warning is dropped",
+        "\"; and no chunked failure log -- this is a FULL re-run, not a resume\"",
+        "\"; nothing further\"  # MUTATED",
+        "test_"
+      ],
+      [
+        "scripts/cy_resume_2026-12-01.py",
+        "resume_point indexes without a population",
+        "    if files is None:\n        return 1, (why + \", but no population was supplied",
+        "    if False:\n        return 1, (why + \", but no population was supplied",
+        "test_"
+      ],
+      [
+        "scripts/cy_resume_2026-12-01.py",
+        "a corrupt ledger row becomes fatal",
+        "except (ValueError, TypeError):\n            #: A corrupt row is SKIPPED",
+        "except (KeyboardInterrupt,):  # MUTATED\n            #: A corrupt row is SKIPPED",
+        "test_"
+      ],
+      [
+        "scripts/cy_resume_2026-12-01.py",
+        "stage_split stops deriving and answers a fixed set",
+        "    return frozenset(pre), board",
+        "    return frozenset({\"note-lint-ratchet-worsened\", \"concurrent-board\"}), \"cheap-guards-red\"  # MUTATED",
+        "test_"
+      ],
+      [
+        "scripts/chunked_board_2026-11-30.py",
+        "--resume-from auto no longer resolves",
+        "if str(a.resume_from).strip().lower() == \"auto\":",
+        "if False:  # MUTATED",
+        "test_"
+      ],
+      [
+        "scripts/chunked_board_2026-11-30.py",
+        "--resume-from stops refusing a malformed value",
+        "        if a.resume_from < 1:",
+        "        if False:  # MUTATED",
+        "test_"
+      ],
+      [
+        "hooks/pre-commit",
+        "the hook stops advising a resume",
+        "        echo \"pre-commit: RESUME RATHER THAN RE-RUN. The first failing guard was\" >&2",
+        "        : # MUTATED",
+        "test_"
+      ],
+      [
+        "scripts/chunked_suite_2026-11-30.py",
+        "the run marker is never written",
+        "_FAILLOG.write(\"=== RUN \" + time.strftime(\"%Y-%m-%dT%H:%M:%S%z\")\n                       + \" chunk=\" + str(CHUNK) + \" start=\" + str(START) + \" ===\\n\")",
+        "pass  # MUTATED: no run marker is written at all",
+        "test_"
+      ],
+      [
+        "scripts/chunked_suite_2026-11-30.py",
+        "the marker is written but never flushed",
+        "        _FAILLOG.flush()\n    return _FAILLOG",
+        "        pass  # MUTATED: unflushed, so a killed run loses the stamp\n    return _FAILLOG",
+        "test_"
+      ],
+      [
+        "scripts/chunked_suite_2026-11-30.py",
+        "the handle is re-opened and re-stamped on every call",
+        "    global _FAILLOG\n    if _FAILLOG is None:",
+        "    global _FAILLOG\n    if True:  # MUTATED: restamps per call",
+        "test_"
+      ],
+      [
+        "scripts/chunked_suite_2026-11-30.py",
+        "the stamp happens at import",
+        "FAILLOG_PATH = FAILLOG_DIR / \"suite_chunked_failures.log\"",
+        "FAILLOG_PATH = FAILLOG_DIR / \"suite_chunked_failures.log\"\nFAILLOG_PATH.parent.mkdir(parents=True, exist_ok=True)\nFAILLOG_PATH.write_text(\"=== RUN import-time ===\\n\")  # MUTATED",
+        "test_"
+      ],
+      [
+        "scripts/chunked_suite_2026-11-30.py",
+        "the stamp is removed from main()",
+        "        faillog()\n        say_where(\"running\", of=len(chunks))",
+        "        pass  # MUTATED: no stamp\n        say_where(\"running\", of=len(chunks))",
+        "test_"
+      ],
+      [
+        "scripts/chunked_suite_2026-11-30.py",
+        "the stamp becomes conditional",
+        "        faillog()\n        say_where(\"running\", of=len(chunks))",
+        "        if _ONLY:  # MUTATED: gated, so a full sweep never stamps\n            faillog()\n        say_where(\"running\", of=len(chunks))",
+        "test_"
+      ],
+      [
+        "scripts/chunked_suite_2026-11-30.py",
+        "the stamp moves ahead of the refusals",
+        "    global START\n    if not shutil.which(\"vm_stat\"):",
+        "    global START\n    faillog()  # MUTATED: stamps before a run that may refuse\n    if not shutil.which(\"vm_stat\"):",
+        "test_"
+      ]
+    ]
+  },
+  "which records release an experiment": {
+    "tests": [
+      "bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py",
+      "-k",
+      "TestTheTwoRoutesToAStart"
+    ],
+    "cases": [
+      [
+        "scripts/suite_record.py",
+        "a repository passes as a copy",
+        "            and not (REPO / \".git\").exists())",
+        "            )",
+        "test_a_sandbox_copy_starts_only"
+      ],
+      [
+        "scripts/suite_record.py",
+        "any folder named passes",
+        "pathlib.Path(root).resolve() == REPO.resolve()",
+        "True",
+        "test_a_sandbox_copy_starts_only"
+      ],
+      [
+        "scripts/suite_record.py",
+        "no answer needed",
+        "        return None if released else (",
+        "        return None if True else (",
+        "test_a_sandbox_copy_starts_only"
+      ],
+      [
+        "scripts/suite_record.py",
+        "an empty answer passes",
+        "released = START_RELEASE.read_text(encoding=\"utf-8\").strip()",
+        "released = START_RELEASE.read_text(encoding=\"utf-8\")",
+        "test_a_sandbox_copy_starts_only"
+      ],
+      [
+        "scripts/suite_record.py",
+        "a refusal exits 0",
+        "            print(refusal, file=sys.stderr)\n            return 1",
+        "            print(refusal, file=sys.stderr)\n            return 0",
+        "test_a_sandbox_copy_starts_only"
+      ],
+      [
+        "scripts/suite_record.py",
+        "a new file is not a change",
+        "    for args in ((\"diff\", \"--name-only\", \"-z\", commit, \"--\"),\n                 (\"ls-files\", \"-z\", \"-o\", \"--exclude-standard\")):",
+        "    for args in ((\"diff\", \"--name-only\", \"-z\", commit, \"--\"),):",
+        "test_a_failed_suite_counts_until"
+      ],
+      [
+        "scripts/suite_record.py",
+        "a note clears a failure",
+        "    return any(n and not n.startswith(exclude) for n in names)",
+        "    return any(names - {\"\"})",
+        "test_a_failed_suite_counts_until"
+      ],
+      [
+        "scripts/suite_record.py",
+        "an unknown commit is no change",
+        "text=True, check=True).stdout.split(\"\\0\"))",
+        "text=True).stdout.split(\"\\0\"))",
+        "test_a_failed_suite_counts_until"
+      ],
+      [
+        "scripts/suite_record.py",
+        "a failed suite never counts",
+        "state == \"RED\" and tested_files_changed_since_the_suite(bb.HARNESS_EXCLUDE)))",
+        "state == \"RED\"))",
+        "test_anything_less_refuses"
+      ]
+    ]
+  },
+  "the start script, its sandbox and its supervisor": {
+    "tests": [
+      "bench/tests/test_a_simulated_run_can_be_resumed_2026-11-08.py",
+      "-k",
+      "TestARunStarts or TestTheSupervisorWaits or TestTheIntegration"
+    ],
+    "cases": [
+      [
+        "bench/tools/run_simulated_experiment_sandboxed.sh",
+        "copy made without asking",
+        "may-start)\" || {",
+        "may-start)\" || : || {",
+        "test_a_refused_start_makes_no_copy"
+      ],
+      [
+        "bench/tools/run_simulated_experiment_sandboxed.sh",
+        "answer not carried in",
+        "printf '%s\\n' \"$RELEASE\" > \"$RUN/.cdsfl_tmp/start_release.txt\"",
+        ": > \"$RUN/.cdsfl_tmp/start_release.txt\"",
+        "test_it_runs_in_the_copy"
+      ],
+      [
+        "bench/tools/run_simulated_experiment_sandboxed.sh",
+        "paused run starts again",
+        "    set -- \"$@\" --resume\n",
+        "",
+        "test_a_paused_run_is_recorded"
+      ],
+      [
+        "bench/tools/run_simulated_experiment_sandboxed.sh",
+        "checkpoint not carried in",
+        "    cp -R \"$REPO/$FOLDER\" \"$RUN/bench/logs/\"\n",
+        "",
+        "test_a_paused_run_is_recorded"
+      ],
+      [
+        "bench/tools/run_simulated_experiment_sandboxed.sh",
+        "results not copied back",
+        " && [ \"bench/logs/$name\" != \"$FOLDER\" ]",
+        "",
+        "test_a_paused_run_is_recorded"
+      ],
+      [
+        "bench/tools/run_simulated_experiment_sandboxed.sh",
+        "exit code lost",
+        "run_simulated_experiment.py \"$@\" ) || RC=$?\nelse",
+        "run_simulated_experiment.py \"$@\" ) || true\nelse",
+        "test_a_paused_run_is_recorded"
+      ],
+      [
+        "bench/tools/run_simulated_experiment_sandboxed.sh",
+        "supervisor may act",
+        "cy_actuator_2026-11-03.py --log-dir \"$FOLDER\"",
+        "cy_actuator_2026-11-03.py --act --log-dir \"$FOLDER\"",
+        "test_a_paused_run_is_recorded"
+      ],
+      [
+        "scripts/launch_the_orchestrator_run_v2_2026-11-24.sh",
+        "any folder may be carried on",
+        "  if [ ! -f \"$DIR/checkpoint.json\" ]; then",
+        "  if false; then",
+        "leaves_nothing[nothing"
+      ],
+      [
+        "scripts/launch_the_orchestrator_run_v2_2026-11-24.sh",
+        "no target needed",
+        "if [ ! -f \"$SETTINGS\" ]; then",
+        "if false; then",
+        "leaves_nothing[no"
+      ],
+      [
+        "scripts/launch_the_orchestrator_run_v2_2026-11-24.sh",
+        "no test command needed",
+        "if missing:",
+        "if False:",
+        "leaves_nothing[no"
+      ],
+      [
+        "scripts/launch_the_orchestrator_run_v2_2026-11-24.sh",
+        "unsaved change let through",
+        "if [ -n \"$DIRTY\" ]; then",
+        "if false; then",
+        "leaves_nothing[unsaved"
+      ],
+      [
+        "scripts/launch_the_orchestrator_run_v2_2026-11-24.sh",
+        "refused start leaves its folder",
+        "python3 scripts/suite_record.py may-start >/dev/null || exit 1",
+        "true",
+        "leaves_nothing[not"
+      ],
+      [
+        "scripts/launch_the_orchestrator_run_v2_2026-11-24.sh",
+        "notes handed on as settings",
+        "if not k.startswith(\"_\")",
+        "if True",
+        "test_the_start_script_hands_over"
+      ],
+      [
+        "scripts/launch_the_orchestrator_run_v2_2026-11-24.sh",
+        "no pause for review",
+        "--settings \"$JSON\" --hil-review --timeout",
+        "--settings \"$JSON\" --timeout",
+        "test_the_start_script_hands_over"
+      ],
+      [
+        "bench/tools/cy_actuator_2026-11-03.py",
+        "does not wait for the watch",
+        "settle_s=PULSE_STALE_SECONDS)",
+        "settle_s=0)",
+        "test_a_clean_finish"
+      ],
+      [
+        "bench/tools/cy_actuator_2026-11-03.py",
+        "always reports success",
+        "return res[\"rows\"][-1][\"evidence\"][\"exit_code\"]",
+        "return 0",
+        "test_a_failure_is_passed_on"
+      ],
+      [
+        "bench/tools/run_simulated_resumable_2026-11-08.py",
+        "runs in the live repository",
+        "if not suite_record.in_severed_copy():",
+        "if False:",
+        "test_the_wrapper_refuses_outside"
+      ],
+      [
+        "scripts/launch_the_orchestrator_run_v2_2026-11-24.sh",
+        "the folder is taken as it was typed",
+        "DIR=\"bench/logs/$(basename \"$1\")\"",
+        "DIR=\"$1\"",
+        "test_a_run_cut_off_by_a_power_failure"
+      ],
+      [
+        "scripts/launch_the_orchestrator_run_v2_2026-11-24.sh",
+        "a run that is still going may be started twice",
+        "  if pgrep -qf -- \"--logs?-dir $DIR( |\\$)\"; then",
+        "  if false; then",
+        "test_a_run_cut_off_by_a_power_failure"
+      ],
+      [
+        "scripts/launch_the_orchestrator_run_v2_2026-11-24.sh",
+        "a run that was cut off is not fetched home",
+        "then mkdir -p \"$DIR\" && cp -R \"$CUT/.\" \"$DIR/\"; fi",
+        "then :; fi",
+        "test_a_run_cut_off_by_a_power_failure"
+      ],
+      [
+        "scripts/launch_the_orchestrator_run_v2_2026-11-24.sh",
+        "the watch looks for the rounds beside the log",
+        "      --outcome-dir \"$DIR\" \\\n",
+        "",
+        "test_the_start_script_hands_over_the_chosen_settings"
+      ],
+      [
+        "bench/tools/run_simulated_experiment_sandboxed.sh",
+        "nobody writes down where the copy is",
+        "  echo \"$RUN\" > \"$REPO/$FOLDER.copy\"",
+        "  :",
+        "test_a_run_cut_off_by_a_power_failure"
+      ],
+      [
+        "bench/tools/run_simulated_experiment_sandboxed.sh",
+        "the note outlives the copy it names",
+        "|| rm -f \"$REPO/$FOLDER.copy\"",
+        "|| :",
+        "test_a_run_cut_off_by_a_power_failure"
+      ],
+      [
+        "bench/tools/run_simulated_experiment_sandboxed.sh",
+        "the log does not say which commit ran",
+        "  (commit $(git rev-parse --short HEAD))",
+        "",
+        "test_the_start_script_hands_over_the_chosen_settings"
+      ],
+      [
+        "bench/tools/run_simulated_experiment_sandboxed.sh",
+        "the copy ignores the folder it was told to use",
+        "SANDBOX=\"$(mktemp -d \"${TMP%/}/cdsfl_sim.XXXXXXXX\")\"",
+        "SANDBOX=\"$(mktemp -d -t cdsfl_sim)\"",
+        "test_it_runs_in_the_copy_and_the_result_comes_back"
+      ],
+      [
+        "scripts/launch_the_orchestrator_run_v2_2026-11-24.sh",
+        "what a pause must tell him may be left out",
+        "\"max_rounds\", \"models\", \"hil_interaction\")",
+        "\"max_rounds\", \"models\")",
+        "leaves_nothing[nothing to tell"
+      ]
+    ]
+  },
+  "the orchestrator run's shell starters": {
+    "tests": [
+      "bench/tests/test_the_material_impact_gate_binds_2026-12-01.py",
+      "-k",
+      "shell_starter or reserved_shell or declared_target"
+    ],
+    "cases": [
+      [
+        "hooks/material_impact_gate.py",
+        "a shell may be handed the starter",
+        "(?:ba|z|da|k)?sh(?!",
+        "(?:zzz)sh(?!",
+        "test_a_shell_starter_is_reserved_too"
+      ],
+      [
+        "hooks/material_impact_gate.py",
+        "the starter may stand as a command",
+        "(?:(?<!\\\\\\n)^|[;&|{!]",
+        "(?:[;&|{!]",
+        "test_a_shell_starter_is_reserved_too"
+      ],
+      [
+        "hooks/material_impact_gate.py",
+        "a syntax check counts as a start",
+        "(?![\\\"',\\s]+-n\\b)",
+        "",
+        "test_reading_a_shell_starter_is_not_starting_it"
+      ],
+      [
+        "hooks/material_impact_gate.py",
+        "a continued line counts as a command",
+        "(?<!\\\\\\n)^",
+        "^",
+        "test_reading_a_shell_starter_is_not_starting_it"
+      ],
+      [
+        "hooks/material_impact_gate.py",
+        "the reserved name is not the real one",
+        "_E = \"launch_the_\"",
+        "_E = \"lanch_the_\"",
+        "test_a_shell_starter_is_reserved_too"
+      ],
+      [
+        "scripts/the_b20_target_is_declared_and_verified_2026-12-01.py",
+        "a closed entry is not reported",
+        "        if gone:\n",
+        "        if False:\n",
+        "test_a_declared_target_that_has_moved_is_reported"
+      ],
+      [
+        "scripts/the_b20_target_is_declared_and_verified_2026-12-01.py",
+        "an opened entry is not reported",
+        "        if added:\n",
+        "        if False:\n",
+        "test_a_declared_target_that_has_moved_is_reported"
+      ],
+      [
+        "scripts/the_b20_target_is_declared_and_verified_2026-12-01.py",
+        "drift is reported as agreement",
+        "return (2 if problems else 0), problems",
+        "return 0, problems",
+        "test_a_declared_target_that_has_moved_is_reported"
+      ]
+    ]
+  },
+  "the preflight asks the same question": {
+    "tests": [
+      "bench/tests/test_a_partial_suite_cannot_be_recorded_2026-11-30.py",
+      "-k",
+      "preflight or validity or unreadable or stale",
+      "-x"
+    ],
+    "cases": [
+      [
+        "bench/reference_runner_v3.py",
+        "the preflight never asks",
+        "    _vrefusal = _suite_record.validity_refusal()\n",
+        "    _vrefusal = None\n",
+        "test_"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "only a paid run is asked",
+        "    _vrefusal = _suite_record.validity_refusal()\n",
+        "    _vrefusal = _suite_record.validity_refusal() if _paid else None\n",
+        "test_"
+      ]
+    ]
+  },
+  "a board or suite needs his own words": {
+    "tests": [
+      "bench/tests/test_the_board_and_suite_are_chunked_2026-11-30.py",
+      "-k",
+      "HisOwnWords"
+    ],
+    "cases": [
+      [
+        "hooks/chunk_the_board.py",
+        "words nobody can check are believed",
+        "return f\"the ones quoted could not be checked ({type(exc).__name__}: {exc})\"",
+        "return \"\"",
+        "test_words_nobody_can_check_are_not_his"
+      ],
+      [
+        "hooks/chunk_the_board.py",
+        "a torn last row hides the ones above it",
+        "except ValueError:                 # the last line may still be being written\n                    continue",
+        "except ValueError:\n                    raise",
+        "test_words_nobody_can_check_are_not_his"
+      ],
+      [
+        "hooks/chunk_the_board.py",
+        "a notice counts as his message",
+        "if not isinstance(origin, dict) or origin.get(\"kind\") != \"human\":",
+        "if False:",
+        "test_only_what_he_typed_counts"
+      ],
+      [
+        "hooks/chunk_the_board.py",
+        "a message sent in mid-turn is not seen",
+        "said = queued if queued.get(\"type\") == \"queued_command\" else row",
+        "said = row",
+        "test_only_what_he_typed_counts"
+      ],
+      [
+        "hooks/chunk_the_board.py",
+        "words for a board start a suite",
+        "_AGREED.findall(cmd) if k == kind]",
+        "_AGREED.findall(cmd)]",
+        "test_every_whole_run_waits_for_words_about_its_own_kind"
+      ],
+      [
+        "hooks/chunk_the_board.py",
+        "only the 1st of 2 runs is asked about",
+        "for kind in sorted(_would_start(segments, whole)):",
+        "for kind in sorted(_would_start(segments, whole))[:1]:",
+        "test_2_runs_in_1_command_need_both"
+      ],
+      [
+        "hooks/chunk_the_board.py",
+        "a red run uses up the permission",
+        "if last[\"exit_code\"] == 0 and last[\"passed\"]",
+        "if last[\"passed\"]",
+        "test_1_permission_is_1_green_result"
+      ],
+      [
+        "hooks/chunk_the_board.py",
+        "a green run never uses it up",
+        ">= when[:19]:",
+        "< \"0\":",
+        "test_1_permission_is_1_green_result"
+      ],
+      [
+        "hooks/chunk_the_board.py",
+        "a scrap of a sentence is enough",
+        "_ENOUGH = 24",
+        "_ENOUGH = 5",
+        "test_the_words_must_be_exactly_his"
+      ],
+      [
+        "hooks/chunk_the_board.py",
+        "the variable's name excuses the whole suite in 1 process",
+        "elif (seg in whole or _DIR_SUITE.search(seg) or \"--with-suite\" in seg",
+        "elif (\"--with-suite\" in seg",
+        "test_every_whole_run_waits_for_words_about_its_own_kind"
+      ],
+      [
+        "hooks/chunk_the_board.py",
+        "a commit may ask for the whole board",
+        "if _WHOLE_BOARD_COMMIT.search(seg):",
+        "if False:",
+        "test_every_whole_run_waits_for_words_about_its_own_kind"
+      ],
+      [
+        "hooks/chunk_the_board.py",
+        "an empty chunk choice counts as 1 chunk",
+        "CDSFL_CHUNK_ONLY=[^\\s'\\\"]",
+        "CDSFL_CHUNK_ONLY=",
+        "test_every_whole_run_waits_for_words_about_its_own_kind"
+      ],
+      [
+        "hooks/chunk_the_board.py",
+        "1 chunk needs his words too",
+        "elif _PART_OF_IT.search(re.sub(r\"\\s#.*\", \"\", seg)):",
+        "elif False:",
+        "test_a_smaller_run_needs_no_words"
+      ],
+      [
+        "hooks/chunk_the_board.py",
+        "a command naming no runner is not looked at",
+        "\"CDSFL_MILESTONE_GATE\", \"CDSFL_SKIP_LADDER\",",
+        "",
+        "test_every_whole_run_waits_for_words_about_its_own_kind"
+      ],
+      [
+        "hooks/chunk_the_board.py",
+        "the app's payload is not handed on",
+        "verdict(cmd, payload.get(\"transcript_path\"))",
+        "verdict(cmd)",
+        "test_the_app_really_hands_the_gate_his_messages"
+      ],
+      [
+        "hooks/chunk_the_board.py",
+        "the deliberate override needs no words",
+        "elif (seg in whole or _DIR_SUITE",
+        "elif (_DIR_SUITE",
+        "waits_for_words"
+      ],
+      [
+        "hooks/chunk_the_board.py",
+        "a comment makes a whole run look like a part of one",
+        "        elif _PART_OF_IT.search(re.sub(r\"\\s#.*\", \"\", seg)):               # not in a comment\n",
+        "        elif _PART_OF_IT.search(seg):\n",
+        "test_every_whole_run_waits_for_words_about_its_own_kind"
+      ]
+    ]
+  },
+  "the ordinary start asks the same question": {
+    "tests": [
+      "bench/tests/test_a_partial_suite_cannot_be_recorded_2026-11-30.py",
+      "-k",
+      "TestValidityIsNotSpend or TestNoEntrySkips"
+    ],
+    "cases": [
+      [
+        "bench/reference_runner_v3.py",
+        "the ordinary start reads the rule and ignores it",
+        "    if _vrefusal is not None:\n",
+        "    if False:\n",
+        "preflight_refusal"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "the ordinary start asks only about the suite",
+        "    _vrefusal = _suite_record.validity_refusal()\n    if _vrefusal",
+        "    _vrefusal = _suite_record.validity_state()[1]\n    if _vrefusal",
+        "preflight_refusal"
+      ]
+    ]
+  },
+  "the start check, quick part": {
+    "tests": [
+      "bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py",
+      "-k",
+      "TestTheContentDigest or TestTheLaneRecordIsMatched or TestTheTwoRoutes or fall_short or write_that_fails or a_stale_green_record or NO_ARGUMENT or lane_route_is_WIRED or uncovered_lane"
+    ],
+    "cases": [
+      [
+        "bench/board_budget.py",
+        "a red board is accepted",
+        "    if code != 0:\n        return False, (f\"the last board was not green",
+        "    if False:\n        return False, (f\"the last board was not green",
+        "fall_short"
+      ],
+      [
+        "bench/board_budget.py",
+        "a board where nothing passed is accepted",
+        "    if not isinstance(passed, int) or passed < 1:",
+        "    if False:",
+        "fall_short"
+      ],
+      [
+        "bench/board_budget.py",
+        "different content is accepted",
+        "    if st.get(\"harness\") != now:\n        return False, (f\"the board of",
+        "    if False:\n        return False, (f\"the board of",
+        "fall_short"
+      ],
+      [
+        "bench/board_budget.py",
+        "a record that misses files is accepted",
+        "    if missing or not declared:",
+        "    if False:",
+        "fall_short"
+      ],
+      [
+        "bench/board_budget.py",
+        "the old record is not removed first",
+        "    rec.unlink(missing_ok=True)\n",
+        "",
+        "write_that_fails"
+      ],
+      [
+        "bench/board_budget.py",
+        "new files are invisible to the digest",
+        "\"-c\", \"-o\",\n",
+        "\"-c\",\n",
+        "every_change_that_matters"
+      ],
+      [
+        "bench/board_budget.py",
+        "the executable bit is invisible",
+        "kind = \"exec\" if os.access(f, os.X_OK) else \"file\"",
+        "kind = \"file\"",
+        "every_change_that_matters"
+      ],
+      [
+        "bench/board_budget.py",
+        "notes count as tested content",
+        "    \"experimental_notes/\", \"docs/\", \"resources/\",\n",
+        "    \"docs/\", \"resources/\",\n",
+        "every_change_that_matters"
+      ],
+      [
+        "bench/board_budget.py",
+        "the lane is not matched on content",
+        "        if now is None or st[\"harness\"] != now:",
+        "        if False:",
+        "survives_its_own_commit"
+      ],
+      [
+        "bench/board_budget.py",
+        "an edit during the lane run is stamped as tested",
+        "after if before == after else \"CHANGED-WHILE-IT-RAN\"",
+        "after",
+        "edit_WHILE"
+      ],
+      [
+        "bench/board_budget.py",
+        "the flag is read before the arguments",
+        "    if argv is None:\n        argv = sys.argv[1:]\n    if \"--record-lane\" in argv:",
+        "    if argv is not None and \"--record-lane\" in argv:",
+        "COMMAND_LINE"
+      ],
+      [
+        "bench/board_budget.py",
+        "the pair ignores the board",
+        "(board_record_state(), lane_record_state(),\n                                  lane_check())",
+        "(lane_record_state(),\n                                  lane_check())",
+        "pair_needs"
+      ],
+      [
+        "scripts/suite_record.py",
+        "route 1 opens on any state",
+        "        elif state == \"GREEN\":\n            ok, lane_why",
+        "        elif True:\n            ok, lane_why",
+        "anything_less"
+      ],
+      [
+        "scripts/suite_record.py",
+        "a green suite with an uncovered lane starts",
+        "            if ok:\n                return None\n",
+        "            return None\n",
+        "anything_less"
+      ],
+      [
+        "scripts/suite_record.py",
+        "an old green suite is enough",
+        "if state == \"GREEN\" and tested_files_changed_since_the_suite(bb.HARNESS_EXCLUDE):",
+        "if False:",
+        "anything_less"
+      ],
+      [
+        "bench/board_budget.py",
+        "a green suite record is never too old",
+        "    if _m.tested_files_changed_since_the_suite(HARNESS_EXCLUDE):\n        return False, \"the green record is STALE",
+        "    if False:\n        return False, \"the green record is STALE",
+        "a_stale_green_record"
+      ],
+      [
+        "scripts/suite_record.py",
+        "the suite's record does not say what it tested",
+        "\"harness\": _board_budget().harness_digest()",
+        "\"harness\": \"\"",
+        "test_a_suite_record_says_what_it_tested_and_not_when"
+      ],
+      [
+        "scripts/suite_record.py",
+        "the suite's record is read the wrong way round",
+        "return state[\"harness\"] != _board_budget().harness_digest()",
+        "return state[\"harness\"] == _board_budget().harness_digest()",
+        "test_a_suite_record_says_what_it_tested_and_not_when"
+      ],
+      [
+        "bench/board_budget.py",
+        "the scope of a green record is not asked",
+        "        if scope != \"suite\":\n            return False, (f\"the green record covers",
+        "        if False:\n            return False, (f\"the green record covers",
+        "NO_ARGUMENT"
+      ],
+      [
+        "bench/board_budget.py",
+        "the slow files' own record is never read",
+        "    _lane_ok, _lane_why = lane_record_state()\n",
+        "    _lane_ok, _lane_why = False, \"\"\n",
+        "lane_route_is_WIRED"
+      ],
+      [
+        "bench/board_budget.py",
+        "a fresh green suite is refused as well",
+        "    if _m.tested_files_changed_since_the_suite(HARNESS_EXCLUDE):\n        return False",
+        "    if True:\n        return False",
+        "a_stale_green_record"
+      ]
+    ]
+  },
+  "the start check, slow part": {
+    "tests": [
+      "bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py",
+      "-k",
+      "the_real_runner_writes or SINCE_the_last_fix or not_the_whole_board or ACTUALLY_CONSULTS"
+    ],
+    "cases": [
+      [
+        "scripts/chunked_suite_2026-11-30.py",
+        "a leg over part of the board certifies it",
+        "    if partial and not (red or unknown):\n        return \"board record",
+        "    if False:\n        return \"board record",
+        "SINCE_the_last_fix"
+      ],
+      [
+        "scripts/chunked_suite_2026-11-30.py",
+        "a red leg leaves the old green standing",
+        "        bad = bool(red or unknown)\n",
+        "        bad = bool(red or unknown)\n        if bad:\n            return \"board record: skipped\"\n",
+        "real_runner_writes"
+      ],
+      [
+        "scripts/chunked_suite_2026-11-30.py",
+        "a red board is written green",
+        "        bad = bool(red or unknown)\n",
+        "        bad = False\n",
+        "real_runner_writes"
+      ],
+      [
+        "scripts/chunked_suite_2026-11-30.py",
+        "any list counts as the board",
+        "        if set(bb.board_files()) - set(files):",
+        "        if False:",
+        "not_the_whole_board"
+      ],
+      [
+        "scripts/chunked_suite_2026-11-30.py",
+        "the runner never leaves a record",
+        "        if _listfile:\n            emit(leave_board_record(",
+        "        if False:\n            emit(leave_board_record(",
+        "real_runner_writes"
+      ],
+      [
+        "scripts/the_b20_target_is_declared_and_verified_2026-12-01.py",
+        "the verifier drops the refusal",
+        "        if _why is not None:\n",
+        "        if False:\n",
+        "ACTUALLY_CONSULTS"
+      ]
+    ]
+  },
+  "a carried-on run is the same run": {
+    "tests": [
+      "bench/tests/test_a_simulated_run_can_be_resumed_2026-11-08.py::TestACarriedOnRunIsTheSameRun"
+    ],
+    "cases": [
+      [
+        "bench/reference_runner_v3.py",
+        "the round that was cut off is not run again",
+        "    if judged == answered:\n",
+        "    if judged <= answered:\n",
+        "test_every_seat_is_sent"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "the unused answers are left among the used ones",
+        "        answer.replace(aside / answer.name)\n",
+        "        pass\n",
+        "test_it_says_so"
+      ],
+      [
+        "bench/insect_brain.py",
+        "the memory keeps the later findings",
+        "[:keep_rounds]\n",
+        "\n",
+        "test_it_records_the_same"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "a run cut in its first round is called partial",
+        "_missing = _expected - _seen if start_round else set()",
+        "_missing = _expected - _seen",
+        "test_every_seat_is_sent"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "only the last carry-on is recorded",
+        "        carried_on_at = [*ckpt_data.get(\"carried_on_at\", []), start_round]\n",
+        "        carried_on_at = [start_round]\n",
+        "test_it_says_so"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "R starts again",
+        "        int(k): float(v) for k, v in ckpt_data.get(\"rk_carry\", {}).items()}",
+        "        }",
+        "test_whatever_the_loop_carries"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "the ledger starts empty",
+        "                survival_ledger.restore(ckpt_data[\"survival_ledger\"])\n",
+        "                pass\n",
+        "test_it_records_the_same"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "the description of the target before the run is lost",
+        "                _PRE_RUN_TARGET[str(runner_ckpt)] = ckpt_data[\"pre_run_target\"]\n",
+        "                pass\n",
+        "test_a_target_edited"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "1 series is not taken up again",
+        "            gamma_critical_history = ckpt_data.get(\"gamma_critical_history\", [])\n",
+        "",
+        "test_whatever_the_loop_carries"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "1 value is not saved",
+        "            \"rk_carry\": _rk_carry,\n",
+        "",
+        "test_whatever_the_loop_carries"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "the bias window starts again",
+        "            brain._rt_bias_window_state = ckpt_data.get(\"rt_bias_window_state\", {})\n",
+        "",
+        "test_whatever_the_loop_carries"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "a gap of 2 rounds is let through",
+        "    if judged != answered - 1:\n",
+        "    if False:\n",
+        "test_a_gap"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "the memory keeps the round the registry lacks",
+        "brain.load_checkpoint(keep_rounds=judged)",
+        "brain.load_checkpoint()",
+        "test_it_records_the_same"
+      ],
+      [
+        "bench/insect_brain.py",
+        "the memory keeps the later round number",
+        "            data[\"completed_round\"] = keep_rounds - 1\n",
+        "",
+        "test_every_seat_is_sent"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "the report starts empty",
+        "    result.update(ckpt_data.get(\"report_so_far\", {}))\n",
+        "",
+        "test_it_records_the_same"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "the seats are not told about their last answers",
+        "ckpt_data.get(\n        \"feedback_sections_for_next_round\", {})",
+        "{}",
+        "test_every_seat_is_sent"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "a new registry in place of the run's own",
+        "            for _part in (\"entries\", \"_next_id\", \"_alias_map\"):\n                setattr(registry, _part, getattr(_saved, _part))\n",
+        "            registry = _saved\n",
+        "test_it_records_the_same"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "the parser's count starts again",
+        "            _INTAKE_TALLY.update(ckpt_data.get(\"intake_tally\", {}))\n",
+        "",
+        "test_it_records_the_same"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "an edited target is not noticed",
+        "                _TARGET_HASH_PREV[str(Path(REPO_ROOT) / cfg.test_article)] = _seen_hash\n",
+        "                pass\n",
+        "test_a_target_edited"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "1 collection is not taken up again",
+        "            mode_effects.update(ckpt_data.get(\"mode_effects\", {}))\n",
+        "",
+        "test_whatever_the_loop_carries"
+      ],
+      [
+        "bench/evidence.py",
+        "the ledger forgets its tally",
+        "        self._tally.update(state[\"tally\"])\n",
+        "",
+        "test_it_records_the_same"
+      ]
+    ]
+  },
+  "what stops a run for a person, and what it writes down": {
+    "tests": [
+      "bench/tests/test_the_review_stop_fires_on_evidence_2026-10-17.py",
+      "bench/tests/test_two_sided_gate.py"
+    ],
+    "cases": [
+      [
+        "bench/reference_runner_v3.py",
+        "the counter walks the keys",
+        "list(entries.values() if isinstance(entries, dict) else entries)",
+        "list(entries)",
+        "test_faults_in_the_registry_a_run_keeps_are_counted"
+      ],
+      [
+        "bench/hil_review_trigger.py",
+        "the reason of a pause is lost",
+        "\"reason\": \"; \".join(verdict.reasons),",
+        "\"reason\": getattr(verdict, \"reason\", \"\") or \"\",",
+        "test_a_complete_record_is_complete"
+      ],
+      [
+        "bench/hil_review_trigger.py",
+        "the clause of a pause is lost",
+        "\"verdict\": verdict.clause,",
+        "\"verdict\": getattr(verdict, \"action\", None) or str(verdict),",
+        "test_a_complete_record_is_complete"
+      ],
+      [
+        "bench/hil_review_trigger.py",
+        "a run that converged can be paused",
+        "    if evidence.converged:\n",
+        "    if False:\n",
+        "test_a_run_without_a_critical_finding_is_not_stalled"
+      ],
+      [
+        "bench/hil_review_trigger.py",
+        "a run without a critical finding is called stalled",
+        "    elif evidence.gamma_side_met:\n",
+        "    elif False:\n",
+        "test_a_run_without_a_critical_finding_is_not_stalled"
+      ]
+    ]
+  },
+  "the test picker with nothing staged": {
+    "tests": [
+      "bench/tests/test_the_risked_guards_come_from_the_diff_2026-11-22.py"
+    ],
+    "cases": [
+      [
+        "scripts/which_guards_does_this_commit_risk_2026-11-22.py",
+        "the sentence goes to the file list again",
+        "file=sys.stderr if _args.paths_only else sys.stdout",
+        "file=sys.stdout",
+        "test_with_nothing_staged_it_emits_nothing"
+      ]
+    ],
+    "git": true
+  },
+  "answers from before a repair": {
+    "tests": [
+      "bench/tests/test_discrimination_control.py",
+      "-k",
+      "invalidates or re_run"
+    ],
+    "cases": [
+      [
+        "bench/reference_runner_v3.py",
+        "an answer from the old code is kept",
+        "                 and prior.get(\"code_sha\") == _disc_code_sha()\n",
+        "",
+        "test_a_repair_to_the_control_invalidates_it_too"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "nobody writes down which code answered",
+        "        rec[\"code_sha\"] = _disc_code_sha()\n",
+        "",
+        "test_a_repair_to_the_control_invalidates_it_too"
+      ]
+    ]
+  },
+  "no rule enters a CLAUDE.md on invented words": {
+    "tests": [
+      "bench/tests/test_the_material_impact_gate_binds_2026-12-01.py",
+      "-k",
+      "looked_up"
+    ],
+    "cases": [
+      [
+        "hooks/material_impact_gate.py",
+        "the words are not looked up at all",
+        "            why = _never_typed(f\"{_new.get('content') or ''}\\n{_new.get('new_string') or ''}\",\n                               payload.get(\"transcript_path\"))\n",
+        "            why = \"\"\n",
+        "looked_up"
+      ],
+      [
+        "hooks/material_impact_gate.py",
+        "only this session is searched",
+        "sorted(pathlib.Path(transcript).parent.glob(\"*.jsonl\"),",
+        "sorted([pathlib.Path(transcript)],",
+        "looked_up"
+      ],
+      [
+        "hooks/material_impact_gate.py",
+        "a fault lets it through",
+        "        return f\"CLAUDE.md agreement: his words could not be checked ({type(exc).__name__}: {exc})\"\n",
+        "        return \"\"\n",
+        "looked_up"
+      ]
+    ]
+  },
+  "which commands start the whole suite": {
+    "tests": [
+      "bench/tests/test_the_board_and_suite_are_chunked_2026-11-30.py",
+      "-k",
+      "refused_too or never_refused"
+    ],
+    "cases": [
+      [
+        "hooks/chunk_the_board.py",
+        "a file named only in a comment excuses the whole run",
+        "re.sub(r\"\\s#.*\", \"\", kept)",
+        "kept",
+        "refused_too"
+      ],
+      [
+        "hooks/chunk_the_board.py",
+        "what is left out counts as a target",
+        "kept = _LEFT_OUT.sub(\"\", seg)",
+        "kept = seg",
+        "refused_too"
+      ],
+      [
+        "hooks/chunk_the_board.py",
+        "a file named anywhere excuses the run",
+        "whole = not _NAMES_FILES.search(re.sub(r\"\\s#.*\", \"\", kept))     # not in a comment",
+        "whole = not _NAMES_FILES.search(\"\\n\".join(segments))",
+        "refused_too"
+      ],
+      [
+        "hooks/chunk_the_board.py",
+        "pytest with no target is nothing",
+        "at or [\".\"]",
+        "at",
+        "refused_too"
+      ],
+      [
+        "hooks/chunk_the_board.py",
+        "the folder above is another project",
+        "return REPO.is_relative_to(folder) or any(",
+        "return any(",
+        "refused_too"
+      ],
+      [
+        "hooks/chunk_the_board.py",
+        "a change of folder is not followed",
+        "        if moved:\n",
+        "        if False:\n",
+        "refused_too"
+      ],
+      [
+        "hooks/chunk_the_board.py",
+        "a pattern of every file is a file",
+        "if folder.name in (\"*\", \"*.py\", \"test_*\", \"test_*.py\"):",
+        "if False:",
+        "refused_too"
+      ],
+      [
+        "hooks/chunk_the_board.py",
+        "a search inside the command is a target",
+        "words = re.sub(r\"\\$\\([^)]*\\)?|`[^`]*`?\", \"$\", kept[run.end():])",
+        "words = kept[run.end():]",
+        "never_refused"
+      ],
+      [
+        "hooks/chunk_the_board.py",
+        "a program's hidden files are no files",
+        "seen.append(text + \" $\")",
+        "seen.append(text)",
+        "never_refused"
+      ],
+      [
+        "hooks/chunk_the_board.py",
+        "asking the version is a run",
+        "elif run and not re.search(r\"--(?:version|help)\\b\", kept):",
+        "elif run:",
+        "never_refused"
+      ],
+      [
+        "hooks/chunk_the_board.py",
+        "an output file is a target",
+        "words = re.split(r\"\\s\\d?>|\\s<|\\s#\", words)[0].split()",
+        "words = words.split()",
+        "refused_too"
+      ]
+    ]
+  },
+  "the chunk runner, run by its own main": {
+    "tests": [
+      "bench/tests/test_a_partial_suite_cannot_be_recorded_2026-11-30.py::TestTheProducerBranchIsEXECUTED::test_main_uses_the_seam_rather_than_its_own_f_strings",
+      "bench/tests/test_a_partial_suite_cannot_be_recorded_2026-11-30.py::TestAnAbortedChunkMakesTheRunPartial::test_main_passes_the_unknown_flag_from_the_three_lists",
+      "bench/tests/test_a_partial_suite_cannot_be_recorded_2026-11-30.py::TestTheUnknownOutcomeSeam::test_the_call_site_USES_the_seam",
+      "bench/tests/test_a_partial_suite_cannot_be_recorded_2026-11-30.py::TestTheRemainingAdversarialFindings",
+      "bench/tests/test_a_partial_suite_cannot_be_recorded_2026-11-30.py::TestTheRunnersExitCodeIsPartOfTheOutcome::test_main_CONSULTS_the_exit_code",
+      "bench/tests/test_a_partial_suite_cannot_be_recorded_2026-11-30.py::TestAChunkRunsUnderTheRecordedCommandsNetworkGuard::test_run_files_PASSES_the_env_to_the_child",
+      "bench/tests/test_a_partial_suite_cannot_be_recorded_2026-11-30.py::TestAResumeCarriesOnAndNeverGoesBackToTheStart",
+      "bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py::TestThePostHocPeakSeesChildren"
+    ],
+    "cases": [
+      [
+        "scripts/chunked_suite_2026-11-30.py",
+        "a run that starts at chunk 2 calls itself partial",
+        "        _partial = bool(_why)\n",
+        "        _partial = bool(_why) or START > 1\n",
+        "test_main_uses_the_seam_rather_than_its_own_f_strings"
+      ],
+      [
+        "scripts/chunked_suite_2026-11-30.py",
+        "the last leg declares its own counts for the whole",
+        "                _parts = \", \".join(f\"{v} {k}\" for k, v in sorted(_st.items()))\n",
+        "",
+        "test_main_uses_the_seam_rather_than_its_own_f_strings"
+      ],
+      [
+        "scripts/chunked_suite_2026-11-30.py",
+        "an unknown outcome is not handed to the seam",
+        "                                     unknown=_unknown, why=_why,\n",
+        "                                     unknown=False, why=_why,\n",
+        "test_main_passes_the_unknown_flag_from_the_three_lists"
+      ],
+      [
+        "scripts/chunked_suite_2026-11-30.py",
+        "a hung chunk counts as known",
+        "        _unknown = bool(aborted) or bool(hung) or bool(membound)\n",
+        "        _unknown = bool(aborted) or bool(membound)\n",
+        "test_main_passes_the_unknown_flag_from_the_three_lists"
+      ],
+      [
+        "scripts/chunked_suite_2026-11-30.py",
+        "a red chunk counts as unknown",
+        "        _unknown = bool(aborted) or bool(hung) or bool(membound)\n",
+        "        _unknown = bool(aborted) or bool(hung) or bool(membound) or bool(red)\n",
+        "test_main_passes_the_unknown_flag_from_the_three_lists"
+      ],
+      [
+        "scripts/chunked_suite_2026-11-30.py",
+        "every chunk is written down as known",
+        "                unknown=unknown_outcome(\n                    _snap, (len(aborted), len(hung), len(membound)))\n",
+        "                unknown=False\n",
+        "test_the_call_site_USES_the_seam"
+      ],
+      [
+        "scripts/chunked_suite_2026-11-30.py",
+        "once 1 chunk aborted, every later one is unknown",
+        "                unknown=unknown_outcome(\n                    _snap, (len(aborted), len(hung), len(membound)))\n",
+        "                unknown=bool(aborted or hung or membound)\n",
+        "test_the_call_site_USES_the_seam"
+      ],
+      [
+        "scripts/chunked_suite_2026-11-30.py",
+        "the files are looked at only after the chunk",
+        "            _dig_before = current_digest()\n            say_where(",
+        "            _dig_before = None\n            say_where(",
+        "test_main_samples_the_digest_BEFORE_AND_AFTER_each_chunk"
+      ],
+      [
+        "scripts/chunked_suite_2026-11-30.py",
+        "a chunk during which a file changed counts",
+        "                          or _dig_before != _dig_after)\n",
+        "                          )\n",
+        "test_main_samples_the_digest_BEFORE_AND_AFTER_each_chunk"
+      ],
+      [
+        "scripts/chunked_suite_2026-11-30.py",
+        "2 readings of the record may disagree",
+        "            if not _st or _covered != len(chunks):\n",
+        "            if False:\n",
+        "test_main_REQUIRES_the_stitched_counts_before_declaring_complete"
+      ],
+      [
+        "scripts/chunked_suite_2026-11-30.py",
+        "git's silence is left out of the reason",
+        "        _why = _nodigest or _gap or _trunc\n",
+        "        _why = _gap or _trunc\n",
+        "test_an_UNKNOWN_source_state_reaches_the_partial_reason"
+      ],
+      [
+        "scripts/chunked_suite_2026-11-30.py",
+        "the peaks are declared as the chunks",
+        "        for _line in aggregate_lines(_parts, _el, _legs_ran,\n",
+        "        for _line in aggregate_lines(_parts, _el, len(peaks),\n",
+        "test_the_declared_chunk_count_is_NOT_the_peak_count"
+      ],
+      [
+        "scripts/chunked_suite_2026-11-30.py",
+        "the exit code is asked and not heeded",
+        "                    or chunk_outcome_is_unknown(res[\"rc\"], _red_here)\n",
+        "                    or (chunk_outcome_is_unknown(res[\"rc\"], _red_here) and False)\n",
+        "test_main_CONSULTS_the_exit_code"
+      ],
+      [
+        "scripts/chunked_suite_2026-11-30.py",
+        "a chunk runs without the network guard",
+        "                             env={**child_env(), CHUNK_TOKEN_VAR: chained},\n",
+        "                             env={**os.environ, CHUNK_TOKEN_VAR: chained},\n",
+        "test_run_files_PASSES_the_env_to_the_child"
+      ],
+      [
+        "scripts/chunked_suite_2026-11-30.py",
+        "the peak is the parent's alone",
+        "            peaks.append(peak_demand(res))\n",
+        "            peaks.append(float(res[\"peak_mib\"]))\n",
+        "test_main_ACTUALLY_CONSULTS_the_demand_figure"
+      ],
+      [
+        "scripts/chunked_suite_2026-11-30.py",
+        "a peak over the ceiling is not reported",
+        "            _over, _demand, _smaller, _src = breach_report(res, cap, len(ch))\n",
+        "            _over, _demand, _smaller, _src = (float(res[\"peak_mib\"]) > cap,\n                                              float(res[\"peak_mib\"]), len(ch), \"\")\n",
+        "test_main_CONSULTS_the_seam"
+      ]
+    ],
+    "git": true
+  },
+  "the commit check and its budget, by running them": {
+    "tests": [
+      "bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py::TestTheTierGateDecidesTheBoardsScope::test_the_ladder_exit_code_is_captured_by_the_hook",
+      "bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py::TestTheLaneReachesTheDecidingPath::test_main_calls_the_lane_check",
+      "bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py::TestTheLadderHasACostBound::test_the_ladder_script_EXITS_3_when_over_and_the_hook_fails_closed",
+      "bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py::TestThePopulationRatchetsBind::test_main_CONSULTS_the_population_check"
+    ],
+    "cases": [
+      [
+        "hooks/pre-commit",
+        "the hook forgets how the ladder ended",
+        "    _CDSFL_LADDER_RC=$?\n",
+        "    _CDSFL_LADDER_RC=0\n",
+        "test_the_ladder_exit_code_is_captured_by_the_hook"
+      ],
+      [
+        "bench/board_budget.py",
+        "the lane's list is not looked at",
+        "    found = (lane_literal_findings(r) + quarantine_findings(r)\n",
+        "    found = (quarantine_findings(r)\n",
+        "test_main_calls_the_lane_check"
+      ],
+      [
+        "bench/board_budget.py",
+        "the quarantine is not looked at",
+        "    found = (lane_literal_findings(r) + quarantine_findings(r)\n",
+        "    found = (lane_literal_findings(r)\n",
+        "test_main_calls_the_lane_check"
+      ],
+      [
+        "bench/board_budget.py",
+        "the lane may grow",
+        "             + lane_ratchet_findings(r) + smoke_findings(r))\n",
+        "             + smoke_findings(r))\n",
+        "test_main_calls_the_lane_check"
+      ],
+      [
+        "bench/board_budget.py",
+        "the smoke tier is not looked at",
+        "             + lane_ratchet_findings(r) + smoke_findings(r))\n",
+        "             + lane_ratchet_findings(r))\n",
+        "test_main_calls_the_lane_check"
+      ],
+      [
+        "bench/board_budget.py",
+        "the population check is printed and not heeded",
+        "    return 0 if pop_ok else 1\n",
+        "    return 0\n",
+        "test_main_CONSULTS_the_population_check"
+      ],
+      [
+        "scripts/which_guards_does_this_commit_risk_2026-11-22.py",
+        "a ladder over its bound passes",
+        "            print(_over, file=sys.stderr)\n            return 3\n",
+        "            print(_over, file=sys.stderr)\n            return 0\n",
+        "test_the_ladder_script_EXITS_3_when_over_and_the_hook_fails_closed"
+      ]
+    ],
+    "git": true
+  },
+  "other tests that used to read a program's text": {
+    "tests": [
+      "bench/tests/test_an_entry_code_never_travels_alone_in_chat_2026-11-10.py::test_the_advisory_pass_through_is_capped_and_announced",
+      "bench/tests/test_an_entry_code_never_travels_alone_in_chat_2026-11-10.py::test_the_goal_block_is_DELIBERATELY_uncapped",
+      "bench/tests/test_an_exempt_span_covers_only_quotation_2026-11-14.py::test_the_written_outstanding_region_wraps_only_the_headline",
+      "bench/tests/test_c2_reopens_the_batch_2026-12-07.py::TestTheMechanismExists::test_the_dispatcher_calls_reopen_required",
+      "bench/tests/test_cy_is_mechanical_2026-12-01.py::TestTheAllowanceIsEarnedAndTheRunnerIsAuthoritative::test_the_board_runner_really_sets_the_pause_flag",
+      "bench/tests/test_d9_d11_configs_valid_2026-09-05.py::TestSeatContrastArm::test_the_truncation_marker_still_matches_the_composer",
+      "bench/tests/test_every_decision_names_a_standard_2026-11-06.py::TestRule36TheHilConsequenceClauseIsWired::test_the_checker_is_actually_CALLED_by_the_lint",
+      "bench/tests/test_the_gate_failure_is_a_resume_point_2026-12-05.py::TestTheFullPrefixStreakIsCounted::test_main_REPORTS_the_streak_rather_than_only_defining_it",
+      "bench/tests/test_a_brief_cannot_name_a_path_a_seat_cannot_read_2026-10-14.py::TestExistenceIsNotReadability::test_validate_SURFACES_it_as_a_refusal",
+      "bench/tests/test_fold_fixes_back_folds_at_the_close_2026-10-17.py::TestTheApplyBackCommandMustFitItsTimeout::test_the_preflight_is_REACHED_by_the_gate",
+      "bench/tests/test_two_sided_gate.py::TestTheDiscriminationTallyReportsDeterminacy",
+      "bench/tests/test_panel_found_severity_defects_2026-09-07.py::test_the_reasoned_withdrawal_door_is_closed_to_an_unproven_severity"
+    ],
+    "cases": [
+      [
+        "hooks/task_list_pulse.py",
+        "an advisory arrives at any length",
+        "        if len(line) > 600:\n",
+        "        if False:\n",
+        "test_the_advisory_pass_through_is_capped_and_announced"
+      ],
+      [
+        "hooks/task_list_pulse.py",
+        "an advisory is cut without a word",
+        "            line = line[:600] + f\" [+{len(line) - 600} more chars]\"\n",
+        "            line = line[:600]\n",
+        "test_the_advisory_pass_through_is_capped_and_announced"
+      ],
+      [
+        "hooks/task_list_pulse.py",
+        "the goal is cut",
+        "    return text[begin + len(\"<!-- INJECT-BEGIN -->\"):end].strip()\n",
+        "    return text[begin + len(\"<!-- INJECT-BEGIN -->\"):end].strip()[:20000]\n",
+        "test_the_goal_block_is_DELIBERATELY_uncapped"
+      ],
+      [
+        "bench/confer_maths_panel_2026-09-05.py",
+        "a late finding does not reopen the round",
+        "    _reopen, _why_c2 = reopen_required(BRIEF)\n",
+        "    _reopen, _why_c2 = False, \"\"\n",
+        "test_the_dispatcher_calls_reopen_required"
+      ],
+      [
+        "bench/confer_maths_panel_2026-09-05.py",
+        "a check that cannot be made lets the round go",
+        "    if (_reopen or _why_c2) and not panel_reopen_ok():\n",
+        "    if _reopen and not panel_reopen_ok():\n",
+        "test_the_dispatcher_calls_reopen_required"
+      ],
+      [
+        "bench/confer_maths_panel_2026-09-05.py",
+        "his way round is not heeded",
+        "    if (_reopen or _why_c2) and not panel_reopen_ok():\n",
+        "    if _reopen or _why_c2:\n",
+        "test_the_dispatcher_calls_reopen_required"
+      ],
+      [
+        "scripts/chunked_board_2026-11-30.py",
+        "the pause switch keeps what the shell left",
+        "    env[\"CDSFL_CHUNK_STOP_ON_FAIL\"] = \"1\"\n",
+        "    env.setdefault(\"CDSFL_CHUNK_STOP_ON_FAIL\", \"1\")\n",
+        "test_the_board_runner_really_sets_the_pause_flag"
+      ],
+      [
+        "bench/cdsfl_registry/composer.py",
+        "the mark of a shortened text is worded otherwise",
+        "        rendered = kept + \"\\n[... work truncated for model capacity; \"\\\n",
+        "        rendered = kept + \"\\n[... work shortened for model capacity; \"\\\n",
+        "test_the_truncation_marker_still_matches_the_composer"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "the check of the command's time is not asked",
+        "        _fits, _fits_why = apply_back_command_fits_timeout(test_cmd)\n",
+        "        _fits, _fits_why = True, \"\"\n",
+        "test_the_preflight_is_REACHED_by_the_gate"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "findings without a control are counted under another name",
+        "            tally[DISC_ABSENT] = tally.get(DISC_ABSENT, 0) + 1\n",
+        "            tally[\"no_control\"] = tally.get(\"no_control\", 0) + 1\n",
+        "test_the_aggregate_line_exists"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "no warning when no control decided anything",
+        "        if _disc_tot and not _disc_det:\n",
+        "        if False:\n",
+        "test_the_zero_determinate_warning_exists"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "an outcome that never decided counts as one that did",
+        "                        if k in (DISC_PASSED, DISC_FAILED))\n",
+        "                        if k in (DISC_PASSED, DISC_FAILED, DISC_ERROR))\n",
+        "test_the_split_is_DERIVED_from_the_outcome_names"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "a new outcome is counted nowhere and not named",
+        "        if _disc_other:\n",
+        "        if False:\n",
+        "test_the_split_is_DERIVED_from_the_outcome_names"
+      ],
+      [
+        "scripts/morning_report_build_2026-10-12.py",
+        "the quoted region begins before my own words",
+        "        A(f\"- **{o['ident']}**{ticket_tag(o['ident'])} ({o['source']}){extra}\")\n        A(_VB.format(f\"task-list headline for {o['ident']}, as the marker carries it\"))\n",
+        "        A(_VB.format(f\"task-list headline for {o['ident']}, as the marker carries it\"))\n        A(f\"- **{o['ident']}**{ticket_tag(o['ident'])} ({o['source']}){extra}\")\n",
+        "test_the_written_outstanding_region_wraps_only_the_headline"
+      ],
+      [
+        "scripts/morning_report_build_2026-10-12.py",
+        "the headline stands outside the quoted region",
+        "        A(f\"  {o['headline']}\")\n        A(_VE)\n",
+        "        A(_VE)\n        A(f\"  {o['headline']}\")\n",
+        "test_the_written_outstanding_region_wraps_only_the_headline"
+      ],
+      [
+        "scripts/note_vagueness_lint.py",
+        "Rule 36 is never asked",
+        "    for r36 in hil_consequence_invocations_carry_their_invariant(path, text):\n        counted.insert(0, r36)\n",
+        "",
+        "test_the_checker_is_actually_CALLED_by_the_lint"
+      ],
+      [
+        "scripts/note_vagueness_lint.py",
+        "Rule 36 reports its first finding only",
+        "    for r36 in hil_consequence_invocations_carry_their_invariant(path, text):\n",
+        "    for r36 in hil_consequence_invocations_carry_their_invariant(path, text)[:1]:\n",
+        "test_the_checker_is_actually_CALLED_by_the_lint"
+      ],
+      [
+        "scripts/cy_resume_2026-12-01.py",
+        "the streak is never asked",
+        "    _streak, _seen, _which = full_prefix_streak()\n",
+        "    _streak, _seen, _which = 0, 0, []\n",
+        "test_main_REPORTS_the_streak_rather_than_only_defining_it"
+      ],
+      [
+        "scripts/cy_resume_2026-12-01.py",
+        "1 board from the start is called a streak",
+        "    if _streak >= 2:\n",
+        "    if _streak >= 1:\n",
+        "test_main_REPORTS_the_streak_rather_than_only_defining_it"
+      ],
+      [
+        "scripts/panel_brief_validate.py",
+        "a path a seat cannot read is let through",
+        "    for cand, why in named_paths_a_sandbox_cannot_see(text):\n",
+        "    for cand, why in []:\n",
+        "test_validate_SURFACES_it_as_a_refusal"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "prose closes a finding whose severity is unproven",
+        "                        or not severity_is_proven(e)\n",
+        "",
+        "test_the_reasoned_withdrawal_door_is_closed_to_an_unproven_severity"
+      ]
+    ],
+    "git": true
+  },
+  "the pause and the disagreement, by playing them": {
+    "tests": [
+      "bench/tests/test_a_simulated_run_can_be_resumed_2026-11-08.py::TestACarriedOnRunIsTheSameRun",
+      "bench/tests/test_the_review_stop_fires_on_evidence_2026-10-17.py::test_no_halt_is_reachable_without_the_verdict_being_checked",
+      "bench/tests/test_the_run_state_records_its_target_2026-11-08.py::test_the_checkpoint_actually_writes_it"
+    ],
+    "cases": [
+      [
+        "bench/reference_runner_v3.py",
+        "the disagreement is worked out and kept nowhere",
+        "            \"state_vs_count\": _state_vs_count,\n",
+        "",
+        "test_the_caller_RECORDS_the_disagreement"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "a disagreement is never seen",
+        "        _two_sided_disagrees = bool(converged) and _count_close is None\n",
+        "        _two_sided_disagrees = False\n",
+        "test_the_caller_RECORDS_the_disagreement"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "every round is called a disagreement",
+        "        _two_sided_disagrees = bool(converged) and _count_close is None\n",
+        "        _two_sided_disagrees = _count_close is None\n",
+        "test_the_caller_RECORDS_the_disagreement"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "the state keeps the verdict of the round before",
+        "            _ckpt[\"report_so_far\"].update(_hil_verdict.as_report_fields())\n",
+        "",
+        "test_a_run_stopped_after_its_last_round_is_closed"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "the state is not saved again after the verdict",
+        "            _ckpt[\"report_so_far\"].update(_hil_verdict.as_report_fields())\n            _save_runner_state(ckpt_path, _ckpt)\n",
+        "            _ckpt[\"report_so_far\"].update(_hil_verdict.as_report_fields())\n",
+        "test_a_run_stopped_after_its_last_round_is_closed"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "a pause does not write down what the run was told",
+        "                result[\"hil_interaction\"] = _hil_interaction_at_pause(\n                    cfg, _hil_verdict, round_idx)\n                partial_report",
+        "                partial_report",
+        "test_a_pause_leaves_a_report_that_says_what_the_run_was_told"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "the run stops whatever the verdict says",
+        "            if _hil_verdict.should_pause:\n",
+        "            if _hil_verdict:\n",
+        "test_no_halt_is_reachable_without_the_verdict_being_checked"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "the state does not say what the run started from",
+        "            \"pre_run_target\": pre_run_target_description(cfg, ckpt_path),\n",
+        "",
+        "test_the_checkpoint_actually_writes_it"
+      ]
+    ]
+  },
+  "the program that lists tests reading a program's text": {
+    "tests": [
+      "bench/tests/test_source_text_and_neighbour_audit_2026-09-11.py::TestTheCensusDetectorSeesItsOwnWorkedExamples"
+    ],
+    "cases": [
+      [
+        "scripts/source_text_assertions_2026-09-11.py",
+        "a path kept in a name is not followed",
+        "                elif _builds_a_path(a.value) and self.is_source(a.value):",
+        "                elif False:",
+        "test_a_name_means_what_it_means_in_that_test"
+      ],
+      [
+        "scripts/source_text_assertions_2026-09-11.py",
+        "a class's own names are not looked at",
+        "            around = top + [(\".\", a) for a in (_own_assignments(cls) if cls else [])]",
+        "            around = top",
+        "test_a_name_means_what_it_means_in_that_test"
+      ],
+      [
+        "scripts/source_text_assertions_2026-09-11.py",
+        "an argument of the test is not followed",
+        "            names.learn_parameters(fn.decorator_list + (cls.decorator_list if cls else []))\n",
+        "",
+        "test_a_name_means_what_it_means_in_that_test"
+      ],
+      [
+        "scripts/source_text_assertions_2026-09-11.py",
+        "the source of a function is not text",
+        "            if attr == \"getsource\" or (attr in (\"read_text\", \"read_bytes\")\n                                       and self.is_source(func.value)):",
+        "            if (attr in (\"read_text\", \"read_bytes\")\n                                       and self.is_source(func.value)):",
+        "test_a_name_means_what_it_means_in_that_test"
+      ],
+      [
+        "scripts/source_text_assertions_2026-09-11.py",
+        "a name counts in every test of its file again",
+        "            names.learn(around + [(\"\", a) for a in ast.walk(fn) if isinstance(a, ast.Assign)])",
+        "            names.learn(around + [(\"\", a) for a in ast.walk(module) if isinstance(a, ast.Assign)])",
+        "test_a_name_means_what_it_means_in_that_test"
+      ],
+      [
+        "scripts/source_text_assertions_2026-09-11.py",
+        "a note counts as a program",
+        "_SOURCE_HINT = (\".py\", ",
+        "_SOURCE_HINT = (\".md\", \".py\", ",
+        "test_a_name_means_what_it_means_in_that_test"
+      ],
+      [
+        "scripts/source_text_assertions_2026-09-11.py",
+        "reading a program is no longer text",
+        "attr in (\"read_text\", \"read_bytes\")",
+        "attr in (\"read_bytes\",)",
+        "test_a_name_means_what_it_means_in_that_test"
+      ],
+      [
+        "scripts/source_text_assertions_2026-09-11.py",
+        "text taken from text is not followed",
+        "            if _key(n) in self.texts or getattr",
+        "            if getattr",
+        "test_all_three_shapes_are_detected"
+      ]
+    ]
+  },
+  "what he hears when he owes nothing": {
+    "tests": [
+      "bench/tests/test_the_decisions_file_is_generated_2026-11-07.py::TestCoverage::test_with_nothing_owed_it_says_so_and_exits_0",
+      "bench/tests/test_a_heading_is_recorded_not_guessed_2026-11-10.py::TestEverySpokenGeneratorAppliesTheConvention"
+    ],
+    "cases": [
+      [
+        "scripts/build_decisions_file_2026-11-07.py",
+        "an asterisk typed by hand",
+        "        none = (f\"None. No decision",
+        "        none = (f\"* None. No decision",
+        "test_with_nothing_owed_it_says_so_and_exits_0"
+      ],
+      [
+        "scripts/build_decisions_file_2026-11-07.py",
+        "the foot-line is marked",
+        "            [4], spoken)",
+        "            [], spoken)",
+        "test_with_nothing_owed_it_says_so_and_exits_0"
+      ],
+      [
+        "scripts/build_decisions_file_2026-11-07.py",
+        "the shared marker is not used",
+        "        _mark(L, [], headings)\n",
+        "",
+        "test_the_generator_USES_the_marker_it_receives"
+      ]
+    ]
+  },
+  "the list's growth, said in words": {
+    "tests": [
+      "bench/tests/test_task_list_burndown_2026-09-11.py::TestTheListTerminates::test_a_growing_list_is_told_from_a_shrinking_one",
+      "bench/tests/test_the_morning_report_is_generated_2026-10-12.py::TestItSaysHowTheListIsMoving::test_a_copy_without_the_history_says_so"
+    ],
+    "cases": [
+      [
+        "scripts/task_list_burndown_2026-09-11.py",
+        "growing on the figure alone, not its interval",
+        "             \"It is growing.\" if lo > 1 else",
+        "             \"It is growing.\" if b[\"R\"] > 1 else",
+        "test_a_growing_list_is_told_from_a_shrinking_one"
+      ],
+      [
+        "scripts/task_list_burndown_2026-09-11.py",
+        "shrinking on the figure alone, not its interval",
+        "            \"subcritical\": hi < 0.5}",
+        "            \"subcritical\": R < 1}",
+        "test_a_growing_list_is_told_from_a_shrinking_one"
+      ],
+      [
+        "scripts/task_list_burndown_2026-09-11.py",
+        "the 2 ends of the interval swapped",
+        "interval of {100 * lo:.0f} to \"\n            f\"{100 * hi:.0f}.",
+        "interval of {100 * hi:.0f} to \"\n            f\"{100 * lo:.0f}.",
+        "test_a_growing_list_is_told_from_a_shrinking_one"
+      ],
+      [
+        "scripts/morning_report_build_2026-10-12.py",
+        "a missing history ends the report",
+        "    except (SystemExit, ImportError, OSError, ZeroDivisionError) as why:",
+        "    except (ImportError, OSError, ZeroDivisionError) as why:",
+        "test_a_copy_without_the_history_says_so"
+      ]
+    ]
+  },
+  "advice, line numbers and a counter": {
+    "tests": [
+      "bench/tests/test_the_gate_failure_is_a_resume_point_2026-12-05.py::test_the_branch_records_and_advises_when_pytest_names_a_guard",
+      "bench/tests/test_the_actuator_holds_its_contract_2026-11-03.py",
+      "bench/tests/test_todays_producers_run_2026-11-22.py::test_the_probe_of_the_monitoring_hook_keeps_a_counter_of_its_own"
+    ],
+    "cases": [
+      [
+        "hooks/pre-commit",
+        "the advice of a board started by hand",
+        "              2. git add the repair and make the same commit again.",
+        "              2. python3 scripts/chunked_board_2026-11-30.py --resume-from auto",
+        "test_the_branch_records_and_advises_when_pytest_names_a_guard"
+      ],
+      [
+        "scripts/repoint_the_actuator_citations_2026-11-09.py",
+        "lines left alone, and it ends with 0",
+        "    return 1 if broken or (moved and args.apply_clean and not (args.apply or clean)) else 0",
+        "    return 1 if broken else 0",
+        "test_what_the_commit_check_may_write_by_itself"
+      ],
+      [
+        "scripts/the_gate_decides_on_the_pulse_2026-11-22.py",
+        "the probe uses the live counter",
+        "    env[\"CDSFL_CY_STATE\"] = str(pathlib.Path(logs) / \".counter_of_this_probe.json\")\n",
+        "",
+        "test_the_probe_of_the_monitoring_hook_keeps_a_counter_of_its_own"
+      ]
+    ]
+  },
+  "where an entry of the task list ends": {
+    "tests": [
+      "bench/tests/test_the_triage_can_see_the_whole_list_2026-10-30.py",
+      "bench/tests/test_entry_bodies_stop_at_the_supplementary_list_2026-09-17.py"
+    ],
+    "cases": [
+      [
+        "scripts/task_list_markers.py",
+        "the last entry swallows the list after it",
+        "    return start, next((i for i in range(start, nxt)\n                        if lines[i].startswith(SUPPLEMENTARY)), nxt)",
+        "    return start, nxt",
+        "test_the_last_canonical_entry_does_not_absorb_the_section_heading"
+      ],
+      [
+        "scripts/task_list_markers.py",
+        "it looks from the top of the file",
+        "for i in range(start, nxt)\n",
+        "for i in range(0, nxt)\n",
+        "test_every_entry_in_the_live_list_has_a_non_empty_body"
+      ]
+    ]
+  },
+  "a run stopped after its last round is closed": {
+    "tests": [
+      "bench/tests/test_a_simulated_run_can_be_resumed_2026-11-08.py::TestACarriedOnRunIsTheSameRun::test_a_run_stopped_after_its_last_round_is_closed"
+    ],
+    "cases": [
+      [
+        "bench/reference_runner_v3.py",
+        "a leg that plays no round has no round number",
+        "    round_idx = start_round - 1\n    converged = bool(",
+        "    converged = bool(",
+        "test_a_run_stopped_after_its_last_round_is_closed"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "the series by location starts again from nothing",
+        "    location_crit_history = [int(n) for n in ckpt_data.get(\"location_crit_history\", [])]\n",
+        "    location_crit_history = []\n",
+        "test_a_run_stopped_after_its_last_round_is_closed"
+      ]
+    ]
+  },
+  "a fix answers for what it added": {
+    "tests": [
+      "bench/tests/test_bugzilla_loop.py::TestAFaultTheTargetAlreadyHad"
+    ],
+    "cases": [
+      [
+        "bench/bugzilla_loop.py",
+        "every old fault counts against the fix",
+        "                added = now - before\n",
+        "                added = now\n",
+        "test_a_fix_is_not_refused_for_what_was_there_before"
+      ],
+      [
+        "bench/bugzilla_loop.py",
+        "the same fault a 2nd time is not seen",
+        "                added = now - before\n",
+        "                added = {k: 1 for k in now if k not in before}\n",
+        "test_a_fault_the_fix_adds_is_refused_and_named"
+      ],
+      [
+        "bench/bugzilla_loop.py",
+        "a message that names a line is new as soon as the line moves",
+        "    found = Counter((rule, _re_mod.sub(r\"\\bline \\d+\", \"line N\", msg))\n",
+        "    found = Counter((rule, msg)\n",
+        "test_a_fix_is_not_refused_for_what_was_there_before"
+      ],
+      [
+        "bench/bugzilla_loop.py",
+        "a tool that gives no answer lets the fix through",
+        "                    continue                  # no verdict to compare: it stays failed\n",
+        "                    verdicts[tool] = True\n                    failures[:] = [f for f in failures if not f.startswith(f\"{tool}: \")]\n                    continue\n",
+        "test_a_tool_that_gives_no_answer_still_refuses"
+      ],
+      [
+        "bench/bugzilla_loop.py",
+        "the refusal opens on the target's own faults",
+        "                failures[:] = [f for f in failures if not f.startswith(f\"{tool}: \")]\n                if not added:\n",
+        "                if not added:\n",
+        "test_a_fault_the_fix_adds_is_refused_and_named"
+      ]
+    ]
+  },
+  "1 program may not take the whole machine": {
+    "tests": [
+      "bench/tests/test_the_watchdog_probe_contract_holds_2026-11-03.py::test_a_runaway_program_is_ended_and_the_run_goes_on",
+      "bench/tests/test_the_watchdog_probe_contract_holds_2026-11-03.py::test_the_run_is_started_with_a_limit_that_fits_the_machine"
+    ],
+    "cases": [
+      [
+        "scripts/cy_watchdog_2026-10-02.py",
+        "nothing is ever ended",
+        "            if mib > limit_mib:\n",
+        "            if False:\n",
+        "test_a_runaway_program_is_ended_and_the_run_goes_on"
+      ],
+      [
+        "scripts/cy_watchdog_2026-10-02.py",
+        "it is ended and nobody is told",
+        "                say(\"MEMORY\", f\"ended pid",
+        "                (lambda *_: None)(\"MEMORY\", f\"ended pid",
+        "test_a_runaway_program_is_ended_and_the_run_goes_on"
+      ],
+      [
+        "bench/tools/run_simulated_experiment.py",
+        "the limit is larger than the machine",
+        "os.sysconf(\"SC_PHYS_PAGES\") * 3 // 8 >> 20",
+        "os.sysconf(\"SC_PHYS_PAGES\") * 3 >> 20",
+        "test_the_run_is_started_with_a_limit_that_fits_the_machine"
+      ]
+    ]
+  },
+  "3 made-up decisions show what he would miss": {
+    "tests": [
+      "bench/tests/test_his_copy_is_not_cut_to_fit_2026-11-11.py::TestHisCopyCarriesEveryRecommendationWhole",
+      "bench/tests/test_the_decisions_file_is_generated_2026-11-07.py::TestCoverage",
+      "bench/tests/test_the_decisions_file_is_generated_2026-11-07.py::TestTheIndexCarriesEveryDecision",
+      "bench/tests/test_a_response_is_not_a_ruling_2026-11-09.py::TestTheRenderedFileSaysSo",
+      "bench/tests/test_a_response_is_not_a_ruling_2026-11-09.py::TestAResponseNeverSuppresses"
+    ],
+    "cases": [
+      [
+        "scripts/build_decisions_file_2026-11-07.py",
+        "his copy is cut at 150 characters again",
+        "limit=150 if detail else None)\n                if r[\"options\"]",
+        "limit=150)\n                if r[\"options\"]",
+        "test_the_index_only_render_truncates_nothing"
+      ],
+      [
+        "scripts/build_decisions_file_2026-11-07.py",
+        "2 recommendations are shown as 1",
+        "            if how != \"marked in the option text\":\n",
+        "            if False:\n",
+        "test_a_multiple_claim_is_DISCLOSED"
+      ],
+      [
+        "scripts/build_decisions_file_2026-11-07.py",
+        "the index leaves out the last decision",
+        "    for i, r in enumerate(rows, 1):\n        k, _how",
+        "    for i, r in enumerate(rows[:-1], 1):\n        k, _how",
+        "test_the_index_is_complete_in_both_surfaces"
+      ],
+      [
+        "scripts/build_decisions_file_2026-11-07.py",
+        "he is not told that he ruled on it already",
+        "        if r[\"ruled\"]:\n            note = (f\"You ruled",
+        "        if False:\n            note = (f\"You ruled",
+        "test_a_ruled_entry_is_told_it_was_ruled"
+      ],
+      [
+        "scripts/morning_report_build_2026-10-12.py",
+        "a reply of his is taken for a ruling",
+        "        ruled = d.get(\"ruled\") or it.get(\"ruled\")\n",
+        "        ruled = d.get(\"ruled\") or it.get(\"ruled\") or it.get(\"responded\")\n",
+        "test_every_responder_still_reaches_the_decision_list"
+      ]
+    ]
+  },
+  "the step before a run": {
+    "tests": [
+      "bench/tests/test_the_board_and_suite_are_chunked_2026-11-30.py::TestTheProjectIsPutInOrderFirst"
+    ],
+    "cases": [
+      [
+        "scripts/ready_for_a_run_2026-12-23.py",
+        "a program that crashed is not named",
+        "        if code != 0 or any(line",
+        "        if any(line",
+        "test_what_could_not_be_done_is_named"
+      ],
+      [
+        "scripts/ready_for_a_run_2026-12-23.py",
+        "a program that refused is not named",
+        "        if code != 0 or any(line.lstrip().startswith(\"REFUSED\") for line in said):\n",
+        "        if code != 0:\n",
+        "test_what_could_not_be_done_is_named"
+      ],
+      [
+        "scripts/ready_for_a_run_2026-12-23.py",
+        "a program that is gone is passed over in silence",
+        "            wrong.append(f\"{what}: {script} does not exist\")\n            print(f\"  NOT IN ORDER  {wrong[-1]}\", flush=True)\n",
+        "",
+        "test_what_could_not_be_done_is_named"
+      ],
+      [
+        "scripts/ready_for_a_run_2026-12-23.py",
+        "it says READY although something is wrong",
+        "            print(f\"  - {w}\")\n        return 1\n",
+        "            print(f\"  - {w}\")\n        return 0\n",
+        "test_what_could_not_be_done_is_named"
+      ],
+      [
+        "scripts/ready_for_a_run_2026-12-23.py",
+        "a broken rule does not count",
+        "    if r.returncode == 0:\n        print(f\"  in order",
+        "    if True:\n        print(f\"  in order",
+        "test_a_broken_rule_is_named_and_only_changed_scripts_are_tried"
+      ],
+      [
+        "scripts/ready_for_a_run_2026-12-23.py",
+        "every old script is tried again",
+        "for f in contents()\n                  if f.startswith(\"scripts/\")",
+        "for f in (str(q.relative_to(REPO)) for q in REPO.rglob(\"*.py\"))\n                  if f.startswith(\"scripts/\")",
+        "test_a_broken_rule_is_named_and_only_changed_scripts_are_tried"
+      ],
+      [
+        "scripts/chunked_board_2026-11-30.py",
+        "the board starts without asking",
+        "READY = REPO / \"scripts\" / \"ready_for_a_run_2026-12-23.py\"\n",
+        "READY = REPO / \"scripts\" / \"_cli_help.py\"\n",
+        "test_the_boards_starter_waits_for_it"
+      ],
+      [
+        "scripts/chunked_suite_2026-11-30.py",
+        "the suite starts without asking",
+        "    if not _listfile and not _ONLY and subprocess.run(\n",
+        "    if False and subprocess.run(\n",
+        "test_the_suites_runner_waits_for_it"
+      ],
+      [
+        "scripts/chunked_suite_2026-11-30.py",
+        "it is asked a 2nd time for a list the commit check hands over",
+        "    if not _listfile and not _ONLY and subprocess.run(\n",
+        "    if not _ONLY and subprocess.run(\n",
+        "test_the_suites_runner_waits_for_it"
+      ],
+      [
+        "hooks/pre-commit",
+        "a commit that breaks a rule goes on",
+        "        CDSFL_REFUSAL=\"rules-for-new-files\"\n        exit 1\n",
+        "        CDSFL_REFUSAL=\"rules-for-new-files\"\n",
+        "test_a_commit_that_breaks_a_rule_is_refused"
+      ],
+      [
+        "hooks/pre-commit",
+        "a new note is not asked",
+        "'^(scripts|bench|hooks|experimental_notes)/.*\\.(py|sh|md)$|^hooks/pre-commit$'",
+        "'^(scripts|bench|hooks|experimental_notes)/.*\\.(py|sh)$|^hooks/pre-commit$'",
+        "test_a_commit_that_breaks_a_rule_is_refused"
+      ]
+    ]
+  },
+  "which function a truth test asks": {
+    "tests": [
+      "bench/tests/test_operational_scripts.py::TestVerdictTuplesAreNeverTestedForTruth",
+      "bench/tests/test_verdict_guard_resolves_the_call_2026-09-11.py"
+    ],
+    "cases": [
+      [
+        "bench/tests/test_operational_scripts.py",
+        "a file's own function does not decide",
+        "        if isinstance(call.func, ast.Name) and name in own:\n",
+        "        if False:\n",
+        "test_a_file_whose_own_function_returns_a_list_is_not"
+      ],
+      [
+        "bench/tests/test_operational_scripts.py",
+        "a name with 2 kinds of answer is let through",
+        "        return answers == {\"always\"} or (answers != {None} and not taken_apart)\n",
+        "        return answers == {\"always\"}\n",
+        "test_every_verdict_function_of_the_project_is_caught_in_every_spelling"
+      ],
+      [
+        "bench/tests/test_operational_scripts.py",
+        "code that takes the value apart is accused",
+        "        return answers == {\"always\"} or (answers != {None} and not taken_apart)\n",
+        "        return answers != {None}\n",
+        "test_correct_code_is_not_accused_for_a_name"
+      ],
+      [
+        "bench/tests/test_operational_scripts.py",
+        "a file's own read() is taken for ours",
+        "        if func.attr in _BUILTIN_METHODS:\n",
+        "        if False:\n",
+        "test_correct_code_is_not_accused_for_a_name"
+      ]
+    ]
+  },
+  "what git tells a commit check": {
+    "tests": [
+      "bench/tests/test_a_simulated_run_can_be_resumed_2026-11-08.py::TestARunStartsOnlyInAThrowawayCopy::test_a_commit_does_not_change_the_answer"
+    ],
+    "cases": [
+      [
+        "bench/tests/conftest.py",
+        "git's variables reach the tests again",
+        "for _name in (\"GIT_INDEX_FILE\", \"GIT_PREFIX\", \"GIT_DIR\", \"GIT_WORK_TREE\"):\n",
+        "for _name in ():\n",
+        "test_a_commit_does_not_change_the_answer"
+      ]
+    ]
+  },
+  "a program that cannot be read is not one that moved": {
+    "tests": [
+      "bench/tests/test_the_runway_is_measured_against_its_own_refusal_2026-11-08.py"
+    ],
+    "cases": [
+      [
+        "bench/tests/test_the_runway_is_measured_against_its_own_refusal_2026-11-08.py",
+        "a source without the declaration is excused as compiled",
+        "        if not found and b\"MEMORY.md\" in data and not re.search(\n                rb\"=\\s*[\\\"'`]MEMORY\\.md[\\\"'`]\", data):\n",
+        "        if not found and b\"MEMORY.md\" in data:\n",
+        "test_the_probe_gives_the_right_answer_on_7_made_up_programs"
+      ],
+      [
+        "bench/tests/test_the_runway_is_measured_against_its_own_refusal_2026-11-08.py",
+        "a compiled program is taken for a moved limit",
+        "        if not found and b\"MEMORY.md\" in data and not re.search(\n                rb\"=\\s*[\\\"'`]MEMORY\\.md[\\\"'`]\", data):\n",
+        "        if False:\n",
+        "test_the_probe_gives_the_right_answer_on_7_made_up_programs"
+      ]
+    ]
+  },
+  "how deep an entry may stand": {
+    "tests": [
+      "bench/tests/test_the_depth_limit_terminates_the_work_2026-11-26.py::test_it_fires_past_the_limit_and_is_silent_at_it",
+      "bench/tests/test_the_depth_limit_terminates_the_work_2026-11-26.py::test_depth_counts_parent_links"
+    ],
+    "cases": [
+      [
+        "scripts/task_list_markers.py",
+        "1 too early",
+        "    return depth(ident, path, _entries) > (DEPTH_LIMIT if limit is None else limit)\n",
+        "    return depth(ident, path, _entries) >= (DEPTH_LIMIT if limit is None else limit)\n",
+        "test_it_fires_past_the_limit_and_is_silent_at_it"
+      ],
+      [
+        "scripts/task_list_markers.py",
+        "a founding entry counts as a step",
+        "            return len(seen) - 1\n        cur = e.parent\n",
+        "            return len(seen)\n        cur = e.parent\n",
+        "test_depth_counts_parent_links"
+      ]
+    ]
+  },
+  "a new time alone is not a change": {
+    "tests": [
+      "bench/tests/test_cdsfl_sv_memory_ledger.py::test_the_same_figures_keep_their_date",
+      "bench/tests/test_this_batchs_producers_execute_2026-11-29.py::TestATimeAloneIsNoChange"
+    ],
+    "cases": [
+      [
+        "scripts/cdsfl_sv.py",
+        "the date moves although no figure did",
+        "    if updated == text and re.search(r\"\\(counted \\d{4}-\\d\\d-\\d\\d\", text):\n",
+        "    if False:\n",
+        "test_the_same_figures_keep_their_date"
+      ],
+      [
+        "scripts/cdsfl_sv.py",
+        "a heading without a date stays without",
+        "    if updated == text and re.search(r\"\\(counted \\d{4}-\\d\\d-\\d\\d\", text):\n",
+        "    if updated == text:\n",
+        "test_the_same_figures_keep_their_date"
+      ],
+      [
+        "scripts/render_the_task_list_as_one_line_each_2026-11-26.py",
+        "his short list is written again for the time alone",
+        "    if dated.sub(\"\", old) == dated.sub(\"\", body):\n",
+        "    if False:\n",
+        "test_his_short_list_keeps_its_time_until_an_entry_changes"
+      ]
+    ]
+  },
+  "a cited log in a copy made with git": {
+    "tests": [
+      "bench/tests/test_a_cited_path_must_exist_2026-10-30.py::test_a_copy_without_the_logs_is_not_blamed_for_them"
+    ],
+    "cases": [
+      [
+        "scripts/a_cited_path_must_exist_2026-10-30.py",
+        "a copy is blamed for the logs git left out",
+        "    return bool(left_out_by_git(p for p in cited if (REPO / p).exists()))\n",
+        "    return True\n",
+        "test_a_copy_without_the_logs_is_not_blamed_for_them"
+      ],
+      [
+        "scripts/a_cited_path_must_exist_2026-10-30.py",
+        "a lost log is excused where the logs are",
+        "    return bool(left_out_by_git(p for p in cited if (REPO / p).exists()))\n",
+        "    return False\n",
+        "test_a_copy_without_the_logs_is_not_blamed_for_them"
+      ]
+    ]
+  },
+  "a new entry reaches every surface": {
+    "tests": [
+      "bench/tests/test_raising_an_entry_reaches_every_surface_2026-11-02.py::TestItChecksTheSurfacesItClaimsTo::test_an_entry_shown_to_him_as_a_decision_has_to_ask_one"
+    ],
+    "cases": [
+      [
+        "scripts/raise_an_entry_2026-11-02.py",
+        "the 7th surface reads nothing",
+        "        blob = (asked.stdout + asked.stderr).split(",
+        "        blob = \"\".split(",
+        "test_an_entry_shown_to_him"
+      ],
+      [
+        "scripts/raise_an_entry_2026-11-02.py",
+        "an entry that nobody classified is let through",
+        "                \"7. the entry-text producer agrees it is a decision\", False,\n                \"the producer does not classify this entry at all\"",
+        "                \"7. the entry-text producer agrees it is a decision\", True,\n                \"the producer does not classify this entry at all\"",
+        "test_an_entry_shown_to_him"
+      ]
+    ]
+  },
+  "the state file says which commit it describes": {
+    "tests": [
+      "bench/tests/test_cdsfl_sv_repairs.py::TestS2PreCommitSnapshotLabelling"
+    ],
+    "cases": [
+      [
+        "scripts/cdsfl_sv.py",
+        "a save without a commit has no label",
+        "    if not will_commit:\n        #    Without a commit",
+        "    if False:\n        #    Without a commit",
+        "test_a_save_without_a_commit_says_which_commit_it_describes"
+      ]
+    ]
+  },
+  "the note pre-check with 1 linter": {
+    "tests": [
+      "bench/tests/test_the_note_ratchet_preflight_2026-11-01.py::TestItUsesTheLogicalPath"
+    ],
+    "cases": [
+      [
+        "scripts/note_ratchet_preflight_2026-11-01.py",
+        "a note is judged under the name of the one before",
+        "    lint._LOGICAL_PATH = \"\"",
+        "    lint._LOGICAL_PATH = lint._LOGICAL_PATH",
+        "test_a_copy_is_judged_under_the_name_it_is_given"
+      ],
+      [
+        "scripts/note_ratchet_preflight_2026-11-01.py",
+        "a linter that stopped counts as 0 findings",
+        "        return None\n    finally:\n",
+        "        return 0\n    finally:\n",
+        "test_an_unscoreable_file_is_not_silently_zero"
+      ],
+      [
+        "scripts/note_ratchet_preflight_2026-11-01.py",
+        "the next program reads this one's arguments",
+        "        sys.argv = before\n",
+        "        pass\n",
+        "test_an_unscoreable_file_is_not_silently_zero"
+      ]
+    ]
+  },
+  "whose move the next entry is": {
+    "tests": [
+      "bench/tests/test_the_pulse_says_whose_move_it_is_2026-11-09.py"
+    ],
+    "cases": [
+      [
+        "scripts/task_list_markers.py",
+        "the label is always mine",
+        "                nxt_kind = LABEL.get(k, k.lower())\n",
+        "                nxt_kind = \"mine\"\n",
+        "test_the_label_follows_the_entry_that_is_first"
+      ],
+      [
+        "scripts/task_list_markers.py",
+        "the 2 sides are swapped",
+        "            if k == \"OWED\":\n                his += 1\n",
+        "            if k != \"OWED\":\n                his += 1\n",
+        "test_the_sample_exercises_both_sides"
+      ],
+      [
+        "scripts/task_list_markers.py",
+        "he is told that 0 entries await him",
+        "            if his:\n                head += f\" | {his} of",
+        "            if True:\n                head += f\" | {his} of",
+        "test_the_sample_exercises_both_sides"
+      ],
+      [
+        "scripts/task_list_markers.py",
+        "a broken classifier takes the pulse down",
+        "        return mine, his, nxt_kind\n    except Exception:\n        return None\n",
+        "        return mine, his, nxt_kind\n    except ZeroDivisionError:\n        return None\n",
+        "test_a_missing_classifier_returns_none_rather_than_raising"
+      ]
+    ]
+  },
+  "the 4 fields of a decision": {
+    "tests": [
+      "bench/tests/test_the_decision_heading_carries_his_four_fields_2026-11-17.py"
+    ],
+    "cases": [
+      [
+        "scripts/build_decisions_file_2026-11-07.py",
+        "the heading loses the entry code",
+        "        hd_written = f\"DECISION {i}. {_code + ', ' if _code else ''}{r['heading']}\"\n",
+        "        hd_written = f\"DECISION {i}. {r['heading']}\"\n",
+        "test_field_one_and_two_are_in_every_heading"
+      ],
+      [
+        "scripts/build_decisions_file_2026-11-07.py",
+        "the heading loses the kind of its ticket",
+        "        _ref = r.get(\"tid_ref\") or r.get(\"tid\") or \"\"\n",
+        "        _ref = r.get(\"tid\") or \"\"\n",
+        "test_field_one_and_two_are_in_every_heading"
+      ],
+      [
+        "scripts/build_decisions_file_2026-11-07.py",
+        "a real entry's hash is not looked up",
+        "            \"tid_ref\": mrb.ticket_ref(ident),\n",
+        "            \"tid_ref\": \"\",\n",
+        "test_the_hash_in_every_heading_exists_on_disk"
+      ]
+    ]
+  },
+  "the words the watch can say": {
+    "tests": [
+      "bench/tests/test_b20s_status_instrument_measures_2026-11-04.py"
+    ],
+    "cases": [
+      [
+        "scripts/has_the_bound_orchestrator_been_built_or_run_2026-11-02.py",
+        "only 1 of its 2 voices is counted",
+        "        kinds = sorted(_ev | _say)\n",
+        "        kinds = sorted(_say)\n",
+        "test_the_vocabulary_is_the_union_of_both_emitters"
+      ],
+      [
+        "scripts/has_the_bound_orchestrator_been_built_or_run_2026-11-02.py",
+        "an ordinary sentence counts as a word",
+        "                elif _nm == \"say\" and _a.value.split()[0].isupper():\n",
+        "                elif _nm == \"say\":\n",
+        "test_the_vocabulary_is_the_union_of_both_emitters"
+      ]
+    ]
+  },
+  "a run cut off while it closes keeps its verdict": {
+    "tests": [
+      "bench/tests/test_a_simulated_run_can_be_resumed_2026-11-08.py::TestACarriedOnRunIsTheSameRun::test_a_run_cut_off_while_it_closes_keeps_its_verdict"
+    ],
+    "cases": [
+      [
+        "bench/reference_runner_v3.py",
+        "it plays another round",
+        "    if \"converged_at\" in result or result.get(\"halted\"):    # only the close is left\n        loop_cap = start_round\n",
+        "",
+        "test_a_run_cut_off_while_it_closes"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "the verdict is not saved before the close",
+        "        _save_runner_state(ckpt_path, _ckpt)\n        brain._save_checkpoint()\n\n    # Finalise\n",
+        "        brain._save_checkpoint()\n\n    # Finalise\n",
+        "test_a_run_cut_off_while_it_closes"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "the signal says that it did not finish",
+        "        _save_runner_state(ckpt_path, _ckpt)\n        brain._save_checkpoint()\n\n    # Finalise\n",
+        "        _save_runner_state(ckpt_path, _ckpt)\n\n    # Finalise\n",
+        "test_a_run_cut_off_while_it_closes"
+      ]
+    ]
+  },
+  "closing an entry loses nothing": {
+    "tests": [
+      "bench/tests/test_closing_an_entry_touches_all_three_surfaces_2026-11-02.py::test_closing_changes_all_3_and_loses_nothing"
+    ],
+    "cases": [
+      [
+        "scripts/close_an_entry_2026-11-02.py",
+        "the text for his report is deleted",
+        "            d.setdefault(\"_archived_authored_detail\", {})[k] = d.pop(k)\n",
+        "            d.pop(k)\n",
+        "test_closing_changes_all_3"
+      ],
+      [
+        "scripts/close_an_entry_2026-11-02.py",
+        "the text stays where the report refuses it",
+        "            d.setdefault(\"_archived_authored_detail\", {})[k] = d.pop(k)\n",
+        "            pass\n",
+        "test_closing_changes_all_3"
+      ],
+      [
+        "scripts/close_an_entry_2026-11-02.py",
+        "the whole file is written in another layout",
+        "        DETAIL.write_text(json.dumps(d, indent=2, ensure_ascii=False)",
+        "        DETAIL.write_text(json.dumps(d, indent=1)",
+        "test_closing_changes_all_3"
+      ],
+      [
+        "scripts/close_an_entry_2026-11-02.py",
+        "the ticket stays open",
+        "            st.close(_tid, resolution=resolution, verification=verification)\n",
+        "            pass\n",
+        "test_closing_changes_all_3"
+      ],
+      [
+        "scripts/close_an_entry_2026-11-02.py",
+        "his reply is lost from the marker",
+        "            parts.append(f\"{k}: {v}\" if v else k)\n",
+        "            pass\n",
+        "test_closing_changes_all_3"
+      ],
+      [
+        "scripts/close_an_entry_2026-11-02.py",
+        "a marker quoted in another entry is changed instead",
+        "        r\"^<!--\\s*task:\\s*\" + re.escape(ident) + r\"\\s*\\|([^>]*?)-->\", re.M)",
+        "        r\"<!--\\s*task:\\s*\" + re.escape(ident) + r\"\\s*\\|([^>]*?)-->\")",
+        "test_closing_changes_all_3"
+      ]
+    ]
+  },
+  "the words on the lock's list": {
+    "tests": [
+      "bench/tests/test_the_material_impact_gate_binds_2026-12-01.py::TestItsOwnProducersAreExecuted::test_a_word_on_the_list_is_held_to_what_it_promises",
+      "bench/tests/test_the_material_impact_gate_binds_2026-12-01.py::TestItsOwnProducersAreExecuted::test_the_line_i_read_each_turn_names_the_3_words"
+    ],
+    "cases": [
+      [
+        "hooks/task_list_pulse.py",
+        "a needless refusal that stays is not counted",
+        "in (\"ACCEPTED_LIMIT\", \"FALSE_POSITIVE\"))",
+        "in (\"FALSE_POSITIVE\",))",
+        "test_the_line_i_read_each_turn"
+      ],
+      [
+        "hooks/task_list_pulse.py",
+        "the line leaves out the 3rd word",
+        "CORRECT; ACCEPTED_LIMIT \"\n",
+        "CORRECT; that \"\n",
+        "test_the_line_i_read_each_turn"
+      ],
+      [
+        "scripts/the_false_positive_class_is_closed_2026-12-04.py",
+        "a file that exists today is taken for new",
+        "    return bool(named) and (REPO / named.group(1)).is_file()\n",
+        "    return False\n",
+        "test_a_word_on_the_list"
+      ],
+      [
+        "scripts/the_false_positive_class_is_closed_2026-12-04.py",
+        "the refusal does not name the right word",
+        "f\"back, or it was never changed and the word is ACCEPTED_LIMIT\")",
+        "f\"back\")",
+        "test_a_word_on_the_list"
+      ]
+    ]
+  },
+  "a test reads the real list and a made-up one": {
+    "tests": [
+      "bench/tests/test_every_live_entry_carries_its_hash_2026-11-06.py::TestTheInvariant::test_there_is_a_population_to_be_green_over",
+      "bench/tests/test_a_response_is_not_a_ruling_2026-11-09.py::TestAResponseNeverSuppresses::test_task_items_carries_it_through",
+      "bench/tests/test_a_ruled_item_is_not_a_decision_2026-10-16.py::test_task_items_carries_the_ruled_field",
+      "bench/tests/test_an_authored_ruling_date_cannot_override_the_marker_2026-11-06.py::TestTheTwoSourcesAgree::test_there_is_something_to_compare",
+      "bench/tests/test_a_settled_item_is_not_a_decision_2026-11-01.py::TestSuppressionIsGone::test_an_entry_he_deferred_is_never_a_decision",
+      "bench/tests/test_the_resume_brief_carries_content_2026-10-17.py",
+      "bench/tests/test_his_copy_carries_the_entrys_status_2026-11-21.py::TestThePremiseIsAlive::test_entries_exist_that_are_open_and_already_built",
+      "bench/tests/test_task_list_markers_2026-09-09.py::test_the_hook_emits_the_task_line_and_exits_zero",
+      "bench/tests/test_asking_is_not_answering_2026-11-02.py::TestTheCALLERUsesTheMaskedPredicate",
+      "bench/tests/test_the_asking_predicate_measurement_is_reproducible_2026-11-11.py::TestItAgreesWithTheLiveClassifier"
+    ],
+    "cases": [
+      [
+        "scripts/morning_report_build_2026-10-12.py",
+        "the date of his reply is lost on the way to the report",
+        "            \"responded\": r.responded,\n",
+        "            \"responded\": None,\n",
+        "test_task_items_carries_it_through"
+      ],
+      [
+        "scripts/morning_report_build_2026-10-12.py",
+        "the date of his ruling is lost on the way to the report",
+        "            \"ruled\": r.ruled,\n",
+        "            \"ruled\": None,\n",
+        "test_task_items_carries_the_ruled_field"
+      ],
+      [
+        "scripts/morning_report_build_2026-10-12.py",
+        "an entry he put off is missing from the live ones",
+        "        if (r.state or \"\").upper() in (\"DONE\", \"WITHDRAWN\"):\n",
+        "        if (r.state or \"\").upper() in (\"DONE\", \"WITHDRAWN\", \"DEFERRED\"):\n",
+        "test_there_is_a_population_to_be_green_over"
+      ],
+      [
+        "scripts/morning_report_build_2026-10-12.py",
+        "an entry he put off is asked about again",
+        "if (d.get(\"state\") or \"\").upper() == \"DEFERRED\"]\n    for d in _deferred:",
+        "if (d.get(\"state\") or \"\").upper() == \"NEVER\"]\n    for d in _deferred:",
+        "test_an_entry_he_deferred_is_never_a_decision"
+      ],
+      [
+        "scripts/compaction_resume_brief_2026-10-17.py",
+        "the brief calls every entry unruled",
+        "ruled = f\"ruled {e.ruled}\" if e.ruled else \"NOT RULED\"",
+        "ruled = \"NOT RULED\"",
+        "test_it_distinguishes_ruled_from_unruled"
+      ],
+      [
+        "scripts/compaction_resume_brief_2026-10-17.py",
+        "the brief leaves the last open entry out",
+        "    for e in live:\n        ruled",
+        "    for e in live[:-1]:\n        ruled",
+        "test_the_brief_names_every_open_entry"
+      ],
+      [
+        "scripts/build_decisions_file_2026-11-07.py",
+        "an open entry that is built already is not flagged",
+        "if state == \"OPEN\" and status in _BUILT_OR_BETTER:",
+        "if state == \"BLOCKED\" and status in _BUILT_OR_BETTER:",
+        "test_entries_exist_that_are_open_and_already_built"
+      ],
+      [
+        "scripts/task_list_markers.py",
+        "the line of each turn no longer says what comes next",
+        "head += f\" — next: {title}\"",
+        "head += f\" — {title}\"",
+        "test_the_hook_emits_the_task_line_and_exits_zero"
+      ],
+      [
+        "scripts/which_entries_ask_for_a_ruling_he_has_given_2026-11-01.py",
+        "asking for a ruling counts as having 1",
+        "both = [e for e in asking if gave_outside_the_ask(e.text)]",
+        "both = asking",
+        "test_every_entry_the_producer_calls_ruled_survives_the_mask"
+      ],
+      [
+        "scripts/the_asking_predicate_misses_three_phrasings_2026-11-10.py",
+        "the last open entry is counted twice",
+        "return {\"rows\": rows, \"live\": live, \"open\": openr,",
+        "return {\"rows\": rows, \"live\": live, \"open\": openr + openr[-1:],",
+        "test_every_open_entry_is_classified_exactly_once"
+      ],
+      [
+        "bench/tests/test_an_authored_ruling_date_cannot_override_the_marker_2026-11-06.py",
+        "a row's key is compared with a bare code again",
+        "key.removeprefix(\"task:\") for key, row in authored.items()",
+        "key for key, row in authored.items()",
+        "test_there_is_something_to_compare"
+      ]
+    ]
+  },
+  "a program answers when nothing is open": {
+    "tests": [
+      "bench/tests/test_the_new_producers_actually_execute_2026-11-26.py::test_a_finished_list_gets_an_answer"
+    ],
+    "cases": [
+      [
+        "scripts/the_2026-11-26_batch_figures.py",
+        "the cost per entry divides by 0",
+        "    if not opens: ",
+        "    if False: ",
+        "test_a_finished_list_gets_an_answer"
+      ],
+      [
+        "scripts/how_many_items_actually_remain_2026-11-09.py",
+        "the share already ruled divides by 0",
+        "    if open_entries:\n",
+        "    if True:\n",
+        "test_a_finished_list_gets_an_answer"
+      ],
+      [
+        "scripts/the_asking_predicate_misses_three_phrasings_2026-11-10.py",
+        "the share of the MINE set divides by 0",
+        "    if mine:\n",
+        "    if True:\n",
+        "test_a_finished_list_gets_an_answer"
+      ],
+      [
+        "scripts/goal_scoped_stop_and_board_tiers_2026-11-25.py",
+        "a finished list is read as a refuted proposal",
+        "    if not opens:\n",
+        "    if False:\n",
+        "test_a_finished_list_gets_an_answer"
+      ],
+      [
+        "scripts/goal_scoped_stop_and_board_tiers_2026-11-25.py",
+        "it reads a list of its own",
+        "from task_list_markers import LIST as TL  # noqa: E402\n",
+        "TL = pathlib.Path(__file__).resolve().parents[1] / \"experimental_notes\" / \"CDSFL_MASTER_TASK_LIST.md\"\n",
+        "test_a_finished_list_gets_an_answer"
+      ],
+      [
+        "scripts/does_the_goal_scoped_stop_actually_terminate_2026-11-26.py",
+        "the share on the path divides by 0",
+        "    if not open_n:\n",
+        "    if False:\n",
+        "test_a_finished_list_gets_an_answer"
+      ]
+    ]
+  },
+  "what the last commit holds": {
+    "tests": [
+      "bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py::TestTheThirdCauseOfNoneIsSeparated::test_head_declares_separates_absent_from_unreadable_from_missing",
+      "bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py::TestTheThirdCauseOfNoneIsSeparated::test_a_lane_is_found_only_where_one_was_committed"
+    ],
+    "cases": [
+      [
+        "bench/board_budget.py",
+        "it answers for the file on disk",
+        "        blob = subprocess.run([\"git\", \"show\", f\"HEAD:{rel}\"], cwd=str(repo),\n                              capture_output=True, text=True, check=True).stdout\n    except (subprocess.CalledProcessError, OSError):\n        return None                    # no git, or",
+        "        blob = (repo / rel).read_text(encoding=\"utf-8\")\n    except (subprocess.CalledProcessError, OSError):\n        return None                    # no git, or",
+        "test_head_declares_separates_absent_from_unreadable_from_missing"
+      ],
+      [
+        "bench/board_budget.py",
+        "a file the last commit lacks counts as 1 without the name",
+        "        return None                    # no git, or",
+        "        return False                   # no git, or",
+        "test_head_declares_separates_absent_from_unreadable_from_missing"
+      ],
+      [
+        "bench/board_budget.py",
+        "a lane is found where none was committed",
+        "                break\n    return None\n\ndef lane_ratchet_findings",
+        "                break\n    return set()\n\ndef lane_ratchet_findings",
+        "test_a_lane_is_found_only_where_one_was_committed"
+      ],
+      [
+        "bench/board_budget.py",
+        "an unreadable lane in the newest commit hides the last readable 1",
+        "                except (ValueError, SyntaxError):\n                    break\n                if isinstance(got, dict):\n                    return set(got)\n                break\n",
+        "                except (ValueError, SyntaxError):\n                    return None\n                if isinstance(got, dict):\n                    return set(got)\n                break\n",
+        "test_a_lane_is_found_only_where_one_was_committed"
+      ]
+    ]
+  },
+  "the 3 ways an annotation names its entry": {
+    "tests": [
+      "bench/tests/test_every_annotation_verdict_names_its_evidence_2026-10-17.py::test_the_finished_entry_escape_is_not_a_blanket_pass"
+    ],
+    "cases": [
+      [
+        "bench/tests/test_every_annotation_verdict_names_its_evidence_2026-10-17.py",
+        "a code written with task: is not read",
+        "codes = re.findall(r\"\\btask:([A-Z]?\\d+[A-Za-z0-9.]*)\", evidence)",
+        "codes = []",
+        "test_the_finished_entry_escape_is_not_a_blanket_pass"
+      ],
+      [
+        "bench/tests/test_every_annotation_verdict_names_its_evidence_2026-10-17.py",
+        "a full stop after the code hides it",
+        "states.get(c.rstrip(\".\"))",
+        "states.get(c)",
+        "test_the_finished_entry_escape_is_not_a_blanket_pass"
+      ],
+      [
+        "bench/tests/test_every_annotation_verdict_names_its_evidence_2026-10-17.py",
+        "only the 1st of several codes is read",
+        "codes += re.findall(r\"[A-Z]?\\d+[A-Za-z0-9.]*\", clause)",
+        "codes += re.findall(r\"[A-Z]?\\d+[A-Za-z0-9.]*\", clause)[:1]",
+        "test_the_finished_entry_escape_is_not_a_blanket_pass"
+      ]
+    ]
+  },
+  "the depth limit and the day it was accepted on": {
+    "tests": [
+      "bench/tests/test_the_depth_limit_terminates_the_work_2026-11-26.py::test_the_typed_depth_limit_matches_what_the_producer_derives",
+      "bench/tests/test_the_depth_limit_terminates_the_work_2026-11-26.py::test_it_answers_on_any_day_and_names_the_limit_in_use",
+      "bench/tests/test_the_depth_limit_terminates_the_work_2026-11-26.py::test_it_fails_when_its_2_tools_disagree"
+    ],
+    "cases": [
+      [
+        "scripts/what_depth_limit_does_his_own_band_imply_2026-11-26.py",
+        "the strict end of his band is read as the loose one",
+        "    return (rows, max((D for D, _t, w in rows if w <= BAND_LO), default=None),\n",
+        "    return (rows, max((D for D, _t, w in rows if w <= BAND_HI), default=None),\n",
+        "test_the_typed_depth_limit_matches_what_the_producer_derives"
+      ],
+      [
+        "scripts/task_list_markers.py",
+        "the limit in use is moved alone",
+        "\nDEPTH_LIMIT = 3\n",
+        "\nDEPTH_LIMIT = 4\n",
+        "test_the_typed_depth_limit_matches_what_the_producer_derives"
+      ],
+      [
+        "scripts/what_depth_limit_does_his_own_band_imply_2026-11-26.py",
+        "the 2nd tool agrees with anything",
+        "    return verdict == z3.unsat\n",
+        "    return True\n",
+        "test_it_fails_when_its_2_tools_disagree"
+      ],
+      [
+        "scripts/what_depth_limit_does_his_own_band_imply_2026-11-26.py",
+        "a finished path is reported as a failure",
+        "    return 0 if agreed else 1\n",
+        "    return 0 if agreed and z0 else 1\n",
+        "test_it_answers_on_any_day_and_names_the_limit_in_use"
+      ],
+      [
+        "scripts/what_depth_limit_does_his_own_band_imply_2026-11-26.py",
+        "a crowded path ends in a crash",
+        "    s.add(D > (-1 if strict is None else strict))\n",
+        "    s.add(D > strict)\n",
+        "test_it_answers_on_any_day_and_names_the_limit_in_use"
+      ],
+      [
+        "scripts/what_depth_limit_does_his_own_band_imply_2026-11-26.py",
+        "a limit that no longer fits today is not mentioned",
+        "    if today == in_use:\n",
+        "    if True:\n",
+        "test_it_answers_on_any_day_and_names_the_limit_in_use"
+      ]
+    ]
+  },
+  "a check on a repair that fails before any repair": {
+    "tests": [
+      "bench/tests/test_a_simulated_run_can_be_resumed_2026-11-08.py::TestTheLauncherIsAskedCorrectlyAndDoesAsItIsTold"
+    ],
+    "cases": [
+      [
+        "bench/tools/run_simulated_experiment.py",
+        "the start goes on with a check that fails already",
+        "    if failing:\n        print(f\"    FATAL: the check on a repair",
+        "    if False:\n        print(f\"    FATAL: the check on a repair",
+        "test_a_repair_check_that_fails_without_a_repair_is_refused"
+      ],
+      [
+        "bench/tools/run_simulated_experiment.py",
+        "a check that takes too long counts as passed",
+        "        return f\"it takes longer than the {REPAIR_CHECK_LIMIT_S} s the runner gives it\"",
+        "        return \"\"",
+        "test_a_repair_check_that_fails_without_a_repair_is_refused"
+      ],
+      [
+        "bench/tools/run_simulated_experiment.py",
+        "the refusal does not name the failing test",
+        "    return \", \".join(sorted(R.failing_nodeids(said))) or f\"exit {r.returncode}: {said[-300:]}\"",
+        "    return f\"exit {r.returncode}\"",
+        "test_a_repair_check_that_fails_without_a_repair_is_refused"
+      ],
+      [
+        "bench/tools/run_simulated_experiment.py",
+        "a check that passes is refused too",
+        "    if r.returncode == 0:\n        return \"\"\n    said",
+        "    said",
+        "test_the_chosen_settings_reach_the_runner"
+      ],
+      [
+        "experimental_notes/data/b20_settings_proposal_memory.json",
+        "a proposal names a setting the runner does not know",
+        "\"max_rounds\"",
+        "\"max_round\"",
+        "test_a_proposal_he_will_be_shown_is_accepted"
+      ]
+    ]
+  },
+  "a run cut off late in its close is the same run": {
+    "tests": [
+      "bench/tests/test_a_simulated_run_can_be_resumed_2026-11-08.py::TestACarriedOnRunIsTheSameRun",
+      "bench/tests/test_a_simulated_run_can_be_resumed_2026-11-08.py::TestWhatARunSaysOfItsEnd::test_a_run_that_has_played_all_its_rounds_says_so"
+    ],
+    "cases": [
+      [
+        "bench/reference_runner_v3.py",
+        "a halt is forgotten when it is carried on",
+        "    if \"converged_at\" in result or result.get(\"halted\"):    # only the close is left\n",
+        "    if \"converged_at\" in result:    # only the close is left\n",
+        "test_a_halted_run_cut_off_while_it_closes_stays_halted"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "a halt is not saved before the close",
+        "    if (\"converged_at\" in result or result.get(\"halted\")) and round_idx >= start_round:\n",
+        "    if \"converged_at\" in result and round_idx >= start_round:\n",
+        "test_a_halted_run_cut_off_while_it_closes_stays_halted"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "the 2nd close starts from what the 1st sweep left",
+        "                ckpt_data.get(\"registry_before_the_close\") or ckpt_data.get(\"registry\", {}))\n",
+        "                ckpt_data.get(\"registry\", {}))\n",
+        "test_a_run_cut_off_after_its_sweep_is_closed_the_same"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "a report does not know that its run paused",
+        "logs_dir.glob(f\"{cfg.experiment_name}_hil_r*.json\"))]\n",
+        "logs_dir.glob(f\"{cfg.experiment_name}_hil_none_*.json\"))]\n",
+        "test_a_report_says_whether_the_run_ever_paused"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "a run whose time was up gives no reason",
+        "            brain.state.stop_reason = (\n                f\"WALL_CLOCK_CAP:",
+        "            _unused = (\n                f\"WALL_CLOCK_CAP:",
+        "test_a_run_whose_time_is_up_says_so"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "a run whose time was up gives its reason as a verdict",
+        "            brain.state.stop_reason = (\n                f\"WALL_CLOCK_CAP:",
+        "            brain.state.stop_reason = result[\"convergence_reason\"] = (\n                f\"WALL_CLOCK_CAP:",
+        "test_a_run_whose_time_is_up_says_so"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "a run that used up its rounds names no reason",
+        "    if (len(result[\"rounds\"]) >= effective_max and \"converged_at\" not in result\n",
+        "    if (False and \"converged_at\" not in result\n",
+        "test_a_run_that_has_played_all_its_rounds_says_so"
+      ]
+    ]
+  },
+  "the record of a run can be sealed": {
+    "tests": [
+      "bench/tests/test_a_simulated_run_can_be_resumed_2026-11-08.py::TestACarriedOnRunIsTheSameRun::test_a_run_that_ends_is_sealed"
+    ],
+    "cases": [
+      [
+        "bench/reference_runner_v3.py",
+        "a pair keeps its number",
+        "    return text(json.loads(json.dumps(obj, default=str)))\n",
+        "    return text(obj)\n",
+        "test_a_run_that_ends_is_sealed"
+      ]
+    ]
+  },
+  "the reader keeps what a seat declares": {
+    "tests": [
+      "bench/tests/test_the_vendor_prefix_is_stripped_going_forward_2026-10-16.py",
+      "bench/tests/test_finding_id_structural_validation.py"
+    ],
+    "cases": [
+      [
+        "bench/runner_core.py",
+        "its own name costs it the finding, on labelled lines",
+        "            raw_fid = _strip_redundant_vendor_prefix(\n                fid_match.group(1).strip().strip(\"*\"), model_id)\n",
+        "            raw_fid = fid_match.group(1).strip().strip(\"*\")\n",
+        "test_"
+      ],
+      [
+        "bench/runner_core.py",
+        "its own name costs it the finding, in a JSON list",
+        "                    fid = _strip_redundant_vendor_prefix(fid.strip(), model_id)\n",
+        "                    fid = fid.strip()\n",
+        "test_"
+      ],
+      [
+        "bench/runner_core.py",
+        "its own name costs it the finding, in a JSON object",
+        "                # JSON-array path above for rationale).\n                fid = _strip_redundant_vendor_prefix(fid.strip(), model_id)\n",
+        "                # JSON-array path above for rationale).\n                fid = fid.strip()\n",
+        "test_"
+      ],
+      [
+        "bench/runner_core.py",
+        "its own name costs it the finding, when a field names its owner",
+        "        _bare = _strip_redundant_vendor_prefix(owner, model_id)\n",
+        "        _bare = owner\n",
+        "test_"
+      ],
+      [
+        "bench/runner_core.py",
+        "a quoted JSON list wins over the declared findings",
+        "                    return _json_or_labelled(findings, model_id, round_idx, _reply)\n",
+        "                    return findings\n",
+        "test_"
+      ],
+      [
+        "bench/runner_core.py",
+        "a quoted JSON object wins over the declared findings",
+        "            if findings:\n                return _json_or_labelled(findings, model_id, round_idx, _reply)\n",
+        "            if findings:\n                return findings\n",
+        "test_"
+      ],
+      [
+        "bench/runner_core.py",
+        "the labelled lines win even with fewer words",
+        "    if worded(labelled) <= worded(from_json):\n",
+        "    if not labelled:\n",
+        "test_"
+      ],
+      [
+        "bench/runner_core.py",
+        "a heading that says DISCOVERY is not read",
+        "            r'(?:(?i:(?:NEW[ \\t]+)?(?:FINDING|DISCOVERY))[ \\t]*[\\u2014\\u2013:\\-]?[ \\t]*)?'\n",
+        "            r'(?:FINDING[ \\t]+)?'\n",
+        "test_"
+      ],
+      [
+        "bench/runner_core.py",
+        "any name in a heading makes a finding",
+        "                 and re.fullmatch(r'F\\d{2,4}', _strip_redundant_vendor_prefix(\n                     h.group(1), model_id))]\n",
+        "                 ]\n",
+        "test_"
+      ],
+      [
+        "bench/runner_core.py",
+        "a lost finding is not named in the log",
+        "    if re.search(r\"F\\d{2,4}\\b\", fid):\n",
+        "    if False:\n",
+        "test_"
+      ],
+      [
+        "bench/runner_core.py",
+        "a withdrawal under the seat's own name is a finding again",
+        "                    _log(f\"  not read as a finding [{model_id}]: {_fid}, headed WITHDRAWN\")\n                    continue\n",
+        "                    pass\n",
+        "test_a_withdrawal_headed_with_the_seats_own_name_is_no_finding"
+      ],
+      [
+        "bench/runner_core.py",
+        "a withdrawal is passed over in silence",
+        "                    _log(f\"  not read as a finding [{model_id}]: {_fid}, headed WITHDRAWN\")\n",
+        "",
+        "test_a_withdrawal_headed_with_the_seats_own_name_is_no_finding"
+      ],
+      [
+        "bench/runner_core.py",
+        "the seat's name is taken off any owner of a field",
+        " and re.search(r\"F\\d{2,4}\\b\", _bare))):\n",
+        ")):\n",
+        "test_the_seats_name_is_taken_off_an_envelope_only_before_a_finding_number"
+      ],
+      [
+        "bench/runner_core.py",
+        "a declared convergence is a finding again",
+        "            declared += 1\n            continue\n",
+        "",
+        "test_a_declared_convergence_under_a_name_of_the_seats_own_making_is_no_finding"
+      ],
+      [
+        "bench/runner_core.py",
+        "a declared convergence is passed over in silence",
+        "            _log(f\"  not read as a finding [{model_id}]: {owner}, a declaration \"\n                 f\"that begins CONVERGED\")\n",
+        "",
+        "test_a_declared_convergence_under_a_name_of_the_seats_own_making_is_no_finding"
+      ],
+      [
+        "bench/runner_core.py",
+        "a declaration with nothing beside it comes back as 1 unstructured finding",
+        "    if minted or declared or verdicts_from_fields(by_owner):\n",
+        "    if minted or verdicts_from_fields(by_owner):\n",
+        "test_a_declared_convergence_under_a_name_of_the_seats_own_making_is_no_finding"
+      ],
+      [
+        "bench/runner_core.py",
+        "a finding that only speaks of convergence is refused",
+        "        if re.match(r\"\\W{0,4}CONVERGED\\b\", changes[\"description\"]):\n",
+        "        if re.search(r\"CONVERGED\\b\", changes[\"description\"]):\n",
+        "test_a_declared_convergence_under_a_name_of_the_seats_own_making_is_no_finding"
+      ]
+    ]
+  },
+  "a fix that cannot be compiled is never verified": {
+    "tests": [
+      "bench/tests/test_bugzilla_loop.py::TestAFixThatCannotBeCompiledIsNeverVerified"
+    ],
+    "cases": [
+      [
+        "bench/bugzilla_loop.py",
+        "the answer of the compiler is not read",
+        "    passed = (compiles and ruff_ok and mypy_ok and bandit_ok\n",
+        "    passed = (ruff_ok and mypy_ok and bandit_ok\n",
+        "test_a_fix_that_cannot_be_compiled_is_refused"
+      ],
+      [
+        "bench/bugzilla_loop.py",
+        "every fix is refused",
+        "    veto, compiles = \"compile() of the fixed file\", True\n    try:\n",
+        "    veto, compiles = \"compile() of the fixed file\", True\n    try:\n        raise ValueError(\"broken on purpose\")\n",
+        "test_a_fix_that_compiles_still_closes"
+      ]
+    ]
+  },
+  "what the watch read a run's end as": {
+    "tests": [
+      "bench/tests/test_the_actuator_holds_its_contract_2026-11-03.py"
+    ],
+    "cases": [
+      [
+        "bench/tools/cy_actuator_2026-11-03.py",
+        "an end it calls bad is written down as completed",
+        "        if pulse and pulse.get(\"verdict\") and pulse.get(\"verdict\") != \"CLEAN\":\n",
+        "        if False:\n",
+        "test_a_clean_exit_the_watch_calls_bad_holds_and_says_so"
+      ],
+      [
+        "bench/tools/cy_actuator_2026-11-03.py",
+        "a clean end is doubted",
+        "        if pulse and pulse.get(\"verdict\") and pulse.get(\"verdict\") != \"CLEAN\":\n",
+        "        if pulse and pulse.get(\"verdict\"):\n",
+        "test_a_clean_exit_the_watch_calls_bad_holds_and_says_so"
+      ],
+      [
+        "bench/tools/cy_actuator_2026-11-03.py",
+        "a run that used its last round is called a disagreement",
+        "f\"which is not a convergence. A run that used its last round, \"",
+        "f\"so the two disagree. A run that used its last round, \"",
+        "test_a_clean_exit_the_watch_calls_bad_holds_and_says_so"
+      ],
+      [
+        "bench/tools/cy_actuator_2026-11-03.py",
+        "a clean exit with no end signal is called no fault",
+        "            if pulse.get(\"verdict\") == \"BAD\":\n",
+        "            if True:\n",
+        "test_a_clean_exit_the_watch_calls_bad_holds_and_says_so"
+      ]
+    ]
+  },
+  "whether the run has ever been started": {
+    "tests": [
+      "bench/tests/test_b20s_status_instrument_measures_2026-11-04.py"
+    ],
+    "cases": [
+      [
+        "scripts/has_the_bound_orchestrator_been_built_or_run_2026-11-02.py",
+        "never run, whatever is there",
+        "    verdicts[\"experiment_run\"] = \"NEVER RUN\" if not (cands or declared) else str(cands or declared)\n",
+        "    verdicts[\"experiment_run\"] = \"NEVER RUN\"\n",
+        "test_a_started_run_is_named_and_a_tree_without_one_is_never_run"
+      ],
+      [
+        "scripts/has_the_bound_orchestrator_been_built_or_run_2026-11-02.py",
+        "run, on an empty tree",
+        "    verdicts[\"experiment_run\"] = \"NEVER RUN\" if not (cands or declared) else str(cands or declared)\n",
+        "    verdicts[\"experiment_run\"] = str(cands or declared)\n",
+        "test_a_started_run_is_named_and_a_tree_without_one_is_never_run"
+      ]
+    ]
+  },
+  "a question asked after a ruling, in any year": {
+    "tests": [
+      "bench/tests/test_a_settled_item_is_not_a_decision_2026-11-01.py::TestTheTwoInstrumentsAgree"
+    ],
+    "cases": [
+      [
+        "scripts/morning_report_build_2026-10-12.py",
+        "his report knows only 2026",
+        "_DATED = re.compile(r\"\\b(20\\d{2}-\\d{2}-\\d{2})\")\n",
+        "_DATED = re.compile(r\"\\b(2026-\\d{2}-\\d{2})\")\n",
+        "test_a_question_asked_after_the_ruling_reaches_him_in_any_year"
+      ],
+      [
+        "scripts/how_many_decisions_actually_need_him_2026-11-01.py",
+        "the classifier knows only 2026",
+        "_DATED_IN_BODY = re.compile(r\"\\b(20\\d{2}-\\d{2}-\\d{2})\")\n",
+        "_DATED_IN_BODY = re.compile(r\"\\b(2026-\\d{2}-\\d{2})\")\n",
+        "test_a_question_asked_after_the_ruling_reaches_him_in_any_year"
+      ],
+      [
+        "scripts/how_many_decisions_actually_need_him_2026-11-01.py",
+        "the list of silenced questions knows only 2026",
+        "_DATE = re.compile(r\"\\b(20\\d{2}-\\d{2}-\\d{2})\")\n",
+        "_DATE = re.compile(r\"\\b(2026-\\d{2}-\\d{2})\")\n",
+        "test_a_question_asked_after_the_ruling_reaches_him_in_any_year"
+      ]
+    ]
+  },
+  "the count on the path to the run": {
+    "tests": [
+      "bench/tests/test_the_depth_limit_terminates_the_work_2026-11-26.py::test_the_count_on_the_path_is_the_one_its_sibling_prints"
+    ],
+    "cases": [
+      [
+        "scripts/what_depth_limit_does_his_own_band_imply_2026-11-26.py",
+        "it is always 0",
+        "            return int(s.split(\":\", 1)[1].strip().split()[0])\n",
+        "            return 0\n",
+        "test_the_count_on_the_path_is_the_one_its_sibling_prints"
+      ]
+    ]
+  },
+  "an old run is replayed with the file it reviewed": {
+    "tests": [
+      "bench/tests/test_merge_integrity.py::TestTheArchiveStillReproduces",
+      "bench/tests/test_combined_identity_rule.py",
+      "bench/tests/test_operating_characteristic.py",
+      "-k",
+      "reproduce"
+    ],
+    "cases": [
+      [
+        "scripts/replay_accounting.py",
+        "today's file is read instead",
+        "    source = git(\"show\", f\"{at}:{target_rel}\") if at else \"\"\n",
+        "    source = (REPO / target_rel).read_text(encoding=\"utf-8\")\n",
+        "test_the_replay_exit_test_still_passes"
+      ],
+      [
+        "scripts/similarity_operating_characteristic.py",
+        "the pairs are counted on another day's names",
+        "MEASURED_ON = \"2026-08-16T23:59:59Z\"\n",
+        "MEASURED_ON = \"2026-08-12T23:59:59Z\"\n",
+        "test_each_recorded_figure_still_reproduces"
+      ]
+    ],
+    "git": "history"
+  },
+  "an authored statement of what is owed comes first": {
+    "tests": [
+      "bench/tests/test_a_response_is_not_a_ruling_2026-11-09.py",
+      "-k",
+      "an_authored_statement_beats"
+    ],
+    "cases": [
+      [
+        "scripts/build_decisions_file_2026-11-07.py",
+        "the derived words come first",
+        "            \"owed\": (d.get(\"still_owed\")\n                     or derive_still_owed(_entry_text.get(ident, \"\"))\n",
+        "            \"owed\": (derive_still_owed(_entry_text.get(ident, \"\"))\n                     or d.get(\"still_owed\")\n",
+        "test_an_authored_statement_beats"
+      ],
+      [
+        "scripts/build_decisions_file_2026-11-07.py",
+        "nothing is derived any more",
+        "                     or derive_still_owed(_entry_text.get(ident, \"\"))\n",
+        "",
+        "test_an_authored_statement_beats"
+      ]
+    ]
+  },
+  "what a run says of its end, by playing it": {
+    "tests": [
+      "bench/tests/test_a_simulated_run_can_be_resumed_2026-11-08.py::TestWhatARunSaysOfItsEnd",
+      "-k",
+      "not all_its_rounds"
+    ],
+    "cases": [
+      [
+        "bench/tools/sim_dispatch_shim.py",
+        "a notice counts as an answer on the backup route",
+        "enable_tools=enable_tools,\n                        require_substance=True)\n    return _mt",
+        "enable_tools=enable_tools)\n    return _mt",
+        "test_a_used_up_allowance_is_no_convergence"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "a seat that said nothing is counted as present",
+        "for _m, _c in raw_counts_per_model.items() if _m in responses}) or None\n",
+        "for _m, _c in raw_counts_per_model.items()}) or None\n",
+        "test_a_seat_that_falls_silent_is_not_counted"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "a panel that lost a seat is called stalled",
+        "            _gamma_side_met = (gamma_alt_converged\n                               or _hg_telem.get(\"mode\") == \"vacuous_curve_window_unmet\")\n",
+        "            _gamma_side_met = gamma_alt_converged\n",
+        "test_a_seat_that_falls_silent_is_not_counted"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "the pause rule is not told that gamma has nothing against the run",
+        "                converged=converged, gamma_side_met=_gamma_side_met))\n",
+        "                converged=converged, gamma_side_met=False))\n",
+        "test_a_quiet_run_ends_by_itself"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "the pause rule is not told that the run converged",
+        "                converged=converged, gamma_side_met=_gamma_side_met))\n",
+        "                converged=False, gamma_side_met=_gamma_side_met))\n",
+        "test_a_quiet_run_ends_by_itself"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "no run is ever called stalled",
+        "                converged=converged, gamma_side_met=_gamma_side_met))\n",
+        "                converged=converged, gamma_side_met=True))\n",
+        "test_a_run_that_keeps_finding_critical_faults_is_paused"
+      ]
+    ]
+  },
+  "a notice is no answer": {
+    "tests": [
+      "bench/tests/test_the_runner_applies_a_substance_test_2026-10-11.py",
+      "bench/tests/test_a_broken_stream_is_not_a_reply_2026-10-02.py"
+    ],
+    "cases": [
+      [
+        "bench/tools/sim_dispatch_shim.py",
+        "an error code beside some words is an answer",
+        "            if r.returncode != 0 and not stalled_mid_stream(text):\n",
+        "            if r.returncode != 0 and not text:\n",
+        "test_a_notice_with_an_error_code_is_no_reply"
+      ],
+      [
+        "bench/tools/sim_dispatch_shim.py",
+        "a broken stream with an error code is not asked again",
+        "            if r.returncode != 0 and not stalled_mid_stream(text):\n",
+        "            if r.returncode != 0:\n",
+        "test_"
+      ],
+      [
+        "bench/tools/sim_dispatch_shim.py",
+        "the backup route takes any words for an answer",
+        "enable_tools=enable_tools,\n                        require_substance=True)\n    return _mt",
+        "enable_tools=enable_tools)\n    return _mt",
+        "test_a_notice_with_an_error_code_is_no_reply"
+      ]
+    ]
+  },
+  "a broken stream in the words of today's Claude program": {
+    "tests": [
+      "bench/tests/test_a_broken_stream_is_not_a_reply_2026-10-02.py"
+    ],
+    "cases": [
+      [
+        "bench/experiment_11_orchestrator.py",
+        "the 2 closing sentences are not looked for",
+        "    for m in _STALL_TAILS:\n        if m in low.rstrip()[-120:]:\n",
+        "    for m in ():\n        if m in low.rstrip()[-120:]:\n",
+        "test_what_the_program_says_today_of_a_broken_stream_is_recognised"
+      ],
+      [
+        "bench/experiment_11_orchestrator.py",
+        "they are looked for anywhere, so an answer that quotes one is thrown away",
+        "        if m in low.rstrip()[-120:]:\n",
+        "        if m in low:\n",
+        "test_what_the_program_says_today_of_a_broken_stream_is_recognised"
+      ],
+      [
+        "bench/experiment_11_orchestrator.py",
+        "the sentence of a stream that produced nothing is dropped",
+        "    \"response was produced. try again\",\n",
+        "",
+        "test_what_the_program_says_today_of_a_broken_stream_is_recognised"
+      ],
+      [
+        "bench/experiment_11_orchestrator.py",
+        "the sentence after a partial answer is dropped",
+        "    \"the response above may be incomplete\",\n",
+        "",
+        "test_a_stream_broken_in_todays_words_is_asked_again"
+      ]
+    ]
+  },
+  "a limit and its test move together": {
+    "tests": [
+      "bench/tests/test_the_seat_timeout_is_overridable_2026-10-08.py"
+    ],
+    "cases": [
+      [
+        "bench/confer_maths_panel_2026-09-05.py",
+        "the seat limit falls back to 1800 s",
+        "DEFAULT_SEAT_TIMEOUT_S = 5400\n",
+        "DEFAULT_SEAT_TIMEOUT_S = 1800\n",
+        "test_it_is_5400"
+      ],
+      [
+        "bench/experiment_11_orchestrator.py",
+        "every caller of the Claude program gets the panel's limit",
+        "    timeout: int = 300,\n    max_retries: int = 3,\n    backoff_base: float = 1.0,\n    accept: \"Callable[[str], str | None] | None\" = None,\n    on_attempt",
+        "    timeout: int = 5400,\n    max_retries: int = 3,\n    backoff_base: float = 1.0,\n    accept: \"Callable[[str], str | None] | None\" = None,\n    on_attempt",
+        "test_every_other_caller_keeps_its_own"
+      ]
+    ]
+  },
+  "a negation reaches only its own clause": {
+    "tests": [
+      "bench/tests/test_depth_before_breadth_is_gated_2026-10-25.py"
+    ],
+    "cases": [
+      [
+        "hooks/local_resource_budget.py",
+        "a negation in the sentence before hides an instruction again",
+        "            if (_NEGATION.search(_CLAUSE_BREAK.split(before)[-1])\n",
+        "            if (_NEGATION.search(before)\n",
+        "test_a_negation_in_another_sentence_does_not_hide_an_instruction"
+      ]
+    ]
+  },
+  "the break runner reads a whole name": {
+    "tests": [
+      "bench/tests/test_this_batchs_producers_execute_2026-11-29.py::TestTheBreakRunner"
+    ],
+    "cases": [
+      [
+        "scripts/break_it_on_purpose_2026-12-23.py",
+        "the name of a failing test is cut at its 1st space",
+        "x.split(\" \", 1)[1].split(\" - \")[0].split(\"::\")[-1]",
+        "x.split(\" \")[1].split(\"::\")[-1]",
+        "test_it_tells_a_caught_break_from_a_missed_one_and_restores"
+      ]
+    ]
+  },
+  "his share of the queue, on a planted entry": {
+    "tests": [
+      "bench/tests/test_a_help_flag_must_not_mutate_the_tree_2026-11-12.py::TestTheQueueOwnershipProducer"
+    ],
+    "cases": [
+      [
+        "scripts/how_much_of_this_is_actually_his_2026-11-12.py",
+        "the 3rd answer repeats the 2nd",
+        "        C = first_later is not None and any(p >= first_later for p in ask_offs)\n",
+        "        C = B\n",
+        "test_the_3_predicates_are_actually_computed_and_not_asserted"
+      ],
+      [
+        "scripts/how_much_of_this_is_actually_his_2026-11-12.py",
+        "it reads the live list whatever it is given",
+        "tlm.parse_entries(tlm.LIST)",
+        "tlm.parse_entries(LIST)",
+        "test_the_3_predicates_are_actually_computed_and_not_asserted"
+      ]
+    ]
+  },
+  "a refused model name is not a dispatch": {
+    "tests": [
+      "bench/tests/test_reader_backends.py"
+    ],
+    "cases": [
+      [
+        "bench/run_round_robin.py",
+        "the round robin goes back to the weaker model",
+        "model=\"deepseek-v4-pro\",",
+        "model=\"deepseek-chat\",",
+        "test_no_dispatch_site_still_names_deepseek_chat"
+      ],
+      [
+        "bench/experiment_11_orchestrator.py",
+        "the weaker model is accepted instead of refused",
+        "\"accept\": [\"deepseek\", \"deep seek\"],",
+        "\"accept\": [\"deepseek\", \"deepseek-chat\"],",
+        "test_no_dispatch_site_still_names_deepseek_chat"
+      ]
+    ]
+  }
+}

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Revert each half of the SECOND-ROUTE resume vet and require the guard to go red.
+"""Break THE BOARD STARTER'S HAND-OFF to the runner and require the guard to go red.
 
 ★ WHY A SECOND HARNESS RATHER THAN MORE ROWS IN THE FIRST.
 `scripts/the_partial_suite_mutations_2026-11-30.py` runs
@@ -9,13 +9,10 @@ rows there would have mutated a file the oracle cannot see, which is the
 `a mutation harness must derive its anchors` failure in its purest form: every
 mutation would have passed and the harness would have reported 0 holes.
 
-WHAT IS BEING GUARDED. `--resume-from auto` resolves a position HERE and then
-hands the runner a NUMBER. The runner exempts an explicit number from its own
-recordability downgrade by design, because an explicit position is the
-operator's decision -- so a position this script DERIVED arrived wearing the
-operator's clothes and the downgrade was bypassed on this route alone. That is
-the same 1-of-2-routes shape the free panel found in the partial-exit repair on
-2026-12-07.
+WHAT IS BEING GUARDED. The starter hands the runner a position, a list of files and
+an order to pause. Until 2026-12-23 it worked out `auto` itself and handed on a
+number, which looked like the operator's own; it now hands on what was asked and the
+runner settles it, so there is 1 resolver.
 
 THE TREE IS RESTORED IN A `finally` AND THE RESTORE IS ASSERTED BYTE-FOR-BYTE,
 because a harness that dies mid-mutation leaves injected code behind, and this
@@ -28,38 +25,54 @@ import pathlib
 import subprocess
 import sys
 
+# ★ ANSWER `--help` BEFORE DOING ANYTHING, 2026-12-14. This script WRITES, and
+# until now `--help` ran its ordinary work instead of describing it -- which is
+# `test_help_never_acts_2026-09-11.py`'s whole subject. The import is located by
+# walking up from this file so the script keeps working from any directory.
+for _c in (pathlib.Path(__file__).resolve().parent, *pathlib.Path(__file__).resolve().parents):
+    if (_c / "_cli_help.py").is_file():
+        sys.path.insert(0, str(_c))
+        break
+from _cli_help import answer_help  # noqa: E402
+
+# ★ ONLY WHEN RUN AS A SCRIPT, 2026-12-14. Called unconditionally this
+# refused at IMPORT time: a committed guard `exec_module`s this harness to read
+# its MUTATIONS, and `answer_help` saw pytest's argv, judged it "not --help",
+# and exited 2. The first version of this repair fixed one guard and broke
+# another, which is why the condition is here.
+if __name__ == "__main__":
+    answer_help(__doc__, __file__, sys.argv[1:])
+
 REPO = pathlib.Path(__file__).resolve().parent.parent
 BOARD = REPO / "scripts" / "chunked_board_2026-11-30.py"
 GUARD = (REPO / "bench" / "tests"
          / "test_the_board_and_suite_are_chunked_2026-11-30.py")
 
 MUTATIONS = [
-    ("vet: always keep the derived position", BOARD,
-     '    if int(start) <= 1:\n        return int(start), ""',
-     '    if True:\n        return int(start), ""',
-     "the vet's body, leaving the call site intact but inert"),
+    ("auto is turned back into a number here", BOARD,
+     '        a.resume_from = "auto"\n',
+     '        a.resume_from = 1\n',
+     "the hand-on, so every automatic resume starts at chunk 1"),
 
-    ("vet: always discard the derived position", BOARD,
-     '    return (int(start), "") if _ok else (1, _why)',
-     '    return 1, "lowered unconditionally"',
-     "the predicate, so the saving is destroyed rather than narrowed"),
+    ("the position never reaches the runner", BOARD,
+     '    env["CDSFL_CHUNK_START"] = str(a.resume_from)',
+     '    env["CDSFL_CHUNK_START"] = "1"',
+     "the wiring: the option is read and ignored"),
 
-    ("vet: always trust the derived position", BOARD,
-     '    return (int(start), "") if _ok else (1, _why)',
-     '    return int(start), ""',
-     "the refusal -- the only direction that loses a sweep"),
+    ("--only never reaches the runner", BOARD,
+     '        env["CDSFL_CHUNK_ONLY"] = a.only',
+     '        pass',
+     "the re-check of 1 chunk, which would run the whole board"),
 
-    ("vet: the import is no longer neutralised", BOARD,
-     '    os.environ["CDSFL_CHUNK_START"] = "1"',
-     '    os.environ["CDSFL_CHUNK_START"] = os.environ.get(\n'
-     '        "CDSFL_CHUNK_START", "1")',
-     "the neutralisation, so importing the runner resolves a resume as a "
-     "side effect and prints a contradictory line"),
+    ("the runner is not told to pause", BOARD,
+     '    env["CDSFL_CHUNK_STOP_ON_FAIL"] = "1"',
+     '    env["CDSFL_CHUNK_STOP_ON_FAIL"] = "0"',
+     "the pause, which is the first half of his instruction"),
 
-    ("call site: the vetted position is discarded", BOARD,
-     '        _vetted, _vwhy = vet_resume_position(_idx, files, a.chunk)',
-     '        _vetted, _vwhy = _idx, ""',
-     "the wiring -- the vet is computed and never consulted"),
+    ("the board's list is not handed on", BOARD,
+     '    env["CDSFL_CHUNK_FILES"] = str(listfile)',
+     '    env["CDSFL_CHUNK_FILES"] = ""',
+     "the population, so the runner would take the FULL SUITE"),
 ]
 
 
@@ -93,7 +106,7 @@ def main() -> int:
         return 0
 
     baseline_ok, tail = run_guard()
-    print("MUTATING THE SECOND-ROUTE RESUME VET")
+    print("MUTATING THE BOARD STARTER'S HAND-OFF")
     print(f"  baseline (unmutated) guard: {'GREEN' if baseline_ok else 'RED'}")
     if not baseline_ok:
         print("  REFUSING: the guard is red before any mutation, so nothing "

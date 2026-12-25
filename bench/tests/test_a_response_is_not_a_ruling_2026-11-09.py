@@ -18,10 +18,16 @@ each individually correct and only running both can see it.
 from __future__ import annotations
 
 import importlib.util
+import json
 import pathlib
 import sys
 
 import pytest
+
+import _planted_decisions as planted
+from _planted_decisions import in_the_report, with_planted
+
+either_list = planted.either_list      # a fixture: the real task list, then a made-up one
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "scripts"))
@@ -134,7 +140,7 @@ class TestAResponseNeverSuppresses:
                 "no live entry carries a reply without a ruling; the field's "
                 "own configuration has 0 instances again, which is a state "
                 "rather than a fault")
-        mrb_mod, rows = bdf.collect()
+        mrb_mod, rows = with_planted(bdf)
         rendered = {r["ident"] for r in rows}
         missing = [e.ident for e in live if e.ident not in rendered]
         assert not missing, (
@@ -145,24 +151,37 @@ class TestAResponseNeverSuppresses:
             f"{[e.ident for e in live]} carry a reply with no ruling and the "
             f"spoken file does not say so, which is the N1 defect")
 
-    def test_every_responder_still_reaches_the_decision_list(self, mrb, tlm):
-        """A reply must never remove an entry from the queue he reads."""
-        es = {e.ident: e for e in tlm.parse_entries()}
-        responders = {i for i, e in es.items()
-                      if e.responded
-                      and (e.state or "").upper() not in ("DONE", "WITHDRAWN")}
-        assert responders, "no OPEN entry carries a reply date at all"
-        got = {d.get("ident") for d in mrb.decisions(mrb.task_items())[0]}
-        missing = sorted(responders - got)
+    def test_every_responder_still_reaches_the_decision_list(
+            self, mrb, tlm, tmp_path, monkeypatch):
+        """A reply must never remove an entry from the queue he reads.
+
+        1 of the 3 made-up decisions carries a reply and no ruling, so this does not
+        wait for an open entry that does. It is also the only 1 that can show the
+        fault: on 2026-12-24 every live entry with a reply carried a ruling as well."""
+        planted, = [d for d in in_the_report() if d.get("responded")]
+        authored = json.loads(mrb.DETAIL.read_text(encoding="utf-8"))
+        monkeypatch.setattr(mrb, "DETAIL", tmp_path / "decisions.json")
+        mrb.DETAIL.write_text(json.dumps({**authored, planted["key"]: planted}))
+        got = {d.get("ident"): d for d in mrb.decisions([*mrb.task_items(), planted])[0]}
+        assert not got[planted["ident"]].get("no_ruling_needed"), (
+            "his reply was taken for a ruling, so the question no longer reaches him")
+        missing = sorted(e.ident for e in tlm.parse_entries()
+                         if e.responded and e.ident not in got
+                         and (e.state or "").upper() not in ("DONE", "WITHDRAWN"))
         assert not missing, (
             f"these entries carry a reply and vanished from the decision "
             f"list, which is the suppression this field exists to avoid: "
             f"{missing}")
 
-    def test_task_items_carries_it_through(self, mrb):
-        items = {i["ident"]: i for i in mrb.task_items()}
-        assert any("responded" in v for v in items.values()), (
+    def test_task_items_carries_it_through(self, mrb, tlm, either_list):
+        """The date itself, for each entry whose marker has 1, and for no other."""
+        either_list.read_by(mrb)
+        replied = {e.ident: e.responded for e in tlm.parse_entries(either_list.path)
+                   if e.responded and e.state not in ("DONE", "WITHDRAWN")}
+        assert {i["ident"]: i["responded"] for i in mrb.task_items()
+                if i.get("responded")} == replied, (
             "task_items dropped `responded`, so the renderer can never see it")
+        either_list.must_show(replied, "live entry that he replied to")
 
 
 class TestTheRenderedFileSaysSo:
@@ -175,7 +194,7 @@ class TestTheRenderedFileSaysSo:
         ruling date and the note was emitted for 0 of them, so 36,943 bytes of
         the file he reads carried 0 mentions of his having ruled on 6 of the 7
         decisions put to him."""
-        mrb_mod, rows = bdf.collect()
+        mrb_mod, rows = with_planted(bdf)
         r = _row(rows, ruled="2026-11-08", responded="", owed="the tier split")
         for spoken in (True, False):
             out = bdf.render(mrb_mod, [r], spoken=spoken)
@@ -185,7 +204,7 @@ class TestTheRenderedFileSaysSo:
             assert "the tier split" in out, "what is still owed is not named"
 
     def test_a_reply_without_a_ruling_gets_the_reply_note(self, bdf):
-        mrb_mod, rows = bdf.collect()
+        mrb_mod, rows = with_planted(bdf)
         r = _row(rows, ruled="", responded="2026-11-08", owed="his ruling")
         for spoken in (True, False):
             out = bdf.render(mrb_mod, [r], spoken=spoken)
@@ -200,7 +219,7 @@ class TestTheRenderedFileSaysSo:
         """DELIBERATE, not an oversight. The ruling note already says the
         ruling was on a different question and names what is owed, so emitting
         both would be redundant and would read as self-contradicting."""
-        mrb_mod, rows = bdf.collect()
+        mrb_mod, rows = with_planted(bdf)
         r = _row(rows, ruled="2026-11-08", responded="2026-11-08",
                  owed="the bound")
         out = bdf.render(mrb_mod, [r], spoken=True)
@@ -212,7 +231,7 @@ class TestTheRenderedFileSaysSo:
     def test_an_entry_with_neither_date_gets_no_note(self, bdf):
         """ANTI-VACUITY: if a note appeared unconditionally, every assertion
         above would pass for the wrong reason."""
-        mrb_mod, rows = bdf.collect()
+        mrb_mod, rows = with_planted(bdf)
         r = _row(rows, ruled="", responded="")
         out = bdf.render(mrb_mod, [r], spoken=True)
         assert "You ruled on this entry on" not in out
@@ -220,7 +239,7 @@ class TestTheRenderedFileSaysSo:
 
     def test_the_live_queue_now_carries_the_ruling_note(self, bdf):
         """The observable outcome on the file he actually receives."""
-        mrb_mod, rows = bdf.collect()
+        mrb_mod, rows = with_planted(bdf)
         n_ruled = sum(1 for r in rows if r["ruled"])
         if not n_ruled:
             pytest.skip("no queued decision carries a ruling date")
@@ -246,7 +265,7 @@ class TestTheRenderedFileSaysSo:
         DISTINCT SENTENCES and each is reachable, so that is what is asserted,
         on 2 rows built for the purpose.
         """
-        mrb_mod, rows = bdf.collect()
+        mrb_mod, rows = with_planted(bdf)
         ruled_out = bdf.render(
             mrb_mod, [_row(rows, ruled="2026-11-08", responded="")],
             spoken=True)
@@ -384,12 +403,15 @@ class TestWhatIsOwedIsNamed:
                                     "epsilon"}, repr(got[-40:])
 
     def test_an_authored_statement_beats_the_derived_one(self, bdf):
-        """A human sentence is the primary; the derivation is the fallback."""
-        mrb_mod, rows = bdf.collect()
-        b77 = [r for r in rows if r["ident"] == "B77"]
-        if not b77:
-            pytest.skip("B77 is not in the live queue")
-        assert b77[0]["owed"], "the authored still_owed was lost"
+        """A human sentence is the primary; the derivation is the fallback. Asked of B77 until
+        2026-12-24, which had closed, so that this was skipped every time (seat `cc2`)."""
+        mrb_mod, _ = bdf.collect()
+        text = {"B9002": "**B9002. T.** **WHAT IS STILL OWED:** the derived words. **END**"}
+        def owed(**authored):
+            detail = {**planted.DETAIL["B9002"], "still_owed": "", **authored}
+            return bdf.rows_from(mrb_mod, [("B9002", "T")], {"B9002": detail}, text)[0]["owed"]
+        assert owed(still_owed="the authored words") == "the authored words"
+        assert owed() == "the derived words."
 
     def test_the_live_file_names_what_is_owed_more_often_than_not_naming_it(
             self, bdf):
@@ -399,7 +421,7 @@ class TestWhatIsOwedIsNamed:
         whenever an entry is appended to -- and an exact pin on a growing
         document is the drift this project has corrected 3 times in 10 days.
         """
-        mrb_mod, rows = bdf.collect()
+        mrb_mod, rows = with_planted(bdf)
         named = sum(1 for r in rows if r["owed"])
         #: ★ A RATIO, NOT A COUNT. The first version of this assertion pinned
         #: `named >= 4` and went RED within the hour -- not from a defect but
@@ -407,7 +429,6 @@ class TestWhatIsOwedIsNamed:
         #: named ones from 4 to 3 at an unchanged ratio. A floor on a count
         #: that shrinks when work finishes punishes finishing the work, which
         #: is the pin-drift this project has corrected 3 times in 10 days.
-        assert rows, "no decisions in the queue; nothing to assert"
         assert named * 2 >= len(rows), (
             f"only {named} of {len(rows)} decisions name what is owed; it was "
             f"1 of 7 before the 2026-11-10 repair and half or better after it")
@@ -415,7 +436,7 @@ class TestWhatIsOwedIsNamed:
     def test_the_fallback_wording_is_still_reachable(self, bdf):
         """ANTI-VACUITY in the other direction: if everything were named, the
         fallback branch would be dead and this file would not notice."""
-        mrb_mod, rows = bdf.collect()
+        mrb_mod, rows = with_planted(bdf)
         r = dict(rows[0])
         r["owed"] = ""
         r["ruled"] = "2026-11-08"

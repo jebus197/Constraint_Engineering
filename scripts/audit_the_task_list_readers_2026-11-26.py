@@ -153,7 +153,16 @@ def main() -> int:
     print("  verified by RUNNING the readers and not by this classification: a reader")
     print("  that searches the whole file for a WORD rather than for a marker will")
     print("  find fewer hits and NOT FAIL. Only executing it before and after shows")
-    print("  that. `scripts/shrink_the_task_list_2026-11-26.py` does exactly that.")
+    print("  that, and NOTHING IN THE TREE DOES IT YET.")
+    print()
+    print("  ★ CORRECTED 2026-12-11. This sentence used to say that")
+    print("  `scripts/shrink_the_task_list_2026-11-26.py` does exactly that.")
+    print("  THAT SCRIPT DOES NOT EXIST -- checked by execution, not by memory --")
+    print("  so the audit was pointing a reader at a verification it could never")
+    print("  run, which is the same class as a brief naming a path a seat cannot")
+    print("  read. The before/after reader executor IS THE REMAINING WORK of")
+    print("  entry B256, archive the settled entries. This audit's own 193")
+    print("  classifications are unaffected and none is removed.")
     return 0
 
 

@@ -27,12 +27,65 @@ edited to let a change through is a guard that gets edited without being read.
 from __future__ import annotations
 
 import ast
+import importlib.util
+import os
 import pathlib
+import re
+import subprocess
+import sys
+import types
 
 import pytest
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
 WATCHDOG = REPO / "scripts" / "cy_watchdog_2026-10-02.py"
+
+
+# ── 1 program may not take the whole machine (2026-12-23) ────────────────────
+
+def test_a_runaway_program_is_ended_and_the_run_goes_on(tmp_path):
+    """END TO END, on real programs. A stand-in run starts 1 that holds 150 MiB and 1 that
+    holds little; the limit is 100. On 2026-12-14 nothing did this, and 1 calculation froze
+    his Mac."""
+    run = subprocess.Popen([sys.executable, "-c", """
+import subprocess, sys, time
+hold = ("import sys, time; b = bytearray(int(sys.argv[1]) << 20); "
+        "b[::4096] = b'x' * len(b[::4096]); time.sleep(60)")
+big, small = (subprocess.Popen([sys.executable, "-c", hold, n]) for n in ("150", "1"))
+print(big.wait(), small.poll(), flush=True)
+small.kill()
+time.sleep(60)
+"""], stdout=subprocess.PIPE, text=True)
+    log = tmp_path / "console.log"
+    log.write_text("started\n")
+    watch = subprocess.Popen(
+        [sys.executable, str(WATCHDOG), "--log", str(log), "--pid", str(run.pid),
+         "--interval", "30", "--max-process-mib", "100"],
+        stdout=subprocess.PIPE, text=True, stderr=subprocess.STDOUT)
+    try:
+        assert run.stdout.readline().split() == ["-9", "None"], "only the big one is ended"
+        assert run.poll() is None, "the run itself must go on"
+    finally:
+        for p in (watch, run):
+            p.terminate()
+    said = watch.communicate(timeout=30)[0]
+    assert re.search(r"MEMORY.* held \d+ MiB against a limit of 100", said), said
+
+
+def test_the_run_is_started_with_a_limit_that_fits_the_machine(monkeypatch, tmp_path):
+    path = REPO / "bench" / "tools" / "run_simulated_experiment.py"
+    spec = importlib.util.spec_from_file_location("launcher_for_memory", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    asked = []
+    monkeypatch.delenv("CDSFL_NO_CY_WATCHDOG", raising=False)
+    monkeypatch.setattr(mod.subprocess, "Popen", lambda argv, **_k: (
+        asked.append(argv), types.SimpleNamespace(pid=1))[1])
+    mod._start_cy_watchdog(tmp_path, tmp_path / "console.log")
+    argv, = asked
+    limit = int(argv[argv.index("--max-process-mib") + 1])
+    whole = os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES") / 2**20
+    assert whole / 4 < limit < whole / 2, (limit, whole)
 
 
 @pytest.fixture(scope="module")

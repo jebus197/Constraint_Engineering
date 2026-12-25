@@ -28,6 +28,7 @@ known inputs, because a test that asserts on the module's source text asserts
 only that it describes itself consistently.
 """
 from __future__ import annotations
+import os
 import re
 import subprocess
 
@@ -197,12 +198,21 @@ class TestThePrintedCommandIsRunnable:
     scrape prose again.
     """
 
-    def _run(self, *args):
+    def _run(self, *args, env=None):
         return subprocess.run(
             [sys.executable,
              str(REPO / "scripts" / "which_guards_does_this_commit_risk_2026-11-22.py"),
              *args],
-            cwd=str(REPO), capture_output=True, text=True, timeout=600)
+            cwd=str(REPO), env=env, capture_output=True, text=True, timeout=600)
+
+    def test_with_nothing_staged_it_emits_nothing(self, tmp_path):
+        """Until 2026-12-23 it printed a sentence, so this file was red on every clean tree
+        and the commit check handed the sentence to pytest as a list of files."""
+        empty = {**os.environ, "GIT_INDEX_FILE": str(tmp_path / "index")}
+        subprocess.run(["git", "read-tree", "HEAD"], cwd=REPO, env=empty, check=True)
+        r = self._run("--paths-only", env=empty)
+        assert (r.returncode, r.stdout) == (0, "")
+        assert "no staged file changes behaviour" in r.stderr
 
     def test_the_narrative_prints_no_ellipsis_in_its_command(self):
         r = self._run()
@@ -216,7 +226,20 @@ class TestThePrintedCommandIsRunnable:
 
     def test_paths_only_emits_paths_and_nothing_else(self):
         r = self._run("--paths-only")
-        assert r.returncode == 0, r.stdout[-500:] + r.stderr[-300:]
+        #: ★ EXIT 3 IS A 3rd STATE, ADDED 2026-12-09 WITH P1'S COST BOUND, and
+        #: this guard predates it. Over the bound there is NO scoped set to
+        #: trust, so stdout must be EMPTY and the reason must go to stderr --
+        #: `hooks/pre-commit` RUNS whatever stdout holds, so emitting paths
+        #: alongside exit 3 would run the very ladder the bound refuses.
+        #: The exit-0 arm below is UNCHANGED and still the normal case.
+        assert r.returncode in (0, 3), r.stdout[-500:] + r.stderr[-300:]
+        if r.returncode == 3:
+            assert not r.stdout.strip(), (
+                "over the cost bound --paths-only must emit NOTHING; the hook "
+                "runs any path it prints, which would defeat the bound")
+            assert r.stderr.strip(), (
+                "a refusal must name itself on stderr or the cause is lost")
+            return
         lines = [l for l in r.stdout.splitlines() if l.strip()]
         if not lines:
             pytest.skip("nothing staged changes behaviour")
@@ -233,6 +256,19 @@ class TestThePrintedCommandIsRunnable:
         text = self._run()
         if "DECIDING (also on the gate)" not in text.stdout:
             pytest.skip("nothing staged changes behaviour")
+        #: ★ THE 2 ROUTES MUST AGREE ABOUT REFUSAL TOO, not just about a count.
+        #: Over P1's cost bound `--paths-only` exits 3 with no paths, so a bare
+        #: count comparison would read 0 against 138 and call it a disagreement.
+        #: The contract is that BOTH routes report the same condition -- which is
+        #: NOT an exemption: this arm FAILS if the narrative stays silent, which
+        #: is exactly the asymmetry that refused the board on 2026-12-09.
+        if n.returncode == 3:
+            assert not n.stdout.strip(), "exit 3 must emit no paths"
+            assert "OVER THE LADDER COST BOUND" in text.stdout, (
+                "--paths-only refused on the cost bound while the narrative "
+                "route declared a deciding set and said nothing about it; the "
+                "2 routes disagree")
+            return
         declared = int(re.search(r"DECIDING \(also on the gate\)\s*:\s*(\d+)",
                                  text.stdout).group(1))
         emitted = len([l for l in n.stdout.splitlines() if l.strip()])

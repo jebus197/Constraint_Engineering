@@ -41,6 +41,8 @@ import sys
 
 import pytest
 
+from _planted_decisions import with_planted
+
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 GEN = ROOT / "scripts" / "build_decisions_file_2026-11-07.py"
 CUT = re.compile(r"Recommended option \d+: [^\n]*?\.\.\.")
@@ -62,7 +64,7 @@ def gen():
 
 @pytest.fixture(scope="module")
 def built(gen):
-    mrb, rows = gen.collect()
+    mrb, rows = with_planted(gen)
     return gen, mrb, rows
 
 
@@ -105,8 +107,7 @@ class TestHisCopyCarriesEveryRecommendationWhole:
         gen, mrb, rows = built
         full = gen.render(mrb, rows, spoken=True, detail=True)
         leads = [len(gen._gist(o, limit=None)) for r in rows for o in r["options"]]
-        if not any(x > 150 for x in leads):
-            pytest.skip("no option lead exceeds 150 today, so the cap is untestable here")
+        assert any(x > 150 for x in leads), "a planted lead is longer than the cap"
         assert CUT.search(full), (
             "the full render stopped capping, so the repair widened beyond his "
             "ruling, which was about the copy that carries no detail")

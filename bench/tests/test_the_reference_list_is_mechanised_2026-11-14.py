@@ -36,6 +36,8 @@ import tempfile
 
 import pytest
 
+from _planted_decisions import with_planted
+
 REPO = pathlib.Path(__file__).resolve().parent.parent.parent
 
 
@@ -224,7 +226,7 @@ def test_the_generated_report_actually_carries_the_list():
     forbids, and 11 confirmed defects in this project are that shape.
     """
     gen = _generator()
-    mrb, rows = gen.collect()
+    mrb, rows = with_planted(gen)
     full = gen.render(mrb, rows, spoken=False, detail=True)
     assert "References accessed" in full, (
         "the generated report no longer carries a reference list, so the "
@@ -237,7 +239,7 @@ def test_the_generated_report_actually_carries_the_list():
 def test_the_list_names_the_encodings_actually_read_in_the_report():
     """The report's list must match what the producer returns, not a summary."""
     gen = _generator()
-    mrb, rows = gen.collect()
+    mrb, rows = with_planted(gen)
     full = gen.render(mrb, rows, spoken=False, detail=True)
     ref = P.reference_list("founder")
     for e in ref["encodings"]:
@@ -283,7 +285,7 @@ def test_the_spoken_render_still_carries_the_substance():
 
 def test_the_generator_gives_each_audience_its_own_render():
     gen = _generator()
-    mrb, rows = gen.collect()
+    mrb, rows = with_planted(gen)
     md = gen.render(mrb, rows, spoken=False, detail=True)
     sp = gen.render(mrb, rows, spoken=True, detail=True)
     assert "## References accessed" in md, "the markdown lost its heading"
@@ -298,7 +300,7 @@ def test_his_short_copy_is_left_alone():
     impossible workload, and the index-alone render exists because of it.
     Appending to that copy would undo the repair it came from."""
     gen = _generator()
-    mrb, rows = gen.collect()
+    mrb, rows = with_planted(gen)
     short = gen.render(mrb, rows, spoken=True, detail=False)
     assert "References accessed" not in short, (
         "the reference list reached his short copy, which exists because he "

@@ -36,6 +36,11 @@ import sys
 
 import pytest
 
+import _planted_decisions as planted
+from _planted_decisions import with_planted
+
+either_list = planted.either_list      # a fixture: the real task list, then a made-up one
+
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 GEN = ROOT / "scripts" / "build_decisions_file_2026-11-07.py"
 
@@ -55,7 +60,7 @@ def m():
 
 @pytest.fixture(scope="module")
 def rendered(m):
-    mrb, rows = m.collect()
+    mrb, rows = with_planted(m)
     return {
         "rows": rows,
         "his": m.render(mrb, rows, spoken=True, detail=False),
@@ -66,12 +71,13 @@ def rendered(m):
 
 
 class TestThePremiseIsAlive:
-    def test_entries_exist_that_are_open_and_already_built(self, rendered):
-        """If this ever reaches 0 the flag is inert and this guard says so."""
-        st = rendered["states"]
+    def test_entries_exist_that_are_open_and_already_built(self, m, either_list):
+        """Each of them is flagged from the list's own markers, and nothing else is."""
+        st = m.entry_states()
         built = [k for k, (s, t) in st.items()
                  if s == "OPEN" and t in ("BUILT", "TESTED", "COMMITTED", "ENABLED")]
-        assert built, "no OPEN entry is BUILT-or-better; the flag cannot fire"
+        assert [k for k in st if m.status_flag(k, {}, st)] == built
+        either_list.must_show(built, "open entry that is built already")
 
     def test_his_copy_is_still_the_index_and_not_the_full_render(self, rendered):
         """His 2026-11-08 workload ruling must not be undone by this repair."""
@@ -101,6 +107,8 @@ class TestTheCopyHeReadsIsTheOneMainChooses:
             return real(mrb, rows, spoken, detail)
 
         monkeypatch.setattr(m, "render", spy)
+        given = with_planted(m)
+        monkeypatch.setattr(m, "collect", lambda: given)
         rc = m.main([])                      # no --write: a dry run
         capsys.readouterr()
         assert rc == 0, rc
@@ -117,7 +125,10 @@ class TestTheCopyHeReadsIsTheOneMainChooses:
         full = [c for c in calls if c["detail"] is not False]
         assert len(full) == 2 and {c["spoken"] for c in full} == {True, False}
 
-    def test_the_dry_run_reports_his_copy_as_a_small_fraction(self, m, capsys):
+    def test_the_dry_run_reports_his_copy_as_a_small_fraction(self, m, monkeypatch,
+                                                              capsys):
+        given = with_planted(m)
+        monkeypatch.setattr(m, "collect", lambda: given)
         rc = m.main([])
         out = capsys.readouterr().out
         assert rc == 0
@@ -253,8 +264,7 @@ class TestBothSurfacesCarryIt:
     #: is why the module attribute is patched rather than an argument passed.
     def _forced(self, m, monkeypatch):
         """(his, md, ident) with exactly 1 row forced to warrant a flag."""
-        mrb, rows = m.collect()
-        assert rows, "no decision rows to force a flag on"
+        mrb, rows = with_planted(m)
         ident = rows[0]["ident"]
         monkeypatch.setattr(m, "entry_states",
                             lambda *a, **k: {ident: ("OPEN", "BUILT")})
@@ -288,7 +298,7 @@ class TestBothSurfacesCarryIt:
 
     def test_the_flag_costs_little_and_cuts_nothing(self, m, rendered):
         """Bounded, against the 368 characters the uncapped index was measured to add."""
-        mrb, rows = m.collect()
+        mrb, rows = with_planted(m)
         states = rendered["states"]
         flagged = [m.status_flag(r["ident"], r, states) for r in rows]
         added = sum(len(f) + 2 for f in flagged if f)

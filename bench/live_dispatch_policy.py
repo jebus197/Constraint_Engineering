@@ -44,7 +44,8 @@ import logging
 import os
 import sys
 
-__all__ = ["live_dispatch_allowed", "under_pytest", "OPT_IN_ENV"]
+__all__ = ["live_dispatch_allowed", "under_pytest", "OPT_IN_ENV",
+           "install_paid_tripwire", "paid_tripwire_installed"]
 
 #: THE canonical set of metered endpoints. ONE copy, imported by everything
 #: that needs it.
@@ -64,7 +65,7 @@ PAID_HOSTS = frozenset({
     "api.deepseek.com", "generativelanguage.googleapis.com",
     "api.groq.com", "api.mistral.ai", "api.cohere.ai",
     "models.inference.ai.azure.com", "api.x.ai", "api.together.xyz",
-    "api.fireworks.ai", "api.perplexity.ai",
+    "api.fireworks.ai", "api.perplexity.ai", "api.moonshot.ai",
 })
 
 OPT_IN_ENV = "CDSFL_ALLOW_LIVE_DISPATCH"
@@ -110,3 +111,45 @@ def live_dispatch_allowed() -> bool:
             "Set %s=1 to re-enable.", OPT_IN_ENV,
         )
     return False
+
+
+def paid_tripwire_installed() -> bool:
+    """Does THIS process currently refuse paid hosts?"""
+    import socket
+    return bool(getattr(socket.getaddrinfo, "_cdsfl_paid_tripwire", False))
+
+
+def install_paid_tripwire():
+    """Refuse every host in `PAID_HOSTS` when its name is looked up, in THIS process.
+
+    Returns what the caller must put back. A 2nd install returns the block itself
+    rather than the original resolver, so a nested frame that "restores" it leaves
+    the block standing (2026-11-22).
+
+    ★ IN THIS PROCESS ONLY, AND THAT WAS A BILLING HOLE UNTIL 2026-12-23. Every
+    model call is made in a CHILD process (`runner_core.dispatch_to_model`), and on
+    macOS a child starts fresh: it does not inherit a patched function. Measured:
+    block present in the parent, ABSENT in the child under this machine's default
+    start method. So a run that announced itself as simulated would have called the
+    paid vendors with the keys `source_env()` loads. The child now asks its parent,
+    through `paid_tripwire_installed`, and installs the same block before it calls
+    anything. It lives here, beside `PAID_HOSTS`, because the child must be able to
+    install it without importing a launcher.
+    """
+    import socket
+    if paid_tripwire_installed():
+        return socket.getaddrinfo
+    original = socket.getaddrinfo
+
+    def _no_paid(host, port, *a, **kw):
+        h = str(host).lower().rstrip(".")
+        if any(h == d or h.endswith("." + d) for d in PAID_HOSTS):
+            raise RuntimeError(
+                f"SIMULATED RUN ATTEMPTED A PAID DISPATCH to {h}. The seam has "
+                f"a hole. Refusing rather than billing.")
+        return original(host, port, *a, **kw)
+
+    _no_paid._cdsfl_paid_tripwire = True
+    _no_paid._cdsfl_original = original
+    socket.getaddrinfo = _no_paid
+    return original

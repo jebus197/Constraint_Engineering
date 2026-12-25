@@ -27,7 +27,27 @@ session loss, compaction event, or fresh start with a new model instance.
 
 ---
 
-## SESSION STATE — 2026-12-23 17:09 GMT (READ THIS FIRST)
+## SESSION STATE — 2026-12-24 23:53 GMT (READ THIS FIRST)
+
+**THE WORK OF 9 TO 24 DECEMBER LANDS IN THE COMMIT THAT CARRIES THIS BLOCK, AND THE CHECK OF THAT COMMIT WAS THE BOARD.** Read the commit with `git log --oneline -1`; the one before it is `91debdb8`. The 1 document to read next is `experimental_notes/The_Batch_Before_The_Orchestrator_Run_2026-12-24.md`: what was done, what it found, the mistakes, and what has to be decided with him. This block repeats none of it, so the 2 cannot disagree.
+
+### WHAT IS LEFT, IN ORDER
+
+1. **The 13 slow test files**, kept out of the board: `python3 bench/board_budget.py --record-lane`. Its record, `resources/lane_record.json`, goes in with a plain `git commit`. A clean board together with a clean record of these 13 allows the orchestrator run to start.
+2. **1 full suite run**, which he approved on 2026-12-23 and again on 2026-12-24: chunked, watched every minute, paused at a failing chunk, carried on from that chunk. Nothing else in the project changes while it runs. Then `python3 scripts/suite_record.py record --log <file>` at once.
+3. **STOP before B20**, the bounded orchestrator run. Its target is chosen WITH HIM. The start command is `scripts/launch_the_orchestrator_run_v2_2026-11-24.sh`; it reads `experimental_notes/data/b20_run_settings.json`, which does not exist until the target is agreed. DO NOT MERGE to `main` before that run.
+
+### WHAT HE APPROVED LAST
+
+2026-12-24 at 12:10 GMT: *"y, signed in, carry on with the plan."* The plan is `experimental_notes/Revised_Plan_To_The_Orchestrator_Run_2026-12-23.md`.
+
+### THE LAST FULL-SUITE RECORD
+
+`resources/suite_record.json` is RED from 2026-11-23 at `7e1cbb0b`: 18 failed and 18,385 passed, with 1 error, producer `python3 -m pytest bench/tests/ -q`, recorded by `scripts/suite_record.py`. It stays until the approved suite run replaces it.
+
+---
+
+## SESSION STATE — 2026-12-23 17:09 GMT [HISTORICAL — the block above supersedes it]
 
 **THE MACHINE IS BEING RESTARTED FOR A SYSTEM UPDATE. THE 1 DOCUMENT TO READ NEXT IS `experimental_notes/Handover_For_The_Next_Session_2026-12-23.md`.** It holds the diagnosis of the tests that keep failing, the cure part by part with what is still owed, the order that leads to the board, and what each lock asks for. This block repeats none of it, so the 2 cannot disagree.
 
@@ -940,7 +960,7 @@ p = 2.251202e-22 and R^2 = 0.5753.
 
 **DISCHARGE AND RUNWAY.** 209 of 240 markers DONE, 0.870833, Wilson [0.822492, 0.907490]. Live set 22 distinct entries, 19 awaiting him by a named artefact and **0 with an action that is mine alone**. The runway is all but complete: R2 through R11 including R5a all DONE, and R1 (restart Exp 53, the zero-plant control) the only live item, DEFERRED on his 2026-10-30 ruling.
 
-**WHAT IS OWED HIM, AND THE 2 THAT MATTER MOST.** 14 numbered decisions. **B76 on 2 enabled convergence criteria that disagreed and B77 on the convergence gate's roster-blind count side are the minimum before any experiment**, because `_evaluate_gate_conditions` and `_check_hardened_convergence` are the default path that decides when a run terminates — verified at `bench/reference_runner_v3.py:11792`, where the latter returns `gamma_alt_converged`. A run's convergence result is the experiment's primary outcome, so running before those are ruled yields a number nobody can interpret.
+**WHAT IS OWED HIM, AND THE 2 THAT MATTER MOST.** 14 numbered decisions. **B76 on 2 enabled convergence criteria that disagreed and B77 on the convergence gate's roster-blind count side are the minimum before any experiment**, because `_evaluate_gate_conditions` and `_check_hardened_convergence` are the default path that decides when a run terminates — verified at `bench/reference_runner_v3.py:12166`, where the latter returns `gamma_alt_converged`. A run's convergence result is the experiment's primary outcome, so running before those are ruled yields a number nobody can interpret.
 
 **THE SUITE FIGURES OF THIS SESSION, EACH WITH THE COMMAND THAT PRODUCED IT.** `python3 -m pytest -q -p no:cacheprovider $GUARDS` over the pre-commit board's own 120-file guard list returned **2427 passed, 11 skipped, 0 failed** in 769.92 s on the commit that landed as `079471e4`, and **6 failed, 2421 passed** on the run that named the refusals before it. `python3 -m pytest bench/tests/test_memory_index_limits_match_the_loader_2026-09-01.py bench/tests/test_recovery_memory_doc_repairs.py bench/tests/test_note_standard_v17_enforced_2026-08-26.py bench/tests/test_the_note_standard_v19_is_enforced_2026-11-01.py -q` returned **338 passed**, and `python3 scripts/the_events_channel_mutations_2026-11-03.py` returned **7 of 7 mutations red** with the watchdog restored byte-for-byte.
 
@@ -2259,7 +2279,7 @@ HEAD `ae0c837`, main, level with `origin/main`; this save adds the morning's wor
 
 **★★★ I SPENT MONEY I WAS TOLD NOT TO SPEND.** The founder asked for FREE review panels. The dispatch at 11:41:59 omitted `PANEL_ONLY=cc2,fable` and sent the brief to 5 PAID seats. It was killed at 11:44:38, about 2m39s in. 2 paid seats completed and their replies are kept and used — `ge` 16 tool calls 65.3 s, `cx` 30 tool calls 156.1 s; `ds`, `cgpt` and `kimi` were cut off before writing output and are partially billed. **No cost field is recorded anywhere in the run, so the spend is not measurable from the archive and no figure should be invented for it.** The replies were not wasted: both refutations above came from them.
 
-**★★★ ARM 4 ANSWERS THE FOUNDER'S PROSE QUESTION, AND THE ANSWER IS ALREADY ON THE LIST AS A19.** Its report records `"kind": "prose", "reason": "suffix .md", "sk_enabled_requested": true, "sk_enabled_effective": false, "sk_forced_off_by_target_kind": true`. `detect_target_kind` (`bench/reference_runner_v3.py:2600`) classifies any `.md` as prose unconditionally and S_k is forced off for the WHOLE target — while the SAME run returned 7 CONFIRMED falsifier verdicts on that same file. The falsifier gate computed on it repeatedly; the scorer refused on the strength of a file extension. **The classifier's asymmetry is deliberate and must not be removed**: its own docstring records that misreading prose as Python once "inverted the fix ranking and admitted a shell-injection fix at sk=1.0". What is missing is a THIRD outcome, which is exactly what A19 says: S_k classifies the TARGET, not the ELEMENT.
+**★★★ ARM 4 ANSWERS THE FOUNDER'S PROSE QUESTION, AND THE ANSWER IS ALREADY ON THE LIST AS A19.** Its report records `"kind": "prose", "reason": "suffix .md", "sk_enabled_requested": true, "sk_enabled_effective": false, "sk_forced_off_by_target_kind": true`. `detect_target_kind` (`bench/reference_runner_v3.py:2644`) classifies any `.md` as prose unconditionally and S_k is forced off for the WHOLE target — while the SAME run returned 7 CONFIRMED falsifier verdicts on that same file. The falsifier gate computed on it repeatedly; the scorer refused on the strength of a file extension. **The classifier's asymmetry is deliberate and must not be removed**: its own docstring records that misreading prose as Python once "inverted the fix ranking and admitted a shell-injection fix at sk=1.0". What is missing is a THIRD outcome, which is exactly what A19 says: S_k classifies the TARGET, not the ELEMENT.
 
 **★★★ THE HARVEST LOSS HAS A PRODUCER NOW, AND THE FIGURE MOVED.** `scripts/panel_harvest_loss_2026-09-22.py`, pinned to `ae0c837` rather than a moving HEAD: **24 of 35 scripts delivered by seats never reached `scripts/` — 68.5714%, Wilson [52.0202%, 81.4492%], Clopper-Pearson [50.7120%, 83.1483%]**, mpmath agreeing at 50 digits to 0.00e+00. The closing report had quoted 23 of 34, 67.6471%, **with no producing script at all** — the exact defect `measured-rate-travels-with-its-script` names, in the report's own headline. It was caught by `scripts/panel_brief_validate.py` refusing the same undeclared number in a brief. The 1 file separating 23 from 24 is the PREVIOUS round's own falsifier, lost the same way and recovered by hand at 11:31 this morning.
 

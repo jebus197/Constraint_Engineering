@@ -38,8 +38,14 @@ def mod():
     return m
 
 
+@pytest.fixture(scope="module")
+def b87(mod):
+    """What it says of B87, asked once: it starts the project's own generators."""
+    return mod.check("B87")
+
+
 class TestItChecksTheSurfacesItClaimsTo:
-    def test_it_returns_one_row_per_surface_THE_DOCSTRING_NAMES(self, mod):
+    def test_it_returns_one_row_per_surface_THE_DOCSTRING_NAMES(self, mod, b87):
         """Derive the expected SET from the tool's own docstring, not a literal.
 
         ★ THIS REPLACED `assert len(rows) == 6` ON 2026-11-02, AND THE LITERAL
@@ -57,8 +63,7 @@ class TestItChecksTheSurfacesItClaimsTo:
         declared = {int(m) for m in
                     re.findall(r"^  (\d+)\. ", mod.__doc__ or "", re.M)}
         assert declared, "the docstring no longer enumerates its surfaces"
-        returned = {int(name.split(".", 1)[0]) for name, _o, _d
-                    in mod.check("B87")}
+        returned = {int(name.split(".", 1)[0]) for name, _o, _d in b87}
         assert declared == returned, (
             f"the docstring names surfaces {sorted(declared)} and check() "
             f"returned {sorted(returned)}; a checker and its own description "
@@ -68,8 +73,8 @@ class TestItChecksTheSurfacesItClaimsTo:
             f"the surface numbering has a gap or a duplicate: "
             f"{sorted(declared)}")
 
-    def test_each_row_names_its_surface_and_carries_a_detail(self, mod):
-        for name, ok, detail in mod.check("B87"):
+    def test_each_row_names_its_surface_and_carries_a_detail(self, b87):
+        for name, ok, detail in b87:
             assert name and name[0].isdigit(), f"unnumbered surface: {name!r}"
             assert isinstance(ok, bool), f"{name}: verdict is not a boolean"
             assert detail, f"{name}: a verdict with no detail cannot be acted on"
@@ -81,15 +86,30 @@ class TestItChecksTheSurfacesItClaimsTo:
             "after the marker fails there is nothing to check, so the remaining "
             "surfaces must not be reported as passing on nothing")
 
-    def test_the_live_entry_reaches_every_surface(self, mod):
+    def test_the_live_entry_reaches_every_surface(self, b87):
         """ANTI-VACUITY. Without this, a checker that failed everything would
         satisfy the refusal test above."""
-        rows = mod.check("B87")
-        bad = [n for n, ok, _ in rows if not ok]
+        bad = [n for n, ok, _ in b87 if not ok]
         assert not bad, (
             f"B87 was raised across every surface on 2026-11-02 and the checker "
             f"reports {bad} unreached; either the record regressed or the "
             f"checker is wrong, and both matter")
+
+
+    def test_an_entry_shown_to_him_as_a_decision_has_to_ask_one(self, mod, monkeypatch, capsys):
+        """On a day when he owes none, no live entry gets as far as the 7th surface. So B87,
+        which is closed and asks nothing, is put into the answer that surface reads, by the
+        program that gives it."""
+        shows = mod._load(ROOT / "scripts" / "do_the_two_decision_surfaces_agree_2026-11-01.py",
+                          "_shows")
+        monkeypatch.setattr(shows, "derived", lambda: [("B87", "A HEADING")])
+        monkeypatch.setattr(shows, "spoken", lambda: (pathlib.Path("x.txt"), [(1, "A HEADING")]))
+        assert shows.main() == 0
+        shown = capsys.readouterr().out
+        monkeypatch.setattr(mod.subprocess, "run",
+                            lambda cmd, **k: subprocess.CompletedProcess(cmd, 0, shown, ""))
+        (_, ok, said), = [row for row in mod.check("B87") if row[0].startswith("7.")]
+        assert not ok, said
 
 
 class TestItIsInert:

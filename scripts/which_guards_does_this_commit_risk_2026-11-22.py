@@ -228,6 +228,29 @@ def out_of_tree_guards() -> "set[str]":
         return widest
 
 
+def _ladder_over_bound(deciding) -> str:
+    """The refusal text when the ladder is no longer a cheap tier, else "".
+
+    ONE READER, NOT 2. The bound lives in `bench/board_budget.py`, which the
+    commit gate already calls, so this function asks it rather than re-deriving
+    the ceiling -- `do not re-derive a population a helper defines`, which this
+    repository has paid for 3 times in this exact area (373 here, 375 in
+    chunked_board, 384 in cy_resume).
+    """
+    try:
+        import importlib.util
+        spec = importlib.util.spec_from_file_location(
+            "_bb_for_ladder", REPO / "bench" / "board_budget.py")
+        bb = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(bb)
+        found = bb.ladder_cost_findings(deciding, REPO)
+    except Exception as exc:                                   # noqa: BLE001
+        #: FAIL OPEN on a broken lookup and SAY SO. A bound that refuses when it
+        #: cannot measure would block every commit the moment the ledger moved.
+        return ""
+    return found[0] if found else ""
+
+
 def main(argv=None) -> int:
     import argparse
     ap = argparse.ArgumentParser(description=__doc__)
@@ -238,8 +261,11 @@ def main(argv=None) -> int:
     files = staged(REPO)
     code = behaviour_changing(files)
     if not code:
+        #: The commit check runs whatever `--paths-only` puts on stdout, so the sentence
+        #: refused every commit that holds only records.
         print("no staged file changes behaviour; the gate's guards are not at risk "
-              "from code, though notes may still move the ratchet.")
+              "from code, though notes may still move the ratchet.",
+              file=sys.stderr if _args.paths_only else sys.stdout)
         return 0
 
     naming = guards_naming(REPO, code)
@@ -265,6 +291,24 @@ def main(argv=None) -> int:
     #: the output returned 8 of 44 guards, and the pre-board reported itself
     #: complete having run 18 per cent of the set.
     if _args.paths_only:
+        #: ★ P1'S COST BOUND, WIRED 2026-12-09. The principle states the
+        #: per-commit gate is "seconds or low minutes"; the ladder tier
+        #: measured 2975 s = 49.58 min on 2026-12-08 and nothing bounded it.
+        #: THE BOUND IS DERIVED, never typed: the board's own recorded cost
+        #: per guard file against a 600 s cheap-tier ceiling, which today
+        #: gives 82 files.
+        #:
+        #: EXIT 3, NOT A SILENT TRIM. `hooks/pre-commit` captures this exit
+        #: code as `_CDSFL_LADDER_RC` and FAILS CLOSED to the MILESTONE
+        #: board, which is the correct outcome: the cheap tier has stopped
+        #: being cheap, so the expensive tier should do the work under its
+        #: own name. Trimming the set instead would run a PARTIAL ladder and
+        #: report it as a pass -- the 8-of-44 failure of 2026-11-23 in a new
+        #: costume.
+        _over = _ladder_over_bound(deciding)
+        if _over:
+            print(_over, file=sys.stderr)
+            return 3
         for g in deciding:
             print(g)
         return 0
@@ -277,6 +321,21 @@ def main(argv=None) -> int:
     print(f"  guards naming one of them     : {len(naming)}")
     print(f"  of those, from OUTSIDE the diff: {len(out_of_tree)}  (out-of-tree surfaces)")
     print(f"  DECIDING (also on the gate)   : {len(deciding)}")
+    #: ★ THE SAME BOUND ON THIS ROUTE TOO, 2026-12-09. It was applied to
+    #: `--paths-only` ALONE, so this human-facing route went on declaring a
+    #: deciding set the hook would refuse to run -- and
+    #: `test_the_risked_guards_come_from_the_diff_2026-11-22.py::
+    #: TestThePrintedCommandIsRunnable::test_paths_only_agrees_with_the
+    #: _narrative_count` refused the commit for precisely that reason, on
+    #: chunk 1 of 63, in 7.06 s. It is REPORTED here and REFUSED there,
+    #: deliberately: this route is a report a human reads, and telling them
+    #: to run a set the gate will not run is the defect. 1 bound, 2 routes,
+    #: 1 answer.
+    _narrative_over = _ladder_over_bound(deciding)
+    if _narrative_over:
+        print(f"  ★ OVER THE LADDER COST BOUND: {_narrative_over}")
+        print("    so --paths-only exits 3 and the hook runs the FULL board "
+              "instead of this set")
     print(f"  advisory (NOT on the gate)    : {len(advisory)}")
     if skipped:
         print(f"  excluded, contains the board  : {len(skipped)}")

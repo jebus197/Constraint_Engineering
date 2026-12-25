@@ -317,12 +317,18 @@ def make_shim(model: str = "opus", timeout: int = 900,
                 env=seat_environment(),
             )
             text = (r.stdout or "").strip()
-            if r.returncode != 0 and not text:
+            # ANY EXIT CODE BUT 0 IS A FAILURE, WHATEVER WAS PRINTED (2026-12-24). The Claude
+            # program prints its own notices where an answer would stand, "You've hit your
+            # limit" among them, and ends with 1. Until then only an EMPTY output counted as a
+            # failure, so such a notice was a seat that had read the target and found nothing.
+            # A stream that broke is left to `_dispatch`, which asks again.
+            if r.returncode != 0 and not stalled_mid_stream(text):
+                said = " ".join((text or r.stderr or "").split())[:200]
                 _record(label, time.monotonic() - t0, 0, budget,
-                        f"rc={r.returncode}")
+                        f"rc={r.returncode} {said[:80]}".strip())
                 raise RuntimeError(
                     f"{label} dispatch process exited without result "
-                    f"(exit code {r.returncode})")
+                    f"(exit code {r.returncode}): {said or 'it said nothing'}")
         except subprocess.TimeoutExpired:
             # RAISE, DO NOT RETURN A SENTINEL (Fable, second-pass review
             # 2026-08-30). THE ERROR CONTRACT IS PART OF THE SEAM.
@@ -466,7 +472,11 @@ def make_multiturn_shim(dispatch):
     def _mt(mc, prompt, cdsfl_text, full_code, round_idx, pattern_text,
             logs_dir, enable_tools: bool = True):
         composed = f"{full_code}\n\n{pattern_text}\n\n{prompt}"
-        return dispatch(mc, composed, cdsfl_text, enable_tools=enable_tools)
+        # HELD TO THE SUBSTANCE TEST OF THE FIRST ROUTE (2026-12-24). His ruling of 2026-10-07 is
+        # about every reply, and 437 of the 602 archived stand-in answers came this way, where no
+        # test was made: a notice the first route had just refused was accepted here.
+        return dispatch(mc, composed, cdsfl_text, enable_tools=enable_tools,
+                        require_substance=True)
     return _mt
 
 

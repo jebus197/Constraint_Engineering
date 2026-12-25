@@ -700,6 +700,111 @@ def named_paths_that_do_not_exist(text: str) -> list:
     return out
 
 
+#: ─────────────────────────────────────────────────────────────────────────────
+#: ★ F16: A PATH CAN EXIST AND STILL BE INVISIBLE TO A SEAT — 2026-12-11
+#:
+#: `named_paths_that_do_not_exist` above checks EXISTENCE. Its guard file is
+#: named `test_a_brief_cannot_name_a_path_a_seat_cannot_read_2026-10-14.py`, and
+#: THAT NAME PROMISES MORE THAN THE FUNCTION DELIVERS: a path can be present on
+#: disk, pass that check, and still never reach the seat.
+#:
+#: MEASURED BY EXECUTION 2026-12-11, not by reading `.gitignore`:
+#:   bench/logs/<round>/producer_probe.py  -> INVISIBLE (.gitignore:48 bench/logs/**)
+#:   bench/logs/<round>/some_report.json   -> VISIBLE   (.gitignore:50 !**/*report*.json)
+#:   scripts/<any>/producer_probe.py       -> VISIBLE   (control: the probe is not vacuous)
+#:
+#: `bench/panel_sandbox.py:141` populates every seat sandbox with
+#: `git ls-files -z --cached --others --exclude-standard`, so an UNTRACKED file
+#: under `bench/logs/` is dropped by the ignore rule while the 6536 TRACKED ones
+#: travel. The real defect this closes: a brief named a `producers/` directory
+#: staged there, the directory arrived EMPTY in both seats, and the claim that
+#: the producers travelled with the brief was false.
+#:
+#: WHY IT CALLS THE BUILDER'S OWN COMMAND RATHER THAN RE-DERIVING THE PREDICATE.
+#: `execute-do-not-grep`: re-implementing the rule as "ignored and not tracked"
+#: would be a SECOND description of the same decision, and 2 descriptions drift.
+#: `bench/panel_sandbox.py:1209` already records the same choice in its own
+#: words -- by CALLING `git check-ignore` and `git ls-files` rather than reading
+#: the file. The set is computed ONCE per process and cached.
+#:
+#: A DIRECTORY IS VISIBLE IF ANY FILE UNDER IT IS. `git ls-files` lists files,
+#: never directories, so testing a trailing-slash path for membership directly
+#: would report every correctly-named directory as invisible -- the exact
+#: false-positive class that got the composability refusal reverted.
+_SANDBOX_VISIBLE: "set | None" = None
+
+
+def _sandbox_visible_set(repo=None) -> set:
+    """Every path a seat sandbox can see, from the builder's OWN command.
+
+    Returns an empty set when git cannot answer, and the CALLER decides what
+    that means -- `named_paths_a_sandbox_cannot_see` treats it as unknown and
+    reports nothing, because a validator that refuses every brief the moment
+    git hiccups would be switched off within a day. That is the shape recorded
+    as `a guard can write to the live file it guards`, arriving from the other
+    side: a gate nobody can satisfy is a gate nobody keeps.
+    """
+    global _SANDBOX_VISIBLE
+    if repo is None and _SANDBOX_VISIBLE is not None:
+        return _SANDBOX_VISIBLE
+    root = pathlib.Path(repo) if repo is not None else REPO
+    try:
+        out = subprocess.run(
+            ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
+            cwd=str(root), capture_output=True, text=True, timeout=120)
+        if out.returncode != 0:
+            got = set()
+        else:
+            got = {x for x in out.stdout.split("\0") if x}
+    except Exception:
+        got = set()
+    if repo is None:
+        _SANDBOX_VISIBLE = got
+    return got
+
+
+def named_paths_a_sandbox_cannot_see(text: str, repo=None) -> list:
+    """Paths under review that EXIST but will not reach a seat's sandbox.
+
+    SECTION SCOPED for the same reason the existence check is: a whole-document
+    version would refuse a brief that correctly tells a seat to CREATE a file.
+    Only the artefacts-under-review section is checked, where every path is by
+    definition something the seat must be able to read.
+
+    An absent path is NOT reported here -- `named_paths_that_do_not_exist`
+    already owns that, and reporting it twice would make 1 defect look like 2.
+    """
+    body = _section(text, r"artefact|under review|read these|the files")
+    if body is None:
+        return []
+    visible = _sandbox_visible_set(repo)
+    if not visible:
+        return []
+    root = pathlib.Path(repo) if repo is not None else REPO
+    out = []
+    for m in _PATHISH.finditer(body):
+        cand = m.group(1) or m.group(2)
+        if "/" not in cand or cand.startswith("...") or "/.../" in cand:
+            continue
+        rel = cand.rstrip("/")
+        target = root / rel
+        if not target.exists():
+            continue  #: the existence check owns this
+        if target.is_dir():
+            pre = rel + "/"
+            if any(v.startswith(pre) for v in visible):
+                continue
+            out.append((cand, "exists but NO file under it reaches a seat sandbox "
+                              "-- git ls-files --cached --others --exclude-standard "
+                              "drops every one, so the seat gets an empty directory"))
+            continue
+        if rel not in visible:
+            out.append((cand, "exists but is INVISIBLE to a seat sandbox -- it is "
+                              "ignored and untracked, so the builder's file list "
+                              "omits it and the seat cannot read it"))
+    return out
+
+
 #: ★ THE POSITIVE COMPOSABILITY STATEMENT IS REPORTED, NEVER REFUSED, and the
 #: reason is a measurement taken 2026-11-01 after it had been shipped as a
 #: REQUIRED check earlier the same day. As a refusal it rejected **134 of 139
@@ -803,6 +908,32 @@ def validate(text: str) -> list[str]:
     # `named_paths_that_do_not_exist` for the 2026-10-14 measurement.
     for cand, why in named_paths_that_do_not_exist(text):
         problems.append(f"names a path a seat cannot read: {cand} — {why}")
+
+    # ★ F16, 2026-12-11: EXISTENCE IS NOT READABILITY, and the check above tests
+    # only existence while its own guard file is named for readability. A path
+    # can be present on disk and still never reach the seat, because
+    # `bench/panel_sandbox.py:141` builds every sandbox from
+    # `git ls-files --cached --others --exclude-standard` and `.gitignore:48`
+    # drops `bench/logs/**`. The real cost: a brief named a `producers/`
+    # directory staged there, it arrived EMPTY in both seats, and the claim that
+    # the producers travelled with the brief was false.
+    #
+    # ADMITTED AS A REFUSAL ON A MEASUREMENT, not on judgement, because this
+    # module's own standard demands one: a check shipped as a refusal rejected
+    # 134 of 139 briefs = 0.964029 and rejected the TEMPLATE, and was reverted
+    # the same day. Producer `scripts/a_path_can_exist_and_be_invisible_2026-12-11.py`
+    # over all 207 archived briefs: 5 of 207 = 0.024155, Wilson
+    # [0.010361, 0.055288], Clopper-Pearson [0.007888, 0.055466] on 2 routes
+    # agreeing to 1.388e-17, against the accepted 0.126316 for a required check
+    # -- AND THE TEMPLATE PASSES WITH 0 FINDINGS. Re-run it before quoting these.
+    #
+    # THE OLD CHECK IS NOT REPLACED AND MUST NOT BE. It finds 0 of 207 on the
+    # live archive while this finds 5, but it still owns the absent-path class;
+    # removing it would be a removal with no measurement that anything dominates
+    # it. The 2 are disjoint by construction -- this one `continue`s on a path
+    # that does not exist.
+    for cand, why in named_paths_a_sandbox_cannot_see(text):
+        problems.append(f"names a path a seat cannot READ INTO ITS SANDBOX: {cand} — {why}")
 
     # The output check is SECTION SCOPED, unlike the rest. See _section().
     body = _section(text, r"output|deliverable|what to return")

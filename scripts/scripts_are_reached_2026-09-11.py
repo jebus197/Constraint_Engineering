@@ -252,13 +252,40 @@ def vouches(voucher: str, target: str) -> bool:
     return not (voucher in INSTRUMENT and target not in INSTRUMENT)
 
 
+def _named_in(text: str, names: dict) -> list[str]:
+    """Which scripts does this text name, as `x.py` or as `scripts.x`?
+
+    The same answer as `"x.py" in text or "scripts.x" in text`, found for all of
+    them in 1 reading: a name can only stand right before a ".py", or right after a
+    "scripts.", so only those places are looked at.
+    """
+    longest = max(map(len, (n for pair in names.values() for n in pair)), default=0)
+    before = {text[max(0, m.start() - longest):m.start()]
+              for m in re.finditer(r"\.py", text)}
+    after = {text[m.end():m.end() + longest] for m in re.finditer(r"scripts\.", text)}
+    ends = {w[i:] for w in before for i in range(len(w))}
+    starts = {w[:i] for w in after for i in range(1, len(w) + 1)}
+    return [s for s, (stem, module) in names.items()
+            if stem in ends or module in starts]
+
+
 def unreached() -> list[str]:
-    """Scripts that nothing calls, nothing cites and no document names."""
+    """Scripts that nothing calls, nothing cites and no document names.
+
+    EACH FILE IS READ ONCE, AND ONLY WHILE A SCRIPT IS STILL UNACCOUNTED FOR, since
+    2026-12-23. Searching every file once per script took 58 s, and 15 minutes in the
+    suite, so nothing could afford to ask before a commit. The tests, the scripts and
+    the notes come first because that is where nearly every mention is; the answer
+    does not depend on the order.
+    """
     tracked = _tracked()
-    scripts = [f for f in tracked
-               if f.startswith("scripts/") and f.endswith(".py")]
-    bodies = {}
-    for f in tracked:
+    left = {f: (pathlib.Path(f).name[:-3], f[len("scripts/"):-3].replace("/", "."))
+            for f in tracked if f.startswith("scripts/") and f.endswith(".py")}
+    for f in sorted(tracked, key=lambda f: (
+            not f.startswith(("bench/tests/", "scripts/", "hooks/")),
+            not f.endswith(".md"), f)):
+        if not left:
+            break
         if any(f.startswith(a) for a in ARCHIVAL):
             continue
         if not f.endswith((".py", ".sh", ".md", ".toml", ".json", ".txt")) \
@@ -275,19 +302,10 @@ def unreached() -> list[str]:
             text = "\n".join(
                 ln for ln in text.splitlines()
                 if not _ROLL_CALL.fullmatch(ln.strip()))
-        bodies[f] = text
-    out = []
-    for s in scripts:
-        stem = pathlib.Path(s).name
-        module = s[:-3].replace("/", ".")
-        for g, t in bodies.items():
-            if not vouches(g, s):
-                continue
-            if stem in t or module in t:
-                break
-        else:
-            out.append(s)
-    return sorted(out)
+        for s in _named_in(text, left):
+            if vouches(f, s):
+                del left[s]
+    return sorted(left)
 
 
 def main() -> int:

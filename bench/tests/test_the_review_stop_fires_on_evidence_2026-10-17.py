@@ -25,6 +25,7 @@ from __future__ import annotations
 import ast
 import importlib.util
 import sys
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -111,6 +112,36 @@ def test_a_single_fault_cannot_pause_a_run():
         round_idx=2, max_rounds=21, gamma_critical=0.0,
         gamma_critical_threshold=0.30, total_findings=1, mechanical_faults=1))
     assert v.clause != "MECHANICALLY_BROKEN"
+
+
+def test_faults_in_the_registry_a_run_keeps_are_counted():
+    """Through the builder both call sites use. A run keeps its findings in a dictionary,
+    and until 2026-12-23 the counter walked its keys: 0 faults in every real run, so the
+    clause above could never fire."""
+    import bench.reference_runner_v3 as runner
+    registry = runner.FindingRegistry()
+    registry.entries = {f"C{n:04d}": {"mechanical_fault": n < 7} for n in range(10)}
+    evidence = runner._hil_evidence(runner.RunnerConfig(), 2, 0.0, [], registry, 0.0,
+                                    converged=False, gamma_side_met=False)
+    assert (evidence.mechanical_faults, evidence.total_findings) == (7, 10)
+    assert assess(evidence).clause == "MECHANICALLY_BROKEN"
+
+
+def test_a_run_without_a_critical_finding_is_not_stalled():
+    """Its 0.0 is no slope, because there is no curve. Until 2026-12-24 a run of 6 rounds that
+    found nothing critical was paused as stalled in the round in which both stop gates agreed, in
+    every round after it, and was closed as INCOMPLETE."""
+    quiet = dict(round_idx=3, max_rounds=6, gamma_critical=0.0, gamma_critical_threshold=0.41,
+                 gamma_critical_history=(0.0, 0.0, 0.0, 0.0), total_findings=10)
+    # While a critical finding waits for its verdict, the gate is not met and the pause stays.
+    assert assess(RunEvidence(**quiet)).clause == "STALLED_AND_OUT_OF_ROOM"
+    left_alone = assess(RunEvidence(**quiet, gamma_side_met=True))
+    assert left_alone.should_pause is False
+    assert any("not read as a stall" in r for r in left_alone.reasons), left_alone.reasons
+    # Mostly malfunction is a pause of its own, unless the run ends by itself in this round.
+    broken = RunEvidence(**quiet, gamma_side_met=True, mechanical_faults=7)
+    assert assess(broken).clause == "MECHANICALLY_BROKEN"
+    assert assess(replace(broken, converged=True)).should_pause is False
 
 
 def test_before_the_earliest_round_nothing_fires():
@@ -243,32 +274,28 @@ def test_both_call_sites_exist_and_consult_the_predicate():
         f"these cfg.hil_review blocks do not consult the evidence predicate, so "
         f"they still fire on the flag alone: lines {ungated}"
     )
+    # Only 1 of the 2 is reached by a run that a test plays, so what both hand over is read here.
+    told = [{k.arg: ast.unparse(k.value) for k in n.keywords} for n in ast.walk(tree)
+            if isinstance(n, ast.Call) and ast.unparse(n.func) == "_hil_evidence"]
+    assert len(told) == 2 and all(
+        t["converged"].startswith("converged") and t["gamma_side_met"] == "_gamma_side_met"
+        for t in told), told
 
 
 def test_no_halt_is_reachable_without_the_verdict_being_checked():
-    """A `sys.exit(42)` under the flag must sit inside a should_pause branch."""
+    """A `sys.exit(42)` must sit inside a should_pause branch, wherever it stands. Until
+    2026-12-24 only the halts inside a block that reads the flag were looked at."""
     tree = ast.parse(RUNNER.read_text(errors="ignore"))
-    bad = []
-    for guard in _hil_review_guards(tree):
-        for exit_call in _exit_42_nodes(guard):
-            # Walk the guard looking for an `if`/`else` whose test mentions the
-            # verdict and which CONTAINS this exit.
-            protected = False
-            for node in ast.walk(guard):
-                if not isinstance(node, ast.If):
-                    continue
-                mentions = any(
-                    isinstance(s, ast.Attribute) and s.attr == "should_pause"
-                    for s in ast.walk(node.test)
-                )
-                if not mentions:
-                    continue
-                if any(e is exit_call for b in (node.body, node.orelse)
-                       for n in b for e in _exit_42_nodes(n)):
-                    protected = True
-                    break
-            if not protected:
-                bad.append(exit_call.lineno)
+    protected = {
+        id(exit_call)
+        for node in ast.walk(tree) if isinstance(node, ast.If)
+        if any(isinstance(s, ast.Attribute) and s.attr == "should_pause"
+               for s in ast.walk(node.test))
+        for branch in (node.body, node.orelse) for statement in branch
+        for exit_call in _exit_42_nodes(statement)}
+    halts = _exit_42_nodes(tree)
+    assert len(halts) >= 2, f"both human-review halts were expected, found {len(halts)}"
+    bad = [exit_call.lineno for exit_call in halts if id(exit_call) not in protected]
     assert bad == [], (
         f"a human-review halt is reachable without the verdict being consulted, "
         f"at line(s) {bad}: the flag alone would stop the run"

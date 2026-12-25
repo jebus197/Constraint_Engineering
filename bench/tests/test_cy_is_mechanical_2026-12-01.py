@@ -30,8 +30,13 @@ import importlib.util
 import json
 import os
 import pathlib
+import shutil
+import signal
+import site
 import subprocess
 import sys
+import tempfile
+import time
 
 import pytest
 
@@ -46,10 +51,21 @@ THE_2026_12_01_COMMAND = ("nohup env CDSFL_CHUNK=12 python3 "
                           "scripts/chunked_suite_2026-11-30.py > x.log 2>&1 &")
 
 
+#: Since 2026-12-23 the gate also asks for his own words before a whole run. These tests
+#: ask about the PAUSE, so each run here is one he has asked for, in a made-up record.
+HE_TYPED = "yes, run the board and then the full suite, chunked"
+HE_ASKED = f'# BOARD-AGREED: "{HE_TYPED}"\n# SUITE-AGREED: "{HE_TYPED}"\n'
+
+
 def drive(cmd: str, tool: str = "Bash") -> int:
-    payload = json.dumps({"tool_name": tool, "tool_input": {"command": cmd}})
-    return subprocess.run([sys.executable, str(GATE)], input=payload,
-                          capture_output=True, text=True, timeout=60).returncode
+    with tempfile.NamedTemporaryFile("w", suffix=".jsonl", encoding="utf-8") as fh:
+        json.dump({"timestamp": "2026-12-23T08:03:07Z", "origin": {"kind": "human"},
+                   "message": {"content": HE_TYPED}}, fh)
+        fh.flush()
+        payload = json.dumps({"tool_name": tool, "transcript_path": fh.name,
+                              "tool_input": {"command": HE_ASKED + cmd}})
+        return subprocess.run([sys.executable, str(GATE)], input=payload,
+                              capture_output=True, text=True, timeout=60).returncode
 
 
 class TestThePauseIsForced:
@@ -234,7 +250,7 @@ class TestTheResumeHalfIsComputedNotJudged:
         assert r.returncode == 0, r.stderr[-400:]
         #: the FIRST failing chunk, not the last written line
         assert "resume point: chunk 23" in r.stdout.lower(), r.stdout[-500:]
-        assert "CDSFL_CHUNK_START=23" in r.stdout
+        assert "CDSFL_CHUNK_START=auto" in r.stdout
         assert "CDSFL_CHUNK_ONLY=23,40,55" in r.stdout
         assert "CDSFL_CHUNK_STOP_ON_FAIL=1" in r.stdout, (
             "the resume commands it prints must themselves carry the pause flag, "
@@ -245,7 +261,7 @@ class TestTheResumeHalfIsComputedNotJudged:
 
         ★ THE PHRASE THIS ONCE PINNED WAS RETIRED FOR BEING FALSE, 2026-12-05.
         It asserted `"nothing to resume" in stdout`. The subject's own comment at
-        `scripts/cy_resume_2026-12-01.py:341` records why that wording went: it
+        `scripts/cy_resume_2026-12-01.py:409` records why that wording went: it
         printed "nothing to resume" and returned, "which was false whenever the
         GATE had refused: its position was in the ledger the whole time and
         nothing read it". So the guard outlived the sentence it was checking, and
@@ -258,7 +274,7 @@ class TestTheResumeHalfIsComputedNotJudged:
         one a reader actually needs: the run is not an error, and the output
         names the branch it took rather than leaving the reader to infer it.
         `no resume point available` is printed at
-        `scripts/cy_resume_2026-12-01.py:349`, on the exact path an absent log
+        `scripts/cy_resume_2026-12-01.py:417`, on the exact path an absent log
         reaches when no population is supplied.
         """
         r = subprocess.run([sys.executable, str(RESUME),
@@ -300,6 +316,27 @@ class TestTheGateCannotBeLost:
         cmds = [c.get("command", "")
                 for item in s["hooks"]["PreToolUse"] for c in item.get("hooks", [])]
         assert any("chunk_the_board" in c for c in cmds), cmds
+
+    def test_every_gate_that_can_refuse_an_action_is_WRITTEN_DOWN(self):
+        """Fix-list item 20. Every live PreToolUse gate is named in a CLAUDE.md.
+
+        THE CONSEQUENCE. `bash_heavy_budget.py` was named in 0 of 2 instruction
+        files while the other 3 were named, so a session that re-read them after
+        a compaction concluded that Bash was ungated and started a 2nd heavy run.
+        That froze his Mac on 2026-12-14. A gate nobody can read about is found
+        only by hitting it.
+        """
+        home = pathlib.Path.home() / ".claude"
+        s = json.loads((home / "settings.json").read_text(encoding="utf-8"))
+        gates = {pathlib.PurePath(word.strip("'\"")).name
+                 for item in s["hooks"]["PreToolUse"] for c in item.get("hooks", [])
+                 for word in c.get("command", "").split()
+                 if word.strip("'\"").endswith((".py", ".sh"))}
+        assert gates, "no PreToolUse gate could be read out of settings.json"
+        docs = "".join(p.read_text(encoding="utf-8") for p in
+                       (home / "CLAUDE.md", REPO / ".claude" / "CLAUDE.md"))
+        unnamed = sorted(g for g in gates if g not in docs)
+        assert not unnamed, f"live gate(s) no instruction file names: {unnamed}"
 
 
 class TestHisQuotaIsHonoured:
@@ -380,11 +417,25 @@ class TestTheAllowanceIsEarnedAndTheRunnerIsAuthoritative:
     process about to do the sweeping.
     """
 
-    def test_the_board_runner_really_sets_the_pause_flag(self):
-        """If this goes red, the gate's unconditional allowance is unjustified."""
-        src = (REPO / "scripts" / "chunked_board_2026-11-30.py").read_text(
-            encoding="utf-8")
-        assert 'CDSFL_CHUNK_STOP_ON_FAIL"] = "1"' in src, (
+    def test_the_board_runner_really_sets_the_pause_flag(self, monkeypatch, tmp_path):
+        """If this goes red, the gate's unconditional allowance is unjustified. The
+        starter's own `main` is run, and what it starts is written down instead of started.
+        A switch left over in the operator's shell must not win."""
+        spec = importlib.util.spec_from_file_location(
+            "_board_starter", REPO / "scripts" / "chunked_board_2026-11-30.py")
+        starter = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(starter)
+        started = {}
+
+        def write_down(cmd, *, env, **_kw):
+            started[cmd[1]] = env.get("CDSFL_CHUNK_STOP_ON_FAIL")
+            return subprocess.CompletedProcess(cmd, 0)
+
+        monkeypatch.setattr(starter.subprocess, "run", write_down)
+        monkeypatch.setattr(starter, "STATE", tmp_path / "state.json")
+        monkeypatch.setenv("CDSFL_CHUNK_STOP_ON_FAIL", "0")
+        assert starter.main([]) == 0
+        assert started[str(starter.CHUNKED)] == "1", (
             "chunked_board no longer sets the pause flag, so the gate must stop "
             "allowing it unconditionally")
 
@@ -445,3 +496,177 @@ class TestTheAllowanceIsEarnedAndTheRunnerIsAuthoritative:
         assert refused == want_refusal, (
             f"env={env}: refused={refused}, wanted {want_refusal}. "
             f"rc={r.returncode} out={txt[:300]}")
+
+
+HOOK = REPO / "hooks" / "pre-commit"
+STOP_GATE = REPO / "hooks" / "cy_monitor_gate.py"
+#: pytest is installed under the user's own folder, so a moved HOME has to name it.
+USER_BASE = site.getuserbase()
+
+
+class Board:
+    """A tiny repository holding the real runner, and a board of 1 test file per chunk.
+
+    It stands where the Stop hook looks for the project, under a home of its own, so the
+    hook is asked with no setting changed.
+    """
+
+    def __init__(self, home: pathlib.Path, **bodies):
+        self.home = home
+        self.root = root = home / "Developer_Projects/Constraint_Engineering"
+        (home / ".claude/hooks").mkdir(parents=True)
+        for name in ("chunked_suite_2026-11-30.py", "suite_record.py", "_cli_help.py",
+                     "cy_resume_2026-12-01.py"):
+            (root / "scripts").mkdir(parents=True, exist_ok=True)
+            shutil.copy(REPO / "scripts" / name, root / "scripts" / name)
+        (root / "bench/tests").mkdir(parents=True)
+        shutil.copy(REPO / "bench/board_budget.py", root / "bench/board_budget.py")
+        shutil.copy(REPO / ".gitignore", root / ".gitignore")
+        self.files = [f"bench/tests/test_{n}.py" for n in bodies]
+        for n, body in bodies.items():
+            self.write(n, body)
+        (home / "list.txt").write_text("\n".join(self.files) + "\n")
+        self.git("init", "-q")
+        self.git("add", "-A")
+        self.git("-c", "user.name=t", "-c", "user.email=t@example.invalid",
+                 "commit", "-qm", "x")
+
+    def write(self, name: str, body: str):
+        (self.root / f"bench/tests/test_{name}.py").write_text(
+            "import pathlib, time\ndef test_it():\n    " + body + "\n")
+
+    def git(self, *args) -> str:
+        return subprocess.run(["git", *args], cwd=self.root, check=True,
+                              capture_output=True, text=True).stdout
+
+    def start(self, *, setup: str = "", **env):
+        """The runner in a fresh interpreter, after `setup` has seen it as `m`."""
+        code = ("import importlib.util as u, sys\n"
+                "s = u.spec_from_file_location('m', 'scripts/chunked_suite_2026-11-30.py')\n"
+                "m = u.module_from_spec(s); s.loader.exec_module(m)\n"
+                + setup + "\nraise SystemExit(m.main())\n")
+        return subprocess.Popen(
+            [sys.executable, "-B", "-c", code], cwd=self.root, text=True,
+            stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+            env={**self.env(), "CDSFL_CHUNK": "1",
+                 "CDSFL_CHUNK_FILES": str(self.home / "list.txt"),
+                 "CDSFL_CHUNK_STOP_ON_FAIL": "1", "CDSFL_POLL_S": "0.05", **env})
+
+    def env(self) -> dict:
+        keep = {k: v for k, v in os.environ.items() if not k.startswith("CDSFL_")}
+        return {**keep, "HOME": str(self.home), "PYTHONUSERBASE": USER_BASE,
+                "PYTHONDONTWRITEBYTECODE": "1"}
+
+    def shell(self, command: str) -> str:
+        return subprocess.run(command, shell=True, cwd=self.root, env=self.env(),
+                              capture_output=True, text=True, timeout=120).stdout
+
+    def run(self, **kw) -> str:
+        return self.start(**kw).communicate(timeout=120)[0]
+
+    def may_go_idle(self) -> tuple[bool, str]:
+        """What the live Stop hook answers about this board."""
+        r = subprocess.run(
+            [sys.executable, str(STOP_GATE)], input=json.dumps({"session_id": "s"}),
+            capture_output=True, text=True, timeout=30,
+            env={**self.env(), "CDSFL_CY_NO_PGREP": "1"})
+        return r.returncode == 0, r.stderr
+
+
+class TestARunThatStoppedIsNotLeftBehind:
+    """The 4 gaps in `cy` measured on 2026-12-23, each through the real scripts.
+
+    THE CONSEQUENCE WAS A NIGHT LOST WITHOUT A WORD: a board that paused or died ended
+    its own process, the hook that keeps the session at work saw nothing running, and
+    the repair waited until he looked.
+    """
+
+    def test_paused_is_not_finished_and_a_pass_is(self, tmp_path):
+        b = Board(tmp_path, a="pass", b="assert 0", c="pass")
+        assert "PAUSED AT CHUNK 2 of 3" in b.run()
+        idle, why = b.may_go_idle()
+        assert not idle and "PAUSED at chunk 2 of 3" in why, why
+        #: the 2 commands it prints finish the run, though the list it was started with
+        #: is gone; and re-checking the chunk is not yet carrying on
+        (b.home / "list.txt").unlink()
+        b.write("b", "pass")
+        again, on = [ln.strip() for ln in why.splitlines() if "chunked_suite" in ln]
+        assert "1 passed" in b.shell(again)
+        assert not b.may_go_idle()[0]
+        assert "COVERAGE COMPLETE" in b.shell(on)
+        assert b.may_go_idle() == (True, "")
+        #: and what it needs to carry on is kept where a restart leaves it alone, in
+        #: 1 folder that git does not see
+        kept = {p.name for p in (b.root / ".cdsfl_tmp").iterdir()}
+        assert {"suite_chunked_failures.log", "suite_chunked_coverage.jsonl"} <= kept
+        assert b.git("status", "--porcelain").split() == ["M", "bench/tests/test_b.py"]
+
+    def test_a_live_run_and_a_killed_one(self, tmp_path):
+        b = Board(tmp_path, a="pass", b="time.sleep(4)")
+        p, pulse = b.start(), b.root / ".cdsfl_tmp/cy_run/cy_pulse.json"
+        for _ in range(400):
+            if pulse.is_file() and json.loads(pulse.read_text()).get("chunk") == 2:
+                break
+            time.sleep(0.05)
+        idle, why = b.may_go_idle()
+        assert not idle and "LIVE" in why and "chunk 2 of 2" in why, why
+        p.kill()
+        p.communicate()
+        idle, why = b.may_go_idle()
+        assert not idle and "KILLED at chunk 2 of 2" in why, why
+
+    @pytest.mark.parametrize("setup, body, reason", [
+        ("m.time_cap_s = lambda: 1.0", "time.sleep(4)", "hung or ran out of memory"),
+        ("", "pathlib.Path('new.py').write_text('x')", "CHANGED while it ran"),
+    ], ids=["a hang", "a changed file"])
+    def test_what_else_pauses_it(self, tmp_path, setup, body, reason):
+        b = Board(tmp_path, a=body, b="pass")
+        out = b.run(setup=setup)
+        assert "PAUSED AT CHUNK 1 of 2" in out and reason in out, out
+
+    def test_it_says_so_again_every_minute(self, tmp_path):
+        """A run that has stopped speaking can then be told from one at work."""
+        b = Board(tmp_path, a="time.sleep(1)")
+        out = b.run(setup="real, m.time = m.time, type('T', (), {k: getattr(m.time, k) for k "
+                          "in dir(m.time) if k[0] != '_'})\n"
+                          "m.time.time = staticmethod(lambda: real.time() * 100)\n"
+                          "said, w = [], m.json.dumps\n"
+                          "m.json.dumps = lambda d, **k: (said.append(d.get('state')), "
+                          "w(d, **k))[1]\n"
+                          "import atexit; atexit.register(lambda: print('SAID', "
+                          "said.count('running')))")
+        assert int(out.rsplit("SAID", 1)[1]) > 2, out
+
+    @pytest.mark.parametrize("sig", ["SIGTERM", "SIGHUP", "SIGINT"])
+    def test_a_killed_commit_check_is_not_written_down_as_a_pass(self, tmp_path, sig):
+        """2 real boards, of 9 and 10 December, were killed and recorded as passed."""
+        start, _, rest = HOOK.read_text(encoding="utf-8").partition(
+            "trap _cdsfl_on_exit EXIT\n")
+        end = "\n".join(rest.rstrip().splitlines()[-3:])
+        subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+        paused = tmp_path / ".cdsfl_tmp/cy_run/cy_pulse.json"
+        paused.parent.mkdir(parents=True)
+        paused.write_text("{}")
+
+        def row(body, kill=None):
+            sh = tmp_path / "gate.sh"
+            sh.write_text(start + "trap _cdsfl_on_exit EXIT\n" + body)
+            # Started with SIGHUP and SIGINT at their defaults (late panel round, 2026-12-24): a
+            # board started by `nohup` or as a background job hands both down IGNORED, a shell
+            # may not trap a signal ignored on entry, and 2 of the 3 cases went red, hook unchanged.
+            p = subprocess.Popen(["/bin/sh", str(sh)], cwd=tmp_path, start_new_session=True,
+                                 preexec_fn=lambda: [signal.signal(s, signal.SIG_DFL)
+                                                     for s in (signal.SIGHUP, signal.SIGINT)])
+            if kill:
+                time.sleep(0.4)
+                os.kill(p.pid, getattr(signal, kill))
+            p.wait(30)
+            return json.loads((tmp_path / ".cdsfl_tmp/precommit_durations.jsonl")
+                              .read_text().splitlines()[-1])
+
+        killed = row("sleep 1 &\nwait $!\n" + end, sig)
+        assert killed["exit"] != 0 and killed["why"] == "stopped-before-the-end", killed
+        assert row('CDSFL_REFUSAL="a-reason"\nexit 1\n')["why"] == "a-reason"
+        assert paused.exists()
+        assert row(end)["exit"] == 0
+        assert not paused.exists(), "a commit landed and a pause was left behind it"

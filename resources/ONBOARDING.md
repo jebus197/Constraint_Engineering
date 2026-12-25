@@ -39,9 +39,9 @@ never the problem: it is 1214 lines, it was added on 2026-04-08, and a probe tha
 `subprocess.run` with a recorder caught it dispatching real `pip install` and `brew install`
 commands. The documents simply never routed anyone to it.
 
-## CURRENT STATE — 2026-12-23 17:09 GMT
+## CURRENT STATE — 2026-12-24 23:59 GMT
 
-**THE PROJECT IS 1 BATCH, 1 BOARD AND 1 SUITE RUN AWAY FROM THE START OF B20, THE BOUNDED ORCHESTRATOR RUN.** That run waits for the founder's explicit instruction, and its target is chosen with him. The work of 9 to 23 December is not committed yet; what it is, why, and what is still owed on it are in `experimental_notes/Handover_For_The_Next_Session_2026-12-23.md`. HEAD before this save was `3b74d49d` on `sim/shakedown-2026-09-29`.
+**THE PROJECT IS AT THE START OF B20, THE BOUNDED ORCHESTRATOR RUN, AND THAT RUN IS NOT LAUNCHED.** It waits for the founder's explicit instruction, and its target is chosen with him. The work of 9 to 24 December is in the commit that carries this block, and the check of that commit was the board; the commit before it is `91debdb8` on `sim/shakedown-2026-09-29`. What was done, what it found and what is still to be settled: `experimental_notes/The_Batch_Before_The_Orchestrator_Run_2026-12-24.md`. The steps that are left, in order: the newest block of `resources/RECOVERY.md`.
 
 **WHAT CHANGED SINCE THE BLOCK BELOW, and it corrects 2 of its rules.** The board holds 370 test files, and that figure may only fall. A board or a suite pauses at the chunk that fails, that chunk is repaired and run again alone, and the run carries on from there: it is never sent back to chunk 1, so the advice below to force `CDSFL_CHUNK_START=1` no longer applies. A clean board together with the 13 slow test files it leaves out releases the orchestrator run; a full suite is not a condition for it any more.
 
@@ -314,7 +314,7 @@ Closure of residual (d) from the 22 April 2026 founder oversight Q&A. Every runn
 | §17 Feedback Channel directive | `bench/dm/_feedback.py` + `bench/directives/universal/cdsfl_operational.md` §17 | Exp 39 (2026-04-13) |
 | §18 Divergence Channel directive | `bench/dm/_divergence.py` + `bench/directives/universal/cdsfl_operational.md` §18 | Exp 39 (2026-04-13) |
 | F1 SymPy sandbox allow-list | `bench/immune_agents.py:977` | 2026-04-21 |
-| F2 1E.10 wrapper activation (`compute_rk_with_eta_channel` in identity mode) | `bench/reference_runner_v3.py:16851` plus config flag `eta_int_modulator_wired_into_compute_rk=true` in `bench/exp40_configs/40_gate.json` | 2026-04-21 |
+| F2 1E.10 wrapper activation (`compute_rk_with_eta_channel` in identity mode) | `bench/reference_runner_v3.py:17309` plus config flag `eta_int_modulator_wired_into_compute_rk=true` in `bench/exp40_configs/40_gate.json` | 2026-04-21 |
 | B-Cell mathematics specialist | dispatch via `LIVE_SPECIALIST_DOMAINS` at `bench/immune_agents.py:334`, route per `bench/cdsfl_registry/domains/immune/mathematics.toml` | Exp 36 era |
 | B-Cell statistics specialist | `LIVE_SPECIALIST_DOMAINS` at `bench/immune_agents.py:334`, route per `domains/immune/statistics.toml` | Exp 36 era |
 | B-Cell biology specialist | `LIVE_SPECIALIST_DOMAINS` at `bench/immune_agents.py:334`, route per `domains/immune/biology.toml` | Exp 36 era |

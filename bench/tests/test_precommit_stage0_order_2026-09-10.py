@@ -55,6 +55,10 @@ WRITING_REPAIRS = (
     #: canonical copy underneath them -- exactly the sequence that refused the
     #: A2 commit and the reason this ordering test exists.
     "scripts/render_the_task_list_as_one_line_each_2026-11-26.py",
+    #: added 2026-12-23; the report is written LAST of these, see its own test below
+    "scripts/repoint_the_actuator_citations_2026-11-09.py",
+    "scripts/build_decisions_file_2026-11-07.py",
+    "scripts/morning_report_build_2026-10-12.py",
 )
 MIRROR_REFRESH = "scripts/sync_desktop_mirrors.py"
 
@@ -138,6 +142,59 @@ class TestTheOrderingIsProvedByRunningTheHook:
             "mirror-then-repair must leave them DIFFERENT -- that is the defect "
             "the ordering rule exists to prevent, and if it does not reproduce "
             "here this test proves nothing")
+
+
+class TestTheNewerRepairsAreRunByTheHookItself:
+    """The 3 of 2026-12-23, as the hook writes them, in a small repository.
+
+    Each stands in for a program that already existed and that nothing ran, so its
+    test went red hours into a board. What is asked: is it called with the switches
+    that let it write only when it must, is what it wrote in the commit, and does a
+    crash in it say so and let the rest go on.
+    """
+    CALLED = {
+        "repoint_the_actuator_citations_2026-11-09.py": "--apply-clean",
+        "build_decisions_file_2026-11-07.py": "--write --if-changed",
+        "morning_report_build_2026-10-12.py": "--write --if-changed",
+    }
+
+    def _run(self, tmp_path, crash=""):
+        text = HOOK.read_text(encoding="utf-8")
+        start = text.index("# ── 3 MORE FILES THAT ARE MADE FROM OTHERS")
+        block = text[start:text.index("\ncdsfl_snapshot_cleanup\n", start)]
+        repo = tmp_path / "repo"
+        (repo / "scripts").mkdir(parents=True)
+        for name in self.CALLED:
+            made = f"{name[:7]}.txt"
+            (repo / made).write_text("old\n")
+            (repo / "scripts" / name).write_text(
+                "import sys\n"
+                f"open('calls.log', 'a').write({name!r} + ' ' + ' '.join(sys.argv[1:]) + '\\n')\n"
+                + ("raise ValueError('no such file')\n" if name == crash else
+                   f"open({made!r}, 'w').write('new\\n')\nprint('  STAGE: {made}')\n"))
+        for args in (["init", "-q"], ["add", "-A"],
+                     ["-c", "user.name=t", "-c", "user.email=t@example.invalid",
+                      "commit", "-qm", "x"]):
+            subprocess.run(["git", *args], cwd=repo, check=True, capture_output=True)
+        r = subprocess.run(
+            ["sh", "-c", f'. "{REPO}/hooks/stage0_restage.sh"\n{block}\necho WENT-ON\n'],
+            cwd=repo, capture_output=True, text=True, timeout=120)
+        staged = subprocess.run(["git", "diff", "--cached", "--name-only"], cwd=repo,
+                                capture_output=True, text=True).stdout.split()
+        return (repo / "calls.log").read_text().splitlines(), staged, r.stdout + r.stderr
+
+    def test_each_is_called_with_its_switches_and_its_file_is_in_the_commit(self, tmp_path):
+        calls, staged, said = self._run(tmp_path)
+        assert calls == [f"{name} {flags}" for name, flags in self.CALLED.items()], said
+        #: the decisions go to files git does not hold, so that one stages nothing
+        assert staged == ["morning.txt", "repoint.txt"], said
+        assert "WENT-ON" in said
+
+    @pytest.mark.parametrize("crash", sorted(CALLED))
+    def test_a_crash_is_said_and_stops_nothing(self, tmp_path, crash):
+        calls, _staged, said = self._run(tmp_path, crash)
+        assert len(calls) == 3 and "WENT-ON" in said
+        assert "pre-commit: ValueError: no such file" in said
 
 
 class TestTheRealHookRunsTheRepairs:

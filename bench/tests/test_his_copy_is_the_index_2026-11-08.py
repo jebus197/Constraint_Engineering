@@ -25,11 +25,14 @@ from `rows`.
 from __future__ import annotations
 
 import importlib.util
+import inspect
 import pathlib
 import re
 import sys
 
 import pytest
+
+from _planted_decisions import in_the_report, with_planted
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
 BUILD = REPO / "scripts/build_decisions_file_2026-11-07.py"
@@ -50,11 +53,9 @@ def mod():
 @pytest.fixture(scope="module")
 def rendered(mod):
     try:
-        mrb, rows = mod.collect()
+        mrb, rows = with_planted(mod)
     except Exception as exc:                                   # noqa: BLE001
         pytest.skip(f"the decision queue is not collectable here: {exc}")
-    if len(rows) < 2:
-        pytest.skip(f"only {len(rows)} decision(s); the split is not exercisable")
     return (rows,
             mod.render(mrb, rows, spoken=True, detail=True),
             mod.render(mrb, rows, spoken=True, detail=False))
@@ -131,14 +132,12 @@ class TestTheRepositoryCopyIsUntouched:
         Rendering a SHORTER row list is the behaviour that matters: a typed
         count cannot track it."""
         try:
-            mrb, rows = mod.collect()
+            mrb, rows = with_planted(mod)
         except Exception as exc:                               # noqa: BLE001
             pytest.skip(f"the decision queue is not collectable here: {exc}")
-        if len(rows) < 3:
-            pytest.skip("too few decisions to render a different count")
-        few = rows[:3]
+        few = rows[:2]
         out = mod.render(mrb, few, spoken=True, detail=False)
-        assert "THE 3 AT A GLANCE" in out, (
+        assert "THE 2 AT A GLANCE" in out, (
             "the heading does not follow the number of decisions rendered")
         assert f"THE {len(rows)} AT A GLANCE" not in out
 
@@ -169,11 +168,9 @@ class TestTheSpokenMorningReportStopsRepeatingTheDecisions:
     def _pair(m):
         try:
             items = m.task_items()
-            decs = m.decisions(items)[0]
+            decs = m.decisions(items)[0] + in_the_report()
         except Exception as exc:                               # noqa: BLE001
             pytest.skip(f"the decision queue is not collectable here: {exc}")
-        if len(decs) < 2:
-            pytest.skip(f"only {len(decs)} decision(s); the split is not exercisable")
         args = (decs, [], [], [], [], None, ())
         return decs, m.render_tts(*args, detail=True), m.render_tts(*args, detail=False)
 
@@ -198,13 +195,15 @@ class TestTheSpokenMorningReportStopsRepeatingTheDecisions:
         _decs, _full, idx = self._pair(mrb)
         assert "SECTION 2." in idx and "SECTION 1." in idx
 
-    def test_the_markdown_renderer_is_untouched(self, mrb):
-        """PINNED. The verbatim-region markers that
-        `test_the_report_structure_is_pinned_2026-11-03.py` balances are emitted
-        by `render_md`, which is why the split was made in the spoken renderer
-        only. If `render_md` ever grows a `detail` flag, that balance becomes
-        reachable from here and this pin should be reconsidered deliberately."""
-        src = MRB.read_text(encoding="utf-8")
-        sig = [ln for ln in src.splitlines() if ln.startswith("def render_md(")]
-        assert sig == ["def render_md(decs, outstanding, done, owed, parked, since, superseded=()) -> str:"], sig
+    def test_the_written_copy_keeps_every_decision_whole(self, mrb):
+        """The split was made in the spoken renderer only. The markers that
+        `test_the_report_structure_is_pinned_2026-11-03.py` balances are emitted by
+        `render_md`, so it has no way to leave the detail out. This read its first line
+        as text until 2026-12-24, and so refused every new argument, whatever it did."""
+        decs, _full, _idx = self._pair(mrb)
+        written = mrb.render_md(decs, [], [], [], [], None, ())
+        assert "detail" not in inspect.signature(mrb.render_md).parameters
+        for d in decs:
+            for part in (d.get("what", ""), d.get("why", ""), *(d.get("options") or [])):
+                assert part in written, f"{d['ident']}: {part[:80]}"
         assert PINNED.is_file(), "the guard this pin defers to has gone"

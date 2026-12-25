@@ -28,12 +28,9 @@ across the Wilson interval. **Every pinned figure in the instruction files has
 drifted: they say 92 boards, a mean of 1876.858696 s and a refusal rate of
 0.478261, which understates the real cost by 1.5583x.**
 
-★ WHAT THIS IS AND IS NOT. It runs the board's OWN declared file list, in
-chunks, as the VERIFICATION before a commit. It does NOT replace
-`hooks/pre-commit`: that hook still runs its monolithic board and it is what
-LANDS a commit. Chunking the hook itself changes when a live gate refuses, so
-it goes to a free panel first. What this removes is the re-running of 366 files
-to re-check a fix that touched 1 of them.
+★ WHAT THIS IS. It runs the board's OWN declared file list, in chunks. A green
+finish leaves a record of the board (`bench/board_budget.py:record_board`) that
+names the exact files it passed on.
 
 ★ THE FILE LIST IS DERIVED FROM THE HOOK, NEVER TYPED. A typed copy drifts from
 the gate the moment a guard is added, and a verification run over the wrong
@@ -42,17 +39,18 @@ population`, measured on 2026-11-26 at 33 of 351 board files = 0.094017.
 
 ★ PAUSE-AND-RESUME IS THE POINT, and it is `cy` applied to a board. On the
 first failing chunk the run STOPS and names the chunk index and the failing
-test identities. Fix, then `--resume-from <index>` re-runs from there. Chunks
-before it were green against a very slightly older tree, which is why a single
-monolithic board is still required to LAND the commit: this bounds the
-iterate-and-fix loop, it does not replace the final verification.
+test identities. Fix it, re-check it with `--only <index>`, then carry on with
+`--resume-from auto`: on from that chunk to the end, then once round the earlier
+chunks, whose passes describe the files as they were before the fix. When every
+chunk has passed on the files as they now are, the board is green. His words,
+2026-12-23: "A green board is a green board, surely?" A second full pass adds
+nothing, and none is asked for.
 
 ★ WHAT IS NOT CLAIMED. Per-process isolation resets module state, import order
 and fixture scope at every chunk boundary, so a chunked result is not identical
 to a monolithic one for an order-dependent test. **No measurement exists of how
-many of this suite's tests are order-dependent** -- that is the open question
-B292 records as owed to the panel. A chunk that passes here is evidence, not
-proof, and the monolithic board remains the arbiter.
+many of this suite's tests are order-dependent**, which is the open question
+B292 records.
 """
 from __future__ import annotations
 
@@ -68,6 +66,7 @@ REPO = pathlib.Path(__file__).resolve().parent.parent
 HOOK = REPO / "hooks" / "pre-commit"
 CHUNKED = REPO / "scripts" / "chunked_suite_2026-11-30.py"
 STATE = REPO / ".cdsfl_tmp" / "chunked_board_state.json"
+READY = REPO / "scripts" / "ready_for_a_run_2026-12-23.py"
 
 #: The board's declared population, read out of the hook. A path is counted
 #: once, in the order the hook names it, so a chunk index is stable between
@@ -93,69 +92,15 @@ def board_files() -> tuple[list[str], list[str]]:
     return exists, absent
 
 
-def vet_resume_position(start: int, files: list, chunk: int) -> tuple:
-    """(position to use, why it was lowered). THE SAME VET THE RUNNER APPLIES.
-
-    ★ THE SECOND ROUTE INTO AN UNVETTED RESUME, FOUND AND CLOSED 2026-12-08.
-    `--resume-from auto` RESOLVES the position here and then hands the runner a
-    NUMBER at `env["CDSFL_CHUNK_START"]`. The runner exempts an explicit number
-    from its own recordability downgrade BY DESIGN, because an explicit position
-    is the operator's decision. So a position THIS SCRIPT DERIVED arrived
-    looking like one the operator CHOSE, and the downgrade was bypassed on this
-    route alone. That is the same 1-of-2-routes shape the free panel found in
-    the partial-exit repair on 2026-12-07 -- `partial` closed and `red` left
-    open -- and it is closed here rather than left for a panel to find again.
-
-    NEITHER THE PREDICATE NOR THE POPULATION IS RE-DERIVED, which is the whole
-    point: the predicate is the runner's own `resume_is_recordable` and the
-    uncovered set is `suite_record.coverage_missing`, both reached through the
-    runner's own import so a fail-closed stub applies here too.
-
-    THE IMPORT IS NEUTRALISED AND THAT IS NOT COSMETIC.
-    `chunked_suite_2026-11-30.py` resolves `CDSFL_CHUNK_START` AT IMPORT TIME,
-    so importing it while that variable reads `auto` would resolve a resume as a
-    SIDE EFFECT OF AN IMPORT and print a second, contradictory `[cy]` line. The
-    variable is forced to "1" -- its own default, which resolves nothing --
-    across the import and restored afterwards in a `finally`.
-    """
-    import importlib.util
-    _saved = os.environ.get("CDSFL_CHUNK_START")
-    os.environ["CDSFL_CHUNK_START"] = "1"
-    try:
-        _spec = importlib.util.spec_from_file_location(
-            "_chunked_suite_vet", REPO / "scripts" / "chunked_suite_2026-11-30.py")
-        _mod = importlib.util.module_from_spec(_spec)
-        _spec.loader.exec_module(_mod)
-    finally:
-        if _saved is None:
-            os.environ.pop("CDSFL_CHUNK_START", None)
-        else:
-            os.environ["CDSFL_CHUNK_START"] = _saved
-    if int(start) <= 1:
-        return int(start), ""
-    _dig = _mod.current_digest()
-    if _dig is None:
-        return 1, ("the source digest cannot be determined, so no banked "
-                   "outcome can be matched to this tree")
-    _n = math.ceil(len(files) / chunk)
-    _miss, _unk, _ = _mod.coverage_missing(
-        n_chunks=_n, chunk_size=chunk,
-        population=_mod.population_digest(files), digest=_dig)
-    _ok, _why = _mod.resume_is_recordable(start=int(start), missing=_miss,
-                                          unknown=_unk)
-    return (int(start), "") if _ok else (1, _why)
-
-
 def main(argv: list | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--chunk", type=int, default=12,
                     help="test files per chunk (default 12)")
     ap.add_argument("--resume-from", default="1", metavar="N",
-                    help="1-based chunk index to start at, after fixing a "
-                         "failure, or `auto` to take it from the last failure "
-                         "of either instrument -- the chunked runner's own log "
-                         "first, then the COMMIT GATE's cost ledger, which "
-                         "records its first failing guard (default 1)")
+                    help="`auto` carries on after a fix: from where the last leg "
+                         "stopped to the end, then the earlier chunks that have "
+                         "not passed on the files as they are now. A number runs "
+                         "from that chunk to the end and nothing else (default 1)")
     ap.add_argument("--only", default="",
                     help="comma-separated chunk indices to run and nothing "
                          "else, for re-checking exactly 1 fixed chunk")
@@ -169,40 +114,15 @@ def main(argv: list | None = None) -> int:
         print("REFUSING: the hook declares 0 test files", file=sys.stderr)
         return 2
 
-    #: ★ `--resume-from auto` RESOLVES THE POSITION, added 2026-12-05 as fix 7.
-    #: The board's OWN population is passed, because a guard name indexes to a
-    #: different chunk in a different list, and this is the list about to be
-    #: chunked. Resolution happens AFTER `board_files()` for exactly that
-    #: reason -- resolving first would have had nothing to index into.
+    #: ★ `auto` IS HANDED ON, NOT WORKED OUT HERE, since 2026-12-23. This script
+    #: used to resolve it and pass the runner a NUMBER, so a position nothing but
+    #: this script had chosen arrived looking like the operator's own, and a second
+    #: check was needed here to undo that. The runner settles it, in 1 place, from
+    #: the results of the earlier legs.
     if str(a.resume_from).strip().lower() == "auto":
-        import importlib.util
-        _src = REPO / "scripts" / "cy_resume_2026-12-01.py"
-        if not _src.is_file():
-            print(f"REFUSING: --resume-from auto needs {_src}, which is absent. "
-                  f"Give an explicit chunk index instead of resuming from a "
-                  f"position nothing derived.", file=sys.stderr)
-            return 2
-        _spec = importlib.util.spec_from_file_location("_cy_resume", _src)
-        _mod = importlib.util.module_from_spec(_spec)
-        _spec.loader.exec_module(_mod)
-        _idx, _why = _mod.resume_point(files=files, chunk=a.chunk)
-        #: ★ VET WHAT WAS DERIVED BEFORE HANDING IT OVER AS A NUMBER, 2026-12-08.
-        #: See `vet_resume_position` for why this route needs its own call: the
-        #: runner cannot tell a derived position from an operator's choice once
-        #: it arrives as an integer. Vetting HERE also keeps the message below
-        #: truthful -- printing a resume position the runner then lowers would be
-        #: a declaration disagreeing with a behaviour, which this project
-        #: already records as a defect in this very file's seam.
-        _vetted, _vwhy = vet_resume_position(_idx, files, a.chunk)
-        if _vetted != _idx:
-            print(f"[cy] resume DISCARDED -> chunk {_vetted}: {_vwhy}",
-                  file=sys.stderr)
-            _idx, _why = _vetted, ("the derived position could not yield a "
-                                   "recordable sweep: " + _vwhy)
-        #: NEVER SILENT: a fallback to 1 is a FULL re-run and says so, because a
-        #: full run reported as a resume is the silent-wrong-answer class.
-        print(f"[cy] --resume-from auto -> chunk {_idx}  ({_why})", file=sys.stderr)
-        a.resume_from = _idx
+        a.resume_from = "auto"
+        print("[cy] --resume-from auto -> the runner carries on from where the last "
+              "leg stopped, then goes round to the earlier chunks", file=sys.stderr)
     else:
         try:
             a.resume_from = int(str(a.resume_from).strip())
@@ -219,7 +139,7 @@ def main(argv: list | None = None) -> int:
           f"{len(files)} file(s)"
           + (f"  ({len(absent)} declared but ABSENT: {absent[:3]})" if absent else ""))
     print(f"  {n_chunks} chunk(s) of up to {a.chunk}")
-    if a.resume_from > 1:
+    if a.resume_from != "auto" and a.resume_from > 1:
         print(f"  RESUMING AT CHUNK {a.resume_from}: chunks 1 to "
               f"{a.resume_from - 1} are NOT re-run and this run speaks only for "
               f"{a.resume_from} onwards")
@@ -230,6 +150,14 @@ def main(argv: list | None = None) -> int:
             part = files[i * a.chunk:(i + 1) * a.chunk]
             print(f"  chunk {i+1:3d}: {len(part)} file(s)  {part[0]} ...")
         return 0
+
+    #: ★ IN ORDER BEFORE THE 1ST CHUNK, as `hooks/pre-commit` does it for the board
+    #: that a commit starts. Not for `--only`, which re-checks 1 repaired chunk.
+    if not a.only and subprocess.run([sys.executable, str(READY)],
+                                     cwd=str(REPO), env=dict(os.environ)).returncode:
+        print("REFUSING: the lines above name what has to be put right first. "
+              "No test has run.", file=sys.stderr)
+        return 2
 
     STATE.parent.mkdir(parents=True, exist_ok=True)
     listfile = STATE.parent / "chunked_board_files.txt"
@@ -249,10 +177,8 @@ def main(argv: list | None = None) -> int:
           f"list, stopping on the first failing chunk\n", flush=True)
     r = subprocess.run([sys.executable, str(CHUNKED)], cwd=str(REPO), env=env)
     if r.returncode == 0:
-        print(f"\n★ every chunk from {a.resume_from} to {n_chunks} passed. "
-              f"A monolithic board is still required to LAND the commit, "
-              f"because chunk boundaries reset import order and no measurement "
-              f"of order-dependence exists.")
+        print(f"\n★ THE BOARD IS GREEN: all {n_chunks} chunk(s) have passed on the "
+              f"files as they are now.")
     elif r.returncode == 2:
         #: ★ EXIT 2 IS A REFUSAL TO START, NOT A CHUNK FAILURE, and reporting it
         #: as one sends the reader hunting for a broken test that does not
@@ -265,10 +191,10 @@ def main(argv: list | None = None) -> int:
               f"remedy is a SMALLER --chunk rather than a raised ceiling.",
               file=sys.stderr)
     else:
-        print(f"\n★ a chunk failed (exit {r.returncode}). Fix it, then re-run "
-              f"ONLY that chunk with --only <index>, or resume the rest with "
-              f"--resume-from <index>. Do NOT re-run the whole board to "
-              f"re-check 1 fix.", file=sys.stderr)
+        print(f"\n★ NOT GREEN YET (exit {r.returncode}). Either a chunk failed or "
+              f"some have not passed on the files as they are now; the lines above "
+              f"say which. Fix a failure, re-check it alone with --only <index>, "
+              f"then carry on with --resume-from auto.", file=sys.stderr)
     return r.returncode
 
 

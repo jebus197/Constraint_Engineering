@@ -32,8 +32,11 @@ absent value is visible and a mislabelled one is not.
 from __future__ import annotations
 
 import ast
+import hashlib
 import importlib.util
+import json
 import pathlib
+import subprocess
 import sys
 import types
 
@@ -138,14 +141,18 @@ def test_an_empty_target_says_so_rather_than_omitting_the_key(describe, tmp_path
     assert "test_article" in out["why_absent"]
 
 
-def test_the_checkpoint_actually_writes_it():
-    """AN ADDITION NOTHING REACHES IS NOT ADDITIVE."""
-    src = RUNNER.read_text(encoding="utf-8")
-    assert '"pre_run_target": pre_run_target_description(' in src, (
-        "the checkpoint does not write pre_run_target, so the field he ruled "
-        "on reaches no archived run")
-    # and it must be inside the serialised dict, not somewhere harmless
-    i = src.index('"pre_run_target": pre_run_target_description(')
-    head = src[:i]
-    assert head.rfind("_ckpt_data = json.dumps({") > head.rfind("def "), (
-        "the write is not inside the checkpoint's own json.dumps call")
+def test_the_checkpoint_actually_writes_it(tmp_path):
+    """AN ADDITION NOTHING REACHES IS NOT ADDITIVE. So 1 round is played with canned answers,
+    by the driver of the rehearsal of a carried-on run, and the state that it leaves is read."""
+    spec = importlib.util.spec_from_file_location(
+        "rehearsal", REPO / "bench/tests/test_a_simulated_run_can_be_resumed_2026-11-08.py")
+    rehearsal = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(rehearsal)
+    driver, run = tmp_path / "driver.py", tmp_path / "run"
+    driver.write_text(rehearsal.PLAYS)
+    played = subprocess.run([sys.executable, "-B", str(driver), str(REPO), str(run), "agree"],
+                            capture_output=True, text=True, timeout=300)
+    assert played.returncode == 0, (played.stdout + played.stderr)[-3000:]
+    wrote = json.loads((run / "runner_state.json").read_text())["pre_run_target"]
+    target = (REPO / wrote["path"]).read_bytes()
+    assert (wrote["bytes"], wrote["sha256"]) == (len(target), hashlib.sha256(target).hexdigest())

@@ -32,10 +32,15 @@ from __future__ import annotations
 import importlib.util
 import json
 import os
+import re
 import sys
 from pathlib import Path
 
 import pytest
+
+import _planted_decisions as planted
+
+either_list = planted.either_list      # a fixture: the real task list, then a made-up one
 
 REPO = Path(__file__).resolve().parents[2]
 if not (REPO / "bench").is_dir():
@@ -48,13 +53,18 @@ HARVEST = "python3 scripts/harvest_tickets_2026-10-17.py --sources task_list"
 
 
 @pytest.fixture(scope="module")
-def live_idents() -> list[str]:
+def mrb():
     spec = importlib.util.spec_from_file_location(
         "mrb", REPO / "scripts" / "morning_report_build_2026-10-12.py")
     m = importlib.util.module_from_spec(spec)
     sys.modules["mrb"] = m
     spec.loader.exec_module(m)
-    return [it["ident"] for it in m.task_items()]
+    return m
+
+
+@pytest.fixture(scope="module")
+def live_idents(mrb) -> list[str]:
+    return [it["ident"] for it in mrb.task_items()]
 
 
 @pytest.fixture(scope="module")
@@ -78,11 +88,20 @@ def ticketed() -> dict[str, str]:
 
 
 class TestTheInvariant:
-    def test_there_is_a_population_to_be_green_over(self, live_idents):
-        """A ratchet over 0 items is vacuous on its first run."""
-        assert len(live_idents) >= 10, (
-            f"only {len(live_idents)} live entries; this guard would be nearly "
-            "vacuous. Check that task_items() still reads the list.")
+    def test_there_is_a_population_to_be_green_over(self, mrb, either_list):
+        """A reader that no longer reads would leave the 3 tests below green over nothing.
+
+        ★ NOT A NUMBER SINCE 2026-12-24. It wanted 10 live entries, and a finished list has
+        none. What it wants now is every entry whose marker is not closed, by a second
+        reading of the markers, so 1 entry left out is caught as well.
+        """
+        either_list.read_by(mrb)
+        marked = {c for c, state in re.findall(
+            r"^<!--\s*task:\s*(\S+)\s*\|\s*state:\s*(\w+)",
+            either_list.path.read_text(encoding="utf-8"), re.M)
+            if state not in ("DONE", "WITHDRAWN")}
+        assert {it["ident"] for it in mrb.task_items()} == marked
+        either_list.must_show(marked, "entry that is still live")
 
     def test_every_live_entry_has_a_ticket(self, live_idents, ticketed):
         missing = sorted(i for i in live_idents if i not in ticketed)

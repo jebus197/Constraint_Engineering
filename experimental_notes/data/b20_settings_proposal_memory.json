@@ -1,0 +1,41 @@
+{
+  "_status": "A PROPOSAL, 2026-12-24, made from the 2 reviewers' own, which are kept below bench/logs/joint_the_repairs_since_the_last_review_2026-12-24/sandbox_harvest/, in a folder that is not in the repository. NOTHING IS CHOSEN: the target is agreed with the founder first. To use it, copy it to experimental_notes/data/b20_run_settings.json, the only file the start script reads, and commit the copy: the start script refuses to start while any file outside bench/logs is uncommitted.",
+  "_why_this_target_first": "8 earlier stand-in runs on this file exist to compare with: 6 converged, after 4 to 7 rounds, and 2 were halted by the alarm. It has 489 lines, bench/runner_core.py more than 2100.",
+  "test_article": "bench/dm/_memory.py",
+  "context_files": [],
+  "models": [
+    "CC2",
+    "ChatGPT",
+    "Codex",
+    "DeepSeek",
+    "Fable",
+    "Gemini"
+  ],
+  "_seats": "6, as in the earlier runs on this file.",
+  "experiment_name": "b20_memory",
+  "test_cmd": "python3 -m pytest bench/tests/test_dynamic_management.py::TestImmuneMemory bench/tests/test_immune_memory_consumption.py bench/tests/test_drift_detector_is_wired_2026-09-17.py::TestItActuallyDetects bench/tests/test_immune_memory_evaluation.py -q --tb=line --deselect bench/tests/test_immune_memory_evaluation.py::TestCounterfactual",
+  "_check_on_a_repair": "The commands of both reviewers as 1. MEASURED 2026-12-24 in a copy made like the one a run works in: it passes before any repair (51 passed, 27 skipped, 13.4 s of the 120 s it may take) and it noticed 11 of 14 small faults put into the target on purpose (Wilson 95 per cent 0.5241 to 0.9243, experimental_notes/evidence/repair_checks_2026-12-24/). Left out by name: 9 tests of TestCounterfactual, which read the old run records, and the copy does not hold those.",
+  "topology": "star",
+  "pattern": "four_layer",
+  "max_rounds": 6,
+  "extension_cap": 6,
+  "wall_clock_cap_s": 10800,
+  "earliest_stop_round": 2,
+  "domain": "software",
+  "rho_threshold": 0.25,
+  "rho_rolling_window": 3,
+  "consecutive_rounds_required": 2,
+  "sk_enabled": true,
+  "sk_s_floor": 0.0,
+  "burst_mode": "auto",
+  "hil_interaction": {
+    "onboarding_first_skipping_installed": "Read resources/ONBOARDING.md first. Skip installing any tool that is already on this machine.",
+    "purpose_of_the_experiment": "To see whether a second program can watch a run, notice when it stops for a person, and write down what it would do next and why, without doing it.",
+    "same_register_he_uses_now": "Plain English, the way George and the assistant talk now, with no unexplained shorthand."
+  },
+  "_rounds": "6, and no more (extension_cap 6). The reviewers gave both 4 and 6. Of the 25 earlier stand-in runs, cut to 6 rounds, 14 converge, 5 are halted by the alarm and 6 use up their rounds; cut to 4 it is 8, 5 and 12 (experimental_notes/evidence/archive_counts_2026-12-24/, part ends). None of them would have paused for a stall, with 4 rounds or with 6. After a pause, 6 leaves rounds to carry on into.",
+  "_time_limit": "10800 s. It is read only when a round starts: the 6th round would have started in all 8 earlier runs that had one. A leg then takes about 4.2 hours at the longest seen: the limit and the slowest earlier round, 4327 s. A seat may take 5400 s over 1 call, so the limit, 1 more round and the close can come to about 6 hours, and to more if a round asks a seat twice. The outer watch allows 9 hours. The clock starts again in every carried-on leg.",
+  "_splitting": "burst_mode auto, by the founder's ruling of 2026-10-06. Asked today, the planner splits neither target. Both reviewers would write off, because a split run that is carried on has never been tried.",
+  "_gate": "gamma_alt_threshold and gamma_alt_earliest_round are not set, so the runner's own apply: 0.41, by the founder's ruling of 2026-10-27, and round 3.",
+  "_what_counts_as_success": "The run ends or pauses by itself, the report of a run that has ended holds every round and is sealed, and the report and the watching program's log name the same end. These ends are possible. (1) It converges: logged as DONE. (2) It pauses for a person: logged as RESUME, nothing more is done, and a person carries it on by starting it again with the name of its folder. Until it has been carried on to its end, a paused run has only a part report, <experiment_name>_hil_rNN.json, which is not sealed. (3) It ends without converging: ROUNDS_USED_UP, WALL_CLOCK_CAP, or HALTED_IRREDUCIBLE_QUEUE_ALARM when more than 2 critical findings have no test that can judge them. (4) all_models_failed: no seat answered, as when the allowance is used up; the round in which that happened is not in the report, and the run can be carried on like a paused run. Ends 3 and 4 are logged as HOLD with the reason beside it, which is no fault by itself. If only some seats fall silent the run goes on, and needs more quiet rounds to converge. With 2 or fewer of the 6 answering it needs 9 quiet rounds or more, which a run of 6 does not have: unless seats come back it cannot converge. The reason for the end and the list of pauses (stop_reason, hil_paused_at) are not covered by the seal. If nothing paused, the run is no test of the pause."
+}

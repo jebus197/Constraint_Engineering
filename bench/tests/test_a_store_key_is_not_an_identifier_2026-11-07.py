@@ -41,6 +41,10 @@ import sys
 
 import pytest
 
+import _planted_decisions as planted
+
+either_list = planted.either_list      # a fixture: the real task list, then a made-up one
+
 REPO = pathlib.Path(__file__).resolve().parents[2]
 BUILD = REPO / "scripts" / "morning_report_build_2026-10-12.py"
 SURFACES = REPO / "scripts" / "do_the_two_decision_surfaces_agree_2026-11-01.py"
@@ -224,9 +228,12 @@ class TestTheRejectedDesignStaysRejected:
         #: would mean the queue stopped being derived at all, and a blow-up
         #: past 40, which would mean the classifier readmitted entries he has
         #: already ruled -- the defect this file's own first test guards.
-        assert 1 <= n <= 40, (
-            f"the queue is {n}, outside the bounds [1, 40]. 0 means the queue "
-            f"is no longer derived; above 40 means entries he has already "
+        #: ★ NO LOWER BOUND SINCE 2026-12-23: he owed 0 that day, which is a right
+        #: answer. A queue that is no longer derived RAISES, and the reader of the
+        #: report is shown to read on a fixed one, in
+        #: `test_the_two_decision_surfaces_cannot_diverge_2026-11-01.py`.
+        assert n <= 40, (
+            f"the queue is {n}, above 40, which means entries he has already "
             f"ruled have been readmitted. It was 8 on 2026-11-10, 7 earlier "
             f"that day, 10 late on "
             f"2026-11-09, 12 earlier that "
@@ -235,8 +242,17 @@ class TestTheRejectedDesignStaysRejected:
             f"re-run the producer and update this pin WITH its reason.")
 
 
+def _corrected(tmp: pathlib.Path) -> dict[str, tuple[str, str]]:
+    """{entry: (what the old spelling made of it, what it is)}, where the 2 differ."""
+    prod, now = _load(PRODUCER, "prod_keyguard"), _load(BUILD, "mrb_now")
+    items = now.task_items()
+    old = prod.classify(prod._pre_fix_module(tmp), items, prefixed=True)
+    new = prod.classify(now, items, prefixed=False)
+    return {i: (old[i], new[i]) for i in new if old[i] != new[i]}
+
+
 class TestTheProducerAnswersHisQuestion:
-    def test_the_producer_exits_zero_and_its_gate_holds(self):
+    def test_the_producer_exits_zero_and_its_gate_holds(self, tmp_path):
         r = subprocess.run([sys.executable, str(PRODUCER)],
                            capture_output=True, text=True, cwd=REPO)
         #: ★ 0 OR 1, AND THE REASON IS A DESIGN POINT ALREADY RAISED WITH HIM
@@ -286,20 +302,26 @@ class TestTheProducerAnswersHisQuestion:
         #: queue. That is the property, and it is what the prefixed-key defect
         #: broke.
         assert 0 <= _new <= _tot, f"delivered {_new} of a backlog of {_tot}"
-        assert 1 <= _tot <= 40, f"the backlog is {_tot}, outside [1, 40]"
+        assert _tot <= 40, f"the backlog is {_tot}, above 40"
         assert f"NOT REPEATS: 0 of {_tot}" in out, (
             f"a live decision now carries a ruling that still settles it, so "
             f"it should have left the queue:\n{out[-1500:]}")
         #: ★ THE PROPERTY, NOT THE ENTRY. This named B20, and B20 was DEFERRED
         #: on his ruling of 2026-11-09, so the live-again entry became B13 and
         #: the assertion failed for a reason that had nothing to do with the
-        #: mechanism. What must be reproduced is that the REPEAT -> LIVE-AGAIN
-        #: correction still happens at all; which entry carries it is a fact
-        #: about tonight's queue and will move again.
-        assert "REPEAT -> LIVE-AGAIN" in out, (
-            "the correction of yesterday's figure must be reproduced, not "
-            "asserted -- no entry is reported as live-again, so the "
-            "reclassification is no longer happening")
+        #: mechanism. Which entry is corrected is a fact about tonight's queue.
+        #: ★ AND A FINISHED QUEUE CORRECTS NONE, 2026-12-24. So the printed ones are
+        #: compared with a count of our own, and the correction itself is shown on a
+        #: made-up entry, in the test below.
+        assert out.count(": REPEAT -> LIVE-AGAIN") == len(_corrected(tmp_path)), (
+            "the correction of yesterday's figure must be reproduced, not asserted")
+
+    def test_the_old_spelling_hides_an_entry_that_asks_again(self, either_list, tmp_path):
+        """He ruled on B9001 and put off B9006, and each has asked something since."""
+        moved = _corrected(tmp_path)
+        assert set(moved.values()) <= {("REPEAT", "LIVE-AGAIN")}, moved
+        assert not either_list.made_up or sorted(moved) == ["B9001", "B9006"], moved
+        either_list.must_show(moved, "entry that asks again after his ruling")
 
     def test_the_producer_answers_help_for_free(self):
         r = subprocess.run([sys.executable, str(PRODUCER), "--help"],
@@ -307,7 +329,7 @@ class TestTheProducerAnswersHisQuestion:
         assert r.returncode == 0
         assert "NOT NEW:" not in r.stdout, "--help ran the measurement"
 
-    def test_yesterdays_producer_no_longer_passes_a_store_key(self):
+    def test_yesterdays_producer_no_longer_passes_a_store_key(self, either_list):
         """EXECUTING check, not a text check: the corrected caller must run."""
         src = YESTERDAY.read_text(encoding="utf-8")
         assert 'ruling_is_spent(f"task:' not in src, (
@@ -377,9 +399,6 @@ class TestTheProducerAnswersHisQuestion:
         #: the second time. The invariant available HERE is the
         #: reclassification itself.
         _mis = sum(v for k, v in _part.items() if k == "LIVE-AGAIN")
-        assert _mis >= 1, (
-            f"0 entries are reclassified by the correct spelling, so the "
-            f"correction this file guards is no longer happening: {_part}")
         _tot = sum(int(v) for v in _part.values())
         #: ★ 26 -> 25, AND THIS PIN HAS NOW EARNED ITS KEEP. Closing B103
         #: moved the TOTAL while leaving `'REPEAT': 10` exactly where it was,
@@ -410,9 +429,9 @@ class TestTheProducerAnswersHisQuestion:
         #: is running: the wrong-tool failure this file exists to catch,
         #: attempted inside it for the THIRD time. The denominator stays
         #: unpinned rather than pinned to a wording.
-        assert _tot >= 1, (
-            f"the partition is empty: {_part}. The repeat COUNT cannot be read "
-            f"without a denominator at all -- 10 of 41 was the miscount this "
-            f"test exists to catch, and 5 of 17 is a legitimately smaller "
-            f"queue -- so an empty partition means the producer classified "
-            f"nothing and the comparison below is vacuous.")
+        #: ★ THE WHOLE PARTITION, ON THE MADE-UP LIST, 2026-12-24. The 2 floors wanted a
+        #: live entry, and 1 that asks again, of a list that is meant to run out of both.
+        if either_list.made_up:
+            assert _part == {"LIVE-AGAIN": 2, "REAL": 3, "REPEAT": 1}
+        either_list.must_show(_tot, "live entry")
+        either_list.must_show(_mis, "entry that asks again after his ruling")

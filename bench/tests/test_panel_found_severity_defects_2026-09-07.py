@@ -93,14 +93,30 @@ def test_the_stamp_reaches_all_three_registration_paths():
 # cc2 — an unproven severity could still buy a closure
 # --------------------------------------------------------------------------
 
-def test_the_reasoned_withdrawal_door_is_closed_to_an_unproven_severity():
+def test_the_reasoned_withdrawal_door_is_closed_to_an_unproven_severity(monkeypatch):
     """The one door where a finding is retired on MODEL PROSE alone, with no tool
-    run, gated only by the severity float sitting below the critical threshold."""
-    src = (REPO / "bench" / "reference_runner_v3.py").read_text()
-    i = src.index("# (b) reasoned withdrawal")
-    window = src[i:i + 2000]
-    assert "or not severity_is_proven(e)" in window, (
-        "an unproven severity can again buy a retirement on prose alone")
+    run, gated only by the severity float sitting below the critical threshold. The same
+    reply closes the finding whose arithmetic was reproduced, so it is the proof that
+    decides."""
+    import types
+    monkeypatch.setattr(R, "_declared_models",
+                        lambda *a: [types.SimpleNamespace(label="SIM-A")])
+    monkeypatch.setattr(R, "dispatch_to_model", lambda *a, **k: (
+        "WITHDRAW C0001: this is intended behaviour, not a defect\n", 0.0))
+    proof = {"status": "PASS", "model_rk": 0.4, "recomputed_rk": 0.4, "delta": 0.0,
+             "round": 1}
+    ended = {}
+    for arithmetic, extra in (("missing", {}), ("reproduced", {"severity_proof": proof})):
+        reg = R.FindingRegistry()
+        reg.entries["C0001"] = {"canonical_id": "C0001", "source_model": "X",
+                                "status": "OPEN",
+                                "severity": R.CRITICAL_SEVERITY_THRESHOLD - 0.05, **extra}
+        R._post_convergence_sweep(reg, {}, types.SimpleNamespace(
+            post_convergence_sweep_rounds=1, test_article="bench/reference_runner_v3.py"),
+            round_idx=5, repo_root=REPO)
+        ended[arithmetic] = reg.entries["C0001"]["status"]
+    assert ended == {"missing": "OPEN", "reproduced": "REFUTED"}, (
+        "an unproven severity can again buy a retirement on prose alone", ended)
 
 
 # --------------------------------------------------------------------------

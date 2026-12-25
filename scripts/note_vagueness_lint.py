@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import pathlib
 import ast
+import functools
 import re
 import subprocess
 import re as _re
@@ -438,6 +439,44 @@ _RECOMMENDS = re.compile(
     re.I | re.M)
 _THE_3_STANDARDS = re.compile(r"additive|composab|simplest sufficient", re.I)
 
+#: RULE 36 -- AN INVOCATION OF THE HIL-CONSEQUENCE CLAUSE CARRIES ITS CONSEQUENCE
+#: AND ITS INVARIANT. His proposal of 2026-11-13, adopted as merged 2026-12-12.
+#:
+#: WHY THIS IS THE WIRING AND NOT A 2nd RESTATEMENT. The clause is a
+#: SCOPE-CORRECTION to `simplicity-default`: a change is sufficient only if it
+#: reaches the consequence the defect has for the human in the loop. Adopted
+#: with 2 obligations on every invocation -- name the consequence, and ship a
+#: runnable invariant -- and clause 2 is `additive-standard`'s symmetric form
+#: applied to this clause. A standard about consequence with nothing checking it
+#: would be the project's 12th unwired addition, which is the exact objection the
+#: `fable` seat raised and the reason the clause was adoptable at all.
+#:
+#: IT RIDES RULE 33's SCOPE DELIBERATELY. Rule 32 measured that an unscoped
+#: identifier rule fires on 412 of 1,187 notes, so this one is confined to
+#: delivered documents by the same `rule_32_applies` predicate and to the same
+#: decisions section Rule 33 already locates. Widening the surface is a separate
+#: decision with its own measurement.
+_HIL_CLAUSE = re.compile(
+    r"real[\s-]world applicab|hil[\s-]consequence|consequence for the (?:hil|human)"
+    r"|human[\s-]in[\s-]the[\s-]loop consequence",
+    re.I)
+#: THE CONSEQUENCE MUST BE NAMED AS A DIRECTION AT A SURFACE. The 3 levels of the
+#: adopted ordering, plus the directional words a real naming uses. Asserting
+#: that a consequence exists is not naming one, which is the whole point of
+#: clause 1 -- so a bare "this has a consequence for him" does NOT satisfy it.
+_CONSEQUENCE_NAMED = re.compile(
+    r"silent(?:ly)? omi|silent(?:ly)? (?:drop|dropp)|over[\s-]report|under[\s-]report"
+    r"|cosmetic|invisible to (?:him|the human|the hil)|never (?:shown|told)"
+    r"|not (?:shown|surfaced|named) to (?:him|the human)",
+    re.I)
+#: AND A RUNNABLE INVARIANT IS A NAMED ARTEFACT, NOT A PROMISE. A test file, a
+#: producer script, or an explicit executable check. `a substring is not a call`
+#: applies: the word "test" alone is not an artefact, so a PATH is required.
+_RUNNABLE_INVARIANT = re.compile(
+    r"bench/tests/test_[A-Za-z0-9_\-]+\.py|scripts/[A-Za-z0-9_\-]+\.py"
+    r"|hooks/[A-Za-z0-9_\-]+(?:\.py)?",
+    re.I)
+
 
 def note_first_seen(path: pathlib.Path) -> str | None:
     """The date a note ENTERED the repository, or None when it cannot be dated.
@@ -758,6 +797,53 @@ def decisions_without_recommendations(path, text: str) -> list:
     return out
 
 
+def hil_consequence_invocations_carry_their_invariant(path, text: str) -> list:
+    """Rule 36: invoking the HIL-consequence clause owes a consequence and an invariant.
+
+    THE CLAUSE, adopted 2026-12-12 as a scope-correction to `simplicity-default`:
+    a change is SUFFICIENT only if it reaches the consequence the defect actually
+    has for the human in the loop. It binds only where such a consequence exists,
+    and an invocation must (1) NAME the consequence -- which error direction is
+    invisible, at which surface -- and (2) SHIP A RUNNABLE INVARIANT, a named test
+    or executable check that fails if the consequence returns.
+
+    BOTH HALVES ARE COUNTED RATHER THAN HOPED FOR, which is the lesson Rule 33
+    carries from the file he rejected on 2026-10-29: a standard that is cited
+    without being satisfied reads exactly like one that is satisfied.
+
+    SCOPED to delivered documents and to Rule 33's decisions section, because an
+    unscoped identifier rule was measured firing on 412 of 1,187 notes.
+    """
+    if not rule_32_applies(pathlib.Path(_LOGICAL_PATH or path)):
+        return []
+    hits = list(_DECISION_SECTION.finditer(text))
+    if not hits:
+        return []
+    section = text[hits[-1].end():]
+    nxt = re.search(r"^(?:#+\s*)?(?:PART\s+\d+)[.:]", section, re.M)
+    if nxt:
+        section = section[:nxt.start()]
+    if not _HIL_CLAUSE.search(section):
+        return []                      # the clause is silent where it is not invoked
+    out = []
+    if not _CONSEQUENCE_NAMED.search(section):
+        out.append((0, "HIL-CONSEQUENCE CLAUSE INVOKED WITHOUT NAMING THE "
+                    "CONSEQUENCE (Rule 36)",
+                    "consequence",
+                    "say which error direction is invisible, at which surface, to "
+                    "whom -- silent omission, visible over-report or cosmetic; "
+                    "asserting that a consequence exists is not naming one"))
+    if not _RUNNABLE_INVARIANT.search(section):
+        out.append((0, "HIL-CONSEQUENCE CLAUSE INVOKED WITH NO RUNNABLE INVARIANT "
+                    "(Rule 36)",
+                    "invariant",
+                    "name a test file or executable check that fails if the "
+                    "consequence returns; without it the clause is the project's "
+                    "12th unwired addition, which is the objection it was adopted "
+                    "to answer"))
+    return out
+
+
 #: ★ OUT-OF-BAND EXEMPTION, ADDED 2026-11-08 ON HIS RULING FOR B96. He accepted
 #: that genuinely quoted material be exempt in the SPOKEN copy as it already is
 #: in the written one, and then ruled for the version that honours both rules
@@ -844,6 +930,13 @@ def partition(path, extra_exempt_spans=None) -> tuple[list, list]:
     #: them is a fault of the document, not of a quoted passage inside it.
     for r33 in decisions_without_recommendations(path, text):
         counted.insert(0, r33)
+
+    #: RULE 36 (2026-12-12) IS WHOLE-DOCUMENT FOR THE SAME REASON AS RULE 33, and
+    #: rides its scope and its section finder rather than defining a second
+    #: population -- 2 readers of one section that disagree on where it starts
+    #: report 2 different documents.
+    for r36 in hil_consequence_invocations_carry_their_invariant(path, text):
+        counted.insert(0, r36)
 
     fs = future_stamp(path)
     if fs is not None:
@@ -1380,6 +1473,7 @@ def verbatim_spans(text: str) -> list:
     return spans
 
 
+@functools.lru_cache(maxsize=2)          # the whole note is asked for again at every term
 def _collapse_ws(s: str) -> tuple:
     """(collapsed, index_map) with every whitespace run reduced to 1 space.
 

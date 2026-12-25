@@ -60,11 +60,11 @@ INTERRUPTED_UNDER_SECONDS = 120
 COSTS = {"narrow (4 files, 88 tests)": 122.64, "wide (16 files, 2255 tests)": 1044.15}
 
 
-def _cli(doc: str) -> None:
+def _cli(doc: str, argv: list[str]) -> None:
     import argparse                                        # noqa: PLC0415
     argparse.ArgumentParser(
         description=doc.strip().split("\n")[0],
-        formatter_class=argparse.RawDescriptionHelpFormatter).parse_args()
+        formatter_class=argparse.RawDescriptionHelpFormatter).parse_args(argv)
 
 
 def break_even(cost_s: float, board_s: float, refusal_rate: float) -> float:
@@ -107,9 +107,7 @@ def membership_is_recoverable(manifests: list[dict]) -> bool:
 
 def main(argv: list[str] | None = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
-    if "--help" in argv or "-h" in argv:
-        _cli(__doc__ or "")
-        return 0
+    _cli(__doc__ or "", argv)
 
     import numpy as np                                     # noqa: PLC0415
     import sympy as sp                                     # noqa: PLC0415

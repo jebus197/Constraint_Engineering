@@ -128,11 +128,34 @@ def _load(name: str, rel: str):
     return m
 
 
-def first_seen(ident: str) -> str:
-    """The date `ident` first appeared in the task list, from git, not prose."""
+def first_seen(needle: str, pad: bool = True) -> str:
+    """The date `needle` first appeared in the task list, from git, not prose.
+
+    ★ GENERALISED 2026-12-11 for B160, the figure the turn hook prints. It took
+    an ENTRY IDENTIFIER only and appended a trailing space, which is right for a
+    code like `B94 ` and wrong for anything else: a SENTENCE needs to be matched
+    as written. `pad=False` asks for the literal.
+
+    THE CALLER IS UNCHANGED AND STILL CORRECT. `first_seen(e.ident)` at the call
+    site below keeps the padded behaviour by default, so this is a widening and
+    not a change -- the additive standard's own test.
+
+    ★ WHAT THIS IS *NOT* USED FOR YET, AND THE REASON IS A REFUTATION I ACCEPT.
+    B160's proposal was to re-point `_later` in
+    `scripts/how_many_decisions_actually_need_him_2026-11-01.py` at the date a
+    live ASK first appeared, instead of at any date anywhere in the body. The
+    DATING half reproduces exactly -- 18 of 18 live asking sentences are
+    dateable, 0 undateable. The adversarial pass refuted the half that matters:
+    nothing has measured whether the SET of sentences this would date is the set
+    that actually asks him something, and the 1 entry the re-point flips is B94,
+    whose later date sits inside "HIS QUESTION ANSWERED 2026-11-09" -- an ANSWER
+    being read as a fresh ask. Re-pointing a predicate at an unvalidated ask-set
+    would build on sand, so it is NOT done here and the ask-set validation is
+    recorded as its own item.
+    """
     p = subprocess.run(
-        ["git", "log", "--reverse", "-S", f"{ident} ", "--format=%ad",
-         "--date=short", "--", str(LIST.relative_to(REPO))],
+        ["git", "log", "--reverse", "-S", f"{needle} " if pad else needle,
+         "--format=%ad", "--date=short", "--", str(LIST.relative_to(REPO))],
         capture_output=True, text=True, cwd=str(REPO))
     out = (p.stdout or "").strip().splitlines()
     return out[0] if out else ""
@@ -154,7 +177,8 @@ def main() -> int:
     hook = _load("_hook", "hooks/work_not_narrate.py")
     bodies = clf.bodies()
 
-    opens = [e for e in tlm.parse_entries(LIST) if (e.state or "").upper() == "OPEN"]
+    #: the list every reader is given, as `clf.bodies()` has it; `LIST` is for its history
+    opens = [e for e in tlm.parse_entries(tlm.LIST) if (e.state or "").upper() == "OPEN"]
     n = len(opens)
     print("=" * 78)
     print(f"THE OPEN QUEUE ON {subprocess.run(['date','-u','+%Y-%m-%dT%H:%M:%SZ'], capture_output=True, text=True).stdout.strip()}")

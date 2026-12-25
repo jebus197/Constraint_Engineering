@@ -203,12 +203,23 @@ def test_no_authored_detail_survives_its_entry_closing(detail):
 def test_the_generator_collects_without_a_garbage_identifier():
     gen = _load("gen_guard", "scripts/build_decisions_file_2026-11-07.py")
     _mod, rows = gen.collect()
-    assert rows, "0 decisions collected, so a pass here would be a false pass"
     idents = [(r.get("ident") or "") for r in rows]
     bad = [i for i in idents if not re.fullmatch(r"B\d{1,4}", i)]
     assert not bad, (
         f"the generator collected {bad} as identifiers; `derived()` parses the "
         f"ident out of the rendered heading, so a malformed title lands here")
+
+
+def test_the_identifier_is_read_out_of_the_heading():
+    """THE SAME QUESTION ON A FIXED REPORT, 2026-12-23. The test above asks it of the
+    live queue, and he owed 0 decisions that day, so there it can pass on nothing."""
+    agree = _load("agree_guard", "scripts/do_the_two_decision_surfaces_agree_2026-11-01.py")
+    report = ("## 1. Decisions that need you\n\n### 1. B9001. A planted decision\n\n"
+              "text\n\n### 2. **WHAT IS OWED:** a title without a code\n\ntext\n\n"
+              "## 2. Work done this session\n")
+    idents = [i for i, _h in agree.decisions_in(report, {})]
+    assert idents == ["B9001", "**WHAT"]
+    assert [i for i in idents if not re.fullmatch(r"B\d{1,4}", i)] == ["**WHAT"]
 
 
 def test_b175_reaches_the_decisions_file(detail):

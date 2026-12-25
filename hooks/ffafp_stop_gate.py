@@ -29,11 +29,19 @@ Code sets `stop_hook_active` after one refusal and this exits 0 immediately, so
 the gate interrupts at most ONE stop per turn. On the bounce the model either
 produces the owed trace or states in one line why none is owed, then stops.
 
-FOLLOW and FIND are NOT gated: their false positives (investigate on turn N,
-edit on N+1) are legitimate practice, and blocking on them is how a gate gets
-parked. Wolfram is NOT gated either: the founder's 2026-09-17 ruling says a
-Wolfram call that cannot run is not a blocker, so Wolfram stays on the REPORT
-side (see the window line in ffafp_audit.render).
+ALL 5 STEPS ARE GATED, AND THIS PARAGRAPH SAID THE OPPOSITE UNTIL 2026-12-12.
+It read "FOLLOW and FIND are NOT gated", which was true of the ORIGINAL
+`GATED = ("ANALYSE", "P-PASS")` and has been FALSE since his ruling of
+2026-10-24 widened it to all 5 -- see the `GATED` constant below, which carries
+the ruling and the reason. The exclusion existed for a real false positive,
+"investigate on turn N, edit on N+1", and that is addressed by `WINDOW_TURNS`
+rather than by the exclusion. Found while repairing F10, where the live FOLLOW
+gate is exactly what the defect bypassed; a reader trusting this sentence would
+have concluded the sentinel could not matter.
+
+Wolfram is NOT gated: the founder's 2026-09-17 ruling says a Wolfram call that
+cannot run is not a blocker, so Wolfram stays on the REPORT side (see the window
+line in ffafp_audit.render).
 
 A BROKEN GATE FAILS OPEN AND SAYS SO. The trace detector's blanket `except:
 pass` cost 2 days of silence indistinguishable from health (2026-09-20 KeyError,

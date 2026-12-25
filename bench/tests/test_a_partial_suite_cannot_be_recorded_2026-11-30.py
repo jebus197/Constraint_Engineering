@@ -49,9 +49,12 @@ import os
 import pathlib
 import re
 import subprocess
+import json
 import sys
 
 import pytest
+
+from _drive_the_runner import GREEN, SAME_FILES, drive, needs_vm_stat
 
 REPO = pathlib.Path(__file__).resolve().parent.parent.parent
 RECORDER = REPO / "scripts" / "suite_record.py"
@@ -368,62 +371,35 @@ class TestTheProducerBranchIsEXECUTED:
         assert sr.parse("\n".join(lines)) == {}, (
             "the recorder found a summary in a partial run's output")
 
-    def test_main_uses_the_seam_rather_than_its_own_f_strings(self):
+    @needs_vm_stat
+    def test_main_uses_the_seam_rather_than_its_own_f_strings(self, sr, tmp_path,
+                                                             monkeypatch):
         """A seam nothing calls is the unwired-addition half of the standard.
 
-        ★ THIS WAS A SOURCE-TEXT ASSERTION AND IT PUNISHED A CORRECT REPAIR,
-        2026-12-06. It read `assert "aggregate_lines(parts, total_el" in src`,
-        which pins the ARGUMENT NAMES at the call site rather than the call.
-        When his order of 2026-12-06 made a stitched run declare SUMMED counts,
-        the call became `aggregate_lines(_parts, _el, ...)` and this guard went
-        red against a main() that calls the seam perfectly well. That is
-        `execute-do-not-grep` in its converse form, which this project also
-        records: a failing guard may be the wrong one, and a text assertion
-        cannot follow a door when it moves -- it punishes the repair.
+        ★ THE RUNNER IS RUN HERE SINCE 2026-12-24. This used to read its text, and that
+        punished a correct repair on 2026-12-06: it pinned the ARGUMENT NAMES at the call,
+        and went red when a stitched run began to declare SUMMED counts.
 
-        IT NOW ASKS THE AST, which no rename can break and no comment can
-        satisfy, AND IT ASKS 1 MORE THING than the literal ever could: that
-        `partial=` is no longer derived from the INVOCATION's shape. That is
-        the half his order actually changed, and no substring check could have
-        expressed it.
+        2 legs of 1 chunk each. The 2nd must hand the seam the counts of BOTH, and must
+        not call itself partial because it started at chunk 2: coverage is complete. That
+        is his order of 2026-12-06. And whatever else the runner prints, nothing outside
+        the seam can be read as a result.
         """
-        tree = ast.parse(RUNNER.read_text(encoding="utf-8"))
-        main = next((n for n in ast.walk(tree)
-                     if isinstance(n, ast.FunctionDef) and n.name == "main"),
-                    None)
-        assert main is not None, "the runner has no main() to wire anything to"
-        calls = [n for n in ast.walk(main) if isinstance(n, ast.Call)]
-        named = {n.func.id for n in calls if isinstance(n.func, ast.Name)}
-        assert "aggregate_lines" in named, (
-            "main() does not CALL aggregate_lines, so the function this guard "
-            f"exercises is not the one a run emits; it calls {sorted(named)}")
-        assert "stitched_counts" in named, (
-            "main() does not call stitched_counts, so a stitched run would "
-            "emit its FINAL LEG's counts in a pytest-shaped tail -- which is "
-            "the 2026-11-30 defect verbatim, 48 passed of about 18,400 "
-            "recorded as a GREEN FULL SUITE, re-opened by the fix for it")
-        assert "coverage_gap" in named, (
-            "main() does not call coverage_gap, so partiality is being decided "
-            "without reading what earlier legs covered -- which is the defect "
-            "his order of 2026-12-06 names: a resume stamped partial because "
-            "the INVOCATION was narrowed, not because coverage was incomplete")
-        kws = [k for n in calls
-               if isinstance(n.func, ast.Name) and n.func.id == "aggregate_lines"
-               for k in n.keywords if k.arg == "partial"]
-        assert kws, "aggregate_lines is called with no explicit partial="
-        shape = {m.id for k in kws for m in ast.walk(k.value)
-                 if isinstance(m, ast.Name)} & {"START", "_ONLY", "_stopped_at"}
-        assert not shape, (
-            f"partial= is still derived from the invocation's shape {sorted(shape)}. "
-            "A selection, a resume and a pause say nothing about whether "
-            "COVERAGE is complete, which is exactly his objection: 'It defeats "
-            "the purpose of chunking to begin with, which is that we shouldn't "
-            "have to keep resuming the full board, or the suite from the start "
-            "after every failed chunk.'")
-        src = RUNNER.read_text(encoding="utf-8")
-        assert src.count("CHUNKED AGGREGATE of") == 1, (
-            "the complete-run tail is spelled in more than 1 place, so main() "
-            "and the seam can disagree")
+        asked = []
+
+        def seam(*a, **k):
+            asked.append((a, k))
+            return ["THE SEAM"]
+
+        first = drive(tmp_path, monkeypatch, only="1", aggregate_lines=seam)
+        last = drive(tmp_path, monkeypatch, start="2", aggregate_lines=seam)
+        (_, one), (counts, two) = [(a, k["partial"]) for a, k in asked]
+        assert (one, two, counts[0]) == (True, False, "8 passed")
+        for ran in (first, last):
+            assert ran.out.splitlines().count("THE SEAM") == 1
+            assert "AGGREGATE" not in ran.out
+            with pytest.raises(SystemExit):
+                sr.parse(ran.out)
 
 
 class TestEitherHalfAloneStillRefuses:
@@ -528,14 +504,22 @@ class TestAnAbortedChunkMakesTheRunPartial:
             "outcomes, which would send a reader chasing a crash that did not "
             "happen")
 
-    def test_main_passes_the_unknown_flag_from_the_three_lists(self):
-        """The flag must be WIRED, not merely accepted."""
-        src = RUNNER.read_text(encoding="utf-8")
-        assert "_unknown = bool(aborted) or bool(hung) or bool(membound)" in src, (
-            "the unknown flag is not derived from the runner's own abort, hang "
-            "and memory-bound lists, so aggregate_lines can never see it")
-        assert "unknown=_unknown" in src, (
-            "the derived flag is not passed to aggregate_lines")
+    @needs_vm_stat
+    @pytest.mark.parametrize(("reports", "unknown"), [
+        ({"rc": -9, "out": "Killed\n"}, True),
+        ({"timed_out": True}, True),
+        ({"breached": True}, True),
+        ({"rc": 1, "out": "1 failed, 3 passed in 0.01s\n"}, False),
+        ({}, False),
+    ], ids=["aborted", "hung", "out of memory", "red", "green"])
+    def test_main_passes_the_unknown_flag_from_the_three_lists(
+            self, tmp_path, monkeypatch, reports, unknown):
+        """The flag must be WIRED, not merely accepted. Each of the 3 on its own, and a red
+        chunk beside them, because a failure is a KNOWN outcome."""
+        told = []
+        drive(tmp_path, monkeypatch, chunk=1, reports={**GREEN, **reports},
+              aggregate_lines=lambda *_a, **k: told.append(k["unknown"]) or [])
+        assert told == [unknown]
 
     def test_recorder_half_alone_refuses(self, sr, tmp_path, monkeypatch):
         """Producer half REVERTED (the old pytest-shaped tail is back);
@@ -770,15 +754,17 @@ class TestCoverageDecidesNotInvocationShape:
         assert sr.read_coverage(bad) == [], (
             "unparsable lines were admitted as coverage rows")
 
-    def test_the_ledger_lives_OUTSIDE_the_repository_by_default(self, sr):
-        """★ NOT TIDINESS. `suite_chunked_coverage.jsonl` matches no rule in
-        `.gitignore`, so a ledger written into the tree would leave an untracked
-        file that dirties the very tree the NEXT chunk digests -- so chunk 2
-        would disagree with chunk 1 about the source state and no stitch could
-        ever complete. The mechanism would destroy itself."""
+    def test_the_ledger_is_kept_where_the_digest_CANNOT_SEE_IT(self, sr, monkeypatch):
+        """★ NOT TIDINESS. A ledger git can see dirties the very tree the NEXT chunk
+        digests -- so chunk 2 would disagree with chunk 1 about the source state and no
+        stitch could ever complete. The mechanism would destroy itself. It was kept
+        outside the project for that until 2026-12-23; that folder is emptied by a
+        restart, so a power cut lost the place of a run of hours."""
+        monkeypatch.delenv("CDSFL_CHUNK_LOGDIR", raising=False)
         p = sr.ledger_path()
-        assert REPO not in p.parents, (
-            f"the coverage ledger defaults to {p}, inside the repository")
+        assert p.relative_to(REPO).as_posix().startswith(sr.SOURCE_EXCLUDE), p
+        assert subprocess.run(["git", "check-ignore", "-q", str(p)],
+                              cwd=REPO).returncode == 0, f"git can see {p}"
 
     def test_the_digest_is_STABLE_when_nothing_changes(self, tmp_path):
         """A digest that moved on its own would refuse every stitch.
@@ -974,24 +960,18 @@ class TestTheUnknownOutcomeSeam:
             "a chunk was called unknown because an EARLIER chunk aborted, so "
             "one abort would poison every later chunk's coverage")
 
-    def test_the_call_site_USES_the_seam(self):
-        """A seam nothing calls is the unwired-addition half of the standard --
-        and here it is also the only thing that makes the mutation catchable."""
-        tree = ast.parse(RUNNER.read_text(encoding="utf-8"))
-        main = next(n for n in ast.walk(tree)
-                    if isinstance(n, ast.FunctionDef) and n.name == "main")
-        kws = [k for n in ast.walk(main) if isinstance(n, ast.Call)
-               and isinstance(n.func, ast.Name)
-               and n.func.id == "append_coverage"
-               for k in n.keywords if k.arg == "unknown"]
-        assert kws, "append_coverage is called with no explicit unknown="
-        used = {m.id for k in kws for m in ast.walk(k.value)
-                if isinstance(m, ast.Name)}
-        assert "unknown_outcome" in used, (
-            f"the unknown= argument does not call unknown_outcome; it reads "
-            f"from {sorted(used) or 'a constant'}. A constant there means an "
-            f"aborted chunk is recorded as covered, which is about 16,000 "
-            f"passes read as a green full suite.")
+    @needs_vm_stat
+    def test_the_call_site_USES_the_seam(self, sr, tmp_path, monkeypatch):
+        """What the runner WRITES DOWN for each chunk, over a sweep that does not pause:
+        the 1st aborts and the 2nd is green. A constant at the call would give both the
+        same answer, and so would a test for truth on lists that only grow."""
+        reports = iter([{**GREEN, "rc": -9, "out": "Killed\n"}, GREEN])
+        monkeypatch.setenv("CDSFL_SWEEP_OK", "1")
+        ran = drive(tmp_path, monkeypatch, stop="0", reports=lambda _g: next(reports))
+        rows = [json.loads(r) for r in
+                (tmp_path / sr.LEDGER_NAME).read_text(encoding="utf-8").splitlines()]
+        assert [(r["index"], r["unknown"]) for r in rows] == [(1, True), (2, False)]
+        assert "NOT RECORDABLE" in ran.out and ran.rc == 1
 
 
 def _scratch_repo(tmp_path):
@@ -1400,67 +1380,49 @@ class TestTheRemainingAdversarialFindings:
             "2 populations of equal length collide, so the delimiter can occur "
             "inside an entry -- a path may contain a newline but never a NUL")
 
-    def test_main_samples_the_digest_BEFORE_AND_AFTER_each_chunk(self):
+    @needs_vm_stat
+    def test_main_samples_the_digest_BEFORE_AND_AFTER_each_chunk(self, sr, tmp_path,
+                                                                 monkeypatch):
         """★ CONFIRMED BY 3 OF THE 5 LENSES INDEPENDENTLY. Sampling only after
         the chunk stamped a chunk that straddled a tree edit with the POST-edit
         digest, so it agreed with every later chunk although its own tests ran
-        partly against a tree that no longer existed."""
-        tree = ast.parse(RUNNER.read_text(encoding="utf-8"))
-        main = next(n for n in ast.walk(tree)
-                    if isinstance(n, ast.FunctionDef) and n.name == "main")
-        calls = [n for n in ast.walk(main) if isinstance(n, ast.Call)
-                 and isinstance(n.func, ast.Name)
-                 and n.func.id == "current_digest"]
-        assert len(calls) >= 3, (
-            f"current_digest() is called {len(calls)} time(s) in main(); the "
-            f"chunk loop needs it BEFORE and AFTER each chunk, and the foot "
-            f"block needs it once more")
-        kws = [k for n in ast.walk(main) if isinstance(n, ast.Call)
-               and isinstance(n.func, ast.Name)
-               and n.func.id == "append_coverage"
-               for k in n.keywords if k.arg == "unknown"]
-        assert kws, "append_coverage is called with no explicit unknown="
-        names = {m.id for k in kws for m in ast.walk(k.value)
-                 if isinstance(m, ast.Name)}
-        assert "_straddled" in names, (
-            f"the unknown= argument does not consider whether the chunk "
-            f"straddled a source change; it reads {sorted(names)}")
+        partly against a tree that no longer existed. Here the files change while
+        chunk 1 runs."""
+        tree = ["before"]
 
-    def test_main_REQUIRES_the_stitched_counts_before_declaring_complete(self):
+        def edited_meanwhile(_group):
+            tree[0] = "after"
+            return GREEN
+
+        ran = drive(tmp_path, monkeypatch, reports=edited_meanwhile,
+                    current_digest=lambda: tree[0])
+        row, = [json.loads(r) for r in
+                (tmp_path / sr.LEDGER_NAME).read_text(encoding="utf-8").splitlines()]
+        assert row["unknown"] is True, row
+        assert "PAUSED AT CHUNK 1 of 2" in ran.out and "CHANGED while it ran" in ran.out
+        assert ran.rc == 1
+
+    @needs_vm_stat
+    @pytest.mark.parametrize("stitched", [({}, 0, 0.0), ({"passed": 4}, 1, 0.01)],
+                             ids=["nothing", "1 of 2 chunks"])
+    def test_main_REQUIRES_the_stitched_counts_before_declaring_complete(
+            self, sr, tmp_path, monkeypatch, stitched):
         """★ CONFIRMED BY 2 LENSES. The complete branch fell back to this leg's
         own counts whenever `stitched_counts` returned nothing, silently
         emitting a 2-chunk leg's tail as the whole suite."""
-        src = RUNNER.read_text(encoding="utf-8")
-        tree = ast.parse(src)
-        main = next(n for n in ast.walk(tree)
-                    if isinstance(n, ast.FunctionDef) and n.name == "main")
-        named = {n.func.id for n in ast.walk(main) if isinstance(n, ast.Call)
-                 and isinstance(n.func, ast.Name)}
-        assert "stitched_counts" in named
-        assert "_covered != len(chunks)" in src, (
-            "main() does not compare the stitched read's covered count against "
-            "the chunk total, so the 2 ledger reads may disagree while the "
-            "optimistic one is declared")
+        ran = drive(tmp_path, monkeypatch, stitched_counts=lambda **_k: stitched)
+        assert "The 2 ledger reads disagree" in ran.out, ran.out[-900:]
+        assert sr.PARTIAL_SENTINEL in ran.out and ran.rc == 1
 
-    def test_an_UNKNOWN_source_state_reaches_the_partial_reason(self):
-        """★ THE FAIL-CLOSED REFUSAL, asserted structurally because no test can
-        make git fail DURING a real sweep. `_nodigest` must be the first term of
-        the reason, so an undeterminable source state refuses before any
-        coverage question is even asked. The harness reported dropping it as a
-        hole; this closes that.
-        """
-        src = RUNNER.read_text(encoding="utf-8")
-        assert "_why = _nodigest or _gap or _trunc" in src, (
-            "the partial reason no longer begins with _nodigest, so a sweep "
-            "whose source state could not be determined would be judged on "
-            "coverage alone and could read as COMPLETE")
-        tree = ast.parse(src)
-        main = next(n for n in ast.walk(tree)
-                    if isinstance(n, ast.FunctionDef) and n.name == "main")
-        assigned = {t_.id for n in ast.walk(main)
-                    if isinstance(n, ast.Assign)
-                    for t_ in n.targets if isinstance(t_, ast.Name)}
-        assert "_nodigest" in assigned, "_nodigest is never computed"
+    @needs_vm_stat
+    def test_an_UNKNOWN_source_state_reaches_the_partial_reason(self, sr, tmp_path,
+                                                                monkeypatch):
+        """★ THE FAIL-CLOSED REFUSAL. Git fails DURING the sweep: every chunk is green, and
+        the run must still refuse, for THAT reason and not on coverage alone."""
+        ran = drive(tmp_path, monkeypatch, current_digest=lambda: None)
+        reason, = [ln for ln in ran.out.splitlines() if ln.startswith("PARTIAL BECAUSE")]
+        assert "the source state could not be determined" in reason, reason
+        assert sr.PARTIAL_SENTINEL in ran.out and ran.rc == 1
 
     def test_the_log_path_honours_the_log_directory(self):
         """★ OUT was a single fixed path, so a GUARD driving this runner as a
@@ -1484,15 +1446,17 @@ class TestTheRemainingAdversarialFindings:
                 _os.environ["CDSFL_CHUNK_LOGDIR"] = old
         assert importlib  # the import is used by _load
 
-    def test_the_declared_chunk_count_is_NOT_the_peak_count(self):
+    @needs_vm_stat
+    def test_the_declared_chunk_count_is_NOT_the_peak_count(self, tmp_path, monkeypatch):
         """`len(peaks)` grows by 1 per `attempt()` call and `attempt()` recurses
         on a memory breach, so a leg that bisected 1 chunk reported having run
-        more chunks than it did."""
-        src = RUNNER.read_text(encoding="utf-8")
-        assert "aggregate_lines(_parts, _el, _legs_ran" in src, (
-            "the chunk count passed to aggregate_lines is not the top-level "
-            "leg counter, so bisection inflates it")
-        assert "_legs_ran += 1" in src, "_legs_ran is never incremented"
+        more chunks than it did. Here both chunks of 2 files are split: 4 peaks."""
+        told = []
+        ran = drive(tmp_path, monkeypatch,
+                    reports=lambda group: {**GREEN, "breached": len(group) > 1},
+                    aggregate_lines=lambda _parts, _el, n, **_k: told.append(n) or [])
+        assert ran.out.count("splitting to 1 file per run") == 2
+        assert told == [2]
 
 
 class TestTheRunnersExitCodeIsPartOfTheOutcome:
@@ -1560,30 +1524,20 @@ class TestTheRunnersExitCodeIsPartOfTheOutcome:
         counts means the 2 surfaces disagree about the same run."""
         assert runner.chunk_outcome_is_unknown(0, 1) is True
 
-    def test_main_CONSULTS_the_exit_code(self):
-        """A seam nothing calls is the unwired-addition half of the standard.
+    @needs_vm_stat
+    def test_main_CONSULTS_the_exit_code(self, sr, tmp_path, monkeypatch):
+        """★ UNTIL 2026-12-24 THIS TEST COULD NOT FAIL FOR ITS OWN NAME -- seat `fable`,
+        joint round 2026-12-06, and reproduced. It asked whether the NAME is called inside
+        `main`, so the mutant `or (chunk_outcome_is_unknown(...) and False)` kept the call,
+        discarded the answer, and left it green.
 
-        ★ AND THIS TEST CANNOT FAIL FOR ITS OWN NAME -- seat `fable`, joint
-        round 2026-12-06, and reproduced. It asks only whether the NAME is
-        called inside `main`, so the mutant
-        `or (chunk_outcome_is_unknown(...) and False)` keeps the call, discards
-        the answer, and leaves this green. A structural check can see a call; it
-        cannot see the result being thrown away.
-        IT IS KEPT AND NOT REPAIRED, because what it is for -- catching the
-        OUTRIGHT REMOVAL of the call -- it still does, cheaply and without a
-        subprocess. What covers the discarded-answer mutant is BEHAVIOUR:
-        `TestAnEarlyEndedSessionCannotBeRecorded` below drives the real runner
-        over a session that ends early with a green exit code, which no
-        structural assertion could have settled.
+        No real session isolates the exit code: over 10 constructed ones, whatever ended
+        early also printed a notice or no summary. A stand-in result can: green summary, no
+        notice, exit code 2.
         """
-        tree = ast.parse(RUNNER.read_text(encoding="utf-8"))
-        main = next(n for n in ast.walk(tree)
-                    if isinstance(n, ast.FunctionDef) and n.name == "main")
-        called = {n.func.id for n in ast.walk(main) if isinstance(n, ast.Call)
-                  and isinstance(n.func, ast.Name)}
-        assert "chunk_outcome_is_unknown" in called, (
-            "main() does not consult the exit code, so a chunk whose session "
-            "ended early is recorded on its green summary alone")
+        ran = drive(tmp_path, monkeypatch, reports={**GREEN, "rc": 2})
+        assert "chunks that ABORTED (no summary): [1]" in ran.out, ran.out[-900:]
+        assert sr.PARTIAL_SENTINEL in ran.out and ran.rc == 1
 
 
 class TestAChunkRunsUnderTheRecordedCommandsNetworkGuard:
@@ -1638,20 +1592,14 @@ class TestAChunkRunsUnderTheRecordedCommandsNetworkGuard:
         assert f'os.environ.get("{var}") == "1"' in conf, (
             f"conftest does not read {var}, so setting it changes nothing")
 
-    def test_run_files_PASSES_the_env_to_the_child(self):
-        tree = ast.parse(RUNNER.read_text(encoding="utf-8"))
-        fn = next(n for n in ast.walk(tree)
-                  if isinstance(n, ast.FunctionDef) and n.name == "run_files")
-        popens = [n for n in ast.walk(fn) if isinstance(n, ast.Call)
-                  and isinstance(n.func, ast.Attribute)
-                  and n.func.attr == "Popen"]
-        assert popens, "run_files no longer launches a child"
-        for p in popens:
-            names = {m.id for k in p.keywords if k.arg == "env"
-                     for m in ast.walk(k.value) if isinstance(m, ast.Name)}
-            assert "child_env" in names, (
-                "Popen is called without env=child_env(), so the child does "
-                "not inherit the strict network guard")
+    def test_run_files_PASSES_the_env_to_the_child(self, tmp_path):
+        """1 real chunk of 1 file, which passes only if it finds the guard switched on."""
+        probe = tmp_path / "test_zz_guard.py"
+        probe.write_text("import os\n\n\ndef test_it_is_on():\n"
+                         "    assert os.environ['CDSFL_NETGUARD_STRICT'] == '1'\n",
+                         encoding="utf-8")
+        ran = _load(RUNNER, "runner_env4").run_files([str(probe)], 4096.0, 120.0)
+        assert ran["rc"] == 0 and "1 passed" in ran["out"], ran["out"][-900:]
 
 
 
@@ -2090,27 +2038,22 @@ class TestAStitchedRedReachesTheExitCode:
             "so the call is decorative")
 
 
-class TestAResumeAcrossASourceChangeIsDiscardedBeforeTheSweep:
-    """★ THE 4TH PRE-B20 BOARD SPENT 6743.78 s = 1.87 h PROVING THE GAP,
-    2026-12-08, AND THE EXIT CODE WAS RIGHT THE WHOLE TIME.
+class TestAResumeCarriesOnAndNeverGoesBackToTheStart:
+    """★ "No we don't resume from chunk 1. That is clearly nonsensical!" His words,
+    2026-12-06, and until 2026-12-23 an automatic resume did exactly that after
+    every fix.
 
-    `CDSFL_CHUNK_START=auto` resolved to chunk 10 from the 3rd board's failure
-    log, ran chunks 10 to 64, and every one was green -- 4532 passed, 19
-    skipped, 1 xfailed, 0 failed. The recorder then refused the sweep, exactly
-    as `run_exit_code`'s docstring says it must: chunks 1 to 9 had been banked
-    at the PREVIOUS source digest, and the repair that unblocked chunk 10 is
-    itself a source change, so coverage was incomplete and the leg was PARTIAL.
-
-    SO THIS IS NOT A WRONG VERDICT -- IT IS A VERDICT PAID FOR TWICE. The same
-    answer was available from 1 ledger read before the first chunk started.
-    `resume_is_recordable` asks for it there, and `main` lowers an `auto`
-    position to 1 when the answer is no.
+    WHY IT DID. A fix changes the files, so an earlier chunk's pass describes files
+    that no longer exist. On 2026-12-08 a board skipped those chunks, ran 6743.78 s
+    of green ones and was refused, correctly. That half is kept: every such chunk is
+    run again before anything is called green. What was wrong was the ORDER. The run
+    now carries on from the failing chunk to the end and goes round to the earlier
+    chunks LAST, so the next fault is found before old ground is covered again.
 
     WHAT IS NOT CHANGED, and each has its own test below: an EXPLICIT
     `CDSFL_CHUNK_START=<n>` is the operator's decision and is honoured;
-    `CDSFL_CHUNK_ONLY` keeps its own semantics; and a SAME-DIGEST resume still
-    skips the chunks it legitimately covers, so the saving survives where it is
-    real.
+    `CDSFL_CHUNK_ONLY` runs what it names and nothing else; and a chunk that passed
+    on these exact files is not run again.
     """
 
     #: The 2 figures the refusal message quotes, which must come from the
@@ -2118,98 +2061,138 @@ class TestAResumeAcrossASourceChangeIsDiscardedBeforeTheSweep:
     #: 2026-12-08, lifted from a code comment.
     PRODUCER = REPO / "scripts" / "can_a_resumed_suite_be_recorded_2026-12-06.py"
 
-    GREEN = {"rc": 0, "out": "....\n4 passed in 0.01s\n", "peak_mib": 40.0,
-             "watched_max_mib": 50.0, "breached": False, "timed_out": False}
-
-    def _probe(self, tmp_path, monkeypatch, *, start, banked_digest,
-               only="", chunk=2):
-        """Load the runner FRESH under this environment and call `main()`.
-
-        FRESH IS THE POINT. `START`, `_START_WAS_AUTO`, `CHUNK` and `_ONLY` are
-        all resolved at IMPORT, so the module-scoped `runner` fixture cannot
-        exercise a different position. `run_files` is stubbed, so no pytest
-        process is spawned and the whole case costs milliseconds -- the seam
-        that makes an otherwise unrunnable path runnable.
-        """
-        import contextlib
-        import io
-        import json
-
-        files = sorted(str(p.relative_to(REPO))
-                       for p in (REPO / "bench" / "tests").glob("test_a*.py"))[:4]
-        assert len(files) == 4
-        lst = tmp_path / "files.txt"
-        lst.write_text("\n".join(files) + "\n", encoding="utf-8")
-        for k, v in (("CDSFL_CHUNK_LOGDIR", str(tmp_path)),
-                     ("CDSFL_CHUNK_FILES", str(lst)),
-                     ("CDSFL_CHUNK", str(chunk)),
-                     ("CDSFL_CHUNK_START", start),
-                     ("CDSFL_CHUNK_ONLY", only),
-                     ("CDSFL_CHUNK_STOP_ON_FAIL", "1")):
-            monkeypatch.setenv(k, v)
+    def _probe(self, tmp_path, monkeypatch, *, start, banked_digest, only=""):
+        """`main()` at this position, after a leg that passed chunk 1 on the files that
+        `banked_digest` names and then failed in chunk 2."""
         #: the previous leg's own failure log, which is what `auto` reads
         (tmp_path / "suite_chunked_failures.log").write_text(
-            "chunk  2  FAILED  bench/tests/test_x.py::test_y\n",
-            encoding="utf-8")
-        cs = _load(RUNNER, "chunked_runner_resume_probe")
-        if banked_digest is not None:
-            #: THE LEDGER'S NAME COMES FROM THE RECORDER, never from a literal
-            #: here: a test that spells its subject's filename itself cannot
-            #: notice the subject renaming it, and would pass vacuously by
-            #: seeding a file nothing reads.
-            led = _load(RECORDER, "suite_record_for_ledger_name").LEDGER_NAME
-            (tmp_path / led).write_text(
-                json.dumps({
-                    "index": 1, "n_chunks": 2, "chunk_size": chunk,
-                    "population": cs.population_digest(files),
-                    "digest": banked_digest, "unknown": False,
-                    "failed": 0, "error": 0, "passed": 4}) + "\n",
-                encoding="utf-8")
-        monkeypatch.setattr(cs, "run_files", lambda *a, **k: dict(self.GREEN))
-        out, err = io.StringIO(), io.StringIO()
-        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
-            rc = cs.main()
-        return cs, rc, out.getvalue(), err.getvalue()
+            "chunk  2  FAILED  bench/tests/test_x.py::test_y\n", encoding="utf-8")
+        #: THE LEDGER'S NAME COMES FROM THE RECORDER, never from a literal
+        #: here: a test that spells its subject's filename itself cannot
+        #: notice the subject renaming it, and would pass vacuously by
+        #: seeding a file nothing reads.
+        ledger = tmp_path / _load(RECORDER, "suite_record_for_ledger_name").LEDGER_NAME
 
-    # ---------------- the predicate, on its own ----------------
+        def bank_chunk_1(runner, files):
+            ledger.write_text(json.dumps({
+                "index": 1, "n_chunks": 2, "chunk_size": 2,
+                "population": runner.population_digest(files), "digest": banked_digest,
+                "unknown": False, "counts": {"passed": 4}}) + "\n", encoding="utf-8")
 
-    @pytest.mark.parametrize(
-        ("start", "missing", "unknown", "expect"),
-        [
-            (10, list(range(10, 65)), [], True),    # only this leg's own work
-            (10, list(range(1, 65)), [], False),    # BOARD 4: 1 to 9 uncovered
-            (10, [], [], True),                     # nothing uncovered at all
-            (10, [9], [], False),                   # 1 stale chunk below
-            (10, [10], [], True),                   # stale chunk AT the start
-            (10, [], [3], False),                   # an UNKNOWN below counts
-            (1, list(range(1, 65)), list(range(1, 65)), True),   # 1 covers all
-            (64, [63], [], False),
-        ])
-    def test_the_predicate_is_about_what_this_leg_will_not_run(
-            self, runner, start, missing, unknown, expect):
-        ok, why = runner.resume_is_recordable(
-            start=start, missing=missing, unknown=unknown)
-        assert ok is expect, (start, missing, unknown, why)
-        #: A REASON IS OWED EXACTLY WHEN THE ANSWER IS NO. A refusal with no
-        #: reason is the `a fail-safe must not be recorded as a fact` shape.
-        assert (why == "") is expect
+        ran = drive(tmp_path, monkeypatch, start=start, only=only, prepare=bank_chunk_1)
+        return ran.runner, ran.rc, ran.out, ran.err
 
-    def test_an_unknown_outcome_below_the_start_is_not_coverage(self, runner):
-        """A chunk that ABORTED is uncovered even though it has a row.
+    # ---------------- the running order, on its own ----------------
 
-        `coverage_missing` reports `unknown` separately from `missing`, and a
-        predicate that read only `missing` would resume over an aborted chunk.
+    @staticmethod
+    def _ledger(path, legs, *, n, **over):
+        """`legs` is (chunk, digest, outcome) in the order the chunks finished."""
+        import json
+        counts = {"pass": {"passed": 3}, "fail": {"passed": 2, "failed": 1},
+                  "error": {"error": 1}, "nothing": {}}
+        path.write_text("".join(json.dumps({
+            "index": i, "n_chunks": n, "chunk_size": 6, "population": "p",
+            "digest": d, "unknown": o == "abort",
+            "counts": counts.get(o, {"passed": 3}), **over}) + "\n"
+            for i, d, o in legs), encoding="utf-8")
+        return path
+
+    @pytest.mark.parametrize(("legs", "digest", "expect"), [
+        #: no leg has run: the caller's own position, then round
+        ([], "new", [3, 4, 5, 1, 2]),
+        #: paused at 3 and fixed, but not re-checked: 3 comes first
+        ([(1, "old", "pass"), (2, "old", "pass"), (3, "old", "fail")],
+         "new", [3, 4, 5, 1, 2]),
+        #: HIS 3 STEPS: paused, fixed, re-checked alone, then carry on FROM THERE
+        ([(1, "old", "pass"), (2, "old", "pass"), (3, "old", "fail"),
+          (3, "new", "pass")], "new", [4, 5, 1, 2]),
+        #: every chunk has passed on these files: nothing is owed
+        ([(i, "new", "pass") for i in range(1, 6)], "new", []),
+        #: a chunk that is RED on these files is never stepped over
+        ([(i, "new", "pass") for i in range(1, 6)] + [(2, "new", "fail")],
+         "new", [2]),
+        ([(1, "new", "pass"), (2, "new", "error")], "new", [2, 3, 4, 5]),
+        #: nor is one that was killed, nor one that reported nothing at all
+        ([(1, "new", "pass"), (2, "new", "abort")], "new", [2, 3, 4, 5]),
+        ([(1, "new", "pass"), (2, "new", "nothing")], "new", [2, 3, 4, 5]),
+        #: the files cannot be identified: nothing is known to match them
+        ([(1, "new", "pass"), (2, "new", "pass")], None, [3, 4, 5, 1, 2]),
+    ])
+    def test_where_it_carries_on_from(self, sr, tmp_path, legs, digest, expect):
+        led = self._ledger(tmp_path / "led.jsonl", legs, n=5)
+        assert sr.chunks_to_run(start=3, n_chunks=5, chunk_size=6,
+                                population="p", digest=digest, path=led) == expect
+
+    @pytest.mark.parametrize("other", [
+        {"population": "q"}, {"chunk_size": 12}, {"n_chunks": 9}])
+    def test_another_boards_results_move_nothing(self, sr, tmp_path, other):
+        led = self._ledger(tmp_path / "led.jsonl",
+                           [(4, "new", "pass")], n=5, **other)
+        assert sr.chunks_to_run(start=3, n_chunks=5, chunk_size=6, population="p",
+                                digest="new", path=led) == [3, 4, 5, 1, 2]
+
+    def test_a_position_past_the_end_starts_at_the_first(self, sr, tmp_path):
+        led = self._ledger(tmp_path / "led.jsonl", [], n=2)
+        assert sr.chunks_to_run(start=9, n_chunks=2, chunk_size=6, population="p",
+                                digest="new", path=led) == [1, 2]
+
+    def test_every_small_board_ends_green_without_going_back_to_the_start(
+            self, sr, tmp_path):
+        """EXHAUSTIVE over boards of 1 to 4 chunks: every set of broken chunks, with
+        a first fix that breaks nothing or any 1 other chunk. 128 boards, each
+        driven through pause, fix, re-check alone, carry on, with the real reader.
+
+        3 properties on every one. Nothing runs twice on the same files. It ends
+        with every chunk passed on the files as they finally are, by the RECORD's
+        own reader and not by this test's opinion. And where no fix broke anything
+        else, it never costs more chunks than sweeping from 1 after each fix did.
         """
-        ok, _ = runner.resume_is_recordable(start=5, missing=[], unknown=[2])
-        assert ok is False
-        ok2, _ = runner.resume_is_recordable(start=5, missing=[], unknown=[7])
-        assert ok2 is True
+        import itertools
+        boards = 0
+        for n in range(1, 5):
+            for bits in itertools.product((0, 1), repeat=n):
+                for also in range(n + 1):
+                    boards += 1
+                    led = tmp_path / f"b{boards}.jsonl"
+                    broken = {i for i, b in enumerate(bits, 1) if b}
+                    first, legs, fixes = set(broken), [], 0
 
-    def test_the_refusal_names_the_span_the_founder_must_act_on(self, runner):
-        _, why = runner.resume_is_recordable(
-            start=10, missing=list(range(1, 65)), unknown=[])
-        assert "1-9" in why, why
-        assert "Sweeping from 1 instead." in why
+                    def ran(i, ok, at):
+                        legs.append((i, f"v{at}", "pass" if ok else "fail"))
+                        self._ledger(led, legs, n=n)
+
+                    def order(at):
+                        return sr.chunks_to_run(
+                            start=1, n_chunks=n, chunk_size=6, population="p",
+                            digest=f"v{at}", path=led)
+
+                    self._ledger(led, legs, n=n)
+                    while todo := order(fixes):
+                        for i in todo:
+                            ran(i, i not in broken, fixes)
+                            if i in broken:
+                                break
+                        else:
+                            continue
+                        broken.discard(i)                              # the fix
+                        fixes += 1
+                        if fixes == 1 and also and also != i:
+                            broken.add(also)
+                        ran(i, True, fixes)                            # alone
+                        after = order(fixes)
+                        assert not after or after[0] == i % n + 1, (bits, after)
+                    assert len(set((i, d) for i, d, _ in legs)) == len(legs), legs
+                    assert sr.coverage_gap(
+                        n_chunks=n, chunk_size=6, population="p",
+                        digest=f"v{fixes}", path=led) == ""
+                    counts, covered, _ = sr.stitched_counts(
+                        n_chunks=n, chunk_size=6, population="p",
+                        digest=f"v{fixes}", path=led)
+                    assert covered == n and not counts.get("failed"), counts
+                    if not also:
+                        from_1 = sum(first) + len(first) + n
+                        assert len(legs) <= from_1 - bool(first), (bits, legs)
+        assert boards == 128
 
     # ---------------- one reader, not two ----------------
 
@@ -2230,10 +2213,13 @@ class TestAResumeAcrossASourceChangeIsDiscardedBeforeTheSweep:
             "coverage_gap still answers from its own derivation, so the "
             "resume and the record can disagree about coverage")
 
-    def test_the_set_and_the_sentence_agree_on_random_ledgers(self, sr,
-                                                              tmp_path):
+    def test_the_set_and_the_sentence_agree_on_random_ledgers(
+            self, sr, tmp_path, monkeypatch):
         import json
         import random
+        #: The rate is worked out anew for each sentence, and the next test checks it.
+        #: Here it cost 202 s of the 300 s that 1 test may take.
+        monkeypatch.setattr(sr, "_runtime_subject_rate", lambda: "")
         rnd = random.Random(20261208)
         for trial in range(300):
             n = rnd.randint(1, 8)
@@ -2302,66 +2288,308 @@ class TestAResumeAcrossASourceChangeIsDiscardedBeforeTheSweep:
 
     # ---------------- the wiring, EXECUTED through main() ----------------
 
-    @pytest.mark.skipif(not __import__("shutil").which("vm_stat"),
-                        reason="main() derives its ceiling from vm_stat")
-    def test_an_auto_resume_over_a_stale_bank_is_lowered_to_one(self, tmp_path,
-                                                               monkeypatch):
-        """BOARD 4's CASE. The whole fix is worthless if nothing reaches it."""
+    @needs_vm_stat
+    def test_after_a_fix_it_carries_on_and_the_earlier_chunk_comes_last(
+            self, tmp_path, monkeypatch):
+        """THE WIRING. The order is worthless if `main` does not run it."""
         cs, rc, out, err = self._probe(
             tmp_path, monkeypatch, start="auto", banked_digest="stale0000000")
-        assert "resume DISCARDED -> chunk 1" in err, err
-        assert cs.START == 1, cs.START
-        assert "chunk   1/2" in out, out
-        #: AND THE SWEEP IS THEN RECORDABLE, which is the point of lowering it
+        assert "carrying on: 2 of 2" in err and "Order: 2, 1" in err, err
+        assert out.index("chunk   2/2") < out.index("chunk   1/2"), out
+        #: AND THE RESULT IS RECORDABLE, which is what running both of them buys
         assert rc == 0, out
-        assert "NOT RECORDABLE" not in out, out
+        assert "COVERAGE COMPLETE: 2 of 2" in out, out
 
-    @pytest.mark.skipif(not __import__("shutil").which("vm_stat"),
-                        reason="main() derives its ceiling from vm_stat")
-    def test_a_same_digest_resume_still_skips_what_it_covers(self, tmp_path,
-                                                            monkeypatch):
-        """THE SAVING SURVIVES. A fix that lowered every resume to 1 would be a
-        removal dressed as a repair -- `additive-standard`.
-        """
-        cs = _load(RUNNER, "chunked_runner_digest_probe")
-        here = cs.current_digest()
-        assert here, "the source digest must be derivable in this checkout"
+    @needs_vm_stat
+    def test_a_chunk_that_passed_on_these_files_is_not_run_again(self, tmp_path,
+                                                                monkeypatch):
+        assert _load(RUNNER, "chunked_runner_digest_probe").current_digest(), (
+            "the source digest must be derivable in this checkout")
         cs2, rc, out, err = self._probe(
-            tmp_path, monkeypatch, start="auto", banked_digest=here)
-        assert "resume DISCARDED" not in err, err
+            tmp_path, monkeypatch, start="auto", banked_digest=SAME_FILES)
+        assert "Order: 2 " in err, err
         assert cs2.START == 2, cs2.START
         assert "chunk   1/2" not in out, (
             "chunk 1 is covered at this digest and must not be re-run")
+        assert rc == 0, out
 
-    @pytest.mark.skipif(not __import__("shutil").which("vm_stat"),
-                        reason="main() derives its ceiling from vm_stat")
+    @needs_vm_stat
     def test_an_explicit_start_is_never_overruled(self, tmp_path, monkeypatch):
         """`hooks/pre-commit` honours an explicit position and so does this."""
         cs, rc, out, err = self._probe(
             tmp_path, monkeypatch, start="2", banked_digest="stale0000000")
-        assert "resume DISCARDED" not in err, err
+        assert "carrying on" not in err and "chunk   1/2" not in out, (err, out)
         assert cs.START == 2, cs.START
         assert rc == 1, "an explicit partial position still exits 1"
 
-    @pytest.mark.skipif(not __import__("shutil").which("vm_stat"),
-                        reason="main() derives its ceiling from vm_stat")
+    @needs_vm_stat
     def test_the_named_chunk_path_keeps_its_own_semantics(self, tmp_path,
                                                           monkeypatch):
         cs, rc, out, err = self._probe(
             tmp_path, monkeypatch, start="auto", banked_digest="stale0000000",
             only="2")
-        assert "resume DISCARDED" not in err, err
+        assert "carrying on" not in err and "chunk   1/2" not in out, (err, out)
         assert rc == 1
 
-    def test_the_downgrade_is_conditioned_on_all_three_terms(self):
-        """`_START_WAS_AUTO and START > 1 and not _ONLY` -- by AST, because a
-        missing term is invisible until the case that needs it arrives.
-        """
-        tree = ast.parse(RUNNER.read_text(encoding="utf-8"))
-        hits = [n for n in ast.walk(tree)
-                if isinstance(n, ast.If)
-                and "_START_WAS_AUTO" in ast.unparse(n.test)]
-        assert len(hits) == 1, f"{len(hits)} sites test _START_WAS_AUTO"
-        src = ast.unparse(hits[0].test)
-        for term in ("_START_WAS_AUTO", "START > 1", "not _ONLY"):
-            assert term in src, (term, src)
+
+# ===========================================================================
+# VALIDITY IS NOT SPEND -- pf:ece1a1e95b37, 2026-12-08
+# ===========================================================================
+#: ★ `cc2`, free panel round of 2026-12-08, rated CRITICAL: "No full board is
+#: required before a 0-paid-seat experiment". `suite_record.gate` protects MONEY
+#: and deliberately EXEMPTS a round with 0 paid seats -- documented there with a
+#: measured reason, a deadlock found on the gate's first day where a red suite
+#: blocked the free review that would clear it. That exemption is CORRECT for
+#: spend and WRONG as a proxy for validity: a free-seat experiment on a broken
+#: harness yields a result that must be discarded whether or not it cost
+#: anything, and `reference_runner_v3.run_preflight` counts non-`claude_cli`
+#: models, so a dry run of CLI seats passes 0.
+#:
+#: THE DEADLOCK ARGUMENT DOES NOT TRANSFER, which is what makes a separate
+#: condition safe rather than a reversal of the 2026-09-20 ruling: a review
+#: reaches the gate through `bench/confer_maths_panel_2026-09-05.py`, not through
+#: the preflight, so refusing an EXPERIMENT leaves the route that fixes the
+#: redness open.
+class TestValidityIsNotSpend:
+
+    def _sr(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location(
+            "_sr_validity", REPO / "scripts" / "suite_record.py")
+        m = importlib.util.module_from_spec(spec)
+        sys.modules[spec.name] = m
+        spec.loader.exec_module(m)
+        return m
+
+    def test_the_resume_branch_also_refuses_on_validity(self):
+        """2026-12-09 joint round, seat `cc2`. `--resume` skips `run_preflight`,
+        and with no checkpoint it starts a FRESH run, so the resume branch of
+        `main` must consult validity itself and exit on anything but GREEN.
+
+        COMPOSED IN JOINT ROUND 2. Both seats repaired this and each pinned its
+        guard to its own spelling: this one to `validity_state` and a `_vstate`
+        test, seat `fable`'s to `validity_refusal` anywhere in `main`. Measured
+        in a git copy, each guard was RED on the other's runner. This is the 1
+        guard kept: it names the BRANCH and requires the EXIT, which the other
+        did not, and it accepts either consult because `validity_refusal` is
+        `validity_state` with the refusal text attached."""
+        import ast as _ast
+        src = (REPO / "bench" / "reference_runner_v3.py").read_text(
+            encoding="utf-8", errors="replace")
+        fn = next(n for n in _ast.walk(_ast.parse(src))
+                  if isinstance(n, _ast.FunctionDef) and n.name == "main"
+                  and "run_experiment" in _ast.dump(n))
+        branch = next(n for n in _ast.walk(fn) if isinstance(n, _ast.If)
+                      and _ast.unparse(n.test) == "not cfg.resume")
+        orelse = _ast.Module(body=branch.orelse, type_ignores=[])
+        consults = ("validity_state", "validity_refusal")
+        bound = set()
+        for n in _ast.walk(orelse):
+            if isinstance(n, _ast.Assign) and isinstance(n.value, _ast.Call) \
+                    and isinstance(n.value.func, _ast.Attribute) \
+                    and n.value.func.attr in consults:
+                for tg in n.targets:
+                    bound |= {x.id for x in _ast.walk(tg)
+                              if isinstance(x, _ast.Name)}
+        assert bound, "the resume branch reaches run_experiment without validity"
+        guarded = [n for n in _ast.walk(orelse) if isinstance(n, _ast.If)
+                   and bound & {x.id for x in _ast.walk(n.test)
+                                if isinstance(x, _ast.Name)}
+                   and "sys.exit" in _ast.unparse(n)]
+        assert guarded, "validity is read on resume but never refuses"
+
+    def test_the_state_reader_exists(self):
+        assert callable(self._sr().validity_state)
+
+    def test_a_green_record_reads_GREEN(self, tmp_path):
+        sr = self._sr()
+        rec = tmp_path / "suite_record.json"
+        rec.write_text(json.dumps({"exit_code": 0, "commit": "abc1234",
+                                   "passed": 10, "failed": 0}), encoding="utf-8")
+        sr.RECORD = rec
+        assert sr.validity_state()[0] == "GREEN"
+
+    def test_a_red_record_reads_RED(self, tmp_path):
+        sr = self._sr()
+        rec = tmp_path / "suite_record.json"
+        rec.write_text(json.dumps({"exit_code": 1, "commit": "abc1234",
+                                   "passed": 9, "failed": 1}), encoding="utf-8")
+        sr.RECORD = rec
+        state, why = sr.validity_state()
+        assert state == "RED", (state, why)
+        assert "failed" in why
+
+    def test_an_absent_record_reads_MISSING_not_green(self, tmp_path):
+        """UNKNOWN is not a licence to run an experiment whose result would have
+        to be discarded."""
+        sr = self._sr()
+        sr.RECORD = tmp_path / "does_not_exist.json"
+        state, why = sr.validity_state()
+        assert state == "MISSING", (state, why)
+        assert "unknown is not a licence" in why
+
+    def test_the_preflight_refusal_does_NOT_depend_on_the_paid_seat_count(self):
+        """★ THE OPERATIVE STRUCTURAL CHECK, by AST and not by grep. The refusal
+        must call `validity_refusal` (`validity_state` until 2026-12-23, which knows
+        nothing of the quarantine lane) and must NOT sit inside any test of the
+        paid-seat count, or it reproduces the hole it was written to close."""
+        import ast as _ast
+        src = (REPO / "bench" / "reference_runner_v3.py").read_text(
+            encoding="utf-8", errors="replace")
+        tree = _ast.parse(src)
+        fn = next((n for n in _ast.walk(tree)
+                   if isinstance(n, _ast.FunctionDef) and n.name == "run_preflight"),
+                  None)
+        assert fn is not None, "run_preflight is gone"
+        calls = [n for n in _ast.walk(fn) if isinstance(n, _ast.Call)
+                 and isinstance(n.func, _ast.Attribute)
+                 and n.func.attr == "validity_refusal"]
+        assert calls, (
+            "run_preflight does not CALL validity_refusal, the 1 rule every other "
+            "entry asks, so the ordinary start is weaker than a resume again")
+        #: every `if` whose body mentions a refusal on validity must not test
+        #: anything named like a paid-seat count
+        bad = []
+        for node in _ast.walk(fn):
+            if not isinstance(node, (_ast.If, _ast.IfExp)):
+                continue
+            body = _ast.dump(node)
+            if "VALIDITY" not in body and "validity_" not in body:
+                continue
+            test = _ast.dump(node.test)
+            for needle in ("_paid", "paid_seats", "paid_apis"):
+                if needle in test:
+                    bad.append((needle, test[:120]))
+        assert not bad, (
+            f"the validity refusal is conditioned on the paid-seat count: {bad}")
+
+        #: AND IT MUST BE REACHABLE. The first version asserted only that the
+        #: condition was not paid-dependent, so replacing the test with a
+        #: constant left this GREEN -- the mutation harness said so on
+        #: 2026-12-08. Checking the SHAPE of a condition without checking that
+        #: it can ever be true is `a mechanism can be inert at its default` in
+        #: test form.
+        reachable = []
+        for node in _ast.walk(fn):
+            if not isinstance(node, _ast.If):
+                continue
+            if "VALIDITY" not in _ast.dump(node):
+                continue
+            if isinstance(node.test, _ast.Constant):
+                continue                      # a constant test never fires
+            if "_vrefusal" in _ast.dump(node.test):
+                reachable.append(_ast.unparse(node.test))
+        assert reachable, (
+            "no reachable validity refusal: the branch that refuses on a "
+            "non-GREEN record has a constant test or no longer reads _vrefusal, "
+            "so an experiment can start on an unverified harness")
+
+
+# ===========================================================================
+# EVERY EXPERIMENT ENTRY ASKS, NOT ONLY `run_preflight` -- seat `fable`,
+# joint round, 2026-12-09
+# ===========================================================================
+#: The refusal was placed in `run_preflight`, and 3 routes reach
+#: `run_experiment` without it: `--resume` in `reference_runner_v3.main`,
+#: `launcher_core.dispatch_experiment` and `launch_exp40.py`.
+class TestNoEntrySkipsTheValidityRefusal:
+
+    def _sr(self, record):
+        """A PRIVATE instance: other classes in this file re-load the module, so
+        the name in `sys.modules` is not a stable object to patch."""
+        import importlib.util
+        spec = importlib.util.spec_from_file_location(
+            "_sr_entry", REPO / "scripts" / "suite_record.py")
+        m = importlib.util.module_from_spec(spec)
+        sys.modules[spec.name] = m
+        spec.loader.exec_module(m)
+        return m
+
+    @staticmethod
+    def _harness(sr, monkeypatch, *, lane: bool):
+        """★ THE LANE AND THE BOARD ARE SEALED HERE, 2026-12-23. These 2 tests were
+        written when a green suite record was the whole rule; since 2026-12-11 it also
+        needs the quarantine lane, so they were red on correct code, and they read this
+        machine's own lane record to get there."""
+        import types
+        monkeypatch.setattr(sr, "in_severed_copy", lambda: False)
+        monkeypatch.setattr(sr, "tested_files_changed_since_the_suite", lambda _x: False)
+        monkeypatch.setattr(sr, "_board_budget", lambda: types.SimpleNamespace(
+            HARNESS_EXCLUDE=(),
+            launch_precondition=lambda state_reader: (lane, "a stand-in lane"),
+            board_and_lane_state=lambda: (False, "no board was recorded")))
+
+    def test_the_predicate_is_None_only_on_GREEN(self, tmp_path, monkeypatch):
+        sr = self._sr(None)
+        self._harness(sr, monkeypatch, lane=True)
+        rec = tmp_path / "r.json"
+        monkeypatch.setattr(sr, "RECORD", rec)
+        assert "MISSING" in sr.validity_refusal()
+        rec.write_text(json.dumps({"exit_code": 1, "failed": 1, "commit": "abc1234"}), encoding="utf-8")
+        assert "RED" in sr.validity_refusal()
+        rec.write_text(json.dumps({"exit_code": 0, "failed": 0, "commit": "abc1234", "passed": 1}), encoding="utf-8")
+        assert sr.validity_refusal() is None
+        self._harness(sr, monkeypatch, lane=False)
+        assert "QUARANTINE LANE" in sr.validity_refusal()
+
+    def test_the_launcher_route_refuses_and_then_admits(self, tmp_path,
+                                                        monkeypatch):
+        """BEHAVIOURAL, both directions, on the real `launcher_core`."""
+        sr = self._sr(None)
+        self._harness(sr, monkeypatch, lane=True)
+        sys.path.insert(0, str(REPO))
+        from bench import launcher_core
+        rec = tmp_path / "r.json"
+        monkeypatch.setattr(sr, "RECORD", rec)
+        monkeypatch.setitem(sys.modules, "suite_record", sr)
+        with pytest.raises(SystemExit):
+            launcher_core._refuse_on_validity()
+        rec.write_text(json.dumps({"exit_code": 0, "failed": 0, "commit": "abc1234", "passed": 1}), encoding="utf-8")
+        launcher_core._refuse_on_validity()          # GREEN: must not raise
+
+    def test_dispatch_experiment_asks_BEFORE_it_runs(self):
+        import ast as _ast
+        tree = _ast.parse((REPO / "bench" / "launcher_core.py").read_text(
+            encoding="utf-8"))
+        fn = next(n for n in _ast.walk(tree) if isinstance(n, _ast.FunctionDef)
+                  and n.name == "dispatch_experiment")
+        names = [(c.lineno, c.func.id) for c in _ast.walk(fn)
+                 if isinstance(c, _ast.Call) and isinstance(c.func, _ast.Name)]
+        asked = min((l for l, n in names if n == "_refuse_on_validity"),
+                    default=None)
+        ran = min(l for l, n in names if n == "run_experiment")
+        assert asked is not None and asked < ran, names
+
+    #: Its seats and its immune pipeline are stubs: a proof about the loop, whose
+    #: result says nothing about a target, so there is no experiment to protect.
+    NOT_AN_EXPERIMENT = {"prove_ouroboros_loop_close.py"}
+
+    def test_no_launcher_calls_run_experiment_unasked(self):
+        """THE CENSUS. Every non-test file under bench/ and bench/tools/ that CALLS
+        the runner's `run_experiment` must also call a validity consult. Files
+        that define their own `run_experiment` are a different runner."""
+        import ast as _ast
+        unasked = []
+        for path in sorted([*(REPO / "bench").glob("*.py"),
+                            *(REPO / "bench" / "tools").glob("*.py")]):
+            if path.name in self.NOT_AN_EXPERIMENT:
+                continue
+            src = path.read_text(encoding="utf-8", errors="replace")
+            if "reference_runner_v3" not in src or path.name == "reference_runner_v3.py":
+                continue
+            try:
+                tree = _ast.parse(src)
+            except SyntaxError:
+                continue
+            if any(isinstance(n, _ast.FunctionDef) and n.name == "run_experiment"
+                   for n in _ast.walk(tree)):
+                continue
+            called = {(c.func.id if isinstance(c.func, _ast.Name) else
+                       getattr(c.func, "attr", ""))
+                      for c in _ast.walk(tree) if isinstance(c, _ast.Call)}
+            if "run_experiment" in called and not (
+                    called & {"_refuse_on_validity", "validity_refusal",
+                              "run_preflight", "dispatch_experiment"}):
+                unasked.append(path.name)
+        assert unasked == [], (
+            f"these start an experiment without asking for validity: {unasked}")

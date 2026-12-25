@@ -1,0 +1,1848 @@
+--- a/bench/board_budget.py
++++ b/bench/board_budget.py
+@@ -1051,21 +1051,17 @@
+                            f"full collection, so this record says nothing "
+                            f"about the {len(QUARANTINE)} file(s) in the lane")
+         scope_note = ", record scope is the full collection"
+ 
+-    #: ★ CONJUNCT 4, ADDED BY BOTH SEATS INDEPENDENTLY: the record is at HEAD.
+-    #: `validity_state` returns GREEN on `exit_code == 0` whatever `stale()`
+-    #: says -- it only appends the staleness note to its text. A quarantined
+-    #: guard runs only in the full collection, so between the record's commit
+-    #: and HEAD the per-commit board re-runs board files and NO lane file. A
+-    #: stale green record therefore says nothing about the lane at HEAD.
+-    #: `stale()` is reused rather than re-derived; its own docstring names it
+-    #: the check "for launchers".
+-    is_stale, stale_why = _m.stale()
+-    if is_stale:
+-        return False, f"the green record is STALE -- {stale_why}"
+-
+-    return True, (f"record GREEN at HEAD, lane honest at {len(QUARANTINE)} "
++    #: ★ CONJUNCT 4, ADDED BY BOTH SEATS INDEPENDENTLY: the record is about the files
++    #: here now. `validity_state` returns GREEN on `exit_code == 0` however old it is. A
++    #: quarantined guard runs only in the full collection, so a record from before a
++    #: change says nothing about the lane. Asked of the CONTENT since 2026-12-23, not of
++    #: HEAD: saving the suite's own record moves HEAD, so no saved record was ever at it.
++    if _m.tested_files_changed_since_the_suite(HARNESS_EXCLUDE):
++        return False, "the green record is STALE -- a file it tested has changed since"
++
++    return True, (f"record GREEN on these files, lane honest at {len(QUARANTINE)} "
+                   f"file(s){scope_note}")
+ 
+ 
+ def _record_scope(sr_module) -> str:
+--- a/bench/evidence.py
++++ b/bench/evidence.py
+@@ -44,9 +44,9 @@
+ import json
+ import os
+ import re
+ from collections import defaultdict
+-from dataclasses import dataclass, field
++from dataclasses import asdict, dataclass, field
+ from pathlib import Path
+ from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
+ 
+ from bench.verification_chain import (
+@@ -1245,8 +1245,20 @@
+             "malformed_rows": self._malformed_count,
+             "rows": [r.to_dict() for r in self._entries],
+         }
+ 
++    def state(self) -> Dict[str, Any]:
++        """Everything the ledger holds, so that a run stopped and carried on keeps it."""
++        return {"rows": [asdict(r) for r in self._entries], "tally": dict(self._tally),
++                "demonstrated": dict(self._demonstrated), "malformed": self._malformed_count}
++
++    def restore(self, state: Dict[str, Any]) -> None:
++        """Take up what :meth:`state` saved."""
++        self._entries = [SurvivedTest(**r) for r in state["rows"]]
++        self._tally.update(state["tally"])
++        self._demonstrated = dict(state["demonstrated"])
++        self._malformed_count = state["malformed"]
++
+     def __len__(self) -> int:
+         return len(self._entries)
+ 
+     def __repr__(self) -> str:
+--- a/bench/hil_review_trigger.py
++++ b/bench/hil_review_trigger.py
+@@ -236,10 +236,10 @@
+         "spec": INTERACTION_SPEC,
+         "spec_present": (interaction_spec_path(repo).is_file()
+                          if _spec_readable(repo) else False),
+         "round": round_idx,
+-        "verdict": getattr(verdict, "action", None) or str(verdict),
+-        "reason": getattr(verdict, "reason", "") or "",
++        "verdict": verdict.clause,
++        "reason": "; ".join(verdict.reasons),
+         "elements": out,
+         "missing_elements": hard_missing,
+         "either_or_satisfied": either_ok,
+         "either_or_supplied": either,
+--- a/bench/insect_brain.py
++++ b/bench/insect_brain.py
+@@ -1450,10 +1450,14 @@
+     # ───────────────────────────────────────────────────────────────────────
+     # Recovery: load from checkpoint
+     # ───────────────────────────────────────────────────────────────────────
+ 
+-    def load_checkpoint(self) -> bool:
++    def load_checkpoint(self, keep_rounds: Optional[int] = None) -> bool:
+         """Attempt to restore state from a checkpoint file.
++
++        `keep_rounds` restores only that many rounds, counted from the first. A round is
++        saved here as soon as its seats have answered, so a caller whose own record stops
++        earlier says how many rounds that record covers.
+ 
+         Returns True if checkpoint was loaded successfully.
+         """
+         filepath = self.logs_dir / "checkpoint.json"
+@@ -1464,8 +1468,12 @@
+             data = json.loads(filepath.read_text(encoding="utf-8"))
+         except (json.JSONDecodeError, OSError) as e:
+             logger.warning("Failed to load checkpoint: %s", e)
+             return False
++
++        if keep_rounds is not None:
++            data["all_findings"] = data.get("all_findings", [])[:keep_rounds]
++            data["completed_round"] = keep_rounds - 1
+ 
+         # Restore findings
+         self.state.all_findings = []
+         for rnd_data in data.get("all_findings", []):
+--- a/bench/live_dispatch_policy.py
++++ b/bench/live_dispatch_policy.py
+@@ -64,9 +64,9 @@
+     "openrouter.ai", "api.openai.com", "api.anthropic.com",
+     "api.deepseek.com", "generativelanguage.googleapis.com",
+     "api.groq.com", "api.mistral.ai", "api.cohere.ai",
+     "models.inference.ai.azure.com", "api.x.ai", "api.together.xyz",
+-    "api.fireworks.ai", "api.perplexity.ai",
++    "api.fireworks.ai", "api.perplexity.ai", "api.moonshot.ai",
+ })
+ 
+ OPT_IN_ENV = "CDSFL_ALLOW_LIVE_DISPATCH"
+ 
+--- a/bench/reference_runner_v3.py
++++ b/bench/reference_runner_v3.py
+@@ -228,8 +228,38 @@
+     log("  Checkpoint saved. Resume with --resume --hil-review")
+     log("  ═══════════════════════════════════════════════════\n")
+ 
+ 
++def _keep_only_judged_rounds(brain, ckpt_data: Dict[str, Any]) -> int:
++    """How many rounds a carried-on run keeps, with `brain` cut back to exactly those.
++
++    A round is saved twice: in `checkpoint.json` when its seats have answered, and in
++    `runner_state.json` when their answers have been judged. A run stopped in between went on
++    at the NEXT round with the registry of the round BEFORE, so everything found in that round
++    was lost without a word (reproduced 2026-12-23: 6 findings in a whole run, 4 in the same run
++    stopped in round 1 and carried on). Such a round is now run again, and its unused answers
++    are kept in `round_NN_cut_off/`. Any other gap cannot be made good that way, so it refuses.
++    """
++    answered = brain.state.current_round + 1
++    judged = 1 + ckpt_data.get("completed_round",
++                               len(ckpt_data.get("novel_critical_history", [])) - 1)
++    if judged == answered:
++        return answered
++    if judged != answered - 1:
++        raise RuntimeError(
++            f"the seats answered {answered} round(s) but runner_state.json covers {judged}. "
++            f"Refusing to carry on: the findings of the rounds between are in neither. "
++            f"Repair {brain.logs_dir} or start again.")
++    brain.load_checkpoint(keep_rounds=judged)
++    aside = brain.logs_dir / f"round_{judged:02d}_cut_off"
++    aside.mkdir(exist_ok=True)
++    for answer in brain.logs_dir.glob(f"r{judged}_*.json"):
++        answer.replace(aside / answer.name)
++    _log(f"  ROUND {judged} WAS CUT OFF before its answers were judged, so it is run again. "
++         f"The unused answers are kept in {aside.name}/")
++    return judged
++
++
+ def _hil_count_mechanical(registry) -> int:
+     """How many registry entries carry a mechanical-fault stamp.
+ 
+     Tolerant by design: entries are dicts in the live registry but a test or a
+@@ -238,9 +268,12 @@
+     inventing a fault, because over-counting mechanical faults is what fires the
+     MECHANICALLY_BROKEN clause and a false pause is the expensive error.
+     """
+     try:
+-        entries = list(getattr(registry, "entries", ()) or ())
++        # The live registry keeps its entries in a dictionary, keyed by finding: iterating
++        # that gives the keys, so this counted 0 faults in every real run until 2026-12-23.
++        entries = getattr(registry, "entries", ()) or ()
++        entries = list(entries.values() if isinstance(entries, dict) else entries)
+     except Exception:                                              # noqa: BLE001
+         return 0
+     n = 0
+     for e in entries:
+@@ -6617,8 +6650,15 @@
+     import hashlib as _hashlib
+     return _hashlib.sha256((text or "").encode("utf-8", "replace")).hexdigest()[:16]
+ 
+ 
++def _disc_code_sha() -> str:
++    """The code that computes a control's outcome: this file and the falsifier runner."""
++    here = Path(__file__)
++    return _disc_sha("".join(p.read_text(encoding="utf-8", errors="replace")
++                             for p in (here, here.with_name("falsifier_verify.py"))))
++
++
+ #: Never mirrored at the OVERLAY ROOT. `.git` is the whole answer key.
+ #
+ # Measured 2026-08-30 by the cc2 reviewer and re-verified here on a live overlay:
+ # with `.git` symlinked, `git -C <overlay> diff` returns the mutation under test,
+@@ -7987,9 +8027,11 @@
+     # unchanged (falsifier, corrected copy, TARGET) triple costs four sandbox
+     # executions and cannot change its own answer. The target belongs in the key
+     # because `apply_fixes_back_enabled` rewrites the reviewed target between
+     # rounds — a cache keyed on the falsifier alone would answer a question
+-    # about a file that no longer exists.
++    # about a file that no longer exists. The code belongs in it because a run that
++    # carries on after a repair to the control would otherwise keep every answer the
++    # faulty control gave (free panel, 2026-12-23).
+     target_rel = (getattr(cfg, "test_article", "") or "") if cfg else ""
+     try:
+         target_sha = _disc_sha(
+             (Path(repo_root or REPO_ROOT) / target_rel).read_text(
+@@ -7999,8 +8041,9 @@
+     prior = entry.get("discrimination") or {}
+     fresh = not (prior.get("falsifier_sha") == _disc_sha(fcode)
+                  and prior.get("corrected_sha") == _disc_sha(corrected)
+                  and prior.get("target_sha") == target_sha
++                 and prior.get("code_sha") == _disc_code_sha()
+                  and prior.get("outcome"))
+ 
+     if fresh:
+         try:
+@@ -8020,8 +8063,9 @@
+                    "intercepted": None, "deterministic": None,
+                    "retarget_substitutions": 0, "target": ""}
+         rec["round"] = round_idx
+         rec["target_sha"] = target_sha
++        rec["code_sha"] = _disc_code_sha()
+         entry["discrimination"] = rec
+         _record_computed_evidence(
+             entry, kind=f"discrimination_control:{rec['outcome']}",
+             by="discrimination_control", detail=rec["detail"], falsifier=fcode)
+@@ -20231,10 +20275,22 @@
+     # round's parsed alternatives. Consumed by build_divergence_record via
+     # check_sibling_admissibility on the next round's build.
+     prior_round_alternatives_by_finding: Dict[str, List[Any]] = {}
+ 
++    #: What the runner saved at the end of the last judged round; empty on a fresh start.
++    ckpt_data: Dict[str, Any] = {}
++    #: The rounds at which this run was stopped and carried on, for whoever reads its report.
++    carried_on_at: List[int] = []
+     if cfg.resume and brain.load_checkpoint():
+-        start_round = brain.state.current_round + 1
++        runner_ckpt = brain.logs_dir / "runner_state.json"
++        if runner_ckpt.exists():
++            try:
++                ckpt_data = json.loads(runner_ckpt.read_text(encoding="utf-8"))
++            except (json.JSONDecodeError, OSError) as _ckpt_err:
++                _log(f"  WARNING: runner_state.json corrupted ({_ckpt_err}), "
++                     f"falling back to brain checkpoint only")
++        start_round = _keep_only_judged_rounds(brain, ckpt_data)
++        carried_on_at = [*ckpt_data.get("carried_on_at", []), start_round]
+         # Partial-round contamination guard (Exp 43 lesson, 2026-07-22): the
+         # 18 July OpenRouter-402 cascade left a checkpoint whose last "completed"
+         # round held responses from only 2 of 5 models; a naive resume would have
+         # built the next round on a broken panel round. The per-round response
+@@ -20252,9 +20308,9 @@
+             for _p in brain.logs_dir.glob(f"r{_last}_*_*.json"):
+                 _parts = _p.name.split("_")
+                 if len(_parts) >= 3:
+                     _seen.add(_parts[1].lower())
+-            _missing = _expected - _seen
++            _missing = _expected - _seen if start_round else set()
+             if _missing:
+                 raise RuntimeError(
+                     f"checkpoint round {_last} is PARTIAL — no response file for: "
+                     f"{sorted(_missing)}. Refusing to resume on a contaminated "
+@@ -20265,21 +20321,34 @@
+         except Exception as _grd_exc:  # noqa: BLE001 — guard must not break legacy resumes
+             _log(f"  WARNING: partial-round guard inconclusive ({_grd_exc}); "
+                  f"verify round {brain.state.current_round} coverage manually")
+         _log(f"  RESUMED from round {start_round}")
+-        runner_ckpt = brain.logs_dir / "runner_state.json"
+-        if runner_ckpt.exists():
+-            try:
+-                ckpt_data = json.loads(runner_ckpt.read_text(encoding="utf-8"))
+-            except (json.JSONDecodeError, OSError) as _ckpt_err:
+-                _log(f"  WARNING: runner_state.json corrupted ({_ckpt_err}), "
+-                     f"falling back to brain checkpoint only")
+-                ckpt_data = {}
+-            registry = FindingRegistry.from_dict(ckpt_data.get("registry", {}))
++        if ckpt_data:
++            # Filled, not replaced: a new registry forgot which model answers for which seat and
++            # what kind of target this is, and the first of those decides whose challenge counts.
++            _saved = FindingRegistry.from_dict(ckpt_data.get("registry", {}))
++            for _part in ("entries", "_next_id", "_alias_map"):
++                setattr(registry, _part, getattr(_saved, _part))
++            if "survival_ledger" in ckpt_data:
++                survival_ledger.restore(ckpt_data["survival_ledger"])
++            _INTAKE_TALLY.update(ckpt_data.get("intake_tally", {}))
++            brain._rt_bias_window_state = ckpt_data.get("rt_bias_window_state", {})
++            # The target as it was before the run, and as the last round saw it: a target edited
++            # while the run was stopped is still a change in mid-run, and is reported as one.
++            if ckpt_data.get("pre_run_target"):
++                _PRE_RUN_TARGET[str(runner_ckpt)] = ckpt_data["pre_run_target"]
++            for _seen_hash in ckpt_data.get("report_so_far", {}).get("target_hashes", {}).values():
++                _TARGET_HASH_PREV[str(Path(REPO_ROOT) / cfg.test_article)] = _seen_hash
+             novelty_counts = ckpt_data.get("novelty_counts", [])
+             raw_counts = ckpt_data.get("raw_counts", [])
+             rho_history = ckpt_data.get("rho_history", [])
+             gamma_history = ckpt_data.get("gamma_history", [])
++            gamma_all_history = ckpt_data.get("gamma_all_history", [])
++            gamma_critical_history = ckpt_data.get("gamma_critical_history", [])
++            round_withdrawals = ckpt_data.get("round_withdrawals", [])
++            round_falsifier_reattachments = ckpt_data.get("round_falsifier_reattachments", [])
++            mode_effects.update(ckpt_data.get("mode_effects", {}))
++            observed_fingerprints.update(ckpt_data.get("observed_fingerprints", {}))
+             gate_history = ckpt_data.get("gate_history", [])
+             round_wall_clock = ckpt_data.get("round_wall_clock", [])
+             open_ch_history = ckpt_data.get("open_ch_history", [])
+             stall_history = ckpt_data.get("stall_history", [])
+@@ -20635,14 +20704,19 @@
+             }
+             for _f in DIRECTIVE_FACTOR_FIELDS
+         },
+         "rounds": [],
++        "carried_on_at": carried_on_at,
+     }
++    # The header above is this leg's own. What the rounds put into the report is carried over.
++    _report_header = set(result) - {"rounds"}
++    result.update(ckpt_data.get("report_so_far", {}))
+ 
+     # Feedback channel state — populated at end of round K, consumed at start
+     # of round K+1. cdsfl_operational.md §17. See bench/dm/_feedback.py for
+     # the constructor; this variable holds the rendered per-model sections.
+-    feedback_sections_for_next_round: Dict[str, str] = {}
++    feedback_sections_for_next_round: Dict[str, str] = ckpt_data.get(
++        "feedback_sections_for_next_round", {})
+     # Runner-pass halves of the two experimental factors. Under the default
+     # "absent" off-mode these follow the *_enabled switch exactly; the
+     # narrower off-modes split text from pass (see RunnerConfig).
+     feedback_enabled = _directive_factor_state(cfg, "feedback")[1]
+@@ -20651,9 +20725,10 @@
+     # Exp 40 fix 1D.5 — S_k SEARCH/REPLACE format pre-check.
+     # Populated at end of round K with (canonical_id, diagnostic_reason)
+     # pairs for findings whose proposed_fix did not parse as an S_k block.
+     # Consumed at start of round K+1 as a reformat-request prompt section.
+-    sk_reformat_requests_for_next_round: List[Tuple[str, str]] = []
++    sk_reformat_requests_for_next_round: List[Tuple[str, str]] = [
++        tuple(r) for r in ckpt_data.get("sk_reformat_requests_for_next_round", [])]
+     # INITIALISED BEFORE THE ROUND LOOP, LIKE ITS SIBLING ABOVE (2026-09-08).
+     # This was missing. `rk_proof_requests_for_next_round` is READ at the top of
+     # every round when the context prefix is built (2 sites, one per topology
+     # branch) and only ASSIGNED near the end of a round. On round 0 nothing has
+@@ -20666,16 +20741,18 @@
+     # executed end to end: the last archived run is 2026-09-01, before it landed,
+     # and its unit tests exercise the builder and the stamp in isolation rather
+     # than through `run_experiment`. A feature whose tests pass and whose only
+     # real caller cannot reach round 0 is the project's own most repeated shape.
+-    rk_proof_requests_for_next_round: List[Tuple[str, str, Optional[float], Optional[float]]] = []
++    rk_proof_requests_for_next_round: List[Tuple[str, str, Optional[float], Optional[float]]] = [
++        tuple(r) for r in ckpt_data.get("rk_proof_requests_for_next_round", [])]
+ 
+     # Ouroboros loop-close (2026-07-31). The cell runs BETWEEN rounds, so the
+     # literature it retrieves after round K is what round K+1 sees — the
+     # one-round lag is the cell's original design, not a compromise. Empty
+     # string means "inject nothing", which is the OFF path and also the
+     # "on, but nothing relevant came back" path: identical bytes either way.
+-    ouroboros_brief_section_for_next_round: str = ""
++    ouroboros_brief_section_for_next_round: str = ckpt_data.get(
++        "ouroboros_brief_section_for_next_round", "")
+     # (c_ext, per-finding nu_k) from the Stage 6 calibrator's read of that same
+     # retrieval, consumed by the S_k -> R_k channel later in the SAME round the
+     # shadow cells run (shadow cells at 6666, S_k at 6681).
+     ouroboros_rk_inputs: Dict[str, Any] = {}
+@@ -20683,10 +20760,11 @@
+     # ── Main loop ──
+     # ★ THE CARRIED RESIDUAL RISK, one entry per flaw class, owned HERE so it
+     # survives the round loop. His instruction of 2026-10-31: "carry R forward
+     # across passes". Empty on entry, so round 1 behaves exactly as before and
+-    # the change is confined to rounds 2 and later.
+-    _rk_carry: Dict[int, float] = {}
++    # the change is confined to rounds 2 and later. A carried-on run goes on from its own.
++    _rk_carry: Dict[int, float] = {
++        int(k): float(v) for k, v in ckpt_data.get("rk_carry", {}).items()}
+ 
+     for round_idx in range(start_round, loop_cap):
+         if round_idx >= effective_max:
+             break
+@@ -22470,91 +22548,8 @@
+         stall_result = _check_stall_convergence(
+             round_idx, registry, gamma, stall_history, cfg,
+             consecutive_churn_rounds=consecutive_churn_rounds)
+ 
+-        # Checkpoint — atomic write to prevent corruption on interrupt
+-        ckpt_path = brain.logs_dir / "runner_state.json"
+-        # ★ STAMPED BEFORE THE CHECKPOINT IS SERIALISED, and the first draft of
+-        # this got it wrong in a way worth recording. The stamp was placed just
+-        # above the atomic rename, which is AFTER `json.dumps` has already read
+-        # the list -- so every checkpoint would have persisted one round short,
+-        # and round 0's time would not have appeared until round 1. The key
+-        # would have been present and quietly lagging, which is the hardest
+-        # kind of defect to notice. Caught by grepping the line numbers of the
+-        # patch rather than by trusting it.
+-        #
+-        # STAMPED HERE, not where the gate appends, so a round is recorded
+-        # whether or not the gate ran on it. UTC with an EXPLICIT offset,
+-        # because `compaction_watch.py` already cost this project an inverted
+-        # ordering by reading a naive UTC stamp as local time.
+-        if len(round_wall_clock) <= round_idx:
+-            round_wall_clock.append(
+-                datetime.now(timezone.utc).isoformat(timespec="seconds"))
+-        _ckpt_data = json.dumps({
+-            # Stamped here as well as in the report: the state file is what the
+-            # archive guards walk, and a run that cannot say which runner wrote
+-            # it has to be classified by its DIRECTORY NAME instead -- which
+-            # misfiled this run as pre-v3 archive on 2026-08-30.
+-            "runner_version": RUNNER_VERSION,
+-            # ★ B84 FIELD 1, 2026-11-08 on his ruling. The 21 keys below all
+-            # describe what HAPPENED; this one describes what the run started
+-            # from, which is the only kind of feature a difficulty estimator
+-            # can use without becoming a round counter. See
+-            # `pre_run_target_description` for why it is captured once.
+-            "pre_run_target": pre_run_target_description(cfg, ckpt_path),
+-            "registry": registry.to_dict(),
+-            "novelty_counts": novelty_counts,
+-            "raw_counts": raw_counts,
+-            # Exp 40 1D.3: per-model rho history persists across resumes
+-            "novelty_counts_per_model": novelty_counts_per_model,
+-            "raw_counts_per_model": raw_counts_per_model,
+-            "rho_history": [round(r, 6) for r in rho_history],
+-            "gamma_history": [round(g, 6) for g in gamma_history],
+-            # THE GATE'S OWN SERIES WAS MISSING FROM THE SAVED STATE (2026-10-03).
+-            # `gamma_history` is the ALL-SEVERITY curve. The two-sided gate reads
+-            # `gamma_critical`, the critical-only curve, and that series was built
+-            # here (:15072, appended :16886) and written to the REPORT (:17544) but
+-            # never to this checkpoint. Measured across the archive: 76 of 81
+-            # directories carrying a state or report file have no
+-            # `gamma_critical_history` at all, 93.8272%, Wilson [86.3508%,
+-            # 97.3347%], and only 2 of those 76 can recover it from a log line,
+-            # 2.6316%, Wilson [0.7247%, 9.0966%]. So 74 archived runs hold the
+-            # convergence gate's deciding input in no durable place.
+-            #
+-            # THE COST WAS NOT HYPOTHETICAL. A replay script fell back to
+-            # `gamma_history` when it could not find this key and printed 0.4274
+-            # under the label `gamma_critical`; the run's real value was 0.732, and
+-            # the wrong figure was reported to the founder repeatedly before the
+-            # fable seat caught it in panel round 1. A substitution under the same
+-            # name is worse than an absent value, because the absent value is
+-            # visible.
+-            #
+-            # The founder's position is that the registry is the single source of
+-            # truth for any experiment a researcher may wish to run. That cannot
+-            # hold while the series the gate decides on lives only in a log line.
+-            # Producer for the figures above:
+-            # scripts/gate_input_is_not_persisted_2026-10-03.py
+-            "gamma_critical_history": [round(g, 6) for g in gamma_critical_history],
+-            # Founder ruling 2026-10-04: a recorded metric, blocking nothing. It is
+-            # persisted so the registry can show that a seat reviewed a finding and
+-            # when, which is the evidence study_run1b held only after its verdict.
+-            "round_withdrawals": round_withdrawals,
+-            "round_falsifier_reattachments": round_falsifier_reattachments,
+-            "gate_history": gate_history,
+-            "round_wall_clock": round_wall_clock,
+-            "open_ch_history": open_ch_history,
+-            "stall_history": stall_history,
+-            "novel_critical_history": novel_critical_history,
+-            "cumulative_context_chars": cumulative_context_chars,
+-            "consecutive_churn_rounds": consecutive_churn_rounds,
+-            "itc_model_state": _itc_model_state,
+-            "itc_hil_flags": _itc_hil_flags,
+-            "burst_state": burst_state if burst_state else None,
+-        }, indent=2, default=str)
+-        _ckpt_tmp = ckpt_path.with_suffix(".json.tmp")
+-        _ckpt_tmp.write_text(_ckpt_data, encoding="utf-8")
+-        _ckpt_tmp.replace(ckpt_path)
+-
+         # Round data for report
+         # Gemini 3.1 Pro + Codex 5.3 confer (13 April 2026): round report was
+         # counts-only, making HIL review of intermediate rounds impossible.
+         # Now includes per-finding summaries with provenance.
+@@ -22700,8 +22695,110 @@
+             "routing": locals().get("_routing_telemetry"),
+         }
+         result["rounds"].append(round_data)
+ 
++        # Checkpoint — atomic write to prevent corruption on interrupt
++        ckpt_path = brain.logs_dir / "runner_state.json"
++        # ★ STAMPED BEFORE THE CHECKPOINT IS SERIALISED, and the first draft of
++        # this got it wrong in a way worth recording. The stamp was placed just
++        # above the atomic rename, which is AFTER `json.dumps` has already read
++        # the list -- so every checkpoint would have persisted one round short,
++        # and round 0's time would not have appeared until round 1. The key
++        # would have been present and quietly lagging, which is the hardest
++        # kind of defect to notice. Caught by grepping the line numbers of the
++        # patch rather than by trusting it.
++        #
++        # STAMPED HERE, not where the gate appends, so a round is recorded
++        # whether or not the gate ran on it. UTC with an EXPLICIT offset,
++        # because `compaction_watch.py` already cost this project an inverted
++        # ordering by reading a naive UTC stamp as local time.
++        if len(round_wall_clock) <= round_idx:
++            round_wall_clock.append(
++                datetime.now(timezone.utc).isoformat(timespec="seconds"))
++        _ckpt_data = json.dumps({
++            # Stamped here as well as in the report: the state file is what the
++            # archive guards walk, and a run that cannot say which runner wrote
++            # it has to be classified by its DIRECTORY NAME instead -- which
++            # misfiled this run as pre-v3 archive on 2026-08-30.
++            "runner_version": RUNNER_VERSION,
++            # ★ B84 FIELD 1, 2026-11-08 on his ruling. The 21 keys below all
++            # describe what HAPPENED; this one describes what the run started
++            # from, which is the only kind of feature a difficulty estimator
++            # can use without becoming a round counter. See
++            # `pre_run_target_description` for why it is captured once.
++            "pre_run_target": pre_run_target_description(cfg, ckpt_path),
++            "registry": registry.to_dict(),
++            "novelty_counts": novelty_counts,
++            "raw_counts": raw_counts,
++            # Exp 40 1D.3: per-model rho history persists across resumes
++            "novelty_counts_per_model": novelty_counts_per_model,
++            "raw_counts_per_model": raw_counts_per_model,
++            "rho_history": [round(r, 6) for r in rho_history],
++            "gamma_history": [round(g, 6) for g in gamma_history],
++            # THE GATE'S OWN SERIES WAS MISSING FROM THE SAVED STATE (2026-10-03).
++            # `gamma_history` is the ALL-SEVERITY curve. The two-sided gate reads
++            # `gamma_critical`, the critical-only curve, and that series was built
++            # here (:15072, appended :16886) and written to the REPORT (:17544) but
++            # never to this checkpoint. Measured across the archive: 76 of 81
++            # directories carrying a state or report file have no
++            # `gamma_critical_history` at all, 93.8272%, Wilson [86.3508%,
++            # 97.3347%], and only 2 of those 76 can recover it from a log line,
++            # 2.6316%, Wilson [0.7247%, 9.0966%]. So 74 archived runs hold the
++            # convergence gate's deciding input in no durable place.
++            #
++            # THE COST WAS NOT HYPOTHETICAL. A replay script fell back to
++            # `gamma_history` when it could not find this key and printed 0.4274
++            # under the label `gamma_critical`; the run's real value was 0.732, and
++            # the wrong figure was reported to the founder repeatedly before the
++            # fable seat caught it in panel round 1. A substitution under the same
++            # name is worse than an absent value, because the absent value is
++            # visible.
++            #
++            # The founder's position is that the registry is the single source of
++            # truth for any experiment a researcher may wish to run. That cannot
++            # hold while the series the gate decides on lives only in a log line.
++            # Producer for the figures above:
++            # scripts/gate_input_is_not_persisted_2026-10-03.py
++            "gamma_critical_history": [round(g, 6) for g in gamma_critical_history],
++            # Founder ruling 2026-10-04: a recorded metric, blocking nothing. It is
++            # persisted so the registry can show that a seat reviewed a finding and
++            # when, which is the evidence study_run1b held only after its verdict.
++            "round_withdrawals": round_withdrawals,
++            "round_falsifier_reattachments": round_falsifier_reattachments,
++            "gate_history": gate_history,
++            "round_wall_clock": round_wall_clock,
++            "open_ch_history": open_ch_history,
++            "stall_history": stall_history,
++            "novel_critical_history": novel_critical_history,
++            "cumulative_context_chars": cumulative_context_chars,
++            "consecutive_churn_rounds": consecutive_churn_rounds,
++            "itc_model_state": _itc_model_state,
++            "itc_hil_flags": _itc_hil_flags,
++            "burst_state": burst_state if burst_state else None,
++            # ★ WHAT A RUN CARRIED ON AFTER A STOP NEEDS TO BE THE SAME RUN (2026-12-23).
++            # Everything the loop carries from 1 round to the next is saved here or named, with
++            # its reason, in bench/tests/test_a_simulated_run_can_be_resumed_2026-11-08.py.
++            # Before this a carried-on run dropped its report's earlier rounds, the carried
++            # risk, and what each seat is told about its last answer, all without a word.
++            "completed_round": round_idx,
++            "carried_on_at": carried_on_at,
++            "report_so_far": {k: v for k, v in result.items() if k not in _report_header},
++            "survival_ledger": survival_ledger.state(),
++            "intake_tally": _INTAKE_TALLY,
++            "rt_bias_window_state": getattr(brain, "_rt_bias_window_state", {}),
++            "gamma_all_history": [round(g, 6) for g in gamma_all_history],
++            "mode_effects": mode_effects,
++            "observed_fingerprints": observed_fingerprints,
++            "rk_carry": _rk_carry,
++            "feedback_sections_for_next_round": feedback_sections_for_next_round,
++            "sk_reformat_requests_for_next_round": sk_reformat_requests_for_next_round,
++            "rk_proof_requests_for_next_round": rk_proof_requests_for_next_round,
++            "ouroboros_brief_section_for_next_round": ouroboros_brief_section_for_next_round,
++        }, indent=2, default=str)
++        _ckpt_tmp = ckpt_path.with_suffix(".json.tmp")
++        _ckpt_tmp.write_text(_ckpt_data, encoding="utf-8")
++        _ckpt_tmp.replace(ckpt_path)
++
+         # ── A7: irreducible-queue alarm — HALT, NOTIFY, ATTACH ───────────────
+         # Runs after this round's telemetry is recorded (the round record is
+         # part of the evidence) and before EVERY path that can end or continue
+         # a round: before the HIL pause, before the convergence action block,
+@@ -22740,10 +22837,10 @@
+             brain._save_checkpoint()
+             break
+ 
+         # ── HIL review gate (13 April 2026, agreed scope refinement) ──
+-        # In monolithic mode: pause after every round.
+-        # In burst mode: pause only at phase transitions (handled below).
++        # In monolithic mode: weighed after every round.
++        # In burst mode: weighed only at phase transitions (handled below).
+         # The operator reviews findings with CC, fixes issues, and resumes.
+         if cfg.hil_review and not (burst_plan and burst_state):
+             # B27: a stop requires EVIDENCE, not merely the flag. His design of
+             # 2026-10-11, the clauses, the thresholds and the archive replay are
+--- a/bench/tests/test_a_partial_suite_cannot_be_recorded_2026-11-30.py
++++ b/bench/tests/test_a_partial_suite_cannot_be_recorded_2026-11-30.py
+@@ -2601,9 +2601,11 @@
+         needs the quarantine lane, so they were red on correct code, and they read this
+         machine's own lane record to get there."""
+         import types
+         monkeypatch.setattr(sr, "in_severed_copy", lambda: False)
++        monkeypatch.setattr(sr, "tested_files_changed_since_the_suite", lambda _x: False)
+         monkeypatch.setattr(sr, "_board_budget", lambda: types.SimpleNamespace(
++            HARNESS_EXCLUDE=(),
+             launch_precondition=lambda state_reader: (lane, "a stand-in lane"),
+             board_and_lane_state=lambda: (False, "no board was recorded")))
+ 
+     def test_the_predicate_is_None_only_on_GREEN(self, tmp_path, monkeypatch):
+--- a/bench/tests/test_a_simulated_run_can_be_resumed_2026-11-08.py
++++ b/bench/tests/test_a_simulated_run_can_be_resumed_2026-11-08.py
+@@ -31,9 +31,11 @@
+ import importlib.util
+ import json
+ import os
+ import pathlib
++import re
+ import shutil
++import signal
+ import socket
+ import subprocess
+ import sys
+ import time
+@@ -102,8 +104,15 @@
+         """ANTI-VACUITY. An empty list would make every refusal test pass by
+         refusing nothing."""
+         import live_dispatch_policy as pol
+         assert pol.PAID_HOSTS, "the canonical paid-host list is empty"
++
++    def test_every_vendor_the_panel_can_call_is_on_it(self):
++        import re
++        import live_dispatch_policy as pol
++        code = (REPO / "bench/experiment_11_orchestrator.py").read_text(encoding="utf-8")
++        called = set(re.findall(r"https?://([a-z0-9.-]+)", code))
++        assert len(called) >= 4 and called <= pol.PAID_HOSTS, called - pol.PAID_HOSTS
+ 
+     def test_a_paid_host_is_refused_once_installed(self, wrapper):
+         import live_dispatch_policy as pol
+         import run_simulated_experiment as rse
+@@ -403,9 +412,9 @@
+ 
+ #: Drives the real launcher in a fresh interpreter, because it refuses to go on once
+ #: another test has imported `immune_agents`. It stops where the seats would be installed.
+ LAUNCHES = '''
+-import importlib.util, json, pathlib, sys
++import importlib.util, json, os, pathlib, sys
+ REPO, TMP = map(pathlib.Path, sys.argv[1:3])
+ sys.path.insert(0, str(REPO / "scripts"))
+ import suite_record
+ spec = importlib.util.spec_from_file_location(
+@@ -452,8 +461,9 @@
+     "went on": launch(None, "--logs-dir", str(paused), "--resume",
+                       "--settings", json.dumps(chosen)),
+ }
+ cfg = seen["cfg"]
++out["keys"] = [n for n in os.environ if "MADE_UP" in n]
+ out["watched"] = watched
+ out["cfg"] = {k: getattr(cfg, k) for k in [*chosen, "resume", "extension_cap"]}
+ print("RESULT " + json.dumps(out))
+ '''
+@@ -466,9 +476,10 @@
+     driver.write_text(LAUNCHES)
+     runs = tmp / "runs"
+     runs.mkdir()
+     r = subprocess.run([sys.executable, str(driver), str(REPO), str(runs)],
+-                       capture_output=True, text=True, timeout=300)
++                       capture_output=True, text=True, timeout=300,
++                       env={**os.environ, "MADE_UP_API_KEY": "x", "MADE_UP": "stays"})
+     result = [ln for ln in r.stdout.splitlines() if ln.startswith("RESULT ")]
+     assert result, f"no result\n{r.stdout[-2000:]}\n{r.stderr[-2000:]}"
+     return {"runs": runs, **json.loads(result[-1][len("RESULT "):])}
+ 
+@@ -491,8 +502,11 @@
+     def test_it_carries_on_in_the_folder_it_was_given(self, launched):
+         assert launched["went on"] == "WENT ON"
+         assert launched["watched"] == [str(launched["runs"] / "paused")]
+         assert launched["cfg"]["resume"] is True
++
++    def test_a_simulated_run_holds_no_key(self, launched):
++        assert launched["keys"] == ["MADE_UP"]
+ 
+     def test_the_chosen_settings_reach_the_runner(self, launched):
+         cfg = launched["cfg"]
+         assert cfg["models"] == ["Codex-SIM", "CC2-SIM"], "a stand-in under a real name"
+@@ -520,8 +534,9 @@
+         "release": pathlib.Path(".cdsfl_tmp/start_release.txt").read_text()}), file=fh)
+ (folder / "checkpoint.json").write_text("{}")
+ (folder / "cy_pulse.json").write_text(json.dumps(
+     {"pid": os.getpid(), "ended": True, "written_at": time.time()}))
++time.sleep(float(os.environ.get("FAKE_SLEEP", "0")))
+ sys.exit(int(os.environ.get("FAKE_EXIT", "0")))
+ '''
+ 
+ 
+@@ -541,9 +556,9 @@
+                 "import os, sys\n"
+                 "assert sys.argv[1:] == ['may-start']\n"
+                 "if os.environ.get('FAKE_REFUSAL'): sys.exit(os.environ['FAKE_REFUSAL'])\n"
+                 "print('ALLOWED')\n",
+-            "scripts/cy_watchdog_2026-10-02.py": "",
++            "scripts/cy_watchdog_2026-10-02.py": "import sys; print(sys.argv[1:])",
+             "experimental_notes/CDSFL_MASTER_TASK_LIST.md": "the root's marker\n",
+             "bench/logs/old/report.json": "an earlier run's answers\n",
+             ".gitignore": "bench/logs/\n.cdsfl_tmp/\n__pycache__/\n",
+         })
+@@ -601,9 +616,10 @@
+         assert r.returncode == 0, r.stderr
+         folder, = project.runs()
+         call, = _rows(folder / "calls.jsonl")
+         assert call["argv"] == ["--target", "a file.py"]
+-        assert call["cwd"] == call["declared"] != os.path.realpath(project.root)
++        assert call["cwd"] == call["declared"]
++        assert call["cwd"].startswith(os.path.realpath(project.tmp))
+         assert not call["history"] and not call["archive"]
+         assert call["release"].strip() == "ALLOWED"
+         assert list(project.tmp.iterdir()) == [], "the copy was left behind"
+ 
+@@ -653,9 +669,9 @@
+                   "models": ["CC2", "Codex"], "hil_interaction": {"purpose_of_the_experiment": "p"}}
+         project.choose(_why="a note for people", **chosen)
+         args = []
+         for leg in (1, 2):
+-            r = project.run(START, *args, FAKE_EXIT="42")
++            r = project.run(START, *args, FAKE_EXIT="42", FAKE_SLEEP="3")
+             assert r.returncode == 0, r.stdout + r.stderr
+             folder, = (p for p in project.runs() if p.is_dir())
+             log = folder.with_suffix(".log")
+             for _ in range(400):
+@@ -667,8 +683,48 @@
+         first, second = _rows(folder / "calls.jsonl")
+         assert json.loads(first["argv"][first["argv"].index("--settings") + 1]) == chosen
+         assert "--hil-review" in first["argv"] and "--act" not in first["argv"]
+         assert "--resume" not in first["argv"] and second["argv"][-1] == "--resume"
++        #: which code each leg ran on, and where its watch finds the rounds
++        commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=project.root,
++                                capture_output=True, text=True).stdout.strip()
++        assert log.read_text().count(f"(commit {commit})") == 2
++        watched = folder.with_suffix(".watch.log").read_text()
++        assert f"'--outcome-dir', '{folder.relative_to(project.root)}'" in watched
++
++    @pytest.mark.parametrize("typed", ["{0}", "{0}/", "{1}/{0}"])
++    def test_a_run_cut_off_by_a_power_failure_is_carried_on(self, project, typed):
++        """Its folder never came home, and people type a folder in 3 ways."""
++        project.choose(test_article="a.py", test_cmd="true", max_rounds=4, models=["CC2"],
++                       hil_interaction={"purpose_of_the_experiment": "p"})
++        name = f"bench/logs/cut_{os.getpid()}_{len(typed)}"
++        typed, home = typed.format(name, project.root), project.root / name
++        env = {**os.environ, "TMPDIR": str(project.tmp), "CDSFL_RUN_FOLDER": name}
++        leg = subprocess.Popen(["bash", str(project.root / SANDBOXED.relative_to(REPO))],
++                               cwd=project.root, env={**env, "FAKE_SLEEP": "60"},
++                               start_new_session=True, stdout=subprocess.DEVNULL,
++                               stderr=subprocess.DEVNULL)
++        try:
++            for _ in range(400):
++                if list(project.tmp.glob(f"**/{name}/cy_pulse.json")):
++                    break
++                time.sleep(0.05)
++            r = project.run(START, typed)
++            assert r.returncode == 2 and "still running" in r.stderr, r.stdout + r.stderr
++        finally:
++            os.killpg(leg.pid, signal.SIGKILL)
++            leg.wait()
++        assert not (home / "checkpoint.json").exists(), "it came home: nothing was cut off"
++        r = project.run(START, typed)
++        assert r.returncode == 0, r.stdout + r.stderr
++        log = home.with_suffix(".log")
++        for _ in range(400):
++            if "sandbox removed" in log.read_text():
++                break
++            time.sleep(0.05)
++        first, second = _rows(home / "calls.jsonl")
++        assert "--resume" not in first["argv"] and second["argv"][-1] == "--resume"
++        assert [p.name for p in project.runs() if p.suffix == ".copy"] == []
+ 
+ 
+ class TestTheSupervisorWaitsForTheWatchAndPassesTheCodeOn:
+     @pytest.fixture
+@@ -701,4 +757,236 @@
+ 
+     def test_a_failure_is_passed_on(self, supervisor, monkeypatch, tmp_path):
+         monkeypatch.setattr(sys, "argv", ["x", "--log-dir", str(tmp_path), "sh", "-c", "exit 7"])
+         assert supervisor.main() == 7
++
++
++# ── a run that is stopped and carried on is the same run (2026-12-23) ─────────
++
++#: Plays 3 rounds of the runner's own loop in a fresh interpreter, with stand-in answers: no
++#: model, no key, no network, and nothing written outside the folder it is given. `stopN` ends
++#: the process while round N is being answered, `cutN` as soon as round N's answers are saved,
++#: before any of them is judged. Every leg but `through` and `cut0` carries on what is there.
++PLAYS = r'''
++import collections, inspect, os, pathlib, sys, time
++REPO, RUN, HOW = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2]), sys.argv[3]
++WORDS = pathlib.Path(f"{RUN}_words"); WORDS.mkdir(exist_ok=True)
++os.environ["HOME"] = f"{RUN}_home"
++for name in [n for n in os.environ if n.endswith("_API_KEY")]:
++    del os.environ[name]
++os.chdir(REPO)
++sys.path[:0] = [str(REPO), str(REPO / "bench")]
++import reference_runner_v3 as R
++import bench.immune_agents as IA
++from live_dispatch_policy import install_paid_tripwire
++install_paid_tripwire()
++IA.run_immune_pipeline = lambda new_findings, **k: IA.ImmuneResponse(
++    [], {}, {}, {}, list(new_findings), [], 0.0, False, {}, {}, True)
++R._build_discrimination_overlay = lambda *a, **k: None
++R.FINGERPRINT_DIR = pathlib.Path(f"{RUN}_fingerprints")
++SEATS, TARGET = ["CC2-SIM", "Codex-SIM"], "bench/dm/_types.py"
++now, asked = {}, collections.Counter()
++
++def answer(mc, prompt, system, *a, **k):
++    seat, rnd = SEATS.index(mc.label), now["round_idx"]
++    if HOW == f"stop{rnd}":
++        os._exit(137)
++    time.sleep(0.3 * seat)                                  # always in the same order
++    (WORDS / f"{rnd}_{seat}_{asked[rnd, seat]}").write_text(prompt)
++    asked[rnd, seat] += 1
++    n = 2 * rnd + seat
++    votes = "".join(f"{('CONFIRM', 'CHALLENGE')[(seat + c) % 2]} C{c:04d} | read again\n"
++                    for c in range(1, 2 * rnd + 1))
++    return (f"FINDING_ID: F{n}\nFLAW_CLASS: 1\nSEVERITY: {(0.9, 0.5, 0.8)[n % 3]}\n"
++            f"TARGET_FILE: {TARGET}\nDESCRIPTION: definition {n} promises what it does not hold\n"
++            f"PROPOSED_FIX: say what definition {n} holds\n"
++            f"FALSIFIER:\n```python\nprint('NOT FALSIFIED')\n```\n{votes}"
++            + ("WITHDRAW C0002: it can be read either way\n" if n == 2 else "")), 0.01
++
++def knowing_the_round(name):
++    real = getattr(R, name)
++    def dispatch(*a, **k):
++        now.update(inspect.signature(real).bind(*a, **k).arguments)
++        return real(*a, **k)
++    setattr(R, name, dispatch)
++
++knowing_the_round("_dispatch_round_star")
++knowing_the_round("_dispatch_round_relay")
++R.dispatch_to_model = answer
++R._multiturn_fallback = lambda mc, prompt, *a, **k: answer(mc, prompt, "")
++saves = R.InsectBrain.persist
++def persist(self, round_idx, *a, **k):
++    saves(self, round_idx, *a, **k)
++    if HOW == f"cut{round_idx}":
++        os._exit(137)
++R.InsectBrain.persist = persist
++
++core = REPO / "bench/directives/universal/cdsfl_core_formal.md"
++models = [R.ModelConfig(label=s, model_id=s, api="sim", role=role, timeout=60, max_retries=1,
++                        system_prompt_path=str(core))
++          for s, role in zip(SEATS, ("player_manager", "participant"))]
++R.run_experiment(
++    R.ExperimentConfig(models=models, logs_dir=str(RUN), budget_limit=0.0, cdsfl_system_prompt=""),
++    core.read_text(),
++    R.RunnerConfig(
++        experiment_name="played", models=SEATS, test_article=TARGET, domain="software",
++        max_rounds=3, extension_cap=3, earliest_stop_round=9, pattern="four_layer",
++        burst_mode="off", routing_enabled=False, apply_fixes_back_enabled=False,
++        falsifier_gate_enabled=True, sk_enabled=True, hardened_gate_enabled=True,
++        location_keyed_convergence=True, severity_calibration_enabled=True,
++        merge_arbitration_enabled=True, stall_gamma_terminate=1.01, stall_gamma_advisory=1.01,
++        immune_memory_path=f"{RUN}_memory.json", resume=HOW not in ("through", "cut0")))
++'''
++
++#: What the round loop changes and a resume does not take up from the saved state, and why.
++NOT_TAKEN_UP = {
++    **dict.fromkeys(("base_prompt", "full_code", "cfg", "overrides"),
++                    "changed only when a run in phases enters its next phase"),
++    **dict.fromkeys(("effective_max", "extended"), "the start route allows no extra rounds"),
++    **dict.fromkeys(("rho_avg", "rho_churn", "ouroboros_rk_inputs"),
++                    "set in a round before that round reads it"),
++    "_merge_arb_ctx": "set from the settings, and its count starts again in every round",
++    "location_crit_history": "worked out again from the registry in every round",
++    "per_model_context": "read by nothing",
++    "sk_baseline": "measured again on the target, which a run leaves as it was",
++    "prior_round_alternatives_by_finding": "holds objects, and feeds 1 line in the log",
++}
++
++#: Names under which a record keeps a clock's reading.
++_CLOCK = re.compile(r"elapsed|time|clock|duration|stamp|seconds|_s$|_at$|_utc$")
++
++
++def _differs(a, b, at=""):
++    """Where 2 records differ, clock readings aside."""
++    if isinstance(a, dict) and isinstance(b, dict):
++        return [d for k in sorted({*a, *b}) if not _CLOCK.search(k)
++                for d in (_differs(a[k], b[k], f"{at}/{k}") if k in a and k in b
++                          else [f"{at}/{k} is in 1 of them only"])]
++    if isinstance(a, list) and isinstance(b, list) and len(a) == len(b):
++        return [d for n, (x, y) in enumerate(zip(a, b)) for d in _differs(x, y, f"{at}[{n}]")]
++    return [] if a == b else [f"{at}: {str(a)[:80]} against {str(b)[:80]}"]
++
++
++#: The digest of a target that is no longer there.
++OTHER = "0" * 64
++
++
++@pytest.fixture(scope="module")
++def played(tmp_path_factory):
++    """The same 3 rounds straight through, and stopped 3 times and carried on. Also carried on
++    after round 0 had seen the target as another file, and from a state nobody can read."""
++    tmp = tmp_path_factory.mktemp("played")
++    driver = tmp / "driver.py"
++    driver.write_text(PLAYS)
++
++    def play(name, how):
++        return subprocess.Popen(
++            [sys.executable, "-B", str(driver), str(REPO), str(tmp / name), how],
++            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
++
++    def ends(run, code):
++        said = run.communicate(timeout=300)[0]
++        assert run.returncode == code, said[-3000:]
++        return said
++
++    whole = play("whole", "through")
++    ends(play("carried", "cut0"), 137)
++    ends(play("carried", "stop1"), 137)
++    shutil.copytree(tmp / "carried", tmp / "edited")
++    state = json.loads((tmp / "edited" / "runner_state.json").read_text())
++    state["report_so_far"]["target_hashes"]["0"] = state["pre_run_target"]["sha256"] = OTHER
++    (tmp / "edited" / "runner_state.json").write_text(json.dumps(state))
++    ends(play("carried", "cut2"), 137)
++    shutil.copytree(tmp / "carried", tmp / "unread")
++    (tmp / "unread" / "runner_state.json").write_text('{"registry": ')
++    carried = play("carried", "on")
++    ends(whole, 0)
++    edited = play("edited", "on")
++    ends(carried, 0)
++    unread = play("unread", "on")
++    ends(edited, 0)
++    unread.said = unread.communicate(timeout=300)[0]
++
++    def record(name, file):
++        return json.loads((tmp / name / file).read_text().replace(str(tmp / name), "<RUN>"))
++
++    return types.SimpleNamespace(tmp=tmp, record=record, unread=unread)
++
++
++class TestACarriedOnRunIsTheSameRun:
++    """Until 2026-12-23 a run stopped in mid-round went on 1 round further with the registry of
++    1 round before, so that round's findings were gone without a word; and any carried-on run
++    dropped its report's earlier rounds and what each seat is told about its last answer."""
++
++    def test_every_seat_is_sent_the_same_words(self, played):
++        whole, carried = ({f.name: f.read_text() for f in (played.tmp / f"{r}_words").iterdir()}
++                          for r in ("whole", "carried"))
++        assert {n[:3] for n in whole} >= {"0_0", "0_1", "1_0", "1_1", "2_0", "2_1"}
++        assert [n for n in sorted({*whole, *carried}) if whole.get(n) != carried.get(n)] == []
++
++    @pytest.mark.parametrize("file", ["runner_state.json", "played_report.json"])
++    def test_it_records_the_same(self, played, file):
++        whole, carried = played.record("whole", file), played.record("carried", file)
++        for record in (whole, carried):
++            record.pop("merkle_chain", None)            # seals each answer with its own time
++        assert _differs(whole, carried) == []
++
++    def test_it_says_so_and_keeps_the_unused_answers(self, played):
++        assert played.record("whole", "played_report.json")["carried_on_at"] == []
++        assert played.record("carried", "played_report.json")["carried_on_at"] == [0, 1, 2]
++        aside = sorted(f"{f.parent.name} {f.name[:3]}"
++                       for f in (played.tmp / "carried").glob("*_cut_off/*"))
++        assert aside == ["round_00_cut_off r0_"] * 2 + ["round_02_cut_off r2_"] * 2
++
++    def test_a_target_edited_while_it_was_stopped_is_reported(self, played):
++        event, = played.record("edited", "played_report.json")["target_integrity_events"]
++        assert (event["round"], event["from"]) == (1, OTHER)
++        assert played.record("edited", "runner_state.json")["pre_run_target"]["sha256"] == OTHER
++        assert played.record("carried", "played_report.json")["target_integrity_events"] == []
++
++    def test_a_gap_it_cannot_make_good_is_refused(self, played):
++        assert "covers 0. Refusing to carry on" in played.unread.said
++        assert played.unread.returncode == 1
++
++    def test_whatever_the_loop_carries_is_taken_up_again(self):
++        """The rounds above reach only part of the loop. This reads all of it."""
++        run = next(n for n in ast.parse(RUNNER.read_text()).body
++                   if isinstance(n, ast.FunctionDef) and n.name == "run_experiment")
++        loop = next(n for n in ast.walk(run) if isinstance(n, ast.For)
++                    and "start_round" in ast.unparse(n.iter))
++        before = [n for n in ast.walk(run) if getattr(n, "lineno", loop.lineno) < loop.lineno]
++        inside = list(ast.walk(loop))
++
++        def named(target):
++            while isinstance(target, (ast.Attribute, ast.Subscript)):
++                target = target.value
++            return {n.id for n in ast.walk(target) if isinstance(n, ast.Name)}
++
++        def changed(nodes):
++            for n in nodes:
++                if isinstance(n, (ast.Assign, ast.AnnAssign, ast.AugAssign)):
++                    for t in getattr(n, "targets", None) or [n.target]:
++                        yield from ((x, n) for x in named(t))
++                elif (isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)
++                        and n.func.attr in ("append", "extend", "update", "add", "setdefault",
++                                            "pop", "clear", "insert", "remove", "discard")):
++                    yield from ((x, n) for x in named(n.func))
++
++        handed_over = {a.id for n in inside if isinstance(n, ast.Call)
++                       for a in [*n.args, *(k.value for k in n.keywords)]
++                       if isinstance(a, ast.Name)}
++        collections = {t.id for n in before if isinstance(n, (ast.Assign, ast.AnnAssign))
++                       and isinstance(n.value, (ast.Dict, ast.DictComp, ast.List, ast.ListComp))
++                       for t in getattr(n, "targets", None) or [n.target]
++                       if isinstance(t, ast.Name)}
++        carried = {x for x, _ in changed(before)} & {x for x, _ in changed(inside)}
++        carried |= collections & handed_over        # may be changed by whoever is given it
++        resumes = next(n for n in before if isinstance(n, ast.If)
++                       and ast.unparse(n.test) == "ckpt_data")
++        taken_up = {x for x, _ in changed(ast.walk(resumes))} | {
++            x for x, n in changed(before) if "ckpt_data" in ast.unparse(n)}
++        assert len(carried) > 25, "the loop was not found"
++        assert carried - taken_up == set(NOT_TAKEN_UP)
++        saved = next(n for n in inside if isinstance(n, ast.Dict)
++                     and "completed_round" in [getattr(k, "value", None) for k in n.keys])
++        assert (carried & taken_up) - {n.id for n in ast.walk(saved)
++                                       if isinstance(n, ast.Name)} == set()
+--- a/bench/tests/test_discrimination_control.py
++++ b/bench/tests/test_discrimination_control.py
+@@ -677,8 +677,25 @@
+         assert second["round"] == 4, (
+             "the cached answer must not survive a rewritten target")
+         assert second["target_sha"] != first["target_sha"]
+ 
++    def test_a_repair_to_the_control_invalidates_it_too(self, mini_repo):
++        """A run carried on after a repair used to keep every answer the faulty control
++        had given (free panel, 2026-12-23)."""
++        reg = _registry_with("C0001", {
++            "severity": 0.85, "falsifier_code": SOUND_FALSIFIER,
++            "corrected_copy": CORRECTED, "description": "d"})
++        entry = reg.entries["C0001"]
++        cfg = RunnerConfig(test_article=TARGET_REL, falsifier_gate_enabled=True)
++        measured_in = []
++        for round_idx in (3, 4, 5):
++            if round_idx == 5:
++                entry["discrimination"]["code_sha"] = "before the repair"
++            entry["status"] = "OPEN"
++            apply_falsifier_verdicts(reg, round_idx, cfg=cfg, repo_root=str(mini_repo))
++            measured_in.append(entry["discrimination"]["round"])
++        assert measured_in == [3, 3, 5]
++
+ 
+ # ─────────────────────────────────────────────────────────────────────────────
+ # THE RULE IS SAFE TO PROMOTE — measured, not asserted
+ # ─────────────────────────────────────────────────────────────────────────────
+--- a/bench/tests/test_panel_refuses_a_red_suite_2026-09-20.py
++++ b/bench/tests/test_panel_refuses_a_red_suite_2026-09-20.py
+@@ -401,9 +401,11 @@
+         import types
+         rr, rec = runner
+         _write(rec, GREEN)
+         #: the slow files kept off the board have their own record and their own tests
++        monkeypatch.setattr(rec, "tested_files_changed_since_the_suite", lambda _x: False)
+         monkeypatch.setattr(rec, "_board_budget", lambda: types.SimpleNamespace(
++            HARNESS_EXCLUDE=(),
+             launch_precondition=lambda state_reader: (True, "a stand-in lane"),
+             board_and_lane_state=lambda: (False, "no board was recorded")))
+         exp, cfg = self._configs([])
+         assert rr.run_preflight(exp, "", cfg) is True
+--- a/bench/tests/test_the_board_and_suite_are_chunked_2026-11-30.py
++++ b/bench/tests/test_the_board_and_suite_are_chunked_2026-11-30.py
+@@ -59,9 +59,9 @@
+         record = pathlib.Path(d) / "session.jsonl"
+         record.write_text(json.dumps(_typed(HE_TYPED)) + "\n", encoding="utf-8")
+         payload = json.dumps({"tool_name": tool, "transcript_path": str(record),
+                               "tool_input": {"command": HE_ASKED * asked + command}})
+-        return subprocess.run([sys.executable, str(hook)], input=payload,
++        return subprocess.run([sys.executable, str(hook)], input=payload, cwd=REPO,
+                               capture_output=True, text=True, timeout=60)
+ 
+ 
+ def _drive_gate(command: str, tool: str = "Bash") -> int:
+@@ -792,8 +792,25 @@
+      "bash -c 'python3 -m pytest bench/tests/'", MONOLITH),
+     ("python3 -c spawning through a shell string",
+      "python3 -c \"import subprocess; "
+      "subprocess.run('python3 -m pytest bench/tests/', shell=True)\"", MONOLITH),
++    #: ★ 2026-12-23. A file named only to be left out, or in another command of the line:
++    #: found by free panel seat `cc2`.
++    ("the directory with 1 file ignored",
++     "python3 -m pytest bench/tests/ --ignore=bench/tests/test_x.py -q", MONOLITH),
++    ("the directory with 1 test deselected",
++     "python3 -m pytest bench/tests/ --deselect bench/tests/test_a.py::test_b -q", MONOLITH),
++    ("a file named only in a comment",
++     "python3 -m pytest bench/tests # bench/tests/test_x.py", MONOLITH),
++    ("a file named in another command of the line",
++     "cat bench/tests/test_a.py && python3 -m pytest bench/tests/ -q", MONOLITH),
++    #: ...and a run that never spells the directory: pytest collects wherever it is pointed.
++    ("no target at all", "python3 -m pytest -q > /tmp/out.txt 2>&1", MONOLITH),
++    ("no target, from the folder above", "cd ~/Developer_Projects && python3 -m pytest -q", MONOLITH),
++    ("the folder above the directory", "python3 -m pytest bench -q", MONOLITH),
++    ("every file by a pattern", "python3 -m pytest bench/tests/test_*.py -q", MONOLITH),
++    ("from inside bench/", "cd bench && python3 -m pytest tests/ -q", MONOLITH),
++    ("from inside the directory", "cd bench/tests && nohup python3 -u -m pytest -x", MONOLITH),
+ ]
+ 
+ #: (label, command). `record:` arms reduce a shape the dispatched gate refused.
+ MUST_ALLOW = [
+@@ -834,8 +851,15 @@
+      "cat > /tmp/count.py <<'EOF'\nprint(\"pytest bench/tests would be the monolith\")\nEOF\n"
+      "python3 /tmp/count.py"),
+     ("nothing to do with tests at all",
+      "ls -la && git status --short"),
++    ("1 named file from inside bench/",
++     "cd bench && python3 -m pytest tests/test_a.py -q"),
++    ("the files a search returns", "python3 -m pytest $(grep -rl gamma bench/tests/*.py) -q"),
++    ("a program that hands over files its text does not show",
++     "python3 - <<'PY'\nimport subprocess\nsubprocess.run(['python3', '-m', 'pytest', f])\nPY"),
++    ("another project's tests", "cd /tmp && python3 -m pytest -q"),
++    ("asking pytest its version", "python3 -m pytest --version"),
+ ]
+ 
+ 
+ def ask(command: str, subject: pathlib.Path | None = None) -> tuple:
+@@ -869,8 +893,9 @@
+         "python3 scripts/chunked_suite_2026-11-30.py",
+         "CDSFL_CHUNK_START=auto python3 scripts/chunked_suite_2026-11-30.py",
+         "CDSFL_CHUNK_ONLY= python3 scripts/chunked_suite_2026-11-30.py",
+         "CDSFL_MONOLITHIC_OK=1 python3 -m pytest bench/tests/ -q",
++        "CDSFL_MONOLITHIC_OK=1 python3 -m pytest -q",
+         #: pytest reads no CDSFL_CHUNK, so this was the monolith and it was allowed
+         "CDSFL_CHUNK=4 python3 -m pytest bench/tests/ -q",
+         "python3 scripts/cdsfl_qc.py --with-suite",
+         "python3 scripts/dev_board_2026-11-26.py",
+--- a/bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py
++++ b/bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py
+@@ -1089,20 +1089,30 @@
+     #: own sensitivity control, measured at 3 of 5, so an empty intersection is
+     #: weak evidence rather than proof.
+     # ---- F15, 2026-12-11: every new producer is REACHED ------------------
+     #: ★ F15 IS NOT VACUOUS AND THIS IS ITS ONE REAL ITEM. Measured 2026-12-11:
+-    #: of the 3 producers this batch added, `which_peak_field_sees_the_children`
+-    #: and `does_the_lane_reach_the_run_path` were each executed by 1 test and
+-    #: `does_footprint_tighten_the_gate` by **0** -- an addition no test
+-    #: reaches, which `additive-standard`'s symmetric half forbids.
++    #: of the 3 producers this batch added, `does_footprint_tighten_the_gate`
++    #: was executed by **0** tests -- an addition no test reaches, which
++    #: `additive-standard`'s symmetric half forbids. (This note said the other 2
++    #: were each executed by 1. `which_peak_field_sees_the_children` was not, and
++    #: both reviewers of 2026-12-23 found it; it is the test below.)
+     #:
+     #: IT IS REACHED BY `--help` AND BY ITS PURE HELPERS, NOT BY RUNNING IT.
+     #: The measurement runs 8 real guard files twice and costs about 170 s; a
+     #: test that paid that would add it to every later run for ever. The
+     #: precedent is this project's own
+     #: `test_the_second_route_harness_is_reached_by_help`, whose docstring gives
+     #: the same reason. So the SHAPE is checked here and the MEASUREMENT stays a
+     #: deliberate manual run.
++    def test_1_of_the_2_memory_fields_cannot_see_children(self):
++        """Why `peak_mib` is the larger of the 2. Held at 64 MiB here, about 4 s."""
++        r = subprocess.run(
++            [sys.executable, "scripts/which_peak_field_sees_the_children_2026-12-10.py", "64"],
++            cwd=str(REPO), capture_output=True, text=True, timeout=120)
++        assert r.returncode == 0, r.stdout[-900:] + r.stderr[-300:]
++        assert "is BLIND to children : True" in r.stdout
++        assert "SEES children    : True" in r.stdout
++
+     def test_the_footprint_producer_is_reached_without_paying_for_it(self):
+         prod = REPO / "scripts" / "does_footprint_tighten_the_gate_2026-12-10.py"
+         assert prod.is_file(), prod
+         r = subprocess.run([sys.executable, str(prod), "--help"],
+@@ -3417,9 +3427,9 @@
+             board_and_lane_state=lambda: (pair_ok, "pair route"))
+         return sr.validity_refusal()
+ 
+     @pytest.mark.parametrize("state, facts", [
+-        ("GREEN", dict(suite_ok=True)),
++        ("GREEN", dict(suite_ok=True, aged=False)),
+         ("GREEN", dict(suite_ok=True, pair_ok=True)),
+         ("GREEN", dict(pair_ok=True)),
+         ("MISSING", dict(pair_ok=True)),
+         ("RED", dict(pair_ok=True)),
+@@ -3434,9 +3444,11 @@
+         #: more, so 2 smaller greens do not answer it
+         ("RED", dict(aged=False, pair_ok=True)),
+         ("UNREADABLE", dict(pair_ok=True)),
+         #: the suite route is only ever opened by a GREEN suite record
+-        ("RED", dict(suite_ok=True)), ("MISSING", dict(suite_ok=True)),
++        ("RED", dict(suite_ok=True, aged=False)), ("MISSING", dict(suite_ok=True, aged=False)),
++        #: and only by one about the files here now, with its slow files covered
++        ("GREEN", dict(suite_ok=True)), ("GREEN", dict(aged=False)),
+     ])
+     def test_anything_less_refuses(self, state, facts):
+         why = self._rule(state, **facts)
+         assert why is not None and "QUARANTINE LANE" in why, why
+@@ -3481,8 +3493,23 @@
+         assert changed()
+         sr.RECORD.write_text(json.dumps({"commit": "0" * 40}))
+         with pytest.raises(subprocess.CalledProcessError):
+             changed()
++
++    def test_a_suite_record_says_what_it_tested_and_not_when(self, tmp_path):
++        """The writer and the reader together: a repair made while the suite ran is saved
++        AFTER its record, so the commit in that record never held the files it tested."""
++        r, git, _run, load, _ = _tiny_project(tmp_path)
++        sr, exclude = self._tiny_record_module(r), load().HARNESS_EXCLUDE
++        (r / "scripts" / "repaired.py").write_text("fixed = 1")
++        log = tmp_path / "suite.log"
++        log.write_text("3 passed in 1.00s\nPYTEST_EXIT=0\n")
++        sr.record(log, None, None)
++        git("add", "-A")
++        git("commit", "-qm", "the repair and the record of the run that tested it")
++        assert not sr.tested_files_changed_since_the_suite(exclude)
++        (r / "scripts" / "repaired.py").write_text("fixed = 2")
++        assert sr.tested_files_changed_since_the_suite(exclude)
+ 
+     def test_a_sandbox_copy_starts_only_on_the_answer_it_was_given(
+             self, tmp_path, monkeypatch):
+         import shutil
+--- a/bench/tests/test_the_material_impact_gate_binds_2026-12-01.py
++++ b/bench/tests/test_the_material_impact_gate_binds_2026-12-01.py
+@@ -641,8 +641,33 @@
+     code, why = gate.verdict(tool, inp)
+     assert code == want, f"{name}: want {want}, got {code} ({why[:120]})"
+ 
+ 
++def _his_words(folder, name, text):
++    row = {"type": "user", "origin": {"kind": "human"}, "message": {"content": text}}
++    mine = {"type": "assistant", "to": "human", "message": {"content": "he agreed to this new rule"}}
++    (folder / name).write_text("\n".join(map(json.dumps, (mine, row))) + "\n", encoding="utf-8")
++    return folder / name
++
++
++@pytest.mark.parametrize("words,record,want", [
++    ("make sure any lessons learned are fully recorded", "now.jsonl", 0),
++    ("only be able to add rules with my agreement", "now.jsonl", 0),      # an older session
++    ("he agreed to this new rule", "now.jsonl", 2),                       # written by a model
++    ("he said it was fine to add this rule", "now.jsonl", 2),             # by nobody
++    ("make sure any lessons learned are fully recorded", None, 2),        # nothing to look in
++])
++def test_his_agreement_is_looked_up_and_not_taken_on_trust(tmp_path, words, record, want):
++    """Any invented sentence of 24 characters passed until 2026-12-23 (seat `fable`)."""
++    _his_words(tmp_path, "before.jsonl", "you should only be able to add rules with my agreement")
++    now = _his_words(tmp_path, "now.jsonl", "make sure any lessons learned\nare fully recorded")
++    for klass, code in ((f'CLAUDE-MD-AGREED: "{words}"', want), (_REFRESH, 0)):
++        assert _run({"tool_name": "Edit", "transcript_path": record and str(now),
++                     "tool_input": {"file_path": _G_MD, "old_string": "x",
++                                    "new_string": klass + "\nx"}},
++                    tmp_path / "ledger.jsonl") == code, klass
++
++
+ def test_a_consent_refusal_is_filed_under_its_own_rule(gate):
+     """A refusal filed under the wrong label is invisible in an audit.
+ 
+     This file already records that every B20-launch refusal was filed as
+--- a/bench/tests/test_the_review_stop_fires_on_evidence_2026-10-17.py
++++ b/bench/tests/test_the_review_stop_fires_on_evidence_2026-10-17.py
+@@ -110,8 +110,20 @@
+     v = assess(RunEvidence(
+         round_idx=2, max_rounds=21, gamma_critical=0.0,
+         gamma_critical_threshold=0.30, total_findings=1, mechanical_faults=1))
+     assert v.clause != "MECHANICALLY_BROKEN"
++
++
++def test_faults_in_the_registry_a_run_keeps_are_counted():
++    """Through the builder both call sites use. A run keeps its findings in a dictionary,
++    and until 2026-12-23 the counter walked its keys: 0 faults in every real run, so the
++    clause above could never fire."""
++    import bench.reference_runner_v3 as runner
++    registry = runner.FindingRegistry()
++    registry.entries = {f"C{n:04d}": {"mechanical_fault": n < 7} for n in range(10)}
++    evidence = runner._hil_evidence(runner.RunnerConfig(), 2, 0.0, [], registry, 0.0)
++    assert (evidence.mechanical_faults, evidence.total_findings) == (7, 10)
++    assert assess(evidence).clause == "MECHANICALLY_BROKEN"
+ 
+ 
+ def test_before_the_earliest_round_nothing_fires():
+     v = assess(RunEvidence(
+--- a/bench/tests/test_the_risked_guards_come_from_the_diff_2026-11-22.py
++++ b/bench/tests/test_the_risked_guards_come_from_the_diff_2026-11-22.py
+@@ -27,8 +27,9 @@
+ known inputs, because a test that asserts on the module's source text asserts
+ only that it describes itself consistently.
+ """
+ from __future__ import annotations
++import os
+ import re
+ import subprocess
+ 
+ import importlib.util
+@@ -196,14 +197,23 @@
+     `--paths-only` must emit paths and nothing else, so a caller never has to
+     scrape prose again.
+     """
+ 
+-    def _run(self, *args):
++    def _run(self, *args, env=None):
+         return subprocess.run(
+             [sys.executable,
+              str(REPO / "scripts" / "which_guards_does_this_commit_risk_2026-11-22.py"),
+              *args],
+-            cwd=str(REPO), capture_output=True, text=True, timeout=600)
++            cwd=str(REPO), env=env, capture_output=True, text=True, timeout=600)
++
++    def test_with_nothing_staged_it_emits_nothing(self, tmp_path):
++        """Until 2026-12-23 it printed a sentence, so this file was red on every clean tree
++        and the commit check handed the sentence to pytest as a list of files."""
++        empty = {**os.environ, "GIT_INDEX_FILE": str(tmp_path / "index")}
++        subprocess.run(["git", "read-tree", "HEAD"], cwd=REPO, env=empty, check=True)
++        r = self._run("--paths-only", env=empty)
++        assert (r.returncode, r.stdout) == (0, "")
++        assert "no staged file changes behaviour" in r.stderr
+ 
+     def test_the_narrative_prints_no_ellipsis_in_its_command(self):
+         r = self._run()
+         assert r.returncode == 0, r.stdout[-500:] + r.stderr[-300:]
+--- a/bench/tests/test_two_sided_gate.py
++++ b/bench/tests/test_two_sided_gate.py
+@@ -246,34 +246,31 @@
+         assert len(m.INTERACTION_ELEMENTS) == 5, m.INTERACTION_ELEMENTS
+ 
+     def test_a_complete_record_is_complete(self):
+         m = self._hrt()
+-        class V:
+-            action, reason = "STALLED_AND_OUT_OF_ROOM", "no progress, no room"
+-        r = m.interaction_record(V(), 5, {
++        #: A real `Verdict`: a stand-in with the wrong field names hid an empty reason.
++        v = m.Verdict(True, "STALLED_AND_OUT_OF_ROOM", ("no progress", "no room"))
++        r = m.interaction_record(v, 5, {
+             "onboarding_first_skipping_installed": "run it, skip installed",
+             "purpose_of_the_experiment": "dry run",
+             "which_target_to_use": "bench/targets/x.md",
+             "same_register_he_uses_now": "plain language"})
+         assert r["complete"] is True, r
++        assert (r["verdict"], r["reason"]) == (v.clause, "no progress; no room")
+ 
+     def test_an_absent_element_is_named_MISSING_not_omitted(self):
+         """An omitted element and a satisfied one must never look the same."""
+         m = self._hrt()
+-        class V:
+-            action, reason = "X", "y"
+-        r = m.interaction_record(V(), 5, {"purpose_of_the_experiment": "p"})
++        r = m.interaction_record(m.Verdict(True, "X"), 5, {"purpose_of_the_experiment": "p"})
+         assert r["complete"] is False
+         assert r["elements"]["onboarding_first_skipping_installed"] == "MISSING"
+         assert "onboarding_first_skipping_installed" in r["missing_elements"]
+ 
+     def test_supplying_BOTH_alternatives_is_ambiguous_and_refused(self):
+         """Elements 3 and 4 are alternatives; both supplied leaves what was run
+         undetermined, so it is not complete."""
+         m = self._hrt()
+-        class V:
+-            action, reason = "X", "y"
+-        r = m.interaction_record(V(), 5, {
++        r = m.interaction_record(m.Verdict(True, "X"), 5, {
+             "onboarding_first_skipping_installed": "a",
+             "purpose_of_the_experiment": "b",
+             "which_target_to_use": "c",
+             "nature_of_the_experiment_when_no_target": "d",
+@@ -404,8 +401,11 @@
+ class TestAPauseEmitsTheInteractionRecord:
+     """Seat `fable`, joint round, 2026-12-09. `interaction_record` had 0 callers
+     outside this file, so no pause emitted what the specification requires."""
+ 
++    from bench.hil_review_trigger import Verdict
++    PAUSED = Verdict(True, "STALLED_AND_OUT_OF_ROOM", ("no progress",))
++
+     def _rr(self):
+         import pathlib, sys
+         bench = pathlib.Path(__file__).resolve().parents[1]
+         sys.path.insert(0, str(bench))
+@@ -414,38 +414,32 @@
+ 
+     def test_the_target_is_derived_and_nothing_else_is_invented(self):
+         rr = self._rr()
+ 
+-        class V:
+-            action, reason = "PAUSE", "r"
+-
+         class Cfg:
+             test_article, hil_interaction = "docs/t.md", {}
+-        r = rr._hil_interaction_at_pause(Cfg(), V(), 3)
++        r = rr._hil_interaction_at_pause(Cfg(), self.PAUSED, 3)
+         assert r["elements"]["which_target_to_use"] == "docs/t.md"
+         assert r["either_or_satisfied"] is True
+         assert r["complete"] is False
+         assert "purpose_of_the_experiment" in r["missing_elements"]
+ 
+     def test_a_stated_nature_is_not_overridden_by_the_target(self):
+         rr = self._rr()
+ 
+-        class V:
+-            action, reason = "PAUSE", "r"
+-
+         class Cfg:
+             test_article = "docs/t.md"
+             hil_interaction = {"nature_of_the_experiment_when_no_target": "a dry run"}
+-        r = rr._hil_interaction_at_pause(Cfg(), V(), 3)
++        r = rr._hil_interaction_at_pause(Cfg(), self.PAUSED, 3)
+         assert r["either_or_supplied"] == ["nature_of_the_experiment_when_no_target"]
+ 
+     def test_the_proposed_settings_leave_nothing_missing(self):
+         """The settings the orchestrator run starts from, put through the real wrapper."""
+         import json
+         import types
+         path = _pathlib.Path(__file__).resolve().parents[2] / "bench/b20_configs/b20_dry_run_arm.json"
+         cfg = types.SimpleNamespace(**json.loads(path.read_text(encoding="utf-8")))
+-        r = rr._hil_interaction_at_pause(cfg, "PAUSE", 1)
++        r = rr._hil_interaction_at_pause(cfg, self.PAUSED, 1)
+         assert r["complete"], (r["missing_elements"], r["either_or_supplied"])
+ 
+ 
+ def test_the_read_producer_separates_rows_sources_target_and_apparatus(tmp_path):
+--- a/bench/tools/cy_actuator_2026-11-03.py
++++ b/bench/tools/cy_actuator_2026-11-03.py
+@@ -122,21 +122,21 @@
+ # would have left 1 citation pointing at the wrong site while the guard went
+ # green -- a citation that resolves is not the same as a citation that is
+ # right.
+ CITATIONS = {
+-    "A2.default":      ("bench/reference_runner_v3.py", 2424,
++    "A2.default":      ("bench/reference_runner_v3.py", 2457,
+                         "hil_review: bool = False"),
+-    "A2.gate.round":   ("bench/reference_runner_v3.py", 22747,
++    "A2.gate.round":   ("bench/reference_runner_v3.py", 22844,
+                         "if cfg.hil_review and not"),
+-    "A2.pause.round":  ("bench/reference_runner_v3.py", 22761,
++    "A2.pause.round":  ("bench/reference_runner_v3.py", 22858,
+                         "if _hil_verdict.should_pause:"),
+-    "A2.exit.round":   ("bench/reference_runner_v3.py", 22773,
++    "A2.exit.round":   ("bench/reference_runner_v3.py", 22870,
+                         "sys.exit(42)"),
+-    "A2.gate.phase":   ("bench/reference_runner_v3.py", 22813,
++    "A2.gate.phase":   ("bench/reference_runner_v3.py", 22910,
+                         "if cfg.hil_review:"),
+-    "A2.pause.phase":  ("bench/reference_runner_v3.py", 22818,
++    "A2.pause.phase":  ("bench/reference_runner_v3.py", 22915,
+                         "if not _hil_verdict.should_pause:"),
+-    "A2.exit.phase":   ("bench/reference_runner_v3.py", 22845,
++    "A2.exit.phase":   ("bench/reference_runner_v3.py", 22942,
+                         "sys.exit(42)"),
+     "A3.property":     ("bench/launch_exp39.py", 85,
+                         "def hil_paused"),
+     "A3.propagates":   ("bench/launch_exp39.py", 457,
+--- a/bench/tools/run_simulated_experiment.py
++++ b/bench/tools/run_simulated_experiment.py
+@@ -1051,8 +1051,13 @@
+     # seam, this run would dispatch to REAL models and bill for it. The whole
+     # point of a simulated run is that it cannot. So the harness refuses at the
+     # transport layer rather than trusting the seam.
+     install_paid_tripwire()
++    # Nor may it hold a key: with a proxy set, the block above is never asked, and 1 of
++    # the checks calls its vendor whenever that vendor's key is there (2026-12-23).
++    from experiment_11_orchestrator import _SECRET_NAME
++    for name in filter(_SECRET_NAME.search, list(os.environ)):
++        del os.environ[name]
+     _seat_map = SHIM.DEFAULT_LADDER if args.seat_models == "ladder" else None
+     if _seat_map:
+         print(f"    seats   MIXED LADDER {_seat_map}", flush=True)
+     original = SHIM.install(model=args.model, timeout=args.timeout,
+--- a/bench/tools/run_simulated_experiment_sandboxed.sh
++++ b/bench/tools/run_simulated_experiment_sandboxed.sh
+@@ -33,11 +33,12 @@
+ # the copy made below has no history to match a record against. The answer goes with it.
+ RELEASE="$(python3 scripts/suite_record.py may-start)" || {
+   echo "REFUSING: no sandbox was made and nothing was started." >&2; exit 1; }
+ 
+-SANDBOX="$(mktemp -d -t cdsfl_sim)"
++TMP="${TMPDIR:-/tmp}"           # by name: `mktemp -t` ignores TMPDIR on macOS
++SANDBOX="$(mktemp -d "${TMP%/}/cdsfl_sim.XXXXXXXX")"
+ WT="$SANDBOX/repo"
+-echo "    sandbox  $WT"
++echo "    sandbox  $WT  (commit $(git rev-parse --short HEAD))"
+ # PATHSPEC STAGING, NOT A PLAIN WORKTREE (founder ruling 2026-09-01).
+ #
+ # THE BLINDING WAS DEFEATED BY CONSTRUCTION. A plain `git worktree add` carries
+ # every TRACKED file, and bench/logs holds the archived reports. Measured on this
+@@ -154,8 +155,10 @@
+     cp -R "$REPO/$FOLDER" "$RUN/bench/logs/"
+     set -- "$@" --resume
+     echo "    carrying on the run in $FOLDER"
+   fi
++  # Where the start script fetches it from if this run is cut off before the copy back below.
++  echo "$RUN" > "$REPO/$FOLDER.copy"
+ fi
+ 
+ # CANARY SEEDING (optional, off unless CDSFL_CANARY_CATALOGUE names a catalogue).
+ #
+@@ -248,9 +251,11 @@
+     if [ -e "$REPO/bench/logs/$name" ] && [ "bench/logs/$name" != "$FOLDER" ]; then
+       SKIPPED=$((SKIPPED+1))
+       continue
+     fi
+-    cp -R "${d%/}" "$REPO/bench/logs/" && COPIED=$((COPIED+1))
++    cp -R "${d%/}" "$REPO/bench/logs/" || continue
++    COPIED=$((COPIED+1))
++    [ "bench/logs/$name" != "$FOLDER" ] || rm -f "$REPO/$FOLDER.copy"      # it is home
+   done
+ fi
+ echo "    extracted $COPIED new run director(ies); left $SKIPPED existing one(s) alone"
+ 
+--- a/hooks/chunk_the_board.py
++++ b/hooks/chunk_the_board.py
+@@ -66,8 +66,16 @@
+ #: A pytest invocation naming the suite DIRECTORY rather than files.
+ _DIR_SUITE = re.compile(r"pytest\b[^|;&]*\bbench/tests/?(?:\s|$|\")")
+ #: Specific files are fine: `bench/tests/test_foo.py`.
+ _NAMES_FILES = re.compile(r"bench/tests/test_[A-Za-z0-9_.\-]+\.py")
++#: What an option leaves OUT is not what the run is pointed at.
++_LEFT_OUT = re.compile(r"--(?:ignore-glob|ignore|deselect)(?:=|\s+)\S+")
++#: pytest as the command itself, whatever starts it.
++_PYTEST = re.compile(
++    r"\s*\(?\s*(?:\w+=\S*\s+|(?:env|nohup|time|nice|caffeinate|exec|command|g?timeout)\s+"
++    r"|-\w+\s+|\d+\w?\s+)*(?:\S*python[\d.]*\s+(?:-\S+\s+)*?-m\s+)?(?:\S*/)?"
++    r"(?:pytest|py\.test)(?=[\s)]|$)")
++_CD = re.compile(r"\s*\(?\s*(?:cd|pushd)\s+(\S+)")
+ #: The chunked route, in either the command or an inline env assignment.
+ _CHUNKED = re.compile(r"CDSFL_CHUNK|chunked_suite_2026-11-30|chunked_board_2026-11-30")
+ _OVERRIDE = re.compile(r"CDSFL_MONOLITHIC_OK\s*=\s*1")
+ 
+@@ -359,17 +367,54 @@
+ NO WORDS NEEDED: test files named 1 by 1 with pytest, 1 chunk with --only, --list, --help.
+ """
+ 
+ 
+-def _would_start(segments: list) -> set:
++def _whole_suite(segments: list) -> set:
++    """The commands that would have 1 pytest collect all of bench/tests.
++
++    By what pytest is pointed at. By spelling, `pytest` alone, `pytest bench`,
++    `cd bench && pytest tests/` and `--ignore=` with 1 file all passed until 2026-12-23
++    (the 4 forms seat `cc2` found, and 8 more).
++    """
++    def holds_it(at: str) -> bool:
++        folder = (here / at.strip("'\"()")).resolve()
++        if folder.name in ("*", "*.py", "test_*", "test_*.py"):
++            folder = folder.parent
++        return REPO.is_relative_to(folder) or any(
++            p.parts[-2:] == ("bench", "tests") and p.is_dir()
++            for p in (folder, folder / "tests", folder / "bench/tests"))
++
++    here, found = pathlib.Path.cwd(), set()
++    for seg in segments:
++        moved = _CD.match(seg)
++        if moved:
++            here = here / pathlib.Path(moved[1].strip("'\"()")).expanduser()
++        kept = _LEFT_OUT.sub("", seg)
++        run = _PYTEST.match(kept)
++        if _DIR_SUITE.search(kept):
++            whole = not _NAMES_FILES.search(re.sub(r"\s#.*", "", kept))     # not in a comment
++        elif run and not re.search(r"--(?:version|help)\b", kept):
++            words = re.sub(r"\$\([^)]*\)?|`[^`]*`?", "$", kept[run.end():])
++            words = re.split(r"\s\d?>|\s<|\s#", words)[0].split()
++            at = [w for w in words if not w.startswith("-")
++                  and (w == "." or "/" in w or ".py" in w or "$" in w or (here / w).is_dir())]
++            whole = any(map(holds_it, at or ["."]))
++        else:
++            whole = False
++        if whole:
++            found.add(seg)
++    return found
++
++
++def _would_start(segments: list, whole: set) -> set:
+     """Which whole runs these commands would start: "BOARD", "SUITE", both or neither."""
+     kinds = set()
+     for seg in segments:
+         if _WHOLE_BOARD_COMMIT.search(seg):
+             kinds.add("BOARD")
+         elif _PART_OF_IT.search(seg):
+             continue
+-        elif (_DIR_SUITE.search(seg) or "--with-suite" in seg
++        elif (seg in whole or _DIR_SUITE.search(seg) or "--with-suite" in seg
+               or _is_a_launch(seg, _SUITE_BY_NAME)):
+             kinds.add("SUITE")
+         elif _is_a_launch(seg):
+             listed = "chunked_board" in seg or "CDSFL_CHUNK_FILES=" in seg
+@@ -544,9 +589,10 @@
+     """
+     seen: list = []
+ 
+     def record(text, _depth=0):
+-        seen.append(text)
++        #: `$`: the call may hand over more than its text shows, a file in a variable
++        seen.append(text + " $")
+         return False
+ 
+     real = bhb._is_heavy_command
+     bhb._is_heavy_command = record
+@@ -653,13 +699,12 @@
+     #: not read as 1 invocation. The raw pattern crossed 23 newlines to make
+     #: that match on 2026-12-12.
+     #: Naming the directory AND specific files is a targeted run with a
+     #: stray path; only a bare directory run is the monolith.
+-    if (any(_DIR_SUITE.search(s) for s in segments)
+-            and not (_OVERRIDE.search(text) or _CHUNKED.search(text)
+-                     or _NAMES_FILES.search(text))):
++    whole = _whole_suite(segments)
++    if whole and not (_OVERRIDE.search(text) or _CHUNKED.search(text)):
+         return 2, MESSAGE
+-    for kind in sorted(_would_start(segments)):
++    for kind in sorted(_would_start(segments, whole)):
+         why = _not_his_word(kind, cmd, transcript)
+         if why:
+             what = "the whole board" if kind == "BOARD" else "the FULL SUITE"
+             return 2, ASK.format(what=what, why=why, kind=kind, n=_ENOUGH)
+--- a/hooks/material_impact_gate.py
++++ b/hooks/material_impact_gate.py
+@@ -189,13 +189,12 @@
+ #:       edit adds no new directive key and no new section heading. That parse
+ #:       can only ever REFUSE; it can never silently admit a rule addition, so
+ #:       the one input I choose freely cannot produce a silent omission.
+ #:
+-#: * WHAT IT CANNOT DO, stated rather than overclaimed. I write the token, so
+-#: this makes a rule addition a DELIBERATE, DECLARED and AUDITED act -- every
+-#: refusal lands in the ledger `_record` writes. It does not make a forgery
+-#: impossible. It makes a SILENT one impossible, and silent omission is the
+-#: level his own consequence ordering puts at CRITICAL.
++#: * THE WORDS ARE LOOKED UP, NOT TAKEN ON TRUST, SINCE 2026-12-23: see
++#: `_never_typed`. Until then any invented sentence of 24 characters passed, which
++#: seat `fable` showed by running it. What remains out of reach: whether words he
++#: did type were about THIS rule. Every refusal lands in the ledger.
+ #:
+ #: * SCOPE IS HIS 2 FILES AND NOT A WIDER FAMILY. `AGENTS.md` carries a full
+ #: directive set for a different model and would be the same consequence, but
+ #: his sentence names CLAUDE.md; widening it here would be my rule entering by
+@@ -318,8 +317,38 @@
+                "2026-12-10 makes his explicit agreement a precondition. Carry "
+                'CLAUDE-MD-AGREED: "<his words, ' + str(_MIN_QUOTE) + '+ chars>", '
+                "or CLAUDE-MD-REFRESH: <reason> for an edit that adds no rule. "
+                "A MATERIAL-IMPACT declaration does NOT satisfy this")
++
++
++def _never_typed(blob: str, transcript) -> str:
++    """Why an agreement quoted in `blob` does not count, or "". FAILS CLOSED.
++
++    Every session record beside this one is read, newest first, because a rule may rest
++    on what he said weeks ago: 0.1 to 4.4 s over 2.0 GB, paid only by such a write.
++    """
++    left = {" ".join(m.group("q").split()) for m in _CLAUDE_MD_AGREED.finditer(blob)}
++    if not left:
++        return ""
++    try:
++        sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
++        from chunk_the_board import _typed_by_him
++        for record in sorted(pathlib.Path(transcript).parent.glob("*.jsonl"),
++                             key=lambda p: p.stat().st_mtime, reverse=True):
++            with record.open("rb") as fh:
++                for line in fh:
++                    if b'"human"' not in line:
++                        continue
++                    try:
++                        said = _typed_by_him(json.loads(line))
++                    except ValueError:             # the last line may still be being written
++                        continue
++                    left = {w for w in left if w not in said}
++                    if not left:
++                        return ""
++    except Exception as exc:                                   # noqa: BLE001
++        return f"CLAUDE.md agreement: his words could not be checked ({type(exc).__name__}: {exc})"
++    return f"CLAUDE.md agreement: he typed these words in no session: {min(left)!r}"
+ 
+ 
+ #: ★ 3. A NEW TASK-LIST ENTRY, ADDED 2026-12-04. MATERIAL-IMPACT: DIRECTED.
+ #: THE GAP, measured: raising a task-list entry was gated by NOTHING. The
+@@ -944,8 +973,13 @@
+             return 0
+         payload = json.loads(raw)
+         code, why = verdict(payload.get("tool_name") or "",
+                             payload.get("tool_input") or {})
++        _new = payload.get("tool_input") or {}
++        if code == 0 and _CLAUDE_MD.search(str(_new.get("file_path") or "")):
++            why = _never_typed(f"{_new.get('content') or ''}\n{_new.get('new_string') or ''}",
++                               payload.get("transcript_path"))
++            code = 2 if why else 0
+         #: an AUTHORISATION CLAIM is recorded even though it is ALLOWED, because
+         #: the whole value of the B20 gate is that the claim is auditable
+         if code == 0:
+             _ti = payload.get("tool_input") or {}
+--- a/scripts/break_it_on_purpose_2026-12-23.py
++++ b/scripts/break_it_on_purpose_2026-12-23.py
+@@ -47,9 +47,9 @@
+ def _tests(root: pathlib.Path, args: list[str]) -> tuple[int, list[str], str]:
+     r = subprocess.run([sys.executable, "-B", "-m", "pytest", "-q", "-p", "no:cacheprovider",
+                         "--tb=line", *args], cwd=root, capture_output=True, text=True)
+     lines = [x for x in r.stdout.splitlines() if x.strip()]
+-    red = [x.split(" ")[1].split("::")[-1] for x in lines if x.startswith("FAILED")]
++    red = [x.split(" ")[1].split("::")[-1] for x in lines if x.startswith(("FAILED", "ERROR"))]
+     return r.returncode, red, lines[-1] if lines else r.stderr[-200:]
+ 
+ 
+ def run_group(g: dict, root: pathlib.Path) -> tuple[int, int]:
+@@ -104,8 +104,12 @@
+                 t.write_text(text.replace(LIVE_HOOKS, COPIED_HOOKS), encoding="utf-8")
+         bad = 0
+         for name in a.group:
+             print(name)
++            if groups[name].get("git"):          # a repository of its own, with nothing staged
++                for args in (["init", "-q"], ["-c", "user.name=x", "-c", "user.email=x@localhost",
++                                              "commit", "-q", "--allow-empty", "-m", "x"]):
++                    subprocess.run(["git", *args], cwd=root, check=True)
+             caught, n = run_group(groups[name], root)
+             print(f"  {caught} of {n} caught")
+             bad += n - caught
+         return 1 if bad else 0
+--- a/scripts/launch_the_orchestrator_run_v2_2026-11-24.sh
++++ b/scripts/launch_the_orchestrator_run_v2_2026-11-24.sh
+@@ -87,14 +87,26 @@
+ echo "repo    : $REPO"
+ 
+ # A run that paused is carried on by naming its folder:
+ #   bash scripts/launch_the_orchestrator_run_v2_2026-11-24.sh bench/logs/<name>
+-DIR="${1:-bench/logs/orchestrator_sim_$(date -u +%Y%m%dT%H%M%SZ)}"
++DIR="bench/logs/orchestrator_sim_$(date -u +%Y%m%dT%H%M%SZ)"
++if [ -n "${1:-}" ]; then
++  # By NAME: with a slash at the end nothing was carried on, and with a full path a new
++  # run wrote over the paused one (both reviewers, 2026-12-23).
++  DIR="bench/logs/$(basename "$1")"
++  if pgrep -qf -- "--logs?-dir $DIR( |\$)"; then
++    echo "REFUSING: $DIR is still running." >&2
++    exit 2
++  fi
++  # Cut off, by a power failure say, it never came home from the copy it ran in.
++  CUT="$(cat "$DIR.copy" 2>/dev/null)/$DIR"
++  if [ -f "$CUT/checkpoint.json" ]; then mkdir -p "$DIR" && cp -R "$CUT/." "$DIR/"; fi
++  if [ ! -f "$DIR/checkpoint.json" ]; then
++    echo "REFUSING: $DIR holds no checkpoint.json, so there is nothing to carry on." >&2
++    exit 2
++  fi
++fi
+ LOG="$DIR.log"                 # beside the folder, which is copied in and out whole
+-if [ -n "${1:-}" ] && [ ! -f "$1/checkpoint.json" ]; then
+-  echo "REFUSING: $1 holds no checkpoint.json, so there is nothing to carry on." >&2
+-  exit 2
+-fi
+ # ★ THE RUN DIRECTORY IS **NOT** CREATED HERE, AND THAT ORDERING IS A FIX.
+ # It used to read `mkdir -p "$DIR" || exit 1` at this line, BEFORE the wrapper
+ # and dirty-tree checks below. Measured 2026-11-25: 3 falsification arms of
+ # this script each created `bench/logs/orchestrator_sim_<STAMP>` and then
+@@ -172,14 +184,16 @@
+ 
+ # ARM THE cy WATCHDOG ON THE RUN, so a pulse exists and the Stop gate can read
+ # the run's state. The pid is passed as its OWN token: a collapsed expansion
+ # once armed a watchdog on pid 1, which would have reported a dead run as alive
+-# for ever. 9 hours, because the runner's own limit is 8.
++# for ever. 9 hours, because the runner's own limit is 8. Without --outcome-dir it looks
++# for the rounds beside the log, where there are none, and calls a finished run 0 rounds.
+ sleep 2
+ if [ -n "${RUNPID}" ] && kill -0 "$RUNPID" 2>/dev/null; then
+   nohup python3 -u scripts/cy_watchdog_2026-10-02.py \
+       --log "$LOG" \
+       --pid "$RUNPID" \
++      --outcome-dir "$DIR" \
+       --pulse-file "$DIR/cy_pulse.json" \
+       --interval 60 \
+       --heartbeat-minutes 10 \
+       --max-hours 9 \
+--- a/scripts/suite_record.py
++++ b/scripts/suite_record.py
+@@ -264,9 +264,12 @@
+            #: reader who mistook a board result for a suite result.
+            "population": population_of(_cmd),
+            "commit": _git("rev-parse", "--short", "HEAD"),
+            "when": dt.datetime.now().astimezone().isoformat(timespec="seconds"),
+-           "exit_code": exit_code, "tree_clean_at_record_time": clean, **counts}
++           "exit_code": exit_code, "tree_clean_at_record_time": clean,
++           #: WHAT was tested, as the board's and the lane's records say it, 2026-12-23.
++           #: The commit cannot: a repair made during the run is saved after it.
++           "harness": _board_budget().harness_digest(), **counts}
+     RECORD.parent.mkdir(parents=True, exist_ok=True)
+     RECORD.write_text(json.dumps(out, indent=2) + "\n", encoding="utf-8")
+     return out
+ 
+@@ -1432,11 +1435,15 @@
+ def tested_files_changed_since_the_suite(exclude: tuple) -> bool:
+     """Has any file an experiment runs on changed since the full suite was recorded?
+ 
+     NOT `stale()`, which every commit satisfies: a commit that only wrote the chosen
+-    target would have cleared a failed suite. Raises when git cannot say.
+-    """
+-    commit = json.loads(RECORD.read_text(encoding="utf-8"))["commit"]
++    target would have cleared a failed suite. Matched on content when the record says
++    what it tested; an older record is matched through git, and raises if git cannot say.
++    """
++    state = json.loads(RECORD.read_text(encoding="utf-8"))
++    if state.get("harness"):
++        return state["harness"] != _board_budget().harness_digest()
++    commit = state["commit"]
+     names: set = set()
+     for args in (("diff", "--name-only", "-z", commit, "--"),
+                  ("ls-files", "-z", "-o", "--exclude-standard")):
+         names |= set(subprocess.run(["git", *args], cwd=REPO, capture_output=True,
+@@ -1453,11 +1460,13 @@
+     `run_preflight` itself asked the weaker `validity_state`, so the ordinary fresh
+     start was the 1 entry that never asked about the quarantine lane.
+ 
+     ★ 2 ROUTES, NAMED APART, NEITHER STANDING IN FOR THE OTHER:
+-      ROUTE 1, THE FULL SUITE. Its record is GREEN and
+-        `board_budget.launch_precondition` holds, which reads that record only. A
+-        suite record that has aged says nothing about a quarantined guard (7d).
++      ROUTE 1, THE FULL SUITE. Its record is GREEN, nothing it tested has changed
++        since, and `board_budget.launch_precondition` holds. An aged record says nothing
++        about the files here now, green or red. Until 2026-12-23 only a red one was
++        asked: an old green record and a passing lane released a start over a red board
++        (seat `cc2`, 5 of 432 driven states).
+       ROUTE 2, THE BOARD AND THE QUARANTINE LANE, approved by the founder on
+         2026-12-23 in place of a full suite. `board_budget.board_and_lane_state` reads
+         the board's own record and the lane's own record, both matched on the CONTENT
+         of the files here now.
+@@ -1481,9 +1490,11 @@
+             "was made from.")
+     state, why = validity_state()
+     try:
+         bb = _board_budget()
+-        if state == "GREEN":
++        if state == "GREEN" and tested_files_changed_since_the_suite(bb.HARNESS_EXCLUDE):
++            suite_why = "its record is green, but a file it tested has changed since"
++        elif state == "GREEN":
+             ok, lane_why = bb.launch_precondition(state_reader=lambda: (state, why))
+             if ok:
+                 return None
+             suite_why = f"its record is green, but the QUARANTINE LANE is not covered -- {lane_why}"
+--- a/scripts/which_guards_does_this_commit_risk_2026-11-22.py
++++ b/scripts/which_guards_does_this_commit_risk_2026-11-22.py
+@@ -260,10 +260,13 @@
+     _args = ap.parse_args(argv)
+     files = staged(REPO)
+     code = behaviour_changing(files)
+     if not code:
++        #: The commit check runs whatever `--paths-only` puts on stdout, so the sentence
++        #: refused every commit that holds only records.
+         print("no staged file changes behaviour; the gate's guards are not at risk "
+-              "from code, though notes may still move the ratchet.")
++              "from code, though notes may still move the ratchet.",
++              file=sys.stderr if _args.paths_only else sys.stdout)
+         return 0
+ 
+     naming = guards_naming(REPO, code)
+     #: ★ UNION THE 2 INPUTS BEFORE PARTITIONING, so an out-of-tree guard is
+--- a/scripts/which_peak_field_sees_the_children_2026-12-10.py
++++ b/scripts/which_peak_field_sees_the_children_2026-12-10.py
+@@ -38,9 +38,9 @@
+ WHY IT MATTERS RATHER THAN BEING A TIDY-UP: 151 of 373 board files spawn
+ subprocesses, 0.404826, Wilson [0.356227, 0.455365], so on about 2 files in 5
+ the field now driving the shrink cannot see where the memory went.
+ 
+-Usage: python3 scripts/which_peak_field_sees_the_children_2026-12-10.py
++Usage: python3 scripts/which_peak_field_sees_the_children_2026-12-10.py [MIB held, 600]
+ """
+ from __future__ import annotations
+ 
+ import pathlib
+@@ -79,8 +79,10 @@
+             int(rss.group(1)) / 1048576.0 if rss else None)
+ 
+ 
+ def main() -> int:
++    global HOLD_MIB
++    HOLD_MIB = int(sys.argv[1]) if sys.argv[1:] else HOLD_MIB
+     d = pathlib.Path(tempfile.mkdtemp(prefix="cdsfl_peakfield_"))
+     probe = d / "probe.py"
+     probe.write_text(PROBE, encoding="utf-8")
+     rows = {}

@@ -84,6 +84,16 @@ def main(argv: list | None = None) -> int:
                     help="omit the pause; the actuator then has nothing to act on")
     a = ap.parse_args(argv)
 
+    #: ONLY INSIDE A SANDBOX COPY, 2026-12-23. This installs no stand-in seats and no
+    #: containment, so in the live repository a seat with Bash works on the project itself.
+    sys.path.append(str(REPO / "scripts"))
+    import suite_record                                        # noqa: PLC0415
+    if not suite_record.in_severed_copy():
+        print("REFUSING: this runs only inside a sandbox copy. The orchestrator run is "
+              "started with\n  bash scripts/launch_the_orchestrator_run_v2_2026-11-24.sh",
+              file=sys.stderr)
+        return 1
+
     import run_simulated_experiment as RSE                     # noqa: PLC0415
     original = RSE.install_paid_tripwire()
     try:

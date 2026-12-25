@@ -30,11 +30,64 @@ import pathlib
 import re
 import subprocess
 import sys
-import tempfile
 
 REPO = pathlib.Path(__file__).resolve().parents[1]
 RECORD = REPO / "resources" / "suite_record.json"
 COMMAND = "python3 -m pytest bench/tests/ -q --netguard-strict"
+
+#: ★ WHAT A RECORD COVERED, 2026-12-09, AND WHY IT HAD TO BE NAMED.
+#: This file is called `suite_record` and `validity_refusal` called its subject
+#: "the full-suite record", while `record()` happily stores a log from ANY
+#: pytest run -- including a CHUNKED BOARD sweep, whose own declared command
+#: ends "(N chunk(s), NOT the full suite)". Nothing distinguished the 2, and on
+#: 2026-12-09 the orchestrator read the suite wording, silently REWROTE an
+#: agreed plan item from "the full board" to "the full SUITE", and would have
+#: spent 4.77 h of the founder's machine per attempt on a run nobody asked for.
+#: He caught it. The repair is that a record STATES ITS SCOPE and the gate
+#: STATES WHAT IT REQUIRES, so the 2 can never again be read as one thing.
+#:
+#: DERIVED FROM `command`, WHICH EVERY RECORD ALREADY CARRIES -- old records
+#: included -- so this is not a schema migration and no stored record becomes
+#: unreadable.
+BOARD_POPULATION = "board"
+SUITE_POPULATION = "suite"
+#: ★ NO `REQUIRED_POPULATION` CONSTANT, AND ITS ABSENCE IS DELIBERATE --
+#: REMOVED 2026-12-09 ON HIS CORRECTION, HOURS AFTER I ADDED IT. I set it to
+#: "board" on his ruling and gave this module a `covers_requirement` that let a
+#: BOARD result satisfy a gate reading `resources/suite_record.json`. His words:
+#: "The board and the suite are clearly 2 different things! You even recently
+#: explained this to me!" He is right. 373 of 1016 files is a CENSUS ratio of
+#: 0.632874 off the board, and putting both answers in one artefact with a
+#: label on them is still one artefact. 2 different things want 2 records, and
+#: choosing that structure is HIS decision, not a constant I introduce while
+#: he is reading a plan.
+#: WHAT THIS MODULE DOES NOW: it SAYS what a record covered. It does not decide
+#: what an experiment requires. That decision is open -- ticket raised.
+
+
+def population_of(command: str) -> str:
+    """Which file population did the run that produced `command` cover?
+
+    ★ THE ORDER OF THESE 2 TESTS IS THE WHOLE FUNCTION. The chunked runner
+    writes "(N chunk(s), NOT the full suite)" for a scoped sweep, and
+    "# full suite in N chunk(s)" for the real thing. "NOT the full suite"
+    CONTAINS "full suite", so a naive classifier that asks about "full suite"
+    first calls a BOARD sweep a SUITE sweep -- the exact shape this project
+    already paid for when a verdict reader matched `NOT FALSIFIED` as
+    `FALSIFIED`. Measured before this function was written: the naive order
+    gets 2 of 3 real command strings wrong; this order gets 3 of 3 right.
+
+    Returns "board", "suite", or "unknown". UNKNOWN IS NOT REFUSED here --
+    every pre-2026-12-09 record classifies from its `command`, and 2 committed
+    guards assert that a minimal green fixture carrying no command at all still
+    reads GREEN. Refusing it would break them to close a hole no record is in.
+    """
+    c = (command or "").strip()
+    if "NOT the full suite" in c or "CDSFL_CHUNK_FILES=" in c:
+        return BOARD_POPULATION
+    if "full suite" in c or c == COMMAND:
+        return SUITE_POPULATION
+    return "unknown"
 #: A pytest tail is a list of `<count> <outcome>` tokens and a duration. It is
 #: READ AS TOKENS rather than matched as a fixed sequence, and that is the
 #: repair of 2026-09-20 rather than a style choice.
@@ -203,10 +256,19 @@ def record(log: pathlib.Path, exit_code: int | None, clean: bool | None) -> dict
     #: a log that declares none still records the constant, so every log in the
     #: archive records exactly as it did before.
     _declared = re.search(r"^CDSFL_RUN_COMMAND:[ \t]*(.+)$", log_text, re.M)
-    out = {"command": (_declared.group(1).strip() if _declared else COMMAND),
+    _cmd = _declared.group(1).strip() if _declared else COMMAND
+    out = {"command": _cmd,
+           #: ★ STORED AS WELL AS DERIVABLE. `population_of` can always
+           #: recompute it from `command`, so this field is a convenience
+           #: for a human reading the JSON -- which is precisely the
+           #: reader who mistook a board result for a suite result.
+           "population": population_of(_cmd),
            "commit": _git("rev-parse", "--short", "HEAD"),
            "when": dt.datetime.now().astimezone().isoformat(timespec="seconds"),
-           "exit_code": exit_code, "tree_clean_at_record_time": clean, **counts}
+           "exit_code": exit_code, "tree_clean_at_record_time": clean,
+           #: WHAT was tested, as the board's and the lane's records say it, 2026-12-23.
+           #: The commit cannot: a repair made during the run is saved after it.
+           "harness": _board_budget().harness_digest(), **counts}
     RECORD.parent.mkdir(parents=True, exist_ok=True)
     RECORD.write_text(json.dumps(out, indent=2) + "\n", encoding="utf-8")
     return out
@@ -367,17 +429,20 @@ OUT_OF_TREE_INPUTS = (
 )
 
 
-def ledger_path() -> pathlib.Path:
-    """★ OUTSIDE THE REPOSITORY BY DEFAULT, and that is not tidiness.
+def progress_dir() -> pathlib.Path:
+    """Where a chunked run keeps what it needs to carry on after a stop.
 
-    `suite_chunked_coverage.jsonl` matches no rule in `.gitignore`, so a ledger
-    written into the tree would leave an untracked file that dirties the very
-    tree the next chunk digests -- so chunk 2 would disagree with chunk 1 about
-    the source state and no stitch could ever complete. Same directory as the
-    failure log, and `CDSFL_CHUNK_LOGDIR` moves both together.
+    `.cdsfl_tmp` SINCE 2026-12-23, NOT THE SYSTEM TEMPORARY FOLDER: a restart empties
+    that one, so a power cut in a run of hours lost its place. Writing here cannot
+    disturb the run that writes: git ignores the folder and `SOURCE_EXCLUDE` keeps it
+    out of the digest. `CDSFL_CHUNK_LOGDIR` moves all of it.
     """
-    d = os.environ.get("CDSFL_CHUNK_LOGDIR") or tempfile.gettempdir()
-    return pathlib.Path(d) / LEDGER_NAME
+    return pathlib.Path(os.environ.get("CDSFL_CHUNK_LOGDIR") or REPO / ".cdsfl_tmp")
+
+
+def ledger_path() -> pathlib.Path:
+    """Beside the failure log, in `progress_dir()`."""
+    return progress_dir() / LEDGER_NAME
 
 
 class GitUnavailable(RuntimeError):
@@ -710,9 +775,91 @@ def coverage_missing(*, n_chunks: int, chunk_size: int, population: str,
     wanted = set(range(1, n_chunks + 1))
     unknown = sorted(i for i, r in here.items() if r.get("unknown"))
     missing = sorted(wanted - set(here))
+    #: ★ `elsewhere` IS DERIVED FROM THE SHAPE, NOT FROM `mine` -- item 17.
+    #: `mine` is ALREADY filtered by population, so when the board's MEMBERSHIP
+    #: changes (a guard added or removed) `mine` is empty, `elsewhere` is empty,
+    #: and `coverage_gap` reports "no outcome at source digest D" when the real
+    #: cause is that the population moved. Right refusal, wrong reason -- the
+    #: shape this project records as `a fail-safe must not be recorded as a
+    #: fact`. A chunk that ran under a different POPULATION did run, at a
+    #: different source state, which is exactly what `elsewhere` means.
+    _shape = [r for r in read_coverage(path)
+              if r.get("chunk_size") == chunk_size
+              and r.get("n_chunks") == n_chunks]
     elsewhere = sorted({i for i in missing
-                        for r in mine if r["index"] == i})
+                        for r in _shape if r["index"] == i})
     return missing, unknown, elsewhere
+
+
+def chunks_to_run(*, start: int, n_chunks: int, chunk_size: int,
+                  population: str, digest: str | None,
+                  path: pathlib.Path | None = None) -> list:
+    """What an automatic resume runs, in order: on from where the last leg
+    stopped to the end, then round to the earlier chunks.
+
+    ★ NEVER BACK TO CHUNK 1. His words, 2026-12-06: "No we don't resume from
+    chunk 1. That is clearly nonsensical!" Until 2026-12-23 a resume did exactly
+    that after every repair, because a repair changes the files and an earlier
+    chunk's pass describes the files as they were. That half is sound and is
+    kept: every such chunk is still run again. It now runs LAST, once, after the
+    chunks nobody has seen yet, so 1 repair is not paid for before the next
+    fault is found.
+
+    A chunk that PASSED on these exact files is left out. One that failed there
+    is not: `coverage_missing` counts a failure as a known outcome, which is
+    right for a record and would make a resume step over a red chunk.
+
+    `start` is used only when no leg of this shape has run. After one has, the
+    position is the chunk it stopped at, or the next one if that chunk passed,
+    which is where a fix that has been re-checked alone leaves off.
+    """
+    def passed(r):
+        c = r.get("counts") or {}
+        return (bool(c) and not r.get("unknown")
+                and not any(c.get(k) for k in ("failed", "error", "errors")))
+
+    mine = [r for r in read_coverage(path)
+            if r.get("population") == population
+            and r.get("chunk_size") == chunk_size
+            and r.get("n_chunks") == n_chunks
+            and 1 <= r["index"] <= n_chunks]
+    if mine:
+        last = mine[-1]
+        start = last["index"] % n_chunks + 1 if passed(last) else last["index"]
+    if not 1 <= start <= n_chunks:
+        start = 1
+    here = {r["index"]: passed(r) for r in mine
+            if digest is not None and r.get("digest") == digest}
+    return [i for i in (*range(start, n_chunks + 1), *range(1, start))
+            if not here.get(i)]
+
+
+def coverage_cause(*, n_chunks: int, chunk_size: int, population: str,
+                   digest: str, path=None) -> str:
+    """WHICH source state moved: the membership, the digest, both, or neither.
+
+    ADDITIVE AND SEPARATE, so `coverage_missing` keeps its 3-tuple contract and
+    its 3 callers are untouched. The REFUSAL is unchanged in every case; only
+    the REASON it gives becomes true.
+    """
+    rows = [r for r in read_coverage(path)
+            if r.get("chunk_size") == chunk_size
+            and r.get("n_chunks") == n_chunks]
+    if not rows:
+        return "no banked outcome of this shape at all"
+    pops = {r.get("population") for r in rows}
+    moved_pop = bool(pops - {population})
+    moved_dig = any(r.get("population") == population
+                    and r.get("digest") != digest for r in rows)
+    if moved_pop and moved_dig:
+        return ("BOTH the board's MEMBERSHIP and the source digest changed "
+                "since those chunks ran")
+    if moved_pop:
+        return ("the board's MEMBERSHIP changed (a guard was added or removed), "
+                "so the banked chunks describe a different population")
+    if moved_dig:
+        return "the source digest moved, so the banked chunks describe an older tree"
+    return "the banked outcomes match this source state"
 
 
 def coverage_gap(*, n_chunks: int, chunk_size: int, population: str,
@@ -741,8 +888,14 @@ def coverage_gap(*, n_chunks: int, chunk_size: int, population: str,
             f"{len(unknown)} chunk(s) have UNKNOWN outcomes (aborted, hung or "
             f"memory-bound): {_span(unknown)}")
     if missing:
+        #: THE CAUSE IS NAMED, NOT ASSUMED -- item 17. Until 2026-12-15 this
+        #: sentence said "no outcome at source digest D" whatever had actually
+        #: moved, including when the board's MEMBERSHIP changed and the digest
+        #: had not.
+        _cause = coverage_cause(n_chunks=n_chunks, chunk_size=chunk_size,
+                                population=population, digest=digest, path=path)
         bits.append(f"{len(missing)} of {n_chunks} chunk(s) have no outcome at "
-                    f"source digest {digest}: {_span(missing)}")
+                    f"this source state ({_cause}): {_span(missing)}")
         if elsewhere:
             #: ★ THE FIGURE IS RE-DERIVED, NOT REMEMBERED. It read
             #: `149 of 169 = 0.881657` until 2026-12-08, lifted from a code
@@ -756,12 +909,64 @@ def coverage_gap(*, n_chunks: int, chunk_size: int, population: str,
                 f"{len(elsewhere)} of those DID run, at a DIFFERENT source "
                 f"state. The source changed between legs, so their results "
                 f"describe a tree that no longer exists and they must be "
-                f"re-run. There is no shortcut: 149 of 170 suite chunks "
-                f"= 0.876471 hold a guard that builds its own subject set at "
-                f"runtime (producer "
-                f"scripts/can_a_resumed_suite_be_recorded_2026-12-06.py), so "
-                f"no diff can say which are unaffected.")
+                f"re-run. There is no shortcut: {_runtime_subject_rate()}")
     return "; ".join(bits)
+
+
+def _runtime_subject_rate() -> str:
+    """The runtime-subject chunk share, RE-DERIVED FROM ITS PRODUCER each call.
+
+    ★ THE COMMENT ABOVE THIS FIGURE CLAIMED A PROVENANCE THE CODE DID NOT HAVE.
+    It read "THE FIGURE IS RE-DERIVED, NOT REMEMBERED" and the figure beneath it
+    was the frozen literal `149 of 170 = 0.876471`. Measured 2026-12-09: the
+    producer answers `150 of 170 = 0.882353`, so the NUMERATOR and the RATE were
+    both stale while the denominator had been updated -- the exact shape this
+    repository already recorded as a frozen constant handed back through a name
+    that asserts a derivation (`_derived_critical_cut` returning 7.0/10.0).
+
+    ★ AND UPDATING THE LITERAL IS THE TREADMILL, WHICH IS WHY IT IS DERIVED
+    INSTEAD. The figure is a function of the SUITE SIZE: it has already drifted
+    on 2 of 2 observed suite-size changes (169 -> 170 chunks, 149 -> 150 held),
+    so a literal is false again at the next guard added. `additive-standard`
+    permits the removal because the replacement dominates on a NAMED property --
+    truth after a suite-size change -- and the figure it replaces was observed
+    false on every such change so far.
+
+    THE PRODUCER IS READ-ONLY (checked: 0 write_text, open-for-write, mkdir,
+    subprocess or unlink calls), so calling it from here has no side effect, and
+    it costs 2.481 s measured -- paid only on a coverage REFUSAL, which is rare.
+
+    WHEN IT CANNOT BE DERIVED, NO FIGURE IS GIVEN. A fallback that quoted the
+    old number would reinstate exactly the defect, and the fallback text
+    deliberately contains no `N of M suite chunks` phrase so a failed
+    derivation can never satisfy the guard that checks this.
+    """
+    producer = "scripts/can_a_resumed_suite_be_recorded_2026-12-06.py"
+    try:
+        import contextlib
+        import importlib.util
+        import io
+        path = pathlib.Path(__file__).resolve().parents[1] / producer
+        spec = importlib.util.spec_from_file_location("_rsp_rate", path)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            mod.main()
+        text = buf.getvalue()
+        n = re.search(r"chunks of \d+\s*:\s*(\d+)", text)
+        k = re.search(r"chunks holding >=1 such guard\s*:\s*(\d+)\s*=\s*"
+                      r"([0-9.]+)", text)
+        if not (n and k):
+            raise ValueError("the producer's figures could not be parsed")
+        return (f"{k.group(1)} of {n.group(1)} suite chunks = {k.group(2)} hold "
+                f"a guard that builds its own subject set at runtime (producer "
+                f"{producer}), so no diff can say which are unaffected.")
+    except Exception as exc:                                       # noqa: BLE001
+        return (f"the share holding a guard that builds its own subject set at "
+                f"runtime is NOT QUOTED, because it could not be re-derived "
+                f"here ({type(exc).__name__}); run {producer} for it. No diff "
+                f"can say which chunks are unaffected.")
 
 
 def _span(nums: list) -> str:
@@ -788,7 +993,8 @@ def main(argv: list | None = None) -> int:
     # silently accepts a retired flag and does nothing with it is the defect the
     # repository guard exists to catch, so the positional is made optional and the
     # absence is reported here instead of by argparse.
-    ap.add_argument("action", nargs="?", choices=("record", "cite", "check"))
+    ap.add_argument("action", nargs="?",
+                    choices=("record", "cite", "check", "may-start"))
     ap.add_argument("--log", type=pathlib.Path, help="a finished pytest output file")
     ap.add_argument("--exit-code", type=int)
     ap.add_argument("--clean", action="store_true", help="assert the tree was clean")
@@ -796,8 +1002,15 @@ def main(argv: list | None = None) -> int:
     if a.action is None:
         ap.print_usage(sys.stderr)
         print("suite_record.py: error: an action is required "
-              "(record, cite or check)", file=sys.stderr)
+              "(record, cite, check or may-start)", file=sys.stderr)
         return 2
+    if a.action == "may-start":
+        refusal = validity_refusal()
+        if refusal:
+            print(refusal, file=sys.stderr)
+            return 1
+        print(f"an experiment may start on the files at {_git('rev-parse', 'HEAD')}")
+        return 0
     if a.action == "record":
         if not a.log:
             raise SystemExit("record needs --log <pytest output file>")
@@ -810,10 +1023,6 @@ def main(argv: list | None = None) -> int:
     is_stale, why = stale()
     print(("STALE: " if is_stale else "CURRENT: ") + why)
     return 3 if is_stale else 0
-
-
-if __name__ == "__main__":
-    sys.exit(main())
 
 
 #: A hostname that CANNOT EXIST but still matches the tripwire's suffix rule
@@ -1019,7 +1228,11 @@ def paid_dispatch_is_impossible(paid_apis=None) -> tuple[bool, str]:
     `HTTPS_PROXY` set the client resolves the PROXY, so a paid host never
     reaches `getaddrinfo` and the tripwire is never asked. No proxy is set on
     this machine today, so the route is LATENT here -- but latent is not absent,
-    and billing may not be called impossible while one is configured.
+    and billing may not be called impossible while a proxy is configured.
+
+    ★ THE CALL ITSELF IS MADE IN A CHILD PROCESS, WHICH INHERITS NO PATCH. Until
+    2026-12-23 this answer was therefore true of the parent and false of the process
+    that bills. `bench/runner_core.py:dispatch_to_model` now hands the block on.
     """
     import os
     try:
@@ -1132,6 +1345,183 @@ def paid_dispatch_is_impossible(paid_apis=None) -> tuple[bool, str]:
         return False, ""
 
 
+def validity_state() -> tuple:
+    """(state, why) where state is GREEN, RED, MISSING or UNREADABLE. NO refusal.
+
+    ★ WHY THIS EXISTS BESIDE `gate()` RATHER THAN INSIDE IT, and the distinction
+    is the whole finding. `gate()` protects MONEY: it refuses a PAID dispatch on
+    a record that is not green, and it EXEMPTS a round with 0 paid seats for a
+    documented and measured reason -- otherwise a red suite could block the free
+    review that closes the entry that turns the suite green, a deadlock found on
+    the gate's first day, 2026-09-20.
+
+    THAT EXEMPTION IS CORRECT FOR SPEND AND WRONG AS A PROXY FOR VALIDITY. A
+    free-seat experiment on a broken harness produces a result that must be
+    discarded whether or not it cost anything, so the paid-seat count cannot
+    decide it. `cc2`, free panel round of 2026-12-08, rated CRITICAL: "no full
+    board is required before a 0-paid-seat experiment", because
+    `reference_runner_v3.run_preflight` counts non-`claude_cli` models and a dry
+    run of CLI seats passes 0 -- after which `gate()` returns without refusing
+    even on a RED or MISSING record. Ticket pf:ece1a1e95b37.
+
+    ★ AND THE DEADLOCK ARGUMENT DOES NOT TRANSFER, which is what makes the
+    separate condition safe rather than a reversal of the 2026-09-20 ruling. The
+    deadlock is about REVIEWS: a free panel round reaches `gate()` through
+    `bench/confer_maths_panel_2026-09-05.py` and must not be blocked by the very
+    redness it exists to clear. An EXPERIMENT is a different caller with a
+    different purpose, and refusing one does not block the review that fixes it.
+    So the exemption stays where it belongs and validity gets its own answer.
+
+    ONE READER, NOT 2. `gate()` calls this rather than repeating the parse,
+    because 2 derivations of 1 state is the shape this repository has already
+    paid for -- `scripts/chunked_board_2026-11-30.py` answers 375 where
+    `bench/board_budget.py` answers 373 for the same board.
+    """
+    try:
+        is_stale, why = stale()
+        state = (json.loads(RECORD.read_text(encoding="utf-8"))
+                 if RECORD.is_file() else None)
+    except Exception as exc:                                       # noqa: BLE001
+        return "UNREADABLE", (f"the record could not be read "
+                              f"({type(exc).__name__}: {exc}); that is a failed "
+                              f"lookup, not a green suite")
+    if state is None:
+        return "MISSING", ("no full-suite record exists, and unknown is not a "
+                           "licence to run an experiment whose result would have "
+                           "to be discarded")
+    if state.get("exit_code") == 0:
+        #: ★ THE SCOPE IS IN THE SENTENCE, 2026-12-09. Without it a board
+        #: result and a suite result read identically, which is how an
+        #: agreed plan item got rewritten from board to suite.
+        _pop = state.get("population") or population_of(state.get("command", ""))
+        _scope = _pop if _pop != "unknown" else "scope NOT STATED"
+        return "GREEN", (f"GREEN at {state.get('commit', '?')} "
+                         f"(covered: {_scope}) -- "
+                         f"{state.get('passed', '?')} passed, "
+                         f"{state.get('failed', '?')} failed"
+                         + (f"  [{why}]" if is_stale else ""))
+    return "RED", (f"exit code {state.get('exit_code')}, "
+                   f"{state.get('failed', '?')} failed at "
+                   f"{state.get('commit', '?')}")
+
+
+#: ★ Declared, not computed inline, so 1 edit moves it.
+_PATH_FOR_LANE = pathlib.Path(__file__).resolve().parents[1] / "bench" / "board_budget.py"
+
+
+def _board_budget():
+    """`bench/board_budget.py`, loaded by path. A function so a test can replace it."""
+    import importlib.util as _ilu
+    _sp = _ilu.spec_from_file_location("_bb_for_validity", _PATH_FOR_LANE)
+    _m = _ilu.module_from_spec(_sp)
+    _sp.loader.exec_module(_m)
+    return _m
+
+
+#: Written into a sandbox copy by the script that makes it, holding the answer the
+#: real repository gave. A copy has no history, so it can match no record to its files.
+START_RELEASE = REPO / ".cdsfl_tmp" / "start_release.txt"
+
+
+def in_severed_copy() -> bool:
+    """Is this folder a sandbox copy? Both halves are needed: the variable alone is only
+    a claim, and a live repository has a `.git`. The simulated launcher asks the same."""
+    import os
+    root = os.environ.get("CDSFL_SANDBOX_ROOT", "")
+    return (bool(root) and pathlib.Path(root).resolve() == REPO.resolve()
+            and not (REPO / ".git").exists())
+
+
+def tested_files_changed_since_the_suite(exclude: tuple) -> bool:
+    """Has any file an experiment runs on changed since the full suite was recorded?
+
+    NOT `stale()`, which every commit satisfies: a commit that only wrote the chosen
+    target would have cleared a failed suite. Matched on content when the record says
+    what it tested; an older record is matched through git, and raises if git cannot say.
+    """
+    state = json.loads(RECORD.read_text(encoding="utf-8"))
+    if state.get("harness"):
+        return state["harness"] != _board_budget().harness_digest()
+    commit = state["commit"]
+    names: set = set()
+    for args in (("diff", "--name-only", "-z", commit, "--"),
+                 ("ls-files", "-z", "-o", "--exclude-standard")):
+        names |= set(subprocess.run(["git", *args], cwd=REPO, capture_output=True,
+                                    text=True, check=True).stdout.split("\0"))
+    return any(n and not n.startswith(exclude) for n in names)
+
+
+def validity_refusal() -> "str | None":
+    """None when an experiment may start on this harness, else the refusal's text.
+
+    ★ ONE PREDICATE FOR EVERY EXPERIMENT ENTRY, 2026-12-09, seat `fable`, joint
+    round `batch_board_ceiling_tier_gate_b215_2026-12-08`. NO OVERRIDE and NO paid-seat
+    argument, for the reasons given at the `run_preflight` site. Until 2026-12-23
+    `run_preflight` itself asked the weaker `validity_state`, so the ordinary fresh
+    start was the 1 entry that never asked about the quarantine lane.
+
+    ★ 2 ROUTES, NAMED APART, NEITHER STANDING IN FOR THE OTHER:
+      ROUTE 1, THE FULL SUITE. Its record is GREEN, nothing it tested has changed
+        since, and `board_budget.launch_precondition` holds. An aged record says nothing
+        about the files here now, green or red. Until 2026-12-23 only a red one was
+        asked: an old green record and a passing lane released a start over a red board
+        (seat `cc2`, 5 of 432 driven states).
+      ROUTE 2, THE BOARD AND THE QUARANTINE LANE, approved by the founder on
+        2026-12-23 in place of a full suite. `board_budget.board_and_lane_state` reads
+        the board's own record and the lane's own record, both matched on the CONTENT
+        of the files here now.
+
+    A FULL SUITE THAT FAILED ON THESE VERY FILES REFUSES ON BOTH, however many commits
+    ago it ran. It holds the board and the lane and about 630 files more, so its failure
+    is evidence neither smaller record can answer. An unreadable suite record refuses
+    too, because it could be that.
+
+    IN A SANDBOX COPY the question was put to the repository it was made from, before
+    the copy existed, and the copy carries the answer in `START_RELEASE`.
+    """
+    if in_severed_copy():
+        try:
+            released = START_RELEASE.read_text(encoding="utf-8").strip()
+        except OSError:
+            released = ""
+        return None if released else (
+            "REFUSED on VALIDITY: this is a sandbox copy with no history, so it can "
+            "check no record itself, and it carries no release from the repository it "
+            "was made from.")
+    state, why = validity_state()
+    try:
+        bb = _board_budget()
+        if state == "GREEN" and tested_files_changed_since_the_suite(bb.HARNESS_EXCLUDE):
+            suite_why = "its record is green, but a file it tested has changed since"
+        elif state == "GREEN":
+            ok, lane_why = bb.launch_precondition(state_reader=lambda: (state, why))
+            if ok:
+                return None
+            suite_why = f"its record is green, but the QUARANTINE LANE is not covered -- {lane_why}"
+        else:
+            suite_why = f"resources/suite_record.json is {state} -- {why}"
+        pair_ok, pair_why = bb.board_and_lane_state()
+        answered = pair_ok and (state in ("GREEN", "MISSING") or (
+            state == "RED" and tested_files_changed_since_the_suite(bb.HARNESS_EXCLUDE)))
+    except Exception as exc:                                       # noqa: BLE001
+        #: FAIL CLOSED. An unevaluable control is not a satisfied one.
+        return (f"REFUSED on VALIDITY: whether this harness was tested could not be "
+                f"evaluated ({type(exc).__name__}: {exc}).")
+    if answered:
+        return None
+    if pair_ok:
+        return (f"REFUSED on VALIDITY, not spend: {suite_why}. The board and the "
+                f"QUARANTINE LANE passed here, but the full suite holds both and more, "
+                f"so its result on these files has to be answered first.")
+    return (f"REFUSED on VALIDITY, not spend: an experiment on an untested harness "
+            f"produces a result that must be discarded, and neither route is complete.\n"
+            f"  ROUTE 1, the full suite: {suite_why}.\n"
+            f"  ROUTE 2, the board and the QUARANTINE LANE: {pair_why}.\n"
+            f"  CHEAPEST FIX, route 2, on the files as they will be when it starts:\n"
+            f"    python3 scripts/chunked_board_2026-11-30.py\n"
+            f"    python3 bench/board_budget.py --record-lane")
+
+
 def gate(*, spend: str, override_env: str, paid_seats: int = 1,
          out=None, err=None, paid_apis=None) -> None:
     """Refuse a PAID dispatch when the last full-suite record is not green.
@@ -1165,12 +1555,16 @@ def gate(*, spend: str, override_env: str, paid_seats: int = 1,
     import os
     out = out or sys.stdout
     err = err or sys.stderr
+    #: ONE READER. `validity_state()` performs the parse; this function decides
+    #: what to do about SPEND. Added 2026-12-08 so the experiment path and the
+    #: spend path cannot drift in how they read the same record.
+    _vstate, _vwhy = validity_state()
+    if _vstate == "UNREADABLE":
+        print(f"{spend}: suite record unreadable -- {_vwhy}", file=err)
     try:
         is_stale, why = stale()
         state = json.loads(RECORD.read_text(encoding="utf-8")) if RECORD.is_file() else None
     except Exception as exc:                                       # noqa: BLE001
-        print(f"{spend}: suite record unreadable ({type(exc).__name__}: {exc}); "
-              f"that is a failed lookup, not a green suite", file=err)
         state, is_stale, why = None, True, "the record could not be read"
 
     if state is not None and state.get("exit_code") == 0:
@@ -1208,3 +1602,7 @@ def gate(*, spend: str, override_env: str, paid_seats: int = 1,
           f"python3 scripts/suite_record.py record --log /tmp/suite.log", file=err)
     print(f"  to dispatch anyway, deliberately: {override_env}=1", file=err)
     raise SystemExit(2)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

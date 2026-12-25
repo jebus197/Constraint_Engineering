@@ -882,6 +882,13 @@ def _annotations_in(p: Path, d: _dt.date | None = None,
     text = read_any(p)
     if text:
         _lines = text.splitlines()
+        #: ★ ASKED ONCE FOR EACH FILE, 2026-12-23. Both are facts about the file, and
+        #: both used to be asked again at every line he had marked. In his longest file
+        #: that was a search of 11 MB, 780 times over, and it had brought a test on the
+        #: commit board to 252 s of its 300 s limit. The reasons for the 2 rules stand
+        #: below, where they are used.
+        _report = _report_lines_for(p) if _oracle_is_contemporaneous(p) else set()
+        _declared = declares_attribution(text)
         for i, line in enumerate(_lines):
             s = line.strip()
             if not (s.startswith("#") and len(s) > 2):
@@ -958,13 +965,11 @@ def _annotations_in(p: Path, d: _dt.date | None = None,
             #: text were being captured as his writing for exactly that reason.
             #: A stale oracle is not a weaker oracle, it is a WRONG one, so the
             #: walk declines rather than guesses. 3 files are excluded by this.
-            _report = (_report_lines_for(p) if _oracle_is_contemporaneous(p)
-                       else set())
+            #: (`_report`, asked once above.)
             #: UNDER THE CONVENTION THE WALK NEEDS NO ORACLE AT ALL, because my
             #: own prose is positively marked and so terminates the walk by
             #: itself. That is the 307-of-362-file exposure the 2026-11-03
-            #: producer measured, closed.
-            _declared = declares_attribution(text)
+            #: producer measured, closed. (`_declared`, asked once above.)
             #: ★ A TRAILING MARKER CLOSES THE ANNOTATION. His convention is that
             #: `... stm` or `... frx` at the end of a '#' line ENDS it, so the
             #: oracle walk must not run there. Measured: without this the walk

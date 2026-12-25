@@ -29,9 +29,15 @@ if [ -n "$DIRTY" ]; then
   exit 2
 fi
 
-SANDBOX="$(mktemp -d -t cdsfl_sim)"
+# MAY AN EXPERIMENT START ON THIS HARNESS? Asked HERE, in the real repository, because
+# the copy made below has no history to match a record against. The answer goes with it.
+RELEASE="$(python3 scripts/suite_record.py may-start)" || {
+  echo "REFUSING: no sandbox was made and nothing was started." >&2; exit 1; }
+
+TMP="${TMPDIR:-/tmp}"           # by name: `mktemp -t` ignores TMPDIR on macOS
+SANDBOX="$(mktemp -d "${TMP%/}/cdsfl_sim.XXXXXXXX")"
 WT="$SANDBOX/repo"
-echo "    sandbox  $WT"
+echo "    sandbox  $WT  (commit $(git rev-parse --short HEAD))"
 # PATHSPEC STAGING, NOT A PLAIN WORKTREE (founder ruling 2026-09-01).
 #
 # THE BLINDING WAS DEFEATED BY CONSTRUCTION. A plain `git worktree add` carries
@@ -136,6 +142,23 @@ if git -C "$RUN" rev-parse --git-dir >/dev/null 2>&1; then
 fi
 echo "    blinded: 0 files across bench/logs, bench/results and experimental_notes"
 echo "    severed: no .git, no reachable history"
+mkdir -p "$RUN/.cdsfl_tmp"
+printf '%s\n' "$RELEASE" > "$RUN/.cdsfl_tmp/start_release.txt"
+
+# A NAMED RUN FOLDER, bench/logs/<name>, set by the orchestrator run's start script. One
+# that already holds a checkpoint is a run that paused: it is carried into this NEW copy,
+# so the rest of the run works on whatever was repaired during the pause.
+FOLDER="${CDSFL_RUN_FOLDER:-}"
+if [ -n "$FOLDER" ]; then
+  set -- "$@" --logs-dir "$FOLDER"
+  if [ -f "$REPO/$FOLDER/checkpoint.json" ]; then
+    cp -R "$REPO/$FOLDER" "$RUN/bench/logs/"
+    set -- "$@" --resume
+    echo "    carrying on the run in $FOLDER"
+  fi
+  # Where the start script fetches it from if this run is cut off before the copy back below.
+  echo "$RUN" > "$REPO/$FOLDER.copy"
+fi
 
 # CANARY SEEDING (optional, off unless CDSFL_CANARY_CATALOGUE names a catalogue).
 #
@@ -194,7 +217,13 @@ RC=0
 # matches its own root instead of trusting the claim.
 export CDSFL_SANDBOX_ROOT="$RUN"
 
-( cd "$RUN" && python3 bench/tools/run_simulated_experiment.py "$@" ) || RC=$?
+if [ -n "$FOLDER" ]; then
+  # SUPERVISED, WITHOUT --act: at a pause it records what it would do and does nothing.
+  ( cd "$RUN" && python3 bench/tools/cy_actuator_2026-11-03.py --log-dir "$FOLDER" \
+      python3 bench/tools/run_simulated_experiment.py "$@" ) || RC=$?
+else
+  ( cd "$RUN" && python3 bench/tools/run_simulated_experiment.py "$@" ) || RC=$?
+fi
 
 # EXTRACT BEFORE TEARDOWN (founder, 2026-08-30: "sandboxes should be deleted
 # after we are done with them and after you have extracted fixes, not before").
@@ -218,11 +247,14 @@ if [ -d "$RUN/bench/logs" ]; then
   for d in "$RUN"/bench/logs/*/; do
     [ -d "$d" ] || continue
     name="$(basename "${d%/}")"
-    if [ -e "$REPO/bench/logs/$name" ]; then
+    # The named folder is this run's own, so it goes back even when it already exists.
+    if [ -e "$REPO/bench/logs/$name" ] && [ "bench/logs/$name" != "$FOLDER" ]; then
       SKIPPED=$((SKIPPED+1))
       continue
     fi
-    cp -R "${d%/}" "$REPO/bench/logs/" && COPIED=$((COPIED+1))
+    cp -R "${d%/}" "$REPO/bench/logs/" || continue
+    COPIED=$((COPIED+1))
+    [ "bench/logs/$name" != "$FOLDER" ] || rm -f "$REPO/$FOLDER.copy"      # it is home
   done
 fi
 echo "    extracted $COPIED new run director(ies); left $SKIPPED existing one(s) alone"
@@ -232,6 +264,6 @@ if [ "$RC" -eq 0 ]; then
   rm -rf "$SANDBOX"
   echo "    sandbox removed"
 else
-  echo "    sandbox KEPT for inspection (exit $RC): $WT" >&2
+  echo "    sandbox KEPT for inspection (exit $RC): $RUN" >&2
 fi
 exit "$RC"

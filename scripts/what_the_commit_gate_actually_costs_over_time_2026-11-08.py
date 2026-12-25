@@ -171,13 +171,17 @@ def rows(path: pathlib.Path = LEDGER) -> list[dict]:
 #: reported as INDETERMINATE, which is what this project's own rule requires
 #: of a measurement that did not happen.
 INTERRUPTED_UNDER_SECONDS = 120
+#: Since 2026-12-23 the hook names a killed board itself, however long it had run.
+KILLED = "stopped-before-the-end"
 
 
 def split_rows(rs: list[dict]) -> tuple[list[dict], list[dict]]:
-    """(completed, indeterminate). A short run is not evidence about cost."""
-    done = [r for r in rs if r["seconds"] >= INTERRUPTED_UNDER_SECONDS]
-    short = [r for r in rs if r["seconds"] < INTERRUPTED_UNDER_SECONDS]
-    return done, short
+    """(completed, indeterminate). A short or a killed run is no evidence about cost."""
+    done, cut = [], []
+    for r in rs:
+        whole = (r["seconds"] >= INTERRUPTED_UNDER_SECONDS and r.get("why") != KILLED)
+        (done if whole else cut).append(r)
+    return done, cut
 
 
 def main() -> int:
@@ -224,7 +228,7 @@ def main() -> int:
     rs, short = split_rows(rs_all)
     if short:
         print(f"\n  INDETERMINATE, EXCLUDED FROM EVERY FIGURE BELOW: "
-              f"{len(short)} row(s) under {INTERRUPTED_UNDER_SECONDS} s "
+              f"{len(short)} row(s) killed or under {INTERRUPTED_UNDER_SECONDS} s "
               f"({', '.join(str(r['seconds']) + ' s' for r in short)}). A board "
               f"killed by hand records a short duration and exit 1, which is "
               f"shape-identical to a fast refusal -- the hook sees only the "

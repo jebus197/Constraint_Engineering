@@ -99,6 +99,14 @@ import pytest
 OPT_IN_ENV = "CDSFL_ALLOW_LIVE_DISPATCH"
 _LIVE = os.environ.get(OPT_IN_ENV) == "1"
 
+#: ★ GIT'S OWN VARIABLES STAY OUT OF THE TESTS, 2026-12-23. Inside a commit git tells
+#: the hook `GIT_INDEX_FILE=.git/index`, and every git command that a test starts is
+#: told the same. In a linked work tree `.git` is a file, so that path leads nowhere and
+#: git ends with 128: a test that passes by itself refused the commit. A test finds its
+#: repository by the folder it stands in, inside a commit as outside it.
+for _name in ("GIT_INDEX_FILE", "GIT_PREFIX", "GIT_DIR", "GIT_WORK_TREE"):
+    os.environ.pop(_name, None)
+
 if not _LIVE:
     os.environ["CDSFL_UNDER_PYTEST"] = "1"
     # Load models from the local cache; skip the hub revision check.

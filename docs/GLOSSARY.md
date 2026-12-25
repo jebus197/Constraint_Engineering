@@ -98,6 +98,35 @@ label, so a refusal can be triaged afterwards as correct or as a false positive.
 **It is named here because the term reached 3 delivered documents before any
 resource defined it**, which is Rule 32: an identifier never travels alone.
 
+### Tier gate
+
+**The switch in `hooks/pre-commit` that selects WHICH set of guards gates a
+commit**, at `CDSFL_MILESTONE_GATE`, default 0. At 1 the full declared board runs
+and the commit is a MILESTONE gate; at 0 the gate is the diff-derived ladder from
+`scripts/which_guards_does_this_commit_risk_2026-11-22.py` and the output SAYS SO,
+because a fast gate implying completeness is worse than a slow one. **Measured on
+2026-12-08**: the landing commit ran 97 guards in 2975 s = 49.58 min, against the
+full board's 8489 s = 2.3581 h earlier the same day, a factor of 2.8534. It is the
+enforcement point P1 of the development standard names, and it is PARTIAL rather
+than complete: the split is wired, and there is still no COST bound on the
+between-milestone gate. See Development standard.
+
+### Development standard
+
+**The 5 industry practices this project is held to, with each one's enforcement
+point or an explicit admission that it has none** -- `bench/development_standard.py`.
+P1 tiered gate, P2 impact analysis on sealed fixtures, P3 post-submit for expensive
+checks, P4 quarantine never delete, P5 bookkeeping is a linter. `check()` refuses a
+commit when a principle names a mechanism that does not exist or that no caller
+reaches, so a principle cannot decay into prose; a principle with no mechanism must
+be marked UNENFORCED and carry a reason of at least 40 characters. **4 of the 5 are
+UNENFORCED or PARTIAL today and the module says so in its data.** It NAMES
+`hooks/material_impact_gate.py` for the advisory rules that gate already enforces
+rather than re-implementing them, so the 2 never disagree: that gate decides whether
+an ACTION may proceed, this decides whether the STANDARD is still mechanised. Answers
+`Responses/Orchestrator_Advisory_Test_Suite_Inversion_2026-12-08.md`. 12 of 12
+mutations caught by `scripts/the_development_standard_mutations_2026-12-08.py`.
+
 ### Freeze gate
 
 **A gate that would refuse raising an off-path work entry while a freeze is in

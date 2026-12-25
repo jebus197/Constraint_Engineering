@@ -1451,8 +1451,12 @@ class InsectBrain:
     # Recovery: load from checkpoint
     # ───────────────────────────────────────────────────────────────────────
 
-    def load_checkpoint(self) -> bool:
+    def load_checkpoint(self, keep_rounds: Optional[int] = None) -> bool:
         """Attempt to restore state from a checkpoint file.
+
+        `keep_rounds` restores only that many rounds, counted from the first. A round is
+        saved here as soon as its seats have answered, so a caller whose own record stops
+        earlier says how many rounds that record covers.
 
         Returns True if checkpoint was loaded successfully.
         """
@@ -1465,6 +1469,10 @@ class InsectBrain:
         except (json.JSONDecodeError, OSError) as e:
             logger.warning("Failed to load checkpoint: %s", e)
             return False
+
+        if keep_rounds is not None:
+            data["all_findings"] = data.get("all_findings", [])[:keep_rounds]
+            data["completed_round"] = keep_rounds - 1
 
         # Restore findings
         self.state.all_findings = []

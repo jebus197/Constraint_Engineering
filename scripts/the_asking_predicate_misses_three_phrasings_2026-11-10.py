@@ -142,9 +142,12 @@ def main() -> int:
     for r in d1:
         print(f"       {r['ident']:<6} kind={r['kind']:<8} asks={r['n_asks']} live={r['n_live']}"
               f"  matched: {r['prose_hit'][:52]!r}")
-    lo, hi = wilson(len(d1), len(mine))
-    print(f"       share of the MINE set: {len(d1)}/{len(mine)} = {len(d1)/len(mine):.6f}"
-          f"  Wilson 95% [{lo:.6f}, {hi:.6f}]")
+    if mine:
+        lo, hi = wilson(len(d1), len(mine))
+        print(f"       share of the MINE set: {len(d1)}/{len(mine)} = {len(d1)/len(mine):.6f}"
+              f"  Wilson 95% [{lo:.6f}, {hi:.6f}]")
+    else:                       # the day the list is finished, it ended with a division by 0
+        print("       share of the MINE set: there is none to give, because nothing is mine")
     print()
     print(f"  CONTROL -- DONE entries carrying the same prose: {len(ctrl)} of {len(m['done'])}")
     print("       (a large count here would mean the prose predicate OVER-matches)")

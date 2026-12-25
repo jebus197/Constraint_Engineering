@@ -43,6 +43,7 @@ import importlib.util
 import io
 import contextlib
 import pathlib
+import re
 import shutil
 import sys
 import tempfile
@@ -115,14 +116,8 @@ def test_the_real_run_reports_four_of_four(real_output):
 
 # ----------------------------------------------- the verdict is not a constant
 
-def test_the_verdict_changes_when_the_actuator_is_absent(tmp_path, monkeypatch):
-    """THE LOAD-BEARING TEST. A constant cannot pass this.
-
-    A tree is planted with the watchdog and the gate — the 2 files the old
-    conditional tested — but no actuator. The old code returned PARTLY BUILT for
-    exactly that input and also for the real tree, so it could not tell them
-    apart.
-    """
+def _planted(tmp_path) -> pathlib.Path:
+    """A tree with the watch and the gate, and nothing that acts on them."""
     sand = tmp_path / "repo"
     (sand / "scripts").mkdir(parents=True)
     (sand / "hooks").mkdir()
@@ -133,6 +128,18 @@ def test_the_verdict_changes_when_the_actuator_is_absent(tmp_path, monkeypatch):
                  sand / "scripts" / "cy_watchdog_2026-10-02.py")
     shutil.copy2(REPO / "hooks" / "cy_monitor_gate.py",
                  sand / "hooks" / "cy_monitor_gate.py")
+    return sand
+
+
+def test_the_verdict_changes_when_the_actuator_is_absent(tmp_path, monkeypatch):
+    """THE LOAD-BEARING TEST. A constant cannot pass this.
+
+    A tree is planted with the watchdog and the gate — the 2 files the old
+    conditional tested — but no actuator. The old code returned PARTLY BUILT for
+    exactly that input and also for the real tree, so it could not tell them
+    apart.
+    """
+    sand = _planted(tmp_path)
     assert not (sand / "bench" / "tools" / "cy_actuator_2026-11-03.py").exists()
 
     m = _load()
@@ -148,10 +155,23 @@ def test_the_verdict_changes_when_the_actuator_is_absent(tmp_path, monkeypatch):
 
 # --------------------------------------------- the vocabulary counts both emitters
 
-def test_the_vocabulary_is_the_union_of_both_emitters(real_output):
-    assert "13 kinds, 10 from ev() and 4 from say() with 1 shared" in real_output, (
+def test_the_vocabulary_is_the_union_of_both_emitters(tmp_path, monkeypatch, real_output):
+    """On a made-up watch: the real one gains a word whenever it learns to see something,
+    and this test was red on 2026-12-24 because it had learned to see a runaway program."""
+    m = _load()
+    sand = _planted(tmp_path)
+    (sand / "scripts" / "cy_watchdog_2026-10-02.py").write_text(
+        'ev("LOG TRUNCATED", "a")\nev("QUEUE", "b")\nself.ev("WATCHDOG", "c")\n'
+        'say("WATCHDOG", "d")\nsay("ARMED for 8 h", "e")\nsay("all quiet", "f")\n'
+        'say(kind, "g")\nprint("OTHER", "h")\n', encoding="utf-8")
+    monkeypatch.setattr(m, "REPO", sand)
+    out = _run(m)
+    assert "4 kinds, 3 from ev() and 2 from say() with 1 shared" in out, (
         "the event vocabulary is not reported as the union of ev() and say(); a "
-        "say()-only count gives 4 and understates it by 9")
+        "say()-only count gives 2 and understates it by 2")
+    assert "['ARMED', 'LOG TRUNCATED', 'QUEUE', 'WATCHDOG']" in out
+    assert "'STALLED'" in real_output and "'ARMED'" in real_output, (
+        "the real watch has a word from each of the 2, and they are not both listed")
 
 
 def test_the_vocabulary_is_not_read_by_a_say_only_regex():
@@ -182,7 +202,34 @@ def test_the_deferral_line_does_not_excuse_absent_components(real_output):
         assert "0 components are absent" in real_output
 
 
+def _the_run_line(out: str) -> str:
+    return next(line for line in out.splitlines() if line.strip().startswith("experiment_run"))
+
+
 def test_the_never_run_finding_is_unchanged(real_output):
-    """The repair must not have moved the experiment's own status."""
+    """The repair must not have moved the experiment's own status: NEVER RUN for as long as
+    the program counts 0 run folders and 0 declared runs, and the folders by name after that.
+
+    Until 2026-12-24 the 2nd line read `assert "NEVER RUN" in real_output`, and the START of
+    the run itself makes that false: the start script makes
+    bench/logs/orchestrator_sim_<stamp>, so the board would have gone red on the day the
+    experiment ran, with no fault anywhere (seat `fable`, panel round
+    joint_the_repairs_since_the_last_review_2026-12-24, executed in
+    qe2_the_run_itself_turns_the_never_run_test_red.py). On a tree with no run it asks what
+    it always asked. What the program does with a run folder is asked in the test below."""
     assert "experiment_run" in real_output
-    assert "NEVER RUN" in real_output
+    named = int(re.search(r"mentions an orchestrator arm: (\d+)", real_output).group(1))
+    declared = int(re.search(r"DECLARES a bound-orchestrator arm: (\d+)", real_output).group(1))
+    assert ("NEVER RUN" in _the_run_line(real_output)) == (named + declared == 0), (
+        _the_run_line(real_output))
+
+
+def test_a_started_run_is_named_and_a_tree_without_one_is_never_run(tmp_path, monkeypatch):
+    """Both ways on a made-up tree, so that neither answer can be a constant."""
+    m = _load()
+    sand = _planted(tmp_path)
+    monkeypatch.setattr(m, "REPO", sand)
+    assert "NEVER RUN" in _the_run_line(_run(m))
+    (sand / "bench" / "logs" / "orchestrator_sim_20261224T190000Z").mkdir()
+    line = _the_run_line(_run(m))
+    assert "NEVER RUN" not in line and "orchestrator_sim_20261224T190000Z" in line, line

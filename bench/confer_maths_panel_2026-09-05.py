@@ -278,6 +278,7 @@ def resolve_brief(argv=None) -> None:
 # modules importing it from here. `json` is already imported plainly on line 24
 # for anything that needs it, so no capability is lost.
 import hashlib as _hashlib
+import subprocess as _subprocess
 import os as _os
 from pathlib import Path as _Path
 _ONLY = _os.environ.get("PANEL_ONLY", "")
@@ -354,8 +355,8 @@ def run_seat_group(shared, independent, dispatch_fn, stagger_s):
 
 #: WALL-CLOCK CEILING FOR ONE claude_cli SEAT ATTEMPT, overridable per run.
 #:
-#: 1800 REMAINS THE DEFAULT, so every other caller and every archived run is
-#: unchanged. What is new is that a single round can raise it without editing
+#: THE DEFAULT BELOW IS THE PANEL'S OWN, so every other caller and every archived
+#: run is unchanged. What is new is that a single round can raise it without editing
 #: shared code: `call_claude_cli` has roughly 20 callers across this repository,
 #: most of them historical confer scripts taking the 300 s function default, and
 #: changing that default to serve one panel round would reach all of them.
@@ -385,7 +386,20 @@ def run_seat_group(shared, independent, dispatch_fn, stagger_s):
 #: today. Until that is built, the override is for a seat KNOWN to be working:
 #: use it when a co-seat has completed the same brief, which establishes the route
 #: is healthy and the brief is answerable.
-DEFAULT_SEAT_TIMEOUT_S = 1800
+#: ★ RAISED 1800 -> 5400 ON 2026-12-13, DERIVED FROM THE RECORD RATHER THAN
+#: GUESSED. His instruction that day put every free seat on MAX reasoning effort
+#: and warned that max is slower. Measured over 373 successful free-seat attempts
+#: in `bench/logs/*/[cc2|fable].json`: median 769.3 s, mean 906.9 s, p90 1554.7 s,
+#: and a MAXIMUM of 4475.3 s -- already 2.49x the old default, so seats were
+#: being killed at 1800 s before any effort change. 5400 s covers the observed
+#: maximum with headroom.
+#:
+#: THE HONEST LIMIT: those 373 attempts ran at the CLI's default effort, which he
+#: states is MEDIUM. Nothing in this project has measured how much slower max is,
+#: so 5400 is headroom over a MEDIUM-effort maximum and may still be short. The
+#: first max-effort round is the measurement; watch it under `cy` and re-derive
+#: this number from it rather than raising it again by feel.
+DEFAULT_SEAT_TIMEOUT_S = 5400
 
 
 def _seat_timeout_seconds() -> int:
@@ -778,12 +792,28 @@ MODELS = [m for m in _ALL if m[0] in FREE_SEATS] if not _ONLY else [
 # standard forbids. Cost: the seat prompt goes from ~3.0K to ~31.2K characters,
 # about 7,800 tokens, which is the schema doing its job rather than overhead.
 from wolfram_standard import panel_clause as _wolfram_clause  # noqa: E402
+#: ★ B261, 2026-12-11: THE PANEL WAS THE ONE SURFACE THAT NEVER RECEIVED THE
+#: 4-LAYER REVIEW PROTOCOL. `build_interaction_pattern("four_layer")` returns a
+#: packet whose constraint class is HARD and whose first line reads "Combined
+#: 4-Layer Review Protocol (MANDATORY for this round)" -- and 8 experiment runners
+#: already deliver it, while the panel dispatcher did not. Driven before the edit:
+#: the SYSTEM assembly contained 0 occurrences of `interaction_pattern`,
+#: `four_layer`, `build_interaction_pattern` and `situation`, so every seat was
+#: judged against a protocol it had never been shown.
+#:
+#: ADDITIVE AND NOTHING IS REMOVED: 1880 characters are appended to a prompt the
+#: module's own comment already prices at about 31.2K, and no existing clause is
+#: touched. It does NOT change when any gate refuses, so the pre-panel rule for
+#: live-gate changes does not apply -- the standing goal's panel round comes
+#: AFTER the batch.
+from cdsfl_registry.composer import build_interaction_pattern as _four_layer  # noqa: E402
 
 _SCHEMA_DOC = _REPO / "bench" / "directives" / "universal" / "cdsfl_core_formal.md"
 _SCHEMA = _SCHEMA_DOC.read_text(encoding="utf-8")
 
 SYSTEM = (
     _SCHEMA + "\n\n" +
+    _four_layer("four_layer").text + "\n\n" +      #: B261, see the import above
     "You are on a six-seat review panel for CDSFL, a research framework that uses "
     "structured Popperian falsification and a multi-model panel to find defects in "
     "STEM artefacts. Biological component names are ANALOGY ONLY -- module names, "
@@ -1049,6 +1079,15 @@ def dispatch(name, model_id, route):
                 resp = call_claude_cli(
                     model_id, SYSTEM, PROMPT,
                     timeout=_seat_timeout_seconds(), max_retries=2,
+                    #: ★ MAX REASONING EFFORT ON EVERY FREE SEAT, HIS INSTRUCTION
+                    #: 2026-12-13: their default is MEDIUM and he requires max for
+                    #: all upcoming and future panel runs. Overridable for a
+                    #: deliberate comparison, never silently: `PANEL_EFFORT`.
+                    #: Set HERE rather than in `call_claude_cli`'s default because
+                    #: that function has 54 callers, 2 of them experiment runners,
+                    #: and raising their effort would confound a run rather than
+                    #: improve it.
+                    effort=(_os.environ.get("PANEL_EFFORT") or "max").strip().lower(),
                     accept=accept_reply_or_work(_seat_cwd or str(_REPO)),
                     # RULING (j): a retry gets a tree of its own, never the one
                     # the timed-out attempt was halfway through editing.
@@ -1903,15 +1942,72 @@ def batch_source_digest():
         #: git unavailable, or the parser could not be loaded. UNKNOWN, and the
         #: caller must say so rather than report a clean tree.
         return None, 0
+    #: ★ INDEX-FLAGGED PATHS ARE ADDED, 2026-12-09, seat `fable`, joint round.
+    #: `git status` does not report an edit to a path carrying the
+    #: skip-worktree or assume-unchanged bit, so both were blind routes: driven
+    #: against this function in a scratch repository, the digest did not move.
+    #: `git ls-files -v` marks them -- a lower-case tag is assume-unchanged, `S`
+    #: is skip-worktree -- and each flagged path is hashed whether or not it
+    #: differs, because that question is exactly the one git will not answer.
+    try:
+        _flagged = _subprocess.run(["git", "ls-files", "-v", "-z"],
+                                   cwd=str(_REPO), capture_output=True,
+                                   check=True).stdout.split(b"\0")
+        for _row in _flagged:
+            if len(_row) > 2 and (_row[:1].islower() or _row[:1] == b"S"):
+                records = list(records) + [_row[2:].decode("utf-8", "surrogateescape")]
+    except Exception:                                              # noqa: BLE001
+        return None, 0                 # git could not answer: UNKNOWN, not clean
     paths = [rel for rel in records
              if rel and not rel.startswith(_BATCH_EXCLUDE)]
     acc = _hashlib.sha256()
+    #: ★ HEAD IS IN THE DIGEST, ADDED 2026-12-08, AND BOTH FREE SEATS FOUND THE
+    #: HOLE INDEPENDENTLY. The digest covers paths that DIFFER FROM HEAD, so
+    #: COMMITTING work between freezing a brief and dispatching it REMOVES that
+    #: work from the digest and the bound reports CLEAN. `cc2` demonstrated it as
+    #: route R1 and `fable` as blind routes 1 and 2 -- the second needing only
+    #: SOME OTHER file to be committed, not the batch itself. Both rated it
+    #: CRITICAL and both declined to apply the fix for the same sound reason: it
+    #: changes the value a clean tree hashes to. Ticket pf:caa6c4e85bd7.
+    #:
+    #: WHAT IS PRESERVED IS THE PROPERTY, NOT THE VALUE. `0 changed paths` is
+    #: still a DERIVED answer rather than an unknown one -- it is now the digest
+    #: of HEAD alone instead of the empty accumulator -- so `(None, 0)` still
+    #: means only that git could not answer. An unreadable HEAD hashes as the
+    #: literal NO-HEAD rather than returning None, because a repository with no
+    #: commits yet is a known state and not a failed lookup.
+    try:
+        _head = _subprocess.run(["git", "rev-parse", "HEAD"], cwd=str(_REPO),
+                                capture_output=True, text=True,
+                                check=True).stdout.strip() or "NO-HEAD"
+    except Exception:                                              # noqa: BLE001
+        _head = "NO-HEAD"
+    acc.update(b"HEAD:" + _head.encode() + b"\n")
     counted = 0
     for rel in sorted(set(paths)):
         f = _REPO / rel
         if f.is_file():
             acc.update(rel.encode() + b":"
                        + _hashlib.sha256(f.read_bytes()).hexdigest().encode() + b"\n")
+        elif f.is_dir():
+            #: ★ A DIRECTORY ROW IS WALKED, NOT HASHED AS ABSENT, 2026-12-09,
+            #: seat `fable`. `-uall` expands an untracked directory but NOT a
+            #: nested repository, which stays 1 `?? dir/` row, and an untracked
+            #: symlink to a directory is 1 row too. Both hashed as the constant
+            #: ABSENT, so every edit behind them was invisible -- measured.
+            #: `.git` is skipped: its churn is not source. Links below the top
+            #: are not followed, so a cycle cannot hang a dispatch.
+            acc.update(rel.encode(errors="surrogateescape") + b":DIR\n")
+            for _top, _dirs, _files in _os.walk(str(f)):
+                _dirs[:] = sorted(d for d in _dirs if d != ".git")
+                for _name in sorted(_files):
+                    _g = _Path(_top) / _name
+                    try:
+                        _h = _hashlib.sha256(_g.read_bytes()).hexdigest()
+                    except OSError:
+                        _h = "UNREADABLE"
+                    acc.update(str(_g.relative_to(f)).encode(errors="surrogateescape")
+                               + b":" + _h.encode() + b"\n")
         else:
             acc.update(rel.encode() + b":ABSENT\n")
         counted += 1
@@ -1965,8 +2061,20 @@ def freeze_batch_row(brief, prompt: str) -> str:
     import datetime as _dt
     try:
         body = brief.read_text(encoding="utf-8", errors="replace")
-        if BATCH_ROW_NAME in body:
-            print("    batch row: already present, left as it is", flush=True)
+        #: ★ A ROW TEST, NOT A SUBSTRING TEST, corrected 2026-12-08. This read
+        #: `if BATCH_ROW_NAME in body`, a substring search over the WHOLE brief,
+        #: and it FIRED ON THE BRIEF'S OWN PROSE: the batch brief of
+        #: 2026-12-08 quotes the literal `BATCH_ROW_NAME = "<batch source set>"`
+        #: while discussing the mechanism, so the writer returned early and the
+        #: batch half of C1 never bound on the round that was reviewing it. A
+        #: mention is not a row, exactly as a substring is not a call.
+        import re as _re0
+        _rowpat0 = _re0.compile(
+            r"^\|\s*`" + _re0.escape(BATCH_ROW_NAME)
+            + r"`\s*\|\s*`[0-9a-f]{16}`\s*\|", _re0.M)
+        if _rowpat0.search(body):
+            print("    batch row: already present as a parsable row, left as it is",
+                  flush=True)
             return body
         digest, n = batch_source_digest()
         if digest is None:
@@ -2182,7 +2290,10 @@ def reopen_required(brief):
     the recorded row count. Both labels are RECORDED facts, and `set_severity`
     and `set_blocks` each refuse a reason under 12 characters, so neither can be
     applied silently. The judgement half -- deciding a defect is run-invalidating
-    -- can only ever WIDEN this set, so a wrong judgement costs an extra round
+    -- WIDENS this set when a label is ADDED in error, costing an extra round
+    and nothing else; but an OMITTED label loses the fix outright, refuted by
+    both free seats with z3 on 2026-12-05 and re-derived 2026-12-08. 402 of 668
+    live tickets carry no severity, so the unlabelled case is the common one
     and never loses a fix. That asymmetry is why C2 is safe to mechanise on a
     label while C1 may not be.
 
@@ -2288,7 +2399,8 @@ def stale_stamps(brief):
     0 states, on 2 independent routes. What that proves is that the RULE cannot
     suppress given a correct label; it says nothing about whether the label is
     correct, and no solver closes that. The asymmetry is the safety argument: the
-    judgement half can only ever WIDEN scope, so a wrong judgement costs an extra
+    judgement half WIDENS scope only when a label is ADDED; an OMITTED or
+    DOWNGRADED label LOSES the fix (z3 sat), so a wrong judgement costs an extra
     round and does not lose a fix.
 
     Returns a list of (relative path, stamped digest, current digest or ABSENT).

@@ -38,7 +38,6 @@ import math
 import os
 import pathlib
 import sys
-import tempfile
 
 LEDGER_NAME = "suite_chunked_coverage.jsonl"
 
@@ -51,7 +50,7 @@ def ledger_path() -> pathlib.Path:
         import suite_record                                    # noqa: PLC0415
         return suite_record.ledger_path()
     except Exception:                                          # noqa: BLE001
-        d = os.environ.get("CDSFL_CHUNK_LOGDIR") or tempfile.gettempdir()
+        d = os.environ.get("CDSFL_CHUNK_LOGDIR") or here.parent / ".cdsfl_tmp"
         return pathlib.Path(d) / LEDGER_NAME
 
 
@@ -208,13 +207,37 @@ def main() -> int:
         print("  ! n is TOO SMALL to be significant, and that is stated rather "
               "than omitted. This table measures the COST. The MECHANISM is "
               "established by z3 and by execution, not here.")
+    else:
+        #: ★ SAY WHY THERE IS NO TEST, DO NOT FALL SILENT (fix list item 15,
+        #: 2026-12-12). This branch used to print NOTHING, and a committed board
+        #: guard -- `test_the_producer_states_its_own_limit_rather_than_hiding_it`
+        #: -- asserted the 3 strings above UNCONDITIONALLY. So the guard read this
+        #: correct refusal as a failure and REFUSED THE COMMIT, and which branch
+        #: runs is decided by an UNVERSIONED ledger under $TMPDIR that any reboot
+        #: or temp sweep clears. A 2x2 with an empty margin has no Fisher p to
+        #: compute; declining is right and SILENCE is what was wrong.
+        _empty = "started at chunk 1" if not from_one else "started above chunk 1"
+        print()
+        print(f"  2x2 recorded/not by start position: "
+              f"[[{a}, {b}], [{c}, {d}]]")
+        print("  Fisher exact: NOT COMPUTED -- one arm of the 2x2 is EMPTY "
+              f"({_empty} has 0 sweeps), so the table has an empty margin and no "
+              "exact test is defined on it.")
+        print("  ! n is TOO SMALL to be significant, and that is stated rather "
+              "than omitted. This table measures the COST. The MECHANISM is "
+              "established by z3 and by execution, not here.")
+        print("  THE LEDGER IS UNVERSIONED: it lives under $TMPDIR and any reboot "
+              "or temp sweep empties an arm, so a reader must treat an absent "
+              "test as an absent MEASUREMENT and never as a null RESULT.")
 
     print()
     print("VERDICT. A sweep that resumes above chunk 1 after the source has "
           "moved cannot be recorded, because `coverage_gap` keys a banked "
           "outcome to the digest it ran at. `resume_is_recordable` in "
-          "scripts/chunked_suite_2026-11-30.py now asks the ledger BEFORE the "
-          "sweep and lowers an `auto` position to 1 when the answer is no. "
+          "scripts/chunked_suite_2026-11-30.py asked the ledger BEFORE the "
+          "sweep and went back to 1 when the answer was no; since 2026-12-23 "
+          "`chunks_to_run` in scripts/suite_record.py carries on instead and "
+          "runs the earlier chunks last. "
           "Per-chunk invalidation is NOT the alternative: "
           "scripts/can_a_resumed_suite_be_recorded_2026-12-06.py measures that "
           "it would spare 21 of 170 chunks.")

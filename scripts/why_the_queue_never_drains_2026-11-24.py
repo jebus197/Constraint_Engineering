@@ -76,12 +76,12 @@ def classify(entry) -> tuple[str, str]:
 
 def main(argv: list[str] | None = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
-    if "--help" in argv or "-h" in argv:
-        import argparse                                     # noqa: PLC0415
-        argparse.ArgumentParser(
-            description=(__doc__ or "").strip().split("\n")[0],
-            formatter_class=argparse.RawDescriptionHelpFormatter).parse_args(["--help"])
-        return 0
+    import argparse                                         # noqa: PLC0415
+    ap = argparse.ArgumentParser(
+        description=(__doc__ or "").strip().split("\n")[0],
+        formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--json", action="store_true", help="print the figures as JSON too")
+    as_json = ap.parse_args(argv).json
 
     from statsmodels.stats.proportion import proportion_confint  # noqa: PLC0415
     import sympy as sp                                       # noqa: PLC0415
@@ -139,6 +139,8 @@ def main(argv: list[str] | None = None) -> int:
     print("== THE 8 LARGEST INSTRUMENT ARRIVALS, so the claim is inspectable ==")
     for ident, why in buckets["INSTRUMENT"][:8]:
         print(f"   {ident:7} {why}")
+    if len(buckets["INSTRUMENT"]) > 8:
+        print(f"   ... and {len(buckets['INSTRUMENT']) - 8} more")
     print()
     print("== WHAT THIS DOES NOT CLAIM ==")
     print("   It does not say instrument work is wasted: this project's whole method")
@@ -148,7 +150,7 @@ def main(argv: list[str] | None = None) -> int:
     print("   and that the 2 should be separated. The classifier is TEXTUAL and is a")
     print("   snapshot over a living record; UNCLEAR cases are excluded, not guessed.")
 
-    if "--json" in argv:
+    if as_json:
         print()
         print(json.dumps({"arrivals": n,
                           "instrument": len(buckets["INSTRUMENT"]),

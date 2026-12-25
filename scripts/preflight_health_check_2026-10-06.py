@@ -351,6 +351,29 @@ def check_every_seat_is_fully_registered(seats, expect_uniform=False,
         from bench.cdsfl_registry import composer as comp
     except Exception as exc:                                       # noqa: BLE001
         return FAIL, f"composer tables unreadable ({exc})", notes
+    #: ★ B267, 2026-12-11: THE IDENTITY TABLE WAS THE ONE PER-SEAT TABLE THIS
+    #: CHECK NEVER VERIFIED, which is exactly the defect it exists to catch. A
+    #: seat missing from `IDENTITY_CHECKS` gets `{}`, so `accept_terms` is `[]`
+    #: and `any(... for term in [])` is False UNCONDITIONALLY -- the seat cannot
+    #: pass identity whatever it answers. That happened for real to the Fable
+    #: seat for its whole existence, and nothing reported it.
+    #:
+    #: IMPORTED STRICTLY, AND NOT WITH `getattr(orch, "IDENTITY_CHECKS", {})`:
+    #: an empty dict would report 6 of 6 seats absent and recreate this very
+    #: function's 2026-11-02 false positive, which is recorded in its own
+    #: refusal text above. A failure to import is a FAIL with its reason named.
+    try:
+        from bench import experiment_11_orchestrator as orch      # type: ignore
+    except Exception:                                              # noqa: BLE001
+        try:
+            import importlib
+            orch = importlib.import_module("experiment_11_orchestrator")
+        except Exception as exc:                                   # noqa: BLE001
+            return FAIL, f"identity table unreadable ({exc})", notes
+    if not isinstance(getattr(orch, "IDENTITY_CHECKS", None), dict) \
+            or not orch.IDENTITY_CHECKS:
+        return FAIL, ("the orchestrator's IDENTITY_CHECKS table is absent or "
+                      "empty, so no seat could pass an identity check"), notes
 
     #: table name -> (mapping, how to key it from a seat label).
     #:
@@ -365,7 +388,7 @@ def check_every_seat_is_fully_registered(seats, expect_uniform=False,
     #: wrong.
     # ★ A SILENT DEFAULT INSIDE THE SILENT-DEFAULT DETECTOR, found 2026-11-02.
     # This read `base = getattr(rc, "base_model_label", lambda s: s)`.
-    # `base_model_label` is defined in `bench/reference_runner_v3.py:755` and NOT
+    # `base_model_label` is defined in `bench/reference_runner_v3.py:790` and NOT
     # in `runner_core`, so the getattr ALWAYS took its default -- the identity
     # function -- and no seat label was ever resolved. The visible cost: all 6
     # simulated seats were reported absent from all 4 tables, when
@@ -391,6 +414,9 @@ def check_every_seat_is_fully_registered(seats, expect_uniform=False,
         return cmap.get(label, cmap.get(base(label), base(label)))
 
     tables = {
+        #: keyed by `base`, the SAME resolver the 2 runner_core tables use, which
+        #: strips the -SIM suffix -- verified 2026-12-11 that all 4 rosters still PASS.
+        "orchestrator.IDENTITY_CHECKS": (orch.IDENTITY_CHECKS, base),
         "runner_core.MODEL_SPECS": (getattr(rc, "MODEL_SPECS", {}), base),
         "runner_core.INITIAL_FINGERPRINTS":
             (getattr(rc, "INITIAL_FINGERPRINTS", {}), base),

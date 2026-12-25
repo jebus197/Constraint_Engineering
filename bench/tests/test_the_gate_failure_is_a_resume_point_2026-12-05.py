@@ -261,15 +261,6 @@ def test_the_hook_still_parses():
     assert r.returncode == 0, f"the live commit hook no longer parses: {r.stderr}"
 
 
-def test_the_hook_names_the_resume_route():
-    text = HOOK.read_text(encoding="utf-8", errors="replace")
-    for needle in ("RESUME RATHER THAN RE-RUN",
-                   "chunked_board_2026-11-30.py", "cy_resume_2026-12-01.py"):
-        assert needle in text, (
-            f"the hook no longer names {needle!r}, so a refusal leaves the reader "
-            f"with a recorded position and no next command")
-
-
 def _branch() -> str:
     """The live refusal branch, extracted VERBATIM so the real bytes run."""
     lines = HOOK.read_text(encoding="utf-8", errors="replace").splitlines()
@@ -308,8 +299,14 @@ def test_the_branch_records_and_advises_when_pytest_names_a_guard():
                     "1 failed, 365 passed")
     assert f"WHY=cheap-guards-red:{GUARD}" in r.stdout, (
         f"the position is no longer recorded: {r.stdout!r} {r.stderr[-200:]!r}")
-    assert "RESUME RATHER THAN RE-RUN" in r.stderr
-    assert "--resume-from auto" in r.stderr
+    said = " ".join(r.stderr.replace("pre-commit:", "").split())
+    assert f"RESUME RATHER THAN RE-RUN. The first failing guard was {GUARD}" in said
+    #: The commit's own way on. The board started by hand has other chunks, so sending
+    #: the reader there would pay for every chunk that has passed a 2nd time.
+    for step in ("1st command under PAUSED AT CHUNK", "git add the repair",
+                 "make the same commit again", "carries on from that chunk"):
+        assert step in said, f"the reader is not told: {step}"
+    assert "--resume-from" not in said and "cy_resume" not in said, said
 
 
 def test_the_branch_stays_quiet_when_pytest_names_nothing():
@@ -518,3 +515,87 @@ def test_the_marker_is_on_disk_before_the_handle_is_closed(suite, tmp_path):
     finally:
         fh.close()
         suite._FAILLOG = None
+
+def _cy():
+    """The resume module, loaded by path because scripts/ is not a package."""
+    import importlib.util                                # noqa: PLC0415
+    import pathlib as _pl                               # noqa: PLC0415
+    q = (_pl.Path(__file__).resolve().parent.parent.parent
+         / "scripts" / "cy_resume_2026-12-01.py")
+    spec = importlib.util.spec_from_file_location("_cyr", q)
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
+
+
+class TestTheFullPrefixStreakIsCounted:
+    """★ THE DETECTOR THAT WAS MISSING ON 2026-12-09, added that evening.
+
+    Every piece of ADVICE already existed -- cy_resume prints the 2 commands,
+    `hooks/pre-commit:1944` prints "RESUME RATHER THAN RE-RUN", and
+    `hooks/chunk_the_board.py` names both flags -- and 9 boards still ran the
+    whole prefix because `git commit` was used as the iteration loop. His
+    `no-word-numbers` ruling is the lesson: the failure was never the absent
+    rule, it was the uninvoked checker. So this counts rather than advises.
+
+    FIXTURES, NOT THE LIVE LOGS. `.cdsfl_tmp/` is unversioned and every board
+    appends to it, so a test reading it would be `a guard can write to the live
+    file it guards` in reverse -- its verdict would move under it. Synthetic logs
+    give a known answer.
+    """
+
+    def _log(self, d, name, lows, total=63):
+        body = "\n".join(f"chunk {i:3d}/{total}   1.0s  rc=0  1 passed" for i in lows)
+        (d / name).write_text(body + "\n", encoding="utf-8")
+        return d / name
+
+    def test_a_trailing_run_of_full_prefix_attempts_is_counted(self, tmp_path):
+        import time
+        for i, lows in enumerate([[5, 6], [1, 2, 3], [1, 2]]):
+            f = self._log(tmp_path, f"b{i}.log", lows)
+            import os
+            os.utime(f, (1000 + i, 1000 + i))      # fix the order
+            time.sleep(0)
+        streak, seen, which = _cy().full_prefix_streak(tmp_path)
+        assert seen == 3, (seen, which)
+        assert streak == 2, (streak, which)        # only the TRAILING run counts
+        assert [q.endswith(".log") for q in which] == [True, True]
+
+    def test_a_scoped_attempt_breaks_the_streak(self, tmp_path):
+        import os
+        for i, lows in enumerate([[1, 2], [40, 41]]):
+            f = self._log(tmp_path, f"c{i}.log", lows)
+            os.utime(f, (2000 + i, 2000 + i))
+        streak, seen, _ = _cy().full_prefix_streak(tmp_path)
+        assert seen == 2 and streak == 0, (streak, seen)
+
+    def test_a_DIFFERENT_population_is_not_folded_in(self, tmp_path):
+        """`two rates may be two populations`: a full SUITE legitimately runs from
+        chunk 1 every time, so folding it in would inflate the streak with runs
+        that are not misuse. The denominator is the population key."""
+        import os
+        f = self._log(tmp_path, "suite.log", [1, 2], total=170)
+        os.utime(f, (3000, 3000))
+        g = self._log(tmp_path, "board.log", [1, 2], total=63)
+        os.utime(g, (3001, 3001))
+        streak, seen, _ = _cy().full_prefix_streak(tmp_path)
+        assert seen == 1 and streak == 1, (streak, seen)
+
+    def test_a_log_with_no_chunks_is_not_an_attempt(self, tmp_path):
+        (tmp_path / "empty.log").write_text("pre-commit: REFUSED\n", encoding="utf-8")
+        assert _cy().full_prefix_streak(tmp_path) == (0, 0, [])
+
+    def test_a_missing_directory_is_cannot_tell_not_zero_streak(self, tmp_path):
+        assert _cy().full_prefix_streak(tmp_path / "nope") == (0, 0, [])
+
+    @pytest.mark.parametrize("streak,said", [(3, True), (1, False)])
+    def test_main_REPORTS_the_streak_rather_than_only_defining_it(
+            self, monkeypatch, capsys, tmp_path, streak, said):
+        """`a guarded mechanism can reach no caller`: the function must be WIRED."""
+        cy = _cy()
+        monkeypatch.setattr(cy, "full_prefix_streak", lambda: (streak, 4, ["a.log"] * streak))
+        none = str(tmp_path / "none")
+        assert cy.main(["--faillog", none, "--ledger", none]) == 0
+        out = capsys.readouterr().out
+        assert (f"{streak} of the last 4 board attempts re-ran the WHOLE" in out) is said, out
+

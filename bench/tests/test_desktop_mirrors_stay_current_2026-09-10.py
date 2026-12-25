@@ -254,6 +254,9 @@ class TestTheHookRefreshesButCannotRefuse:
         "scripts/sync_desktop_mirrors.py",
         "scripts/experiment_run_ledger.py",
         "scripts/citation_content_guard_2026-09-10.py",
+        "scripts/repoint_the_actuator_citations_2026-11-09.py",
+        "scripts/build_decisions_file_2026-11-07.py",
+        "scripts/morning_report_build_2026-10-12.py",
     )
 
     def _block(self, src: str, script: str) -> str:

@@ -186,6 +186,31 @@ def verify(task_list: pathlib.Path | None = None,
     if bare:
         problems.append(f"{len(bare)} declared entr(ies) carry no descriptor: {bare[:5]}")
 
+    #: ★ 7a, 2026-12-10: THE QUARANTINE CONTROL, ADDED ON THE FREE PANEL'S OWN
+    #: ORDERING. Both seats of round `batch_the_gate_is_the_blocker_2026-12-10`
+    #: put it first, before any further quarantine, and measured on that day
+    #: there were 0 references to the lane in any start-side check -- so a
+    #: quarantined guard's fault could reach a milestone result undetected.
+    #: It ADDS a problem and removes none, which is the seats' own test of
+    #: admissibility: "This adds a condition; it weakens nothing."
+    #: ★ IT ASKS THE RULE THE STARTS ASK, 2026-12-23. It called
+    #: `launch_precondition` alone, which knows only the full-suite route, so once the
+    #: founder approved the board-and-lane route this would have reported a problem the
+    #: launch itself no longer has.
+    try:
+        import importlib.util as _ilu
+        _sr = pathlib.Path(__file__).resolve().parent / "suite_record.py"
+        _sp = _ilu.spec_from_file_location("_sr_for_target", _sr)
+        _m = _ilu.module_from_spec(_sp)
+        _sp.loader.exec_module(_m)
+        _why = _m.validity_refusal()
+        if _why is not None:
+            problems.append(f"quarantine control: {_why}")
+    except Exception as exc:                                       # noqa: BLE001
+        #: FAIL CLOSED. An unreadable control is not a satisfied one.
+        problems.append(f"quarantine control could not be evaluated: "
+                        f"{type(exc).__name__}: {exc}")
+
     return (2 if problems else 0), problems
 
 

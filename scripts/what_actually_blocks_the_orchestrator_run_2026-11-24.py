@@ -124,12 +124,12 @@ def blocks_the_run(entry_text: str, goal_text: str, ident: str,
 
 def main(argv: list[str] | None = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
-    if "--help" in argv or "-h" in argv:
-        import argparse                                     # noqa: PLC0415
-        argparse.ArgumentParser(
-            description=(__doc__ or "").strip().split("\n")[0],
-            formatter_class=argparse.RawDescriptionHelpFormatter).parse_args(["--help"])
-        return 0
+    import argparse                                         # noqa: PLC0415
+    ap = argparse.ArgumentParser(
+        description=(__doc__ or "").strip().split("\n")[0],
+        formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--json", action="store_true", help="print the figures as JSON too")
+    as_json = ap.parse_args(argv).json
 
     from statsmodels.stats.proportion import proportion_confint  # noqa: PLC0415
     import sympy as sp                                       # noqa: PLC0415
@@ -189,7 +189,7 @@ def main(argv: list[str] | None = None) -> int:
     print("   goal entry's dependency prose would be missed, so this is a LOWER bound")
     print("   on the on-path set.")
 
-    if "--json" in argv:
+    if as_json:
         print()
         print(json.dumps({
             "components": verdicts, "unbuilt": nb,

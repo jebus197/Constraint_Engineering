@@ -72,6 +72,7 @@ REPO = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO))
 
 import bench.convergence_location as CL  # noqa: E402
+from scripts.replay_accounting import symbols_on  # noqa: E402
 
 # The six completed location-keyed runs. Mirrors ARCHIVE in
 # bench/tests/test_combined_identity_rule.py; kept in step with it deliberately,
@@ -86,6 +87,11 @@ ARCHIVE = {
     "exp48": ("exp48_chemistry_exam_live", None),
     "exp49": ("exp49_engineering_exam_live", None),
 }
+
+#: The day the 438 pairs were measured (commit 130b539e). The targets are read as they stood
+#: then, or a new function in one of them moves the figure. 10 of the 438 rest on names that
+#: bench/evidence.py was given after experiment 44 had reviewed it: as reviewed it is 428.
+MEASURED_ON = "2026-08-16T23:59:59Z"
 
 CRITICAL_SEVERITY = 0.7
 
@@ -121,8 +127,11 @@ def _report(run: str) -> dict:
 
 def _symbols_for(run: str, rep: dict) -> frozenset:
     target = ARCHIVE[run][1]
-    if target and (REPO / target).is_file():
-        return CL.target_symbols(str(REPO / target))
+    if target:
+        names = symbols_on(target, MEASURED_ON)
+        if names is None:
+            raise FileNotFoundError(f"this copy lacks the history of {target}, which {run} reviewed")
+        return names
     ids: set = set()
     for e in rep["registry"]["entries"].values():
         ids |= set(re.findall(r"\b([A-Z]{2}-\d{2})\b", e.get("description", "") or ""))

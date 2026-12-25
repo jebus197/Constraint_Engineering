@@ -53,7 +53,7 @@ fable used the **local Wolfram Engine** as second falsifier, returning 10.6052 a
 
 | entry | the entry claims | the tree says | built |
 |---|---|---|---|
-| **B77** `pf:4f09b9135a60` | "sat unadopted since 2026-10-07" | `required_quiet_run` at `bench/reference_runner_v3.py:1625`, **called at :10327 and :11640**, both arms; 20 guard tests pass | 2026-11-12, **10 days after** |
+| **B77** `pf:4f09b9135a60` | "sat unadopted since 2026-10-07" | `required_quiet_run` at `bench/reference_runner_v3.py:1660`, **called at :10327 and :11640**, both arms; 20 guard tests pass | 2026-11-12, **10 days after** |
 | **B142** `pf:970ab5074a95` | "cannot offer the 4 roles" | `known_roles()` returns **7**; `test_the_interface_roles_reach_the_selector_2026-11-14.py` 12 passed | 2026-11-10 |
 | **B171** `pf:5292c9025d73` | a bare question wipes the command set | `hooks/work_not_narrate.py:888` already carries `if worked_since and (_new or not _is_bare_question(c))` — **is** the proposed option | 2026-11-12 |
 | **B125** `pf:9aa8db33d2a3` | "3 candidate remedies, none built" | `stamp_brief_at_dispatch` defined `:1657`, **called `:1813`** — the brief the seats answered carried its table | 2026-11-12, **8 days after** |

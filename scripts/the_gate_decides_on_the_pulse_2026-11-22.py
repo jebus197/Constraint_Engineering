@@ -144,6 +144,9 @@ def advice(gate: pathlib.Path, logs: pathlib.Path) -> str:
     #: override at a path inside this probe's own temporary logs directory
     #: guarantees absence without touching the live file.
     env["CDSFL_CY_PARKED"] = str(pathlib.Path(logs) / ".not_parked_for_this_probe")
+    #: The same for the gate's counter. Every run of this added to the live one, and
+    #: after 60 the gate lets a stop through, so from then on this could only fail.
+    env["CDSFL_CY_STATE"] = str(pathlib.Path(logs) / ".counter_of_this_probe.json")
     out = subprocess.run(
         [sys.executable, str(gate)],
         input=json.dumps({"cwd": str(REPO)}),

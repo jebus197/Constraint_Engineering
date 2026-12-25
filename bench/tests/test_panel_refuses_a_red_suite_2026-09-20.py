@@ -318,16 +318,42 @@ class TestTheExperimentRunnerUsesTheSameGate:
         result = rr.run_preflight(exp, "", cfg)
         assert result is False and not isinstance(result, BaseException)
 
-    def test_an_all_FREE_roster_is_not_gated_even_on_a_red_record(self, runner):
-        """The deadlock this avoids, and it is not hypothetical: on 2026-09-20
-        the suite was red BECAUSE task A8 was waiting on a Section P review,
-        and Section P is discharged by a free cc2-and-fable round. A gate that
-        refused it would block the review that turns the suite green."""
+    #: ★ THIS TEST WAS RETARGETED ON 2026-12-09, AND THE REVERSAL IS STATED, NOT
+    #: SLIPPED IN. Until then it was 1 test,
+    #: `test_an_all_FREE_roster_is_not_gated_even_on_a_red_record`, asserting
+    #: `run_preflight(...) is True` for an all-CLI roster on a RED record. The
+    #: batch of 2026-12-08 added a VALIDITY refusal to `run_preflight` that does
+    #: not depend on the paid-seat count, and from that moment this test was RED
+    #: at the dispatch tree -- reported as CRITICAL and deliberately NOT edited
+    #: by seat `fable` in round `batch_todays_fixes_2026-12-09_joint`, repaired
+    #: by the same seat in joint round 2 when the brief asked for the repair.
+    #:
+    #: WHAT IT ASSERTED WAS 2 THINGS IN 1, and they have come apart:
+    #:   1. the SPEND gate does not refuse a round with 0 paid seats, so the free
+    #:      review that clears a red suite is never deadlocked (2026-09-20);
+    #:   2. therefore an all-free EXPERIMENT starts on a red record.
+    #: (1) is still true and still asserted, on `gate()` where it lives and on
+    #: the preflight's own free path under a GREEN record. (2) is what the
+    #: validity refusal exists to stop, so it is asserted in the new direction.
+    #: IF THE 2026-09-20 RULING WAS MEANT TO COVER EXPERIMENT DRY RUNS, the
+    #: repair belongs in `run_preflight` and this retarget must be reverted.
+    def test_the_SPEND_gate_does_not_refuse_a_free_round_on_a_red_record(
+            self, runner):
+        """The deadlock of 2026-09-20: the suite was red BECAUSE task A8 was
+        waiting on a Section P review, discharged by a free cc2-and-fable
+        round. The spend gate must not refuse that round."""
+        rr, rec = runner
+        _write(rec, RED)
+        rec.gate(spend="a free review round", paid_seats=0,
+                 override_env="RUNNER_SUITE_UNCHECKED")   # must not raise
+
+    def test_an_all_FREE_experiment_is_refused_on_VALIDITY_on_a_red_record(
+            self, runner):
+        """0 paid seats means there is no spend to protect. It does not mean the
+        harness is verified, and nothing may be probed before that is known."""
         rr, rec = runner
         _write(rec, RED)
         exp, cfg = self._configs(["claude_cli", "claude_cli"])
-        # The connectivity probe is stubbed, so this asserts the GATE let the
-        # round through and nothing was actually dispatched to do it.
         sent = []
 
         def _fake(mc, prompt, system):
@@ -338,21 +364,49 @@ class TestTheExperimentRunnerUsesTheSameGate:
         mp = _pytest.MonkeyPatch()
         mp.setattr(rr, "dispatch_to_model", _fake)
         try:
-            assert rr.run_preflight(exp, "", cfg) is True, (
-                "a round with 0 paid seats was refused; there is no spend to protect")
+            assert rr.run_preflight(exp, "", cfg) is False, (
+                "an all-free experiment started on a RED record")
         finally:
             mp.undo()
+        assert sent == [], (
+            f"the validity refusal must sit ABOVE the probe; {sent} were probed")
+
+    def test_an_all_FREE_roster_reaches_the_probe_when_the_record_is_valid(
+            self, runner, monkeypatch):
+        """ANTI-VACUITY for the refusal above, and the surviving half of the old
+        test: with validity GREEN the free roster is passed to the probe."""
+        rr, rec = runner
+        monkeypatch.setattr(rec, "validity_refusal", lambda: None)
+        _write(rec, RED)            # the SPEND gate still sees RED, and exempts
+        exp, cfg = self._configs(["claude_cli", "claude_cli"])
+        sent = []
+
+        def _fake(mc, prompt, system):
+            sent.append(mc.label)
+            return "STATUS: OK\nMODEL: stub", 0.1
+
+        monkeypatch.setattr(rr, "dispatch_to_model", _fake)
+        assert rr.run_preflight(exp, "", cfg) is True, (
+            "a round with 0 paid seats was refused by the SPEND gate")
         expected = self._seat_names(["claude_cli", "claude_cli"])
         assert sent == expected, (
             f"the gate should have passed the round to the probe; got {sent}, "
             f"expected the 2 registered free seats {expected}")
 
-    def test_a_green_record_lets_preflight_reach_the_model_loop(self, runner):
+    def test_a_green_record_lets_preflight_reach_the_model_loop(self, runner,
+                                                                monkeypatch):
         """ANTI-VACUITY: with no models configured the loop is empty and the
         answer is True. If green also returned False the gate would be a block,
         not a gate, and nothing would ever run."""
+        import types
         rr, rec = runner
         _write(rec, GREEN)
+        #: the slow files kept off the board have their own record and their own tests
+        monkeypatch.setattr(rec, "tested_files_changed_since_the_suite", lambda _x: False)
+        monkeypatch.setattr(rec, "_board_budget", lambda: types.SimpleNamespace(
+            HARNESS_EXCLUDE=(),
+            launch_precondition=lambda state_reader: (True, "a stand-in lane"),
+            board_and_lane_state=lambda: (False, "no board was recorded")))
         exp, cfg = self._configs([])
         assert rr.run_preflight(exp, "", cfg) is True
 

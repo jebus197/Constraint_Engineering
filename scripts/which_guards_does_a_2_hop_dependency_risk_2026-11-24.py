@@ -76,6 +76,18 @@ def derived(repo: pathlib.Path = REPO) -> set[str]:
         raise SystemExit(f"ABORT: the 1-hop deriver is missing: {DERIVER}")
     r = subprocess.run([sys.executable, str(DERIVER), "--paths-only"],
                        cwd=str(repo), capture_output=True, text=True, timeout=1800)
+    if r.returncode == 3:
+        #: ★ EXIT 3 IS A VERDICT, NOT A CRASH -- 2026-12-09. The ladder bound was
+        #: wired into `--paths-only` that morning: over the bound it prints NOTHING
+        #: to stdout, explains itself on stderr, and exits 3, which `hooks/pre-commit`
+        #: reads as "run the FULL board instead of this subset". This consumer tested
+        #: `returncode != 0` and so aborted on it, killing the producer before it
+        #: printed either of the 2 cuts its own guard requires -- found by chunk 55
+        #: of a live board with 120 files staged. The honest 1-hop selection when the
+        #: ladder refuses is EVERY GUARD ON THE BOARD, because that is what the gate
+        #: would actually run; it is not an empty set, which would silently report a
+        #: 0-file ladder as though the deriver had selected nothing.
+        return set(gate_guards(repo))
     if r.returncode != 0:
         raise SystemExit(f"ABORT: the deriver exited {r.returncode}\n{r.stderr[-700:]}")
     return {ln.strip() for ln in r.stdout.splitlines() if ln.strip().endswith(".py")}
@@ -178,17 +190,15 @@ def break_even(cost_s: float, board_s: float, refusal_rate: float) -> float:
 
 def main(argv: list[str] | None = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
-    if "--help" in argv or "-h" in argv:
-        import argparse                                     # noqa: PLC0415
-        argparse.ArgumentParser(
-            description=(__doc__ or "").strip().split("\n")[0],
-            formatter_class=argparse.RawDescriptionHelpFormatter).parse_args(["--help"])
-        return 0
-
-    subject = None
-    if "--subject" in argv:
-        subject = argv[argv.index("--subject") + 1]
-    narrow_only = "--paths-only" in argv
+    import argparse                                         # noqa: PLC0415
+    ap = argparse.ArgumentParser(
+        description=(__doc__ or "").strip().split("\n")[0],
+        formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--subject", help="the changed file to start from")
+    ap.add_argument("--paths-only", action="store_true",
+                    help="print the test files' paths and nothing else")
+    a = ap.parse_args(argv)
+    subject, narrow_only = a.subject, a.paths_only
 
     if narrow_only:
         _all_n, missed_n = two_hop(subject=subject or DEFAULT_SUBJECT)

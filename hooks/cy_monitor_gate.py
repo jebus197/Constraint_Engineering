@@ -131,6 +131,8 @@ def live_runs() -> tuple[list[dict], list[dict]]:
     now = time.time()
     try:
         pulses = sorted(logs_dir().glob("*/cy_pulse.json"))
+        if logs_dir() == REPO / "bench" / "logs":
+            pulses += sorted((REPO / ".cdsfl_tmp").glob("*/cy_pulse.json"))
     except Exception:                                        # noqa: BLE001
         return live, unwatched
     for p in pulses:
@@ -141,14 +143,26 @@ def live_runs() -> tuple[list[dict], list[dict]]:
         age = now - float(d.get("written_at") or 0)
         if age > MAX_PULSE_AGE_HOURS * 3600:
             continue                 # long abandoned; not a live run
-        if d.get("ended"):
-            continue                 # the watch said so itself
-        if not pid_alive(d.get("pid")):
+        #: ★ A BOARD OR SUITE RUN SPEAKS FOR ITSELF, since 2026-12-23, and it is over
+        #: only when it says `finished`. Its runner EXITS when it pauses at a failing
+        #: chunk, so a paused run and a killed one both looked like nothing running and
+        #: the session could go idle with the repair still to do: 2 of 2 tried. A run
+        #: he has called off is closed by deleting its pulse.
+        said = d.get("state")
+        if d.get("ended") or said == "finished":
+            continue                 # the watch, or the run, said so itself
+        gone = not pid_alive(d.get("pid"))
+        if gone and not said:
             continue                 # the run's process is gone
         row = {"dir": p.parent.name, "pulse": str(p), "age": age,
                "rounds": d.get("rounds"), "pid": d.get("pid"),
                "log": d.get("log") or ""}
-        (unwatched if age > PULSE_STALE_SECONDS else live).append(row)
+        if said:
+            row["at"] = f"chunk {d.get('chunk')} of {d.get('of')}"
+        if gone:
+            row["stopped"] = "PAUSED" if said == "paused" else "KILLED"
+            row["next"] = d.get("next") or []
+        (unwatched if age > PULSE_STALE_SECONDS and not gone else live).append(row)
     return live, unwatched
 
 
@@ -431,7 +445,19 @@ def decide(payload, live, unwatched, pids):
 
 
 def message(live: list[dict], unwatched: list[dict], pids: list[str]) -> str:
-    out = ["A RUN IS STILL LIVE. `cy` is a standing directive and this stop is refused."]
+    halted = [r for r in live if r.get("stopped")]
+    live = [r for r in live if not r.get("stopped")]
+    out = ["A RUN IS STILL LIVE. `cy` is a standing directive and this stop is refused."
+           if live or unwatched or pids else
+           "A RUN IS NOT FINISHED. `cy` is a standing directive and this stop is refused."]
+    for r in halted:
+        out.append(
+            f"  {r['stopped']} at {r['at']}: its log is {r['log']}. "
+            + ("Repair that chunk, re-check it alone, then carry on from it:"
+               if r["next"] else "Start it again and it carries on from there.")
+            + "".join(f"\n    {c}" for c in r["next"]))
+    if halted and not (live or unwatched):
+        return "\n".join(out)
     for r in unwatched:
         out.append(
             f"  WATCH DEAD: {r['dir']} — its pulse is {int(r['age'])} s old "
@@ -441,7 +467,8 @@ def message(live: list[dict], unwatched: list[dict], pids: list[str]) -> str:
             f"--outcome-dir bench/logs/{r['dir']}")
     for r in live:
         out.append(
-            f"  LIVE: {r['dir']} — pid {r['pid']}, {r['rounds']} round(s) landed, "
+            f"  LIVE: {r['dir']} — pid {r['pid']}, "
+            f"{r.get('at') or str(r['rounds']) + ' round(s) landed'}, "
             f"pulse {int(r['age'])} s old. The watch is healthy.")
     if not live and not unwatched and pids:
         out.append(

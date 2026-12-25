@@ -45,7 +45,7 @@ import json
 import os
 import re
 from collections import defaultdict
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 
@@ -1245,6 +1245,18 @@ class SurvivedFalsificationLedger:
             "malformed_rows": self._malformed_count,
             "rows": [r.to_dict() for r in self._entries],
         }
+
+    def state(self) -> Dict[str, Any]:
+        """Everything the ledger holds, so that a run stopped and carried on keeps it."""
+        return {"rows": [asdict(r) for r in self._entries], "tally": dict(self._tally),
+                "demonstrated": dict(self._demonstrated), "malformed": self._malformed_count}
+
+    def restore(self, state: Dict[str, Any]) -> None:
+        """Take up what :meth:`state` saved."""
+        self._entries = [SurvivedTest(**r) for r in state["rows"]]
+        self._tally.update(state["tally"])
+        self._demonstrated = dict(state["demonstrated"])
+        self._malformed_count = state["malformed"]
 
     def __len__(self) -> int:
         return len(self._entries)

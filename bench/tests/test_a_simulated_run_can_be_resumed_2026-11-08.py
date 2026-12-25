@@ -29,14 +29,24 @@ from __future__ import annotations
 
 import ast
 import importlib.util
+import json
+import os
 import pathlib
+import re
+import shutil
+import signal
 import socket
+import subprocess
 import sys
+import time
 import types
 
 import pytest
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
+START = REPO / "scripts/launch_the_orchestrator_run_v2_2026-11-24.sh"
+SANDBOXED = REPO / "bench/tools/run_simulated_experiment_sandboxed.sh"
+SUPERVISOR = REPO / "bench/tools/cy_actuator_2026-11-03.py"
 WRAPPER = REPO / "bench/tools/run_simulated_resumable_2026-11-08.py"
 RSE = REPO / "bench/tools/run_simulated_experiment.py"
 RUNNER = REPO / "bench/reference_runner_v3.py"
@@ -62,8 +72,10 @@ def _no_resolver_leak():
 @pytest.fixture
 def wrapper(monkeypatch):
     """The wrapper, with the real runner replaced by a stub we can steer."""
-    for p in (REPO / "bench", REPO / "bench/tools"):
+    for p in (REPO / "bench", REPO / "bench/tools", REPO / "scripts"):
         monkeypatch.syspath_prepend(str(p))
+    import suite_record
+    monkeypatch.setattr(suite_record, "in_severed_copy", lambda: True)
     spec = importlib.util.spec_from_file_location("_rsr_under_test", WRAPPER)
     mod = importlib.util.module_from_spec(spec)
     sys.modules["_rsr_under_test"] = mod
@@ -93,6 +105,13 @@ class TestTheTripwireRefusesAPaidHost:
         refusing nothing."""
         import live_dispatch_policy as pol
         assert pol.PAID_HOSTS, "the canonical paid-host list is empty"
+
+    def test_every_vendor_the_panel_can_call_is_on_it(self):
+        import re
+        import live_dispatch_policy as pol
+        code = (REPO / "bench/experiment_11_orchestrator.py").read_text(encoding="utf-8")
+        called = set(re.findall(r"https?://([a-z0-9.-]+)", code))
+        assert len(called) >= 4 and called <= pol.PAID_HOSTS, called - pol.PAID_HOSTS
 
     def test_a_paid_host_is_refused_once_installed(self, wrapper):
         import live_dispatch_policy as pol
@@ -199,15 +218,86 @@ class TestTheTripwireRefusesAPaidHost:
     def test_there_is_ONE_installer(self):
         """The patch must not exist twice: a billing guard that exists twice can
         be repaired once. Asserted on the parsed module, not on its text."""
-        tree = ast.parse(RSE.read_text(encoding="utf-8"))
-        defs = [n.name for n in ast.walk(tree)
+        policy = REPO / "bench" / "live_dispatch_policy.py"
+        defs = [path.name for path in (RSE, policy)
+                for n in ast.walk(ast.parse(path.read_text(encoding="utf-8")))
                 if isinstance(n, ast.FunctionDef) and n.name == "_no_paid"]
-        assert len(defs) == 1, f"`_no_paid` is defined {len(defs)} times"
-        top = [n.name for n in tree.body
-               if isinstance(n, ast.FunctionDef) and n.name == "install_paid_tripwire"]
-        assert top == ["install_paid_tripwire"], (
-            "the installer is not a module-level function, so a second caller "
-            "cannot reach it")
+        assert defs == [policy.name], f"`_no_paid` is defined in {defs}"
+        for path in (RSE, policy):
+            top = [n.name for n in ast.parse(path.read_text(encoding="utf-8")).body
+                   if isinstance(n, ast.FunctionDef)
+                   and n.name == "install_paid_tripwire"]
+            assert top == ["install_paid_tripwire"], (
+                f"{path.name}: the installer is not a module-level function, so a "
+                f"second caller cannot reach it")
+
+
+class TestTheBlockReachesTheProcessThatMakesTheCall:
+    """★ 2026-12-23. EVERY TEST ABOVE ASKED THE PARENT; THE CALL IS MADE IN A CHILD.
+
+    `runner_core.dispatch_to_model` hands each call to a new process. On macOS that
+    process starts fresh, so the patched resolver was present in the parent and ABSENT
+    where it mattered: a run announcing itself as simulated would have reached the paid
+    vendors with the keys the runner loads from `.env`. 3 panel rounds had hardened the
+    probe on the parent's resolver.
+
+    These drive the REAL call path through its REAL child. They hold no key, so when the
+    block is missing the call dies on the missing key: 0 network traffic either way.
+    """
+
+    ROUTES = ("openrouter", "deepseek", "google", "codex_exec")
+
+    @pytest.fixture
+    def call(self, monkeypatch, tmp_path):
+        for d in (REPO / "bench" / "tools", REPO / "bench", REPO):
+            monkeypatch.syspath_prepend(str(d))
+        import os
+        for k in list(os.environ):
+            if k.upper().endswith("_API_KEY"):
+                monkeypatch.delenv(k)
+        monkeypatch.setenv("PATH", str(tmp_path))          # 0 command-line tools
+        import runner_core as RC
+
+        def _call(api):
+            seat = RC.ModelConfig(label="PROBE", model_id="probe/none", api=api,
+                                  role="participant", system_prompt_path="",
+                                  timeout=20, max_retries=1)
+            return RC.dispatch_to_model(seat, "probe", "", wall_clock_limit=60,
+                                        enable_tools=False)
+        return _call
+
+    @pytest.mark.parametrize("api", ROUTES)
+    def test_the_child_refuses_when_its_parent_does(self, call, api):
+        import run_simulated_experiment as rse
+        rse.install_paid_tripwire()                        # the fixture restores it
+        with pytest.raises(RuntimeError, match="PAID DISPATCH"):
+            call(api)
+
+    def test_the_child_does_NOT_refuse_when_its_parent_does_not(self, call):
+        """NEGATIVE CONTROL. A block that is always on would pass the test above and
+        would also stop every authorised paid run."""
+        with pytest.raises(RuntimeError) as err:
+            call("openrouter")
+        assert "PAID DISPATCH" not in str(err.value)
+        assert "API_KEY not set" in str(err.value)
+
+    def test_the_worker_blocks_its_OWN_resolver_too(self, monkeypatch):
+        """`dispatch` refuses the named routes; the resolver stops anything else the
+        child might reach. So the worker must install it, not only read a flag."""
+        monkeypatch.syspath_prepend(str(REPO / "bench"))
+        import live_dispatch_policy as pol
+        import runner_core as RC
+        assert not pol.paid_tripwire_installed()
+        got: list = []
+        box = types.SimpleNamespace(put=got.append)
+        seat = RC.ModelConfig(label="PROBE", model_id="probe/none", api="deepseek",
+                              role="participant", system_prompt_path="",
+                              timeout=20, max_retries=1)
+        RC._dispatch_worker(seat, "probe", "", box, False, True)
+        assert pol.paid_tripwire_installed()
+        assert got and got[0][0] == "error" and "PAID DISPATCH" in str(got[0][1])
+        with pytest.raises(RuntimeError, match="PAID DISPATCH"):
+            socket.getaddrinfo(sorted(pol.PAID_HOSTS)[0], 443)
 
 
 class TestExitFortyTwoIsPropagated:
@@ -308,8 +398,907 @@ class TestTheIntegrationClaimItRestsOn:
         assert '"--resume"' in src, "the runner no longer declares --resume"
         assert '"--hil-review"' in src, "the runner no longer declares --hil-review"
 
-    def test_the_simulated_runner_still_lacks_resume(self):
-        """Recorded, not required: this is the asymmetry the wrapper exists for.
-        If `run_simulated_experiment` ever grows `--resume` itself, the wrapper
-        may be redundant and that should be a deliberate decision, not a drift."""
-        assert '"--resume"' not in RSE.read_text(encoding="utf-8")
+    def test_the_wrapper_refuses_outside_a_sandbox_copy(self, wrapper, monkeypatch,
+                                                        capsys):
+        """The launcher resumes by itself since 2026-12-23. The wrapper installs no
+        stand-in seats and no containment, so it is kept for use inside a copy only."""
+        import suite_record
+        monkeypatch.setattr(suite_record, "in_severed_copy", lambda: False)
+        seen = _stub_runner(monkeypatch, 0)
+        assert wrapper.main(["--config", "cfg.json"]) == 1
+        assert seen == {}, "the runner was reached from the live repository"
+        assert START.name in capsys.readouterr().err
+
+
+#: Drives the real launcher in a fresh interpreter, because it refuses to go on once
+#: another test has imported `immune_agents`. It stops where the seats would be installed.
+LAUNCHES = '''
+import importlib.util, json, os, pathlib, sys
+REPO, TMP, *PROPOSALS = map(pathlib.Path, sys.argv[1:])
+sys.path.insert(0, str(REPO / "scripts"))
+import suite_record
+spec = importlib.util.spec_from_file_location(
+    "_rse", REPO / "bench/tools" / "run_simulated_experiment.py")
+m = importlib.util.module_from_spec(spec); sys.modules["_rse"] = m
+spec.loader.exec_module(m)
+
+class Stop(Exception):
+    pass
+def stop(*a, **k):
+    raise Stop
+seen, watched = {}, []
+class Config(m.R.RunnerConfig):
+    def __init__(self, **kw):
+        super().__init__(**kw)
+        seen["cfg"] = self
+m.R.RunnerConfig = Config
+m.SHIM.install = stop
+m.install_paid_tripwire = lambda: None
+m._start_cy_watchdog = lambda logs, console: watched.append(str(logs))
+
+def launch(answer, *argv):
+    suite_record.validity_refusal = lambda: answer
+    sys.argv = ["x", *argv]
+    try:
+        return m.main()
+    except Stop:
+        return "WENT ON"
+
+chosen = {"test_article": "bench/dm/_memory.py", "models": ["Codex", "CC2"],
+          "max_rounds": 4, "wall_clock_cap_s": 1800, "test_cmd": "true",
+          "experiment_name": "chosen", "burst_mode": "off"}
+paused = TMP / "paused"; paused.mkdir(); (paused / "checkpoint.json").write_text("{}")
+m.REPAIR_CHECK_LIMIT_S = 0.2    # the whole folder must not even be started
+out = {
+    "whole suite as the check": launch(
+        None, "--logs-dir", str(TMP / "slow"), "--settings",
+        '{"test_cmd": "python3 -m pytest bench/tests/ -q --tb=line"}'),
+    "too slow a check": launch(
+        None, "--logs-dir", str(TMP / "late"), "--settings", '{"test_cmd": "sleep 9"}'),
+}
+m.REPAIR_CHECK_LIMIT_S = 120
+out.update({
+    "refused": launch("NOT ALLOWED", "--logs-dir", str(TMP / "refused")),
+    "nothing to resume": launch(None, "--logs-dir", str(TMP / "empty"), "--resume"),
+    "unknown setting": launch(None, "--logs-dir", str(TMP / "unknown"),
+                              "--settings", '{"max_round": 4}'),
+    "red before any repair": launch(
+        None, "--logs-dir", str(TMP / "red"), "--settings",
+        json.dumps({"test_cmd": f"{sys.executable} -m pytest -q {TMP.parent / 'red_check.py'}"})),
+    "left behind": sorted(p.name for p in TMP.iterdir()),
+    "watched so far": list(watched),
+    "went on": launch(None, "--logs-dir", str(paused), "--resume",
+                      "--settings", json.dumps(chosen)),
+})
+cfg = seen["cfg"]
+out["keys"] = [n for n in os.environ if "MADE_UP" in n]
+out["watched"] = watched
+out["cfg"] = {k: getattr(cfg, k) for k in [*chosen, "resume", "extension_cap"]}
+for p in PROPOSALS:     # settings it refuses give 2, the start check after them 1
+    s = {k: v for k, v in json.loads(p.read_text()).items() if not k.startswith("_")}
+    out[p.stem] = launch("NOT ALLOWED", "--logs-dir", str(TMP / "x"), "--settings", json.dumps(s))
+print("RESULT " + json.dumps(out))
+'''
+
+
+#: The settings he will be shown when the target is chosen, each written by a reviewer.
+PROPOSALS = sorted((REPO / "experimental_notes/data").glob("b20_settings_proposal_*.json"))
+
+
+@pytest.fixture(scope="module")
+def launched(tmp_path_factory):
+    tmp = tmp_path_factory.mktemp("launches")
+    driver = tmp / "driver.py"
+    driver.write_text(LAUNCHES)
+    (tmp / "red_check.py").write_text("def test_fine(): pass\ndef test_red(): assert 0\n")
+    runs = tmp / "runs"
+    runs.mkdir()
+    r = subprocess.run([sys.executable, str(driver), str(REPO), str(runs), *PROPOSALS],
+                       capture_output=True, text=True, timeout=300,
+                       env={**os.environ, "MADE_UP_API_KEY": "x", "MADE_UP": "stays"})
+    result = [ln for ln in r.stdout.splitlines() if ln.startswith("RESULT ")]
+    assert result, f"no result\n{r.stdout[-2000:]}\n{r.stderr[-2000:]}"
+    return {"runs": runs, "said": r.stdout, **json.loads(result[-1][len("RESULT "):])}
+
+
+class TestTheLauncherIsAskedCorrectlyAndDoesAsItIsTold:
+    def test_a_refused_start_leaves_nothing(self, launched):
+        """Run folders are counted by name as evidence that a run happened."""
+        assert launched["refused"] == 1
+        assert launched["left behind"] == ["paused"] and launched["watched so far"] == []
+
+    def test_a_resume_with_no_checkpoint_is_refused(self, launched):
+        assert launched["nothing to resume"] == 2
+
+    def test_a_setting_the_runner_does_not_have_is_refused(self, launched):
+        assert launched["unknown setting"] == 2
+
+    def test_a_repair_check_that_can_never_finish_is_refused(self, launched):
+        assert launched["whole suite as the check"] == 2
+        assert "UNSCOPED_SUITE_CANNOT_FIT" in launched["said"]
+
+    def test_a_repair_check_that_fails_without_a_repair_is_refused(self, launched):
+        """It would be held against every repair. The command below, "true", passes."""
+        assert launched["red before any repair"] == launched["too slow a check"] == 2
+        assert "fails before any repair: " in launched["said"]
+        assert "red_check.py::test_red" in launched["said"]
+        assert "test_fine" not in launched["said"]
+        assert "longer than the 0.2 s" in launched["said"]
+
+    def test_it_carries_on_in_the_folder_it_was_given(self, launched):
+        assert launched["went on"] == "WENT ON"
+        assert launched["watched"] == [str(launched["runs"] / "paused")]
+        assert launched["cfg"]["resume"] is True
+
+    def test_a_simulated_run_holds_no_key(self, launched):
+        assert launched["keys"] == ["MADE_UP"]
+
+    def test_the_chosen_settings_reach_the_runner(self, launched):
+        cfg = launched["cfg"]
+        assert cfg["models"] == ["Codex-SIM", "CC2-SIM"], "a stand-in under a real name"
+        assert {k: cfg[k] for k in ("test_article", "max_rounds", "wall_clock_cap_s",
+                                    "test_cmd", "experiment_name", "burst_mode")} == {
+            "test_article": "bench/dm/_memory.py", "max_rounds": 4,
+            "wall_clock_cap_s": 1800, "test_cmd": "true",
+            "experiment_name": "chosen", "burst_mode": "off"}
+        assert cfg["extension_cap"] == 4
+
+    @pytest.mark.parametrize("proposal", PROPOSALS, ids=lambda p: p.stem)
+    def test_a_proposal_he_will_be_shown_is_accepted(self, launched, project, proposal):
+        """The 1st proposal of all named the whole suite as its check on a repair, and a
+        run started from it would have ended in its first seconds."""
+        settings = json.loads(proposal.read_text())
+        project.choose(**settings)
+        r = project.run(START, FAKE_REFUSAL="NOT ALLOWED")   # asked after the settings are read
+        assert "NOT ALLOWED" in r.stderr, r.stderr
+        assert launched[proposal.stem] == 1
+        tests = {t.split("::")[0] for t in settings["test_cmd"].split() if "bench/tests/" in t}
+        assert tests and [t for t in tests if not (REPO / t).is_file()] == []
+
+
+#: Stands in for the launcher: it writes down how it was called, leaves a checkpoint and
+#: the pulse of a watch that saw it end, and exits as the test asks.
+FAKE_LAUNCHER = '''
+import json, os, pathlib, sys, time
+a = sys.argv[1:]
+folder = pathlib.Path(a[a.index("--logs-dir") + 1] if "--logs-dir" in a
+                      else "bench/logs/plain_run")
+folder.mkdir(parents=True, exist_ok=True)
+with open(folder / "calls.jsonl", "a") as fh:
+    print(json.dumps({
+        "argv": a, "cwd": os.path.realpath("."), "history": os.path.exists(".git"),
+        "declared": os.path.realpath(os.environ["CDSFL_SANDBOX_ROOT"]),
+        "archive": os.path.exists("experimental_notes") or os.path.exists("bench/logs/old"),
+        "release": pathlib.Path(".cdsfl_tmp/start_release.txt").read_text()}), file=fh)
+(folder / "checkpoint.json").write_text("{}")
+(folder / "cy_pulse.json").write_text(json.dumps(
+    {"pid": os.getpid(), "ended": True, "written_at": time.time()}))
+time.sleep(float(os.environ.get("FAKE_SLEEP", "0")))
+sys.exit(int(os.environ.get("FAKE_EXIT", "0")))
+'''
+
+
+class Project:
+    """A tiny repository with the real shell scripts and the real supervisor in it."""
+
+    def __init__(self, tmp_path):
+        self.root, self.tmp = tmp_path / "project", tmp_path / "tmp"
+        self.tmp.mkdir()
+        for src in (START, SANDBOXED, SUPERVISOR):
+            dst = self.root / src.relative_to(REPO)
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(src, dst)
+        self.write({
+            RSE.relative_to(REPO): FAKE_LAUNCHER,
+            "scripts/suite_record.py":
+                "import os, sys\n"
+                "assert sys.argv[1:] == ['may-start']\n"
+                "if os.environ.get('FAKE_REFUSAL'): sys.exit(os.environ['FAKE_REFUSAL'])\n"
+                "print('ALLOWED')\n",
+            "scripts/cy_watchdog_2026-10-02.py": "import sys; print(sys.argv[1:])",
+            "experimental_notes/CDSFL_MASTER_TASK_LIST.md": "the root's marker\n",
+            "bench/logs/old/report.json": "an earlier run's answers\n",
+            ".gitignore": "bench/logs/\n.cdsfl_tmp/\n__pycache__/\n",
+        })
+        self.git("init", "-q")
+        self.git("add", "-f", "bench/logs/old/report.json")
+        self.commit()
+
+    def write(self, files):
+        for name, text in files.items():
+            path = self.root / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text)
+
+    def git(self, *args):
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *args],
+                       cwd=self.root, check=True, capture_output=True)
+
+    def commit(self):
+        self.git("add", "-A")
+        self.git("commit", "-qm", "x")
+
+    def choose(self, **settings):
+        self.write({"experimental_notes/data/b20_run_settings.json": json.dumps(settings)})
+        self.commit()
+
+    def run(self, script, *args, **env):
+        return subprocess.run(
+            ["bash", str(self.root / script.relative_to(REPO)), *args], cwd=self.root,
+            capture_output=True, text=True, timeout=60,
+            env={**os.environ, "TMPDIR": str(self.tmp), "CDSFL_RUN_FOLDER": "",
+                 "CDSFL_REPO": "", **env})
+
+    def runs(self):
+        """What the runs left in the real repository, beside the archive."""
+        return sorted(p for p in (self.root / "bench/logs").iterdir() if p.name != "old")
+
+
+def _rows(path):
+    return [json.loads(ln) for ln in path.read_text().splitlines()]
+
+
+@pytest.fixture
+def project(tmp_path):
+    return Project(tmp_path)
+
+
+class TestARunStartsOnlyInAThrowawayCopy:
+    def test_a_refused_start_makes_no_copy(self, project):
+        r = project.run(SANDBOXED, FAKE_REFUSAL="NOT ALLOWED")
+        assert r.returncode == 1 and "NOT ALLOWED" in r.stderr
+        assert project.runs() == [] and list(project.tmp.iterdir()) == []
+
+    def test_it_runs_in_the_copy_and_the_result_comes_back(self, project):
+        r = project.run(SANDBOXED, "--target", "a file.py")
+        assert r.returncode == 0, r.stderr
+        folder, = project.runs()
+        call, = _rows(folder / "calls.jsonl")
+        assert call["argv"] == ["--target", "a file.py"]
+        assert call["cwd"] == call["declared"]
+        assert call["cwd"].startswith(os.path.realpath(project.tmp))
+        assert not call["history"] and not call["archive"]
+        assert call["release"].strip() == "ALLOWED"
+        assert list(project.tmp.iterdir()) == [], "the copy was left behind"
+
+    def test_a_commit_does_not_change_the_answer(self):
+        """Inside a commit git names its index to every program it starts. The test
+        above went red there and nowhere else, until conftest put that right."""
+        above = f"{__file__}::{type(self).__name__}::test_it_runs_in_the_copy_and_the_result_comes_back"
+        r = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", above],
+                           cwd=REPO, capture_output=True, text=True, timeout=120,
+                           env={**os.environ, "GIT_INDEX_FILE": ".git/index", "GIT_PREFIX": ""})
+        assert r.returncode == 0, r.stdout[-2000:]
+
+    def test_a_paused_run_is_recorded_and_carries_on_in_a_new_copy(self, project):
+        for leg in (1, 2):
+            r = project.run(SANDBOXED, CDSFL_RUN_FOLDER="bench/logs/r", FAKE_EXIT="42")
+            assert r.returncode == 42, f"leg {leg}: {r.stderr}"
+        folder, = project.runs()
+        first, second = _rows(folder / "calls.jsonl")
+        assert first["argv"] == ["--logs-dir", "bench/logs/r"]
+        assert second["argv"] == ["--logs-dir", "bench/logs/r", "--resume"]
+        assert first["cwd"] != second["cwd"]
+        decisions = _rows(folder / "actuator_decisions.jsonl")
+        assert [(d["decision"], d["acted"]) for d in decisions] == [("RESUME", False)] * 2
+
+    @pytest.mark.parametrize("name, says", [
+        ("no target", "no target has been chosen"),
+        ("no test command", "does not say test_cmd"),
+        ("nothing to tell him at a pause", "does not say hil_interaction"),
+        ("nothing to carry on", "holds no checkpoint.json"),
+        ("unsaved change", "working tree is dirty"),
+        ("not allowed", "NOT ALLOWED"),
+    ])
+    def test_the_start_script_refuses_and_leaves_nothing(self, project, name, says):
+        good = {"test_article": "a.py", "test_cmd": "true", "max_rounds": 4, "models": ["CC2"],
+                "hil_interaction": {"purpose_of_the_experiment": "p"}}
+        if says.startswith("does not say"):
+            good.pop(says.split()[-1])
+        if name != "no target":
+            project.choose(**good)
+        if name == "unsaved change":
+            project.write({"a.py": ""})
+        r = project.run(START, *(["bench/logs/gone"] if name == "nothing to carry on" else []),
+                        **({"FAKE_REFUSAL": "NOT ALLOWED"} if name == "not allowed" else {}))
+        assert r.returncode != 0 and says in r.stderr, r.stdout + r.stderr
+        assert project.runs() == []
+
+    def test_a_copy_of_the_start_script_elsewhere_acts_on_nothing(self, project):
+        #: Read before it is run: with a typed path in it, this test could start the real run.
+        assert "/Users/" not in START.read_text()
+        (project.root / "experimental_notes/CDSFL_MASTER_TASK_LIST.md").unlink()
+        r = project.run(START)
+        assert r.returncode == 2 and "no candidate directory" in r.stderr
+
+    def test_the_start_script_hands_over_the_chosen_settings(self, project):
+        chosen = {"test_article": "a.py", "test_cmd": "pytest -q 'a b'", "max_rounds": 4,
+                  "models": ["CC2", "Codex"], "hil_interaction": {"purpose_of_the_experiment": "p"}}
+        project.choose(_why="a note for people", **chosen)
+        args = []
+        for leg in (1, 2):
+            r = project.run(START, *args, FAKE_EXIT="42", FAKE_SLEEP="3")
+            assert r.returncode == 0, r.stdout + r.stderr
+            folder, = (p for p in project.runs() if p.is_dir())
+            log = folder.with_suffix(".log")
+            for _ in range(400):
+                if log.read_text().count("sandbox KEPT") == leg:
+                    break
+                time.sleep(0.05)
+            assert int(folder.with_suffix(".pid").read_text()) > 1
+            args = [str(folder.relative_to(project.root))]
+        first, second = _rows(folder / "calls.jsonl")
+        assert json.loads(first["argv"][first["argv"].index("--settings") + 1]) == chosen
+        assert "--hil-review" in first["argv"] and "--act" not in first["argv"]
+        assert "--resume" not in first["argv"] and second["argv"][-1] == "--resume"
+        #: which code each leg ran on, and where its watch finds the rounds
+        commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=project.root,
+                                capture_output=True, text=True).stdout.strip()
+        assert log.read_text().count(f"(commit {commit})") == 2
+        watched = folder.with_suffix(".watch.log").read_text()
+        assert f"'--outcome-dir', '{folder.relative_to(project.root)}'" in watched
+
+    @pytest.mark.parametrize("typed", ["{0}", "{0}/", "{1}/{0}"])
+    def test_a_run_cut_off_by_a_power_failure_is_carried_on(self, project, typed):
+        """Its folder never came home, and people type a folder in 3 ways."""
+        project.choose(test_article="a.py", test_cmd="true", max_rounds=4, models=["CC2"],
+                       hil_interaction={"purpose_of_the_experiment": "p"})
+        name = f"bench/logs/cut_{os.getpid()}_{len(typed)}"
+        typed, home = typed.format(name, project.root), project.root / name
+        env = {**os.environ, "TMPDIR": str(project.tmp), "CDSFL_RUN_FOLDER": name}
+        leg = subprocess.Popen(["bash", str(project.root / SANDBOXED.relative_to(REPO))],
+                               cwd=project.root, env={**env, "FAKE_SLEEP": "60"},
+                               start_new_session=True, stdout=subprocess.DEVNULL,
+                               stderr=subprocess.DEVNULL)
+        try:
+            for _ in range(400):
+                if list(project.tmp.glob(f"**/{name}/cy_pulse.json")):
+                    break
+                time.sleep(0.05)
+            r = project.run(START, typed)
+            assert r.returncode == 2 and "still running" in r.stderr, r.stdout + r.stderr
+        finally:
+            os.killpg(leg.pid, signal.SIGKILL)
+            leg.wait()
+        assert not (home / "checkpoint.json").exists(), "it came home: nothing was cut off"
+        r = project.run(START, typed)
+        assert r.returncode == 0, r.stdout + r.stderr
+        log = home.with_suffix(".log")
+        for _ in range(400):
+            if "sandbox removed" in log.read_text():
+                break
+            time.sleep(0.05)
+        first, second = _rows(home / "calls.jsonl")
+        assert "--resume" not in first["argv"] and second["argv"][-1] == "--resume"
+        assert [p.name for p in project.runs() if p.suffix == ".copy"] == []
+
+
+class TestTheSupervisorWaitsForTheWatchAndPassesTheCodeOn:
+    @pytest.fixture
+    def supervisor(self):
+        spec = importlib.util.spec_from_file_location("_supervisor", SUPERVISOR)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        return mod
+
+    @pytest.mark.parametrize("sees_the_end, decision", [(True, "DONE"), (False, "HOLD")])
+    def test_a_clean_finish(self, supervisor, monkeypatch, tmp_path, sees_the_end, decision):
+        """The watch looks once a minute, so at the finish it has not looked yet."""
+        pulse = tmp_path / "cy_pulse.json"
+        pulse.write_text(json.dumps({"ended": False}))
+        clock = [0.0]
+
+        def sleep(seconds):
+            clock[0] += seconds
+            if sees_the_end and clock[0] >= 60:
+                pulse.write_text(json.dumps({"ended": True}))
+
+        monkeypatch.setattr(supervisor, "time", types.SimpleNamespace(
+            sleep=sleep, monotonic=lambda: clock[0], time=time.time,
+            strftime=time.strftime))
+        monkeypatch.setattr(sys, "argv", ["x", "--log-dir", str(tmp_path), "true"])
+        assert supervisor.main() == 0
+        row, = _rows(tmp_path / "actuator_decisions.jsonl")
+        assert row["decision"] == decision
+        assert clock[0] <= supervisor.PULSE_STALE_SECONDS
+
+    def test_a_failure_is_passed_on(self, supervisor, monkeypatch, tmp_path):
+        monkeypatch.setattr(sys, "argv", ["x", "--log-dir", str(tmp_path), "sh", "-c", "exit 7"])
+        assert supervisor.main() == 7
+
+
+# ── a run that is stopped and carried on is the same run (2026-12-23) ─────────
+
+#: Plays 3 rounds of the runner's own loop in a fresh interpreter, with stand-in answers: no
+#: model, no key, no network, and nothing written outside the folder it is given. `stopN` ends
+#: the process while round N is being answered, `cutN` as soon as round N's answers are saved,
+#: before any of them is judged. `pauseN` asks for a person once round N has been judged, and
+#: `agree` plays 1 round, after which the state gate says that the run has converged. `close`
+#: and `halt` end the process where the close begins, once both gates say "converged" in round 0
+#: or the alarm has halted the run in round 1; `swept` ends it when the sweep is over and saved.
+#: `clock` has no time left once round 0 is over. Every leg but `through`, `agree`, `cut0`,
+#: `close`, `halt` and `clock` carries on what is there.
+#: The 4 ways in ASKED are not steered at all: up to 6 rounds with the settings proposed for the
+#: orchestrator run, but for the 2nd gate, which asks here for 3 quiet rounds in a row and there
+#: for 2. They go over the real route of the stand-in seats, with CLAUDE as the Claude program.
+PLAYS = r'''
+import collections, inspect, os, pathlib, re, sys, time
+REPO, RUN, HOW = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2]), sys.argv[3]
+WORDS = pathlib.Path(f"{RUN}_words"); WORDS.mkdir(exist_ok=True)
+os.environ["HOME"] = f"{RUN}_home"
+for name in [n for n in os.environ if n.endswith("_API_KEY")]:
+    del os.environ[name]
+os.chdir(REPO)
+sys.path[:0] = [str(REPO), str(REPO / "bench")]
+import reference_runner_v3 as R
+import bench.immune_agents as IA
+from live_dispatch_policy import install_paid_tripwire
+install_paid_tripwire()
+IA.run_immune_pipeline = lambda new_findings, **k: IA.ImmuneResponse(
+    [], {}, {}, {}, list(new_findings), [], 0.0, False, {}, {}, True)
+R._build_discrimination_overlay = lambda *a, **k: None
+R.FINGERPRINT_DIR = pathlib.Path(f"{RUN}_fingerprints")
+SEATS, TARGET = ["CC2-SIM", "Codex-SIM"], "bench/dm/_types.py"
+ASKED = HOW in ("fewer", "none", "again", "steady")
+ROUNDS = 1 if HOW == "agree" else 6 if ASKED else 3
+now, asked = {}, collections.Counter()
+
+def answer(mc, prompt, system, *a, **k):
+    if system is R._SWEEP_SYSTEM:                           # so that a sweep clears something
+        return "".join(f"FALSIFIER: {c}\n```python\nassert False, 'FALSIFIED'\n```\n"
+                       for c in sorted(set(re.findall(r"\bC\d{4}\b", prompt)))), 0.01
+    seat, rnd = SEATS.index(mc.label), now["round_idx"]
+    if HOW == f"stop{rnd}":
+        os._exit(137)
+    time.sleep(0.3 * seat)                                  # always in the same order
+    (WORDS / f"{rnd}_{seat}_{asked[rnd, seat]}").write_text(prompt)
+    asked[rnd, seat] += 1
+    n = 2 * rnd + seat
+    votes = "".join(f"{('CONFIRM', 'CHALLENGE')[(seat + c) % 2]} C{c:04d} | read again\n"
+                    for c in range(1, 2 * rnd + 1))
+    fix, shows = f"say what definition {n} holds", "print('NOT FALSIFIED')"
+    if n == 1:                                    # shown to be real, so its repair is scored
+        fix = f"\n<<<< SEARCH {TARGET}\nimport time\n==== REPLACE\nimport time  # F1\n>>>>"
+        shows = (f"text = open('{TARGET}').read()\n"
+                 "print('NOT FALSIFIED' if 'import time  # F1' in text else 'FALSIFIED')")
+    return (f"FINDING_ID: F{n}\nFLAW_CLASS: 1\nSEVERITY: {(0.9, 0.5, 0.8)[n % 3]}\n"
+            f"TARGET_FILE: {TARGET}\nDESCRIPTION: definition {n} promises what it does not hold\n"
+            f"PROPOSED_FIX: {fix}\n"
+            f"FALSIFIER:\n```python\n{shows}\n```\n{votes}"
+            + ("WITHDRAW C0002: it can be read either way\n" if n == 2 else "")), 0.01
+
+def knowing_the_round(name):
+    real = getattr(R, name)
+    def dispatch(*a, **k):
+        now.update(inspect.signature(real).bind(*a, **k).arguments)
+        os.environ.update(PLAYED_HOW=HOW, PLAYED_ROUND=str(now["round_idx"]))
+        return real(*a, **k)
+    setattr(R, name, dispatch)
+
+knowing_the_round("_dispatch_round_star")
+knowing_the_round("_dispatch_round_relay")
+R.dispatch_to_model = answer
+R._multiturn_fallback = lambda mc, prompt, *a, **k: answer(mc, prompt, "")
+if ASKED:
+    sys.path.insert(0, str(REPO / "bench/tools"))
+    import sim_dispatch_shim
+    sim_dispatch_shim.install(timeout=60, seat_models={s: str(n) for n, s in enumerate(SEATS)})
+saves = R.InsectBrain.persist
+def persist(self, round_idx, *a, **k):
+    saves(self, round_idx, *a, **k)
+    if HOW == "clock":
+        settings.wall_clock_cap_s = 0
+    if HOW == f"cut{round_idx}":
+        os._exit(137)
+R.InsectBrain.persist = persist
+weighs = R._hil_trigger.assess
+def assess(evidence):
+    if HOW == f"pause{now['round_idx']}":
+        return R._hil_trigger.Verdict(True, "PLANTED")
+    return weighs(evidence)
+R._hil_trigger.assess = assess
+if HOW == "agree":
+    R._check_state_convergence = lambda *a, **k: (True, "PLANTED")
+if HOW in ("close", "halt"):                                # cut off after its rounds are over
+    R._post_convergence_sweep = lambda *a, **k: os._exit(137)
+if HOW == "close":
+    R.both_gates_agree = lambda *a, **k: (True, "PLANTED")
+if HOW == "halt":
+    R.build_irreducible_queue_alarm = lambda registry, cfg, round_idx: {
+        "notify": "PLANTED", "count": 3, "bound": 2, "round": 1, "evidence": []
+    } if round_idx == 1 else None
+if HOW == "swept":
+    import bench.dm._memory as M
+    M.ImmuneMemory.load = classmethod(lambda cls, *a, **k: os._exit(137))
+
+core = REPO / "bench/directives/universal/cdsfl_core_formal.md"
+models = [R.ModelConfig(label=s, model_id=s, api="sim", role=role, timeout=60, max_retries=1,
+                        system_prompt_path=str(core))
+          for s, role in zip(SEATS, ("player_manager", "participant"))]
+settings = R.RunnerConfig(
+        experiment_name="played", models=SEATS, test_article=TARGET, domain="software",
+        max_rounds=ROUNDS, extension_cap=ROUNDS, earliest_stop_round=2 if ASKED else 9,
+        consecutive_rounds_required=3, pattern="four_layer",
+        hil_review=True, hil_interaction={"purpose_of_the_experiment": "p"},
+        burst_mode="off", routing_enabled=False, apply_fixes_back_enabled=False,
+        falsifier_gate_enabled=True, sk_enabled=True, hardened_gate_enabled=True,
+        location_keyed_convergence=True, severity_calibration_enabled=True,
+        merge_arbitration_enabled=True, stall_gamma_terminate=1.01, stall_gamma_advisory=1.01,
+        immune_memory_path=f"{RUN}_memory.json",
+        resume=HOW not in ("through", "agree", "cut0", "close", "halt", "clock", "fewer", "none",
+                           "steady"))
+R.run_experiment(
+    R.ExperimentConfig(models=models, logs_dir=str(RUN), budget_limit=0.0, cdsfl_system_prompt=""),
+    core.read_text(), settings)
+'''
+
+#: Stands in for the Claude program. Each seat finds something small in rounds 0 and 1 and nothing
+#: after that, but the allowance of both (`none`), or of the 2nd only (`fewer`), is used up after
+#: round 1: the notice then stands where an answer would, with exit code 1 or 0 (and has more than
+#: the 50 characters below which the runner drops an answer by itself). In `steady` the 1st finds
+#: something critical in every round, and its test shows that it is real.
+CLAUDE = r'''
+import os, sys
+seat, rnd = int(sys.argv[sys.argv.index("--model") + 1]), int(os.environ["PLAYED_ROUND"])
+how = os.environ["PLAYED_HOW"]
+if rnd > 1 and (how == "none" or how == "fewer" and seat):
+    print("You've hit your session limit \u00b7 resets 3am (Europe/London)")
+    raise SystemExit(1 - seat)
+for c in range(1, 2 * rnd + 1):
+    print(f"CONFIRM C{c:04d} | read again")
+if (seat == 0) if how == "steady" else rnd < 2:
+    severity, shows = (0.9, "FALSIFIED") if how == "steady" else (0.3, "NOT FALSIFIED")
+    n = 2 * rnd + seat
+    print(f"FINDING_ID: F{n}\nFLAW_CLASS: 1\nSEVERITY: {severity}\nTARGET_FILE: bench/dm/_types.py\n"
+          f"DESCRIPTION: definition {n} promises what it does not hold, number {n * 7919 % 101}\n"
+          f"PROPOSED_FIX: say what definition {n} holds\nFALSIFIER:\n```python\nprint('{shows}')\n```")
+else:
+    print("NO FINDINGS: the target was read from its first line to its last, and nothing is new.")
+'''
+
+#: What the round loop changes and a resume does not take up from the saved state, and why.
+NOT_TAKEN_UP = {
+    **dict.fromkeys(("base_prompt", "full_code", "cfg", "overrides"),
+                    "changed only when a run in phases enters its next phase"),
+    **dict.fromkeys(("effective_max", "extended"), "the start route allows no extra rounds"),
+    **dict.fromkeys(("rho_avg", "rho_churn", "ouroboros_rk_inputs"),
+                    "set in a round before that round reads it"),
+    "_merge_arb_ctx": "set from the settings, and its count starts again in every round",
+    "per_model_context": "read by nothing",
+    "sk_baseline": "measured again on the target, which a run leaves as it was",
+    "prior_round_alternatives_by_finding": "holds objects, and feeds 1 line in the log",
+}
+
+#: Names under which a record keeps a clock's reading.
+_CLOCK = re.compile(r"elapsed|time|clock|duration|stamp|seconds|_s$|_at$|_utc$")
+
+
+def _differs(a, b, at=""):
+    """Where 2 records differ, clock readings aside."""
+    if isinstance(a, dict) and isinstance(b, dict):
+        return [d for k in sorted({*a, *b}) if not _CLOCK.search(k)
+                for d in (_differs(a[k], b[k], f"{at}/{k}") if k in a and k in b
+                          else [f"{at}/{k} is in 1 of them only"])]
+    if isinstance(a, list) and isinstance(b, list) and len(a) == len(b):
+        return [d for n, (x, y) in enumerate(zip(a, b)) for d in _differs(x, y, f"{at}[{n}]")]
+    return [] if a == b else [f"{at}: {str(a)[:80]} against {str(b)[:80]}"]
+
+
+#: The digest of a target that is no longer there.
+OTHER = "0" * 64
+
+
+@pytest.fixture(scope="module")
+def played(tmp_path_factory):
+    """The same 3 rounds straight through, and stopped 4 times and carried on. Also carried on
+    after round 0 had seen the target as another file, from a state nobody can read, and when
+    the last round had been judged and only the close was left. And 2 more runs of 1 round: the
+    state gate says that it has converged, and both gates say so but it is cut off in its close,
+    1 copy of it a 2nd time. 1 that the alarm halts in round 1 and that is cut off there too, and
+    1 whose time is up after round 0."""
+    tmp = tmp_path_factory.mktemp("played")
+    driver = tmp / "driver.py"
+    driver.write_text(PLAYS)
+
+    def play(name, how):
+        return subprocess.Popen(
+            [sys.executable, "-B", str(driver), str(REPO), str(tmp / name), how],
+            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+
+    def ends(run, code):
+        said = run.communicate(timeout=300)[0]
+        assert run.returncode == code, said[-3000:]
+        return said
+
+    whole = play("whole", "through")
+    ends(play("carried", "cut0"), 137)
+    ends(play("carried", "stop1"), 137)
+    shutil.copytree(tmp / "carried", tmp / "edited")
+    state = json.loads((tmp / "edited" / "runner_state.json").read_text())
+    state["report_so_far"]["target_hashes"]["0"] = state["pre_run_target"]["sha256"] = OTHER
+    (tmp / "edited" / "runner_state.json").write_text(json.dumps(state))
+    ends(play("carried", "pause1"), 42)
+    ends(play("carried", "cut2"), 137)
+    shutil.copytree(tmp / "carried", tmp / "unread")
+    (tmp / "unread" / "runner_state.json").write_text('{"registry": ')
+    carried = play("carried", "on")
+    ends(whole, 0)
+    edited = play("edited", "on")
+    ends(carried, 0)
+    closed = play("closed", "close")
+    agreed = ends(play("agreed", "agree"), 0)
+    ends(closed, 137)
+    unread = play("unread", "on")
+    ends(edited, 0)
+    shutil.copytree(tmp / "closed", tmp / "swept")
+    ends(play("halted", "halt"), 137)
+    closed, swept = play("closed", "on"), play("swept", "swept")
+    shutil.copytree(tmp / "whole", tmp / "last")
+    (tmp / "last" / "played_report.json").unlink()
+    ends(closed, 0)
+    ends(swept, 137)
+    cut_late = json.loads((tmp / "swept" / "runner_state.json").read_text())
+    last, halted = play("last", "on"), play("halted", "on")
+    ends(halted, 0)
+    swept, clocked = play("swept", "on"), play("clocked", "clock")
+    ends(swept, 0)
+    ends(clocked, 0)
+    unread.said = unread.communicate(timeout=300)[0]
+    last.said = last.communicate(timeout=300)[0]
+
+    def record(name, file):
+        return json.loads((tmp / name / file).read_text().replace(str(tmp / name), "<RUN>"))
+
+    return types.SimpleNamespace(tmp=tmp, record=record, unread=unread, last=last, agreed=agreed,
+                                 cut_late=cut_late)
+
+
+@pytest.fixture(scope="module")
+def asked(tmp_path_factory):
+    """4 legs that nobody steers: see CLAUDE."""
+    tmp = tmp_path_factory.mktemp("asked")
+    (tmp / "driver.py").write_text(PLAYS)
+    (tmp / "bin").mkdir()
+    (tmp / "bin" / "claude").write_text(f"#!{sys.executable}\n{CLAUDE}")
+    (tmp / "bin" / "claude").chmod(0o755)
+    path = {**os.environ, "PATH": f"{tmp / 'bin'}{os.pathsep}{os.environ['PATH']}"}
+
+    def play(name, how):
+        return subprocess.Popen(
+            [sys.executable, "-B", str(tmp / "driver.py"), str(REPO), str(tmp / name), how],
+            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=path)
+
+    def ends(run, code):
+        said = run.communicate(timeout=300)[0]
+        assert run.returncode == code, said[-3000:]
+        return said
+
+    def report(name):
+        return json.loads((tmp / name / "played_report.json").read_text())
+
+    fewer = play("fewer", "fewer")
+    ends(play("none", "none"), 0)
+    cut_short = report("none"), json.loads((tmp / "none" / "completion_signal.json").read_text())
+    again = play("none", "again")
+    ends(fewer, 0)
+    steady = play("steady", "steady")
+    ends(again, 0)
+    ends(steady, 42)
+    return types.SimpleNamespace(
+        cut_short=cut_short, again=report("none"), fewer=report("fewer"),
+        steady=json.loads((tmp / "steady" / "played_hil_r03.json").read_text()))
+
+
+class TestWhatARunSaysOfItsEnd:
+    """5 ends of a run, 4 of them with nothing planted. Until 2026-12-24 every pause and every
+    verdict played here was planted, so no test saw that 4 of these ends were told wrongly."""
+
+    def test_a_used_up_allowance_is_no_convergence(self, asked):
+        """The notice was taken for an answer that found nothing: CONVERGED at round 4."""
+        report, signal = asked.cut_short
+        assert (signal["status"], signal["reason"]) == ("INCOMPLETE", "all_models_failed"), signal
+        assert [len(r["models_responded"]) for r in report["rounds"]] == [2, 2], report["rounds"]
+
+    def test_a_quiet_run_ends_by_itself(self, asked):
+        """Carried on once the seats answer again. In rounds 3 and 4 the pause rule was told of a
+        gamma of 0.0 where there is no curve, and paused the run as stalled, twice."""
+        report = asked.again
+        assert (report["converged_at"], len(report["rounds"]), report["carried_on_at"]) == (4, 5, [2])
+        assert report["hil_paused_at"]["rounds"] == [], report["hil_paused_at"]
+        # And the rule is told of the verdict, so that no other clause pauses a converged run.
+        assert report["hil_measured"]["converged"] is True, report["hil_measured"]
+
+    def test_a_seat_that_falls_silent_is_not_counted(self, asked):
+        """B77: with 1 of 2 seats left the quiet window is 6 rounds, not 3. Every seat was counted,
+        so it stayed 3. And while only quiet rounds are missing the run is not stalled either."""
+        report = asked.fewer
+        gate = [r["hardened_gate_telemetry"] for r in report["rounds"]]
+        assert [(g["n_live"], g.get("roster")) for g in gate] == [(2, None)] * 2 + [(1, "DEGRADED")] * 4
+        assert report["converged_at"] == 5, report["converged_at"]
+        assert "roster DEGRADED: 1 of 2 seats answered" in report["convergence_reason"]
+        assert report["hil_paused_at"]["rounds"] == [], report["hil_paused_at"]
+
+    def test_a_run_that_keeps_finding_critical_faults_is_paused(self, asked):
+        """The other side of the 2 above, and the only pause here that nobody planted."""
+        assert asked.steady["hil_clause"] == "STALLED_AND_OUT_OF_ROOM", asked.steady["hil_clause"]
+
+    def test_a_run_that_has_played_all_its_rounds_says_so(self, played):
+        """It gave as its reason that the loop had ended "by a path that names no reason"."""
+        report, signal = (played.record("whole", f) for f in ("played_report.json",
+                                                              "completion_signal.json"))
+        assert report["stop_reason"].startswith("ROUNDS_USED_UP: all 3 rounds"), report["stop_reason"]
+        assert (signal["status"], signal["reason"]) == ("INCOMPLETE", report["stop_reason"])
+        assert not report.get("convergence_reason"), report["convergence_reason"]
+
+
+class TestACarriedOnRunIsTheSameRun:
+    """Until 2026-12-23 a run stopped in mid-round went on 1 round further with the registry of
+    1 round before, so that round's findings were gone without a word; and any carried-on run
+    dropped its report's earlier rounds and what each seat is told about its last answer."""
+
+    def test_every_seat_is_sent_the_same_words(self, played):
+        whole, carried = ({f.name: f.read_text() for f in (played.tmp / f"{r}_words").iterdir()}
+                          for r in ("whole", "carried"))
+        assert {n[:3] for n in whole} >= {"0_0", "0_1", "1_0", "1_1", "2_0", "2_1"}
+        assert [n for n in sorted({*whole, *carried}) if whole.get(n) != carried.get(n)] == []
+
+    @pytest.mark.parametrize("file", ["runner_state.json", "played_report.json"])
+    def test_it_records_the_same(self, played, file):
+        whole, carried = played.record("whole", file), played.record("carried", file)
+        for record in (whole, carried):
+            record.pop("merkle_chain", None)            # seals each answer with its own time
+        assert _differs(whole, carried) == []
+
+    @pytest.mark.parametrize("run", ["whole", "carried", "edited", "last", "closed", "agreed",
+                                     "halted", "swept", "clocked"])
+    def test_a_run_that_ends_is_sealed(self, played, run):
+        """The record of a scored repair holds a pair since 2026-09-07, and the seal refused the
+        float in it: no run on program code after that day was sealed, and only its log said so."""
+        from bench.verification_chain import VerificationChain
+        report = played.record(run, "played_report.json")
+        scored = [e["sk_result"]["shipped_verdict_now_shadow"]
+                  for e in report["registry"]["entries"].values() if e.get("sk_result")]
+        assert scored and type(scored[0][1]) is float, "no repair was scored: this tests nothing"
+        assert report["merkle_chain"].get("merkle_root"), report["merkle_chain"]
+        chain = VerificationChain.load_json(str(played.tmp / run / "experiment_chain.json"))
+        assert chain.verify_chain()[0], chain.verify_chain()
+
+    def test_it_says_so_and_keeps_the_unused_answers(self, played):
+        assert played.record("whole", "played_report.json")["carried_on_at"] == []
+        assert played.record("carried", "played_report.json")["carried_on_at"] == [0, 1, 2]
+        aside = sorted(f"{f.parent.name} {f.name[:3]}"
+                       for f in (played.tmp / "carried").glob("*_cut_off/*"))
+        assert aside == ["round_00_cut_off r0_"] * 2 + ["round_02_cut_off r2_"] * 2
+
+    def test_a_pause_leaves_a_report_that_says_what_the_run_was_told(self, played):
+        """`interaction_record` had no caller until 2026-12-09, so the record that the
+        specification asks of a pause was written by none."""
+        paused = played.record("carried", "played_hil_r01.json")
+        assert (paused["hil_status"], paused["hil_paused_at_round"]) == ("paused_for_review", 1)
+        told = paused["hil_interaction"]
+        assert told["elements"]["purpose_of_the_experiment"] == "p", told
+        assert told["elements"]["which_target_to_use"] == "bench/dm/_types.py", told
+
+    def test_the_caller_RECORDS_the_disagreement(self, played):
+        """The state gate says "converged" and the count of rounds without a new critical finding
+        has not closed. Report and log have to say so. Until 2026-12-24 only the log did."""
+        round_0, = played.record("agreed", "played_report.json")["rounds"]
+        said = round_0["state_vs_count"]
+        assert (said["criteria_disagree"], said["state_gate_converged"],
+                said["count_side_earliest_close_round"]) == (True, True, None), said
+        assert "CRITERIA DISAGREE" in played.agreed
+        for calm in played.record("whole", "played_report.json")["rounds"]:
+            assert calm["state_vs_count"]["criteria_disagree"] is False, calm
+
+    def test_a_run_stopped_after_its_last_round_is_closed(self, played):
+        """The leg that carries it on plays no round, and until 2026-12-23 it died on a name
+        only a round sets, with no report. At 4 rounds a stalled run can pause nowhere else."""
+        assert played.last.returncode == 0, played.last.said[-3000:]
+        last = played.record("last", "played_report.json")
+        assert last["carried_on_at"] == [3]
+        for record in (whole := played.record("whole", "played_report.json"), last):
+            record.pop("merkle_chain", None)
+        assert _differs(whole, last) == []
+
+    def test_a_run_cut_off_while_it_closes_keeps_its_verdict(self, played):
+        """Until 2026-12-24 it played another round, or closed without a word on converging."""
+        report = played.record("closed", "played_report.json")
+        assert (report["converged_at"], report["convergence_reason"], len(report["rounds"]),
+                report["sweep_trigger"]) == (0, "PLANTED", 1, "convergence")
+        assert played.record("closed", "completion_signal.json")["status"] == "CONVERGED"
+
+    def test_a_halted_run_cut_off_while_it_closes_stays_halted(self, played):
+        """Its halt was saved nowhere until 2026-12-24: carried on, it played the next round."""
+        report = played.record("halted", "played_report.json")
+        assert (report["halted"], report["halted_at_round"], len(report["rounds"]),
+                report["carried_on_at"]) == (True, 1, 2, [2])
+        assert report["stop_reason"].startswith("HALTED_IRREDUCIBLE_QUEUE_ALARM")
+
+    def test_a_run_whose_time_is_up_says_so(self, played):
+        """Only the log did until 2026-12-24: the report gave no reason for the end."""
+        report = played.record("clocked", "played_report.json")
+        assert len(report["rounds"]) == 1
+        assert report["stop_reason"].startswith("WALL_CLOCK_CAP: "), report["stop_reason"]
+        assert not report.get("convergence_reason"), "3 launchers take any text there for a verdict"
+        signal = played.record("clocked", "completion_signal.json")
+        assert (signal["status"], signal["reason"]) == ("INCOMPLETE", report["stop_reason"])
+
+    @pytest.mark.parametrize("file", ["runner_state.json", "played_report.json",
+                                      "completion_signal.json"])
+    def test_a_run_cut_off_after_its_sweep_is_closed_the_same(self, played, file):
+        """It was closed a 2nd time from what the 1st sweep had left, until 2026-12-24: fewer
+        findings cleared, nothing settled, and another count of the critical ones."""
+        once, twice = played.record("closed", file), played.record("swept", file)
+        for record in (once, twice):
+            record.pop("merkle_chain", None)
+        assert _differs(once, twice) == []
+
+    def test_that_sweep_cleared_something_and_the_cut_came_after_it(self, played):
+        """Without both, the comparison above would hold for the runner that had the fault."""
+        sweep, state = played.cut_late["post_convergence_sweep"], played.cut_late
+        assert sweep["cleared"] >= 1, sweep
+        assert state["registry_before_the_close"] != state["registry"]
+
+    def test_a_report_says_whether_the_run_ever_paused(self, played):
+        """`hil_paused_at_round` is the last round's, so it is empty in every report that closes."""
+        never, paused = (played.record(run, "played_report.json")["hil_paused_at"]
+                         for run in ("whole", "carried"))
+        assert never["rounds"] == [] and never["reading"].startswith("NO PAUSE."), never
+        assert "NO TEST" in never["reading"], never
+        assert paused["rounds"] == [
+            {"round": 1, "clause": "PLANTED", "record": "played_hil_r01.json"}], paused
+        assert paused["reading"].startswith("PAUSED 1 time(s) for review"), paused
+
+    def test_a_target_edited_while_it_was_stopped_is_reported(self, played):
+        event, = played.record("edited", "played_report.json")["target_integrity_events"]
+        assert (event["round"], event["from"]) == (1, OTHER)
+        assert played.record("edited", "runner_state.json")["pre_run_target"]["sha256"] == OTHER
+        assert played.record("carried", "played_report.json")["target_integrity_events"] == []
+
+    def test_a_gap_it_cannot_make_good_is_refused(self, played):
+        assert "covers 0. Refusing to carry on" in played.unread.said
+        assert played.unread.returncode == 1
+
+    def test_whatever_the_loop_carries_is_taken_up_again(self):
+        """The rounds above reach only part of the loop. This reads all of it."""
+        run = next(n for n in ast.parse(RUNNER.read_text()).body
+                   if isinstance(n, ast.FunctionDef) and n.name == "run_experiment")
+        loop = next(n for n in ast.walk(run) if isinstance(n, ast.For)
+                    and "start_round" in ast.unparse(n.iter))
+        before = [n for n in ast.walk(run) if getattr(n, "lineno", loop.lineno) < loop.lineno]
+        inside = list(ast.walk(loop))
+
+        def named(target):
+            while isinstance(target, (ast.Attribute, ast.Subscript)):
+                target = target.value
+            return {n.id for n in ast.walk(target) if isinstance(n, ast.Name)}
+
+        def changed(nodes):
+            for n in nodes:
+                if isinstance(n, (ast.Assign, ast.AnnAssign, ast.AugAssign)):
+                    for t in getattr(n, "targets", None) or [n.target]:
+                        yield from ((x, n) for x in named(t))
+                elif (isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)
+                        and n.func.attr in ("append", "extend", "update", "add", "setdefault",
+                                            "pop", "clear", "insert", "remove", "discard")):
+                    yield from ((x, n) for x in named(n.func))
+
+        handed_over = {a.id for n in inside if isinstance(n, ast.Call)
+                       for a in [*n.args, *(k.value for k in n.keywords)]
+                       if isinstance(a, ast.Name)}
+        collections = {t.id for n in before if isinstance(n, (ast.Assign, ast.AnnAssign))
+                       and isinstance(n.value, (ast.Dict, ast.DictComp, ast.List, ast.ListComp))
+                       for t in getattr(n, "targets", None) or [n.target]
+                       if isinstance(t, ast.Name)}
+        carried = {x for x, _ in changed(before)} & {x for x, _ in changed(inside)}
+        carried |= collections & handed_over        # may be changed by whoever is given it
+        resumes = next(n for n in before if isinstance(n, ast.If)
+                       and ast.unparse(n.test) == "ckpt_data")
+        taken_up = {x for x, _ in changed(ast.walk(resumes))} | {
+            x for x, n in changed(before) if "ckpt_data" in ast.unparse(n)}
+        assert len(carried) > 25, "the loop was not found"
+        assert carried - taken_up == set(NOT_TAKEN_UP)
+        saved = next(n for n in inside if isinstance(n, ast.Dict)
+                     and "completed_round" in [getattr(k, "value", None) for k in n.keys])
+        assert (carried & taken_up) - {n.id for n in ast.walk(saved)
+                                       if isinstance(n, ast.Name)} == set()

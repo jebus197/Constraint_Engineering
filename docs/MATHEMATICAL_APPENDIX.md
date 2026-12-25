@@ -1252,6 +1252,19 @@ The asymmetric rates are the primary construct. The derived scalar is a convenie
 
 ### 7.7 Per-Finding Severity
 
+> **★ READ §7.7.1 BEFORE USING THIS FORMULA. Pointer added 2026-12-13, entry B143
+> THE APPENDIX'S SEVERITY FORMULA CANNOT BE COMPUTED, part P4.** The product below
+> is **NOT** the current definition of severity. Since 2026-11-11 severity is the
+> ORDERED PAIR `severity_d(f) = ( c_d(f) , credence(f) )` (§7.7.1), and this
+> product is the definition of the SECOND coordinate only — the credence factor —
+> under its own name. It is not removed, and it is not consequence.
+>
+> **WHY THIS POINTER EXISTS.** §7.7.1 was measured on 2026-12-12 to be an island:
+> the string `7.7.1` occurred **1** time in this 2476-line file, on its own
+> heading, with **0** inbound references and no row in the §7.10 status table. A
+> reader arriving at this heading met the superseded form first and could leave
+> without ever reaching the correction 170 lines below.
+
 > **Sev(f) = W(class) · confidence · Ver(verification)**
 >
 > **The verification factor was called `V` until 2026-11-11 and was renamed on the founder's
@@ -1482,6 +1495,47 @@ with `credence(f)` being today's §7.7 product under its own name. A product of 
 consequence and a belief is neither. **§7.7 is NOT removed**: it remains the
 definition of the credence factor, and the pair makes explicit which half it is.
 
+**AND `W` KEEPS 2 WEIGHTS. A 3RD WAS PUT TO A FREE PANEL AND IS REJECTED — his
+ruling, 2026-12-12.** The proposal was to give `W(class)` a 3rd consequence weight
+strictly inside `(1/2, 1)`, on the ground that this is the only change making any
+fixed cut a MAGNITUDE test rather than a belief test. It is rejected on 2
+independent and separately fatal grounds, each re-derived on 2 tools:
+
+1. **EPISTEMIC.** The cut remains a class-rescaled test on model-asserted
+   `confidence`, so belief still decides. Arity does not change what the quantity
+   measures.
+2. **MEASUREMENT-THEORETIC.** `W · B ≥ c` — the product tested against a fixed
+   real cut — stays breakable by an order-preserving relabelling with 3 weights
+   exactly as with 2. z3 returns **sat** at both arities; at 3 weights a witness is
+   `bA = 1/4, bB = 1/2, c = 1/2, k = 3/2, w = (11/16, 23/32, 3/4)`. SymPy in exact
+   rationals gives an explicit 3-weight witness where `count(W · B ≥ c)` falls from
+   **1 to 0** under `φ(x) = x/2`, a strictly increasing map that preserves every
+   pairwise order. So a 3rd weight repairs the ARITY of `W` and leaves the
+   inadmissibility untouched.
+
+**THE REASON ORIGINALLY GIVEN FOR REJECTING IT WAS FALSE, AND IS CORRECTED HERE
+RATHER THAN QUIETLY DROPPED.** The 2026-11-14 panel brief argued that R2 and the
+ordered pair are mutually exclusive, because once consequence magnitude is carried
+by the domain's ordinal scale a 3rd weight repairs a quantity with no job. Both
+blind seats inherited that reason. It is wrong: **an ordered pair is compared
+LEXICOGRAPHICALLY**, and the second coordinate is this section's product, which
+contains `W`. So when `c_d` TIES the decision falls through to `credence`, and
+`credence` ranks by `W`. With `c_d` tied and belief terms `9/10` and `8/10`, SymPy
+in exact rationals gives credence `9/10` against `4/5` under 2 weights, so A
+outranks B, and `18/25` against `4/5` under 3 weights, so B outranks A — **the
+ordering FLIPS**. z3 returns **sat** for the existence of such a flip with the 3rd
+weight strictly inside `(1/2, 1)`, witness `bA = 1/2, bB = 3/8, w₃ = 5/8`, and
+**unsat** for its negation. A 3rd weight therefore DOES change orderings; the
+rejection stands on the 2 grounds above and not on this one.
+
+**WHAT THE RULING COSTS, stated so it does not read as a free decision.** No cut
+above `1/2` ever tests consequence magnitude, and magnitude must come from the
+domain's own ordinal scale — which is this document's already-established position
+that severity is ordinal and a frozen numeric cut is inadmissible on it. Moving the
+cut to `0.8`, `0.9` or `0.95` still reclassifies **0** archived entries. Producer
+for the ordering flip: `scripts/the_credence_coordinate_still_carries_consequence_2026-11-14.py`.
+Entry B143 THE APPENDIX'S SEVERITY FORMULA CANNOT BE COMPUTED.
+
 ### 7.8 Multi-Verifier Severity (Bayesian Evidence Fusion)
 
 SymPy, dimensional analysis, and numerical spot-checking each catch different error types with different reliability. Two combination approaches:
@@ -1559,6 +1613,7 @@ No single number tells the whole story. A model might find many things quickly (
 | O_A + S_sync^emp (§7.5) | Verified, edge cases handled, 3-regime discrimination | Ready for implementation |
 | Δ (§7.6) | Verified | Ready for implementation |
 | Sev(f) (§7.7) | Verified | **NOT implemented.** The product is computed nowhere in the gating path; `bench/reference_runner_v3.py` reads a model-asserted float. `confidence` and the HARD/SOFT class are not collected (0 of **3,170** distinct archived entries carry either), and the §7.7 KEY PROPERTY is violated on **27 of 32** disproved findings — **84.3750%**, Wilson [68.2459%, 93.1356%], Clopper-Pearson [67.2121%, 94.7249%]. **★ CORRECTED 2026-11-04, AND THE PREVIOUS FIGURE WAS INFLATED BY THIS PROJECT'S OWN EVIDENCE-PRESERVATION STEP.** This row read *37 of 42, 88.0952%, Wilson [74.9996%, 94.8062%]* and that denominator triple-counted 5 findings. `scripts/severity_was_never_computed_from_the_model_2026-10-12.py` globbed `bench/logs/**/runner_state.json`, which matches **77** files of which **10** sit under `sandbox_harvest/` — the directory a PANEL RUN writes to preserve what its seats produced. Content-hash deduplication leaves **67** distinct registries, and the 5 REFUTED findings of `commissioning_arm1_panel_20260929T214647Z` had each entered the tally 3 times: `42 = 32 + 2*5` and `37 = 27 + 2*5`, both exact to the integer. **Found by the `fable` seat of the 2026-11-04 severity panel and reproduced independently before adoption**; the producer now deduplicates by content hash and PRINTS the skip, because a rate whose denominator is not stated cannot be checked by its reader. The direction of the finding is unchanged: the key property is still violated on most disproved findings. The earlier 35 of 40 / 87.5000% recorded here carries the same defect and is superseded rather than merely stale. Applied advisory-only by `FindingRegistry.severity_spec_shadow`, which GATES NOTHING. Producers: `scripts/severity_was_never_computed_from_the_model_2026-10-12.py`, `scripts/the_severity_cut_collapses_the_formula_2026-10-13.py`. (Row corrected 2026-10-13; it read "Implemented in pipeline" and that was false.) |
+| **severity_d(f) = (c_d(f), credence(f)) (§7.7.1)** | **THE CURRENT DEFINITION, and it had no row here until 2026-12-13** (entry B143 THE APPENDIX'S SEVERITY FORMULA CANNOT BE COMPUTED, part P4). The ordinal gate `critical_d(f) ⇔ c_d(f) ≽_d θ_d` is admissible where a frozen numeric cut is not: z3 returns **unsat** for an order-preserving re-scaling against a cut named by a distinguished element and **sat** against a fixed value. | **DIRECTIVE HALF IMPLEMENTED, RUNNER HALF NOT, AND 1 DEFECT IN THE DEFINITION ITSELF IS OPEN.** Every composed seat prompt carries `critical_d` and names a domain CRITICAL LEVEL; `bench/reference_runner_v3.py` carries `critical_d` **0** times and still decides on a float, with the per-domain cut RESOLVED unconditionally and ENFORCED only behind `cfg.domain_cut_enforced`, default OFF. **★ FINDING J-A, from the joint free round of 2026-11-14 and recorded here for the first time on 2026-12-13:** `W(class)` is keyed on the core directives' §1 **consequence** partition and sits INSIDE the coordinate named `credence`, so when the first coordinate TIES, the lexicographic comparison falls through to `credence` and the pair **double-counts consequence** — the exact defect §7.7.1 names in its own text ("a product of a consequence and a belief is neither") surviving inside its own repair. Measured by the seat: identical evidence gave different credence in **6 of 6** class cells, z3 **sat** for today's `W · conf · Ver` under an evidential-invariance test and **unsat** for a repaired `conf · Ver`. So `W` is not jobless, it is MISPLACED, and the remedy is to move it to the consequence coordinate rather than to add a third weight — which is why the 3rd-weight proposal was rejected on 2026-12-12. **NOT YET ACTED ON; it is a change to the model and carries its own round.** And the second coordinate's own input is still sourceless: `confidence` is present on **0** archived entries, Wilson [0.000000, 0.001210]. |
 | Multi-verifier (§7.8) | Verified, Λ notation, both approaches | Ready for implementation |
 | Fingerprint (§7.9) | Verified | Partially implemented |
 | Manager selection (§7.11) | Defined, uses §7.7/§7.8 | Ready for implementation |

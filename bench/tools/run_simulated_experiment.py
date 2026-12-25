@@ -24,6 +24,7 @@ import os
 import dataclasses
 import json
 import pathlib
+import shlex
 import shutil
 import subprocess
 import sys
@@ -114,26 +115,11 @@ def install_paid_tripwire():
     returns satisfiable -- while the call graph does not reach it. Producer:
     `scripts/is_the_tripwire_hole_reachable_2026-11-22.py`.
     """
-    import socket as _sock
-    from live_dispatch_policy import PAID_HOSTS as _PAID   # ONE canonical copy
-    if getattr(_sock.getaddrinfo, "_cdsfl_paid_tripwire", False):
-        #: THE PATCH, not the original: restoring it is a no-op, which is what
-        #: a nested frame must do. See the docstring.
-        return _sock.getaddrinfo
-    _orig_gai = _sock.getaddrinfo
-
-    def _no_paid(host, port, *a, **kw):
-        h = str(host).lower().rstrip(".")
-        if any(h == d or h.endswith("." + d) for d in _PAID):
-            raise RuntimeError(
-                f"SIMULATED RUN ATTEMPTED A PAID DISPATCH to {h}. The seam has "
-                f"a hole. Refusing rather than billing.")
-        return _orig_gai(host, port, *a, **kw)
-
-    _no_paid._cdsfl_paid_tripwire = True
-    _no_paid._cdsfl_original = _orig_gai
-    _sock.getaddrinfo = _no_paid
-    return _orig_gai
+    # THE BODY MOVED 2026-12-23 to the module that owns `PAID_HOSTS`, so the CHILD
+    # process that makes each call can install the same block without importing this
+    # launcher. The hole that made the move necessary is recorded there.
+    from live_dispatch_policy import install_paid_tripwire as _install
+    return _install()
 
 
 class SeatSelectionError(ValueError):
@@ -395,6 +381,17 @@ def build_parser() -> argparse.ArgumentParser:
                           "runner had no way to ask for it. Needed before any "
                           "actuator that acts on a paused run can be tested "
                           "where fixes are meant to be tested first."))
+    ap.add_argument("--logs-dir", default=None,
+                    help="repo-relative run folder to use instead of a new "
+                         "<name>_<time> one. The supervisor has to know it before "
+                         "the run starts, and a resume goes back to it.")
+    ap.add_argument("--resume", action="store_true",
+                    help="carry on from the checkpoint in --logs-dir. The "
+                         "supervisor adds this when it drives a resume.")
+    ap.add_argument("--settings", default=None,
+                    help="runner settings as JSON text, used in place of this "
+                         "launcher's own. `test_article` is the target and "
+                         "`models` the seats. An unknown name refuses the run.")
     ap.add_argument("--expect-uniform-ladder", action="store_true",
                     help="this run deliberately uses --seat-models uniform as a "
                          "control arm, so POST reports the non-climbing ladder as "
@@ -528,8 +525,12 @@ def _start_cy_watchdog(outcome_dir, console_log):
              "--pid", str(os.getpid()),
              "--outcome-dir", str(outcome_dir),
              "--interval", "60", "--stall-seconds", "1200",
-             "--heartbeat-minutes", "25", "--max-hours", "12"],
-            stdout=open(outcome_dir / "cy_watchdog.log", "w"),
+             "--heartbeat-minutes", "25", "--max-hours", "12",
+             #: 3 eighths of the machine: 3,072 MiB on 8 GiB. No command of a seat
+             #: needs that, and macOS began ending his programs at 4,503.
+             "--max-process-mib", str(
+                 os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES") * 3 // 8 >> 20)],
+            stdout=open(outcome_dir / "cy_watchdog.log", "a"),
             stderr=subprocess.STDOUT,
             start_new_session=True)
     except (OSError, ValueError):
@@ -670,8 +671,54 @@ def redacted_declared_config(cfg) -> dict:
             out[f.name] = _scalar(v)
     return out
 
+
+#: What the runner gives this command per finding, in `_run_effect_regression` and in
+#: `attempt_close`.
+REPAIR_CHECK_LIMIT_S = 120
+
+
+def repair_check_fails_already(test_cmd: str | None) -> str:
+    """Which tests of the check on a repair fail with no repair made, or "" when it passes."""
+    if not test_cmd:
+        return ""
+    try:
+        r = subprocess.run(
+            shlex.split(test_cmd), cwd=REPO, capture_output=True, text=True,
+            timeout=REPAIR_CHECK_LIMIT_S,
+            env={**R._seat_environment(), "PYTHONDONTWRITEBYTECODE": "1"})
+    except subprocess.TimeoutExpired:
+        return f"it takes longer than the {REPAIR_CHECK_LIMIT_S} s the runner gives it"
+    except OSError as e:
+        return str(e)
+    if r.returncode == 0:
+        return ""
+    said = r.stdout + r.stderr
+    return ", ".join(sorted(R.failing_nodeids(said))) or f"exit {r.returncode}: {said[-300:]}"
+
+
 def main() -> int:
     args = build_parser().parse_args()
+
+    # SETTINGS GIVEN BY THE CALLER, 2026-12-23. B20's recorded bounds (4 rounds, a
+    # 1800 s cap) had no way into this launcher, so a run would have used exp45's.
+    settings = json.loads(args.settings) if args.settings else {}
+    unknown = settings and sorted(
+        set(settings) - {f.name for f in dataclasses.fields(R.RunnerConfig)})
+    if unknown:
+        print(f"    FATAL: --settings names what the runner does not have: {unknown}",
+              flush=True)
+        return 2
+    args.target = settings.get("test_article", args.target)
+    args.name = settings.get("experiment_name", args.name)
+    args.rounds = settings.get("max_rounds", args.rounds)
+    if settings.get("models"):
+        args.seats = ",".join(settings["models"])
+    # A repair check that can never finish refuses every repair, and the run then reads
+    # as one that found nothing worth keeping. The gate says so in mid-run; say it now.
+    fits, why = R.apply_back_command_fits_timeout(settings.get("test_cmd", args.test_cmd))
+    if not fits:
+        print(f"    FATAL: {why}", flush=True)
+        return 2
 
     if os.path.isabs(args.target):
         # `REPO / <absolute>` lets the absolute path WIN, which would then reach
@@ -685,8 +732,32 @@ def main() -> int:
         print(f"target not found: {target}", file=sys.stderr)
         return 2
 
+    # MAY AN EXPERIMENT START ON THIS HARNESS? Asked before anything is left on disk,
+    # because the folder of a refused start reads afterwards as a run that happened.
+    # `launcher_core` has a function for this and is NOT imported: importing it loads
+    # the paid keys into a process that must not hold them.
+    sys.path.append(str(REPO / "scripts"))
+    import suite_record
+    refusal = suite_record.validity_refusal()
+    if refusal:
+        print(f"    FATAL: {refusal}", file=sys.stderr, flush=True)
+        return 1
+
+    # A CHECK THAT FAILS BEFORE ANY REPAIR IS HELD AGAINST EVERY REPAIR, 2026-12-24. The
+    # copy a run works in has no archive, and in it 3 and 4 tests of 2 of the 4 settings
+    # proposed for the orchestrator run fail. So the command is run once, here.
+    failing = repair_check_fails_already(settings.get("test_cmd", args.test_cmd))
+    if failing:
+        print(f"    FATAL: the check on a repair fails before any repair: {failing}",
+              flush=True)
+        return 2
+
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    logs = REPO / "bench" / "logs" / f"{args.name}_{stamp}"
+    logs = REPO / (args.logs_dir or f"bench/logs/{args.name}_{stamp}")
+    if args.resume and not (logs / "checkpoint.json").is_file():
+        print(f"    FATAL: --resume, and there is no checkpoint.json in {logs}",
+              flush=True)
+        return 2
     logs.mkdir(parents=True, exist_ok=True)
 
     # The console log and the watch, both by construction. See _start_cy_watchdog.
@@ -791,6 +862,7 @@ def main() -> int:
         # unchanged. The runner's own default is False at
         # reference_runner_v3.py:2308; this only makes it ASKABLE.
         hil_review=bool(getattr(args, 'hil_review', False)),
+        resume=args.resume,
         routing_enabled=True,
         # THE RUNG BUDGET IS OPT-IN AND DEFAULTS TO PARITY. REVERTED 2026-10-05.
         #
@@ -1000,6 +1072,10 @@ def main() -> int:
         # whether the veto is safe to turn on.
         fix_efficacy_mode="record",
     )
+    # `models` is left out: the seats were resolved above, to stand-ins labelled -SIM.
+    for name, value in settings.items():
+        if name != "models":
+            setattr(cfg, name, value)
 
     print(f"=== SIMULATED EXPERIMENT (runner {R.RUNNER_VERSION}) ===", flush=True)
     print(f"    target  {args.target}  ({target.stat().st_size:,} bytes)", flush=True)
@@ -1015,6 +1091,11 @@ def main() -> int:
     # point of a simulated run is that it cannot. So the harness refuses at the
     # transport layer rather than trusting the seam.
     install_paid_tripwire()
+    # Nor may it hold a key: with a proxy set, the block above is never asked, and 1 of
+    # the checks calls its vendor whenever that vendor's key is there (2026-12-23).
+    from experiment_11_orchestrator import _SECRET_NAME
+    for name in filter(_SECRET_NAME.search, list(os.environ)):
+        del os.environ[name]
     _seat_map = SHIM.DEFAULT_LADDER if args.seat_models == "ladder" else None
     if _seat_map:
         print(f"    seats   MIXED LADDER {_seat_map}", flush=True)
@@ -1192,9 +1273,11 @@ def main() -> int:
         # the path to a model.
         try:
             from bench import panel_sandbox as _PS
-            _kept = _PS.harvest(_wt, REPO, logs / "panel_worktree_harvest")
+            # A resumed leg has its own folder, or it overwrites the first leg's diff.
+            _into = logs / ("panel_worktree_harvest" + (f"_{stamp}" if args.resume else ""))
+            _kept = _PS.harvest(_wt, REPO, _into)
             print(f"    panel worktree harvested: {_kept['changed']} changed file(s), "
-                  f"{_kept['bytes']} byte(s) -> {logs / 'panel_worktree_harvest'}",
+                  f"{_kept['bytes']} byte(s) -> {_into}",
                   flush=True)
         except Exception as _h:                                  # noqa: BLE001
             print(f"    WARNING: the panel worktree could not be harvested "
@@ -1243,7 +1326,7 @@ def main() -> int:
     print(f"    runner_version : {result.get('runner_version')}", flush=True)
     print(f"    rounds run     : {len(gh)}", flush=True)
     print(f"    converged_at   : {result.get('converged_at')}", flush=True)
-    print(f"    reason         : {(result.get('convergence_reason') or '(none)')[:120]}", flush=True)
+    print(f"    reason         : {(result.get('stop_reason') or result.get('convergence_reason') or '(none)')[:120]}", flush=True)
     print(f"    findings       : {len((result.get('registry') or {}).get('entries', {}))}", flush=True)
     print(f"    wall           : {el/60:.1f} min", flush=True)
     print(f"    report         : {out}", flush=True)

@@ -55,7 +55,7 @@ FALSIFIED BY: any entry with no resolvable ticket, no descriptor, or a duplicate
 code in the rendered output.
 """
 from __future__ import annotations
-import datetime, importlib.util, pathlib, sys
+import datetime, importlib.util, pathlib, re, sys
 
 REPO = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO))
@@ -159,11 +159,38 @@ def main(argv: list[str] | None = None) -> int:
         tickets = by_ref.get(e.ident, [])
         if not tickets:
             no_ticket.append(e.ident)
-        #: THE PRIMARY TICKET is the OLDEST by kind-then-hash, so the rendered
-        #: line is STABLE across runs. Picking "the first found" would reorder
-        #: with the store's iteration order, which has already made one
-        #: measurement in this project non-deterministic.
-        prim = sorted(tickets, key=lambda t: (t.kind, t.tid))[0] if tickets else None
+        #: THE PRIMARY TICKET is the one whose TITLE NAMES THIS ENTRY, and only
+        #: failing that the oldest by kind-then-hash. Determinism is preserved --
+        #: both keys are total orders over a fixed set -- and the original reason
+        #: for the hash order stands: picking "the first found" would reorder with
+        #: the store's iteration order, which has already made one measurement in
+        #: this project non-deterministic.
+        #:
+        #: ★ WHY IDENTITY HAD TO BEAT STABILITY HERE, measured 2026-12-08.
+        #: 451 entries have more than 1 claiming ticket and 31 of them rendered a
+        #: ticket whose title belongs to a DIFFERENT subject -- 0.068736, Wilson
+        #: [0.048844, 0.095913], Clopper-Pearson [0.047177, 0.096149], and 2
+        #: independent predicates agree on the 31. ★ THE FIRST FIGURE REPORTED WAS
+        #: 111 AND IT WAS MY INSTRUMENT'S ERROR, NOT THE RECORD'S STATE: the
+        #: candidate list was taken in STORE order rather than sorted order, so
+        #: where several claiming tickets are titled for one entry it counted a
+        #: mismatch though the rendered line was already right. Named here because
+        #: the wrong figure was reported to the founder with intervals, which is
+        #: the shape `a fabricated interval has no cheap check` warns about -- an
+        #: interval makes a wrong number look checked. B300, cy's
+        #: pause half was never mechanised, rendered beside frx:5869d6f5e92e,
+        #: titled "A resume by chunk INDEX skips unverified files when the chunk
+        #: size changed", because 5 tickets carry `also tracked as B300` and that
+        #: one sorted first. This is the surface the founder reads, and it is the
+        #: `an-identifier-never-travels-alone` failure in its worst form: the
+        #: descriptor is present and belongs to something else.
+        def _names_this_entry(t, ident=e.ident):
+            head = (t.title or "").strip()
+            return head.startswith(ident + ".") or head.startswith(ident + " ")
+
+        _ordered = sorted(tickets, key=lambda t: (t.kind, t.tid))
+        _titled = [t for t in _ordered if _names_this_entry(t)]
+        prim = (_titled or _ordered)[0] if tickets else None
         sev = ""
         for t in sorted(tickets, key=lambda t: (t.kind, t.tid)):
             if (t.severity or "").strip():
@@ -205,6 +232,12 @@ def main(argv: list[str] | None = None) -> int:
     body += "\n" + render(settled, "CDSFL task list, 1 line per SETTLED entry")
     body += ("\nWritten under CDSFL note standard v2.0.\n")
     one_line = (out_dir / ONE_LINE.name) if out_dir else ONE_LINE
+    #: ★ A NEW TIME ALONE IS NOT A NEW LIST, 2026-12-24. The time stands above both
+    #: halves, so the file differed after every commit although no entry had changed.
+    dated = re.compile(r"^\d\d \w+ \d{4}, \d\d:\d\d \S+\.$", re.M)
+    old = one_line.read_text(errors="replace") if one_line.is_file() else ""
+    if dated.sub("", old) == dated.sub("", body):
+        body = old
     if write:
         one_line.write_text(body)
 
@@ -254,7 +287,21 @@ def main(argv: list[str] | None = None) -> int:
     chunks.append("")
     chunks.append("Written under CDSFL note standard v2.0.")
     arch_body = "\n".join(chunks)
-    if write:
+    #: ★ THE SAME TEXT UNDER A NEW DATE IS NOT A NEW ARCHIVE, 2026-12-23. This wrote
+    #: 2 MB on every day somebody committed; the 4 of 27 November to 1 December do not
+    #: differ by a byte below their title. A new file also moves the content that every
+    #: chunk of tests is recorded against, so a run paused before midnight and carried
+    #: on after it would have started again from its 1st chunk.
+    #: 1 entry carries the size of the board as a line for programs. It moves with every
+    #: test that is added, so it is left out of the comparison too.
+    def prose(text: str) -> list[str]:
+        return [line for line in text.splitlines()[1:]
+                if not line.startswith("<!-- gate-cost:")]
+
+    newest = max(arch_dir.glob("CDSFL_TASK_LIST_SETTLED_ARCHIVE_*.md"), default=None)
+    if newest and prose(newest.read_text(errors="replace")) == prose(arch_body):
+        arch = newest
+    elif write:
         arch.write_text(arch_body)
 
     live_bytes = tlm.LIST.stat().st_size

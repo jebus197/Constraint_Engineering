@@ -1,0 +1,71 @@
+Made by small_faults.py on 2026-12-24, 17:34 to 17:38 GMT, in a copy made with git archive
+from the project's files of that hour, without bench/logs, bench/results and experimental_notes.
+
+bench/dm/_memory.py 29 possible, 15 tried
+   | EMPTY FILE | cc2=noticed | fable=noticed
+   | _check_count:78return None | cc2=noticed | fable=noticed
+   | total:96 -  | cc2=MISSED | fable=MISSED
+   | provenance_complete:195return None | cc2=MISSED | fable=noticed
+   | pi_mem:286return None | cc2=noticed | fable=noticed
+   | pi_mem:288 -  | cc2=noticed | fable=noticed
+   | pi_mem:289 -  | cc2=noticed | fable=noticed
+   | blended_prior:312return None | cc2=noticed | fable=noticed
+   | blended_prior:312 -  | cc2=noticed | fable=noticed
+   | update_drift:328 +  | cc2=noticed | fable=MISSED
+   | update_drift:336 -  | cc2=MISSED | fable=MISSED
+   | update_drift:340 >=  | cc2=MISSED | fable=MISSED
+   | is_drifting:355return None | cc2=noticed | fable=MISSED
+   | load:429return None | cc2=noticed | fable=noticed
+   | load:446 ==  | cc2=noticed | fable=noticed
+bench/runner_core.py 102 possible, 15 tried
+   | EMPTY FILE | cc2=noticed | fable=noticed
+   | _strip_redundant_vendor_prefix:264return None | cc2=noticed | fable=noticed
+   | get_effective_context_budget:358 +  | cc2=MISSED | fable=MISSED
+   | next_experiment_number:427 *  | cc2=MISSED | fable=MISSED
+   | _infer_target_file:529return None | cc2=MISSED | fable=MISSED
+   | _parse_findings_core:684 !=  | cc2=noticed | fable=noticed
+   | _parse_findings_core:782 !=  | cc2=noticed | fable=noticed
+   | _parse_findings_core:897 !=  | cc2=MISSED | fable=MISSED
+   | _parse_findings_core:1181 -  | cc2=MISSED | fable=MISSED
+   | _attach_falsifiers:1446return None | cc2=MISSED | fable=MISSED
+   | _bounded_description:1557return None | cc2=noticed | fable=noticed
+   | _replace_preserving_extras:1662return None | cc2=noticed | fable=MISSED
+   | _apply_field_envelopes:1777 -  | cc2=noticed | fable=MISSED
+   | dispatch_to_model:1970 *  | cc2=MISSED | fable=MISSED
+   | format_findings_for_context:2058 <  | cc2=MISSED | fable=MISSED
+
+The 2 settings files that replaced the 4, made the same way at 20:27 to 20:29 GMT, after the reader of
+findings in bench/runner_core.py had been repaired, so the 14 faults put into that file are other ones.
+
+bench/dm/_memory.py 29 possible, 15 tried
+   | EMPTY FILE | memory=noticed
+   | _check_count:78return None | memory=noticed
+   | total:96 -  | memory=MISSED
+   | provenance_complete:195return None | memory=noticed
+   | pi_mem:286return None | memory=noticed
+   | pi_mem:288 -  | memory=noticed
+   | pi_mem:289 -  | memory=noticed
+   | blended_prior:312return None | memory=noticed
+   | blended_prior:312 -  | memory=noticed
+   | update_drift:328 +  | memory=noticed
+   | update_drift:336 -  | memory=MISSED
+   | update_drift:340 >=  | memory=MISSED
+   | is_drifting:355return None | memory=noticed
+   | load:429return None | memory=noticed
+   | load:446 ==  | memory=noticed
+bench/runner_core.py 108 possible, 15 tried
+   | EMPTY FILE | core=noticed
+   | _strip_redundant_vendor_prefix:264return None | core=noticed
+   | get_effective_context_budget:358 +  | core=MISSED
+   | next_experiment_number:427 *  | core=MISSED
+   | _infer_target_file:529return None | core=MISSED
+   | _json_or_labelled:638return None | core=noticed
+   | _parse_findings_core:727 !=  | core=noticed
+   | _parse_findings_core:828 !=  | core=noticed
+   | _parse_findings_core:957return None | core=noticed
+   | _parse_findings_core:1235 <=  | core=noticed
+   | _attach_falsifiers:1521 <  | core=MISSED
+   | falsifier_intake_telemetry:1651 -  | core=MISSED
+   | _norm_fid:1721return None | core=noticed
+   | _apply_field_envelopes:1833 >=  | core=noticed
+   | dispatch_to_model:2028 >=  | core=MISSED

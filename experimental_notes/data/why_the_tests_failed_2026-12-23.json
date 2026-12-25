@@ -1,6 +1,7 @@
 {
  "what": "Every test the record names as failing between 2026-11-01 and 2026-12-06: 8 versioned suite results and 27 saved board and ladder logs, 195 identifiers, 176 tests once the variants of 1 test are taken together.",
  "how": "2 readers, each without the other's answers, read the test, its history and the error text where one was kept, and named what had to change to turn it green again.",
+ "corrected": "2026-12-24: 65 of the 67 tests first put under 'give it 3 planted decisions' had failed because an entry had been added to the task list without its write-up, as the readers' own notes say. Shown by taking 1 write-up out of a throwaway copy: 64 of the 67 went red, and the step before a run refused to start and named the entry. The other 2 held typed wording. The made-up decisions repair another fault, found on 2026-12-23: 25 tests in 9 files that could not pass on a day when he owes no decision.",
  "causes": {
   "AUTHOR_RULE": "a file somebody added or changed did not meet a written rule",
   "PAPERWORK": "a file made from other files had not been made again",
@@ -36,7 +37,7 @@
    "reader_a": "SURROUNDINGS",
    "reader_b": "SURROUNDINGS",
    "why": "Collected entry codes are compared with the B-number pattern; the report generator refused (exit 3) over new entries without authored detail or ticket, so collect() crashed first.",
-   "cure": "give it 3 planted decisions"
+   "cure": "ask the written rules first"
   },
   {
    "test": "test_a_deliverable_pair_uses_the_right_check_2026-11-03.py::test_a_converted_pair_differs_only_by_heading_markers",
@@ -57,42 +58,42 @@
    "reader_a": "SURROUNDINGS",
    "reader_b": "SURROUNDINGS",
    "why": "The rendered reply note is compared with the expected sentence; the generator refused (exit 3) over new entries without authored detail, so collect() crashed first.",
-   "cure": "give it 3 planted decisions"
+   "cure": "ask the written rules first"
   },
   {
    "test": "test_a_response_is_not_a_ruling_2026-11-09.py::test_a_ruled_entry_is_told_it_was_ruled",
    "reader_a": "SURROUNDINGS",
    "reader_b": "SURROUNDINGS",
    "why": "The rendered ruling note is compared with the expected sentence; the generator refused (exit 3) over new entries without authored detail, so collect() crashed first.",
-   "cure": "give it 3 planted decisions"
+   "cure": "ask the written rules first"
   },
   {
    "test": "test_a_response_is_not_a_ruling_2026-11-09.py::test_a_ruling_note_and_a_reply_note_are_different_sentences",
    "reader_a": "SURROUNDINGS",
    "reader_b": "SURROUNDINGS",
    "why": "2 rendered notes are compared with each other; the generator refused (exit 3) over new entries without authored detail, so collect() crashed first.",
-   "cure": "give it 3 planted decisions"
+   "cure": "ask the written rules first"
   },
   {
    "test": "test_a_response_is_not_a_ruling_2026-11-09.py::test_a_ruling_takes_precedence_over_a_reply_on_the_same_entry",
    "reader_a": "SURROUNDINGS",
    "reader_b": "SURROUNDINGS",
    "why": "A row with both dates must render the ruling note alone; the generator refused (exit 3) over new entries without authored detail, so collect() crashed first.",
-   "cure": "give it 3 planted decisions"
+   "cure": "ask the written rules first"
   },
   {
    "test": "test_a_response_is_not_a_ruling_2026-11-09.py::test_an_authored_statement_beats_the_derived_one",
    "reader_a": "SURROUNDINGS",
    "reader_b": "SURROUNDINGS",
    "why": "Entry B77's collected owed text must be non-empty; the generator refused (exit 3) over new entries without authored detail, so collect() crashed first.",
-   "cure": "give it 3 planted decisions"
+   "cure": "ask the written rules first"
   },
   {
    "test": "test_a_response_is_not_a_ruling_2026-11-09.py::test_an_entry_with_neither_date_gets_no_note",
    "reader_a": "SURROUNDINGS",
    "reader_b": "SURROUNDINGS",
    "why": "A row without dates must render no note; the generator refused (exit 3) over new entries without authored detail, so collect() crashed first.",
-   "cure": "give it 3 planted decisions"
+   "cure": "ask the written rules first"
   },
   {
    "test": "test_a_response_is_not_a_ruling_2026-11-09.py::test_every_live_derivation_reads_as_english",
@@ -106,63 +107,63 @@
    "reader_a": "SURROUNDINGS",
    "reader_b": "SURROUNDINGS",
    "why": "A rendered row without owed text must carry the fallback wording; the generator refused (exit 3) over new entries without authored detail, so collect() crashed first.",
-   "cure": "give it 3 planted decisions"
+   "cure": "ask the written rules first"
   },
   {
    "test": "test_a_response_is_not_a_ruling_2026-11-09.py::test_the_live_file_names_what_is_owed_more_often_than_not_naming_it",
    "reader_a": "SURROUNDINGS",
    "reader_b": "SURROUNDINGS",
    "why": "Live decisions naming what is owed are compared with half of all; the generator refused (exit 3) over new entries without authored detail, so collect() crashed first.",
-   "cure": "give it 3 planted decisions"
+   "cure": "ask the written rules first"
   },
   {
    "test": "test_a_response_is_not_a_ruling_2026-11-09.py::test_the_live_queue_now_carries_the_ruling_note",
    "reader_a": "SURROUNDINGS",
    "reader_b": "SURROUNDINGS",
    "why": "Ruled live rows are counted against ruling notes in the rendered file; the generator refused (exit 3) over new entries without authored detail, so collect() crashed first.",
-   "cure": "give it 3 planted decisions"
+   "cure": "ask the written rules first"
   },
   {
    "test": "test_a_ruling_after_the_file_is_not_a_divergence_2026-11-06.py::test_it_exits_zero_on_the_live_tree",
    "reader_a": "SURROUNDINGS",
    "reader_b": "AUTHOR_RULE",
    "why": "Live decision list against the spoken decisions file; in the seen error the report builder refused with exit 3, in 2 of 4 logs they really differed.",
-   "cure": "give it 3 planted decisions"
+   "cure": "ask the written rules first"
   },
   {
    "test": "test_a_ruling_after_the_file_is_not_a_divergence_2026-11-06.py::test_the_exemption_is_reported_rather_than_silent",
    "reader_a": "SURROUNDINGS",
    "reader_b": "AUTHOR_RULE",
    "why": "Needs the decision list derived by the report builder; both reds are that builder refusing with exit 3, so the exemption itself was never judged.",
-   "cure": "give it 3 planted decisions"
+   "cure": "ask the written rules first"
   },
   {
    "test": "test_a_settled_item_is_not_a_decision_2026-11-01.py::test_a_dependant_is_not_presented_as_a_decision",
    "reader_a": "SURROUNDINGS",
    "reader_b": "AUTHOR_RULE",
    "why": "Dependent entries against the rendered decision list; both reds are set-up errors, the report builder refusing over an unrelated entry before anything was compared.",
-   "cure": "give it 3 planted decisions"
+   "cure": "ask the written rules first"
   },
   {
    "test": "test_a_settled_item_is_not_a_decision_2026-11-01.py::test_a_ruling_older_than_its_questions_does_not_silence_them",
    "reader_a": "SURROUNDINGS",
    "reader_b": "AUTHOR_RULE",
    "why": "Entries whose questions are newer than a ruling against the rendered list; both reds are set-up errors from the report builder refusing over an unrelated entry.",
-   "cure": "give it 3 planted decisions"
+   "cure": "ask the written rules first"
   },
   {
    "test": "test_a_settled_item_is_not_a_decision_2026-11-01.py::test_an_entry_he_deferred_is_never_a_decision",
    "reader_a": "SURROUNDINGS",
    "reader_b": "AUTHOR_RULE",
    "why": "Deferred entries against the rendered decision list; both reds are set-up errors from the report builder refusing over an unrelated entry.",
-   "cure": "give it 3 planted decisions"
+   "cure": "ask the written rules first"
   },
   {
    "test": "test_a_settled_item_is_not_a_decision_2026-11-01.py::test_the_generator_and_the_producer_name_the_same_decisions",
    "reader_a": "AUTHOR_RULE",
    "reader_b": "AUTHOR_RULE",
    "why": "Decisions rendered from authored detail against those derived from entry text; cured by amending the entries' wording. 2 of 4 logs were builder refusals at set-up.",
-   "cure": "give it 3 planted decisions"
+   "cure": "ask the written rules first"
   },
   {
    "test": "test_a_spoken_deliverable_has_a_repository_twin_2026-11-22.py::test_every_delivered_spoken_file_has_a_markdown_twin",
@@ -176,14 +177,14 @@
    "reader_a": "SURROUNDINGS",
    "reader_b": "SURROUNDINGS",
    "why": "Live decision count is compared with 1 to 40; the generator refused (exit 3) over new entries without authored detail, so derived() crashed before any count.",
-   "cure": "give it 3 planted decisions"
+   "cure": "ask the written rules first"
   },
   {
    "test": "test_a_store_key_is_not_an_identifier_2026-11-07.py::test_the_producer_exits_zero_and_its_gate_holds",
    "reader_a": "SURROUNDINGS",
    "reader_b": "SURROUNDINGS",
    "why": "The producer's printed gate line (3 of 3 entry points refuse a store key) is expected; the producer died on the generator's refusal before printing it.",
-   "cure": "give it 3 planted decisions"
+   "cure": "ask the written rules first"
   },
   {
    "test": "test_a_ticket_identity_survives_a_reword_2026-10-17.py::test_every_non_canonical_record_is_a_redirect",
@@ -330,21 +331,21 @@
    "reader_a": "SURROUNDINGS",
    "reader_b": "AUTHOR_RULE",
    "why": "Setup error: the report generator exited 3 because a live entry lacked authored detail, so the recommendation sweep never ran.",
-   "cure": "give it 3 planted decisions"
+   "cure": "ask the written rules first"
   },
   {
    "test": "test_every_decision_names_a_standard_2026-11-06.py::test_every_live_decision_names_one_of_the_three_standards",
    "reader_a": "SURROUNDINGS",
    "reader_b": "AUTHOR_RULE",
    "why": "Setup error: the report generator exited 3 because a live entry lacked authored detail, so the standards sweep never ran.",
-   "cure": "give it 3 planted decisions"
+   "cure": "ask the written rules first"
   },
   {
    "test": "test_every_decision_names_a_standard_2026-11-06.py::test_the_producer_runs_and_reports_both_halves",
    "reader_a": "SURROUNDINGS",
    "reader_b": "SURROUNDINGS",
    "why": "The producer must exit 0, but the report generator it calls refused (exit 3) because another live entry lacked authored detail.",
-   "cure": "give it 3 planted decisions"
+   "cure": "ask the written rules first"
   },
   {
    "test": "test_every_decision_names_a_standard_2026-11-06.py::test_the_ratchet_is_not_vacuous",
@@ -407,112 +408,112 @@
    "reader_a": "SURROUNDINGS",
    "reader_b": "SURROUNDINGS",
    "why": "A planted flag line is checked for markdown characters; the generator refused (exit 3) over new entries without authored detail, so collect() crashed first.",
-   "cure": "give it 3 planted decisions"
+   "cure": "ask the written rules first"
   },
   {
    "test": "test_his_copy_carries_the_entrys_status_2026-11-21.py::test_both_surfaces_carry_a_forced_flag",
    "reader_a": "SURROUNDINGS",
    "reader_b": "SURROUNDINGS",
    "why": "1 planted flag must appear in both rendered copies; the generator refused (exit 3) over new entries without authored detail, so collect() crashed first.",
-   "cure": "give it 3 planted decisions"
+   "cure": "ask the written rules first"
   },
   {
    "test": "test_his_copy_carries_the_entrys_status_2026-11-21.py::test_entries_exist_that_are_open_and_already_built",
    "reader_a": "SURROUNDINGS",
    "reader_b": "SURROUNDINGS",
    "why": "Live entries that are open yet already built are counted; the generator refused (exit 3) over new entries without authored detail, so the shared fixture crashed first.",
-   "cure": "give it 3 planted decisions"
+   "cure": "ask the written rules first"
   },
   {
    "test": "test_his_copy_carries_the_entrys_status_2026-11-21.py::test_his_copy_carries_the_flag_in_plain_words",
    "reader_a": "SURROUNDINGS",
    "reader_b": "SURROUNDINGS",
    "why": "The rendered copy is searched for the flag wording; the generator refused (exit 3) over new entries without authored detail, so the shared fixture crashed first.",
-   "cure": "give it 3 planted decisions"
+   "cure": "ask the written rules first"
   },
   {
    "test": "test_his_copy_carries_the_entrys_status_2026-11-21.py::test_his_copy_flags_every_entry_whose_record_warrants_it",
    "reader_a": "SURROUNDINGS",
    "reader_b": "SURROUNDINGS",
    "why": "Flagged lines in the rendered copy are compared with entries warranting one; the generator refused (exit 3) over new entries without authored detail, so the fixture crashed first.",
-   "cure": "give it 3 planted decisions"
+   "cure": "ask the written rules first"
   },
   {
    "test": "test_his_copy_carries_the_entrys_status_2026-11-21.py::test_his_copy_is_still_the_index_and_not_the_full_render",
    "reader_a": "SURROUNDINGS",
    "reader_b": "SURROUNDINGS",
    "why": "The size of his copy is compared with the full render; the generator refused (exit 3) over new entries without authored detail, so the shared fixture crashed first.",
-   "cure": "give it 3 planted decisions"
+   "cure": "ask the written rules first"
   },
   {
    "test": "test_his_copy_carries_the_entrys_status_2026-11-21.py::test_his_copy_stays_free_of_markdown_decoration",
    "reader_a": "SURROUNDINGS",
    "reader_b": "SURROUNDINGS",
    "why": "Flag lines are checked for markdown characters; 2 of 3 reds were the generator's refusal crashing the fixture, the 3rd a bracket from entry B270's unfinished authored detail.",
-   "cure": "give it 3 planted decisions"
+   "cure": "ask the written rules first"
   },
   {
    "test": "test_his_copy_carries_the_entrys_status_2026-11-21.py::test_main_asks_for_the_index_for_his_desktop_copy",
    "reader_a": "SURROUNDINGS",
    "reader_b": "SURROUNDINGS",
    "why": "The render mode main() asks for is compared with index-only; the generator refused (exit 3) over new entries without authored detail, so main() crashed first.",
-   "cure": "give it 3 planted decisions"
+   "cure": "ask the written rules first"
   },
   {
    "test": "test_his_copy_carries_the_entrys_status_2026-11-21.py::test_the_dry_run_reports_his_copy_as_a_small_fraction",
    "reader_a": "SURROUNDINGS",
    "reader_b": "SURROUNDINGS",
    "why": "The printed size of his copy is compared with the full render; the generator refused (exit 3) over new entries without authored detail, so main() crashed first.",
-   "cure": "give it 3 planted decisions"
+   "cure": "ask the written rules first"
   },
   {
    "test": "test_his_copy_carries_the_entrys_status_2026-11-21.py::test_the_flag_costs_little_and_cuts_nothing",
    "reader_a": "SURROUNDINGS",
    "reader_b": "SURROUNDINGS",
    "why": "Characters added by flags are compared with a 2,000 limit; the generator refused (exit 3) over new entries without authored detail, so the shared fixture crashed first.",
-   "cure": "give it 3 planted decisions"
+   "cure": "ask the written rules first"
   },
   {
    "test": "test_his_copy_carries_the_entrys_status_2026-11-21.py::test_the_markdown_surface_carries_the_same_count",
    "reader_a": "SURROUNDINGS",
    "reader_b": "SURROUNDINGS",
    "why": "Flag count in the markdown copy is compared with entries warranting one; the generator refused (exit 3) over new entries without authored detail, so the fixture crashed first.",
-   "cure": "give it 3 planted decisions"
+   "cure": "ask the written rules first"
   },
   {
    "test": "test_his_copy_is_not_cut_to_fit_2026-11-11.py::test_every_row_is_present_in_his_copy",
    "reader_a": "SURROUNDINGS",
    "reader_b": "SURROUNDINGS",
    "why": "Every collected decision code is looked for in his copy; the generator refused (exit 3) over new entries without authored detail, so the shared fixture crashed first.",
-   "cure": "give it 3 planted decisions"
+   "cure": "ask the written rules first"
   },
   {
    "test": "test_his_copy_is_not_cut_to_fit_2026-11-11.py::test_the_file_does_not_contradict_its_own_header",
    "reader_a": "SURROUNDINGS",
    "reader_b": "SURROUNDINGS",
    "why": "The copy's no-cutting header is compared with its truncated lines; the generator refused (exit 3) over new entries without authored detail, so the shared fixture crashed first.",
-   "cure": "give it 3 planted decisions"
+   "cure": "ask the written rules first"
   },
   {
    "test": "test_his_copy_is_not_cut_to_fit_2026-11-11.py::test_the_full_render_keeps_the_cap",
    "reader_a": "SURROUNDINGS",
    "reader_b": "SURROUNDINGS",
    "why": "Lead lengths in the full render are compared with its 150-character cap; the generator refused (exit 3) over new entries without authored detail, so the shared fixture crashed first.",
-   "cure": "give it 3 planted decisions"
+   "cure": "ask the written rules first"
   },
   {
    "test": "test_his_copy_is_not_cut_to_fit_2026-11-11.py::test_the_index_only_render_truncates_nothing",
    "reader_a": "SURROUNDINGS",
    "reader_b": "SURROUNDINGS",
    "why": "The index copy is searched for truncated recommendations; the generator refused (exit 3) over new entries without authored detail, so the shared fixture crashed first.",
-   "cure": "give it 3 planted decisions"
+   "cure": "ask the written rules first"
   },
   {
    "test": "test_his_copy_is_not_cut_to_fit_2026-11-11.py::test_the_uncapped_index_stays_small",
    "reader_a": "SURROUNDINGS",
    "reader_b": "SURROUNDINGS",
    "why": "The uncapped index's size is compared with a limit; the generator refused (exit 3) over new entries without authored detail, so the shared fixture crashed first.",
-   "cure": "give it 3 planted decisions"
+   "cure": "ask the written rules first"
   },
   {
    "test": "test_his_words_are_read_from_both_records_2026-11-03.py::test_the_producer_that_was_wrong_now_answers_correctly",
@@ -813,91 +814,91 @@
    "reader_a": "SURROUNDINGS",
    "reader_b": "AUTHOR_RULE",
    "why": "Multiple claims must be disclosed in the rendered text; nothing was rendered, because the report builder refused with exit 3.",
-   "cure": "give it 3 planted decisions"
+   "cure": "ask the written rules first"
   },
   {
    "test": "test_the_decisions_file_is_generated_2026-11-07.py::test_each_carries_a_heading_and_options",
    "reader_a": "SURROUNDINGS",
    "reader_b": "AUTHOR_RULE",
    "why": "Each collected decision must carry a heading and options; none was collected, because the report builder refused with exit 3.",
-   "cure": "give it 3 planted decisions"
+   "cure": "ask the written rules first"
   },
   {
    "test": "test_the_decisions_file_is_generated_2026-11-07.py::test_each_recommendation_names_a_standard",
    "reader_a": "SURROUNDINGS",
    "reader_b": "AUTHOR_RULE",
    "why": "Each recommendation must name a standard; no decision was collected, because the report builder refused with exit 3.",
-   "cure": "give it 3 planted decisions"
+   "cure": "ask the written rules first"
   },
   {
    "test": "test_the_decisions_file_is_generated_2026-11-07.py::test_every_decision_has_a_recommendation_at_all",
    "reader_a": "SURROUNDINGS",
    "reader_b": "AUTHOR_RULE",
    "why": "Each live decision must mark a recommended option; 2 of 3 reds are the report builder refusing, 1 is entry B270 lacking the mark.",
-   "cure": "give it 3 planted decisions"
+   "cure": "ask the written rules first"
   },
   {
    "test": "test_the_decisions_file_is_generated_2026-11-07.py::test_every_index_line_names_its_recommended_option",
    "reader_a": "SURROUNDINGS",
    "reader_b": "AUTHOR_RULE",
    "why": "Each line of the rendered index must name the recommended option; nothing was rendered, because the report builder refused with exit 3.",
-   "cure": "give it 3 planted decisions"
+   "cure": "ask the written rules first"
   },
   {
    "test": "test_the_decisions_file_is_generated_2026-11-07.py::test_every_live_decision_is_rendered",
    "reader_a": "SURROUNDINGS",
    "reader_b": "AUTHOR_RULE",
    "why": "Live decisions against the rendered file; nothing was rendered, because the report builder refused with exit 3.",
-   "cure": "give it 3 planted decisions"
+   "cure": "ask the written rules first"
   },
   {
    "test": "test_the_decisions_file_is_generated_2026-11-07.py::test_no_file_path_survives",
    "reader_a": "SURROUNDINGS",
    "reader_b": "AUTHOR_RULE",
    "why": "The rendered spoken text must hold no file path; nothing was rendered, because the report builder refused with exit 3.",
-   "cure": "give it 3 planted decisions"
+   "cure": "ask the written rules first"
   },
   {
    "test": "test_the_decisions_file_is_generated_2026-11-07.py::test_no_heading_hashes",
    "reader_a": "SURROUNDINGS",
    "reader_b": "AUTHOR_RULE",
    "why": "The rendered spoken text must hold no heading marks; nothing was rendered, because the report builder refused with exit 3.",
-   "cure": "give it 3 planted decisions"
+   "cure": "ask the written rules first"
   },
   {
    "test": "test_the_decisions_file_is_generated_2026-11-07.py::test_the_index_is_complete_in_both_surfaces",
    "reader_a": "SURROUNDINGS",
    "reader_b": "AUTHOR_RULE",
    "why": "The rendered index against the live decisions, written and spoken; nothing was rendered, because the report builder refused with exit 3.",
-   "cure": "give it 3 planted decisions"
+   "cure": "ask the written rules first"
   },
   {
    "test": "test_the_decisions_file_is_generated_2026-11-07.py::test_the_lint_passes_on_the_spoken_text",
    "reader_a": "SURROUNDINGS",
    "reader_b": "AUTHOR_RULE",
    "why": "The rendered spoken text against the note rules; nothing was rendered, because the report builder refused with exit 3.",
-   "cure": "give it 3 planted decisions"
+   "cure": "ask the written rules first"
   },
   {
    "test": "test_the_decisions_file_is_generated_2026-11-07.py::test_the_lookup_actually_resolves",
    "reader_a": "SURROUNDINGS",
    "reader_b": "AUTHOR_RULE",
    "why": "Ticket ids looked up for each live decision; no decision could be collected, because the report builder refused with exit 3.",
-   "cure": "give it 3 planted decisions"
+   "cure": "ask the written rules first"
   },
   {
    "test": "test_the_decisions_file_is_generated_2026-11-07.py::test_the_markdown_carries_one_per_decision",
    "reader_a": "SURROUNDINGS",
    "reader_b": "AUTHOR_RULE",
    "why": "Ticket ids in the rendered markdown against the live decisions; nothing was rendered, because the report builder refused with exit 3.",
-   "cure": "give it 3 planted decisions"
+   "cure": "ask the written rules first"
   },
   {
    "test": "test_the_decisions_file_is_generated_2026-11-07.py::test_the_spoken_file_carries_NONE_until_he_rules_b104",
    "reader_a": "SURROUNDINGS",
    "reader_b": "AUTHOR_RULE",
    "why": "The rendered spoken text must hold no ticket ids; nothing was rendered, because the report builder refused with exit 3.",
-   "cure": "give it 3 planted decisions"
+   "cure": "ask the written rules first"
   },
   {
    "test": "test_the_depth_limit_terminates_the_work_2026-11-26.py::test_all_existing_markers_still_parse",
@@ -974,28 +975,28 @@
    "reader_a": "SURROUNDINGS",
    "reader_b": "AUTHOR_RULE",
    "why": "The short spoken copy must not hold the reference list; nothing was rendered, because the report builder refused with exit 3.",
-   "cure": "give it 3 planted decisions"
+   "cure": "ask the written rules first"
   },
   {
    "test": "test_the_reference_list_is_mechanised_2026-11-14.py::test_the_generated_report_actually_carries_the_list",
    "reader_a": "SURROUNDINGS",
    "reader_b": "AUTHOR_RULE",
    "why": "The rendered report must hold the reference list; nothing was rendered, because the report builder refused with exit 3.",
-   "cure": "give it 3 planted decisions"
+   "cure": "ask the written rules first"
   },
   {
    "test": "test_the_reference_list_is_mechanised_2026-11-14.py::test_the_generator_gives_each_audience_its_own_render",
    "reader_a": "SURROUNDINGS",
    "reader_b": "AUTHOR_RULE",
    "why": "The markdown and spoken renders must each hold their own form of the list; nothing was rendered, because the report builder refused with exit 3.",
-   "cure": "give it 3 planted decisions"
+   "cure": "ask the written rules first"
   },
   {
    "test": "test_the_reference_list_is_mechanised_2026-11-14.py::test_the_list_names_the_encodings_actually_read_in_the_report",
    "reader_a": "SURROUNDINGS",
    "reader_b": "AUTHOR_RULE",
    "why": "Encoding paths and digests from the producer against the rendered report; nothing was rendered, because the report builder refused with exit 3.",
-   "cure": "give it 3 planted decisions"
+   "cure": "ask the written rules first"
   },
   {
    "test": "test_the_reminder_measurement_holds_2026-11-14.py::test_the_scan_returns_timestamped_rows_in_both_arms",
@@ -1009,56 +1010,56 @@
    "reader_a": "SURROUNDINGS",
    "reader_b": "SURROUNDINGS",
    "why": "Setup error: collect() runs the report generator, which refused because a live entry lacked authored detail or a ticket; the banner was never judged.",
-   "cure": "give it 3 planted decisions"
+   "cure": "ask the written rules first"
   },
   {
    "test": "test_the_repeats_banner_is_computed_2026-11-09.py::test_no_foreign_identifier_is_named",
    "reader_a": "SURROUNDINGS",
    "reader_b": "SURROUNDINGS",
    "why": "Setup error: collect() runs the report generator, which refused because a live entry lacked authored detail or a ticket; the banner was never judged.",
-   "cure": "give it 3 planted decisions"
+   "cure": "ask the written rules first"
   },
   {
    "test": "test_the_repeats_banner_is_computed_2026-11-09.py::test_no_number_verb_disagreement_in_the_render",
    "reader_a": "SURROUNDINGS",
    "reader_b": "SURROUNDINGS",
    "why": "Setup error: collect() runs the report generator, which refused because a live entry lacked authored detail or a ticket; the banner was never judged.",
-   "cure": "give it 3 planted decisions"
+   "cure": "ask the written rules first"
   },
   {
    "test": "test_the_repeats_banner_is_computed_2026-11-09.py::test_one_entry_takes_a_singular_verb",
    "reader_a": "PINNED",
    "reader_b": "PINNED",
    "why": "The label for 1 entry is compared with typed text; the renderer was deliberately changed to decision numbers and the test re-pointed.",
-   "cure": "give it 3 planted decisions"
+   "cure": "a repair of its own"
   },
   {
    "test": "test_the_repeats_banner_is_computed_2026-11-09.py::test_the_named_entries_are_this_file_s_own",
    "reader_a": "SURROUNDINGS",
    "reader_b": "SURROUNDINGS",
    "why": "2 of 3 reds were setup errors from the refusing report generator; the other was typed wording outgrown by a deliberate renderer change.",
-   "cure": "give it 3 planted decisions"
+   "cure": "ask the written rules first"
   },
   {
    "test": "test_the_repeats_banner_is_computed_2026-11-09.py::test_the_rendered_bound_matches_the_computed_bound",
    "reader_a": "SURROUNDINGS",
    "reader_b": "SURROUNDINGS",
    "why": "Setup error: collect() runs the report generator, which refused because a live entry lacked authored detail or a ticket; the banner was never judged.",
-   "cure": "give it 3 planted decisions"
+   "cure": "ask the written rules first"
   },
   {
    "test": "test_the_repeats_banner_is_computed_2026-11-09.py::test_the_summary_is_computed_from_the_rows",
    "reader_a": "SURROUNDINGS",
    "reader_b": "SURROUNDINGS",
    "why": "Setup error: collect() runs the report generator, which refused because a live entry lacked authored detail or a ticket; the banner was never judged.",
-   "cure": "give it 3 planted decisions"
+   "cure": "ask the written rules first"
   },
   {
    "test": "test_the_repeats_banner_is_computed_2026-11-09.py::test_two_entries_take_a_plural_verb",
    "reader_a": "PINNED",
    "reader_b": "PINNED",
    "why": "The label for 2 entries is compared with typed text; the renderer was deliberately changed to decision numbers and the test re-pointed.",
-   "cure": "give it 3 planted decisions"
+   "cure": "a repair of its own"
   },
   {
    "test": "test_the_resume_brief_carries_content_2026-10-17.py::test_overflow_is_announced_and_the_identifiers_always_survive",
@@ -1135,28 +1136,28 @@
    "reader_a": "AUTHOR_RULE",
    "reader_b": "AUTHOR_RULE",
    "why": "Authored detail is compared with live decisions; new entries such as B205 had none, so the test's own precondition failed.",
-   "cure": "give it 3 planted decisions"
+   "cure": "ask the written rules first"
   },
   {
    "test": "test_the_two_decision_surfaces_cannot_diverge_2026-11-01.py::test_every_authored_heading_is_rendered_or_pinned",
    "reader_a": "SURROUNDINGS",
    "reader_b": "SURROUNDINGS",
    "why": "Authored decision codes are compared with rendered or pinned codes; the generator refused (exit 3) over new entries without authored detail, so derived() crashed first.",
-   "cure": "give it 3 planted decisions"
+   "cure": "ask the written rules first"
   },
   {
    "test": "test_the_two_decision_surfaces_cannot_diverge_2026-11-01.py::test_every_live_decision_carries_a_join",
    "reader_a": "AUTHOR_RULE",
    "reader_b": "SURROUNDINGS",
    "why": "Every live decision must carry an authored heading; new entries had none, and the generator refused (exit 3) for that same reason.",
-   "cure": "give it 3 planted decisions"
+   "cure": "ask the written rules first"
   },
   {
    "test": "test_the_two_decision_surfaces_cannot_diverge_2026-11-01.py::test_the_check_is_not_vacuous",
    "reader_a": "SURROUNDINGS",
    "reader_b": "SURROUNDINGS",
    "why": "Authored and derived sets are checked for being empty or disjoint; the generator refused (exit 3) over new entries without authored detail, so derived() crashed first.",
-   "cure": "give it 3 planted decisions"
+   "cure": "ask the written rules first"
   },
   {
    "test": "test_the_two_decision_surfaces_cannot_diverge_2026-11-01.py::test_the_checker_passes_on_the_committed_state",
@@ -1170,7 +1171,7 @@
    "reader_a": "SURROUNDINGS",
    "reader_b": "SURROUNDINGS",
    "why": "Pinned unrendered codes are compared with rendered ones; the generator refused (exit 3) over new entries without authored detail, so derived() crashed first.",
-   "cure": "give it 3 planted decisions"
+   "cure": "ask the written rules first"
   },
   {
    "test": "test_the_unadopted_designs_are_triaged_2026-11-02.py::test_the_count_matches_the_committed_store_producer",

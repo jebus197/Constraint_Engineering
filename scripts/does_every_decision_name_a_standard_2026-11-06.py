@@ -66,8 +66,11 @@ def _iv(k: int, n: int):
 
 
 def _show(label, k, n):
+    if not n:
+        print(f"  {label}: 0 of 0: he owes none, so there is no rate to give")
+        return k, n
     (wl, wh), (cl, ch), dis = _iv(k, n)
-    print(f"  {label}: {k} of {n} = {k / n:.6f}" if n else f"  {label}: 0 of 0")
+    print(f"  {label}: {k} of {n} = {k / n:.6f}")
     print(f"      Wilson 95% [{wl:.6f}, {wh:.6f}]  "
           f"Clopper-Pearson 95% [{cl:.6f}, {ch:.6f}]")
     print(f"      2-route disagreement {dis:.3e}")
@@ -75,14 +78,18 @@ def _show(label, k, n):
     return k, n
 
 
-def main() -> int:
+def queue() -> list[str]:
+    """The decisions he owes. It raises when the report refuses, so [] means none."""
     spec = importlib.util.spec_from_file_location("sf_r33", SURFACES)
     sf = importlib.util.module_from_spec(spec)
     sys.modules["sf_r33"] = sf
     spec.loader.exec_module(sf)
+    return [i for i, _h in sf.derived()]
 
+
+def main() -> int:
     detail = json.loads(DETAIL.read_text(encoding="utf-8"))
-    live = [i for i, _h in sf.derived()]
+    live = queue()
     print(f"live decisions awaiting him: {len(live)}")
 
     def blob(ident):
@@ -102,8 +109,13 @@ def main() -> int:
     gaps_std = sorted(set(live) - set(std))
     print(f"\n  no recommendation ({len(gaps_rec)}): {', '.join(gaps_rec) or 'none'}")
     print(f"  no standard named ({len(gaps_std)}): {', '.join(gaps_std) or 'none'}")
-    print("\nANTI-VACUITY: the counts above are meaningless on an empty queue.")
-    assert len(live) >= 5, f"only {len(live)} live decisions; the rates say little"
+    #: ★ NO FLOOR, 2026-12-23. It stood at 5 and then at 1, so this raised once he had
+    #: answered everything. Its test drives it on queues of a known size instead.
+    if 0 < len(live) < 5:
+        print(f"\n  ★ SMALL QUEUE: {len(live)} live decision(s). Both rates above "
+              f"are over {len(live)} item(s); read the intervals, not the point "
+              f"estimates. The queue shrinks as he rules, so this is progress "
+              f"rather than a fault.")
     return 0
 
 

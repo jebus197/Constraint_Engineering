@@ -36,7 +36,9 @@ misses in an earlier harness here were the probe rather than the subject.
 from __future__ import annotations
 
 import hashlib
+import json
 import pathlib
+import re
 import subprocess
 import sys
 
@@ -110,6 +112,51 @@ class TestEveryProducerRuns:
             f"{name} ran but its headline is gone, so it no longer produces "
             f"the result it is cited for.\nwanted: {anchor!r}\n"
             f"--- stdout tail ---\n{r.stdout[-1500:]}")
+
+
+#: The measuring scripts of 11 to 15 December: (name, exit code, words from its own output).
+#: Exit 1 is how a script reports that a claim it tested was refuted.
+DECEMBER = [
+    ("a_path_can_exist_and_be_invisible_2026-12-11.py", 0, "briefs naming a path that EXISTS but a sandbox CANNOT SEE"),
+    ("are_the_suite_failures_a_recurring_population_2026-12-14.py", 0, "ARE THE SUITE'S FAILURES A RECURRING POPULATION?"),
+    ("has_a_guard_ever_caught_anything_2026-12-15.py", 0, "HAS A GUARD EVER CAUGHT ANYTHING?"),
+    ("site_b_count_reconciled_2026-12-13.py", 0, "ALL IDENTITIES HOLD"),
+    ("the_negation_list_refuses_a_well_formed_brief_2026-12-12.py", 0, "current negation alternatives"),
+    ("what_the_jetsam_reports_say_about_the_freeze_2026-12-15.py", 0, "ceiling the suite runner enforces on its own chunks"),
+    ("what_the_unjudgeable_guards_cost_2026-12-15.py", 0, "WHAT THE UNJUDGEABLE GUARDS COST"),
+    ("which_predicate_counts_what_site_b_releases_2026-12-13.py", 1, "FALSIFIED lines printed: 3"),
+]
+#: These 4 compared forms of the budget hook that its repair of 14 December replaced. Their
+#: figures belong to that hook, so on today's they must stop, not print.
+OF_AN_OLDER_HOOK = [
+    "the_negation_alone_is_scoped_and_the_verb_is_not_2026-12-14.py",
+    "the_negation_and_the_verb_reach_only_their_own_sentence_2026-12-13.py",
+    "the_negation_scope_fix_measured_both_ways_2026-12-13.py",
+    "the_scope_rules_measured_on_the_widened_hook_2026-12-14.py",
+]
+
+
+class TestTheMeasurementsOfDecember:
+    @pytest.mark.parametrize("name,code,words", DECEMBER, ids=[p[0] for p in DECEMBER])
+    def test_it_still_produces_what_it_is_cited_for(self, name, code, words):
+        r = _run(name, [])
+        assert (r.returncode, words in r.stdout) == (code, True), (r.stdout + r.stderr)[-1500:]
+
+    @pytest.mark.parametrize("name", OF_AN_OLDER_HOOK)
+    def test_a_measurement_of_a_replaced_hook_prints_no_figure(self, name):
+        r = _run(name, [])
+        assert r.returncode == 1 and len(r.stdout.splitlines()) <= 1, r.stdout[-1500:]
+
+    def test_the_search_for_unstable_guards_finds_them(self):
+        """The whole script runs tests on the live tree; its 2 reading halves are run here."""
+        import importlib.util
+        path = SCRIPTS / "does_this_guards_verdict_depend_on_the_committed_tree_2026-12-11.py"
+        spec = importlib.util.spec_from_file_location("_unstable_guards", path)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        board = mod.board_files()
+        found = {p.name for p in mod.candidates(board)}
+        assert 20 <= len(found) < len(board), sorted(found)[:5]
 
 
 class TestTheSetIsNotVacuous:
@@ -211,9 +258,11 @@ class TestTheB20DryRunArmConfigIsLaunchable:
             "the launch command carries --act, which enables the actuator to "
             "resume unattended. That is the founder's release, not this "
             "config's, and the dry-run arm is defined by its absence.")
-        assert "run_simulated_resumable" in cmd, (
-            "the launch command must go through the SIMULATED wrapper, or the "
-            "run dispatches for real and bills money")
+        shell, script = cmd.split()
+        assert shell == "bash" and (REPO / script).is_file(), cmd
+        assert "run_simulated_experiment_sandboxed.sh" in (REPO / script).read_text(), (
+            "the recorded start command must go through the sandbox copy, or the seats "
+            "work in the live repository")
 
     def test_the_domain_cut_is_not_quietly_enforced(self):
         """`domain_cut_enforced` defaults OFF by the 2026-11-26 decision, which
@@ -231,3 +280,106 @@ class TestTheB20DryRunArmConfigIsLaunchable:
         d = self._cfg()
         assert 0 < d["max_rounds"] <= 8, d["max_rounds"]
         assert 0 < d["wall_clock_cap_s"] <= 3600, d["wall_clock_cap_s"]
+
+
+class TestTheBreakRunner:
+    """`scripts/break_it_on_purpose_2026-12-23.py`, on a small project built here.
+
+    Its live list of breaks is deliberately NOT asserted: a line of code that moves would
+    turn this red with nothing wrong, which is the failure he asked us to stop building.
+    """
+
+    @pytest.fixture
+    def small(self, tmp_path):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location(
+            "_breaks", SCRIPTS / "break_it_on_purpose_2026-12-23.py")
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        (tmp_path / "sums.py").write_text("def add(a, b):\n    return a + b  # total\n")
+        (tmp_path / "test_sums.py").write_text(
+            "import pytest\nfrom sums import add\n\n\n"
+            "@pytest.mark.parametrize('total', [5], ids=['2 and 3'])\n"
+            "def test_it_adds(total):\n    assert add(2, 3) == total\n")
+        return mod, tmp_path
+
+    def test_it_tells_a_caught_break_from_a_missed_one_and_restores(self, small):
+        mod, root = small
+        before = (root / "sums.py").read_bytes()
+        group = {"tests": ["test_sums.py"], "cases": [
+            ["sums.py", "subtracts", "a + b", "a - b", "test_it_adds[2 and 3]"],
+            ["sums.py", "only a comment", "# total", "# sum", "test_it_adds"],
+            ["sums.py", "red, but not the test named", "a + b", "a * b", "test_of_something_else"]]}
+        assert mod.run_group(group, root) == (1, 3)
+        assert (root / "sums.py").read_bytes() == before
+
+    def test_tests_that_were_already_red_prove_nothing(self, small):
+        mod, root = small
+        (root / "sums.py").write_text("def add(a, b):\n    return 0\n")
+        with pytest.raises(RuntimeError, match="not green before"):
+            mod.run_group({"tests": ["test_sums.py"], "cases": []}, root)
+
+    def test_a_text_that_moved_is_named(self, small):
+        mod, root = small
+        cases = [["sums.py", "gone", "a - b", "", "x"], ["none.py", "no file", "a", "", "x"],
+                 ["sums.py", "still there", "a + b", "", "x"]]
+        lost = mod.lost_anchors({"g": {"cases": cases}}, root)
+        assert [x.split(": ")[1] for x in lost] == ["gone", "no file"]
+
+
+class TestATimeAloneIsNoChange:
+    NAME = "render_the_task_list_as_one_line_each_2026-11-26.py"
+
+    def test_his_short_list_keeps_its_time_until_an_entry_changes(self, tmp_path):
+        def written() -> str:
+            r = _run(self.NAME, ["--out-dir", str(tmp_path)])
+            assert r.returncode == 0, (r.stdout + r.stderr)[-1500:]
+            return (tmp_path / DERIVED.name).read_text(encoding="utf-8")
+
+        times = re.findall(r"^\d\d \w+ \d{4}, \d\d:\d\d .+$", first := written(), re.M)
+        assert len(times) == 2
+        old = first.replace(times[0], "01 May 2026, 09:00 BST.")
+        (tmp_path / DERIVED.name).write_text(old, encoding="utf-8")
+        assert written() == old
+        (tmp_path / DERIVED.name).write_text(old.replace(" OPEN ", " DONE ", 1), encoding="utf-8")
+        assert "01 May 2026" not in (now := written()) and " OPEN " in now
+
+
+class TestTheCausesOfTheFailures:
+    """`scripts/why_the_tests_keep_failing_2026-12-23.py`, on 8 made-up failures.
+
+    Its real list is NOT asserted: the next failure on record would turn this red.
+    """
+
+    @pytest.fixture
+    def causes(self, tmp_path, monkeypatch):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location(
+            "_causes", SCRIPTS / "why_the_tests_keep_failing_2026-12-23.py")
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        rows = [("STALE", "STALE", "remake")] * 5 + [("LIVE", "LIVE", "plant")] * 2
+        rows += [("STALE", "LIVE", "plant")]
+        data = tmp_path / "failures.json"
+        data.write_text(json.dumps({
+            "causes": {"STALE": "a stale file", "LIVE": "a live value"},
+            "rows": [dict(zip(("reader_a", "reader_b", "cure"), r)) for r in rows]}))
+        monkeypatch.setattr(mod, "DATA", data)
+        monkeypatch.setattr(sys, "argv", ["causes"])
+        return mod
+
+    def test_it_counts_the_causes_and_the_repairs(self, causes, capsys):
+        """The readers agree on 7 of 8; 36 of 64 by chance: (0.875 - 0.5625) / 0.4375."""
+        assert causes.main() == 0
+        said = " ".join(capsys.readouterr().out.split())
+        for part in ("8 tests on record as failing; the 2 readers name the same cause for 7, "
+                     "kappa 0.714286",
+                     "5 a stale file 2 a live value 1 they differ",
+                     "5 0.625000 Wilson [0.305742, 0.863156] "
+                     "Clopper-Pearson [0.244863, 0.914767] remake", "3 0.375000"):
+            assert part in said, said
+
+    def test_2_routes_that_disagree_stop_it(self, causes, monkeypatch):
+        monkeypatch.setattr(causes, "Z", 1.0)
+        with pytest.raises(AssertionError):
+            causes.main()

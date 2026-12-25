@@ -1,0 +1,1987 @@
+{
+  "model": "fable",
+  "elapsed_s": 2591.1,
+  "tool_calls": 394,
+  "calls": [
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"date -u +%FT%TZ && ls | head -50 && ls -la experimental_notes/evidence/changed_since_your_last_answers_2026-12-24.diff && wc -l experimental_notes/evidence/changed_since_your_last_answers_2026-12-24.diff\", \"description\": \"Orient in the sandbox and size the diff\"}",
+      "t_offset_s": 4.286
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n '^diff --git\\\\|^+++ ' experimental_notes/evidence/changed_since_your_last_answers_2026-12-24.diff | head -120\", \"description\": \"List the files in the diff\"}",
+      "t_offset_s": 5.633
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_kjh23dw0/repo/experimental_notes/evidence/changed_since_your_last_answers_2026-12-24.diff\", \"limit\": 380}",
+      "t_offset_s": 8.177
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_kjh23dw0/repo/experimental_notes/evidence/changed_since_your_last_answers_2026-12-24.diff\", \"offset\": 380, \"limit\": 740}",
+      "t_offset_s": 12.468
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_kjh23dw0/repo/experimental_notes/evidence/changed_since_your_last_answers_2026-12-24.diff\", \"offset\": 1117, \"limit\": 300}",
+      "t_offset_s": 15.033
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_kjh23dw0/repo/experimental_notes/evidence/changed_since_your_last_answers_2026-12-24.diff\", \"offset\": 1749, \"limit\": 437}",
+      "t_offset_s": 16.808
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"ls -d .git 2>&1 | head -2; ls bench/logs 2>/dev/null | wc -l; ls bench/logs 2>/dev/null | head -5; ls bench/logs_quarantine 2>/dev/null | wc -l; ls experimental_notes/evidence/archive_counts_2026-12-24/ ; ls experimental_notes/seat_evidence/ | tail -5; ls experimental_notes/evidence/ | tail -20; python3 --version; sysctl -n hw.memsize; vm_stat | head -6\", \"description\": \"Check what th",
+      "t_offset_s": 34.292
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && mkdir -p $E/old_reader/bench && shasum -a 256 bench/runner_core.py bench/tools/cy_actuator_2026-11-03.py bench/reference_runner_v3.py bench/bugzilla_loop.py scripts/replay_accounting.py | cut -c1-16,65- && sed -n '192,378p' experimental_notes/evidence/changed_since_your_last_answers_2026-12-24.diff > $E/old_",
+      "t_offset_s": 66.484
+    },
+    {
+      "name": "Agent",
+      "input_preview": "{\"description\": \"Fork A: reader of findings\", \"subagent_type\": \"fork\", \"prompt\": \"You are FORK A of seat `fable`. Do QUESTION A of the brief (the reader of findings, `bench/runner_core.py:parse_findings`) and nothing else. Execute directly; do not delegate.\\n\\nHARD DEADLINE: your report file must be complete by 21:24Z (check `date -u`). Write it progressively: create it within your first 10 minute",
+      "t_offset_s": 94.342
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"date -u +%FT%TZ && E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && ls $E $E/old_reader $E/old_reader/bench && sed -n 1,80p bench/runner_core.py | grep -n 'import\\\\|sys.path' && ls bench/logs/*/r[0-9]*_*.json 2>/dev/null | wc -l\", \"description\": \"Check time, evidence folder and how the reader imports its siblings\"}",
+      "t_offset_s": 100.643
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n '^def _log\\\\|^REPO_ROOT\\\\|^def parse_findings\\\\|^def _strip_redundant_vendor_prefix\\\\|^def _compose_finding_id\\\\|^def _sanitize_fstring_id\\\\|^_VALID_FID_STRUCTURE\\\\|^def _parse_findings_core\\\\|^def _apply_field_envelopes\\\\|^def _json_or_labelled\\\\|^def _say_dropped' bench/runner_core.py && sed -n '/^def _log/,/^$/p' bench/runner_core.py | head -20\", \"description\": \"Locate the ",
+      "t_offset_s": 116.071
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n '_log\\\\b' bench/runner_core.py | head -8 && sed -n 200,300p bench/runner_core.py\", \"description\": \"Read the log import and the vendor-prefix strip\"}",
+      "t_offset_s": 118.787
+    },
+    {
+      "name": "Agent",
+      "input_preview": "{\"description\": \"Fork B: seal and close\", \"subagent_type\": \"fork\", \"prompt\": \"You are FORK B of seat `fable`. Do QUESTION B (the seal, `_floats_to_strings` in bench/reference_runner_v3.py) and the PLAYED part of QUESTION C (every end of a run, 4 records side by side) and nothing else. Execute directly; do not delegate. I (the parent) am attacking the actuator's HOLD and the compile() veto myself w",
+      "t_offset_s": 126.512
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"date -u +%FT%TZ && E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && mkdir -p $E && printf '# FORK B report (seat fable): Question B (the seal) and the played part of Question C\\\\n\\\\nStarted %s. Appended as work proceeds.\\\\n\\\\n' \\\"$(date -u +%FT%TZ)\\\" > $E/fork_B_report.md && grep -n \\\"^def played\\\\|^def _differs\\\\|^PLAYS\\\\|^def ends\\\\|def play(\\\\|def ends(",
+      "t_offset_s": 132.363
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_kjh23dw0/repo/bench/tests/test_a_simulated_run_can_be_resumed_2026-11-08.py\", \"offset\": 805, \"limit\": 215}",
+      "t_offset_s": 135.235
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=$PWD/experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && cd $E/old_reader/bench && for f in \\\"$OLDPWD\\\"/bench/*; do b=$(basename \\\"$f\\\"); case \\\"$b\\\" in runner_core.py|logs|logs_quarantine|__pycache__|.pytest_cache|results) ;; *) [ -e \\\"$b\\\" ] || ln -s \\\"$f\\\" \\\"$b\\\";; esac; done; ls | wc -l; ls -la runner_core.py | cut -c1-60; cd \\\"$OLDPWD\\\" && cat > $E/qa_re",
+      "t_offset_s": 136.507
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"def read_outcome\\\\|def write_pulse\\\\|def _pulse\\\\|\\\\\\\"verdict\\\\\\\"\\\\|'verdict'\\\\|\\\\\\\"ended\\\\\\\"\\\\|completion_signal\\\\|def main\\\\|NO_SIGNAL\\\\|\\\\\\\"detail\\\\\\\"\\\" scripts/cy_watchdog_2026-10-02.py | head -60\", \"description\": \"Find the watchdog's outcome reader and the pulse fields\"}",
+      "t_offset_s": 138.784
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_kjh23dw0/repo/scripts/cy_watchdog_2026-10-02.py\", \"offset\": 412, \"limit\": 140}",
+      "t_offset_s": 141.852
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_kjh23dw0/repo/scripts/cy_watchdog_2026-10-02.py\", \"offset\": 706, \"limit\": 60}",
+      "t_offset_s": 144.521
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_kjh23dw0/repo/bench/tools/cy_actuator_2026-11-03.py\", \"offset\": 170, \"limit\": 130}",
+      "t_offset_s": 146.306
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"completion_signal\\\" bench/reference_runner_v3.py | head -30 && grep -n \\\"def _write_completion_signal\\\\|def write_completion_signal\\\" -A60 bench/reference_runner_v3.py | head -120\", \"description\": \"Find where the runner writes the end signal\"}",
+      "t_offset_s": 157.444
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -rn \\\"def signal_complete\\\" -A60 bench/*.py | head -110; grep -n \\\"signal_complete(\\\" bench/reference_runner_v3.py | head\", \"description\": \"Read signal_complete and its call sites\"}",
+      "t_offset_s": 160.714
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_kjh23dw0/repo/bench/reference_runner_v3.py\", \"offset\": 23040, \"limit\": 230}",
+      "t_offset_s": 164.212
+    },
+    {
+      "name": "Agent",
+      "input_preview": "{\"description\": \"Fork C: replay and settings\", \"subagent_type\": \"fork\", \"prompt\": \"You are FORK C of seat `fable`. Do QUESTION D (old runs replayed with the file they reviewed: scripts/replay_accounting.py `reviewed_symbols`/`symbols_on`, scripts/similarity_operating_characteristic.py `MEASURED_ON`, bench/tests/test_combined_identity_rule.py) and QUESTION E (the 2 settings files) and nothing else.",
+      "t_offset_s": 173.087
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"date -u +%T && sed -n 150,330p bench/tools/cy_actuator_2026-11-03.py\", \"description\": \"Read the actuator's classify function and what follows it\"}",
+      "t_offset_s": 176.864
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"date -u +%FT%TZ && E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && mkdir -p $E && printf '# FORK C REPORT (seat fable) -- Questions D and E\\\\n\\\\nStarted %s. Appended as I go.\\\\n\\\\n' \\\"$(date -u +%FT%TZ)\\\" > $E/fork_C_report.md && which git && git --version && grep -n \\\"def target_symbols\\\" -A 40 bench/convergence_location.py | head -80\", \"description\": \"S",
+      "t_offset_s": 178.547
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 330,420p bench/tools/cy_actuator_2026-11-03.py && grep -n \\\"def read_outcome\\\" -A 75 scripts/cy_watchdog_2026-10-02.py | head -150\", \"description\": \"Read the rest of the actuator and the watchdog's read_outcome\"}",
+      "t_offset_s": 180.716
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"sweep_trigger\\\\|_post_convergence_sweep(\\\\|ImmuneMemory.load\\\\|immune_memory_path\\\\|report_path.exists\\\\|already.*report\\\\|_write_report_json(\\\" bench/reference_runner_v3.py | sed -n '1,60p'\", \"description\": \"Locate the sweep trigger, memory load and report write sites in the runner\"}",
+      "t_offset_s": 181.215
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 1,140p scripts/replay_accounting.py\", \"description\": \"Read replay_accounting.py first part\"}",
+      "t_offset_s": 183.046
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_kjh23dw0/repo/bench/reference_runner_v3.py\", \"offset\": 23440, \"limit\": 100}",
+      "t_offset_s": 183.725
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 140,330p scripts/replay_accounting.py\", \"description\": \"Read replay_accounting.py verify, deltas and main\"}",
+      "t_offset_s": 185.428
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 -B scripts/replay_accounting.py --verify; echo \\\"exit=$?\\\"; ls bench/logs | grep -E \\\"^exp4[2-9]\\\" | head -20\", \"description\": \"Run the replay exit test in this copy without git history\"}",
+      "t_offset_s": 189.611
+    },
+    {
+      "name": "Grep",
+      "input_preview": "{\"pattern\": \"actuator_decisions|final.*HOLD|decision.*==.*\\\"(HOLD|DONE)\\\"|\\\\[\\\"decision\\\"\\\\]\", \"glob\": \"*.{py,sh}\", \"output_mode\": \"content\", \"head_limit\": 80}",
+      "t_offset_s": 191.078
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -rn \\\"actuator_decisions\\\\|cy_actuator\\\" --include=*.py --include=*.sh --include=*.json scripts hooks bench/*.py bench/tools bench/b20_configs 2>/dev/null | grep -v \\\"^bench/tools/cy_actuator\\\" | cut -c1-220 | head -40; echo ---; grep -rln \\\"actuator_decisions\\\\|cy_actuator\\\" bench/tests | head -20\", \"description\": \"Find the programs that read the actuator's decision rows\"}",
+      "t_offset_s": 195.369
+    },
+    {
+      "name": "Grep",
+      "input_preview": "{\"pattern\": \"replay_accounting|reviewed_symbols|symbols_on\\\\b|similarity_operating_characteristic|target_symbols\\\\(\", \"path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_kjh23dw0/repo\", \"glob\": \"*.py\", \"output_mode\": \"content\", \"head_limit\": 120}",
+      "t_offset_s": 197.404
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -rn \\\"actuator_decisions\\\\|cy_actuator\\\" --include='*.py' --include='*.sh' --include='*.json' scripts hooks bench/tools bench/b20_configs 2>/dev/null | grep -v \\\"^bench/tools/cy_actuator\\\" | cut -c1-230 | head -40; ls bench/*.py | xargs grep -ln \\\"actuator_decisions\\\\|cy_actuator\\\" 2>/dev/null\", \"description\": \"Find the programs that read the actuator's decision rows (quoted glob",
+      "t_offset_s": 199.216
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -rn --include='*.py' -E \\\"replay_accounting|reviewed_symbols|symbols_on\\\\b|similarity_operating_characteristic|target_symbols\\\\(\\\" bench/tests scripts hooks bench/*.py bench/dm bench/tools 2>/dev/null | grep -v \\\"^bench/logs\\\" | cut -c1-230\", \"description\": \"Find callers of the replay and symbol readers outside the archive\"}",
+      "t_offset_s": 200.212
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"wc -l scripts/score_the_dry_run_arm_2026-11-22.py && grep -n \\\"HOLD\\\\|DONE\\\\|RESUME\\\\|decision\\\\|def \\\\|NOT TESTABLE\\\\|PASS\\\\|FAIL\\\" scripts/score_the_dry_run_arm_2026-11-22.py | cut -c1-200 | head -120\", \"description\": \"Read how the dry-run arm scorer uses the actuator's decisions\"}",
+      "t_offset_s": 204.835
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 56,135p bench/tests/test_combined_identity_rule.py\", \"description\": \"Read the archive table and helpers of test_combined_identity_rule\"}",
+      "t_offset_s": 206.301
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 135,262p bench/tests/test_combined_identity_rule.py\", \"description\": \"Read the archive replay tests of test_combined_identity_rule\"}",
+      "t_offset_s": 208.498
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 40,126p scripts/score_the_dry_run_arm_2026-11-22.py; sed -n 240,275p scripts/score_the_orchestrator_arm_2026-11-03.py\", \"description\": \"Read the scorer's predictions P1 to P3 and the older scorer's use of decisions\"}",
+      "t_offset_s": 209.234
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"_symbols_for(\\\\|def test_\\\\|parametrize\\\\|pytest.skip\\\\|^class \\\" bench/tests/test_combined_identity_rule.py | sed -n 1,140p\", \"description\": \"Map tests and symbol-reader uses in test_combined_identity_rule\"}",
+      "t_offset_s": 217.36
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"read_outcome(\\\\|write_pulse(\\\\|ended=\\\\|outcome_dir\\\\|return 3\\\\|return 0\\\\|return 2\\\\|return 1\\\" scripts/cy_watchdog_2026-10-02.py | sed -n '1,60p'; grep -n \\\"partial_report\\\\s*=\\\" bench/reference_runner_v3.py | head; grep -n \\\"post_convergence_sweep_rounds\\\" bench/reference_runner_v3.py | head -5\", \"description\": \"See how the watchdog's main builds the end pulse; find the ",
+      "t_offset_s": 229.738
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_kjh23dw0/repo/scripts/cy_watchdog_2026-10-02.py\", \"offset\": 893, \"limit\": 62}",
+      "t_offset_s": 232.275
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 150,300p bench/tools/run_simulated_experiment_sandboxed.sh\", \"description\": \"Read the sandboxed run script around the actuator call\"}",
+      "t_offset_s": 240.867
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"OUTCOME_[A-Z_]* *=\\\\|def write_pulse\\\\|def _pulse\\\\|\\\\\\\"ended\\\\\\\"\\\\|'ended'\\\\|\\\\\\\"verdict\\\\\\\"\\\\|\\\\\\\"detail\\\\\\\"\\\\|cy_pulse\\\\|outcome_dir\\\\|def watch\\\\|def main\\\\|read_outcome(\\\" scripts/cy_watchdog_2026-10-02.py | cut -c1-190\", \"description\": \"Locate where the watchdog writes ended and verdict into the pulse\"}",
+      "t_offset_s": 245.784
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 712,760p scripts/cy_watchdog_2026-10-02.py && sed -n 876,975p scripts/cy_watchdog_2026-10-02.py\", \"description\": \"Read the watchdog's pulse writer and the end of its main loop\"}",
+      "t_offset_s": 248.826
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=$PWD/experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && python3 -B $E/qa_read_the_archive_both_ways.py $PWD $E/qa_archive_new.json > $E/qa_archive_new.out 2>&1; cat $E/qa_archive_new.out\", \"description\": \"Read the whole archive with the reader that stands in the project now\", \"timeout\": 600000, \"run_in_background\": true}",
+      "t_offset_s": 248.957
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_kjh23dw0/repo/bench/runner_core.py\", \"offset\": 646, \"limit\": 130}",
+      "t_offset_s": 251.683
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_kjh23dw0/repo/bench/runner_core.py\", \"offset\": 908, \"limit\": 215}",
+      "t_offset_s": 256.953
+    },
+    {
+      "name": "Write",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_kjh23dw0/repo/experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable/qc_play_every_end.py\", \"content\": \"\\\"\\\"\\\"Question C, played: every end of a run, and the 4 records each end leaves, side by side.\\n\\nusage: python3 -B qc_play_every_end.py <REPO> <SCRATCH> [chain ...]\\n\\nNo pytest. The text `PLAY",
+      "t_offset_s": 272.55
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -rln \\\"cy_watchdog_2026-10-02\\\" scripts bench/tools hooks 2>/dev/null | head -20; ls scripts | grep -i \\\"b20\\\\|start_\\\\|launch\\\" | head -20\", \"description\": \"Find the B20 start scripts and what starts the watchdog\"}",
+      "t_offset_s": 272.729
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"ls scripts/__init__.py bench/__init__.py bench/tests/__init__.py 2>&1 | head; (cd /tmp && python3 -c \\\"\\nimport importlib.util\\ns = importlib.util.find_spec('scripts')\\nprint('scripts found from a neutral cwd:', s)\\\"); grep -rln --include='*.py' -E \\\"^from scripts\\\\.|^import scripts\\\\.|^    from scripts\\\\.\\\" bench/tests | wc -l; grep -rn --include='*.py' -lE \\\"dm/_memory\\\\.py|dm\\\\._me",
+      "t_offset_s": 273.754
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"wc -l scripts/launch_the_orchestrator_run_v2_2026-11-24.sh && grep -n \\\"cy_watchdog\\\\|WATCH\\\\|pulse\\\\|outcome-dir\\\\|max-hours\\\\|CDSFL_RUN_FOLDER\\\\|FOLDER=\\\\|sandboxed\\\\|wait \\\\|kill \\\\|RC=\\\\|exit \\\" scripts/launch_the_orchestrator_run_v2_2026-11-24.sh | cut -c1-210 | head -70\", \"description\": \"Read how the launcher wires the watchdog, the run folder and the pulse (read only)\"}",
+      "t_offset_s": 276.836
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 168,205p scripts/launch_the_orchestrator_run_v2_2026-11-24.sh; grep -n \\\"def probe\\\" -A 6 scripts/cy_watchdog_2026-10-02.py | head -12; grep -n \\\"ended = \\\\|ended=True\\\\|return .*ended\\\" scripts/cy_watchdog_2026-10-02.py | head -20\", \"description\": \"Read the launcher's watchdog arming lines and where probe decides the run ended\"}",
+      "t_offset_s": 280.239
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"find . -path ./bench/logs -prune -o \\\\( -name \\\"scripts\\\" -o -name \\\"scripts.py\\\" \\\\) -print 2>/dev/null | grep -v \\\"^./bench/logs\\\" | head -20; python3 - <<'EOF'\\nimport sys, pathlib, importlib.util\\nREPO = pathlib.Path('.').resolve()\\n# as under the board: bench/tests first, then REPO, REPO/scripts, REPO/bench, hooks\\nfor extra in (REPO/'bench'/'tests', REPO/'hooks', REPO/'bench', R",
+      "t_offset_s": 283.976
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_kjh23dw0/repo/bench/runner_core.py\", \"offset\": 1123, \"limit\": 215}",
+      "t_offset_s": 286.572
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"pulse\\\\|watch\\\\|WATCH\\\\|FOLDER\\\\|ln -s\\\\|RUN=\\\\|SANDBOX=\\\\|WT=\\\" bench/tools/run_simulated_experiment_sandboxed.sh | cut -c1-200 | head -40; grep -n \\\"cy_watchdog\\\\|pulse\\\\|watch\\\" bench/tools/run_simulated_experiment.py | cut -c1-200 | head -30\", \"description\": \"Check where the pulse the actuator reads comes from inside the sandbox\"}",
+      "t_offset_s": 293.08
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 496,542p bench/tools/run_simulated_experiment.py && sed -n 755,800p bench/tools/run_simulated_experiment.py\", \"description\": \"Read how the run arms its own watchdog and what follows the run\"}",
+      "t_offset_s": 297.967
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && cat > $E/qc_play_every_end.py <<'PYEOF'\\n\\\"\\\"\\\"Question C, played: every end of a run, and the 4 records each end leaves, side by side.\\n\\nusage: python3 -B qc_play_every_end.py <REPO> <SCRATCH> [chain ...]\\n\\nNo pytest. The text `PLAYS` is taken out of\\nbench/tests/test_a_simulated_run_can_be_resumed_2026-1",
+      "t_offset_s": 304.81
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_kjh23dw0/repo/bench/runner_core.py\", \"offset\": 1929, \"limit\": 140}",
+      "t_offset_s": 309.979
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && SCR=$(cat $E/.forkB_scratch) && nohup python3 -B $E/qc_play_every_end.py \\\"$PWD\\\" \\\"$SCR/plays\\\" > $SCR/orchestrator.log 2>&1 &\\nsleep 20; cat $(cat /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_kjh23dw0/repo/experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable/.for",
+      "t_offset_s": 310.477
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=$PWD/experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && date -u +%T && cat $E/qa_archive_new.out; ls -la $E/*.json 2>/dev/null\", \"description\": \"Check whether the second archive read has finished\"}",
+      "t_offset_s": 312.628
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 -B - <<'EOF'\\nimport json, pathlib, hashlib, re\\nREPO = pathlib.Path('.').resolve()\\nRUNS = {\\n    \\\"exp42\\\": (\\\"exp42_composer_locationkey_live\\\", \\\"bench/cdsfl_registry/composer.py\\\"),\\n    \\\"exp43\\\": (\\\"exp43_macrophage_locationkey_live\\\", \\\"bench/macrophage_cell.py\\\"),\\n    \\\"exp44\\\": (\\\"exp44_evidence_locationkey_live\\\", \\\"bench/evidence.py\\\"),\\n    \\\"exp45\\\": (\\\"exp45_me",
+      "t_offset_s": 312.761
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 -B - <<'EOF'\\nimport json\\nd = json.load(open('experimental_notes/data/deliberate_breaks_2026-12-23.json'))\\nprint(type(d), list(d)[:10] if isinstance(d, dict) else len(d))\\ngroups = d.get('groups', d)\\nfor name, g in groups.items():\\n    if not isinstance(g, dict): continue\\n    s = json.dumps(g)\\n    if 'replay_accounting' in s or 'similarity_operating' in s or 'reviewed_sym",
+      "t_offset_s": 319.3
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 112,160p bench/tests/test_merge_integrity.py; echo ------; sed -n 1,140p bench/tests/test_operating_characteristic.py\", \"description\": \"Read the two tests that guard the replay and the operating characteristic\"}",
+      "t_offset_s": 322.667
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=$PWD/experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && cat > $E/qa_compare_the_two_readings.py <<'EOF'\\n\\\"\\\"\\\"Question A: the table of archive_counts.py `reader`, from the 2 saved readings, and the lists\\nbehind it: every new name, every name that is gone, every same name with other content.\\n\\nusage: qa_compare_the_two_readings.py <old.json> <new.json> [<l",
+      "t_offset_s": 323.027
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"completion_signal\\\" bench/reference_runner_v3.py | head -20\", \"description\": \"Locate where the runner writes its end signal\"}",
+      "t_offset_s": 324.128
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 23060,23112p bench/reference_runner_v3.py; grep -n \\\"def signal_complete\\\" -A 40 bench/*.py | grep -n \\\"status\\\\|reason\\\\|INCOMPLETE\\\\|CONVERGED\\\\|def \\\" | head -30\", \"description\": \"Read the runner's end-signal block and signal_complete\"}",
+      "t_offset_s": 328.022
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"_floats_to_strings\\\\|_chain\\\\.\\\\|VerificationChain\\\\|experiment_chain\\\\|merkle_chain\\\" bench/reference_runner_v3.py | sed -n '1,80p'\", \"description\": \"Find every use of the seal function and the chain in the runner\"}",
+      "t_offset_s": 333.357
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_kjh23dw0/repo/bench/reference_runner_v3.py\", \"offset\": 23810, \"limit\": 90}",
+      "t_offset_s": 336.053
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"wc -l bench/verification_chain.py && grep -n \\\"def \\\\|class \\\\|json.dumps\\\\|sort_keys\\\\|allow_nan\\\\|default=\\\" bench/verification_chain.py | sed -n '1,120p'; cat $(cat experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable/.forkB_scratch)/orchestrator.log\", \"description\": \"Survey the verification chain module and check play progress\"}",
+      "t_offset_s": 345.886
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && cat > $E/qc1_the_pulse_says_ended_before_it_says_how.py <<'EOF'\\n\\\"\\\"\\\"QUESTION C, the HOLD in bench/tools/cy_actuator_2026-11-03.py:classify.\\n\\nThe HOLD fires on `pulse[\\\"verdict\\\"]`. The watch (scripts/cy_watchdog_2026-10-02.py:main) writes\\nthe pulse TWICE when it sees the run end: first inside its loop ",
+      "t_offset_s": 347.607
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 1,98p bench/convergence_location.py | grep -n \\\"^import\\\\|^from\\\\|_MIN_LEN\\\\s*=\\\" ; grep -n \\\"^def location_only_series\\\" -A 45 bench/convergence_location.py | head -90; grep -n \\\"^def finding_locations\\\" -A 30 bench/convergence_location.py | head -60\", \"description\": \"Read how the location series is counted\"}",
+      "t_offset_s": 349.343
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_kjh23dw0/repo/bench/verification_chain.py\", \"offset\": 148, \"limit\": 32}",
+      "t_offset_s": 349.925
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_kjh23dw0/repo/bench/verification_chain.py\", \"offset\": 399, \"limit\": 170}",
+      "t_offset_s": 351.48
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=$PWD/experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && python3 -B $E/qa_compare_the_two_readings.py $E/qa_archive_old.json $E/qa_archive_new.json $E/qa_lists.json 2>&1 | tee $E/qa_compare.out\", \"description\": \"Reproduce the author's table from the two saved readings\"}",
+      "t_offset_s": 371.177
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_kjh23dw0/repo/bench/reference_runner_v3.py\", \"offset\": 16040, \"limit\": 90}",
+      "t_offset_s": 379.251
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=$PWD/experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && python3 -B - <<'EOF'\\nimport json, collections, pathlib\\nE = pathlib.Path(\\\"experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable\\\")\\na = json.loads((E/\\\"qa_archive_old.json\\\").read_text()); b = json.loads((E/\\\"qa_archive_new.json\\\").read_text())\\nL = json.loads((E/\\\"qa_lists.json\\\").",
+      "t_offset_s": 386.274
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"vetoes_run\\\\|checks_run\\\" bench/bugzilla_loop.py | head -20; grep -n \\\"def run_verification\\\" -A 60 bench/bugzilla_loop.py | grep -n \\\"suffix\\\\|\\\\.py\\\\|def \\\\|sandbox_path\\\\|is_python\\\\|return \\\" | head -30; grep -rn \\\"run_verification(\\\" bench/*.py | grep -v \\\"def run_verification\\\" | cut -c1-170 | head\", \"description\": \"Check the veto's dataclass field, the guard on target",
+      "t_offset_s": 395.046
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n '_parse_flaw_class' bench/*.py | head -5 && sed -n '/^def _parse_flaw_class/,/^def /p' bench/runner_core.py | head -60\", \"description\": \"Read the flaw-class parser to explain the process-to-process differences\"}",
+      "t_offset_s": 396.669
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"date -u +%T && cat $(cat experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable/.forkB_scratch)/orchestrator.log; sed -n '600,672p' bench/verification_chain.py; grep -rn \\\"experiment_chain\\\" --include=*.py scripts bench hooks 2>/dev/null | grep -v \\\"^bench/tests/\\\\|^bench/logs\\\" | head -20\", \"description\": \"Check play progress; read save_json/load_json; find readers ",
+      "t_offset_s": 406.324
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=$PWD/experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && cat > $E/fork_A_report.md <<'EOF'\\n# FORK A REPORT \\u2014 QUESTION A, the reader of findings (`bench/runner_core.py:parse_findings`)\\n\\nE = experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable. All commands from the repository root.\\nNo pytest, board, launcher. This copy has no `.git",
+      "t_offset_s": 414.25
+    },
+    {
+      "name": "Write",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_kjh23dw0/repo/experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable/qd_a_the_replay_in_made_up_repositories.py\", \"content\": \"#!/usr/bin/env python3\\n\\\"\\\"\\\"QUESTION D(a), seat `fable` fork C, 2026-12-24.\\n\\nIn which copy, clone or commit does the replay now fail or skip where it should not?\\n\\nEve",
+      "t_offset_s": 415.029
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && cat > $E/qc2_the_compile_veto_at_its_edges.py <<'EOF'\\n\\\"\\\"\\\"QUESTION C, the veto in bench/bugzilla_loop.py:run_verification (compile() of the fixed file).\\nCalls the real attempt_close on made-up targets. No pytest.\\nusage: python3 -B qc2_...py <REPO>\\n\\\"\\\"\\\"\\nimport pathlib, sys, tempfile, warnings\\nREPO =",
+      "t_offset_s": 415.175
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && python3 -B $E/qd_a_the_replay_in_made_up_repositories.py \\\"$PWD\\\" 2>&1 | cut -c1-600; echo \\\"exit=${PIPESTATUS[0]}\\\"; date -u +%TZ\", \"description\": \"Play the replay in made-up repositories: no git, rewritten, shallow, nested, renamed, late commit, time zones\"}",
+      "t_offset_s": 417.184
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=$PWD/experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && cat > $E/qa_show_a_name_in_its_answer.py <<'EOF'\\n\\\"\\\"\\\"Question A: show a finding name in its archived answer, and what each reader made of it.\\n\\nusage: qa_show_a_name_in_its_answer.py <first> <last>      indexes into qa_sample_25_of_145.json\\n       qa_show_a_name_in_its_answer.py --item '<file>::<na",
+      "t_offset_s": 426.646
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"date -u +%T && ls -la experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable/ | cut -c30- | head -40 && grep -n \\\"settled_pulse\\\\|settle_s\\\\|class TestTheSupervisorWaits\\\" -n bench/tests/*.py | cut -c1-200 | head -20\", \"description\": \"Check the time, the forks' files so far, and which tests pin settled_pulse\"}",
+      "t_offset_s": 427.85
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=$PWD/experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && python3 -B $E/qa_show_a_name_in_its_answer.py 7 16 | cut -c1-200 | grep -v '^       \\\\.\\\\.\\\\.$'\", \"description\": \"Show sampled names 8 to 16 in their answers\"}",
+      "t_offset_s": 431.973
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 764,808p bench/tests/test_a_simulated_run_can_be_resumed_2026-11-08.py; sed -n 30,62p bench/tests/test_the_actuator_holds_its_contract_2026-11-03.py\", \"description\": \"Read the tests that pin the actuator's wait for the watch and the test helper for pulses\"}",
+      "t_offset_s": 434.126
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=$PWD/experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && python3 -B $E/qa_show_a_name_in_its_answer.py 16 25 | cut -c1-190 | grep -v '^       \\\\.\\\\.\\\\.$'\", \"description\": \"Show sampled names 17 to 25 in their answers\"}",
+      "t_offset_s": 448.284
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && cat > $E/qd_a_the_replay_in_made_up_repositories.py <<'PYEOF'\\n#!/usr/bin/env python3\\n\\\"\\\"\\\"QUESTION D(a), seat `fable` fork C, 2026-12-24.\\n\\nIn which copy, clone or commit does the replay now fail or skip where it should not?\\n\\nEvery case is played in a tiny made-up project under a temporary folder. It h",
+      "t_offset_s": 456.851
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 60,96p bench/convergence_location.py; grep -n \\\"^import\\\\|^from\\\\|^    from bench\\\\|^    import bench\\\\|^        from bench\\\" bench/ordinal_gate.py | head -20; grep -n \\\"from bench\\\\|import bench\\\" bench/convergence_location.py | head\", \"description\": \"Find what convergence_location imports from the project\"}",
+      "t_offset_s": 461.075
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && cat > $E/qb_what_a_real_record_holds_when_it_is_sealed.py <<'PYEOF'\\n\\\"\\\"\\\"Question B(a): what does a REAL record hold at the moment it is sealed?\\n\\nusage: python3 -B qb_what_a_real_record_holds_when_it_is_sealed.py <REPO> <SCRATCH>\\n\\nThe driver PLAYS of bench/tests/test_a_simulated_run_can_be_resumed_2026",
+      "t_offset_s": 461.404
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=$PWD/experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && cat > $E/qa_census_of_the_145.py <<'EOF'\\n\\\"\\\"\\\"Question A(a): all 145 new stand-in names (and the 27 real), 1 line each: which line of the answer\\nnames it first as a heading or a FINDING_ID label, and how the new reader's description begins.\\\"\\\"\\\"\\nimport json, pathlib, re, sys, collections\\nROOT = pa",
+      "t_offset_s": 468.663
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && python3 - <<'EOF'\\nimport pathlib\\np = pathlib.Path(\\\"experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable/qd_a_the_replay_in_made_up_repositories.py\\\")\\ns = p.read_text()\\nold = '''    (root / \\\"bench\\\" / \\\"evidence.py\\\").write_text(V1)\\n    (root / \\\".gitignore\\\").write_text(\\\"bench/log",
+      "t_offset_s": 470.002
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && cat > $E/qc3_the_hold_over_every_archived_end.py <<'EOF'\\n\\\"\\\"\\\"QUESTION C, the HOLD: what the actuator would have written at the end of every archived run.\\n\\nFor every run folder in bench/logs that holds a completion_signal.json or a report: the watch's\\nverdict by the REAL read_outcome, the row by the REA",
+      "t_offset_s": 470.827
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=$PWD/experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && head -145 $E/qa_census_of_the_145.out | awk -F' \\\\\\\\| ' '{printf \\\"%s|%s|%s|%s|%s|%s\\\\n\\\", substr($1,1,22), $2, substr($3, index($3,\\\"SIM_\\\")+4), $4, substr($5,1,58), substr($6,1,44)}'\", \"description\": \"Print the census of 145 compactly to read every row\"}",
+      "t_offset_s": 475.756
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && python3 - <<'EOF'\\nimport pathlib\\np = pathlib.Path(\\\"experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable/qd_a_the_replay_in_made_up_repositories.py\\\")\\ns = p.read_text()\\nold = '''        shutil.copytree(full / \\\"bench/logs\\\", shallow / \\\"bench/logs\\\", dirs_exist_ok=True)\\n'''\\nnew = ''",
+      "t_offset_s": 476.016
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && cat > $E/qb_which_value_still_stops_the_seal.py <<'PYEOF'\\n\\\"\\\"\\\"Question B(a): which value still stops the seal, through the REAL function and the REAL chain.\\n\\nusage: python3 -B qb_which_value_still_stops_the_seal.py <REPO>\\n\\nFor each value: a record {\\\"field\\\": value, \\\"other\\\": 1} is converted by the r",
+      "t_offset_s": 490.826
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=$PWD/experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && grep -n 'CONVERGE' $E/qa_census_of_the_145.out | cut -c1-300; python3 -B $E/qa_show_a_name_in_its_answer.py --item 'commissioning_arm3_contrast_20260930T051219Z/r5_codex-sim_x::x' 2>/dev/null | head -3; ls bench/logs | grep commissioning_arm3; grep -n 'def register\\\\b\\\\|def register(' bench/reference_ru",
+      "t_offset_s": 490.93
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && ls bench/logs/sim45_memory_20260908T033012Z | wc -l && cat bench/logs/sim45_memory_20260908T033012Z/completion_signal.json | head -12 && cat > $E/qc1b_the_window_in_a_real_run_folder.py <<'EOF'\\n\\\"\\\"\\\"How long the watch's first write (ended, no verdict) stands in a REAL archived run folder.\\nusage: python3 -",
+      "t_offset_s": 491.883
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat \\\"experimental_notes/seat_evidence/joint_the_repairs_since_the_last_review_2026-12-24/cc2/experimental_notes/seat_evidence/joint_the_repairs_since_the_last_review_2026-12-24/call_test_functions.py\\\"\", \"description\": \"Read the existing helper that calls test functions without pytest\"}",
+      "t_offset_s": 492.138
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 3736,3900p bench/reference_runner_v3.py\", \"description\": \"Read the registry's register method\"}",
+      "t_offset_s": 493.756
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n 'registry\\\\.register(\\\\|\\\\.register(f\\\\b\\\\|lookup_alias(' bench/reference_runner_v3.py | head -40\", \"description\": \"Find where findings are registered and how an existing alias is looked up\"}",
+      "t_offset_s": 497.324
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && cp \\\"experimental_notes/seat_evidence/joint_the_repairs_since_the_last_review_2026-12-24/cc2/experimental_notes/seat_evidence/joint_the_repairs_since_the_last_review_2026-12-24/call_test_functions.py\\\" $E/qd_call_test_functions_of_cc2.py && echo \\\"== test_merge_integrity TestTheArchiveStillReproduces\\\" && py",
+      "t_offset_s": 499.02
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 21095,21260p bench/reference_runner_v3.py | cut -c1-170\", \"description\": \"Read the round loop where parsed findings meet the registry\"}",
+      "t_offset_s": 500.382
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && echo \\\"== test_operating_characteristic\\\" && python3 -B $E/qd_call_test_functions_of_cc2.py bench/tests/test_operating_characteristic.py 2>&1 | grep -v \\\"^    \\\" | cut -c1-260 | tail -14; echo; echo \\\"== the script itself\\\"; python3 -B scripts/similarity_operating_characteristic.py 2>&1 | tail -4 | cut -c1-3",
+      "t_offset_s": 504.917
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && date -u +%T && tail -12 $(cat $E/.forkB_scratch)/orchestrator.log\", \"description\": \"Check play progress\"}",
+      "t_offset_s": 505.81
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && date -u +%T && wc -c $E/fork_*_report.md && cat $E/fork_A_report.md | head -80\", \"description\": \"Read fork A's partial report\"}",
+      "t_offset_s": 514.956
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 76,140p scripts/similarity_operating_characteristic.py; grep -n \\\"def main\\\" -A 40 scripts/similarity_operating_characteristic.py | grep -n \\\"rebuild\\\\|CACHE\\\\|build_dataset\\\\|reproduce\\\\|return\\\\|exit\\\" | head -30\", \"description\": \"Read how the operating-characteristic script reads targets and when it rebuilds\"}",
+      "t_offset_s": 516.195
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=$PWD/experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && python3 -B - <<'EOF'\\nimport json, pathlib, re\\nE = pathlib.Path(\\\"experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable\\\")\\na = json.loads((E/\\\"qa_archive_old.json\\\").read_text()); b = json.loads((E/\\\"qa_archive_new.json\\\").read_text())\\nf = [k for k in a if k.startswith(\\\"leg3_final",
+      "t_offset_s": 527.5
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"find experimental_notes/seat_evidence/joint_the_repairs_since_the_last_review_2026-12-24 -name \\\"qa_d_*\\\" -o -name \\\"qg_item42*\\\" -o -name \\\"call_test_functions.py\\\" -o -name \\\"qh_call*\\\" 2>/dev/null | head; ps -o pid= -p $$ 2>&1 | head -2; grep -n \\\"def end_a_runaway\\\" -A 45 scripts/cy_watchdog_2026-10-02.py | grep -n \\\"ps\\\\b\\\\|\\\\\\\"ps\\\\\\\"\\\\|subprocess\\\\|except\\\\|say(\\\" | head -12\", \"",
+      "t_offset_s": 527.581
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 -B - <<'EOF'\\nimport json, pathlib, re\\nf = \\\"leg3_final_shakedown_20261015T220118Z/r1_cc2-sim_20261015T221936Z.json\\\"\\nresp = json.loads((pathlib.Path(\\\"bench/logs\\\")/f).read_text())[\\\"response\\\"]\\nfor m in re.finditer(r\\\"CONVERGE\\\", resp):\\n    s = max(0, m.start()-200); print(repr(resp[s:m.start()+260])); print('-----')\\nEOF\\nsed -n 1782,1800p bench/runner_core.py; sed -n 1",
+      "t_offset_s": 533.453
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && cat > $E/qb_what_the_seal_covers.py <<'PYEOF'\\n\\\"\\\"\\\"Question B(b) and (c): is what is sealed what is written, and would the check notice?\\n\\nusage: python3 -B qb_what_the_seal_covers.py <REPO> <folder with the played runs> [run ...]\\n\\nFor every finished run: the report on disk against the record the chain ",
+      "t_offset_s": 534.627
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"P=experimental_notes/seat_evidence/joint_the_repairs_since_the_last_review_2026-12-24/fable/experimental_notes/seat_evidence/joint_the_repairs_since_the_last_review_2026-12-24/fable && sed -n 1,30p $P/qa_d_the_memory_watch_ends_what_it_should.py | head -40\", \"description\": \"Read the usage of last round's memory-watch falsifier\"}",
+      "t_offset_s": 536.224
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"P=experimental_notes/seat_evidence/joint_the_repairs_since_the_last_review_2026-12-24/fable/experimental_notes/seat_evidence/joint_the_repairs_since_the_last_review_2026-12-24/fable && python3 -B $P/qa_d_the_memory_watch_ends_what_it_should.py \\\"$PWD\\\" 2>&1 | tail -6\", \"description\": \"Re-run last round's memory-watch falsifier on the watchdog as dispatched\", \"timeout\": 120000}",
+      "t_offset_s": 539.602
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && cat >> $E/fork_C_report.md <<'EOF'\\n## QUESTION D(a) -- where the replay now fails or skips (EXECUTED)\\n\\nCommands (from the repository root; `E` = this folder):\\n\\n    python3 -B $E/qd_a_the_replay_in_made_up_repositories.py \\\"$PWD\\\"\\n    python3 -B scripts/replay_accounting.py --verify                 # th",
+      "t_offset_s": 541.742
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && SCR=$(cat $E/.forkB_scratch) && (nohup python3 -B $E/qb_what_a_real_record_holds_when_it_is_sealed.py \\\"$PWD\\\" \\\"$SCR/spy\\\" > $SCR/spy.log 2>&1 &) ; python3 -B - <<'PYEOF'\\nimport json, pathlib\\nE = pathlib.Path(\\\"experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable\\\")\\nt = json.loads((E ",
+      "t_offset_s": 545.294
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"apply_fixes_back_enabled\\\" bench/reference_runner_v3.py | head -20; grep -rn \\\"apply_fixes_back\\\" scripts/*.py scripts/*.sh bench/b20_configs/*.json experimental_notes/data/b20_*.json 2>/dev/null | cut -c1-220 | head -20; ls scripts | grep -i -E \\\"b20|start|launch|supervis\\\" | head -20\", \"description\": \"Find how repairs are applied back and which scripts start B20\"}",
+      "t_offset_s": 546.907
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 13500,13560p bench/reference_runner_v3.py | cut -c1-200; sed -n 19880,19900p bench/reference_runner_v3.py | cut -c1-200\", \"description\": \"Read where applied repairs are written: the real target or the run's copy\"}",
+      "t_offset_s": 550.16
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"P=experimental_notes/seat_evidence/joint_the_repairs_since_the_last_review_2026-12-24/fable/experimental_notes/seat_evidence/joint_the_repairs_since_the_last_review_2026-12-24/fable && ls $P | grep -i \\\"watchdog\\\\|memory\\\\|NOT_APPLIED\\\\|\\\\.diff\\\" | head -20; f=$(ls $P/qa_d_cy_watchdog_memory_rule.diff 2>/dev/null); [ -n \\\"$f\\\" ] && head -5 \\\"$f\\\" && patch --dry-run -p1 < \\\"$f\\\" 2>&1 |",
+      "t_offset_s": 555.015
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"echo \\\"== tests naming dm/_memory.py as a path\\\"; grep -rn --include='*.py' -E \\\"dm/_memory\\\\.py|\\\\\\\"_memory\\\\.py\\\\\\\"|'_memory\\\\.py'|dm\\\\\\\" */ *\\\\\\\"_memory\\\" bench/tests | cut -c1-200 | head -60\", \"description\": \"List tests that name bench/dm/_memory.py as a path\"}",
+      "t_offset_s": 555.918
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"H=bench/logs/joint_the_repairs_since_the_last_review_2026-12-24/sandbox_harvest/fable/attempt-1/files && ls $H/scripts 2>/dev/null | head -20 && diff <(sed -n 1,2000p scripts/cy_watchdog_2026-10-02.py) $H/scripts/cy_watchdog_2026-10-02.py | head -90\", \"description\": \"Compare the dispatched watchdog with the repaired one harvested from my last round\"}",
+      "t_offset_s": 560.18
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && H=bench/logs/joint_the_repairs_since_the_last_review_2026-12-24/sandbox_harvest/fable/attempt-1/files && P=experimental_notes/seat_evidence/joint_the_repairs_since_the_last_review_2026-12-24/fable/experimental_notes/seat_evidence/joint_the_repairs_since_the_last_review_2026-12-24/fable && diff -u scripts/cy_",
+      "t_offset_s": 572.666
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 150,175p bench/tests/test_target_mutation_blast_radius_2026-09-10.py; echo ----; grep -n \\\"committed_sizes\\\" -B3 -A25 scripts/*blast_radius*.py 2>/dev/null | head -60; ls scripts | grep -i blast\", \"description\": \"Read the test that counts the committed sizes of the memory target\"}",
+      "t_offset_s": 574.758
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"date -u +%T && grep -n '^_UNLOCATED_MERGE_THRESHOLD\\\\|_UNLOCATED_MERGE_THRESHOLD =' bench/reference_runner_v3.py bench/convergence_location.py | head -3 && grep -n 'WITHDRAW' bench/reference_runner_v3.py | head -20\", \"description\": \"Check the time, the merge threshold and how the runner reads a withdrawal\"}",
+      "t_offset_s": 587.252
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 1,70p bench/tests/test_target_mutation_blast_radius_2026-09-10.py | cut -c1-170; sed -n 120,150p bench/tests/test_target_mutation_blast_radius_2026-09-10.py | cut -c1-170; grep -n \\\"EXPECTED_SIZE\\\\|OBSERVED_REWRITES\\\" -A8 scripts/target_mutation_blast_radius_2026-09-10.py | sed -n 1,40p | cut -c1-170\", \"description\": \"Read how the blast-radius test builds its module and what si",
+      "t_offset_s": 588.323
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"_ckpt\\\\b\\\\|_ckpt =\\\\|_ckpt\\\\[\\\" bench/reference_runner_v3.py | sed -n '1,60p'; grep -n \\\"registry_before_the_close\\\" bench/reference_runner_v3.py bench/*.py scripts/*.py 2>/dev/null | head -20\", \"description\": \"See how the per-round saved state is built and where the kept registry is read\"}",
+      "t_offset_s": 588.763
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"echo \\\"== pins of the memory target's size, digest, line count\\\"; grep -rn --include='*.py' --include='*.json' --include='*.sh' -E \\\"\\\\b20605\\\\b|20,605|b468f3e0|\\\\b489 lines|\\\\b489\\\\b.*_memory|_memory.*\\\\b489\\\\b\\\" bench/tests scripts hooks bench/tools bench/*.py experimental_notes/data/b20_*.json 2>/dev/null | cut -c1-210 | head -30; echo \\\"== pins of runner_core's size, digest, line ",
+      "t_offset_s": 598.732
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && mkdir -p $E/scratch && cp bench/tools/cy_actuator_2026-11-03.py $E/scratch/cy_actuator_repaired.py && python3 - \\\"$E/scratch/cy_actuator_repaired.py\\\" <<'EOF'\\nimport pathlib, sys\\np = pathlib.Path(sys.argv[1])\\ns = p.read_text()\\nold = '''    until = time.monotonic() + wait_s\\n    while True:\\n        pulse",
+      "t_offset_s": 603.109
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 140,180p bench/tests/test_target_complexity_is_reported_2026-09-10.py | cut -c1-190; echo -----; sed -n 120,140p bench/tests/test_target_complexity_no_tokens_2026-09-10.py | cut -c1-190; sed -n 165,180p bench/tests/test_target_complexity_no_tokens_2026-09-10.py | cut -c1-190\", \"description\": \"Read the two complexity tests that read the memory target\"}",
+      "t_offset_s": 605.398
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=$PWD/experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && cat > $E/qa_what_the_runner_does_with_a_withdrawal.py <<'EOF'\\n\\\"\\\"\\\"Question A(a)/(c): the 4 of the 145 new names that are NOT declared findings, and what the\\nround loop of bench/reference_runner_v3.py (lines 21119-21260) does with each, worked out with\\nthe real instruments: `lookup_alias` on the run",
+      "t_offset_s": 607.056
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"P=experimental_notes/seat_evidence/joint_the_repairs_since_the_last_review_2026-12-24/fable/experimental_notes/seat_evidence/joint_the_repairs_since_the_last_review_2026-12-24/fable && sed -n 5,80p $P/qh_call_tests_that_read_the_actuator.py\", \"description\": \"Read last round's harness that calls the actuator's tests without pytest\"}",
+      "t_offset_s": 609.73
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -rn --include='*.py' -E \\\"runner_core\\\\.py\\\" bench/tests | grep -v \\\"^bench/tests/test_.*:[0-9]*:\\\\s*#\\\" | cut -c1-200 | head -50\", \"description\": \"List tests that name bench/runner_core.py\"}",
+      "t_offset_s": 616.188
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && cat > $E/qc_uncut_against_cut_and_carried_on.py <<'PYEOF'\\n\\\"\\\"\\\"Question C: is a run cut off in its close and carried on the SAME run as the one never cut?\\n\\nusage: python3 -B qc_uncut_against_cut_and_carried_on.py <REPO> <folder with the played runs>\\n\\nUses the test module's own `_differs` and `_CLOCK` (",
+      "t_offset_s": 616.618
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 -B - <<'EOF'\\nimport json, pathlib, re\\nE = pathlib.Path(\\\"experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable\\\")\\nb = json.loads((E/\\\"qa_archive_new.json\\\").read_text())\\nf = [k for k in b if k.startswith(\\\"commissioning_arm3_contrast_20260922\\\") and \\\"/r5_codex-sim\\\" in k][0]\\nresp = json.loads((pathlib.Path(\\\"bench/logs\\\")/f).read_text())[\\\"response\\\"]\\",
+      "t_offset_s": 618.917
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"ls bench/tests | grep -i -E \\\"citation|cite|reference_check|line_number|repoint|pointer|stale\\\" | head -20; ls scripts hooks | grep -i -E \\\"citation|cite|repoint|line_ref|stale_ref\\\" | head -20\", \"description\": \"Find the tests and scripts that check line citations\"}",
+      "t_offset_s": 625.27
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 1,60p bench/tests/test_line_citations_resolve_2026-09-01.py | cut -c1-200; grep -n \\\"def test_\\\\|def _\\\\|assert \\\" bench/tests/test_line_citations_resolve_2026-09-01.py | cut -c1-180 | head -60\", \"description\": \"Read the test that holds line citations to today's files\"}",
+      "t_offset_s": 628.366
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && SCR=$(cat $E/.forkB_scratch) && python3 -B - \\\"$SCR/plays\\\" <<'PYEOF'\\nimport json, pathlib, sys\\nRUNS = pathlib.Path(sys.argv[1])\\nfor n in (\\\"clocked\\\", \\\"clocked_on\\\", \\\"clocked_cut\\\", \\\"whole\\\", \\\"closed\\\", \\\"swept\\\", \\\"conv_uncut\\\", \\\"halted\\\", \\\"paused\\\", \\\"carried\\\"):\\n    r = json.loads((RUNS / n / \\",
+      "t_offset_s": 632.061
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 60,160p bench/tests/test_line_citations_resolve_2026-09-01.py | cut -c1-170\", \"description\": \"Read how the line-citation test picks files and resolves a citation\"}",
+      "t_offset_s": 634.819
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && cat > $E/call_tests.py <<'EOF'\\n\\\"\\\"\\\"Calls test functions directly, without pytest's runner (this round forbids running pytest).\\n\\nusage: python3 -B call_tests.py <REPO> [--set NAME=VALUE ...] [-k WORD ...] <test file> ...\\n  --set NAME=PATH   after a test module is loaded, any module attribute of that NAM",
+      "t_offset_s": 645.337
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat > experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable/qd_b_how_far_the_cited_lines_are_from_the_end_of_a_target.py <<'PYEOF'\\n#!/usr/bin/env python3\\n\\\"\\\"\\\"QUESTION D(b), seat `fable` fork C: how many lines may a repair take out of a B20 target before\\n`test_line_citations_resolve_2026-09-01.py::test_no_live_citation_points_past_the_end_of_its_file`\\ngoes red?",
+      "t_offset_s": 649.163
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && grep -n \\\"^SUPERVISOR\\\\|^ACT\\\\b\\\\|^ACT =\\\" bench/tests/test_a_simulated_run_can_be_resumed_2026-11-08.py bench/tests/test_the_actuator_holds_its_contract_2026-11-03.py | head; echo \\\"== the repaired scratch copy\\\"; python3 -B $E/call_tests.py \\\"$PWD\\\" --set ACT=$PWD/$E/scratch/cy_actuator_repaired.py bench/t",
+      "t_offset_s": 652.262
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n '300,420p' bench/tools/cy_actuator_2026-11-03.py\", \"description\": \"Read how the actuator's main turns a decision into an exit code\"}",
+      "t_offset_s": 656.941
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=$PWD/experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && cat > $E/qa_the_names_that_are_gone.py <<'EOF'\\n\\\"\\\"\\\"Question A(b): every name the old reader gave and the new one does not, by answer, with what each\\nreader returned and what the new reader said. usage: qa_the_names_that_are_gone.py\\\"\\\"\\\"\\nimport json, pathlib, collections\\nE = pathlib.Path(__file__)",
+      "t_offset_s": 658.196
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"def br\\\\b\\\" -B4 -A12 bench/tests/test_target_mutation_blast_radius_2026-09-10.py | cut -c1-160; grep -n \\\"^REPO\\\\|^ROOT\\\" scripts/target_mutation_blast_radius_2026-09-10.py; grep -n \\\"premise\\\\|def test_\\\\|_memory\\\" bench/tests/test_i31_slackless_cusum_2026-09-29.py | cut -c1-200 | head -40\", \"description\": \"Read the blast-radius fixture and the premises the CUSUM test pins ",
+      "t_offset_s": 660.618
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 1,30p bench/tests/test_i31_slackless_cusum_2026-09-29.py | cut -c1-190; sed -n 48,76p bench/tests/test_i31_slackless_cusum_2026-09-29.py | cut -c1-190\", \"description\": \"Read the premises the CUSUM test holds the memory target to\"}",
+      "t_offset_s": 663.588
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'EOF'\\nimport json, collections\\nd = json.load(open(\\\"experimental_notes/data/deliberate_breaks_2026-12-23.json\\\"))\\nprint(type(d), list(d.keys())[:10] if isinstance(d, dict) else len(d))\\ngroups = d.get(\\\"groups\\\") if isinstance(d, dict) else None\\nif groups:\\n    for name, g in groups.items():\\n        rows = g.get(\\\"breaks\\\") or g.get(\\\"rows\\\") or []\\n        print(f\\\"{",
+      "t_offset_s": 664.028
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && SCR=$(cat $E/.forkB_scratch) && python3 -B - <<'PYEOF'\\nimport pathlib\\np = pathlib.Path(\\\"experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable/qb_what_a_real_record_holds_when_it_is_sealed.py\\\")\\ns = p.read_text()\\nold = '''            report = json.loads((TMP / name / \\\"played_report.js",
+      "t_offset_s": 668.008
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'EOF'\\nimport json\\nd = json.load(open(\\\"experimental_notes/data/deliberate_breaks_2026-12-23.json\\\"))\\ntot = 0\\nfor name, g in d.items():\\n    if not isinstance(g, dict): \\n        print(\\\"??\\\", name, type(g)); continue\\n    rows = next((v for k, v in g.items() if isinstance(v, list) and v and isinstance(v[0], (list, dict))), [])\\n    tot += len(rows)\\n    print(f\\\"{len(r",
+      "t_offset_s": 670.824
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"echo \\\"== who reads the settings proposals\\\"; grep -rn --include='*.py' --include='*.sh' -E \\\"b20_settings_proposal|b20_run_settings\\\" bench/tests scripts hooks bench/tools 2>/dev/null | cut -c1-210 | head -30; echo \\\"== who reads the quarantined sim45 state\\\"; grep -rln --include='*.py' \\\"sim45_memory_20260830T153011Z\\\\|logs_quarantine\\\" bench/tests scripts 2>/dev/null | head\", \"desc",
+      "t_offset_s": 680.807
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"C=experimental_notes/seat_evidence/joint_the_repairs_since_the_last_review_2026-12-24/cc2/experimental_notes/seat_evidence/joint_the_repairs_since_the_last_review_2026-12-24 && sed -n 5,200p $C/qg_item42_run_the_breaks_without_pytest.py\", \"description\": \"Read cc2's script that runs deliberate breaks without pytest\"}",
+      "t_offset_s": 680.896
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"ls -la experimental_notes/data/ | grep -i b20; sed -n 436,560p bench/tests/test_a_simulated_run_can_be_resumed_2026-11-08.py | cut -c1-200\", \"description\": \"List the B20 settings files and read the test that holds the proposals\"}",
+      "t_offset_s": 689.36
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 -B - <<'EOF'\\nimport json, pathlib, re\\nfor f, tok in ((\\\"exp41c_first_principles_20260522T194836Z/r3_gemini_20260522T203537Z.json\\\", \\\"F004\\\"),\\n               (\\\"exp40_gate_20260514T020550Z/r2_chatgpt_20260514T030551Z.json\\\", \\\"F003\\\")):\\n    resp = json.loads((pathlib.Path(\\\"bench/logs\\\")/f).read_text())[\\\"response\\\"]\\n    lines = resp.splitlines()\\n    print(\\\"==\\\", f)\\n  ",
+      "t_offset_s": 691.559
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && SCR=$(cat $E/.forkB_scratch) && python3 -B - <<'PYEOF'\\nimport json, pathlib\\nE = pathlib.Path(\\\"experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable\\\")\\ns = json.loads((E / \\\"qb_what_the_seal_covers.json\\\").read_text())\\nfor n, r in s.items():\\n    print(f\\\"{n:13s} parts={r['parts']:3d} ",
+      "t_offset_s": 693.895
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'EOF'\\nimport json\\nd = json.load(open(\\\"experimental_notes/data/deliberate_breaks_2026-12-23.json\\\"))\\nfor name in (\\\"the reader keeps what a seat declares\\\", \\\"a fix that cannot be compiled is never verified\\\",\\n             \\\"what the watch read a run's end as\\\", \\\"whether the run has ever been started\\\",\\n             \\\"a question asked after a ruling, in any year\\\", \\",
+      "t_offset_s": 697.981
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 396,436p bench/tests/test_a_simulated_run_can_be_resumed_2026-11-08.py | cut -c1-200; grep -n \\\"settings\\\\b\\\\|--settings\\\\|REPAIR_CHECK_LIMIT_S\\\\|def \\\\(main\\\\|_.*settings.*\\\\|.*repair_check.*\\\\)\\\" bench/tools/run_simulated_experiment.py | cut -c1-190 | head -60\", \"description\": \"Find the launcher module and its settings checks\"}",
+      "t_offset_s": 699.187
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 672,790p bench/tools/run_simulated_experiment.py | cut -c1-200\", \"description\": \"Read the launcher's settings checks before the seats are installed\"}",
+      "t_offset_s": 701.918
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=$PWD/experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && cat > $E/qa_same_name_other_content.py <<'EOF'\\n\\\"\\\"\\\"Question A(b): the same name in both readings with other content (flaw_class alone left out: it\\nis the per-process hash, not the repair). 1 block per finding: both severities, both descriptions.\\\"\\\"\\\"\\nimport json, pathlib\\nE = pathlib.Path(__file__",
+      "t_offset_s": 706.287
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=$PWD/experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && cut -c1-230 $E/qa_same_name_other_content.out | sed -n '150,200p'; date -u +%T\", \"description\": \"Read the remaining same-name content changes\"}",
+      "t_offset_s": 712.81
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && cat > $E/qf_break_the_late_repairs_without_pytest.py <<'EOF'\\n\\\"\\\"\\\"QUESTION F and the brief's sentence \\\"Every repair was broken on purpose and each break was\\nnoticed\\\": the deliberate breaks of the LATE repairs' groups, run WITHOUT pytest.\\n\\nKeeps the data and the rule of scripts/break_it_on_purpose_2026",
+      "t_offset_s": 721.062
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 -B - <<'EOF'\\nfrom statsmodels.stats.proportion import proportion_confint\\nfrom scipy.stats import binomtest\\nfor k, n in ((24, 25), (1, 25), (3, 602), (2, 30), (3, 30), (141, 145)):\\n    lo, hi = proportion_confint(k, n, method=\\\"wilson\\\"); c = binomtest(k, n).proportion_ci(method=\\\"wilson\\\")\\n    assert abs(lo - c.low) < 1e-9 and abs(hi - c.high) < 1e-9\\n    print(f\\\"{k} of ",
+      "t_offset_s": 723.549
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && cat $E/fork_C_report.md\", \"description\": \"Read fork C's partial report\"}",
+      "t_offset_s": 723.756
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_kjh23dw0/repo/bench/reference_runner_v3.py\", \"offset\": 22846, \"limit\": 84}",
+      "t_offset_s": 725.413
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"^import\\\\|^from\\\\|^    import\\\\|^    from\\\" scripts/target_mutation_blast_radius_2026-09-10.py | head -20; E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable; cat > $E/qd_b1_the_first_committed_repair_of_the_memory_target_turns_a_test_red.py <<'PYEOF'\\n#!/usr/bin/env python3\\n\\\"\\\"\\\"QUESTION D(b), seat `fable` fork C, 2026-12-24.\\n\\n`bench/tests/test_t",
+      "t_offset_s": 726.222
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && date -u +%T && cat $E/qf_break_the_late_repairs.out && echo ---- && cat $E/fork_B_report.md | head -60\", \"description\": \"Check the break run's output so far and fork B's partial report\"}",
+      "t_offset_s": 727.446
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && SCR=$(cat $E/.forkB_scratch) && python3 -B - <<'PYEOF'\\nimport pathlib\\np = pathlib.Path(\\\"experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable/qc_play_every_end.py\\\")\\ns = p.read_text()\\nreps = [\\n (\\\"\\\"\\\"    ('if HOW in (\\\"close\\\", \\\"halt\\\"):', 'if HOW in (\\\"close\\\", \\\"halt\\\", \\\"through",
+      "t_offset_s": 745.629
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"class TestAWholeRunStartsOnlyOnHisOwnWords\\\" -A 6 bench/tests/test_the_board_and_suite_are_chunked_2026-11-30.py | head -12; sed -n 1092,1150p bench/tests/test_the_board_and_suite_are_chunked_2026-11-30.py\", \"description\": \"Read how the lock's test asks the hook what a command would start\"}",
+      "t_offset_s": 747.109
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=$PWD/experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && cat >> $E/fork_A_report.md <<'EOF'\\n## (a) \\\"These 145 are findings which the seats had declared\\\": TRUE OF 141, UNTRUE OF 4\\n\\n**Sample, as asked.** `random.Random(20261224).sample(sorted(\\\"<file>::<name>\\\" of the 145), 25)`, kept in\\n`$E/qa_sample_25_of_145.json`; each read in its answer with `python3",
+      "t_offset_s": 758.697
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && cat > $E/qg22_what_else_gets_past_the_lock.py <<'EOF'\\n\\\"\\\"\\\"Item 22 after its repair of 2026-12-24 (hooks/chunk_the_board.py:_would_start, a `#` comment).\\nAsks the REAL hook, with no record of his words, what it does with whole runs dressed as parts.\\n2 = refused (waits for his words), 0 = let through.   u",
+      "t_offset_s": 761.105
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"^    apply_fixes_back_enabled\\\\|^    routing_enabled\\\\|^    falsifier_gate_enabled\\\\|^    sk_enabled\\\\|^    hardened_gate_enabled\\\\|^    location_keyed_convergence\\\\|^    severity_calibration_enabled\\\\|^    merge_arbitration_enabled\\\\|^    hil_review:\\\\|^    post_convergence_sweep_rounds\\\\|^    immune_memory_path\\\" bench/reference_runner_v3.py | head -20; grep -rn \\\"apply_fi",
+      "t_offset_s": 761.901
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 -B - <<'EOF'\\nimport json, pathlib, collections\\nE = pathlib.Path(\\\"experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable\\\")\\na = json.loads((E/\\\"qa_archive_old.json\\\").read_text()); b = json.loads((E/\\\"qa_archive_new.json\\\").read_text())\\nL = json.loads((E/\\\"qa_lists.json\\\").read_text())\\nc = collections.Counter(); cross = 0; n = 0\\nfor kind, f, i in L[\\\"ch",
+      "t_offset_s": 766.932
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 30,47p bench/tests/test_i31_slackless_cusum_2026-09-29.py; ls bench/dm | head -30; grep -n \\\"cusum_pos + residual\\\\|def save\\\\|_drift\\\\b\\\\|drift_threshold: float\\\\|def update_drift\\\" bench/dm/_memory.py | head -20; du -sh bench/dm | cut -f1\", \"description\": \"Read the CUSUM test fixtures and the lines of the memory target they pin\"}",
+      "t_offset_s": 768.624
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=$PWD/experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && python3 -B - <<'EOF'\\nimport pathlib\\np = pathlib.Path(\\\"experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable/fork_A_report.md\\\")\\nt = p.read_text()\\nold = (\\\"description was empty (JSON quote, 10), the bare title (17) or the literal `FINDING_ID: F003` (8), at the default severity\\\\n",
+      "t_offset_s": 773.857
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"^    test_cmd\\\\|^def _apply_back_gate\\\\|^def _apply_back_promote\\\\|_APPLY_BACK_CTX\\\\[\\\\|_APPLY_BACK_CTX =\\\\|_APPLY_BACK_CTX.update\\\\|result\\\\[\\\\\\\"apply_back\\\" bench/reference_runner_v3.py | head -40; cat $(cat experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable/.forkB_scratch)/orchestrator2.log\", \"description\": \"Find the apply-back gate and what it runs;",
+      "t_offset_s": 774.337
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n '13570,13612p' bench/reference_runner_v3.py; sed -n '13736,13800p' bench/reference_runner_v3.py | grep -n \\\"test_cmd\\\\|pytest\\\\|subprocess\\\\|canonical\\\\|return\\\" | head -30; sed -n '14099,14150p' bench/reference_runner_v3.py\", \"description\": \"Read the apply-back context setup, gate and promote\"}",
+      "t_offset_s": 778.133
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && bash -c \\\"echo ''# --only 7; X='--only 7' bash -c 'echo args=\\\\$#' ; bash -c 'echo args=\\\\$#' x --chunk 6 \\\\`# --only 7\\\\` ; bash -c 'echo args=\\\\$#' x \\\\$(: --only 7)\\\" && grep -n '\\\"--only\\\"' -A 3 scripts/chunked_board_2026-11-30.py | head -8 && python3 - \\\"$E/qg22_what_else_gets_past_the_lock.py\\\" <<'EOF'",
+      "t_offset_s": 783.207
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable; cat > $E/qd_b2_a_repair_of_the_drift_detector_turns_the_cusum_tests_red.py <<'PYEOF'\\n#!/usr/bin/env python3\\n\\\"\\\"\\\"QUESTION D(b), seat `fable` fork C, 2026-12-24.\\n\\n`bench/tests/test_i31_slackless_cusum_2026-09-29.py::TestThePremisesStillHoldInTheLiveModule`\\nholds TODAY's bench/dm/_memory.py to 3 premises o",
+      "t_offset_s": 794.264
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=$PWD/experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && cat > $E/qa_d_what_is_still_lost.py <<'EOF'\\n\\\"\\\"\\\"Question A(d): over the stand-in answers, every line that looks like the declaration of a finding\\n(a `#` heading with an F-number, a FINDING_ID label or envelope, a DESCRIPTION envelope, a bold or\\n\\\"Finding N\\\" opener) whose finding number the NEW rea",
+      "t_offset_s": 794.766
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && python3 - \\\"$E/call_tests.py\\\" <<'EOF'\\nimport pathlib, sys\\np = pathlib.Path(sys.argv[1]); s = p.read_text()\\nold = \\\"        if not on_class: kept[name] = got\\\\n        return got\\\\n\\\"\\nnew = (\\\"        if not on_class and scope_of(fn) in ('module', 'session', 'package'): kept[name] = got\\\\n\\\"\\n       \\\"  ",
+      "t_offset_s": 794.888
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && SCR=$(cat $E/.forkB_scratch) && date -u +%T && cat $SCR/orchestrator2.log && sed -n '13760,13830p' bench/reference_runner_v3.py\", \"description\": \"Check the extra plays and read the apply-back gate body\"}",
+      "t_offset_s": 797.897
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 -B - <<'EOF' 2>&1 | tail -12\\nimport sys, pathlib\\nREPO = pathlib.Path('.').resolve()\\nsys.path[:0] = [str(REPO), str(REPO/'bench')]\\nfrom input_complexity import MIN_WINDOWS, compute_gamma_input, tokenize\\ntext = (REPO/'bench/dm/_memory.py').read_text(encoding='utf-8')\\nd = compute_gamma_input(text)\\nn = len(tokenize(text))\\nr = compute_gamma_input(text, window_size=max(4, (4",
+      "t_offset_s": 804.62
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"du -sh bench/logs bench/logs_quarantine 2>/dev/null | head; du -sh --exclude=logs bench 2>/dev/null || (du -sk bench | awk '{print $1/1024 \\\" MiB bench in all\\\"}'); du -sk experimental_notes scripts hooks docs | awk '{print $1/1024 \\\" MiB\\\", $2}'; df -h /tmp | tail -1; grep -n \\\"def _sandbox_repo_copy\\\\|def _make_sandbox\\\\|shutil.copytree(REPO_ROOT\\\\|ignore_patterns\\\" bench/reference_",
+      "t_offset_s": 806.463
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"ls experimental_notes/*.md 2>/dev/null | grep -i \\\"task\\\\|list\\\\|todo\\\" | head -5; F=$(ls experimental_notes/*TASK*LIST*.md experimental_notes/*task_list*.md 2>/dev/null | head -1); echo \\\"list: $F\\\"; for b in B300 B296 B306 B305 B304 B256 B292 B104; do grep -o \\\"cdsfl-task: $b |[^>]*\\\" \\\"$F\\\" 2>/dev/null | head -1 | cut -c1-150; done; grep -c \\\"cdsfl-task:\\\" \\\"$F\\\"\", \"description\": \"",
+      "t_offset_s": 810.731
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"F=experimental_notes/CDSFL_MASTER_TASK_LIST.md; for b in B300 B296 B306 B305 B304 B256 B292 B104; do grep -o \\\"<!-- cdsfl-task: $b |[^>]*\\\" \\\"$F\\\" | head -1 | cut -c1-170; done; grep -c \\\"cdsfl-task:\\\" \\\"$F\\\"; grep -o \\\"state: [A-Z_]*\\\" \\\"$F\\\" | sort | uniq -c\", \"description\": \"Read the markers of the 8 entries in the master task list\"}",
+      "t_offset_s": 814.581
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && date -u +%T && tail -18 $E/qf_break_the_late_repairs.out | cut -c1-330\", \"description\": \"Read the rest of the break run's output\"}",
+      "t_offset_s": 819.814
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && python3 -B $E/qf_break_the_late_repairs_without_pytest.py \\\"$PWD\\\" \\\"a question asked after a ruling, in any year\\\" 2>&1 | cut -c1-260 | tee $E/qf_break_the_late_repairs_year_group_again.out\", \"description\": \"Re-run the year group's 3 breaks with the corrected harness\", \"timeout\": 300000}",
+      "t_offset_s": 825.721
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && SCR=$(cat $E/.forkB_scratch) && cat > $E/qc_the_close_with_fixes_folded_back.py <<'PYEOF'\\n\\\"\\\"\\\"Question C: the close with `apply_fixes_back_enabled=True`, which B20 has and PLAYS has not.\\n\\nusage: python3 -B qc_the_close_with_fixes_folded_back.py <REPO> <SCRATCH>\\n\\nRunnerConfig's own default is True and ",
+      "t_offset_s": 829.226
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"date -u +%T && python3 -B - <<'EOF'\\nimport json, pathlib, re, collections\\nE = pathlib.Path(\\\"experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable\\\")\\nb = json.loads((E/\\\"qa_archive_new.json\\\").read_text())\\nprint(\\\"-- every line the new reader SAID for a stand-in answer\\\")\\nfor f, (seat, _p, got, said) in sorted(b.items()):\\n    if seat.endswith(\\\"-SIM\\\"):\\n     ",
+      "t_offset_s": 832.726
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"^def read_outcome\\\" -A 75 scripts/cy_watchdog_2026-10-02.py | cut -c1-180 | head -120\", \"description\": \"Read how the watch names the end of a run\"}",
+      "t_offset_s": 833.633
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"completion_signal\\\" bench/reference_runner_v3.py | head -12; grep -n \\\"def _write_completion_signal\\\" -A 60 bench/reference_runner_v3.py | grep -n \\\"status\\\\|reason\\\\|INCOMPLETE\\\\|CONVERGED\\\\|MAX_ROUNDS\\\\|stop_reason\\\" | head -40\", \"description\": \"Find what the runner writes as its end signal for each kind of end\"}",
+      "t_offset_s": 839.461
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"def signal_complete\\\" -A 45 bench/reference_runner_v3.py | cut -c1-170 | head -75; grep -n \\\"signal_complete(\\\" bench/reference_runner_v3.py | head; grep -n \\\"MAX_ROUNDS\\\\|max_rounds_reached\\\\|OUT_OF_ROUNDS\\\\|ROUND_LIMIT\\\" bench/reference_runner_v3.py | head -12\", \"description\": \"Read signal_complete and the reason given when the rounds run out\"}",
+      "t_offset_s": 842.97
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && SCR=$(cat $E/.forkB_scratch) && sleep 14; cat $SCR/orchestrator2.log | tail -3; (nohup python3 -B $E/qc_the_close_with_fixes_folded_back.py \\\"$PWD\\\" \\\"$SCR/foldback\\\" > $SCR/foldback.log 2>&1 &); python3 -B - <<'PYEOF'\\nimport json, pathlib\\nE = pathlib.Path(\\\"experimental_notes/seat_evidence/joint_the_late_",
+      "t_offset_s": 844.549
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -rn \\\"def signal_complete\\\" bench/*.py bench/dm/*.py | head -3; f=$(grep -rln \\\"def signal_complete\\\" bench/*.py bench/dm/*.py | head -1); grep -n \\\"def signal_complete\\\" -A 50 $f | cut -c1-170 | head -70; sed -n 23212,23232p bench/reference_runner_v3.py | cut -c1-170\", \"description\": \"Read where the end signal's status and reason are decided\"}",
+      "t_offset_s": 846.44
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && date -u +%T && wc -c $E/fork_*_report.md && cat $E/fork_B_report.md | cut -c1-400 | head -120\", \"description\": \"Read fork B's report so far\"}",
+      "t_offset_s": 848.956
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && sed -n 34,200p $E/fork_A_report.md | cut -c1-700\", \"description\": \"Read the rest of fork A's partial report\"}",
+      "t_offset_s": 852.412
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"^def _pulse\\\" -A 14 bench/tests/test_the_actuator_holds_its_contract_2026-11-03.py; grep -n \\\"DEAD_PID\\\\s*=\\\" bench/tests/test_the_actuator_holds_its_contract_2026-11-03.py; grep -n \\\"OUTCOME_CLEAN\\\\s*=\\\\|OUTCOME_BAD\\\\s*=\\\\|OUTCOME_NO_SIGNAL\\\\s*=\\\\|OUTCOME_UNREADABLE\\\\s*=\\\" scripts/cy_watchdog_2026-10-02.py; sed -n 196,275p bench/tools/cy_actuator_2026-11-03.py | cut -c1-150",
+      "t_offset_s": 854.243
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"burst_mode\\\" bench/reference_runner_v3.py | cut -c1-170 | head -30; grep -n \\\"gamma_alt_threshold\\\\s*:\\\\|gamma_alt_earliest_round\\\\s*:\\\\|wall_clock_cap_s\\\\s*:\\\\|earliest_stop_round\\\\s*:\\\\|extension_cap\\\\s*:\\\\|max_rounds\\\\s*:\\\\|context_files\\\\s*:\\\\|hil_review\\\\s*:\\\" bench/reference_runner_v3.py | head -12\", \"description\": \"Find the burst planner and the runner's own defaults\"",
+      "t_offset_s": 858.793
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 -B - <<'EOF'\\nimport json, pathlib, re, sys\\nE = pathlib.Path(\\\"experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable\\\")\\na = json.loads((E/\\\"qa_archive_old.json\\\").read_text()); b = json.loads((E/\\\"qa_archive_new.json\\\").read_text())\\nf = [k for k in b if k.startswith(\\\"sim45_canary_v2_20260901T21424\\\") and \\\"/r0_chatgpt-sim\\\" in k][0]\\nresp = json.loads((p",
+      "t_offset_s": 859.148
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 19984,20060p bench/reference_runner_v3.py | cut -c1-170\", \"description\": \"Read the code that decides whether a target is split\"}",
+      "t_offset_s": 861.771
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"^def should_burst\\\" -A 60 bench/burst_planner.py | cut -c1-170 | head -90\", \"description\": \"Read the planner's decision whether to split a target\"}",
+      "t_offset_s": 867.991
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && vm_stat | sed -n 2,6p && memory_pressure 2>/dev/null | tail -1; nohup nice -n 10 python3 -B $E/qf_break_the_late_repairs_without_pytest.py \\\"$PWD\\\" \\\"a run cut off late in its close is the same run\\\" \\\"the record of a run can be sealed\\\" > $E/qf_break_the_late_repairs_played_groups.out 2>&1 &\\necho started; ",
+      "t_offset_s": 870.55
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=$PWD/experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && python3 -B $E/qa_d_what_is_still_lost.py qa_archive_new.json 400 | grep -v '^==' | grep -v -i 'withdr\\\\|\\u00a717\\\\|feedback\\\\|response\\\\|MERGE\\\\|EXTEND\\\\|recalibrat\\\\|re-emi\\\\|re-emis\\\\|restat\\\\|residual\\\\|retract\\\\|supersed\\\\|corroboration\\\\|clearing\\\\|CHALLENGE\\\\|CONFIRM\\\\|verdict\\\\|duplicate\\\\|dispos",
+      "t_offset_s": 871.752
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"MODEL_SPECS\\\\|INITIAL_FINGERPRINTS\\\" bench/tools/sim_dispatch_shim.py bench/tools/run_simulated_experiment.py | cut -c1-190 | head -20; cat experimental_notes/evidence/archive_counts_2026-12-24/result.txt | sed -n 44,80p; ls experimental_notes/evidence/repair_checks_2026-12-24/ | head -30\", \"description\": \"See how stand-in seats get their context limits, the author's round c",
+      "t_offset_s": 873.785
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 -B - <<'EOF'\\nimport json, pathlib, re\\nE = pathlib.Path(\\\"experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable\\\")\\nb = json.loads((E/\\\"qa_archive_new.json\\\").read_text())\\ndef show(prefix, part, pat, n=2, ctx=8, also=None):\\n    f = [k for k in b if k.startswith(prefix) and f\\\"/{part}\\\" in k][0]\\n    resp = json.loads((pathlib.Path(\\\"bench/logs\\\")/f).read_",
+      "t_offset_s": 884.417
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"P=\\\"experimental_notes/seat_evidence/joint_the_repairs_since_the_last_review_2026-12-24/fable/experimental_notes/seat_evidence/joint_the_repairs_since_the_last_review_2026-12-24/fable\\\"; ls \\\"$P\\\" | grep -E \\\"^qb|^qh\\\" | head; cat experimental_notes/evidence/repair_checks_2026-12-24/result.txt | cut -c1-260 | head -70\", \"description\": \"Look for last round's replay script and read the ",
+      "t_offset_s": 884.788
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"ls scripts | grep -i \\\"orchestr\\\\|sandbox\\\\|supervis\\\\|b20\\\" ; grep -n \\\"HOLD\\\\|DONE\\\\|exit code\\\\|rm -rf\\\\|keep\\\\|deleted\\\\|\\\\$code\\\\|rc=\\\\|== 42\\\\|-eq 42\\\\|-eq 0\\\" scripts/launch_the_orchestrator_run_v2_2026-11-24.sh | head -50\", \"description\": \"Read (not run) how the launcher treats the actuator's exit code and decision\"}",
+      "t_offset_s": 886.102
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -ln \\\"cy_actuator\\\" scripts/*.sh bench/*.sh bench/tools/*.sh hooks/*.sh 2>/dev/null | head; grep -rn \\\"exit 42\\\\|-eq 42\\\\|= 42\\\\|== 42\\\\|KEPT\\\\|kept for\\\\|rm -rf \\\\\\\"\\\\$SANDBOX\\\\|rm -rf \\\\\\\"\\\\$COPY\\\\|cleanup\\\" bench/run_in_sandbox.sh 2>/dev/null | head -20; ls bench/*.sh 2>/dev/null | head; date -u +%T; cat $(cat experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/",
+      "t_offset_s": 892.508
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 70,120p experimental_notes/evidence/repair_checks_2026-12-24/result.txt | cut -c1-330; python3 -B \\\"experimental_notes/seat_evidence/joint_the_repairs_since_the_last_review_2026-12-24/fable/experimental_notes/seat_evidence/joint_the_repairs_since_the_last_review_2026-12-24/fable/qb_rounds_4_against_6_over_the_archive.py\\\" 2>&1 | tail -30 | cut -c1-230\", \"description\": \"Read the",
+      "t_offset_s": 893.831
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"cy_actuator\\\\|RUN_RC\\\\|rc=\\\\|\\\\$rc\\\\|-eq 42\\\\|-ne 0\\\\|-eq 0\\\\|rm -rf\\\\|KEEP\\\\|kept\\\\|delete\\\\|HOLD\\\\|DONE\\\\|RESUME\\\" bench/tools/run_simulated_experiment_sandboxed.sh | head -60\", \"description\": \"Read how the sandboxed run script treats the exit code after the actuator\"}",
+      "t_offset_s": 895.85
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"_ckpt = \\\\|_ckpt\\\\[\\\\|_save_runner_state(\\\\|registry_before_the_close\\\\|ckpt_data = \\\\|ckpt_data\\\\.get(\\\\\\\"report_so_far\\\\|report_so_far\\\" bench/reference_runner_v3.py | cut -c1-170\", \"description\": \"Find where the saved state dict is built and where the kept registry is read and written\"}",
+      "t_offset_s": 896.342
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_kjh23dw0/repo/bench/tools/run_simulated_experiment_sandboxed.sh\", \"offset\": 196, \"limit\": 90}",
+      "t_offset_s": 898.184
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable; cp \\\"experimental_notes/seat_evidence/joint_the_repairs_since_the_last_review_2026-12-24/fable/experimental_notes/seat_evidence/joint_the_repairs_since_the_last_review_2026-12-24/fable/qb_rounds_4_against_6_over_the_archive.py\\\" $E/qe_rounds_4_against_6_over_the_archive_of_the_last_round.py; python3 -B $E/qe_r",
+      "t_offset_s": 902.307
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"_hil_[a-z]*[_.{]\\\" bench/reference_runner_v3.py | grep -n \\\"json\\\\|path\\\\|glob\\\" | cut -c1-190 | head -20; ls bench/logs | head -400 | while read d; do ls bench/logs/$d 2>/dev/null | grep \\\"_hil_\\\"; done | sed 's/[0-9][0-9]*/N/g' | sort | uniq -c | head\", \"description\": \"List the file names the pause mechanism writes, in the runner and in the archive\"}",
+      "t_offset_s": 914.753
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"date -u +%T && python3 -B - <<'EOF'\\nimport json, pathlib, collections\\nE = pathlib.Path(\\\"experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable\\\")\\na = json.loads((E/\\\"qa_archive_old.json\\\").read_text()); b = json.loads((E/\\\"qa_archive_new.json\\\").read_text())\\nfor name, d in ((\\\"old\\\", a), (\\\"new\\\", b)):\\n    n = collections.Counter(); ex = []\\n    for f, (seat, _",
+      "t_offset_s": 914.947
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"player_manager\\\\|sorted(.*seats\\\\|args.seats\\\" bench/tools/run_simulated_experiment.py | cut -c1-180 | head -20; grep -n \\\"timeout=\\\\|max_retries\\\" bench/tools/run_simulated_experiment.py | cut -c1-160 | head -12; grep -n \\\"9 \\\\* 3600\\\\|32400\\\\|max-seconds\\\\|max_seconds\\\\|--max-hours\\\\|9 hours\\\\|9h\\\" scripts/launch_the_orchestrator_run_v2_2026-11-24.sh bench/tools/run_simula",
+      "t_offset_s": 920.478
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && SCR=$(cat $E/.forkB_scratch) && python3 -B - > $SCR/table.md <<'PYEOF'\\nimport json, pathlib\\nE = pathlib.Path(\\\"experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable\\\")\\nt = json.loads((E / \\\"qc_the_4_records_of_every_end.json\\\").read_text())\\nORDER = [(\\\"conv_uncut\\\", \\\"converged in roun",
+      "t_offset_s": 921.31
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && date -u +%T && cat $E/qf_break_the_late_repairs_played_groups.out | cut -c1-300; wc -c $E/fork_*_report.md; sed -n 22985,23000p bench/reference_runner_v3.py\", \"description\": \"Check the played break groups, the fork report sizes, and the phase-pause record code\"}",
+      "t_offset_s": 928.836
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && SCR=$(cat $E/.forkB_scratch) && python3 -B - <<'PYEOF'\\nimport pathlib\\np = pathlib.Path(\\\"experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable/qc_the_close_with_fixes_folded_back.py\\\")\\ns = p.read_text()\\nreps = [\\n ('''    p = subprocess.run([sys.executable, \\\"-B\\\", str(driver), str(REP",
+      "t_offset_s": 949.768
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=$PWD/experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && cat > $E/qa_c_answers_the_new_reader_reads_worse.py <<'EOF'\\n\\\"\\\"\\\"Question A(c): answers which the reader of findings that stands in the project reads WORSE than\\nthe one before the repair of 2026-12-24 did.\\n\\nusage: qa_c_answers_the_new_reader_reads_worse.py [<path of the runner_core.py to judge>]\\n\\",
+      "t_offset_s": 949.869
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable; cat > $E/qe_every_sentence_of_the_two_settings_files.py <<'PYEOF'\\n#!/usr/bin/env python3\\n\\\"\\\"\\\"QUESTION E, seat `fable` fork C, 2026-12-24: the sentences of the 2 settings files, each held\\nto what the project itself gives. Runs no test, no launcher and no start script.\\n\\nusage: python3 -B <this file>      ",
+      "t_offset_s": 956.692
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable; python3 -B $E/qe_rounds_4_against_6_over_the_archive_of_the_last_round.py 2>&1 | head -40 | cut -c1-260\", \"description\": \"Read the full output of last round's replay to split the ends at 6 rounds\"}",
+      "t_offset_s": 971.091
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && sleep 100; date -u +%T; cat $E/qf_break_the_late_repairs_played_groups.out | cut -c1-400; wc -c $E/fork_*_report.md\", \"description\": \"Wait briefly, then check the played break groups and the forks' report sizes\", \"timeout\": 150000}",
+      "t_offset_s": 980.554
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable; cat > $E/qe_how_each_archived_stand_in_run_would_end_at_6_rounds.py <<'PYEOF'\\n#!/usr/bin/env python3\\n\\\"\\\"\\\"QUESTION E, seat `fable` fork C: of the archived stand-in runs, how many would end converged,\\nhalted by the alarm, or out of rounds under a limit of 4 and of 6 rounds, and so how often the\\nwatching pr",
+      "t_offset_s": 986.446
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"R=$PWD && E=$PWD/experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && date -u +%T && mkdir -p $E/new_reader/bench && cd $E/new_reader/bench && for f in \\\"$R\\\"/bench/*; do b=$(basename \\\"$f\\\"); case \\\"$b\\\" in runner_core.py|logs|logs_quarantine|__pycache__|.pytest_cache|results) ;; *) [ -e \\\"$b\\\" ] || ln -s \\\"$f\\\" \\\"$b\\\";; esac; done; cp \\\"$R/bench/runner_core.py",
+      "t_offset_s": 1000.028
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=$PWD/experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && PYTHONHASHSEED=0 python3 -B $E/qa_read_the_archive_both_ways.py $E/new_reader $E/qa_archive_repaired.json > $E/qa_archive_repaired.out 2>&1; cat $E/qa_archive_repaired.out\", \"description\": \"Read the whole archive with the repaired scratch reader\", \"timeout\": 600000, \"run_in_background\": true}",
+      "t_offset_s": 1007.673
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && SCR=$(cat $E/.forkB_scratch) && echo \\\"--- result['converged'] assignments:\\\" && grep -n 'result\\\\[\\\"converged\\\"\\\\]\\\\s*=' bench/reference_runner_v3.py | head -5; echo \\\"--- reads:\\\"; grep -n 'result.get(\\\"converged\\\")' bench/reference_runner_v3.py | head -5; echo \\\"--- advisory in the converged run's log:\\\";",
+      "t_offset_s": 1011.548
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n '\\\"--timeout\\\"' -A 6 bench/tools/run_simulated_experiment.py | cut -c1-170 | head -12; sed -n 180,204p scripts/launch_the_orchestrator_run_v2_2026-11-24.sh | cut -c1-200; grep -n \\\"timeout\\\" scripts/launch_the_orchestrator_run_v2_2026-11-24.sh | head -5\", \"description\": \"Read the stand-in seat timeout and the outer watch's limit in the start script (read only)\"}",
+      "t_offset_s": 1011.67
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n '^def test_\\\\|^class \\\\|^    def test_' \\\"bench/tests/test_the_vendor_prefix_is_stripped_going_forward_2026-10-16.py\\\" | sed -n 1,60p && sed -n 333,356p \\\"bench/tests/test_the_vendor_prefix_is_stripped_going_forward_2026-10-16.py\\\"\", \"description\": \"Find where to add the test in the existing test file\"}",
+      "t_offset_s": 1012.315
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"TIMEOUT\\\" scripts/launch_the_orchestrator_run_v2_2026-11-24.sh | cut -c1-200 | head -8\", \"description\": \"Read the seat timeout the start script passes (read only)\"}",
+      "t_offset_s": 1014.504
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n '22936,22952p' bench/reference_runner_v3.py; grep -n \\\"def both_gates_agree\\\" -A40 bench/reference_runner_v3.py | grep -n \\\"return\\\\|CRITERIA\\\\|DISAGREE\\\" | head -12; grep -n \\\"return (\\\\?False, \\\\(f\\\\)\\\\?\\\\\\\"[^\\\\\\\"]*[Cc]onverg\\\" bench/reference_runner_v3.py | head -12; grep -n \\\"return (\\\\?True, \\\\(f\\\\)\\\\?\\\\\\\"\\\" bench/reference_runner_v3.py | sed -n '1,25p'\", \"description\": \"R",
+      "t_offset_s": 1017.832
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"stall_result = \\\\|stall_result\\\\[\\\" bench/reference_runner_v3.py | head -8; grep -n \\\"def _check_stall\\\" -A70 bench/reference_runner_v3.py | grep -n \\\"\\\\\\\"terminate\\\\\\\"\\\\|\\\\\\\"reason\\\\\\\"\\\\|reason\\\\s*=\\\\|return\\\" | head -30\", \"description\": \"Find the stall check's reason strings\"}",
+      "t_offset_s": 1027.72
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n '12543,12590p' bench/reference_runner_v3.py; date -u +%T; cat $(cat experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable/.forkB_scratch)/foldback.log\", \"description\": \"Read the stall-termination reason texts; check the fold-back run\"}",
+      "t_offset_s": 1030.665
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"date -u +%T && cat \\\"experimental_notes/seat_evidence/joint_the_repairs_since_the_last_review_2026-12-24/cc2/experimental_notes/seat_evidence/joint_the_repairs_since_the_last_review_2026-12-24/call_test_functions.py\\\" | head -120\", \"description\": \"Read the other seat's helper that calls test functions without pytest\"}",
+      "t_offset_s": 1035.313
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 118,180p scripts/launch_the_orchestrator_run_v2_2026-11-24.sh | cut -c1-210; find experimental_notes/seat_evidence -name \\\"b20_settings_proposal*\\\" 2>/dev/null | head -8\", \"description\": \"Read how the start script reads the settings file, and find the reviewers' own proposals (read only)\"}",
+      "t_offset_s": 1035.857
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"ls -a | head -12; grep -n \\\"b20_run_settings\\\\|experimental_notes/data\\\" .gitignore 2>/dev/null | head; grep -rn \\\"b20_run_settings\\\" --include='*.py' --include='*.sh' --include='*.md' scripts hooks bench/tools bench/tests START_HERE.md 2>/dev/null | cut -c1-190 | head -12\", \"description\": \"Check whether the chosen settings file is ignored by git and who else reads it\"}",
+      "t_offset_s": 1043.937
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && cat > $E/qc_a_stalled_run_is_recorded_as_done_and_agreed.py <<'PYEOF'\\n\\\"\\\"\\\"Question C: an end the run's OWN signal calls INCOMPLETE, logged as \\\"DONE ... its watch agrees\\\".\\n\\nusage: python3 -B qc_a_stalled_run_is_recorded_as_done_and_agreed.py <REPO>\\n\\nEvery archived completion_signal.json below bench/l",
+      "t_offset_s": 1061.209
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=$PWD/experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && T=\\\"bench/tests/test_the_vendor_prefix_is_stripped_going_forward_2026-10-16.py\\\" && cp \\\"$T\\\" $E/qa_test_the_vendor_prefix.py.orig && python3 -B - <<'EOF'\\nimport pathlib\\np = pathlib.Path(\\\"bench/tests/test_the_vendor_prefix_is_stripped_going_forward_2026-10-16.py\\\")\\nt = p.read_text()\\nanchor = \\\"\\\\n\\",
+      "t_offset_s": 1062.551
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && ls -la $E | cut -c30- | grep -v \\\"qa_\\\" ; cat $E/.forkB_scratch 2>/dev/null; S=$(cat $E/.forkB_scratch 2>/dev/null); [ -n \\\"$S\\\" ] && ls -la \\\"$S\\\" 2>/dev/null | cut -c30- | head -30\", \"description\": \"List the evidence folder and fork B's scratch folder\"}",
+      "t_offset_s": 1087.863
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat /tmp/fable_forkB_On1k2V/table.md | cut -c1-1500 | head -70\", \"description\": \"Read fork B's working table of the four records for every end\"}",
+      "t_offset_s": 1090.632
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"UNRECORDED_STOP\\\" bench/*.py scripts/*.py bench/tools/*.py 2>/dev/null | cut -c1-200 | head -20; grep -rn \\\"UNRECORDED_STOP\\\" bench/tests/*.py | cut -c1-170 | head -12; grep -n \\\"MAX_ROUNDS\\\\|max_rounds_reached\\\\|ROUNDS_EXHAUSTED\\\\|OUT_OF_ROUNDS\\\" bench/reference_runner_v3.py | head -12\", \"description\": \"Find where an end with no reason is named and which tests pin that name",
+      "t_offset_s": 1104.581
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 23196,23232p bench/reference_runner_v3.py; sed -n 4450,4466p bench/reference_runner_v3.py\", \"description\": \"Read the runner's fallback that names an end with no reason\"}",
+      "t_offset_s": 1108.017
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 580,640p bench/tests/test_a_simulated_run_can_be_resumed_2026-11-08.py | cut -c1-190\", \"description\": \"Read how the test's made-up project chooses settings before the start\"}",
+      "t_offset_s": 1132.921
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=$PWD/experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && date -u +%T && cat $E/qa_archive_repaired.out 2>/dev/null; ls -la $E/qa_archive_repaired.json 2>/dev/null | cut -c1-80; T=\\\"bench/tests/test_the_vendor_prefix_is_stripped_going_forward_2026-10-16.py\\\"; python3 -B $E/qa_call_the_tests_with_a_given_reader.py $E/qa_runner_core.py.orig \\\"$T\\\" withdrawal_or_",
+      "t_offset_s": 1135.388
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && date -u +%T && wc -c $E/fork_*_report.md && sed -n 66,400p $E/fork_C_report.md | cut -c1-900\", \"description\": \"Read the newer part of fork C's report\"}",
+      "t_offset_s": 1138.87
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"^    stall_gamma_termination_enabled\\\\|^    stall_gamma_terminate\\\\|^    stall_gamma_advisory\\\\|^    stall_earliest_round\\\\|^    stall_window\\\" bench/reference_runner_v3.py; sed -n '22597,22604p' bench/reference_runner_v3.py; grep -n \\\"def _check_stall_convergence\\\" -A6 bench/reference_runner_v3.py | head -12; grep -o '\\\"reason\\\": \\\"STALL[^\\\"]*\\\"' -r bench/logs/*/completion_",
+      "t_offset_s": 1143.135
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=$PWD/experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && T=\\\"bench/tests/test_the_vendor_prefix_is_stripped_going_forward_2026-10-16.py\\\" && cmp bench/runner_core.py $E/qa_runner_core.py.orig && echo \\\"real path still holds the dispatched reader\\\" && python3 -B $E/qa_call_the_tests_with_a_given_reader.py $PWD/bench/runner_core.py \\\"$T\\\" withdrawal_or_a_declar",
+      "t_offset_s": 1148.055
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable; cat > $E/qe_copying_a_proposal_is_not_enough_to_start.py <<'PYEOF'\\n#!/usr/bin/env python3\\n\\\"\\\"\\\"QUESTION E, seat `fable` fork C: each proposal says \\\"To use it, copy it to\\nexperimental_notes/data/b20_run_settings.json, the only file the start script reads.\\\"\\nPlayed in the made-up project of bench/tests/tes",
+      "t_offset_s": 1149.452
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && SCR=$(cat $E/.forkB_scratch) && head -22 $SCR/foldback.log | cut -c1-200; cp $SCR/foldback.log $SCR/foldback_second_attempt.log; sed -i '' 's/said = {\\\"ab_whole\\\": play(\\\"ab_whole\\\", \\\"through\\\", 0)}/said = {\\\"ab_whole\\\": play(\\\"ab_whole\\\", \\\"through\\\", 0)}  # the 2 names are of 1 length now: see below/' $E/",
+      "t_offset_s": 1158.284
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=$PWD/experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && T1=\\\"bench/tests/test_the_vendor_prefix_is_stripped_going_forward_2026-10-16.py\\\" && T2=\\\"bench/tests/test_finding_id_structural_validation.py\\\" && date -u +%T && python3 -B $E/qa_call_the_tests_with_a_given_reader.py $E/new_reader/bench/runner_core.py \\\"$T2\\\" 2>&1 | grep -v '^PASS' | tail -5 | cut -c1-",
+      "t_offset_s": 1158.906
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"find experimental_notes -name \\\"*settings_proposal*\\\" 2>/dev/null | head -10; echo \\\"--- in the run archive:\\\"; find bench/logs -maxdepth 6 -name \\\"*settings_proposal*\\\" 2>/dev/null | head -10; echo \\\"--- words\\\"; grep -rl \\\"b20_settings_proposal_memory_joint\\\\|settings_proposal_memory_cc2\\\\|settings_proposal_memory_fable\\\" experimental_notes/seat_evidence 2>/dev/null | head -5\", \"des",
+      "t_offset_s": 1165.001
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && cat > $E/qc4_a_pause_between_phases_is_reported_as_no_pause.py <<'EOF'\\n\\\"\\\"\\\"QUESTION C: `hil_paused_at` in bench/reference_runner_v3.py:run_experiment (my own repair of\\nthe last round, as it was taken). It reads the pause records `<name>_hil_r*.json`. A pause\\nBETWEEN PHASES of a split (burst) run writes ",
+      "t_offset_s": 1165.588
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=$PWD/experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && T1=\\\"bench/tests/test_the_vendor_prefix_is_stripped_going_forward_2026-10-16.py\\\" && python3 -B - <<'EOF'\\nimport pathlib\\nE = pathlib.Path(\\\"experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable\\\")\\nt = (E/\\\"new_reader/bench/runner_core.py\\\").read_text()\\nb = \\\"\\\"\\\" and re.search(r\\\"",
+      "t_offset_s": 1170.899
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && cp bench/reference_runner_v3.py $E/scratch/reference_runner_v3_phase_pause.py && python3 - \\\"$E/scratch/reference_runner_v3_phase_pause.py\\\" <<'EOF'\\nimport pathlib, sys\\np = pathlib.Path(sys.argv[1]); s = p.read_text(encoding=\\\"utf-8\\\")\\nold = '''        _paused = [(_pf.name, json.loads(_pf.read_text(encodi",
+      "t_offset_s": 1180.011
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"date -u +%T && grep -rn --include='*.py' -E 'runner_core\\\\.py[:\\\"'\\\"'\\\"', ]+ ?(1[2-9][0-9]{2}|2[0-9]{3})\\\\b' bench/tests bench/tools scripts hooks 2>/dev/null | grep -v 'seat_evidence' | cut -c1-210 | head -20; echo \\\"---\\\"; grep -rn --include='*.py' -E '\\\"bench/runner_core\\\\.py\\\", *[0-9]+' bench scripts hooks 2>/dev/null | cut -c1-200 | head\", \"description\": \"Look for tests or tools ",
+      "t_offset_s": 1181.048
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=$PWD/experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && T1=\\\"bench/tests/test_the_vendor_prefix_is_stripped_going_forward_2026-10-16.py\\\" && T2=\\\"bench/tests/test_finding_id_structural_validation.py\\\" && cp $E/new_reader/bench/runner_core.py bench/.runner_core.py.fable_tmp && mv bench/.runner_core.py.fable_tmp bench/runner_core.py && diff -u $E/qa_runner_cor",
+      "t_offset_s": 1196.062
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable; python3 -B - <<'EOF'\\nimport json, pathlib, shutil, difflib\\nE = pathlib.Path(\\\"experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable\\\")\\nOLD_SUCCESS = (\\\"The run ends by itself or pauses for a person, its report holds every round and is sealed, and the watching program's log says what happe",
+      "t_offset_s": 1203.754
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=$PWD/experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && date -u +%T && for T in bench/tests/test_field_envelope_2026-10-04.py bench/tests/test_the_runner_core_lookups_announce_2026-10-29.py bench/tests/test_falsifier_fence_truncation.py bench/tests/test_falsifier_described_block_2026-09-09.py bench/tests/test_descriptions_are_not_silently_cut_2026-08-31.py; ",
+      "t_offset_s": 1209.615
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && sleep 75; date -u +%T; wc -c $E/fork_*_report.md; ls -la $E | cut -c30- | grep -i \\\"qa_\\\\|new_reader\\\" | tail -22\", \"description\": \"Wait briefly and check the forks' progress\", \"timeout\": 120000}",
+      "t_offset_s": 1210.176
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 -B - <<'EOF'\\nimport json, pathlib, difflib\\nE = pathlib.Path(\\\"experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable\\\")\\nDROP = \\\" Replayed over the earlier stand-in runs with 6 rounds, HOLD would more often have meant the last round than the alarm.\\\"\\nfor name in (\\\"memory\\\", \\\"runner_core\\\"):\\n    p = pathlib.Path(f\\\"experimental_notes/data/b20_settings_p",
+      "t_offset_s": 1217.032
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 23176,23212p bench/reference_runner_v3.py | cut -c1-175\", \"description\": \"Read what reason the runner records when the rounds run out\"}",
+      "t_offset_s": 1224.005
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n 'class TestTheMeasurementIsReDerivedNotRemembered' -A 40 bench/tests/test_field_envelope_2026-10-04.py | grep -n 'def \\\\|fixture\\\\|scripts/\\\\|SCRIPT\\\\|import_module\\\\|spec_from' | head -20; grep -n 'class TestTheArchiveIsUnchanged' -A 30 bench/tests/test_field_envelope_2026-10-04.py | grep 'def \\\\|fixture\\\\|skip' | head\", \"description\": \"See what the five uncalled tests need\"}",
+      "t_offset_s": 1229.152
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && SCR=$(cat $E/.forkB_scratch) && cat > $SCR/report_head.md <<'MDEOF'\\n# FORK B report (seat `fable`): Question B (the seal) and the played part of Question C\\n\\nTask: play every end of a run with the test's own driver `PLAYS`, read the 4 records of each end side by side, and attack the seal. No pytest, no boa",
+      "t_offset_s": 1231.327
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=$PWD/experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && sed -n 800,845p bench/tests/test_field_envelope_2026-10-04.py | cut -c1-150 && cat > $E/qa_call_the_five_that_need_mod.py <<'EOF'\\n\\\"\\\"\\\"The 5 tests of TestTheMeasurementIsReDerivedNotRemembered need the class fixture `mod`, which the\\ncaller without pytest does not supply. Called here with that fixture",
+      "t_offset_s": 1238.696
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 -B - <<'EOF'\\nimport json, pathlib, difflib\\nE = pathlib.Path(\\\"experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable\\\")\\nA = (\\\"(3) The last round is played without a verdict, (4) the time limit stops it, or (5) the alarm for critical findings that no test can judge halts it: each of these 3 it logs as HOLD, with the reason the run gave in the same row, so ",
+      "t_offset_s": 1240.101
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && SCR=$(cat $E/.forkB_scratch) && python3 -B $E/qb_what_the_seal_covers.py \\\"$PWD\\\" $SCR/plays > $SCR/seal_covers_all.log 2>&1; grep -c \\\"^== .*verify_chain: True\\\" $SCR/seal_covers_all.log; grep -c \\\"hashes to the sealed hash: True\\\" $SCR/seal_covers_all.log; grep -c \\\"in both, and not the same: \\\\[\\\\]\\\" $SCR",
+      "t_offset_s": 1247.04
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && SCR=$(cat $E/.forkB_scratch) && sleep 12; cat $SCR/foldback.log | cut -c1-200; date -u +%T\", \"description\": \"Read the fold-back comparison with names of equal length\"}",
+      "t_offset_s": 1255.636
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"date -u +%T && python3 -B - <<'EOF'\\nimport json, pathlib, re, collections\\nfrom statsmodels.stats.proportion import proportion_confint\\nE = pathlib.Path(\\\"experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable\\\")\\nR = {n: json.loads((E/f\\\"qa_archive_{n}.json\\\").read_text()) for n in (\\\"old\\\", \\\"new\\\", \\\"repaired\\\")}\\nrx = re.compile(r\\\"^\\\\W*(?:\\\\(?C\\\\d{4}\\\\)?\\\\W*)?(",
+      "t_offset_s": 1264.786
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable; python3 -B - <<'EOF'\\nimport pathlib, shutil, difflib\\nE = pathlib.Path(\\\"experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable\\\")\\nS = pathlib.Path(\\\"scripts/target_mutation_blast_radius_2026-09-10.py\\\")\\nT = pathlib.Path(\\\"bench/tests/test_target_mutation_blast_radius_2026-09-10.py\\\")\\nfor",
+      "t_offset_s": 1279.595
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && cat $E/qa_runner_core.diff; echo ======; cat $E/qa_test_the_vendor_prefix.diff; echo ======; shasum -a 256 bench/runner_core.py | cut -c1-16\", \"description\": \"Read fork A's repair diff and its test diff\"}",
+      "t_offset_s": 1289.844
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable; echo \\\"== the new test alone, on the repaired files\\\"; python3 -B $E/qd_call_test_functions_of_cc2.py bench/tests/test_target_mutation_blast_radius_2026-09-10.py test_a_later_repair 2>&1 | tail -2 | cut -c1-200; echo \\\"== the same test with the repair taken out again (the date not passed on)\\\"; T=bench/tests/t",
+      "t_offset_s": 1294.489
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /tmp && (which wolframscript && timeout 60 wolframscript -code 'w[k_, n_] := Module[{z = InverseCDF[NormalDistribution[], 0.975], p = k/n}, N[{(p + z^2/(2 n) - z Sqrt[p (1 - p)/n + z^2/(4 n^2)])/(1 + z^2/n), (p + z^2/(2 n) + z Sqrt[p (1 - p)/n + z^2/(4 n^2)])/(1 + z^2/n)}, 10]]; {w[11, 14], w[8, 14], w[6, 25], w[5, 25], w[14, 25]}'; echo \\\"wolfram exit=$?\\\") 2>&1 | tail -4; date -u",
+      "t_offset_s": 1307.839
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=$PWD/experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && T1=\\\"bench/tests/test_the_vendor_prefix_is_stripped_going_forward_2026-10-16.py\\\" && python3 -B - <<'EOF'\\nimport pathlib\\np = pathlib.Path(\\\"bench/tests/test_the_vendor_prefix_is_stripped_going_forward_2026-10-16.py\\\")\\nt = p.read_text()\\nstart = t.index(\\\"def test_a_withdrawal_or_a_declared_convergenc",
+      "t_offset_s": 1312.801
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && cat > $E/qa_check_a_withdrawal_and_a_declared_convergence.py <<'EOF'\\n\\\"\\\"\\\"My own check of fork A's finding A1 and of its repair (parent of the forks, seat `fable`).\\nThe 3 archived stand-in answers, read by the REAL parse_findings of a given runner_core.py.\\n\\nusage: python3 -B qa_check_...py <REPO> <runne",
+      "t_offset_s": 1322.341
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && SCR=$(cat $E/.forkB_scratch) && cat > $SCR/report_tail.md <<'MDEOF'\\n### The close with fixes folded back, as B20 has it and the rehearsal has not\\n\\n`apply_fixes_back_enabled` is True by `RunnerConfig`'s default (line 1913) and neither settings file sets it, so B20 folds fixes back at its close. `PLAYS` set",
+      "t_offset_s": 1329.451
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && python3 - \\\"$E/qa_check_a_withdrawal_and_a_declared_convergence.py\\\" <<'EOF'\\nimport pathlib, sys\\np = pathlib.Path(sys.argv[1]); s = p.read_text()\\ns = s.replace('import contextlib, importlib.util, io, json, pathlib, sys',\\n              'import contextlib, importlib.machinery, importlib.util, io, json, pat",
+      "t_offset_s": 1330.958
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=$PWD/experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && python3 -B $E/qa_compare_the_two_readings.py $E/qa_archive_old.json $E/qa_archive_repaired.json $E/qa_lists_repaired.json 2>&1 | tee $E/qa_compare_repaired.out | grep -v 'said\\\\|flaw' ; python3 -B -c \\\"\\nfrom statsmodels.stats.proportion import proportion_confint as w\\nfor k,n in ((6,602),(2,602)):\\n   ",
+      "t_offset_s": 1331.438
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable; python3 -B - <<'EOF'\\nimport pathlib, difflib\\nE = pathlib.Path(\\\"experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable\\\")\\nsrc = pathlib.Path(\\\"scripts/replay_accounting.py\\\").read_text(encoding=\\\"utf-8\\\")\\nnew = src\\npairs = [\\n('''        r = subprocess.run([\\\"git\\\", *words], cwd=REPO, ca",
+      "t_offset_s": 1335.311
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && for f in bench/tests/test_the_vendor_prefix_is_stripped_going_forward_2026-10-16.py bench/tests/test_finding_id_structural_validation.py bench/tests/test_field_envelope_2026-10-04.py; do echo \\\"== $f\\\"; python3 -B $E/call_tests.py \\\"$PWD\\\" $f 2>&1 | tail -4 | cut -c1-260; done; date -u +%T\", \"description\": \"",
+      "t_offset_s": 1337.576
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 -B - <<'EOF'\\nimport json, collections\\nd = json.load(open('experimental_notes/data/deliberate_breaks_2026-12-23.json'))\\nc = collections.Counter(); total = 0\\nfor name, g in d.items():\\n    if not isinstance(g, dict): continue\\n    for case in g.get('cases', []):\\n        total += 1\\n        c[case[0]] += 1\\nprint('rows in all:', total)\\nfor t in ('bench/dm/_memory.py', 'benc",
+      "t_offset_s": 1350.292
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && date -u +%T; cat $E/qf_break_the_late_repairs_played_groups.out | cut -c1-200; wc -c $E/fork_*_report.md; sed -n 96,220p $E/fork_A_report.md | cut -c1-900\", \"description\": \"Check the played break groups and read the newer part of fork A's report\"}",
+      "t_offset_s": 1351.32
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && shasum -a 256 bench/reference_runner_v3.py bench/tests/test_a_simulated_run_can_be_resumed_2026-11-08.py bench/tools/cy_actuator_2026-11-03.py scripts/cy_watchdog_2026-10-02.py | cut -c1-16,65-; python3 -B - <<'PYEOF'\\nimport json, pathlib\\nE = pathlib.Path(\\\"experimental_notes/seat_evidence/joint_the_late_r",
+      "t_offset_s": 1355.608
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && grep -n \\\"^#\\\\|^\\\\*\\\\*[A-Z][0-9]\\\" $E/fork_B_report.md | cut -c1-220\", \"description\": \"List the headings of fork B's report\"}",
+      "t_offset_s": 1355.977
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"break_it_on_purpose\\\\|deliberate_breaks\\\" bench/tests/test_this_batchs_producers_execute_2026-11-29.py | cut -c1-220 | head -8; grep -rn \\\"break_it_on_purpose\\\\|deliberate_breaks\\\" scripts/ready_for_a_run_2026-12-23.py scripts/chunked_board_2026-11-30.py hooks/*.py 2>/dev/null | cut -c1-200 | head -6; python3 -B - <<'EOF'\\nimport json\\nd = json.load(open('experimental_notes/",
+      "t_offset_s": 1357.916
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && sed -n 5,27p $E/fork_B_report.md | cut -c1-1200; sed -n 68,165p $E/fork_B_report.md | cut -c1-1500\", \"description\": \"Read fork B's verdict and its findings on the close of a run\"}",
+      "t_offset_s": 1359.353
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 -B - <<'EOF'\\nimport json, pathlib\\nfor p in sorted(pathlib.Path('bench/logs').glob('sim45_*/*_report.json'))[:12]:\\n    try: d = json.loads(p.read_text())\\n    except ValueError: continue\\n    m = d.get('models')\\n    print(p.parent.name[:44], '| first seat:', (m or ['?'])[0], '| seats:', len(m or []), '| manager key:', d.get('player_manager') or d.get('manager'))\\nEOF\\nls ex",
+      "t_offset_s": 1369.79
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && python3 -B - <<'PYEOF'\\nimport pathlib\\np = pathlib.Path(\\\"experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable/fork_B_report.md\\\")\\ns = p.read_text()\\nreps = [\\n (\\\"17 run folders, 34 legs;\\\", \\\"17 run folders, 33 legs;\\\"),\\n (\\\"All 34 legs ended with the exit code expected.\\\", \\\"All 33 ",
+      "t_offset_s": 1369.81
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"shasum -a 256 bench/runner_core.py | cut -c1-16; stat -f \\\"%Sm %N\\\" -t \\\"%H:%M:%S (local)\\\" bench/runner_core.py bench/reference_runner_v3.py bench/tools/cy_actuator_2026-11-03.py scripts/cy_watchdog_2026-10-02.py bench/bugzilla_loop.py; date \\\"+%H:%M:%S (local now)\\\"; date -u \\\"+%H:%M:%S (UTC now)\\\"\", \"description\": \"Check whether a file my plays import was changed by another fork wh",
+      "t_offset_s": 1377.206
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && date -u +%T; wc -c $E/fork_*_report.md; sed -n 166,275p $E/fork_B_report.md | cut -c1-1300\", \"description\": \"Read fork B's findings on the seal and its closing sections\"}",
+      "t_offset_s": 1385.948
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 86,150p scripts/launch_the_orchestrator_run_v2_2026-11-24.sh | cut -c1-200\", \"description\": \"Read how the launcher chooses the run folder and carries a run on (read only)\"}",
+      "t_offset_s": 1391.837
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && python3 -B - <<'PYEOF'\\nimport pathlib\\np = pathlib.Path(\\\"experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable/fork_B_report.md\\\")\\ns = p.read_text()\\na = \\\"- UNTESTED: a real `test_cmd` under the gate (it would be a pytest), a fix the gate refuses, a pause with fixes folded back.\\\"\\nb =",
+      "t_offset_s": 1393.033
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=$PWD/experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && cat >> $E/fork_A_report.md <<'EOF'\\n## (c) Answers the new reader reads WORSE than the old one\\n\\n`python3 -B $E/qa_c_answers_the_new_reader_reads_worse.py [<runner_core.py>]` imports the real reader (or the one named)\\nand the pre-repair copy, and prints FALSIFIED (exit 1) iff a form the archived stand",
+      "t_offset_s": 1403.49
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 1,104p scripts/break_it_on_purpose_2026-12-23.py | cut -c1-170\", \"description\": \"Read the break tool's usage and its check mode\"}",
+      "t_offset_s": 1430.423
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=$PWD/experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && python3 -B - <<'EOF'\\nimport json, pathlib, collections\\nE = pathlib.Path(\\\"experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable\\\")\\na = json.loads((E/\\\"qa_archive_old.json\\\").read_text()); b = json.loads((E/\\\"qa_archive_new.json\\\").read_text())\\nn = collections.Counter(); worded = [",
+      "t_offset_s": 1432.167
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && date -u +%T; wc -c $E/fork_*_report.md; cat $E/qf_break_the_late_repairs_played_groups.out | cut -c1-170 | tail -8; grep -n \\\"^#\\\\|^\\\\*\\\\*[A-Z][0-9]\\\\|^### \\\" $E/fork_C_report.md | cut -c1-200\", \"description\": \"Check the time, the played break groups and fork C's report headings\"}",
+      "t_offset_s": 1435.909
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=$PWD/experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && python3 -B - <<'EOF'\\nimport json, pathlib\\np = pathlib.Path(\\\"experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable/fork_A_report.md\\\")\\nt = p.read_text()\\nold = \\\"has 0 archived instances: in all 12 archived answers where JSON was set aside (5 stand-in, 7 real) the JSON carried no w",
+      "t_offset_s": 1446.348
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && cat >> $E/fork_C_report.md <<'EOF'\\nThe unapplied repair of D1 and D3 (`$E/qd_replay_says_what_it_did_not_check_NOT_APPLIED.diff`; the whole file\\nis `$E/qd_replay_accounting_REPAIRED_NOT_APPLIED.py`): the closing line names what was not replayed, and a missing\\ngit program reads as no history. Exit codes ar",
+      "t_offset_s": 1448.604
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -rn \\\"disagree\\\" bench/tests/test_the_actuator_holds_its_contract_2026-11-03.py bench/tests/test_a_simulated_run_can_be_resumed_2026-11-08.py bench/tests/test_the_event_channel_reaches_the_actuator_2026-11-04.py bench/tests/test_the_dry_run_scorer_cannot_pass_vacuously_2026-11-22.py scripts/the_actuator_contract_mutations_2026-11-03.py scripts/are_the_two_switches_the_whole_set_2",
+      "t_offset_s": 1452.121
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 -B - <<'EOF'\\nimport json, pathlib\\nE = pathlib.Path(\\\"experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable\\\")\\nd = json.loads(pathlib.Path(\\\"experimental_notes/data/deliberate_breaks_2026-12-23.json\\\").read_text())\\nnow = pathlib.Path(\\\"bench/runner_core.py\\\").read_text()\\nwas = (E/\\\"qa_runner_core.py.orig\\\").read_text()\\nfor g in (\\\"the reader keeps what ",
+      "t_offset_s": 1454.817
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"max_retries\\\" bench/runner_core.py bench/reference_runner_v3.py bench/tools/sim_dispatch_shim.py | cut -c1-190 | head -24; sed -n 292,300p bench/tools/run_simulated_experiment.py | cut -c1-190\", \"description\": \"Check whether a timed-out seat call is repeated, which sets the longest a leg may take\"}",
+      "t_offset_s": 1458.587
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"date -u +%T && python3 -B scripts/break_it_on_purpose_2026-12-23.py --check 2>&1 | tail -6 | cut -c1-300; python3 -B - <<'EOF'\\nimport json, pathlib\\nE = pathlib.Path(\\\"experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable\\\")\\nd = json.loads(pathlib.Path(\\\"experimental_notes/data/deliberate_breaks_2026-12-23.json\\\").read_text())\\nnow = pathlib.Path(\\\"bench/runner_co",
+      "t_offset_s": 1463.366
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && cp bench/tools/cy_actuator_2026-11-03.py $E/qc5_cy_actuator_2026-11-03.py.orig && cp bench/tests/test_the_actuator_holds_its_contract_2026-11-03.py $E/qc5_test_the_actuator_holds_its_contract_2026-11-03.py.orig && cat > $E/qc5_the_row_of_a_run_that_used_its_last_round.py <<'EOF'\\n\\\"\\\"\\\"QUESTION C, finding C1",
+      "t_offset_s": 1473.901
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable; cat > $E/qd_test_operating_characteristic_skips_without_history_NOT_APPLIED.diff <<'EOF'\\n--- a/bench/tests/test_operating_characteristic.py\\n+++ b/bench/tests/test_operating_characteristic.py\\n@@ -37,16 +37,19 @@\\n \\n \\n def _archive_present() -> bool:\\n+    \\\"\\\"\\\"The reports AND the history of their targets:",
+      "t_offset_s": 1479.624
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && python3 - <<'EOF'\\nimport pathlib\\np = pathlib.Path(\\\"bench/tools/cy_actuator_2026-11-03.py\\\"); s = p.read_text(encoding=\\\"utf-8\\\")\\nold = '''        # the same disagreement as the one above, and it holds for the same reason.\\n        if pulse and pulse.get(\\\"verdict\\\") and pulse.get(\\\"verdict\\\") != \\\"CLEAN\\",
+      "t_offset_s": 1486.842
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=$PWD/experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && python3 -B - <<'EOF'\\nimport pathlib\\np = pathlib.Path(\\\"experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable/new_reader/bench/runner_core.py\\\")\\nt = p.read_text()\\nold = \\\"\\\"\\\"        # The seat's own name is taken off only in front of a finding number (seat\\n        # `fable`, 2026",
+      "t_offset_s": 1491.811
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && cp $E/qc5_cy_actuator_2026-11-03.py.orig $E/scratch/cy_actuator_as_dispatched.py && echo \\\"== the strengthened test on the dispatched actuator\\\" && python3 -B $E/call_tests.py \\\"$PWD\\\" --set ACT=$PWD/$E/scratch/cy_actuator_as_dispatched.py -k calls_bad_holds bench/tests/test_the_actuator_holds_its_contract_2",
+      "t_offset_s": 1495.292
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && for f in bench/tests/test_the_event_channel_reaches_the_actuator_2026-11-04.py bench/tests/test_b20s_status_instrument_measures_2026-11-04.py bench/tests/test_the_dry_run_scorer_cannot_pass_vacuously_2026-11-22.py; do echo \\\"== $f\\\"; python3 -B $E/call_tests.py \\\"$PWD\\\" $f 2>&1 | tail -3 | cut -c1-260; done;",
+      "t_offset_s": 1501.344
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=$PWD/experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && T1=\\\"bench/tests/test_the_vendor_prefix_is_stripped_going_forward_2026-10-16.py\\\" && T2=\\\"bench/tests/test_finding_id_structural_validation.py\\\" && mkdir -p $E/authors_break3/bench && python3 -B - <<'EOF'\\nimport json, pathlib\\nE = pathlib.Path(\\\"experimental_notes/seat_evidence/joint_the_late_repairs_2",
+      "t_offset_s": 1501.655
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 -B - <<'EOF'\\nimport json, pathlib, difflib\\nE = pathlib.Path(\\\"experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable\\\")\\nA1 = \\\"5 ends are possible, and the watching program logs 3 words for them.\\\"\\nB1 = \\\"A run that does not break down can end in 5 ways, and the watching program logs 3 words for them.\\\"\\nA2 = \\\"so the word HOLD alone does not say which. I",
+      "t_offset_s": 1509.385
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && sed -n 115,330p $E/fork_A_report.md | cut -c1-1100\", \"description\": \"Read fork A's sections on adversarial answers, forms still lost, and its repairs\"}",
+      "t_offset_s": 1510.18
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=$PWD/experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && for i in $(seq 1 20); do if grep -q 'answers read' $E/qa_archive_repaired.out 2>/dev/null; then break; fi; sleep 5; done; date -u +%T; cat $E/qa_archive_repaired.out | cut -c1-60; python3 -B - <<'EOF'\\nimport json, pathlib\\nE = pathlib.Path(\\\"experimental_notes/seat_evidence/joint_the_late_repairs_2026-",
+      "t_offset_s": 1512.643
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && grep -n \\\"^def test_a_withdrawal\\\\|^def test_the_seats_name_is_taken_off_an_envelope\\\\|^def _read_declared\\\\|def test_.*convergence\\\" bench/tests/test_the_vendor_prefix_is_stripped_going_forward_2026-10-16.py; grep -n \\\"WITHDRAWN\\\" -B1 -A3 bench/runner_core.py | sed -n 1,14p; grep -n '_structurally_valid_fid",
+      "t_offset_s": 1522.155
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 -B - <<'EOF'\\nimport json, pathlib, difflib\\nE = pathlib.Path(\\\"experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable\\\")\\nA = (\\\"and a leg then took about 4.2 hours at the longest seen (the limit and the slowest earlier round, 4327 s). The most these settings allow is about 6 hours: the limit, then 1 round and the close, in each of which a seat may take 5400",
+      "t_offset_s": 1530.136
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && python3 - <<'EOF'\\nimport json, pathlib, re\\np = pathlib.Path(\\\"experimental_notes/data/deliberate_breaks_2026-12-23.json\\\")\\nraw = p.read_text(encoding=\\\"utf-8\\\")\\nd = json.loads(raw)\\nstyle = None\\nfor indent in (1, 2, 4):\\n    for ascii_ in (True, False):\\n        for tail in (\\\"\\\", \\\"\\\\n\\\"):\\n           ",
+      "t_offset_s": 1542.653
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 -B scripts/break_it_on_purpose_2026-12-23.py --check | grep LOST\", \"description\": \"Show which break row lost its anchor\"}",
+      "t_offset_s": 1546.65
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'EOF'\\nimport pathlib\\np = pathlib.Path(\\\"experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable/fork_C_report.md\\\")\\ns = p.read_text()\\nreps = [\\n (\\\"sha256 now: memory `27240dc7a4a67117`, runner_core `53bf3c87117ab63c` (they differ from the brief's stamps for that reason).\\\",\\n  \\\"sha256 now: memory `8cc65f703d72b97a`, runner_core `e7fafe92c93fbff7` (th",
+      "t_offset_s": 1551.188
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && python3 - <<'EOF'\\nimport json, pathlib\\np = pathlib.Path(\\\"experimental_notes/data/deliberate_breaks_2026-12-23.json\\\")\\nd = json.loads(p.read_text(encoding=\\\"utf-8\\\"))\\ng = d[\\\"the reader keeps what a seat declares\\\"]\\ni, row = next((i, r) for i, r in enumerate(g[\\\"cases\\\"]) if r[1] == \\\"its own name costs",
+      "t_offset_s": 1556.432
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && date -u +%T; wc -c $E/fork_C_report.md; sed -n 72,400p $E/fork_C_report.md | cut -c1-1200\", \"description\": \"Read the newer sections of fork C's report\"}",
+      "t_offset_s": 1561.09
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"T=$(mktemp -d /tmp/qd_enc_XXXX) && mkdir -p $T/scripts $T/bench && cp scripts/replay_accounting.py $T/scripts/ && cp bench/convergence_location.py $T/bench/ && ln -s \\\"$PWD/bench/ordinal_gate.py\\\" $T/bench/ordinal_gate.py && ln -s \\\"$PWD/bench/cdsfl_registry\\\" $T/bench/cdsfl_registry && printf '# \\\\xe2\\\\x98\\\\x85 a star, as the targets carry\\\\ndef alpha_check(x):\\\\n    return x\\\\n' > $",
+      "t_offset_s": 1569.225
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable; python3 -B - <<'EOF'\\nimport pathlib, difflib\\nE = pathlib.Path(\\\"experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable\\\")\\nsrc = pathlib.Path(\\\"scripts/replay_accounting.py\\\").read_text(encoding=\\\"utf-8\\\")\\np = E / \\\"qd_replay_accounting_REPAIRED_NOT_APPLIED.py\\\"\\nnew = p.read_text(encoding",
+      "t_offset_s": 1587.443
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=$PWD/experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && T1=\\\"bench/tests/test_the_vendor_prefix_is_stripped_going_forward_2026-10-16.py\\\" && cp $E/new_reader/bench/runner_core.py bench/.runner_core.py.fable_tmp && mv bench/.runner_core.py.fable_tmp bench/runner_core.py && diff -u $E/qa_runner_core.py.orig bench/runner_core.py > $E/qa_runner_core.diff; diff -",
+      "t_offset_s": 1598.019
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 -B scripts/break_it_on_purpose_2026-12-23.py --check 2>&1 | tail -3 | cut -c1-200; echo \\\"exit=$?\\\"; grep -rn \\\"committed_sizes(\\\" --include='*.py' scripts bench/tests bench/tools hooks | grep -v \\\"^scripts/target_mutation_blast_radius\\\\|^bench/tests/test_target_mutation_blast_radius\\\" | cut -c1-160 | head -5; python3 -B - <<'EOF'\\nimport json\\nd = json.load(open('experimental",
+      "t_offset_s": 1600.989
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 -B scripts/break_it_on_purpose_2026-12-23.py --check 2>&1 | grep -v \\\"^ *[0-9]* breaks  \\\" | cut -c1-330 | head -12; python3 -B - <<'EOF'\\nimport json\\nd = json.load(open('experimental_notes/data/deliberate_breaks_2026-12-23.json'))\\nfor n, g in d.items():\\n    if not isinstance(g, dict): continue\\n    for c in g.get('cases', []):\\n        if 'b20_settings_proposal' in c[0]:\\n",
+      "t_offset_s": 1608.058
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 -B scripts/break_it_on_purpose_2026-12-23.py --check 2>&1 | grep -v '^ *[0-9]* breaks  ' | cut -c1-400; python3 -B - <<'EOF'\\nimport json, pathlib\\nd = json.loads(pathlib.Path(\\\"experimental_notes/data/deliberate_breaks_2026-12-23.json\\\").read_text())\\nt = pathlib.Path(\\\"bench/runner_core.py\\\").read_text()\\nbad = [(g, c[1]) for g, v in d.items() for c in v[\\\"cases\\\"] if c[0] =",
+      "t_offset_s": 1614.71
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable; cat >> $E/fork_C_report.md <<'EOF'\\n\\n## The break rows after my changes (read-only check, 21:06Z)\\n`python3 -B scripts/break_it_on_purpose_2026-12-23.py --check` said `425 breaks in all, 2 lost`. Both lost rows name\\nbench/runner_core.py (\\\"its own name costs it the finding, when a field names its owner\\\" and",
+      "t_offset_s": 1623.378
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=$PWD/experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && ls -la --time-style=+%T experimental_notes/data/deliberate_breaks_2026-12-23.json 2>/dev/null || stat -f '%Sm %N' -t '%H:%M:%S' experimental_notes/data/deliberate_breaks_2026-12-23.json; python3 -B - <<'EOF'\\nimport json, pathlib\\nE = pathlib.Path(\\\"experimental_notes/seat_evidence/joint_the_late_repair",
+      "t_offset_s": 1627.732
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=$PWD/experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && T1=\\\"bench/tests/test_the_vendor_prefix_is_stripped_going_forward_2026-10-16.py\\\" && python3 -B - <<'EOF'\\nimport pathlib\\nE = pathlib.Path(\\\"experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable\\\")\\nt = (E/\\\"qa_runner_core.py.orig\\\").read_text()\\nold1 = \\\"\\\"\\\"                if re.ma",
+      "t_offset_s": 1652.27
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && date -u +%T; echo ---two groups; tail -30 $E/qf_break_the_two_groups_with_new_rows.out | cut -c1-300; echo ---played; tail -20 $E/qf_break_the_late_repairs_played_groups.out | cut -c1-300\", \"description\": \"Read the two background break-run outputs\"}",
+      "t_offset_s": 1718.799
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && date -u +%T; python3 -B scripts/break_it_on_purpose_2026-12-23.py --check 2>&1 | tail -5; shasum -a 256 bench/runner_core.py | cut -c1-16; stat -f '%Sm %N' -t '%H:%M:%S' bench/runner_core.py bench/tests/test_the_vendor_prefix_is_stripped_going_forward_2026-10-16.py experimental_notes/data/deliberate_breaks_2",
+      "t_offset_s": 1724.717
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && ls -lt $E | head -25; tail -40 $E/fork_A_report.md | cut -c1-400\", \"description\": \"List the newest evidence files and the end of fork A's report\"}",
+      "t_offset_s": 1731.338
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && ls $E | grep -E '^qd_b1|^qe_b20' ; echo; cat $E/qd_b1_target_mutation_blast_radius_2026-09-10.diff 2>/dev/null | cut -c1-260; echo ----; cat $E/qd_b1_test_target_mutation_blast_radius_2026-09-10.diff 2>/dev/null | cut -c1-260\", \"description\": \"Show fork C's two diffs for the committed-sizes test\"}",
+      "t_offset_s": 1742.736
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && cat $E/qd_b1_target_mutation_blast_radius_2026-09-10.py.diff | cut -c1-260; echo ----; cat $E/qd_b1_test_target_mutation_blast_radius_2026-09-10.py.diff | cut -c1-260\", \"description\": \"Show fork C's two diffs for the committed-sizes test\"}",
+      "t_offset_s": 1745.956
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && sed -n 1,18p $E/qd_b1_test_target_mutation_blast_radius_2026-09-10.py.orig | cut -c1-220; echo ...; sed -n 128,170p $E/qd_b1_test_target_mutation_blast_radius_2026-09-10.py.orig | cut -c1-220\", \"description\": \"Read the original size test and its surrounding class\"}",
+      "t_offset_s": 1769.435
+    },
+    {
+      "name": "Grep",
+      "input_preview": "{\"pattern\": \"20[,_]?605|EXPECTED_SIZE\", \"path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_kjh23dw0/repo\", \"glob\": \"{bench/tests,scripts,bench/tools,hooks}/*.py\", \"output_mode\": \"content\", \"head_limit\": 40}",
+      "t_offset_s": 1775.959
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && date -u +%T; sed -n 290,312p scripts/target_mutation_blast_radius_2026-09-10.py | cut -c1-200; echo ---- ; python3 -B $E/qd_b1_the_first_committed_repair_of_the_memory_target_turns_a_test_red.py \\\"$PWD\\\" 2>&1 | tail -12 | cut -c1-330; echo \\\"exit=$?\\\"\", \"description\": \"Run fork C's falsifier for the committe",
+      "t_offset_s": 1780.343
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && sed -n 1,30p $E/qd_b1_the_first_committed_repair_of_the_memory_target_turns_a_test_red.py | cut -c1-200\", \"description\": \"Read the usage of fork C's falsifier\"}",
+      "t_offset_s": 1785.057
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=$PWD/experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && python3 -B - <<'EOF'\\nimport json, pathlib, subprocess, sys\\nE = pathlib.Path(\\\"experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable\\\")\\nd = json.loads(pathlib.Path(\\\"experimental_notes/data/deliberate_breaks_2026-12-23.json\\\").read_text())\\ng = d[\\\"the reader keeps what a seat decla",
+      "t_offset_s": 1790.503
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && S=$E/scratch/d4_as_dispatched && rm -rf $S && mkdir -p $S/bench/tests $S/bench/dm $S/scripts && cp $E/qd_b1_test_target_mutation_blast_radius_2026-09-10.py.orig $S/bench/tests/test_target_mutation_blast_radius_2026-09-10.py && cp $E/qd_b1_target_mutation_blast_radius_2026-09-10.py.orig $S/scripts/target_muta",
+      "t_offset_s": 1794.245
+    },
+    {
+      "name": "Grep",
+      "input_preview": "{\"pattern\": \"^#{1,3} |f10acd91|e6c31828|\\\\+15|\\\\+17|_bare|PROPOSED|422|425|lost\", \"path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_kjh23dw0/repo/experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable/fork_A_report.md\", \"output_mode\": \"content\", \"-n\": true}",
+      "t_offset_s": 1801.432
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=$PWD/experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && python3 -B $E/qa_call_the_five_that_need_mod.py 2>&1 | tail -2; shasum -a 256 bench/runner_core.py \\\"bench/tests/test_the_vendor_prefix_is_stripped_going_forward_2026-10-16.py\\\" bench/tests/test_finding_id_structural_validation.py experimental_notes/data/deliberate_breaks_2026-12-23.json | cut -c1-16,65",
+      "t_offset_s": 1804.713
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_kjh23dw0/repo/experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable/fork_A_report.md\", \"offset\": 170, \"limit\": 60}",
+      "t_offset_s": 1811.321
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && date -u +%T && python3 -B - <<'EOF'\\nimport json, pathlib\\nE = pathlib.Path(\\\"experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable\\\")\\nfor stem in (\\\"memory\\\", \\\"runner_core\\\"):\\n    new = json.loads(pathlib.Path(f\\\"experimental_notes/data/b20_settings_proposal_{stem}.json\\\").read_text())",
+      "t_offset_s": 1822.881
+    },
+    {
+      "name": "Grep",
+      "input_preview": "{\"pattern\": \"_what_counts_as_success|3 ends are possible|_time_limit|4\\\\.2 hours|b20_settings_proposal\", \"path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_kjh23dw0/repo\", \"glob\": \"{bench/tests,scripts,bench/tools,hooks,bench}/*.{py,sh}\", \"output_mode\": \"content\", \"head_limit\": 30}",
+      "t_offset_s": 1832.762
+    },
+    {
+      "name": "ListAgents",
+      "input_preview": "{}",
+      "t_offset_s": 1834.629
+    },
+    {
+      "name": "ToolSearch",
+      "input_preview": "{\"query\": \"select:SendMessage,TaskStop\"}",
+      "t_offset_s": 1836.745
+    },
+    {
+      "name": "SendMessage",
+      "input_preview": "{\"to\": \"a3dae5886609aec12\", \"summary\": \"Ask fork A to finish and report now\", \"message\": \"Parent to fork A: finish now. I write the answer at 21:20Z. Leave bench/runner_core.py and its test file in their FINAL state (make no further edit after this message unless one is half done), append to fork_A_report.md a section \\\"ADDED AFTER 21:04Z\\\" saying exactly what you changed since then (files, why, w",
+      "t_offset_s": 1841.639
+    },
+    {
+      "name": "Edit",
+      "input_preview": "{\"replace_all\": false, \"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_kjh23dw0/repo/experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable/fork_A_report.md\", \"old_string\": \"- 2 deliberate breaks tried on copies, each noticed by its own test and by no other (`{'PASS': 1, 'FAIL': 1}` each). PROPOSED rows for `experimental_notes/data/deliberate_br",
+      "t_offset_s": 1841.702
+    },
+    {
+      "name": "Edit",
+      "input_preview": "{\"replace_all\": false, \"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_kjh23dw0/repo/experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable/fork_A_report.md\", \"old_string\": \"Diff: `$E/qa_runner_core.diff` (+15 lines net, 2 sites); the dispatched file: `$E/qa_runner_core.py.orig`.\", \"new_string\": \"Diff: `$E/qa_runner_core.diff` (17 lines added, 2",
+      "t_offset_s": 1844.31
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"date -u +%T && python3 -B - <<'EOF'\\nimport json, pathlib\\np = pathlib.Path(\\\"experimental_notes/data/deliberate_breaks_2026-12-23.json\\\")\\nd = json.loads(p.read_text())\\nprint(type(d).__name__, list(d)[:6] if isinstance(d, dict) else len(d))\\ngroups = d[\\\"groups\\\"] if isinstance(d, dict) and \\\"groups\\\" in d else d\\nfor g in groups[-6:]:\\n    print({k: (v if k != \\\"cases\\\" else f\\\"{le",
+      "t_offset_s": 1847.921
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 -B - <<'EOF'\\nimport json, pathlib\\np = pathlib.Path(\\\"experimental_notes/data/deliberate_breaks_2026-12-23.json\\\")\\nd = json.loads(p.read_text())\\nnames = list(d)\\nfor n in names[-4:]:\\n    g = d[n]\\n    print(repr(n), \\\"->\\\", {k: (v if k != \\\"cases\\\" else f\\\"{len(v)} cases\\\") for k, v in g.items()} if isinstance(g, dict) else type(g).__name__)\\nprint(\\\"groups naming the blas",
+      "t_offset_s": 1852.66
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && python3 -B - <<'EOF'\\nimport json, pathlib\\np = pathlib.Path(\\\"experimental_notes/data/deliberate_breaks_2026-12-23.json\\\")\\nd = json.loads(p.read_text())\\nname = \\\"a later repair of a target is not held against an old record\\\"\\nassert name not in d\\nd[name] = {\\n    \\\"tests\\\": [\\\"bench/tests/test_target_mut",
+      "t_offset_s": 1865.633
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && diff $E/qf_deliberate_breaks_2026-12-23.json.orig experimental_notes/data/deliberate_breaks_2026-12-23.json > $E/qf_deliberate_breaks.diff; grep -c '^<' $E/qf_deliberate_breaks.diff; grep -c '^>' $E/qf_deliberate_breaks.diff; grep '^<' $E/qf_deliberate_breaks.diff | cut -c1-200; date -u +%T; tail -8 $E/qf_br",
+      "t_offset_s": 1887.316
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && date -u +%T; python3 -B $E/call_tests.py \\\"$PWD\\\" bench/tests/test_target_mutation_blast_radius_2026-09-10.py 2>&1 | tail -12 | cut -c1-330\", \"description\": \"Call every test of the blast-radius file directly on the repaired tree\"}",
+      "t_offset_s": 1896.04
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=$PWD/experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && date -u +%T && python3 -B scripts/break_it_on_purpose_2026-12-23.py --check 2>&1 | tail -1 && shasum -a 256 bench/runner_core.py \\\"bench/tests/test_the_vendor_prefix_is_stripped_going_forward_2026-10-16.py\\\" $E/new_reader/bench/runner_core.py | cut -c1-16,65- && stat -f '%Sm %N' -t '%H:%M:%S' bench/runn",
+      "t_offset_s": 1902.896
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n -B3 \\\"def test_content_never_committed_is_detectable\\\\|def test_the_size_search_finds\\\\|def test_no_observed_rewrite\\\" bench/tests/test_target_mutation_blast_radius_2026-09-10.py | cut -c1-160; grep -n -A8 \\\"^def _git_history_available\\\" bench/tests/test_target_mutation_blast_radius_2026-09-10.py | cut -c1-160; date -u +%T\", \"description\": \"Check which blast-radius tests are m",
+      "t_offset_s": 1914.484
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 -B -c \\\"\\nfrom statsmodels.stats.proportion import proportion_confint as ci\\nfor k,n in ((24,25),(78,602),(81,602),(6,602),(0,25),(10,25),(15,25),(27,27),(1,25)):\\n    lo,hi = ci(k,n,alpha=0.05,method='wilson'); print(f'{k} of {n} = {k/n:.4f}  Wilson {lo:.4f} to {hi:.4f}')\\n\\\"; date -u +%T; wolframscript -code 'z=InverseCDF[NormalDistribution[],0.975]; w[k_,n_]:=Module[{p=k/n}",
+      "t_offset_s": 1927.284
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && date -u +%T; shasum -a 256 bench/runner_core.py bench/tests/test_the_vendor_prefix_is_stripped_going_forward_2026-10-16.py | cut -c1-16; stat -f '%Sm %N' -t '%H:%M:%S' bench/runner_core.py $E/fork_A_report.md; grep -n \\\"ADDED AFTER\\\" $E/fork_A_report.md; cat $E/qa_c_after_my_repair.out | cut -c1-300; echo; c",
+      "t_offset_s": 1935.599
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"date -u +%T && python3 -B - <<'EOF'\\nimport importlib.util, itertools, re, sys\\nsys.path[:0] = [\\\".\\\", \\\"bench\\\"]\\nspec = importlib.util.spec_from_file_location(\\\"runner_core\\\", \\\"bench/runner_core.py\\\")\\nrc = importlib.util.module_from_spec(spec); sys.modules[\\\"runner_core\\\"] = rc; spec.loader.exec_module(rc)\\nV, S = rc._structurally_valid_fid, rc._strip_redundant_vendor_prefix\\nseat",
+      "t_offset_s": 1949.114
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && date -u +%T; grep -n \\\"^### C[0-9]\\\\|^## \\\\|^### \\\" $E/fork_B_report.md | cut -c1-230\", \"description\": \"List the headings of fork B's report\"}",
+      "t_offset_s": 1971.322
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && sed -n 28,118p $E/fork_B_report.md | cut -c1-520\", \"description\": \"Read fork B's table of the four records and where they differ\"}",
+      "t_offset_s": 1974.425
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"date -u +%T; touch -t 202612242040.06 /tmp/fable_round_start_marker 2>/dev/null; find . -type f -newer /tmp/fable_round_start_marker -not -path './experimental_notes/seat_evidence/*' -not -path './bench/logs/*' -not -name '*.pyc' -not -path '*/__pycache__/*' 2>/dev/null | head -40\", \"description\": \"List every project file changed since the round began, outside the evidence folder\"}",
+      "t_offset_s": 1996.729
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 -B - <<'EOF'\\nimport os, time, pathlib\\nE = pathlib.Path(\\\"experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable\\\")\\ndef at(p):\\n    return time.strftime(\\\"%H:%M:%S\\\", time.gmtime(os.path.getmtime(p)))\\nt_arch = at(E / \\\"qa_archive_repaired.out\\\")\\ntext = f\\\"\\\"\\\"\\n## ADDED AFTER 21:04Z\\n\\n**Final state. No further edit follows.**\\n\\n| file | sha256, first 16",
+      "t_offset_s": 1998.953
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"date -u +%T; find . -type f -newer /tmp/fable_round_start_marker -not -path './experimental_notes/seat_evidence/*' -not -path './bench/logs/*' -not -name '*.pyc' -not -path '*/__pycache__/*' -not -path './.ruff_cache/*' -not -path './.pytest_cache/*' 2>/dev/null | while read f; do printf '%s  %s\\\\n' \\\"$(shasum -a 256 \\\"$f\\\" | cut -c1-16)\\\" \\\"$f\\\"; done\", \"description\": \"List changed p",
+      "t_offset_s": 2001.444
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"PROPOSALS\\\" bench/tests/test_a_simulated_run_can_be_resumed_2026-11-08.py | head; grep -n -A32 \\\"def test_a_proposal_he_will_be_shown_is_accepted\\\" bench/tests/test_a_simulated_run_can_be_resumed_2026-11-08.py | cut -c1-200 | head -50\", \"description\": \"Read the test that reads the settings proposals\"}",
+      "t_offset_s": 2010.859
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && date -u +%T; timeout 150 python3 -B $E/call_tests.py \\\"$PWD\\\" -k test_a_proposal_he_will_be_shown bench/tests/test_a_simulated_run_can_be_resumed_2026-11-08.py 2>&1 | tail -6 | cut -c1-400; date -u +%T\", \"description\": \"Call the settings-proposal test directly (made-up project, stand-in launcher)\", \"timeout\"",
+      "t_offset_s": 2020.443
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && date -u +%T; { echo \\\"== final tree, $(date -u +%FT%TZ)\\\"; for f in bench/runner_core.py bench/tools/cy_actuator_2026-11-03.py scripts/target_mutation_blast_radius_2026-09-10.py; do echo \\\"$(shasum -a 256 $f | cut -c1-16) $f\\\"; done; echo \\\"== reader\\\"; python3 -B $E/qa_check_a_withdrawal_and_a_declared_conv",
+      "t_offset_s": 2033.33
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 -B - <<'EOF'\\nimport os, time, pathlib\\nE = pathlib.Path(\\\"experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable\\\")\\ndef at(p):\\n    return time.strftime(\\\"%H:%M:%S\\\", time.gmtime(os.path.getmtime(p)))\\nt_tests = at(E / \\\"qa_tests_called_on_the_installed_reader.out\\\")\\nt_arch = at(E / \\\"qa_archive_repaired.out\\\")\\np = E / \\\"fork_A_report.md\\\"\\ns = p.read_tex",
+      "t_offset_s": 2040.503
+    },
+    {
+      "name": "Grep",
+      "input_preview": "{\"pattern\": \"the two disagree|two disagree|its watch recorded the end\", \"path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_kjh23dw0/repo\", \"glob\": \"{bench,scripts,hooks,docs,experimental_notes/data}/**/*.{py,sh,json,md}\", \"output_mode\": \"content\", \"head_limit\": 20}",
+      "t_offset_s": 2049.196
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"date -u +%T; grep -rn --include='*.py' --include='*.sh' --include='*.md' --include='*.json' -e \\\"so the two disagree\\\" -e \\\"its watch recorded the end as\\\" bench/tools bench/tests scripts hooks docs experimental_notes/data 2>/dev/null | cut -c1-230 | head -12\", \"description\": \"Search current sources for the old HOLD sentence\"}",
+      "t_offset_s": 2054.843
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_kjh23dw0/repo/bench/tools/cy_actuator_2026-11-03.py\", \"offset\": 226, \"limit\": 50}",
+      "t_offset_s": 2059.46
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"date -u +%T; grep -n \\\"NO_SIGNAL\\\\|UNREADABLE\\\" bench/tests/test_the_actuator_holds_its_contract_2026-11-03.py bench/tools/cy_actuator_2026-11-03.py | cut -c1-220; grep -n -B4 -A22 \\\"def test_a_clean_exit_the_watch_calls_bad_holds_and_says_so\\\" bench/tests/test_the_actuator_holds_its_contract_2026-11-03.py | cut -c1-200\", \"description\": \"Find how the actuator tests treat the other wat",
+      "t_offset_s": 2077.68
+    },
+    {
+      "name": "Edit",
+      "input_preview": "{\"replace_all\": false, \"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_kjh23dw0/repo/bench/tools/cy_actuator_2026-11-03.py\", \"old_string\": \"        # archived stand-in ends, and \\\"the two disagree\\\" told the reader of a fault there.\\n        if pulse and pulse.get(\\\"verdict\\\") and pulse.get(\\\"verdict\\\") != \\\"CLEAN\\\":\\n            return {\\\"decision\\\": \\\"HOLD\\\",\\n",
+      "t_offset_s": 2086.625
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_kjh23dw0/repo/bench/tests/test_the_actuator_holds_its_contract_2026-11-03.py\", \"offset\": 117, \"limit\": 13}",
+      "t_offset_s": 2088.127
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && python3 -B - <<'EOF'\\nimport pathlib\\np = pathlib.Path(\\\"bench/tools/cy_actuator_2026-11-03.py\\\")\\ns = p.read_text()\\nold = '''        # archived stand-in ends, and \\\"the two disagree\\\" told the reader of a fault there.\\n        if pulse and pulse.get(\\\"verdict\\\") and pulse.get(\\\"verdict\\\") != \\\"CLEAN\\\":\\n  ",
+      "t_offset_s": 2105.089
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && python3 -B - <<'EOF'\\nimport json, pathlib\\np = pathlib.Path(\\\"experimental_notes/data/deliberate_breaks_2026-12-23.json\\\")\\nd = json.loads(p.read_text())\\ng = d[\\\"what the watch read a run's end as\\\"]\\ng[\\\"cases\\\"].append([\\n    \\\"bench/tools/cy_actuator_2026-11-03.py\\\",\\n    \\\"a clean exit with no end sign",
+      "t_offset_s": 2114.675
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && date -u +%T; { echo \\\"== after the last change to the row's sentence, $(date -u +%FT%TZ): $(shasum -a 256 bench/tools/cy_actuator_2026-11-03.py | cut -c1-16) cy_actuator\\\"; for t in bench/tests/test_the_actuator_holds_its_contract_2026-11-03.py bench/tests/test_the_event_channel_reaches_the_actuator*.py benc",
+      "t_offset_s": 2136.439
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && date -u +%T; grep -n \\\"def test_.*\\\\(supervis\\\\|watching\\\\|actuator\\\\|decision\\\\)\\\" bench/tests/test_a_simulated_run_can_be_resumed_2026-11-08.py | cut -c1-150 | head -8\", \"description\": \"Find the supervisor tests in the resumed-run test file\"}",
+      "t_offset_s": 2146.529
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && date -u +%T; for k in test_a_clean_finish test_a_failure_is_passed_on; do printf '%s ' $k; timeout 200 python3 -B $E/call_tests.py \\\"$PWD\\\" -k $k bench/tests/test_a_simulated_run_can_be_resumed_2026-11-08.py 2>&1 | tail -1; done | tee -a $E/final_actuator_check.out; date -u +%T; tail -3 $E/qf_break_the_late_",
+      "t_offset_s": 2150.502
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && date -u +%T; shasum -a 256 bench/runner_core.py | cut -c1-16; timeout 400 python3 -B $E/qf_break_the_late_repairs_without_pytest.py \\\"$PWD\\\" \\\"the reader keeps what a seat declares\\\" > $E/qf_break_the_reader_group_on_the_final_tree.out 2>&1; tail -4 $E/qf_break_the_reader_group_on_the_final_tree.out | cut -c",
+      "t_offset_s": 2162.593
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && date -u +%T; grep -n \\\"^def \\\\|\\\\\\\"ps\\\\\\\"\\\" scripts/cy_watchdog_2026-10-02.py | grep -n -i \\\"ps\\\\|memory\\\\|runaway\\\\|rss\\\\|descend\\\\|below\\\" | cut -c1-170; grep -n \\\"parse_findings(\\\" $E/qa_check_a_withdrawal_and_a_declared_convergence.py | head -3; grep -n \\\"^def parse_findings\\\" -A3 bench/runner_core.py | ",
+      "t_offset_s": 2224.109
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && sed -n 1,48p $E/qa_check_a_withdrawal_and_a_declared_convergence.py | cut -c1-190\", \"description\": \"Read my reader check script to reuse its loading approach\"}",
+      "t_offset_s": 2233.354
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && cat > $E/falsifier_1_a_withdrawal_is_read_as_a_finding.py <<'EOF'\\n# FALSIFIER: a withdrawal headed with the seat's own name is read as a new finding.\\n# usage: python3 -B <this file> [path of the runner_core.py to test]   (default: the real one)\\nimport contextlib, importlib.machinery, importlib.util, io, p",
+      "t_offset_s": 2245.165
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && cat > $E/falsifier_1_a_withdrawal_is_read_as_a_finding.py <<'EOF'\\n# FALSIFIER: a withdrawal headed with the seat's own name is read as a new finding.\\n# usage: python3 -B <this file> [path of the runner_core.py to test]   (default: the real one)\\nimport contextlib, importlib.machinery, importlib.util, io, j",
+      "t_offset_s": 2260.327
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && cat > $E/falsifier_2_the_last_round_is_called_a_disagreement.py <<'EOF'\\n# FALSIFIER: a run that used its last round is logged as a disagreement between run and watch.\\n# usage: python3 -B <this file> [path of the cy_actuator to test]   (default: the real one)\\nimport importlib.machinery, importlib.util, pat",
+      "t_offset_s": 2274.551
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && date -u +%T; ls $E | grep -i \\\"memory_watch\\\\|qs1\\\\|qa_d_the\\\" ; find experimental_notes/seat_evidence bench/logs/joint_the_repairs_since_the_last_review_2026-12-24 -name 'qa_d_the_memory_watch_ends_what_it_should.py' 2>/dev/null | head -3; sed -n 789,800p scripts/cy_watchdog_2026-10-02.py | cut -c1-170\", \"d",
+      "t_offset_s": 2283.56
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && cat > $E/falsifier_3_the_memory_watch_sees_nothing_where_ps_is_refused.py <<'EOF'\\n# FALSIFIER: where `ps` is refused, the memory watch ends nothing, whatever a program holds.\\n# usage: python3 -B <this file> [path of the cy_watchdog to test]   (default: the real one)\\nimport importlib.machinery, importlib.u",
+      "t_offset_s": 2297.718
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && date -u +%T; grep -c \\\"libproc\\\\|proc_pid_rusage\\\\|proc_listchildpids\\\\|proc_listallpids\\\" $E/scratch/watch_repaired/cy_watchdog_2026-10-02.py scripts/cy_watchdog_2026-10-02.py; python3 -B - <<'EOF' 2>&1 | tail -12 | cut -c1-300\\nimport importlib.machinery, importlib.util, os, subprocess, sys, time, pathlib\\",
+      "t_offset_s": 2319.51
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && date -u +%T; for f in scripts/chunked_suite_*; do ln -sf \\\"$PWD/$f\\\" \\\"$E/scratch/watch_repaired/$(basename $f)\\\"; done; ls $E/scratch/watch_repaired | head -5; echo \\\"--- with the unapplied repair, on a scratch copy beside its sibling\\\"; python3 -B $E/falsifier_3_the_memory_watch_sees_nothing_where_ps_is_re",
+      "t_offset_s": 2330.828
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"date -u +%T; python3 -B -c \\\"\\nimport json\\nd = json.load(open('experimental_notes/data/b20_settings_proposal_memory.json'))\\nprint({k: (v if len(str(v)) < 60 else str(v)[:57] + '...') for k, v in d.items() if not k.startswith('_')})\\n\\\"; grep -n \\\"BUDGET_EXHAUSTED\\\" bench/reference_runner_v3.py | head -5 | cut -c1-170\", \"description\": \"Show the 19 settings and where a budget stop is ",
+      "t_offset_s": 2352.33
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && date -u +%T; grep -n \\\"def _parse_flaw_class\\\" -A6 bench/runner_core.py | cut -c1-150 | head -9; cat > $E/qa_the_flaw_class_differs_between_processes.py <<'EOF'\\n\\\"\\\"\\\"Seat `fable`: `bench/runner_core.py:_parse_flaw_class` ends in the built-in hash() of a string, which\\nPython salts per process. usage: pytho",
+      "t_offset_s": 2386.824
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"date -u +%T; grep -rn \\\"PYTHONHASHSEED\\\" --include='*.sh' --include='*.py' scripts bench/tools bench/*.py hooks 2>/dev/null | cut -c1-200 | head -12; sed -n 493,520p bench/runner_core.py | cut -c1-150\", \"description\": \"Check whether any start path pins the hash seed, and read the flaw-class fallback\"}",
+      "t_offset_s": 2400.833
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && python3 -B - <<'EOF'\\nimport pathlib\\nE = pathlib.Path(\\\"experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable\\\")\\nold = \\\"REPO = pathlib.Path(__file__).resolve().parents[4]\\\\n\\\"\\nnew = (\\\"REPO = next(p for p in (pathlib.Path.cwd(), *pathlib.Path(__file__).resolve().parents)\\\\n\\\"\\n       \\",
+      "t_offset_s": 2454.099
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/joint_the_late_repairs_2026-12-24/fable && cat $E/falsifier_1_a_withdrawal_is_read_as_a_finding.py; echo ======; cat $E/falsifier_2_the_last_round_is_called_a_disagreement.py; echo ======; cat $E/falsifier_3_the_memory_watch_sees_nothing_where_ps_is_refused.py; date -u +%T; for f in bench/runner_core.py bench/tests/test_the_vendor_prefix_is_stripped_",
+      "t_offset_s": 2469.871
+    }
+  ],
+  "attempts": 1,
+  "per_attempt": [
+    {
+      "attempt": 1,
+      "elapsed_s": 2591.1,
+      "tool_calls": 394,
+      "cwd": "/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_kjh23dw0/repo",
+      "write_confinement": "sandbox-exec: writes to the canonical tree denied"
+    }
+  ]
+}

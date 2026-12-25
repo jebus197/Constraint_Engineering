@@ -33,10 +33,15 @@ from __future__ import annotations
 
 import importlib.util
 import pathlib
+import re
 import subprocess
 import sys
 
 import pytest
+
+import _planted_decisions as planted
+
+made_up_list = planted.made_up_list    # a fixture: entries that show what a live list may lack
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
 TOOL = REPO / "scripts" / "a_help_flag_must_not_mutate_the_tree_2026-11-12.py"
@@ -207,14 +212,20 @@ class TestTheQueueOwnershipProducer:
             "requires 2")
         assert "2 routes agree to" in r.stdout
 
-    def test_the_3_predicates_are_actually_computed_and_not_asserted(self, partition_run):
+    def test_the_3_predicates_are_actually_computed_and_not_asserted(self, partition_run,
+                                                                     made_up_list):
         """The disagreement is the finding; if the producer ever printed only
-        one predicate's verdict the finding would be unsupported."""
-        r = partition_run
-        assert r.returncode == 0
-        rows = [l for l in r.stdout.splitlines()
-                if " A=" in l and " B=" in l and " C=" in l]
-        assert rows, "no row reports all 3 predicates"
-        assert any("DISAGREE" in l for l in rows), (
-            "no ruled-and-owed entry shows a disagreement, so either the record "
-            "changed or the producer stopped computing all 3")
+        one predicate's verdict the finding would be unsupported.
+
+        It is shown on a planted entry since 2026-12-24. The live queue holds such an
+        entry only while he has ruled on it and still owes a part, and on that day there
+        was none. Every live one there is must still say what its 3 answers amount to."""
+        made_up = subprocess.run([sys.executable, str(PARTITION)], capture_output=True,
+                                 text=True, cwd=str(REPO))
+        assert partition_run.returncode == made_up.returncode == 0, made_up.stderr[-1500:]
+        rows = {ident: said for ident, *said in re.findall(
+            r"^ +(\S+) +ruled \S+ +A=(\w+) +B=(\w+) +C=(\w+) +(\w+)$",
+            partition_run.stdout + made_up.stdout, re.M)}
+        assert rows["B9001"] == ["True", "True", "False", "DISAGREE"]
+        for ident, (a, b, c, said) in rows.items():
+            assert said == ("agree" if a == b == c else "DISAGREE"), ident

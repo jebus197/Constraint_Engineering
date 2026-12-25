@@ -25,7 +25,6 @@
     "gamma_soft_gate_until",
     "inround_reask_min_markers",
     "location_shadow_enabled",
-    "max_novel_findings",
     "merge_arbitration_max_per_round",
     "merge_arbitration_min_defer_count",
     "merge_arbitration_tiebreaker_gamma",
@@ -49,5 +48,6 @@
       ],
       "why": "the ratchet TIGHTENED: these fields acquired a caller, so the guard's own message said to remove them from the pin. Nothing became unreached, which is the condition that would make this a regression being pinned as current behaviour instead."
     }
-  ]
+  ],
+  "why": "2026-12-09: max_novel_findings removed -- it is now named by bench/tests/test_two_sided_gate.py via seat fable's joint-round-2 classes, so the backlog shrank 18 -> 17 and the ratchet is lowered to keep biting. newly unreached was EMPTY."
 }

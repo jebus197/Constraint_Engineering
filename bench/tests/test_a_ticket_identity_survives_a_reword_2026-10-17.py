@@ -295,6 +295,59 @@ def test_every_reference_resolves_at_its_own_identity():
     assert not missing, f"{len(missing)} reference(s) have no ticket: {missing[:8]}"
 
 
+def _live_work_attached(store, ident: str, canonical_tid: str | None = None) -> list:
+    """Unsettled non-`qs` tickets attached to `ident`, by reference OR by alias.
+
+    ★ ADDED 2026-12-13 (panel round `the_unreconciled_count_and_item9_2026-12-13`,
+    seat `fable`), AND IT IS THE STORE'S OWN RULE OF 2026-10-29, NOT A NEW ONE.
+    `TicketStore.settled_with_open_aliases` records it: "A settled ticket beside a
+    LIVE ticket on the same reference ends nothing -- a reader searching that
+    reference still finds open work", and names 2 checks that carried the
+    1-TICKET-PER-REFERENCE assumption. The test directly below was the 3rd and was
+    never corrected; `test_the_closed_count_equals_the_task_lists_own` was
+    corrected for a shared reference and not for an alias.
+
+    THE POPULATION IS `TicketStore.by_task_ref`, the one the sanctioned closer
+    `scripts/close_an_entry_2026-11-02.py:close_entry` closes when an entry is
+    closed -- own reference OR an `also tracked as` note. 1 population, 2
+    readers, so the guard and the closer cannot disagree about what belongs to
+    an entry. `qs` is excluded for the reason the closed-count test records: a
+    question may outlive its entry, so a live question does not keep WORK open.
+    """
+    from bench.ticket_store import REJECTED
+    settled = TERMINAL | {REJECTED}
+    return [t for t in store.by_task_ref(ident)
+            if t.kind != "qs" and t.status not in settled and t.tid != canonical_tid]
+
+
+def _register_contradicts_the_marker(store, ident: str, canonical, state: str):
+    """The canonical ticket's status when it CONTRADICTS the marker, else None.
+
+    2 ARMS, AND ONLY THE 2nd WAS NARROWED.
+      * The entry is DONE or WITHDRAWN and its canonical ticket is not terminal:
+        the list says settled and the register says live. UNCHANGED.
+      * The entry is not settled and its canonical ticket is terminal. That is a
+        contradiction ONLY when no live work is attached to the entry. Where
+        live work is attached the register and the marker AGREE that the entry
+        is open, and the terminal canonical ticket ends nothing.
+
+    MEASURED 2026-12-13 on the live tree: 5 entries sat in the 2nd arm (B94,
+    B160, B186, B219, B256), and ALL 5 carry live attached work -- 11 tickets
+    that are not questions, 2 of them CRITICAL and 1 declared `blocks=B20`. 0
+    entries had a terminal canonical ticket and nothing live attached. So the
+    old predicate accused 5 entries whose marker was right, and the remedy it
+    pointed at -- close the entry -- would have closed that work. Producer:
+    scripts/the_five_are_open_because_work_is_attached_2026-12-13.py
+    """
+    on_list = state in ("DONE", "WITHDRAWN")
+    in_register = canonical.status in TERMINAL
+    if on_list == in_register:
+        return None
+    if in_register and _live_work_attached(store, ident, canonical.tid):
+        return None
+    return canonical.status
+
+
 def test_the_register_agrees_with_the_task_list_on_what_is_settled():
     """The marker is the authority; the register must not contradict it."""
     import task_list_markers as T
@@ -311,9 +364,85 @@ def test_the_register_agrees_with_the_task_list_on_what_is_settled():
         if t is None:
             bad.append((e.ident, "no ticket", getattr(e, "state", "?")))
             continue
-        if (t.status in TERMINAL) != (getattr(e, "state", "") in ("DONE", "WITHDRAWN")):
-            bad.append((e.ident, t.status, getattr(e, "state", "?")))
+        why = _register_contradicts_the_marker(store, e.ident, t, getattr(e, "state", ""))
+        if why is not None:
+            bad.append((e.ident, why, getattr(e, "state", "?")))
     assert not bad, f"{len(bad)} disagreement(s): {bad[:6]}"
+
+
+class TestTheNarrowedArmStillHasTeeth:
+    """★ THE PREDICATE ABOVE WAS NARROWED ON 2026-12-13, SO IT IS MUTATION-TESTED.
+
+    A guard narrowed until it passes is the failure the integrity rules name, so
+    each case builds a REAL `TicketStore` in a temporary directory and drives the
+    SAME `_register_contradicts_the_marker` the live test calls. 4 cases must
+    still be REFUSED and 2 are ADMITTED; if the narrowing ever swallows a
+    refusal, this class goes red before the live test goes quiet.
+    """
+
+    @staticmethod
+    def _store(tmp_path):
+        store = TicketStore(tmp_path / "t.jsonl")
+        canonical, _ = store.propose("pf", "Z9. a task", "the work", "task_list",
+                                     task_ref="Z9", status="OPEN")
+        return store, canonical
+
+    def test_a_done_entry_with_a_live_canonical_ticket_is_refused(self, tmp_path):
+        store, c = self._store(tmp_path)
+        assert _register_contradicts_the_marker(
+            store, "Z9", store.get(c.tid), "DONE") == "OPEN"
+
+    def test_a_closed_ticket_on_an_open_entry_with_nothing_attached_is_refused(
+            self, tmp_path):
+        """THE REGISTER REALLY IS AHEAD HERE: the case this arm exists for."""
+        store, c = self._store(tmp_path)
+        store.close(c.tid, "done", "test_x passed")
+        assert _live_work_attached(store, "Z9", c.tid) == []
+        assert _register_contradicts_the_marker(
+            store, "Z9", store.get(c.tid), "OPEN") == "CLOSED"
+
+    def test_a_live_question_alone_does_not_keep_work_open(self, tmp_path):
+        """`qs` is answered, not built: a live question beside a closed work
+        ticket leaves the register saying the WORK is settled."""
+        store, c = self._store(tmp_path)
+        store.close(c.tid, "done", "test_x passed")
+        store.propose("qs", "Z9. a question", "is it right?", "responses",
+                      task_ref="Z9", status="OPEN")
+        assert _register_contradicts_the_marker(
+            store, "Z9", store.get(c.tid), "OPEN") == "CLOSED"
+
+    def test_live_work_on_the_same_reference_is_admitted(self, tmp_path):
+        store, c = self._store(tmp_path)
+        store.close(c.tid, "the first part is verified", "test_x passed")
+        store.propose("fr", "Z9. what remains", "the rest of the work", "code",
+                      task_ref="Z9", status="OPEN")
+        assert _register_contradicts_the_marker(
+            store, "Z9", store.get(c.tid), "OPEN") is None
+
+    def test_live_work_attached_by_alias_is_admitted(self, tmp_path):
+        """B94's shape: the live ticket carries NO reference of its own and is
+        tied to the entry by an `also tracked as` note."""
+        store, c = self._store(tmp_path)
+        store.close(c.tid, "the first part is verified", "test_x passed")
+        other, _ = store.propose("pf", "a defect found while working Z9",
+                                 "a separate defect in another module", "panel",
+                                 status="OPEN")
+        store._note_alias(store.get(other.tid), "Z9")
+        assert [t.tid for t in _live_work_attached(store, "Z9", c.tid)] == [other.tid]
+        assert _register_contradicts_the_marker(
+            store, "Z9", store.get(c.tid), "OPEN") is None
+
+    def test_settling_the_attached_work_brings_the_refusal_back(self, tmp_path):
+        """The admission lasts exactly as long as the work does."""
+        store, c = self._store(tmp_path)
+        store.close(c.tid, "the first part is verified", "test_x passed")
+        rest, _ = store.propose("fr", "Z9. what remains", "the rest of the work",
+                                "code", task_ref="Z9", status="OPEN")
+        assert _register_contradicts_the_marker(
+            store, "Z9", store.get(c.tid), "OPEN") is None
+        store.close(rest.tid, "done", "test_y passed")
+        assert _register_contradicts_the_marker(
+            store, "Z9", store.get(c.tid), "OPEN") == "CLOSED"
 
 
 def test_no_reference_has_live_work_at_a_superseded_identity():
@@ -505,6 +634,17 @@ def test_the_closed_count_equals_the_task_lists_own():
         f"{len(unknown)} ticket reference(s) name no entry the parser "
         f"recognises and are not redirects, so they are invisible on the list: "
         f"{unknown[:8]}")
+    #: ★ AND LIVE WORK TIED TO AN OPEN ENTRY BY ALIAS KEEPS IT OPEN, corrected
+    #: 2026-12-13 -- the 3rd correction of this 1 assumption. `_by_ref` above is
+    #: keyed on a ticket's OWN reference, so a live ticket tied to an entry only
+    #: by an `also tracked as` note was invisible here: B94, B160, B186 and B219
+    #: each read "closed in the register" while carrying live work, 1 of them a
+    #: CRITICAL ticket declared `blocks=B20`. NARROWED IN 1 DIRECTION ONLY: a
+    #: reference leaves `closed` solely when the LIST says it is open and live
+    #: work is attached. The other direction is untouched, because 6 DONE
+    #: entries carry a live aliased ticket today and widening that side would
+    #: turn a correction into 6 new accusations nobody has examined.
+    closed -= {ref for ref in closed - expect if _live_work_attached(store, ref)}
     assert closed == expect, (
         f"the register reports {len(closed)} closed task entries, the list "
         f"records {len(expect)}. "

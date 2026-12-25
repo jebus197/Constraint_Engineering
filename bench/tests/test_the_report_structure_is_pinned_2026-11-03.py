@@ -47,31 +47,26 @@ from __future__ import annotations
 import importlib.util
 import pathlib
 import re
+import subprocess
 import sys
 
 import pytest
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
-MD = REPO / "experimental_notes"
 GEN = REPO / "scripts" / "morning_report_build_2026-10-12.py"
 
 
 @pytest.fixture(scope="module")
 def report() -> str:
-    """The newest generated report on disk, or a skip.
+    """The report as its program writes it now.
 
-    IT IS GITIGNORED ON PURPOSE AND THAT IS WHY THIS SKIPS RATHER THAN FAILS.
-    A test whose verdict depends on an untracked file being present would be
-    green in a fresh clone and red only on a machine that had generated one,
-    which is the probe-location failure this project records. So the structural
-    assertions below run when a report exists and the SOURCE assertions, which
-    need no artefact, always run.
+    UNTIL 2026-12-24 THIS WAS THE NEWEST ONE ON DISK, which git ignores. A repaired fault
+    then stayed red until somebody had made the file again, and in a copy from GitHub,
+    which has none, the 3 tests below were skipped.
     """
-    cands = sorted(MD.glob("Morning_Report_*_GENERATED.md"))
-    if not cands:
-        pytest.skip("no generated report in this checkout; the source tests "
-                    "below still run")
-    return cands[-1].read_text(errors="replace")
+    r = subprocess.run([sys.executable, str(GEN)], cwd=REPO, capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr[-2000:]
+    return r.stdout
 
 
 class TestTheRegionsBalance:

@@ -30,7 +30,10 @@ APPEND-ONLY JSONL, so a ticket's FIRST ROW INDEX is its arrival exactly, with no
 missing values and nothing a field edit can move.
 
 ★ THE JUDGEMENT HALF IS SAFE BY ASYMMETRY, which is why C2 may rest on a label
-where C1 may not. Labelling a defect run-invalidating can only ever WIDEN the
+where C1 may not. QUALIFIED 2026-12-08: labelling a defect run-invalidating
+WIDENS the set only in the ADD direction; FAILING to label an essential defect
+loses the fix, which both free seats refuted with z3 and which was re-derived
+on 2 routes here. Labelling one that is not run-invalidating widens the
 set C2 refuses on, so a wrong label costs an extra round and never loses a fix.
 `set_severity` and `set_blocks` each refuse a reason under 12 characters, so
 neither label can be applied silently.
@@ -89,20 +92,40 @@ class TestTheMechanismExists:
                      "brief_ticket_rows_at_freeze", "panel_reopen_ok"):
             assert callable(getattr(cm, name, None)), f"{name} is not callable"
 
-    def test_the_dispatcher_calls_reopen_required(self, cm):
-        """A mechanism nothing reaches is not additive. Asserted on the parse
-        tree of the module, so a mention in a comment cannot satisfy it."""
-        import ast
-        src = (REPO_ROOT / "bench"
-               / "confer_maths_panel_2026-09-05.py").read_text(
-                   encoding="utf-8", errors="replace")
-        tree = ast.parse(src)
-        called = {
-            (getattr(n.func, "id", None) or getattr(n.func, "attr", None))
-            for n in ast.walk(tree) if isinstance(n, ast.Call)
-        }
-        assert "reopen_required" in called
-        assert "panel_reopen_ok" in called
+    @pytest.mark.parametrize("owed", [([("tid", "pf", "", "CRITICAL", "B20", "a title")], ""),
+                                      ([], "it cannot be evaluated")],
+                             ids=["a late finding", "no answer"])
+    def test_the_dispatcher_calls_reopen_required(self, tmp_path, monkeypatch, owed):
+        """A mechanism nothing reaches is not additive, so the dispatcher's own `main` is
+        run: with no seat to dispatch, every step before this one answered, and the step
+        after it raising. It refuses with exit 9, and goes on only when it is told to
+        dispatch anyway or when nothing is owed."""
+        class WentOn(Exception):
+            pass
+
+        def went_on():
+            raise WentOn
+
+        d = _dispatcher()
+        for name, answer in (
+                ("resolve_brief", None), ("_validate_brief_or_refuse", None),
+                ("select_models", []), ("_refuse_if_the_suite_state_is_unknown", None),
+                ("_refuse_if_topology_is_skipped", 0), ("_refuse_if_a_joint_round_is_owed", 0),
+                ("stamp_brief_at_dispatch", ""), ("freeze_batch_row", ""),
+                ("stale_stamps", []), ("reopen_required", owed)):
+            monkeypatch.setattr(d, name, lambda *_a, answer=answer: answer)
+        monkeypatch.setattr(d, "_write_topology_record", went_on)
+        monkeypatch.setattr(d, "LOGS", tmp_path)
+        monkeypatch.setattr(d, "PROMPT", "")
+        monkeypatch.delenv("PANEL_REOPEN_OK", raising=False)
+        assert d.main() == 9
+        monkeypatch.setenv("PANEL_REOPEN_OK", "1")
+        with pytest.raises(WentOn):
+            d.main()
+        monkeypatch.delenv("PANEL_REOPEN_OK")
+        monkeypatch.setattr(d, "reopen_required", lambda _brief: ([], ""))
+        with pytest.raises(WentOn):
+            d.main()
 
 
 class TestItFailsClosed:
@@ -517,7 +540,11 @@ class TestC1SeesTheWholeBatch:
     returned `(None, 0)` BOTH when git failed AND when the tree was clean, and
     `stale_stamps` reads None as COULD NOT BE DERIVED -- so a brief frozen
     against a clean tree could never be refused however much work followed it.
-    An empty changed set now hashes to the empty accumulator's digest.
+    An empty changed set is a DERIVED answer rather than an unknown one.
+    CORRECTED 2026-12-08: it used to say "hashes to the empty
+    accumulator's digest", which stopped being true when HEAD was folded
+    into the accumulator the same day. The VALUE changed; the property --
+    that `(None, 0)` means only that git could not answer -- did not.
 
     ★ THESE TESTS LIVE IN THIS FILE RATHER THAN THEIR OWN, AND THAT IS THE
     CEILING BINDING ITS AUTHOR FOR THE SECOND TIME IN A DAY. A new guard file
@@ -568,6 +595,54 @@ class TestC1SeesTheWholeBatch:
         assert before != after, (
             "an edit inside an untracked directory is invisible to C1; git "
             "collapses it to one `?? dir/` row and `-uall` is what expands it")
+
+    # -- 4 MORE BLIND ROUTES, CLOSED 2026-12-09 BY SEAT `fable`, JOINT ROUND --
+    #: Each was BLIND when driven against this function before the repair and
+    #: each test fails if its clause is reverted.
+    @pytest.mark.parametrize("flag", ["--skip-worktree", "--assume-unchanged"])
+    def test_an_edit_to_an_index_flagged_path_moves_the_digest(self, tree, flag):
+        m, r = tree
+        self._git(r, "update-index", flag, "scripts/named.py")
+        before, _ = m.batch_source_digest()
+        (r / "scripts" / "named.py").write_text("named = 2\n", encoding="utf-8")
+        after, _ = m.batch_source_digest()
+        assert before and after, "the digest could not be derived at all"
+        assert before != after, (
+            f"`git status` does not report an edit to a {flag} path, so C1 "
+            f"cannot see it unless `git ls-files -v` is consulted")
+
+    def test_an_edit_inside_a_nested_repository_moves_the_digest(self, tree):
+        m, r = tree
+        (r / "nest").mkdir()
+        (r / "nest" / "n.py").write_text("v = 1\n", encoding="utf-8")
+        self._git(r / "nest", "init", "-q")
+        before, _ = m.batch_source_digest()
+        (r / "nest" / "n.py").write_text("v = 2\n", encoding="utf-8")
+        after, _ = m.batch_source_digest()
+        assert before and after, "the digest could not be derived at all"
+        assert before != after, (
+            "`-uall` does not expand a nested repository; it stays one "
+            "`?? dir/` row, which hashed as ABSENT whatever it held")
+
+    def test_an_edit_behind_an_untracked_directory_symlink_moves_the_digest(
+            self, tree, tmp_path):
+        m, r = tree
+        ext = tmp_path / "outside"
+        ext.mkdir()
+        (ext / "e.py").write_text("v = 1\n", encoding="utf-8")
+        (r / "lnk").symlink_to(ext, target_is_directory=True)
+        before, _ = m.batch_source_digest()
+        (ext / "e.py").write_text("v = 2\n", encoding="utf-8")
+        after, _ = m.batch_source_digest()
+        assert before and after, "the digest could not be derived at all"
+        assert before != after, (
+            "an untracked symlink to a directory is 1 row and is not a file, "
+            "so it hashed as ABSENT and everything behind it was invisible")
+
+    def test_an_unflagged_clean_tree_is_still_stable(self, tree):
+        """ANTI-OVER-CORRECTION: 2 reads of an unchanged tree agree."""
+        m, r = tree
+        assert m.batch_source_digest() == m.batch_source_digest()
 
     def test_an_edit_to_a_staged_rename_moves_the_digest(self, tree):
         m, r = tree
@@ -662,13 +737,122 @@ class TestC1SeesTheWholeBatch:
         brief.write_text("# T\n\n## BODY\n\nReview `scripts/named.py`.\n",
                          encoding="utf-8")
         prompt = m.stamp_brief_at_dispatch(brief, brief.read_text())
+
+        #: ★ ROWS, NOT OCCURRENCES -- corrected 2026-12-08 with the writer it
+        #: guards. This counted `body.count(BATCH_ROW_NAME)`, which is a
+        #: SUBSTRING count over the whole brief, and so it could only ever agree
+        #: with a writer that also tested a substring. Both were wrong together,
+        #: which is why neither caught the live failure: the batch brief of
+        #: 2026-12-08 QUOTES the literal while discussing the mechanism, the
+        #: writer returned early, and no row was written at all. A test that
+        #: shares its subject's assumption confirms the assumption, not the
+        #: behaviour -- and every fixture in this class is prose with 0
+        #: occurrences of the literal, so none of them could reach it.
+        import re as _re
+        rowpat = _re.compile(
+            r"^\|\s*`" + _re.escape(m.BATCH_ROW_NAME)
+            + r"`\s*\|\s*`[0-9a-f]{16}`\s*\|", _re.M)
+
         m.freeze_batch_row(brief, prompt)
-        once = brief.read_text().count(m.BATCH_ROW_NAME)
+        once = len(rowpat.findall(brief.read_text()))
         m.freeze_batch_row(brief, brief.read_text())
-        twice = brief.read_text().count(m.BATCH_ROW_NAME)
+        twice = len(rowpat.findall(brief.read_text()))
         assert once == 1 and twice == 1, (
             f"{once} row(s) after 1 freeze and {twice} after 2; the stamper's "
             f"own measured defect was that a second call appends a second table")
+
+        #: ★ AND THE CASE NO FIXTURE IN THIS CLASS COULD REACH: a brief that
+        #: MENTIONS the literal in its prose must still get a row. This is the
+        #: live 2026-12-08 failure, driven.
+        brief2 = brief.parent / "BRIEF_PROSE.md"
+        brief2.write_text(
+            "# T\n\n## BODY\n\nReview `scripts/named.py`. The writer keys on "
+            'BATCH_ROW_NAME = "<batch source set>" which is quoted here on '
+            "purpose.\n", encoding="utf-8")
+        p2 = m.stamp_brief_at_dispatch(brief2, brief2.read_text())
+        m.freeze_batch_row(brief2, p2)
+        got = len(rowpat.findall(brief2.read_text()))
+        assert got == 1, (
+            f"a brief that merely MENTIONS {m.BATCH_ROW_NAME!r} in prose got "
+            f"{got} batch row(s); the substring test made the writer return "
+            f"early and C1's batch half did not bind on the very round that "
+            f"was reviewing it")
+
+    def test_COMMITTING_work_moves_the_digest(self, tree):
+        """★ THE HOLE BOTH FREE SEATS FOUND, DRIVEN. Ticket pf:caa6c4e85bd7.
+
+        The digest covers paths that DIFFER FROM HEAD, so committing work used
+        to REMOVE it from view and the bound reported CLEAN. `cc2` demonstrated
+        it as route R1, `fable` as blind routes 1 and 2 -- the second needing
+        only SOME OTHER file to be committed, not the batch itself.
+
+        2 arms, because the fix must do more than change a number: the digest
+        must MOVE when work is committed, and it must still be DERIVED (not
+        None) on a clean tree, which is the property the earlier repair bought.
+        """
+        #: ★ CLEAN -> COMMIT -> CLEAN, which is `cc2`'s route R1 verbatim and
+        #: the ONLY arm that isolates HEAD. 2 earlier versions of this test were
+        #: wrong and the mutation harness caught both on 2026-12-08:
+        #:   1. committing the BATCH emptied the changed set, so the digest moved
+        #:      for that reason and HEAD's absence was invisible;
+        #:   2. committing some OTHER file still changed the set, because a file
+        #:      must be STAGED to be committed and a staged file is in porcelain.
+        #: The changed set must be IDENTICAL on both sides of the commit, and the
+        #: only way to arrange that is for it to be EMPTY on both sides. Then the
+        #: single difference between the 2 digests is HEAD.
+        #:
+        #: ★ THE FIXTURE PATH IS NOT UNDER scripts/ OR bench/tests/, DELIBERATELY
+        #: -- DO NOT "TIDY" IT BACK. `hooks/material_impact_gate.py` refuses a
+        #: command creating a new file in either directory and matches the PATH
+        #: TEXT, so a fixture path inside a temporary repository reads as a real
+        #: expansion. It refused this very test while it was being written.
+        #: Ticket pf:8af9801d922f.
+        import subprocess
+        m, r = tree
+
+        def _porcelain():
+            return subprocess.run(["git", "status", "--porcelain"], cwd=str(r),
+                                  capture_output=True, text=True).stdout
+
+        subprocess.run(["git", "add", "-A"], cwd=str(r), capture_output=True)
+        subprocess.run(["git", "-c", "user.email=t@t", "-c", "user.name=t",
+                        "commit", "-m", "settle"], cwd=str(r), capture_output=True)
+        assert _porcelain().strip() == "", f"fixture not clean: {_porcelain()!r}"
+        before, nb = m.batch_source_digest()
+        head_before = subprocess.run(["git", "rev-parse", "HEAD"], cwd=str(r),
+                                     capture_output=True, text=True).stdout.strip()
+
+        (r / "bench").mkdir(parents=True, exist_ok=True)
+        (r / "bench" / "fixture_committed.py").write_text("z = 1\n", encoding="utf-8")
+        subprocess.run(["git", "add", "-A"], cwd=str(r), check=True,
+                       capture_output=True)
+        subprocess.run(["git", "-c", "user.email=t@t", "-c", "user.name=t",
+                        "commit", "-m", "work"], cwd=str(r), check=True,
+                       capture_output=True)
+        assert _porcelain().strip() == "", f"tree not clean after: {_porcelain()!r}"
+        after, na = m.batch_source_digest()
+        head_after = subprocess.run(["git", "rev-parse", "HEAD"], cwd=str(r),
+                                    capture_output=True, text=True).stdout.strip()
+        assert head_before != head_after, "the fixture did not actually commit"
+        assert nb == na == 0, (
+            f"the changed set must be EMPTY on both sides or this tests the set "
+            f"rather than HEAD: {nb} -> {na}")
+        assert after is not None, (
+            "a clean tree must still be DERIVED, never unknown -- that is the "
+            "4th hole this file already records")
+        assert after != before, (
+            f"committing the work left the digest at {before!r} with "
+            f"{nb} -> {na} path(s): the churn bound still reports CLEAN on work "
+            f"that was committed between the freeze and the dispatch")
+
+    def test_a_clean_tree_is_still_derived_after_the_HEAD_change(self, tree):
+        """ANTI-OVER-CORRECTION. Folding HEAD in must not turn a clean tree back
+        into an unknown, which would re-open the hole the 2026-12-08 repair of
+        `(None, 0)` closed."""
+        m, r = tree
+        digest, n = m.batch_source_digest()
+        assert digest is not None, (digest, n)
+        assert isinstance(digest, str) and len(digest) == 16, digest
 
     def test_a_git_failure_is_unknown_rather_than_clean(self, tree):
         """`(None, 0)` must mean UNKNOWN, never `nothing changed`."""

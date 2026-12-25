@@ -34,11 +34,16 @@ A bound here catches a hang, not a slow run, which is his ruling of 2026-11-10.
 
 from __future__ import annotations
 
+import importlib.util
 import pathlib
 import subprocess
 import sys
 
 import pytest
+
+import _planted_decisions as planted
+
+made_up_list = planted.made_up_list    # a fixture
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
 SCRIPTS = REPO / "scripts"
@@ -653,3 +658,29 @@ class TestAnExemptedHarnessStillJustifiesItsExemption:
             f"named as of 2026-11-27; re-run "
             f"scripts/scripts_are_reached_2026-09-11.py and reconcile")
         assert len(set(MUTATION_HARNESSES)) == 14, "a harness is named twice"
+
+
+@pytest.mark.parametrize("name,part,says", [
+    ("the_2026-11-26_batch_figures.py", "roster_sweep", "nothing is open"),
+    ("how_many_items_actually_remain_2026-11-09.py", "main", "nothing is open"),
+    ("the_asking_predicate_misses_three_phrasings_2026-11-10.py", "main", "nothing is mine"),
+    ("goal_scoped_stop_and_board_tiers_2026-11-25.py", "q1", "nothing is open"),
+    ("does_the_goal_scoped_stop_actually_terminate_2026-11-26.py", "main", "nothing is open"),
+    ("what_depth_limit_does_his_own_band_imply_2026-11-26.py", "main",
+     "NOTHING IS ON THE PATH TODAY")])
+def test_a_finished_list_gets_an_answer(name, part, says, made_up_list, monkeypatch, capsys):
+    """The first 3 divided by the open entries, and ended in a crash when there were none.
+    The 4th called the proposal it tests refuted, and the last 2 stopped because of that.
+
+    Found 2026-12-24, by running them in a copy in which every entry was closed.
+    """
+    made_up_list.finish()
+    monkeypatch.setattr(sys, "argv", [name])
+    spec = importlib.util.spec_from_file_location("finished", SCRIPTS / name)
+    mod = importlib.util.module_from_spec(spec)
+    monkeypatch.setitem(sys.modules, "finished", mod)
+    spec.loader.exec_module(mod)
+    monkeypatch.setattr(mod, "series", list, raising=False)     # nor the real list's history
+    assert not getattr(mod, part)()
+    said = capsys.readouterr().out
+    assert says in said, said

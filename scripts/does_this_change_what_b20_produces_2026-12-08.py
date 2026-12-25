@@ -64,25 +64,15 @@ KEEP = {
 def main(argv: list | None = None) -> int:
     if argv is None:
         argv = sys.argv[1:]
-    #: ★ `--help` MUST PRINT A USAGE LINE, not just the docstring. The board
-    #: refused this at chunk 9 of 64 -- about 12 min in --
-    #: `test_help_is_answered_2026-09-11.py` reporting "exit 0 but no usage
-    #: line -- the flag was ignored". That is the 3rd new script tonight to
-    #: refuse on this class, and the pre-board ladder missed it all 3 times
-    #: because that guard globs `scripts/` at RUNTIME, so no diff can select
-    #: it: the 68-of-332 problem, concretely, at about 12 min a time.
-    #: Ticketed separately; the idiom is the project's own.
-    if "--help" in argv or "-h" in argv:
-        import pathlib as _pl
-        sys.path.insert(0, str(_pl.Path(__file__).resolve().parent))
-        try:
-            from _cli_help import answer_help                   # noqa: PLC0415
-            answer_help(__doc__, __file__)
-        except ImportError:
-            print(f"usage: {_pl.Path(__file__).name} [-h] [--apply]\n")
-            print(__doc__)
-        return 0
-    apply_it = "--apply" in argv
+    #: A real parser since 2026-12-23: `--help` prints a usage line, and an option
+    #: nobody knows is refused where it used to run the whole report.
+    import argparse                                         # noqa: PLC0415
+    ap = argparse.ArgumentParser(
+        description=(__doc__ or "").strip(),
+        formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--apply", action="store_true",
+                    help="withdraw the B20 mark of every ticket listed under DROP")
+    apply_it = ap.parse_args(argv).apply
 
     from bench.ticket_store import TicketStore
     store = TicketStore()

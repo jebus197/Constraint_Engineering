@@ -149,9 +149,25 @@ class TestStep4ThePreflightRefuses:
             reg.validate_all_policies = orig
 
     def test_the_preflight_runs_before_the_paid_probe(self):
+        #: ★ THE WINDOW IS THE FUNCTION, NOT A MAGIC WIDTH -- 2026-12-09. This read
+        #: `src[i:i + 4000]`, and `run_preflight` grew to 5191 characters, so
+        #: `dispatch_to_model` moved to offset 4848 and sat 848 characters OUTSIDE
+        #: the window. The test then died on `ValueError: substring not found`
+        #: while the property it guards was still TRUE -- measured, 331 against
+        #: 4848. Raising 4000 to a bigger constant would defer the identical
+        #: failure, and a fixed width can also run PAST the function into the next
+        #: one, which would compare anchors that are not in run_preflight at all.
+        #: ast gives the real extent, so the window tracks the subject.
+        import ast as _ast
         src = (REPO / "bench/reference_runner_v3.py").read_text(encoding="utf-8")
         i = src.index("def run_preflight(")
-        body = src[i:i + 4000]
+        _fn = next(n for n in _ast.walk(_ast.parse(src))
+                   if isinstance(n, (_ast.FunctionDef, _ast.AsyncFunctionDef))
+                   and n.name == "run_preflight")
+        _lines = src.splitlines(keepends=True)
+        _start = sum(len(l) for l in _lines[:_fn.lineno - 1])
+        _end = sum(len(l) for l in _lines[:_fn.end_lineno])
+        body = src[_start:_end]
         a = body.index("policy_preflight(cfg, exp_config)")
         b = body.index("dispatch_to_model")
         assert a < b, (

@@ -123,19 +123,19 @@ GUARANTEES = {
 # green -- a citation that resolves is not the same as a citation that is
 # right.
 CITATIONS = {
-    "A2.default":      ("bench/reference_runner_v3.py", 2424,
+    "A2.default":      ("bench/reference_runner_v3.py", 2463,
                         "hil_review: bool = False"),
-    "A2.gate.round":   ("bench/reference_runner_v3.py", 22262,
+    "A2.gate.round":   ("bench/reference_runner_v3.py", 22904,
                         "if cfg.hil_review and not"),
-    "A2.pause.round":  ("bench/reference_runner_v3.py", 22276,
+    "A2.pause.round":  ("bench/reference_runner_v3.py", 22923,
                         "if _hil_verdict.should_pause:"),
-    "A2.exit.round":   ("bench/reference_runner_v3.py", 22286,
+    "A2.exit.round":   ("bench/reference_runner_v3.py", 22935,
                         "sys.exit(42)"),
-    "A2.gate.phase":   ("bench/reference_runner_v3.py", 22326,
+    "A2.gate.phase":   ("bench/reference_runner_v3.py", 22975,
                         "if cfg.hil_review:"),
-    "A2.pause.phase":  ("bench/reference_runner_v3.py", 22331,
+    "A2.pause.phase":  ("bench/reference_runner_v3.py", 22983,
                         "if not _hil_verdict.should_pause:"),
-    "A2.exit.phase":   ("bench/reference_runner_v3.py", 22356,
+    "A2.exit.phase":   ("bench/reference_runner_v3.py", 23010,
                         "sys.exit(42)"),
     "A3.property":     ("bench/launch_exp39.py", 85,
                         "def hil_paused"),
@@ -213,7 +213,10 @@ def classify(exit_code, pulse: dict, now: float | None = None) -> dict:
           # The watchdog's event channel, added 2026-11-03. Its 10 event kinds
           # reached stdout only, so a reader had the outcome and none of the
           # reasoning behind it.
-          "events": pulse.get("events") or []}
+          "events": pulse.get("events") or [],
+          # What the watch called the end, beside whether it saw one (2026-12-24).
+          "pulse_verdict": pulse.get("verdict"),
+          "pulse_detail": pulse.get("detail")}
 
     if exit_code == PAUSED:
         if alive and pid_known:
@@ -242,6 +245,28 @@ def classify(exit_code, pulse: dict, now: float | None = None) -> dict:
                                "recorded an end, so the two disagree about what "
                                "happened"),
                     "evidence": ev}
+        # ★ EXIT 0 IS NOT A CLEAN END (seat `cc2`, 2026-12-24). A run the irreducible-queue
+        # alarm halts returns normally, so it exits 0, and this said "completed and its watch
+        # agrees" while the watch had recorded BAD: the latest archived run on
+        # bench/dm/_memory.py ended so. A verdict the watch recorded and that is not CLEAN is
+        # the same disagreement as the one above, and it holds for the same reason.
+        # The REASON no longer calls it a disagreement (seat `fable`, 2026-12-24): a run that
+        # used its last round, or its time, exits 0 and is recorded BAD as well, 10 of the 25
+        # archived stand-in ends, and "the two disagree" told the reader of a fault there.
+        # Any other verdict (NO_SIGNAL, UNREADABLE) is still called a disagreement, because a
+        # run that ends by itself records how it ended.
+        if pulse and pulse.get("verdict") and pulse.get("verdict") != "CLEAN":
+            said = (f"the run exited cleanly and its watch recorded the end as "
+                    f"{pulse.get('verdict')} ({str(pulse.get('detail') or '')[:160]}), ")
+            if pulse.get("verdict") == "BAD":
+                said += (f"which is not a convergence. A run that used its last round, "
+                         f"ran out of time or was halted by the alarm ends this way too, "
+                         f"so this is not by itself a fault; an end that is not a "
+                         f"convergence is the human's to read")
+            else:
+                said += ("so the two disagree: a run that ends by itself records how it "
+                         "ended; this is the human's to read")
+            return {"decision": "HOLD", "reason": said, "evidence": ev}
         return {"decision": "DONE",
                 "reason": ("the run completed and its watch agrees" if pulse else
                            "the run completed; NO watch pulse exists, so the "
@@ -273,9 +298,24 @@ def record(log_dir: pathlib.Path, row: dict) -> pathlib.Path:
     return out
 
 
+def settled_pulse(log_dir: pathlib.Path, wait_s: float = 0.0) -> dict:
+    """The pulse once the watch has seen the run end, or as it is after `wait_s`.
+
+    The watch looks once a minute. Read at once, a clean finish was always recorded as
+    "its watch never recorded an end", and under `--act` the old watch could still
+    write `ended` into the pulse of the run just resumed.
+    """
+    until = time.monotonic() + wait_s
+    while True:
+        pulse = read_pulse(log_dir)
+        if not pulse or pulse.get("ended") or time.monotonic() >= until:
+            return pulse
+        time.sleep(1)
+
+
 def drive(launch: list[str], log_dir: pathlib.Path, cwd: pathlib.Path,
           max_resumes: int = 3, act: bool = False,
-          _runner=None) -> dict:
+          _runner=None, settle_s: float = 0.0) -> dict:
     """Launch, classify, record, and under `act` resume -- at most max_resumes.
 
     `_runner` is a seam so a guard can EXECUTE this loop against a scripted
@@ -288,7 +328,7 @@ def drive(launch: list[str], log_dir: pathlib.Path, cwd: pathlib.Path,
     argv = list(launch)
     while True:
         code = run(argv)
-        row = classify(code, read_pulse(log_dir))
+        row = classify(code, settled_pulse(log_dir, settle_s))
         row["launch"] = list(argv)
         row["resume_index"] = resumes
         row["acted"] = False
@@ -366,7 +406,8 @@ def main() -> int:
         return 2
 
     res = drive(launch, log_dir, pathlib.Path(args.cwd).expanduser(),
-                max_resumes=args.max_resumes, act=args.act)
+                max_resumes=args.max_resumes, act=args.act,
+                settle_s=PULSE_STALE_SECONDS)
     print("=" * 76)
     print("ACTUATOR")
     print("=" * 76)
@@ -379,7 +420,9 @@ def main() -> int:
     print(f"  acting enabled : {args.act}")
     if not args.act:
         print("  (--act was NOT given, so nothing was re-invoked)")
-    return 0
+    #: THE RUN'S OWN CODE. It returned 0 whatever happened, so the sandbox script would
+    #: have deleted the copy of a run that had only paused.
+    return res["rows"][-1]["evidence"]["exit_code"]
 
 
 if __name__ == "__main__":

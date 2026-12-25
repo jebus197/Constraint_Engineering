@@ -178,13 +178,19 @@ MUTATIONS = [
      "the unknown-outcome refusal at full coverage"),
 
     ("recorder: gap ignores the POPULATION", RECORDER,
-     '            if r.get("population") == population',
-     "            if True",
+     '            if r.get("population") == population\n'
+     '            and r.get("chunk_size") == chunk_size\n'
+     '            and r.get("n_chunks") == n_chunks]',
+     '            if r.get("chunk_size") == chunk_size\n'
+     '            and r.get("n_chunks") == n_chunks]',
      "the population identity -- a board's coverage satisfies the suite"),
 
     ("recorder: gap ignores the CHUNK SIZE", RECORDER,
-     '            and r.get("chunk_size") == chunk_size',
-     "            and True",
+     '            if r.get("population") == population\n'
+     '            and r.get("chunk_size") == chunk_size\n'
+     '            and r.get("n_chunks") == n_chunks]',
+     '            if r.get("population") == population\n'
+     '            and r.get("n_chunks") == n_chunks]',
      "the chunk-size identity -- index 3 of 6 reads as index 3 of 8"),
 
     #: ★ BOTH DIRECTIONS OF THE ROW SELECTOR, 2026-12-06. The anchor here was
@@ -207,10 +213,10 @@ MUTATIONS = [
      "        if True:",
      "fail-closed reading -- a corrupt ledger yields phantom coverage"),
 
-    ("recorder: put the ledger INSIDE the repository", RECORDER,
-     '    d = os.environ.get("CDSFL_CHUNK_LOGDIR") or tempfile.gettempdir()',
-     '    d = os.environ.get("CDSFL_CHUNK_LOGDIR") or str(REPO)',
-     "the out-of-tree default -- the ledger dirties the tree it digests"),
+    ("recorder: put the ledger where git can see it", RECORDER,
+     'os.environ.get("CDSFL_CHUNK_LOGDIR") or REPO / ".cdsfl_tmp")',
+     'os.environ.get("CDSFL_CHUNK_LOGDIR") or REPO)',
+     "the git-ignored default -- the ledger dirties the tree it digests"),
 
     ("recorder: drop HEAD from the source digest", RECORDER,
      '    acc.update(head.stdout.strip().encode() + b"\\n")',
@@ -320,8 +326,8 @@ MUTATIONS = [
      "the inherited environment -- PATH and the offline caches vanish"),
 
     ("runner: stop passing the env to the child", RUNNER,
-     "                             env=child_env(),\n",
-     "",
+     "                             env={**child_env(), CHUNK_TOKEN_VAR: chained},\n",
+     "                             env={**os.environ, CHUNK_TOKEN_VAR: chained},\n",
      "the wiring -- child_env is computed and never reaches Popen"),
 
     ("recorder: exclude bench/logs from the suite digest again", RECORDER,
@@ -429,40 +435,51 @@ MUTATIONS = [
      'the whole fold, while keeping the call site intact'),
 
 
-    #: ADDED 2026-12-08 after the 4TH PRE-B20 BOARD spent 6743.78 s = 1.87 h
-    #: on a sweep that was unrecordable before its first chunk started.
-    #: `CDSFL_CHUNK_START=auto` resumed at chunk 10 over chunks 1 to 9 banked
-    #: at the PREVIOUS source digest. The exit code was RIGHT (1) and the hour
-    #: was still spent, so the repair asks the coverage ledger BEFORE sweeping.
+    #: ADDED 2026-12-08, REPOINTED 2026-12-23, when an automatic resume stopped
+    #: going back to chunk 1 and began to carry on, then go round.
 
-    ('runner: an auto resume is never re-examined', RUNNER,
-     '    if _START_WAS_AUTO and START > 1 and not _ONLY:',
-     '    if False:',
-     'the whole downgrade, leaving the predicate present and unreachable'),
+    ('runner: auto sweeps from chunk 1 again', RUNNER,
+     '        _order = chunks_to_run(start=_from, n_chunks=len(chunks),\n'
+     '                               chunk_size=CHUNK, population=_POP,\n'
+     '                               digest=current_digest())',
+     '        _order = list(range(1, len(chunks) + 1))',
+     'the carrying on, which is his ruling of 2026-12-06'),
 
-    ('runner: the downgrade also seizes the named-chunk path', RUNNER,
-     '    if _START_WAS_AUTO and START > 1 and not _ONLY:',
-     '    if _START_WAS_AUTO and START > 1:',
-     'the CDSFL_CHUNK_ONLY exemption, changing a path this fix must not touch'),
+    ('runner: the automatic order seizes the named-chunk path', RUNNER,
+     '    if _ONLY:\n        _order = [',
+     '    if _ONLY and not _START_WAS_AUTO:\n        _order = [',
+     'the CDSFL_CHUNK_ONLY exemption'),
 
-    ('runner: the stale test includes the start itself', RUNNER,
-     '    stale = sorted({int(i) for i in list(missing) + list(unknown)\n'
-     '                    if int(i) < int(start)})',
-     '    stale = sorted({int(i) for i in list(missing) + list(unknown)\n'
-     '                    if int(i) <= int(start)})',
-     'the boundary -- a chunk AT the resume point IS run by this leg'),
+    ('runner: an explicit start is treated as automatic', RUNNER,
+     '    elif _START_WAS_AUTO:',
+     '    elif True:',
+     "the operator's own position"),
 
-    ('runner: an UNKNOWN outcome counts as coverage', RUNNER,
-     '    stale = sorted({int(i) for i in list(missing) + list(unknown)\n'
-     '                    if int(i) < int(start)})',
-     '    stale = sorted({int(i) for i in list(missing)\n'
-     '                    if int(i) < int(start)})',
+    ('recorder: the earlier chunks are never gone round to', RECORDER,
+     '    return [i for i in (*range(start, n_chunks + 1), *range(1, start))\n',
+     '    return [i for i in (*range(start, n_chunks + 1),)\n',
+     'the going round, so chunks that passed before the fix are never re-run'),
+
+    ('recorder: a red chunk is stepped over', RECORDER,
+     '                and not any(c.get(k) for k in ("failed", "error", "errors")))',
+     '                )',
+     'the difference between a KNOWN outcome and a PASS'),
+
+    ('recorder: an aborted chunk counts as passed', RECORDER,
+     '        return (bool(c) and not r.get("unknown")\n',
+     '        return (bool(c)\n',
      'the aborted-chunk half, so a resume steps over a chunk with no verdict'),
 
-    ('runner: the predicate always permits the resume', RUNNER,
-     '    if not stale:\n        return True, ""',
-     '    if True:\n        return True, ""',
-     'the refusal, which is the only direction that loses a sweep'),
+    ('recorder: a pass on older files counts as current', RECORDER,
+     '            if digest is not None and r.get("digest") == digest}\n'
+     '    return [i for i in',
+     '            }\n    return [i for i in',
+     'the match to the files as they are now, the 2026-12-08 unrecordable sweep'),
+
+    ('recorder: a re-checked chunk is run a second time', RECORDER,
+     '        start = last["index"] % n_chunks + 1 if passed(last) else last["index"]',
+     '        start = 1',
+     'the position, so the run goes back to the start'),
 
     ('recorder: coverage_gap re-derives its own set', RECORDER,
      '    missing, unknown, elsewhere = coverage_missing(\n'
@@ -484,15 +501,10 @@ MUTATIONS = [
      '    if True:\n        return [], [], []',
      'coverage_missing itself, which both callers now depend on'),
 
-    ('recorder: the stale runtime-subject rate returns', RECORDER,
-     '                f"= 0.876471 hold a guard that builds its own subject set at "',
-     '                f"= 0.881657 hold a guard that builds its own subject set at "',
-     'the re-derived rate, restoring the figure lifted from a code comment'),
-
-    ('recorder: the stale chunk denominator returns', RECORDER,
-     '                f"re-run. There is no shortcut: 149 of 170 suite chunks "',
-     '                f"re-run. There is no shortcut: 149 of 169 suite chunks "',
-     'the re-derived denominator, which the producer answers as 170'),
+    ('recorder: the refusal quotes a frozen runtime-subject rate again', RECORDER,
+     '{_runtime_subject_rate()}")',
+     '149 of 170 suite chunks = 0.876471 hold a guard")',
+     'the figure re-derived from its producer on every refusal'),
 
 ]
 

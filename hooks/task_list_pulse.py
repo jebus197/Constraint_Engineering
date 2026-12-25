@@ -169,6 +169,14 @@ def main():
              "--brief"],
             cwd=repo, capture_output=True, text=True, timeout=45)
         line = (adv.stdout or "").strip()
+        #: ★ B221, RULED 2026-12-11: THIS PASS-THROUGH WAS UNBOUNDED. Another
+        #: script's stdout went into every turn at whatever length it happened
+        #: to be. 600 characters is about 0.0960 of the measured 6248-character
+        #: injection, and the cut is ANNOUNCED with its own overflow count.
+        #: `[goal]` is deliberately left uncapped -- see the ruling recorded in
+        #: scripts/task_list_markers.py beside PROBLEM_TAIL_BUDGET.
+        if len(line) > 600:
+            line = line[:600] + f" [+{len(line) - 600} more chars]"
         if adv.returncode == 0 and line and "unadopted: none" not in line:
             ctx += "\n" + line
     except Exception:                      # noqa: BLE001 -- see MUST ALWAYS EXIT 0
@@ -218,8 +226,14 @@ def main():
     # completed." A refusal that is only a refusal teaches nothing; 3 of this
     # gate's first refusals were FALSE POSITIVES and no durable record of them
     # existed. This surfaces the untriaged ones so they are triaged at a round's
-    # close -- CORRECT, or FALSE_POSITIVE with a ticket. It is a COUNT on a
-    # surface he already reads, not a new mechanism and not a new guard file.
+    # close. It is a COUNT on a surface he already reads, not a new mechanism and
+    # not a new guard file.
+    #
+    # ★ THE 3 WORDS, SPELLED OUT SINCE 2026-12-24. This line used to offer
+    # "CORRECT, or FALSE_POSITIVE with a ticket", and FALSE_POSITIVE promises that
+    # the gate now ALLOWS the command: a board test holds me to it. Twice, on
+    # 2026-12-07 and 2026-12-23, I followed the line for a refusal that was needless
+    # while the gate stayed as it was, and the board went red over the label.
     try:
         _led = repo / ".cdsfl_tmp" / "material_impact_refusals.jsonl"
         if _led.is_file():
@@ -227,11 +241,13 @@ def main():
                      _led.read_text(encoding="utf-8").splitlines() if _l.strip()]
             _un = [_r for _r in _rows if not _r.get("triage")]
             if _un:
-                _fp = sum(1 for _r in _rows if _r.get("triage") == "FALSE_POSITIVE")
+                _needless = sum(1 for _r in _rows if _r.get("triage")
+                                in ("ACCEPTED_LIMIT", "FALSE_POSITIVE"))
                 ctx += (f"\n[gate] {len(_un)} UNTRIAGED best-practice refusal(s) of "
-                        f"{len(_rows)} total ({_fp} judged false positives so far). "
-                        f"Triage each at this round's close: CORRECT, or "
-                        f"FALSE_POSITIVE with a ticket. Newest: "
+                        f"{len(_rows)} total ({_needless} judged needless so far). "
+                        f"Triage each at this round's close: CORRECT; ACCEPTED_LIMIT "
+                        f"if it was needless and the gate stays as it is, with a "
+                        f"ticket; FALSE_POSITIVE only once the gate allows it. Newest: "
                         f"{_un[-1].get('why', '')[:90]}")
     except Exception:                      # noqa: BLE001 -- see MUST ALWAYS EXIT 0
         pass

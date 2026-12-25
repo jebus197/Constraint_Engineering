@@ -31,6 +31,7 @@ there is no second representation of a call site to execute against.
 from __future__ import annotations
 
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -216,6 +217,36 @@ class TestTheRendererRunDoesNotAnnounceAStage:
             for q in staged:
                 assert (repo_root / q).is_file(), f"announced but absent: {q}"
             assert "DRY RUN" not in r.stdout
+        finally:
+            shutil.rmtree(probe, ignore_errors=True)
+
+    def test_the_same_text_on_another_day_is_not_another_archive(self):
+        """2 MB a day, and a run carried on after midnight sent back to its start."""
+        import shutil
+        repo_root = Path(__file__).resolve().parents[2]
+        script = repo_root / "scripts/render_the_task_list_as_one_line_each_2026-11-26.py"
+        probe = repo_root / ".cdsfl_tmp" / f"archive_probe_{os.getpid()}"
+
+        def write():
+            r = subprocess.run([sys.executable, str(script), "--out-dir",
+                                str(probe.relative_to(repo_root))], cwd=repo_root,
+                               capture_output=True, text=True, timeout=180)
+            assert r.returncode == 0, r.stderr[-2000:]
+            return sorted(p.name for p in probe.glob("*ARCHIVE*"))
+        try:
+            probe.mkdir(parents=True)
+            [made] = write()
+            title, _, rest = (probe / made).read_text().partition("\n")
+            assert made[-13:-3] in title, "the title no longer carries the date"
+            old = probe / "CDSFL_TASK_LIST_SETTLED_ARCHIVE_2026-11-26.md"
+            (probe / made).rename(old)
+            old.write_text(title.replace(made[-13:-3], "2026-11-26") + "\n" + rest)
+            assert write() == [old.name], "the same text was archived twice"
+            size = re.search(r"^<!-- gate-cost: files=\d+ collected=\d+", rest, re.M).group()
+            old.write_text(title + "\n" + rest.replace(size, "<!-- gate-cost: files=1 collected=2"))
+            assert write() == [old.name], "a new size of the board made another archive"
+            old.write_text(title + "\n" + rest + "1 entry more")
+            assert write() == [old.name, made], "a changed text was not archived"
         finally:
             shutil.rmtree(probe, ignore_errors=True)
 

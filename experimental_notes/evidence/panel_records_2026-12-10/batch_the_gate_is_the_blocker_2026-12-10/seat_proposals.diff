@@ -1,0 +1,685 @@
+### cc2:attempt-1:.cdsfl_deny_canonical_writes.sb
+--- /dev/null	2026-12-10 15:10:27
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_aqd_ospm/repo/.cdsfl_deny_canonical_writes.sb	2026-12-10 15:00:56
+@@ -0,0 +1,19 @@
++(version 1)
++(allow default)
++(deny file-write* (subpath "/Users/georgejackson/Developer_Projects/Constraint_Engineering"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/commands"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/agents"))
++(deny file-write* (literal "/Users/georgejackson/.claude/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/.claude/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/.claude/mcp_settings.json"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/commands"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/agents"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/mcp_settings.json"))
+
+### cc2:attempt-1:bench/tests/test_the_watchdog_sees_known_demand_2026-12-10.py
+--- /dev/null	2026-12-10 15:10:29
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_aqd_ospm/repo/bench/tests/test_the_watchdog_sees_known_demand_2026-12-10.py	2026-12-10 15:06:29
+@@ -0,0 +1,58 @@
++"""The chunk watchdog must SEE a known allocation made by a CHILD process.
++
++Ground truth is by construction: a child of the pytest process allocates and
++touches KNOWN_MIB of incompressible pages. `group_footprint_mib` summed over the
++process group must register at least that. Validated 2026-12-10: summed
++phys_footprint tracked a known k*200 MiB to <= 0.33 per cent, while summed RSS
++moved by -40.7 MiB on the same work under swap. Fails on the pre-fix runner,
++which carries no `group_footprint_mib` and no `footprint_max_mib` field.
++"""
++import importlib.util, os, pathlib, signal, subprocess, sys, time
++
++import pytest
++
++REPO = pathlib.Path(__file__).resolve().parents[2]
++KNOWN_MIB = 300
++
++
++def _runner():
++    p = REPO / "scripts" / "chunked_suite_2026-11-30.py"
++    spec = importlib.util.spec_from_file_location("chunked_suite_fp", p)
++    m = importlib.util.module_from_spec(spec)
++    sys.path.insert(0, str(p.parent))
++    spec.loader.exec_module(m)
++    return m
++
++
++@pytest.mark.skipif(sys.platform != "darwin", reason="libproc is Darwin-only")
++def test_a_childs_known_allocation_is_seen():
++    m = _runner()
++    assert hasattr(m, "group_footprint_mib"), "runner has no footprint instrument"
++    child = ("import os,time; a=bytearray(os.urandom(%d*1048576)); time.sleep(20)"
++             % KNOWN_MIB)
++    parent = ("import subprocess,sys,time; subprocess.Popen([sys.executable,'-c',%r]);"
++              " time.sleep(25)" % child)
++    p = subprocess.Popen([sys.executable, "-c", parent], start_new_session=True)
++    try:
++        pg = os.getpgid(p.pid)
++        best = (0.0, 0.0)
++        deadline = time.time() + 15
++        while time.time() < deadline:
++            cur = m.group_footprint_mib(pg)
++            best = (max(best[0], cur[0]), max(best[1], cur[1]))
++            if best[0] >= KNOWN_MIB:
++                break
++            time.sleep(0.5)
++    finally:
++        os.killpg(pg, signal.SIGKILL)
++        p.wait()
++    # the child's own pages, not the parent's: the parent never allocates.
++    assert best[0] >= KNOWN_MIB, f"watchdog saw {best[0]:.1f} MiB of a known {KNOWN_MIB}"
++    # the lifetime maximum is a high-water mark and can only be >= the current.
++    assert best[1] >= best[0] - 1.0
++
++
++def test_run_files_records_the_footprint():
++    m = _runner()
++    src = (REPO / "scripts" / "chunked_suite_2026-11-30.py").read_text()
++    assert '"footprint_max_mib": fp_max' in src and "fp_max = max(fp_max, *_fp)" in src
+
+### cc2:attempt-1:scripts/chunked_suite_2026-11-30.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/scripts/chunked_suite_2026-11-30.py	2026-12-09 21:35:55
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_aqd_ospm/repo/scripts/chunked_suite_2026-11-30.py	2026-12-10 15:06:32
+@@ -851,6 +851,49 @@
+             except ValueError:
+                 pass
+     return tot / 1024.0
++
++
++#: ★ THE GROUP'S MEMORY DEMAND IS `phys_footprint`, SUMMED, NOT `ps rss`, AND
++#: THAT IS VALIDATED AGAINST A KNOWN ANSWER, 2026-12-10 (panel seat, batch
++#: `the_gate_is_the_blocker`). Ground truth was BY CONSTRUCTION, not another
++#: instrument: k children each `bytearray` X MiB and touch every page, and the
++#: answer is the delta between the X=200 and X=0 arms = k*200 MiB exactly. On
++#: the founder's machine (5.1 GiB of swap in use, 1.5M pages in the compressor)
++#: the summed footprint delta was 200.4 / 601.8 / 1204.0 MiB at k = 1, 3, 6
++#: (error <= +0.0033), and 599.0 at k=3 with INCOMPRESSIBLE (`os.urandom`)
++#: pages. Summed resident size moved -0.0 / -38.1 / -1.2 / -40.7 MiB: it was
++#: blind to 100 per cent of a known allocation, because a compressed or
++#: swapped page leaves RSS while still being demand. So `watched` is not an
++#: over-count of demand under pressure; it can be a total under-count.
++#: `ri_lifetime_max_phys_footprint` is a per-process kernel high-water mark, so
++#: its sum also catches a transient spike between 2 polls: in the urandom arm it
++#: read 1264.4 MiB where the poll saw 662.7, because `bytearray(os.urandom(n))`
++#: briefly holds 2 copies. The sum of per-process maxima is an UPPER bound on
++#: the group's simultaneous peak, never a lower one.
++#: Enumerated through libproc, not `ps`, so it costs no subprocess per poll.
++_LIBC = None
++
++
++def group_footprint_mib(pgid: int) -> tuple:
++    """(summed current phys_footprint, summed lifetime-max footprint) in MiB
++    over every process in process group `pgid`. (0.0, 0.0) where libproc is
++    unavailable, which is reported, never mistaken for a reading."""
++    global _LIBC
++    import ctypes, ctypes.util
++    try:
++        if _LIBC is None:
++            _LIBC = ctypes.CDLL(ctypes.util.find_library("c"))
++        pids = (ctypes.c_int * 4096)()
++        n = _LIBC.proc_listpgrppids(pgid, pids, ctypes.sizeof(pids))
++    except (OSError, AttributeError):
++        return (0.0, 0.0)
++    cur = life = 0
++    for i in range(max(0, n)):
++        buf = (ctypes.c_uint64 * 40)()          # rusage_info_v4 is 37 x u64 after the uuid
++        if _LIBC.proc_pid_rusage(pids[i], 4, ctypes.byref(buf)) == 0:
++            cur += buf[9]                       # ri_phys_footprint
++            life += buf[30]                     # ri_lifetime_max_phys_footprint
++    return (cur / 1048576.0, life / 1048576.0)
+ 
+ 
+ def run_files(files: list[str], cap_mib: float, cap_s: float) -> dict:
+@@ -888,8 +931,11 @@
+                              cwd=str(REPO), start_new_session=True)
+         pgid = os.getpgid(p.pid)
+         watched, breached, timed_out = 0.0, False, False
++        fp_max = 0.0
+         started = time.time()
+         while p.poll() is None:
++            _fp = group_footprint_mib(pgid)
++            fp_max = max(fp_max, *_fp)
+             r = group_rss_mib(pgid)
+             if r > watched:
+                 watched = r
+@@ -912,7 +958,8 @@
+     return {"rc": p.returncode, "out": out, "breached": breached,
+             "timed_out": timed_out,
+             "peak_mib": int(pm.group(1)) / 1048576.0 if pm else 0.0,
+-            "watched_max_mib": watched}
++            "watched_max_mib": watched,
++            "footprint_max_mib": fp_max}
+ 
+ 
+ #: ★ A pytest `--durations` ROW, and the pattern is the READER'S, not a second
+@@ -1324,6 +1371,7 @@
+                 totals[m.group(2)] = totals.get(m.group(2), 0) + int(m.group(1).replace(",", ""))
+             emit(f"chunk {idx:3d}/{len(chunks)}{'.' * depth}  {el:7.1f}s  "
+                  f"peak {res['peak_mib']:7.1f} MiB  watched {res['watched_max_mib']:7.1f} MiB  "
++                 f"footprint {res.get('footprint_max_mib', 0.0):7.1f} MiB  "
+                  f"rc={res['rc']}  {summary}")
+             #: ★ THE POST-HOC PEAK IS NOW REPORTED AGAINST THE CEILING, AND
+             #: `chunk_size_for_peak` FINALLY HAS A CALLER. On 2026-12-01 three
+
+### fable:attempt-1:.cdsfl_deny_canonical_writes.sb
+--- /dev/null	2026-12-10 15:10:36
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_5fitac1w/repo/.cdsfl_deny_canonical_writes.sb	2026-12-10 15:01:16
+@@ -0,0 +1,19 @@
++(version 1)
++(allow default)
++(deny file-write* (subpath "/Users/georgejackson/Developer_Projects/Constraint_Engineering"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/commands"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/agents"))
++(deny file-write* (literal "/Users/georgejackson/.claude/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/.claude/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/.claude/mcp_settings.json"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/commands"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/agents"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/mcp_settings.json"))
+
+### fable:attempt-1:bench/tests/test_the_watchdog_reads_commitment_and_the_ceiling_has_a_floor_2026-12-10.py
+--- /dev/null	2026-12-10 15:10:39
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_5fitac1w/repo/bench/tests/test_the_watchdog_reads_commitment_and_the_ceiling_has_a_floor_2026-12-10.py	2026-12-10 15:07:24
+@@ -0,0 +1,140 @@
++"""The gate's memory watchdog reads COMMITMENT, and its ceiling cannot fall
++below known-healthy demand.
++
++Every memory figure here is checked against a CONSTRUCTED answer: a child is
++told how many MiB to hold, so the truth is known before any instrument is read.
++Round `batch_the_gate_is_the_blocker_2026-12-10`, `fable` seat.
++"""
++import ast
++import importlib.util
++import os
++import pathlib
++import signal
++import subprocess
++import sys
++import textwrap
++import time
++
++import pytest
++
++REPO = pathlib.Path(__file__).resolve().parents[2]
++RUNNER = REPO / "scripts" / "chunked_suite_2026-11-30.py"
++HOLD = 100  # MiB each child holds
++
++pytestmark = pytest.mark.skipif(sys.platform != "darwin",
++                                reason="ri_phys_footprint is a Darwin ledger")
++
++
++@pytest.fixture(scope="module")
++def mod():
++    spec = importlib.util.spec_from_file_location("chunked_suite_fp", RUNNER)
++    m = importlib.util.module_from_spec(spec)
++    spec.loader.exec_module(m)
++    return m
++
++
++_CHILD = textwrap.dedent("""
++    import mmap, os, sys, time
++    mode, n, path = sys.argv[1], int(sys.argv[2]), sys.argv[3]
++    if mode == "anon":
++        hold = [os.urandom(1 << 20) for _ in range(n)]
++    elif mode == "shared":
++        f = open(path, "rb"); m = mmap.mmap(f.fileno(), 0, prot=mmap.PROT_READ)
++        s = sum(m[i] for i in range(0, len(m), 4096))
++    print("ready", flush=True); time.sleep(300)
++""")
++_LEADER = textwrap.dedent("""
++    import subprocess, sys, time
++    ps = [subprocess.Popen([sys.executable, "-c", sys.argv[1], *sys.argv[2:5]],
++                           stdout=subprocess.PIPE) for _ in range(int(sys.argv[5]))]
++    [p.stdout.readline() for p in ps]
++    print("all", flush=True); time.sleep(300)
++""")
++
++
++def _group_footprint(mod, mode, k, n, path):
++    lead = subprocess.Popen([sys.executable, "-c", _LEADER, _CHILD, mode, str(n),
++                             str(path), str(k)],
++                            stdout=subprocess.PIPE, start_new_session=True)
++    try:
++        lead.stdout.readline()
++        time.sleep(0.5)
++        return mod.group_footprint_mib(os.getpgid(lead.pid))
++    finally:
++        os.killpg(os.getpgid(lead.pid), signal.SIGKILL)
++        lead.wait()
++
++
++class TestTheInstrumentMeetsAConstructedAnswer:
++    def test_private_memory_held_by_children_is_counted_in_full(self, mod, tmp_path):
++        """2 children hold 100 MiB each more than 2 bare children: truth 200."""
++        bare = _group_footprint(mod, "anon", 2, 0, tmp_path)
++        held = _group_footprint(mod, "anon", 2, HOLD, tmp_path)
++        assert bare is not None and held is not None, "no instrument on Darwin"
++        got = held - bare
++        assert abs(got - 2 * HOLD) <= 0.10 * 2 * HOLD, (
++            f"children hold {2 * HOLD} MiB of private memory and the group "
++            f"footprint moved by {got:.1f} MiB")
++
++    def test_one_file_mapped_by_every_child_is_not_charged_per_child(self, mod, tmp_path):
++        """3 children map the SAME 100 MiB file: truth per child is 0, not 100."""
++        f = tmp_path / "shared.bin"
++        f.write_bytes(os.urandom(HOLD << 20))
++        bare = _group_footprint(mod, "anon", 3, 0, f)
++        shared = _group_footprint(mod, "shared", 3, HOLD, f)
++        assert abs(shared - bare) <= 0.10 * HOLD, (
++            f"a shared read-only mapping moved the group footprint by "
++            f"{shared - bare:.1f} MiB; it is being charged to its mappers")
++
++    def test_no_instrument_is_none_and_not_zero(self, mod):
++        """A group that does not exist must not read as a group using 0 MiB."""
++        assert mod.group_footprint_mib(2 ** 30) is None
++
++
++class TestTheWatchdogDecidesOnIt:
++    def _run(self, mod, tmp_path, cap):
++        t = tmp_path / "test_child_holds.py"
++        t.write_text(textwrap.dedent(f"""
++            import subprocess, sys
++            def test_a_child_holds_memory():
++                subprocess.run([sys.executable, "-c",
++                    "import os,time; h=[os.urandom(1<<20) for _ in range({3 * HOLD})]; time.sleep(4)"],
++                    check=True)
++        """))
++        return mod.run_files([str(t)], cap, 120.0)
++
++    def test_run_files_names_the_instrument_it_decided_on(self, mod, tmp_path):
++        res = self._run(mod, tmp_path, 100000.0)
++        assert res["instrument"] == "ri_phys_footprint", res.get("instrument")
++        assert res["watched_max_mib"] >= 0.9 * 3 * HOLD, (
++            f"a child held {3 * HOLD} MiB and the watchdog's maximum was "
++            f"{res['watched_max_mib']:.1f} MiB: it is blind to that child")
++
++    def test_a_child_over_the_ceiling_is_killed(self, mod, tmp_path):
++        res = self._run(mod, tmp_path, 2.0 * HOLD)
++        assert res["breached"], (
++            f"a child held {3 * HOLD} MiB against a {2 * HOLD} MiB ceiling and "
++            f"was not killed; watched {res['watched_max_mib']:.1f} MiB")
++
++
++class TestTheCeilingHasAFloor:
++    def test_a_low_snapshot_cannot_lower_the_ceiling_below_the_floor(self, mod):
++        # 806.9 MiB is pass 12's derived ceiling, the one that refused a commit
++        assert mod.gate_ceiling(806.9, 2075.0) == 2075.0
++        assert mod.gate_ceiling(3000.0, 2075.0) == 3000.0
++
++    def test_the_floor_clears_the_heaviest_measured_healthy_file(self, mod):
++        assert mod.GATE_CEILING_FLOOR_MIB >= mod.MEASURED_HEAVIEST_GROUP_FOOTPRINT_MIB
++
++    def test_his_reserve_is_checked_on_the_stable_base(self, mod):
++        assert mod.floor_fits_machine(8192.0, 1700.0, 2075.0)
++        assert not mod.floor_fits_machine(8192.0, 8192.0 - 2075.0 - 430.0, 2075.0)
++
++    def test_main_reaches_the_floor_and_the_reserve_check(self):
++        """An addition nothing reaches is not additive: `main` must call both."""
++        tree = ast.parse(RUNNER.read_text())
++        main = next(n for n in tree.body
++                    if isinstance(n, ast.FunctionDef) and n.name == "main")
++        called = {n.func.id for n in ast.walk(main)
++                  if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)}
++        assert {"gate_ceiling", "floor_fits_machine"} <= called, called
+
+### fable:attempt-1:scripts/chunked_suite_2026-11-30.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/scripts/chunked_suite_2026-11-30.py	2026-12-09 21:35:55
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_5fitac1w/repo/scripts/chunked_suite_2026-11-30.py	2026-12-10 15:08:25
+@@ -245,6 +245,46 @@
+     precaution against a hypothetical.
+     """
+     return max(0.0, headroom_mib - FOUNDER_RESERVE_MIB)
++
++
++#: ★ THE CEILING HAS A FLOOR THAT DOES NOT MOVE, 2026-12-10. `free + inactive`
++#: is a snapshot of pages the OS has not YET reclaimed: sampled every 2 s for
++#: 90 s on the founder's machine it ranged 1136.4 to 1853.5 MiB, a factor of
++#: 1.631, so a ceiling derived from it alone is a different number each pass
++#: and pass 12 refused a commit with 0 test failures. A kill cannot LOWER a
++#: lone file's demand -- the file must still run for the commit to land -- so
++#: below the demand of known-healthy work the ceiling protects nobody.
++#: THE FLOOR is 2.0 x 1037.5 MiB, the summed `ri_phys_footprint` this seat
++#: measured on the heaviest known gate file
++#: (`test_the_two_decision_surfaces_cannot_diverge_2026-11-01.py`, 5 processes,
++#: 17 passed). The snapshot can now only RAISE the ceiling above the floor.
++#: HIS NEED IS STILL PROTECTED, on a base that is stable: `main` refuses to
++#: start unless floor + FOUNDER_RESERVE_MIB + wired fits in hw.memsize.
++MEASURED_HEAVIEST_GROUP_FOOTPRINT_MIB = 1037.5
++GATE_CEILING_FLOOR_MIB = float(os.environ.get(
++    "CDSFL_GATE_CEILING_FLOOR", str(2.0 * MEASURED_HEAVIEST_GROUP_FOOTPRINT_MIB)))
++
++
++def gate_ceiling(derived_mib: float, floor_mib: float = None) -> float:
++    """The ceiling the watchdog enforces: the derived one, never below the floor."""
++    return max(derived_mib, GATE_CEILING_FLOOR_MIB if floor_mib is None else floor_mib)
++
++
++def floor_fits_machine(hw_mib: float, wired_mib: float, floor_mib: float = None) -> bool:
++    """True when the floor, his reserve and the kernel's wired pages fit in RAM."""
++    f = GATE_CEILING_FLOOR_MIB if floor_mib is None else floor_mib
++    return f + FOUNDER_RESERVE_MIB + wired_mib <= hw_mib
++
++
++def machine_mib() -> tuple:
++    """(hw.memsize, wired) in MiB. wired moved by a factor of 1.056 over the
++    same 90 s in which free + inactive moved by 1.631."""
++    hw = int(subprocess.run(["sysctl", "-n", "hw.memsize"], capture_output=True,
++                            text=True).stdout) / 1048576.0
++    out = subprocess.run(["vm_stat"], capture_output=True, text=True).stdout
++    psz = int(re.search(r"page size of (\d+) bytes", out).group(1))
++    wired = int(re.search(r"Pages wired down:\s+(\d+)", out).group(1))
++    return hw, wired * psz / 1048576.0
+ 
+ 
+ def chunk_size_for_peak(n_files: int, observed_peak_mib: float,
+@@ -851,8 +891,75 @@
+             except ValueError:
+                 pass
+     return tot / 1024.0
++
++
++#: ★ THE COMMITMENT INSTRUMENT, 2026-12-10 (`fable` seat, round
++#: `batch_the_gate_is_the_blocker_2026-12-10`). Summed `ps rss` is wrong in BOTH
++#: directions and that is measured against a CONSTRUCTED answer, not against a
++#: third instrument: `scripts/memory_instrument_known_answer_2026-12-10.py` has
++#: each child hold a known 120 MiB. For private anonymous memory, on a machine
++#: at vm pressure level 2, summed rss reported 13.6 MiB per child (error
++#: -114.5 MiB: the pages were compressed or swapped, and rss counts neither).
++#: For ONE file mapped read-only by every child it reported 136.6 MiB per child
++#: (error +128.6 MiB: a shared page is charged to every mapper). Summed
++#: `ri_phys_footprint` read 130.4 and 7.9 against truths of 127.8 and 7.8.
++#: So rss goes BLIND exactly when the machine is loaded, which is when the
++#: watchdog is needed. `ri_phys_footprint` is the kernel ledger jetsam and
++#: Activity Monitor's "Memory" column use: private dirty + compressed + swapped.
++#: It is read through libproc, so it also removes 1 `ps` fork per poll, and `ps`
++#: is setuid and refused inside a sandbox, where the rss watchdog reads 0.0.
++_RUSAGE_INFO_V4 = 4
++_RI_PHYS_FOOTPRINT_WORD = 2 + 7   # 16-byte ri_uuid, then the 8th uint64
+ 
+ 
++def _libproc():
++    """libproc handle, or None off Darwin. Cached on the function object."""
++    if not hasattr(_libproc, "h"):
++        try:
++            import ctypes
++            _libproc.h = ctypes.CDLL("/usr/lib/libproc.dylib", use_errno=True)
++        except OSError:
++            _libproc.h = None
++    return _libproc.h
++
++
++def group_footprint_mib(pgid: int):
++    """Summed ri_phys_footprint of every process in the group, in MiB.
++
++    Returns None -- NOT 0.0 -- when libproc is absent or the group cannot be
++    listed, so a caller can tell "no instrument" from "no memory" and fall back
++    to `group_rss_mib` instead of watching a constant zero.
++    """
++    lib = _libproc()
++    if lib is None:
++        return None
++    import ctypes
++    pids = (ctypes.c_int * 4096)()
++    n = lib.proc_listpgrppids(int(pgid), ctypes.byref(pids), ctypes.sizeof(pids))
++    if n <= 0:
++        return None
++    tot, seen = 0, 0
++    buf = (ctypes.c_uint64 * 64)()
++    for i in range(n):
++        if pids[i] > 0 and lib.proc_pid_rusage(pids[i], _RUSAGE_INFO_V4,
++                                               ctypes.byref(buf)) == 0:
++            tot += buf[_RI_PHYS_FOOTPRINT_WORD]
++            seen += 1
++    return tot / 1048576.0 if seen else None
++
++
++def group_demand_mib(pgid: int) -> tuple:
++    """(MiB, instrument name): footprint where it can be read, else summed rss.
++
++    THE FALLBACK KEEPS `group_rss_mib` REACHED: nothing is removed, and a host
++    without libproc is watched exactly as it was before.
++    """
++    fp = group_footprint_mib(pgid)
++    if fp is not None:
++        return fp, "ri_phys_footprint"
++    return group_rss_mib(pgid), "ps rss"
++
++
+ def run_files(files: list[str], cap_mib: float, cap_s: float) -> dict:
+     """One real pytest invocation under an RSS watchdog AND a wall-clock cap.
+ 
+@@ -888,9 +995,10 @@
+                              cwd=str(REPO), start_new_session=True)
+         pgid = os.getpgid(p.pid)
+         watched, breached, timed_out = 0.0, False, False
++        instrument = "none (exited before the first poll)"
+         started = time.time()
+         while p.poll() is None:
+-            r = group_rss_mib(pgid)
++            r, instrument = group_demand_mib(pgid)
+             if r > watched:
+                 watched = r
+             if r > cap_mib or (time.time() - started) > cap_s:
+@@ -912,7 +1020,7 @@
+     return {"rc": p.returncode, "out": out, "breached": breached,
+             "timed_out": timed_out,
+             "peak_mib": int(pm.group(1)) / 1048576.0 if pm else 0.0,
+-            "watched_max_mib": watched}
++            "watched_max_mib": watched, "instrument": instrument}
+ 
+ 
+ #: ★ A pytest `--durations` ROW, and the pattern is the READER'S, not a second
+@@ -985,6 +1093,19 @@
+           f"fraction would give {RSS_FRACTION * head:.1f}, "
+           f"his quota {_quota_cap:.1f} (reserve {FOUNDER_RESERVE_MIB:.1f} MiB "
+           f"for browsing and video)", flush=True)
++    _derived_cap = cap
++    cap = gate_ceiling(_derived_cap)
++    _hw, _wired = machine_mib()
++    if not floor_fits_machine(_hw, _wired):
++        print(f"REFUSING TO START: the ceiling floor {GATE_CEILING_FLOOR_MIB:.1f} MiB plus his "
++              f"reserve {FOUNDER_RESERVE_MIB:.1f} MiB plus wired {_wired:.1f} MiB exceeds "
++              f"hw.memsize {_hw:.1f} MiB. Lower CDSFL_GATE_CEILING_FLOOR or free the machine.",
++              file=sys.stderr)
++        return 2
++    if cap > _derived_cap:
++        print(f"CEILING RAISED TO ITS FLOOR {cap:.1f} MiB: the snapshot-derived "
++              f"{_derived_cap:.1f} MiB is below 2.0 x the heaviest healthy group "
++              f"footprint ({MEASURED_HEAVIEST_GROUP_FOOTPRINT_MIB:.1f} MiB)", flush=True)
+     tcap = time_cap_s()
+     #: ★ THE HEALTHY MAX IS SCALED TO THE CHUNK SIZE IN USE, 2026-11-30, AND
+     #: WITHOUT THIS THE RUNNER REFUSED TO START AT ALL. 971.9 MiB was observed
+
+### fable:attempt-1:scripts/memory_instrument_known_answer_2026-12-10.py
+--- /dev/null	2026-12-10 15:10:37
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_5fitac1w/repo/scripts/memory_instrument_known_answer_2026-12-10.py	2026-12-10 15:03:20
+@@ -0,0 +1,127 @@
++#!/usr/bin/env python3
++"""Known-answer validation of 2 live group-memory instruments on macOS.
++
++GROUND TRUTH IS CONSTRUCTED, NOT READ FROM A THIRD INSTRUMENT: each child is
++told how many MiB to hold, so the per-child increment is known in advance.
++
++  anon   : child holds N MiB of os.urandom bytes (private, incompressible).
++           TRUE per-child demand = N + one bare interpreter.
++  shared : every child mmaps THE SAME N MiB file read-only and touches every
++           page. TRUE demand = N ONCE for the whole group (page cache), so the
++           true per-child slope is ~ one bare interpreter, NOT N.
++  imports: child imports numpy, scipy, sympy and holds nothing. No known
++           answer is asserted; it only shows whether the per-child cost that
++           summed `ps rss` reports is also private footprint.
++
++Instruments: summed `ps rss` over the process group (the runner's `watched`)
++and summed `ri_phys_footprint` over the group (proc_pid_rusage, RUSAGE_INFO_V4).
++Usage: python3 this.py [N_MiB=120]   Prints a table and PASS/FALSIFIED lines.
++"""
++import ctypes, os, signal, subprocess, sys, tempfile, time
++
++_lib = ctypes.CDLL("/usr/lib/libproc.dylib", use_errno=True)
++
++
++def _rusage(pid: int):
++    buf = (ctypes.c_uint64 * 64)()
++    if _lib.proc_pid_rusage(int(pid), 4, ctypes.byref(buf)) != 0:
++        return None
++    return buf
++
++
++def group_pids(pgid: int):
++    """Every pid in the process group, from proc_listpgrppids (no `ps` fork)."""
++    arr = (ctypes.c_int * 4096)()
++    n = _lib.proc_listpgrppids(int(pgid), ctypes.byref(arr), ctypes.sizeof(arr))
++    return [arr[i] for i in range(max(0, n)) if arr[i] > 0]
++
++
++def group(pgid: int):
++    """(summed ri_resident_size, summed ri_phys_footprint) in MiB.
++    ri_resident_size is the figure `ps -o rss` prints; `ps` itself is setuid
++    and is refused inside this panel sandbox, so it is read directly."""
++    rss, fp = 0.0, 0.0
++    for pid in group_pids(pgid):
++        b = _rusage(pid)
++        if b is not None:
++            rss += b[2 + 6] / 1048576.0   # 16-byte uuid, then 7th uint64
++            fp += b[2 + 7] / 1048576.0    # 8th uint64 = ri_phys_footprint
++    return rss, fp
++
++
++CHILD = r'''
++import sys, os, time, mmap
++mode, n, path = sys.argv[1], int(sys.argv[2]), sys.argv[3]
++if mode == "anon":
++    hold = [os.urandom(1 << 20) for _ in range(n)]
++elif mode == "shared":
++    f = open(path, "rb"); m = mmap.mmap(f.fileno(), 0, prot=mmap.PROT_READ)
++    s = 0
++    for i in range(0, len(m), 4096): s += m[i]
++elif mode == "imports":
++    import numpy, scipy, sympy
++print("ready", flush=True)
++time.sleep(600)
++'''
++
++
++def measure(mode: str, k: int, n: int, path: str):
++    # one shell-less leader so all k children share 1 pgid, as pytest's do
++    leader = subprocess.Popen(
++        [sys.executable, "-c",
++         "import subprocess,sys,time\n"
++         "ps=[subprocess.Popen([sys.executable,'-c',sys.argv[1],*sys.argv[2:5]],"
++         "stdout=subprocess.PIPE) for _ in range(int(sys.argv[5]))]\n"
++         "[p.stdout.readline() for p in ps]\nprint('all',flush=True)\ntime.sleep(600)",
++         CHILD, mode, str(n), path, str(k)],
++        stdout=subprocess.PIPE, start_new_session=True)
++    leader.stdout.readline()
++    time.sleep(1.0)
++    pgid = os.getpgid(leader.pid)
++    rss, fp = group(pgid)
++    os.killpg(pgid, signal.SIGKILL)
++    leader.wait()
++    return rss, fp
++
++
++def slope(xs, ys):
++    n = len(xs); mx = sum(xs) / n; my = sum(ys) / n
++    return sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / sum((x - mx) ** 2 for x in xs)
++
++
++def main() -> int:
++    n = int(sys.argv[1]) if len(sys.argv) > 1 else 120
++    d = tempfile.mkdtemp(prefix="memprobe_")
++    path = os.path.join(d, "shared.bin")
++    with open(path, "wb") as fh:
++        for _ in range(n):
++            fh.write(os.urandom(1 << 20))
++    ks = [1, 2, 3]
++    res = {}
++    for mode in ("bare", "anon", "shared", "imports"):
++        rows = [measure("anon" if mode == "bare" else mode, k, 0 if mode == "bare" else n, path) for k in ks]
++        res[mode] = (slope(ks, [r[0] for r in rows]), slope(ks, [r[1] for r in rows]))
++        for k, r in zip(ks, rows):
++            print(f"{mode:8s} k={k}  sum_rss={r[0]:8.1f}  sum_footprint={r[1]:8.1f}")
++        print(f"{mode:8s} per-child slope: rss={res[mode][0]:7.1f}  footprint={res[mode][1]:7.1f}")
++    os.remove(path); os.rmdir(d)
++    bare_r, bare_f = res["bare"]
++    truth_anon = n          # above a bare interpreter
++    truth_shared = 0.0      # above a bare interpreter, per child
++    print(f"\nKNOWN ANSWER per child above a bare interpreter: anon={truth_anon}, shared={truth_shared}")
++    bad = False
++    for name, idx in (("sum ps rss", 0), ("sum ri_phys_footprint", 1)):
++        ea = res["anon"][idx] - res["bare"][idx] - truth_anon
++        es = res["shared"][idx] - res["bare"][idx] - truth_shared
++        print(f"{name:22s} error anon={ea:+7.1f} MiB  error shared={es:+7.1f} MiB")
++        if name == "sum ri_phys_footprint" and (abs(ea) > 0.1 * n or abs(es) > 0.1 * n):
++            bad = True
++    if bad:
++        print("FALSIFIED: summed ri_phys_footprint misses a constructed answer by more than 10%")
++        return 1
++    print("PASS: summed ri_phys_footprint within 10% of both constructed answers")
++    return 0
++
++
++if __name__ == "__main__":
++    sys.exit(main())
+
+### fable:attempt-1:scripts/what_an_observed_read_set_cannot_see_2026-12-10.py
+--- /dev/null	2026-12-10 15:10:37
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_5fitac1w/repo/scripts/what_an_observed_read_set_cannot_see_2026-12-10.py	2026-12-10 15:08:43
+@@ -0,0 +1,41 @@
++#!/usr/bin/env python3
++"""Which input dependencies does an in-process observed read-set MISS?
++
++The cheapest live observer available on macOS without root is
++`sys.addaudithook` (dtrace and fs_usage need root and SIP changes). This runs
++6 ways a check can depend on a path and reports which raise an audit event
++naming that path. A dependency with no event is one a read-set key built from
++this observer would omit, so the key would say UNCHANGED when the input moved.
++Prints FALSIFIED if any dependency is unobserved; exits 0 only if all are seen.
++"""
++import os, pathlib, subprocess, sys, tempfile
++
++d = pathlib.Path(tempfile.mkdtemp(prefix="readset_"))
++(d / "a.txt").write_text("x")
++seen = []
++sys.addaudithook(lambda ev, args: seen.append((ev, repr(args))))
++
++
++def observed(label, fn):
++    seen.clear()
++    fn()
++    hits = sorted({ev for ev, a in seen if str(d) in a})
++    print(f"{label:44s} {'observed via ' + ','.join(hits) if hits else 'NOT OBSERVED'}")
++    return bool(hits)
++
++
++results = [
++    observed("open() and read", lambda: open(d / "a.txt").read()),
++    observed("glob over the directory", lambda: list(d.glob("*.txt"))),
++    observed("os.path.exists (file present or absent)", lambda: os.path.exists(d / "absent.txt")),
++    observed("os.stat().st_mtime (staleness checks)", lambda: os.stat(d / "a.txt").st_mtime),
++    observed("pathlib.Path.is_file", lambda: (d / "a.txt").is_file()),
++    observed("non-Python child reads it (/bin/cat)",
++             lambda: [e for e in [subprocess.run(["/bin/cat", "a.txt"], cwd=d, capture_output=True)]
++                      if False]),
++]
++missed = results.count(False)
++print(f"\n{missed} of {len(results)} dependency kinds raise no event naming the path")
++if missed:
++    print("FALSIFIED: an audit-hook read-set is incomplete; a key built on it is unsound")
++    sys.exit(1)

@@ -1376,6 +1376,22 @@ _STALL_MARKERS = (
     "api error: socket hang up",
 )
 
+#: THE PROGRAM'S WORDS OF TODAY (seat `fable`, 2026-12-24). The binary of Claude Code 2.1.346
+#: does not hold the first text above at all. Of a stream that broke it now says "Connection lost
+#: mid-response.", "The response stopped arriving.", "Server error mid-response." and 3 more,
+#: each followed by the 1st sentence below, and 5 that end in the 2nd, where nothing was produced
+#: (experimental_notes/seat_evidence/joint_the_ends_of_a_run_2026-12-24/fable/
+#: qa_count_in_the_claude_program.py). None holds a marker above, so a partial answer that ended
+#: in one was an answer again. The 1st sentence closed the text of 2026-10-02 as well.
+#:
+#: LOOKED FOR IN THE LAST 120 CHARACTERS ONLY, where the program puts them: all 4 archived
+#: broken streams END in the 1st. So an answer that quotes a sentence in its body is not thrown
+#: away, as it is for the markers above, which a later version may still print anywhere.
+_STALL_TAILS = (
+    "the response above may be incomplete",
+    "response was produced. try again",
+)
+
 
 def stalled_mid_stream(text: str) -> "str | None":
     """A reason string when a reply is a BROKEN STREAM, else None.
@@ -1394,6 +1410,9 @@ def stalled_mid_stream(text: str) -> "str | None":
     for m in _STALL_MARKERS:
         if m in low:
             return f"broken stream: {m!r} present in the reply"
+    for m in _STALL_TAILS:
+        if m in low.rstrip()[-120:]:
+            return f"broken stream: the reply ends in {m!r}"
     return None
 
 
@@ -1452,8 +1471,23 @@ def call_claude_cli(
     backoff_base: float = 1.0,
     accept: "Callable[[str], str | None] | None" = None,
     on_attempt: "Callable[[int], str | None] | None" = None,
+    effort: str | None = None,
 ) -> str:
     """Call Claude via claude CLI (Max subscription — no API credits needed).
+
+    ★ `effort` SETS THE CLI's REASONING EFFORT, AND ITS DEFAULT IS DELIBERATELY
+    None. His instruction, 2026-12-13: the free seats' default reasoning effort
+    is medium, and it must be max for every panel round from now on. The CLI
+    exposes `--effort <level>` with levels low, medium, high, xhigh and max; all
+    5 were probed and accepted on 2026-12-13.
+
+    WHY IT IS NOT DEFAULTED TO max HERE. This function has 54 callers, 2 of them
+    EXPERIMENT RUNNERS (`experiment_11_orchestrator`, `confer_exp40_prelaunch_round1`).
+    Raising the effort of every caller would silently change the conditions of a
+    run whose results are compared across arms, which is a confound rather than
+    an improvement. None leaves all 54 exactly as they were; the PANEL
+    DISPATCHER sets max explicitly, which is the population his instruction
+    names.
 
     Does NOT use --bare: that flag skips keychain reads and demands an API key,
     which breaks OAuth outright (2026-07-29). See the note in the cmd list.
@@ -1497,8 +1531,21 @@ def call_claude_cli(
             "Claude CLI not found. Expected 'claude' in PATH or in "
             "~/Library/Application Support/Claude/claude-code/*/claude.app/Contents/MacOS/claude"
         )
+    #: ★ REASONING EFFORT, added 2026-12-13 on his instruction. Inserted only
+    #: when a caller asks: an absent flag is the CLI's own default, which is what
+    #: all 54 callers had before today and what 52 of them still have.
+    _effort_flag: list[str] = []
+    if effort:
+        _lvl = str(effort).strip().lower()
+        _VALID = ("low", "medium", "high", "xhigh", "max")
+        if _lvl not in _VALID:
+            raise ValueError(
+                f"effort={effort!r} is not one of {_VALID}; the CLI would reject "
+                f"it and the seat would fail for a reason unrelated to its work")
+        _effort_flag = ["--effort", _lvl]
     cmd = [
         cli, "-p",
+        *_effort_flag,
         # --bare WAS ADDED HERE AND HAS BEEN REMOVED. 2026-07-29, same evening.
         #
         # It was added because an adversarial audit confirmed the operator's
@@ -2458,6 +2505,20 @@ def dispatch(
     else:
         _log(f"Dispatching to {config.label} ({config.model_id}) via {config.api}...")
 
+    #: ★ WHERE PAID CALLS ARE REFUSED, EVERY PAID ROUTE IS REFUSED HERE, BY NAME.
+    #: Until 2026-12-23 only `codex_exec` was (ticket frx:844f741ac86e: it is a
+    #: subprocess the `getaddrinfo` block cannot see, and it is the SECONDARY route of
+    #: ChatGPT and Codex, so a refused primary escalated onto it). The other routes met
+    #: the block inside their client, which reported it as "Connection error." and
+    #: retried: a refusal that reads as a network fault. A copied marker over-refuses,
+    #: which is the direction that does not spend.
+    import socket as _sock
+    if (config.api != "claude_cli"
+            and getattr(_sock.getaddrinfo, "_cdsfl_paid_tripwire", False)):
+        raise RuntimeError(
+            f"SIMULATED RUN ATTEMPTED A PAID DISPATCH for {config.label} via "
+            f"{config.api}. Refusing rather than billing.")
+
     if config.api == "claude_cli":
         return call_claude_cli(
             model_id=config.model_id,
@@ -2482,19 +2543,6 @@ def dispatch(
             tool_executor=(default_tool_executor if enable_tools else None),
         )
     elif config.api == "codex_exec":
-        #: ★ THE TRIPWIRE COVERS THIS ROUTE TOO, since 2026-12-06. `codex exec`
-        #: is a subprocess, so the `getaddrinfo` patch cannot see it, and it is
-        #: the SECONDARY route of ChatGPT and Codex: the tripwire's refusal of
-        #: the openrouter primary was caught by the runner and escalated HERE,
-        #: so the refusal itself moved the call onto the unprotected route.
-        #: Ticket frx:844f741ac86e. A copied marker over-refuses, which is the
-        #: direction that does not spend.
-        import socket as _sock
-        if getattr(_sock.getaddrinfo, "_cdsfl_paid_tripwire", False):
-            raise RuntimeError(
-                f"SIMULATED RUN ATTEMPTED A PAID DISPATCH for {config.label} via "
-                f"the codex_exec subprocess route, which the in-process tripwire "
-                f"cannot see. Refusing rather than billing.")
         return call_codex(
             user_prompt=user_prompt,
             cdsfl_directives=cdsfl_system_prompt,
@@ -2610,7 +2658,24 @@ IDENTITY_CHECKS: dict[str, dict[str, Any]] = {
     },
     "DeepSeek": {
         "accept": ["deepseek", "deep seek"],
-        "reject": [],  # empty response is the known issue, caught by circuit breaker
+        #: ★ B264, 2026-12-11: THIS LIST WAS THE ONLY EMPTY ONE IN THE TABLE, and
+        #: an empty reject list rejects NOTHING -- so the DeepSeek seat was the one
+        #: seat that could be SUBSTITUTED by a different DeepSeek model and still
+        #: pass identity. The comment that stood here was true and irrelevant: an
+        #: empty RESPONSE is indeed caught, by the ACCEPT half and by the dispatch
+        #: circuit breaker at :2299 and :2384 -- but a SUBSTITUTION is a non-empty
+        #: response naming the wrong model, which only a reject term catches.
+        #: Verified by execution 2026-12-11: the `fable` seat's own producer still
+        #: reproduces IDENTITY_CHECKS["DeepSeek"]["reject"] == [] against
+        #: len(IDENTITY_CHECKS["Fable"]["reject"]) == 4, so this closed the last
+        #: hole and brings DeepSeek level with the other 5 seats. It REMOVES
+        #: nothing: a reject list only ever refuses more.
+        #:
+        #: 5 TERMS AND NOT 6, on a committed measurement rather than on taste:
+        #: adding "reasoner" rejects nothing further on either the substitute set
+        #: or the archive, while risking a genuine reply that calls itself a
+        #: reasoning model. `simplicity-default` selects the shorter list.
+        "reject": ["r1", "v3", "v2", "coder", "deepseek-chat"],
     },
     #: ★ ADDED 2026-11-24. Fable has been the 6th seat since 2026-09-20 and this
     #: table was never extended to it, so `IDENTITY_CHECKS.get("Fable", {})`

@@ -24,6 +24,10 @@ baseline and is reported as new rather than counted as a rise.
 """
 from __future__ import annotations
 
+import contextlib
+import functools
+import importlib.util
+import io
 import pathlib
 import re
 import subprocess
@@ -36,13 +40,31 @@ _COUNT = re.compile(r"^\s*(\d+) finding\(s\)\.", re.M)
 NOTE_SUFFIXES = (".md", ".txt")
 
 
+@functools.lru_cache(maxsize=1)
+def _linter():
+    """The linter, loaded once. Each start of it reads the whole project's programs for
+    the words a note may use, about 1.8 s, and this asks 3 times for each changed note:
+    with a batch of 112 staged notes that was over 5 minutes, and the test that runs
+    this on the real project has a limit of 5."""
+    spec = importlib.util.spec_from_file_location("note_vagueness_lint", LINT)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 def _findings(path: pathlib.Path, logical: str | None = None) -> int | None:
-    cmd = [sys.executable, str(LINT)]
-    if logical:
-        cmd += ["--as", logical]
-    cmd.append(str(path))
-    r = subprocess.run(cmd, capture_output=True, text=True, cwd=REPO)
-    m = _COUNT.search(r.stdout or "")
+    lint, said, before = _linter(), io.StringIO(), sys.argv
+    lint._LOGICAL_PATH = ""                  # or the note before this one would lend its own
+    sys.argv = [str(LINT), *(["--as", logical] if logical else []), str(path)]
+    try:
+        with contextlib.redirect_stdout(said):
+            lint.main()
+    except Exception as why:                 # noqa: BLE001 -- no count, and that refuses
+        print(f"  {logical or path}: the linter stopped on it, {type(why).__name__}: {why}")
+        return None
+    finally:
+        sys.argv = before
+    m = _COUNT.search(said.getvalue())
     return int(m.group(1)) if m else None
 
 

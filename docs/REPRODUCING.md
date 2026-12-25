@@ -474,7 +474,7 @@ a default that reproduces prior behaviour, so a bare invocation is unchanged.
 | `PANEL_BLIND_OF` | unset | Comma-separated round names whose artefacts must be PURGED from this round's sandboxes, so a blind round in star topology is genuinely blind. The sandbox is refused rather than returned if any artefact survives. |
 | `PANEL_JOINT_OF` | unset | Comma-separated round names whose replies this round CARRIES. Setting it makes the round a JOINT round; the kind is detected from this rather than declared, so forgetting it cannot silently downgrade a joint round. |
 | `PANEL_STAGGER_S` | `20` | Seconds between the starts of 2 seats that share one subscription. `0` restores the strict serialisation that stood from 2026-10-05 to 2026-10-08. A malformed or negative value is refused, not defaulted. |
-| `PANEL_SEAT_TIMEOUT_S` | `1800` | Wall-clock ceiling for one command-line seat attempt. Raise it for a seat KNOWN to be working — a co-seat having completed the same brief establishes that. A malformed or non-positive value is refused. |
+| `PANEL_SEAT_TIMEOUT_S` | `5400` | Wall-clock ceiling for one command-line seat attempt. Raise it for a seat KNOWN to be working — a co-seat having completed the same brief establishes that. A malformed or non-positive value is refused. |
 | `PANEL_ONLY` | unset | Restrict dispatch to named seats, intersected with the free seats. |
 | `PANEL_SKIP_TOPOLOGY` | unset | Explicitly skip the star-topology and joint-round-debt checks. An explicit override is a decision; a silent omission is not. |
 | `PANEL_SKIP_ALIVENESS` | unset | Explicitly skip the pre-dispatch liveness probe. |

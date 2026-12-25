@@ -1,4 +1,4 @@
-"""One round may raise a seat's wall-clock ceiling; the default must not move.
+"""One round may raise a seat's wall-clock ceiling; the default moves only on purpose.
 
 FOUNDER'S RULING, 2026-10-07: *"The models should be given the time they need to
 deliver a full response."* On 2026-10-08 a seat hit the 1800 s ceiling twice on
@@ -10,8 +10,9 @@ WHY AN OVERRIDE RATHER THAN A NEW DEFAULT. `call_claude_cli` has roughly 20
 callers in this repository, most of them dated confer scripts that pass no
 timeout at all and take the 300 s function default. Moving that default to serve
 one panel round would silently change every one of them. The override is scoped
-to the panel dispatcher's own call site and the default is asserted unchanged
-below, which is what makes this additive rather than a quiet reach into 20 files.
+to the panel dispatcher's own call site and the function default is asserted
+unchanged below, which is what makes this additive rather than a quiet reach into
+20 files.
 
 THE SIZING FIGURE, which corrects one given to the founder the same morning.
 2426 s was reported as "the measured 95th percentile of observed work". It was a
@@ -33,6 +34,7 @@ until the subprocess returns, so no progress signal exists today.
 from __future__ import annotations
 
 import importlib.util
+import inspect
 import sys
 from pathlib import Path
 
@@ -59,24 +61,31 @@ def D():
     return m
 
 
-class TestTheDefaultDoesNotMove:
-    def test_it_is_still_1800(self, D):
-        assert D.DEFAULT_SEAT_TIMEOUT_S == 1800, (
-            "the default moved; roughly 20 call sites of call_claude_cli depend "
-            "on the panel NOT redefining the shared ceiling")
+class TestTheDefaultMovesOnlyOnPurpose:
+    """1800 s until 2026-12-13. His instruction of that day put every free seat on maximum effort,
+    and the default was raised beside a measurement: 1 of 373 answers had taken 4475.3 s. This file
+    was not brought along, and as it is on no board, nobody heard of it for 11 days."""
+
+    def test_it_is_5400(self, D):
+        assert D.DEFAULT_SEAT_TIMEOUT_S == 5400
+
+    def test_every_other_caller_keeps_its_own(self, D):
+        """The roughly 20 call sites that depend on the panel NOT redefining the shared ceiling."""
+        from bench.experiment_11_orchestrator import call_claude_cli
+        assert inspect.signature(call_claude_cli).parameters["timeout"].default == 300
 
     def test_an_unset_variable_gives_the_default(self, D, monkeypatch):
         monkeypatch.delenv("PANEL_SEAT_TIMEOUT_S", raising=False)
-        assert D._seat_timeout_seconds() == 1800
+        assert D._seat_timeout_seconds() == D.DEFAULT_SEAT_TIMEOUT_S
 
     def test_an_empty_variable_gives_the_default(self, D, monkeypatch):
         monkeypatch.setenv("PANEL_SEAT_TIMEOUT_S", "  ")
-        assert D._seat_timeout_seconds() == 1800
+        assert D._seat_timeout_seconds() == D.DEFAULT_SEAT_TIMEOUT_S
 
-    def test_the_default_sits_between_the_measured_90th_and_95th(self):
-        """It kills roughly 1 attempt in 10 while still working. Stating that is
-        the difference between a chosen number and a known one."""
-        assert KM_P90_S < 1800 < KM_P95_S, (KM_P90_S, KM_P95_S)
+    def test_the_default_clears_the_measured_95th(self, D):
+        """1800 s sat between the 90th and the 95th, so it killed roughly 1 attempt in 10 while it
+        was still working. Stating that is the difference between a chosen number and a known one."""
+        assert KM_P90_S < 1800 < KM_P95_S < D.DEFAULT_SEAT_TIMEOUT_S
 
 
 class TestAnOverrideIsHonoured:

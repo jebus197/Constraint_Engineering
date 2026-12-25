@@ -1,0 +1,132 @@
+{
+  "model": "fable",
+  "elapsed_s": 324.3,
+  "tool_calls": 23,
+  "calls": [
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"ls | head -50 && shasum -a 256 bench/board_budget.py scripts/suite_record.py scripts/chunked_suite_2026-11-30.py | cut -c1-16 && grep -n \\\"^def \\\\|^class \\\\|^[A-Z_]* = \\\" bench/board_budget.py | head -150\", \"description\": \"List repo, check digests, outline board_budget\"}",
+      "t_offset_s": 4.31
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"^def \\\\|^class \\\\|^[A-Z_]* = \\\" scripts/suite_record.py | head -150\", \"description\": \"Outline suite_record\"}",
+      "t_offset_s": 5.516
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 540,790p bench/board_budget.py; sed -n 1240,1385p scripts/suite_record.py\", \"description\": \"Read launch_precondition and validity_refusal\"}",
+      "t_offset_s": 7.494
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 225,402p scripts/suite_record.py; echo ----; grep -rn \\\"lane_record\\\" --include=*.py --include=*.sh --include=*.json --include=.gitignore . 2>/dev/null | grep -v \\\"^./bench/board_budget.py\\\" | cut -c1-220 | head -40; ls resources | head -30; cat .gitignore 2>/dev/null | head -40\", \"description\": \"Read stale() and find lane record writers\"}",
+      "t_offset_s": 16.3
+    },
+    {
+      "name": "Grep",
+      "input_preview": "{\"pattern\": \"lane_record|LANE_RECORD\", \"output_mode\": \"content\", \"head_limit\": 60}",
+      "t_offset_s": 18.003
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat resources/suite_record.json; grep -n \\\"suite_record.json\\\\|lane_record\\\\|resources/\\\" .gitignore; ls -a | head -20; grep -rn \\\"launch_precondition(\\\" --include=\\\"*.py\\\" . | grep -v \\\"def launch_precondition\\\" | cut -c1-200 | head -30\", \"description\": \"Inspect suite record, gitignore, precondition callers\"}",
+      "t_offset_s": 19.884
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 1100,1165p bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py; sed -n 1328,1400p bench/board_budget.py; sed -n 190,215p scripts/the_b20_target_is_declared_and_verified_2026-12-01.py; grep -n \\\"QUARANTINE\\\" bench/board_budget.py | head; grep -rln \\\"QUARANTINE\\\\|quarantined()\\\" scripts hooks bench/*.py 2>/dev/null\", \"description\": \"Read lane tests, main, b20 caller\"}",
+      "t_offset_s": 42.317
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"validity\\\\|suite_record\\\\|GREEN\\\\|exit_code\\\" scripts/the_b20_target_is_declared_and_verified_2026-12-01.py | head -20; sed -n 115,140p bench/board_budget.py; python3 - <<'E'\\nimport importlib.util,json,pathlib,tempfile\\nsp=importlib.util.spec_from_file_location(\\\"bb\\\",\\\"bench/board_budget.py\\\");bb=importlib.util.module_from_spec(sp);sp.loader.exec_module(bb)\\nprint(len(bb.Q",
+      "t_offset_s": 50.349
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"2075\\\\|FLOOR\\\\|ri_phys_footprint\\\\|max_rss\\\\|maxrss\\\\|proc_pid_rusage\\\\|def \\\" scripts/chunked_suite_2026-11-30.py | cut -c1-170 | head -120\", \"description\": \"Outline chunked suite memory code\"}",
+      "t_offset_s": 68.778
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 236,290p scripts/chunked_suite_2026-11-30.py; sed -n 897,1122p scripts/chunked_suite_2026-11-30.py; sed -n 1160,1182p scripts/chunked_suite_2026-11-30.py\", \"description\": \"Read ceiling floor, watchdog and peak code\"}",
+      "t_offset_s": 72.766
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"breach_report\\\\|membound\\\\|peak_demand(\\\" scripts/chunked_suite_2026-11-30.py | cut -c1-190 | sed -n 1,60p; grep -n \\\"PEAK = \\\\|MAXRSS = \\\" scripts/chunked_suite_2026-11-30.py\", \"description\": \"Find post-hoc breach consequences\"}",
+      "t_offset_s": 90.079
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 1536,1562p scripts/chunked_suite_2026-11-30.py; sed -n 345,356p scripts/chunked_suite_2026-11-30.py; ls hooks | head; grep -rn \\\"360\\\\|600\\\" hooks/*.py 2>/dev/null | grep -i \\\"cap\\\\|trunc\\\\|\\\\[:\\\" | head -20\", \"description\": \"Read post-hoc branch and look for B221 caps\"}",
+      "t_offset_s": 93.506
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"360\\\\|600\\\\|more chars\\\\|4000\\\" hooks/task_list_pulse.py | cut -c1-200; sed -n 165,185p hooks/task_list_pulse.py; (timeout 150 python3 scripts/which_peak_field_sees_the_children_2026-12-10.py 2>&1 | tail -15)\", \"description\": \"Read B221 truncations and run the peak-field producer\"}",
+      "t_offset_s": 100.102
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"360\\\" scripts/task_list_markers.py hooks/*.py | cut -c1-220 | head; python3 scripts/which_peak_field_sees_the_children_2026-12-10.py 2>&1 | tail -12\", \"description\": \"Find the 360 cap; run peak-field producer\", \"timeout\": 200000}",
+      "t_offset_s": 104.098
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 scripts/which_peak_field_sees_the_children_2026-12-10.py 2>&1 | head -30; sed -n 1040,1062p scripts/task_list_markers.py; grep -n \\\"PROBLEM_TAIL_BUDGET\\\" scripts/task_list_markers.py hooks/*.py | cut -c1-200\", \"description\": \"Producer head output and the 360 cap site\", \"timeout\": 200000}",
+      "t_offset_s": 117.85
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 1196,1212p scripts/task_list_markers.py; grep -n \\\"task_list_markers\\\\|try:\\\\|except\\\" hooks/task_list_pulse.py | sed -n 1,30p\", \"description\": \"Read 360 truncation and hook exception structure\"}",
+      "t_offset_s": 130.209
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'E'\\nimport pathlib\\np=pathlib.Path(\\\"bench/board_budget.py\\\"); s=p.read_text()\\nold_start=s.index(\\\"    #: \\u2605 7d: THE LANE ROUTE IS TRIED FIRST BECAUSE IT IS 14.9240x CHEAPER.\\\")\\nold_end=s.index(\\\"    #: \\u2605 CONJUNCT 3, REPAIRED 2026-12-10 AFTER BOTH FREE SEATS SHOWED IT WAS\\\")\\nnew='''    #: \\u2605 CONJUNCT 1 IS NOT SKIPPED BY THE LANE ROUTE, 2026-12-11, seat `fa",
+      "t_offset_s": 155.921
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"\\\\bREPO\\\\b\\\" bench/board_budget.py | cut -c1-140; mkdir -p .scratch/fable && cd .scratch/fable && rm -rf g && mkdir g && cd g && git init -q . 2>&1 | tail -1; cd ../../.. && python3 - <<'E'\\nimport importlib.util,json,pathlib,tempfile,subprocess\\nsp=importlib.util.spec_from_file_location(\\\"bb\\\",\\\"bench/board_budget.py\\\");bb=importlib.util.module_from_spec(sp);sp.loader.exec_",
+      "t_offset_s": 163.14
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -i '' 's/cwd=str(REPO)/cwd=str(repo_root())/g' bench/board_budget.py && grep -n \\\"cwd=str(repo_root())\\\" bench/board_budget.py && sed -n '/^def repo_root/,/^def board_files/p' bench/board_budget.py && grep -n \\\"def bb\\\\b\\\" -A8 bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py | head -20 && sed -n 1166,1200p bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py\", \"d",
+      "t_offset_s": 173.351
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'E'\\nimport pathlib\\np=pathlib.Path(\\\"bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py\\\"); s=p.read_text()\\nold='''        monkeypatch.setattr(bb, \\\"lane_record_state\\\",\\n                            lambda *a, **k: (True, \\\"stubbed lane pass at HEAD\\\"))\\n        ok, why = bb.launch_precondition()\\n        assert ok, ('''\\nnew='''        monkeypatch.setattr(bb, \\",
+      "t_offset_s": 188.052
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cp bench/board_budget.py .scratch/fable/bb_fixed.py && sed -i '' '581s/repo_root()/REPO/' bench/board_budget.py && python3 -m pytest bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py -q -p no:cacheprovider -k \\\"without_an_injected_head\\\" 2>&1 | tail -3; cp .scratch/fable/bb_fixed.py bench/board_budget.py; python3 - <<'E'\\nimport pathlib\\np=pathlib.Path(\\\"bench/board_budget.p",
+      "t_offset_s": 210.058
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 -c \\\"\\nfrom statsmodels.stats.proportion import proportion_confint as w\\nimport mpmath as m\\nfor k,n in((94,451),(7,7),(41,371)):\\n    lo,hi=w(k,n,method='wilson'); z=m.mpf('1.959963984540054');p=m.mpf(k)/n\\n    c=(p+z*z/(2*n))/(1+z*z/n);h=z*m.sqrt(p*(1-p)/n+z*z/(4*n*n))/(1+z*z/n)\\n    print(k,n,round(k/n,6),round(lo,6),round(hi,6),m.nstr(c-h,6),m.nstr(c+h,6))\\nprint(17172.0/1",
+      "t_offset_s": 222.802
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 -m pytest bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py -q -p no:cacheprovider -k \\\"real_board_passes or no_violation_of_its_own or head_declares_separates or a_point_nothing or both_stems\\\" 2>&1 | grep -E \\\"^E \\\" | cut -c1-330 | head -24\", \"description\": \"Show failure reasons\", \"timeout\": 200000}",
+      "t_offset_s": 269.037
+    }
+  ],
+  "attempts": 1,
+  "per_attempt": [
+    {
+      "attempt": 1,
+      "elapsed_s": 324.3,
+      "tool_calls": 23,
+      "cwd": "/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_e7l3ssqc/repo",
+      "write_confinement": "sandbox-exec: writes to the canonical tree denied"
+    }
+  ]
+}

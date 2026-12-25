@@ -47,9 +47,22 @@ with their reported answers verified unchanged.
 
 ## Section 2.2 — CHUNKED / STOP-ON-FAILURE MANDATORY — ADOPTED AND MECHANISED
 
-A `PreToolUse` gate now **refuses** any chunked run launched without
-`CDSFL_CHUNK_STOP_ON_FAIL`, so the pause happens whether or not anyone
-remembers. `scripts/cy_resume_2026-12-01.py` computes the resume point from the
+A `PreToolUse` gate now **refuses** any chunked run that sets
+`CDSFL_CHUNK_STOP_ON_FAIL` to a FALSY value without a deliberate-sweep
+declaration, so the pause happens whether or not anyone remembers.
+
+**★ THAT SENTENCE USED TO READ "launched WITHOUT `CDSFL_CHUNK_STOP_ON_FAIL`",
+and corrected 2026-12-09 after the gate was DRIVEN rather than read.** An
+absent variable is not refused and must not be, because
+`scripts/chunked_suite_2026-11-30.py:187` defaults it to `"1"` -- stop-on-fail
+is ON unless someone switches it off, which is the inversion that removes
+forgetting as a failure mode. Driven on 4 payloads: `=0` and `=off` both exit
+2; `=0 CDSFL_SWEEP_OK=1` and `=0 CDSFL_CHUNK_ONLY=7` both exit 0 as stated
+escapes; unset exits 0 because the default already pauses. **The stop-on-fail default is
+intact; the sentence describing it asserted more than the predicate tests** --
+the same shape this very file diagnoses in the adoption checker 2 sections
+below, and the alarm raised against the gate on 2026-12-09 was therefore MINE
+and not the gate's. `scripts/cy_resume_2026-12-01.py` computes the resume point from the
 runner's own failure log, so "resume from the nearest practical point" is derived
 rather than judged. Stated escapes: `CDSFL_SWEEP_OK=1` for a deliberate sweep,
 and any run already scoped by `--only`, `--resume-from`, `CDSFL_CHUNK_ONLY` or

@@ -92,6 +92,9 @@ def main() -> int:
     print("THE POPULATION, read from the seat's own falsifier rather than recounted")
     print(f"  OPEN entries                : {open_n}")
     print(f"  on the path to B20          : {on_path}  {names}")
+    if not open_n:
+        print("  ON-PATH SHARE               : none, nothing is open, so nothing is left to end")
+        return 0
     k, n = on_path, open_n
     lw, hw = proportion_confint(k, n, 0.05, "wilson")
     lc, hc = proportion_confint(k, n, 0.05, "beta")

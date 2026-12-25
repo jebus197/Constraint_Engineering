@@ -37,7 +37,19 @@ import pytest
 REPO = pathlib.Path(__file__).resolve().parent.parent.parent
 RUNNER = REPO / "scripts" / "chunked_suite_2026-11-30.py"
 HELP_GUARD = REPO / "bench" / "tests" / "test_help_never_acts_2026-09-11.py"
-RUN_BANNER = "CHUNKED SUITE RUN"
+#: ★ THIS IS A SENTINEL, NOT A LABEL -- repointed 2026-12-09. The 2 uses
+#: below are NEGATIVE (`RUN_BANNER not in r.stdout`), guarding the
+#: 2026-11-30 defect where `--help` launched a run from chunk 1. So a
+#: sentinel that matches NOTHING the runner prints makes both assertions
+#: VACUOUSLY TRUE and they still pass -- which is exactly what happened
+#: when the banner was changed from "CHUNKED SUITE RUN v2" to
+#: "CHUNKED RUN v2" (the old name claimed SUITE over 373 BOARD files).
+#: Running the tests did not catch it; only asking who DEPENDS on the
+#: string did. The FULL banner is used rather than a shorter prefix so it
+#: cannot match help prose by accident.
+#: IF YOU CHANGE THE BANNER IN scripts/chunked_suite_2026-11-30.py,
+#: CHANGE THIS TOO, or these 2 guards stop biting in silence.
+RUN_BANNER = "CHUNKED RUN v2"
 
 
 @pytest.fixture(scope="module")
@@ -92,12 +104,12 @@ class TestTheImportContract:
             "the failure-log handle is open straight after import, so the file "
             "was created by the import rather than by a run")
 
-    def test_the_failure_log_lives_outside_the_repository(self, mod):
+    def test_git_cannot_see_the_failure_log(self, mod):
+        """A plain run must leave no untracked file in the tree."""
         p = pathlib.Path(mod.FAILLOG_PATH).resolve()
-        assert REPO.resolve() not in p.parents and p.parent != REPO.resolve(), (
-            f"the failure log defaults to {p}, inside the repository. "
-            f"`suite_chunked_failures.log` matches no .gitignore rule, so a "
-            f"plain run would leave an untracked file in the tree.")
+        assert (REPO.resolve() not in p.parents
+                or subprocess.run(["git", "check-ignore", "-q", str(p)],
+                                  cwd=REPO).returncode == 0), f"git can see {p}"
 
     def test_the_log_directory_is_overridable(self, mod):
         """The override is what lets a run put its log beside its own output."""

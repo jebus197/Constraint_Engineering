@@ -76,8 +76,8 @@ from bench.convergence_location import (  # noqa: E402
     quantities_agree,
     signature_similarity,
     stem_signature,
-    target_symbols,
 )
+from scripts.replay_accounting import reviewed_symbols  # noqa: E402
 
 MODULE_SRC = (REPO / "bench" / "convergence_location.py").read_text(encoding="utf-8")
 
@@ -175,9 +175,13 @@ def _symbols_for(run: str):
     location-only keying and requiring it to reproduce the run's archived series
     exactly (`test_every_archived_location_series_is_reproduced`).
     """
-    target = ARCHIVE[run][1]
-    if target and (REPO / target).is_file():
-        return target_symbols(str(REPO / target))
+    stem, target = ARCHIVE[run][:2]
+    if target:
+        _report(run)
+        names = reviewed_symbols(stem, target)
+        if names is None:
+            pytest.skip(f"this copy lacks the history of {target}, which {run} reviewed")
+        return names
     ids = set()
     for e in _report(run)["registry"]["entries"].values():
         ids |= set(re.findall(r"\b([A-Z]{2}-\d{2})\b", e.get("description", "") or ""))

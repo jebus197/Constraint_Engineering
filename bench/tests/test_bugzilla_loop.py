@@ -187,6 +187,8 @@ class TestRunVerification:
         assert r.passed
         assert r.test_passed
         assert not r.test_skipped
+        #: the fix is not in place when these tests run, and the record may not say it was
+        assert r.checks_run[-1] == "test_cmd on the unmodified target"
 
     def test_bandit_informational_treated_as_pass(self, tmp_path):
         sandbox = tmp_path / "sb.py"
@@ -262,6 +264,93 @@ class TestAttemptClose:
         assert not attempt.closed
         assert "sandbox apply failed" in attempt.reason
         assert attempt.verification is None  # never ran
+
+
+class TestAFaultTheTargetAlreadyHad:
+    """The check refuses what a fix ADDED, never what was there before it. 2026-12-23.
+
+    Both files the orchestrator run may work on fail ruff before anything touches
+    them, so every fix to either was refused whatever it changed. Run with the real
+    tools, because what is read here is what they print.
+    """
+    OLD = ("import subprocess\n"                    # ruff F401 and bandit B404
+           "\n\n"
+           "def add(a: int, b: int) -> int:\n"
+           "    return a + b + 1\n"
+           "\n\n"
+           "def name() -> int:\n"
+           "    return 'x'\n"                       # mypy: str where int is expected
+           "\n\n"                                  # defined twice: ruff and mypy each name
+           "def name() -> int:\n"                 # the LINE of the 1st, which a fix moves
+           "    return 'x'\n")
+
+    def _close(self, tmp_path, new):
+        target = tmp_path / "target.py"
+        target.write_text(self.OLD)
+        return bugzilla_loop.attempt_close(
+            {"finding_id": "F", "proposed_fix":
+             f"<<<< OLD\n    return a + b + 1\n==== NEW\n{new}>>>>"}, target)
+
+    def test_a_fix_is_not_refused_for_what_was_there_before(self, tmp_path):
+        attempt = self._close(tmp_path, "    total = a + b\n    return total\n")
+        assert attempt.closed, attempt.reason
+        assert {row.split(":")[0] for row in attempt.verification.baseline_excused} \
+            == {"ruff", "mypy", "bandit"}, "the 3 old faults were not all read"
+
+    @pytest.mark.parametrize("tool,new,named", [
+        ("ruff", "    import os\n    return a + b\n", "os"),
+        #: the SAME fault as the old one, a 2nd time
+        ("mypy", "    return str(a + b)\n", "Incompatible return value type"),
+        ("bandit", "    assert a\n    return a + b\n", "assert"),
+    ])
+    def test_a_fault_the_fix_adds_is_refused_and_named(
+            self, tmp_path, tool, new, named):
+        attempt = self._close(tmp_path, new)
+        assert not attempt.closed
+        mine = [f for f in attempt.verification.failures if f.startswith(f"{tool}: ")]
+        assert len(mine) == 1 and "new since unmodified" in mine[0], mine
+        assert named in mine[0]
+
+    def test_a_tool_that_gives_no_answer_still_refuses(self, tmp_path, monkeypatch):
+        monkeypatch.setitem(bugzilla_loop._STATIC_CMDS, "ruff",
+                            lambda path: ["no-such-tool-anywhere", str(path)])
+        attempt = self._close(tmp_path, "    return a + b\n")
+        assert not attempt.closed
+        assert any(f.startswith("ruff: ") for f in attempt.verification.failures)
+
+
+class TestAFixThatCannotBeCompiledIsNeverVerified:
+    """With the real tools, on a target that already fails ruff, as both proposed for B20 do."""
+
+    OLD = ("import subprocess\n\n\n"                    # ruff F401
+           "def add(a: int, b: int) -> int:\n"
+           "    return a + b + 1\n")
+
+    def _close(self, tmp_path, new):
+        target = tmp_path / "target.py"
+        target.write_text(self.OLD)
+        return bugzilla_loop.attempt_close(
+            {"finding_id": "F", "proposed_fix":
+             f"<<<< OLD\n    return a + b + 1\n==== NEW\n{new}>>>>"}, target)
+
+    def test_a_fix_that_compiles_still_closes(self, tmp_path):
+        attempt = self._close(tmp_path, "    total = a + b\n    return total\n")
+        assert attempt.closed, attempt.reason
+        assert attempt.verification.vetoes_run == ["compile() of the fixed file"]
+
+    @pytest.mark.parametrize("new,said", [
+        ("    match a:\n        case other:\n            return other\n"
+         "        case 1:\n            return b\n", "makes remaining patterns unreachable"),
+        ("    match {}:\n        case {'k': 1, 'k': 2}:\n            return a\n"
+         "    return b\n", "duplicate key"),
+        ("    return a + b\n\n\ndef _late():\n    print(_seen)\n    global _seen\n",
+         "prior to global declaration"),
+    ])
+    def test_a_fix_that_cannot_be_compiled_is_refused(self, tmp_path, new, said):
+        attempt = self._close(tmp_path, new)
+        assert not attempt.closed, attempt.reason
+        mine = [f for f in attempt.verification.failures if f.startswith("compile: ")]
+        assert len(mine) == 1 and said in mine[0], attempt.verification.failures
 
 
 class TestVerifyAndCloseFixes:

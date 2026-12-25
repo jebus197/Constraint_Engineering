@@ -24,7 +24,9 @@ own module rather than listed again here, so the 2 cannot drift apart.
 """
 from __future__ import annotations
 
+import hashlib
 import importlib.util
+import json
 import os
 import pathlib
 import subprocess
@@ -112,6 +114,23 @@ class TestTheGeneratorStillNamesItsSources:
             f"nothing. Found: {[p.name for p in srcs]}")
 
 
+def _changed_since_it_was_made(m, spoken) -> list[str] | None:
+    """The sources whose CONTENT differs from what this report was made from.
+
+    ★ ADDED 2026-12-23, AND IT DECIDES WHEREVER THE GENERATOR WROTE DOWN WHAT IT
+    READ. A date cannot answer the question. The report is built before a commit,
+    the commit dates its sources later, and the next run then called a report that
+    said every right thing out of date. That is the 08:20:15 in the note on
+    `_content_changed_at` above: the time of commit 6304f771, and of no edit.
+    None means that nothing vouches for this file, and then the dates decide.
+    """
+    made = m.made_from(spoken)
+    if made is None:
+        return None
+    return [p.name for p in _sources(m)
+            if made.get(p.name) != hashlib.sha256(p.read_bytes()).hexdigest()]
+
+
 class TestTheSpokenCopyIsCurrent:
     def test_it_is_not_older_than_the_record_it_reports(self, mod):
         spoken = _spoken()
@@ -119,6 +138,13 @@ class TestTheSpokenCopyIsCurrent:
             pytest.skip("no spoken copy on this machine; it lives outside the repo")
         srcs = _sources(mod)
         assert srcs, "no generator sources resolved"
+        changed = _changed_since_it_was_made(mod, spoken)
+        assert not changed, (
+            f"{spoken.name} was made from other contents of {changed} than they hold "
+            f"now, so it describes a state that has moved.\n"
+            f"  Regenerate with: python3 scripts/morning_report_build_2026-10-12.py --write")
+        if changed is not None:
+            return
         newest = max(srcs, key=_content_changed_at)
         if spoken.stat().st_mtime >= _content_changed_at(newest):
             return
@@ -134,6 +160,52 @@ class TestTheSpokenCopyIsCurrent:
             f"  Regenerate with: python3 scripts/morning_report_build_2026-10-12.py --write\n"
             f"  Measured 2026-11-13: a document frozen 8 h 55 m had 3 of its 4 "
             f"machine-checkable counts wrong.")
+
+
+class TestItIsJudgedByWhatItWasMadeFrom:
+    """The generator's own record, on files made for the purpose."""
+
+    @pytest.fixture
+    def made(self, mod, tmp_path, monkeypatch):
+        """4 sources, 1 spoken report, and the record that joins them."""
+        spoken = tmp_path / "Desktop/CDSFL_tts/Morning_Report_2026-12-23_GENERATED.txt"
+        spoken.parent.mkdir(parents=True)
+        spoken.write_text("what he hears\n", encoding="utf-8")
+        for name in ("TASKLIST", "DETAIL", "PARKED", "STUDY"):
+            f = tmp_path / f"{name}.md"
+            f.write_text(f"{name} as it was read\n", encoding="utf-8")
+            monkeypatch.setattr(mod, name, f)
+        monkeypatch.setattr(mod, "MADE_FROM", tmp_path / "made_from.json")
+        monkeypatch.setattr(pathlib.Path, "home", classmethod(lambda c: tmp_path))
+        mod.MADE_FROM.write_text(json.dumps({
+            "spoken": hashlib.sha256(spoken.read_bytes()).hexdigest(),
+            "made_from": mod.sources()}), encoding="utf-8")
+        return spoken
+
+    def test_a_later_date_with_the_same_content_is_not_a_change(self, mod, made):
+        """What a commit does to it, and a program that writes the same bytes."""
+        later = made.stat().st_mtime + 10_000
+        os.utime(mod.TASKLIST, (later, later))
+        assert _changed_since_it_was_made(mod, made) == []
+        assert mod.spoken_copy_is_current()
+
+    def test_a_changed_source_is_named_whatever_its_date_says(self, mod, made):
+        mod.PARKED.write_text("he parked another\n", encoding="utf-8")
+        os.utime(mod.PARKED, (1, 1))
+        assert _changed_since_it_was_made(mod, made) == ["PARKED.md"]
+        assert not mod.spoken_copy_is_current()
+
+    def test_a_file_the_record_is_not_about_is_not_vouched_for(self, mod, made):
+        made.write_text("put there by something else\n", encoding="utf-8")
+        assert _changed_since_it_was_made(mod, made) is None
+        assert not mod.spoken_copy_is_current()
+
+    def test_a_missing_or_torn_record_vouches_for_nothing(self, mod, made):
+        for text in ("", "{}", "[]", '{"spoken": 1}'):
+            mod.MADE_FROM.write_text(text, encoding="utf-8")
+            assert _changed_since_it_was_made(mod, made) is None, text
+        mod.MADE_FROM.unlink()
+        assert not mod.spoken_copy_is_current()
 
 
 class TestTheContentTimeHelperBehavesBothWays:

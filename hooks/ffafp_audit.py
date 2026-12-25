@@ -317,6 +317,28 @@ _PY_WRITE = re.compile(
 #: be named rather than recording it as unknown.
 _PY_WRITE_PATH = re.compile(r"[\"']([\w./-]+\.[A-Za-z0-9]{1,6})[\"']")
 
+#: ★ THE 2 MUTATION SENTINELS, NAMED ONCE (F10, 2026-12-12). Each means the same
+#: thing: A WRITE HAPPENED AND ITS TARGET CANNOT BE NAMED. They were 4 re-typed
+#: literals across 3 functions, which is how the 2 drifted apart -- `_bases_of`
+#: special-cased 1 of them and `classify_path` gave both the permissive verdict.
+#: `bash_mutations` already declared them equivalent in prose: "falling back to
+#: `<heredoc-write>` exactly as `sed -i` falls back to `<in-place>`".
+SENTINEL_INPLACE = "<in-place>"
+SENTINEL_HEREDOC = "<heredoc-write>"
+MUTATION_SENTINELS = frozenset({SENTINEL_INPLACE, SENTINEL_HEREDOC})
+
+
+def is_mutation_sentinel(path: str) -> bool:
+    """True for a mutation token that stands in for an UNNAMEABLE write target.
+
+    Derived from `MUTATION_SENTINELS` rather than re-typed at each site, so a 3rd
+    sentinel added to `bash_mutations` cannot silently miss a consumer -- which is
+    exactly how F10 arose. The angle-bracket shape is NOT used as the test: a real
+    filename may contain angle brackets, and guessing from shape is how this module
+    got its anchor-string defect.
+    """
+    return (path or "").strip() in MUTATION_SENTINELS
+
 #: Repo root, for resolving a repo-relative path out of a heredoc body. The hook's
 #: cwd is not fixed, so a path is tested against both this and the cwd before being
 #: called a write target (pf:bc80040e3b48).
@@ -471,6 +493,47 @@ def classify_path(path: str) -> str:
     in both transcripts surveyed, and none of them was a code change.
     """
     p = (path or "").strip().strip("\"'")
+    # ★ A SENTINEL IS "A WRITE HAPPENED, TARGET UNKNOWN" -- AND UNKNOWN MUST NOT
+    # TAKE THE PERMISSIVE BRANCH (F10, 2026-12-12).
+    #
+    # Both sentinels used to fall through to the extension rules and land on
+    # 'other'. `audit()` gates FIND, FOLLOW, FIX and P-PASS behind
+    # `code_touched = "code" in kinds`, so a turn whose only mutation evidence was
+    # a sentinel was demanded exactly 1 of the 5 steps -- ANALYSE -- which the
+    # heredoc body itself satisfies by importing a STEM tool or running a test.
+    #
+    # MEASURED, and the module's own comments asserted the opposite. 64 of 1489
+    # real Bash calls reduce to a sentinel at HEAD -- 0.042982, Wilson
+    # [0.033803, 0.054513] -- and `bash_mutations` says of the
+    # fallback: "an empty mutation list makes `is_work` False, which silences
+    # FIND, FOLLOW, ANALYSE and P-PASS together ... The sentinel keeps `is_work`
+    # True ... so no step is lost." `is_work` was kept; 4 of the 5 steps were lost
+    # anyway, because none of the 4 is gated on `is_work`. Driven end to end: a
+    # heredoc that really wrote `bench/_f10_sentinel_probe.py` -- a path
+    # `classify_path` calls 'code' -- was demanded 1 step instead of 4.
+    # Producer: scripts/the_sentinel_loses_4_of_5_ffafp_steps_2026-12-12.py.
+    # RE-RUN IT BEFORE QUOTING THE 2 CORPUS FIGURES: the transcript corpus grows
+    # with every turn, and they moved from 61 of 1459 to 64 of 1489 within the
+    # hour this repair was made. The step counts and the satisfiability counts
+    # do NOT drift -- they are properties of the code.
+    #
+    # WHY 'code' AND NOT A 3rd VERDICT: the 3 consumers test membership of
+    # ("transient", "unresolved") or of "code", so a new label would have to be
+    # wired into each and would be `other` by default at any site that missed it
+    # -- the same failure, moved. 'code' is the conservative branch of the
+    # existing vocabulary and `p-pass-ambiguity-default` names it: an ambiguous
+    # constraint is HARD by default.
+    #
+    # THE COST IS REAL AND IS NOT HIDDEN: a heredoc writing only a note through a
+    # computed path is now demanded the full cycle. 20 of those 64 real sentinel
+    # calls name no code-shaped path at all, so that is the measured ceiling on
+    # over-accusation. It is accepted because the opposite error is a silent hole
+    # in a safety gate, and because the FOLLOW demand it re-arms is made
+    # SATISFIABLE in the same change -- see `_bases_of`. Neither half works alone:
+    # this one alone creates an unsatisfiable FOLLOW on every sentinel-only turn,
+    # which is the 2026-11-26 loop; that one alone leaves the hole open.
+    if is_mutation_sentinel(p):
+        return "code"
     low = p.lower()
     base = os.path.basename(low)
     if _transient_prefix(low):
@@ -725,7 +788,7 @@ def bash_mutations(cmd: str):
         # The file argument of `sed -i` is not reliably parseable across its many forms
         # (BSD sed needs an extension argument, GNU sed does not), so the mutation is
         # recorded with an unknown path rather than guessed wrongly.
-        out.append("<in-place>")
+        out.append(SENTINEL_INPLACE)
 
     # A WRITE INSIDE A HEREDOC BODY IS STILL A WRITE (closed 2026-09-20).
     #
@@ -767,7 +830,7 @@ def bash_mutations(cmd: str):
             #: when the first version of this resolver skipped the check.
             _ok = [q for q in proven
                    if (_REPO_ROOT / q).exists() or pathlib.Path(q).exists()]
-            out.extend(_ok or ["<heredoc-write>"])
+            out.extend(_ok or [SENTINEL_HEREDOC])
             continue
         named = [p for p in _PY_WRITE_PATH.findall(body) if "/" in p or p.endswith(".py")]
         # A PATH-SHAPED STRING IS NOT A WRITE TARGET JUST BECAUSE IT SHARES A BODY
@@ -847,7 +910,7 @@ def bash_mutations(cmd: str):
         # its own falsifier before the edit was trusted. The sentinel keeps
         # `is_work` True, which is the property the fallback exists to protect,
         # without naming a file nothing touched.
-        out.extend(_fresh or ["<heredoc-write>"])
+        out.extend(_fresh or [SENTINEL_HEREDOC])
     return out
 
 
@@ -1003,7 +1066,17 @@ def audit(turn: dict, prior_reads=None) -> dict:
         or `x` from matching every unrelated search and making the signal
         vacuous.
         """
-        if path == "<in-place>":
+        # ★ EVERY SENTINEL, NOT JUST `<in-place>` (F10, 2026-12-12). This read
+        # `path == "<in-place>"`, so `<heredoc-write>` kept the literal token as
+        # its base set and `followed` could only be satisfied by a tree scan whose
+        # text contains `<heredoc-write>` -- unsatisfiable by any genuine FOLLOW.
+        # Measured before the change: `followed` was reachable for `<in-place>` by
+        # 4 of 4 plausible scans and for `<heredoc-write>` by 1 of 4, and that 1
+        # was a grep for the literal token. An empty base set routes `followed` to
+        # the lenient "any tree scan before the edit" branch, which is the
+        # treatment `<in-place>` has always had and which `bash_mutations`
+        # declares the 2 share.
+        if is_mutation_sentinel(path):
             return set()
         base = os.path.basename(path)
         out = {base}

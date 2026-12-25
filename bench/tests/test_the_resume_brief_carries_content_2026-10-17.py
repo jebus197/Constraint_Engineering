@@ -40,6 +40,10 @@ import sys
 
 import pytest
 
+import _planted_decisions as planted
+
+either_list = planted.either_list      # a fixture: the real task list, then a made-up one
+
 REPO = pathlib.Path(__file__).resolve().parents[2]
 SCRIPT = REPO / "scripts" / "compaction_resume_brief_2026-10-17.py"
 HOOK = pathlib.Path.home() / ".claude" / "hooks" / "compaction_watch.py"
@@ -61,26 +65,32 @@ def test_the_script_exists_in_the_repository_not_only_in_the_hook():
         "failure from never having existed")
 
 
-def test_the_brief_names_every_open_entry():
+def test_the_brief_names_every_open_entry(open_work):
     """THE POINT OF THE WHOLE ENTRY. A brief that omits an open item silently
     is worse than a path list, because it reads as complete."""
-    sys.path.insert(0, str(REPO / "scripts"))
-    import task_list_markers as markers
-    live = [e for e in markers.parse_entries() if e.state in M.LIVE_STATES]
-    assert live, "no open entries; this guard would be vacuous"
     text = M.brief()
-    missing = [e.ident for e in live if e.ident not in text]
+    missing = [e.ident for e in _live_entries() if e.ident not in text]
     assert not missing, (
         f"{len(missing)} open entries are absent from the brief: {missing}")
 
 
-def test_it_distinguishes_ruled_from_unruled():
+def test_it_distinguishes_ruled_from_unruled(open_work):
     """`ruled` is the field whose absence left a decision he had already taken
-    appearing in his queue for 70 days."""
-    text = M.brief()
-    assert "NOT RULED" in text or "ruled 20" in text, (
-        "the brief does not carry the ruled state at all, so a question he is "
-        "owed is indistinguishable from a decision he already gave")
+    appearing in his queue for 70 days.
+
+    ★ EACH ENTRY'S OWN LINE SINCE 2026-12-24. It wanted 1 of the 2 words anywhere in the
+    text, so a brief that called every entry unruled passed.
+    """
+    lines = M.brief(budget=10 ** 9).splitlines()
+    for e in _live_entries():
+        line = next(l for l in lines if l.split()[:1] == [e.ident])
+        assert (f"ruled {e.ruled}" if e.ruled else "NOT RULED") in line, line
+
+
+@pytest.fixture
+def open_work(either_list):
+    """Either list, as long as it holds open work: a finished one has nothing to carry."""
+    either_list.must_show(_live_entries(), "open entry")
 
 
 def test_it_carries_a_resume_pointer_when_the_tracker_has_one():
@@ -133,7 +143,7 @@ def _smallest_feasible_budget() -> int:
         f"notice's length may have stopped being monotone in the budget")
 
 
-def test_overflow_is_announced_and_the_identifiers_always_survive():
+def test_overflow_is_announced_and_the_identifiers_always_survive(open_work):
     """RE-POINTED 2026-11-27. THIS GUARD WAS OUTGROWN, NOT BROKEN -- the same
     diagnosis, and the same month, as its sibling
     `test_a_tighter_cap_shortens_rather_than_dropping_entries` below.
@@ -175,7 +185,7 @@ def test_overflow_is_announced_and_the_identifiers_always_survive():
         f"truncation; an omitted item must still be nameable")
 
 
-def test_below_the_floor_it_overflows_rather_than_losing_an_identifier():
+def test_below_the_floor_it_overflows_rather_than_losing_an_identifier(open_work):
     """NEW 2026-11-27, defending a regime nothing reached before.
 
     Below the identifier floor the producer cannot satisfy both its budget and
@@ -206,7 +216,7 @@ def test_below_the_floor_it_overflows_rather_than_losing_an_identifier():
         f"budget the producer had already decided to exceed: {missing[:8]}")
 
 
-def test_a_tighter_cap_shortens_rather_than_dropping_entries():
+def test_a_tighter_cap_shortens_rather_than_dropping_entries(open_work):
     """★ RE-POINTED 2026-11-13. THIS GUARD WAS OUTGROWN, NOT BROKEN.
 
     It asserted `len(tight) < len(loose)` -- that a tighter PER-ENTRY cap

@@ -135,6 +135,9 @@ def roster_sweep() -> None:
     spec.loader.exec_module(m)
     opens = [e for e in m.parse_entries(m.LIST) if e.state == "OPEN"]
     print(f"  open entries                  : {len(opens)}")
+    if not opens:               # the day the list is finished, it ended with a division by 0
+        print("  nothing is open, so there is no row to fit and no cost per entry to give")
+        return
     print(f"  ROSTER_CHAR_BUDGET            : {m.ROSTER_CHAR_BUDGET}")
     print(f"  ROSTER_MIN_TITLE_WORDS        : {m.ROSTER_MIN_TITLE_WORDS}")
     live = m.open_roster(m.LIST)

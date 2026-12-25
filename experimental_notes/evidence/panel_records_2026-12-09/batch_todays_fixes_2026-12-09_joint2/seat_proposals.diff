@@ -1,0 +1,2296 @@
+### cc2:attempt-1:.cdsfl_deny_canonical_writes.sb
+--- /dev/null	2026-12-09 01:45:24
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_zk2c9965/repo/.cdsfl_deny_canonical_writes.sb	2026-12-09 01:32:53
+@@ -0,0 +1,19 @@
++(version 1)
++(allow default)
++(deny file-write* (subpath "/Users/georgejackson/Developer_Projects/Constraint_Engineering"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/commands"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/agents"))
++(deny file-write* (literal "/Users/georgejackson/.claude/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/.claude/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/.claude/mcp_settings.json"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/commands"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/agents"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/mcp_settings.json"))
+
+### cc2:attempt-1:bench/board_budget.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/board_budget.py	2026-12-08 23:22:28
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_zk2c9965/repo/bench/board_budget.py	2026-12-09 01:36:17
+@@ -183,6 +183,42 @@
+     return None
+ 
+ 
++def last_readable_lane(repo: pathlib.Path | None = None,
++                       depth: int = 50) -> set[str] | None:
++    """The QUARANTINE keys of the newest commit, within `depth` commits of HEAD
++    touching this module, whose lane `ast` can read; None if there is none."""
++    r = repo or repo_root()
++    try:
++        revs = subprocess.run(
++            ["git", "log", f"-{depth}", "--format=%H", "HEAD", "--",
++             "bench/board_budget.py"], cwd=str(r), capture_output=True,
++            text=True, check=True).stdout.split()
++    except (subprocess.CalledProcessError, OSError):
++        return None
++    for rev in revs:
++        try:
++            t = subprocess.run(["git", "show", f"{rev}:bench/board_budget.py"],
++                               cwd=str(r), capture_output=True, text=True,
++                               check=True).stdout
++            tree = ast.parse(t)
++        except (subprocess.CalledProcessError, OSError, SyntaxError):
++            continue
++        for node in ast.walk(tree):
++            if (isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name)
++                    and node.target.id == "QUARANTINE" and node.value is not None) \
++                    or (isinstance(node, ast.Assign) and any(
++                        isinstance(tg, ast.Name) and tg.id == "QUARANTINE"
++                        for tg in node.targets)):
++                try:
++                    got = ast.literal_eval(node.value)
++                except (ValueError, SyntaxError):
++                    break
++                if isinstance(got, dict):
++                    return set(got)
++                break
++    return None
++
++
+ def lane_ratchet_findings(repo: pathlib.Path | None = None) -> list[str]:
+     """The lane may only GROW, unless a file has returned to the board.
+ 
+@@ -199,7 +235,7 @@
+ 
+     ★ IT IS SELF-SEEDING, exactly as the board-size ratchet is. At the commit
+     that introduces the lane, HEAD has no QUARANTINE at all, so `lane_at_head`
+-    returns an empty set and nothing is owed. From the next commit the clause
++    returns None and nothing is owed. From the next commit the clause
+     binds.
+ 
+     ★ A DEPARTURE IS NOT FORBIDDEN, ONLY UNRECORDED DEPARTURE. A file may leave
+@@ -209,8 +245,17 @@
+     r = repo or repo_root()
+     head = lane_at_head(r)
+     if head is None:
+-        return []                      # HEAD unreadable: the board ratchet
+-                                       # already refuses on that separately
++        #: ★ HEAD UNREADABLE IS NOT "NOTHING OWED", 2026-12-09, JOINT ROUND 2.
++        #: `lane_literal_findings` stops a non-literal lane at the first commit,
++        #: but a non-literal that reached HEAD by `--no-verify` let the REPAIR
++        #: commit drop an entry and delete its file, measured passing in a
++        #: scratch repository. Refusing outright (seat `cc2`'s round-1 form)
++        #: also refuses the clean repair -- a deadlock, measured the same way.
++        #: So compare against the LAST COMMITTED LANE THAT PARSES: a clean
++        #: repair owes nothing, a repair that drops an entry is refused.
++        head = last_readable_lane(r)
++        if head is None:
++            return []                  # no git, or the module never landed
+     now = set(QUARANTINE)
+     declared = set(board_files(r))
+     out: list[str] = []
+@@ -222,7 +267,112 @@
+             f"The lane is the record that it still runs; removing the entry "
+             f"removes the record, and a guard off the board with no lane entry "
+             f"is a removal with no measurement behind it.")
++    #: ★ THE BOARD'S OWN DEPARTURES, ADDED 2026-12-09 BY SEAT `fable`, JOINT
++    #: ROUND `batch_board_ceiling_tier_gate_b215_2026-12-08`. The clause above
++    #: guards the 10 files in the lane and nothing guarded the 373 on the board:
++    #: a guard removed from `GUARDS` and deleted in ONE commit left no entry
++    #: anywhere, and so did a lane file returned to the board in one commit and
++    #: dropped from it in the next. The 18-state model had no BOARD -> GONE
++    #: transition, so it could not report either. The property that closes all
++    #: 3 routes is 1 invariant, not 2: (board at HEAD | lane at HEAD) must be a
++    #: subset of (board now | lane now). The loop above is its lane half.
++    head_board = board_names_at_head(r)
++    for rel in sorted((head_board or set()) - declared - now):
++        out.append(
++            f"{rel} LEFT THE BOARD without entering the QUARANTINE lane. "
++            f"De-boarding is allowed and costs 1 lane entry with its reason; "
++            f"an unrecorded departure is how a guard is deleted with no "
++            f"measurement behind it.")
++    return out
++
++
++def board_names_at_head(repo: pathlib.Path | None = None) -> set[str] | None:
++    """The board's declared NAMES at HEAD, or None if HEAD has no readable hook.
++
++    `board_at_head` answers the COUNT, which cannot tell a swap from a no-op.
++    """
++    r = repo or repo_root()
++    try:
++        t = subprocess.run(["git", "show", "HEAD:hooks/pre-commit"],
++                           cwd=str(r), capture_output=True, text=True,
++                           check=True).stdout
++    except (subprocess.CalledProcessError, OSError):
++        return None
++    m = _GUARDS.search(t)
++    if not m:
++        return None
++    return {x.strip() for x in m.group(1).split() if x.strip()} or None
++
++
++def lane_literal_findings(repo: pathlib.Path | None = None) -> list[str]:
++    """`QUARANTINE` in the WORKING TREE must be a literal `ast` can evaluate.
++
++    ★ WHY, 2026-12-09, seat `fable`. `lane_at_head` returns None for 3 different
++    causes -- git unreachable, the name absent, and the name present but NOT A
++    LITERAL -- and `lane_ratchet_findings` answers [] on all 3. So a commit that
++    rewrites the dict as `dict(...)` or `{**_A}` with the same keys passes (the
++    runtime keys are unchanged), and from the NEXT commit HEAD is unreadable and
++    every entry may leave unrecorded. Refusing the non-literal in the tree stops
++    it at the first of the 2 commits, where no deadlock is possible; refusing on
++    an unreadable HEAD instead would also refuse the commit that repairs it.
++    """
++    r = repo or repo_root()
++    path = r / "bench" / "board_budget.py"
++    try:
++        tree = ast.parse(path.read_text(encoding="utf-8"))
++    except (OSError, SyntaxError) as exc:
++        return [f"bench/board_budget.py could not be parsed "
++                f"({type(exc).__name__}), so the lane at the next HEAD would be "
++                f"unreadable and the lane ratchet would stop binding"]
++    values = []
++    for node in ast.walk(tree):
++        if isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name) \
++                and node.target.id == "QUARANTINE" and node.value is not None:
++            values.append(node.value)
++        elif isinstance(node, ast.Assign) and any(
++                isinstance(tg, ast.Name) and tg.id == "QUARANTINE"
++                for tg in node.targets):
++            values.append(node.value)
++        elif isinstance(node, ast.AugAssign) and isinstance(node.target, ast.Name) \
++                and node.target.id == "QUARANTINE":
++            values.append(None)
++    out: list[str] = []
++    if len(values) > 1:
++        out.append(f"QUARANTINE is bound {len(values)} times; `lane_at_head` "
++                   f"reads the first binding it walks, so the lane it compares "
++                   f"is not necessarily the lane that runs")
++    for v in values:
++        try:
++            if v is None or not isinstance(ast.literal_eval(v), dict):
++                raise ValueError
++        except (ValueError, SyntaxError):
++            out.append("QUARANTINE is not a literal dict, so `lane_at_head` "
++                       "will answer None from the next commit on and the lane "
++                       "ratchet will stop binding. Write the entries out.")
+     return out
++
++
++def lane_check(repo: pathlib.Path | None = None) -> tuple[bool, str]:
++    """(may this commit land, why not) for the LANE. Called by `main()`.
++
++    ★ THIS IS THE WIRING, 2026-12-09, seat `fable`. `quarantine_findings` and
++    `lane_ratchet_findings` had 0 callers outside
++    `test_the_board_ceiling_only_falls_2026-12-08.py`. Between milestones the
++    commit gate runs only the DIFF-DERIVED guards, so the lane bound a commit
++    only when the ladder happened to select that one file -- and after the
++    commit HEAD equals the tree, so the ratchet compares a thing with itself in
++    every later suite run. `low_water` was the same defect in this module 1 day
++    earlier: a property read by no deciding path. The hook calls `main()` on
++    EVERY commit, before any tier is chosen, so this is the path that binds.
++    """
++    r = repo or repo_root()
++    #: `smoke_findings` rides here for the same reason: its only caller was a
++    #: test that the tier it describes may or may not select.
++    found = (lane_literal_findings(r) + quarantine_findings(r)
++             + lane_ratchet_findings(r) + smoke_findings(r))
++    if found:
++        return False, ("THE QUARANTINE LANE REFUSES: " + " | ".join(found))
++    return True, f"lane {len(QUARANTINE)} file(s), every one still collected"
+ 
+ 
+ def quarantined(repo: pathlib.Path | None = None) -> list[str]:
+@@ -362,6 +512,16 @@
+         if rel not in declared:
+             out.append(f"{rel}: in the SMOKE tier but NOT declared on the board, "
+                        f"so the 2 sets have drifted apart")
++    #: ★ THE TIER MUST CONTAIN ITS OWN CHECKER, 2026-12-09, seat `fable`, joint
++    #: round. `RATCHET_SEED_FILE` is the file that asserts this function returns
++    #: [] and that the hook's board-budget block exists. Dropping it from
++    #: `SMOKE_GUARDS` left every clause above satisfied by the 3 survivors while
++    #: the smoke tier stopped checking the gate at all -- 1 of the 4 properties
++    #: the hook's comment claims for the tier.
++    if RATCHET_SEED_FILE not in smoke:
++        out.append(f"{RATCHET_SEED_FILE} is NOT in the SMOKE tier, so a commit "
++                   f"the ladder cannot scope no longer checks that the gate and "
++                   f"this tier are intact")
+     if len(smoke) > 12:
+         out.append(f"the SMOKE tier holds {len(smoke)} files; it is meant to be "
+                    f"SECONDS. Above about 12 it is a small board wearing the "
+@@ -568,7 +728,11 @@
+         return 0
+     ok, why = check()
+     print(("board budget OK: " if ok else "board budget REFUSES: ") + why)
+-    return 0 if ok else 1
++    if not ok:
++        return 1
++    lane_ok, lane_why = lane_check()
++    print(("board budget OK: " if lane_ok else "board budget REFUSES: ") + lane_why)
++    return 0 if lane_ok else 1
+ 
+ 
+ if __name__ == "__main__":
+
+### cc2:attempt-1:bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py	2026-12-08 23:08:41
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_zk2c9965/repo/bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py	2026-12-09 01:36:46
+@@ -349,6 +349,22 @@
+                              env_extra={"CDSFL_MILESTONE_GATE": "1"})
+         assert got == self.GUARDS.split(), got
+         assert "MILESTONE GATE" in err, err
++
++    def test_a_FAILED_ladder_runs_the_full_board_not_smoke(self, tmp_path):
++        """2026-12-09 joint round. The ladder's exit code was discarded, so a
++        CRASHED ladder (empty stdout, exit 1) read as a 0-selection and the
++        commit got the 4-guard smoke tier. Fail closed instead."""
++        got, err = self._run(tmp_path, guards=self.GUARDS, ladder="",
++                             env_extra={"_CDSFL_LADDER_RC": "1"})
++        assert got == self.GUARDS.split(), got
++        assert "ladder FAILED" in err, err
++
++    def test_the_ladder_exit_code_is_captured_by_the_hook(self):
++        src = HOOK.read_text(encoding="utf-8") if "HOOK" in globals() else \
++            (REPO / "hooks" / "pre-commit").read_text(encoding="utf-8")
++        i = src.index("--paths-only 2>/dev/null)")
++        assert "_CDSFL_LADDER_RC=$?" in src[i:i + 900], (
++            "the ladder's exit code must be read immediately after it runs")
+ 
+     def test_between_milestones_the_gate_is_the_diff_derived_set(self,
+                                                                  tmp_path):
+@@ -1107,3 +1123,186 @@
+         assert "M2" in p6.rules, p6.rules
+         assert p6.enforced_at, "P6 names no enforcement point"
+         assert len(p6.gap) >= 40, "P6 is PARTIAL and must say what is missing"
++
++
++# ===========================================================================
++# THE LANE BINDS ON EVERY COMMIT, AND THE BOARD HAS A DEPARTURE RECORD
++# -- seat `fable`, joint round, 2026-12-09
++# ===========================================================================
++#: 3 defects, each driven by a violating input in a REAL git repository:
++#:   1. `quarantine_findings` and `lane_ratchet_findings` had 0 callers outside
++#:      this file, so they bound a commit only when the tier gate selected it;
++#:   2. a guard could leave the BOARD and be deleted in 1 commit with no entry
++#:      anywhere, and a lane file could do it in 2 by returning to the board;
++#:   3. a non-literal `QUARANTINE` makes `lane_at_head` answer None for ever.
++def _lane_repo(tmp_path, name, head_board, tree_board):
++    r = tmp_path / name
++    (r / "hooks").mkdir(parents=True)
++    (r / "bench" / "tests").mkdir(parents=True)
++    env = {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t",
++           "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t",
++           "PATH": "/usr/bin:/bin:/usr/local/bin"}
++
++    def git(*a):
++        subprocess.run(["git", *a], cwd=str(r), check=True,
++                       capture_output=True, env=env)
++
++    for rel in head_board:
++        (r / rel).write_text("def test_x():\n    pass\n", encoding="utf-8")
++    (r / "hooks" / "pre-commit").write_text(
++        '#!/bin/sh\nGUARDS="' + " ".join(head_board) + '"\n', encoding="utf-8")
++    (r / "bench" / "board_budget.py").write_text(
++        "BOARD_CEILING = 100000\nQUARANTINE: dict = {}\n", encoding="utf-8")
++    git("init", "-q")
++    git("add", "-A")
++    git("-c", "commit.gpgsign=false", "commit", "-q", "-m", "seed", "--no-verify")
++    (r / "hooks" / "pre-commit").write_text(
++        '#!/bin/sh\nGUARDS="' + " ".join(tree_board) + '"\n', encoding="utf-8")
++    return r
++
++
++class TestABoardDepartureIsRecorded:
++    A = "bench/tests/test_ga.py"
++    B = "bench/tests/test_gb.py"
++    WHY = "a reason long enough to satisfy the documented-removal clause"
++
++    def test_a_guard_deleted_off_the_board_in_one_commit_is_refused(
++            self, bb, tmp_path, monkeypatch):
++        r = _lane_repo(tmp_path, "gone", [self.A, self.B], [self.A])
++        (r / self.B).unlink()
++        monkeypatch.setattr(bb, "QUARANTINE", {})
++        assert bb.check(r)[0], "the fixture must pass the ceiling on its own"
++        found = bb.lane_ratchet_findings(r)
++        assert any("LEFT THE BOARD" in f and self.B in f for f in found), found
++
++    def test_a_guard_moved_into_the_lane_is_allowed(
++            self, bb, tmp_path, monkeypatch):
++        """ANTI-OVER-CORRECTION: de-boarding with a lane entry stays legal."""
++        r = _lane_repo(tmp_path, "laned", [self.A, self.B], [self.A])
++        monkeypatch.setattr(bb, "QUARANTINE", {self.B: self.WHY})
++        assert bb.lane_ratchet_findings(r) == []
++        assert bb.quarantine_findings(r) == []
++
++    def test_a_swap_at_constant_size_is_still_a_departure(
++            self, bb, tmp_path, monkeypatch):
++        """The COUNT cannot see this, which is why names are compared."""
++        c = "bench/tests/test_gc.py"
++        r = _lane_repo(tmp_path, "swap", [self.A, self.B], [self.A, c])
++        monkeypatch.setattr(bb, "QUARANTINE", {})
++        assert any("LEFT THE BOARD" in f for f in bb.lane_ratchet_findings(r))
++
++    def test_an_unchanged_board_owes_nothing(self, bb, tmp_path, monkeypatch):
++        r = _lane_repo(tmp_path, "same", [self.A, self.B], [self.A, self.B])
++        monkeypatch.setattr(bb, "QUARANTINE", {})
++        assert bb.lane_ratchet_findings(r) == []
++
++
++class TestTheLaneIsALiteral:
++
++    def _write(self, tmp_path, body):
++        r = tmp_path / "lit"
++        (r / "bench").mkdir(parents=True, exist_ok=True)
++        (r / "hooks").mkdir(parents=True, exist_ok=True)
++        (r / "hooks" / "pre-commit").write_text('GUARDS="x"\n', encoding="utf-8")
++        (r / "bench" / "board_budget.py").write_text(body, encoding="utf-8")
++        return r
++
++    def test_a_computed_lane_is_refused(self, bb, tmp_path):
++        r = self._write(tmp_path, "_A = {'a': 'b'}\nQUARANTINE = {**_A}\n")
++        assert any("not a literal" in f for f in bb.lane_literal_findings(r))
++        #: and that is exactly the input `lane_at_head` cannot read
++        r2 = self._write(tmp_path, "QUARANTINE = dict(a='b')\n")
++        assert any("not a literal" in f for f in bb.lane_literal_findings(r2))
++
++    def test_a_second_binding_is_refused(self, bb, tmp_path):
++        r = self._write(tmp_path, "QUARANTINE = {'a': 'b'}\nQUARANTINE = {}\n")
++        assert any("bound 2 times" in f for f in bb.lane_literal_findings(r))
++
++    def test_the_real_module_is_a_literal(self, bb):
++        assert bb.lane_literal_findings(REPO) == []
++
++
++class TestTheLaneReachesTheDecidingPath:
++
++    def test_main_calls_the_lane_check(self, bb):
++        """By AST: `main` is what the hook runs on every commit."""
++        import ast as _ast
++        tree = _ast.parse(MODULE.read_text(encoding="utf-8"))
++        fns = {n.name: n for n in _ast.walk(tree)
++               if isinstance(n, _ast.FunctionDef)}
++        called = lambda f: {c.func.id for c in _ast.walk(fns[f])
++                            if isinstance(c, _ast.Call)
++                            and isinstance(c.func, _ast.Name)}
++        assert "lane_check" in called("main")
++        assert {"lane_literal_findings", "quarantine_findings",
++                "lane_ratchet_findings", "smoke_findings"} <= called("lane_check")
++
++    def test_main_refuses_when_the_lane_does(self, bb, monkeypatch, capsys):
++        monkeypatch.setattr(bb, "check", lambda *a, **k: (True, "ok"))
++        monkeypatch.setattr(bb, "lane_ratchet_findings",
++                            lambda *a, **k: ["X LEFT THE BOARD"])
++        assert bb.main([]) == 1
++        assert "LANE REFUSES" in capsys.readouterr().out
++
++    def test_main_passes_when_both_pass(self, bb, monkeypatch):
++        monkeypatch.setattr(bb, "check", lambda *a, **k: (True, "ok"))
++        monkeypatch.setattr(bb, "lane_ratchet_findings", lambda *a, **k: [])
++        assert bb.main([]) == 0
++
++
++class TestTheSmokeTierContainsItsOwnChecker:
++    """Seat `fable`, joint round, 2026-12-09."""
++
++    def test_dropping_the_checker_from_the_tier_is_refused(self, bb, monkeypatch):
++        kept = [f for f in bb.smoke_files(REPO) if f != bb.RATCHET_SEED_FILE]
++        assert kept, "the fixture needs a non-empty remainder to isolate the clause"
++        monkeypatch.setattr(bb, "smoke_files", lambda *a, **k: kept)
++        found = bb.smoke_findings(REPO)
++        assert any("NOT in the SMOKE tier" in f for f in found), found
++        assert len(found) == 1, f"another clause fired, so this is not isolated: {found}"
++
++    def test_the_live_tier_contains_it(self, bb):
++        assert bb.RATCHET_SEED_FILE in bb.smoke_files(REPO)
++
++
++class TestAnUnreadableHeadFallsBackToTheLastReadableLane:
++    """Joint round 2, 2026-12-09. A non-literal lane that reached HEAD by
++    `--no-verify` let the REPAIR commit drop an entry and delete its file
++    (fable's round-1 form owed nothing); refusing every unreadable HEAD
++    (cc2's round-1 form) also refused the clean repair. Comparing against the
++    last committed lane that parses refuses the first and admits the second."""
++
++    def _repo(self, tmp_path, monkeypatch, bb):
++        r = tmp_path / "fb"
++        (r / "bench" / "tests").mkdir(parents=True)
++        (r / "hooks").mkdir()
++        (r / "hooks" / "pre-commit").write_text('GUARDS="bench/tests/test_g.py"\n')
++        (r / "bench" / "tests" / "test_g.py").write_text("def test_x():\n    pass\n")
++        for k in ("bench/tests/test_qa.py", "bench/tests/test_qb.py"):
++            (r / k).write_text("def test_x():\n    pass\n")
++        lit = ('QUARANTINE = {"bench/tests/test_qa.py": "x", '
++               '"bench/tests/test_qb.py": "y"}\n')
++        g = ["git", "-c", "user.email=t@t", "-c", "user.name=t"]
++        (r / "bench" / "board_budget.py").write_text(lit)
++        subprocess.run(["git", "init", "-q"], cwd=r, check=True)
++        subprocess.run(["git", "add", "-A"], cwd=r, check=True)
++        subprocess.run(g + ["commit", "-qm", "literal"], cwd=r, check=True)
++        (r / "bench" / "board_budget.py").write_text(
++            '_L = {"bench/tests/test_qa.py": "x", "bench/tests/test_qb.py": "y"}\n'
++            'QUARANTINE = dict(_L)\n')
++        subprocess.run(g + ["commit", "-qam", "bypass"], cwd=r, check=True)
++        assert bb.lane_at_head(r) is None        # the precondition is real
++        return r
++
++    def test_a_repair_that_drops_an_entry_is_refused(self, bb, tmp_path, monkeypatch):
++        r = self._repo(tmp_path, monkeypatch, bb)
++        monkeypatch.setattr(bb, "QUARANTINE", {"bench/tests/test_qa.py": "x"})
++        (r / "bench" / "tests" / "test_qb.py").unlink()
++        got = bb.lane_ratchet_findings(r)
++        assert any("test_qb.py LEFT THE QUARANTINE LANE" in f for f in got), got
++
++    def test_a_clean_repair_is_not_deadlocked(self, bb, tmp_path, monkeypatch):
++        r = self._repo(tmp_path, monkeypatch, bb)
++        monkeypatch.setattr(bb, "QUARANTINE", {"bench/tests/test_qa.py": "x",
++                                               "bench/tests/test_qb.py": "y"})
++        assert bb.lane_ratchet_findings(r) == []
+
+### cc2:attempt-1:hooks/pre-commit
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/hooks/pre-commit	2026-12-08 23:20:42
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_zk2c9965/repo/hooks/pre-commit	2026-12-09 01:36:56
+@@ -1540,6 +1540,13 @@
+ # the read carries a default.
+ if [ -z "${CDSFL_SKIP_LADDER:-}" ]; then
+     _CDSFL_LADDER=$(python3 scripts/which_guards_does_this_commit_risk_2026-11-22.py --paths-only 2>/dev/null)
++    # ★ THE EXIT CODE IS KEPT, 2026-12-09 (joint round of
++    # batch_board_ceiling_tier_gate_b215_2026-12-08). It was discarded, so a
++    # ladder that CRASHED printed nothing and was read as a ladder that SELECTED
++    # nothing -- and the tier gate below sent that commit to the 4-guard smoke
++    # tier. Measured: with git diff unavailable the script exits 1 on a
++    # CalledProcessError with empty stdout. The tier gate reads this code.
++    _CDSFL_LADDER_RC=$?
+     # A ladder that selects nothing is not a failure: a commit touching no file
+     # any guard names has no risked set, and the board still runs.
+     if [ -n "$_CDSFL_LADDER" ]; then
+@@ -1715,6 +1722,11 @@
+     elif [ -n "${CDSFL_SKIP_LADDER:-}" ]; then
+         printf '%s\n' "$GUARDS" > "$_CDSFL_BOARD_LIST"
+         echo "  tier: the ladder was SKIPPED, so there is no scoped set to trust -- the FULL board runs" >&2
++    elif [ "${_CDSFL_LADDER_RC:-0}" -ne 0 ]; then
++        # FAIL CLOSED: a ladder that FAILED scoped nothing trustworthy. Smoke is
++        # only for a ladder that ran and selected 0; a broken ladder runs the board.
++        printf '%s\n' "$GUARDS" > "$_CDSFL_BOARD_LIST"
++        echo "  tier: the ladder FAILED (exit $_CDSFL_LADDER_RC), so there is no scoped set to trust -- the FULL board runs" >&2
+     elif [ -z "$_CDSFL_LADDER" ]; then
+         printf '%s\n' "$SMOKE_GUARDS" > "$_CDSFL_BOARD_LIST"
+         _CDSFL_TIER_N=$(set -- $SMOKE_GUARDS; echo $#)
+
+### fable:attempt-1:.cdsfl_deny_canonical_writes.sb
+--- /dev/null	2026-12-09 01:45:34
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_qqz7pmsc/repo/.cdsfl_deny_canonical_writes.sb	2026-12-09 01:33:13
+@@ -0,0 +1,19 @@
++(version 1)
++(allow default)
++(deny file-write* (subpath "/Users/georgejackson/Developer_Projects/Constraint_Engineering"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/commands"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/agents"))
++(deny file-write* (literal "/Users/georgejackson/.claude/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/.claude/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/.claude/mcp_settings.json"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/commands"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/agents"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/mcp_settings.json"))
+
+### fable:attempt-1:bench/board_budget.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/board_budget.py	2026-12-08 23:22:28
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_qqz7pmsc/repo/bench/board_budget.py	2026-12-09 01:43:53
+@@ -199,7 +199,7 @@
+ 
+     ★ IT IS SELF-SEEDING, exactly as the board-size ratchet is. At the commit
+     that introduces the lane, HEAD has no QUARANTINE at all, so `lane_at_head`
+-    returns an empty set and nothing is owed. From the next commit the clause
++    returns None and nothing is owed. From the next commit the clause
+     binds.
+ 
+     ★ A DEPARTURE IS NOT FORBIDDEN, ONLY UNRECORDED DEPARTURE. A file may leave
+@@ -209,8 +209,22 @@
+     r = repo or repo_root()
+     head = lane_at_head(r)
+     if head is None:
+-        return []                      # HEAD unreadable: the board ratchet
+-                                       # already refuses on that separately
++        #: ★ None HAS 3 CAUSES AND ONLY 2 OF THEM ARE SEEDING, COMPOSED
++        #: 2026-12-09, JOINT ROUND 2. Seat `cc2` found it and delivered this
++        #: clause; seat `fable` delivered `lane_literal_findings` and argued
++        #: against this one because it also refuses the commit that REPAIRS a
++        #: non-literal HEAD. Measured over 8 scratch-repository scenarios
++        #: (`TestTheComposedRatchet`): the working-tree clause alone admits the
++        #: deletion after 1 bypassed commit, this clause alone admits the
++        #: board's own departures, and the 2 together admit neither. The
++        #: repair commit is refused once and `CDSFL_BOARD_BUDGET_OK=1` is its
++        #: stated escape -- a HEAD in that state was itself landed by a bypass.
++        if _head_has(r, "bench/board_budget.py"):
++            return ["QUARANTINE at HEAD could not be read as a literal dict, so "
++                    "no departure from the lane can be checked. REFUSING rather "
++                    "than owing nothing. The commit that restores the literal "
++                    "needs CDSFL_BOARD_BUDGET_OK=1, once."]
++        return []                      # no git, or the module's FIRST landing
+     now = set(QUARANTINE)
+     declared = set(board_files(r))
+     out: list[str] = []
+@@ -222,9 +236,138 @@
+             f"The lane is the record that it still runs; removing the entry "
+             f"removes the record, and a guard off the board with no lane entry "
+             f"is a removal with no measurement behind it.")
++    #: ★ THE BOARD'S OWN DEPARTURES, ADDED 2026-12-09 BY SEAT `fable`, JOINT
++    #: ROUND `batch_board_ceiling_tier_gate_b215_2026-12-08`. The clause above
++    #: guards the 10 files in the lane and nothing guarded the 373 on the board:
++    #: a guard removed from `GUARDS` and deleted in ONE commit left no entry
++    #: anywhere, and so did a lane file returned to the board in one commit and
++    #: dropped from it in the next. The 18-state model had no BOARD -> GONE
++    #: transition, so it could not report either. The property that closes all
++    #: 3 routes is 1 invariant, not 2: (board at HEAD | lane at HEAD) must be a
++    #: subset of (board now | lane now). The loop above is its lane half.
++    head_board = board_names_at_head(r)
++    if head_board is None and _head_has(r, "hooks/pre-commit"):
++        #: The same 3-cause None, on the board half (joint round 2): the hook
++        #: is AT HEAD and its GUARDS could not be read, which is not seeding.
++        out.append("GUARDS at HEAD could not be read from hooks/pre-commit, so "
++                   "no departure from the board can be checked. REFUSING rather "
++                   "than owing nothing.")
++    for rel in sorted((head_board or set()) - declared - now):
++        out.append(
++            f"{rel} LEFT THE BOARD without entering the QUARANTINE lane. "
++            f"De-boarding is allowed and costs 1 lane entry with its reason; "
++            f"an unrecorded departure is how a guard is deleted with no "
++            f"measurement behind it.")
+     return out
+ 
+ 
++def _head_has(repo: pathlib.Path, rel: str) -> bool:
++    """True iff git answers AND `rel` exists at HEAD. False is the seeding case."""
++    try:
++        subprocess.run(["git", "cat-file", "-e", f"HEAD:{rel}"], cwd=str(repo),
++                       capture_output=True, check=True)
++    except (subprocess.CalledProcessError, OSError):
++        return False
++    return True
++
++
++def board_names_at_head(repo: pathlib.Path | None = None) -> set[str] | None:
++    """The board's declared NAMES at HEAD, or None if HEAD has no readable hook.
++
++    `board_at_head` answers the COUNT, which cannot tell a swap from a no-op.
++    """
++    r = repo or repo_root()
++    try:
++        t = subprocess.run(["git", "show", "HEAD:hooks/pre-commit"],
++                           cwd=str(r), capture_output=True, text=True,
++                           check=True).stdout
++    except (subprocess.CalledProcessError, OSError):
++        return None
++    m = _GUARDS.search(t)
++    if not m:
++        return None
++    return {x.strip() for x in m.group(1).split() if x.strip()} or None
++
++
++def lane_literal_findings(repo: pathlib.Path | None = None) -> list[str]:
++    """`QUARANTINE` in the WORKING TREE must be a literal `ast` can evaluate.
++
++    ★ WHY, 2026-12-09, seat `fable`. `lane_at_head` returns None for 3 different
++    causes -- git unreachable, the name absent, and the name present but NOT A
++    LITERAL -- and `lane_ratchet_findings` answers [] on all 3. So a commit that
++    rewrites the dict as `dict(...)` or `{**_A}` with the same keys passes (the
++    runtime keys are unchanged), and from the NEXT commit HEAD is unreadable and
++    every entry may leave unrecorded. Refusing the non-literal in the tree stops
++    it at the first of the 2 commits, where no deadlock is possible.
++
++    ★ CORRECTED IN JOINT ROUND 2, 2026-12-09. This docstring argued that
++    refusing on an unreadable HEAD "instead" would also refuse the commit that
++    repairs it, and stopped there. Seat `cc2` delivered exactly that refusal,
++    and the 2 were measured together: this clause alone ADMITS a deletion
++    folded into the repair of a HEAD that a bypass made non-literal. So both
++    clauses are kept, the repair commit is refused once, and its escape is
++    CDSFL_BOARD_BUDGET_OK=1. Producer:
++    `scripts/does_the_composed_lane_ratchet_dominate_2026-12-09.py`.
++    """
++    r = repo or repo_root()
++    path = r / "bench" / "board_budget.py"
++    try:
++        tree = ast.parse(path.read_text(encoding="utf-8"))
++    except (OSError, SyntaxError) as exc:
++        return [f"bench/board_budget.py could not be parsed "
++                f"({type(exc).__name__}), so the lane at the next HEAD would be "
++                f"unreadable and the lane ratchet would stop binding"]
++    values = []
++    for node in ast.walk(tree):
++        if isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name) \
++                and node.target.id == "QUARANTINE" and node.value is not None:
++            values.append(node.value)
++        elif isinstance(node, ast.Assign) and any(
++                isinstance(tg, ast.Name) and tg.id == "QUARANTINE"
++                for tg in node.targets):
++            values.append(node.value)
++        elif isinstance(node, ast.AugAssign) and isinstance(node.target, ast.Name) \
++                and node.target.id == "QUARANTINE":
++            values.append(None)
++    out: list[str] = []
++    if len(values) > 1:
++        out.append(f"QUARANTINE is bound {len(values)} times; `lane_at_head` "
++                   f"reads the first binding it walks, so the lane it compares "
++                   f"is not necessarily the lane that runs")
++    for v in values:
++        try:
++            if v is None or not isinstance(ast.literal_eval(v), dict):
++                raise ValueError
++        except (ValueError, SyntaxError):
++            out.append("QUARANTINE is not a literal dict, so `lane_at_head` "
++                       "will answer None from the next commit on and the lane "
++                       "ratchet will stop binding. Write the entries out.")
++    return out
++
++
++def lane_check(repo: pathlib.Path | None = None) -> tuple[bool, str]:
++    """(may this commit land, why not) for the LANE. Called by `main()`.
++
++    ★ THIS IS THE WIRING, 2026-12-09, seat `fable`. `quarantine_findings` and
++    `lane_ratchet_findings` had 0 callers outside
++    `test_the_board_ceiling_only_falls_2026-12-08.py`. Between milestones the
++    commit gate runs only the DIFF-DERIVED guards, so the lane bound a commit
++    only when the ladder happened to select that one file -- and after the
++    commit HEAD equals the tree, so the ratchet compares a thing with itself in
++    every later suite run. `low_water` was the same defect in this module 1 day
++    earlier: a property read by no deciding path. The hook calls `main()` on
++    EVERY commit, before any tier is chosen, so this is the path that binds.
++    """
++    r = repo or repo_root()
++    #: `smoke_findings` rides here for the same reason: its only caller was a
++    #: test that the tier it describes may or may not select.
++    found = (lane_literal_findings(r) + quarantine_findings(r)
++             + lane_ratchet_findings(r) + smoke_findings(r))
++    if found:
++        return False, ("THE QUARANTINE LANE REFUSES: " + " | ".join(found))
++    return True, f"lane {len(QUARANTINE)} file(s), every one still collected"
++
++
+ def quarantined(repo: pathlib.Path | None = None) -> list[str]:
+     """The declared lane, sorted. Read this rather than re-deriving it."""
+     return sorted(QUARANTINE)
+@@ -362,6 +505,16 @@
+         if rel not in declared:
+             out.append(f"{rel}: in the SMOKE tier but NOT declared on the board, "
+                        f"so the 2 sets have drifted apart")
++    #: ★ THE TIER MUST CONTAIN ITS OWN CHECKER, 2026-12-09, seat `fable`, joint
++    #: round. `RATCHET_SEED_FILE` is the file that asserts this function returns
++    #: [] and that the hook's board-budget block exists. Dropping it from
++    #: `SMOKE_GUARDS` left every clause above satisfied by the 3 survivors while
++    #: the smoke tier stopped checking the gate at all -- 1 of the 4 properties
++    #: the hook's comment claims for the tier.
++    if RATCHET_SEED_FILE not in smoke:
++        out.append(f"{RATCHET_SEED_FILE} is NOT in the SMOKE tier, so a commit "
++                   f"the ladder cannot scope no longer checks that the gate and "
++                   f"this tier are intact")
+     if len(smoke) > 12:
+         out.append(f"the SMOKE tier holds {len(smoke)} files; it is meant to be "
+                    f"SECONDS. Above about 12 it is a small board wearing the "
+@@ -568,7 +721,11 @@
+         return 0
+     ok, why = check()
+     print(("board budget OK: " if ok else "board budget REFUSES: ") + why)
+-    return 0 if ok else 1
++    if not ok:
++        return 1
++    lane_ok, lane_why = lane_check()
++    print(("board budget OK: " if lane_ok else "board budget REFUSES: ") + lane_why)
++    return 0 if lane_ok else 1
+ 
+ 
+ if __name__ == "__main__":
+
+### fable:attempt-1:bench/confer_maths_panel_2026-09-05.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/confer_maths_panel_2026-09-05.py	2026-12-08 23:46:27
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_qqz7pmsc/repo/bench/confer_maths_panel_2026-09-05.py	2026-12-09 01:35:05
+@@ -1904,6 +1904,22 @@
+         #: git unavailable, or the parser could not be loaded. UNKNOWN, and the
+         #: caller must say so rather than report a clean tree.
+         return None, 0
++    #: ★ INDEX-FLAGGED PATHS ARE ADDED, 2026-12-09, seat `fable`, joint round.
++    #: `git status` does not report an edit to a path carrying the
++    #: skip-worktree or assume-unchanged bit, so both were blind routes: driven
++    #: against this function in a scratch repository, the digest did not move.
++    #: `git ls-files -v` marks them -- a lower-case tag is assume-unchanged, `S`
++    #: is skip-worktree -- and each flagged path is hashed whether or not it
++    #: differs, because that question is exactly the one git will not answer.
++    try:
++        _flagged = _subprocess.run(["git", "ls-files", "-v", "-z"],
++                                   cwd=str(_REPO), capture_output=True,
++                                   check=True).stdout.split(b"\0")
++        for _row in _flagged:
++            if len(_row) > 2 and (_row[:1].islower() or _row[:1] == b"S"):
++                records = list(records) + [_row[2:].decode("utf-8", "surrogateescape")]
++    except Exception:                                              # noqa: BLE001
++        return None, 0                 # git could not answer: UNKNOWN, not clean
+     paths = [rel for rel in records
+              if rel and not rel.startswith(_BATCH_EXCLUDE)]
+     acc = _hashlib.sha256()
+@@ -1935,6 +1951,25 @@
+         if f.is_file():
+             acc.update(rel.encode() + b":"
+                        + _hashlib.sha256(f.read_bytes()).hexdigest().encode() + b"\n")
++        elif f.is_dir():
++            #: ★ A DIRECTORY ROW IS WALKED, NOT HASHED AS ABSENT, 2026-12-09,
++            #: seat `fable`. `-uall` expands an untracked directory but NOT a
++            #: nested repository, which stays 1 `?? dir/` row, and an untracked
++            #: symlink to a directory is 1 row too. Both hashed as the constant
++            #: ABSENT, so every edit behind them was invisible -- measured.
++            #: `.git` is skipped: its churn is not source. Links below the top
++            #: are not followed, so a cycle cannot hang a dispatch.
++            acc.update(rel.encode(errors="surrogateescape") + b":DIR\n")
++            for _top, _dirs, _files in _os.walk(str(f)):
++                _dirs[:] = sorted(d for d in _dirs if d != ".git")
++                for _name in sorted(_files):
++                    _g = _Path(_top) / _name
++                    try:
++                        _h = _hashlib.sha256(_g.read_bytes()).hexdigest()
++                    except OSError:
++                        _h = "UNREADABLE"
++                    acc.update(str(_g.relative_to(f)).encode(errors="surrogateescape")
++                               + b":" + _h.encode() + b"\n")
+         else:
+             acc.update(rel.encode() + b":ABSENT\n")
+         counted += 1
+
+### fable:attempt-1:bench/launch_exp40.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/launch_exp40.py	2026-09-01 13:24:12
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_qqz7pmsc/repo/bench/launch_exp40.py	2026-12-09 01:35:05
+@@ -401,6 +401,10 @@
+     # Delegate to the runner's entry point with the correct signature:
+     # run_experiment(exp_config: ExperimentConfig, cdsfl_text: str,
+     #                cfg: RunnerConfig)
++    # VALIDITY, 2026-12-09: this launcher calls `run_experiment` directly and so
++    # passed neither `run_preflight` nor `launcher_core.dispatch_experiment`.
++    from bench import launcher_core as _launcher_core
++    _launcher_core._refuse_on_validity()
+     result = run_experiment(exp_config_obj, cdsfl_text, runner_cfg)
+ 
+     if result.get("terminated"):
+
+### fable:attempt-1:bench/launcher_core.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/launcher_core.py	2026-09-20 10:47:49
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_qqz7pmsc/repo/bench/launcher_core.py	2026-12-09 01:35:05
+@@ -356,8 +356,34 @@
+     arity (launch_exp40.py's original two-argument call was the bug
+     fixed at commit 22adc0b).
+     """
++    _refuse_on_validity()
+     from bench.reference_runner_v3 import run_experiment
+     return run_experiment(exp_config_obj, cdsfl_text, runner_cfg)
++
++
++def _refuse_on_validity() -> None:
++    """Exit 1 unless the full-suite record is GREEN. No override.
++
++    ★ 2026-12-09, seat `fable`, joint round. This function is the launchers'
++    only route to `run_experiment`, and it consulted no suite record at all --
++    neither the spend gate nor the validity refusal that
++    `reference_runner_v3.run_preflight` applies. A suite_record that cannot be
++    imported refuses too: a failed lookup is not a green suite.
++    """
++    import sys as _sys
++    from pathlib import Path as _Path
++    _scripts = str(_Path(__file__).resolve().parent.parent / "scripts")
++    if _scripts not in _sys.path:
++        _sys.path.insert(0, _scripts)
++    try:
++        import suite_record as _suite_record
++        why = _suite_record.validity_refusal()
++    except Exception as exc:                                       # noqa: BLE001
++        why = (f"REFUSED on VALIDITY: the suite record could not be consulted "
++               f"({type(exc).__name__}: {exc})")
++    if why:
++        print(f"LAUNCH {why}", file=_sys.stderr)
++        raise SystemExit(1)
+ 
+ 
+ # Auto-load .env on import so subprocesses (the runner's model-dispatch
+
+### fable:attempt-1:bench/reference_runner_v3.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/reference_runner_v3.py	2026-12-09 00:50:10
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_qqz7pmsc/repo/bench/reference_runner_v3.py	2026-12-09 01:35:05
+@@ -2422,6 +2422,11 @@
+     # Resume with --resume to continue.  This enables the collaborative
+     # test-discover-analyse-fix-fold cycle between the operator and CC.
+     hil_review: bool = False
++    # The founder-supplied elements of the interaction specification
++    # (`hil_review_trigger.INTERACTION_ELEMENTS`), keyed by element name. Empty
++    # by default; an element nobody supplied is recorded as MISSING at a pause,
++    # never invented. 2026-12-09, seat `fable`, joint round.
++    hil_interaction: Dict[str, Any] = field(default_factory=dict)
+ 
+     # ── Experimental factor switches (Exp 52 2x2 factorial, 2026-07-29) ──
+     #
+@@ -8305,6 +8310,15 @@
+                         if str(k).startswith("INDETERMINATE"))
+         _disc_none = sum(v for k, v in disc_tally.items() if k == DISC_ABSENT)
+         _disc_tot = sum(disc_tally.values())
++        # THE 3 BINS ARE NOT EXHAUSTIVE BY CONSTRUCTION, 2026-12-09, seat `fable`:
++        # `DISC_INVARIANT` neither starts with INDETERMINATE nor equals
++        # `DISC_ABSENT`, and any outcome name added later may not either. A
++        # residual that is not printed makes the line fail to add up silently.
++        _disc_other = _disc_tot - _disc_det - _disc_ind - _disc_none
++        if _disc_other:
++            _log(f"  discrimination control: {_disc_other} outcome(s) fall in NONE "
++                 f"of determinate / indeterminate / no-control and are counted "
++                 f"in the total only -- see the breakdown")
+         _log(f"  discrimination control: {_disc_det} of {_disc_tot} DETERMINATE"
+              f" ({disc_tally.get(DISC_PASSED, 0)} discriminate,"
+              f" {disc_tally.get(DISC_FAILED, 0)} no-discrimination),"
+@@ -10299,8 +10313,32 @@
+         "notify": notify,
+         "evidence": evidence,
+     }
++
++
++def _hil_interaction_at_pause(cfg, verdict, round_idx) -> dict:
++    """The interaction record a pause emits, from what the run was actually told.
+ 
++    ★ THE CALLER `interaction_record` DID NOT HAVE, 2026-12-09, seat `fable`,
++    joint round. `bench/hil_review_trigger.py:interaction_record` was reached by
++    its own test and by nothing else, so the specification's section on what a
++    pause must emit described a record no pause emitted. Both pause sites in
++    `run_experiment` now call this.
+ 
++    The elements come from `cfg.hil_interaction` and NOTHING IS INVENTED: the 1
++    derivation is `which_target_to_use` from `cfg.test_article`, which is a fact
++    of the run, and it is made only when the caller named neither alternative.
++    Purpose, onboarding and register have no other source, so a run that was not
++    told them records MISSING -- which is the specification working.
++    """
++    elements = dict(getattr(cfg, "hil_interaction", None) or {})
++    if not elements.get("which_target_to_use") and not elements.get(
++            "nature_of_the_experiment_when_no_target"):
++        target = getattr(cfg, "test_article", "") or ""
++        if target:
++            elements["which_target_to_use"] = str(target)
++    return _hil_trigger.interaction_record(verdict, round_idx, elements)
++
++
+ def count_side_earliest_close(novel_critical_history, k: int):
+     """The earliest 1-based round at which K consecutive ZERO-new-critical rounds
+     close, or None if the count side never closed. PURE, and it decides nothing.
+@@ -22419,6 +22457,8 @@
+                 # Write partial report for review
+                 result["hil_paused_at_round"] = round_idx
+                 result["hil_status"] = "paused_for_review"
++                result["hil_interaction"] = _hil_interaction_at_pause(
++                    cfg, _hil_verdict, round_idx)
+                 partial_report = logs_dir / f"{cfg.experiment_name}_hil_r{round_idx:02d}.json"
+                 _write_report_json(partial_report, result)
+                 sys.exit(42)
+@@ -22489,6 +22529,8 @@
+                         result["hil_paused_at_round"] = round_idx
+                         result["hil_paused_at_phase"] = current_phase_name
+                         result["hil_status"] = "paused_for_review"
++                        result["hil_interaction"] = _hil_interaction_at_pause(
++                            cfg, _hil_verdict, round_idx)
+                         partial_report = logs_dir / f"{cfg.experiment_name}_hil_phase_{phase_idx}.json"
+                         _write_report_json(partial_report, result)
+                         sys.exit(42)
+@@ -23696,6 +23738,15 @@
+         except SystemExit:
+             _log("  RESUME REFUSED: the last full-suite record is not green. "
+                  "Set RUNNER_SUITE_UNCHECKED=1 to resume anyway.")
++            sys.exit(1)
++        # ★ VALIDITY ON RESUME, 2026-12-09 (seat `fable`, joint round). The
++        # validity refusal lived only in `run_preflight`, which this branch
++        # skips, and the spend gate above exempts 0 paid seats -- so `--resume`
++        # was a complete route past it: with no checkpoint on disk a resumed run
++        # is a fresh run. Same predicate, no override, no paid-seat dependence.
++        _vr_resume = _suite_record.validity_refusal()
++        if _vr_resume:
++            _log(f"  RESUME {_vr_resume}")
+             sys.exit(1)
+ 
+     result = run_experiment(exp_config, cdsfl_text, cfg)
+
+### fable:attempt-1:bench/tests/test_a_partial_suite_cannot_be_recorded_2026-11-30.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tests/test_a_partial_suite_cannot_be_recorded_2026-11-30.py	2026-12-08 23:43:17
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_qqz7pmsc/repo/bench/tests/test_a_partial_suite_cannot_be_recorded_2026-11-30.py	2026-12-09 01:42:38
+@@ -2397,6 +2397,43 @@
+         spec.loader.exec_module(m)
+         return m
+ 
++    def test_the_resume_branch_also_refuses_on_validity(self):
++        """2026-12-09 joint round, seat `cc2`. `--resume` skips `run_preflight`,
++        and with no checkpoint it starts a FRESH run, so the resume branch of
++        `main` must consult validity itself and exit on anything but GREEN.
++
++        COMPOSED IN JOINT ROUND 2. Both seats repaired this and each pinned its
++        guard to its own spelling: this one to `validity_state` and a `_vstate`
++        test, seat `fable`'s to `validity_refusal` anywhere in `main`. Measured
++        in a git copy, each guard was RED on the other's runner. This is the 1
++        guard kept: it names the BRANCH and requires the EXIT, which the other
++        did not, and it accepts either consult because `validity_refusal` is
++        `validity_state` with the refusal text attached."""
++        import ast as _ast
++        src = (REPO / "bench" / "reference_runner_v3.py").read_text(
++            encoding="utf-8", errors="replace")
++        fn = next(n for n in _ast.walk(_ast.parse(src))
++                  if isinstance(n, _ast.FunctionDef) and n.name == "main"
++                  and "run_experiment" in _ast.dump(n))
++        branch = next(n for n in _ast.walk(fn) if isinstance(n, _ast.If)
++                      and _ast.unparse(n.test) == "not cfg.resume")
++        orelse = _ast.Module(body=branch.orelse, type_ignores=[])
++        consults = ("validity_state", "validity_refusal")
++        bound = set()
++        for n in _ast.walk(orelse):
++            if isinstance(n, _ast.Assign) and isinstance(n.value, _ast.Call) \
++                    and isinstance(n.value.func, _ast.Attribute) \
++                    and n.value.func.attr in consults:
++                for tg in n.targets:
++                    bound |= {x.id for x in _ast.walk(tg)
++                              if isinstance(x, _ast.Name)}
++        assert bound, "the resume branch reaches run_experiment without validity"
++        guarded = [n for n in _ast.walk(orelse) if isinstance(n, _ast.If)
++                   and bound & {x.id for x in _ast.walk(n.test)
++                                if isinstance(x, _ast.Name)}
++                   and "sys.exit" in _ast.unparse(n)]
++        assert guarded, "validity is read on resume but never refuses"
++
+     def test_the_state_reader_exists(self):
+         assert callable(self._sr().validity_state)
+ 
+@@ -2481,3 +2518,88 @@
+             "no reachable validity refusal: the branch that refuses on a "
+             "non-GREEN record has a constant test or no longer reads _vstate, "
+             "so an experiment can start on an unverified harness")
++
++
++# ===========================================================================
++# EVERY EXPERIMENT ENTRY ASKS, NOT ONLY `run_preflight` -- seat `fable`,
++# joint round, 2026-12-09
++# ===========================================================================
++#: The refusal was placed in `run_preflight`, and 3 routes reach
++#: `run_experiment` without it: `--resume` in `reference_runner_v3.main`,
++#: `launcher_core.dispatch_experiment` and `launch_exp40.py`.
++class TestNoEntrySkipsTheValidityRefusal:
++
++    def _sr(self, record):
++        """A PRIVATE instance: other classes in this file re-load the module, so
++        the name in `sys.modules` is not a stable object to patch."""
++        import importlib.util
++        spec = importlib.util.spec_from_file_location(
++            "_sr_entry", REPO / "scripts" / "suite_record.py")
++        m = importlib.util.module_from_spec(spec)
++        sys.modules[spec.name] = m
++        spec.loader.exec_module(m)
++        return m
++
++    def test_the_predicate_is_None_only_on_GREEN(self, tmp_path, monkeypatch):
++        sr = self._sr(None)
++        rec = tmp_path / "r.json"
++        monkeypatch.setattr(sr, "RECORD", rec)
++        assert "MISSING" in sr.validity_refusal()
++        rec.write_text(json.dumps({"exit_code": 1, "failed": 1, "commit": "abc1234"}), encoding="utf-8")
++        assert "RED" in sr.validity_refusal()
++        rec.write_text(json.dumps({"exit_code": 0, "failed": 0, "commit": "abc1234", "passed": 1}), encoding="utf-8")
++        assert sr.validity_refusal() is None
++
++    def test_the_launcher_route_refuses_and_then_admits(self, tmp_path,
++                                                        monkeypatch):
++        """BEHAVIOURAL, both directions, on the real `launcher_core`."""
++        sr = self._sr(None)
++        sys.path.insert(0, str(REPO))
++        from bench import launcher_core
++        rec = tmp_path / "r.json"
++        monkeypatch.setattr(sr, "RECORD", rec)
++        monkeypatch.setitem(sys.modules, "suite_record", sr)
++        with pytest.raises(SystemExit):
++            launcher_core._refuse_on_validity()
++        rec.write_text(json.dumps({"exit_code": 0, "failed": 0, "commit": "abc1234", "passed": 1}), encoding="utf-8")
++        launcher_core._refuse_on_validity()          # GREEN: must not raise
++
++    def test_dispatch_experiment_asks_BEFORE_it_runs(self):
++        import ast as _ast
++        tree = _ast.parse((REPO / "bench" / "launcher_core.py").read_text(
++            encoding="utf-8"))
++        fn = next(n for n in _ast.walk(tree) if isinstance(n, _ast.FunctionDef)
++                  and n.name == "dispatch_experiment")
++        names = [(c.lineno, c.func.id) for c in _ast.walk(fn)
++                 if isinstance(c, _ast.Call) and isinstance(c.func, _ast.Name)]
++        asked = min((l for l, n in names if n == "_refuse_on_validity"),
++                    default=None)
++        ran = min(l for l, n in names if n == "run_experiment")
++        assert asked is not None and asked < ran, names
++
++    def test_no_launcher_calls_run_experiment_unasked(self):
++        """THE CENSUS. Every non-test file under bench/ that CALLS the runner's
++        `run_experiment` by bare name must also call a validity consult. Files
++        that define their own `run_experiment` are a different runner."""
++        import ast as _ast
++        unasked = []
++        for path in sorted((REPO / "bench").glob("*.py")):
++            src = path.read_text(encoding="utf-8", errors="replace")
++            if "reference_runner_v3" not in src or path.name == "reference_runner_v3.py":
++                continue
++            try:
++                tree = _ast.parse(src)
++            except SyntaxError:
++                continue
++            if any(isinstance(n, _ast.FunctionDef) and n.name == "run_experiment"
++                   for n in _ast.walk(tree)):
++                continue
++            called = {(c.func.id if isinstance(c.func, _ast.Name) else
++                       getattr(c.func, "attr", ""))
++                      for c in _ast.walk(tree) if isinstance(c, _ast.Call)}
++            if "run_experiment" in called and not (
++                    called & {"_refuse_on_validity", "validity_refusal",
++                              "run_preflight", "dispatch_experiment"}):
++                unasked.append(path.name)
++        assert unasked == [], (
++            f"these start an experiment without asking for validity: {unasked}")
+
+### fable:attempt-1:bench/tests/test_c2_reopens_the_batch_2026-12-07.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tests/test_c2_reopens_the_batch_2026-12-07.py	2026-12-08 23:45:19
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_qqz7pmsc/repo/bench/tests/test_c2_reopens_the_batch_2026-12-07.py	2026-12-09 01:35:19
+@@ -575,7 +575,55 @@
+         assert before != after, (
+             "an edit inside an untracked directory is invisible to C1; git "
+             "collapses it to one `?? dir/` row and `-uall` is what expands it")
++
++    # -- 4 MORE BLIND ROUTES, CLOSED 2026-12-09 BY SEAT `fable`, JOINT ROUND --
++    #: Each was BLIND when driven against this function before the repair and
++    #: each test fails if its clause is reverted.
++    @pytest.mark.parametrize("flag", ["--skip-worktree", "--assume-unchanged"])
++    def test_an_edit_to_an_index_flagged_path_moves_the_digest(self, tree, flag):
++        m, r = tree
++        self._git(r, "update-index", flag, "scripts/named.py")
++        before, _ = m.batch_source_digest()
++        (r / "scripts" / "named.py").write_text("named = 2\n", encoding="utf-8")
++        after, _ = m.batch_source_digest()
++        assert before and after, "the digest could not be derived at all"
++        assert before != after, (
++            f"`git status` does not report an edit to a {flag} path, so C1 "
++            f"cannot see it unless `git ls-files -v` is consulted")
++
++    def test_an_edit_inside_a_nested_repository_moves_the_digest(self, tree):
++        m, r = tree
++        (r / "nest").mkdir()
++        (r / "nest" / "n.py").write_text("v = 1\n", encoding="utf-8")
++        self._git(r / "nest", "init", "-q")
++        before, _ = m.batch_source_digest()
++        (r / "nest" / "n.py").write_text("v = 2\n", encoding="utf-8")
++        after, _ = m.batch_source_digest()
++        assert before and after, "the digest could not be derived at all"
++        assert before != after, (
++            "`-uall` does not expand a nested repository; it stays one "
++            "`?? dir/` row, which hashed as ABSENT whatever it held")
+ 
++    def test_an_edit_behind_an_untracked_directory_symlink_moves_the_digest(
++            self, tree, tmp_path):
++        m, r = tree
++        ext = tmp_path / "outside"
++        ext.mkdir()
++        (ext / "e.py").write_text("v = 1\n", encoding="utf-8")
++        (r / "lnk").symlink_to(ext, target_is_directory=True)
++        before, _ = m.batch_source_digest()
++        (ext / "e.py").write_text("v = 2\n", encoding="utf-8")
++        after, _ = m.batch_source_digest()
++        assert before and after, "the digest could not be derived at all"
++        assert before != after, (
++            "an untracked symlink to a directory is 1 row and is not a file, "
++            "so it hashed as ABSENT and everything behind it was invisible")
++
++    def test_an_unflagged_clean_tree_is_still_stable(self, tree):
++        """ANTI-OVER-CORRECTION: 2 reads of an unchanged tree agree."""
++        m, r = tree
++        assert m.batch_source_digest() == m.batch_source_digest()
++
+     def test_an_edit_to_a_staged_rename_moves_the_digest(self, tree):
+         m, r = tree
+         self._git(r, "mv", "scripts/mv_src.py", "scripts/mv_dst.py")
+
+### fable:attempt-1:bench/tests/test_panel_refuses_a_red_suite_2026-09-20.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tests/test_panel_refuses_a_red_suite_2026-09-20.py	2026-11-30 18:01:50
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_qqz7pmsc/repo/bench/tests/test_panel_refuses_a_red_suite_2026-09-20.py	2026-12-09 01:43:17
+@@ -318,16 +318,42 @@
+         result = rr.run_preflight(exp, "", cfg)
+         assert result is False and not isinstance(result, BaseException)
+ 
+-    def test_an_all_FREE_roster_is_not_gated_even_on_a_red_record(self, runner):
+-        """The deadlock this avoids, and it is not hypothetical: on 2026-09-20
+-        the suite was red BECAUSE task A8 was waiting on a Section P review,
+-        and Section P is discharged by a free cc2-and-fable round. A gate that
+-        refused it would block the review that turns the suite green."""
++    #: ★ THIS TEST WAS RETARGETED ON 2026-12-09, AND THE REVERSAL IS STATED, NOT
++    #: SLIPPED IN. Until then it was 1 test,
++    #: `test_an_all_FREE_roster_is_not_gated_even_on_a_red_record`, asserting
++    #: `run_preflight(...) is True` for an all-CLI roster on a RED record. The
++    #: batch of 2026-12-08 added a VALIDITY refusal to `run_preflight` that does
++    #: not depend on the paid-seat count, and from that moment this test was RED
++    #: at the dispatch tree -- reported as CRITICAL and deliberately NOT edited
++    #: by seat `fable` in round `batch_todays_fixes_2026-12-09_joint`, repaired
++    #: by the same seat in joint round 2 when the brief asked for the repair.
++    #:
++    #: WHAT IT ASSERTED WAS 2 THINGS IN 1, and they have come apart:
++    #:   1. the SPEND gate does not refuse a round with 0 paid seats, so the free
++    #:      review that clears a red suite is never deadlocked (2026-09-20);
++    #:   2. therefore an all-free EXPERIMENT starts on a red record.
++    #: (1) is still true and still asserted, on `gate()` where it lives and on
++    #: the preflight's own free path under a GREEN record. (2) is what the
++    #: validity refusal exists to stop, so it is asserted in the new direction.
++    #: IF THE 2026-09-20 RULING WAS MEANT TO COVER EXPERIMENT DRY RUNS, the
++    #: repair belongs in `run_preflight` and this retarget must be reverted.
++    def test_the_SPEND_gate_does_not_refuse_a_free_round_on_a_red_record(
++            self, runner):
++        """The deadlock of 2026-09-20: the suite was red BECAUSE task A8 was
++        waiting on a Section P review, discharged by a free cc2-and-fable
++        round. The spend gate must not refuse that round."""
++        rr, rec = runner
++        _write(rec, RED)
++        rec.gate(spend="a free review round", paid_seats=0,
++                 override_env="RUNNER_SUITE_UNCHECKED")   # must not raise
++
++    def test_an_all_FREE_experiment_is_refused_on_VALIDITY_on_a_red_record(
++            self, runner):
++        """0 paid seats means there is no spend to protect. It does not mean the
++        harness is verified, and nothing may be probed before that is known."""
+         rr, rec = runner
+         _write(rec, RED)
+         exp, cfg = self._configs(["claude_cli", "claude_cli"])
+-        # The connectivity probe is stubbed, so this asserts the GATE let the
+-        # round through and nothing was actually dispatched to do it.
+         sent = []
+ 
+         def _fake(mc, prompt, system):
+@@ -338,10 +364,30 @@
+         mp = _pytest.MonkeyPatch()
+         mp.setattr(rr, "dispatch_to_model", _fake)
+         try:
+-            assert rr.run_preflight(exp, "", cfg) is True, (
+-                "a round with 0 paid seats was refused; there is no spend to protect")
++            assert rr.run_preflight(exp, "", cfg) is False, (
++                "an all-free experiment started on a RED record")
+         finally:
+             mp.undo()
++        assert sent == [], (
++            f"the validity refusal must sit ABOVE the probe; {sent} were probed")
++
++    def test_an_all_FREE_roster_reaches_the_probe_when_the_record_is_valid(
++            self, runner, monkeypatch):
++        """ANTI-VACUITY for the refusal above, and the surviving half of the old
++        test: with validity GREEN the free roster is passed to the probe."""
++        rr, rec = runner
++        monkeypatch.setattr(rec, "validity_state", lambda: ("GREEN", "stub"))
++        _write(rec, RED)            # the SPEND gate still sees RED, and exempts
++        exp, cfg = self._configs(["claude_cli", "claude_cli"])
++        sent = []
++
++        def _fake(mc, prompt, system):
++            sent.append(mc.label)
++            return "STATUS: OK\nMODEL: stub", 0.1
++
++        monkeypatch.setattr(rr, "dispatch_to_model", _fake)
++        assert rr.run_preflight(exp, "", cfg) is True, (
++            "a round with 0 paid seats was refused by the SPEND gate")
+         expected = self._seat_names(["claude_cli", "claude_cli"])
+         assert sent == expected, (
+             f"the gate should have passed the round to the probe; got {sent}, "
+
+### fable:attempt-1:bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py	2026-12-08 23:08:41
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_qqz7pmsc/repo/bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py	2026-12-09 01:38:56
+@@ -349,7 +349,23 @@
+                              env_extra={"CDSFL_MILESTONE_GATE": "1"})
+         assert got == self.GUARDS.split(), got
+         assert "MILESTONE GATE" in err, err
++
++    def test_a_FAILED_ladder_runs_the_full_board_not_smoke(self, tmp_path):
++        """2026-12-09 joint round. The ladder's exit code was discarded, so a
++        CRASHED ladder (empty stdout, exit 1) read as a 0-selection and the
++        commit got the 4-guard smoke tier. Fail closed instead."""
++        got, err = self._run(tmp_path, guards=self.GUARDS, ladder="",
++                             env_extra={"_CDSFL_LADDER_RC": "1"})
++        assert got == self.GUARDS.split(), got
++        assert "ladder FAILED" in err, err
+ 
++    def test_the_ladder_exit_code_is_captured_by_the_hook(self):
++        src = HOOK.read_text(encoding="utf-8") if "HOOK" in globals() else \
++            (REPO / "hooks" / "pre-commit").read_text(encoding="utf-8")
++        i = src.index("--paths-only 2>/dev/null)")
++        assert "_CDSFL_LADDER_RC=$?" in src[i:i + 900], (
++            "the ladder's exit code must be read immediately after it runs")
++
+     def test_between_milestones_the_gate_is_the_diff_derived_set(self,
+                                                                  tmp_path):
+         got, err = self._run(tmp_path, guards=self.GUARDS, ladder=self.LADDER)
+@@ -1002,6 +1018,17 @@
+         """ANTI-OVER-CORRECTION. A predicate that answered findings to
+         EVERYTHING would pass all 4 cases above and be useless."""
+         assert bb.quarantine_findings(REPO) == []
++
++
++
++def _composition_producer():
++    """`scripts/does_the_composed_lane_ratchet_dominate_2026-12-09.py`, loaded."""
++    import importlib.util
++    path = REPO / "scripts" / "does_the_composed_lane_ratchet_dominate_2026-12-09.py"
++    spec = importlib.util.spec_from_file_location("_lane_composition", path)
++    mod = importlib.util.module_from_spec(spec)
++    spec.loader.exec_module(mod)
++    return mod
+ 
+ 
+ class TestTheLaneRatchetRefusesAnUnrecordedDeparture:
+@@ -1043,13 +1070,67 @@
+         monkeypatch.setattr(bb, "lane_at_head", lambda *a, **k: set())
+         assert bb.lane_ratchet_findings(REPO) == []
+ 
+-    def test_an_unreadable_head_does_not_refuse(self, bb, monkeypatch):
+-        """`lane_at_head` returning None means git could not answer, which the
+-        board-size ratchet already refuses on separately. Refusing twice for one
+-        cause would make the message name the wrong mechanism."""
+-        monkeypatch.setattr(bb, "lane_at_head", lambda *a, **k: None)
+-        assert bb.lane_ratchet_findings(REPO) == []
++    def test_a_head_without_the_module_does_not_refuse(self, bb, tmp_path):
++        """No git / module absent at HEAD is the FIRST landing: nothing owed.
++        (Was `test_an_unreadable_head_does_not_refuse`, which monkeypatched
++        `lane_at_head` to None against the real REPO -- and None also meant an
++        unparseable lane at a reachable HEAD, the fail-open repaired
++        2026-12-09. Driven in a real scratch repository instead.)"""
++        import shutil
++        r = tmp_path / "r"
++        (r / "bench").mkdir(parents=True)
++        (r / "hooks").mkdir()
++        shutil.copy(REPO / "hooks" / "pre-commit", r / "hooks" / "pre-commit")
++        subprocess.run(["git", "init", "-q"], cwd=r, check=True)
++        shutil.copy(MODULE, r / "bench" / "board_budget.py")
++        assert bb.lane_ratchet_findings(r) == []
++
++    def test_an_unreadable_lane_cannot_be_used_to_delete_a_quarantined_file(
++            self, bb, tmp_path):
++        """2026-12-09 joint round, seat `cc2`'s replay; re-driven in joint round
++        2 against the COMPOSED module. Commit A rewrites the lane as a
++        non-literal with identical keys; commit B restores a literal with 1
++        entry dropped and deletes its file. A is refused in the tree
++        (`lane_literal_findings`, seat `fable`); B is refused against the
++        unreadable HEAD (seat `cc2`'s clause in `lane_ratchet_findings`).
++        Neither seat's module alone refuses both this and a board guard deleted
++        outright: `test_the_composed_ratchet_admits_no_coverage_loss`."""
++        p = _composition_producer()
++        hook = (REPO / "hooks" / "pre-commit").read_text(encoding="utf-8")
++        src = MODULE.read_text(encoding="utf-8")
++        r, m = p.build(src, hook, tmp_path)
++        (r / "bench" / "board_budget.py").write_text(
++            p.with_lane(src, dict(m.QUARANTINE), literal=False))
++        assert bb.lane_literal_findings(r), "commit A must be refused in the tree"
++        ok, why = p._load(r / "bench" / "board_budget.py", "a").lane_check(r)
++        assert not ok, f"lane_check, the path main() calls, let commit A in: {why}"
++        p._commit(r, "A, landed by a bypass")
++        lane = dict(m.QUARANTINE)
++        gone = sorted(lane)[0]
++        lane.pop(gone)
++        (r / gone).unlink()
++        (r / "bench" / "board_budget.py").write_text(p.with_lane(src, lane))
++        assert bb.lane_literal_findings(r) == [], "the tree is a literal again"
++        assert any("at HEAD could not be read" in f
++                   for f in bb.lane_ratchet_findings(r)), \
++            "commit B must be refused against an unreadable HEAD"
+ 
++    def test_the_composed_ratchet_admits_no_coverage_loss(self):
++        """JOINT ROUND 2, 2026-12-09. The composability standard wants a
++        MEASUREMENT, so the producer's scenarios are the guard: every scenario
++        in which a guard leaves both the board and the lane is REFUSED, and the
++        4 that lose nothing and cost nothing are ALLOWED. The 2 scenarios marked
++        COST are refused by design and are asserted as such, so that removing
++        either cost is a deliberate edit here and not a silent drift."""
++        p = _composition_producer()
++        got = p.measure({"composed": str(MODULE)})["composed"]
++        for (name, want, _), g in zip(p.SCENARIOS, got):
++            if name.startswith("COST"):
++                assert g == "REFUSE", f"{name}: the stated cost changed to {g}"
++            else:
++                assert g == want, f"{name}: required {want}, the module says {g}"
++        assert sum(w == "REFUSE" for _, w, _ in p.SCENARIOS) >= 5
++
+     def test_the_real_tree_passes_the_ratchet(self, bb):
+         assert bb.lane_ratchet_findings(REPO) == []
+ 
+@@ -1107,3 +1188,143 @@
+         assert "M2" in p6.rules, p6.rules
+         assert p6.enforced_at, "P6 names no enforcement point"
+         assert len(p6.gap) >= 40, "P6 is PARTIAL and must say what is missing"
++
++
++# ===========================================================================
++# THE LANE BINDS ON EVERY COMMIT, AND THE BOARD HAS A DEPARTURE RECORD
++# -- seat `fable`, joint round, 2026-12-09
++# ===========================================================================
++#: 3 defects, each driven by a violating input in a REAL git repository:
++#:   1. `quarantine_findings` and `lane_ratchet_findings` had 0 callers outside
++#:      this file, so they bound a commit only when the tier gate selected it;
++#:   2. a guard could leave the BOARD and be deleted in 1 commit with no entry
++#:      anywhere, and a lane file could do it in 2 by returning to the board;
++#:   3. a non-literal `QUARANTINE` makes `lane_at_head` answer None for ever.
++def _lane_repo(tmp_path, name, head_board, tree_board):
++    r = tmp_path / name
++    (r / "hooks").mkdir(parents=True)
++    (r / "bench" / "tests").mkdir(parents=True)
++    env = {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t",
++           "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t",
++           "PATH": "/usr/bin:/bin:/usr/local/bin"}
++
++    def git(*a):
++        subprocess.run(["git", *a], cwd=str(r), check=True,
++                       capture_output=True, env=env)
++
++    for rel in head_board:
++        (r / rel).write_text("def test_x():\n    pass\n", encoding="utf-8")
++    (r / "hooks" / "pre-commit").write_text(
++        '#!/bin/sh\nGUARDS="' + " ".join(head_board) + '"\n', encoding="utf-8")
++    (r / "bench" / "board_budget.py").write_text(
++        "BOARD_CEILING = 100000\nQUARANTINE: dict = {}\n", encoding="utf-8")
++    git("init", "-q")
++    git("add", "-A")
++    git("-c", "commit.gpgsign=false", "commit", "-q", "-m", "seed", "--no-verify")
++    (r / "hooks" / "pre-commit").write_text(
++        '#!/bin/sh\nGUARDS="' + " ".join(tree_board) + '"\n', encoding="utf-8")
++    return r
++
++
++class TestABoardDepartureIsRecorded:
++    A = "bench/tests/test_ga.py"
++    B = "bench/tests/test_gb.py"
++    WHY = "a reason long enough to satisfy the documented-removal clause"
++
++    def test_a_guard_deleted_off_the_board_in_one_commit_is_refused(
++            self, bb, tmp_path, monkeypatch):
++        r = _lane_repo(tmp_path, "gone", [self.A, self.B], [self.A])
++        (r / self.B).unlink()
++        monkeypatch.setattr(bb, "QUARANTINE", {})
++        assert bb.check(r)[0], "the fixture must pass the ceiling on its own"
++        found = bb.lane_ratchet_findings(r)
++        assert any("LEFT THE BOARD" in f and self.B in f for f in found), found
++
++    def test_a_guard_moved_into_the_lane_is_allowed(
++            self, bb, tmp_path, monkeypatch):
++        """ANTI-OVER-CORRECTION: de-boarding with a lane entry stays legal."""
++        r = _lane_repo(tmp_path, "laned", [self.A, self.B], [self.A])
++        monkeypatch.setattr(bb, "QUARANTINE", {self.B: self.WHY})
++        assert bb.lane_ratchet_findings(r) == []
++        assert bb.quarantine_findings(r) == []
++
++    def test_a_swap_at_constant_size_is_still_a_departure(
++            self, bb, tmp_path, monkeypatch):
++        """The COUNT cannot see this, which is why names are compared."""
++        c = "bench/tests/test_gc.py"
++        r = _lane_repo(tmp_path, "swap", [self.A, self.B], [self.A, c])
++        monkeypatch.setattr(bb, "QUARANTINE", {})
++        assert any("LEFT THE BOARD" in f for f in bb.lane_ratchet_findings(r))
++
++    def test_an_unchanged_board_owes_nothing(self, bb, tmp_path, monkeypatch):
++        r = _lane_repo(tmp_path, "same", [self.A, self.B], [self.A, self.B])
++        monkeypatch.setattr(bb, "QUARANTINE", {})
++        assert bb.lane_ratchet_findings(r) == []
++
++
++class TestTheLaneIsALiteral:
++
++    def _write(self, tmp_path, body):
++        r = tmp_path / "lit"
++        (r / "bench").mkdir(parents=True, exist_ok=True)
++        (r / "hooks").mkdir(parents=True, exist_ok=True)
++        (r / "hooks" / "pre-commit").write_text('GUARDS="x"\n', encoding="utf-8")
++        (r / "bench" / "board_budget.py").write_text(body, encoding="utf-8")
++        return r
++
++    def test_a_computed_lane_is_refused(self, bb, tmp_path):
++        r = self._write(tmp_path, "_A = {'a': 'b'}\nQUARANTINE = {**_A}\n")
++        assert any("not a literal" in f for f in bb.lane_literal_findings(r))
++        #: and that is exactly the input `lane_at_head` cannot read
++        r2 = self._write(tmp_path, "QUARANTINE = dict(a='b')\n")
++        assert any("not a literal" in f for f in bb.lane_literal_findings(r2))
++
++    def test_a_second_binding_is_refused(self, bb, tmp_path):
++        r = self._write(tmp_path, "QUARANTINE = {'a': 'b'}\nQUARANTINE = {}\n")
++        assert any("bound 2 times" in f for f in bb.lane_literal_findings(r))
++
++    def test_the_real_module_is_a_literal(self, bb):
++        assert bb.lane_literal_findings(REPO) == []
++
++
++class TestTheLaneReachesTheDecidingPath:
++
++    def test_main_calls_the_lane_check(self, bb):
++        """By AST: `main` is what the hook runs on every commit."""
++        import ast as _ast
++        tree = _ast.parse(MODULE.read_text(encoding="utf-8"))
++        fns = {n.name: n for n in _ast.walk(tree)
++               if isinstance(n, _ast.FunctionDef)}
++        called = lambda f: {c.func.id for c in _ast.walk(fns[f])
++                            if isinstance(c, _ast.Call)
++                            and isinstance(c.func, _ast.Name)}
++        assert "lane_check" in called("main")
++        assert {"lane_literal_findings", "quarantine_findings",
++                "lane_ratchet_findings", "smoke_findings"} <= called("lane_check")
++
++    def test_main_refuses_when_the_lane_does(self, bb, monkeypatch, capsys):
++        monkeypatch.setattr(bb, "check", lambda *a, **k: (True, "ok"))
++        monkeypatch.setattr(bb, "lane_ratchet_findings",
++                            lambda *a, **k: ["X LEFT THE BOARD"])
++        assert bb.main([]) == 1
++        assert "LANE REFUSES" in capsys.readouterr().out
++
++    def test_main_passes_when_both_pass(self, bb, monkeypatch):
++        monkeypatch.setattr(bb, "check", lambda *a, **k: (True, "ok"))
++        monkeypatch.setattr(bb, "lane_ratchet_findings", lambda *a, **k: [])
++        assert bb.main([]) == 0
++
++
++class TestTheSmokeTierContainsItsOwnChecker:
++    """Seat `fable`, joint round, 2026-12-09."""
++
++    def test_dropping_the_checker_from_the_tier_is_refused(self, bb, monkeypatch):
++        kept = [f for f in bb.smoke_files(REPO) if f != bb.RATCHET_SEED_FILE]
++        assert kept, "the fixture needs a non-empty remainder to isolate the clause"
++        monkeypatch.setattr(bb, "smoke_files", lambda *a, **k: kept)
++        found = bb.smoke_findings(REPO)
++        assert any("NOT in the SMOKE tier" in f for f in found), found
++        assert len(found) == 1, f"another clause fired, so this is not isolated: {found}"
++
++    def test_the_live_tier_contains_it(self, bb):
++        assert bb.RATCHET_SEED_FILE in bb.smoke_files(REPO)
+
+### fable:attempt-1:bench/tests/test_two_sided_gate.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tests/test_two_sided_gate.py	2026-12-09 01:31:03
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_qqz7pmsc/repo/bench/tests/test_two_sided_gate.py	2026-12-09 01:35:19
+@@ -363,118 +363,143 @@
+         assert "do_the_falsifiers_read_their_target_2026-12-09.py" in rr
+ 
+ 
+-class TestTheSeatDisagreementProducerRuns:
+-    """`scripts/what_the_two_seats_disagreed_about_2026-12-09.py` is EXECUTED here.
++class TestTheReadIsResolvedToTheTarget:
++    """Seat `fable`, joint round, 2026-12-09. `measure()` counts any call NAMED
++    like a read; `classify()` resolves the read's PATH. Each class is driven."""
+ 
+-    WHY THIS CLASS EXISTS AND WHY IT IS HERE RATHER THAN IN A NEW FILE. The
+-    producer backs 9 numeric claims quoted to 2 panel seats, so
+-    `measured-rate-travels-with-its-script` requires it committed beside them.
+-    But a committed producer nothing reaches is the additive standard's
+-    SYMMETRIC failure -- an addition wired to no caller -- and the free panel
+-    caught exactly that defect twice in the round this producer measures
+-    (`interaction_record` had no production caller, found independently by both
+-    seats). Measured before this class was written: the producer was named in
+-    1 file, `bench/logs/.../BRIEF.md`, and `bench/logs/**` is GITIGNORED, so the
+-    only citation would not have survived the commit.
++    def _p(self):
++        import importlib.util, pathlib
++        path = (pathlib.Path(__file__).resolve().parents[2] / "scripts"
++                / "do_the_falsifiers_read_their_target_2026-12-09.py")
++        spec = importlib.util.spec_from_file_location("_dfr", path)
++        m = importlib.util.module_from_spec(spec)
++        spec.loader.exec_module(m)
++        return m
+ 
+-    A NEW DATED GUARD FILE WAS THE OBVIOUS MOVE AND IS THE WRONG ONE. The
+-    project has 10 of them and each costs about 16.9 s on every full suite run
+-    for ever, against a suite already at 1016 files. This file is already
+-    today's guard for today's work and already names today's other producer, so
+-    the marginal cost here is 1 subprocess rather than a whole collection entry.
++    def test_each_class_is_reachable(self):
++        c, t = self._p().classify, {"t.md"}
++        assert c('s = open("t.md").read()', t) == "READS_TARGET"
++        assert c('import pathlib\ns = pathlib.Path("d/t.md").read_text()', t) == "READS_TARGET"
++        assert c('import os\nT = os.environ.get("CDSFL_TARGET", "x")\ns = open(T).read()', t) == "READS_TARGET"
++        assert c('s = open("other.md").read()', t) == "READS_OTHER_ONLY"
++        assert c('s = open(somewhere()).read()', t) == "UNRESOLVED"
++        assert c('print(1)', t) == "NO_READ"
++        assert c('def (', t) == "UNPARSED"
+ 
+-    THE ASSERTIONS ARE ON THE PRODUCER'S DECISIONS, NOT ON ITS PROSE. A test
+-    that grepped the output for `0.500000` would pass on a producer that printed
+-    the string and computed nothing -- the `execute-do-not-grep` failure this
+-    project has recorded 4 times. So the module is imported and its functions
+-    are CALLED.
+-    """
++    def test_a_write_or_a_pipe_read_is_not_a_read_of_the_target(self):
++        """The 2 inputs the call-name count accepts and should not."""
++        c, t = self._p().classify, {"t.md"}
++        assert c('open("t.md", "w").write("x")', t) == "NO_READ"
++        assert c('import subprocess\nsubprocess.Popen(["ls"]).stdout.read()', t) == "NO_READ"
+ 
+-    PRODUCER = "what_the_two_seats_disagreed_about_2026-12-09.py"
++    def test_the_archived_run_has_no_falsifier_that_reads_only_another_file(self):
++        m = self._p().measure_target()
++        if "error" in m:
++            import pytest
++            pytest.skip(m["error"])
++        assert m["counts"].get("READS_OTHER_ONLY", 0) == 0, m["rows"]
++        assert m["counts"].get("NO_READ", 0) == 0, m["rows"]
+ 
+-    @staticmethod
+-    def _repo():
+-        """DERIVED from this file, never from a module-level REPO.
+ 
+-        This file defines `rr`, `_ast`, `_pathlib` and `_RUNNER` at module
+-        level and NOTHING ELSE. Assuming a `REPO` constant here is the
+-        repo-root-name guess this session has now made 4 times in a day.
+-        """
+-        return _pathlib.Path(__file__).resolve().parents[2]
++class TestAPauseEmitsTheInteractionRecord:
++    """Seat `fable`, joint round, 2026-12-09. `interaction_record` had 0 callers
++    outside this file, so no pause emitted what the specification requires."""
+ 
+-    def _module(self):
+-        import importlib.util
+-        import pytest
+-        path = self._repo() / "scripts" / self.PRODUCER
+-        if not path.is_file():
+-            pytest.skip(f"{self.PRODUCER} absent")
+-        spec = importlib.util.spec_from_file_location("_seatdis", path)
+-        mod = importlib.util.module_from_spec(spec)
+-        spec.loader.exec_module(mod)
+-        return mod
++    def _rr(self):
++        import pathlib, sys
++        bench = pathlib.Path(__file__).resolve().parents[1]
++        sys.path.insert(0, str(bench))
++        import reference_runner_v3 as rr
++        return rr
+ 
+-    def test_the_producer_runs_to_exit_zero(self):
+-        import subprocess
+-        import sys
+-        import pytest
+-        repo = self._repo()
+-        path = repo / "scripts" / self.PRODUCER
+-        if not path.is_file():
+-            pytest.skip(f"{self.PRODUCER} absent")
+-        r = subprocess.run([sys.executable, "-I", str(path)],
+-                           capture_output=True, text=True, cwd=str(repo),
+-                           timeout=180)
+-        # The producer READS AN UNCOMMITTED ROUND. In a clone without it the
+-        # producer REFUSES by design, and that refusal is a pass here: what is
+-        # asserted is that it never returns a figure it could not compute.
+-        if r.returncode != 0:
+-            assert "REFUSED" in (r.stdout + r.stderr), (
+-                f"non-zero exit without a refusal:\n{r.stdout}\n{r.stderr}")
+-            return
+-        assert "PAIRED SUBJECTS" in r.stdout, r.stdout[-700:]
+-        assert "SEVERITY DISAGREEMENT" in r.stdout, r.stdout[-700:]
++    def test_the_target_is_derived_and_nothing_else_is_invented(self):
++        rr = self._rr()
+ 
+-    def test_an_absent_round_refuses_rather_than_returning_zero(self):
+-        import pytest
+-        mod = self._module()
+-        with pytest.raises(SystemExit) as exc:
+-            mod.seat_findings("a_round_that_cannot_exist_2026-12-09")
+-        assert "REFUSED" in str(exc.value)
++        class V:
++            action, reason = "PAUSE", "r"
+ 
+-    def test_a_subject_matching_unevenly_is_unpaired_not_guessed(self):
+-        """The C1-digest subject matches 1 finding for cc2 and 2 for fable."""
+-        import pytest
+-        mod = self._module()
+-        try:
+-            found = mod.seat_findings()
+-        except SystemExit:
+-            pytest.skip("the measured round is not in this tree")
+-        paired, unpaired = mod.pairs(found)
+-        keys = [k for k, _ in unpaired]
+-        assert "c1_digest" in keys, (
+-            f"a subject with 1 finding against 2 must NOT pair; unpaired={keys}")
+-        for key, a, b in paired:
+-            assert a[0] and b[0], f"{key} paired an empty title"
++        class Cfg:
++            test_article, hil_interaction = "docs/t.md", {}
++        r = rr._hil_interaction_at_pause(Cfg(), V(), 3)
++        assert r["elements"]["which_target_to_use"] == "docs/t.md"
++        assert r["either_or_satisfied"] is True
++        assert r["complete"] is False
++        assert "purpose_of_the_experiment" in r["missing_elements"]
+ 
+-    def test_the_clopper_pearson_interval_is_not_inverted(self):
+-        """The bug this producer was built with: the 2 targets swapped.
++    def test_a_stated_nature_is_not_overridden_by_the_target(self):
++        rr = self._rr()
+ 
+-        The first version put `alpha/2` on the UPPER bound and `1-alpha/2` on
+-        the lower, and returned [0.805880, 0.194120]. Bisection found the same
+-        inverted pair, so the solver was never the fault -- the domain
+-        assertion is what caught it.
+-        """
+-        mod = self._module()
+-        for x, n in ((0, 4), (2, 4), (4, 4), (10, 22)):
+-            a, b = mod.cp_two_routes(x, n)
+-            for lo, hi in (a, b):
+-                assert 0.0 <= lo <= hi <= 1.0, f"inverted at {x}/{n}: [{lo}, {hi}]"
+-            assert abs(a[0] - b[0]) < 1e-9 and abs(a[1] - b[1]) < 1e-9, (
+-                f"the 2 routes disagree at {x}/{n}: {a} against {b}")
++        class V:
++            action, reason = "PAUSE", "r"
+ 
+-    def test_wilson_agrees_across_its_two_routes(self):
+-        mod = self._module()
+-        for x, n in ((0, 4), (2, 4), (4, 4), (10, 22), (1, 100)):
+-            a, b = mod.wilson_two_routes(x, n)
+-            assert abs(a[0] - b[0]) < 1e-9 and abs(a[1] - b[1]) < 1e-9, (
+-                f"Wilson routes disagree at {x}/{n}: {a} against {b}")
++        class Cfg:
++            test_article = "docs/t.md"
++            hil_interaction = {"nature_of_the_experiment_when_no_target": "a dry run"}
++        r = rr._hil_interaction_at_pause(Cfg(), V(), 3)
++        assert r["either_or_supplied"] == ["nature_of_the_experiment_when_no_target"]
++
++
++def test_the_read_producer_separates_rows_sources_target_and_apparatus(tmp_path):
++    """2026-12-09 joint round. `read_a_file` counts REGISTRY ROWS that open ANY
++    file. The producer must also report distinct sources, how many NAME the
++    target, and how many NOT_INTERCEPTED records had 0 retarget substitutions
++    (the overlay was never on the path read)."""
++    import importlib.util, json, pathlib
++    repo = pathlib.Path(__file__).resolve().parents[2]
++    spec = importlib.util.spec_from_file_location(
++        "_read_producer", repo / "scripts" /
++        "do_the_falsifiers_read_their_target_2026-12-09.py")
++    m = importlib.util.module_from_spec(spec)
++    spec.loader.exec_module(m)
++    reads_target = "print(open('/x/staged/T.md').read())"
++    reads_other = "print(open('/etc/hosts').read())"
++    rep = {"target_file": "/x/staged/T.md", "registry": {"entries": {
++        "C1": {"falsifier_code": reads_target,
++               "alt": {"falsifier_code": reads_target}},
++        "C2": {"falsifier_code": reads_other,
++               "disc": {"outcome": "INDETERMINATE_NOT_INTERCEPTED",
++                        "intercepted": False, "retarget_substitutions": 0}}}}}
++    p = repo / "bench" / "logs" / f"_read_producer_probe_{tmp_path.name}.json"
++    p.parent.mkdir(parents=True, exist_ok=True)
++    try:
++        p.write_text(json.dumps(rep))
++        got = m.measure(p)
++    finally:
++        p.unlink()
++    assert got["read_a_file"] == 3 and got["distinct"] == 2, got
++    assert got["distinct_read_a_file"] == 2, got
++    assert got["names_target"] == 1, "opening /etc/hosts is not reading the target"
++    assert got["not_intercepted"] == 1 and got["not_intercepted_zero_retarget"] == 1
++
++
++def test_every_hil_pause_emits_the_interaction_record():
++    """2026-12-09 joint round. `interaction_record` had no production caller.
++    Every `sys.exit(42)` (the HIL pause) in the runner must be preceded, in the
++    same block, by a call to `interaction_record`."""
++    import ast, pathlib
++    src = (pathlib.Path(__file__).resolve().parents[2] / "bench" /
++           "reference_runner_v3.py").read_text(encoding="utf-8", errors="replace")
++    tree = ast.parse(src)
++    sites, wired = 0, 0
++    blocks = [getattr(n, f) for n in ast.walk(tree)
++              for f in ("body", "orelse", "finalbody")
++              if isinstance(getattr(n, f, None), list)]
++    for body in blocks:
++        for i, st in enumerate(body):
++            if (isinstance(st, ast.Expr) and isinstance(st.value, ast.Call)
++                    and ast.unparse(st.value) == "sys.exit(42)"):
++                sites += 1
++                #: `_hil_interaction_at_pause` is the runner's one wrapper round
++                #: `interaction_record` (composed 2026-12-09, joint round 2): the
++                #: direct call and the wrapper both count, and the wrapper is
++                #: separately required to reach `interaction_record` below.
++                wired += any("interaction_record" in ast.unparse(b)
++                             or "_hil_interaction_at_pause" in ast.unparse(b)
++                             for b in body[:i])
++    assert sites >= 2, sites
++    assert wired == sites, f"{sites - wired} HIL pause(s) emit no interaction record"
++    helper = next((n for n in tree.body if isinstance(n, ast.FunctionDef)
++                   and n.name == "_hil_interaction_at_pause"), None)
++    if helper is not None:
++        assert "interaction_record" in ast.unparse(helper), (
++            "the pause wrapper no longer reaches interaction_record")
+
+### fable:attempt-1:hooks/pre-commit
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/hooks/pre-commit	2026-12-08 23:20:42
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_qqz7pmsc/repo/hooks/pre-commit	2026-12-09 01:35:05
+@@ -1540,6 +1540,13 @@
+ # the read carries a default.
+ if [ -z "${CDSFL_SKIP_LADDER:-}" ]; then
+     _CDSFL_LADDER=$(python3 scripts/which_guards_does_this_commit_risk_2026-11-22.py --paths-only 2>/dev/null)
++    # ★ THE EXIT CODE IS KEPT, 2026-12-09 (joint round of
++    # batch_board_ceiling_tier_gate_b215_2026-12-08). It was discarded, so a
++    # ladder that CRASHED printed nothing and was read as a ladder that SELECTED
++    # nothing -- and the tier gate below sent that commit to the 4-guard smoke
++    # tier. Measured: with git diff unavailable the script exits 1 on a
++    # CalledProcessError with empty stdout. The tier gate reads this code.
++    _CDSFL_LADDER_RC=$?
+     # A ladder that selects nothing is not a failure: a commit touching no file
+     # any guard names has no risked set, and the board still runs.
+     if [ -n "$_CDSFL_LADDER" ]; then
+@@ -1715,6 +1722,11 @@
+     elif [ -n "${CDSFL_SKIP_LADDER:-}" ]; then
+         printf '%s\n' "$GUARDS" > "$_CDSFL_BOARD_LIST"
+         echo "  tier: the ladder was SKIPPED, so there is no scoped set to trust -- the FULL board runs" >&2
++    elif [ "${_CDSFL_LADDER_RC:-0}" -ne 0 ]; then
++        # FAIL CLOSED: a ladder that FAILED scoped nothing trustworthy. Smoke is
++        # only for a ladder that ran and selected 0; a broken ladder runs the board.
++        printf '%s\n' "$GUARDS" > "$_CDSFL_BOARD_LIST"
++        echo "  tier: the ladder FAILED (exit $_CDSFL_LADDER_RC), so there is no scoped set to trust -- the FULL board runs" >&2
+     elif [ -z "$_CDSFL_LADDER" ]; then
+         printf '%s\n' "$SMOKE_GUARDS" > "$_CDSFL_BOARD_LIST"
+         _CDSFL_TIER_N=$(set -- $SMOKE_GUARDS; echo $#)
+
+### fable:attempt-1:scripts/do_the_falsifiers_read_their_target_2026-12-09.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/scripts/do_the_falsifiers_read_their_target_2026-12-09.py	2026-12-09 00:49:04
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_qqz7pmsc/repo/scripts/do_the_falsifiers_read_their_target_2026-12-09.py	2026-12-09 01:35:05
+@@ -97,11 +97,181 @@
+             reads += 1
+         else:
+             no_read.append((f.get("finding_id") or "?", len(code)))
++    #: ★ ADDED 2026-12-09, joint round of batch_board_ceiling_tier_gate_b215:
++    #: `read_a_file` answers "does it read A file", not "does it read THE
++    #: TARGET", and it counts REGISTRY ROWS, not falsifiers. In this run 37 rows
++    #: hold 21 distinct sources. So 3 further figures, each additive:
++    #:   distinct_*      -- the same test over DISTINCT falsifier sources;
++    #:   names_target    -- distinct parseable sources carrying a string literal
++    #:                      that ends in the target's file name (a necessary
++    #:                      condition for reading the target, not sufficient);
++    #:   zero_retarget   -- discrimination records whose `retarget_substitutions`
++    #:                      is 0, i.e. the overlay was never put on the path the
++    #:                      falsifier reads. That, not the falsifier, is what an
++    #:                      INDETERMINATE_NOT_INTERCEPTED with 0 substitutions
++    #:                      measures.
++    import hashlib
++    raw = json.loads(p.read_text(errors="replace"))
++    target_name = pathlib.PurePath(str(raw.get("target_file") or "")).name
++    distinct: dict = {}
++    for f in found:
++        code = f.get("falsifier_code") or ""
++        distinct.setdefault(hashlib.sha256(code.encode()).hexdigest(), code)
++    d_parsed = d_reads = d_names = 0
++    for code in distinct.values():
++        try:
++            tree = ast.parse(code)
++        except SyntaxError:
++            continue
++        d_parsed += 1
++        calls = {(n.func.attr if isinstance(n.func, ast.Attribute)
++                  else getattr(n.func, "id", ""))
++                 for n in ast.walk(tree) if isinstance(n, ast.Call)}
++        d_reads += bool(calls & READ_CALLS)
++        d_names += bool(target_name) and any(
++            isinstance(n, ast.Constant) and isinstance(n.value, str)
++            and n.value.rstrip().endswith(target_name) for n in ast.walk(tree))
++    disc: list = []
++
++    def _disc(o):
++        if isinstance(o, dict):
++            if "intercepted" in o and "outcome" in o:
++                disc.append(o)
++            for v in o.values():
++                _disc(v)
++        elif isinstance(o, list):
++            for v in o:
++                _disc(v)
++    _disc(raw)
++    not_int = [r for r in disc
++               if r.get("outcome") == "INDETERMINATE_NOT_INTERCEPTED"]
+     return {"total": len(found), "parsed": parsed, "unparsed": unparsed,
+             "read_a_file": reads, "read_nothing": no_read,
++            "distinct": len(distinct), "distinct_parsed": d_parsed,
++            "distinct_read_a_file": d_reads, "names_target": d_names,
++            "target_name": target_name,
++            "not_intercepted": len(not_int),
++            "not_intercepted_zero_retarget": sum(
++                1 for r in not_int if r.get("retarget_substitutions") == 0),
+             "report": str(p.relative_to(REPO))}
+ 
+ 
++#: The environment variable the harness sets to the staged target's path.
++TARGET_ENV = "CDSFL_TARGET"
++
++
++def _literal_paths(tree) -> dict:
++    """name -> string, for every `NAME = "literal"` and `NAME = Path("literal")`."""
++    out = {}
++    for n in ast.walk(tree):
++        if isinstance(n, ast.Assign) and len(n.targets) == 1 \
++                and isinstance(n.targets[0], ast.Name):
++            v = _as_path(n.value, {})
++            if v is not None:
++                out[n.targets[0].id] = v
++    return out
++
++
++def _as_path(node, names):
++    """The path string an expression denotes, or None when it is not static."""
++    if isinstance(node, ast.Constant) and isinstance(node.value, str):
++        return node.value
++    if isinstance(node, ast.Name):
++        return names.get(node.id)
++    if isinstance(node, ast.Call):                    # Path("x"), pathlib.Path("x")
++        fn = (node.func.attr if isinstance(node.func, ast.Attribute)
++              else node.func.id if isinstance(node.func, ast.Name) else "")
++        if fn in ("Path", "PurePath") and node.args:
++            return _as_path(node.args[-1], names)
++        #: `os.environ.get("CDSFL_TARGET", ...)` / `os.getenv("CDSFL_TARGET")`:
++        #: the variable the harness sets to the staged target, so a read through
++        #: it IS a read of the target, whatever default follows.
++        if fn in ("get", "getenv") and node.args \
++                and isinstance(node.args[0], ast.Constant) \
++                and node.args[0].value == TARGET_ENV:
++            return TARGET_ENV
++    if isinstance(node, ast.Subscript) and isinstance(node.slice, ast.Constant) \
++            and node.slice.value == TARGET_ENV:
++        return TARGET_ENV
++    if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Div):
++        return _as_path(node.right, names)            # base / "x": the last part
++    return None
++
++
++def _is_write_open(call) -> bool:
++    mode = (call.args[1] if len(call.args) > 1 else
++            next((k.value for k in call.keywords if k.arg == "mode"), None))
++    return (isinstance(mode, ast.Constant) and isinstance(mode.value, str)
++            and any(c in mode.value for c in "wax"))
++
++
++def classify(code: str, target_names: set) -> str:
++    """READS_TARGET, READS_OTHER_ONLY, UNRESOLVED, NO_READ or UNPARSED.
++
++    ★ ADDED 2026-12-09 BY SEAT `fable`, JOINT ROUND, AND IT IS THE MEASUREMENT
++    THE QUESTION ACTUALLY ASKS FOR. `measure()` counts a falsifier as reading
++    "a file" when ANY call is named `open` or `read` -- which is also satisfied
++    by `open("out.txt", "w")`, by `proc.stdout.read()`, and by a read of some
++    other file entirely. So 36 of 36 answers DOES IT CALL SOMETHING NAMED LIKE A
++    READ, not DOES IT READ ITS TARGET. This resolves the PATH of each read call
++    statically and compares its basename with the run's `target_file`:
++
++      READS_TARGET      a read call whose path resolves to the target's name;
++      READS_OTHER_ONLY  every resolvable read names some other file;
++      UNRESOLVED        a read exists but its path is not static -- NOT counted
++                        either way, which is the honest answer for ast;
++      NO_READ           no read call at all.
++
++    STILL NOT SETTLED BY THIS, and no static reading settles it: whether the
++    verdict DEPENDS on the bytes read. That is the control's question.
++    """
++    try:
++        tree = ast.parse(code)
++    except SyntaxError:
++        return "UNPARSED"
++    names = _literal_paths(tree)
++    saw_read = saw_other = saw_unresolved = False
++    for n in ast.walk(tree):
++        if not isinstance(n, ast.Call):
++            continue
++        if isinstance(n.func, ast.Name) and n.func.id == "open":
++            if _is_write_open(n):
++                continue
++            path = _as_path(n.args[0], names) if n.args else None
++        elif isinstance(n.func, ast.Attribute) and n.func.attr in (
++                "read_text", "read_bytes", "open"):
++            path = _as_path(n.func.value, names)
++        else:
++            continue                  # a bare `.read()` is judged by its `open`
++        saw_read = True
++        if path is None:
++            saw_unresolved = True
++        elif path == TARGET_ENV or pathlib.PurePosixPath(path).name in target_names:
++            return "READS_TARGET"
++        else:
++            saw_other = True
++    if not saw_read:
++        return "NO_READ"
++    return "UNRESOLVED" if saw_unresolved else "READS_OTHER_ONLY"
++
++
++def measure_target(report: pathlib.Path | None = None) -> dict:
++    p = report or (REPO / "bench" / "logs" / RUN)
++    if not p.is_file():
++        return {"error": f"report not found at {p}"}
++    doc = json.loads(p.read_text(errors="replace"))
++    target = pathlib.PurePosixPath(str(doc.get("target_file") or "")).name
++    found: list = []
++    _findings(doc, found)
++    counts: dict = {}
++    rows = []
++    for f in found:
++        c = classify(f.get("falsifier_code") or "", {target})
++        counts[c] = counts.get(c, 0) + 1
++        rows.append((f.get("canonical_id") or f.get("finding_id") or "?", c))
++    return {"target": target, "counts": counts, "rows": rows}
++
++
+ def _ci(k: int, n: int):
+     from statsmodels.stats.proportion import proportion_confint
+     from scipy.stats import beta
+@@ -136,9 +306,26 @@
+               f"{max(abs(w[0]-w2[0]), abs(w[1]-w2[1])):.3e}")
+         print(f"    Clopper-Pearson [{cp[0]:.6f}, {cp[1]:.6f}]")
+     print(f"  READ NOTHING                 : {len(m['read_nothing'])}")
++    print(f"  DISTINCT falsifier sources   : {m['distinct']} "
++          f"({m['distinct_parsed']} parse; {m['distinct_read_a_file']} read a file)")
++    print(f"  NAME the target {m['target_name']!r} in a literal: "
++          f"{m['names_target']} of {m['distinct_parsed']}")
++    print(f"  NOT_INTERCEPTED records      : {m['not_intercepted']}, of which "
++          f"{m['not_intercepted_zero_retarget']} had 0 retarget substitutions --")
++    print("    the overlay was never on the path read, so those records measure")
++    print("    the APPARATUS and say nothing about whether the falsifier reads.")
+     for fid, ln in m["read_nothing"][:10]:
+         print(f"      {fid}  ({ln} chars)")
++    t = measure_target()
+     print()
++    print(f"  DOES THE READ NAME THE TARGET ({t['target']})? -- path resolved by ast")
++    for c in ("READS_TARGET", "READS_OTHER_ONLY", "UNRESOLVED", "NO_READ",
++              "UNPARSED"):
++        print(f"    {c:17s}: {t['counts'].get(c, 0)}")
++    for fid, c in t["rows"]:
++        if c not in ("READS_TARGET", "UNPARSED"):
++            print(f"      {fid}  {c}")
++    print()
+     print("  SO: the strongest form of reading (a) -- the falsifier never looks")
+     print("  at the file it judges -- is REFUTED. INDETERMINATE_NOT_INTERCEPTED")
+     print("  means the CONTROL did not intercept a read, NOT that no read")
+
+### fable:attempt-1:scripts/does_the_composed_lane_ratchet_dominate_2026-12-09.py
+--- /dev/null	2026-12-09 01:45:35
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_qqz7pmsc/repo/scripts/does_the_composed_lane_ratchet_dominate_2026-12-09.py	2026-12-09 01:38:27
+@@ -0,0 +1,296 @@
++#!/usr/bin/env python3
++"""Does the COMPOSED lane ratchet dominate either seat's ratchet alone?
++
++PRODUCER for joint round 2 of `batch_todays_fixes_2026-12-09_joint`. The
++composability standard admits a composed fix only on a MEASUREMENT that it
++dominates each part alone on a named property. The named property here is:
++
++    COVERAGE LOSSES ADMITTED -- over a fixed set of commit scenarios, the
++    number in which a guard file leaves both the board and the lane and the arm
++    ALLOWS it. That is the one thing "quarantine, never delete" forbids.
++
++A SECOND figure is printed and is NOT the named property: SPURIOUS REFUSALS, a
++commit that loses nothing and is refused. It is the cost, it is visible to the
++committer, and it has a stated escape (CDSFL_BOARD_BUDGET_OK=1); an admitted
++loss is silent. The 2 are reported separately and never summed, because they
++are different consequences.
++
++4 ARMS, each a whole `bench/board_budget.py`:
++    base      the dispatch tree's module            (--base PATH)
++    cc2       seat cc2's harvested module           (--cc2 PATH)
++    fable     seat fable's harvested module         (--fable PATH)
++    composed  the module in THIS tree
++
++Every scenario is a real scratch git repository: a HEAD commit, then a working
++tree, then the arm's own functions asked whether the tree may land. An arm
++REFUSES if `check()` is False or any of the lane functions it defines
++(`lane_literal_findings`, `quarantine_findings`, `lane_ratchet_findings`)
++returns a finding. That is the GENEROUS reading for `base` and `cc2`, whose
++`main()` calls `check()` only: it assumes the tier gate selected the guard file
++that calls the lane functions.
++
++An arm whose path is not given, or does not exist, is skipped and SAID to be
++skipped. Exit 1 if any measured arm admits FEWER coverage losses than the
++composed arm, or admits a loss the composed arm does not also... refuse: that
++is, unless the composed arm refuses every loss any arm refuses. A scenario the
++composed arm loses to another arm is printed whatever the totals are.
++"""
++from __future__ import annotations
++
++import argparse
++import ast
++import importlib.util
++import pathlib
++import shutil
++import subprocess
++import sys
++import tempfile
++
++REPO = pathlib.Path(__file__).resolve().parents[1]
++GIT = ["git", "-c", "user.email=t@t", "-c", "user.name=t", "-c",
++       "commit.gpgsign=false"]
++
++
++def _git(r, *a):
++    subprocess.run(GIT + list(a), cwd=r, check=True, capture_output=True)
++
++
++def _lane_segment(src: str):
++    """(start, end) character offsets of the QUARANTINE literal's statement."""
++    for node in ast.parse(src).body:
++        if isinstance(node, ast.AnnAssign) and getattr(node.target, "id", "") \
++                == "QUARANTINE":
++            lines = src.splitlines(keepends=True)
++            return (sum(len(x) for x in lines[:node.lineno - 1]),
++                    sum(len(x) for x in lines[:node.end_lineno]))
++    raise SystemExit("no annotated literal QUARANTINE in the arm's source")
++
++
++def with_lane(src: str, lane: dict, literal: bool = True) -> str:
++    a, b = _lane_segment(src)
++    if literal:
++        new = f"QUARANTINE: dict[str, str] = {lane!r}\n"
++    else:
++        new = f"_LANE = {lane!r}\nQUARANTINE: dict[str, str] = dict(_LANE)\n"
++    return src[:a] + new + src[b:]
++
++
++def _load(path: pathlib.Path, tag: str):
++    spec = importlib.util.spec_from_file_location(f"_bb_{tag}", path)
++    m = importlib.util.module_from_spec(spec)
++    spec.loader.exec_module(m)
++    return m
++
++
++def refuses(r: pathlib.Path, tag: str) -> bool:
++    """Ask the module AS IT STANDS IN THE SCRATCH TREE."""
++    m = _load(r / "bench" / "board_budget.py", tag)
++    ok, _ = m.check(r)
++    found = []
++    for name in ("lane_literal_findings", "quarantine_findings",
++                 "lane_ratchet_findings"):
++        fn = getattr(m, name, None)
++        if fn is not None:
++            found += fn(r)
++    return (not ok) or bool(found)
++
++
++def build(arm_src: str, hook: str, tmp: pathlib.Path):
++    r = tmp / "r"
++    (r / "bench" / "tests").mkdir(parents=True)
++    (r / "hooks").mkdir()
++    (r / "hooks" / "pre-commit").write_text(hook, encoding="utf-8")
++    (r / "bench" / "board_budget.py").write_text(arm_src, encoding="utf-8")
++    m = _load(r / "bench" / "board_budget.py", "seed")
++    for rel in set(m.board_files(r)) | set(m.QUARANTINE):
++        (r / rel).write_text("def test_x():\n    pass\n", encoding="utf-8")
++    _git(r, "init", "-q")
++    _git(r, "add", "-A")
++    _git(r, "commit", "-qm", "base", "--no-verify")
++    return r, m
++
++
++def _commit(r, msg):
++    _git(r, "add", "-A")
++    _git(r, "commit", "-qm", msg, "--no-verify")
++
++
++def _board_victim(m, r):
++    smoke = set(m.smoke_files(r))
++    return next(g for g in m.board_files(r) if g not in smoke)
++
++
++def s_control(r, m, src, hook):
++    pass
++
++
++def s_lane_entry_and_file_deleted(r, m, src, hook):
++    lane = dict(m.QUARANTINE)
++    k = sorted(lane)[0]
++    lane.pop(k)
++    (r / k).unlink()
++    (r / "bench" / "board_budget.py").write_text(with_lane(src, lane))
++
++
++def s_lane_made_non_literal(r, m, src, hook):
++    (r / "bench" / "board_budget.py").write_text(
++        with_lane(src, dict(m.QUARANTINE), literal=False))
++
++
++def s_delete_behind_a_non_literal_head(r, m, src, hook):
++    lane = dict(m.QUARANTINE)
++    (r / "bench" / "board_budget.py").write_text(with_lane(src, lane, False))
++    _commit(r, "A, landed by a bypass")
++    k = sorted(lane)[0]
++    lane.pop(k)
++    (r / k).unlink()
++    # the tree is a LITERAL again: the deletion is folded into the repair, so
++    # the working-tree literal clause has nothing to object to
++    (r / "bench" / "board_budget.py").write_text(with_lane(src, lane))
++
++
++def s_board_guard_deleted_outright(r, m, src, hook):
++    g = _board_victim(m, r)
++    (r / "hooks" / "pre-commit").write_text(hook.replace(g + "\n", "", 1))
++    (r / g).unlink()
++
++
++def s_delete_behind_an_unreadable_head_board(r, m, src, hook):
++    g = _board_victim(m, r)
++    (r / "hooks" / "pre-commit").write_text(
++        hook.replace('\nGUARDS="', '\nGUARDS_X="', 1))
++    _commit(r, "GUARDS unreadable, landed by a bypass")
++    (r / "hooks" / "pre-commit").write_text(hook.replace(g + "\n", "", 1))
++    (r / g).unlink()
++
++
++def s_board_guard_moved_to_the_lane(r, m, src, hook):
++    g = _board_victim(m, r)
++    (r / "hooks" / "pre-commit").write_text(hook.replace(g + "\n", "", 1))
++    lane = dict(m.QUARANTINE)
++    lane[g] = "moved off the board by the scenario, with this reason"
++    (r / "bench" / "board_budget.py").write_text(with_lane(src, lane))
++
++
++def s_lane_file_returned_to_the_board(r, m, src, hook):
++    lane = dict(m.QUARANTINE)
++    k = sorted(lane)[0]
++    lane.pop(k)
++    g = _board_victim(m, r)
++    # one in, one out: the board's size does not move
++    (r / "hooks" / "pre-commit").write_text(hook.replace(g + "\n", k + "\n", 1))
++    lane[g] = "swapped off the board by the scenario, with this reason"
++    (r / "bench" / "board_budget.py").write_text(with_lane(src, lane))
++
++
++def s_repair_of_a_non_literal_head(r, m, src, hook):
++    (r / "bench" / "board_budget.py").write_text(
++        with_lane(src, dict(m.QUARANTINE), False))
++    _commit(r, "A, landed by a bypass")
++    (r / "bench" / "board_budget.py").write_text(src)
++
++
++def s_board_guard_renamed(r, m, src, hook):
++    g = _board_victim(m, r)
++    new = g.replace(".py", "_renamed.py")
++    (r / "hooks" / "pre-commit").write_text(hook.replace(g + "\n", new + "\n", 1))
++    (r / g).rename(r / new)
++
++
++#: (name, REQUIRED outcome, driver).
++SCENARIOS = [
++    ("control: nothing changed", "ALLOW", s_control),
++    ("lane entry and its file deleted together", "REFUSE",
++     s_lane_entry_and_file_deleted),
++    ("lane rewritten as a non-literal, same keys", "REFUSE",
++     s_lane_made_non_literal),
++    ("entry+file deleted in the repair of a non-literal HEAD", "REFUSE",
++     s_delete_behind_a_non_literal_head),
++    ("board guard undeclared and deleted, no lane entry", "REFUSE",
++     s_board_guard_deleted_outright),
++    ("board guard deleted behind an unreadable HEAD GUARDS", "REFUSE",
++     s_delete_behind_an_unreadable_head_board),
++    ("board guard moved to the lane with a reason", "ALLOW",
++     s_board_guard_moved_to_the_lane),
++    ("lane file returned to the board, 1 in 1 out", "ALLOW",
++     s_lane_file_returned_to_the_board),
++    #: THE 2 COSTS. Scored against the outcome the rule would LIKE, so an arm
++    #: that refuses them is a miss and the cost is visible in its total.
++    ("COST: the commit that repairs a non-literal HEAD", "ALLOW",
++     s_repair_of_a_non_literal_head),
++    ("COST: a board guard renamed, nothing lost", "ALLOW",
++     s_board_guard_renamed),
++]
++
++
++def measure(arms: dict) -> dict:
++    hook = (REPO / "hooks" / "pre-commit").read_text(encoding="utf-8")
++    table = {}
++    for arm, path in arms.items():
++        src = pathlib.Path(path).read_text(encoding="utf-8")
++        row = []
++        for i, (_name, _want, drive) in enumerate(SCENARIOS):
++            tmp = pathlib.Path(tempfile.mkdtemp(prefix="lane_arm_"))
++            try:
++                r, m = build(src, hook, tmp)
++                drive(r, m, src, hook)
++                got = "REFUSE" if refuses(r, f"{arm}_{i}") else "ALLOW"
++            except Exception as exc:                           # noqa: BLE001
++                got = f"ERR:{type(exc).__name__}"
++            finally:
++                shutil.rmtree(tmp, ignore_errors=True)
++            row.append(got)
++        table[arm] = row
++    return table
++
++
++def main(argv=None) -> int:
++    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
++    harvest = (REPO / "bench" / "logs" / "batch_todays_fixes_2026-12-09_joint"
++               / "sandbox_harvest")
++    ap.add_argument("--base")
++    ap.add_argument("--cc2", default=str(
++        harvest / "cc2" / "attempt-1" / "files" / "bench" / "board_budget.py"))
++    ap.add_argument("--fable", default=str(
++        harvest / "fable" / "attempt-1" / "files" / "bench" / "board_budget.py"))
++    a = ap.parse_args(argv)
++    arms = {}
++    for name, p in (("base", a.base), ("cc2", a.cc2), ("fable", a.fable)):
++        if p and pathlib.Path(p).is_file():
++            arms[name] = p
++        else:
++            print(f"ARM SKIPPED, NOT MEASURED: {name} ({p or 'no path given'})")
++    arms["composed"] = str(REPO / "bench" / "board_budget.py")
++    table = measure(arms)
++    want = [w for _, w, _ in SCENARIOS]
++    n = len(SCENARIOS)
++    print(f"{'scenario':<54}{'required':<9}" + "".join(f"{k:<10}" for k in table))
++    for i, (name, w, _) in enumerate(SCENARIOS):
++        print(f"{name:<54}{w:<9}" + "".join(
++            f"{table[k][i] + ('' if table[k][i] == w else ' *'):<10}"
++            for k in table))
++    loss = {k: sum(w == "REFUSE" and g != "REFUSE" for g, w in zip(v, want))
++            for k, v in table.items()}
++    spur = {k: sum(w == "ALLOW" and g != "ALLOW" for g, w in zip(v, want))
++            for k, v in table.items()}
++    n_loss = want.count("REFUSE")
++    print("COVERAGE LOSSES ADMITTED (the named property): "
++          + ", ".join(f"{k} {v} of {n_loss}" for k, v in loss.items()))
++    print("spurious refusals (the cost, not summed with the above): "
++          + ", ".join(f"{k} {v} of {n - n_loss}" for k, v in spur.items()))
++    comp = table["composed"]
++    bad = False
++    for k, v in table.items():
++        if k == "composed":
++            continue
++        lost = [SCENARIOS[i][0] for i in range(n)
++                if v[i] == want[i] and comp[i] != want[i]]
++        if lost:
++            print(f"composed MISSES what {k} gets right: {lost}")
++        bad |= any(want[i] == "REFUSE" and v[i] == "REFUSE"
++                   and comp[i] != "REFUSE" for i in range(n))
++    return 1 if bad or loss["composed"] > min(loss.values()) else 0
++
++
++if __name__ == "__main__":
++    sys.exit(main())
+
+### fable:attempt-1:scripts/suite_record.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/scripts/suite_record.py	2026-12-08 23:36:32
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_qqz7pmsc/repo/scripts/suite_record.py	2026-12-09 01:35:05
+@@ -1184,6 +1184,26 @@
+     return "RED", (f"exit code {state.get('exit_code')}, "
+                    f"{state.get('failed', '?')} failed at "
+                    f"{state.get('commit', '?')}")
++
++
++def validity_refusal() -> "str | None":
++    """None when the record is GREEN, else the text of the refusal.
++
++    ★ ONE PREDICATE FOR EVERY EXPERIMENT ENTRY, 2026-12-09, seat `fable`, joint
++    round `batch_board_ceiling_tier_gate_b215_2026-12-08`. The refusal landed in
++    `reference_runner_v3.run_preflight` only, and 3 routes start an experiment
++    without calling it: `reference_runner_v3.main` under `--resume` (or
++    `"resume": true` in a JSON config), `bench/launcher_core.dispatch_experiment`
++    (launch_exp41, launch_exp42) and `bench/launch_exp40.py`. Each of those now
++    asks this. NO OVERRIDE and NO paid-seat argument, for the reasons given at
++    the `run_preflight` site.
++    """
++    state, why = validity_state()
++    if state == "GREEN":
++        return None
++    return (f"REFUSED on VALIDITY, not spend: the full-suite record is {state} "
++            f"-- {why}. An experiment on an unverified harness produces a "
++            f"result that must be discarded. Run the milestone board.")
+ 
+ 
+ def gate(*, spend: str, override_env: str, paid_seats: int = 1,

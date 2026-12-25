@@ -33,9 +33,11 @@ progress comes from here.
 from __future__ import annotations
 
 import argparse
+import pathlib
 import re
 import subprocess
 
+REPO = pathlib.Path(__file__).resolve().parents[1]
 LIST = "experimental_notes/CDSFL_MASTER_TASK_LIST.md"
 
 #: A marker line. Anchored to the line so prose that merely quotes the syntax --
@@ -43,8 +45,32 @@ LIST = "experimental_notes/CDSFL_MASTER_TASK_LIST.md"
 MARK = re.compile(r"^<!-- task:\s*([^|]+?)\s*\|\s*state:\s*(\w+)", re.M)
 
 
-def snapshots() -> list[tuple[str, str, int, int]]:
+def states_at(shas: list[str]) -> list[dict[str, str]]:
+    """{entry id: state} of the list as each of these commits left it, in their order.
+
+    1 git process for all of them, because 1 for each took 12.6 s on 432 commits and
+    grew with every commit. Now 2.4 s, and the spoken report needs the figure too.
+    """
+    r = subprocess.run(["git", "cat-file", "--batch"], cwd=REPO, capture_output=True,
+                       input="".join(f"{s}:{LIST}\n" for s in shas).encode())
+    if r.returncode != 0:
+        raise SystemExit("git cat-file failed; refusing to report a burn-down from no history")
+    out, at = [], 0
+    for _sha in shas:
+        end = r.stdout.index(b"\n", at)
+        head, at = r.stdout[at:end], end + 1
+        text = b""
+        if not head.endswith(b" missing"):      # else: "<object> blob <size>", its bytes, a newline
+            size = int(head.split()[-1])
+            text, at = r.stdout[at:at + size], at + size + 1
+        out.append({i.strip(): st for i, st in MARK.findall(text.decode("utf-8", "replace"))})
+    return out
+
+
+def snapshots(ends_only: bool = False) -> list[tuple[str, str, int, int]]:
     """(when, short sha, distinct entry ids, DONE ids) for each touching commit.
+
+    With `ends_only`, the first populated one and the newest: `branching` uses no other.
 
     DISTINCT IDS rather than raw marker lines. The list briefly carried 6
     duplicated ids, and counting lines made their removal read as entries being
@@ -53,27 +79,24 @@ def snapshots() -> list[tuple[str, str, int, int]]:
     r = subprocess.run(
         ["git", "log", "--reverse", "--format=%H|%ad",
          "--date=format:%Y-%m-%d %H:%M", "--", LIST],
-        capture_output=True, text=True)
+        capture_output=True, text=True, cwd=REPO)
     if r.returncode != 0:
         # REFUSE rather than report an empty history. A scan that cannot read the
         # repository must not report 0 commits as though the list were new.
         raise SystemExit("git log failed; refusing to report a burn-down from no history")
-    out = []
-    for line in r.stdout.strip().splitlines():
-        sha, when = line.split("|", 1)
-        blob = subprocess.run(["git", "show", f"{sha}:{LIST}"],
-                              capture_output=True, text=True).stdout
-        marks = MARK.findall(blob)
-        # UNIQUE IDS, NOT RAW MARKERS. At `3501c38` six ids appeared TWICE --
-        # P1, P2, P3, P4, 2.1 and 5.1 -- and the next commit de-duplicated them.
-        # Counting raw markers made that cleanup look like 2 entries being
-        # DELETED, which would be an additive-standard violation and was not one.
-        # The set of ids is the thing that must never shrink.
-        ids = {i.strip(): st for i, st in marks}
-        out.append((when, sha[:7], len(ids),
-                    sum(1 for st in ids.values() if st == "DONE"),
-                    sum(1 for st in ids.values() if st == "WITHDRAWN")))
-    return out
+    commits = [line.split("|", 1) for line in r.stdout.strip().splitlines()]
+    if ends_only:
+        first = next((c for c in commits if states_at([c[0]])[0]), None)
+        commits = [first, commits[-1]] if first else []
+    # UNIQUE IDS, NOT RAW MARKERS. At `3501c38` six ids appeared TWICE --
+    # P1, P2, P3, P4, 2.1 and 5.1 -- and the next commit de-duplicated them.
+    # Counting raw markers made that cleanup look like 2 entries being
+    # DELETED, which would be an additive-standard violation and was not one.
+    # The set of ids is the thing that must never shrink.
+    return [(when, sha[:7], len(ids),
+             sum(1 for st in ids.values() if st == "DONE"),
+             sum(1 for st in ids.values() if st == "WITHDRAWN"))
+            for (sha, when), ids in zip(commits, states_at([c[0] for c in commits]))]
 
 
 def per_day(rows: list) -> tuple[dict, dict]:
@@ -96,13 +119,9 @@ def per_day(rows: list) -> tuple[dict, dict]:
     decay that is not.
     """
     import collections
-    import subprocess as _sp
     seen, done_seen = set(), set()
     disc, clo = collections.Counter(), collections.Counter()
-    for when, sha, *_rest in rows:
-        blob = _sp.run(["git", "show", f"{sha}:{LIST}"],
-                       capture_output=True, text=True).stdout
-        ids = {i.strip(): st for i, st in MARK.findall(blob)}
+    for (when, *_rest), ids in zip(rows, states_at([r[1] for r in rows])):
         day = when[:10]
         for i, st in ids.items():
             if i not in seen:
@@ -177,6 +196,19 @@ def branching(rows: list) -> dict:
             "R_interval": (lo / (1 - lo), hi / (1 - hi)),
             "p": (k, n), "p_interval": (lo, hi), "pvalue": bt.pvalue,
             "subcritical": hi < 0.5}
+
+
+def in_words(b: dict) -> str:
+    """The branching figure as he hears it in his report, where it has lived since
+    2026-12-23. Until then a test went red whenever the list was growing, which raised
+    the same question with him again and again (entries C29, B107, B123 and B197)."""
+    lo, hi = b["R_interval"]
+    trend = ("It is shrinking, so it will end." if b["subcritical"] else
+             "It is growing." if lo > 1 else
+             "That does not say whether it is growing or shrinking.")
+    return (f"For every 100 entries closed, {100 * b['R']:.0f} new ones have been added "
+            f"to the task list, with a 95 per cent interval of {100 * lo:.0f} to "
+            f"{100 * hi:.0f}. {trend}")
 
 
 def main() -> int:

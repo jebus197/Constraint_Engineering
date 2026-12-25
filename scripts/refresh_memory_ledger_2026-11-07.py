@@ -81,16 +81,10 @@ def main(argv: list[str]) -> int:
         return 1
 
     if a.check:
-        #: ★ SAY WHAT THE RETURN VALUE LICENSES AND NOT MORE. Measured by
-        #: calling the derivation twice in write mode: the 1st returned True
-        #: and wrote, the 2nd returned False on the now-current ledger. So the
-        #: value means "the file would be rewritten", which is NOT the same as
-        #: "the counts have drifted" -- the recount also stamps a count date,
-        #: so a new day can make it True with every bucket unchanged. A first
-        #: version of this line said "drift present" and would have reported a
-        #: defect once a day on a correct ledger.
-        print("memory ledger: WOULD BE REWRITTEN (a count or the count date "
-              "differs; run without --check to see which)" if changed
+        #: The value means "the file would be rewritten". Until 2026-12-24 a new time
+        #: alone was enough for that; now it takes a figure that has changed.
+        print("memory ledger: WOULD BE REWRITTEN (a count differs; run without "
+              "--check to see which)" if changed
               else "memory ledger: already current, byte for byte")
         return 0
     print("memory ledger: refreshed resources/MEMORY_EXCLUSIONS.md" if changed

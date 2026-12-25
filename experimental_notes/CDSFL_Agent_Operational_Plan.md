@@ -1,4 +1,12 @@
-## ★ RESUME POINTER — 2026-12-23T17:09:57+00:00. SUPERSEDES EVERY POINTER BELOW.
+## ★ RESUME POINTER — 2026-12-24T23:53:39+00:00. SUPERSEDES EVERY POINTER BELOW.
+
+**WHERE TO RESUME: AT THE NEWEST `## SESSION STATE` BLOCK OF `resources/RECOVERY.md`, SECTION *WHAT IS LEFT, IN ORDER*.** It is the 1 place that holds the steps. The account of the batch is `experimental_notes/The_Batch_Before_The_Orchestrator_Run_2026-12-24.md`, and the list he reads is `experimental_notes/THE_FIX_LIST_LIVE_2026-12-10.md`.
+
+**THE ORDER THAT IS LEFT:** the 13 slow test files, 1 full suite run, then STOP. **B20, the bounded orchestrator run, is not launched without his explicit instruction. DO NOT MERGE to `main` before it.**
+
+**COMPLETED IN THIS WINDOW, 2026-12-24:** the repair of the tests that keep failing; 12 faults in what the run says about itself, among them a used-up allowance that counted as success; the reader that lost findings and the record that could not be sealed; a start that refuses a check on repairs which fails before any repair; 3 more free panel rounds and the repairs taken from them; the board, as part of 1 commit.
+
+## ★ RESUME POINTER — 2026-12-23T17:09:57+00:00. [SUPERSEDED by the pointer above].
 
 **WHERE TO RESUME: AT `experimental_notes/Handover_For_The_Next_Session_2026-12-23.md`, SECTION *What is left before the board, in order*, STEP 1.** The note is the 1 place that holds the steps, their commands and their traps. The approved plan behind it is `experimental_notes/Revised_Plan_To_The_Orchestrator_Run_2026-12-23.md`, and the list he reads is `experimental_notes/THE_FIX_LIST_LIVE_2026-12-10.md`.
 

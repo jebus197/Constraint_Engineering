@@ -31,8 +31,8 @@ Writes 3 files: the markdown in the repository, the spoken text in the
 repository, and the spoken text on his Desktop. The repository markdown and the
 Desktop text are the 2 surfaces the agreement checker joins.
 
-Exit 0 iff all 29 decisions rendered, every one carrying a heading, a
-recommendation and a standard.
+Exit 0 iff every decision rendered carries a heading, a recommendation and a
+standard. 0 decisions is a right answer and not a failure: he owes none.
 """
 from __future__ import annotations
 
@@ -642,6 +642,15 @@ def collect():
         ident = d.get("ident")
         if ident:
             by_ident[ident] = d
+    return mrb, rows_from(mrb, live, by_ident, _entry_text)
+
+
+def rows_from(mrb, live, by_ident, _entry_text) -> list[dict]:
+    """The rows of the file, from the queue and the authored detail.
+
+    ON ITS OWN SINCE 2026-12-23, so that a test can make a row of a planted decision
+    by the same code, and its shape can never drift from a real one.
+    """
     rows = []
     for ident, head in live:
         d = by_ident.get(ident, {})
@@ -672,14 +681,14 @@ def collect():
             "tid": mrb.ticket_id(ident),
             "tid_ref": mrb.ticket_ref(ident),
         })
-    return mrb, rows
+    return rows
 
 
 HEADER_MD = """# Decisions awaiting you — {date}
 
 **{n} decisions, generated from the project's own records at commit `{sha}`, not written by hand.**
 The report that asked you on the 6th of November was hand-written, and it named 3 things when the
-record tracked {n}. This file reads the same authored detail the generated report reads, through the
+record tracked 29. This file reads the same authored detail the generated report reads, through the
 same functions, so it cannot disagree with the record.
 
 **Written at the raised cap.** Your ruling of the 6th of November: *"raise the cap in all 3. I never
@@ -717,7 +726,7 @@ HEADER_TTS = """DECISIONS AWAITING YOU
 
 {date}
 
-{n} decisions, generated from the project's own records at commit {sha}, not written by hand. The report that asked you on the 6th of November was hand-written, and it named 3 things when the record tracked {n}. This file reads the same authored detail the generated report reads, through the same functions, so it cannot disagree with the record.
+{n} decisions, generated from the project's own records at commit {sha}, not written by hand. The report that asked you on the 6th of November was hand-written, and it named 3 things when the record tracked 29. This file reads the same authored detail the generated report reads, through the same functions, so it cannot disagree with the record.
 
 Written at the raised cap, on your ruling of the 6th of November that you never specified a cap. Nothing here is cut to fit a length. Each item says what it is, why it matters, what you decide, and what is recommended with its standard named.
 
@@ -789,6 +798,35 @@ def status_flag(ident: str, row: dict, states: dict) -> str:
     return ""
 
 
+def _finished(mrb, L: list, headings: list, spoken: bool) -> str:
+    """The lines as 1 text. THE ONLY WAY OUT OF `render`: the file that says he owes
+    nothing left by a way of its own for a day, with an asterisk typed by hand, which
+    Read Aloud speaks (2026-12-24)."""
+    #: ★ THE MARKER RUNS LAST, AFTER THE REFERENCE LIST, AND IT USED TO RUN
+    #: BEFORE IT. Found 2026-11-14 by `test_a_heading_is_recorded_not_guessed
+    #: _2026-11-10::test_every_prose_paragraph_in_the_spoken_file_is_marked`:
+    #: 5 reference-list paragraphs carried no asterisk because they were
+    #: appended after the walk had already run. `headings` holds indices recorded
+    #: during the main render, all of them below the append point, so moving
+    #: the call cannot disturb them.
+    #:
+    #: ★ THE MARKER IS IMPORTED, NOT COPIED. `_mark_my_paragraphs` lives in
+    #: the morning-report generator, which this function already receives as
+    #: `mrb`. A second copy would be a 2nd definition of his convention and
+    #: this project has measured what copies cost: 16 of one helper, and a
+    #: crash no test reached. SPOKEN ONLY -- the markdown twin carries its own
+    #: emphasis and his amendment is about what Read Aloud says out loud.
+    if spoken:
+        _mark = getattr(mrb, "_mark_my_paragraphs", None)
+        if _mark is None:                      # LOUD, not silent
+            raise SystemExit(
+                "REFUSED: the morning-report generator no longer exposes "
+                "`_mark_my_paragraphs`, so his asterisk convention would be "
+                "silently absent from this spoken file. Repoint this call.")
+        _mark(L, [], headings)
+    return "\n".join(L) + "\n"
+
+
 def render(mrb, rows, spoken: bool, detail: bool = True) -> str:
     """Render the file. `detail=False` gives the INDEX ALONE.
 
@@ -814,6 +852,15 @@ def render(mrb, rows, spoken: bool, detail: bool = True) -> str:
     Desktop one; and this module's exit-0 postcondition is computed from
     `rows`, not from the rendered text.
     """
+    if not rows:
+        #: ★ NONE OWED IS SAID IN 1 LINE, 2026-12-23. The full text below describes a
+        #: list, so with an empty one he was told that "0 of 0 carry a ruling".
+        none = (f"None. No decision is waiting for you, read from the project's own "
+                f"records at commit {head_sha()} on {dt.date.today().isoformat()}.")
+        return _finished(mrb, [
+            "DECISIONS AWAITING YOU" if spoken else "# Decisions awaiting you", "", none,
+            "", "Written under CDSFL note standard v1.9 (1 November 2026)."],
+            [4], spoken)    # line 4 is the foot-line, which carries no mark
     sp = mrb._spoken if spoken else (lambda t: t)
     date = (dt.datetime.now().strftime("%d %B %Y, %H:%M GMT") if spoken
             else dt.date.today().isoformat())
@@ -1100,34 +1147,23 @@ def render(mrb, rows, spoken: bool, detail: bool = True) -> str:
                      f"{type(_exc).__name__}. Reported rather than omitted, "
                      f"because a silently absent list is the fault this section "
                      f"exists to prevent.")
-    #: ★ THE MARKER RUNS LAST, AFTER THE REFERENCE LIST, AND IT USED TO RUN
-    #: BEFORE IT. Found 2026-11-14 by `test_a_heading_is_recorded_not_guessed
-    #: _2026-11-10::test_every_prose_paragraph_in_the_spoken_file_is_marked`:
-    #: 5 reference-list paragraphs carried no asterisk because they were
-    #: appended after the walk had already run. `_hd` holds indices recorded
-    #: during the main render, all of them below the append point, so moving
-    #: the call cannot disturb them.
-    #:
-    #: ★ THE MARKER IS IMPORTED, NOT COPIED. `_mark_my_paragraphs` lives in
-    #: the morning-report generator, which this function already receives as
-    #: `mrb`. A second copy would be a 2nd definition of his convention and
-    #: this project has measured what copies cost: 16 of one helper, and a
-    #: crash no test reached. SPOKEN ONLY -- the markdown twin carries its own
-    #: emphasis and his amendment is about what Read Aloud says out loud.
-    if spoken:
-        _mark = getattr(mrb, "_mark_my_paragraphs", None)
-        if _mark is None:                      # LOUD, not silent
-            raise SystemExit(
-                "REFUSED: the morning-report generator no longer exposes "
-                "`_mark_my_paragraphs`, so his asterisk convention would be "
-                "silently absent from this spoken file. Repoint this call.")
-        _mark(L, [], _hd)
-    return "\n".join(L) + "\n"
+    return _finished(mrb, L, _hd, spoken)
+
+
+def his_copy_names_them(rows) -> bool:
+    """Does the newest decisions file on his Desktop name exactly what he owes now?"""
+    newest, named = _load(REPO / "scripts" / "do_the_two_decision_surfaces_agree_"
+                                             "2026-11-01.py", "sf_dec").spoken()
+    return newest is not None and (
+        {h for _n, h in named} == {(r["heading"] or "").upper() for r in rows})
 
 
 def main(argv) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--write", action="store_true", help="write the 3 files")
+    ap.add_argument("--if-changed", action="store_true",
+                    help="with --write: do nothing when the newest file on his Desktop "
+                         "names exactly the decisions he owes now")
     a = ap.parse_args(argv)
 
     mrb, rows = collect()
@@ -1163,16 +1199,27 @@ def main(argv) -> int:
     p_md = REPO / "experimental_notes" / f"Decisions_Awaiting_You_{today}_GENERATED.md"
     p_tx = REPO / "experimental_notes" / f"Decisions_Awaiting_You_{today}_GENERATED.txt"
     p_dk = DESKTOP / f"Decisions_Awaiting_You_{today}_GENERATED.txt"
-    if a.write:
-        DESKTOP.mkdir(parents=True, exist_ok=True)
+    if a.write and a.if_changed and his_copy_names_them(rows):
+        print("\nhis newest decisions file names what he owes now; nothing written")
+    elif a.write:
         p_md.write_text(md, encoding="utf-8")
         p_tx.write_text(tts, encoding="utf-8")
-        p_dk.write_text(tts_index, encoding="utf-8")
-        print(f"\nWROTE {p_md}\n      {p_tx}\n      {p_dk}")
+        print(f"\nWROTE {p_md}\n      {p_tx}")
+        #: ★ HIS DESKTOP ONLY FROM HIS OWN CHECKOUT, as the report and the mirrors do.
+        from sync_desktop_mirrors import refuse_reason  # noqa: PLC0415
+        why_not = refuse_reason()
+        if why_not is None:
+            DESKTOP.mkdir(parents=True, exist_ok=True)
+            p_dk.write_text(tts_index, encoding="utf-8")
+            print(f"      {p_dk}")
+        else:
+            print(f"      REFUSED to write his Desktop copy: {why_not}")
     else:
         print("\nDRY RUN -- nothing written. Re-run with --write.")
-    ok = not no_head and not no_opts and not no_std and len(rows) >= 5
-    return 0 if ok else 1
+    #: `len(rows) >= 5` STOOD HERE UNTIL 2026-12-23, so this failed as soon as he had
+    #: answered enough of them. A queue that was not read at all cannot get this far:
+    #: `derived()` raises when the report refuses or its section is missing.
+    return 0 if not (no_head or no_opts or no_std) else 1
 
 
 if __name__ == "__main__":

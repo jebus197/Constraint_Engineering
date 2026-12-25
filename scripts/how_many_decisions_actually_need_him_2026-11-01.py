@@ -65,7 +65,7 @@ sys.path.insert(0, str(REPO / "scripts"))
 
 import task_list_markers as TLM  # noqa: E402
 
-TASKLIST = REPO / "experimental_notes" / "CDSFL_MASTER_TASK_LIST.md"
+TASKLIST = TLM.LIST         # 1 list for every reader, also when `CDSFL_TASK_LIST` names one
 REPORT = REPO / "experimental_notes" / "Morning_Report_2026-11-01.txt"
 GENERATED = REPO / "experimental_notes" / "Morning_Report_2026-11-01_GENERATED.md"
 DETAIL = REPO / "experimental_notes" / "data" / "morning_report_decisions.json"
@@ -222,7 +222,7 @@ def bodies() -> dict[str, str]:
 
 #: The same shape `morning_report_build._DATED` uses, so the 2 instruments
 #: read a "dated addition" identically rather than by 2 similar regexes.
-_DATED_IN_BODY = re.compile(r"\b(2026-\d{2}-\d{2})")
+_DATED_IN_BODY = re.compile(r"\b(20\d{2}-\d{2}-\d{2})")
 
 
 def classify_text(state: str, ruled: str | None, txt: str) -> dict:
@@ -355,7 +355,7 @@ def classify() -> list[dict]:
 #: checker configuration. All 4 were filtered out of the generated report by a
 #: ruling 14 days older than the questions. Repetition is visible; suppression
 #: is not, which is the same argument the parked-file fix had to be reversed on.
-_DATE = re.compile(r"\b(2026-\d{2}-\d{2})")
+_DATE = re.compile(r"\b(20\d{2}-\d{2}-\d{2})")
 
 
 def suppressed(rows: list[dict]) -> list[dict]:

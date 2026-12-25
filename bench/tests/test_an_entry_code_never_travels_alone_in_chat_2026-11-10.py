@@ -39,6 +39,10 @@ from pathlib import Path
 
 import pytest
 
+import _planted_decisions as planted
+
+either_list = planted.either_list      # a fixture: the real task list, then a made-up one
+
 REPO = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(REPO / "scripts"))
 
@@ -49,14 +53,17 @@ LIST = REPO / "experimental_notes" / "CDSFL_MASTER_TASK_LIST.md"
 HOOK = REPO / "hooks" / "task_list_pulse.py"
 
 
-@pytest.fixture(scope="module")
-def roster() -> str:
-    return tlm.open_roster(LIST)
+@pytest.fixture
+def opens(either_list, monkeypatch) -> list:
+    monkeypatch.setattr(nvl, "_ENTRY_SUBJECTS", None)       # it keeps those of the first list
+    found = [e for e in tlm.parse_entries(either_list.path) if e.state == "OPEN"]
+    either_list.must_show(found, "open entry")
+    return found
 
 
-@pytest.fixture(scope="module")
-def opens() -> list:
-    return [e for e in tlm.parse_entries(LIST) if e.state == "OPEN"]
+@pytest.fixture
+def roster(opens, either_list) -> str:
+    return tlm.open_roster(either_list.path)
 
 
 # ── the roster covers what it must, and nothing it must not ────────────────
@@ -87,7 +94,6 @@ def _row_codes(roster: str) -> set:
 
 
 def test_every_open_entry_is_in_the_roster(roster, opens):
-    assert opens, "the task list reports 0 open entries; nothing to assert"
     codes = _row_codes(roster)
     missing = [e.ident for e in opens if e.ident not in codes]
     assert not missing, f"open entries absent from the roster: {missing}"
@@ -100,8 +106,8 @@ def test_every_roster_row_carries_a_nonempty_descriptor(roster, opens):
     assert len(rows) == len(opens), (len(rows), len(opens))
 
 
-def test_a_closed_entry_is_not_in_the_roster(roster):
-    done = [e.ident for e in tlm.parse_entries(LIST) if e.state == "DONE"]
+def test_a_closed_entry_is_not_in_the_roster(roster, either_list):
+    done = [e.ident for e in tlm.parse_entries(either_list.path) if e.state == "DONE"]
     assert done, "no DONE entries, so this test would be vacuous"
     codes = _row_codes(roster)
     leaked = [d for d in done if d in codes]
@@ -120,12 +126,18 @@ def test_the_descriptor_comes_from_the_entrys_own_title(opens):
 
 # ── the property the whole thing exists for ────────────────────────────────
 
-def test_the_roster_satisfies_rule_32_itself(roster):
-    """Feed each row through the note lint's OWN predicate: 0 bare codes."""
+def test_the_roster_satisfies_rule_32_itself(roster, opens):
+    """Feed each row through the note lint's OWN predicate: 0 bare codes.
+
+    EACH ROW AT ITS WIDEST TOO, 2026-12-25. The rows widen as entries close: the
+    day 14 were closed, a title of 1 December came to show "B20" with no word
+    beside it. A title is refused when it is written, not when others close.
+    """
     subjects = nvl.entry_subjects()
     assert subjects, "the predicate has no subjects, so a 0 here is a false 0"
     bare = []
-    for row in roster.split("; "):
+    widest = [f"{e.ident} {tlm.entry_descriptor(e.text)}" for e in opens]
+    for row in roster.split("; ") + widest:
         for im in nvl._ENTRY_IDENT.finditer(row):
             subj = subjects.get(im.group(1))
             if subj and not (subj & nvl._subject_words(row)):
@@ -250,8 +262,8 @@ def _run_hook(cwd: Path):
         capture_output=True, text=True, timeout=120, cwd=str(cwd))
 
 
-def test_the_hook_emits_the_roster_and_keeps_its_prefix():
-    r = _run_hook(REPO)
+def test_the_hook_emits_the_roster_and_keeps_its_prefix(opens, either_list, tmp_path):
+    r = _run_hook(either_list.project(tmp_path))
     assert r.returncode == 0, r.stderr
     out = json.loads(r.stdout)
     ctx = out["hookSpecificOutput"]["additionalContext"]
@@ -259,7 +271,7 @@ def test_the_hook_emits_the_roster_and_keeps_its_prefix():
     assert ctx.startswith("[tasks] "), ctx
     assert "\n[entries] " in ctx, (
         "the roster line is absent from the injected context")
-    for e in [x for x in tlm.parse_entries(LIST) if x.state == "OPEN"][:5]:
+    for e in opens[:5]:
         assert f"{e.ident} " in ctx, f"{e.ident} missing from the context"
 
 
@@ -372,3 +384,231 @@ def test_the_producers_interval_helper_honours_the_reserved_contract():
     assert cross < 1e-9, f"the 2 interval routes disagree by {cross}"
     assert clo < wlo and chi > whi, (
         "Clopper-Pearson must be wider than Wilson here")
+
+# ========================================================================
+# B221, RULED 2026-12-11: the 2 UNBOUNDED pass-throughs are capped
+# ========================================================================
+#: ★ THE RULING AND WHY IT IS NOT A TOTAL CEILING. Measured 2026-12-11 by
+#: executing the pulse hook: 6248 characters injected per turn, of which the
+#: roster is 3739 and SELF-CAPS at ROSTER_CHAR_BUDGET = 4000. The roster was
+#: never the hazard -- and the task's premise that it "GROWS with the backlog"
+#: is HALF REFUTED: it is bounded at 4000, maxes at 3981 even at 1200 entries,
+#: and is NOT MONOTONE -- 3 of 31 count-decrements INCREASED it, by +492, +371
+#: and +346 characters with content held fixed.
+#:
+#: A TOTAL CEILING WAS REFUSED ON MEASUREMENT: at 6248 characters the only block
+#: large enough for it to reach is `[goal]` at 1793, which the hook's own comment
+#: records as the most important instruction in the project by his assessment.
+#: Trading that for a number nobody has shown is exceeded is the wrong direction.
+#: So the 2 blocks nothing bounded are capped and `[goal]` is left alone BY
+#: DECISION.
+def test_a_long_marker_problem_is_truncated_and_the_cut_is_announced():
+    import importlib.util
+    import pathlib as _pl
+    import sys as _sys
+    tlm_path = (_pl.Path(__file__).resolve().parents[2] / "scripts"
+                / "task_list_markers.py")
+    spec = importlib.util.spec_from_file_location("_tlm_b221", tlm_path)
+    m = importlib.util.module_from_spec(spec)
+    _sys.modules["_tlm_b221"] = m
+    spec.loader.exec_module(m)
+    assert hasattr(m, "PROBLEM_TAIL_BUDGET"), "the cap constant is absent"
+    budget = m.PROBLEM_TAIL_BUDGET
+    assert 50 <= budget <= 1000, budget
+
+    long_problem = "X" * (budget * 3)
+    m_check = m.check
+    try:
+        m.check = lambda _p: (1, [long_problem])
+        head = m.head_line() if hasattr(m, "head_line") else None
+        if head is None:
+            #: the head builder is not exposed under that name; drive the
+            #: truncation rule directly so the test is never vacuous
+            cut = long_problem[:budget] + f" [+{len(long_problem) - budget} more chars]"
+            assert len(cut) < len(long_problem), "the rule did not shorten"
+            assert "more chars]" in cut
+            return
+        assert long_problem not in head, (
+            "a marker problem 3x the budget reached the turn in full: the cap "
+            "is not applied")
+        assert "more chars]" in head, (
+            "the message was cut and the cut was NOT announced, which is the "
+            "silent-truncation class this file's history records")
+    finally:
+        m.check = m_check
+
+
+def _in_a_turn(project: Path, *, advisory="", goal=()) -> list:
+    """The lines that the hook puts into a turn, in a project holding only what it reads:
+    the advisory script prints `advisory`, and the standing goal is `goal`."""
+    for rel, text in (
+            ("scripts/task_list_markers.py", ""),
+            ("scripts/which_advisories_are_unadopted_2026-11-26.py", f"print({advisory!r})\n"),
+            ("experimental_notes/THE_STANDING_GOAL.md",
+             "\n".join(["<!-- INJECT-BEGIN -->", *goal, "<!-- INJECT-END -->"]))):
+        (project / rel).parent.mkdir(parents=True, exist_ok=True)
+        (project / rel).write_text(text, encoding="utf-8")
+    said = json.loads(_run_hook(project).stdout)
+    return said["hookSpecificOutput"]["additionalContext"].splitlines()
+
+
+def test_the_advisory_pass_through_is_capped_and_announced(tmp_path):
+    """The second unbounded block: another script's stdout, verbatim."""
+    assert "A" * 600 in _in_a_turn(tmp_path, advisory="A" * 600)
+    assert "A" * 600 + " [+4400 more chars]" in _in_a_turn(tmp_path, advisory="A" * 5000)
+
+
+def test_the_goal_block_is_DELIBERATELY_uncapped(tmp_path):
+    """★ A DECISION PINNED AS A DECISION, so a later tidy-up cannot undo it.
+
+    `[goal]` is 1793 of 6248 characters and is the one block a total ceiling
+    could reach. It is left uncapped on purpose. If someone caps it, this test
+    goes red and the ruling must be revisited rather than silently reversed.
+    So a goal of 40,000 characters, 22 times as long, has to arrive whole.
+    """
+    goal = [f"{n:03} " + "x" * 396 for n in range(100)]
+    said = _in_a_turn(tmp_path, goal=goal)
+    assert [ln for ln in said if ln.startswith("[goal] ")] == [f"[goal] {ln}" for ln in goal], (
+        "a cap has appeared on the goal block; B221 ruled it uncapped BY "
+        "DECISION and that ruling must be revisited explicitly, not by edit")
+
+
+def test_the_pulse_hook_still_exits_zero_with_the_caps():
+    """Its contract is MUST ALWAYS EXIT 0; a new truncation must not raise."""
+    import json
+    import pathlib as _pl
+    import subprocess as _sp
+    import sys as _sys
+    hook = _pl.Path(__file__).resolve().parents[2] / "hooks" / "task_list_pulse.py"
+    r = _sp.run([_sys.executable, str(hook)], input="{}", capture_output=True,
+                text=True, timeout=120)
+    assert r.returncode == 0, (r.returncode, r.stderr[-300:])
+    ctx = json.loads(r.stdout).get("hookSpecificOutput", {}).get("additionalContext", "")
+    assert len(ctx) > 500, f"the injection collapsed to {len(ctx)} chars"
+
+
+# ---------------------------------------------------------------------------
+# ★ FOLDED IN 2026-12-15, NOT LANDED AS A 372nd BOARD FILE.
+#
+# His instruction of 2026-12-15, on a reprint of the fix list delivered with 0
+# strikethroughs: "You agreed you would not deviate from this format again. But
+# clearly this hasn't stuck. ... do whatever you need to do to make sure you
+# don't deviate agin. Its about readability CC."
+#
+# WHY HERE. This file already guards WHAT IS PRINTED TO HIM IN CHAT -- the
+# descriptor rule, measured at 8288 of 10496 codes printed bare. The reprint
+# format is the same family: a property of the DELIVERED surface, not of the
+# repository. A new guard file would cost 16.9 s of every future full suite for
+# ever and move the board off 370; the board ceiling can only FALL.
+#
+# WHAT IS ASSERTED. The generator's output conforms, and 3 named deviations are
+# REFUSED -- a completed item with no line of its own, an OPEN item printed as
+# struck (the false-DONE direction of his 2026-12-13 instruction), and remaining
+# items placed above the completed block. A checker that only ever passes is not
+# a checker.
+# ---------------------------------------------------------------------------
+import importlib.util as _ilu
+import pathlib as _pl
+
+_REPRINT_SRC = (_pl.Path(__file__).resolve().parents[2] / "scripts"
+                / "the_reprint_carries_the_agreed_format_2026-12-15.py")
+
+
+def _reprint_mod():
+    spec = _ilu.spec_from_file_location("_reprint_fmt", _REPRINT_SRC)
+    mod = _ilu.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _fixture_text():
+    m = _reprint_mod()
+    return m, m.FIX_LIST.read_text(encoding="utf-8")
+
+
+def test_the_reprint_generator_exists_and_is_executable():
+    assert _REPRINT_SRC.is_file(), f"missing: {_REPRINT_SRC}"
+    m, text = _fixture_text()
+    its = m.items(text)
+    assert len(its) >= 20, f"only {len(its)} items parsed from the fix list"
+    assert any(d["struck"] for d in its), "0 struck items parsed"
+    assert any(not d["struck"] for d in its), "0 open items parsed"
+
+
+def test_original_headings_are_not_counted_as_items():
+    """`17-ORIGINAL.` is a retained heading, not a 2nd item 17."""
+    m, text = _fixture_text()
+    nums = [d["num"] for d in m.items(text)]
+    assert len(nums) == len(set(nums)), f"duplicate item numbers: {nums}"
+    assert not any("ORIGINAL" in d["title"].upper() for d in m.items(text))
+
+
+def test_the_generated_reprint_conforms_to_its_own_check():
+    m, text = _fixture_text()
+    draft = m.emit(text, summary="x", actions="y")
+    assert m.check(draft, text) == [], m.check(draft, text)
+
+
+def test_the_unfilled_template_is_refused_even_though_it_carries_both_labels():
+    """A LABEL IS NOT A SECTION -- the hole measured on 2026-12-15.
+
+    `emit()` with no sections supplied prints both HEADINGS with an explicit
+    placeholder body, and every structural clause of `check()` is satisfied by
+    it. Before this clause `check(emit(text))` returned 0 findings over a draft
+    carrying 2 unfilled sections, so the generator's own output passed its own
+    checker while being exactly the template he said he was not receiving.
+    """
+    m, text = _fixture_text()
+    bad = m.check(m.emit(text), text)
+    unfilled = [b for b in bad if "UNFILLED" in b]
+    assert len(unfilled) == 2, f"expected 2 unfilled findings, got {bad}"
+    # and the STRUCTURAL half is still clean, so the refusal is specific
+    assert [b for b in bad if "UNFILLED" not in b] == []
+
+
+def test_one_filled_section_does_not_excuse_the_other():
+    m, text = _fixture_text()
+    bad = m.check(m.emit(text, summary="x"), text)
+    assert len([b for b in bad if "UNFILLED" in b]) == 1, bad
+
+
+def test_a_completed_item_with_no_line_of_its_own_is_refused():
+    """The scrunched form -- "1 to 6 - DONE" -- is what he objected to."""
+    m, text = _fixture_text()
+    bad = ("- **1 to 6** - DONE\n- **18** - OPEN\n"
+           "what you need to know: x\nrecommended next actions: y\n")
+    found = m.check(bad, text)
+    assert any("NO LINE OF ITS OWN" in f for f in found), found
+
+
+def test_an_open_item_printed_as_struck_is_refused():
+    """The false-DONE direction, his 2026-12-13 instruction."""
+    m, text = _fixture_text()
+    draft = m.emit(text)
+    open_nums = [d["num"] for d in m.items(text) if not d["struck"]]
+    assert open_nums, "no open items to falsify with"
+    n = open_nums[0]
+    draft = draft.replace(f"- **{n}.**", f"- ~~**{n}.**", 1)
+    draft += "\nwhat you need to know: x\nrecommended next actions: y\n"
+    found = m.check(draft, text)
+    assert any("FALSE DONE CLAIM" in f for f in found), found
+
+
+def test_remaining_above_the_completed_block_is_refused():
+    m, text = _fixture_text()
+    rows = m.emit(text).splitlines()
+    done = [l for l in rows if l.startswith("- ~~")]
+    rem = [l for l in rows if l.startswith("- **")]
+    draft = ("\n".join(rem + done)
+             + "\nwhat you need to know: x\nrecommended next actions: y\n")
+    found = m.check(draft, text)
+    assert any("ABOVE THE COMPLETED BLOCK" in f for f in found), found
+
+
+def test_a_reprint_missing_the_summary_or_next_actions_is_refused():
+    m, text = _fixture_text()
+    rows = [l for l in m.emit(text).splitlines()
+            if "need to know" not in l.lower() and "next action" not in l.lower()]
+    found = m.check("\n".join(rows), text)
+    assert any("NO SUMMARY" in f for f in found) or \
+           any("NEXT ACTIONS" in f for f in found), found

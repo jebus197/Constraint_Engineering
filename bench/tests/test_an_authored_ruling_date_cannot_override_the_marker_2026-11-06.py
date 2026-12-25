@@ -36,6 +36,10 @@ from pathlib import Path
 import pathlib
 import pytest
 
+import _planted_decisions as planted
+
+either_list = planted.either_list      # a fixture: the real task list, then a made-up one
+
 REPO = Path(__file__).resolve().parents[2]
 if not (REPO / "bench").is_dir():
     REPO = Path("/Users/georgejackson/Developer_Projects/Constraint_Engineering")
@@ -81,7 +85,7 @@ def _pairs(mr, authored):
 
 
 class TestTheTwoSourcesAgree:
-    def test_there_is_something_to_compare(self, mr, authored):
+    def test_there_is_something_to_compare(self, mr, authored, either_list):
         """A ratchet on an empty set would be vacuous on its first run.
 
         ★ THE FLOOR WAS A CONSTANT PINNED AGAINST A SHRINKING POPULATION, and it
@@ -112,25 +116,29 @@ class TestTheTwoSourcesAgree:
         could not detect, because 5 compared rows satisfied it while a 6th went
         unexamined.
         """
+        either_list.read_by(mr)
+        if either_list.made_up:
+            authored = {f"task:{i}": row for i, row in planted.DETAIL.items()}
         pairs = _pairs(mr, authored)
-        assert pairs, (
-            "0 comparable rows: this guard is vacuous. Either no authored row "
-            "carries a `ruled` date or no such entry has a marker date.")
         #: Every authored row that COULD be compared must be. "Could" means it
         #: carries a `ruled` date AND its task entry carries one too, which is
         #: exactly the pair `_pairs` is supposed to yield.
         marker_ruled = {
             it.get("ident") for it in mr.task_items()
             if (it.get("ruled") or "").strip()}
-        comparable_population = {
-            ident for ident, row in authored.items()
-            if (row.get("ruled") or "").strip() and ident in marker_ruled}
+        #: ★ BY THE CODE AND NOT BY THE KEY, 2026-12-24. A key reads `task:B21` and a marker
+        #: reads B21, so this was the empty set every day and could accuse nothing.
+        comparable_population = marker_ruled & {
+            key.removeprefix("task:") for key, row in authored.items()
+            if (row.get("ruled") or "").strip()}
         covered = {ident for ident, _a, _m in pairs}
+        assert not either_list.made_up or comparable_population == covered == {"B9001"}
         uncovered = sorted(comparable_population - covered)
         assert not uncovered, (
             f"{len(uncovered)} authored row(s) carry a ruling date and have a "
             f"marker date, and are NOT being compared: {uncovered}. A count "
             f"floor would have passed while these went unexamined.")
+        either_list.must_show(pairs, "row with a date he ruled whose marker has 1 too")
 
     def test_no_authored_date_contradicts_its_marker(self, mr, authored):
         bad = [(i, a, m) for i, a, m in _pairs(mr, authored) if a != m]

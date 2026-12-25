@@ -131,11 +131,12 @@ class TestTheLoaderLimitsAreNotOursToRaise:
         PRODUCER FOR EVERY FIGURE ABOVE, and the falsifier for this rewrite:
         `scripts/falsify_the_loader_probe_2026-11-25.py`. The 381,464,176-byte
         binary cannot be mutated, so it swaps the PATH the probe reads and drives
-        6 arms: the live binary must PASS; an absent anchor must fail saying the
+        8 arms: the live binary; an absent anchor must fail saying the
         probe lost its subject; a raised character limit and a raised line limit
         must each fail naming which one moved; 2 rival declarations must fail as
-        ambiguous; and a legacy identifier contradicting the anchor must fail as
-        2 routes disagreeing. 6 of 6 behaved as specified.
+        ambiguous; a legacy identifier contradicting the anchor must fail as
+        2 routes disagreeing; a compiled program is a skip; and a source that only
+        quotes the name another way still fails. The test below runs the last 7.
         """
         if not BINARY.is_file():
             pytest.skip(f"the installed binary is not at {BINARY}")
@@ -145,6 +146,15 @@ class TestTheLoaderLimitsAreNotOursToRaise:
         anchored = re.compile(
             rb'"MEMORY\.md",\s*[A-Za-z_$][\w$]*=(\d+),\s*[A-Za-z_$][\w$]*=(\d+)')
         found = anchored.findall(data)
+        #: ★ A COMPILED PROGRAM HAS NOTHING TO READ, 2026-12-23. From release 2.1.346
+        #: the name still occurs, 9 times, all of them in messages: nothing is set to
+        #: it, because the source is no longer in the file. That is the case at the
+        #: top, no program to read, so it gets the same answer. A program that does
+        #: hold its source, and no longer the declaration, still fails below.
+        #: The other route that day: the documentation, 200 lines or 25KB.
+        if not found and b"MEMORY.md" in data and not re.search(
+                rb"=\s*[\"'`]MEMORY\.md[\"'`]", data):
+            pytest.skip(f"{BINARY} is compiled, so its limits cannot be read from it")
         assert found, (
             "THE PROBE LOST ITS SUBJECT -- this is not a claim that any limit "
             "moved. No `\"MEMORY.md\",<id>=<n>,<id>=<n>` declaration was found "
@@ -180,6 +190,15 @@ class TestTheLoaderLimitsAreNotOursToRaise:
                 f"{lines_b.decode()} but the legacy identifier says "
                 f"{sorted(x.decode() for x in legacy_lines)}; 2 routes into the "
                 f"same binary disagree, so one of them is reading the wrong site")
+
+    def test_the_probe_gives_the_right_answer_on_7_made_up_programs(self):
+        """The installed program gives 1 answer. The 7 made-up ones ask for the others."""
+        spec = importlib.util.spec_from_file_location(
+            "loader_arms", REPO / "scripts" / "falsify_the_loader_probe_2026-11-25.py")
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        wrong = [arm[0] for arm in mod.ARMS[1:] if not mod.run_arm(*arm)]
+        assert len(mod.ARMS) == 8 and not wrong, wrong
 
     def test_our_constants_do_not_exceed_the_loader(self, sv):
         """Exceeding it would not enlarge the index; it would let the loader

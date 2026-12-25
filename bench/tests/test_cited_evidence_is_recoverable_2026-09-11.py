@@ -135,6 +135,10 @@ class TestTheRatchet:
         """
         here = {r["path"] for r in rows
                 if not (r["tracked"] or r["mirror"]) and r["present"]}
+        #: A copy that came through git holds none of them. It has only the 2 that are
+        #: reached by a link, so it cannot say which path "is no longer unrecoverable".
+        if all("/exp36_evidence_latest/" in p for p in here):
+            pytest.skip("this copy of the project holds none of the files that are in no commit")
         added = sorted(here - UNRECOVERABLE_PRESENT_PIN)
         gone = sorted(UNRECOVERABLE_PRESENT_PIN - here)
         assert not added, (

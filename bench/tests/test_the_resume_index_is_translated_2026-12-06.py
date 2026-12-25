@@ -15,6 +15,8 @@ import importlib.util
 import io
 import pathlib
 import re
+import subprocess
+import sys
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
 
@@ -51,12 +53,26 @@ def test_the_cli_prints_the_translated_index_and_its_chunk_size(tmp_path):
         with contextlib.redirect_stdout(buf):
             assert m.main(argv + (["--board"] if board else [])) == 0
         out = buf.getvalue()
-        starts = re.findall(r"(?:CDSFL_CHUNK_START=|--resume-from )(\d+)", out)
-        assert starts == ["5"], (starts, out)
+        assert re.findall(r"RESUME POINT: chunk (\d+)", out) == ["5"], out
+        #: the command says `auto`: the runner works the position out from the results
+        #: of the earlier legs, so there is no number here to go stale
+        after = out.split("THEN CARRY ON FROM THERE:")[1]
+        assert re.findall(r"(?:CDSFL_CHUNK_START=|--resume-from )(\w+)", after) == [
+            "auto"], out
         onlys = re.findall(r"(?:CDSFL_CHUNK_ONLY=|--only )([\d,]+)", out)
         assert onlys == ["5"], (onlys, out)       # files 48..53 sit in chunk 5
         sizes = re.findall(r"(?:CDSFL_CHUNK=|--chunk )(\d+)", out)
         assert sizes == ["12", "12"], (sizes, out)
+
+
+def test_left_to_itself_it_keeps_the_size_the_run_was_recorded_at(tmp_path):
+    """At any other size nothing is known to have passed, so its own advice would have
+    started the board again from chunk 1."""
+    r = subprocess.run([sys.executable, str(REPO / "scripts/cy_resume_2026-12-01.py"),
+                        "--faillog", str(_log(tmp_path, 6, 9))],
+                       capture_output=True, text=True)
+    assert re.findall(r"(?:CDSFL_CHUNK=|CDSFL_CHUNK_ONLY=)(\d+)", r.stdout) == [
+        "6", "9", "6"], r.stdout
 
 
 def test_no_size_pair_skips_a_file_and_none_re_runs_a_whole_chunk():

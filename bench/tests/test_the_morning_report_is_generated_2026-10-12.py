@@ -26,14 +26,18 @@ WHAT THIS PINS
 from __future__ import annotations
 
 import contextlib
+import importlib.util
 import os
 import json
 import pathlib
 import re
 import subprocess
 import sys
+import types
 
 import pytest
+
+from _planted_decisions import in_the_report
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
 GEN = REPO / "scripts" / "morning_report_build_2026-10-12.py"
@@ -49,6 +53,51 @@ def _run(*args, expect=None):
         assert r.returncode == expect, (
             f"exit {r.returncode}, expected {expect}\n{r.stdout[-900:]}")
     return r
+
+
+def _load(path: pathlib.Path):
+    spec = importlib.util.spec_from_file_location(path.stem.replace("-", "_"), path)
+    m = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = m
+    spec.loader.exec_module(m)
+    return m
+
+
+def _in_full(planted=()) -> tuple[types.ModuleType, dict]:
+    """The report's program, and what it would report today, with `planted` as well."""
+    g = _load(GEN)
+    items = g.task_items() + g.study_items()
+    decs, missing, orphan = g.decisions(items)
+    assert not missing and not orphan
+    outstanding = [i for i in items if i["key"] not in {d["key"] for d in decs}]
+    outstanding += [d for d in decs if d.get("no_ruling_needed")]
+    # `explanations_owed()` returns (live, superseded) since 2026-10-12, when his
+    # question -- "Are these questions still relevant? If not you can discount those
+    # that are not." -- was answered by DERIVING the discount against
+    # `data/explanations_superseded.json` rather than by prose. Passing the tuple as
+    # the owed list raised `TypeError: list indices must be integers` in 5 tests:
+    # a return type changed without its callers, which is a FOLLOW miss.
+    live, superseded = g.explanations_owed()
+    return g, {"decs": [d for d in decs if not d.get("no_ruling_needed")] + list(planted),
+               "outstanding": outstanding, "done": g.work_done(g._session_start()),
+               "owed": live, "parked": g.parked_items(), "since": "x",
+               "superseded": superseded}
+
+
+def _within(text: str, given: dict, fixed: int, **per_item: int) -> None:
+    """No more lines than the items in it account for."""
+    listed = {"decisions": given["decs"], "outstanding": given["outstanding"],
+              "explanations": [*given["owed"], *given["superseded"]],
+              "parked": given["parked"], "commits": given["done"]}
+    assert per_item.keys() == listed.keys()
+    n = len(text.splitlines())
+    ceiling = fixed + sum(most * len(listed[kind]) for kind, most in per_item.items())
+    assert n <= ceiling, (
+        f"{n} lines, and its items account for {ceiling}: {fixed} for what is always "
+        f"there and "
+        + ", ".join(f"{most} for each of {len(listed[kind])} {kind}"
+                    for kind, most in per_item.items())
+        + ". So it says more about each item, not about more items.")
 
 
 #: ★ A RESTORE THAT LEAVES THE MTIME MOVED IS A PARTIAL RESTORE, 2026-11-17.
@@ -266,33 +315,30 @@ class TestItStaysInsideTheStandard:
     behind it.
 
     SO THE BUDGET IS PER ITEM, which is the property that distinguishes
-    padding from work. Measured on the live render, 2026-11-06: markdown is
-    649 lines = 149 of non-item overhead + 30 item blocks at min 16, median
-    17.0, max 18 — reproducing B122's independently measured median of 17.
-    The spoken form is 720 lines = about 310 of overhead + 30 blocks at min
-    13, median 14, max 16. The budgets below carry roughly 35% headroom over
-    those maxima, so the check still goes red on genuine bloat and no longer
-    goes red on his queue.
+    padding from work.
+
+    ★ AND EVERY KIND OF ITEM HAS ITS OWN, 2026-12-24. Until then only a decision counted
+    as an item, so the limit rested on how many he owed: with 0 owed both tests failed
+    for want of an item, and 93 pieces of open work counted as padding. Now nobody has
+    to owe a decision, because 3 are planted, and what is always there has a budget of
+    75 lines instead of 220, and 60 instead of 440 in the copy he listens to, so
+    padding shows sooner. Measured that day, for 1 item of each kind: in the written
+    copy 17 lines for a decision, 4 or 5 for a piece of open work, 1.5 for an
+    explanation, 1.1 for a parked note and 1 for a commit, beside 56 that are always
+    there; in the spoken one 14, 7 to 11 (7.9 on average), 6.2, 1.1 and 1, beside 44.
+    Each budget carries about a third of headroom over that.
     """
 
-    #: 149 measured overhead, 18 measured worst item; ~35% headroom on each.
-    OVERHEAD_BUDGET = 220
-    PER_ITEM_BUDGET = 25
-
     def test_the_report_is_within_the_line_limit(self):
-        md = _run(expect=0).stdout
-        n = len(md.splitlines())
-        items = len(re.findall(r"(?m)^### ", md))
-        ceiling = self.OVERHEAD_BUDGET + self.PER_ITEM_BUDGET * items
+        g, given = _in_full(in_the_report())
+        md = g.render_md(**given)
+        assert len(re.findall(r"(?m)^### ", md)) == len(given["decs"]) >= 3
+        _within(md, given, 75, decisions=25, outstanding=5, explanations=3, parked=2,
+                commits=1)
+        n = len(_run(expect=0).stdout.splitlines())
         assert n >= 40, (
             f"{n} lines — under the 40-line floor, which catches a truncated "
             f"or empty report. The floor is NOT the disputed half.")
-        assert items > 0, "no item blocks found; the derivation would be vacuous"
-        assert n <= ceiling, (
-            f"{n} lines over a derived ceiling of {ceiling} "
-            f"({self.OVERHEAD_BUDGET} overhead + {self.PER_ITEM_BUDGET} x "
-            f"{items} items) = {n / items:.1f} lines per item against a "
-            f"measured median of 17. That is padding, not more work.")
 
     def test_the_decisions_section_is_the_bulk_of_it(self):
         """The hand-written report of 2026-10-12 was 6,659 words of which only
@@ -430,26 +476,8 @@ class TestTheTTSVersionIsSpeakable:
     """He reads by text-to-speech, so a report with markup in it is unreadable."""
 
     def _tts(self):
-        import importlib.util
-        spec = importlib.util.spec_from_file_location("g3", str(GEN))
-        g = importlib.util.module_from_spec(spec)
-        sys.modules["g3"] = g
-        spec.loader.exec_module(g)
-        items = g.task_items() + g.study_items()
-        decs, missing, orphan = g.decisions(items)
-        assert not missing and not orphan
-        outstanding = [i for i in items if i["key"] not in {d["key"] for d in decs}]
-        outstanding += [d for d in decs if d.get("no_ruling_needed")]
-        decs = [d for d in decs if not d.get("no_ruling_needed")]
-        # `explanations_owed()` returns (live, superseded) since 2026-10-12, when his
-        # question -- "Are these questions still relevant? If not you can discount those
-        # that are not." -- was answered by DERIVING the discount against
-        # `data/explanations_superseded.json` rather than by prose. Passing the tuple as
-        # the owed list raised `TypeError: list indices must be integers` in 5 tests:
-        # a return type changed without its callers, which is a FOLLOW miss.
-        live, superseded = g.explanations_owed()
-        return g.render_tts(decs, outstanding, g.work_done(g._session_start()),
-                            live, g.parked_items(), "x", superseded)
+        g, given = _in_full()
+        return g.render_tts(**given)
 
     def test_no_markdown_survives_into_the_spoken_form(self):
         t = self._tts()
@@ -543,27 +571,41 @@ class TestTheTTSVersionIsSpeakable:
             f"a prose mention still reads as a heading: {len(blocks)} blocks")
         assert len(self.TTS_DECISION_HEADING.findall(synthetic)) == 1
 
-    #: ~310 measured overhead, 16 measured worst block; see
-    #: TestItStaysInsideTheStandard for the full provenance of these numbers
-    #: and why the ceiling they replace was never his.
-    TTS_OVERHEAD_BUDGET = 440
-    TTS_PER_ITEM_BUDGET = 24
-
     def test_it_is_within_the_tts_line_limit(self):
-        t = self._tts()
-        n = len(t.splitlines())
-        items = t.count("What it is.")
-        ceiling = self.TTS_OVERHEAD_BUDGET + self.TTS_PER_ITEM_BUDGET * items
+        """He listens to this end to end, so padding costs him directly. Where the
+        figures come from is told in `TestItStaysInsideTheStandard`."""
+        g, given = _in_full(in_the_report())
+        t = g.render_tts(**given)
+        assert t.count("What it is.") == len(given["decs"]) >= 3
+        _within(t, given, 60, decisions=24, outstanding=10, explanations=8, parked=2,
+                commits=1)
+        n = len(self._tts().splitlines())
         assert n >= 60, (
             f"{n} lines — under the 60-line floor, which catches a truncated "
             f"spoken file. The floor is NOT the disputed half.")
-        assert items > 0, "no spoken item blocks found; the derivation is vacuous"
-        assert n <= ceiling, (
-            f"{n} spoken lines over a derived ceiling of {ceiling} "
-            f"({self.TTS_OVERHEAD_BUDGET} overhead + "
-            f"{self.TTS_PER_ITEM_BUDGET} x {items} items) = {n / items:.1f} "
-            f"lines per item against a measured median of 14. He listens to "
-            f"this end to end, so padding costs him directly.")
+
+
+class TestItSaysHowTheListIsMoving:
+    """The figure that was a test until 2026-12-23; `list_growth` says why it moved."""
+
+    def test_both_copies_carry_the_figure_of_its_own_program(self, monkeypatch, capsys):
+        g = _load(GEN)
+        b = _load(REPO / "scripts" / "task_list_burndown_2026-09-11.py")
+        spoken, render = [], g.render_tts
+        monkeypatch.setattr(
+            g, "render_tts", lambda *a, **k: spoken.append(render(*a, **k)) or spoken[-1])
+        assert g.main(["the report's program"]) == 0
+        line = b.in_words(b.branching(b.snapshots()))
+        assert line in capsys.readouterr().out, "the written copy"
+        assert line in spoken[0], "the copy he listens to"
+
+    def test_a_copy_without_the_history_says_so(self, monkeypatch):
+        g = _load(GEN)
+        b = _load(REPO / "scripts" / "task_list_burndown_2026-09-11.py")
+        monkeypatch.setattr(b, "snapshots", lambda **_k: sys.exit("this copy has no history"))
+        monkeypatch.setattr(g, "_load", lambda *_a: b)
+        assert g.list_growth() == ("How fast the task list is growing cannot be worked "
+                                   "out here: this copy has no history.")
 
 
 class TestItIsReproducibleRatherThanCommitted:
