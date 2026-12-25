@@ -27,7 +27,41 @@ session loss, compaction event, or fresh start with a new model instance.
 
 ---
 
-## SESSION STATE — 2026-12-25 08:30 GMT (READ THIS FIRST)
+## SESSION STATE — 2026-12-25 22:33 GMT (READ THIS FIRST)
+
+**B20, THE BOUNDED ORCHESTRATOR RUN, IS BUILT, AND ITS LAUNCH IS THE FOUNDER'S INSTRUCTION.** He chose its target, the immune memory (`bench/dm/_memory.py`), and ordered the launch on 2026-12-25 at 13:05 GMT. The commit that carries this block holds the work for it; the commit before it is `8e84af8e` on `sim/shakedown-2026-09-29`, and the check of this commit was the board. **WHETHER THE RUN HAS ALREADY BEEN STARTED is told by the folders: `ls -dt bench/logs/orchestrator_sim_*`. If 1 of them is newer than this block, do NOT start another.**
+
+The 3 documents to read next, in this order: `experimental_notes/advisories/ASSESSMENT_B20_Orchestrator_CDSFL_Advisory_2026-12-25.md` (what he asked for and how it is met), `experimental_notes/The_Target_Of_The_Orchestrator_Run_2026-12-24.md` (the target and what a run on it can show), and `experimental_notes/Panel_The_Orchestrator_Run_Joint_FULL_RECORD_2026-12-25.md` (what the 2 free reviewers found last).
+
+### HOW THE RUN WORKS, IN 5 SENTENCES
+
+6 stand-in reviewers read the target round after round, as in the earlier simulated runs, and a 7th model, the orchestrator, looks at the run after every round, at every alarm and at every end, and says GO ON or HOLD. All 7 work under the CDSFL system prompt and nothing else that a switch can remove. The supervisor `bench/tools/cy_actuator_2026-11-03.py` carries the word of the orchestrator out within fixed bounds. A run that failed, or that the orchestrator held, goes on only after a word of the human in the loop, a part that the assistant plays in this run. The orchestrator changes nothing itself: macOS refuses it every write outside its own folder.
+
+### WHAT IS LEFT, IN ORDER
+
+1. **The start, once:** `scripts/launch_the_orchestrator_run_v2_2026-11-24.sh`, after `python3 -B scripts/suite_record.py may-start` has said yes. It makes the folder `bench/logs/orchestrator_sim_<UTC time>`, and beside it a `.log`, a `.pid` and a `.watch.log`; while it runs, its files stand in a copy whose place is named in the `.copy` file.
+2. **While it runs, look every 60 seconds** (his `cy` instruction). Speak only to the orchestrator, never to a reviewer: `python3 bench/tools/orchestrator_sim.py bench/logs/<folder> --say "..."`; end it at its last checkpoint with `--stop "..."`; with neither, the same command prints the record of the orchestrator so far.
+3. **A technical fault:** `--stop`, repair it in the project (never in the copy), test it, the 13 slow files, 1 commit whose check is the board, and then the start script with the NAME OF THE SAME FOLDER, which carries the run on from its checkpoint. A board needs his words each time.
+4. **At a full and honest end:** a detailed analysis, by the yardstick that the target note fixed before the start, the discussion with him, a note with its spoken copy, the tickets of what the orchestrator asked and proposed, and the entries B20 (the bounded orchestrator run), B259 (that run had no mode of its own) and B260 (the protocol he named for the stand-in role) brought up to date.
+5. **Then the full merge of this branch to `main`.** He ordered it on 2026-12-25 at 22:22 GMT, for after a successful end of B20 and NOT BEFORE the full analysis.
+
+**If a model played by Fable declines the work** (he has met it 1 time, over a harmless question): the biological words are the likely reason. The remedy he gave is to explain that they are analogies only and that CDSFL is about the reliability and accountability of AI. To the orchestrator that goes with `--say`. A short refusal of a reviewer is thrown out as a failed answer and never counts as a quiet round; none of 3,737 recorded replies was a refusal.
+
+### WHAT WAITS FOR HIM
+
+Whether a run may stop for a person when half of its findings are mechanical faults (built and recommended: keep); whether the 3 public files with his working preferences may stay (entry B188, his preferences and the public files); whether 3 old tests may go (named in the closing note of 24 December); whether the verdicts of the 2 code-checking stages of the immune pipeline may count (ticket `pf:1fb4f491ea19`, the 2 code-checking stages that are never heard); whether real, paid reviewers should also get the whole pattern text (ticket `qs:64eb0fae15d4`, the pattern text of the paid models).
+
+### WHAT HE APPROVED LAST
+
+2026-12-25 at 22:22 GMT, his yes for the slow tests, the board and the start: *"y, run the slow tests and the board, the commit then start B20 to completion as originally instructed. Fix anything along the way in order to allow this to happen."* And on what follows: *"The goal post B20 is for a detailed analysis of this experiment and the orchestrator's performance, followed by a full merge of the simulated branch to main, upon successful completion of B20. (But not before a full analysis has been carried out.)"* Before that, at 13:05: *"y, go with the immune memory as B20's target. Launch it under full cy monitoring, which means monitor on a 60 second cadence and watch for any issues."* And at 16:02 GMT, on differences from the earlier runs: *"There simply has to be a sound reason for it and it must be explained to me why it might be necessary."*
+
+### THE LAST FULL-SUITE RECORD
+
+`resources/suite_record.json` is GREEN: 21,047 passed and 0 failed, 2026-12-25 at 08:29 GMT, recorded by `scripts/suite_record.py`. It speaks of the programs of commit `8e84af8e`. This commit changed programs, so the start is allowed by the board of this commit together with the 13 slow test files (`resources/lane_record.json`), not by that record.
+
+---
+
+## SESSION STATE — 2026-12-25 08:30 GMT [HISTORICAL — the block above supersedes it]
 
 **B20, THE BOUNDED ORCHESTRATOR RUN, NEEDS ONLY ITS TARGET.** The work of 9 to 25 December is commit `f562687e`, whose check was the board, and 1 more commit after it. The 1 full suite run he had approved is green: 21,047 passed, 0 failed, 62 skipped, all 1016 test files in 85 chunks, measured by `python3 scripts/chunked_suite_2026-11-30.py`. The suite's record speaks of the content of the files: a change to any program, test or hook ends it, and a change to a note, a ticket, a document or a record does not. `python3 -c "import sys; sys.path[:0]=['scripts','bench']; import suite_record as s; print(s.validity_refusal() or 'a start is allowed')"` says at any time whether a start is still allowed.
 

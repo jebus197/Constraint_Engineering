@@ -146,6 +146,30 @@ CLAUDE_CLI: Optional[str] = _find_claude_cli()
 _PYTHON_TOOLS_CACHE = PYTHON_TOOLS if PYTHON_TOOLS != sys.executable else None
 _CLAUDE_CLI_CACHE = CLAUDE_CLI
 
+_UNIVERSAL = Path(__file__).parent / "directives" / "universal"
+
+
+def _ask_claude(prompt: str, timeout: float, *options: str) -> "sp.CompletedProcess":
+    """1 question of a cell to the Claude program, under the full CDSFL text and no other.
+
+    HIS INSTRUCTION, 2026-12-25, verbatim: "our orchestrator in this experiment is to run
+    exclusively under the full CDSFL system prompt, and not anything else. (As should the
+    simulated subagents for this experiment.)" Until then the 4 callers started the program
+    bare, so it came up with the operator's own instruction files and hooks, which his ruling of
+    2026-08-31 keeps from every seat, and with whatever keys the run held.
+    """
+    from bench.experiment_11_orchestrator import seat_environment
+    system = "\n\n".join((_UNIVERSAL / name).read_text(encoding="utf-8")
+                         for name in ("cdsfl_core_formal.md", "cdsfl_operational.md"))
+    # Bug#4 fix: serialise claude CLI calls to prevent contention
+    with _CLAUDE_CLI_LOCK:
+        return sp.run(
+            [_get_claude_cli(), "-p", "--system-prompt", system, "--setting-sources", "",
+             "--no-session-persistence", *options],
+            input=prompt, capture_output=True, text=True, timeout=timeout,
+            env={**seat_environment(), "CLAUDE_CODE_DISABLE_ATTACHMENTS": "1",
+                 "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1"})
+
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Tool manifest (Tranche C)
@@ -837,18 +861,13 @@ def cytotoxic_t_cell(
     t0 = time.monotonic()
 
     try:
-        cmd = [
-            _get_claude_cli(), "-p", prompt,
-            "--allowedTools", "Read,Grep,Glob",
-            "--max-turns", "4",
-        ]
+        options = ["--tools", "Read,Grep,Glob", "--allowedTools", "Read,Grep,Glob",
+                   "--max-turns", "4"]
         # Enforce output schema if available
         if _CT_SCHEMA_PATH.exists():
-            cmd.extend(["--output-format", "json"])
+            options.extend(["--output-format", "json"])
 
-        # Bug#4 fix: serialise claude CLI calls to prevent contention
-        with _CLAUDE_CLI_LOCK:
-            result = sp.run(cmd, capture_output=True, text=True, timeout=timeout)
+        result = _ask_claude(prompt, timeout, *options)
         elapsed = time.monotonic() - t0
         output = result.stdout.strip()
 
@@ -4099,17 +4118,12 @@ def cytotoxic_t_cell_v2(
     t0 = time.monotonic()
 
     try:
-        cmd = [
-            _get_claude_cli(), "-p", prompt,
-            "--allowedTools", "Read,Grep,Glob",
-            "--max-turns", "6",
-        ]
+        options = ["--tools", "Read,Grep,Glob", "--allowedTools", "Read,Grep,Glob",
+                   "--max-turns", "6"]
         if _CT_SCHEMA_PATH.exists():
-            cmd.extend(["--output-format", "json"])
+            options.extend(["--output-format", "json"])
 
-        # Bug#4 fix: serialise claude CLI calls to prevent contention
-        with _CLAUDE_CLI_LOCK:
-            result = sp.run(cmd, capture_output=True, text=True, timeout=timeout)
+        result = _ask_claude(prompt, timeout, *options)
         elapsed = time.monotonic() - t0
         output = result.stdout.strip()
 
@@ -5275,6 +5289,8 @@ return values, incorrect state transitions, or logic errors.
 - UNCATEGORISED: the finding does not clearly fit any of the above."""
 
 _CLASSIFIER_MODEL = "haiku"  # Claude CLI model alias — Max plan
+_CLASSIFIER_OPTIONS = ("--model", _CLASSIFIER_MODEL, "--tools", "", "--output-format", "text",
+                       "--max-turns", "1")
 
 
 def typed_llm_classifier(
@@ -5332,17 +5348,7 @@ def typed_llm_classifier(
                 f"{_ACTIVE_CLASSIFIER_PROMPT}\n\n"
                 f"Finding description:\n{f.description[:500]}"
             )
-            cmd = [
-                _get_claude_cli(), "-p", prompt,
-                "--model", _CLASSIFIER_MODEL,
-                "--output-format", "text",
-                "--max-turns", "1",
-            ]
-
-            with _CLAUDE_CLI_LOCK:
-                result = sp.run(
-                    cmd, capture_output=True, text=True, timeout=45,
-                )
+            result = _ask_claude(prompt, 45, *_CLASSIFIER_OPTIONS)
             elapsed = time.monotonic() - t0
             response = result.stdout.strip()
 
@@ -5634,8 +5640,7 @@ def _active_llm_classify(
     Returns (claim_type, confidence) or (None, 0.0) on failure.
     Fail-open: caller keeps existing classification on None.
     """
-    cli = _get_claude_cli()
-    if not cli:
+    if not _get_claude_cli():
         return None, 0.0
 
     _CATEGORY_MAP = {
@@ -5651,16 +5656,8 @@ def _active_llm_classify(
         f"{_ACTIVE_CLASSIFIER_PROMPT}\n\n"
         f"Finding description:\n{finding.description[:500]}"
     )
-    cmd = [
-        cli, "-p", prompt,
-        "--model", _CLASSIFIER_MODEL,
-        "--output-format", "text",
-        "--max-turns", "1",
-    ]
-
     try:
-        with _CLAUDE_CLI_LOCK:
-            result = sp.run(cmd, capture_output=True, text=True, timeout=timeout)
+        result = _ask_claude(prompt, timeout, *_CLASSIFIER_OPTIONS)
         lines = [l.strip() for l in result.stdout.strip().split("\n") if l.strip()]
         if not lines:
             return None, 0.0

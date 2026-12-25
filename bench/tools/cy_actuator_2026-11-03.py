@@ -51,6 +51,12 @@ paused run may CONTINUE, which is a mechanical question about process state. The
 review itself -- whether the run's findings are right -- is the human's, and
 `--act` is opt-in precisely so the mechanism is reachable and testable without
 the acting being automatic.
+
+WITH `--orchestrator MODEL`, 2026-12-25, a model takes the place of that human for
+as long as it can. `conduct` starts the run, wakes the model of `orchestrator_sim.py`
+at every event (a round, an alert of the watch, a word of the human, the end) and
+carries out what it decides: the run goes on, is ended, or is carried on. The bounds
+above stay, and G6 is the one it adds.
 """
 from __future__ import annotations
 
@@ -58,8 +64,10 @@ import argparse
 import json
 import os
 import pathlib
+import re
 import subprocess
 import sys
+import threading
 import time
 
 #: THE CONTRACT AS DATA, NOT AS PROSE. The docstring above states it for a
@@ -91,6 +99,8 @@ GUARANTEES = {
     "G3": "bounded: at most max_resumes, so it cannot loop for ever",
     "G4": "any state it cannot classify HOLDS, and the record says what it saw",
     "G5": "the decision log is append-only JSONL beside the run",
+    "G6": ("under an orchestrator, a run that failed or was ended is carried on only after the "
+           "HIL has spoken, and one that paused at most max_resumes times without that"),
 }
 
 
@@ -349,6 +359,149 @@ def drive(launch: list[str], log_dir: pathlib.Path, cwd: pathlib.Path,
             "final": rows[-1]["decision"] if rows else "NONE"}
 
 
+#: The lines of the run's own watch that the orchestrator has to look at. ARMED, HEARTBEAT,
+#: PROGRESS and QUEUE are the watch saying that all is well.
+ALERTS = re.compile(r"^\[cy [\d:]+\] (?:TROUBLE|BACKLOG LINE|STALLED|QUIET BUT WORKING|"
+                    r"LOG TRUNCATED|WATCHDOG|MEMORY): .*$", re.M)
+
+#: What its 2 words do, in each state the run can be in.
+ALIVE = ("GO ON leaves the run alone; HOLD ends it at its last checkpoint, until you and the "
+         "HIL have settled the matter")
+UNSAVED = ("GO ON leaves the run alone; HOLD ends it, and as it has no checkpoint yet, the HIL "
+           "would have to start it anew")
+STANDS = ("GO ON carries the run on from its checkpoint; HOLD leaves it standing until the HIL "
+          "has answered you")
+NOT_YET = ("the run is carried on only after the HIL has answered you; until then neither has "
+           "an effect")
+FINISHED = ("GO ON accepts this end as full and honest, and what you write above these 4 lines "
+            "is the closing report; HOLD hands it to the HIL")
+
+
+def conduct(launch: list[str], log_dir: pathlib.Path, cwd: pathlib.Path, orch, model: str,
+            keep_off: tuple = (), max_resumes: int = 3, look_s: float = 60,
+            alerts_s: float = 600, quiet_s: float = 1500, hil_s: float = 6 * 3600,
+            settle_s: float = PULSE_STALE_SECONDS) -> int:
+    """Run the experiment with the orchestrator watching, and carry out what it decides.
+
+    `orch` is the module `orchestrator_sim`. It is woken at the start and the end of every leg, by
+    a new round, by a word of the HIL, by alerts of the watch (at most once in `alerts_s`) and
+    after `quiet_s` in which nothing happened. The run goes on while it thinks, and goes on when
+    it gives no readable answer. Returns the exit code of the run's last leg.
+    """
+    folder = pathlib.Path(log_dir).resolve()
+    home = orch.own(folder)
+    settings = json.loads(launch[launch.index("--settings") + 1]) if "--settings" in launch else {}
+    (home / "began_with.json").write_text(json.dumps({"settings": settings, "model": model}),
+                                          encoding="utf-8")
+
+    def seen() -> tuple:
+        """The rounds, the alerts and the words of the HIL. All 3 only ever grow."""
+        watch = folder / "cy_watchdog.log"
+        lines = watch.read_text(encoding="utf-8", errors="replace") if watch.exists() else ""
+        return (sorted(p.name for p in folder.glob("round_*.json")), ALERTS.findall(lines),
+                orch.rows(folder, "hil"))
+
+    def stops() -> int:
+        return sum(word["kind"] == "stop" for word in orch.rows(folder, "hil"))
+
+    told, stops_before = [len(x) for x in seen()], stops()
+
+    def turn(lead: str, meaning: str) -> dict:
+        now = seen()
+        rounds, alerts, words = (x[n:] for x, n in zip(now, told))
+        told[:] = [len(x) for x in now]
+        happened = [lead] if lead else []
+        if rounds:
+            happened.append(f"New: {', '.join(rounds)}.")
+        if words:
+            happened.append("The HIL has written to you: see the record.")
+        if alerts:
+            happened.append(f"The watch reports {len(alerts)} line(s)"
+                            + (", of which the last 40:" if len(alerts) > 40 else ":"))
+            happened += alerts[-40:]
+        row = orch.ask(folder, settings, model, "\n".join(happened) or
+                    f"Nothing for {quiet_s / 60:.0f} minutes: no round and no alert.",
+                    meaning, keep_off)
+        print(f"\n[orchestrator {time.strftime('%H:%M:%S')}] turn {row['turn']}, "
+              f"{row['seconds']} s, {row['commands_it_ran']} command(s): "
+              f"{row['decision'] or 'NO READABLE DECISION'}\n    why: {row['why']}\n"
+              f"    for the HIL: {row['for_the_hil']}"
+              + (f"\n    it failed: {row['failure']}" if row["failure"] else ""), flush=True)
+        return row
+
+    argv, resumes = list(launch), 0
+    while True:
+        child, words_then = subprocess.Popen(argv, cwd=str(cwd)), []
+        # What the HIL writes once the run has ended counts, also while a turn is still going on.
+        end = threading.Thread(target=_count_at_the_end, daemon=True,
+                               args=(child, lambda: len(seen()[2]), words_then))
+        end.start()
+        (home / "run.pid").write_text(f"{child.pid} {orch.started(child.pid)}", encoding="utf-8")
+        lead = ("The run has been carried on from its checkpoint." if "--resume" in argv else
+                "The run has begun.")
+        said, last, held = {}, 0.0, False
+        while not _ended_within(child, look_s):
+            if stops() > stops_before:
+                orch.end_run(child.pid)
+                continue
+            rounds, alerts, words = (x[n:] for x, n in zip(seen(), told))
+            quiet = time.monotonic() - last
+            if lead or rounds or words or quiet >= (alerts_s if alerts else quiet_s):
+                saved = (folder / "checkpoint.json").exists()
+                said, lead = turn(lead, ALIVE if saved else UNSAVED), ""
+                last = time.monotonic()
+                if said["decision"] == "HOLD" and child.poll() is None:
+                    held = True
+                    orch.end_run(child.pid)
+        (home / "run.pid").unlink()
+        end.join()
+        code = child.returncode
+        row = classify(code, settled_pulse(folder, settle_s))
+        if held:
+            row.update(decision="HOLD", reason=f"the orchestrator ended it: {said['why']}")
+        row.update(launch=argv, resume_index=resumes, acted=False)
+        record(folder, row)
+        may_go_on = row["decision"] == "RESUME" and resumes < max_resumes
+        heard = len(seen()[2]) > words_then[0]
+        if not held and stops() == stops_before:
+            said = turn(f"The run has ended with exit code {code}: {row['reason']}.",
+                        FINISHED if code == 0 else STANDS if may_go_on or heard else NOT_YET)
+        while True:
+            if stops() > stops_before:
+                return code
+            if said["decision"] == "GO ON" and (code == 0 or may_go_on or heard):
+                break
+            until = time.monotonic() + hil_s
+            while len(seen()[2]) == told[2]:
+                if time.monotonic() >= until:
+                    return code
+                time.sleep(look_s)
+            heard = True
+            if stops() == stops_before:
+                said = turn("", FINISHED if code == 0 else STANDS)
+        if code == 0:
+            return code
+        resumes = 0 if heard else resumes + 1
+        argv = list(launch) + (["--resume"] if "--resume" not in launch else [])
+        record(folder, {**row, "decision": "RESUME", "acted": True, "launch": argv,
+                        "resume_index": resumes, "orchestrator_turn": said["turn"],
+                        "hil_had_spoken": heard, "reason": f"the orchestrator: {said['why']}"})
+
+
+def _count_at_the_end(child, count, out: list) -> None:
+    child.wait()
+    out.append(float("inf"))    # should the count fail, no word counts as heard: the run stands
+    out[0] = count()            # until the HIL writes
+
+
+def _ended_within(child, seconds: float) -> bool:
+    try:
+        child.wait(seconds)
+        return True
+    except subprocess.TimeoutExpired:
+        return False
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(
         description=("Drive the resume of a run that paused itself for human "
@@ -368,6 +521,10 @@ def main() -> int:
     ap.add_argument("--contract", action="store_true",
                     help="print what this actuator assumes and guarantees, then "
                          "exit; the same dicts the guard iterates")
+    ap.add_argument("--orchestrator", metavar="MODEL",
+                    help="let this model watch the run and decide at every event")
+    ap.add_argument("--keep-off", action="append", default=[], metavar="FOLDER",
+                    help="with --orchestrator: a tree it may not write into, beside this one")
     ap.add_argument("launch", nargs=argparse.REMAINDER,
                     help="the launch command, verbatim (A4)")
     args = ap.parse_args()
@@ -404,6 +561,11 @@ def main() -> int:
         print("no launch command given; pass it after the options (A4)",
               file=sys.stderr)
         return 2
+
+    if args.orchestrator:
+        import orchestrator_sim
+        return conduct(launch, log_dir, pathlib.Path(args.cwd).expanduser(), orchestrator_sim,
+                       args.orchestrator, tuple(args.keep_off), args.max_resumes)
 
     res = drive(launch, log_dir, pathlib.Path(args.cwd).expanduser(),
                 max_resumes=args.max_resumes, act=args.act,

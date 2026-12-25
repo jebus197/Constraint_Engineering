@@ -833,10 +833,10 @@
       ],
       [
         "bench/tools/run_simulated_experiment_sandboxed.sh",
-        "supervisor may act",
-        "cy_actuator_2026-11-03.py --log-dir \"$FOLDER\"",
-        "cy_actuator_2026-11-03.py --act --log-dir \"$FOLDER\"",
-        "test_a_paused_run_is_recorded"
+        "the supervisor acts by itself, without the orchestrator",
+        "--orchestrator fable ",
+        "--act ",
+        "test_the_orchestrator_carries_a_paused_run_on_in_the_same_copy"
       ],
       [
         "scripts/launch_the_orchestrator_run_v2_2026-11-24.sh",
@@ -970,6 +970,34 @@
         "\"max_rounds\", \"models\", \"hil_interaction\")",
         "\"max_rounds\", \"models\")",
         "leaves_nothing[nothing to tell"
+      ],
+      [
+        "bench/tools/run_simulated_experiment_sandboxed.sh",
+        "a run carried on stands somewhere else",
+        "  SANDBOX=\"$PLACE\"\n",
+        "  SANDBOX=\"$(mktemp -d \"$PLACE.XXXX\")\"\n",
+        "test_a_paused_run_is_recorded_and_carries_on_in_a_new_copy"
+      ],
+      [
+        "bench/tools/run_simulated_experiment_sandboxed.sh",
+        "the copy of the leg before is lost",
+        "mv \"$PLACE\" \"$SANDBOX.earlier\"",
+        "rm -rf \"$PLACE\"",
+        "test_a_paused_run_is_recorded_and_carries_on_in_a_new_copy"
+      ],
+      [
+        "bench/tools/run_simulated_experiment_sandboxed.sh",
+        "a leg cut off while its copy was made blocks the run for good",
+        "git worktree add --force ",
+        "git worktree add ",
+        "test_a_run_cut_off_while_its_copy_is_made_can_be_started_again"
+      ],
+      [
+        "bench/tools/run_simulated_experiment_sandboxed.sh",
+        "nobody writes down which commit a leg ran on",
+        "    >> \"$RUN/$FOLDER/legs.jsonl\"\n",
+        "    > /dev/null\n",
+        "test_every_start_says_which_commit_it_ran_on"
       ]
     ]
   },
@@ -3967,6 +3995,749 @@
         "    if current <= thr:\n",
         "    if current < 1:\n",
         "test_it_is_silent_when_the_save_rhythm_is_normal"
+      ]
+    ]
+  },
+  "the orchestrator's word is carried out within its bounds": {
+    "tests": [
+      "bench/tests/test_the_actuator_holds_its_contract_2026-11-03.py",
+      "-k",
+      "TestG6"
+    ],
+    "cases": [
+      [
+        "bench/tools/cy_actuator_2026-11-03.py",
+        "it is told the same event again and again",
+        "        told[:] = [len(x) for x in now]\n",
+        "",
+        "test_every_event_wakes_it"
+      ],
+      [
+        "bench/tools/cy_actuator_2026-11-03.py",
+        "a healthy watch wakes it too",
+        "return (sorted(p.name for p in folder.glob(\"round_*.json\")), ALERTS.findall(lines),",
+        "return (sorted(p.name for p in folder.glob(\"round_*.json\")), lines.splitlines(),",
+        "test_every_event_wakes_it"
+      ],
+      [
+        "bench/tools/cy_actuator_2026-11-03.py",
+        "every alert wakes it at once",
+        "quiet >= (alerts_s if alerts else quiet_s)",
+        "alerts or quiet >= quiet_s",
+        "alerts_only_so_often"
+      ],
+      [
+        "bench/tools/cy_actuator_2026-11-03.py",
+        "a long silence wakes nobody",
+        "quiet >= (alerts_s if alerts else quiet_s)",
+        "(alerts and quiet >= alerts_s)",
+        "a_long_silence_wake_it"
+      ],
+      [
+        "bench/tools/cy_actuator_2026-11-03.py",
+        "a word of the human wakes nobody",
+        "            if lead or rounds or words or quiet",
+        "            if lead or rounds or quiet",
+        "test_the_human_and_a_long_silence_wake_it"
+      ],
+      [
+        "bench/tools/cy_actuator_2026-11-03.py",
+        "a pause is carried on without end",
+        "row[\"decision\"] == \"RESUME\" and resumes < max_resumes",
+        "row[\"decision\"] == \"RESUME\"",
+        "only_so_often"
+      ],
+      [
+        "bench/tools/cy_actuator_2026-11-03.py",
+        "the count never starts again after the human has spoken",
+        "        resumes = 0 if heard else resumes + 1\n",
+        "        resumes += 1\n",
+        "test_a_word_of_the_human_opens_the_bound_again"
+      ],
+      [
+        "bench/tools/cy_actuator_2026-11-03.py",
+        "a failed run is carried on without the human",
+        "and (code == 0 or may_go_on or heard):",
+        ":",
+        "test_only_the_human_opens_a_run"
+      ],
+      [
+        "bench/tools/cy_actuator_2026-11-03.py",
+        "HOLD is written down and the run goes on",
+        "                    held = True\n                    orch.end_run(child.pid)\n",
+        "                    held = True\n",
+        "test_HOLD_ends_the_run"
+      ],
+      [
+        "bench/tools/cy_actuator_2026-11-03.py",
+        "the human's stop is not looked for",
+        "            if stops() > stops_before:\n                orch.end_run(child.pid)\n                continue\n",
+        "",
+        "test_the_human_can_end_a_leg"
+      ],
+      [
+        "bench/tools/cy_actuator_2026-11-03.py",
+        "after the human's stop it still decides",
+        "            if stops() > stops_before:\n                return code\n",
+        "",
+        "test_the_human_can_end_a_leg"
+      ],
+      [
+        "bench/tools/cy_actuator_2026-11-03.py",
+        "an unreadable answer counts as GO ON",
+        "            if said[\"decision\"] == \"GO ON\" and",
+        "            if said[\"decision\"] != \"HOLD\" and",
+        "test_an_answer_that_cannot_be_read"
+      ],
+      [
+        "bench/tools/cy_actuator_2026-11-03.py",
+        "an unreadable answer ends the run",
+        "                if said[\"decision\"] == \"HOLD\" and child.poll() is None:",
+        "                if said[\"decision\"] != \"GO ON\" and child.poll() is None:",
+        "test_an_answer_that_cannot_be_read"
+      ],
+      [
+        "bench/tools/cy_actuator_2026-11-03.py",
+        "a word of the human after the end does not count",
+        "        heard = len(seen()[2]) > words_then[0]\n",
+        "        heard = False\n",
+        "test_a_word_written_as_soon_as_the_run_failed_opens_it[while the watch"
+      ],
+      [
+        "bench/tools/cy_actuator_2026-11-03.py",
+        "a word written while it still thinks does not count",
+        "        end.join()\n        code = child.returncode\n",
+        "        end.join()\n        code, words_then[0] = child.returncode, len(seen()[2])\n",
+        "test_a_word_written_as_soon_as_the_run_failed_opens_it[while the orchestrator"
+      ],
+      [
+        "bench/tools/cy_actuator_2026-11-03.py",
+        "a word from before the end opens a run that failed",
+        "        heard = len(seen()[2]) > words_then[0]\n",
+        "        heard = len(seen()[2]) > 0\n",
+        "test_a_word_written_as_soon_as_the_run_failed_opens_it[before"
+      ],
+      [
+        "bench/tools/cy_actuator_2026-11-03.py",
+        "nobody says that HOLD would lose the whole run",
+        "ALIVE if saved else UNSAVED",
+        "ALIVE",
+        "test_it_is_told_what_HOLD_costs_before_the_first_checkpoint"
+      ],
+      [
+        "bench/tools/cy_actuator_2026-11-03.py",
+        "a program ended for its memory wakes nobody",
+        "LOG TRUNCATED|WATCHDOG|MEMORY)",
+        "LOG TRUNCATED|WATCHDOG)",
+        "test_a_program_the_watch_ended_for_its_memory_wakes_it"
+      ],
+      [
+        "bench/tools/cy_actuator_2026-11-03.py",
+        "a count that fails at the end of a leg ends the supervising program",
+        "    out.append(float(\"inf\"))    # should the count fail, no word counts as heard: the run stands\n    out[0] = count()            # until the HIL writes\n",
+        "    out.append(count())\n",
+        "test_a_count_that_fails_at_the_end_does_not_end_this_program"
+      ]
+    ]
+  },
+  "a turn of the orchestrator": {
+    "tests": [
+      "bench/tests/test_the_actuator_holds_its_contract_2026-11-03.py",
+      "-k",
+      "TestATurnOfTheOrchestrator or TestTheHumanSpeaks"
+    ],
+    "cases": [
+      [
+        "bench/tools/orchestrator_sim.py",
+        "it is not told what it decided before",
+        "THE RECORD SO FAR\\n{the_record(folder)}",
+        "THE RECORD SO FAR\\nnothing yet",
+        "test_it_looks_decides_and_remembers"
+      ],
+      [
+        "bench/tools/orchestrator_sim.py",
+        "it is not told what the human said",
+        "    out += [(r[\"at\"], f\"[{r['at']}] THE HIL, {r['kind']}: {r['text']}\") for r in rows(folder, \"hil\")]\n",
+        "",
+        "test_it_looks_decides_and_remembers"
+      ],
+      [
+        "bench/tools/orchestrator_sim.py",
+        "it works under another text than its seat",
+        "seat_command(model, system, \"--effort\"",
+        "seat_command(model, system[:5000], \"--effort\"",
+        "test_it_looks_decides_and_remembers"
+      ],
+      [
+        "bench/tools/orchestrator_sim.py",
+        "what it kept is lost",
+        "            shutil.copytree(work / \"keep\", kept, symlinks=True)\n",
+        "            pass\n",
+        "test_it_looks_decides_and_remembers"
+      ],
+      [
+        "bench/tools/orchestrator_sim.py",
+        "its work folder is left behind",
+        "    shutil.rmtree(work, ignore_errors=True)\n",
+        "",
+        "test_it_looks_decides_and_remembers"
+      ],
+      [
+        "bench/tools/orchestrator_sim.py",
+        "it may write into the original",
+        "tuple(filter(None, (*keep_off, R._staged_root())))",
+        "(R._staged_root(),)",
+        "test_it_can_write_neither"
+      ],
+      [
+        "bench/panel_sandbox.py",
+        "only the 1st tree is protected",
+        "for tree in (repo, *also)),",
+        "for tree in (repo,)),",
+        "test_it_can_write_neither"
+      ],
+      [
+        "bench/tools/orchestrator_sim.py",
+        "it is asked once and never again",
+        "        if late or not failure:\n            break\n",
+        "        break\n",
+        "test_it_is_asked_again"
+      ],
+      [
+        "bench/tools/orchestrator_sim.py",
+        "an exit code that says failure is not read",
+        "        if not late and (p.returncode != 0 or not said):",
+        "        if not late and not said:",
+        "test_it_is_asked_again"
+      ],
+      [
+        "bench/tools/orchestrator_sim.py",
+        "what it had started runs on after its time is up",
+        "            end_run(p.pid)                              # with whatever it was still running\n",
+        "            p.kill()\n",
+        "test_it_is_asked_again"
+      ],
+      [
+        "bench/tools/orchestrator_sim.py",
+        "a fault in it ends the run",
+        "        row[\"failure\"] = f\"{type(exc).__name__}: {exc}\"\n",
+        "        raise\n",
+        "test_a_fault_in_it_never_costs_the_run"
+      ],
+      [
+        "bench/tools/orchestrator_sim.py",
+        "a longer word counts as a decision",
+        "(GO ON|HOLD)\\b",
+        "(GO ON|HOLD)",
+        "test_only_a_plain_word_is_a_decision"
+      ],
+      [
+        "bench/tools/orchestrator_sim.py",
+        "a decision in bold is not read",
+        "r\"[*_`\\\"' ]*(GO ON",
+        "r\"(GO ON",
+        "test_only_a_plain_word_is_a_decision"
+      ],
+      [
+        "bench/tools/orchestrator_sim.py",
+        "the human's words stay beside the run",
+        "    return there if there.is_dir() else folder\n",
+        "    return folder\n",
+        "test_as_a_program_it_reaches_the_folder_in_the_copy"
+      ],
+      [
+        "bench/tools/orchestrator_sim.py",
+        "a number used again ends another program",
+        "        if pid and started(int(pid)) == when:",
+        "        if pid:",
+        "test_it_ends_the_run_it_belongs_to_and_no_other"
+      ],
+      [
+        "bench/tools/orchestrator_sim.py",
+        "the watch is ended with the run",
+        "        if \"cy_watchdog_\" not in \"\".join(command):",
+        "        if True:",
+        "test_the_watch_of_a_run_outlives_it"
+      ],
+      [
+        "bench/tools/orchestrator_sim.py",
+        "only the run itself is ended",
+        "        family += [p for p, q in parent.items() if q == member]",
+        "        pass",
+        "test_the_watch_of_a_run_outlives_it"
+      ],
+      [
+        "bench/tools/orchestrator_sim.py",
+        "the copy under review stays open to it",
+        "tuple(filter(None, (*keep_off, R._staged_root())))",
+        "tuple(keep_off)",
+        "test_it_can_write_neither"
+      ],
+      [
+        "bench/tools/orchestrator_sim.py",
+        "a link it kept cannot be kept again",
+        "            shutil.rmtree(kept)         # a link cannot be written over itself\n",
+        "",
+        "test_what_it_keeps_never_costs_it_a_decision"
+      ],
+      [
+        "bench/tools/orchestrator_sim.py",
+        "a fault while its things are kept costs the decision",
+        "    except OSError as exc:              # a shutil.Error is one\n",
+        "    except KeyError as exc:\n",
+        "test_what_it_keeps_never_costs_it_a_decision"
+      ],
+      [
+        "bench/tools/orchestrator_sim.py",
+        "it reads what the experiment hopes to see",
+        "if k != \"purpose_of_the_experiment\"}",
+        "if k}",
+        "test_it_is_not_told_what_is_looked_for"
+      ],
+      [
+        "bench/tools/orchestrator_sim.py",
+        "a row that is half written stops everything",
+        ".split(\"\\n\")[:-1]] if f.exists()",
+        ".splitlines()] if f.exists()",
+        "test_a_row_that_is_still_being_written"
+      ],
+      [
+        "bench/tools/orchestrator_sim.py",
+        "a folder it left read-only stops it from keeping anything",
+        "                    os.chmod(p, 0o700)\n",
+        "                    pass\n",
+        "test_a_folder_it_left_read_only_does_not_stop_it_from_keeping"
+      ],
+      [
+        "bench/tools/orchestrator_sim.py",
+        "a folder outside its own is changed through a link",
+        "                if not os.path.islink(p := os.path.join(folder, name)):\n",
+        "                if p := os.path.join(folder, name):\n",
+        "test_what_it_keeps_never_costs_it_a_decision"
+      ],
+      [
+        "bench/tools/orchestrator_sim.py",
+        "the lines for the HIL read like a task of its own",
+        "  The settings of this run. `hil_interaction` is what a pause tells the HIL, and no task of\n  yours: {settings}\n",
+        "  The settings of this run: {settings}\n",
+        "test_it_is_not_told_what_is_looked_for"
+      ]
+    ]
+  },
+  "every stand-in works under CDSFL alone": {
+    "tests": [
+      "bench/tests/test_a_simulated_run_can_be_resumed_2026-11-08.py::TestEveryModelWorksUnderCDSFLAlone"
+    ],
+    "cases": [
+      [
+        "bench/cdsfl_registry/composer.py",
+        "the layer of Meta comes back",
+        "    \"cdsfl\": (_PRESET_CDSFL, \"HARD\",",
+        "    \"cdsfl\": (_PRESET_FOUR_LAYER, \"HARD\",",
+        "test_the_full_text_is_the_system_prompt_of_every_call"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "the question names Meta's protocol again",
+        "            f\"through concrete evidence. \"\n",
+        "            f\"through concrete evidence (Meta Structured Reasoning Protocol). \"\n",
+        "test_the_full_text_is_the_system_prompt_of_every_call"
+      ],
+      [
+        "bench/tools/orchestrator_sim.py",
+        "the orchestrator gets the text of another pattern",
+        "settings.get(\"pattern\", \"cdsfl\"),",
+        "\"four_layer\",",
+        "test_the_orchestrator_is_given_the_text_of_its_seat"
+      ],
+      [
+        "bench/tools/sim_dispatch_shim.py",
+        "the text of every reviewer is cut again",
+        "max_directive_chars=10**6",
+        "max_directive_chars=8000",
+        "test_the_full_text_is_the_system_prompt_of_every_call"
+      ],
+      [
+        "bench/tools/sim_dispatch_shim.py",
+        "a stand-in's text is reworded for the real model of that name",
+        "    composer.PHENOTYPE_TRANSFORMS = dict.fromkeys(\n        composer.PHENOTYPE_TRANSFORMS, composer.PhenotypeTransform(max_directive_chars=10**6))\n",
+        "    import dataclasses\n    composer.PHENOTYPE_TRANSFORMS = {\n        name: dataclasses.replace(form, max_directive_chars=10**6)\n        for name, form in composer.PHENOTYPE_TRANSFORMS.items()}\n",
+        "test_every_stand_in_is_given_the_same_text_word_for_word"
+      ]
+    ]
+  },
+  "the start route wakes the orchestrator": {
+    "tests": [
+      "bench/tests/test_a_simulated_run_can_be_resumed_2026-11-08.py::TestARunStartsOnlyInAThrowawayCopy::test_the_orchestrator_carries_a_paused_run_on_in_the_same_copy"
+    ],
+    "cases": [
+      [
+        "bench/tools/run_simulated_experiment_sandboxed.sh",
+        "the run is started without an orchestrator",
+        "      --orchestrator fable --keep-off \"$REPO\" \\\n",
+        "",
+        "test_the_orchestrator_carries_a_paused_run_on"
+      ],
+      [
+        "bench/tools/run_simulated_experiment_sandboxed.sh",
+        "the orchestrator may write into the original",
+        "      --orchestrator fable --keep-off \"$REPO\" \\\n",
+        "      --orchestrator fable \\\n",
+        "test_the_orchestrator_carries_a_paused_run_on"
+      ]
+    ]
+  },
+  "the questions of the immune stages and the short calls go out under CDSFL": {
+    "tests": [
+      "bench/tests/test_a_simulated_run_can_be_resumed_2026-11-08.py",
+      "-k",
+      "immune_stages or short_text"
+    ],
+    "cases": [
+      [
+        "bench/tools/sim_dispatch_shim.py",
+        "a short call goes out under its own line alone",
+        "        system, question = under_cdsfl(cdsfl_text, prompt)\n",
+        "        system, question = cdsfl_text or \"\", prompt\n",
+        "test_a_call_with_a_short_text_of_its_own_gets_it_too"
+      ],
+      [
+        "bench/tools/sim_dispatch_shim.py",
+        "the operational half is left out of a short call",
+        "    return f\"{core}\\n\\n{operational}\", f\"{system}\\n\\n{question}\" if system else question\n",
+        "    return core, f\"{system}\\n\\n{question}\" if system else question\n",
+        "test_a_call_with_a_short_text_of_its_own_gets_it_too"
+      ],
+      [
+        "bench/immune_agents.py",
+        "an immune stage asks under the Claude program's own text",
+        "\"-p\", \"--system-prompt\", system, \"--setting-sources\"",
+        "\"-p\", \"--setting-sources\"",
+        "test_the_questions_of_the_immune_stages_go_out_under_it_too"
+      ],
+      [
+        "bench/immune_agents.py",
+        "an immune stage brings up the operator's instruction files",
+        "system, \"--setting-sources\", \"\",\n",
+        "system,\n",
+        "test_the_questions_of_the_immune_stages_go_out_under_it_too"
+      ],
+      [
+        "bench/immune_agents.py",
+        "an immune stage brings up the operator's memory",
+        ",\n                 \"CLAUDE_CODE_DISABLE_AUTO_MEMORY\": \"1\"})",
+        "})",
+        "test_the_questions_of_the_immune_stages_go_out_under_it_too"
+      ],
+      [
+        "bench/immune_agents.py",
+        "an immune stage is given the keys of the run",
+        "env={**seat_environment(), ",
+        "env={**os.environ, ",
+        "test_the_questions_of_the_immune_stages_go_out_under_it_too"
+      ],
+      [
+        "bench/immune_agents.py",
+        "the immune stages get the core text alone",
+        "for name in (\"cdsfl_core_formal.md\", \"cdsfl_operational.md\"))",
+        "for name in (\"cdsfl_core_formal.md\",))",
+        "test_the_questions_of_the_immune_stages_go_out_under_it_too"
+      ],
+      [
+        "bench/immune_agents.py",
+        "the question of an immune stage is not handed over",
+        "input=prompt, capture_output=True",
+        "input=\"\", capture_output=True",
+        "test_the_questions_of_the_immune_stages_go_out_under_it_too"
+      ],
+      [
+        "bench/immune_agents.py",
+        "1 immune stage starts the program past the helper",
+        "result = _ask_claude(prompt, timeout, *_CLASSIFIER_OPTIONS)",
+        "result = sp.run([_get_claude_cli(), \"-p\", *_CLASSIFIER_OPTIONS], input=prompt,\n                        capture_output=True, text=True, timeout=timeout)",
+        "test_the_questions_of_the_immune_stages_go_out_under_it_too"
+      ],
+      [
+        "bench/immune_agents.py",
+        "the classifier may use tools",
+        "\"--tools\", \"\", \"--output-format\", \"text\",",
+        "\"--output-format\", \"text\",",
+        "test_the_questions_of_the_immune_stages_go_out_under_it_too"
+      ],
+      [
+        "bench/tools/sim_dispatch_shim.py",
+        "a stand-in brings up the operator's memory",
+        ", \"CLAUDE_CODE_DISABLE_AUTO_MEMORY\": \"1\"}",
+        "}",
+        "test_the_questions_of_the_immune_stages_go_out_under_it_too"
+      ]
+    ]
+  },
+  "a stand-in leaves what is under review alone": {
+    "tests": [
+      "bench/tests/test_a_simulated_run_can_be_resumed_2026-11-08.py",
+      "-k",
+      "LeavesWhatIsUnderReviewAlone or test_it_runs_in_the_copy"
+    ],
+    "cases": [
+      [
+        "bench/tools/sim_dispatch_shim.py",
+        "it works in the run's own tree again",
+        "timeout=budget, cwd=here,\n",
+        "timeout=budget, cwd=str(REPO),\n",
+        "test_it_changes_nothing_and_reads_no_answer"
+      ],
+      [
+        "bench/tools/sim_dispatch_shim.py",
+        "it can rewrite the folder it works in",
+        "(here, R._staged_root(), original))),\n",
+        "(R._staged_root(), original))),\n",
+        "test_it_changes_nothing_and_reads_no_answer"
+      ],
+      [
+        "bench/tools/sim_dispatch_shim.py",
+        "it can rewrite the copy under review",
+        "(here, R._staged_root(), original))),\n",
+        "(here, original))),\n",
+        "test_it_changes_nothing_and_reads_no_answer"
+      ],
+      [
+        "bench/tools/sim_dispatch_shim.py",
+        "it can rewrite the original project",
+        "(here, R._staged_root(), original))),\n",
+        "(here, R._staged_root()))),\n",
+        "test_it_changes_nothing_and_reads_no_answer"
+      ],
+      [
+        "bench/tools/sim_dispatch_shim.py",
+        "it can read what the others answered",
+        "(f\"{REPO}/bench/logs\", f\"{here}/bench/logs\", original))))\n",
+        "(f\"{here}/bench/logs\", original))))\n",
+        "test_it_changes_nothing_and_reads_no_answer"
+      ],
+      [
+        "bench/tools/sim_dispatch_shim.py",
+        "it can read the notes on earlier runs",
+        "(f\"{REPO}/bench/logs\", f\"{here}/bench/logs\", original))))\n",
+        "(f\"{REPO}/bench/logs\", f\"{here}/bench/logs\"))))\n",
+        "test_it_changes_nothing_and_reads_no_answer"
+      ],
+      [
+        "bench/tools/sim_dispatch_shim.py",
+        "its test names a folder that is gone when the test is run",
+        "lambda _: str(REPO), (r.stdout",
+        "lambda found: found[0], (r.stdout",
+        "test_it_changes_nothing_and_reads_no_answer"
+      ],
+      [
+        "bench/tools/sim_dispatch_shim.py",
+        "1 of the 2 spellings of its folder is turned round wrongly",
+        "f\"(?:/private)?{re.escape(",
+        "f\"{re.escape(",
+        "test_it_changes_nothing_and_reads_no_answer"
+      ],
+      [
+        "bench/tools/sim_dispatch_shim.py",
+        "it logs into the folder of the run",
+        ", \"CDSFL_SHADOW_LOG_DIR\": own}",
+        "}",
+        "test_it_changes_nothing_and_reads_no_answer"
+      ],
+      [
+        "bench/tools/sim_dispatch_shim.py",
+        "the report does not say what held it back",
+        "len(text), budget, None, protection)",
+        "len(text), budget, None)",
+        "test_it_changes_nothing_and_reads_no_answer"
+      ],
+      [
+        "bench/panel_sandbox.py",
+        "a closed folder cannot even be passed by",
+        "(deny file-read-data ",
+        "(deny file-read* ",
+        "test_it_changes_nothing_and_reads_no_answer"
+      ],
+      [
+        "bench/panel_sandbox.py",
+        "nothing is closed to reading",
+        "for tree in unseen)]",
+        "for tree in ())]",
+        "test_it_changes_nothing_and_reads_no_answer"
+      ],
+      [
+        "bench/tools/run_simulated_experiment_sandboxed.sh",
+        "nobody says where the copy was made from",
+        "export CDSFL_ORIGINAL_ROOT=\"$REPO\"\n",
+        "",
+        "test_it_runs_in_the_copy_and_the_result_comes_back"
+      ]
+    ]
+  },
+  "every reviewer's test reaches its own finding": {
+    "tests": [
+      "bench/tests/test_falsifier_described_block_2026-09-09.py"
+    ],
+    "cases": [
+      [
+        "bench/runner_core.py",
+        "a label with a description is not known",
+        "_TEST_LABEL_RE = re.compile(r\"(?m)^[^a-z\\n]*FALSIFIER\\b(.*)$\")",
+        "_TEST_LABEL_RE = re.compile(r\"(?m)^[^a-z\\n]*FALSIFIER:[ \\t]*()$\")",
+        "test_a_described_label_does_not_push_the_tests_along"
+      ],
+      [
+        "bench/runner_core.py",
+        "a reply whose label has no colon is skipped",
+        "if not findings or \"FALSIFIER\" not in response.upper():",
+        "if not findings or \"FALSIFIER:\" not in response.upper():",
+        "test_every_way_of_writing_the_label_is_read"
+      ],
+      [
+        "bench/runner_core.py",
+        "the label stays inside the test",
+        "    response = _label_before_its_fence(response)\n",
+        "",
+        "test_a_label_inside_its_fence_is_not_part_of_the_test"
+      ],
+      [
+        "bench/runner_core.py",
+        "the address after the label is ignored",
+        "named = _LABEL_NAMES_RE.match(label.group(1))",
+        "named = None",
+        "test_a_test_that_names_a_registry_entry_goes_to_no_new_finding"
+      ],
+      [
+        "bench/runner_core.py",
+        "any id in the description is an address",
+        "named = _LABEL_NAMES_RE.match(label.group(1))",
+        "named = _LABEL_NAMES_RE.search(label.group(1))",
+        "test_an_id_further_on_in_the_label_is_no_address"
+      ],
+      [
+        "bench/runner_core.py",
+        "a heading opens no section",
+        "|#{1,6}[^\\n]*?\\b)(\"",
+        ")(\"",
+        "test_the_test_of_a_registry_entry_below_a_heading_is_not_the_findings_above"
+      ],
+      [
+        "bench/runner_core.py",
+        "a field envelope opens no section",
+        "r\"(?m)^<<<CDSFL_FIELD[^\\n]*?\\bid=[\\\"']?([\\w.-]+)\"\n    r\"|^[^\\n]{0,24}?\\bFINDING_ID",
+        "r\"(?m)^[^\\n]{0,24}?\\bFINDING_ID",
+        "test_a_finding_written_in_field_envelopes_gets_its_test"
+      ],
+      [
+        "bench/runner_core.py",
+        "an id with an addition is another finding",
+        "if re.match(re.escape(i) + r\"(?![A-Z0-9])\", token)), token)",
+        "if token == i), token)",
+        "test_a_finding_written_in_field_envelopes_gets_its_test"
+      ],
+      [
+        "bench/runner_core.py",
+        "an excerpt that can report nothing is handed over",
+        "if label is None or not (\"assert\" in code.lower() or \"FALSIFIED\" in code):",
+        "if label is None:",
+        "test_printed_output_and_excerpts_are_no_tests"
+      ],
+      [
+        "bench/runner_core.py",
+        "plain text is handed over as a test",
+        "if tag not in _PYTHON_TAGS and (tag or not _is_python(code)):",
+        "if tag not in _PYTHON_TAGS and tag:",
+        "test_printed_output_and_excerpts_are_no_tests"
+      ],
+      [
+        "bench/runner_core.py",
+        "a test with an owner also goes to another finding",
+        "code = own.get(me) or (\"\" if older in owned else older)",
+        "code = own.get(me) or older",
+        "test_a_finding_without_a_test_stays_without_one"
+      ],
+      [
+        "bench/runner_core.py",
+        "the older steps no longer help",
+        "code = own.get(me) or (\"\" if older in owned else older)",
+        "code = own.get(me, \"\")",
+        "test_a_block_without_a_place_still_goes_by_its_position"
+      ],
+      [
+        "bench/runner_core.py",
+        "of several tests the first one wins",
+        "placed, key=lambda p: (not _is_python(p[1]), not p[2])):",
+        "placed, key=lambda p: 0):",
+        "test_of_2_tests_the_1_below_the_bare_label_goes_first"
+      ],
+      [
+        "bench/runner_core.py",
+        "1 stray fence turns the rest inside out",
+        "r\"(?m)^[ \\t]*```([^\\n`]*)\\n((?:(?![ \\t]*```).*\\n)*)[ \\t]*```[ \\t]*$\")",
+        "r\"(?ms)^[ \\t]*```([^\\n`]*)\\n(.*?)^[ \\t]*```[ \\t]*$\")",
+        "test_1_stray_fence_does_not_turn_the_rest_inside_out"
+      ],
+      [
+        "bench/runner_core.py",
+        "an id inside a block of code opens a section",
+        "return not any(a <= m.start() < b for a, b in spans)",
+        "return True",
+        "test_an_id_inside_a_block_of_code_opens_no_section"
+      ],
+      [
+        "bench/runner_core.py",
+        "a comment in a plain block counts as a heading",
+        "spans = every_fence if m.group(0).startswith(\"#\") else code_at",
+        "spans = code_at",
+        "test_an_id_inside_a_block_of_code_opens_no_section"
+      ],
+      [
+        "bench/runner_core.py",
+        "the finding loses its other marks",
+        "out.append(_replace_preserving_extras(f, falsifier_code=code)",
+        "out.append(__import__(\"dataclasses\").replace(f, falsifier_code=code)",
+        "test_the_findings_other_marks_survive"
+      ],
+      [
+        "bench/runner_core.py",
+        "a registry entry in bold opens no section",
+        "    r\"|^\\*\\*(C\\d{4})(?:\\b[^\\n*]{0,40}\\*\\*)?[ \\t]*[—–:]\")",
+        "    r\"\")",
+        "test_the_test_of_a_registry_entry_in_a_bold_paragraph"
+      ],
+      [
+        "bench/runner_core.py",
+        "a registry entry that is only mentioned opens a section",
+        "    r\"|^\\*\\*(C\\d{4})(?:\\b[^\\n*]{0,40}\\*\\*)?[ \\t]*[—–:]\")",
+        "    r\"|^[^\\n]*?(C\\d{4})\")",
+        "test_an_entry_that_is_only_mentioned_opens_no_section"
+      ],
+      [
+        "bench/runner_core.py",
+        "tests that stand together below the last finding go to it",
+        "            out[i] = (\"\", *out[i][1:])\n",
+        "            pass\n",
+        "test_tests_that_stand_together_below_the_last_finding_go_to_nobody"
+      ],
+      [
+        "bench/runner_core.py",
+        "2 tests of the last finding are withheld although no other lacks one",
+        " > 1 and set(ids) - {who for who, _, _ in out}:",
+        " > 1:",
+        "test_2_tests_below_the_only_finding_without_one_are_still_its_own"
+      ],
+      [
+        "bench/runner_core.py",
+        "a registry entry answered below them hides tests that stand together",
+        " if owner(next(filter(None, m.groups()))) in ids][-1:]",
+        "][-1:]",
+        "test_tests_that_stand_together_below_the_last_finding_go_to_nobody[FALSIFIER:-an entry below"
+      ],
+      [
+        "scripts/where_each_test_went_2026-12-25.py",
+        "the report switches the reader's log off for its callers",
+        "    counts, found, all_ = score()\n",
+        "    reader()._log = lambda *args, **kwargs: None\n    counts, found, all_ = score()\n",
+        "test_the_script_counts_a_known_case_rightly"
       ]
     ]
   }

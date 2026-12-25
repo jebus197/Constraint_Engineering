@@ -27,11 +27,16 @@ of what is actually held.
 """
 from __future__ import annotations
 
+import hashlib
 import importlib.util
 import json
 import os
 import pathlib
+import signal
+import subprocess
 import sys
+import threading
+import time
 
 import pytest
 
@@ -249,6 +254,436 @@ class TestG5TheLogIsAppendOnly:
         lines = (tmp_path / "actuator_decisions.jsonl").read_text().splitlines()
         assert len(lines) == 2
         assert json.loads(lines[0])["reason"] == "first"
+
+
+#: A run, played by a small real program: every start of it carries out the next list of steps.
+PLAY = """
+import json, os, pathlib, subprocess, sys, time
+here = pathlib.Path(sys.argv[1])
+calls = here / "calls.jsonl"
+n = len(calls.read_text().splitlines()) if calls.exists() else 0
+with calls.open("a") as fh:
+    fh.write(json.dumps(sys.argv[2:]) + "\\n")
+(here / "cy_pulse.json").write_text(json.dumps(
+    {"pid": os.getpid(), "written_at": time.time(), "ended": True, "verdict": "CLEAN"}))
+for what, value in json.loads((here / "legs.json").read_text())[n]:
+    if what == "round":
+        (here / f"round_{value:02d}.json").write_text("{}")
+    elif what == "watch":
+        with (here / "cy_watchdog.log").open("a") as fh:
+            fh.write(f"[cy 12:00:00] {value}\\n")
+    elif what == "checkpoint":
+        (here / "checkpoint.json").write_text("{}")
+    elif what == "starts":
+        p = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)", value])
+        (here / value).write_text(str(p.pid))
+    elif what == "turn":                          # until the orchestrator has taken that many turns
+        for _ in range(500):
+            if int((here / "turns").read_text() or 0) >= value:
+                break
+            time.sleep(0.02)
+    elif what == "sleep":
+        time.sleep(value)
+    elif what == "exit":
+        sys.exit(value)
+"""
+
+
+@pytest.fixture(scope="module")
+def sim():
+    path = REPO / "bench" / "tools" / "orchestrator_sim.py"
+    spec = importlib.util.spec_from_file_location("_orchestrator_guard", path)
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
+
+
+class _Scripted:
+    """The real record keeping, with an orchestrator that answers from a list. `hil` says what
+    the human writes, and during which turn. A run without an end fails instead of hanging."""
+
+    def __init__(self, sim, answers, hil):
+        self.own, self.rows, self.add, self.end_run = sim.own, sim.rows, sim.add, sim.end_run
+        self._living = sim._living
+        self.answers, self.hil, self.told, self.legs = answers, hil, [], 0
+
+    def started(self, pid):
+        self.legs += 1
+        assert self.legs < 10, "the run is started again and again"
+        return "then"
+
+    def ask(self, folder, settings, model, happened, meaning, keep_off):
+        self.told.append(happened)
+        n = len(self.told)
+        assert n < 20, "the orchestrator is asked again and again"
+        if self.hil.get(n) == "say, as soon as the run has ended":
+            run = int((self.own(folder) / "run.pid").read_text().split()[0])
+            while self._living([run]):
+                time.sleep(0.02)
+            time.sleep(0.3)
+        if n in self.hil:
+            self.add(folder, "hil", {"kind": self.hil[n].split(",")[0], "text": "x"})
+        row = self.add(folder, "decisions", {
+            "turn": n, "meaning": meaning, "why": "seen",
+            "decision": self.answers[min(n, len(self.answers)) - 1],
+            "for_the_hil": "", "failure": "", "seconds": 0, "commands_it_ran": 0})
+        (folder / "turns").write_text(str(n))
+        return row
+
+
+class TestG6TheOrchestratorDecidesWithinItsBounds:
+    @pytest.fixture
+    def play(self, A, sim, tmp_path):
+        def play(legs, answers=("GO ON",), hil=None, **times):
+            here = tmp_path / f"run{len(list(tmp_path.iterdir()))}"
+            here.mkdir()
+            for name, text in (("legs.json", json.dumps(legs)), ("play.py", PLAY), ("turns", "0")):
+                (here / name).write_text(text)
+            orch = _Scripted(sim, answers, hil or {})
+            code = A.conduct([sys.executable, str(here / "play.py"), str(here)], here, here, orch,
+                             "fable", **{"look_s": 0.1, "alerts_s": 0, "quiet_s": 60,
+                                         "hil_s": 0.5, "settle_s": 0, **times})
+            read = lambda name: [json.loads(x) for x in (here / name).read_text().splitlines()]  # noqa: E731
+            return code, read("calls.jsonl"), orch.told, read("actuator_decisions.jsonl")
+        return play
+
+    def test_every_event_wakes_it_and_a_healthy_watch_does_not(self, play):
+        code, calls, told, rows = play([[
+            ("watch", "ARMED: x"), ("turn", 1), ("round", 0), ("turn", 2),
+            ("watch", "HEARTBEAT: alive"), ("sleep", 0.3), ("watch", "TROUBLE: a reviewer failed"),
+            ("turn", 3), ("exit", 0)]])
+        assert (code, len(calls)) == (0, 1)
+        assert told[:3] == ["The run has begun.", "New: round_00.json.",
+                            "The watch reports 1 line(s):\n[cy 12:00:00] TROUBLE: a reviewer failed"]
+        assert len(told) == 4 and told[3].startswith("The run has ended with exit code 0: ")
+        assert [r["decision"] for r in rows] == ["DONE"]
+
+    def test_the_human_and_a_long_silence_wake_it_and_alerts_only_so_often(self, play):
+        _, _, told, _ = play([[("turn", 2), ("exit", 0)]], hil={1: "say"})
+        assert told[1] == "The HIL has written to you: see the record."
+        _, _, told, _ = play([[("turn", 3), ("exit", 0)]], quiet_s=0.3)
+        assert told[1].startswith("Nothing for ") and told[2].startswith("Nothing for ")
+        _, _, told, _ = play([[("turn", 1), ("watch", "STALLED: a"), ("sleep", 0.3),
+                               ("watch", "STALLED: b"), ("sleep", 0.3), ("exit", 0)]], alerts_s=60)
+        assert len(told) == 2 and "2 line(s)" in told[1] and "STALLED: b" in told[1]
+
+    def test_a_pause_is_carried_on_by_its_word_and_only_so_often(self, play):
+        code, calls, told, rows = play([[("exit", 42)]] * 6, max_resumes=2)
+        assert code == 42 and [c.count("--resume") for c in calls] == [0, 1, 1]
+        carried = [r for r in rows if r["acted"]]
+        assert len(carried) == 2 and all(r["evidence"] and r["orchestrator_turn"] for r in carried)
+
+    def test_a_word_of_the_human_opens_the_bound_again(self, play):
+        """The 2nd pause is over the bound and needs him. The 3rd needs the orchestrator alone."""
+        code, calls, _, rows = play([[("turn", 1), ("exit", 42)], [("turn", 3), ("exit", 42)],
+                                     [("turn", 6), ("exit", 42)], [("exit", 0)]],
+                                    max_resumes=1, hil={4: "say"})
+        assert code == 0 and len(calls) == 4
+        assert [r["hil_had_spoken"] for r in rows if r["acted"]] == [False, True, False]
+
+    @pytest.mark.parametrize("answers, first, spoken_in_turn", [
+        (("GO ON",), [("turn", 1), ("exit", 1)], 2),                  # the run failed
+        (("HOLD", "GO ON"), [("sleep", 20)], 1),                      # the orchestrator ended it
+    ])
+    def test_only_the_human_opens_a_run_that_failed_or_was_ended(self, play, answers, first,
+                                                                 spoken_in_turn):
+        code, calls, _, rows = play([first, [("exit", 0)]], answers)
+        assert code not in (0, 42) and len(calls) == 1 and not any(r["acted"] for r in rows)
+
+        code, calls, _, rows = play([first, [("exit", 0)]], answers, hil={spoken_in_turn: "say"})
+        assert (code, len(calls)) == (0, 2)
+        assert [r["hil_had_spoken"] for r in rows if r["acted"]] == [True]
+
+    @pytest.mark.parametrize("when, legs", [
+        ("while the watch settles", 2), ("while the orchestrator still thinks", 2),
+        ("before the end", 1)])
+    def test_a_word_written_as_soon_as_the_run_failed_opens_it(self, A, sim, play, monkeypatch,
+                                                               when, legs):
+        """A turn takes a quarter of an hour, and after the end the loop waits up to 3 minutes for
+        the watch. A word that came in that time was shown to the orchestrator, GO ON was said,
+        and the run stood until a 2nd word or for 6 hours. A word from before the end is not
+        about it."""
+        settled = A.settled_pulse
+
+        def he_writes(folder, wait_s):
+            sim.add(folder, "hil", {"kind": "say", "text": "I saw it fail. Carry on."})
+            return settled(folder, wait_s)
+        if when == "while the watch settles":
+            monkeypatch.setattr(A, "settled_pulse", he_writes)
+        thinking = when == "while the orchestrator still thinks"
+        code, calls, told, rows = play(
+            [[("sleep", 0.3) if thinking else ("turn", 1), ("exit", 1)], [("exit", 0)]],
+            hil={"before the end": {1: "say"}, "while the orchestrator still thinks":
+                 {1: "say, as soon as the run has ended"}}.get(when))
+        assert (code, len(calls)) == (0 if legs == 2 else 1, legs)
+        assert [r["hil_had_spoken"] for r in rows if r["acted"]] == [True] * (legs - 1)
+        assert "The HIL has written to you" in told[1]
+
+    @pytest.mark.filterwarnings("ignore::pytest.PytestUnhandledThreadExceptionWarning")
+    def test_a_count_that_fails_at_the_end_does_not_end_this_program(self, sim, play, monkeypatch):
+        """A thread of its own counts the HIL's words at the moment the run ends. When a file was
+        out of reach just then, this program died of it, and the orchestrator never heard that
+        the run had ended."""
+        real = sim.rows
+
+        def rows(folder, name):
+            if threading.current_thread() is not threading.main_thread():
+                raise OSError("Too many open files")
+            return real(folder, name)
+        monkeypatch.setattr(sim, "rows", rows)
+        code, calls, told, _ = play([[("turn", 1), ("exit", 1)], [("exit", 0)]])
+        assert (code, len(calls)) == (1, 1)
+        assert told[-1].startswith("The run has ended with exit code 1: ")
+
+    def test_it_is_told_what_HOLD_costs_before_the_first_checkpoint(self, play, sim, tmp_path):
+        """A run without one cannot be carried on, and its 1st turn falls into that time."""
+        play([[("turn", 1), ("checkpoint", 0), ("round", 0), ("turn", 2), ("exit", 0)]])
+        meant = [r["meaning"] for r in sim.rows(tmp_path / "run0", "decisions")]
+        assert "start it anew" in meant[0] and "at its last checkpoint" in meant[1], meant
+
+    def test_a_program_the_watch_ended_for_its_memory_wakes_it(self, play):
+        line = "MEMORY: ended pid 7, which held 9858 MiB against a limit of 3072: python3 -c solve"
+        _, _, told, _ = play([[("turn", 1), ("watch", line), ("turn", 2), ("exit", 0)]])
+        assert told[1] == f"The watch reports 1 line(s):\n[cy 12:00:00] {line}"
+
+    def test_HOLD_ends_the_run_with_all_it_started(self, play, sim, tmp_path):
+        code, _, told, rows = play([[("turn", 1), ("starts", "helper"), ("round", 0),
+                                     ("sleep", 20)]], ("GO ON", "HOLD"))
+        assert code == -15 and len(told) == 2
+        assert "the orchestrator ended it: seen" in rows[-1]["reason"]
+        helper = int((tmp_path / "run0/helper").read_text())
+        assert not sim._living([helper]), "a helper was left running"
+
+    def test_the_human_can_end_a_leg_and_nothing_follows(self, play):
+        code, calls, told, rows = play([[("sleep", 20)]] * 2, hil={1: "stop"})
+        assert (code, len(calls), len(told)) == (-15, 1, 1) and not rows[-1]["acted"]
+
+    def test_an_answer_that_cannot_be_read_leaves_the_run_alone(self, play):
+        code, calls, told, rows = play([[("turn", 1), ("round", 0), ("turn", 2), ("exit", 0)]],
+                                       (None,))
+        assert (code, len(calls), len(told)) == (0, 1, 3) and rows[-1]["decision"] == "DONE"
+        code, calls, _, _ = play([[("exit", 42)]], (None,))
+        assert code == 42 and len(calls) == 1, "a pause was carried on without a decision"
+
+
+#: Stands in for the Claude program in a turn of the orchestrator: it tries to write into the
+#: trees it is given, puts a file into `keep`, writes down how it was called, and answers.
+CLAUDE = r'''
+import json, os, pathlib, subprocess, sys, time
+record, wrote = pathlib.Path(os.environ["PLAYED_RECORD"]), []
+n = len(record.read_text().splitlines()) if record.exists() else 0
+for tree in json.loads(os.environ["PLAYED_TREES"]):
+    try:
+        escaped = pathlib.Path(tree, "escaped.tmp")
+        escaped.write_text("x")
+        wrote.append(tree)
+        escaped.unlink()
+    except OSError:
+        pass
+kept = sorted(p.name for p in pathlib.Path("keep").iterdir())
+pathlib.Path("keep", f"from_call_{n}").write_text("x")
+if os.environ.get("PLAYED_PIPE"):
+    os.mkfifo("keep/pipe")
+if copied := os.environ.get("PLAYED_COPY"):     # as `cp -R` leaves a copy of a read-only folder
+    pathlib.Path("keep", copied).mkdir()
+    pathlib.Path("keep", copied, "a.py").write_text("x")
+    pathlib.Path("keep", copied).chmod(0o555)
+with record.open("a") as fh:
+    print(json.dumps({"argv": sys.argv[1:], "question": sys.stdin.read(), "wrote": wrote,
+                      "kept": kept, "here": os.getcwd()}), file=fh)
+code, text = json.loads(os.environ["PLAYED_ANSWERS"])[n]
+if text == "HANGS":
+    helper = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"],
+                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    pathlib.Path("keep", "helper").write_text(str(helper.pid))
+    time.sleep(60)
+print(json.dumps({"type": "assistant", "message": {"content": [
+    {"type": "tool_use", "name": "Bash", "input": {"command": "true"}}]}}))
+print(json.dumps({"type": "result", "result": text}))
+sys.exit(code)
+'''
+
+SAID = """The round file and the registry agree (console.log, line 12).
+
+**DECISION:** GO ON
+WHY: both reviewers answered about the file.
+NOTE TO SELF: compare the 2nd round's gamma
+FOR THE HIL: NONE"""
+
+
+class TestATurnOfTheOrchestrator:
+    @pytest.fixture
+    def turn(self, sim, tmp_path, monkeypatch):
+        run, original, staged = (tmp_path / name for name in ("run", "original", "staged"))
+        for folder in (run, original, staged):
+            folder.mkdir()
+        monkeypatch.setattr(sim.R, "_staged_root", lambda: str(staged))
+        (tmp_path / "claude").write_text(f"#!{sys.executable}\n{CLAUDE}")
+        (tmp_path / "claude").chmod(0o755)
+        monkeypatch.setenv("PATH", f"{tmp_path}{os.pathsep}{os.environ['PATH']}")
+        monkeypatch.setenv("PLAYED_RECORD", str(tmp_path / "calls"))
+        monkeypatch.setenv("PLAYED_TREES", json.dumps(
+            [str(REPO / "bench"), str(original), str(staged)]))
+
+        def turn(*answers, happened="New: round_01.json.", **more):
+            (tmp_path / "calls").unlink(missing_ok=True)
+            monkeypatch.setenv("PLAYED_ANSWERS", json.dumps(answers))
+            row = sim.ask(run, {"test_article": "a.py", "pattern": "cdsfl"}, "fable", happened,
+                          "what the 2 words do", (original,), **{"waits": (0, 0), **more})
+            return row, [json.loads(x) for x in (tmp_path / "calls").read_text().splitlines()]
+        turn.run = run
+        return turn
+
+    def test_it_looks_decides_and_remembers_by_its_record(self, sim, turn):
+        row, (call,) = turn([0, SAID])
+        assert (row["decision"], row["why"], row["note"], row["for_the_hil"]) == (
+            "GO ON", "both reviewers answered about the file.",
+            "compare the 2nd round's gamma", "NONE")
+        assert (row["turn"], row["commands_it_ran"], row["failure"]) == (1, 1, "")
+        system = call["argv"][call["argv"].index("--system-prompt") + 1]
+        assert system == sim.system_prompt({"pattern": "cdsfl"}, "fable")
+        assert hashlib.sha256(system.encode()).hexdigest() == row["system_prompt_sha256"]
+        assert call["argv"][call["argv"].index("--model") + 1] == "fable"
+        for said in ("a.py", str(turn.run), "nothing yet", "New: round_01.json.",
+                     "GO ON or HOLD (what the 2 words do)"):
+            assert said in call["question"], said
+
+        sim.add(turn.run, "hil", {"kind": "say", "text": "Look at the 2nd reviewer."})
+        row, (call,) = turn([0, "I could not tell."])
+        assert (row["turn"], row["decision"]) == (2, None)
+        for said in ("you decided GO ON: both reviewers", "compare the 2nd round's gamma",
+                     "THE HIL, say: Look at the 2nd reviewer."):
+            assert said in call["question"], said
+        assert call["kept"] == ["from_call_0"], "what it kept the first time did not come back"
+        assert not pathlib.Path(call["here"]).exists(), "its work folder was left behind"
+
+    def test_what_it_keeps_never_costs_it_a_decision(self, turn, tmp_path, monkeypatch):
+        """A link that came back a 2nd time could not be written over itself, and from then on
+        every turn was written down without a decision, HOLD included."""
+        turn([0, SAID])
+        kept = turn.run / "orchestrator/keep"
+        (kept / "the_run").symlink_to(tmp_path / "original")
+        (tmp_path / "original").chmod(0o755)
+        row, (call,) = turn([0, SAID])
+        assert (row["decision"], row["failure"]) == ("GO ON", "")
+        assert "the_run" in call["kept"] and (kept / "the_run").is_symlink()
+        assert (tmp_path / "original").stat().st_mode & 0o777 == 0o755, "changed through the link"
+
+        monkeypatch.setenv("PLAYED_PIPE", "1")
+        row, _ = turn([0, SAID])
+        assert row["decision"] == "GO ON" and "pipe" in row["failure"]
+        assert (kept / "the_run").is_symlink(), "the rest was not kept"
+
+    def test_a_folder_it_left_read_only_does_not_stop_it_from_keeping(self, turn, monkeypatch):
+        """`cp -R` of a read-only folder leaves a read-only copy, which cannot be cleared: `keep`
+        stood still from then on, and every later turn lost what it had put there."""
+        for name in ("1st", "2nd"):
+            monkeypatch.setenv("PLAYED_COPY", name)
+            row, (call,) = turn([0, SAID])
+            assert (row["decision"], row["failure"]) == ("GO ON", "")
+            assert not pathlib.Path(call["here"]).exists(), "its work folder was left behind"
+        monkeypatch.delenv("PLAYED_COPY")
+        assert turn([0, SAID])[1][0]["kept"] == ["1st", "2nd", "from_call_0"]
+
+    def test_it_is_not_told_what_is_looked_for(self, sim, turn):
+        """Told what the experiment hopes to see, it could show just that."""
+        sim.ask(turn.run, {"max_rounds": 16, "hil_interaction": {
+            "purpose_of_the_experiment": "what is looked for",
+            "same_register_he_uses_now": "Plain English"}}, "fable", "x", "y", timeout=0)
+        brief = (turn.run / "orchestrator/turn_001_brief.md").read_text(encoding="utf-8")
+        assert "what is looked for" not in brief
+        assert '"max_rounds": 16' in brief and '"Plain English"' in brief
+        # Among them stands "Read resources/ONBOARDING.md first", a long file, for the HIL.
+        assert "`hil_interaction` is what a pause tells the HIL, and no task of\n  yours: {" in brief
+
+    def test_a_row_that_is_still_being_written_is_left_for_the_next_look(self, sim, turn):
+        """The 2 programs write and read at the same time. A line separator inside a text is part
+        of it: read as the end of a row, it stopped the supervising program for good."""
+        row = sim.add(turn.run, "hil", {"kind": "say", "text": "1st line\u20282nd line"})
+        with (turn.run / "orchestrator/hil.jsonl").open("a") as fh:
+            fh.write('{"at": "20')
+        assert sim.rows(turn.run, "hil") == [row]
+
+    def test_it_can_write_neither_into_this_tree_nor_into_the_others(self, turn):
+        """The project the run was copied from, and the staged copy the reviewers are handed."""
+        row, (call,) = turn([0, SAID])
+        if row["write_protection"].startswith("none"):
+            pytest.skip(row["write_protection"])
+        assert call["wrote"] == []
+
+    def test_it_is_asked_again_and_a_turn_that_fails_is_written_down(self, sim, turn):
+        row, calls = turn([1, "API Error"], [0, SAID])
+        assert (len(calls), row["decision"], row["failure"]) == (2, "GO ON", "")
+        row, calls = turn([1, "You've hit your session limit"], [1, SAID])
+        assert len(calls) == 2 and row["decision"] is None and "exit code 1" in row["failure"]
+
+        row, _ = turn([0, "HANGS"], timeout=3)
+        assert row["decision"] is None and row["failure"] == "no answer within 3 s"
+        helper = int((turn.run / "orchestrator/keep/helper").read_text())
+        assert not sim._living([helper]), "what it had started was left running"
+
+    def test_a_fault_in_it_never_costs_the_run(self, sim, turn, monkeypatch):
+        monkeypatch.setattr(sim.panel_sandbox, "confine", lambda *a: 1 / 0)
+        row = sim.ask(turn.run, {}, "fable", "x", "y")
+        assert row["decision"] is None and row["failure"].startswith("ZeroDivisionError")
+        assert sim.rows(turn.run, "decisions") == [row]
+
+    @pytest.mark.parametrize("said, decision", [
+        ("DECISION: HOLD\nWHY: x", "HOLD"), ("- **DECISION**: `GO ON`", "GO ON"),
+        ("DECISION: GO ON\n\nOn a 2nd look:\nDECISION: HOLD (round 3 never closed)", "HOLD"),
+        ("DECISION: HOLDING", None), ("DECISION: wait", None), ("I say GO ON.", None), ("", None)])
+    def test_only_a_plain_word_is_a_decision(self, sim, said, decision):
+        assert sim.read_answer(said)["decision"] == decision
+
+
+class TestTheHumanSpeaksToTheOrchestrator:
+    """The run in these tests is a program that sleeps; its folder lies in the run's own copy."""
+
+    @pytest.fixture
+    def at(self, sim, tmp_path):
+        home, there = tmp_path / "r", tmp_path / "copy/bench/logs/r"
+        there.mkdir(parents=True)
+        (tmp_path / "r.copy").write_text(f"{tmp_path / 'copy'}\n")
+        return home, there
+
+    def test_as_a_program_it_reaches_the_folder_in_the_copy(self, sim, at):
+        home, there = at
+        r = subprocess.run([sys.executable, str(REPO / "bench/tools/orchestrator_sim.py"),
+                            f"{home}/", "--say", "Read on."], capture_output=True, text=True, timeout=120)
+        assert r.returncode == 0, r.stderr[-2000:]
+        assert [(w["kind"], w["text"]) for w in sim.rows(there, "hil")] == [("say", "Read on.")]
+        assert not home.exists()
+
+    @pytest.mark.parametrize("same", [True, False])
+    def test_it_ends_the_run_it_belongs_to_and_no_other(self, sim, at, monkeypatch, same):
+        """The number in the file may by now belong to another program."""
+        home, there = at
+        run = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
+        try:
+            (sim.own(there) / "run.pid").write_text(
+                f"{run.pid} {sim.started(run.pid) if same else 'Mon 1 Jan 00:00:00 2001'}")
+            monkeypatch.setattr(sys, "argv", ["x", str(home), "--stop", "a repair"])
+            assert sim.main() == 0
+            assert sim.rows(there, "hil")[0]["kind"] == "stop"
+            assert sim._living([run.pid]) is not same
+        finally:
+            run.kill()
+            run.wait()
+
+    def test_the_watch_of_a_run_outlives_it(self, sim):
+        """It writes down how the run ended, and then ends itself."""
+        run = subprocess.Popen(
+            [sys.executable, "-c", "import subprocess, sys, time\n"
+             "for name in ('cy_watchdog_x', 'helper'):\n"
+             "    p = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)', name])\n"
+             "    print(p.pid, flush=True)\n"
+             "time.sleep(60)"], stdout=subprocess.PIPE, text=True)
+        watch, helper = int(run.stdout.readline()), int(run.stdout.readline())
+        sim.end_run(run.pid)
+        assert (sim._living([run.pid]), sim._living([helper]), sim._living([watch])) == (
+            False, False, True)
+        os.kill(watch, signal.SIGKILL)
+        run.wait()
 
 
 class TestTheContractIsReachable:

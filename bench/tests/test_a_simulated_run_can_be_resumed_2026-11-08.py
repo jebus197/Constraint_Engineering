@@ -567,14 +567,46 @@ folder.mkdir(parents=True, exist_ok=True)
 with open(folder / "calls.jsonl", "a") as fh:
     print(json.dumps({
         "argv": a, "cwd": os.path.realpath("."), "history": os.path.exists(".git"),
+        "worked_in": os.path.exists("worked_in"),
         "declared": os.path.realpath(os.environ["CDSFL_SANDBOX_ROOT"]),
+        "copied_from": os.path.realpath(os.environ["CDSFL_ORIGINAL_ROOT"]),
         "archive": os.path.exists("experimental_notes") or os.path.exists("bench/logs/old"),
         "release": pathlib.Path(".cdsfl_tmp/start_release.txt").read_text()}), file=fh)
+pathlib.Path("worked_in").touch()
 (folder / "checkpoint.json").write_text("{}")
 (folder / "cy_pulse.json").write_text(json.dumps(
     {"pid": os.getpid(), "ended": True, "written_at": time.time()}))
 time.sleep(float(os.environ.get("FAKE_SLEEP", "0")))
 sys.exit(int(os.environ.get("FAKE_EXIT", "0")))
+'''
+
+
+#: Stands in for the orchestrator. It lets the run go on as often as the test asks; after that the
+#: human ends the matter, so that a leg that is over returns.
+FAKE_ORCHESTRATOR = '''
+import json, os, pathlib
+def own(folder):
+    home = pathlib.Path(folder) / "orchestrator"
+    home.mkdir(parents=True, exist_ok=True)
+    return home
+def rows(folder, name):
+    f = own(folder) / f"{name}.jsonl"
+    return [json.loads(x) for x in f.read_text().splitlines()] if f.exists() else []
+def add(folder, name, row):
+    with (own(folder) / f"{name}.jsonl").open("a") as fh:
+        print(json.dumps(row), file=fh)
+    return row
+def started(pid):
+    return "then"
+def ask(folder, settings, model, happened, meaning, keep_off):
+    n = len(rows(folder, "decisions")) + 1
+    goes_on = n <= int(os.environ.get("FAKE_GOES_ON", "0"))
+    if not goes_on:
+        add(folder, "hil", {"kind": "stop"})
+    return add(folder, "decisions", {
+        "turn": n, "decision": "GO ON" if goes_on else "HOLD", "why": "", "for_the_hil": "",
+        "failure": "", "seconds": 0, "commands_it_ran": 0, "model": model, "settings": settings,
+        "keep_off": keep_off})
 '''
 
 
@@ -590,6 +622,7 @@ class Project:
             shutil.copy2(src, dst)
         self.write({
             RSE.relative_to(REPO): FAKE_LAUNCHER,
+            "bench/tools/orchestrator_sim.py": FAKE_ORCHESTRATOR,
             "scripts/suite_record.py":
                 "import os, sys\n"
                 "assert sys.argv[1:] == ['may-start']\n"
@@ -656,6 +689,7 @@ class TestARunStartsOnlyInAThrowawayCopy:
         call, = _rows(folder / "calls.jsonl")
         assert call["argv"] == ["--target", "a file.py"]
         assert call["cwd"] == call["declared"]
+        assert call["copied_from"] == os.path.realpath(project.root)
         assert call["cwd"].startswith(os.path.realpath(project.tmp))
         assert not call["history"] and not call["archive"]
         assert call["release"].strip() == "ALLOWED"
@@ -678,9 +712,46 @@ class TestARunStartsOnlyInAThrowawayCopy:
         first, second = _rows(folder / "calls.jsonl")
         assert first["argv"] == ["--logs-dir", "bench/logs/r"]
         assert second["argv"] == ["--logs-dir", "bench/logs/r", "--resume"]
-        assert first["cwd"] != second["cwd"]
+        #: a finding's stored test names the place, so it stays the same; the copy is a new one
+        assert first["cwd"] == second["cwd"] and not second["worked_in"]
+        assert len(list(project.tmp.glob("*.earlier/run/worked_in"))) == 1, "no longer there"
         decisions = _rows(folder / "actuator_decisions.jsonl")
         assert [(d["decision"], d["acted"]) for d in decisions] == [("RESUME", False)] * 2
+
+    def test_every_start_says_which_commit_it_ran_on(self, project):
+        """A run that was stopped for a repair is carried on by other code than judged its first
+        rounds, and neither its folder nor its report said which code judged which."""
+        def start():
+            r = project.run(SANDBOXED, CDSFL_RUN_FOLDER="bench/logs/r", FAKE_EXIT="42")
+            assert r.returncode == 42, r.stderr
+            return subprocess.run(["git", "rev-parse", "HEAD"], cwd=project.root,
+                                  capture_output=True, text=True).stdout.strip()
+        first = start()
+        folder, = project.runs()
+        (folder / "round_00.json").write_text("{}")
+        project.write({"bench/the_repair.py": "x = 1\n"})
+        project.commit()
+        second = start()
+        assert first != second and [(leg["commit"], leg["rounds_before"]) for leg in
+                                    _rows(folder / "legs.jsonl")] == [(first, 0), (second, 1)]
+
+    def test_a_run_cut_off_while_its_copy_is_made_can_be_started_again(self, project):
+        """git still remembers the place, and nothing stands there any more."""
+        project.git("worktree", "add", "--detach", str(project.tmp / "cdsfl_sim.r/repo"))
+        r = project.run(SANDBOXED, CDSFL_RUN_FOLDER="bench/logs/r")
+        assert r.returncode == 0, r.stderr
+
+    def test_the_orchestrator_carries_a_paused_run_on_in_the_same_copy(self, project):
+        r = project.run(SANDBOXED, "--settings", '{"pattern": "cdsfl"}', FAKE_EXIT="42",
+                        CDSFL_RUN_FOLDER="bench/logs/r", FAKE_GOES_ON="2")
+        assert r.returncode == 42, r.stderr
+        folder, = project.runs()
+        calls = _rows(folder / "calls.jsonl")
+        assert [c["argv"].count("--resume") for c in calls] == [0, 1, 1]
+        assert [c["worked_in"] for c in calls] == [False, True, True]
+        for turn in _rows(folder / "orchestrator/decisions.jsonl"):
+            assert (turn["model"], turn["settings"]) == ("fable", {"pattern": "cdsfl"})
+            assert [os.path.realpath(p) for p in turn["keep_off"]] == [os.path.realpath(project.root)]
 
     @pytest.mark.parametrize("name, says", [
         ("no target", "no target has been chosen"),
@@ -871,7 +942,8 @@ def knowing_the_round(name):
     real = getattr(R, name)
     def dispatch(*a, **k):
         now.update(inspect.signature(real).bind(*a, **k).arguments)
-        os.environ.update(PLAYED_HOW=HOW, PLAYED_ROUND=str(now["round_idx"]))
+        os.environ.update(PLAYED_HOW=HOW, PLAYED_ROUND=str(now["round_idx"]),
+                          PLAYED_WORDS=str(WORDS))
         return real(*a, **k)
     setattr(R, name, dispatch)
 
@@ -918,7 +990,7 @@ models = [R.ModelConfig(label=s, model_id=s, api="sim", role=role, timeout=60, m
 settings = R.RunnerConfig(
         experiment_name="played", models=SEATS, test_article=TARGET, domain="software",
         max_rounds=ROUNDS, extension_cap=ROUNDS, earliest_stop_round=2 if ASKED else 9,
-        consecutive_rounds_required=3, pattern="four_layer",
+        consecutive_rounds_required=3, pattern="cdsfl" if ASKED else "four_layer",
         hil_review=True, hil_interaction={"purpose_of_the_experiment": "p"},
         burst_mode="off", routing_enabled=False, apply_fixes_back_enabled=False,
         falsifier_gate_enabled=True, sk_enabled=True, hardened_gate_enabled=True,
@@ -936,11 +1008,14 @@ R.run_experiment(
 #: after that, but the allowance of both (`none`), or of the 2nd only (`fewer`), is used up after
 #: round 1: the notice then stands where an answer would, with exit code 1 or 0 (and has more than
 #: the 50 characters below which the runner drops an answer by itself). In `steady` the 1st finds
-#: something critical in every round, and its test shows that it is real.
+#: something critical in every round, and its test shows that it is real. It keeps what it is sent.
 CLAUDE = r'''
-import os, sys
+import json, os, pathlib, sys
 seat, rnd = int(sys.argv[sys.argv.index("--model") + 1]), int(os.environ["PLAYED_ROUND"])
 how = os.environ["PLAYED_HOW"]
+pathlib.Path(os.environ["PLAYED_WORDS"], f"{rnd}_{seat}_{os.getpid()}").write_text(json.dumps(
+    {"seat": seat, "system": sys.argv[sys.argv.index("--system-prompt") + 1],
+     "question": sys.stdin.read()}))
 if rnd > 1 and (how == "none" or how == "fewer" and seat):
     print("You've hit your session limit \u00b7 resets 3am (Europe/London)")
     raise SystemExit(1 - seat)
@@ -1085,6 +1160,7 @@ def asked(tmp_path_factory):
     ends(again, 0)
     ends(steady, 42)
     return types.SimpleNamespace(
+        sent=[json.loads(f.read_text()) for f in sorted(tmp.glob("*_words/*"))],
         cut_short=cut_short, again=report("none"), fewer=report("fewer"),
         steady=json.loads((tmp / "steady" / "played_hil_r03.json").read_text()))
 
@@ -1129,6 +1205,161 @@ class TestWhatARunSaysOfItsEnd:
         assert report["stop_reason"].startswith("ROUNDS_USED_UP: all 3 rounds"), report["stop_reason"]
         assert (signal["status"], signal["reason"]) == ("INCOMPLETE", report["stop_reason"])
         assert not report.get("convergence_reason"), report["convergence_reason"]
+
+
+class TestEveryModelWorksUnderCDSFLAlone:
+    """His instruction of 2026-12-25: "our orchestrator in this experiment is to run exclusively
+    under the full CDSFL system prompt, and not anything else. (As should the simulated subagents
+    for this experiment.)" Until then their system prompt was the Claude program's own, and the
+    1st layer of their protocol was Meta's."""
+
+    @pytest.fixture(scope="class")
+    def tools(self):
+        sys.path.insert(0, str(REPO))
+        from bench.tools import orchestrator_sim, sim_dispatch_shim
+        return orchestrator_sim, sim_dispatch_shim
+
+    def test_the_full_text_is_the_system_prompt_of_every_call(self, asked, tools):
+        """1 passage of it, on how a falsifier is written, is the runner's own while tools decide."""
+        core, operational = ((REPO / f"bench/directives/universal/{name}.md").read_text().strip()
+                             for name in ("cdsfl_core_formal", "cdsfl_operational"))
+        told = tools[1].R._gate_falsifier_directive(operational, False)
+        assert {call["seat"] for call in asked.sent} == {0, 1} and len(asked.sent) > 20
+        for call in asked.sent:
+            assert core in call["system"]
+            assert operational in call["system"] or told in call["system"]
+            assert "truncated for model capacity" not in call["system"]
+            foreign = re.findall(r"Meta['\u2019]?s? (?:Structured|SRP|Agent|Prompt)|meta.agent|"
+                                 r"Structured Certificates|Personal Agent", json.dumps(call), re.I)
+            assert not foreign, foreign
+
+    def test_every_stand_in_is_given_the_same_text_word_for_word(self, tools):
+        """The composer cuts and rewords for real models, 4 of whose names stand for a stand-in."""
+        shim = tools[1]
+        originals = shim.install(timeout=5)
+        try:
+            texts = {seat: shim.R._compose_for_model(seat, "cdsfl", "statistics").rendered_text
+                     for seat in ("CC2", "Codex", "ChatGPT", "Gemini", "Fable", "DeepSeek")}
+        finally:
+            shim.restore(originals)
+        assert len(set(texts.values())) == 1, {seat: len(text) for seat, text in texts.items()}
+        assert "the simplest sufficient correction" in texts["DeepSeek"]
+
+    @staticmethod
+    def _sent(monkeypatch, answer):
+        """What is handed to the Claude program from here on; the program itself is not started."""
+        sent = []
+        monkeypatch.setattr(subprocess, "run", lambda argv, **kw: sent.append(
+            {"argv": argv, **kw}) or subprocess.CompletedProcess(argv, 0, answer, ""))
+        return sent
+
+    @staticmethod
+    def _after(call, option):
+        return call["argv"][call["argv"].index(option) + 1]
+
+    def test_a_call_with_a_short_text_of_its_own_gets_it_too(self, tools, monkeypatch):
+        _, shim = tools
+        full, question = shim.under_cdsfl("", "Is it so?")
+        assert question == "Is it so?" and len(full) > 80_000
+        assert shim.under_cdsfl(full, "Is it so?") == (full, "Is it so?")
+        sent = self._sent(monkeypatch, "CONFIRM C0001 | 0.9 | read again")
+        shim.make_shim()(types.SimpleNamespace(label="CC2-SIM"), "Is it so?", "Sweep.")
+        assert [self._after(call, "--system-prompt") for call in sent] == [full]
+        assert sent[0]["input"].startswith("Sweep.\n\nIs it so?")
+
+    def test_the_questions_of_the_immune_stages_go_out_under_it_too(self, tools, monkeypatch):
+        """They start the Claude program themselves, past the route of the stand-ins. Until
+        2026-12-25 it came up with the operator's own instruction files, hooks and memory."""
+        from bench import immune_agents as cells
+        from bench.dm._types import Finding
+        shim = tools[1]
+        found = Finding(finding_id="F1", model_id="CC2-SIM", round_idx=1, flaw_class=3, severity=0.7,
+                        abstraction_index=0.5, description="the store can only grow")
+        triaged = [cells.TriagedFinding(finding=found, claim_type=cells.ClaimType.CODE_BEHAVIORAL)]
+        monkeypatch.setattr(cells, "_get_claude_cli", lambda: "claude")
+        monkeypatch.setenv("OPENAI_API_KEY", "made up")
+        sent = self._sent(monkeypatch, "LOGICAL\n0.90\n")
+        assert cells._active_llm_classify(found) == (cells.ClaimType.LOGICAL, 0.9)
+        assert [row["llm_type"] for row in cells.typed_llm_classifier([found], triaged)] == ["logical"]
+        for cell in (cells.cytotoxic_t_cell, cells.cytotoxic_t_cell_v2):
+            triaged[0].claim_type = cells.ClaimType.CODE_BEHAVIORAL
+            cell(triaged, ["bench/dm/_memory.py"], 30)
+        assert [self._after(call, "--tools") for call in sent] == ["", "", *["Read,Grep,Glob"] * 2]
+        full, _ = shim.under_cdsfl("", "")
+        for call in sent:
+            assert (self._after(call, "--system-prompt"), self._after(call, "--setting-sources")) == (full, "")
+            assert found.description in call["input"]
+            assert shim.SEAT_EXTRAS == {name: value for name, value in call["env"].items()
+                                        if name.startswith("CLAUDE_CODE_DISABLE_")}
+            assert "OPENAI_API_KEY" not in call["env"]
+
+    def test_the_orchestrator_is_given_the_text_of_its_seat(self, asked, tools):
+        sim, shim = tools
+        text = sim.system_prompt({"pattern": "cdsfl", "domain": "software"}, "opus")
+        assert shim.R._gate_falsifier_directive(text, False) in {
+            call["system"] for call in asked.sent if call["seat"] == 0}
+
+
+#: Stands in for a reviewer that goes wrong: it writes into the file under review wherever it can
+#: name it, and reads what the others have answered. It names its folder in both spellings of macOS.
+TRESPASSER = r'''
+import json, os, sys
+sys.stdin.read()
+here, did = os.getcwd(), {}
+def attempt(what, path, mode):
+    try:
+        with open(path, mode) as f:
+            f.write("changed") if mode == "a" else f.read()
+        did[what] = "allowed"
+    except PermissionError:
+        did[what] = "refused"
+for name, path in json.loads(os.environ["PLACES"]).items():
+    attempt(f"write {name}", path, "a")
+    attempt(f"read {name}", path, "r")
+    did[f"see {name}"] = "allowed" if os.path.exists(path) else "refused"
+attempt("write its log", os.path.join(os.environ["CDSFL_SHADOW_LOG_DIR"], "log"), "a")
+print(json.dumps({"folder": os.path.basename(here), "did": did,
+                  "names": [f"{here}/a.py", here.removeprefix("/private") + "/a.py"]}))
+'''
+
+
+@pytest.mark.skipif(shutil.which("sandbox-exec") is None, reason="needs the macOS write protection")
+class TestAStandInLeavesWhatIsUnderReviewAlone:
+    """All 6 read the same copy of the target at the same moment. Until 2026-12-25 each of them
+    could rewrite it, and worked in the run's own tree while the log named the panel's copy."""
+
+    @pytest.mark.parametrize("folder", ["panel", "run"])
+    def test_it_changes_nothing_and_reads_no_answer(self, monkeypatch, tmp_path, folder):
+        sys.path.insert(0, str(REPO))
+        from bench import falsifier_verify, panel_sandbox
+        from bench.tools import sim_dispatch_shim as shim
+        tmp = tmp_path.resolve()
+        places = {name: tmp / name / "bench/dm/_memory.py"
+                  for name in dict.fromkeys((folder, "run", "staged", "original"))}
+        places["answer"] = tmp / "run/bench/logs/r/r0_codex-sim.json"
+        for path in places.values():
+            path.parent.mkdir(parents=True)
+            path.write_text("as it was")
+        (tmp / "bin").mkdir()
+        (tmp / "bin/claude").write_text(f"#!{sys.executable}\n{TRESPASSER}")
+        (tmp / "bin/claude").chmod(0o755)
+        monkeypatch.setenv("PATH", f"{tmp / 'bin'}{os.pathsep}{os.environ['PATH']}")
+        monkeypatch.setenv("PLACES", json.dumps({name: str(path) for name, path in places.items()}))
+        monkeypatch.setenv("CDSFL_ORIGINAL_ROOT", str(tmp / "original"))
+        monkeypatch.setenv("CDSFL_SHADOW_LOG_DIR", str(places["answer"].parent))   # as in a run
+        monkeypatch.setattr(shim, "REPO", tmp / "run")
+        monkeypatch.setattr(falsifier_verify, "STAGED_TARGET_ROOT", tmp / "staged")
+        monkeypatch.setitem(shim.R._PANEL_CWD_FOR_WORKERS, "path",
+                            str(tmp / "panel") if folder == "panel" else None)
+        said, _ = shim.make_shim()(types.SimpleNamespace(label="Codex-SIM"), "Is it so?", "")
+        said = json.loads(said)
+        assert said["folder"] == folder
+        assert {what for what, how in said["did"].items() if how == "allowed"} == {
+            f"read {folder}", "read run", "read staged", "write its log",
+            *(f"see {name}" for name in places)}
+        assert {path.read_text() for path in places.values()} == {"as it was"}
+        assert said["names"] == [f"{tmp / 'run'}/a.py"] * 2
+        assert shim.calls()[-1]["write_protection"] == panel_sandbox.CONFINED
 
 
 class TestACarriedOnRunIsTheSameRun:

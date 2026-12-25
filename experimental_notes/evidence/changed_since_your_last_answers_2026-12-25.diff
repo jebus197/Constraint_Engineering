@@ -1,0 +1,780 @@
+diff --git a/bench/runner_core.py b/bench/runner_core.py
+index f647afc2..b9071b7d 100644
+--- a/bench/runner_core.py
++++ b/bench/runner_core.py
+@@ -1525,11 +1525,16 @@ _LABEL_IN_FENCE_RE = re.compile(
+     r"(?:(?:[ \t]*```[ \t]*\n)?\s*(?P<next>(?=```[A-Za-z]))|(?!\s*```))")
+ _ID_TOKEN = r"(?:[\w.-]+_)?[A-Z]{1,3}-?\d{2,4}(?!\w)"
+ #: The lines that open a finding's section: a field envelope, a FINDING_ID or
+-#: FINDING line, and a heading that names an id.
++#: FINDING line, a heading that names an id, and a paragraph that begins with a
++#: registry entry in bold. Reviewers answer entries below their own findings, and
++#: the test in such a paragraph went to the last of these. A list item or a
++#: sentence that names an entry opens nothing: 2 archived findings do that above
++#: their own test.
+ _SECTION_OPENS_RE = re.compile(
+     r"(?m)^<<<CDSFL_FIELD[^\n]*?\bid=[\"']?([\w.-]+)"
+     r"|^[^\n]{0,24}?\bFINDING_ID\W{1,6}([\w.-]+)"
+-    r"|^(?:[^\n]{0,24}?\bFINDING\W{1,6}|#{1,6}[^\n]*?\b)(" + _ID_TOKEN + r")")
++    r"|^(?:[^\n]{0,24}?\bFINDING\W{1,6}|#{1,6}[^\n]*?\b)(" + _ID_TOKEN + r")"
++    r"|^\*\*(C\d{4})(?:\b[^\n*]{0,40}\*\*)?[ \t]*[—–:]")
+ #: Only DIRECTLY after the label is an id an address. Further on it is part of
+ #: the description, where the archive has rule codes such as F401 and CH-35.
+ _LABEL_NAMES_RE = re.compile(r"\W{0,8}(" + _ID_TOKEN + r")")
+@@ -1582,6 +1587,7 @@ def _tests_by_place(ids: List[str], seat: str,
+     opens = [m for m in _SECTION_OPENS_RE.finditer(response) if counts(m)]
+     labels = [m for m in _TEST_LABEL_RE.finditer(response) if counts(m)]
+     out: List[Tuple[str, str, bool]] = []
++    unnamed: List[Tuple[int, int]] = []     # (place in `out`, start of the opening line above)
+     for f in fences:
+         label = next((m for m in reversed(labels) if m.end() <= f.start()), None)
+         tag, code = f.group(1).strip().lower(), f.group(2).strip()
+@@ -1597,7 +1603,21 @@ def _tests_by_place(ids: List[str], seat: str,
+         who = (named.group(1) if named
+                else next(filter(None, above[-1].groups())) if above else "")
+         if who:
++            if not named:
++                unnamed.append((len(out), above[-1].start()))
+             out.append((owner(who), code, not label.group(1).strip(" \t:*_`")))
++    # THE TESTS STAND TOGETHER BELOW THE LAST FINDING: 2 or more different ones that name nobody,
++    # while another finding of the reply has none at all. Their place then says that they follow
++    # the last finding, not whose they are, and the first of them went to the last finding. A
++    # wrong test gives a wrong verdict and nothing shows it; a missing one is counted and asked
++    # for again. So nobody gets them, and they stay in the list so that the older steps hand them
++    # to nobody either. No archived reply is written so: 0 of 1,984 with a label and a finding.
++    # A registry entry answered below the tests has the last opening line, but is no finding.
++    last = [m.start() for m in opens if owner(next(filter(None, m.groups()))) in ids][-1:]
++    tail = [i for i, at in unnamed if [at] == last]
++    if len({out[i][1] for i in tail}) > 1 and set(ids) - {who for who, _, _ in out}:
++        for i in tail:
++            out[i] = ("", *out[i][1:])
+     return out
+ 
+ 
+diff --git a/bench/tests/test_a_simulated_run_can_be_resumed_2026-11-08.py b/bench/tests/test_a_simulated_run_can_be_resumed_2026-11-08.py
+index a5caf848..f2e53a1e 100644
+--- a/bench/tests/test_a_simulated_run_can_be_resumed_2026-11-08.py
++++ b/bench/tests/test_a_simulated_run_can_be_resumed_2026-11-08.py
+@@ -718,6 +718,23 @@ class TestARunStartsOnlyInAThrowawayCopy:
+         decisions = _rows(folder / "actuator_decisions.jsonl")
+         assert [(d["decision"], d["acted"]) for d in decisions] == [("RESUME", False)] * 2
+ 
++    def test_every_start_says_which_commit_it_ran_on(self, project):
++        """A run that was stopped for a repair is carried on by other code than judged its first
++        rounds, and neither its folder nor its report said which code judged which."""
++        def start():
++            r = project.run(SANDBOXED, CDSFL_RUN_FOLDER="bench/logs/r", FAKE_EXIT="42")
++            assert r.returncode == 42, r.stderr
++            return subprocess.run(["git", "rev-parse", "HEAD"], cwd=project.root,
++                                  capture_output=True, text=True).stdout.strip()
++        first = start()
++        folder, = project.runs()
++        (folder / "round_00.json").write_text("{}")
++        project.write({"bench/the_repair.py": "x = 1\n"})
++        project.commit()
++        second = start()
++        assert first != second and [(leg["commit"], leg["rounds_before"]) for leg in
++                                    _rows(folder / "legs.jsonl")] == [(first, 0), (second, 1)]
++
+     def test_a_run_cut_off_while_its_copy_is_made_can_be_started_again(self, project):
+         """git still remembers the place, and nothing stands there any more."""
+         project.git("worktree", "add", "--detach", str(project.tmp / "cdsfl_sim.r/repo"))
+@@ -1211,6 +1228,7 @@ class TestEveryModelWorksUnderCDSFLAlone:
+         for call in asked.sent:
+             assert core in call["system"]
+             assert operational in call["system"] or told in call["system"]
++            assert "truncated for model capacity" not in call["system"]
+             foreign = re.findall(r"Meta['\u2019]?s? (?:Structured|SRP|Agent|Prompt)|meta.agent|"
+                                  r"Structured Certificates|Personal Agent", json.dumps(call), re.I)
+             assert not foreign, foreign
+diff --git a/bench/tests/test_falsifier_described_block_2026-09-09.py b/bench/tests/test_falsifier_described_block_2026-09-09.py
+index 0bb8ed7b..5529e487 100644
+--- a/bench/tests/test_falsifier_described_block_2026-09-09.py
++++ b/bench/tests/test_falsifier_described_block_2026-09-09.py
+@@ -194,6 +194,38 @@ class TestEveryTestReachesItsOwnFinding:
+                                     f"{FENCE}python\nassert ENTRY\n{FENCE}\n")
+         assert _given(reply) == {"F001": ""}
+ 
++    def test_the_test_of_a_registry_entry_in_a_bold_paragraph_is_not_the_findings_above(self):
++        """`study_run1b_2026-10-03`, round 2: F013 was judged by the test of C0028, and its own,
++        below a label with a description, was dropped."""
++        reply = (_section("F001", "assert A1", label="FALSIFIER: what would disprove the FIND")
++                 + "## SEVERITY PROOF, given again\n\n**C0022** — an error in the arithmetic, agreed.\n\n"
++                 + f"**C0028** — mine, repaired:\n\nFALSIFIER:\n{FENCE}python\nassert ENTRY\n{FENCE}\n")
++        assert _given(reply) == {"F001": "assert A1"}
++        assert _given(reply.replace("**C0028** — mine, repaired:", "**C0028 — mine, repaired.**")) == {"F001": "assert A1"}
++
++    @pytest.mark.parametrize("line", ["- **C0005 / C0016** — the same scope, another section.",
++                                      "C0044 (CONFIRMED) establishes the gate fails."])
++    def test_an_entry_that_is_only_mentioned_opens_no_section(self, line):
++        """2 archived findings do that above their own test."""
++        reply = _section("F001", "assert A1").replace("FALSIFICATION:", f"{line}\n\nFALSIFICATION:")
++        assert _given(reply) == {"F001": "assert A1"}
++
++    @pytest.mark.parametrize("below", ["", "**C0003** — I looked again, it stands.\n"],
++                             ids=["alone", "an entry below"])
++    @pytest.mark.parametrize("label", ["FALSIFIER:", "FALSIFIER for {0}:"])
++    def test_tests_that_stand_together_below_the_last_finding_go_to_nobody(self, label, below):
++        """Their place says that they follow the last finding, not whose they are. The first of
++        them, F001's, was handed to F002 and judged it, also with a registry entry below them."""
++        reply = _section("F001") + _section("F002") + "## Runnable falsifiers\n\n" + "".join(
++            f"{label.format(fid)}\n{FENCE}python\nassert {fid}\n{FENCE}\n\n" for fid in ("F001", "F002"))
++        assert _given(reply + below) == {"F001": "", "F002": ""}
++
++    def test_2_tests_below_the_only_finding_without_one_are_still_its_own(self):
++        """Nothing is withheld where every other finding has its test: the place is plain."""
++        reply = _section("F001", "assert A1") + _section("F002", "assert SETUP").replace(
++            "\nVERIFIED", f"\nFALSIFIER:\n{FENCE}python\nassert REAL\n{FENCE}\n\nVERIFIED")
++        assert _given(reply) == {"F001": "assert A1", "F002": "assert SETUP"}
++
+     def test_printed_output_and_excerpts_are_no_tests(self):
+         """Such a block raises nothing, so the checker could only read it as REFUTED."""
+         assert _given(_section("F001", "rows = load(path)\nprint(rows)", label="FALSIFIER (excerpt):")) == {"F001": ""}
+@@ -242,7 +274,7 @@ class TestEveryTestReachesItsOwnFinding:
+             pytest.skip(f"only {here} of the judged replies are on this machine")
+         for kind in ("simulated", "live"):
+             right, decided = report.share("since", kind, counts)
+-            assert not counts["since", kind, "to another finding"] and right >= 0.9 * decided, counts
++            assert not counts["since", kind, "to another finding"] and decided - right < 2, counts
+ 
+     def test_the_script_counts_a_known_case_rightly(self, report, tmp_path, monkeypatch, capsys):
+         """The old way gave the 1 test of this reply to the finding that has none."""
+diff --git a/bench/tests/test_the_actuator_holds_its_contract_2026-11-03.py b/bench/tests/test_the_actuator_holds_its_contract_2026-11-03.py
+index 5fba486d..78ea2db7 100644
+--- a/bench/tests/test_the_actuator_holds_its_contract_2026-11-03.py
++++ b/bench/tests/test_the_actuator_holds_its_contract_2026-11-03.py
+@@ -35,6 +35,7 @@ import pathlib
+ import signal
+ import subprocess
+ import sys
++import time
+ 
+ import pytest
+ 
+@@ -270,6 +271,8 @@ for what, value in json.loads((here / "legs.json").read_text())[n]:
+     elif what == "watch":
+         with (here / "cy_watchdog.log").open("a") as fh:
+             fh.write(f"[cy 12:00:00] {value}\\n")
++    elif what == "checkpoint":
++        (here / "checkpoint.json").write_text("{}")
+     elif what == "starts":
+         p = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)", value])
+         (here / value).write_text(str(p.pid))
+@@ -300,6 +303,7 @@ class _Scripted:
+ 
+     def __init__(self, sim, answers, hil):
+         self.own, self.rows, self.add, self.end_run = sim.own, sim.rows, sim.add, sim.end_run
++        self._living = sim._living
+         self.answers, self.hil, self.told, self.legs = answers, hil, [], 0
+ 
+     def started(self, pid):
+@@ -311,10 +315,16 @@ class _Scripted:
+         self.told.append(happened)
+         n = len(self.told)
+         assert n < 20, "the orchestrator is asked again and again"
++        if self.hil.get(n) == "say, as soon as the run has ended":
++            run = int((self.own(folder) / "run.pid").read_text().split()[0])
++            while self._living([run]):
++                time.sleep(0.02)
++            time.sleep(0.3)
+         if n in self.hil:
+-            self.add(folder, "hil", {"kind": self.hil[n], "text": "x"})
++            self.add(folder, "hil", {"kind": self.hil[n].split(",")[0], "text": "x"})
+         row = self.add(folder, "decisions", {
+-            "turn": n, "decision": self.answers[min(n, len(self.answers)) - 1], "why": "seen",
++            "turn": n, "meaning": meaning, "why": "seen",
++            "decision": self.answers[min(n, len(self.answers)) - 1],
+             "for_the_hil": "", "failure": "", "seconds": 0, "commands_it_ran": 0})
+         (folder / "turns").write_text(str(n))
+         return row
+@@ -383,6 +393,42 @@ class TestG6TheOrchestratorDecidesWithinItsBounds:
+         assert (code, len(calls)) == (0, 2)
+         assert [r["hil_had_spoken"] for r in rows if r["acted"]] == [True]
+ 
++    @pytest.mark.parametrize("when, legs", [
++        ("while the watch settles", 2), ("while the orchestrator still thinks", 2),
++        ("before the end", 1)])
++    def test_a_word_written_as_soon_as_the_run_failed_opens_it(self, A, sim, play, monkeypatch,
++                                                               when, legs):
++        """A turn takes a quarter of an hour, and after the end the loop waits up to 3 minutes for
++        the watch. A word that came in that time was shown to the orchestrator, GO ON was said,
++        and the run stood until a 2nd word or for 6 hours. A word from before the end is not
++        about it."""
++        settled = A.settled_pulse
++
++        def he_writes(folder, wait_s):
++            sim.add(folder, "hil", {"kind": "say", "text": "I saw it fail. Carry on."})
++            return settled(folder, wait_s)
++        if when == "while the watch settles":
++            monkeypatch.setattr(A, "settled_pulse", he_writes)
++        thinking = when == "while the orchestrator still thinks"
++        code, calls, told, rows = play(
++            [[("sleep", 0.3) if thinking else ("turn", 1), ("exit", 1)], [("exit", 0)]],
++            hil={"before the end": {1: "say"}, "while the orchestrator still thinks":
++                 {1: "say, as soon as the run has ended"}}.get(when))
++        assert (code, len(calls)) == (0 if legs == 2 else 1, legs)
++        assert [r["hil_had_spoken"] for r in rows if r["acted"]] == [True] * (legs - 1)
++        assert "The HIL has written to you" in told[1]
++
++    def test_it_is_told_what_HOLD_costs_before_the_first_checkpoint(self, play, sim, tmp_path):
++        """A run without one cannot be carried on, and its 1st turn falls into that time."""
++        play([[("turn", 1), ("checkpoint", 0), ("round", 0), ("turn", 2), ("exit", 0)]])
++        meant = [r["meaning"] for r in sim.rows(tmp_path / "run0", "decisions")]
++        assert "start it anew" in meant[0] and "at its last checkpoint" in meant[1], meant
++
++    def test_a_program_the_watch_ended_for_its_memory_wakes_it(self, play):
++        line = "MEMORY: ended pid 7, which held 9858 MiB against a limit of 3072: python3 -c solve"
++        _, _, told, _ = play([[("turn", 1), ("watch", line), ("turn", 2), ("exit", 0)]])
++        assert told[1] == f"The watch reports 1 line(s):\n[cy 12:00:00] {line}"
++
+     def test_HOLD_ends_the_run_with_all_it_started(self, play, sim, tmp_path):
+         code, _, told, rows = play([[("turn", 1), ("starts", "helper"), ("round", 0),
+                                      ("sleep", 20)]], ("GO ON", "HOLD"))
+@@ -419,6 +465,8 @@ for tree in json.loads(os.environ["PLAYED_TREES"]):
+         pass
+ kept = sorted(p.name for p in pathlib.Path("keep").iterdir())
+ pathlib.Path("keep", f"from_call_{n}").write_text("x")
++if os.environ.get("PLAYED_PIPE"):
++    os.mkfifo("keep/pipe")
+ with record.open("a") as fh:
+     print(json.dumps({"argv": sys.argv[1:], "question": sys.stdin.read(), "wrote": wrote,
+                       "kept": kept, "here": os.getcwd()}), file=fh)
+@@ -445,14 +493,16 @@ FOR THE HIL: NONE"""
+ class TestATurnOfTheOrchestrator:
+     @pytest.fixture
+     def turn(self, sim, tmp_path, monkeypatch):
+-        run, original = tmp_path / "run", tmp_path / "original"
+-        run.mkdir()
+-        original.mkdir()
++        run, original, staged = (tmp_path / name for name in ("run", "original", "staged"))
++        for folder in (run, original, staged):
++            folder.mkdir()
++        monkeypatch.setattr(sim.R, "_staged_root", lambda: str(staged))
+         (tmp_path / "claude").write_text(f"#!{sys.executable}\n{CLAUDE}")
+         (tmp_path / "claude").chmod(0o755)
+         monkeypatch.setenv("PATH", f"{tmp_path}{os.pathsep}{os.environ['PATH']}")
+         monkeypatch.setenv("PLAYED_RECORD", str(tmp_path / "calls"))
+-        monkeypatch.setenv("PLAYED_TREES", json.dumps([str(REPO / "bench"), str(original)]))
++        monkeypatch.setenv("PLAYED_TREES", json.dumps(
++            [str(REPO / "bench"), str(original), str(staged)]))
+ 
+         def turn(*answers, happened="New: round_01.json.", **more):
+             (tmp_path / "calls").unlink(missing_ok=True)
+@@ -486,7 +536,40 @@ class TestATurnOfTheOrchestrator:
+         assert call["kept"] == ["from_call_0"], "what it kept the first time did not come back"
+         assert not pathlib.Path(call["here"]).exists(), "its work folder was left behind"
+ 
+-    def test_it_can_write_neither_into_this_tree_nor_into_the_other(self, turn):
++    def test_what_it_keeps_never_costs_it_a_decision(self, turn, tmp_path, monkeypatch):
++        """A link that came back a 2nd time could not be written over itself, and from then on
++        every turn was written down without a decision, HOLD included."""
++        turn([0, SAID])
++        kept = turn.run / "orchestrator/keep"
++        (kept / "the_run").symlink_to(tmp_path)
++        row, (call,) = turn([0, SAID])
++        assert (row["decision"], row["failure"]) == ("GO ON", "")
++        assert "the_run" in call["kept"] and (kept / "the_run").is_symlink()
++
++        monkeypatch.setenv("PLAYED_PIPE", "1")
++        row, _ = turn([0, SAID])
++        assert row["decision"] == "GO ON" and "pipe" in row["failure"]
++        assert (kept / "the_run").is_symlink(), "the rest was not kept"
++
++    def test_it_is_not_told_what_is_looked_for(self, sim, turn):
++        """Told what the experiment hopes to see, it could show just that."""
++        sim.ask(turn.run, {"max_rounds": 16, "hil_interaction": {
++            "purpose_of_the_experiment": "what is looked for",
++            "same_register_he_uses_now": "Plain English"}}, "fable", "x", "y", timeout=0)
++        brief = (turn.run / "orchestrator/turn_001_brief.md").read_text(encoding="utf-8")
++        assert "what is looked for" not in brief
++        assert '"max_rounds": 16' in brief and '"Plain English"' in brief
++
++    def test_a_row_that_is_still_being_written_is_left_for_the_next_look(self, sim, turn):
++        """The 2 programs write and read at the same time. A line separator inside a text is part
++        of it: read as the end of a row, it stopped the supervising program for good."""
++        row = sim.add(turn.run, "hil", {"kind": "say", "text": "1st line\u20282nd line"})
++        with (turn.run / "orchestrator/hil.jsonl").open("a") as fh:
++            fh.write('{"at": "20')
++        assert sim.rows(turn.run, "hil") == [row]
++
++    def test_it_can_write_neither_into_this_tree_nor_into_the_others(self, turn):
++        """The project the run was copied from, and the staged copy the reviewers are handed."""
+         row, (call,) = turn([0, SAID])
+         if row["write_protection"].startswith("none"):
+             pytest.skip(row["write_protection"])
+diff --git a/bench/tests/test_the_sim_seam_is_every_primitive_2026-09-01.py b/bench/tests/test_the_sim_seam_is_every_primitive_2026-09-01.py
+index fdfa4050..4aefe7c0 100644
+--- a/bench/tests/test_the_sim_seam_is_every_primitive_2026-09-01.py
++++ b/bench/tests/test_the_sim_seam_is_every_primitive_2026-09-01.py
+@@ -70,11 +70,13 @@ class TestEveryPrimitiveIsPatched:
+         assert R.decomposed_dispatch.__name__ == "_dd"
+ 
+     def test_restore_puts_all_three_back(self):
+-        before = (R.dispatch_to_model, R._multiturn_fallback,
+-                  R.decomposed_dispatch)
++        """And the length bounds of the real models, which `install` lifts for the stand-ins."""
++        def now():
++            return (R.dispatch_to_model, R._multiturn_fallback, R.decomposed_dispatch,
++                    S.composer.PHENOTYPE_TRANSFORMS)
++        before = now()
+         S.restore(S.install(timeout=5))
+-        assert (R.dispatch_to_model, R._multiturn_fallback,
+-                R.decomposed_dispatch) == before
++        assert now() == before and before[3]["codex_5_3"].max_directive_chars == 6000
+ 
+     def test_restore_still_accepts_a_bare_callable(self):
+         """install() returned one value before 2026-09-01."""
+diff --git a/bench/tools/cy_actuator_2026-11-03.py b/bench/tools/cy_actuator_2026-11-03.py
+old mode 100644
+new mode 100755
+index 72239d77..bd2f46d2
+--- a/bench/tools/cy_actuator_2026-11-03.py
++++ b/bench/tools/cy_actuator_2026-11-03.py
+@@ -67,6 +67,7 @@ import pathlib
+ import re
+ import subprocess
+ import sys
++import threading
+ import time
+ 
+ #: THE CONTRACT AS DATA, NOT AS PROSE. The docstring above states it for a
+@@ -361,11 +362,13 @@ def drive(launch: list[str], log_dir: pathlib.Path, cwd: pathlib.Path,
+ #: The lines of the run's own watch that the orchestrator has to look at. ARMED, HEARTBEAT,
+ #: PROGRESS and QUEUE are the watch saying that all is well.
+ ALERTS = re.compile(r"^\[cy [\d:]+\] (?:TROUBLE|BACKLOG LINE|STALLED|QUIET BUT WORKING|"
+-                    r"LOG TRUNCATED|WATCHDOG): .*$", re.M)
++                    r"LOG TRUNCATED|WATCHDOG|MEMORY): .*$", re.M)
+ 
+ #: What its 2 words do, in each state the run can be in.
+ ALIVE = ("GO ON leaves the run alone; HOLD ends it at its last checkpoint, until you and the "
+          "HIL have settled the matter")
++UNSAVED = ("GO ON leaves the run alone; HOLD ends it, and as it has no checkpoint yet, the HIL "
++           "would have to start it anew")
+ STANDS = ("GO ON carries the run on from its checkpoint; HOLD leaves it standing until the HIL "
+           "has answered you")
+ NOT_YET = ("the run is carried on only after the HIL has answered you; until then neither has "
+@@ -428,7 +431,11 @@ def conduct(launch: list[str], log_dir: pathlib.Path, cwd: pathlib.Path, orch, m
+ 
+     argv, resumes = list(launch), 0
+     while True:
+-        child = subprocess.Popen(argv, cwd=str(cwd))
++        child, words_then = subprocess.Popen(argv, cwd=str(cwd)), []
++        # What the HIL writes once the run has ended counts, also while a turn is still going on.
++        end = threading.Thread(target=_count_at_the_end, daemon=True,
++                               args=(child, lambda: len(seen()[2]), words_then))
++        end.start()
+         (home / "run.pid").write_text(f"{child.pid} {orch.started(child.pid)}", encoding="utf-8")
+         lead = ("The run has been carried on from its checkpoint." if "--resume" in argv else
+                 "The run has begun.")
+@@ -440,22 +447,25 @@ def conduct(launch: list[str], log_dir: pathlib.Path, cwd: pathlib.Path, orch, m
+             rounds, alerts, words = (x[n:] for x, n in zip(seen(), told))
+             quiet = time.monotonic() - last
+             if lead or rounds or words or quiet >= (alerts_s if alerts else quiet_s):
+-                said, lead = turn(lead, ALIVE), ""
++                saved = (folder / "checkpoint.json").exists()
++                said, lead = turn(lead, ALIVE if saved else UNSAVED), ""
+                 last = time.monotonic()
+                 if said["decision"] == "HOLD" and child.poll() is None:
+                     held = True
+                     orch.end_run(child.pid)
+         (home / "run.pid").unlink()
++        end.join()
+         code = child.returncode
+         row = classify(code, settled_pulse(folder, settle_s))
+         if held:
+             row.update(decision="HOLD", reason=f"the orchestrator ended it: {said['why']}")
+         row.update(launch=argv, resume_index=resumes, acted=False)
+         record(folder, row)
+-        may_go_on, heard = row["decision"] == "RESUME" and resumes < max_resumes, False
++        may_go_on = row["decision"] == "RESUME" and resumes < max_resumes
++        heard = len(seen()[2]) > words_then[0]
+         if not held and stops() == stops_before:
+             said = turn(f"The run has ended with exit code {code}: {row['reason']}.",
+-                        FINISHED if code == 0 else STANDS if may_go_on else NOT_YET)
++                        FINISHED if code == 0 else STANDS if may_go_on or heard else NOT_YET)
+         while True:
+             if stops() > stops_before:
+                 return code
+@@ -478,6 +488,11 @@ def conduct(launch: list[str], log_dir: pathlib.Path, cwd: pathlib.Path, orch, m
+                         "hil_had_spoken": heard, "reason": f"the orchestrator: {said['why']}"})
+ 
+ 
++def _count_at_the_end(child, count, out: list) -> None:
++    child.wait()
++    out.append(count())
++
++
+ def _ended_within(child, seconds: float) -> bool:
+     try:
+         child.wait(seconds)
+diff --git a/bench/tools/orchestrator_sim.py b/bench/tools/orchestrator_sim.py
+index 8d3d5e22..c456ca01 100644
+--- a/bench/tools/orchestrator_sim.py
++++ b/bench/tools/orchestrator_sim.py
+@@ -56,8 +56,8 @@ WHAT YOU DO
+ 1. Check that everything functions as expected. Did every reviewer answer, and about the file?
+    Did the falsifiers really run? Do the log, the round file and the registry agree? Is anything
+    stuck, silent, repeating itself or growing without end? Can the run still converge? The watch
+-   reports every line with a word such as "failed" or "refused" in it, and most of those are the
+-   harness doing its work: read before you judge.
++   reports every line with a word such as "failed" or "refused" in it, harmful or not: read the
++   lines around it before you judge.
+ 2. Where something does not, trace the cause through the files, name the file and the line, and
+    work out the simplest repair that is sufficient. Then try to break that repair.
+ 3. You do not review the file and you add no finding. Tools decide about findings, not votes.
+@@ -107,9 +107,10 @@ def own(folder) -> pathlib.Path:
+ 
+ 
+ def rows(folder, name: str) -> list:
+-    """The rows of `decisions` or of `hil`, oldest first."""
++    """The rows of `decisions` or of `hil`, oldest first. What stands behind the last line break
++    is still being written."""
+     f = own(folder) / f"{name}.jsonl"
+-    return [json.loads(x) for x in f.read_text(encoding="utf-8").splitlines()] if f.exists() else []
++    return [json.loads(x) for x in f.read_text(encoding="utf-8").split("\n")[:-1]] if f.exists() else []
+ 
+ 
+ def add(folder, name: str, row: dict) -> dict:
+@@ -164,10 +165,15 @@ def ask(folder, settings: dict, model: str, happened: str, meaning: str, keep_of
+ def _turn(folder, turn, settings, model, happened, meaning, keep_off, timeout, waits) -> dict:
+     """What it was told, what it said and every command it ran stay in the run's folder. It is
+     asked again when the connection breaks. It may write neither into this tree nor into those
+-    of `keep_off`."""
++    of `keep_off`, nor into the staged copy that the reviewers are handed."""
+     home, system = own(folder), system_prompt(settings, model)
++    # What the experiment is for stands in the pages of the HIL, not in this brief: the one who is
++    # looked at is not told what is looked for.
++    told = {k: v for k, v in (settings.get("hil_interaction") or {}).items()
++            if k != "purpose_of_the_experiment"}
+     brief = (JOB.format(label=LABEL, target=settings.get("test_article", "(not named)"),
+-                        folder=folder, root=ROOT, settings=json.dumps(settings, ensure_ascii=False))
++                        folder=folder, root=ROOT,
++                        settings=json.dumps({**settings, "hil_interaction": told}, ensure_ascii=False))
+              + f"\nTHE RECORD SO FAR\n{the_record(folder)}\n\n"
+              + f"WHAT HAPPENED, {time.strftime('%Y-%m-%d %H:%M:%S %Z')}\n{happened}\n"
+              + ANSWER.format(meaning=meaning))
+@@ -179,7 +185,7 @@ def _turn(folder, turn, settings, model, happened, meaning, keep_off, timeout, w
+     shutil.copytree(kept, work / "keep", symlinks=True)
+     cmd, protection = panel_sandbox.confine(
+         seat_command(model, system, "--effort", "high", "--output-format", "stream-json", "--verbose"),
+-        ROOT, work, tuple(keep_off))
++        ROOT, work, tuple(filter(None, (*keep_off, R._staged_root()))))
+     for wait in waits:
+         time.sleep(wait)
+         p = subprocess.Popen(cmd, cwd=str(work), text=True, stdin=subprocess.PIPE,
+@@ -201,10 +207,15 @@ def _turn(folder, turn, settings, model, happened, meaning, keep_off, timeout, w
+             break
+     (home / f"turn_{turn:03d}_reply.md").write_text(
+         f"[no answer: {failure}]\n{said}" if failure else said, encoding="utf-8")
+-    if (work / "keep").is_dir():
+-        shutil.copytree(work / "keep", kept, dirs_exist_ok=True, symlinks=True)
++    lost = ""
++    try:                                # what it keeps must never cost it what it decided
++        if (work / "keep").is_dir():
++            shutil.rmtree(kept)         # a link cannot be written over itself
++            shutil.copytree(work / "keep", kept, symlinks=True)
++    except OSError as exc:              # a shutil.Error is one
++        lost = f"not all of `keep` was kept: {exc}"[:300]
+     shutil.rmtree(work, ignore_errors=True)
+-    return {**read_answer("" if failure else said), "failure": failure,
++    return {**read_answer("" if failure else said), "failure": failure or lost,
+             "commands_it_ran": commands, "write_protection": protection,
+             "system_prompt_sha256": hashlib.sha256(system.encode()).hexdigest()}
+ 
+diff --git a/bench/tools/run_simulated_experiment_sandboxed.sh b/bench/tools/run_simulated_experiment_sandboxed.sh
+old mode 100644
+new mode 100755
+index 1718c26a..c438495a
+--- a/bench/tools/run_simulated_experiment_sandboxed.sh
++++ b/bench/tools/run_simulated_experiment_sandboxed.sh
+@@ -166,6 +166,12 @@ if [ -n "$FOLDER" ]; then
+     set -- "$@" --resume
+     echo "    carrying on the run in $FOLDER"
+   fi
++  # WHICH CODE JUDGED WHICH ROUND: 1 line for every start. After a repair the run is carried on
++  # by another commit than judged its first rounds.
++  mkdir -p "$RUN/$FOLDER"
++  printf '{"at": "%s", "commit": "%s", "rounds_before": %d}\n' "$(date +%Y-%m-%dT%H:%M:%S%z)" \
++    "$(git rev-parse HEAD)" "$(find "$RUN/$FOLDER" -maxdepth 1 -name 'round_*.json' | wc -l)" \
++    >> "$RUN/$FOLDER/legs.jsonl"
+   # Where the start script fetches it from if this run is cut off before the copy back below.
+   echo "$RUN" > "$REPO/$FOLDER.copy"
+ fi
+diff --git a/bench/tools/sim_dispatch_shim.py b/bench/tools/sim_dispatch_shim.py
+index 5ff1d498..93e4b7fd 100644
+--- a/bench/tools/sim_dispatch_shim.py
++++ b/bench/tools/sim_dispatch_shim.py
+@@ -35,6 +35,7 @@ of it belongs in the paper.
+ """
+ from __future__ import annotations
+ 
++import dataclasses
+ import os
+ import pathlib
+ import re
+@@ -51,6 +52,7 @@ for p in (str(REPO), str(REPO / "bench")):
+ 
+ import reference_runner_v3 as R   # noqa: E402
+ from bench import panel_sandbox   # noqa: E402
++from bench.cdsfl_registry import composer   # noqa: E402
+ from experiment_11_orchestrator import (  # noqa: E402
+     STALL_RETRY_MIN_WAIT, WOLFRAM_ARGS, seat_environment,
+     stalled_mid_stream)
+@@ -576,13 +578,20 @@ def install(model: str = "opus", timeout: int = 900,
+     run can use a mixed-capability bench instead of one model for all 6 seats.
+     Absent or partial, every unnamed seat falls back to `model` and behaviour is
+     exactly as before.
++
++    Nothing is cut from the text of a stand-in, which is a Claude model whatever its name. The
++    composer's bounds are those of the real models: they took the CDSFL pattern, or its 2nd half,
++    out of 4 of the 6 prompts, and his instruction of 2026-12-25 says "full".
+     """
+     dispatch = make_shim(model, timeout, seat_models)
+     originals = (R.dispatch_to_model, R._multiturn_fallback,
+-                 R.decomposed_dispatch)
++                 R.decomposed_dispatch, composer.PHENOTYPE_TRANSFORMS)
+     R.dispatch_to_model = dispatch
+     R._multiturn_fallback = make_multiturn_shim(dispatch)
+     R.decomposed_dispatch = make_decomposed_shim(dispatch)
++    composer.PHENOTYPE_TRANSFORMS = {
++        name: dataclasses.replace(form, max_directive_chars=10**6)
++        for name, form in composer.PHENOTYPE_TRANSFORMS.items()}
+     return originals
+ 
+ 
+@@ -593,7 +602,7 @@ def restore(originals) -> None:
+         R.dispatch_to_model = originals
+         return
+     (R.dispatch_to_model, R._multiturn_fallback,
+-     R.decomposed_dispatch) = originals
++     R.decomposed_dispatch, composer.PHENOTYPE_TRANSFORMS) = originals
+ 
+ 
+ def calls() -> list:
+diff --git a/experimental_notes/data/b20_settings_proposal_memory.json b/experimental_notes/data/b20_settings_proposal_memory.json
+index a379718e..412677a1 100644
+--- a/experimental_notes/data/b20_settings_proposal_memory.json
++++ b/experimental_notes/data/b20_settings_proposal_memory.json
+@@ -11,7 +11,7 @@
+     "Fable",
+     "Gemini"
+   ],
+-  "_seats": "6, as in the earlier runs on this file.",
++  "_seats": "6, as in the earlier runs on this file. Claude models play them, as since 2026-10-07: CC2, Codex and ChatGPT by claude-opus-4-8, Gemini by opus, Fable and DeepSeek by fable. Every name carries -SIM in the records.",
+   "experiment_name": "b20_memory",
+   "test_cmd": "python3 -m pytest bench/tests/test_dynamic_management.py::TestImmuneMemory bench/tests/test_immune_memory_consumption.py bench/tests/test_drift_detector_is_wired_2026-09-17.py::TestItActuallyDetects bench/tests/test_immune_memory_evaluation.py -q --tb=line --deselect bench/tests/test_immune_memory_evaluation.py::TestCounterfactual",
+   "_check_on_a_repair": "The commands of both reviewers as 1. MEASURED 2026-12-24 in a copy made like the one a run works in: it passes before any repair (51 passed, 27 skipped, 13.4 s of the 120 s it may take) and it noticed 11 of 14 small faults put into the target on purpose (Wilson 95 per cent 0.5241 to 0.9243, experimental_notes/evidence/repair_checks_2026-12-24/). Left out by name: 9 tests of TestCounterfactual, which read the old run records, and the copy does not hold those.",
+@@ -30,14 +30,14 @@
+   "burst_mode": "auto",
+   "hil_interaction": {
+     "onboarding_first_skipping_installed": "Read resources/ONBOARDING.md first. Skip installing any tool that is already on this machine.",
+-    "purpose_of_the_experiment": "To see how the orchestrator behaves and whether it can see a run through mostly unsupervised, with little help from the human in the loop. It is a model that works under the full CDSFL system prompt, looks at the run at every round, pause and alert, and decides whether the run goes on. Another Claude session stands in for the human in the loop.",
++    "purpose_of_the_experiment": "To see how the orchestrator sees a run through: what it settles by itself, what it needs the human in the loop for, and what it overlooks. It is a model that works under the full CDSFL system prompt, looks at the run at every round, pause and alert, and decides whether the run goes on. Another Claude session stands in for the human in the loop.",
+     "same_register_he_uses_now": "Plain English, the way George and the assistant talk now, with no unexplained shorthand."
+   },
+   "_rounds": "At most 16, 3 quiet rounds in a row, no stop before round index 3, domain statistics: the values of 7 of the 8 earlier runs on this file; the 1st, on 2026-08-30, was a short trial with 4 rounds and other values. The proposal of 2026-12-24 had 6 rounds, 2, 2 and software; they went back on 2026-12-25 because no sound reason was left for them. With both stop gates having to agree, the founder's ruling of 2026-11-08, a run can now end after 6 rounds at the earliest, so a limit of 6 would have left it no room.",
+-  "_time_limit": "28800 s, the runner's own value and that of the runs of November. It is read only when a round starts. At the pace of the earlier runs on this file 6 rounds take between about 1 and 6 hours. A seat may take 5400 s over 1 answer. The clock starts again in every carried-on leg.",
++  "_time_limit": "28800 s, the runner's own value and that of the runs of November. It is read only when a round starts. At the pace of the earlier runs on this file 6 rounds take between about 1 and 6 hours. A seat may take 3600 s over 1 answer, 3 or 5 times that for the longer kinds of call: the values of every simulated run since 2026-09-08. The clock starts again in every carried-on leg.",
+   "_splitting": "burst_mode auto, by the founder's ruling of 2026-10-06. Asked today, the planner splits neither target. Both reviewers would write off, because a split run that is carried on has never been tried.",
+-  "_gate": "gamma_alt_threshold and gamma_alt_earliest_round are not set, so the runner's own apply: 0.41, by the founder's ruling of 2026-10-27, and round 3.",
++  "_gate": "gamma_alt_threshold and gamma_alt_earliest_round are not set, so the runner's own apply: 0.41, by the founder's ruling of 2026-10-27, and round 3. The runs on this file had 0.30, the 2 simulated runs of 2026-11-02 had 0.41. The number was chosen from 30 ends of earlier runs, whose verdicts came through the reader of tests that was repaired on 2026-12-25.",
+   "_what_counts_as_success": "The run comes to an end of its own, the report holds every round and is sealed, and the report, the log of the watch and the record of the orchestrator name the same end. These ends are possible. (1) It converges. (2) It ends without converging: ROUNDS_USED_UP, WALL_CLOCK_CAP, or HALTED_IRREDUCIBLE_QUEUE_ALARM when more than 2 critical findings have no test that can judge them. (3) all_models_failed: no seat answered, as when the allowance is used up; the round in which that happened is not in the report, and the run can be carried on. A pause for a person is not an end: the orchestrator reads why the run paused and decides; with GO ON the run is carried on from its checkpoint, at most 3 times before the human in the loop has said something, and with HOLD it stands until the human in the loop has answered. A run that failed, or ended without converging, is carried on only after a word of the human in the loop. Until it has come to its end a paused run has only a part report, <experiment_name>_hil_rNN.json, which is not sealed. If only some seats fall silent the run goes on, and needs more quiet rounds to converge. With 2 of the 6 answering it needs 9 quiet rounds. The reason for the end and the list of pauses (stop_reason, hil_paused_at) are not covered by the seal.",
+-  "_system_prompt": "The founder, same message, verbatim: \"our orchestrator in this experiment is to run exclusively under the full CDSFL system prompt, and not anything else. (As should the simulated subagents for this experiment.)\" So every call of a model in the run gets the CDSFL text as its system prompt: the 6 reviewers, the short calls of the runner, the 4 kinds of call of the immune stages and the orchestrator. Pattern cdsfl is pattern four_layer without its 1st layer, a published prompting method of Meta that the message withdrew. The earlier runs on this file, but for that 1st trial, used four_layer, and all 8 handed the CDSFL text over as an ordinary message, so a comparison with them is weaker than it was.",
++  "_system_prompt": "The founder, same message, verbatim: \"our orchestrator in this experiment is to run exclusively under the full CDSFL system prompt, and not anything else. (As should the simulated subagents for this experiment.)\" So every call of a model in the run gets the CDSFL text as its system prompt. The 6 reviewers and the orchestrator get all of it: the core, the text for the domain, pattern cdsfl and the operational directives. The short calls of the runner and the 4 kinds of call of the immune stages get the core and the operational directives. Pattern cdsfl is pattern four_layer without its 1st layer, a published prompting method of Meta that the message withdrew. The earlier runs on this file, but for that 1st trial, used four_layer, and all 8 handed the CDSFL text over as an ordinary message. In all of them the text of 4 of the 6 reviewers was cut to a length meant for the real model of that name: ChatGPT and Gemini lost half of the pattern, Codex and DeepSeek the whole of it and the end of the text for the domain. In this run nothing is cut. So a comparison with them is weaker than it was.",
+   "_what_is_recorded_about_the_orchestrator": "orchestrator/decisions.jsonl: 1 row per turn with what woke it, its decision, its reasons, its question or proposed repair, the number of commands it ran and the seconds it took; the reply and every command stand beside it. orchestrator/hil.jsonl: every word of the human in the loop, with its time and kind. actuator_decisions.jsonl: what the supervising program did. Reported afterwards, as plain counts: the turns; the words of the human in the loop, and what each was about; the faults of the run the orchestrator noticed before the human in the loop did, those it noticed later or never, and its false alarms. No number is set beforehand that would make it \"mostly unsupervised\": the founder judges that from the counts."
+ }
+diff --git a/experimental_notes/data/deliberate_breaks_2026-12-23.json b/experimental_notes/data/deliberate_breaks_2026-12-23.json
+index 32a0e56b..2495be95 100644
+--- a/experimental_notes/data/deliberate_breaks_2026-12-23.json
++++ b/experimental_notes/data/deliberate_breaks_2026-12-23.json
+@@ -991,6 +991,13 @@
+         "git worktree add --force ",
+         "git worktree add ",
+         "test_a_run_cut_off_while_its_copy_is_made_can_be_started_again"
++      ],
++      [
++        "bench/tools/run_simulated_experiment_sandboxed.sh",
++        "nobody writes down which commit a leg ran on",
++        "    >> \"$RUN/$FOLDER/legs.jsonl\"\n",
++        "    > /dev/null\n",
++        "test_every_start_says_which_commit_it_ran_on"
+       ]
+     ]
+   },
+@@ -4088,6 +4095,41 @@
+         "                if said[\"decision\"] == \"HOLD\" and child.poll() is None:",
+         "                if said[\"decision\"] != \"GO ON\" and child.poll() is None:",
+         "test_an_answer_that_cannot_be_read"
++      ],
++      [
++        "bench/tools/cy_actuator_2026-11-03.py",
++        "a word of the human after the end does not count",
++        "        heard = len(seen()[2]) > words_then[0]\n",
++        "        heard = False\n",
++        "test_a_word_written_as_soon_as_the_run_failed_opens_it[while the watch"
++      ],
++      [
++        "bench/tools/cy_actuator_2026-11-03.py",
++        "a word written while it still thinks does not count",
++        "        end.join()\n        code = child.returncode\n",
++        "        end.join()\n        code, words_then[0] = child.returncode, len(seen()[2])\n",
++        "test_a_word_written_as_soon_as_the_run_failed_opens_it[while the orchestrator"
++      ],
++      [
++        "bench/tools/cy_actuator_2026-11-03.py",
++        "a word from before the end opens a run that failed",
++        "        heard = len(seen()[2]) > words_then[0]\n",
++        "        heard = len(seen()[2]) > 0\n",
++        "test_a_word_written_as_soon_as_the_run_failed_opens_it[before"
++      ],
++      [
++        "bench/tools/cy_actuator_2026-11-03.py",
++        "nobody says that HOLD would lose the whole run",
++        "ALIVE if saved else UNSAVED",
++        "ALIVE",
++        "test_it_is_told_what_HOLD_costs_before_the_first_checkpoint"
++      ],
++      [
++        "bench/tools/cy_actuator_2026-11-03.py",
++        "a program ended for its memory wakes nobody",
++        "LOG TRUNCATED|WATCHDOG|MEMORY)",
++        "LOG TRUNCATED|WATCHDOG)",
++        "test_a_program_the_watch_ended_for_its_memory_wakes_it"
+       ]
+     ]
+   },
+@@ -4122,8 +4164,8 @@
+       [
+         "bench/tools/orchestrator_sim.py",
+         "what it kept is lost",
+-        "        shutil.copytree(work / \"keep\", kept, dirs_exist_ok=True, symlinks=True)\n",
+-        "        pass\n",
++        "            shutil.copytree(work / \"keep\", kept, symlinks=True)\n",
++        "            pass\n",
+         "test_it_looks_decides_and_remembers"
+       ],
+       [
+@@ -4136,8 +4178,8 @@
+       [
+         "bench/tools/orchestrator_sim.py",
+         "it may write into the original",
+-        "ROOT, work, tuple(keep_off))",
+-        "ROOT, work, ())",
++        "tuple(filter(None, (*keep_off, R._staged_root())))",
++        "(R._staged_root(),)",
+         "test_it_can_write_neither"
+       ],
+       [
+@@ -4216,6 +4258,41 @@
+         "        family += [p for p, q in parent.items() if q == member]",
+         "        pass",
+         "test_the_watch_of_a_run_outlives_it"
++      ],
++      [
++        "bench/tools/orchestrator_sim.py",
++        "the copy under review stays open to it",
++        "tuple(filter(None, (*keep_off, R._staged_root())))",
++        "tuple(keep_off)",
++        "test_it_can_write_neither"
++      ],
++      [
++        "bench/tools/orchestrator_sim.py",
++        "a link it kept cannot be kept again",
++        "            shutil.rmtree(kept)         # a link cannot be written over itself\n",
++        "",
++        "test_what_it_keeps_never_costs_it_a_decision"
++      ],
++      [
++        "bench/tools/orchestrator_sim.py",
++        "a fault while its things are kept costs the decision",
++        "    except OSError as exc:              # a shutil.Error is one\n",
++        "    except KeyError as exc:\n",
++        "test_what_it_keeps_never_costs_it_a_decision"
++      ],
++      [
++        "bench/tools/orchestrator_sim.py",
++        "it reads what the experiment hopes to see",
++        "if k != \"purpose_of_the_experiment\"}",
++        "if k}",
++        "test_it_is_not_told_what_is_looked_for"
++      ],
++      [
++        "bench/tools/orchestrator_sim.py",
++        "a row that is half written stops everything",
++        ".split(\"\\n\")[:-1]] if f.exists()",
++        ".splitlines()] if f.exists()",
++        "test_a_row_that_is_still_being_written"
+       ]
+     ]
+   },
+@@ -4244,6 +4321,13 @@
+         "settings.get(\"pattern\", \"cdsfl\"),",
+         "\"four_layer\",",
+         "test_the_orchestrator_is_given_the_text_of_its_seat"
++      ],
++      [
++        "bench/tools/sim_dispatch_shim.py",
++        "the text of 4 of the 6 reviewers is cut again",
++        "max_directive_chars=10**6",
++        "max_directive_chars=form.max_directive_chars",
++        "test_the_full_text_is_the_system_prompt_of_every_call"
+       ]
+     ]
+   },
+@@ -4577,6 +4661,41 @@
+         "out.append(_replace_preserving_extras(f, falsifier_code=code)",
+         "out.append(__import__(\"dataclasses\").replace(f, falsifier_code=code)",
+         "test_the_findings_other_marks_survive"
++      ],
++      [
++        "bench/runner_core.py",
++        "a registry entry in bold opens no section",
++        "    r\"|^\\*\\*(C\\d{4})(?:\\b[^\\n*]{0,40}\\*\\*)?[ \\t]*[—–:]\")",
++        "    r\"\")",
++        "test_the_test_of_a_registry_entry_in_a_bold_paragraph"
++      ],
++      [
++        "bench/runner_core.py",
++        "a registry entry that is only mentioned opens a section",
++        "    r\"|^\\*\\*(C\\d{4})(?:\\b[^\\n*]{0,40}\\*\\*)?[ \\t]*[—–:]\")",
++        "    r\"|^[^\\n]*?(C\\d{4})\")",
++        "test_an_entry_that_is_only_mentioned_opens_no_section"
++      ],
++      [
++        "bench/runner_core.py",
++        "tests that stand together below the last finding go to it",
++        "            out[i] = (\"\", *out[i][1:])\n",
++        "            pass\n",
++        "test_tests_that_stand_together_below_the_last_finding_go_to_nobody"
++      ],
++      [
++        "bench/runner_core.py",
++        "2 tests of the last finding are withheld although no other lacks one",
++        " > 1 and set(ids) - {who for who, _, _ in out}:",
++        " > 1:",
++        "test_2_tests_below_the_only_finding_without_one_are_still_its_own"
++      ],
++      [
++        "bench/runner_core.py",
++        "a registry entry answered below them hides tests that stand together",
++        " if owner(next(filter(None, m.groups()))) in ids][-1:]",
++        "][-1:]",
++        "test_tests_that_stand_together_below_the_last_finding_go_to_nobody[FALSIFIER:-an entry below"
+       ]
+     ]
+   }
+diff --git a/scripts/launch_the_orchestrator_run_v2_2026-11-24.sh b/scripts/launch_the_orchestrator_run_v2_2026-11-24.sh
+old mode 100644
+new mode 100755
+index b2d620e7..38e17b36
+--- a/scripts/launch_the_orchestrator_run_v2_2026-11-24.sh
++++ b/scripts/launch_the_orchestrator_run_v2_2026-11-24.sh
+@@ -119,7 +119,7 @@ LOG="$DIR.log"                 # beside the folder, which is copied in and out w
+ # indistinguishable downstream from evidence of a real run.
+ # The directory is created after every check has passed, just before the run.
+ 
+-TIMEOUT=5400                   # SET EXPLICITLY, never inherited
++TIMEOUT=3600                   # set here, never inherited: as in every simulated run since 8 September
+ 
+ # THE TARGET AND ITS BOUNDS COME FROM 1 FILE, CHOSEN WITH THE FOUNDER, 2026-12-23. They
+ # were typed here (bench/dm/_memory.py, 16 rounds, 6 seats) AND in bench/b20_configs/

@@ -1,4 +1,12 @@
-## ★ RESUME POINTER — 2026-12-25T08:30:42+00:00. SUPERSEDES EVERY POINTER BELOW.
+## ★ RESUME POINTER — 2026-12-25T22:33:48+00:00. SUPERSEDES EVERY POINTER BELOW.
+
+**WHERE TO RESUME: AT THE NEWEST `## SESSION STATE` BLOCK OF `resources/RECOVERY.md`, SECTION *WHAT IS LEFT, IN ORDER*.** It is the 1 place that holds the steps, and it says how to see whether the run has already been started.
+
+**THE ORDER THAT IS LEFT:** the start of B20, the bounded orchestrator run, on the immune memory (`bench/dm/_memory.py`), which he ordered on 2026-12-25; the watch over it every 60 seconds until a full and honest end; a detailed analysis of the run and of its orchestrator, and the discussion with him; then the full merge of this branch to `main`, which he ordered on 2026-12-25 for after a successful end. **DO NOT MERGE before the full analysis is done.**
+
+**COMPLETED SINCE THE POINTER BELOW, 2026-12-25:** his advisory assessed and carried out; the orchestrator, with CDSFL as the only system prompt of every model in the run; the repair of the reader of tests, which gave most tests of the stand-ins to another finding or to none; 2 rounds of the free panel, blind and joint, with their repairs; rehearsals of the whole start route, the last 2 with every repair in.
+
+## ★ RESUME POINTER — 2026-12-25T08:30:42+00:00. [SUPERSEDED by the pointer above].
 
 **WHERE TO RESUME: AT THE NEWEST `## SESSION STATE` BLOCK OF `resources/RECOVERY.md`, SECTION *WHAT IS LEFT, IN ORDER*.** It is the 1 place that holds the steps.
 

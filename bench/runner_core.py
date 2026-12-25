@@ -35,6 +35,7 @@ import os
 import re
 import sys
 import time
+import warnings
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -1493,49 +1494,192 @@ def extract_falsifiers(response: str) -> "tuple[dict, list]":
     return by_key, ordered
 
 
-def _attach_falsifiers(findings: List[Finding], response: str) -> List[Finding]:
-    """Return findings enriched with any falsifier code found in ``response``.
+# ── Whose test is it? Its place in the reply says so (25 December 2026) ──────
+#
+# THE FAULT. The stand-in orchestrator found it on its first trial: a reviewer's
+# test often went to another finding, or to none. `_FALSIFIER_LABELLED_RE` runs
+# from a finding's first line to the NEXT label with a fence directly below it,
+# also over the edge into the following finding, and it does not know a label
+# that carries a description. A finding that is judged by another finding's test
+# gets a wrong verdict, and nothing says so.
+#
+# THE REPAIR. A labelled block belongs to the finding named directly after its
+# label, else to the finding whose opening line stands last above it. The 3 older
+# steps stay as the fallback and hand out only what has no owner by its place.
+#
+# MEASURED by `scripts/where_each_test_went_2026-12-25.py`, over the archive and
+# against 165 blocks that 6 readers had assigned without seeing either answer.
+
+_PYTHON_TAGS = ("python", "py", "python3")
+#: A fenced block that holds no line beginning with a fence, so that 1 stray
+#: fence higher up cannot turn all later blocks inside out.
+_FENCED_RE = re.compile(
+    r"(?m)^[ \t]*```([^\n`]*)\n((?:(?![ \t]*```).*\n)*)[ \t]*```[ \t]*$")
+#: The label in capitals near the start of a line, with or without a colon or a
+#: description. Prose that mentions a falsifier has small letters before it.
+_TEST_LABEL_RE = re.compile(r"(?m)^[^a-z\n]*FALSIFIER\b(.*)$")
+#: The label written as the first line INSIDE the fence, in the 3 forms the
+#: archive holds. Read as part of the test, it is a syntax error.
+_LABEL_IN_FENCE_RE = re.compile(
+    r"(?m)^([ \t]*```[^\n`]*\n)[ \t]*(FALSIFIER(?::[^\n]*|[ \t]*))\n"
+    r"(?:(?:[ \t]*```[ \t]*\n)?\s*(?P<next>(?=```[A-Za-z]))|(?!\s*```))")
+_ID_TOKEN = r"(?:[\w.-]+_)?[A-Z]{1,3}-?\d{2,4}(?!\w)"
+#: The lines that open a finding's section: a field envelope, a FINDING_ID or
+#: FINDING line, a heading that names an id, and a paragraph that begins with a
+#: registry entry in bold. Reviewers answer entries below their own findings, and
+#: the test in such a paragraph went to the last of these. A list item or a
+#: sentence that names an entry opens nothing: 2 archived findings do that above
+#: their own test.
+_SECTION_OPENS_RE = re.compile(
+    r"(?m)^<<<CDSFL_FIELD[^\n]*?\bid=[\"']?([\w.-]+)"
+    r"|^[^\n]{0,24}?\bFINDING_ID\W{1,6}([\w.-]+)"
+    r"|^(?:[^\n]{0,24}?\bFINDING\W{1,6}|#{1,6}[^\n]*?\b)(" + _ID_TOKEN + r")"
+    r"|^\*\*(C\d{4})(?:\b[^\n*]{0,40}\*\*)?[ \t]*[—–:]")
+#: Only DIRECTLY after the label is an id an address. Further on it is part of
+#: the description, where the archive has rule codes such as F401 and CH-35.
+_LABEL_NAMES_RE = re.compile(r"\W{0,8}(" + _ID_TOKEN + r")")
+
+
+def _is_python(code: str) -> bool:
+    """True when `code` compiles. Nothing is executed."""
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            compile(code, "<falsifier>", "exec")
+        return True
+    except (SyntaxError, ValueError, RecursionError, MemoryError):
+        return False
+
+
+def _label_before_its_fence(response: str) -> str:
+    """The reply with every label that stands inside its fence put before it."""
+    return _LABEL_IN_FENCE_RE.sub(
+        lambda m: m.group(2) + "\n"
+        + ("" if m.group("next") is not None else m.group(1)), response)
+
+
+def _tests_by_place(ids: List[str], seat: str,
+                    response: str) -> List[Tuple[str, str, bool]]:
+    """``(id, code, literal)`` for every labelled block whose owner is known.
+
+    `ids` are the reply's own findings without the seat's name; an owner that is
+    not among them is a registry entry, or a finding the parser did not keep.
+    `literal` says that the label stands alone on its line, as reviewers are asked
+    to write it. Left out is a block that is no Python, and one without `assert`
+    and without FALSIFIED: the checker could only ever read that as REFUTED.
+    """
+    def owner(token: str) -> str:
+        token = _strip_redundant_vendor_prefix(token, seat).upper()
+        return next((i for i in ids
+                     if re.match(re.escape(i) + r"(?![A-Z0-9])", token)), token)
+
+    fences = list(_FENCED_RE.finditer(response))
+    code_at = [f.span() for f in fences
+               if f.group(1).strip().lower() in _PYTHON_TAGS]
+    # Some reviewers put a finding's fields into a plain fence, so those count.
+    # A line that begins with # inside any fence is a comment, not a heading.
+    every_fence = [f.span() for f in fences]
+
+    def counts(m) -> bool:
+        spans = every_fence if m.group(0).startswith("#") else code_at
+        return not any(a <= m.start() < b for a, b in spans)
+
+    opens = [m for m in _SECTION_OPENS_RE.finditer(response) if counts(m)]
+    labels = [m for m in _TEST_LABEL_RE.finditer(response) if counts(m)]
+    out: List[Tuple[str, str, bool]] = []
+    unnamed: List[Tuple[int, int]] = []     # (place in `out`, start of the opening line above)
+    for f in fences:
+        label = next((m for m in reversed(labels) if m.end() <= f.start()), None)
+        tag, code = f.group(1).strip().lower(), f.group(2).strip()
+        if label is None or not ("assert" in code.lower() or "FALSIFIED" in code):
+            continue
+        gap = response[label.end():f.start()]
+        if "```" in gap or len(gap.strip().splitlines()) > 3:
+            continue
+        if tag not in _PYTHON_TAGS and (tag or not _is_python(code)):
+            continue
+        named = _LABEL_NAMES_RE.match(label.group(1))
+        above = [m for m in opens if m.start() <= label.start()]
+        who = (named.group(1) if named
+               else next(filter(None, above[-1].groups())) if above else "")
+        if who:
+            if not named:
+                unnamed.append((len(out), above[-1].start()))
+            out.append((owner(who), code, not label.group(1).strip(" \t:*_`")))
+    # THE TESTS STAND TOGETHER BELOW THE LAST FINDING: 2 or more different ones that name nobody,
+    # while another finding of the reply has none at all. Their place then says that they follow
+    # the last finding, not whose they are, and the first of them went to the last finding. A
+    # wrong test gives a wrong verdict and nothing shows it; a missing one is counted and asked
+    # for again. So nobody gets them, and they stay in the list so that the older steps hand them
+    # to nobody either. No archived reply is written so: 0 of 1,984 with a label and a finding.
+    # A registry entry answered below the tests has the last opening line, but is no finding.
+    last = [m.start() for m in opens if owner(next(filter(None, m.groups()))) in ids][-1:]
+    tail = [i for i, at in unnamed if [at] == last]
+    if len({out[i][1] for i in tail}) > 1 and set(ids) - {who for who, _, _ in out}:
+        for i in tail:
+            out[i] = ("", *out[i][1:])
+    return out
+
+
+def _falsifiers_by_key_or_position(findings: List[Finding],
+                                   response: str) -> List[str]:
+    """The reader as it stood until 25 December 2026: 1 text per finding.
 
     Association order: (1) exact finding-id match, (2) description-prefix match,
     (3) positional fallback (i-th finding gets the i-th falsifier block) only
     when block and finding counts line up well enough to be unambiguous.
-    Frozen-safe via :func:`dataclasses.replace`. No-op when no blocks exist.
     """
-    if not findings or "FALSIFIER:" not in response.upper():
-        return findings
-
-    import dataclasses
-
     by_key, ordered = extract_falsifiers(response)
-    if not by_key and not ordered:
-        return findings
-
-    out: List[Finding] = []
-    used_ordered = 0
+    out: List[str] = []
     for idx, f in enumerate(findings):
-        code = ""
         # (1) finding-id match — strip the model_id prefix the parser may add.
         fid = f.finding_id.lower()
         bare_fid = fid.split(f"{f.model_id.lower()}_", 1)[-1]
-        for cand in (fid, bare_fid):
-            if cand in by_key:
-                code = by_key[cand]
-                break
+        code = by_key.get(fid) or by_key.get(bare_fid) or ""
         # (2) description-prefix match.
         if not code and f.description:
-            dkey = f.description.strip().lower()[:60]
-            if dkey in by_key:
-                code = by_key[dkey]
+            code = by_key.get(f.description.strip().lower()[:60], "")
         # (3) positional fallback — only if labelled matching found nothing
         #     and the block count is not larger than the finding count (so we
         #     do not misalign a single finding against many stray blocks).
-        if not code and not by_key and ordered and len(ordered) <= len(findings):
-            if idx < len(ordered):
-                code = ordered[idx]
-                used_ordered += 1
-        out.append(
-            dataclasses.replace(f, falsifier_code=code) if code else f
-        )
+        if (not code and not by_key and len(ordered) <= len(findings)
+                and idx < len(ordered)):
+            code = ordered[idx]
+        out.append(code)
+    return out
+
+
+def _attach_falsifiers(findings: List[Finding], response: str) -> List[Finding]:
+    """Return findings enriched with any falsifier code found in ``response``.
+
+    Each finding gets the test that stands in its own section or names it. Of
+    several, 1 that is Python and stands directly under a bare label goes first.
+    A finding with none by its place gets what the older steps find for it,
+    unless the place says that this block is somebody else's.
+
+    Frozen-safe, and no undeclared mark of the finding is lost. No-op when the
+    reply carries no label.
+    """
+    if not findings or "FALSIFIER" not in response.upper():
+        return findings
+
+    response = _label_before_its_fence(response)
+    seat = findings[0].model_id
+    ids = [_strip_redundant_vendor_prefix(f.finding_id, seat).upper()
+           for f in findings]
+    placed = _tests_by_place(ids, seat, response)
+    own: Dict[str, str] = {}
+    for who, code, _ in sorted(
+            placed, key=lambda p: (not _is_python(p[1]), not p[2])):
+        own.setdefault(who, code)
+    owned = {code for _, code, _ in placed}
+
+    out: List[Finding] = []
+    for f, me, older in zip(findings, ids,
+                            _falsifiers_by_key_or_position(findings, response)):
+        code = own.get(me) or ("" if older in owned else older)
+        out.append(_replace_preserving_extras(f, falsifier_code=code)
+                   if code else f)
     return out
 
 
@@ -1639,6 +1783,10 @@ def falsifier_intake_telemetry(response: str) -> dict:
 
     PURE TEXT, NO EXECUTION, AND IT DECIDES NOTHING. No gate reads it and no
     status turns on it; it only records what was already happening unobserved.
+
+    SINCE 25 DECEMBER 2026 THE DIFFERENCE IS AN UPPER BOUND ON THE DROP. The
+    reader looks at a test's place in the reply first (`_tests_by_place`) and so
+    also hands over blocks that `extract_falsifiers` does not know.
     """
     text = response or ""
     labels = len(_FALSIFIER_LABEL_COUNT_RE.findall(text))

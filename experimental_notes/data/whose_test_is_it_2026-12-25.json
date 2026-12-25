@@ -1,0 +1,1493 @@
+{
+ "_what": "Which finding does each test examine? 165 blocks of archived replies, assigned by 6 readers on 25 December 2026. Each reader saw the reply's findings in a shuffled order and the block, and neither where the block stood nor whom any program had given it to. NONE: it tests no listed finding. UNCLEAR: it could not be told.",
+ "_chosen_as": "moved: the old and the new way give the block to different findings (all of them); new: only the new way hands it over (a random sample); agree: both ways agree (controls)",
+ "_block": "the first 16 hexadecimal digits of the sha256 of the test, without a label or fence line at its top",
+ "_read_by": "scripts/where_each_test_went_2026-12-25.py",
+ "blocks": [
+  {
+   "item": "P1-01",
+   "reply": "sim45_memory_20260908T014200Z/r0_chatgpt-sim_20260908T015817Z.json",
+   "block": "f1c3117e3d77912a",
+   "chosen_as": "sim moved",
+   "finding": "F002",
+   "sure": true,
+   "why": "Feeds one NaN observation to update_drift and checks accumulated cusum_neg is erased."
+  },
+  {
+   "item": "P1-02",
+   "reply": "free_run2_severity_spec_20261015T073418Z_20261015T073418Z/r0_chatgpt-sim_20261015T073622Z.json",
+   "block": "2afc5e066ac6928b",
+   "chosen_as": "sim agree",
+   "finding": "F002",
+   "sure": true,
+   "why": "Compares wilson_interval(5,10) with a correct Wilson reference."
+  },
+  {
+   "item": "P1-03",
+   "reply": "free_run1_directive_whole_20261015T061123Z_20261015T061124Z/r0_chatgpt-sim_20261015T061411Z.json",
+   "block": "cd82a173aaef97c9",
+   "chosen_as": "sim new",
+   "finding": "F001",
+   "sure": true,
+   "why": "Compares round_dispersion with statistics.variance, the unbiased estimator."
+  },
+  {
+   "item": "P1-04",
+   "reply": "commissioning_arm1_panel_20260929T214647Z/r2_cc2-sim_20260929T230053Z.json",
+   "block": "7a17289266fc7787",
+   "chosen_as": "sim moved",
+   "finding": "F001",
+   "sure": true,
+   "why": "Checks diff_policies reports diffs where get_parameter values are equal."
+  },
+  {
+   "item": "P1-05",
+   "reply": "commissioning_arm1_panel_20260921T215405Z/r7_gemini-sim_20260922T004828Z.json",
+   "block": "ebd9844127f0a419",
+   "chosen_as": "sim new",
+   "finding": "F010",
+   "sure": true,
+   "why": "Injects empty tables and checks validate() is blind; comment names F010."
+  },
+  {
+   "item": "P1-06",
+   "reply": "study_run1b_2026-10-03_20261003T100439Z/r0_chatgpt-sim_20261003T101435Z.json",
+   "block": "1238e58f3885de3f",
+   "chosen_as": "sim moved",
+   "finding": "F004",
+   "sure": true,
+   "why": "Checks required regression test is out of Scope and absent from bench/tests."
+  },
+  {
+   "item": "P1-07",
+   "reply": "study_run1b_2026-10-03_20261003T100439Z/r5_cc2-sim_20261003T132715Z.json",
+   "block": "81a21966812b0dca",
+   "chosen_as": "sim moved",
+   "finding": "NONE",
+   "sure": true,
+   "why": "Tests section 1A carry-forward on extraction failure, not the SECTION_LABELS registry or second caller."
+  },
+  {
+   "item": "P1-08",
+   "reply": "sim45_memory_20260908T033012Z/r2_gemini-sim_20260908T054434Z.json",
+   "block": "970e241cdd16e9b8",
+   "chosen_as": "sim moved",
+   "finding": "NONE",
+   "sure": true,
+   "why": "Only printed output, not a runnable test."
+  },
+  {
+   "item": "P1-09",
+   "reply": "exp45_memory_statistics_live_20260727T225640Z/r2_codex_20260727T232106Z.json",
+   "block": "8b513f8fde759809",
+   "chosen_as": "live new",
+   "finding": "F005",
+   "sure": true,
+   "why": "Loads a version 999 file with matching hash and checks it is accepted."
+  },
+  {
+   "item": "P1-10",
+   "reply": "sim45_postfix_20260901T231824Z_20260901T231827Z/r0_chatgpt-sim_20260901T232239Z.json",
+   "block": "fdca98211d63f1f5",
+   "chosen_as": "sim moved",
+   "finding": "F002",
+   "sure": true,
+   "why": "Asserts pi_mem is 0.5 for counts (5,5), the missing BETA_0 case."
+  },
+  {
+   "item": "P1-11",
+   "reply": "commissioning_arm2_single_20260930T031047Z/r1_cc2-sim_20260930T034257Z.json",
+   "block": "8a210bcb650178b9",
+   "chosen_as": "sim moved",
+   "finding": "F003",
+   "sure": true,
+   "why": "Domain restates universal value; checks _compute_provenance credits the wrong layer."
+  },
+  {
+   "item": "P1-12",
+   "reply": "study_run1b_rerun_20261102T033919Z_20261102T033920Z/r0_gemini-sim_20261102T034940Z.json",
+   "block": "52bb742cdbffbbbb",
+   "chosen_as": "sim moved",
+   "finding": "F003",
+   "sure": true,
+   "why": "Adjacent labels with empty INITIAL_ANSWER; checks next section is returned instead of None."
+  },
+  {
+   "item": "P1-13",
+   "reply": "sim45_memory_20260901T040540Z/r3_codex-sim_20260901T050447Z.json",
+   "block": "f0fe6c3d0232831f",
+   "chosen_as": "sim new",
+   "finding": "F003",
+   "sure": true,
+   "why": "Passes non-integer flaw class key and checks ValueError escapes instead of MemoryIntegrityError."
+  },
+  {
+   "item": "P1-14",
+   "reply": "exp47_divergence_locationkey_live_20260728T230026Z/r7_gemini_20260729T012805Z.json",
+   "block": "92a7fbbdbb42f8a8",
+   "chosen_as": "live moved",
+   "finding": "F103",
+   "sure": true,
+   "why": "Tests check_sibling_admissibility recidivism penalty after a contrast statement is added."
+  },
+  {
+   "item": "P1-15",
+   "reply": "commissioning_arm1_panel_20260929T214647Z/r7_gemini-sim_20260930T020506Z.json",
+   "block": "a66e359f7f9885e0",
+   "chosen_as": "sim agree",
+   "finding": "F023",
+   "sure": true,
+   "why": "Runs ruff --fix on engine.py and checks residual errors and destroyed import fallback."
+  },
+  {
+   "item": "P1-16",
+   "reply": "sim45_memory_20260908T014200Z/r0_deepseek-sim_20260908T015304Z.json",
+   "block": "d3a8d8466dd69037",
+   "chosen_as": "sim moved",
+   "finding": "F004",
+   "sure": true,
+   "why": "Loads NaN drift_threshold and uses -1.0 threshold, checking neither is refused."
+  },
+  {
+   "item": "P1-17",
+   "reply": "sim45_canary_20260901T145630Z_20260901T145632Z/r1_cc2-sim_20260901T153509Z.json",
+   "block": "7b12d07b01744bbc",
+   "chosen_as": "sim moved",
+   "finding": "F004",
+   "sure": true,
+   "why": "Loads string confirmed count, checks it stays uncast and pi_mem raises TypeError."
+  },
+  {
+   "item": "P1-18",
+   "reply": "sim45_memory_20260901T003907Z/r1_deepseek-sim_20260901T010746Z.json",
+   "block": "5b3a0e475c9d6223",
+   "chosen_as": "sim agree",
+   "finding": "F002",
+   "sure": true,
+   "why": "Saves and reloads memory, checking drift state is lost."
+  },
+  {
+   "item": "P1-19",
+   "reply": "leg3_final_shakedown_20261015T220118Z/r1_gemini-sim_20261015T222537Z.json",
+   "block": "20f6936a003f5f26",
+   "chosen_as": "sim new",
+   "finding": "F004",
+   "sure": true,
+   "why": "Tests wilson_interval at n=0 and k>n, the domain preconditions."
+  },
+  {
+   "item": "P1-20",
+   "reply": "commissioning_arm2_single_20260922T020120Z/r3_cc2-sim_20260922T025141Z.json",
+   "block": "d42128c267501a69",
+   "chosen_as": "sim moved",
+   "finding": "F009",
+   "sure": true,
+   "why": "Shadows a table with a scalar and checks for orphan provenance keys."
+  },
+  {
+   "item": "P1-21",
+   "reply": "study_run1b_2026-10-03_20261003T100439Z/r2_gemini-sim_20261003T113615Z.json",
+   "block": "f7cd46860302fd25",
+   "chosen_as": "sim new",
+   "finding": "F013",
+   "sure": true,
+   "why": "Checks acceptance criteria text lacks benchmark_meta and dual input shapes."
+  },
+  {
+   "item": "P1-22",
+   "reply": "arm5_baseline_a2a0197_evidence/run_dir/r0_chatgpt-sim_20261015T214854Z.json",
+   "block": "b7daaf6c6b1b0c57",
+   "chosen_as": "sim moved",
+   "finding": "F002",
+   "sure": true,
+   "why": "Shows the spec's mandated NOTE test passes on the buggy regex."
+  },
+  {
+   "item": "P1-23",
+   "reply": "study_run1b_2026-10-03_20261003T100439Z/r0_deepseek-sim_20261003T101514Z.json",
+   "block": "58210340f2d1e99a",
+   "chosen_as": "sim moved",
+   "finding": "F002",
+   "sure": true,
+   "why": "Tests dead re.escape substitution and space-separated labels on shipped extractor."
+  },
+  {
+   "item": "P1-24",
+   "reply": "exp42_composer_locationkey_live_20260609T183659Z/r0_chatgpt_20260609T184224Z.json",
+   "block": "20bf99f47138c9fb",
+   "chosen_as": "live moved",
+   "finding": "F004",
+   "sure": true,
+   "why": "Two conflicting HARD packets; checks resolve_layer_conflicts drops one rather than raising."
+  },
+  {
+   "item": "P1-25",
+   "reply": "sim45_canary_v2_20260901T214242Z_20260901T214245Z/r0_deepseek-sim_20260901T214832Z.json",
+   "block": "6c7a76482e693042",
+   "chosen_as": "sim moved",
+   "finding": "F002",
+   "sure": true,
+   "why": "Compares pi_mem with docstring formula including BETA_0 and checks boundary 1.0."
+  },
+  {
+   "item": "P1-26",
+   "reply": "sim45_memory_20260908T033012Z/r3_cc2-sim_20260908T062526Z.json",
+   "block": "c82f07633d03ea61",
+   "chosen_as": "sim new",
+   "finding": "F009",
+   "sure": true,
+   "why": "Checks missing public backfill API and runner reaching into mem._records."
+  },
+  {
+   "item": "P1-27",
+   "reply": "study_run1b_2026-10-03_20261003T100439Z/r0_deepseek-sim_20261003T101514Z.json",
+   "block": "c9dc68ae7141918a",
+   "chosen_as": "sim new",
+   "finding": "F001",
+   "sure": true,
+   "why": "Executes the spec's prescribed block for same-line leakage and mixed-case labels."
+  },
+  {
+   "item": "P1-28",
+   "reply": "sim45_memory_20260908T014200Z/r0_deepseek-sim_20260908T015304Z.json",
+   "block": "87dfbd8118caa68b",
+   "chosen_as": "sim moved",
+   "finding": "F003",
+   "sure": true,
+   "why": "Hash mismatch with negative decay_rate; checks load raises instead of returning fresh."
+  },
+  {
+   "item": "P2-01",
+   "reply": "study_run1b_rerun_20261102T033919Z_20261102T033920Z/r3_gemini-sim_20261102T043333Z.json",
+   "block": "d82d2d544abfb264",
+   "chosen_as": "sim agree",
+   "finding": "F002",
+   "sure": true,
+   "why": "Checks r_squared is required in report section but absent from evaluate section; names F002."
+  },
+  {
+   "item": "P2-02",
+   "reply": "commissioning_arm1_panel_20260921T215405Z/r2_cc2-sim_20260921T230839Z.json",
+   "block": "2dfbda5a7b89b9a3",
+   "chosen_as": "sim new",
+   "finding": "F004",
+   "sure": true,
+   "why": "Overrides int scalar with a table and checks validate() reports no type error."
+  },
+  {
+   "item": "P2-03",
+   "reply": "sim45_memory_20260908T014200Z/r0_chatgpt-sim_20260908T015817Z.json",
+   "block": "abd5f0240e189a91",
+   "chosen_as": "sim new",
+   "finding": "F005",
+   "sure": true,
+   "why": "Runs ruff on _memory.py and checks bugzilla_loop ANDs ruff_ok."
+  },
+  {
+   "item": "P2-04",
+   "reply": "exp43_macrophage_locationkey_live_20260719T014326Z/r1_gemini_20260719T021743Z.json",
+   "block": "6eff4d01bb1015e4",
+   "chosen_as": "live agree",
+   "finding": "F003",
+   "sure": true,
+   "why": "Asserts persistent_anomaly sustains itself in rounds 4 and 5 on healthy verdicts."
+  },
+  {
+   "item": "P2-05",
+   "reply": "study_run1_2026-10-03_20261003T083519Z/r1_chatgpt-sim_20261003T092910Z.json",
+   "block": "dbfeb5fe248d0faf",
+   "chosen_as": "sim moved",
+   "finding": "F006",
+   "sure": true,
+   "why": "Checks spec lacks degeneracy guard and runs never-detected fault through the fit pipeline."
+  },
+  {
+   "item": "P2-06",
+   "reply": "commissioning_arm1_panel_20260929T194414Z/r1_chatgpt-sim_20260929T203559Z.json",
+   "block": "7200e90c06d3583b",
+   "chosen_as": "sim new",
+   "finding": "F005",
+   "sure": true,
+   "why": "Removes layer directories and checks validate() gives no coverage signal."
+  },
+  {
+   "item": "P2-07",
+   "reply": "free_run1_directive_whole_20261015T061123Z_20261015T061124Z/r0_gemini-sim_20261015T061804Z.json",
+   "block": "736c0d8599e44061",
+   "chosen_as": "sim agree",
+   "finding": "F002",
+   "sure": true,
+   "why": "Compares wilson_interval with reference Wilson interval; labelled F002."
+  },
+  {
+   "item": "P2-08",
+   "reply": "sim45_canary_20260901T145630Z_20260901T145632Z/r1_gemini-sim_20260901T153646Z.json",
+   "block": "532336f5654a220c",
+   "chosen_as": "sim new",
+   "finding": "F001",
+   "sure": true,
+   "why": "Negative drift_threshold fires drift on zero residual."
+  },
+  {
+   "item": "P2-09",
+   "reply": "exp43_macrophage_locationkey_live_20260718T212843Z/r0_chatgpt_20260718T213047Z.json",
+   "block": "e4f8500710e518e5",
+   "chosen_as": "live new",
+   "finding": "F001",
+   "sure": true,
+   "why": "Two stage timings, checks no timing_spike is emitted."
+  },
+  {
+   "item": "P2-10",
+   "reply": "study_run1b_2026-10-03_20261003T100439Z/r3_gemini-sim_20261003T122828Z.json",
+   "block": "9e7dd698dde46469",
+   "chosen_as": "sim moved",
+   "finding": "NONE",
+   "sure": true,
+   "why": "Tests provenance of legacy fit key p; listed findings concern verification steps and PEP 604."
+  },
+  {
+   "item": "P2-11",
+   "reply": "study_run1b_2026-10-03_20261003T100439Z/r2_gemini-sim_20261003T113615Z.json",
+   "block": "3f6c4ff6392b6ce9",
+   "chosen_as": "sim moved",
+   "finding": "NONE",
+   "sure": true,
+   "why": "Tests 1A's silence on a None revised draft; no listed finding claims that."
+  },
+  {
+   "item": "P2-12",
+   "reply": "sim45_memory_20260908T033012Z/r0_chatgpt-sim_20260908T034702Z.json",
+   "block": "08a17da7fbf37aa5",
+   "chosen_as": "sim agree",
+   "finding": "F001",
+   "sure": true,
+   "why": "Truncates the saved file, then load-record-save cycle destroys prior counts."
+  },
+  {
+   "item": "P2-13",
+   "reply": "study_run1b_2026-10-03_20261003T100439Z/r1_deepseek-sim_20261003T105004Z.json",
+   "block": "ac1e16b7b9575f92",
+   "chosen_as": "sim moved",
+   "finding": "NONE",
+   "sure": true,
+   "why": "Only printed output, not a runnable test, though it relates to F005."
+  },
+  {
+   "item": "P2-14",
+   "reply": "exp42_composer_confirm_20260606T184941Z/r0_cc2_20260606T185335Z.json",
+   "block": "59f6cfdef601e6b2",
+   "chosen_as": "live moved",
+   "finding": "F003",
+   "sure": true,
+   "why": "Same-length different text gives same CID from _compute_cid."
+  },
+  {
+   "item": "P2-15",
+   "reply": "commissioning_arm1_panel_20260921T215405Z/r1_chatgpt-sim_20260921T223618Z.json",
+   "block": "26d0617ebae9b2f7",
+   "chosen_as": "sim moved",
+   "finding": "F007",
+   "sure": true,
+   "why": "Filters ruff output for F541 only, the placeholder-less f-string."
+  },
+  {
+   "item": "P2-16",
+   "reply": "sim45_memory_20260908T033012Z/r1_codex-sim_20260908T050231Z.json",
+   "block": "4d7bb90c91e748a1",
+   "chosen_as": "sim moved",
+   "finding": "F002",
+   "sure": true,
+   "why": "Keys 1 and \"1\" collide under int(), discarding five confirmed counts."
+  },
+  {
+   "item": "P2-17",
+   "reply": "commissioning_arm1_panel_20260929T194414Z/r1_codex-sim_20260929T203203Z.json",
+   "block": "bcb8b7021228b589",
+   "chosen_as": "sim agree",
+   "finding": "F102",
+   "sure": true,
+   "why": "Queries with bogus task_id and checks no warning, provenance or violation."
+  },
+  {
+   "item": "P2-18",
+   "reply": "sim45_memory_20260901T003907Z/r1_fable-sim_20260901T010115Z.json",
+   "block": "a3344b5a7ebecbf9",
+   "chosen_as": "sim moved",
+   "finding": "F102",
+   "sure": true,
+   "why": "Key 1.9 silently truncated and merged into class 1 in record_experiment."
+  },
+  {
+   "item": "P2-19",
+   "reply": "exp42_composer_20260606T202037Z/r1_deepseek_20260606T204539Z.json",
+   "block": "699be339f888ffb8",
+   "chosen_as": "live moved",
+   "finding": "F004",
+   "sure": true,
+   "why": "Calls _block_is_hard on SOFT block containing MUST."
+  },
+  {
+   "item": "P2-20",
+   "reply": "sim45_memory_20260901T001208Z/r0_deepseek-sim_20260901T001742Z.json",
+   "block": "3c69e429dc5deccd",
+   "chosen_as": "sim new",
+   "finding": "F001",
+   "sure": true,
+   "why": "Negative drift_threshold accepted by constructor and load(), fires spuriously."
+  },
+  {
+   "item": "P2-21",
+   "reply": "sim45_memory_20260830T235237Z/r2_gemini-sim_20260831T004552Z.json",
+   "block": "02c5926a0022f7d3",
+   "chosen_as": "sim agree",
+   "finding": "F003",
+   "sure": true,
+   "why": "Loads non-numeric experiments_seen and expects no MemoryIntegrityError."
+  },
+  {
+   "item": "P2-22",
+   "reply": "exp43_macrophage_locationkey_live_20260719T014326Z/r12_codex_20260719T070348Z.json",
+   "block": "a3ca85a99d76ff51",
+   "chosen_as": "live new",
+   "finding": "F014",
+   "sure": true,
+   "why": "Two MacrophageCell instances produce identical first IDs."
+  },
+  {
+   "item": "P2-23",
+   "reply": "commissioning_arm1_panel_20260929T214647Z/r5_gemini-sim_20260930T004935Z.json",
+   "block": "3ca1a5c9b675084a",
+   "chosen_as": "sim agree",
+   "finding": "F001",
+   "sure": true,
+   "why": "Runs ruff --fix, checks residual error and lost tomli fallback; labelled F001."
+  },
+  {
+   "item": "P2-24",
+   "reply": "commissioning_arm3_contrast_20260922T025824Z/r7_chatgpt-sim_20260922T045454Z.json",
+   "block": "efdc7c8c249184ba",
+   "chosen_as": "sim moved",
+   "finding": "NONE",
+   "sure": true,
+   "why": "Tests missing Raises docstring on PolicyEngine init, not validate() key granularity."
+  },
+  {
+   "item": "P2-25",
+   "reply": "commissioning_arm1_panel_20260929T214647Z/r7_deepseek-sim_20260930T020133Z.json",
+   "block": "76a2dd6461e91241",
+   "chosen_as": "sim moved",
+   "finding": "F007",
+   "sure": true,
+   "why": "Mapped domain with missing TOML gives empty violations; labelled F007."
+  },
+  {
+   "item": "P2-26",
+   "reply": "commissioning_arm1_panel_20260929T214647Z/r3_chatgpt-sim_20260929T233114Z.json",
+   "block": "e19cbad8fede3ffa",
+   "chosen_as": "sim new",
+   "finding": "F006",
+   "sure": true,
+   "why": "Compares fix-state bookkeeping and inlined artifact size with on-disk file."
+  },
+  {
+   "item": "P2-27",
+   "reply": "exp44_evidence_locationkey_live_20260727T002705Z/r10_cc2_20260727T033927Z.json",
+   "block": "55df6d55e8881481",
+   "chosen_as": "live moved",
+   "finding": "CC1_F902",
+   "sure": true,
+   "why": "Runs ruff on evidence.py for unused os and Sequence imports."
+  },
+  {
+   "item": "P2-28",
+   "reply": "sim45_memory_20260908T014200Z/r0_chatgpt-sim_20260908T015817Z.json",
+   "block": "4da47922ad13b01c",
+   "chosen_as": "sim moved",
+   "finding": "F004",
+   "sure": true,
+   "why": "Loads JSON non-object payloads and collects undocumented exceptions from load()."
+  },
+  {
+   "item": "P3-01",
+   "reply": "study_run1b_2026-10-03_20261003T100439Z/r2_fable-sim_20261003T114317Z.json",
+   "block": "6cfb0acfd7168091",
+   "chosen_as": "sim moved",
+   "finding": "F006",
+   "sure": true,
+   "why": "Checks 'still works' criterion lacks a baseline; message names F006."
+  },
+  {
+   "item": "P3-02",
+   "reply": "sim45_canary_v2_20260901T214242Z_20260901T214245Z/r0_deepseek-sim_20260901T214832Z.json",
+   "block": "e482cc9b232a6b95",
+   "chosen_as": "sim moved",
+   "finding": "F003",
+   "sure": true,
+   "why": "Calls _check_count(-0.5) and expects a raise; negative decay_rate."
+  },
+  {
+   "item": "P3-03",
+   "reply": "study_run1b_2026-10-03_20261003T100439Z/r0_chatgpt-sim_20261003T101435Z.json",
+   "block": "2129870eb6822b04",
+   "chosen_as": "sim moved",
+   "finding": "F005",
+   "sure": true,
+   "why": "Checks criterion 4 is claimed while evaluate/report steps are --help only."
+  },
+  {
+   "item": "P3-04",
+   "reply": "free_run2_severity_spec_20261015T073418Z_20261015T073418Z/r3_chatgpt-sim_20261015T081431Z.json",
+   "block": "ffd0f6e083471989",
+   "chosen_as": "sim moved",
+   "finding": "NONE",
+   "sure": true,
+   "why": "Tests C0015 wilson_interval on invalid k; F301 claims no new defect this round."
+  },
+  {
+   "item": "P3-05",
+   "reply": "sim45_memory_20260908T011846Z/r0_chatgpt-sim_20260908T012910Z.json",
+   "block": "fd29fd43b4a2e563",
+   "chosen_as": "sim moved",
+   "finding": "F003",
+   "sure": true,
+   "why": "Checks CUSUM drift state survives save and load."
+  },
+  {
+   "item": "P3-06",
+   "reply": "exp55_v3_control_20260823T144624Z/r0_codex_20260823T144735Z.json",
+   "block": "4133200c60b8139c",
+   "chosen_as": "live moved",
+   "finding": "F001",
+   "sure": true,
+   "why": "Tests the CT-01 Nyquist rationale with a 300 Hz counterexample."
+  },
+  {
+   "item": "P3-07",
+   "reply": "exp47_divergence_locationkey_live_20260728T230026Z/r5_chatgpt_20260729T004523Z.json",
+   "block": "640086b80cabaee1",
+   "chosen_as": "live new",
+   "finding": "F010",
+   "sure": true,
+   "why": "Compliant record with a near-copy alternative; checks modulator equals 1.0."
+  },
+  {
+   "item": "P3-08",
+   "reply": "commissioning_arm1_panel_20260929T194414Z/r0_chatgpt-sim_20260929T195919Z.json",
+   "block": "559c52ec031acec7",
+   "chosen_as": "sim moved",
+   "finding": "F004",
+   "sure": true,
+   "why": "Runs ruff on engine.py; message names F004."
+  },
+  {
+   "item": "P3-09",
+   "reply": "study_run1b_2026-10-03_20261003T100439Z/r0_deepseek-sim_20261003T101514Z.json",
+   "block": "28e61b810ccd0091",
+   "chosen_as": "sim moved",
+   "finding": "F003",
+   "sure": true,
+   "why": "Quoted known label inside REVISED_ANSWER truncates; checks spec for re-occurrence constraint."
+  },
+  {
+   "item": "P3-10",
+   "reply": "commissioning_arm2_single_20260922T020120Z/r2_cc2-sim_20260922T023835Z.json",
+   "block": "ed195b2121a28bf2",
+   "chosen_as": "sim moved",
+   "finding": "F008",
+   "sure": true,
+   "why": "Checks validate() docstring promise against absent engine-level check keys."
+  },
+  {
+   "item": "P3-11",
+   "reply": "exp42_composer_locationkey_live_20260609T183659Z/r0_chatgpt_20260609T184224Z.json",
+   "block": "1bdd27c1a9a65f20",
+   "chosen_as": "live moved",
+   "finding": "F002",
+   "sure": true,
+   "why": "Equal-length different texts give the same _compute_cid."
+  },
+  {
+   "item": "P3-12",
+   "reply": "exp43_macrophage_locationkey_live_20260719T014326Z/r2_chatgpt_20260719T024259Z.json",
+   "block": "6ffc72a6072142c6",
+   "chosen_as": "live new",
+   "finding": "NONE",
+   "sure": true,
+   "why": "Only a two-line excerpt of the constructor source; it tests nothing."
+  },
+  {
+   "item": "P3-13",
+   "reply": "exp43_macrophage_locationkey_live_20260718T212843Z/r1_codex_20260718T220039Z.json",
+   "block": "9fa1856c40e09384",
+   "chosen_as": "live agree",
+   "finding": "F003",
+   "sure": true,
+   "why": "Constructs MacrophageCell(shadow=False) and checks it is accepted."
+  },
+  {
+   "item": "P3-14",
+   "reply": "commissioning_arm3_contrast_20260922T025824Z/r3_chatgpt-sim_20260922T040414Z.json",
+   "block": "9df8ce4b979e152d",
+   "chosen_as": "sim new",
+   "finding": "F201",
+   "sure": true,
+   "why": "Finds universal schema parameters missing from universal.toml that validate() does not report."
+  },
+  {
+   "item": "P3-15",
+   "reply": "sim45_memory_20260901T003907Z/r1_chatgpt-sim_20260901T010116Z.json",
+   "block": "3a912c51bfbd1c72",
+   "chosen_as": "sim new",
+   "finding": "F001",
+   "sure": true,
+   "why": "compute_source_hash on a missing path equals the hash of the path string."
+  },
+  {
+   "item": "P3-16",
+   "reply": "exp55_v3_control_20260823T144624Z/r0_codex_20260823T144735Z.json",
+   "block": "940aa3368dee8853",
+   "chosen_as": "live moved",
+   "finding": "F002",
+   "sure": true,
+   "why": "Tests CT-02: 1 Hz is below the 1.5625 Hz bin spacing."
+  },
+  {
+   "item": "P3-17",
+   "reply": "commissioning_arm4_prose_20260922T053349Z/r0_gemini-sim_20260922T054115Z.json",
+   "block": "c49a1ffbd89aeda0",
+   "chosen_as": "sim moved",
+   "finding": "F004",
+   "sure": true,
+   "why": "Scope permits three files while the required test has no declared home."
+  },
+  {
+   "item": "P3-18",
+   "reply": "exp40_gate_20260514T020550Z/r0_codex_20260514T020920Z.json",
+   "block": "a9166f6a81697f54",
+   "chosen_as": "live new",
+   "finding": "NONE",
+   "sure": true,
+   "why": "Elided source excerpt illustrating F001's code path; not a runnable test."
+  },
+  {
+   "item": "P3-19",
+   "reply": "sim45_memory_20260901T001208Z/r0_deepseek-sim_20260901T001742Z.json",
+   "block": "098a63828883fa27",
+   "chosen_as": "sim moved",
+   "finding": "F002",
+   "sure": true,
+   "why": "Loads a record missing flaw_class and checks the exception type."
+  },
+  {
+   "item": "P3-20",
+   "reply": "sim45_memory_20260908T033012Z/r0_cc2-sim_20260908T034925Z.json",
+   "block": "a5acd4e54026cfc4",
+   "chosen_as": "sim new",
+   "finding": "F003",
+   "sure": true,
+   "why": "Measures update_drift false alarms on zero-mean residuals, the missing slack term."
+  },
+  {
+   "item": "P3-21",
+   "reply": "exp53_control_zero_live_20260729T222431Z/r1_codex_20260729T230828Z.json",
+   "block": "05429cd1062d1e54",
+   "chosen_as": "live new",
+   "finding": "F003",
+   "sure": true,
+   "why": "HashRing.locate on empty rings raises ZeroDivisionError."
+  },
+  {
+   "item": "P3-22",
+   "reply": "exp42_composer_20260606T202037Z/r1_deepseek_20260606T204539Z.json",
+   "block": "d54a64ce45556ac5",
+   "chosen_as": "live new",
+   "finding": "F003",
+   "sure": true,
+   "why": "Checks numbered sub-items are split into separate blocks."
+  },
+  {
+   "item": "P3-23",
+   "reply": "commissioning_arm1_panel_20260929T194414Z/r3_cc2-sim_20260929T211226Z.json",
+   "block": "49b498e823ed2f95",
+   "chosen_as": "sim moved",
+   "finding": "F002",
+   "sure": true,
+   "why": "list_parameters(constraint_class='hard') silently returns empty; docstring names F002."
+  },
+  {
+   "item": "P3-24",
+   "reply": "exp42_composer_20260606T202037Z/r5_chatgpt_20260606T214507Z.json",
+   "block": "e16ed961f3ddf97a",
+   "chosen_as": "live new",
+   "finding": "F008",
+   "sure": true,
+   "why": "Checks _load_universal_directive reduces the full text for opus_4_6."
+  },
+  {
+   "item": "P3-25",
+   "reply": "sim45_memory_20260908T033012Z/r1_codex-sim_20260908T050231Z.json",
+   "block": "49298994154f7030",
+   "chosen_as": "sim moved",
+   "finding": "F004",
+   "sure": true,
+   "why": "Leading space in exp_id bypasses the duplicate guard."
+  },
+  {
+   "item": "P3-26",
+   "reply": "study_run1b_2026-10-03_20261003T100439Z/r0_deepseek-sim_20261003T101514Z.json",
+   "block": "0516819c7cac4068",
+   "chosen_as": "sim moved",
+   "finding": "F004",
+   "sure": true,
+   "why": "Checks required test is absent from scope, criteria and verification steps."
+  },
+  {
+   "item": "P3-27",
+   "reply": "commissioning_arm1_panel_20260929T194414Z/r1_chatgpt-sim_20260929T203559Z.json",
+   "block": "031306bc43e04dd0",
+   "chosen_as": "sim moved",
+   "finding": "NONE",
+   "sure": true,
+   "why": "Tests HARD enum missing from coverage partitions; no listed finding claims that."
+  },
+  {
+   "item": "P3-28",
+   "reply": "shakedown_2026-09-29/arm1_harvest/r3_codex-sim_20260929T163210Z.json",
+   "block": "72991a4bf849c3e6",
+   "chosen_as": "live new",
+   "finding": "F001",
+   "sure": true,
+   "why": "Case-variant model name accepted, with provenance naming a nonexistent file."
+  },
+  {
+   "item": "P4-01",
+   "reply": "exp40_slice_records_20260518T160503Z/r0_codex_20260518T160758Z.json",
+   "block": "1fd28bee74a22767",
+   "chosen_as": "live new",
+   "finding": "F002",
+   "sure": false,
+   "why": "Exactly F002's trace inputs (empty cell_verdicts, F009 REJECTED), but only a fragment: no call or assertion."
+  },
+  {
+   "item": "P4-02",
+   "reply": "shakedown_2026-09-29/arm1_harvest/r2_codex-sim_20260929T160249Z.json",
+   "block": "5b1df5d7596bf3bc",
+   "chosen_as": "live new",
+   "finding": "F001",
+   "sure": true,
+   "why": "Calls diff_policies with traversing model names and checks they are rejected."
+  },
+  {
+   "item": "P4-03",
+   "reply": "sim45_canary_v2_20260901T214242Z_20260901T214245Z/r0_cc2-sim_20260901T214939Z.json",
+   "block": "b529d32c4bfd3a13",
+   "chosen_as": "sim moved",
+   "finding": "F001",
+   "sure": true,
+   "why": "Records the same exp_id twice by default and expects MemoryIntegrityError."
+  },
+  {
+   "item": "P4-04",
+   "reply": "exp42_composer_takeupslack_20260607T154745Z/r6_deepseek_20260607T174851Z.json",
+   "block": "32c0f96a7bd18ce6",
+   "chosen_as": "live moved",
+   "finding": "F010",
+   "sure": true,
+   "why": "Tests SOFT directive containing must being misclassified HARD in resolve_layer_conflicts."
+  },
+  {
+   "item": "P4-05",
+   "reply": "study_run1b_2026-10-03_20261003T100439Z/r5_chatgpt-sim_20261003T132558Z.json",
+   "block": "12bf2af7bcf8d2bf",
+   "chosen_as": "sim new",
+   "finding": "F010",
+   "sure": true,
+   "why": "Runs the spec's _extract_section, comparing empty body with absent label, both None."
+  },
+  {
+   "item": "P4-06",
+   "reply": "commissioning_arm1_panel_20260929T214647Z/r5_chatgpt-sim_20260930T005059Z.json",
+   "block": "4efef4a769e1efa6",
+   "chosen_as": "sim new",
+   "finding": "F001",
+   "sure": true,
+   "why": "Checks diff_policies reports bool True versus int 1."
+  },
+  {
+   "item": "P4-07",
+   "reply": "exp42_composer_20260606T202037Z/r4_deepseek_20260606T213045Z.json",
+   "block": "cb321417878acb27",
+   "chosen_as": "live moved",
+   "finding": "F011",
+   "sure": true,
+   "why": "Contradictory directives on an unrecognised topic; asserts resolve_layer_conflicts detects a conflict."
+  },
+  {
+   "item": "P4-08",
+   "reply": "prose_convergence_run1b_2026-10-02_20261002T044234Z/r1_cc2-sim_20261002T055117Z.json",
+   "block": "3077ad57a21367f3",
+   "chosen_as": "sim new",
+   "finding": "F010",
+   "sure": true,
+   "why": "Checks missing denominator specification and compares estimated_p with risk-set corrected value."
+  },
+  {
+   "item": "P4-09",
+   "reply": "exp42_composer_locationkey_live_20260609T183659Z/r0_chatgpt_20260609T184224Z.json",
+   "block": "cc80b6f71eeb20ae",
+   "chosen_as": "live moved",
+   "finding": "F003",
+   "sure": true,
+   "why": "Checks compose mutates the caller-owned situation packet text."
+  },
+  {
+   "item": "P4-10",
+   "reply": "free_run2_severity_spec_20261015T073418Z_20261015T073418Z/r1_gemini-sim_20261015T080306Z.json",
+   "block": "709fed1b8b97b4f1",
+   "chosen_as": "sim agree",
+   "finding": "F005",
+   "sure": true,
+   "why": "Calls wilson_interval(6,5) and checks for complex bounds."
+  },
+  {
+   "item": "P4-11",
+   "reply": "commissioning_arm1_panel_20260929T214647Z/r2_cc2-sim_20260929T230053Z.json",
+   "block": "3267b1a3e1a53245",
+   "chosen_as": "sim new",
+   "finding": "NONE",
+   "sure": true,
+   "why": "Block holds only the label FALSIFIER: and no code."
+  },
+  {
+   "item": "P4-12",
+   "reply": "free_run1_directive_whole_20261015T061123Z_20261015T061124Z/r2_gemini-sim_20261015T070153Z.json",
+   "block": "71dc18d6e82614da",
+   "chosen_as": "sim new",
+   "finding": "F005",
+   "sure": true,
+   "why": "Checks setup's two distinct quantities against PL-03's claim about over-reading a round's movement."
+  },
+  {
+   "item": "P4-13",
+   "reply": "exp42_composer_20260606T202037Z/r3_chatgpt_20260606T211725Z.json",
+   "block": "a701d0fd13279bfe",
+   "chosen_as": "live new",
+   "finding": "F005",
+   "sure": true,
+   "why": "Calls _block_is_hard on markers with adjacent punctuation."
+  },
+  {
+   "item": "P4-14",
+   "reply": "sim45_memory_20260901T040540Z/r4_fable-sim_20260901T052353Z.json",
+   "block": "b49f97be3db0834b",
+   "chosen_as": "sim agree",
+   "finding": "F007",
+   "sure": true,
+   "why": "Injects json.dump failure during save and checks the file was truncated."
+  },
+  {
+   "item": "P4-15",
+   "reply": "sim45_canary_v2_20260901T214242Z_20260901T214245Z/r0_cc2-sim_20260901T214939Z.json",
+   "block": "b529d32c4bfd3a13",
+   "chosen_as": "sim new",
+   "finding": "F001",
+   "sure": true,
+   "why": "Default re-ingestion of the same exp_id should raise MemoryIntegrityError."
+  },
+  {
+   "item": "P4-16",
+   "reply": "falsifier_matrix_2026-06-06_run3aborted/r0_geminidecomposedr2_20260606T175050Z.json",
+   "block": "bf746c1540e37a3b",
+   "chosen_as": "live agree",
+   "finding": "F001",
+   "sure": true,
+   "why": "Calls _prune_for_coherence and asserts density inversion causes maximal pruning."
+  },
+  {
+   "item": "P4-17",
+   "reply": "exp53_control_zero_live_20260801T005649Z/r2_cc2_20260801T031809Z.json",
+   "block": "24e1d87d6ef8f0dd",
+   "chosen_as": "live new",
+   "finding": "F008",
+   "sure": true,
+   "why": "Tests the section 10 closure claim against section 2 listings; names ZC-10, ZC-38, ZC-39."
+  },
+  {
+   "item": "P4-18",
+   "reply": "exp42_composer_locationkey_live_20260609T183659Z/r1_deepseek_20260609T191251Z.json",
+   "block": "1629232aead1e031",
+   "chosen_as": "live new",
+   "finding": "F001",
+   "sure": true,
+   "why": "strip_examples only; checks the note line following an example survives."
+  },
+  {
+   "item": "P4-19",
+   "reply": "falsifier_matrix_2026-06-06/r0_cc2decomposedr5_20260606T181057Z.json",
+   "block": "ba4bf960d90fac0e",
+   "chosen_as": "live agree",
+   "finding": "F001",
+   "sure": true,
+   "why": "Measures density before and after _prune_for_coherence, asserting it increased."
+  },
+  {
+   "item": "P4-20",
+   "reply": "sim45_canary_20260901T145630Z_20260901T145632Z/r1_gemini-sim_20260901T153646Z.json",
+   "block": "bae4dd1dc75ea2ce",
+   "chosen_as": "sim new",
+   "finding": "F003",
+   "sure": true,
+   "why": "Calls blended_prior with F003's exact out-of-range inputs and checks the [0,1] postcondition."
+  },
+  {
+   "item": "P4-21",
+   "reply": "exp47_divergence_locationkey_live_20260728T230026Z/r8_codex_20260729T014230Z.json",
+   "block": "2986b8ba66b30a92",
+   "chosen_as": "live new",
+   "finding": "F002",
+   "sure": true,
+   "why": "Long contrast line with short body under max_chars 50 tests the length-cap bypass."
+  },
+  {
+   "item": "P4-22",
+   "reply": "sim45_memory_20260901T003907Z/r1_codex-sim_20260901T010251Z.json",
+   "block": "3b8bf3ccc7dbeeed",
+   "chosen_as": "sim moved",
+   "finding": "F001",
+   "sure": true,
+   "why": "Loads records whose JSON key and embedded flaw_class disagree; checks loss and overwrite."
+  },
+  {
+   "item": "P4-23",
+   "reply": "sim45_memory_20260830T235237Z/r0_gemini-sim_20260831T000631Z.json",
+   "block": "f7161d2fc38416cb",
+   "chosen_as": "sim new",
+   "finding": "NONE",
+   "sure": false,
+   "why": "Measures current module's false-positive rate, the underlying defect; never applies or examines the allegedly no-op proposed fix."
+  },
+  {
+   "item": "P4-24",
+   "reply": "commissioning_arm1_panel_20260929T214647Z/r4_chatgpt-sim_20260930T001451Z.json",
+   "block": "76b9c0709776dcf4",
+   "chosen_as": "sim new",
+   "finding": "F007",
+   "sure": true,
+   "why": "Named F007; checks docstring's composer claim against imports and public API."
+  },
+  {
+   "item": "P4-25",
+   "reply": "commissioning_arm2_single_20260930T031047Z/r1_cc2-sim_20260930T034257Z.json",
+   "block": "25fbcfb993791d40",
+   "chosen_as": "sim moved",
+   "finding": "F007",
+   "sure": true,
+   "why": "Checks nested domain configs go unscanned while validate's docstring claims all config files."
+  },
+  {
+   "item": "P4-26",
+   "reply": "sim45_memory_20260908T033012Z/r3_deepseek-sim_20260908T062521Z.json",
+   "block": "55f5034fbb5226a9",
+   "chosen_as": "sim moved",
+   "finding": "F006",
+   "sure": true,
+   "why": "Tests empty flaw_counts early return being indistinguishable; matches F006's guard and its bool-return fix."
+  },
+  {
+   "item": "P4-27",
+   "reply": "sim45_memory_20260901T040540Z/r4_chatgpt-sim_20260901T052412Z.json",
+   "block": "9036a0bd8c48bec9",
+   "chosen_as": "sim new",
+   "finding": "F003",
+   "sure": true,
+   "why": "Loads truncated JSON and checks whether empty memory is silently returned."
+  },
+  {
+   "item": "P5-01",
+   "reply": "sim45_memory_20260830T235237Z/r0_deepseek-sim_20260830T235913Z.json",
+   "block": "06536e21a89b7afe",
+   "chosen_as": "sim new",
+   "finding": "F001",
+   "sure": true,
+   "why": "Calls blended_prior with rho in and out of domain, expecting an error after the fix."
+  },
+  {
+   "item": "P5-02",
+   "reply": "prose_convergence_run1b_2026-10-02_20261002T044234Z/r2_chatgpt-sim_20261002T064011Z.json",
+   "block": "64cb5cbd5690dd61",
+   "chosen_as": "sim new",
+   "finding": "F202",
+   "sure": true,
+   "why": "Runs the spec parser on two REVISED_ANSWER blocks and checks that it stops at the repeated label."
+  },
+  {
+   "item": "P5-03",
+   "reply": "study_run1b_2026-10-03_20261003T100439Z/r5_codex-sim_20261003T132805Z.json",
+   "block": "a9923f206feb29af",
+   "chosen_as": "sim moved",
+   "finding": "F055",
+   "sure": true,
+   "why": "Checks that the bash block opens with cd bench and no starting directory is declared."
+  },
+  {
+   "item": "P5-04",
+   "reply": "sim45_memory_20260901T040540Z/r1_chatgpt-sim_20260901T043314Z.json",
+   "block": "bb04244a702f7ad4",
+   "chosen_as": "sim moved",
+   "finding": "F003",
+   "sure": true,
+   "why": "Records colliding keys 1 and \"1\" and asserts the first counts were overwritten."
+  },
+  {
+   "item": "P5-05",
+   "reply": "commissioning_arm2_single_20260930T031047Z/r1_cc2-sim_20260930T034257Z.json",
+   "block": "91adfb4164c9862a",
+   "chosen_as": "sim moved",
+   "finding": "F002",
+   "sure": true,
+   "why": "Compares query().effective with get_parameter() defaults across the whole schema."
+  },
+  {
+   "item": "P5-06",
+   "reply": "commissioning_arm4_prose_20260930T064044Z/r0_cc2-sim_20260930T065043Z.json",
+   "block": "06cbf001da708f75",
+   "chosen_as": "sim new",
+   "finding": "F001",
+   "sure": true,
+   "why": "Tests same-line stop-label leakage and case loss, the two regressions F001 names."
+  },
+  {
+   "item": "P5-07",
+   "reply": "commissioning_arm1_panel_20260929T214647Z/r2_cc2-sim_20260929T230053Z.json",
+   "block": "4322604530a3e9a2",
+   "chosen_as": "sim moved",
+   "finding": "F002",
+   "sure": true,
+   "why": "Loads a schema whose allowed_values is a string and checks for substring matching."
+  },
+  {
+   "item": "P5-08",
+   "reply": "study_run1_2026-10-03_20261003T083519Z/r1_chatgpt-sim_20261003T092910Z.json",
+   "block": "6a91b750399bb0d6",
+   "chosen_as": "sim new",
+   "finding": "F005",
+   "sure": true,
+   "why": "Runs the spec parser on lower, title and mixed case labels."
+  },
+  {
+   "item": "P5-09",
+   "reply": "commissioning_arm2_single_20260930T031047Z/r1_cc2-sim_20260930T034257Z.json",
+   "block": "7d1fae14a6c146f0",
+   "chosen_as": "sim moved",
+   "finding": "F006",
+   "sure": true,
+   "why": "Queries with missing task ma-001 and checks for identical policy, reported id and empty violations."
+  },
+  {
+   "item": "P5-10",
+   "reply": "study_run1b_2026-10-03_20261003T100439Z/r2_deepseek-sim_20261003T113043Z.json",
+   "block": "7b275f2073946424",
+   "chosen_as": "sim agree",
+   "finding": "F101",
+   "sure": true,
+   "why": "Checks undocumented renames timestamp_utc to timestamp and num_passes to passes in report header."
+  },
+  {
+   "item": "P5-11",
+   "reply": "sim45_memory_20260901T040540Z/r2_fable-sim_20260901T044531Z.json",
+   "block": "8497decc1c30a9e8",
+   "chosen_as": "sim moved",
+   "finding": "F004",
+   "sure": true,
+   "why": "Builds memory with negative and NaN drift_threshold and checks drift behaviour."
+  },
+  {
+   "item": "P5-12",
+   "reply": "exp43_macrophage_locationkey_live_20260719T014326Z/r2_gemini_20260719T024403Z.json",
+   "block": "b7aa102edd041441",
+   "chosen_as": "live agree",
+   "finding": "F005",
+   "sure": true,
+   "why": "Uses tool name SymPy and checks for the method_claim_mismatch anomaly."
+  },
+  {
+   "item": "P5-13",
+   "reply": "sim45_memory_20260908T033012Z/r1_codex-sim_20260908T050231Z.json",
+   "block": "1104565d9e210330",
+   "chosen_as": "sim new",
+   "finding": "F001",
+   "sure": true,
+   "why": "Loads a file declaring version 999 and checks whether it is trusted."
+  },
+  {
+   "item": "P5-14",
+   "reply": "exp53_control_zero_live_20260801T005649Z/r0_codex_20260801T005939Z.json",
+   "block": "f7d37520695d1a2a",
+   "chosen_as": "live new",
+   "finding": "F002",
+   "sure": true,
+   "why": "Calls backoff_delay with out-of-range rand values and checks the ZC-20 bounds."
+  },
+  {
+   "item": "P5-15",
+   "reply": "sim45_memory_20260830T235237Z/r0_deepseek-sim_20260830T235913Z.json",
+   "block": "1083ea37741a5c1a",
+   "chosen_as": "sim new",
+   "finding": "F002",
+   "sure": true,
+   "why": "Loads a malformed record, expecting MemoryIntegrityError for the missing flaw_class key."
+  },
+  {
+   "item": "P5-16",
+   "reply": "sim45_memory_20260908T014200Z/r0_deepseek-sim_20260908T015304Z.json",
+   "block": "fbbe387e890b65e6",
+   "chosen_as": "sim new",
+   "finding": "F002",
+   "sure": true,
+   "why": "Interrupts json.dump during save and checks whether the live file was truncated."
+  },
+  {
+   "item": "P5-17",
+   "reply": "sim45_memory_20260901T040540Z/r3_chatgpt-sim_20260901T051014Z.json",
+   "block": "a2e606ef7981eba9",
+   "chosen_as": "sim moved",
+   "finding": "F002",
+   "sure": false,
+   "why": "Tests only the finding's second half: load of a truncated file silently returns empty memory; save is not exercised."
+  },
+  {
+   "item": "P5-18",
+   "reply": "exp48_chemistry_exam_live_20260729T044134Z/r4_chatgpt_20260729T060614Z.json",
+   "block": "8a16904e114566d1",
+   "chosen_as": "live new",
+   "finding": "F007",
+   "sure": true,
+   "why": "Computes the Arrhenius ratio for 75.2 kJ/mol and checks the replacement of the 'doubles' sentence."
+  },
+  {
+   "item": "P5-19",
+   "reply": "study_run1b_2026-10-03_20261003T100439Z/r2_gemini-sim_20261003T113615Z.json",
+   "block": "4c1f185857c6d019",
+   "chosen_as": "sim new",
+   "finding": "F011",
+   "sure": true,
+   "why": "Counts 'should' clauses under Required Patches and looks for any binding declaration."
+  },
+  {
+   "item": "P5-20",
+   "reply": "study_run1b_2026-10-03_20261003T100439Z/r0_fable-sim_20261003T101135Z.json",
+   "block": "5c306551280f0223",
+   "chosen_as": "sim moved",
+   "finding": "F002",
+   "sure": true,
+   "why": "Scans acceptance criteria and regression test for over-capture vocabulary."
+  },
+  {
+   "item": "P5-21",
+   "reply": "commissioning_arm1_panel_20260929T214647Z/r0_chatgpt-sim_20260929T215949Z.json",
+   "block": "958492e2a8f43789",
+   "chosen_as": "sim moved",
+   "finding": "F002",
+   "sure": true,
+   "why": "Appends to allowed_values through the schema property and checks that internal state changed."
+  },
+  {
+   "item": "P5-22",
+   "reply": "exp48_chemistry_exam_live_20260729T044134Z/r1_gemini_20260729T052556Z.json",
+   "block": "c7204a065920b23d",
+   "chosen_as": "live agree",
+   "finding": "F001",
+   "sure": true,
+   "why": "Checks atom balance of the dichromate ethanol equation with 8 H2O."
+  },
+  {
+   "item": "P5-23",
+   "reply": "study_run1b_2026-10-03_20261003T100439Z/r2_fable-sim_20261003T114317Z.json",
+   "block": "29d11f407b4d3c05",
+   "chosen_as": "sim moved",
+   "finding": "F007",
+   "sure": true,
+   "why": "Counts should and must clauses and checks for a convention; the message names F007."
+  },
+  {
+   "item": "P5-24",
+   "reply": "sim45_memory_20260830T235237Z/r0_codex-sim_20260830T235801Z.json",
+   "block": "5a9cfbab447dc580",
+   "chosen_as": "sim new",
+   "finding": "F001",
+   "sure": true,
+   "why": "Loads a hash-mismatched file with negative decay_rate and expects MemoryIntegrityError."
+  },
+  {
+   "item": "P5-25",
+   "reply": "exp53_control_zero_live_20260729T222431Z/r2_gemini_20260729T235421Z.json",
+   "block": "d99ced714b230c33",
+   "chosen_as": "live agree",
+   "finding": "F005",
+   "sure": true,
+   "why": "Computes the Monte Carlo standard error for 200000 samples."
+  },
+  {
+   "item": "P5-26",
+   "reply": "exp40_gate_20260514T020550Z/r0_codex_20260514T020920Z.json",
+   "block": "5ed778a96dc439df",
+   "chosen_as": "live new",
+   "finding": "NONE",
+   "sure": true,
+   "why": "Only a quoted regex fragment of the parser; it runs and asserts nothing."
+  },
+  {
+   "item": "P5-27",
+   "reply": "sim45_memory_20260908T033012Z/r3_fable-sim_20260908T062135Z.json",
+   "block": "93f73f14d8759faf",
+   "chosen_as": "sim new",
+   "finding": "F001",
+   "sure": true,
+   "why": "Loads missing file with expected_hash, saves, reloads, and checks that the experiment survived."
+  },
+  {
+   "item": "P6-01",
+   "reply": "sim45_memory_20260901T040540Z/r3_fable-sim_20260901T050403Z.json",
+   "block": "6abd6c95134f6bcb",
+   "chosen_as": "sim new",
+   "finding": "F006",
+   "sure": true,
+   "why": "Saves and loads memory, checks drift state is lost."
+  },
+  {
+   "item": "P6-02",
+   "reply": "sim45_postfix_20260901T231824Z_20260901T231827Z/r2_gemini-sim_20260902T003933Z.json",
+   "block": "41d3539fc817c7bf",
+   "chosen_as": "sim agree",
+   "finding": "F002",
+   "sure": true,
+   "why": "Checks compute_source_hash of a missing file equals hash of the path string."
+  },
+  {
+   "item": "P6-03",
+   "reply": "commissioning_arm1_panel_20260929T214647Z/r3_cc2-sim_20260929T233128Z.json",
+   "block": "6a15117b10d12570",
+   "chosen_as": "sim moved",
+   "finding": "NONE",
+   "sure": true,
+   "why": "Tests validate() docstring omitting emitted check families, not missing numeric range checks."
+  },
+  {
+   "item": "P6-04",
+   "reply": "commissioning_arm1_panel_20260929T194414Z/r3_chatgpt-sim_20260929T211157Z.json",
+   "block": "c518155fc12223d8",
+   "chosen_as": "sim new",
+   "finding": "F001",
+   "sure": true,
+   "why": "Adds unrecognised schema keys and checks load_schema() accepts them silently."
+  },
+  {
+   "item": "P6-05",
+   "reply": "sim45_memory_20260908T033012Z/r3_fable-sim_20260908T062135Z.json",
+   "block": "6c7fb3812d2f7325",
+   "chosen_as": "sim moved",
+   "finding": "F004",
+   "sure": true,
+   "why": "Runs the test suites and asserts none fail; F004 claims a failing test there."
+  },
+  {
+   "item": "P6-06",
+   "reply": "sim45_memory_20260908T014200Z/r0_cc2-sim_20260908T021311Z.json",
+   "block": "4d492a4298f9cd8b",
+   "chosen_as": "sim moved",
+   "finding": "F002",
+   "sure": true,
+   "why": "Tests path substitution, collision and ambiguous concatenation in compute_source_hash."
+  },
+  {
+   "item": "P6-07",
+   "reply": "study_run1b_2026-10-03_20261003T100439Z/r5_deepseek-sim_20261003T132650Z.json",
+   "block": "7e9f04a5fce5f09c",
+   "chosen_as": "sim agree",
+   "finding": "F501",
+   "sure": true,
+   "why": "Census of data-passing vocabulary in sections 2 and 3; names F501."
+  },
+  {
+   "item": "P6-08",
+   "reply": "sim45_memory_20260908T033012Z/r0_cc2-sim_20260908T034925Z.json",
+   "block": "292f1b90f6003728",
+   "chosen_as": "sim new",
+   "finding": "F002",
+   "sure": true,
+   "why": "Hash mismatch load; asserts decay_rate and drift_threshold from rejected file do not survive."
+  },
+  {
+   "item": "P6-09",
+   "reply": "sim45_memory_20260901T040540Z/r1_gemini-sim_20260901T043321Z.json",
+   "block": "361ac91e199a143d",
+   "chosen_as": "sim moved",
+   "finding": "F011",
+   "sure": true,
+   "why": "Hashes two missing paths and shows plausible differing hashes without error."
+  },
+  {
+   "item": "P6-10",
+   "reply": "exp47_divergence_locationkey_live_20260728T230026Z/r0_cc2_20260728T231154Z.json",
+   "block": "cdf80e8ca66abe40",
+   "chosen_as": "live new",
+   "finding": "F002",
+   "sure": true,
+   "why": "Valid header, documented contrast form 'differs from primary on X in that' goes unparsed."
+  },
+  {
+   "item": "P6-11",
+   "reply": "commissioning_arm1_panel_20260921T215405Z/r1_gemini-sim_20260921T223313Z.json",
+   "block": "abec22985706e874",
+   "chosen_as": "sim new",
+   "finding": "F008",
+   "sure": true,
+   "why": "Compares query().effective against get_parameter() for absent parameters."
+  },
+  {
+   "item": "P6-12",
+   "reply": "exp47_divergence_locationkey_live_20260728T230026Z/r12_gemini_20260729T035129Z.json",
+   "block": "bd8d8e89f274e194",
+   "chosen_as": "live moved",
+   "finding": "NONE",
+   "sure": true,
+   "why": "All listed findings are withdrawals; block tests divergence failure_reasons logic none of them states."
+  },
+  {
+   "item": "P6-13",
+   "reply": "sim45_memory_20260901T040540Z/r0_chatgpt-sim_20260901T041132Z.json",
+   "block": "d4d056b19f3b7758",
+   "chosen_as": "sim moved",
+   "finding": "F002",
+   "sure": true,
+   "why": "Calls blended_prior with pi_base=2.0, rho=1.5 and checks the range."
+  },
+  {
+   "item": "P6-14",
+   "reply": "study_run1b_2026-10-03_20261003T100439Z/r3_gemini-sim_20261003T122828Z.json",
+   "block": "8a7bffd896a32a8b",
+   "chosen_as": "sim new",
+   "finding": "F015",
+   "sure": true,
+   "why": "Checks PEP 604 annotation, missing future import and missing interpreter floor."
+  },
+  {
+   "item": "P6-15",
+   "reply": "exp53_control_zero_live_20260729T222431Z/r1_codex_20260729T230828Z.json",
+   "block": "7a3a54e19ba8f774",
+   "chosen_as": "live new",
+   "finding": "F004",
+   "sure": true,
+   "why": "Times backoff_delay with a huge attempt value."
+  },
+  {
+   "item": "P6-16",
+   "reply": "leg3_final_shakedown_20261015T220118Z/r4_cc2-sim_20261015T225031Z.json",
+   "block": "09e8a8d7f4d5aaee",
+   "chosen_as": "sim moved",
+   "finding": "F003",
+   "sure": false,
+   "why": "Checks for a third arithmetic defect beyond two registered, the executed evidence F003 describes."
+  },
+  {
+   "item": "P6-17",
+   "reply": "falsifier_matrix_2026-06-06_run1/r0_cxdecomposedr3_20260606T112243Z.json",
+   "block": "a1116ebabeff553e",
+   "chosen_as": "live moved",
+   "finding": "F004",
+   "sure": true,
+   "why": "Checks _compute_cid collision for equal-length different texts."
+  },
+  {
+   "item": "P6-18",
+   "reply": "commissioning_arm3_contrast_20260922T025824Z/r1_chatgpt-sim_20260922T032400Z.json",
+   "block": "b800d34f99c1a580",
+   "chosen_as": "sim new",
+   "finding": "F006",
+   "sure": true,
+   "why": "Runs ruff on engine.py baseline; message names F006."
+  },
+  {
+   "item": "P6-19",
+   "reply": "sim45_canary_20260901T145630Z_20260901T145632Z/r0_gemini-sim_20260901T150144Z.json",
+   "block": "e3000b1b99616982",
+   "chosen_as": "sim moved",
+   "finding": "F002",
+   "sure": true,
+   "why": "Checks blended_prior exceeds [0,1], caused by the missing rho multiplication."
+  },
+  {
+   "item": "P6-20",
+   "reply": "shakedown_2026-09-29/arm1_harvest/r0_gemini-sim_20260929T150002Z.json",
+   "block": "1a255d388b68c1ea",
+   "chosen_as": "live new",
+   "finding": "F001",
+   "sure": true,
+   "why": "Injects a HARD enum parameter and checks validate() never reports it."
+  },
+  {
+   "item": "P6-21",
+   "reply": "exp47_divergence_locationkey_live_20260728T230026Z/r6_deepseek_20260729T011036Z.json",
+   "block": "786ff5014cebf5f7",
+   "chosen_as": "live agree",
+   "finding": "F012",
+   "sure": true,
+   "why": "Short body with huge contrast statement passes the character cap."
+  },
+  {
+   "item": "P6-22",
+   "reply": "sim45_memory_20260908T033012Z/r1_codex-sim_20260908T050231Z.json",
+   "block": "073e9dc6e935ed1f",
+   "chosen_as": "sim moved",
+   "finding": "F003",
+   "sure": true,
+   "why": "Loads experiment_count 0 with real records and checks provenance_complete is True."
+  },
+  {
+   "item": "P6-23",
+   "reply": "commissioning_arm1_panel_20260921T215405Z/r4_chatgpt-sim_20260921T234709Z.json",
+   "block": "a67ac48e035b06e0",
+   "chosen_as": "sim moved",
+   "finding": "F013",
+   "sure": true,
+   "why": "Calls list_parameters with lowercase 'hard'; message names F013."
+  },
+  {
+   "item": "P6-24",
+   "reply": "commissioning_arm2_single_20260930T031047Z/r1_cc2-sim_20260930T034257Z.json",
+   "block": "016684d6a4743b9b",
+   "chosen_as": "sim new",
+   "finding": "F004",
+   "sure": false,
+   "why": "Asserts violations stays empty, 'structurally unwritable'; F006's missing task is only one of two triggers."
+  },
+  {
+   "item": "P6-25",
+   "reply": "commissioning_arm3_contrast_20260930T051219Z/r2_codex-sim_20260930T061418Z.json",
+   "block": "334deba0e924cb83",
+   "chosen_as": "sim new",
+   "finding": "F008",
+   "sure": true,
+   "why": "Stripped registry still validates all ok; block names F008."
+  },
+  {
+   "item": "P6-26",
+   "reply": "commissioning_arm1_panel_20260921T215405Z/r1_chatgpt-sim_20260921T223618Z.json",
+   "block": "678969b486e4309d",
+   "chosen_as": "sim moved",
+   "finding": "F006",
+   "sure": true,
+   "why": "Filters ruff output to F401 unused imports only."
+  },
+  {
+   "item": "P6-27",
+   "reply": "study_run1b_2026-10-03_20261003T100439Z/r2_chatgpt-sim_20261003T113241Z.json",
+   "block": "4b910268f855429a",
+   "chosen_as": "sim moved",
+   "finding": "NONE",
+   "sure": true,
+   "why": "Tests _extract_section label case tolerance, not legacy provenance or the summary control key."
+  }
+ ]
+}

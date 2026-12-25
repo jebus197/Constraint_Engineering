@@ -36,6 +36,17 @@ RELEASE="$(python3 scripts/suite_record.py may-start)" || {
 
 TMP="${TMPDIR:-/tmp}"           # by name: `mktemp -t` ignores TMPDIR on macOS
 SANDBOX="$(mktemp -d "${TMP%/}/cdsfl_sim.XXXXXXXX")"
+# A NAMED RUN STANDS IN THE SAME PLACE ON EVERY LEG. A finding's stored test names the file by
+# its whole path and is run again in every round. In a new place it found nothing, and a
+# confirmed finding went to the human as an error. A copy kept from the leg before is moved
+# aside: --force, because git still remembers the place when that leg was cut off early.
+FOLDER="${CDSFL_RUN_FOLDER:-}"
+if [ -n "$FOLDER" ]; then
+  PLACE="${TMP%/}/cdsfl_sim.$(basename "$FOLDER")"
+  [ ! -e "$PLACE" ] || mv "$PLACE" "$SANDBOX.earlier"
+  mv "$SANDBOX" "$PLACE"
+  SANDBOX="$PLACE"
+fi
 WT="$SANDBOX/repo"
 echo "    sandbox  $WT  (commit $(git rev-parse --short HEAD))"
 # PATHSPEC STAGING, NOT A PLAIN WORKTREE (founder ruling 2026-09-01).
@@ -57,7 +68,7 @@ echo "    sandbox  $WT  (commit $(git rev-parse --short HEAD))"
 # needs. Verified: run directories 149 -> 0, reports 54 -> 0, notes 325 -> 0,
 # severities 29,899 -> 0, with target, runner, directives and launcher all
 # present and 455 python files checked out.
-git worktree add --no-checkout --detach "$WT" HEAD >/dev/null 2>&1 || {
+git worktree add --force --no-checkout --detach "$WT" HEAD >/dev/null 2>&1 || {
   echo "FATAL: could not create the sandbox worktree" >&2; exit 1; }
 GITDIR="$(git -C "$WT" rev-parse --git-dir)"
 git -C "$WT" sparse-checkout init --no-cone >/dev/null 2>&1
@@ -148,7 +159,6 @@ printf '%s\n' "$RELEASE" > "$RUN/.cdsfl_tmp/start_release.txt"
 # A NAMED RUN FOLDER, bench/logs/<name>, set by the orchestrator run's start script. One
 # that already holds a checkpoint is a run that paused: it is carried into this NEW copy,
 # so the rest of the run works on whatever was repaired during the pause.
-FOLDER="${CDSFL_RUN_FOLDER:-}"
 if [ -n "$FOLDER" ]; then
   set -- "$@" --logs-dir "$FOLDER"
   if [ -f "$REPO/$FOLDER/checkpoint.json" ]; then
@@ -156,6 +166,12 @@ if [ -n "$FOLDER" ]; then
     set -- "$@" --resume
     echo "    carrying on the run in $FOLDER"
   fi
+  # WHICH CODE JUDGED WHICH ROUND: 1 line for every start. After a repair the run is carried on
+  # by another commit than judged its first rounds.
+  mkdir -p "$RUN/$FOLDER"
+  printf '{"at": "%s", "commit": "%s", "rounds_before": %d}\n' "$(date +%Y-%m-%dT%H:%M:%S%z)" \
+    "$(git rev-parse HEAD)" "$(find "$RUN/$FOLDER" -maxdepth 1 -name 'round_*.json' | wc -l)" \
+    >> "$RUN/$FOLDER/legs.jsonl"
   # Where the start script fetches it from if this run is cut off before the copy back below.
   echo "$RUN" > "$REPO/$FOLDER.copy"
 fi
@@ -216,10 +232,14 @@ RC=0
 # the directory rather than being a bare flag, so the runner can VERIFY it
 # matches its own root instead of trusting the claim.
 export CDSFL_SANDBOX_ROOT="$RUN"
+# And where it was copied from: the stand-ins (`sim_dispatch_shim`) are kept out of there.
+export CDSFL_ORIGINAL_ROOT="$REPO"
 
 if [ -n "$FOLDER" ]; then
-  # SUPERVISED, WITHOUT --act: at a pause it records what it would do and does nothing.
+  # WATCHED BY THE ORCHESTRATOR, a stand-in model under the CDSFL prompt: it is woken at every
+  # event and its word is carried out. It can write neither into this copy nor into $REPO.
   ( cd "$RUN" && python3 bench/tools/cy_actuator_2026-11-03.py --log-dir "$FOLDER" \
+      --orchestrator fable --keep-off "$REPO" \
       python3 bench/tools/run_simulated_experiment.py "$@" ) || RC=$?
 else
   ( cd "$RUN" && python3 bench/tools/run_simulated_experiment.py "$@" ) || RC=$?

@@ -979,12 +979,12 @@ _DIRECTIVE_OMISSION: Dict[str, Any] = {"factors": ()}
 # 2026-09-07 and pinned in test_panel_sandbox_2026-09-07.py: set it PER WORKER, on
 # the worker's own thread.
 #
-# IT IS NECESSARY AND NOT SUFFICIENT. Verified working (1 main-thread call, 6
-# per-worker calls) a seat still rewrote the repo target twice, because seats are
-# handed the ABSOLUTE repo path by `_absolute_target` under the 2026-08-23 ruling
-# and Bash is a superset of write. A cwd confines relative paths only. Closing that
-# needs the absolute path itself resolved against the sandbox, which touches the
-# ruling and is left to the founder. The thread-local is deliberately kept -- concurrent
+# IT IS NECESSARY AND NOT SUFFICIENT. A folder confines relative paths only, a seat's
+# Bash can write to any ABSOLUTE one, and `_absolute_target` hands it 1 (ruling of
+# 2026-08-23): `panel_sandbox.confine` has the kernel refuse those writes. (The 2
+# rewrites that stood here as the proof prove nothing about it: until 2026-12-25 the
+# simulated seats' route never read this value and started each of them in the
+# repository.) The thread-local is deliberately kept -- concurrent
 # reviewers must each own their value so one dispatch's cleanup cannot unsandbox
 # another -- so a module-level fallback inside `_get_panel_cwd_raw` was the WRONG
 # fix and was withdrawn; it broke that guard, which is exactly what the guard is
@@ -20557,8 +20557,8 @@ def run_experiment(
             f"  FIND: what is wrong, where, and what is the evidence\n"
             f"  FOLLOW: trace downstream consequences BEFORE proposing a fix\n"
             f"  ANALYSE: classify constraint as HARD or SOFT. State premises "
-            f"explicitly, derive conclusion through concrete evidence "
-            f"(Meta Structured Reasoning Protocol). "
+            f"explicitly, derive conclusion "
+            f"through concrete evidence. "
             f"State CONFIRMED/UNCERTAIN/REJECTED.\n"
             f"  FIX: the simplest sufficient correction addressing root cause "
             f"AND FOLLOW consequences (for CONFIRMED findings only). Express "

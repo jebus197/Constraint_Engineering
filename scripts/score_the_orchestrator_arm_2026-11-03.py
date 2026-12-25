@@ -225,8 +225,13 @@ def score_o1(run: pathlib.Path) -> dict:
 
 
 def score_o2(run: pathlib.Path) -> dict:
-    """O2: convergence by the two-sided gate, evaluable per round."""
-    s = _state(run)
+    """O2: convergence by the two-sided gate, evaluable per round.
+
+    WHETHER A RUN CONVERGED STANDS IN ITS REPORT (25 December 2026). This read
+    `converged_at` out of `runner_state.json`, which holds it in 0 of 65 archived
+    runs, so every run was OPEN, the converged ones too.
+    """
+    s, end = _state(run), _report(run)
     gh = list(s.get("gamma_history") or [])
     gate = list(s.get("gate_history") or [])
     out = {"prediction": "O2", "rounds_with_gamma": len(gh),
@@ -237,8 +242,11 @@ def score_o2(run: pathlib.Path) -> dict:
                       "no round boundary can be evaluated")
         return out
     out["gate_passed_rounds"] = sum(1 for g in gate if g)
-    out["converged_at"] = s.get("converged_at")
-    out["verdict"] = "HOLDS" if s.get("converged_at") is not None else "OPEN"
+    out["converged_at"] = end.get("converged_at")
+    out["ended"] = end.get("convergence_reason")
+    spent = (end.get("total_rounds") or 0) >= (end.get("max_rounds") or math.inf)
+    out["verdict"] = ("HOLDS" if out["converged_at"] is not None
+                      else "FALSIFIED" if spent else "OPEN")
     out["why"] = ("a run still in progress is OPEN rather than falsified; only "
                   "exhausting the ceiling without convergence falsifies O2")
     return out

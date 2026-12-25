@@ -1158,6 +1158,11 @@ def main() -> int:
     # founder ruling and is NOT taken unilaterally here. What this does buy: the
     # panel gets a real sandbox, relative writes land in it, and the log line stops
     # claiming a confinement that was never applied.
+    #
+    # CORRECTED 2026-12-25. What the log confirmed was that the folder had been SET. The
+    # stand-ins' route never read it and started each of them in this tree, so those 2 writes
+    # say nothing about absolute paths. `sim_dispatch_shim` now starts them in the copy made
+    # below, and the kernel refuses them every write into it, this tree and the copy under review.
     _wt_parent = pathlib.Path(tempfile.mkdtemp(prefix="cdsfl_sim_panel_"))
     _wt = _wt_parent / "repo"
     _rc = subprocess.run(["git", "worktree", "add", "--detach", str(_wt), "HEAD"],

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# THE DRY-RUN ARM OF B20, LAUNCHED THROUGH THE SANDBOX RATHER THAN THE LIVE TREE.
+# THE START OF B20, THROUGH THE SANDBOX RATHER THAN IN THE LIVE TREE. It also carries a paused run on.
 #
 # ★★★ WHY v2 EXISTS, AND IT IS NOT A TIDY-UP. v1 called
 # `bench/tools/run_simulated_experiment.py` DIRECTLY. Measured: 0 mentions of the
@@ -119,7 +119,7 @@ LOG="$DIR.log"                 # beside the folder, which is copied in and out w
 # indistinguishable downstream from evidence of a real run.
 # The directory is created after every check has passed, just before the run.
 
-TIMEOUT=5400                   # SET EXPLICITLY, never inherited
+TIMEOUT=3600                   # set here, never inherited: as in every simulated run since 8 September
 
 # THE TARGET AND ITS BOUNDS COME FROM 1 FILE, CHOSEN WITH THE FOUNDER, 2026-12-23. They
 # were typed here (bench/dm/_memory.py, 16 rounds, 6 seats) AND in bench/b20_configs/

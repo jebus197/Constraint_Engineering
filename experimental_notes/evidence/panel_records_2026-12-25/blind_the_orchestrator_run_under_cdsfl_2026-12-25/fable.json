@@ -1,0 +1,777 @@
+{
+  "model": "fable",
+  "route": "claude_cli",
+  "ok": true,
+  "chars": 22721,
+  "tool_calls": [
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"date -u +%FT%TZ && ls | head -50 && wc -c experimental_notes/evidence/changed_for_the_orchestrator_run_2026-12-25.diff && grep -c '' experimental_notes/evidence/changed_for_the_orchestrator_run_2026-12-25.diff && grep -n '^diff --git\\\\|^+++ ' experimental_notes/evidence/changed_for_the_orchestrator_run_2026-12-25.diff | head -80\", \"description\": \"Record start time and list changed fil",
+      "t_offset_s": 4.595
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_62tmwa0l/repo/experimental_notes/evidence/changed_for_the_orchestrator_run_2026-12-25.diff\", \"offset\": 1, \"limit\": 482}",
+      "t_offset_s": 7.481
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_62tmwa0l/repo/experimental_notes/evidence/changed_for_the_orchestrator_run_2026-12-25.diff\", \"offset\": 1342, \"limit\": 560}",
+      "t_offset_s": 10.495
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_62tmwa0l/repo/bench/tools/orchestrator_sim.py\"}",
+      "t_offset_s": 13.008
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_62tmwa0l/repo/scripts/launch_the_orchestrator_run_v2_2026-11-24.sh\"}",
+      "t_offset_s": 14.024
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_62tmwa0l/repo/bench/tools/run_simulated_experiment_sandboxed.sh\"}",
+      "t_offset_s": 18.572
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_62tmwa0l/repo/bench/tools/cy_actuator_2026-11-03.py\", \"offset\": 100, \"limit\": 260}",
+      "t_offset_s": 20.044
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"\\\\.copy\\\\|outcome.dir\\\\|outcome_dir\\\\|pulse.file\\\\|pulse_file\\\\|cy_watchdog.log\\\\|def main\\\\|add_argument\\\" scripts/cy_watchdog_2026-10-02.py | head -80\", \"description\": \"Find where the watchdog reads/writes the run folder, pulse and log\"}",
+      "t_offset_s": 30.459
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_62tmwa0l/repo/scripts/cy_watchdog_2026-10-02.py\", \"offset\": 385, \"limit\": 180}",
+      "t_offset_s": 33.627
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_62tmwa0l/repo/scripts/cy_watchdog_2026-10-02.py\", \"offset\": 690, \"limit\": 270}",
+      "t_offset_s": 35.264
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"cy_watchdog\\\\|cy_pulse\\\\|console.log\\\\|pulse-file\\\\|outcome-dir\\\" bench/tools/run_simulated_experiment.py | head -60\", \"description\": \"Find where the run program arms its own watch and writes logs\"}",
+      "t_offset_s": 47.398
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_62tmwa0l/repo/bench/tools/run_simulated_experiment.py\", \"offset\": 490, \"limit\": 120}",
+      "t_offset_s": 49.991
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_62tmwa0l/repo/bench/tools/run_simulated_experiment.py\", \"offset\": 610, \"limit\": 240}",
+      "t_offset_s": 51.56
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"^def \\\\|^_[A-Z_]* = re.compile\\\\|^class \\\" bench/runner_core.py | sed -n '1,200p'\", \"description\": \"List functions and regexes in runner_core.py\"}",
+      "t_offset_s": 68.188
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_62tmwa0l/repo/bench/runner_core.py\", \"offset\": 1420, \"limit\": 80}",
+      "t_offset_s": 72.314
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_62tmwa0l/repo/bench/runner_core.py\", \"offset\": 205, \"limit\": 95}",
+      "t_offset_s": 74.029
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_62tmwa0l/repo/scripts/where_each_test_went_2026-12-25.py\"}",
+      "t_offset_s": 75.38
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_62tmwa0l/repo/bench/runner_core.py\", \"offset\": 2084, \"limit\": 30}",
+      "t_offset_s": 78.668
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"mkdir -p experimental_notes/seat_evidence/blind_the_orchestrator_run_under_cdsfl_2026-12-25 && (time python3 scripts/where_each_test_went_2026-12-25.py --judged) > experimental_notes/seat_evidence/blind_the_orchestrator_run_under_cdsfl_2026-12-25/A_judged_output.txt 2>&1; tail -12 experimental_notes/seat_evidence/blind_the_orchestrator_run_under_cdsfl_2026-12-25/A_judged_output.txt\", ",
+      "t_offset_s": 84.398
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"ls bench/logs | grep -i \\\"memory\\\\|study_run1b\\\\|severity_bounds\\\\|orchestrator\\\" | head -60; ls bench/logs | wc -l\", \"description\": \"List archived runs on the memory target and the reference runs\"}",
+      "t_offset_s": 118.079
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat experimental_notes/seat_evidence/blind_the_orchestrator_run_under_cdsfl_2026-12-25/A_judged_output.txt | tail -15; ls bench/logs/study_run1b_rerun_20261102T033919Z_20261102T033920Z | head -40\", \"description\": \"Show the judged-blocks result and the reference run's files\"}",
+      "t_offset_s": 120.829
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'PY'\\nimport json, pathlib, re\\nd = pathlib.Path(\\\"bench/logs/study_run1b_rerun_20261102T033919Z_20261102T033920Z\\\")\\nfor name in (\\\"r2_fable-sim_20261102T041908Z.json\\\",):\\n    j = json.loads((d/name).read_text())\\n    print(sorted(j.keys()))\\n    t = j[\\\"response\\\"]\\n    print(len(t))\\n    # print lines that are headings, FINDING lines, FALSIFIER lines, fences\\n    for i",
+      "t_offset_s": 133.546
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat > experimental_notes/seat_evidence/blind_the_orchestrator_run_under_cdsfl_2026-12-25/A_attacks.py <<'PY'\\n#!/usr/bin/env python3\\n\\\"\\\"\\\"Question A: realistic replies read by the REAL reader, bench/runner_core.py:parse_findings.\\\"\\\"\\\"\\nimport sys, pathlib\\nREPO = pathlib.Path(__file__).resolve().parents[3]\\nfor p in (str(REPO), str(REPO / \\\"bench\\\")):\\n    sys.path.insert(0, p)\\nim",
+      "t_offset_s": 206.641
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat > experimental_notes/seat_evidence/blind_the_orchestrator_run_under_cdsfl_2026-12-25/A_archive_scan.py <<'PY'\\n#!/usr/bin/env python3\\n\\\"\\\"\\\"Question A, over the archive: replies in which 2 or more unnamed labelled blocks stand under the\\nLAST opening line while an earlier finding of the reply has none (the tests stand in an appendix),\\nand blocks whose owner by place is no findin",
+      "t_offset_s": 251.137
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"checkpoint.json\\\\|def _save_checkpoint\\\\|_save_checkpoint(\\\\|def save_checkpoint\\\\|save_checkpoint(\\\" bench/reference_runner_v3.py | head -40; grep -n \\\"resume\\\" bench/tools/run_simulated_experiment.py | head -40\", \"description\": \"Find when checkpoints are written and how resume is handled\"}",
+      "t_offset_s": 293.053
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat experimental_notes/seat_evidence/blind_the_orchestrator_run_under_cdsfl_2026-12-25/A_archive_scan_output.txt | tail -60; date -u +%T\", \"description\": \"Show the archive scan result\"}",
+      "t_offset_s": 295.837
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat > experimental_notes/seat_evidence/blind_the_orchestrator_run_under_cdsfl_2026-12-25/A_strangers.py <<'PY'\\n#!/usr/bin/env python3\\n\\\"\\\"\\\"Question A: the blocks whose owner by place has the shape of a finding id (F012, B20) and is\\nno finding of the reply. For each: the reply's own ids, the owner, and the line that named it.\\\"\\\"\\\"\\nimport sys, pathlib, json, hashlib, re\\nREPO = pa",
+      "t_offset_s": 314.016
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"date -u +%T && grep -n \\\"^def \\\\|^class \\\\|^    def \\\\|conduct(\\\" bench/tests/test_the_actuator_holds_its_contract_2026-11-03.py | sed -n '1,140p'\", \"description\": \"List the actuator test file's functions and conduct uses\"}",
+      "t_offset_s": 361.448
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_62tmwa0l/repo/bench/tests/test_the_actuator_holds_its_contract_2026-11-03.py\", \"offset\": 262, \"limit\": 310}",
+      "t_offset_s": 364.537
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -on 'say(\\\"[A-Z][A-Z _]*\\\"\\\\|say(f\\\"[A-Z][A-Z _{}a-z]*\\\"\\\\|events.append((\\\"[A-Z _]*\\\"\\\\|emit(\\\"[A-Z _]*\\\"' scripts/cy_watchdog_2026-10-02.py | sort -t: -k3 -u | head -40; grep -n \\\"ALIVE\\\\|STANDS\\\\|NOT_YET\\\\|FINISHED\\\" bench/tests/test_the_actuator_holds_its_contract_2026-11-03.py | head\", \"description\": \"List the watchdog's event kinds and test pins on the meaning strings\"}",
+      "t_offset_s": 495.711
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n 'emit(\\\\|def emit\\\\|_say(\\\\|kind ==' scripts/cy_watchdog_2026-10-02.py | head -40; date -u +%T\", \"description\": \"Find how the watchdog names its events\"}",
+      "t_offset_s": 499.465
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 564,690p scripts/cy_watchdog_2026-10-02.py | grep -n '\\\"[A-Z][A-Z ]*\\\"' | head -40\", \"description\": \"Show event kinds emitted in the watchdog probe\"}",
+      "t_offset_s": 502.208
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat > experimental_notes/seat_evidence/blind_the_orchestrator_run_under_cdsfl_2026-12-25/B_conduct_orders.py <<'PY'\\n#!/usr/bin/env python3\\n\\\"\\\"\\\"Question B: the REAL `conduct` of bench/tools/cy_actuator_2026-11-03.py, with a made-up\\norchestrator and a made-up child, in orders the guard file does not play.\\n\\n  python3 B_conduct_orders.py            prints what happened in each orde",
+      "t_offset_s": 531.25
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'PY'\\nimport pathlib\\np = pathlib.Path(\\\"experimental_notes/seat_evidence/blind_the_orchestrator_run_under_cdsfl_2026-12-25/B_conduct_orders.py\\\")\\ns = p.read_text()\\ns = s.replace(\\\"\\\"\\\"        self.own, self.rows, self.add, self.end_run = SIM.own, SIM.rows, SIM.add, SIM.end_run\\n\\\"\\\"\\\", \\\"\\\"\\\"        self.own, self.rows, self.add = SIM.own, SIM.rows, SIM.add\\n\\\"\\\"\\\")\\ns ",
+      "t_offset_s": 568.743
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"date -u +%T && grep -n \\\"hil_interaction\\\" bench/reference_runner_v3.py | head -20 && grep -n \\\"ALIVE\\\\|STANDS\\\\|NOT_YET\\\\|FINISHED\\\\|A\\\\.ALERTS\\\\|ALERTS\\\" bench/tests/*.py | head -20\", \"description\": \"Check time, where hil_interaction is used, and pins on the meaning strings\"}",
+      "t_offset_s": 680.147
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cp bench/tools/cy_actuator_2026-11-03.py /tmp/cy_actuator_before_fable.py 2>/dev/null || cp bench/tools/cy_actuator_2026-11-03.py experimental_notes/seat_evidence/blind_the_orchestrator_run_under_cdsfl_2026-12-25/cy_actuator_as_dispatched.py.txt; python3 - <<'PY'\\nimport pathlib\\np = pathlib.Path(\\\"bench/tools/cy_actuator_2026-11-03.py\\\")\\ns = p.read_text(encoding=\\\"utf-8\\\")\\n\\na = ''",
+      "t_offset_s": 696.456
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_62tmwa0l/repo/bench/tests/test_the_actuator_holds_its_contract_2026-11-03.py\", \"offset\": 1, \"limit\": 64}",
+      "t_offset_s": 735.577
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_62tmwa0l/repo/bench/tests/test_the_actuator_holds_its_contract_2026-11-03.py\", \"offset\": 248, \"limit\": 16}",
+      "t_offset_s": 737.198
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'PY'\\nimport pathlib\\np = pathlib.Path(\\\"bench/tests/test_the_actuator_holds_its_contract_2026-11-03.py\\\")\\ns = p.read_text(encoding=\\\"utf-8\\\")\\n\\na = '''    elif what == \\\"watch\\\":\\n        with (here / \\\"cy_watchdog.log\\\").open(\\\"a\\\") as fh:\\n            fh.write(f\\\"[cy 12:00:00] {value}\\\\\\\\\\\\\\\\n\\\")\\n'''\\nb = '''    elif what == \\\"watch\\\":\\n        with (here / \\\"cy_watc",
+      "t_offset_s": 765.711
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/blind_the_orchestrator_run_under_cdsfl_2026-12-25; ls -la /tmp/cy_actuator_before_fable.py $E/cy_actuator_as_dispatched.py.txt 2>&1 | head; OLD=/tmp/cy_actuator_before_fable.py; [ -f \\\"$OLD\\\" ] || OLD=$E/cy_actuator_as_dispatched.py.txt; shasum -a 256 \\\"$OLD\\\" | cut -c1-16; cp \\\"$OLD\\\" $E/cy_actuator_as_dispatched.py.txt 2>/dev/null; python3 $E/B_gua",
+      "t_offset_s": 779.987
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n '_get_claude_cli()\\\\|\\\\[\\\"claude\\\"\\\\|\\\"claude\\\", \\\"-p\\\"\\\\|CLAUDE_CLI\\\\b' bench/*.py bench/dm/*.py bench/tools/*.py bench/cdsfl_registry/*.py 2>/dev/null | grep -v \\\"^bench/tests\\\" | grep -v \\\"^\\\\S*:\\\\s*#\\\" | head -50\", \"description\": \"Find every place that starts the Claude program\"}",
+      "t_offset_s": 797.023
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"make_shim\\\\|R\\\\.dispatch_to_model\\\\|dispatch_to_model =\\\\|setattr(R\\\\|R\\\\.[a-zA-Z_]* = \\\\|_PANEL_CWD_FOR_WORKERS\\\\|set_panel_cwd\\\\|panel_cwd\\\" bench/tools/run_simulated_experiment.py | head -40; sed -n 430,450p bench/verification_utils.py; grep -n \\\"verification_utils\\\\|llm_verify\\\\|def .*claude\\\" bench/verification_utils.py | head; grep -rn \\\"from bench.verification_utils i",
+      "t_offset_s": 806.529
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_62tmwa0l/repo/bench/tools/run_simulated_experiment.py\", \"offset\": 840, \"limit\": 270}",
+      "t_offset_s": 810.87
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'PY'\\nimport json, pathlib, glob\\ns = json.load(open(\\\"experimental_notes/data/b20_settings_proposal_memory.json\\\"))\\nlive = {k: v for k, v in s.items() if not k.startswith(\\\"_\\\")}\\nprint(\\\"B20 settings keys:\\\", {k: (v if not isinstance(v, (dict, list)) or k == \\\"models\\\" else \\\"...\\\") for k, v in live.items()})\\nfor d in sorted(glob.glob(\\\"bench/logs/study_run1b_rerun_202",
+      "t_offset_s": 826.2
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'PY'\\nimport json, pathlib\\nr = json.load(open(\\\"bench/logs/study_run1b_rerun_20261102T033919Z_20261102T033920Z/study_run1b_rerun_20261102T033919Z_report.json\\\"))\\nfor k in (\\\"experiment\\\",\\\"runner_version\\\",\\\"panel_confinement\\\",\\\"topology\\\",\\\"relay_mode\\\",\\\"pattern\\\",\\\"models\\\",\\\"target_file\\\",\\\"context_files\\\",\\\"max_rounds\\\",\\\"extension_cap\\\",\\\"domain\\\",\\\"convergence_co",
+      "t_offset_s": 833.008
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 300,400p bench/tools/run_simulated_experiment.py | grep -n \\\"add_argument\\\\|default=\\\" | head -50; python3 - <<'PY'\\nimport json, glob, pathlib\\nfor d in sorted(glob.glob(\\\"bench/logs/sim45_memory_*\\\")) + sorted(glob.glob(\\\"bench/logs/severity_bounds_validation_20261102T004713Z_*\\\")):\\n    for r in sorted(pathlib.Path(d).glob(\\\"*_report.json\\\")):\\n        j = json.load(open(r))",
+      "t_offset_s": 841.676
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_62tmwa0l/repo/bench/tools/run_simulated_experiment.py\", \"offset\": 1105, \"limit\": 215}",
+      "t_offset_s": 861.519
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"def _staged_root\\\\|def _absolute_target\\\\|def apply_fixes_back\\\\|def _apply_back_gate\\\\|def set_panel_cwd\\\\|_PANEL_CWD_FOR_WORKERS\\\\b.*=\\\\|def _get_panel_cwd\\\\|def _stage_target\\\\|def stage_review_target\\\\|_STAGED_ROOT\\\\b.*=\\\" bench/reference_runner_v3.py | head -30\", \"description\": \"Locate staging, absolute-target and apply-back functions\"}",
+      "t_offset_s": 874.092
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 6895,6960p bench/reference_runner_v3.py; sed -n 7076,7130p bench/reference_runner_v3.py\", \"description\": \"Read the staging root and absolute-target functions\"}",
+      "t_offset_s": 876.997
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"def _apply_back_setup\\\\|def _apply_fixes_back\\\\|def apply_back\\\\|_apply_back_setup(\\\\|STAGED_TARGET_ROOT\\\\|def _restage\\\\|staged_target\\\\b\\\" bench/reference_runner_v3.py | head -30; grep -n \\\"STAGED_TARGET_ROOT\\\\|def verify_falsifier\\\\|cwd=\\\\|PYTHONPATH\\\" bench/falsifier_verify.py | head -40\", \"description\": \"Locate apply-back staging and how falsifiers are re-run\"}",
+      "t_offset_s": 889.402
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_62tmwa0l/repo/bench/reference_runner_v3.py\", \"offset\": 13515, \"limit\": 90}",
+      "t_offset_s": 891.769
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"date -u +%T && grep -n \\\"Path(\\\\|open(\\\\|except \\\\|logs\\\\|def \\\\|class \\\\|\\\\.json\\\\|tempfile\\\\|os\\\\.replace\\\\|write_text\\\\|read_text\\\\|mkdir\\\" bench/dm/_memory.py | head -90\", \"description\": \"See how the target file reads and writes its store\"}",
+      "t_offset_s": 943.862
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"def WOLFRAM_ARGS\\\" -A 40 bench/experiment_11_orchestrator.py | head -80\", \"description\": \"Read how the Wolfram tool is handed to a stand-in\"}",
+      "t_offset_s": 954.407
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"WOLFRAM_ARGS\\\" bench/experiment_11_orchestrator.py | head -5; grep -n \\\"^def seat_environment\\\" -A 60 bench/experiment_11_orchestrator.py | grep -n \\\"REPO\\\\|PATH\\\\|HOME\\\\|CLAUDE\\\\|environ\\\\|return\\\" | head -40\", \"description\": \"Find the Wolfram arguments and the seat environment\"}",
+      "t_offset_s": 958.154
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 1426,1465p bench/experiment_11_orchestrator.py; grep -n \\\"def claude_cli_args\\\" -A 45 bench/wolfram_standard.py | head -90; grep -n \\\"def seat_path\\\\|def gate_dir\\\\|WOLFRAM_GATE\\\\|_GATE_DIR\\\\|def policy_path\\\" bench/wolfram_standard.py | head -20\", \"description\": \"Read the seat environment and the Wolfram arguments builder\"}",
+      "t_offset_s": 961.788
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 200,242p bench/wolfram_standard.py; grep -n \\\"CLAUDE_CLI_SERIAL_ARGS\\\\s*=\\\\|CLAUDE_CLI_DENY_ARGS\\\\s*=\\\\|GATE_LOG\\\\|_LOG_PATH\\\\|\\\\.jsonl\\\\|lock\\\" bench/wolfram_standard.py | head -30; ls bench/wolfram_gate* bench/tools/wolfram* 2>/dev/null | head\", \"description\": \"Read where the Wolfram gate lives and what it writes\"}",
+      "t_offset_s": 965.384
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"SERIAL_GATE\\\\s*=\\\\|DENY_GATE\\\\s*=\\\\|GATE_LOG\\\\|def _log_call\\\\|def log_\\\\|open(.*\\\\\\\"a\\\\\\\"\\\\|\\\\.open(\\\\\\\"a\\\\\\\"\\\\|wolfram_gate_log\\\\|LOG_ENV\\\\|_LOG\\\\b\\\" bench/wolfram_standard.py | head -20; sed -n 405,440p bench/wolfram_standard.py\", \"description\": \"Find where the Wolfram gate writes its log\"}",
+      "t_offset_s": 973.548
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat > experimental_notes/seat_evidence/blind_the_orchestrator_run_under_cdsfl_2026-12-25/D_what_an_import_opens.py <<'PY'\\n#!/usr/bin/env python3\\n\\\"\\\"\\\"Question D (b): what does `from bench.dm._memory import ImmuneMemory` open, as a stand-in\\nwould run it in the panel's copy? The fence refuses every write below the tree and every read of\\ndata below bench/logs. Prints each opening th",
+      "t_offset_s": 993.959
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"date -u +%T && grep -n \\\"cumulative_source\\\\|apply_back_ctx\\\\|_APPLY_BACK_CTX\\\\[\\\" bench/reference_runner_v3.py | head -40\", \"description\": \"Check whether folded fixes survive a resume\"}",
+      "t_offset_s": 1028.04
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 13604,13640p bench/reference_runner_v3.py; sed -n 19880,19905p bench/reference_runner_v3.py; grep -n \\\"apply_fixes_back_seed\\\\|\\\\\\\"applied\\\\\\\"\\\\|working_copy\\\\|archive_path\\\" bench/reference_runner_v3.py | head -40\", \"description\": \"Read the apply-back setup tail and its call at run start\"}",
+      "t_offset_s": 1033.847
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 14085,14160p bench/reference_runner_v3.py; grep -n \\\"resume\\\" bench/reference_runner_v3.py | sed -n 1,60p\", \"description\": \"Read the fold-forward function and the resume handling\"}",
+      "t_offset_s": 1044.69
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"_apply_back_promote(\\\" bench/reference_runner_v3.py | head; sed -n 20310,20326p bench/reference_runner_v3.py\", \"description\": \"Find where folded fixes are promoted relative to resume\"}",
+      "t_offset_s": 1051.776
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 23180,23215p bench/reference_runner_v3.py; grep -n \\\"carried_on_at\\\" bench/reference_runner_v3.py | head -20\", \"description\": \"Read where the only promote call sits and how carried-on rounds are recorded\"}",
+      "t_offset_s": 1054.896
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"date -u +%T && grep -n \\\"^def \\\\|^class \\\\|^    def \\\\|sandboxed.sh\\\\|WRAPPER\\\\|CDSFL_RUN_FOLDER\\\" bench/tests/test_a_simulated_run_can_be_resumed_2026-11-08.py | head -80\", \"description\": \"See how the wrapper is tested in the resume test file\"}",
+      "t_offset_s": 1073.436
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_62tmwa0l/repo/bench/tests/test_a_simulated_run_can_be_resumed_2026-11-08.py\", \"offset\": 556, \"limit\": 215}",
+      "t_offset_s": 1076.566
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat > experimental_notes/seat_evidence/blind_the_orchestrator_run_under_cdsfl_2026-12-25/E_wrapper_by_hand.py <<'PY'\\n#!/usr/bin/env python3\\n\\\"\\\"\\\"Calls tests of class TestARunStartsOnlyInAThrowawayCopy of the resume guard file by hand,\\nwithout pytest: the real wrapper and the real supervisor in a tiny git project, with a made-up\\nlauncher and a made-up orchestrator.   python3 E_wra",
+      "t_offset_s": 1088.156
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cp bench/tools/run_simulated_experiment_sandboxed.sh /tmp/sandboxed_before_fable.sh && python3 - <<'PY'\\nimport pathlib\\np = pathlib.Path(\\\"bench/tools/run_simulated_experiment_sandboxed.sh\\\")\\ns = p.read_text(encoding=\\\"utf-8\\\")\\na = '''  # Where the start script fetches it from if this run is cut off before the copy back below.\\n  echo \\\"$RUN\\\" > \\\"$REPO/$FOLDER.copy\\\"\\nfi\\n'''\\nb =",
+      "t_offset_s": 1125.493
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/blind_the_orchestrator_run_under_cdsfl_2026-12-25 && cp bench/tools/run_simulated_experiment_sandboxed.sh /tmp/sandboxed_repaired_fable.sh && cp /tmp/sandboxed_before_fable.sh bench/tools/run_simulated_experiment_sandboxed.sh && shasum -a 256 bench/tools/run_simulated_experiment_sandboxed.sh | cut -c1-16 && (python3 $E/E_wrapper_by_hand.py test_every",
+      "t_offset_s": 1136.269
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cp bench/tools/orchestrator_sim.py /tmp/orchestrator_sim_before_fable.py && python3 - <<'PY'\\nimport pathlib\\np = pathlib.Path(\\\"bench/tools/orchestrator_sim.py\\\")\\ns = p.read_text(encoding=\\\"utf-8\\\")\\na = '''    cmd, protection = panel_sandbox.confine(\\n        seat_command(model, system, \\\"--effort\\\", \\\"high\\\", \\\"--output-format\\\", \\\"stream-json\\\", \\\"--verbose\\\"),\\n        ROOT, wor",
+      "t_offset_s": 1167.16
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'PY' 2>&1 | tail -8\\nimport importlib.util, pathlib, sys, tempfile, types\\nREPO = pathlib.Path.cwd()\\nsys.path.insert(0, str(REPO)); sys.path.insert(0, str(REPO / \\\"bench\\\"))\\nspec = importlib.util.spec_from_file_location(\\\"_guard2\\\", REPO / \\\"bench/tests/test_the_actuator_holds_its_contract_2026-11-03.py\\\")\\nT = importlib.util.module_from_spec(spec); spec.loader.exec_modu",
+      "t_offset_s": 1178.66
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'PY' 2>&1 | tail -45\\nimport sys, pathlib, re\\nREPO = pathlib.Path.cwd()\\nsys.path.insert(0, str(REPO)); sys.path.insert(0, str(REPO / \\\"bench\\\"))\\nimport importlib.util\\ns = importlib.util.spec_from_file_location(\\\"_orch_c\\\", REPO / \\\"bench/tools/orchestrator_sim.py\\\")\\nsim = importlib.util.module_from_spec(s); s.loader.exec_module(sim)\\nR = sim.R\\ncore = (sim.UNIVERSAL /",
+      "t_offset_s": 1195.041
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'PY' 2>&1 | tail -40\\nimport sys, pathlib, re\\nREPO = pathlib.Path.cwd()\\nsys.path.insert(0, str(REPO)); sys.path.insert(0, str(REPO / \\\"bench\\\"))\\nimport reference_runner_v3 as R\\nfull = R._compose_for_model(\\\"Fable\\\", \\\"cdsfl\\\", \\\"statistics\\\").rendered_text\\nfor seat in (\\\"Fable\\\", \\\"Gemini\\\", \\\"Codex\\\", \\\"DeepSeek\\\"):\\n    c = R._compose_for_model(seat, \\\"cdsfl\\\", \\\"st",
+      "t_offset_s": 1227.065
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'PY' 2>&1 | tail -14\\nimport sys, pathlib\\nREPO = pathlib.Path.cwd()\\nsys.path.insert(0, str(REPO)); sys.path.insert(0, str(REPO / \\\"bench\\\"))\\nimport reference_runner_v3 as R\\nfrom bench.cdsfl_registry import composer as C\\npreset = C._PRESET_CDSFL\\nlayers = [\\\"FFAFP (Find-Follow-Analyse-Fix-P-pass\\\", \\\"Extended Falsification (Multi-Pass)\\\", \\\"Conversational Fallback\\\", \\",
+      "t_offset_s": 1256.174
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"^def install\\\" -A 45 bench/tools/sim_dispatch_shim.py | grep -n \\\"R\\\\.\\\\|setattr\\\\|import\\\\|def \\\\|_dispatch\\\\|decomposed\\\\|return\\\" | head -40; sed -n 945,975p bench/decomposed_dispatch.py; grep -n \\\"decomposed_dispatch\\\\|run_decomposed\\\\|multi_turn\\\\|call_claude_cli\\\\b\\\" bench/reference_runner_v3.py | head -20\", \"description\": \"Check which dispatch functions the shim repla",
+      "t_offset_s": 1262.48
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"cc2_manager\\\\|call_claude_cli\\\\|call_codex\\\\|call_gemini\\\\|_call_api\\\\|import anthropic\\\\|openai\\\\.\\\" bench/reference_runner_v3.py bench/runner_core.py bench/immune_agents.py bench/dm/*.py 2>/dev/null | grep -v \\\"^\\\\S*:\\\\s*#\\\" | head -12; grep -n \\\"hil_interaction\\\\|purpose_of_the_experiment\\\" bench/tools/orchestrator_sim.py bench/tools/cy_actuator_2026-11-03.py bench/tools/",
+      "t_offset_s": 1272.348
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'PY'\\nimport pathlib\\np = pathlib.Path(\\\"bench/tools/orchestrator_sim.py\\\")\\ns = p.read_text(encoding=\\\"utf-8\\\")\\na = '''    home, system = own(folder), system_prompt(settings, model)\\n    brief = (JOB.format(label=LABEL, target=settings.get(\\\"test_article\\\", \\\"(not named)\\\"),\\n                        folder=folder, root=ROOT, settings=json.dumps(settings, ensure_ascii=Fal",
+      "t_offset_s": 1305.464
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"^def \\\\|^class \\\\|^    def \\\\|^import\\\\|^from\\\\|^REPO\\\\|^[A-Z_]* = \\\" bench/tests/test_falsifier_described_block_2026-09-09.py | tail -45; tail -40 bench/tests/test_falsifier_described_block_2026-09-09.py\", \"description\": \"Read the shape of the existing test file for the reader of tests\"}",
+      "t_offset_s": 1349.69
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 108,126p bench/tests/test_falsifier_described_block_2026-09-09.py; sed -n 157,166p bench/tests/test_falsifier_described_block_2026-09-09.py; sed -n 197,206p bench/tests/test_falsifier_described_block_2026-09-09.py\", \"description\": \"Read the helpers of the existing reader tests\"}",
+      "t_offset_s": 1352.902
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cp bench/runner_core.py /tmp/runner_core_before_fable.py && python3 - <<'PY'\\nimport pathlib\\np = pathlib.Path(\\\"bench/runner_core.py\\\")\\ns = p.read_text(encoding=\\\"utf-8\\\")\\na = '''    out: List[Tuple[str, str, bool]] = []\\n    for f in fences:\\n        label = next((m for m in reversed(labels) if m.end() <= f.start()), None)\\n'''\\nb = '''    out: List[Tuple[str, str, bool]] = []\\n  ",
+      "t_offset_s": 1368.123
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat > experimental_notes/seat_evidence/blind_the_orchestrator_run_under_cdsfl_2026-12-25/A_guard_by_hand.py <<'PY'\\n#!/usr/bin/env python3\\n\\\"\\\"\\\"Calls every test of bench/tests/test_falsifier_described_block_2026-09-09.py by hand, without\\npytest. With a path as argument, that file is used as `runner_core` instead of the repository's.\\n   python3 A_guard_by_hand.py [path of a runner_",
+      "t_offset_s": 1391.679
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 scripts/where_each_test_went_2026-12-25.py --judged 2>&1 | tail -5; python3 experimental_notes/seat_evidence/blind_the_orchestrator_run_under_cdsfl_2026-12-25/A_archive_scan.py 2>&1 | grep -c \\\"withheld\\\" ; date -u +%T\", \"description\": \"Confirm the judged-block figures are unchanged by the repair\", \"timeout\": 300000}",
+      "t_offset_s": 1421.618
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat > experimental_notes/seat_evidence/blind_the_orchestrator_run_under_cdsfl_2026-12-25/A_repair_changes_nothing_archived.py <<'PY'\\n#!/usr/bin/env python3\\n\\\"\\\"\\\"Question A: does the repair of 2026-12-25 (tests that stand together below the last finding go\\nto nobody) change the test of any ARCHIVED finding? Reads every different reply under bench/logs\\nwith the reader as dispatched",
+      "t_offset_s": 1471.706
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"HALTED_IRREDUCIBLE_QUEUE_ALARM\\\" bench/reference_runner_v3.py | head -8; grep -n \\\"irreducible_queue_alarm\\\\|irreducible_alarm_threshold\\\\|IRREDUCIBLE_QUEUE_BOUND\\\\|irreducible_queue_bound\\\\|max_irreducible\\\" bench/reference_runner_v3.py | head -20\", \"description\": \"Locate the alarm that halts a run on untestable critical findings\"}",
+      "t_offset_s": 1474.644
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 10277,10345p bench/reference_runner_v3.py; sed -n 3395,3440p bench/reference_runner_v3.py\", \"description\": \"Read how the alarm counts untestable critical findings\"}",
+      "t_offset_s": 1477.634
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"def compute_gamma\\\\|def _compute_gamma\\\\|def gamma_\\\\|gamma_alt_threshold\\\" bench/reference_runner_v3.py bench/runner_core.py bench/dm/*.py | head -20\", \"description\": \"Find the definition of gamma and where its threshold is read\"}",
+      "t_offset_s": 1493.002
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 1815,1856p bench/reference_runner_v3.py; sed -n 10744,10770p bench/reference_runner_v3.py; grep -n \\\"def compute_gamma_critical\\\\|def _gamma_critical\\\\|gamma_critical = \\\\|def estimate_gamma\\\\|def fit_gamma\\\\|def _fit_decay\\\" bench/reference_runner_v3.py bench/dm/*.py bench/*.py 2>/dev/null | head -10\", \"description\": \"Read what the gamma gate measures\"}",
+      "t_offset_s": 1496.957
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 196,222p bench/tools/sim_dispatch_shim.py; grep -n '\\\"--seat-models\\\"' -A 12 bench/tools/run_simulated_experiment.py | head -30; python3 - <<'PY'\\nimport json, glob, pathlib\\nfor d in [\\\"bench/logs/sim45_memory_20260901T040540Z\\\", \\\"bench/logs/sim45_memory_20260908T033012Z\\\", \\\"bench/logs/study_run1b_rerun_20261102T033919Z_20261102T033920Z\\\"]:\\n    for r in sorted(pathlib.Path(",
+      "t_offset_s": 1536.515
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'PY'\\nimport json\\nr = json.load(open(\\\"bench/logs/study_run1b_rerun_20261102T033919Z_20261102T033920Z/study_run1b_rerun_20261102T033919Z_report.json\\\"))\\ndc = r[\\\"_declared_config\\\"]\\ns = {k: v for k, v in json.load(open(\\\"experimental_notes/data/b20_settings_proposal_memory.json\\\")).items() if not k.startswith(\\\"_\\\")}\\nprint(\\\"declared fields:\\\", len(dc))\\nprint(\\\"B20 se",
+      "t_offset_s": 1552.571
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'PY'\\nimport json, glob, pathlib, statistics\\nrows = []\\nfor d in sorted(glob.glob(\\\"bench/logs/sim45_memory_*\\\")) + sorted(glob.glob(\\\"bench/logs/study_run1b_rerun_20261102T033919Z_*\\\")) + sorted(glob.glob(\\\"bench/logs/severity_bounds_validation_20261102T004713Z_*\\\")):\\n    for f in sorted(pathlib.Path(d).glob(\\\"r[0-9]*_*.json\\\")):\\n        try:\\n            j = json.load",
+      "t_offset_s": 1579.613
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat experimental_notes/seat_evidence/blind_the_orchestrator_run_under_cdsfl_2026-12-25/A_repair_changes_nothing_archived_output.txt 2>/dev/null | tail -4; grep -n -i \\\"structured reasoning\\\\|structured certificate\\\\|semi-formal\\\\|\\\\bMeta\\\\b.*\\\\(method\\\\|protocol\\\\|reasoning\\\\)\\\\|premises\\\" bench/reference_runner_v3.py bench/runner_core.py bench/immune_agents.py bench/tools/sim_dispatc",
+      "t_offset_s": 1597.779
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 536,557p bench/tests/test_a_simulated_run_can_be_resumed_2026-11-08.py; grep -rn \\\"b20_settings_proposal\\\" bench/tests/*.py scripts/*.py 2>/dev/null | grep -v \\\"^bench/tests/test_a_simulated_run_can_be_resumed\\\" | head -8; ls experimental_notes/data/ | grep -i b20\", \"description\": \"See what the tests require of the settings proposal file\"}",
+      "t_offset_s": 1635.286
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cp experimental_notes/data/b20_settings_proposal_memory.json /tmp/b20_settings_before_fable.json && python3 - <<'PY'\\nimport json, pathlib\\np = pathlib.Path(\\\"experimental_notes/data/b20_settings_proposal_memory.json\\\")\\ns = p.read_text(encoding=\\\"utf-8\\\")\\na = \\\"so a comparison with them is weaker than it was.\\\\\\\"\\\"\\nb = (\\\"so a comparison with them is weaker than it was. MEASURED 20",
+      "t_offset_s": 1677.046
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/blind_the_orchestrator_run_under_cdsfl_2026-12-25 && python3 - <<'PY'\\nimport pathlib\\np = pathlib.Path(\\\"experimental_notes/seat_evidence/blind_the_orchestrator_run_under_cdsfl_2026-12-25/B_conduct_orders.py\\\")\\ns = p.read_text()\\na = '''bad = len(calls) > 1 and \\\"--resume\\\" in calls[1] and not (here / \\\"checkpoint.json\\\").exists()\\nprint(\\\"   ->\\\",",
+      "t_offset_s": 1691.578
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/blind_the_orchestrator_run_under_cdsfl_2026-12-25 && python3 -m py_compile bench/runner_core.py bench/tools/orchestrator_sim.py bench/tools/cy_actuator_2026-11-03.py bench/tests/test_the_actuator_holds_its_contract_2026-11-03.py bench/tests/test_falsifier_described_block_2026-09-09.py bench/tests/test_a_simulated_run_can_be_resumed_2026-11-08.py && b",
+      "t_offset_s": 1713.024
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/blind_the_orchestrator_run_under_cdsfl_2026-12-25 && ls -la $E && echo ---- && cat $E/A_repair_changes_nothing_archived_output.txt | tail -30; date -u +%T\", \"description\": \"Read the result of the archive comparison of both readers\"}",
+      "t_offset_s": 1846.261
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/blind_the_orchestrator_run_under_cdsfl_2026-12-25 && echo \\\"== A_guard_by_hand (repaired reader)\\\" && python3 $E/A_guard_by_hand.py 2>&1 | tail -6 && echo \\\"== A_guard_by_hand (reader as dispatched)\\\" && python3 $E/A_guard_by_hand.py /tmp/runner_core_before_fable.py 2>&1 | tail -8; date -u +%T\", \"description\": \"Re-run the reader's guard by hand on th",
+      "t_offset_s": 1852.012
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/blind_the_orchestrator_run_under_cdsfl_2026-12-25 && sed -n 1,30p $E/A_attacks.py && echo \\\"== run on repaired\\\" && python3 $E/A_attacks.py 2>&1 | tail -40; date -u +%T\", \"description\": \"Show the head of the attack script and run it on the repaired reader\", \"timeout\": 120000}",
+      "t_offset_s": 1879.68
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/blind_the_orchestrator_run_under_cdsfl_2026-12-25 && python3 - <<'PY' 2>&1 | head -8\\nimport importlib.util, sys, pathlib, runpy\\nREPO = pathlib.Path.cwd()\\nfor p in (str(REPO), str(REPO / \\\"bench\\\")):\\n    sys.path.insert(0, p)\\nspec = importlib.util.spec_from_file_location(\\\"runner_core\\\", \\\"/tmp/runner_core_before_fable.py\\\")\\nm = importlib.util.m",
+      "t_offset_s": 1892.171
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/blind_the_orchestrator_run_under_cdsfl_2026-12-25 && echo \\\"== B_conduct_orders, actuator AS DISPATCHED\\\" && python3 $E/B_conduct_orders.py /tmp/cy_actuator_before_fable.py 2>&1 | tail -14; echo \\\"exit=$?\\\"; echo \\\"== B_conduct_orders, actuator REPAIRED\\\" && python3 $E/B_conduct_orders.py 2>&1 | tail -14; echo \\\"exit=$?\\\"; date -u +%T\", \"description\"",
+      "t_offset_s": 1897.561
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/blind_the_orchestrator_run_under_cdsfl_2026-12-25 && echo \\\"== AS DISPATCHED\\\" && python3 $E/B_conduct_orders.py /tmp/cy_actuator_before_fable.py 2>&1 | grep -A6 \\\"^ORDER 1\\\"; echo \\\"== REPAIRED\\\" && python3 $E/B_conduct_orders.py 2>&1 | grep -A6 \\\"^ORDER 1\\\"; echo \\\"== B_guard_by_hand REPAIRED\\\" && python3 $E/B_guard_by_hand.py 2>&1 | tail -3; echo ",
+      "t_offset_s": 1913.138
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/blind_the_orchestrator_run_under_cdsfl_2026-12-25 && echo \\\"== D_orchestrator_fence AS DISPATCHED\\\" && python3 $E/D_orchestrator_fence.py /tmp/orchestrator_sim_before_fable.py 2>&1 | tail -6; echo \\\"== D_orchestrator_fence REPAIRED\\\" && python3 $E/D_orchestrator_fence.py 2>&1 | tail -6; echo \\\"== D_what_an_import_opens\\\" && python3 $E/D_what_an_impor",
+      "t_offset_s": 1951.402
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/blind_the_orchestrator_run_under_cdsfl_2026-12-25 && cat $E/D_orchestrator_fence.py && grep -n \\\"^ROOT\\\\|^import\\\\|^from\\\\|sys.path\\\" bench/tools/orchestrator_sim.py | head -30; date -u +%T\", \"description\": \"Show the fence falsifier and the orchestrator module's imports\"}",
+      "t_offset_s": 1958.82
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/blind_the_orchestrator_run_under_cdsfl_2026-12-25 && python3 - <<'PY'\\nimport pathlib\\np = pathlib.Path(\\\"experimental_notes/seat_evidence/blind_the_orchestrator_run_under_cdsfl_2026-12-25/D_orchestrator_fence.py\\\")\\ns = p.read_text()\\nold = \\\"sim = importlib.util.module_from_spec(spec); spec.loader.exec_module(sim)\\\\n\\\"\\nnew = old + \\\"sim.ROOT = REP",
+      "t_offset_s": 1966.611
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/blind_the_orchestrator_run_under_cdsfl_2026-12-25 && cat $E/E_wrapper_by_hand.py; shasum -a 256 bench/tools/run_simulated_experiment_sandboxed.sh /tmp/sandboxed_repaired_fable.sh /tmp/sandboxed_before_fable.sh | cut -c1-16,65-; date -u +%T\", \"description\": \"Show the wrapper falsifier and confirm which wrapper version is in place\"}",
+      "t_offset_s": 1971.731
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/blind_the_orchestrator_run_under_cdsfl_2026-12-25 && W=bench/tools/run_simulated_experiment_sandboxed.sh && echo \\\"== REPAIRED wrapper\\\" && python3 $E/E_wrapper_by_hand.py test_it_runs_in_the_copy_and_the_result_comes_back test_a_paused_run_is_recorded_and_carries_on_in_a_new_copy test_a_run_cut_off_while_its_copy_is_made_can_be_started_again test_th",
+      "t_offset_s": 1982.321
+    },
+    {
+      "name": "Grep",
+      "input_preview": "{\"pattern\": \"ignore_post|ignore-post|preflight_health_check|run_post|POST\", \"path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_62tmwa0l/repo/bench/tools/run_simulated_experiment.py\", \"output_mode\": \"content\", \"-n\": true}",
+      "t_offset_s": 1999.953
+    },
+    {
+      "name": "Grep",
+      "input_preview": "{\"pattern\": \"ALERTS|MEMORY\", \"path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_62tmwa0l/repo/bench/tools/cy_actuator_2026-11-03.py\", \"output_mode\": \"content\", \"-n\": true}",
+      "t_offset_s": 2001.559
+    },
+    {
+      "name": "Grep",
+      "input_preview": "{\"pattern\": \"MEMORY\", \"path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_62tmwa0l/repo/scripts/cy_watchdog_2026-10-02.py\", \"output_mode\": \"content\", \"-n\": true}",
+      "t_offset_s": 2003.061
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 355,367p bench/tools/cy_actuator_2026-11-03.py && echo ---- && sed -n 786,832p scripts/cy_watchdog_2026-10-02.py && echo ---- && sed -n 583,625p bench/tools/run_simulated_experiment.py && echo ---- && sed -n 1228,1256p bench/tools/run_simulated_experiment.py; date -u +%T\", \"description\": \"Read the alert pattern, the watchdog's memory guard and the simulated run's POST step\"}",
+      "t_offset_s": 2008.945
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"^def \\\\|HALT\\\\|return [0-9]\\\\|\\\\.env\\\\|environ\\\\|wolfram\\\\|claude\\\" scripts/preflight_health_check_2026-10-06.py | cut -c1-170 | head -90; wc -l scripts/preflight_health_check_2026-10-06.py; date -u +%T\", \"description\": \"List the checks of the preflight POST and what each depends on\"}",
+      "t_offset_s": 2017.601
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"seat-models\\\\|--seats\\\\|--settings\\\\|run_simulated_experiment\\\\|ignore-post\\\\|expect-uniform\\\" scripts/launch_the_orchestrator_run_v2_2026-11-24.sh | cut -c1-220; echo ----; grep -n '\\\"--seats\\\"\\\\|\\\"--seat-models\\\"\\\\|DEFAULT_SEATS\\\\|default=' bench/tools/run_simulated_experiment.py | cut -c1-200 | head -30; echo ----; sed -n 556,600p scripts/preflight_health_check_2026-10-06",
+      "t_offset_s": 2031.508
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"subprocess\\\\|pytest\\\\|os.system\\\\|Popen\\\" scripts/preflight_health_check_2026-10-06.py | cut -c1-160; echo ----; grep -n \\\"seats = \\\\|seats=\\\" bench/tools/run_simulated_experiment.py | cut -c1-180 | head -12; echo ----; sed -n 70,97p scripts/preflight_health_check_2026-10-06.py; date -u +%T\", \"description\": \"Check whether POST starts any program and how the run program names",
+      "t_offset_s": 2039.107
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"SEATS=$(python3 -c \\\"import json;print(','.join(json.load(open('experimental_notes/data/b20_settings_proposal_memory.json'))['models']))\\\") && echo \\\"seats: $SEATS\\\" && CDSFL_UNDER_PYTEST=1 python3 scripts/preflight_health_check_2026-10-06.py --all --seats=\\\"$SEATS\\\" --seat-models=ladder 2>&1 | tail -40; echo \\\"exit=${pipestatus[1]}\\\"; date -u +%T\", \"description\": \"Run every non-probi",
+      "t_offset_s": 2044.673
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 98,155p scripts/preflight_health_check_2026-10-06.py && echo ------- && sed -n 257,302p scripts/preflight_health_check_2026-10-06.py; date -u +%T\", \"description\": \"Read the POST check that reports the capability ladder as inert\"}",
+      "t_offset_s": 2051.355
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"CDSFL_UNDER_PYTEST=1 python3 - <<'PY' 2>&1 | tail -30\\nimport sys, pathlib, json, importlib.util\\nREPO = pathlib.Path.cwd()\\nfor p in (str(REPO), str(REPO / \\\"bench\\\")):\\n    sys.path.insert(0, p)\\nfrom bench.tools import sim_dispatch_shim as SHIM\\nprint(\\\"DEFAULT_LADDER:\\\", SHIM.DEFAULT_LADDER)\\nspec = importlib.util.spec_from_file_location(\\\"rse\\\", REPO / \\\"bench/tools/run_simulated",
+      "t_offset_s": 2062.257
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"CDSFL_UNDER_PYTEST=1 python3 scripts/preflight_health_check_2026-10-06.py --all --seats=\\\"CC2-SIM,ChatGPT-SIM,Codex-SIM,DeepSeek-SIM,Fable-SIM,Gemini-SIM\\\" --seat-models=ladder 2>&1 | grep -E \\\"PASS|FAIL|POST|check [0-9]\\\" ; echo \\\"exit=${pipestatus[1]}\\\"; date -u +%T\", \"description\": \"Run the non-probing POST checks with the seat names the run program uses\", \"timeout\": 120000}",
+      "t_offset_s": 2068.514
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"diff /tmp/sandboxed_before_fable.sh bench/tools/run_simulated_experiment_sandboxed.sh; echo \\\"-----\\\"; grep -n \\\"FOLDER\\\" bench/tools/run_simulated_experiment_sandboxed.sh | cut -c1-190 | head -50; date -u +%T\", \"description\": \"Show my wrapper change and every use of the run folder in the wrapper\"}",
+      "t_offset_s": 2089.65
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"logs_dir\\\\|log_dir\\\" bench/tools/run_simulated_experiment.py | cut -c1-200 | head -40; date -u +%T\", \"description\": \"Find how the run program treats an existing run folder\"}",
+      "t_offset_s": 2094.442
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 744,800p bench/tools/run_simulated_experiment.py; date -u +%T\", \"description\": \"Read the run program's handling of the run folder at a fresh start and at a resume\"}",
+      "t_offset_s": 2097.096
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"SUSPICION\\\\|VOCAB\\\\|re.compile\\\" bench/key_access_forensics.py | cut -c1-210 | head -24; echo -----; grep -rn \\\"key_access_forensics\\\" bench/tools/run_simulated_experiment.py bench/tools/cy_actuator_2026-11-03.py bench/tools/run_simulated_experiment_sandboxed.sh scripts/launch_the_orchestrator_run_v2_2026-11-24.sh bench/reference_runner_v3.py | cut -c1-160 | head; echo -----",
+      "t_offset_s": 2107.759
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'PY'\\nimport pathlib\\np = pathlib.Path(\\\"bench/tools/run_simulated_experiment_sandboxed.sh\\\")\\ns = p.read_text()\\nold = 'since = subprocess.run([\\\"git\\\", \\\"log\\\", \\\"--format=%h %s\\\", f\\\"{last}..{commit}\\\"],'\\nnew = 'since = subprocess.run([\\\"git\\\", \\\"log\\\", \\\"--format=%h\\\", f\\\"{last}..{commit}\\\"],'\\nassert s.count(old) == 1\\np.write_text(s.replace(old, new))\\nPY\\nbash -n b",
+      "t_offset_s": 2120.411
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'PY' 2>&1 | tail -12\\nimport sys, pathlib, re, json\\nsys.path.insert(0, str(pathlib.Path.cwd()))\\nimport bench.key_access_forensics as K\\nrows = [{\\\"at\\\": \\\"2026-12-26T09:00:00+0000\\\", \\\"leg\\\": 1, \\\"commit\\\": \\\"0123456789abcdef0123456789abcdef01234567\\\",\\n         \\\"rounds_judged_before\\\": [], \\\"commits_since_the_leg_before\\\": []},\\n        {\\\"at\\\": \\\"2026-12-26T11:00:00+0",
+      "t_offset_s": 2136.837
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"def settled_pulse\\\" -A26 bench/tools/cy_actuator_2026-11-03.py | cut -c1-170; grep -n \\\"settled_pulse(\\\" bench/tools/cy_actuator_2026-11-03.py | head; date -u +%T\", \"description\": \"Read how long the actuator waits for the watch's last pulse after a leg ends\"}",
+      "t_offset_s": 2171.907
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"settle\\\" bench/tools/run_simulated_experiment_sandboxed.sh | cut -c1-160 | head -5; grep -n '\\\"--settle\\\\|settle_s=\\\\|\\\"--hil-s\\\\|hil_s=\\\\|default=' bench/tools/cy_actuator_2026-11-03.py | cut -c1-170 | head -14; sed -n 252,258p bench/tools/run_simulated_experiment_sandboxed.sh | cut -c1-200; date -u +%T\", \"description\": \"Find the settle and HIL wait lengths the real start u",
+      "t_offset_s": 2178.603
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"^PULSE_STALE_SECONDS\\\\|^HIL_WAIT\\\\|hil_s: float\\\\|hil_s=\\\" bench/tools/cy_actuator_2026-11-03.py | cut -c1-150; sed -n 560,570p bench/tools/cy_actuator_2026-11-03.py | cut -c1-150; date -u +%T\", \"description\": \"Read the two wait constants of the actuator\"}",
+      "t_offset_s": 2183.039
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 381,387p bench/tools/cy_actuator_2026-11-03.py | cut -c1-170; grep -n \\\"settle_s\\\\|hil_s\\\" /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_62tmwa0l/repo/experimental_notes/seat_evidence/blind_the_orchestrator_run_under_cdsfl_2026-12-25/B_conduct_orders.py | cut -c1-170 | head -6; date -u +%T\", \"description\": \"Read conduct's default settle wait and what my f",
+      "t_offset_s": 2189.562
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 -c \\\"\\nimport json\\ns = json.load(open('experimental_notes/data/b20_settings_proposal_memory.json'))\\nprint(json.dumps(s['hil_interaction'], indent=1)[:1800])\\nprint('keys of the settings:', [k for k in s])\\n\\\"; grep -n \\\"hil_interaction\\\" bench/tools/orchestrator_sim.py bench/tools/run_simulated_experiment.py bench/tools/cy_actuator_2026-11-03.py | cut -c1-170 | head -12; dat",
+      "t_offset_s": 2207.965
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 -c \\\"\\nimport json\\ns = json.load(open('experimental_notes/data/b20_settings_proposal_memory.json'))\\nfor k in ('_what_counts_as_success', '_what_is_recorded_about_the_orchestrator', '_status'):\\n    print(k, '=>', json.dumps(s[k])[:700]); print()\\n\\\"; grep -n \\\"settings\\\" bench/tools/cy_actuator_2026-11-03.py | cut -c1-180 | head -20; date -u +%T\", \"description\": \"Show the co",
+      "t_offset_s": 2217.168
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"JSON\\\" scripts/launch_the_orchestrator_run_v2_2026-11-24.sh | cut -c1-230 | head -30; date -u +%T\", \"description\": \"Find how the start script builds the settings text it passes on\"}",
+      "t_offset_s": 2224.429
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 128,151p scripts/launch_the_orchestrator_run_v2_2026-11-24.sh | cut -c1-200; date -u +%T\", \"description\": \"Read the start script's settings filter\"}",
+      "t_offset_s": 2227.293
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 164,176p bench/tools/orchestrator_sim.py && grep -n \\\"def test_it_is_not_told_what_the_experiment_hopes_to_see\\\" -A22 bench/tests/test_the_actuator_holds_its_contract_2026-11-03.py; date -u +%T\", \"description\": \"Show the current omission in the orchestrator's brief and its test\"}",
+      "t_offset_s": 2237.809
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'PY'\\nimport pathlib\\np = pathlib.Path(\\\"bench/tools/orchestrator_sim.py\\\")\\ns = p.read_text()\\nold = '''    # Without `hil_interaction`: that is what a pause tells the human, and its purpose line says\\n    # what is hoped of the orchestrator itself (\\\"mostly unsupervised\\\"). Told that, how little it\\n    # asks is no finding about it (seat `fable`, 2026-12-25). The record",
+      "t_offset_s": 2251.047
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/blind_the_orchestrator_run_under_cdsfl_2026-12-25 && sed -n 1,60p $E/B_guard_by_hand.py | cut -c1-200; grep -n \\\"def sim\\\\b\\\\|def turn\\\\b\\\\|@pytest.fixture\\\" -A3 bench/tests/test_the_actuator_holds_its_contract_2026-11-03.py | sed -n 1,60p | cut -c1-160; date -u +%T\", \"description\": \"See how my by-hand runner builds fixtures, to reuse it for the orch",
+      "t_offset_s": 2258.991
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/blind_the_orchestrator_run_under_cdsfl_2026-12-25 && cat > $E/BD_orchestrator_tests_by_hand.py <<'PY'\\n#!/usr/bin/env python3\\n\\\"\\\"\\\"Calls the 2 tests added to class TestATurnOfTheOrchestrator by hand, without pytest, against\\nthe repository's orchestrator_sim.py or the one named.   python3 BD_orchestrator_tests_by_hand.py [path]\\\"\\\"\\\"\\nimport import",
+      "t_offset_s": 2276.362
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/blind_the_orchestrator_run_under_cdsfl_2026-12-25 && python3 $E/E_wrapper_by_hand.py test_the_orchestrator_carries_a_paused_run_on_in_the_same_copy test_every_start_says_which_commit_it_ran_on 2>&1 | tail -3; python3 $E/B_guard_by_hand.py 2>&1 | tail -1; for f in bench/runner_core.py bench/tools/orchestrator_sim.py bench/tools/cy_actuator_2026-11-03.",
+      "t_offset_s": 2286.794
+    },
+    {
+      "name": "Grep",
+      "input_preview": "{\"pattern\": \"_system_prompt\\\"\\\\]|b20_settings_proposal_memory|\\\\[\\\"_system_prompt|_system_prompt'\\\\]\", \"path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_62tmwa0l/repo/bench/tests\", \"output_mode\": \"content\", \"-n\": true, \"head_limit\": 20}",
+      "t_offset_s": 2303.375
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -rln \\\"b20_settings_proposal\\\\|b20_run_settings\\\" bench/tests scripts bench/tools 2>/dev/null | head -8; python3 - <<'PY'\\nimport json, difflib\\na = json.load(open(\\\"/tmp/b20_settings_before_fable.json\\\")); b = json.load(open(\\\"experimental_notes/data/b20_settings_proposal_memory.json\\\"))\\nprint(\\\"keys that differ:\\\", [k for k in set(a) | set(b) if a.get(k) != b.get(k)])\\nprint(\\",
+      "t_offset_s": 2307.976
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"CDSFL_UNDER_PYTEST=1 python3 - <<'PY' 2>&1 | tail -16\\nimport sys, pathlib, inspect\\nREPO = pathlib.Path.cwd()\\nfor p in (str(REPO), str(REPO / \\\"bench\\\")):\\n    sys.path.insert(0, p)\\nfrom bench.tools.sim_dispatch_shim import R\\nprint(\\\"signature:\\\", inspect.signature(R._compose_for_model))\\ncore = (REPO / \\\"cdsfl_core.txt\\\")\\ncore_text = core.read_text() if core.exists() else \\\"\\\"\\n",
+      "t_offset_s": 2335.719
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"CDSFL_UNDER_PYTEST=1 python3 - <<'PY' 2>&1 | tail -24\\nimport sys, pathlib, inspect\\nREPO = pathlib.Path.cwd()\\nfor p in (str(REPO), str(REPO / \\\"bench\\\")):\\n    sys.path.insert(0, p)\\nfrom bench.tools.sim_dispatch_shim import R\\nprint(\\\"signature:\\\", inspect.signature(R._compose_for_model))\\nt = R._compose_for_model(\\\"CC2\\\", \\\"cdsfl\\\", \\\"statistics\\\")\\nprint(\\\"returns:\\\", type(t).__n",
+      "t_offset_s": 2351.905
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"CDSFL_UNDER_PYTEST=1 python3 - <<'PY' 2>&1 | tail -24\\nimport sys, pathlib, dataclasses\\nREPO = pathlib.Path.cwd()\\nfor p in (str(REPO), str(REPO / \\\"bench\\\")):\\n    sys.path.insert(0, p)\\nfrom bench.tools.sim_dispatch_shim import R\\nt = R._compose_for_model(\\\"CC2\\\", \\\"cdsfl\\\", \\\"statistics\\\")\\nfields = [f.name for f in dataclasses.fields(t)] if dataclasses.is_dataclass(t) else [a for",
+      "t_offset_s": 2361.518
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"TROUBLE\\\\|STALLED\\\\|HEARTBEAT\\\\|cy_watchdog.log\\\" bench/tests/test_the_actuator_holds_its_contract_2026-11-03.py | cut -c1-190 | head -20; grep -n \\\"stands in\\\\|Claude session\\\\|stand-in\\\\|not a person\\\\|human in the loop\\\" bench/tools/orchestrator_sim.py | cut -c1-170 | head -12; date -u +%T\", \"description\": \"Find the alert tests and what the orchestrator's job text says ab",
+      "t_offset_s": 2461.607
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 340,361p bench/tests/test_the_actuator_holds_its_contract_2026-11-03.py | cut -c1-200; date -u +%T\", \"description\": \"Read the existing alert tests to mirror their form\"}",
+      "t_offset_s": 2468.444
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'PY'\\nimport pathlib\\na = pathlib.Path(\\\"bench/tools/cy_actuator_2026-11-03.py\\\")\\ns = a.read_text()\\nold = '''#: The lines of the run's own watch that the orchestrator has to look at. ARMED, HEARTBEAT,\\n#: PROGRESS and QUEUE are the watch saying that all is well.\\nALERTS = re.compile(r\\\"^\\\\\\\\[cy [\\\\\\\\d:]+\\\\\\\\] (?:TROUBLE|BACKLOG LINE|STALLED|QUIET BUT WORKING|\\\"\\n        ",
+      "t_offset_s": 2480.152
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/blind_the_orchestrator_run_under_cdsfl_2026-12-25 && python3 $E/B_conduct_orders.py 2>&1 | grep -E \\\"^\\\\{|-> \\\" ; python3 $E/E_wrapper_by_hand.py 2>&1 | tail -1; python3 $E/E_wrapper_by_hand.py test_every_start_says_which_commit_it_ran_on 2>&1 | tail -1; for f in bench/runner_core.py bench/tools/orchestrator_sim.py bench/tools/cy_actuator_2026-11-03.",
+      "t_offset_s": 2519.862
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/blind_the_orchestrator_run_under_cdsfl_2026-12-25 && cp /tmp/runner_core_before_fable.py $E/runner_core_as_dispatched.py.txt && cp /tmp/orchestrator_sim_before_fable.py $E/orchestrator_sim_as_dispatched.py.txt && cp /tmp/sandboxed_before_fable.sh $E/run_simulated_experiment_sandboxed_as_dispatched.sh.txt && cmp /tmp/cy_actuator_before_fable.py $E/cy_",
+      "t_offset_s": 2538.249
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/blind_the_orchestrator_run_under_cdsfl_2026-12-25 && python3 - <<'PY'\\nimport pathlib\\nE = pathlib.Path(\\\"experimental_notes/seat_evidence/blind_the_orchestrator_run_under_cdsfl_2026-12-25\\\")\\nshim = '''\\n# A copy kept as `.py.txt` beside these scripts has no loader of its own: give it the one of a source file.\\nimport importlib.machinery as _machine",
+      "t_offset_s": 2554.33
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'PY' 2>&1 | tail -25\\nimport json, pathlib, collections\\nlogs = pathlib.Path(\\\"bench/logs\\\")\\nhits = []\\nfor rep in sorted(logs.glob(\\\"*/report*.json\\\")) + sorted(logs.glob(\\\"*/final_report*.json\\\")) + sorted(logs.glob(\\\"*/*_report.json\\\")):\\n    try:\\n        d = json.loads(rep.read_text())\\n    except Exception:\\n        continue\\n    blob = json.dumps(d)[:200000]\\n    i",
+      "t_offset_s": 2647.893
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/blind_the_orchestrator_run_under_cdsfl_2026-12-25 && cat > $E/F_reply_durations.py <<'PY'\\n#!/usr/bin/env python3\\n\\\"\\\"\\\"Question F (7): how long did a reviewer's reply take in the earlier simulated runs on\\nbench/dm/_memory.py? Reads every r<round>_<seat>-sim_<stamp>.json of every run folder whose\\nreport names that file. Nothing is started.\\\"\\\"\\\"\\n",
+      "t_offset_s": 2659.975
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'PY' 2>&1 | tail -12\\nimport json, pathlib\\nf = sorted(pathlib.Path(\\\"bench/logs/sim45_memory_20260908T033012Z\\\").glob(\\\"r0_*-sim_*.json\\\"))[0]\\nd = json.loads(f.read_text())\\nprint(f.name, type(d).__name__, list(d)[:40] if isinstance(d, dict) else len(d))\\ndef walk(o, path=\\\"\\\", depth=0):\\n    if isinstance(o, dict):\\n        for k, v in o.items():\\n            if isinsta",
+      "t_offset_s": 2667.321
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/blind_the_orchestrator_run_under_cdsfl_2026-12-25 && python3 - <<'PY'\\nimport pathlib\\np = pathlib.Path(\\\"experimental_notes/seat_evidence/blind_the_orchestrator_run_under_cdsfl_2026-12-25/F_reply_durations.py\\\")\\ns = p.read_text()\\nold = \\\"        v = next((d[k] for k in KEYS if isinstance(d.get(k), (int, float))), None)\\\\n\\\"\\nnew = (\\\"        meta ",
+      "t_offset_s": 2673.959
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 -c \\\"\\nimport json\\ns = json.load(open('experimental_notes/data/b20_settings_proposal_memory.json'))\\nfor k in ('_time_limit', '_rounds', '_gate', '_seats'):\\n    print(k, '=>', s[k][:1100]); print()\\n\\\"; date -u +%T\", \"description\": \"Read the reasons the settings give for the time limit, rounds, gate and seats\"}",
+      "t_offset_s": 2746.386
+    }
+  ],
+  "n_tool_calls": 151,
+  "stopped_reason": null,
+  "tool_iterations": null,
+  "elapsed_s": 2882.1,
+  "response": "## Verdict\n\nPaths are relative to my copy, `/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_62tmwa0l/repo`. `$E` is `experimental_notes/seat_evidence/blind_the_orchestrator_run_under_cdsfl_2026-12-25`, which also holds the dispatched versions as `*_as_dispatched.*.txt`.\n\n- **A \u2014 REPAIRED BY ME** (a parked fault; take it or ticket it). `python3 $E/A_guard_by_hand.py $E/runner_core_as_dispatched.py.txt` gives `39 passed, 2 failed, 1 left out`; with no argument `41 passed, 0 failed, 1 left out`.\n- **B \u2014 REPAIRED BY ME.** `python3 $E/B_conduct_orders.py $E/cy_actuator_as_dispatched.py.txt` gives `{\"order1\": true, \"order2\": true}` (true means falsified); with no argument both are false.\n- **C \u2014 SOUND on \"nothing else\"; BROKEN on the word \"full\"** (words repaired, code untouched). `CDSFL_UNDER_PYTEST=1 python3 -c \"import sys;sys.path[:0]=['.','bench'];from bench.tools.sim_dispatch_shim import R;[print(s,len(R._compose_for_model(s,'cdsfl','statistics').rendered_text)) for s in ('CC2','Fable','ChatGPT','Gemini','Codex','DeepSeek')]\"` gives 41202, 41202, 40760, 40760, 38760, 36760.\n- **D \u2014 REPAIRED BY ME.** `python3 $E/D_orchestrator_fence.py $E/orchestrator_sim_as_dispatched.py.txt` gives `FALSIFIED: the orchestrator can write into the copy the reviewers are handed`; with no argument `held`.\n- **E \u2014 REPAIRED BY ME.** `python3 $E/E_wrapper_by_hand.py test_every_start_says_which_commit_it_ran_on` gives `1 passed, 0 failed`; with the dispatched wrapper in place it fails on a missing `legs.jsonl`.\n- **F \u2014 BROKEN at (7), and the list of differences is incomplete; nothing in code to repair.** `python3 $E/F_reply_durations.py` gives `over 3,600 s: 0 of 174, Wilson 95% [0.0000, 0.0216]`.\n\n## Findings\n\nSeverity is the panel's 2-level software triage level; I scored no numeric vector. Every falsifier below was run on the dispatched file and on the repaired file.\n\n**1. The orchestrator is told what the experiment hopes to see of it.** `UNINTERPRETABLE`. Severity (CRITICAL, software triage).\n- **Where:** `bench/tools/orchestrator_sim.py`, `_turn`.\n- **Derivation:** the start script passes every setting whose key does not begin with `_` and requires `hil_interaction`. `_turn` printed all of it into every brief. Its `purpose_of_the_experiment` reads \"To see how the orchestrator behaves and whether it can see a run through mostly unsupervised, with little help from the human in the loop.\"\n- **Consequence:** how little it asks of the HIL is then no finding about it, and this cannot be undone after the run. That the line changes its behaviour is [SPECULATIVE]; that it was shown is measured.\n- **Falsifier:** `python3 $E/BD_orchestrator_tests_by_hand.py $E/orchestrator_sim_as_dispatched.py.txt` gives `FAILED test_it_is_not_told_what_the_experiment_hopes_to_see \u2026 0 passed, 2 failed`; repaired `2 passed, 0 failed`.\n- **Fix:** only that 1 line is left out of the brief. The other 2 lines of `hil_interaction` and every other setting are shown as before; `began_with.json` and the pause records still hold it.\n- **P-pass:** the wrapper test that reads `turn[\"settings\"]` still passes. The role text \"as far as you can without help\" is untouched.\n- **Repaired file:** `bench/tools/orchestrator_sim.py`; test in `bench/tests/test_the_actuator_holds_its_contract_2026-11-03.py`.\n\n**2. A word of the HIL written in the wait after a leg ends is read and does not open the run.** `UNINTERPRETABLE` (worst case `BLOCKS-B20`). Severity (NON_CRITICAL, software triage).\n- **Where:** `bench/tools/cy_actuator_2026-11-03.py`, `conduct`.\n- **Derivation:** after a leg ends, `conduct` waits in `settled_pulse` for up to `PULSE_STALE_SECONDS = 180` s. The turn about the end shows the orchestrator every word not yet shown, but as dispatched it was told \"carried on only after the HIL has answered you\" and `heard` started False.\n- **Trace:** leg exits 1, the HIL writes during the wait, the orchestrator reads it and says GO ON, nothing starts. The run stands until a second word or `hil_s` (6 h), then ends.\n- **Consequence:** the count of HIL words, which is what B20 measures, grows by 1 by construction, and a GO ON is on record that was not carried out.\n- **Falsifier (dispatched):** `exit code 1 | legs started 1 | turns 2 \u2026 said GO ON after reading it; carried on: False -> FALSIFIED`.\n- **Falsifier (repaired):** `exit code 0 | legs started 2 | turns 3 \u2026 carried on: True -> held`.\n- **Fix:** the number of words is taken when the leg has ended; a word since then counts as heard and the end turn is told `STANDS`.\n- **P-pass:** a word written while the leg still ran does not open it (`test_a_word_written_before_the_end_does_not_open_it`), and both cases of `test_only_the_human_opens_a_run_that_failed_or_was_ended` pass.\n- **Repaired file:** `bench/tools/cy_actuator_2026-11-03.py`.\n\n**3. Before the first checkpoint the orchestrator is told that HOLD \"ends it at its last checkpoint\".** `UNINTERPRETABLE`. Severity (NON_CRITICAL, software triage).\n- **Where:** same file, `conduct`, constant `ALIVE`.\n- **Falsifier (dispatched):** `legs [[], ['--resume']] | checkpoint.json there: False \u2026 told: GO ON leaves the run alone; HOLD ends it at its last checkpoint \u2026 -> FALSIFIED`.\n- **Consequence:** a HOLD in round 0 loses everything answered so far, and the orchestrator decided it on a false statement of the cost.\n- **Fix:** while no `checkpoint.json` exists it is told `NOTHING_SAVED`: \"HOLD ends it, and it has saved no checkpoint yet: it could not be carried on, the HIL would have to start it anew\u2026\".\n- **Falsifier (repaired):** `-> held: it was told what HOLD costs before a checkpoint exists`.\n- **Not repaired:** the carry-on after such a HOLD is still started with `--resume` and refused with exit 2. That is loud and lands with the human (parked as P3).\n\n**4. A program the watch ends for memory does not wake the orchestrator.** `UNINTERPRETABLE`. Severity (NON_CRITICAL, software triage).\n- **Where:** same file, `ALERTS`.\n- **Derivation:** since 2026-12-23 `end_a_runaway` in `scripts/cy_watchdog_2026-10-02.py` kills a seat's program over the limit and writes `MEMORY: ended pid \u2026`. `ALERTS` named 6 kinds and its comment names 4 as \"all is well\"; `MEMORY` was in neither.\n- **Consequence:** on an 8 GiB machine the watch can act on the run without the orchestrator being shown it, which biases \"faults it noticed before the HIL did\".\n- **Falsifier:** `python3 $E/B_guard_by_hand.py $E/cy_actuator_as_dispatched.py.txt` gives `FAILED test_a_program_the_watch_ended_for_memory_wakes_it` and `9 passed, 3 failed` (the 3 new tests); repaired `12 passed, 0 failed`.\n- **Fix:** 1 word in the pattern. Alerts still wake it only every `alerts_s = 600` s.\n\n**5. The orchestrator's fence leaves the staged copy under review writable.** `UNINTERPRETABLE` (low probability). Severity (NON_CRITICAL, software triage).\n- **Where:** `bench/tools/orchestrator_sim.py`, `_turn`, the call of `panel_sandbox.confine`.\n- **Derivation:** the reviewers' fence (`sim_dispatch_shim._fenced`) closes `R._staged_root()`; the orchestrator's closed only the run tree and the `--keep-off` trees.\n- **Falsifier (dispatched):** `closed to the orchestrator: [<repo>, '/the/project']`, `the copies under review are staged below: /Users/georgejackson/CDSFL_review_targets`, `FALSIFIED`.\n- **Falsifier (repaired):** the staged root is in the list, `held`.\n- **Limit:** the falsifier reads the list handed to `confine`. I started no fenced program, so the kernel's refusal itself is UNTESTED.\n- **Repaired file:** `bench/tools/orchestrator_sim.py`; test `test_the_copy_under_review_is_closed_to_it_as_well`.\n\n**6. Nothing records which commit each start of the run ran on.** `UNINTERPRETABLE`. Severity (NON_CRITICAL, software triage).\n- **Where:** `bench/tools/run_simulated_experiment_sandboxed.sh`, the `if [ -n \"$FOLDER\" ]` block.\n- **Derivation:** his instruction \"pause and fix the issues in place and then resume\" makes a 2nd start on another commit the expected case. Neither the folder nor the report said which rounds each commit judged.\n- **Falsifier (dispatched):** `FileNotFoundError: \u2026/project/bench/logs/r/legs.jsonl`, `0 passed, 1 failed`.\n- **Falsifier (repaired):** `5 passed, 0 failed` (the 4 existing tests of the class and the new one), with the real wrapper and real supervisor in the guard file's tiny throwaway git project.\n- **Fix:** 1 row per start in `legs.jsonl`: time, leg, commit, rounds judged before, short hashes of the commits since the leg before. A failure to write it prints a WARNING and does not stop the start.\n- **P-pass:** my first version stored commit subjects. A subject can match 2 `SUSPECT_PATTERNS` of `bench/key_access_forensics.py` (run: 3 patterns match with subjects, only the `LIST_LITERAL` helper with hashes), so hashes only.\n- **Read, not executed:** the run program accepts an existing folder at a fresh start (`logs.mkdir(parents=True, exist_ok=True)`).\n- **Repaired file:** the wrapper; test in `bench/tests/test_a_simulated_run_can_be_resumed_2026-11-08.py`.\n\n**7. Tests that stand together below the last finding: one is handed to the wrong finding.** `NEITHER-PARK-IT`. Severity (NON_CRITICAL, software triage).\n- **Where:** `bench/runner_core.py`, `_tests_by_place`.\n- **Falsifier (dispatched):** `python3 $E/A_attacks.py` on the dispatched reader gives `1 appendix, bare labels: F001 old=F001 new=- | F002 old=- new=F001`, and the same with `FALSIFIER for F001:`.\n- **Falsifier (repaired):** both `new=-`. The test is lost, which is seen, instead of judging the wrong finding, which is not.\n- **Frequency:** 0 of 1,984 archived replies have this layout, Wilson 95% [0.0000, 0.0019]; among stand-ins 0 of 504, [0.0000, 0.0076].\n- **Cost of the repair on the archive:** `1984 replies with a label and a finding, 4500 findings, 2142 with a test since the repair / findings whose test the repair changes: 0`. `--judged` gives the brief's figures before and after it (simulated 119/121, live 38/38).\n- **Why parked:** nothing archived needs it. But pattern `cdsfl` is new, so the archive is another population; the after-run check is `$E/A_archive_scan.py` over B20's replies.\n- **Repaired file:** `bench/runner_core.py`; tests in `bench/tests/test_falsifier_described_block_2026-09-09.py`.\n\n**8. \u03b3's threshold was fitted on findings judged under the old reader.** `NEITHER-PARK-IT`: tell him, change nothing. Severity (NON_CRITICAL, software triage).\n- **Where:** `bench/reference_runner_v3.py`, `gamma_alt_threshold = 0.41`.\n- **Derivation (read, UNTESTED by a run):** 0.41 was fitted on 30 live gate-fire points whose verdicts came from the old reader (live 17/24 right then, 38/38 now). The new reader gives many more findings a test, so the settled critical series \u03b3 is computed from changes.\n- **Count not in a kept output file:** stand-in findings holding a test, 557 before and 1,011 of 1,108 now.\n- **Consequence:** B20's end round is not comparable with the 8 earlier runs through \u03b3. Fewer criticals without a test should also make the irreducible-queue halt, which ended 2 of those 8, rarer.\n\n**9. \"Full\" is true of the core text only.** `NEITHER-PARK-IT`; if \"full\" is read to include the pattern and the operational text, the tag is `BLOCKS-B20`. Severity (NON_CRITICAL, software triage).\n- **Where:** `bench/reference_runner_v3.py:14316`, `_compose_for_model(base_model_label(mc.label), \u2026).rendered_text`.\n- **Measured for `cdsfl`:**\n\n| Seat | Characters | Pattern layers present |\n|---|---|---|\n| CC2, Fable | 41,202 | all, uncut |\n| ChatGPT, Gemini | 40,760 | cut inside the 1st layer; the other 2 missing |\n| Codex | 38,760 | none |\n| DeepSeek | 36,760 | none |\n\n- **Also measured:** for Codex and DeepSeek `four_layer` gives the same lengths and the same layer flags. None of the 6 gets the operational text; the orchestrator, the short calls and the immune calls do.\n- **Read:** 1 sentence of the withdrawn layer still stands in every round's task text (`reference_runner_v3.py:20559`): \"State premises explicitly, derive conclusion through concrete evidence.\"\n- **No other route found:** the shim replaces the 3 dispatch seams and `_ask_claude` is the only Claude start in `immune_agents.py`.\n- **Fix (words only):** `_system_prompt` in `experimental_notes/data/b20_settings_proposal_memory.json` now says all of this; runner-facing keys unchanged (checked: `True`). `b20_run_settings.json` is not in my copy; the sentence belongs there too.\n\n**10. 5,400 s has no reason beside it, and which model answers each seat is not said.** `NEITHER-PARK-IT`. Severity (NON_CRITICAL, software triage).\n- **Where:** `scripts/launch_the_orchestrator_run_v2_2026-11-24.sh` (`TIMEOUT=5400`); settings keys `_time_limit`, `_seats`.\n- **Measured:** `13 run folders, 174 replies with a duration \u2026 median 313.1 s | 95th of 100 996.9 s | longest 1561.7 s | over 900 s: 10 | over 3,600 s: 0 of 174`.\n- **Read:** with `STALL_ATTEMPTS = 3` a hanging seat holds a round 4.5 h instead of 3 h.\n- **Not said beside the settings:** `_seats` says \"6, as in the earlier runs\" and is silent that since 2026-10-07 the seats are answered by `DEFAULT_LADDER` (3 by `claude-opus-4-8`, 1 by `opus`, 2 by `fable`). POST now gates the start, where the run of 2 November passed `--ignore-post`.\n\n**Parked, all `NEITHER-PARK-IT`, all (NON_CRITICAL, software triage):**\n- **P1.** The reader loses a right test when a heading, a quoted `FINDING:` line or an envelope inside a finding names another id (`A_attacks.py` cases 4, 6, 8: `old=F001 new=-`), or when `GEMSIM_` is not stripped.\n- **P2.** `F201` and `F201_B` are parsed as 1 id (case 5).\n- **P3.** `--resume` after a HOLD with no checkpoint is refused with exit 2.\n- **P4.** A broken line in `hil.jsonl` or `decisions.jsonl` raises in `conduct` outside its `try` (read, UNTESTED).\n- **P5.** The start script's outer watch is armed on the home folder, which stays empty until the copy comes home, so its heartbeats say 0 rounds throughout (read, UNTESTED).\n- **P6.** `end_run` cannot see a program whose parent has gone (read; `ps` is refused in my fence, UNTESTED).\n- **P7.** A running leg's checkpoint lives only under `$TMPDIR` until it comes home (UNTESTED).\n\n**Retracted after checking:**\n- A POST failure on \"capability ladder climbs\" was my own call with bare seat names. With the names the run program passes it is `8 of 8 checks passed`, the route probe not consulted.\n- A resume does not reset folded repairs: they fold only at the close.\n- D(b): importing `bench.dm._memory` and a save/load round trip made `0` openings the fence would refuse.\n\n## Disagreement\n\n### WHERE I DISAGREE\n\n- **With the brief's framing of B20 as able to show \"mostly unsupervised\" as built (strongest).** The measured model was told that hoped result at the top of every turn (finding 1). The regime \"fix only what stops or blinds the run\" does not name confounds that cannot be repaired afterwards; this is one.\n- **With the settings' sentence that the change of pattern is how the reviewers run \"under the full CDSFL system prompt\".** It reaches 2 reviewers whole, 2 in part and 2 not at all, and no reviewer has the operational text. Two of his instructions pull apart here (\"full\" against \"as our other experiments have run\"). I kept the earlier method and made the sentence true.\n- **With the brief's statement that the copy under review is closed to the stand-ins.** It was closed to 6 of the 7.\n- **With `_status`: \"each difference that is left has its reason beside it\".** 5,400 s has none, and the seat models are not mentioned.\n- **With reading A's 119/121 as covering wrong assignments.** The figure is right and reproduces, but a lost test and a test handed to the wrong finding are different errors. In 1 layout the new reader makes the second where the old one, by position, was right.\n\n## What would refute me\n\n1. **Finding 1:** a `turn_001_brief.md` from a start by the dispatched start script that lacks \"mostly unsupervised\". As to consequence: a paired run with and without the line showing the same rate of HOLD and of words for the HIL.\n2. **Finding 2:** the dispatched `conduct` starting a 2nd leg after GO ON when the HIL's only word falls between the leg's end and the end turn. Mine shows `legs started 1`.\n3. **Finding 9:** the `--system-prompt` of a Codex-SIM findings call in a real run containing \"Find-Follow-Analyse\". I measured the composer and read the call site; I did not capture a live seat command.\n\nFor finding 7: any B20 reply of the appendix layout un-parks it; any archived finding whose right test the repair removes refutes the repair (0 of 4,500 found).\n\n## Before B20\n\nTake the repairs in `orchestrator_sim.py`, `cy_actuator_2026-11-03.py` and the wrapper, copy the `_system_prompt` sentence into `b20_run_settings.json`, and give 5,400 s a reason or go back to 3,600 s; nothing else I found stops the run.\n\n## Not reached\n\n- **What I did run, and where:** no pytest, no board, no Claude program. The wrapper and the supervisor ran only inside the guard file's throwaway git project with a made-up launcher and orchestrator. `conduct` ran in-process against a scripted orchestrator in temp folders.\n- **`end_run`, `_living`, `started`:** not executed; `ps` is refused inside my fence. B(b) is reading only.\n- **A real fenced start and the hard-link route past the fence:** UNTESTED.\n- **POST's route probe:** not run, as it would start Claude. Whether the route is authenticated on his machine is [VERIFY:current].\n- **`test_the_script_counts_a_known_case_rightly`:** left out; it needs pytest's captured output.\n- **Reply durations:** an earlier inline count over a wider set gave 199 replies, longest 1,869.6 s, 0 over 3,600 s. Only the 174-reply script is kept.\n- **Not measured:** round time or memory under the new reader; a re-fit of \u03b3.\n- **Mutants:** none beyond dispatched against repaired.\n- **\"Only with time left\":** only two parts done \u2014 POST with B20's seat names, and the new record against the forensic patterns.\n- **Wolfram:** used once, to cross-check Wilson intervals already computed with statsmodels and SciPy (which agree to 1e-9). Wolfram Language (local Wolfram Engine, via wolframscript) returned {0, 0.00756} for 0 of 504 and {0, 0.00193} for 0 of 1,984. 0 of 174 was not sent to it.\n\n**Fingerprints of delivered files (sha256, first 16):**\n\n| File | Fingerprint |\n|---|---|\n| `bench/runner_core.py` | `266c8d6660307bed` |\n| `bench/tools/orchestrator_sim.py` | `1f6d9103cfa253d3` |\n| `bench/tools/cy_actuator_2026-11-03.py` | `907d952b36c7cfa5` |\n| `bench/tools/run_simulated_experiment_sandboxed.sh` | `2b08acc396ccd6d2` |\n| `bench/tests/test_the_actuator_holds_its_contract_2026-11-03.py` | `4ee4dd2db172347d` |\n| `bench/tests/test_a_simulated_run_can_be_resumed_2026-11-08.py` | `0738c0834cdcb6b9` |\n| `bench/tests/test_falsifier_described_block_2026-09-09.py` | `fa2c230cd6726926` |\n| `experimental_notes/data/b20_settings_proposal_memory.json` | `db3a375b62f6b457` |\n\nOn finding 9 I hesitated over `escalate`: it concerns his own word \"full\". I wrote NONE because the settings sentence now tells him and nothing is asked of him.\n\nTRIAGE | Orchestrator is told the hoped-for result in every brief | severity=CRITICAL | escalate=NONE | why=the measured model is shown \"mostly unsupervised\" each turn; the confound cannot be removed after the run; 1 line left out, tested\nTRIAGE | HIL word in the wait after a leg ends does not open the run | severity=NON_CRITICAL | escalate=NONE | why=GO ON is said and nothing starts; costs a 2nd HIL word or 6 h and inflates the measured count; repaired and tested\nTRIAGE | HOLD before the first checkpoint is described falsely | severity=NON_CRITICAL | escalate=NONE | why=orchestrator decides on a false cost and round 0 is lost; now told nothing is saved; repaired and tested\nTRIAGE | MEMORY line of the watch does not wake the orchestrator | severity=NON_CRITICAL | escalate=NONE | why=watch kills a seat's program unseen by the orchestrator on an 8 GiB machine; 1 word added to ALERTS with a test\nTRIAGE | Orchestrator fence leaves the staged copy under review writable | severity=NON_CRITICAL | escalate=NONE | why=6 of 7 stand-ins were closed off from it; staged root added to the closed trees; low probability; tested\nTRIAGE | No record of which commit each start ran on | severity=NON_CRITICAL | escalate=NONE | why=fix-in-place-and-resume mixes 2 code states in 1 run; legs.jsonl added by the wrapper; tested in a throwaway project\nTRIAGE | Appendix layout hands a test to the wrong finding | severity=NON_CRITICAL | escalate=NONE | why=0 of 1,984 archived replies have the layout; repair withholds the test and changes 0 of 4,500 archived findings; may be ticketed\nTRIAGE | Gamma threshold 0.41 was fitted under the old reader | severity=NON_CRITICAL | escalate=NONE | why=B20's gate is not on the footing of the fit; a sentence for the founder, no code change before the run\nTRIAGE | Full CDSFL prompt holds for the core text only | severity=NON_CRITICAL | escalate=NONE | why=4 of 6 reviewers get a cut pattern and none the operational text, as in every earlier run; the settings sentence now says so\nTRIAGE | 5,400 s timeout has no reason and seat models are unnamed | severity=NON_CRITICAL | escalate=NONE | why=0 of 174 earlier replies exceeded 3,600 s; the reason or the old value belongs beside the settings\nTRIAGE | P1 reader loses a right test when a heading names another id | severity=NON_CRITICAL | escalate=NONE | why=a visible loss in constructed cases 4, 6 and 8; net effect of the new reader stays strongly positive\nTRIAGE | P2 F201 and F201_B parsed as one finding id | severity=NON_CRITICAL | escalate=NONE | why=parser fault that predates this change; not seen to alter a verdict; ticket\nTRIAGE | P3 resume after a HOLD without a checkpoint is refused | severity=NON_CRITICAL | escalate=NONE | why=fails loudly with exit 2 and lands with the human; the orchestrator is now warned beforehand\nTRIAGE | P4 broken line in hil.jsonl or decisions.jsonl raises in conduct | severity=NON_CRITICAL | escalate=NONE | why=read only and untested; would leave the run without its supervisor; ticket with a test\nTRIAGE | P5 outer watch reports 0 rounds during a sandboxed run | severity=NON_CRITICAL | escalate=NONE | why=armed on the home folder, which is empty until copy-home; read only; the HIL should watch the copy's folder\nTRIAGE | P6 end_run cannot see a program whose parent has gone | severity=NON_CRITICAL | escalate=NONE | why=read only; ps is refused in the seat's fence so it was not executed; ticket\nTRIAGE | P7 running leg's checkpoint lives only under TMPDIR | severity=NON_CRITICAL | escalate=NONE | why=untested concern that a restart may clear it before it comes home; ticket",
+  "t_start_epoch": 1798219254.0956779,
+  "t_end_epoch": 1798222136.214849,
+  "attempts": [
+    {
+      "attempt": 1,
+      "path": "/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_62tmwa0l/repo",
+      "built": false
+    }
+  ]
+}

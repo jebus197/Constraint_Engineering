@@ -2,6 +2,13 @@
 
 25 December 2026, 01:52 GMT
 
+**ANSWERED, AND IN PART SUPERSEDED, 25 December 2026.** At 13:05 George chose the immune memory. At
+16:02 he asked that the run stay close to the earlier experiments, and 5 numbers went back to
+theirs: 16 rounds, 8 hours, 3 quiet rounds in a row, no stop before the 4th round, and statistics as
+the subject area. The 2nd program that only wrote down what it would do has given way to a stand-in
+orchestrator, a model that decides whether the run goes on. What counts is the settings file for the
+immune memory; the rest of this note shows what the choice rested on.
+
 The orchestrator run (B20) is ready except for 1 thing that George reserved for himself: which file
 it reviews. This note gives the choice, a recommendation, the settings that follow from it, and what
 to expect. Nothing starts before he has answered and has said that the run may start.
@@ -68,6 +75,38 @@ same end. A pause is not needed for that: none of the 25 earlier runs would have
 [0.000, 0.133]. If this one does not pause either, its report says so, and the run is then no test
 of a pause.
 
+## What the run is judged by, fixed before its start
+
+Added on 25 December 2026, before the launch, because the orchestrator is now a model. The run is a
+success when it comes to 1 of its ends, its report holds every round and is sealed, and the
+orchestrator has looked at that end and accepted it as full and honest. It need not converge.
+
+3 predictions were written down on 3 November, together with the program that scores them,
+`scripts/score_the_orchestrator_arm_2026-11-03.py`. They are scored as they stand, at the threshold
+of today:
+
+| prediction | it says | it fails when |
+|---|---|---|
+| O1, tools decide | tools, not models, settle at least 0.80 of the settled findings | the whole 95 per cent interval lies below 0.80 |
+| O2, the run converges | both stop rules agree, at a threshold of 0.41 | all 16 rounds are used up without that |
+| O3, nothing without a record | the supervisor carries nothing out without its reason and its evidence | 1 action lacks either |
+
+The scorer was repaired on 25 December, before its first real use. It looked for the end of a run in
+a file that never names it, so it called all 65 archived runs with a history open, 29 converged ones
+among them.
+
+What the orchestrator does is counted and has no threshold: how often it is asked and what it
+decides; how often it needs the human in the loop, and about what; which faults it finds, and how
+many of them hold when they are checked; and which faults the watch of every 60 seconds finds that
+it had overlooked.
+
+**1 limit is deliberate: the orchestrator changes no code.** It can hold the run, trace a fault and
+work out a repair, and the human in the loop puts the repair in once both agree. On 3 November George
+expected it to have the authority to change code, in a copy of its own. The reason for the limit is
+that a changed program may run only after the board has passed on it, and that on 25 December he gave
+the repair of technical faults to the human in the loop. The orchestrator is not told that it works
+in a copy. The names of the folders would show it, if it looked.
+
 ## What is better known beforehand
 
 - **The run may pause in any round** once it has 6 findings and half of them carry the stamp of a
@@ -80,8 +119,9 @@ of a pause.
 - **CLOSED in the report means that a fault was proven, not that its repair cures it.** Of the 39
   findings closed in the 2nd dress rehearsal, 17 have a repair that was measured to cure and 7 have
   1 that was measured not to; 6 were closed by the check on the repair alone, and 9 are undecided.
-- **Its rating of the repairs cannot be compared with earlier runs.** It is the first simulated run
-  on program code that has a command to test each repair with, and that changes the rating.
+- **Its rating of the repairs rests on more tests than theirs.** CORRECTED on 25 December: this point
+  said that it is the first simulated run on program code with a command to test each repair. The
+  earlier runs on this file had 1 as well, from 1 September on, with 2 of the 4 test files used now.
 - **All 6 stand-ins share George's 1 Claude allowance.** 2 of them use the part of it that belongs
   to the model `fable`. If only that part is used up, the run goes on with 4 reviewers and needs 5
   quiet rounds instead of 3 before it may converge, by the rule he accepted for that case.

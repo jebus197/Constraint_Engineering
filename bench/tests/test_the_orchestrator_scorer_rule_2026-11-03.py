@@ -145,6 +145,26 @@ class TestTheScorerReadsTheFieldsThatExist:
         assert S.score_o1(tmp_path)["verdict"] == "HOLDS"
 
 
+class TestTheEndOfARunIsReadFromItsReport:
+    """`runner_state.json` never says that a run converged: 0 of 65 archived ones
+    do. Read from there, O2 called every converged run OPEN (25 December 2026)."""
+
+    @pytest.mark.parametrize("report,verdict", [
+        ({"converged_at": 5, "total_rounds": 6, "max_rounds": 16}, "HOLDS"),
+        ({"converged_at": 0, "total_rounds": 1, "max_rounds": 16}, "HOLDS"),
+        ({"converged_at": 15, "total_rounds": 16, "max_rounds": 16}, "HOLDS"),
+        ({"total_rounds": 16, "max_rounds": 16}, "FALSIFIED"),
+        ({"converged_at": None, "total_rounds": 4, "max_rounds": 16}, "OPEN"),
+        (None, "OPEN"),
+    ])
+    def test_converged_held_or_out_of_rounds(self, S, tmp_path, report, verdict):
+        (tmp_path / "runner_state.json").write_text(json.dumps(
+            {"gamma_history": [0.1] * 6, "gate_history": [False] * 6}))
+        if report is not None:
+            (tmp_path / "x_report.json").write_text(json.dumps(report))
+        assert S.score_o2(tmp_path)["verdict"] == verdict
+
+
 class TestOneImplementationNotTwo:
     def test_the_scorer_uses_the_canonical_classifier(self, S, C):
         """The scorer must not carry its own copy of the predicate.

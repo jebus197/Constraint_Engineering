@@ -35,10 +35,12 @@ of it belongs in the paper.
 """
 from __future__ import annotations
 
+import os
 import pathlib
 import re
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 
@@ -48,6 +50,8 @@ for p in (str(REPO), str(REPO / "bench")):
         sys.path.insert(0, p)
 
 import reference_runner_v3 as R   # noqa: E402
+from bench import panel_sandbox   # noqa: E402
+from bench.cdsfl_registry import composer   # noqa: E402
 from experiment_11_orchestrator import (  # noqa: E402
     STALL_RETRY_MIN_WAIT, WOLFRAM_ARGS, seat_environment,
     stalled_mid_stream)
@@ -77,7 +81,7 @@ def _sim_label(mc_label: str) -> str:
 
 
 def _record(label: str, elapsed: float, chars: int, budget: int,
-            failure: str | None) -> None:
+            failure: str | None, protection: str = "") -> None:
     """Telemetry, recorded BEFORE any raise.
 
     The shim now raises on transport death rather than returning a sentinel, so
@@ -89,7 +93,8 @@ def _record(label: str, elapsed: float, chars: int, budget: int,
     with _LOCK:
         _CALLS.append({"model": label, "seconds": round(elapsed, 1),
                        "chars": chars, "budget_s": budget,
-                       "failed": failure is not None, "failure": failure})
+                       "failed": failure is not None, "failure": failure,
+                       "write_protection": protection})
     print(f"    [{label}] {chars} chars, {elapsed:.0f}s"
           + (f" FAILED: {failure}" if failure else ""), flush=True)
 
@@ -216,6 +221,73 @@ DEFAULT_LADDER: "dict[str, str]" = {
     "DeepSeek-SIM": "fable",
 }
 
+#: The tools of a stand-in, and no others.
+SEAT_TOOLS = ("Bash", "Read", "Grep", "Glob")
+
+#: Beside `seat_environment()`. Without the 1st the Claude program adds a reminder of its own to
+#: the question, and a word such as `@name` in the question pulls in the file of that name; without
+#: the 2nd it adds what it remembers about the folder it is started in.
+SEAT_EXTRAS = {"CLAUDE_CODE_DISABLE_ATTACHMENTS": "1", "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1"}
+
+UNIVERSAL = REPO / "bench" / "directives" / "universal"
+
+
+def seat_command(model: str, system: str, *extra: str) -> list:
+    """The command that starts 1 stand-in under `system`. The question goes in on stdin, as on
+    the route of the real Claude seats: as an argument, 1 that begins with a dash is an option.
+
+    HIS INSTRUCTION, 2026-12-25, verbatim: "our orchestrator in this experiment is to run
+    exclusively under the full CDSFL system prompt, and not anything else. (As should the
+    simulated subagents for this experiment.)" Until then the CDSFL text was an ordinary message
+    under 11,733 characters of the Claude program's own instructions. `--system-prompt` REPLACES
+    those. What no switch takes out: 1 line ("You are a Claude agent, built on Anthropic's Claude
+    Agent SDK."), a few facts (folder, system, model, date, the address of the account), some
+    short working rules, and the descriptions of the 4 tools.
+
+    `--setting-sources ""`, FOUNDER RULING 2026-08-31: "remove personal directives like this and
+    any disability directives from the directive set fed to the models... do it."
+
+    A `claude -p` subagent loads BOTH ~/.claude/CLAUDE.md and the project .claude/CLAUDE.md
+    before it sees the brief. Measured: 66,533 of 93,442 briefing characters (71.2%) were
+    inherited config, 2.5x more than the CDSFL directive it is meant to apply. Two panellists
+    refused to review at all, citing the operator's personal working-hours directive; a third
+    objected using a naming rule superseded on 2026-08-08.
+
+    `--setting-sources ""` suppresses both. Verified by execution: the same probe answered YES to
+    both files before and "No. No." after. `--bare` also works but forces API-key auth, which
+    would break subscription dispatch -- rejected."""
+    return ["claude", "-p", "--model", model, "--system-prompt", system,
+            "--tools", ",".join(SEAT_TOOLS), "--no-session-persistence",
+            "--setting-sources", "",
+            "--settings", '{"includeCoAuthoredBy": false, "includeGitInstructions": false}',
+            *WOLFRAM_ARGS(), *extra, "--allowedTools", *SEAT_TOOLS]
+
+
+def under_cdsfl(system: str, question: str) -> tuple:
+    """(system prompt, question), with the full CDSFL text as the system prompt every time.
+    The findings calls hand it over themselves. The calls that write a falsifier, sweep, verify
+    or arbitrate hand over a line of their own, or nothing: that line then opens the question."""
+    core = (UNIVERSAL / "cdsfl_core_formal.md").read_text(encoding="utf-8")
+    if core.split("\n", 1)[0] in (system or ""):
+        return system, question
+    operational = (UNIVERSAL / "cdsfl_operational.md").read_text(encoding="utf-8")
+    return f"{core}\n\n{operational}", f"{system}\n\n{question}" if system else question
+
+
+def _fenced(command: list, here: str, own: str) -> tuple:
+    """(the command to start in `here`, what holds it back: a sentence for the record).
+
+    The stand-ins of a round work in the same files at the same moment, and their Bash can write
+    into any of them. In 3 runs 1 of them changed the file that all of them were reviewing
+    (commissioning_arm1_panel_20260921T215405Z and _20260929T214647Z, sim45_memory_20260908T033012Z).
+    So none may write into the folder it works in, the run's own tree or the copy under review;
+    none may read what the others have answered; and the project the run was copied from, where
+    the notes on earlier runs are, is closed to it."""
+    original = os.environ.get("CDSFL_ORIGINAL_ROOT")
+    return panel_sandbox.confine(
+        command, REPO, own, tuple(filter(None, (here, R._staged_root(), original))),
+        tuple(filter(None, (f"{REPO}/bench/logs", f"{here}/bench/logs", original))))
+
 
 def make_shim(model: str = "opus", timeout: int = 900,
               seat_models: dict | None = None):
@@ -258,7 +330,7 @@ def make_shim(model: str = "opus", timeout: int = 900,
     anything, so there is no longer a place where a label can be dropped.
     """
 
-    def _dispatch_once(model_config, prompt, cdsfl_text,
+    def _dispatch_once(model_config, prompt, cdsfl_text, own,
                   wall_clock_limit: float = 0, enable_tools: bool = False):
         label = _sim_label(getattr(model_config, "label", "?"))
         t0 = time.monotonic()
@@ -267,7 +339,7 @@ def make_shim(model: str = "opus", timeout: int = 900,
         # asking for a runnable falsifier, a sweep prompt, a verification
         # prompt. The prompts already carry their own instructions, so one
         # handler serves every path without the shim second-guessing any of it.
-        full = f"{cdsfl_text}\n\n{prompt}" if cdsfl_text else prompt
+        system, question = under_cdsfl(cdsfl_text, prompt)
         # TOOL-NAME BRIDGE (CC2, second-pass review 2026-08-30). The falsifier
         # directive instructs "Run it with the execute_python tool first". A
         # stand-in agent has Bash, not a tool of that name, so an agent taking
@@ -277,46 +349,31 @@ def make_shim(model: str = "opus", timeout: int = 900,
         # Appended in the SIMULATION ONLY. The directive text itself is what the
         # real paid models read and is left untouched, so this changes the
         # rehearsal without changing the experiment.
-        if "execute_python" in full:
-            full += ("\n\n[SIMULATION NOTE: you do not have a tool literally named "
-                     "`execute_python`. Where the directive says to run code with it, "
-                     "run the code with Bash (`python3 - <<'PY' ... PY`) instead. The "
-                     "requirement to actually EXECUTE the falsifier before reporting "
-                     "on it is unchanged.]")
+        if "execute_python" in system or "execute_python" in question:
+            question += ("\n\n[SIMULATION NOTE: you do not have a tool literally named "
+                         "`execute_python`. Where the directive says to run code with it, "
+                         "run the code with Bash (`python3 - <<'PY' ... PY`) instead. The "
+                         "requirement to actually EXECUTE the falsifier before reporting "
+                         "on it is unchanged.]")
         budget = int(wall_clock_limit) if wall_clock_limit and wall_clock_limit > 0 else timeout
+        # THE PANEL'S COPY, `cfg.panel_cwd`. Until 2026-12-25 this route never read it: the log and
+        # the report named the copy, and every stand-in worked in the run's own tree.
+        here = str(pathlib.Path(R._PANEL_CWD_FOR_WORKERS["path"] or REPO).resolve())
+        command, protection = _fenced(
+            # PER-SEAT MODEL. Falls back to the single `model` for any seat the map
+            # does not name, so an absent or partial map behaves exactly as
+            # before -- the ladder adds a path and removes none.
+            seat_command((seat_models or {}).get(label, model), system,
+                         "--output-format", "text"), here, own)
         try:
             r = subprocess.run(
-                # PER-SEAT MODEL. Falls back to the single `model` for any seat the map
-                 # does not name, so an absent or partial map behaves exactly as
-                 # before -- the ladder adds a path and removes none.
-                 ["claude", "-p", full, "--model",
-                  (seat_models or {}).get(label, model),
-                  "--output-format", "text",
-                 "--no-session-persistence",
-                 # FOUNDER RULING 2026-08-31: "remove personal directives like
-                 # this and any disability directives from the directive set fed
-                 # to the models... do it."
-                 #
-                 # A `claude -p` subagent loads BOTH ~/.claude/CLAUDE.md and the
-                 # project .claude/CLAUDE.md before it sees the brief. Measured:
-                 # 66,533 of 93,442 briefing characters (71.2%) were inherited
-                 # config, 2.5x more than the CDSFL directive it is meant to
-                 # apply. Two panellists refused to review at all, citing the
-                 # operator's personal working-hours directive; a third objected
-                 # using a naming rule superseded on 2026-08-08.
-                 #
-                 # `--setting-sources ""` suppresses both. Verified by execution:
-                 # the same probe answered YES to both files before and "No. No."
-                 # after. `--bare` also works but forces API-key auth, which
-                 # would break subscription dispatch -- rejected.
-                 "--setting-sources", "",
-                 *WOLFRAM_ARGS(),
-                 "--allowedTools", "Bash", "Read", "Grep", "Glob"],
-                capture_output=True, text=True, timeout=budget,
-                cwd=str(REPO), stdin=subprocess.DEVNULL,
-                env=seat_environment(),
+                command, input=question, capture_output=True, text=True, timeout=budget, cwd=here,
+                env={**seat_environment(), **SEAT_EXTRAS, "CDSFL_SHADOW_LOG_DIR": own},
             )
-            text = (r.stdout or "").strip()
+            # A test that names the copy is run after the round, in the run's own tree, and a
+            # later leg has another copy. macOS spells the same folder with and without /private.
+            text = re.sub(f"(?:/private)?{re.escape(here.removeprefix('/private'))}\\b",
+                          lambda _: str(REPO), (r.stdout or "").strip())
             # ANY EXIT CODE BUT 0 IS A FAILURE, WHATEVER WAS PRINTED (2026-12-24). The Claude
             # program prints its own notices where an answer would stand, "You've hit your
             # limit" among them, and ends with 1. Until then only an EMPTY output counted as a
@@ -325,7 +382,7 @@ def make_shim(model: str = "opus", timeout: int = 900,
             if r.returncode != 0 and not stalled_mid_stream(text):
                 said = " ".join((text or r.stderr or "").split())[:200]
                 _record(label, time.monotonic() - t0, 0, budget,
-                        f"rc={r.returncode} {said[:80]}".strip())
+                        f"rc={r.returncode} {said[:80]}".strip(), protection)
                 raise RuntimeError(
                     f"{label} dispatch process exited without result "
                     f"(exit code {r.returncode}): {said or 'it said nothing'}")
@@ -353,13 +410,13 @@ def make_shim(model: str = "opus", timeout: int = 900,
             # not exercise the repair that most needed exercising.
             #
             # Measured: the v3.1 run lost 7 of 20 dispatches to timeout at 300s.
-            _record(label, time.monotonic() - t0, 0, budget, "TimeoutExpired")
+            _record(label, time.monotonic() - t0, 0, budget, "TimeoutExpired", protection)
             raise TimeoutError(
                 f"{label} dispatch exceeded wall-clock limit ({budget:.0f}s). "
                 f"Process forcibly terminated.")
 
         el = time.monotonic() - t0
-        _record(label, el, len(text), budget, None)
+        _record(label, el, len(text), budget, None, protection)
         return text, el
 
     def _dispatch(model_config, prompt, cdsfl_text,
@@ -397,9 +454,12 @@ def make_shim(model: str = "opus", timeout: int = 900,
         label = _sim_label(getattr(model_config, "label", "") or "")
         last = None
         for attempt in range(1, STALL_ATTEMPTS + 1):
-            text, el = _dispatch_once(
-                model_config, prompt, cdsfl_text,
-                wall_clock_limit=wall_clock_limit, enable_tools=enable_tools)
+            # Not its work folder: this holds its write protection and the log of what it imports.
+            with tempfile.TemporaryDirectory(prefix="cdsfl_stand_in_",
+                                             ignore_cleanup_errors=True) as own:
+                text, el = _dispatch_once(
+                    model_config, prompt, cdsfl_text, own,
+                    wall_clock_limit=wall_clock_limit, enable_tools=enable_tools)
             reason = stalled_mid_stream(text)
             if not reason:
                 # SUBSTANCE IS PART OF THE SEAM, 2026-10-11. The primitive gained
@@ -517,13 +577,20 @@ def install(model: str = "opus", timeout: int = 900,
     run can use a mixed-capability bench instead of one model for all 6 seats.
     Absent or partial, every unnamed seat falls back to `model` and behaviour is
     exactly as before.
+
+    Every stand-in gets the whole text word for word, for it is a Claude model whatever its name.
+    What the composer cuts and rewords is meant for the real models: it took the CDSFL pattern, or
+    its 2nd half, out of 4 of the 6 prompts, and made "the simplest sufficient correction" of 1
+    "the simplest enough correction". His instruction of 2026-12-25 says "full".
     """
     dispatch = make_shim(model, timeout, seat_models)
     originals = (R.dispatch_to_model, R._multiturn_fallback,
-                 R.decomposed_dispatch)
+                 R.decomposed_dispatch, composer.PHENOTYPE_TRANSFORMS)
     R.dispatch_to_model = dispatch
     R._multiturn_fallback = make_multiturn_shim(dispatch)
     R.decomposed_dispatch = make_decomposed_shim(dispatch)
+    composer.PHENOTYPE_TRANSFORMS = dict.fromkeys(
+        composer.PHENOTYPE_TRANSFORMS, composer.PhenotypeTransform(max_directive_chars=10**6))
     return originals
 
 
@@ -534,7 +601,7 @@ def restore(originals) -> None:
         R.dispatch_to_model = originals
         return
     (R.dispatch_to_model, R._multiturn_fallback,
-     R.decomposed_dispatch) = originals
+     R.decomposed_dispatch, composer.PHENOTYPE_TRANSFORMS) = originals
 
 
 def calls() -> list:

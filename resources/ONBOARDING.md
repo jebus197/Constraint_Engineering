@@ -39,7 +39,15 @@ never the problem: it is 1214 lines, it was added on 2026-04-08, and a probe tha
 `subprocess.run` with a recorder caught it dispatching real `pip install` and `brew install`
 commands. The documents simply never routed anyone to it.
 
-## CURRENT STATE — 2026-12-24 23:59 GMT
+## CURRENT STATE — 2026-12-25 22:33 GMT
+
+**B20, THE BOUNDED ORCHESTRATOR RUN, IS BUILT AND ITS LAUNCH IS ORDERED.** The founder chose the target, the immune memory (`bench/dm/_memory.py`), on 2026-12-25. The work for it is in the commit that carries this block; the commit before it is `8e84af8e` on `sim/shakedown-2026-09-29`. Whether the run is under way, how to watch it, how to speak to its orchestrator and how to carry it on after a repair: the newest block of `resources/RECOVERY.md`, the 1 place that holds the steps.
+
+**WHAT CHANGED SINCE THE BLOCK BELOW.** A simulated run can now have an orchestrator: a model that looks at the run after every round and says GO ON or HOLD (`bench/tools/orchestrator_sim.py`), whose word the supervisor carries out within bounds (`bench/tools/cy_actuator_2026-11-03.py`). Every model of a simulated run works under the CDSFL system prompt itself, no longer with that text as an ordinary message. The reader that takes a test out of a reply goes by the place of the test in the reply (`bench/runner_core.py`), so numbers of a run from now on cannot be compared 1 to 1 with the runs before.
+
+---
+
+## CURRENT STATE — 2026-12-24 23:59 GMT (SUPERSEDED by the block above)
 
 **THE PROJECT IS AT THE START OF B20, THE BOUNDED ORCHESTRATOR RUN, AND THAT RUN IS NOT LAUNCHED.** It waits for the founder's explicit instruction, and its target is chosen with him. The work of 9 to 24 December is in the commit that carries this block, and the check of that commit was the board; the commit before it is `91debdb8` on `sim/shakedown-2026-09-29`. What was done, what it found and what is still to be settled: `experimental_notes/The_Batch_Before_The_Orchestrator_Run_2026-12-24.md`. The steps that are left, in order: the newest block of `resources/RECOVERY.md`.
 

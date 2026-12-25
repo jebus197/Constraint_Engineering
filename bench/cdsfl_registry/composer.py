@@ -1308,6 +1308,14 @@ _PRESET_FOUR_LAYER = (
     "Show your working. Depth over breadth.\n"
 )
 
+# The same without its first layer, which is Meta's method and not CDSFL's. For runs that are to
+# work under CDSFL alone: the founder's instruction for the orchestrator run, 2026-12-25.
+_PRESET_CDSFL = (
+    "## CDSFL Review Protocol (MANDATORY for this round)\n\n"
+    "Apply ALL 3 layers simultaneously. They are complementary, not alternatives.\n\n"
+    + _PRESET_FOUR_LAYER[_PRESET_FOUR_LAYER.index("### Layer 2"):]
+    .replace("Layer 2", "Layer 1").replace("Layer 3", "Layer 2").replace("Layer 4", "Layer 3"))
+
 # Control condition. No CDSFL, no structure.
 _PRESET_UNCONSTRAINED = (
     "## Review Protocol\n\n"
@@ -1322,6 +1330,7 @@ INTERACTION_PATTERN_PRESETS: dict[str, tuple[str, str, set[str]]] = {
     "three_layer_schema": (_PRESET_THREE_LAYER_SCHEMA, "SOFT", {"three_layer", "c5", "adaptive"}),
     "unconstrained": (_PRESET_UNCONSTRAINED, "SOFT", {"control", "unconstrained"}),
     "four_layer": (_PRESET_FOUR_LAYER, "HARD", {"meta", "structured", "fff", "ffaf", "p_pass", "four_layer"}),
+    "cdsfl": (_PRESET_CDSFL, "HARD", {"fff", "ffaf", "p_pass", "cdsfl"}),
 }
 
 
@@ -1329,7 +1338,7 @@ def build_interaction_pattern(name: str) -> DirectivePacket:
     """Build a Situation layer DirectivePacket from a named interaction pattern.
 
     Available patterns: fff, meta_structured, conversational,
-    three_layer_schema, unconstrained.
+    three_layer_schema, unconstrained, four_layer, cdsfl.
 
     Usage::
 

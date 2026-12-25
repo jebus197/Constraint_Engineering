@@ -1105,18 +1105,22 @@ def _sandbox_exec() -> str | None:
     return shutil.which("sandbox-exec")
 
 
-def confinement_profile(repo: Path, where: Path) -> Path:
+def confinement_profile(repo: Path, where: Path, also: tuple = (), unseen: tuple = ()) -> Path:
     """Write the deny-canonical-writes profile into `where`, returning its path.
+    `also` names further trees that are denied: a simulated run works in a copy of the
+    repository, and its orchestrator may write neither into the copy nor into the original.
+    `unseen` names folders whose CONTENTS cannot be read. Their attributes can: where those are
+    refused too, pytest stops at the folder instead of passing it by.
 
     Both paths are RESOLVED. `subpath` in a sandbox profile matches the real
     filesystem path, so an unresolved `/var/...` (a symlink to `/private/var`)
     silently matches nothing -- measured while building this, where an
     allow-rule on the unresolved temp path denied the sandbox its own writes.
     """
-    real = Path(repo).resolve()
     path = Path(where) / _CONFINE_PROFILE
     rules = ["(version 1)", "(allow default)",
-             f'(deny file-write* (subpath "{real}"))']
+             *(f'(deny file-write* (subpath "{Path(tree).resolve()}"))' for tree in (repo, *also)),
+             *(f'(deny file-read-data (subpath "{Path(tree).resolve()}"))' for tree in unseen)]
     rules += _control_plane_denies()
     path.write_text("\n".join(rules) + "\n", encoding="utf-8")
     return path
@@ -1172,8 +1176,10 @@ def _control_plane_denies() -> list:
     return out
 
 
-def confine(cmd, repo: Path, cwd: "Path | str | None") -> tuple[list, str]:
-    """Wrap `cmd` so it cannot WRITE into `repo`. Returns (argv, mechanism).
+def confine(cmd, repo: Path, cwd: "Path | str | None", also: tuple = (),
+            unseen: tuple = ()) -> tuple[list, str]:
+    """Wrap `cmd` so it cannot WRITE into `repo`, nor `also`, nor read what is in `unseen`.
+    Returns (argv, mechanism).
 
     `mechanism` is always a sentence a report can carry verbatim, so whether the
     control was in force is recorded rather than assumed. The command is
@@ -1192,7 +1198,7 @@ def confine(cmd, repo: Path, cwd: "Path | str | None") -> tuple[list, str]:
     if not binary:
         return argv, NO_CONFINEMENT
     try:
-        profile = confinement_profile(real_repo, real_cwd)
+        profile = confinement_profile(real_repo, real_cwd, also, unseen)
     except OSError as exc:                                    # noqa: BLE001
         return argv, f"none: profile not written ({exc})"
     return [binary, "-f", str(profile), *argv], CONFINED

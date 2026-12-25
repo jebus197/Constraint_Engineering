@@ -128,7 +128,7 @@ def gate(tmp_path, monkeypatch):
 
     ★ 2026-12-25: the 2 tests that make it refuse used to run it on the real project. A
     refusal has regenerated the local state since 2026-11-08, so each full suite rewrote
-    `docs/CURRENT_STATE.md` and put 2 session summaries into the founder's memory store.
+    `docs/CURRENT_STATE.md` and put 1 or 2 session summaries into the founder's memory store.
     Nothing noticed until the runner began to compare the files before and after.
     """
     live = REPO / "docs" / "CURRENT_STATE.md"

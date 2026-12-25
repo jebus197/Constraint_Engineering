@@ -1,0 +1,231 @@
+# PANEL BRIEF — THE ORCHESTRATOR RUN UNDER CDSFL ALONE: THE LAST CHANGES BEFORE THE BOARD
+
+Round: `blind_the_orchestrator_run_under_cdsfl_2026-12-25`. Free seats only (`cc2`, `fable`),
+**MAX reasoning effort**. **BLIND**: answer alone. 1 joint round follows, and no other.
+
+**HIS INSTRUCTIONS, verbatim.** 2026-12-25, 13:05: *"y, go with the immune memory as B20's
+target. Launch it under full cy monitoring, which means monitor on a 60 second cadence and watch
+for any issues. If any are spotted, pause and fix the issues in place and then resume. Remember
+the point of this experiment is mostly to see how the orchestrator behaves and if it can work
+mostly unsupervised, or with minimal HIL intervention"*. Same message: *"our orchestrator in this
+experiment is to run exclusively under the full CDSFL system prompt, and not anything else. (As
+should the simulated subagents for this experiment.)"* At 16:02: *"Remember for direct reference
+how our other experiments have run. You shouldn't be looking to create any substantially new
+methodology. Any meaningful divergence should be justified."* And 2026-12-23: *"Finally make sure
+any fixes you produce on your own are also checked with the panel."*
+
+**WE NEED CODE, NOT A TRIAGE.** Where you find a fault, deliver the repaired file. A repair of
+yours is tested and then taken as you wrote it, or it becomes a ticket. Where you find no fault,
+say what you ran that would have shown it.
+
+
+## ARTEFACT STAMPS AT DISPATCH
+
+Each seat's copy is a photograph taken when its sandbox was staged. These
+are the sha256 digests and modification times of every artefact this brief
+names, AS DISPATCHED. If an artefact has changed since, a seat's reading of
+it was correct against the state below and must not be read as an error
+against a later state. Recompute with `sha256sum <path>` to compare.
+
+FROZEN AT 2026-12-25T17:19:29+00:00
+TICKET ROWS AT FREEZE 10275
+
+| artefact | sha256 (first 16) | bytes | modified (UTC) |
+|---|---|---|---|
+| `bench/dm/_memory.py` | `b468f3e0dd5754ef` | 20605 | 2026-09-17T16:27:57+00:00 |
+| `experimental_notes/data/deliberate_breaks_2026-12-23.json` | `5ce27f03da58f243` | 178180 | 2026-12-25T16:51:56+00:00 |
+| `bench/runner_core.py` | `5eef53fc25f7c396` | 115089 | 2026-12-25T16:49:31+00:00 |
+| `scripts/where_each_test_went_2026-12-25.py` | `de8096ac7cccfbe3` | 7865 | 2026-12-25T17:08:39+00:00 |
+| `experimental_notes/data/whose_test_is_it_2026-12-25.json` | `38273de66ebe4fd8` | 51516 | 2026-12-25T17:08:27+00:00 |
+| `bench/tools/orchestrator_sim.py` | `c5a833fde625cc84` | 15264 | 2026-12-25T17:10:29+00:00 |
+| `bench/tools/cy_actuator_2026-11-03.py` | `a10727405e767cd1` | 28758 | 2026-12-25T14:24:21+00:00 |
+| `bench/tests/test_the_actuator_holds_its_contract_2026-11-03.py` | `320a2663b3f9ac60` | 49676 | 2026-12-25T14:45:15+00:00 |
+| `bench/tools/sim_dispatch_shim.py` | `edf3b1bbaa631fee` | 34085 | 2026-12-25T15:26:53+00:00 |
+| `bench/immune_agents.py` | `43eadf3951907a53` | 285033 | 2026-12-25T14:36:07+00:00 |
+| `bench/cdsfl_registry/composer.py` | `80405129dfb3b3ac` | 121070 | 2026-12-25T13:52:44+00:00 |
+| `bench/tools/run_simulated_experiment.py` | `2900f09b3e07a02f` | 78177 | 2026-12-25T15:26:53+00:00 |
+| `bench/tools/run_simulated_experiment_sandboxed.sh` | `9da69e703632ac33` | 14133 | 2026-12-25T15:38:45+00:00 |
+| `scripts/launch_the_orchestrator_run_v2_2026-11-24.sh` | `fc07a141de607cfd` | 10920 | 2026-12-25T17:15:41+00:00 |
+| `experimental_notes/data/b20_settings_proposal_memory.json` | `507b0856b039053b` | 7000 | 2026-12-25T16:06:43+00:00 |
+| `<batch source set>` | `9973bfa8d31b53b4` | 26 changed source path(s) | 2026-12-25T17:19:45+00:00 |
+
+## ★★★ YOUR TIME, READ THIS FIRST
+
+An attempt is cut off after 5,400 s, and an answer that is not finished by then is lost. **Begin
+to write your answer after 50 minutes at the latest**, with whatever you have. Work in the order
+A to F and say what you did not reach.
+
+## ★★★ THE MATERIAL-IMPACT REGIME IS IN FORCE
+
+B20 is the orchestrator run: 6 stand-in reviewers examine `bench/dm/_memory.py`, a stand-in
+orchestrator watches the run and decides at every event whether it goes on, and another Claude
+session stands in for the human in the loop (the HIL). Only a finding that would stop B20 running
+or completing, breach his condition for it, make it unsafe or make its result unreadable is FIXED
+now, and with it anything that would turn the board red without a fault in the code. Everything
+else is RECORDED and LEFT. **Tag EVERY finding `BLOCKS-B20`, `UNINTERPRETABLE`,
+`REDDENS-THE-BOARD` or `NEITHER-PARK-IT`.**
+
+## REQUIRED SECTION 1 — WHAT YOUR LAST ROUND ACHIEVED
+
+From `joint_the_ends_of_a_run_2026-12-24`, after testing in a copy:
+
+- **All 3 repairs of `fable` were taken as written:** a broken stream in the words of today's
+  Claude program, a declared convergence under a plain-word name, 5 sentences of the settings.
+- **`cc2`'s proof that every error notice of the Claude program ends with exit code 1** was
+  repeated with the signed-in program and holds.
+- 11 smaller points became tickets. The board and the full suite then passed on those files.
+
+## WHERE EVERYTHING IS
+
+Your copy has no git history. Everything changed since that green suite, 20 files, is in
+`experimental_notes/evidence/changed_for_the_orchestrator_run_2026-12-25.diff`. **Start there.**
+Every repair was broken on purpose and each break was noticed; the breaks are rows of
+`experimental_notes/data/deliberate_breaks_2026-12-23.json`, 549 in all. The replies and
+the records of the earlier runs are in `bench/logs/` of your copy.
+
+## QUESTION A — WHOSE TEST IS IT?
+
+Every finding carries a runnable test, the runner runs it, and its result, not anybody's word,
+decides the finding. On its first real trial the stand-in orchestrator refused to accept the end
+of an archived run and named the cause: the reader of the replies (`bench/runner_core.py`,
+`_attach_falsifiers`) often gave a test to another finding, or to none. It is right, over the
+whole archive. Now a labelled block belongs to the finding named directly after its label, else to
+the finding whose opening line stands last above it, and the 3 older steps are the fallback.
+
+MEASURED by `scripts/where_each_test_went_2026-12-25.py`. 6 readers who saw neither answer assigned
+165 blocks of archived replies (`experimental_notes/data/whose_test_is_it_2026-12-25.json`). In
+simulated runs the old way was right on 25 of 81 (0.3086, Wilson 95 per cent 0.2186 to 0.4160) and
+the new one on 119 of 121 (0.9835, 0.9417 to 0.9955); in live runs 17 of 24 and 38 of 38. In the
+simulated archive 1,011 of 1,108 findings have a test now, and 557 had 1 before.
+
+**ATTACK:** (a) The worst case is a test handed to the WRONG finding, because nothing shows it.
+Find 1, in the archive or in a realistic reply of your own making. (b) Find a test the old way
+gave rightly and the new one loses. (c) Later rounds: a test addressed to a registry entry
+(`FALSIFIER: C0012`), 2 tests under 1 finding, a corrected copy beside a test, an id with an
+addition, a reply that quotes the target or another reviewer. (d) A run now runs up to twice as
+many tests. What does this do to the time and memory of a round, to the alarm that halts a run
+when more than 2 critical findings have no runnable test, and to severity, S_k, rho and gamma? Is
+a threshold that he ruled on (gamma 0.41) read differently now, and if so, what must he be told?
+
+## QUESTION B — THE ORCHESTRATOR, AND THE LOOP THAT CARRIES OUT ITS WORD
+
+`bench/tools/orchestrator_sim.py` (new) is 1 turn of it. `conduct` in
+`bench/tools/cy_actuator_2026-11-03.py` wakes it at the start and end of every leg, at each round,
+at alerts of the watch and at a word of the HIL, and carries out GO ON or HOLD. His words for the
+role, 2026-10-17: *"more or less identical to your current role 'outside' of the harness, when you
+monitor experiments under our full cy protocol, so that it could run largely autonomously
+throughout an experiment"*. The 1st real turn took 792 s and 51 commands and ended with HOLD, all
+4 lines readable. 5 whole runs with made-up answers were played over the real start route.
+
+**ATTACK:** (a) With a made-up `orch` and a made-up child, as in
+`bench/tests/test_the_actuator_holds_its_contract_2026-11-03.py`, go through the orders in which a
+round, an alert, a word of the HIL, `--stop`, an unreadable answer and the end of the run can come,
+also while a turn is on. Is there an order in which the loop waits for ever, ends a healthy run,
+carries on a run that must stand, or loses a word of the HIL? (b) `end_run` ends a family of
+programs. Can it hit something that is not the run's, or leave a part of the run alive that goes
+on writing? (c) `JOB` and `ANSWER`: is anything in them wrong, missing or leading? Would you know
+from them what to do in the 5 most likely troubles of a run, and does any sentence tell the
+orchestrator what we hope to see? (d) Can his question, whether it works "mostly unsupervised", be
+answered afterwards from what the run leaves behind? Name the missing record, if 1 is missing.
+
+## QUESTION C — EXCLUSIVELY UNDER THE CDSFL SYSTEM PROMPT
+
+5 kinds of call: the 6 reviewers and the short calls of the runner
+(`bench/tools/sim_dispatch_shim.py`: `seat_command`, `under_cdsfl`), the 4 calls of the immune
+stages (`bench/immune_agents.py`: `_ask_claude`), the orchestrator (`system_prompt`), all under the
+pattern `cdsfl` of `bench/cdsfl_registry/composer.py`, which is `four_layer` without its 1st layer,
+a published method of Meta. Captured requests show the CDSFL text and, beside it, only what no
+switch removes: a line with the program's version, 1 sentence, about 950 characters of facts and
+short working rules, the descriptions of the tools.
+
+**ATTACK:** (a) Follow every path from `bench/tools/run_simulated_experiment.py` through
+`run_experiment` and the immune pipeline: is there a model call in a B20 run that goes another way,
+or that gets its instructions from anywhere else? (b) Is there a passage in what a reviewer or the
+orchestrator is sent that comes from Meta's method or from the operator's private instructions, or
+that contradicts the CDSFL text? (c) `JOB` is my text. Is any of it more than the task, so that it
+would amount to a 2nd system prompt?
+
+## QUESTION D — THE FENCE
+
+In 3 of 24 archived simulated runs a stand-in changed the very file all of them were reviewing.
+Now `_fenced` starts each of them in the panel's copy, and the kernel refuses every write into that
+copy, the run's tree and the copy under review, and every read of what the others have answered.
+
+**ATTACK**, from the text of the rules, because no fence can be started inside your own: (a) a way
+a stand-in or the orchestrator can still change the file under review, the registry, a checkpoint
+or the project; (b) the other direction, which costs findings: something an honest reviewer needs
+that is now refused, so that its test fails here and is thrown away.
+
+## QUESTION E — THE SAME PLACE FOR EVERY LEG, AND A REPAIR IN MID-RUN
+
+Every stored test is run again in every round, and some name files by their whole path. Carried on
+in a new copy, such a test found nothing, and its confirmed finding became an error. So
+`bench/tools/run_simulated_experiment_sandboxed.sh` now gives a named run 1 place on every leg. If
+a program has to be repaired in mid-run, the run is ended at its last checkpoint, the repair is
+made and tested in the project, passes the board and the 13 slow files (you both rejected a cheaper
+rule on 24 December), and `scripts/launch_the_orchestrator_run_v2_2026-11-24.sh` carries the run on
+by its folder's name.
+
+**ATTACK:** (a) Is there a way in which the 2nd leg reads something of the 1st that is no longer
+true, or loses something? (b) The rounds before the repair were judged by other code than the
+rounds after it. Can a reader of the report, or of the folder, tell which round was judged by which
+version, and what the repair was? If not, deliver the smallest record that says it.
+
+## QUESTION F — SETTINGS, AND EVERY DIVERGENCE FROM THE EARLIER RUNS
+
+`experimental_notes/data/b20_settings_proposal_memory.json`: 16 rounds, no stop before round index
+3, 3 quiet rounds, 8 hours, statistics, both stop gates, as in the earlier runs on this file. What
+differs, and why: (1) the orchestrator, his wish; (2) the CDSFL text as the only system prompt and
+the pattern `cdsfl`, his condition; (3) pauses for a person are switched on, or the orchestrator
+would have nothing to decide; (4) the fence, question D; (5) `test_cmd` is wider than theirs, so
+that a wrong repair is noticed; (6) a named run has 1 place, question E; (7) a reviewer may take
+5,400 s, theirs had 900 or 3,600; (8) the reader of tests, question A.
+
+**ATTACK:** which of the 8 has no sound reason, and which 9th have I not named? Compare the
+configuration in a report of the runs of 2026-11-02 (`bench/logs/`, `study_run1b_rerun*` and
+`severity_bounds*`) with what B20's settings file gives the runner.
+
+**ONLY WITH TIME LEFT:** what would make us say after the run that we should have seen it before?
+Run it.
+
+## THE STANDARDS A REPAIR IS JUDGED BY
+
+1. **Additive:** nothing removed unless a committed measurement shows the replacement is
+   better; nothing added that no caller reaches and no test executes.
+2. **Simplest sufficient:** *sufficient* means it reaches the consequence the fault has for the
+   person using it, ordered: something he is never shown, then a visible over-report, then
+   cosmetics.
+3. **Composability is a claim that needs a measurement.** Otherwise prefer the single repair.
+
+## RULES FOR YOUR COPY
+
+- **Run things.** A claim you did not execute is labelled UNTESTED.
+- **DO NOT RUN THE TEST SUITE, A BOARD, OR ANY pytest.** His machine has 8 GiB and 2 of you.
+  Import a test module and call its functions yourself where a question needs it.
+- **Do not run the start script, the wrapper, the run program or the supervisor on this
+  project**, here or in your copy, and start no Claude program that would use his allowance.
+- Never open, print or copy `.env` or any key. Work step by step, 1 command at a time.
+- **DELIVER EACH FIX AS A FILE** at its real path in your sandbox repository tree. Every fix is
+  TESTED by a falsifier you have EXECUTED; give its output. Put your test scripts under
+  `experimental_notes/seat_evidence/blind_the_orchestrator_run_under_cdsfl_2026-12-25/`.
+- **Add no new test file**: put a test into the file that already covers the subject.
+- **The instrument for this round is Wilson:** any proportion you report carries its Wilson
+  interval, unless it was counted over a complete list.
+
+## TERMINATION
+
+Stop a question after 2 attacks in a row that find nothing new. Do not report style. After the
+joint round comes the board: then only a finding that would stop B20, spoil its result or redden
+the board without a fault is worked.
+
+## OUTPUT SHAPE — return these fields, in this order
+
+- `## Verdict` — for each question A to F, 1 line: SOUND, REPAIRED BY ME, or BROKEN, and the
+  1 command that shows it.
+- `## Findings` — each with: title; tag; severity on the software scale; file and function; the
+  falsifier you ran and its output; the path of the repaired file in your copy.
+- `## Disagreement` — your strongest disagreement with this brief.
+- `## What would refute me` — for your 3 most consequential claims, the observation that would
+  overturn each.
+- `## Before B20` — 1 line: the 1 thing you would still check before the start, if there is any.
+- `## Not reached` — every question or part you did not finish.

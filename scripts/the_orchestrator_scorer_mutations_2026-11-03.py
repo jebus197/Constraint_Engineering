@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
-"""Revert the scorer's 3 repaired properties and require its guard to go red.
+"""Revert the scorer's 4 repaired properties and require its guard to go red.
 
 THE SUBJECT is `scripts/score_the_orchestrator_arm_2026-11-03.py`, which scores
-the bound-orchestrator arm's pre-registered predictions. All 3 properties
-reverted here were DEFECTS found by exercising that scorer against the archive
-before the arm existed, so each mutation restores a state the scorer actually
-shipped in during drafting.
+the bound-orchestrator arm's pre-registered predictions. All 4 properties
+reverted here were DEFECTS found by exercising that scorer before the arm
+existed, so each mutation restores a state the scorer actually had.
 
   M1  the verdict rule returns to 2 values, lower bound only
       -> a run with EVERY adjudication tool-made but n < 16 reads FALSIFIED
@@ -13,6 +12,8 @@ shipped in during drafting.
       -> O1 returns NOT SCORABLE everywhere, as it did in 347 of 347 runs
   M3  an entry carrying a tool's OUTPUT but no adjudicator counts as tool-made
       -> the predicate that returned 79 of 79 instead of 77
+  M4  O2 looks for the round of convergence in `runner_state.json`
+      -> every converged run reads OPEN, as 65 of 65 archived runs did
 
 M1 IS THE ONE THAT MATTERS MOST. It is statistically plausible, it reads as
 rigour, and it silently converts sample size into evidence: 7 of the 10 runs it
@@ -54,6 +55,10 @@ MUTATIONS = [
         if not verdict or verdict == "unknown":
             verdict = "tool" if e.get("status_mechanism") else verdict  # MUTANT
         if verdict == "tool":'''),
+    ("M4 the end of a run is looked for in the runner state",
+     "reading the file that says whether a run converged",
+     '    out["converged_at"] = end.get("converged_at")',
+     '    out["converged_at"] = s.get("converged_at")  # MUTANT'),
 ]
 
 
@@ -69,7 +74,7 @@ def _run_guard() -> tuple[bool, str]:
 
 def main() -> int:
     argparse.ArgumentParser(
-        description=("Revert the scorer's 3 repaired properties and require "
+        description=("Revert the scorer's 4 repaired properties and require "
                      "its guard to go red.")).parse_args()
 
     original = SUBJECT.read_bytes()
