@@ -1,4 +1,20 @@
-## ★ RESUME POINTER — 2026-12-24T23:53:39+00:00. SUPERSEDES EVERY POINTER BELOW.
+## ★ RESUME POINTER — 2026-12-25T08:30:42+00:00. SUPERSEDES EVERY POINTER BELOW.
+
+**WHERE TO RESUME: AT THE NEWEST `## SESSION STATE` BLOCK OF `resources/RECOVERY.md`, SECTION *WHAT IS LEFT, IN ORDER*.** It is the 1 place that holds the steps.
+
+**THE ORDER THAT IS LEFT:** STOP. The target of B20, the bounded orchestrator run, is chosen with him, and **it is not launched without his explicit instruction. DO NOT MERGE to `main` before it.**
+
+**COMPLETED SINCE THE POINTER BELOW, 2026-12-25:** 7 test files that had turned red after the green board, repaired before the suite; the 1 approved full suite run, all 1016 test files, `resources/suite_record.json`.
+
+## ★ RESUME POINTER — 2026-12-25T03:19:49+00:00. [SUPERSEDED by the pointer above].
+
+**WHERE TO RESUME: AT THE NEWEST `## SESSION STATE` BLOCK OF `resources/RECOVERY.md`, SECTION *WHAT IS LEFT, IN ORDER*.** It is the 1 place that holds the steps.
+
+**THE ORDER THAT IS LEFT:** 1 full suite run and its record, then STOP. **B20, the bounded orchestrator run, is not launched without his explicit instruction. DO NOT MERGE to `main` before it.**
+
+**COMPLETED SINCE THE POINTER BELOW, 2026-12-25:** the board, 370 test files, green at the first attempt as the check of commit `f562687e`, pushed; the 13 slow test files, `resources/lane_record.json`; the tickets of the repaired findings closed.
+
+## ★ RESUME POINTER — 2026-12-24T23:53:39+00:00. [SUPERSEDED by the pointer above].
 
 **WHERE TO RESUME: AT THE NEWEST `## SESSION STATE` BLOCK OF `resources/RECOVERY.md`, SECTION *WHAT IS LEFT, IN ORDER*.** It is the 1 place that holds the steps. The account of the batch is `experimental_notes/The_Batch_Before_The_Orchestrator_Run_2026-12-24.md`, and the list he reads is `experimental_notes/THE_FIX_LIST_LIVE_2026-12-10.md`.
 

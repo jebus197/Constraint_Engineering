@@ -54,10 +54,15 @@ def _typed(text, when="2026-12-23T08:03:07.940Z") -> dict:
 
 
 def _run_gate(hook, command: str, tool: str = "Bash", asked: bool = True):
-    """The gate as the app runs it, for a command he has (or has not) asked for."""
+    """The gate as the app runs it, for a command he has (or has not) asked for.
+
+    His words carry a date no run can follow. The gate reads this project's own records,
+    and a green run uses up every permission given before it.
+    """
     with tempfile.TemporaryDirectory() as d:
         record = pathlib.Path(d) / "session.jsonl"
-        record.write_text(json.dumps(_typed(HE_TYPED)) + "\n", encoding="utf-8")
+        record.write_text(json.dumps(_typed(HE_TYPED, "2099-01-01T00:00:00Z")) + "\n",
+                          encoding="utf-8")
         payload = json.dumps({"tool_name": tool, "transcript_path": str(record),
                               "tool_input": {"command": HE_ASKED * asked + command}})
         return subprocess.run([sys.executable, str(hook)], input=payload, cwd=REPO,
@@ -523,6 +528,9 @@ class TestTheProjectIsPutInOrderFirst:
         assert len(mod.REBUILDS) >= 5 and len(mod.RULES) >= 5
         for _what, (script, *_args) in mod.REBUILDS:
             assert (REPO / script).is_file(), script
+        #: Its own test goes red after every closed ticket, unless this made it again.
+        assert "scripts/build_his_drilldown_list_2026-11-26.py" in {
+            script for _what, (script, *_args) in mod.REBUILDS}
         for asked in (*mod.RULES, *mod.RULES_FOR_1_SCRIPT):
             path, *names = asked.split("::")
             nodes = ast.parse((REPO / path).read_text(encoding="utf-8")).body

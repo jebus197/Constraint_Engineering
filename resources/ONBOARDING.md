@@ -1,6 +1,6 @@
 # CDSFL Project Onboarding
 
-Last updated: 23 December 2026 17:11 GMT — state files only; the narrative below is hand-maintained and carries its own dates. This stamp is NOT a content date.
+Last updated: 25 December 2026 08:31 GMT — state files only; the narrative below is hand-maintained and carries its own dates. This stamp is NOT a content date.
 
 Read this document first if you are a new model instance, a new developer,
 or a reviewer picking up this project for the first time.

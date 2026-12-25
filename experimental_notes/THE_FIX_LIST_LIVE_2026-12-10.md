@@ -1667,7 +1667,7 @@ December and checked in the later rounds. The replies stand in full in
 `Panel_Last_Review_Before_The_Board_Joint_FULL_RECORD_2026-12-23.md` and in the 3 records of
 2026-12-24.
 
-### 44. FULL SUITE — 1 run, after the board is green, with the same pause, repair and resume
+### ~~44. FULL SUITE — 1 run, after the board is green, with the same pause, repair and resume~~ · DONE 2026-12-25 · green at 08:29 GMT, 21,047 passed and 0 failed over all 1016 test files; it paused once, was repaired and carried on
 
 His words, 2026-12-23: *"Make sure you do nothing that could alter the progress of each run, by
 perhaps introducing a new testin the middle of a suite/board run."* So nothing in the project

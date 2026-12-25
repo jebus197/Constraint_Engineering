@@ -75,8 +75,8 @@ of a pause.
   George's to confirm. The recommendation is to keep it, as the simplest sufficient guard against a
   run that reports only its own breakdown.
 - **A fault in the project's own code** may come up during the run. If that code is repaired in the
-  middle, the board has to pass again before the run goes on. Both reviewers rejected a cheaper
-  rule.
+  middle, the board and the 13 slow test files have to pass again before the run goes on. Both
+  reviewers rejected a cheaper rule.
 - **CLOSED in the report means that a fault was proven, not that its repair cures it.** Of the 39
   findings closed in the 2nd dress rehearsal, 17 have a repair that was measured to cure and 7 have
   1 that was measured not to; 6 were closed by the check on the repair alone, and 9 are undecided.
@@ -97,9 +97,9 @@ commit asks 45 test files first, an estimated 10 to 15 minutes. On the day, 4 th
 more: whether the answer keys are still locked away, which model version stands behind each
 stand-in, whether the running programs can be listed, which the memory limit needs, and whether the
 installed Claude program still reports a failure as it did on 24 December. The start command then
-checks that the board is green on exactly the present files, makes a copy of the project, and starts
-the run in that copy. A window shows the full output, and the run is looked at every minute. Judged
-by the slowest earlier rounds, 6 rounds take a little over 4 hours at the longest; about 6 hours are
-allowed.
+checks that the full suite, or the board with the 13 slow test files, is green on exactly the
+present files, makes a copy of the project, and starts the run in that copy. A window shows the full
+output, and the run is looked at every minute. Judged by the slowest earlier rounds, 6 rounds take a
+little over 4 hours at the longest; about 6 hours are allowed.
 
 Written under CDSFL note standard v2.0 (26 November 2026).

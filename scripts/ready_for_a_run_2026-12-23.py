@@ -48,8 +48,9 @@ REPO = pathlib.Path(__file__).resolve().parent.parent
 
 #: ★ (what it keeps current, the program that does it), IN THE ORDER THEY DEPEND ON
 #: EACH OTHER. The copies on his Desktop come after everything that writes one of those
-#: files, as in the commit check. All but 3 of them (the panel's records, the verdicts on
-#: the reviewers' modules and the board's size) also run by themselves at every commit.
+#: files, as in the commit check. All but 4 of them (the panel's records, the verdicts on
+#: the reviewers' modules, the board's size and his burndown list) also run by themselves
+#: at every commit.
 REBUILDS = (
     ("the ledger of experiment runs",
      ("scripts/experiment_run_ledger.py", "--refresh")),
@@ -69,6 +70,10 @@ REBUILDS = (
      ("scripts/repoint_the_actuator_citations_2026-11-09.py", "--apply-clean")),
     ("the decisions that wait for him",
      ("scripts/build_decisions_file_2026-11-07.py", "--write", "--if-changed")),
+    #: It shows the state of each ticket, so closing one puts it out of date: on 2026-12-25,
+    #: after 140 closings, its own test would have paused the full suite.
+    ("his burndown list of verdicts",
+     ("scripts/build_his_drilldown_list_2026-11-26.py",)),
     ("the spoken report",
      ("scripts/morning_report_build_2026-10-12.py", "--write", "--if-changed")),
     ("the copies on his Desktop",

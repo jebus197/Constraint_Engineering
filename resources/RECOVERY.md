@@ -1,6 +1,6 @@
 # Recovery Protocol
 
-Last updated: 23 December 2026 17:11 GMT — state files only; the narrative below is hand-maintained and carries its own dates. This stamp is NOT a content date.
+Last updated: 25 December 2026 08:31 GMT — state files only; the narrative below is hand-maintained and carries its own dates. This stamp is NOT a content date.
 
 How to rebuild full working context from the repository alone after a
 session loss, compaction event, or fresh start with a new model instance.
@@ -27,7 +27,33 @@ session loss, compaction event, or fresh start with a new model instance.
 
 ---
 
-## SESSION STATE — 2026-12-24 23:53 GMT (READ THIS FIRST)
+## SESSION STATE — 2026-12-25 08:30 GMT (READ THIS FIRST)
+
+**B20, THE BOUNDED ORCHESTRATOR RUN, NEEDS ONLY ITS TARGET.** The work of 9 to 25 December is commit `f562687e`, whose check was the board, and 1 more commit after it. The 1 full suite run he had approved is green: 21,047 passed, 0 failed, 62 skipped, all 1016 test files in 85 chunks, measured by `python3 scripts/chunked_suite_2026-11-30.py`. The suite's record speaks of the content of the files: a change to any program, test or hook ends it, and a change to a note, a ticket, a document or a record does not. `python3 -c "import sys; sys.path[:0]=['scripts','bench']; import suite_record as s; print(s.validity_refusal() or 'a start is allowed')"` says at any time whether a start is still allowed.
+
+The 3 documents to read next, in this order: `experimental_notes/The_Batch_Before_The_Orchestrator_Run_2026-12-24.md` (what was done, what it found, the mistakes), `experimental_notes/The_Full_Suite_Run_2026-12-25.md` (what turned red after the green board, and what the suite found) and `experimental_notes/The_Target_Of_The_Orchestrator_Run_2026-12-24.md` (the choice that is his).
+
+### WHAT IS LEFT, IN ORDER
+
+1. **STOP before B20**, the bounded orchestrator run. Its target is chosen WITH HIM. DO NOT MERGE to `main` before that run.
+2. **Once he has chosen:** write `experimental_notes/data/b20_run_settings.json` from the settings proposal for that target (`experimental_notes/data/b20_settings_proposal_memory.json` or `b20_settings_proposal_runner_core.json`), ask each distinct model once and write the answers into it, and commit it; the start refuses a tree that is not clean. The start command is `scripts/launch_the_orchestrator_run_v2_2026-11-24.sh`, and it is run only on his explicit instruction.
+3. **Right after that run, or before the next board or full suite, whichever comes first:** apply the tried repair of ticket `pf:b9f893f2720a` (a test knows only the old command of the suite's record). `bench/tests/test_suite_record_2026-09-20.py` is red until then, ON PURPOSE: a change to any test ends the record that allows a start.
+
+### WHAT WAITS FOR HIM
+
+The target; whether the run may stop for a person when half of its findings are mechanical faults (recommended: keep); whether the 3 public files with his working preferences may stay (entry B188, his preferences and the public files); whether 3 old tests may go (named in the closing note).
+
+### WHAT HE APPROVED LAST
+
+2026-12-24 at 12:10 GMT: *"y, signed in, carry on with the plan."* The plan is `experimental_notes/Revised_Plan_To_The_Orchestrator_Run_2026-12-23.md`. Everything in it up to the stop before that run is done. His go-aheads for the board and for 1 full suite run are both used; another run of either needs new words from him.
+
+### THE LAST FULL-SUITE RECORD
+
+`resources/suite_record.json` is GREEN: 21,047 passed and 0 failed, 2026-12-25 at 08:29 GMT, recorded by `scripts/suite_record.py`.
+
+---
+
+## SESSION STATE — 2026-12-24 23:53 GMT [HISTORICAL — the block above supersedes it]
 
 **THE WORK OF 9 TO 24 DECEMBER LANDS IN THE COMMIT THAT CARRIES THIS BLOCK, AND THE CHECK OF THAT COMMIT WAS THE BOARD.** Read the commit with `git log --oneline -1`; the one before it is `91debdb8`. The 1 document to read next is `experimental_notes/The_Batch_Before_The_Orchestrator_Run_2026-12-24.md`: what was done, what it found, the mistakes, and what has to be decided with him. This block repeats none of it, so the 2 cannot disagree.
 

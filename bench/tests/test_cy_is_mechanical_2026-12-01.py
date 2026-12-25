@@ -55,11 +55,15 @@ THE_2026_12_01_COMMAND = ("nohup env CDSFL_CHUNK=12 python3 "
 #: ask about the PAUSE, so each run here is one he has asked for, in a made-up record.
 HE_TYPED = "yes, run the board and then the full suite, chunked"
 HE_ASKED = f'# BOARD-AGREED: "{HE_TYPED}"\n# SUITE-AGREED: "{HE_TYPED}"\n'
+#: Later than any run. The next green run uses a permission up, and the gate reads this
+#: project's own records: dated 2026-12-23, these words were spent by the green board of
+#: 2026-12-25, and 3 cases below went red over a gate that was right.
+UNUSED = "2099-01-01T00:00:00Z"
 
 
 def drive(cmd: str, tool: str = "Bash") -> int:
     with tempfile.NamedTemporaryFile("w", suffix=".jsonl", encoding="utf-8") as fh:
-        json.dump({"timestamp": "2026-12-23T08:03:07Z", "origin": {"kind": "human"},
+        json.dump({"timestamp": UNUSED, "origin": {"kind": "human"},
                    "message": {"content": HE_TYPED}}, fh)
         fh.flush()
         payload = json.dumps({"tool_name": tool, "transcript_path": fh.name,

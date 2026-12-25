@@ -15,6 +15,7 @@ caught.
 """
 from __future__ import annotations
 
+import json
 import pathlib
 
 import pytest
@@ -361,19 +362,50 @@ class TestTheScopedFlowIsCountedNotModelled:
     SymPy and z3 as well.
     """
 
-    def test_the_live_flow_is_not_draining(self):
-        """THE HEADLINE, AS AN ASSERTION. If this ever goes green the other
-        way, that is real progress and this is the line to change."""
+    def test_the_live_flow_is_counted_and_reported_as_it_stands(self):
+        """RESTATED 2026-12-25. Until then it asserted that the live set was NOT
+        draining, and said of itself that real progress would turn it red and that
+        this would be the line to change. That day 75 tickets were settled against
+        66 arrivals that were not founder statements. An answer that is right today
+        and wrong tomorrow is no test of the code, so it now asks 3 things that hold
+        in either state: the answer equals a 2nd count made straight from the rows
+        of the store, its 2 readings agree with each other, and the report says it.
+        """
+        from bench.ticket_store import REJECTED, TERMINAL
         fl = on_path.scoped_flow()
-        assert fl.ever_raised >= fl.settled + fl.still_open - 1, (fl,)
-        assert fl.draining is False, (
-            f"the scoped set is now draining ({fl.settled} settled against "
-            f"{fl.ever_raised - fl.exogenous} non-founder arrivals). That is "
-            f"progress; update this assertion.")
-        assert not fl.shown_subcritical, (
-            f"the scoped mean minus founder statements is "
-            f"{fl.mean_minus_exogenous:.6f}, below 1. If that is real, "
-            f"termination has evidence for the first time.")
+        last = {}
+        for line in (REPO / "bench/tickets/tickets.jsonl").read_text(
+                encoding="utf-8").splitlines():
+            if line.strip():
+                row = json.loads(line)
+                last[row["tid"]] = row
+        ever = [r for r in last.values() if r.get("blocks") == "B20"]
+        done = [r for r in ever if r["status"] in {*TERMINAL, REJECTED}]
+        others = [r for r in ever if r["kind"] not in ("fr", "frx", "stm")]
+        assert (fl.ever_raised, fl.settled, fl.still_open, fl.exogenous) == (
+            len(ever), len(done), len(ever) - len(done), len(ever) - len(others))
+        assert fl.draining is (len(done) > len(others)), (fl,)
+        assert fl.shown_subcritical is fl.draining, (
+            "more settled than arrived, and a mean below 1, are 1 statement")
+        assert any(f"SCOPED SET DRAINING : {fl.draining}" in line
+                   for line in on_path.report())
+
+    @pytest.mark.parametrize("settled, draining", [(2, False), (3, False), (4, True)])
+    def test_a_made_up_store_reads_not_draining_until_more_settled_than_arrived(
+            self, tmp_path, settled, draining):
+        """5 tickets, 2 of them founder statements, so 3 arrivals. At 3 settled the
+        set only keeps pace, and keeping pace is not draining."""
+        st = TicketStore(tmp_path / "t.jsonl")
+        for i, kind in enumerate(("pf", "pf", "pf", "frx", "stm")):
+            tk, _ = st.propose(kind, f"thing {i}", f"a distinct thing number {i}",
+                               "test", anchor=f"a{i}")
+            st.set_blocks(tk.tid, "B20", "it stops the run outright")
+            if i < settled:
+                st.close(tk.tid, "done",
+                         "bench/tests/test_the_on_path_partition_binds_2026-11-29.py")
+        fl = on_path.scoped_flow(store=st)
+        assert (fl.ever_raised, fl.settled, fl.exogenous) == (5, settled, 2), (fl,)
+        assert fl.draining is draining and fl.shown_subcritical is draining, (fl,)
 
     def test_founder_statements_are_counted_as_immigration(self):
         """A branching process WITH IMMIGRATION does not go extinct at m < 1.

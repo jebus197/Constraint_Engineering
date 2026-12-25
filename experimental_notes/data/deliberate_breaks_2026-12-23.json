@@ -3864,5 +3864,110 @@
         "test_no_dispatch_site_still_names_deepseek_chat"
       ]
     ]
+  },
+  "his burndown list is made again before a run": {
+    "tests": [
+      "bench/tests/test_the_board_and_suite_are_chunked_2026-11-30.py::TestTheProjectIsPutInOrderFirst"
+    ],
+    "cases": [
+      [
+        "scripts/ready_for_a_run_2026-12-23.py",
+        "his burndown list is left out",
+        "    (\"his burndown list of verdicts\",\n     (\"scripts/build_his_drilldown_list_2026-11-26.py\",)),\n",
+        "",
+        "test_every_program_and_every_rule_it_names_exists"
+      ]
+    ]
+  },
+  "the flow of the tickets, whichever way it runs": {
+    "tests": [
+      "bench/tests/test_the_on_path_partition_binds_2026-11-29.py::TestTheScopedFlowIsCountedNotModelled"
+    ],
+    "cases": [
+      [
+        "bench/on_path.py",
+        "keeping pace is called draining",
+        "draining=(d > (n - e))",
+        "draining=(d >= (n - e))",
+        "test_a_made_up_store_reads_not_draining_until_more_settled_than_arrived"
+      ],
+      [
+        "bench/on_path.py",
+        "his own statements count as arrivals",
+        "draining=(d > (n - e))",
+        "draining=(d > n)",
+        "test_a_made_up_store_reads_not_draining_until_more_settled_than_arrived"
+      ],
+      [
+        "bench/on_path.py",
+        "the report says the opposite",
+        "SCOPED SET DRAINING : {fl.draining}",
+        "SCOPED SET DRAINING : {not fl.draining}",
+        "test_the_live_flow_is_counted_and_reported_as_it_stands"
+      ]
+    ]
+  },
+  "the kept stream of a real reviewer whose time ran out": {
+    "tests": [
+      "bench/tests/test_sim_naming_and_integrity_directive.py::TestTheHarvestExemptionDiscriminates"
+    ],
+    "cases": [
+      [
+        "bench/tests/test_sim_naming_and_integrity_directive.py",
+        "it is skipped without any evidence",
+        "    return (path.name.endswith(\".tools.json.partial\")\n            and _round_is_demonstrably_real(path.parent))",
+        "    return path.name.endswith(\".tools.json.partial\")",
+        "test_a_kept_stream_is_skipped_beside_a_REAL_seat_record_only"
+      ],
+      [
+        "bench/tests/test_sim_naming_and_integrity_directive.py",
+        "nobody asks",
+        "        if _is_kept_stream_of_a_demonstrably_real_round(path):\n            return\n",
+        "",
+        "test_a_kept_stream_is_skipped_beside_a_REAL_seat_record_only"
+      ],
+      [
+        "bench/tests/test_sim_naming_and_integrity_directive.py",
+        "every file of a real round is skipped",
+        "    return (path.name.endswith(\".tools.json.partial\")\n            and _round_is_demonstrably_real(path.parent))",
+        "    return _round_is_demonstrably_real(path.parent)",
+        "test_a_kept_stream_is_skipped_beside_a_REAL_seat_record_only"
+      ]
+    ]
+  },
+  "the save gate: when it refuses, and what it saves": {
+    "tests": [
+      "bench/tests/test_recovery_and_saving_are_mechanical_2026-10-11.py::TestTheSaveGateIsDerivedNotShipped"
+    ],
+    "cases": [
+      [
+        "hooks/sv_milestone_gate.py",
+        "it refuses and saves nothing",
+        "    regenerated = _regenerate_local_state()\n",
+        "    regenerated = []\n",
+        "test_it_refuses_when_the_gap_exceeds_the_derived_threshold"
+      ],
+      [
+        "hooks/sv_milestone_gate.py",
+        "the page is written under another name",
+        "        out = REPO / \"docs\" / \"CURRENT_STATE.md\"\n",
+        "        out = REPO / \"docs\" / \"STATE.md\"\n",
+        "test_it_refuses_when_the_gap_exceeds_the_derived_threshold"
+      ],
+      [
+        "hooks/sv_milestone_gate.py",
+        "it refuses again at the same commit",
+        "            return 0          # already refused at this HEAD; do not loop\n",
+        "            pass\n",
+        "test_it_refuses_at_most_once_per_head"
+      ],
+      [
+        "hooks/sv_milestone_gate.py",
+        "it refuses a normal rhythm",
+        "    if current <= thr:\n",
+        "    if current < 1:\n",
+        "test_it_is_silent_when_the_save_rhythm_is_normal"
+      ]
+    ]
   }
 }

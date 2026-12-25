@@ -374,6 +374,25 @@ def _is_harvest_of_a_demonstrably_real_round(path: Path) -> bool:
     return _round_is_demonstrably_real(round_dir)
 
 
+def _is_kept_stream_of_a_demonstrably_real_round(path: Path) -> bool:
+    """The raw stream a seat had produced when its time ran out.
+
+    THE FALSE POSITIVE, 2026-12-25, the same class again. When a real reviewer's
+    attempt is stopped by the clock, `call_claude_cli` keeps what had arrived as
+    `<seat>.tools.json.partial`. On 24 December that was 3.5 MB of the real cc2
+    reading this repository, so it holds `-SIM` in the files cc2 had opened, under
+    keys the quotation list above does not know, and the guard named 528 bare
+    vendor names in it. The finished log of the same seat, `cc2.tools.json`, is
+    already read correctly.
+
+    THE SAME SCOPE AND THE SAME EVIDENCE AS THE HARVEST ABOVE: exempt only beside a
+    seat record that proves a real model answered. The stream of a simulated round,
+    or of a round that cannot say, is still scanned.
+    """
+    return (path.name.endswith(".tools.json.partial")
+            and _round_is_demonstrably_real(path.parent))
+
+
 def _is_harvest_of_a_repository_file(path: Path) -> bool:
     """A harvested worktree copy of a REPOSITORY file is out of this guard's scope.
 
@@ -734,6 +753,8 @@ def survey_artefacts() -> Survey:
             unreadable.append(f"{relative}: {type(exc).__name__}: {exc}")
             return
         if _is_harvest_of_a_demonstrably_real_round(path):
+            return
+        if _is_kept_stream_of_a_demonstrably_real_round(path):
             return
         if _is_harvest_of_a_repository_file(path):
             return
@@ -1370,6 +1391,30 @@ class TestTheHarvestExemptionDiscriminates:
         other = d / "somefile.json"
         other.write_text("CC2-SIM", encoding="utf-8")
         assert _is_harvest_of_a_demonstrably_real_round(other) is False
+
+    def test_a_kept_stream_is_skipped_beside_a_REAL_seat_record_only(
+            self, tmp_path, monkeypatch):
+        """Through the whole survey, so that it also fails if nothing asks. The same
+        stream lies in a real round, a simulated one and one without a record."""
+        module = sys.modules[__name__]
+        stream = b'{"model":"claude-opus-5-5","file":{"content":"CC2-SIM"}}\n'
+        for name, record in (
+                ("panel_real", {"model": "claude-opus-5-5", "route": "claude_cli"}),
+                ("panel_stand_in", {"model": "CC2-SIM", "route": "simulated"}),
+                ("panel_unknown", None)):
+            self._round(tmp_path, name, record)
+            (tmp_path / name / "cc2.tools.json.partial").write_bytes(stream)
+            (tmp_path / name / "cc2.stream").write_bytes(stream)
+        monkeypatch.setattr(module, "LOGS_DIR", tmp_path)
+        monkeypatch.setattr(module, "REPO_ROOT", tmp_path)
+        monkeypatch.setattr(module, "SIM_TOOL", tmp_path / "absent.py")
+        monkeypatch.setattr(module, "_SURVEY", None)
+        selected = {p.relative_to(tmp_path).as_posix()
+                    for p, _, _ in survey_artefacts().simulated}
+        assert {f"{n}/cc2.tools.json.partial" for n in ("panel_stand_in", "panel_unknown")
+                } <= selected, selected
+        assert "panel_real/cc2.tools.json.partial" not in selected
+        assert "panel_real/cc2.stream" in selected, "it now skips more than that 1 file"
 
     def test_an_unreadable_seat_record_does_not_grant_the_exemption(self, tmp_path):
         f = self._round(tmp_path, "panel_broken", None)

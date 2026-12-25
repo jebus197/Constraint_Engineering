@@ -9,11 +9,11 @@ to be settled with George before the run starts.
 
 ## The short answer
 
-B20 can start once its target is chosen and the 13 slow test files have passed. This note is part of
-the commit that runs the board, the 370 test files that guard every commit, and that commit exists
-only if all of them passed. The 13 slow test files, and the 1 full suite run that George approved,
-come straight after it and leave records of their own in `resources/`. Nothing was launched, nothing
-was merged into `main`, and nothing was billed.
+B20 can start once its target is chosen. The board, the 370 test files that guard every commit,
+passed with the commit that first held this note. The 13 slow test files, and the 1 full suite run
+that George approved, passed after it. `experimental_notes/The_Full_Suite_Run_2026-12-25.md` is their
+account, and this paragraph was brought up to date with it. Nothing was launched, nothing was merged
+into `main`, and nothing was billed.
 
 About 3 in 4 of the tests that had kept failing no longer have a reason to fail unless something is
 wrong. The rest have no cause in common, and new causes can still turn up.
