@@ -587,6 +587,14 @@ is a critical defect.` is scored **REFUTED**, because its falsifier exits clean.
 Agreement between models decides nothing; the tool decides. `UNTOOLABLE` and
 `ERROR` route to a human, and nothing auto-confirms.
 
+To check a whole finished run, also without a key: the last simulated experiment is stored
+complete, and the figures of its analysis are worked out again from its files in less than
+a minute.
+
+```bash
+python3 -B experimental_notes/evidence/the_orchestrator_run_2026-12-26/figures.py
+```
+
 For the historical record rather than the mechanism:
 
 ```bash

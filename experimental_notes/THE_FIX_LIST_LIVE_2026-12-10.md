@@ -1632,7 +1632,7 @@ write in the live repository, and it was written in a form its own supervisor do
 It was never run. The run now starts from 1 script, in a throwaway copy, with stand-in seats,
 and every paid route is refused by name in the child that makes the call.
 
-### 41. TARGET — connect the run to its target file, so it uses whatever is chosen · BUILT AND PROVEN 2026-12-23; the choice is his
+### ~~41. TARGET — connect the run to its target file, so it uses whatever is chosen~~ · DONE 2026-12-25 · he chose the immune memory, and the orchestrator run used it
 
 The start script reads 1 settings file, which does not exist until the target is agreed. The 2
 routes recorded before this disagreed with each other on the target, the rounds, the seats and
@@ -1672,3 +1672,23 @@ December and checked in the later rounds. The replies stand in full in
 His words, 2026-12-23: *"Make sure you do nothing that could alter the progress of each run, by
 perhaps introducing a new testin the middle of a suite/board run."* So nothing in the project
 changes while a run is going, except the repair of the chunk it paused on.
+
+## HIS ORDER OF 2026-12-25, 22:21 GMT
+
+His words: *"y, run the slow tests and the board, the commit then start B20 to completion as originally instructed."* And: *"The goal post B20 is for a detailed analysis of this experiment and the orchestrator's performance, followed by a full merge of the simulated branch to main, upon successful completion of B20. (But not before a full analysis has been carried out.)"*
+
+### ~~45. SLOW TESTS, BOARD AND COMMIT — before the orchestrator run~~ · DONE 2026-12-25 · 272 slow tests and 7,199 tests of the board passed; commit `f56f3c40`
+
+The 13 slow test files ran first, then the whole board inside the commit itself, 62 of 62 chunks. Both
+records stand in `resources/lane_record.json` and in the record that `scripts/suite_record.py` reads.
+
+### ~~46. B20, THE ORCHESTRATOR RUN — to its end, with a full analysis~~ · DONE 2026-12-26 · it ended by itself after 6 rounds; 8 readers and 3 rounds of the free panel checked the analysis
+
+The run is `bench/logs/orchestrator_sim_20261225T234012Z`, the analysis
+`experimental_notes/The_Orchestrator_Run_Analysis_2026-12-26.md`. The 10 repairs that it names are
+open tickets and not items of this list: they are a new batch, and he has not agreed to it yet.
+
+### 47. MERGE TO `main` — the whole branch, after the analysis · NEXT
+
+A trial of the merge on 2026-12-26 showed no conflict, and the merged files are exactly those of
+this branch.

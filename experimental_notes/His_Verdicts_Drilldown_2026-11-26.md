@@ -8,7 +8,7 @@ In the spoken companion to this note, lines opening with `* ` are the orchestrat
 
 ## Summary
 
-All 20 of the founder's verdicts on the status report of 25 November 2026, each with a ticket hash and a task-list entry. 9 are CRITICAL, 9 are recorded as blocking the orchestrator run, and 14 of 20 are resolved.
+All 20 of the founder's verdicts on the status report of 25 November 2026, each with a ticket hash and a task-list entry. 9 are CRITICAL, 9 are recorded as blocking the orchestrator run, and 15 of 20 are resolved.
 
 | # | entry | descriptor | his status | ticket | severity | blocks | state |
 |---|---|---|---|---|---|---|---|
@@ -18,7 +18,7 @@ All 20 of the founder's verdicts on the status report of 25 November 2026, each 
 | 4 | B269 HIS 4 TRIAGE WORDS NAME 2 ORTHOGONAL AXES, AND | Focus on blocking and high-severity items only; industry best practice, not perfection | `stm` | `stm:238986130875` | CRITICAL | B20 | OPEN |
 | 5 | B259 THE ORCHESTRATOR EXPERIMENT HAS NO RUN MODE: I | Is the last blocking item between here and the orchestrator run now cleared | `qs` | `qs:8c87128927ee` | CRITICAL | B20 | CLOSED |
 | 6 | B273 THE BARE-DATE FORM OF THE VERSION-CONTROL WIND | Fix the bare-date window defect in the version-control query | `frx` | `frx:2b152f35fbc5` | NON_CRITICAL | - | CLOSED |
-| 7 | B274 THE DEVELOPMENT PROCESS HAS NO TERMINATION CON | Define and implement a termination condition from industry practice | `frx` | `frx:6db8a4ca674c` | CRITICAL | B20 | OPEN |
+| 7 | B274 THE DEVELOPMENT PROCESS HAS NO TERMINATION CON | Define and implement a termination condition from industry practice | `frx` | `frx:6db8a4ca674c` | CRITICAL | B20 | CLOSED |
 | 8 | B255 THE MASTER TASK LIST IS A FINDINGS LOG AND A W | Convert the master task list to the 1-line machine-readable format | `frx` | `frx:0567b03e2c79` | NON_CRITICAL | - | CLOSED |
 | 9 | B256 ARCHIVE THE SETTLED ENTRIES, AGAINST THE DIREC | Fix whatever the archive-constraint section leaves broken | `frx` | `frx:61e09dc375e1` | NON_CRITICAL | - | CLOSED |
 | 10 | B256 ARCHIVE THE SETTLED ENTRIES, AGAINST THE DIREC | Fix the 2 defects inside the archive proposal; aim to retire the list | `stm` | `stm:95cd72c13b06` | NON_CRITICAL | - | CLOSED |
@@ -215,7 +215,7 @@ This file is the extension. It now carries both halves and is regenerated from t
 
 ## Combined
 
-**27 of his actions across both halves: 19 resolved, 8 open.**
+**27 of his actions across both halves: 20 resolved, 7 open.**
 
 2 items appear twice in the store, named rather than hidden: the runway stage and the task-list shrink were each raised as a ticket of my own before he instructed them, so each carries both a raising and an instruction. Listed once here, under the status he issued.
 

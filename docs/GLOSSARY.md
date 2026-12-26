@@ -685,7 +685,11 @@ The third of the founder's 3 roles, 2026-10-17, and the one CC1 performs today f
 outside the harness: monitoring a run, pausing on anything anomalous, applying the
 five-step reasoning cycle, resuming, and discussing findings with the researcher.
 His design is that a model bound inside the harness should hold this role and serve
-as the primary researcher interface. Tracked as task B20; nothing is built.
+as the primary researcher interface. Built and first used in the orchestrator run of
+2026-12-25 and 2026-12-26 (task B20): a model watched a whole simulated experiment and
+decided after every round whether it went on. It proposes repairs and does not carry
+them out, and it is not yet the interface for researchers. What the run showed:
+`experimental_notes/The_Orchestrator_Run_Analysis_2026-12-26.md`.
 
 ### Adversarial verifier
 
@@ -713,7 +717,8 @@ orchestrator decides which of several candidate repairs is better, which
 compose, and which meet the simplest-sufficient and additive standards. It is
 scorable against ground truth because `bench/fix_efficacy.py` already provides
 an executable criterion for a single repair, namely whether the repair cures the
-defect its own falsifier demonstrates. See `monitor arm`, `shadow arm`.
+defect its own falsifier demonstrates. It has not been run as an experiment of its
+own; the run of 2026-12-26 was the `monitor arm`. See also `shadow arm`.
 
 ### Monitor arm
 
@@ -723,15 +728,18 @@ a running experiment has gone wrong, pausing it, analysing, repairing and
 resuming. It has no defined predicate, because "gone wrong" is not specified
 anywhere, so there is nothing to score it against. Keeping it separate from the
 `classifier arm` prevents a measurable result being confounded with an
-unmeasurable one.
+unmeasurable one. Run on 2026-12-25 and 2026-12-26. Because the predicate is still
+missing, what the orchestrator saw and missed was judged afterwards by readers who
+had taken no part in the run.
 
 ### Shadow arm
 
 A run in which a candidate mechanism observes and records what it would have
 decided, while the existing mechanism continues to decide, so agreement can be
-measured afterwards without the candidate affecting the run. Proposed for the
+measured afterwards without the candidate affecting the run. Once proposed for the
 bound orchestrator (task B20) because it needs no stable harness and risks no
-decision. The same pattern is used elsewhere in the project for calibrators
+decision; the run of 2026-12-26 went further, and the orchestrator's word was carried
+out. The same pattern is used elsewhere in the project for calibrators
 promoted only on non-distortion evidence.
 
 ### Decomposition guard

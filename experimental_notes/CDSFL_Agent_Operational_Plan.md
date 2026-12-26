@@ -1,4 +1,12 @@
-## ★ RESUME POINTER — 2026-12-25T22:33:48+00:00. SUPERSEDES EVERY POINTER BELOW.
+## ★ RESUME POINTER — 2026-12-26T07:26:04+00:00. SUPERSEDES EVERY POINTER BELOW.
+
+**WHERE TO RESUME: AT THE NEWEST `## SESSION STATE` BLOCK OF `resources/RECOVERY.md`, SECTION *WHAT IS LEFT, IN ORDER*.** It is the 1 place that holds the steps.
+
+**THE ORDER THAT IS LEFT:** the full merge of this branch to `main`, which he ordered on 2026-12-25 for after a successful end of B20 (the orchestrator run) and its full analysis, both of which are done; then the 10 repairs of the harness that the analysis names, as 1 batch, with a whole board after it on his express word; then the paid experiments, each only on his express word.
+
+**COMPLETED SINCE THE POINTER BELOW, 2026-12-26:** B20, the bounded orchestrator run, on the immune memory: 6 rounds, a convergence by both stop rules, accepted by its orchestrator; 8 independent readers of the finished run; a trial in which the orchestrator had to refuse damaged records; the discussion with it; the analysis (`experimental_notes/The_Orchestrator_Run_Analysis_2026-12-26.md`) and 3 rounds of the free panel on it: 2 blind ones, the 2nd on what was added about the tests and the gate on repairs, and their joint half.
+
+## ★ RESUME POINTER — 2026-12-25T22:33:48+00:00. [SUPERSEDED by the pointer above].
 
 **WHERE TO RESUME: AT THE NEWEST `## SESSION STATE` BLOCK OF `resources/RECOVERY.md`, SECTION *WHAT IS LEFT, IN ORDER*.** It is the 1 place that holds the steps, and it says how to see whether the run has already been started.
 

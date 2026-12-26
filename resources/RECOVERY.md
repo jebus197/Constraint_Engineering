@@ -27,7 +27,41 @@ session loss, compaction event, or fresh start with a new model instance.
 
 ---
 
-## SESSION STATE — 2026-12-25 22:33 GMT (READ THIS FIRST)
+## SESSION STATE — 2026-12-26 08:49 GMT (READ THIS FIRST)
+
+**B20, THE BOUNDED ORCHESTRATOR RUN, IS COMPLETE, SUCCESSFUL AND ANALYSED.** Its folder is `bench/logs/orchestrator_sim_20261225T234012Z`. It started on 2026-12-25 at 23:40 GMT, stopped by itself after 6 rounds with both stop rules in agreement, and the orchestrator accepted that end as full and honest on 2026-12-26 at 01:33 GMT. The run was made with the programs of commit `f56f3c40` on `sim/shakedown-2026-09-29`; the 2 commits after it hold the run, the analysis and its evidence. They change 4 test files that had turned red because this run now stands in the archive, and 3 small scripts: 2 belong to 1 of those tests, and the 3rd divided by the number of failing files of the latest suite, which is 0 since 2026-12-25. No other program changes.
+
+The documents to read next, in this order: `experimental_notes/The_Orchestrator_Run_Analysis_2026-12-26.md` (what happened, what holds, what does not, what should be repaired), then `experimental_notes/The_Target_Of_The_Orchestrator_Run_2026-12-24.md` (the measure that was fixed before the start). Every figure of the analysis is worked out by `experimental_notes/evidence/the_orchestrator_run_2026-12-26/figures.py` from the run's own files.
+
+### WHAT IS LEFT, IN ORDER
+
+1. **The full merge of this branch to `main`.** The founder ordered it on 2026-12-25 at 22:22 GMT, for after a successful end of B20 and not before the full analysis. Both are done. A trial of the merge on 2026-12-26 showed no conflict, and the merged files are exactly those of this branch: `main` has 1 commit of its own, which changes only `.claude/CLAUDE.md` and is already in here. If step 1 is done, `git log main --oneline -1` shows it.
+2. **The 10 repairs of the harness that the analysis names**, 8 of them before the next experiment whose result counts. Each is tried on the archive first, checked by the free panel, and all land as 1 batch, once he agrees to that batch. With them the script that scores the predictions (ticket `pf:45f6b12f4fab`, a stalled run taken for a converged one), a sentence in the run program (ticket `pf:5f31a349111a`, the gate that is said never to have refused) and the detector of declared modes (ticket `pf:19dcb72cad6d`, the rule that stands by because a finer rule took over). The 7th, a test that can only say yes (ticket `pf:97547ecf3edd`), is built first, because the 1st needs tests that can say no. They are open tickets in the ticket store, tied to entry B20 (the orchestrator run); the 8 that come first carry the mark `BR2`, for the paid runs, so that `TicketStore().blocking_milestone("BR2")` lists them. **Entry B20 is DONE and its repairs are not:** never close that entry a second time with `scripts/close_an_entry_2026-11-02.py`, because it closes every open ticket tied to it (ticket `pf:e69f92933151`, the closing program that takes open work with it).
+3. **The rest of the runway:** the paid experiments. Nothing paid starts without his express word.
+
+### WHAT IS RED, AND WHY IT STAYS SO UNTIL THAT BATCH
+
+1 file of the commit board: `bench/tests/test_stated_gate_count_matches_measurement_2026-09-07.py`. It compares a sentence in `bench/reference_runner_v3.py` with the archive, and since this run stands there the sentence is no longer true (ticket `pf:5f31a349111a`, the gate that is said never to have refused). The repair needs the run program and belongs to step 2.
+
+3 files of the full suite, for the same kind of reason: `test_sim_naming_and_integrity_directive.py` (ticket `pf:4b13511fd939`, the naming test and the true model name), `test_this_batchs_producers_execute_2026-11-29.py` and `test_simulated_runs_are_excluded_per_run_2026-09-29.py` (ticket `pf:697ee0104e0d`, the tests that expect the archive of an earlier day). Their repair changes tests and waits for his yes. A further one, `test_the_on_path_partition_binds_2026-11-29.py`, turns red once the task list's entries B237 (the goal's final item, 4 of 4 built) and B244 (2 classifiers that answer differently) are closed; the same ticket says so.
+
+**No run may start on these files.** The record that lets a run start was made on the files of `f56f3c40`, and the repairs of this landing (4 test files, 3 scripts) ended it. A whole board and the 13 slow test files come after the batch of step 2, on his express word; `python3 -B scripts/suite_record.py may-start` answers whether a run may start.
+
+### WHAT WAITS FOR HIM
+
+3 decisions from the analysis: whether the orchestrator goes on proposing repairs without carrying them out (recommended: yes); whether the verdict of a model that has read the code may act without a test behind it (ticket `pf:1fb4f491ea19`, the 2 code-checking stages that are never heard; recommended: no); what becomes of 12 earlier findings that stand as proven by a model's vote (ticket `pf:271d3c78b6c2`, a vote written down as a tool's proof; recommended: mark them as not proven). Older: whether a run may stop for a person when half of its findings are mechanical faults (built and recommended: keep); whether the 3 public files with his working preferences may stay (entry B188, his preferences and the public files); whether 3 old tests may go (named in the closing note of 24 December); whether real, paid reviewers should also get the whole pattern text (ticket `qs:64eb0fae15d4`, the pattern text of the paid models). New, before the first paid experiment: whether its settings may go on naming a private contact address (ticket `qs:5fb99bb73424`, the contact address of the paid experiments; recommended: the neutral one).
+
+### WHAT HE APPROVED LAST
+
+2026-12-25 at 22:22 GMT: *"The goal post B20 is for a detailed analysis of this experiment and the orchestrator's performance, followed by a full merge of the simulated branch to main, upon successful completion of B20. (But not before a full analysis has been carried out.)"* His yes for a whole board of that evening is used; the next whole board needs new words of his.
+
+### THE LAST FULL-SUITE RECORD
+
+`resources/suite_record.json` is GREEN: 21,047 passed and 0 failed, 2026-12-25 at 08:29 GMT, recorded by `scripts/suite_record.py`. It speaks of the programs of commit `8e84af8e`. For the programs of commit `f56f3c40` there is a green board together with the 13 slow test files (`resources/lane_record.json`).
+
+---
+
+## SESSION STATE — 2026-12-25 22:33 GMT [HISTORICAL — the block above supersedes it]
 
 **B20, THE BOUNDED ORCHESTRATOR RUN, IS BUILT, AND ITS LAUNCH IS THE FOUNDER'S INSTRUCTION.** He chose its target, the immune memory (`bench/dm/_memory.py`), and ordered the launch on 2026-12-25 at 13:05 GMT. The commit that carries this block holds the work for it; the commit before it is `8e84af8e` on `sim/shakedown-2026-09-29`, and the check of this commit was the board. **WHETHER THE RUN HAS ALREADY BEEN STARTED is told by the folders: `ls -dt bench/logs/orchestrator_sim_*`. If 1 of them is newer than this block, do NOT start another.**
 
