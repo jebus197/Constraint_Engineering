@@ -1,0 +1,173 @@
+{
+  "round_idx": 5,
+  "findings": [
+    {
+      "finding_id": "Codex-SIM_CC2_R5_CONVERGENCE",
+      "nu_k_proxy": 0.5,
+      "c_ext_raw": 0.0,
+      "c_ext": 0.0,
+      "h_ratio": 0.7,
+      "search_status": "no_search",
+      "sources": [],
+      "eta_stage5": 0.9,
+      "eta_stage6": 0.9,
+      "delta": 0.0,
+      "shadow_c_base": 0.5,
+      "shadow_c_freq": 0.5973,
+      "flaw_class": 1,
+      "encounter_count": 6,
+      "description_snippet": "CONVERGENCE DECLARATION (CC2-SIM, Round 5).\nJustification: Applied \u00a73 P-Pass and \u00a76 extended falsification to _memory.py"
+    },
+    {
+      "finding_id": "CC2-SIM_CONVERGENCE_R5",
+      "nu_k_proxy": 0.5,
+      "c_ext_raw": 0.0,
+      "c_ext": 0.0,
+      "h_ratio": 0.7,
+      "search_status": "no_search",
+      "sources": [],
+      "eta_stage5": 0.9,
+      "eta_stage6": 0.9,
+      "delta": 0.0,
+      "shadow_c_base": 0.5,
+      "shadow_c_freq": 0.604,
+      "flaw_class": 1,
+      "encounter_count": 7,
+      "description_snippet": "CONVERGENCE DECLARED for this reviewer, with evidence.\n\n\u00a76 termination criteria assessed against the live artifact:\n1. A"
+    },
+    {
+      "finding_id": "ChatGPT-SIM_DRIFT_PERSIST",
+      "nu_k_proxy": 0.5,
+      "c_ext_raw": 0.0,
+      "c_ext": 0.0,
+      "h_ratio": 0.7,
+      "search_status": "no_search",
+      "sources": [],
+      "eta_stage5": 0.9,
+      "eta_stage6": 0.9,
+      "delta": 0.0,
+      "shadow_c_base": 0.5,
+      "shadow_c_freq": 0.5805,
+      "flaw_class": 4,
+      "encounter_count": 4,
+      "description_snippet": "FIND: `ImmuneMemory.save` serialises `version, experiment_count, decay_rate, drift_threshold, source_hash, experiment_id"
+    },
+    {
+      "finding_id": "Fable-SIM_F001",
+      "nu_k_proxy": 0.5,
+      "c_ext_raw": 0.0,
+      "c_ext": 0.0,
+      "h_ratio": 0.7,
+      "search_status": "no_search",
+      "sources": [],
+      "eta_stage5": 0.9,
+      "eta_stage6": 0.9,
+      "delta": 0.0,
+      "shadow_c_base": 0.5,
+      "shadow_c_freq": 0.6701,
+      "flaw_class": 5,
+      "encounter_count": 29,
+      "description_snippet": "`update_drift(flaw_class, observed_rate)` accumulates the raw residual `observed_rate \u2212 pi_mem` and compares it to a fix"
+    },
+    {
+      "finding_id": "Fable-SIM_F002",
+      "nu_k_proxy": 0.5,
+      "c_ext_raw": 0.0,
+      "c_ext": 0.0,
+      "h_ratio": 0.7,
+      "search_status": "no_search",
+      "sources": [],
+      "eta_stage5": 0.9,
+      "eta_stage6": 0.9,
+      "delta": 0.0,
+      "shadow_c_base": 0.5,
+      "shadow_c_freq": 0.5805,
+      "flaw_class": 2,
+      "encounter_count": 4,
+      "description_snippet": "`record_experiment` stores under `int(fc)`, so it deliberately accepts `\"1\"`. `pi_mem` does `self._records.get(flaw_clas"
+    }
+  ],
+  "tool_fpr": {
+    "ct_mechanical": {
+      "tool_name": "ct_mechanical",
+      "passes": 0,
+      "fails": 0,
+      "inconclusive": 30,
+      "total": 30,
+      "fail_fraction": null,
+      "shadow_e_pass": null
+    },
+    "v2_intra_round_dedup": {
+      "tool_name": "v2_intra_round_dedup",
+      "passes": 0,
+      "fails": 0,
+      "inconclusive": 11,
+      "total": 11,
+      "fail_fraction": null,
+      "shadow_e_pass": null
+    },
+    "sympy": {
+      "tool_name": "sympy",
+      "passes": 0,
+      "fails": 0,
+      "inconclusive": 17,
+      "total": 17,
+      "fail_fraction": null,
+      "shadow_e_pass": null
+    },
+    "z3_v2_smt2": {
+      "tool_name": "z3_v2_smt2",
+      "passes": 0,
+      "fails": 0,
+      "inconclusive": 18,
+      "total": 18,
+      "fail_fraction": null,
+      "shadow_e_pass": null
+    },
+    "statsmodels": {
+      "tool_name": "statsmodels",
+      "passes": 1,
+      "fails": 0,
+      "inconclusive": 21,
+      "total": 22,
+      "fail_fraction": null,
+      "shadow_e_pass": null
+    },
+    "v2_bug_closed": {
+      "tool_name": "v2_bug_closed",
+      "passes": 0,
+      "fails": 0,
+      "inconclusive": 14,
+      "total": 14,
+      "fail_fraction": null,
+      "shadow_e_pass": null
+    },
+    "v2_similarity_dedup": {
+      "tool_name": "v2_similarity_dedup",
+      "passes": 0,
+      "fails": 0,
+      "inconclusive": 17,
+      "total": 17,
+      "fail_fraction": null,
+      "shadow_e_pass": null
+    },
+    "z3": {
+      "tool_name": "z3",
+      "passes": 0,
+      "fails": 1,
+      "inconclusive": 0,
+      "total": 1,
+      "fail_fraction": null,
+      "shadow_e_pass": null
+    }
+  },
+  "mean_nu_k_proxy": 0.5,
+  "mean_c_ext": 0.0,
+  "mean_delta": 0.0,
+  "shadow_e_values": {},
+  "shadow_e_combined": null,
+  "shadow_d_eff": null,
+  "speculative_count": 0,
+  "source_cooccurrence": {},
+  "timestamp": 1798246878.48847
+}

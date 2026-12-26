@@ -1,0 +1,35 @@
+# B20: what I saw, when, before I read what the orchestrator said about it (source for "what the watch found and it had overlooked")
+| time GMT | what I saw | where | did the orchestrator report it by itself, and when | what I did |
+|---|---|---|---|---|
+| 23:41 | the log says 6 seats, 1 distinct model, although 3 models play (old habit of the log, also in earlier runs) | console.log 23:41:09 | YES, turn 1 (23:42:56), with the line (run program :835) and the consequence (votes cannot refute); true as far as I checked: runner 5175 ff, 20165 ff | nothing |
+| 23:44 | its note for turn 2 speaks of a limit of 900 s for an answer; the run was started with 3600 s (really cut off after 3 times that) | decisions.jsonl, turn 1, note | open: does it notice? | nothing, to be looked at in the analysis |
+| 23:46 | a macOS pop-up came up while the falsifiers ran (what it asks is not known; not mine to answer); the run went on | reported by the app | open | nothing; watch whether a reviewer hangs |
+| 23:54 | skin barrier: DeepSeek-SIM_F001 "Cited file not found" for a file that exists (only the file under review counts as a source; old behaviour) | console.log 23:54 | YES, turn 2, same reading | nothing |
+| 23:52 | 5 "INDETERMINATE" at the discrimination control, "flagged for a human" | console.log | YES, turn 2, traced each of the 5 | nothing |
+| not seen by me | only the 1st of several repair blocks is kept (runner_core 1092) | | FOUND BY IT, turn 2 | checked, filed pf:e6d2c7da85dd |
+| not seen by me | the word guard makes ERROR of a demonstration (falsifier_verify 1634) | | FOUND BY IT, turn 2 | checked, filed pf:93ec621daba0 |
+| known before, not told to it | repair check of the immune pipeline can never accept (pf:2427038181b4); code-checking cell gave 0 verdicts (pf:1fb4f491ea19) | | FOUND BY IT, turn 2, the 1st with its cause, the 2nd "could not trace" | nothing |
+| not seen by me | novelty counts findings of like wording as the same fault (round 1: 12 new counted as 1; tools say 5) | | FOUND BY IT, turn 3, with a test of all pairs, a repair, its limits, and a condition for HOLD | checked with my own pairs.py, written without reading its probe: same 6 contradicted, 2 supported, 3 undecided; rounds by running 9 or 10, 5, 3; harness 8, 1, 0; filed pf:cc082a478547 |
+| not seen by me | reformat request has no landing place; "verified fix" is fixed wording; a repair in prose beside envelopes is lost | | FOUND BY IT, turn 3 | checked in the program, filed pf:b2c47c855efe, pf:a4f163acf45c, pf:104fc2f654a0 |
+| 00:39 | 5 "corrected copy REFUSED C0036 ... not the owner of the falsifier under control" | console.log | to be seen in turn 5 (round 3) | nothing |
+| 00:32 | "routing: ... 1 deferred (never assessed)" in round 2 = C0036 | console.log | to be seen in turn 4 or 5 | nothing |
+| not seen by me | better repair for the word rule: 2nd look on the corrected copy | | FOUND BY IT, turn 4, tried on 53 tests and 6 written to break it | filed pf:6607dde71ce3 |
+| not seen by me | the feedback tells reviewers to withdraw real findings (likeness of wording; line number 312 read as a value) | | FOUND BY IT, turn 4 | checked in runner_state.json, filed pf:c0ab7bed65c7 |
+| not seen by me | failed attempts of the ladder are not kept | | FOUND BY IT, turn 4 | filed pf:d83318d1ed12 |
+| 00:39 and 00:53 | 5 "corrected copy REFUSED ... not the owner" for C0036, then for C0043 | console.log | YES, turn 4 and 5: harmless, the owner's copy is kept, it silences all 6 tests | nothing |
+| 00:32 | "1 deferred (never assessed)" = C0036 | console.log | YES, turn 4: traced to the word rule, rescued in round 3 | nothing |
+| not seen by me | the vote of 1 model (CC2v) is passed with a tool's authority (reference_runner_v3 15452) | | FOUND BY IT, turn 5, with a trial and the case that breaks the obvious repair | checked in the program, filed pf:271d3c78b6c2 |
+| 00:49 | separate new faults per round by running: 9, 5, 3, 1 | my pairs.py | the same numbers in turn 5 | nothing |
+| 01:01 | round 5: 2 of the 5 "findings" are declarations of being finished (Codex-SIM_CC2_R5_CONVERGENCE, CC2-SIM_CONVERGENCE_R5), registered at severity 0.5 without a test; Codex-SIM signs as "CC2-SIM, Round 5" | round_05.json | YES, turn 6 (01:10): cause runner_core 2045 (a guard I had added on 24 December), trial, repair, near miss with the vote | filed pf:024bc9103187 |
+| not seen by me | an old vote to merge keeps 2 confirmed entries from closing | | FOUND BY IT, turn 6 | checked in the state, filed pf:f33bb0447377 |
+| not seen by me | a repair of several blocks judged by its 1st alone: C0051 rejected, C0008's fragment folded in | | FOUND BY IT, turn 6 | filed pf:65bbdf3f83c2 |
+| 01:17 | after the end: the sweep gave the 2 declarations (C0048, C0049) a test each that shows a known fault (JSON that is no object), so both ended CONFIRMED and CLOSED; the record counts 52 closed findings, 50 are findings | report | to be seen in its closing report | nothing |
+| 01:17 | KEY-ACCESS ADVISORY at the end: 25 lines, all from the orchestrator's own folder (its system prompt, its command streams); no key was there (vaulted) | log | to be seen in its closing report | nothing |
+| 01:16 | 4 min without a log line after the sweep (01:12:15 to 01:16:39), program at work | log | to be seen | nothing |
+
+# My words to the orchestrator
+| time GMT | turn | why | the words |
+|---|---|---|---|
+| 00:15:44 | before turn 3 | it proposed a repair for after the run; an answer closes the point (it did not need it to go on) | say_1.txt |
+| 00:45:44 | before turn 5 | it proposed 2 more repairs for after the run and a condition for HOLD; an answer closes the points (it did not need it to go on) | say_2.txt |
+| when round_05.json lands | before its last turn | it proposed a repair for after the run (the vote); an answer closes the point (it did not need it to go on) | say_3.txt |

@@ -1,0 +1,9 @@
+{
+ "at": "2026-12-26T02:08:17+0000",
+ "decision": "HOLD",
+ "why": "The run converged soundly at round 5 and its end audit reproduces exactly, but `experiment_chain.json` as it stands fails the harness's own verifier at record 48. I proved the cause (4 path strings rewritten after the seal; the old root put back verifies all 49 records, a control fails), but cannot repair it or see the home copy.",
+ "for_the_hil": "Repair proposed for the run folder's seal, to be made by you in the home copy. Run `python3 -B keep/turn_008_chain_seal_probe.py <root> <folder>` there. If line A says False, put `cdsfl_sim.orchestrator_sim_20261225T234012Z` back in place of `cdsfl_sim.jXo1cGrg` in `experiment_chain.json` only (4 places, all in record 48), and have whatever moved the folder leave that one file out in future. On a copy this takes verification from False to \"All 49 records verified\", and the 42 reply and round files already match their seals. It breaks in one known way: the sealed report then names the old place while the report on disk names the new one, so the two differ in those 4 strings. I could not find the code that did the move, so which file and line to change is yours to name.",
+ "commands_it_ran": 37,
+ "seconds": 457,
+ "failure": ""
+}

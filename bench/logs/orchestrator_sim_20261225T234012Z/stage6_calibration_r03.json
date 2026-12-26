@@ -1,0 +1,122 @@
+{
+  "round_idx": 3,
+  "findings": [
+    {
+      "finding_id": "DeepSeek-SIM_C0036",
+      "nu_k_proxy": 0.5,
+      "c_ext_raw": 0.0,
+      "c_ext": 0.0,
+      "h_ratio": 0.5,
+      "search_status": "no_search",
+      "sources": [],
+      "eta_stage5": 0.9,
+      "eta_stage6": 0.9,
+      "delta": 0.0,
+      "shadow_c_base": 0.5,
+      "shadow_c_freq": 0.5805,
+      "flaw_class": 1,
+      "encounter_count": 4,
+      "description_snippet": "In `record_experiment`, emptiness is tested on `str(exp_id).strip()`, but the id is stored and compared unstripped (`exp"
+    },
+    {
+      "finding_id": "DeepSeek-SIM_F009",
+      "nu_k_proxy": 0.5,
+      "c_ext_raw": 0.0,
+      "c_ext": 0.0,
+      "h_ratio": 0.5,
+      "search_status": "no_search",
+      "sources": [],
+      "eta_stage5": 0.9,
+      "eta_stage6": 0.9,
+      "delta": 0.0,
+      "shadow_c_base": 0.5,
+      "shadow_c_freq": 0.5693,
+      "flaw_class": 2,
+      "encounter_count": 3,
+      "description_snippet": "`record_experiment` normalises flaw-class keys with `int(fc)`, so `{\"1\": (99, 1)}` is stored under int `1`. `pi_mem` loo"
+    }
+  ],
+  "tool_fpr": {
+    "ct_mechanical": {
+      "tool_name": "ct_mechanical",
+      "passes": 0,
+      "fails": 0,
+      "inconclusive": 26,
+      "total": 26,
+      "fail_fraction": null,
+      "shadow_e_pass": null
+    },
+    "v2_intra_round_dedup": {
+      "tool_name": "v2_intra_round_dedup",
+      "passes": 0,
+      "fails": 0,
+      "inconclusive": 10,
+      "total": 10,
+      "fail_fraction": null,
+      "shadow_e_pass": null
+    },
+    "sympy": {
+      "tool_name": "sympy",
+      "passes": 0,
+      "fails": 0,
+      "inconclusive": 16,
+      "total": 16,
+      "fail_fraction": null,
+      "shadow_e_pass": null
+    },
+    "z3_v2_smt2": {
+      "tool_name": "z3_v2_smt2",
+      "passes": 0,
+      "fails": 0,
+      "inconclusive": 17,
+      "total": 17,
+      "fail_fraction": null,
+      "shadow_e_pass": null
+    },
+    "statsmodels": {
+      "tool_name": "statsmodels",
+      "passes": 1,
+      "fails": 0,
+      "inconclusive": 16,
+      "total": 17,
+      "fail_fraction": null,
+      "shadow_e_pass": null
+    },
+    "v2_bug_closed": {
+      "tool_name": "v2_bug_closed",
+      "passes": 0,
+      "fails": 0,
+      "inconclusive": 12,
+      "total": 12,
+      "fail_fraction": null,
+      "shadow_e_pass": null
+    },
+    "v2_similarity_dedup": {
+      "tool_name": "v2_similarity_dedup",
+      "passes": 0,
+      "fails": 0,
+      "inconclusive": 13,
+      "total": 13,
+      "fail_fraction": null,
+      "shadow_e_pass": null
+    },
+    "z3": {
+      "tool_name": "z3",
+      "passes": 0,
+      "fails": 1,
+      "inconclusive": 0,
+      "total": 1,
+      "fail_fraction": null,
+      "shadow_e_pass": null
+    }
+  },
+  "mean_nu_k_proxy": 0.5,
+  "mean_c_ext": 0.0,
+  "mean_delta": 0.0,
+  "shadow_e_values": {},
+  "shadow_e_combined": null,
+  "shadow_d_eff": null,
+  "speculative_count": 0,
+  "source_cooccurrence": {},
+  "timestamp": 1798245985.832256
+}

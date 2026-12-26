@@ -1,0 +1,23 @@
+--- rc_orig.py	2026-12-26 01:51:33
++++ rc_p3.py	2026-12-26 01:51:33
+@@ -2045,6 +2045,20 @@
+         if re.match(r"\W{0,4}CONVERGED\b", changes["description"]):
+             _log(f"  not read as a finding [{model_id}]: {owner}, a declaration "
+                  f"that begins CONVERGED")
++            declared += 1
++            continue
++        # ADDED ARM (orchestrator proposal 2026-12-26). The arm above reads the
++        # one word CONVERGED; both declarations of run b20_memory began
++        # CONVERGENCE and were minted. This arm reads that word too, but ONLY on
++        # an envelope set that carries nothing a finding carries: no SEVERITY,
++        # no FALSIFICATION and no fix. A finding ABOUT convergence keeps any 1
++        # of those and is minted as before.
++        if (re.match(r"\W{0,4}CONVERGENCE\b", changes["description"])
++                and "severity" not in changes and not has_falsif
++                and not (changes.get("proposed_fix") or "").strip()):
++            _log(f"  not read as a finding [{model_id}]: {owner}, a declaration "
++                 f"that begins CONVERGENCE and carries no severity, "
++                 f"falsification or fix")
+             declared += 1
+             continue
+         # THE SAME STRUCTURAL GATE THE 5 ARMS APPLY, mirrored rather than

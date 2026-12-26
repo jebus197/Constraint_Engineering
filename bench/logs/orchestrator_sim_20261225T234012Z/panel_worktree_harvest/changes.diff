@@ -1,0 +1,373 @@
+### bench/fingerprints/CC2-SIM.json
+--- /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_sim.orchestrator_sim_20261225T234012Z/run/bench/fingerprints/CC2-SIM.json	2026-12-26 01:09:49
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_sim_panel_n6k1xpa0/repo/bench/fingerprints/CC2-SIM.json	2026-12-25 23:40:15
+@@ -1,29 +1,29 @@
+ {
+   "model_id": "CC2-SIM",
+-  "experiment": "b20_memory",
+-  "timestamp": "2026-12-26T01:09:49.618018+00:00",
++  "experiment": "study_run1b_rerun_20261102T033919Z",
++  "timestamp": "2026-11-02T05:02:09.528126+00:00",
+   "observed": {
+-    "max_successful_context_chars": 17441,
++    "max_successful_context_chars": 10808,
+     "max_failed_context_chars": 0,
+-    "max_successful_prompt_chars": 81158,
++    "max_successful_prompt_chars": 59619,
+     "max_failed_prompt_chars": 0,
+     "prompt_chars_history": [
+-      59814,
+-      73197,
+-      75145,
+-      81158,
+-      77242,
+-      78499
++      37996,
++      50927,
++      50656,
++      52454,
++      59619,
++      58716
+     ],
+     "failure_modes": [],
+-    "total_findings": 7,
++    "total_findings": 2,
+     "rounds_participated": 6,
+-    "avg_findings_per_round": 1.1666666666666667,
+-    "measured_attention_span": 81158,
+-    "compression_threshold": 81158,
+-    "quality_at_capacity": 1.0,
++    "avg_findings_per_round": 0.3333333333333333,
++    "measured_attention_span": 59619,
++    "compression_threshold": 59619,
++    "quality_at_capacity": 0.5,
+     "decomposition_recommended": false,
+     "attention_ratio": 1.0,
+-    "D_decay": 0.1159
++    "D_decay": 0.2085
+   }
+ }
+\ No newline at end of file
+
+### bench/fingerprints/ChatGPT-SIM.json
+--- /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_sim.orchestrator_sim_20261225T234012Z/run/bench/fingerprints/ChatGPT-SIM.json	2026-12-26 01:09:49
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_sim_panel_n6k1xpa0/repo/bench/fingerprints/ChatGPT-SIM.json	2026-12-25 23:40:15
+@@ -1,29 +1,29 @@
+ {
+   "model_id": "ChatGPT-SIM",
+-  "experiment": "b20_memory",
+-  "timestamp": "2026-12-26T01:09:49.618018+00:00",
++  "experiment": "study_run1b_rerun_20261102T033919Z",
++  "timestamp": "2026-11-02T05:02:09.528126+00:00",
+   "observed": {
+-    "max_successful_context_chars": 20090,
++    "max_successful_context_chars": 9403,
+     "max_failed_context_chars": 0,
+-    "max_successful_prompt_chars": 80574,
++    "max_successful_prompt_chars": 58716,
+     "max_failed_prompt_chars": 0,
+     "prompt_chars_history": [
+-      59814,
+-      74160,
+-      75295,
+-      80574,
+-      77242,
+-      78503
++      37996,
++      49805,
++      50656,
++      52454,
++      58233,
++      58716
+     ],
+     "failure_modes": [],
+-    "total_findings": 8,
++    "total_findings": 1,
+     "rounds_participated": 6,
+-    "avg_findings_per_round": 1.3333333333333333,
+-    "measured_attention_span": 80574,
+-    "compression_threshold": 80574,
++    "avg_findings_per_round": 0.16666666666666666,
++    "measured_attention_span": 58716,
++    "compression_threshold": 58716,
+     "quality_at_capacity": 1.0,
+     "decomposition_recommended": false,
+     "attention_ratio": 1.0,
+-    "D_decay": 0.2656
++    "D_decay": 10.0
+   }
+ }
+\ No newline at end of file
+
+### bench/fingerprints/Codex-SIM.json
+--- /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_sim.orchestrator_sim_20261225T234012Z/run/bench/fingerprints/Codex-SIM.json	2026-12-26 01:09:49
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_sim_panel_n6k1xpa0/repo/bench/fingerprints/Codex-SIM.json	2026-12-25 23:40:15
+@@ -1,29 +1,29 @@
+ {
+   "model_id": "Codex-SIM",
+-  "experiment": "b20_memory",
+-  "timestamp": "2026-12-26T01:09:49.618018+00:00",
++  "experiment": "study_run1b_rerun_20261102T033919Z",
++  "timestamp": "2026-11-02T05:02:09.528126+00:00",
+   "observed": {
+-    "max_successful_context_chars": 16250,
++    "max_successful_context_chars": 12780,
+     "max_failed_context_chars": 0,
+-    "max_successful_prompt_chars": 80722,
++    "max_successful_prompt_chars": 59940,
+     "max_failed_prompt_chars": 0,
+     "prompt_chars_history": [
+-      59814,
+-      73200,
+-      75141,
+-      80722,
+-      77242,
+-      77379
++      37996,
++      51519,
++      50656,
++      52454,
++      59403,
++      59940
+     ],
+     "failure_modes": [],
+-    "total_findings": 8,
++    "total_findings": 4,
+     "rounds_participated": 6,
+-    "avg_findings_per_round": 1.3333333333333333,
+-    "measured_attention_span": 80722,
+-    "compression_threshold": 80722,
+-    "quality_at_capacity": 1.25,
++    "avg_findings_per_round": 0.6666666666666666,
++    "measured_attention_span": 59940,
++    "compression_threshold": 59940,
++    "quality_at_capacity": 1.5,
+     "decomposition_recommended": false,
+     "attention_ratio": 1.0,
+-    "D_decay": 0.2834
++    "D_decay": 0.2034
+   }
+ }
+\ No newline at end of file
+
+### bench/fingerprints/DeepSeek-SIM.json
+--- /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_sim.orchestrator_sim_20261225T234012Z/run/bench/fingerprints/DeepSeek-SIM.json	2026-12-26 01:09:49
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_sim_panel_n6k1xpa0/repo/bench/fingerprints/DeepSeek-SIM.json	2026-12-25 23:40:15
+@@ -1,29 +1,29 @@
+ {
+   "model_id": "DeepSeek-SIM",
+-  "experiment": "b20_memory",
+-  "timestamp": "2026-12-26T01:09:49.618018+00:00",
++  "experiment": "study_run1b_rerun_20261102T033919Z",
++  "timestamp": "2026-11-02T05:02:09.528126+00:00",
+   "observed": {
+-    "max_successful_context_chars": 29566,
++    "max_successful_context_chars": 18198,
+     "max_failed_context_chars": 0,
+-    "max_successful_prompt_chars": 81112,
++    "max_successful_prompt_chars": 59358,
+     "max_failed_prompt_chars": 0,
+     "prompt_chars_history": [
+-      59814,
+-      73203,
+-      75301,
+-      81112,
+-      78524,
+-      78509
++      37996,
++      51400,
++      51781,
++      52454,
++      59358,
++      58716
+     ],
+     "failure_modes": [],
+-    "total_findings": 11,
++    "total_findings": 5,
+     "rounds_participated": 6,
+-    "avg_findings_per_round": 1.8333333333333333,
+-    "measured_attention_span": 81112,
+-    "compression_threshold": 81112,
+-    "quality_at_capacity": 1.1667,
++    "avg_findings_per_round": 0.8333333333333334,
++    "measured_attention_span": 59358,
++    "compression_threshold": 59358,
++    "quality_at_capacity": 1.5,
+     "decomposition_recommended": false,
+     "attention_ratio": 1.0,
+-    "D_decay": 0.0266
++    "D_decay": 0.3793
+   }
+ }
+\ No newline at end of file
+
+### bench/fingerprints/Fable-SIM.json
+--- /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_sim.orchestrator_sim_20261225T234012Z/run/bench/fingerprints/Fable-SIM.json	2026-12-26 01:09:49
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_sim_panel_n6k1xpa0/repo/bench/fingerprints/Fable-SIM.json	2026-12-25 23:40:15
+@@ -1,28 +1,29 @@
+ {
+   "model_id": "Fable-SIM",
+-  "experiment": "b20_memory",
+-  "timestamp": "2026-12-26T01:09:49.618018+00:00",
++  "experiment": "study_run1b_rerun_20261102T033919Z",
++  "timestamp": "2026-11-02T05:02:09.528126+00:00",
+   "observed": {
+-    "max_successful_context_chars": 27850,
++    "max_successful_context_chars": 30951,
+     "max_failed_context_chars": 0,
+-    "max_successful_prompt_chars": 80723,
++    "max_successful_prompt_chars": 59841,
+     "max_failed_prompt_chars": 0,
+     "prompt_chars_history": [
+-      59814,
+-      73649,
+-      75439,
+-      80723,
+-      77242
++      37996,
++      51082,
++      50656,
++      53579,
++      59355,
++      59841
+     ],
+     "failure_modes": [],
+-    "total_findings": 12,
++    "total_findings": 6,
+     "rounds_participated": 6,
+-    "avg_findings_per_round": 2.0,
+-    "measured_attention_span": 80723,
+-    "compression_threshold": 80723,
+-    "quality_at_capacity": 1.5,
++    "avg_findings_per_round": 1.0,
++    "measured_attention_span": 59841,
++    "compression_threshold": 59841,
++    "quality_at_capacity": 1.25,
+     "decomposition_recommended": false,
+     "attention_ratio": 1.0,
+-    "D_decay": 0.3157
++    "D_decay": 0.2448
+   }
+ }
+\ No newline at end of file
+
+### bench/fingerprints/Gemini-SIM.json
+--- /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_sim.orchestrator_sim_20261225T234012Z/run/bench/fingerprints/Gemini-SIM.json	2026-12-26 01:09:49
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_sim_panel_n6k1xpa0/repo/bench/fingerprints/Gemini-SIM.json	2026-12-25 23:40:15
+@@ -1,29 +1,28 @@
+ {
+   "model_id": "Gemini-SIM",
+-  "experiment": "b20_memory",
+-  "timestamp": "2026-12-26T01:09:49.618018+00:00",
++  "experiment": "study_run1b_rerun_20261102T033919Z",
++  "timestamp": "2026-11-02T05:02:09.528126+00:00",
+   "observed": {
+-    "max_successful_context_chars": 18530,
++    "max_successful_context_chars": 42171,
+     "max_failed_context_chars": 0,
+-    "max_successful_prompt_chars": 80573,
++    "max_successful_prompt_chars": 59923,
+     "max_failed_prompt_chars": 0,
+     "prompt_chars_history": [
+-      59814,
+-      72077,
+-      75289,
+-      80573,
+-      77242,
+-      77379
++      37996,
++      50930,
++      52679,
++      52454,
++      59923
+     ],
+     "failure_modes": [],
+-    "total_findings": 6,
++    "total_findings": 12,
+     "rounds_participated": 6,
+-    "avg_findings_per_round": 1.0,
+-    "measured_attention_span": 80573,
+-    "compression_threshold": 80573,
+-    "quality_at_capacity": 1.0,
++    "avg_findings_per_round": 2.0,
++    "measured_attention_span": 59923,
++    "compression_threshold": 59923,
++    "quality_at_capacity": 1.0833,
+     "decomposition_recommended": false,
+     "attention_ratio": 1.0,
+-    "D_decay": 0.9434
++    "D_decay": 0.3802
+   }
+ }
+\ No newline at end of file
+
+### bench/state/immune_memory.json
+--- /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_sim.orchestrator_sim_20261225T234012Z/run/bench/state/immune_memory.json	2026-12-26 01:16:39
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_sim_panel_n6k1xpa0/repo/bench/state/immune_memory.json	2026-12-25 23:40:15
+@@ -1,51 +1,50 @@
+ {
+   "version": 1,
+-  "experiment_count": 4,
++  "experiment_count": 3,
+   "decay_rate": 0.1,
+   "drift_threshold": 2.0,
+   "source_hash": null,
+   "experiment_ids": [
+     "free_run3_no_spec_20261028T235529Z",
+     "severity_bounds_validation_20261102T004713Z",
+-    "study_run1b_rerun_20261102T033919Z",
+-    "b20_memory"
++    "study_run1b_rerun_20261102T033919Z"
+   ],
+   "records": {
+     "5": {
+       "flaw_class": 5,
+-      "confirmed": 48.2927519421371,
++      "confirmed": 21.32178837609739,
+       "rejected": 0.0,
+-      "experiments_seen": 4
++      "experiments_seen": 3
+     },
+     "1": {
+       "flaw_class": 1,
+-      "confirmed": 24.010138246512334,
+-      "rejected": 0.9048374180359595,
+-      "experiments_seen": 4
++      "confirmed": 18.799110102491724,
++      "rejected": 1.0,
++      "experiments_seen": 3
+     },
+     "6": {
+       "flaw_class": 6,
+-      "confirmed": 13.583484339315058,
++      "confirmed": 6.170704513341824,
+       "rejected": 0.0,
+-      "experiments_seen": 4
++      "experiments_seen": 3
+     },
+     "4": {
+       "flaw_class": 4,
+-      "confirmed": 14.193778094452833,
++      "confirmed": 11.265867095305865,
+       "rejected": 0.0,
+-      "experiments_seen": 4
++      "experiments_seen": 3
+     },
+     "8": {
+       "flaw_class": 8,
+-      "confirmed": 0.8187307530779817,
++      "confirmed": 0.9048374180359595,
+       "rejected": 0.0,
+       "experiments_seen": 1
+     },
+     "2": {
+       "flaw_class": 2,
+-      "confirmed": 8.524187090179797,
++      "confirmed": 5.0,
+       "rejected": 0.0,
+-      "experiments_seen": 2
++      "experiments_seen": 1
+     }
+   }
+ }
+\ No newline at end of file

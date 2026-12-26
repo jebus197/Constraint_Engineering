@@ -163,9 +163,15 @@ class TestTheArchiveFigureIsRecomputed:
     """The numbers in the fix's comment may not outlive their evidence."""
 
     def test_the_unbacked_closure_count_is_still_what_the_comment_says(self):
+        """The comment's 34 of 412 are the runs begun before the repair of 3 November
+        2026 (commit a0eb9d00). A run begun since may add closures, and not 1 of them
+        without proof. Until 26 December both were counted together, so the first run
+        after the repair turned this red with 45 closures, each of them CONFIRMED by a
+        test. That word is all that is asked for here: 2 of the 45 tests, C0007 and
+        C0008, are built so that they can only say yes (`pf:97547ecf3edd`)."""
         if not LOGS.is_dir():
             pytest.skip("the log archive is not present here")
-        total = unbacked = 0
+        before, since = [0, 0], [0, 0]                  # [without proof, all]
         for rep in sorted(LOGS.glob("*/*_report.json")):
             if "sandbox_harvest" in str(rep):
                 continue
@@ -176,6 +182,10 @@ class TestTheArchiveFigureIsRecomputed:
             ents = ((d.get("registry") or {}).get("entries")) or {}
             if not isinstance(ents, dict):
                 continue
+            # A report that does not say when it began counts as new, where nothing
+            # is excused.
+            began = str(d.get("start_time") or "9")[:10]
+            side = before if began < "2026-11-03" else since
             for e in ents.values():
                 if not isinstance(e, dict):
                     continue
@@ -183,17 +193,19 @@ class TestTheArchiveFigureIsRecomputed:
                     continue
                 if e.get("status_mechanism") != "verified_flag":
                     continue
-                total += 1
+                side[1] += 1
                 if not (e.get("falsifier_verdict") == "CONFIRMED"
                         or e.get("bugzilla_verified")):
-                    unbacked += 1
-        if total == 0:
+                    side[0] += 1
+        if before[1] + since[1] == 0:
             pytest.skip("no archived closure uses the verified_flag mechanism")
-        assert (unbacked, total) == (34, 412), (
-            f"the archive now shows {unbacked} of {total} unbacked closures, "
-            f"not 34 of 412. If a new run added one, the fix is not holding; "
-            f"if the archive changed, update the comment at the CLOSED "
-            f"transition and this test together.")
+        assert since[0] == 0, (
+            f"{since[0]} of {since[1]} closures in the runs begun since the repair "
+            f"have no proof behind them: the fix is not holding")
+        assert before == [34, 412], (
+            f"the runs before the repair now show {before[0]} of {before[1]} "
+            f"unbacked closures, not 34 of 412. The archive changed: update the "
+            f"comment at the CLOSED transition and this test together.")
 
 
 class TestWhyTheFixWasNotFoldedBack:

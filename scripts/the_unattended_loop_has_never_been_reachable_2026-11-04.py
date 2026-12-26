@@ -192,7 +192,7 @@ def section_2_the_archive() -> dict:
     print(f"  are NOT evidence the flag was set: a prelaunch note naming the")
     print(f"  flag is a plan, not a launch. The deciding predicate is P1.")
     return {"cfg_true": len(cfg_true), "n": n, "iv": iv,
-            "unreadable": unreadable}
+            "unreadable": unreadable, "cfg_true_in": sorted(cfg_true)}
 
 
 def section_3_the_citations() -> dict:

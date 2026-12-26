@@ -41,7 +41,7 @@ MUTATIONS = [
      "test_a_well_formed_true_file_is_detected"),
 
     ("the completeness key is dropped from the return",
-     r'(    return \{"cfg_true": len\(cfg_true\), "n": n, "iv": iv),\n            "unreadable": unreadable(\})',
+     r'(    return \{"cfg_true": len\(cfg_true\), "n": n, "iv": iv),\n            "unreadable": unreadable(, "cfg_true_in": sorted\(cfg_true\)\})',
      lambda m: m.group(1) + m.group(2),
      "TestTheRealArchive::test_the_zero_states_its_own_completeness"),
 

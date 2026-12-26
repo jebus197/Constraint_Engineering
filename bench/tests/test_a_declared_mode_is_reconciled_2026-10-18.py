@@ -388,6 +388,17 @@ KNOWN_ARCHIVE_DISAGREEMENTS = {
     # open for his ruling rather than being closed on 2 runs.
     "study_run1b_rerun_20261102T033919Z_20261102T033920Z":
         "location_keyed_convergence DECLARED_NOT_OPERATING",
+    # 2026-12-26, THE ORCHESTRATOR RUN: the same designed relation a 3rd time, with
+    # this run's own figures, read from its report:
+    #     hierarchical_novelty_convergence  declared True,
+    #                                       substituted [0, 1, 2, 3, 4, 5]
+    #     location_keyed_convergence        declared True, substituted []
+    # Neither was asked for and failed (`fell_back` is empty for both). So the finer
+    # rule fed the count side in all 6 rounds, and the rule it refines stood by. The
+    # end of the run does not hang on which of the 2 did it: both series read
+    # [2, 0, 0, 0, 0, 0].
+    "orchestrator_sim_20261225T234012Z":
+        "location_keyed_convergence DECLARED_NOT_OPERATING",
 }
 
 

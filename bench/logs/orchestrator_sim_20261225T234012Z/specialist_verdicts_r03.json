@@ -1,0 +1,54 @@
+{
+  "round": 3,
+  "domain": "statistics",
+  "final_verdicts": {
+    "DeepSeek-SIM_F009": "DUPLICATE",
+    "DeepSeek-SIM_C0036": "DUPLICATE"
+  },
+  "verdicts": [
+    {
+      "round": 3,
+      "finding_id": "DeepSeek-SIM_C0036",
+      "canonical_id": "C0043",
+      "cell_type": "CellType.CYTOTOXIC_T",
+      "claim_type": "",
+      "tool_used": "ct_mechanical",
+      "verdict": "UNCERTAIN",
+      "confidence": 0.0,
+      "evidence": "CT agent did not investigate this finding"
+    },
+    {
+      "round": 3,
+      "finding_id": "DeepSeek-SIM_C0036",
+      "canonical_id": "C0043",
+      "cell_type": "CellType.NK_CELL",
+      "claim_type": "",
+      "tool_used": "v2_bug_closed",
+      "verdict": "DUPLICATE",
+      "confidence": 0.6733635997772218,
+      "evidence": "[NK_v2] Bug CLOSED \u2014 duplicate of DeepSeek-SIM_F006 (sim=0.673) which has a programmatically verified fix. First sufficient fix wins. Move on."
+    },
+    {
+      "round": 3,
+      "finding_id": "DeepSeek-SIM_F009",
+      "canonical_id": "C0044",
+      "cell_type": "CellType.CYTOTOXIC_T",
+      "claim_type": "",
+      "tool_used": "ct_mechanical",
+      "verdict": "UNCERTAIN",
+      "confidence": 0.0,
+      "evidence": "CT agent did not investigate this finding"
+    },
+    {
+      "round": 3,
+      "finding_id": "DeepSeek-SIM_F009",
+      "canonical_id": "C0044",
+      "cell_type": "CellType.NK_CELL",
+      "claim_type": "",
+      "tool_used": "v2_similarity_dedup",
+      "verdict": "DUPLICATE",
+      "confidence": 0.5602535247802735,
+      "evidence": "[NK_v2] Duplicate of Fable-SIM_F003 (sim=0.560)"
+    }
+  ]
+}

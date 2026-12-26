@@ -1,0 +1,51 @@
+I do not accept this end: the run folder is no longer the record the run sealed, and as it now reads, the convergence rests on rounds where most reviewers did not review.
+
+## What the folder says
+
+- **Ten non-answers in the convergence window.** Ten of the 18 replies in rounds 3, 4 and 5 are not reviews. Each is the 50-character line `You've hit your limit · resets 3am (Europe/London)`: five seats in round 3, three in round 4, two in round 5. `console.log` lines 549–559, 661–667 and 756–758 show them as `50 chars, 3s`.
+- **The gate counted them as answers.** Every round records `n_live: 6, n_declared: 6` with no `roster DEGRADED` label. The run converged at round 5 on "3 consecutive passes", which are exactly rounds 3, 4 and 5.
+- **Full count.** 26 of the 36 replies are reviews of `_memory.py`. This is a count of every reply, not a sample, so it carries no interval.
+
+## Why that record cannot be the run's own
+
+1. **The seal.** The run hashed every reply and round file into `experiment_chain.json` at 01:16:39 (`reference_runner_v3.py` 23876–23887). I recomputed those hashes the same way: 29 of 42 match. The 13 that do not are exactly the ten notice files plus `round_03.json`, `round_04.json` and `round_05.json`. The chain's own verifier also fails at record 48, the report copy.
+2. **The sealed round records.** Records 3, 4 and 5 still verify, and they say six of six seats responded in each round.
+3. **The sealed registry copy.** It holds nine verdicts by Gemini-SIM and Fable-SIM from rounds 3–5 (on C0009, C0011, C0036, C0041, C0043, C0045, C0047). `runner_state.json` and `b20_memory_report.json` no longer hold them.
+4. **The run's own tally.** `intake_tally` says 35 of 36 replies carried an envelope header; the folder holds 26.
+5. **Timing inside the files.** In the ten notice files the reply ends 3 seconds after it starts, yet the file is stamped 40 to 160 seconds later. In the other 26 the two agree to the second.
+6. **The console contradicts itself.** Lines 583–587 record corrected copies for C0036 from the same five seats that, 30 lines earlier, supposedly said only the notice.
+7. **File times.** Nineteen files were written at 01:42:28, 26 minutes after the runner was gone (01:16:45). They are those 13, plus `console.log`, `runner_state.json`, `checkpoint.json`, `b20_memory_report.json`, `experiment_chain.json` and `cy_watchdog.log`.
+8. **The harness refuses this notice.** I ran its own test on the exact string: `verdict_is_substantive` (`experiment_11_orchestrator.py:1252`) returns "50 chars with no verdict marker". The dispatch raises on that at `tools/sim_dispatch_shim.py:479–491`, asked for at `reference_runner_v3.py:14478–14480`. A notice could not have been saved as a normal reply.
+
+The chain is unsigned, so the seal alone does not prove which side is original. Points 2 to 8 all point the same way: the files were changed after the run ended. I cannot tell from here who or what wrote them.
+
+## Either reading is a HOLD
+
+- **If the notices were real:** the panel was 1, 3 and 4 seats strong in the deciding rounds, and the end is not full.
+- **If the files were changed afterwards (what the evidence shows):** the run may have ended soundly, but the ten original replies are not in the folder and the registry is missing nine verdicts.
+
+## What still stands
+
+- The file under review is unchanged: sha256 `b468f3e0…` at every round and now.
+- No runner or watch process is left.
+- Rounds 0–2 and all 26 full replies match their seal.
+- The "refused" lines the watch reported are harmless: a seat sent a corrected copy for a finding it did not own.
+
+## For the HIL once the record is whole
+
+- Three fixes are on the run's own ledger as not curing their own falsifier: C0008, C0029, C0051.
+- C0035 and C0037 stay CLOSED although apply-back rejected their fixes (`console.log`, 01:08:43 and 01:09:10).
+- In round 2 the pipeline flagged that all 12 of 12 findings were removed as duplicates and called that a possibly broken discriminator (`console.log:499`). That round's "novel = 0" fed the gate.
+
+## The repair
+
+No harness change is called for: the code already refuses the notice. The repair is to the record. Put the 19 files back as the run wrote them, then run `keep/check_record_against_seal.py`. A wrong or partial restore fails it, because the hash column still reproduces its own Merkle root.
+
+Its limit: `console.log`, `runner_state.json`, `checkpoint.json` and the watch log are not sealed one by one. They can only be checked by agreement with the sealed round records and the sealed registry copy.
+
+I add no finding to the registry and changed nothing outside my folder. The checker and a short note are in `keep`.
+
+DECISION: HOLD
+WHY: 13 of the 42 files the run sealed at 01:16:39 no longer match their seal — the ten "usage limit" replies and round_03/04/05.json — and they were written at 01:42:28, after the runner was gone. The sealed round records say six of six seats answered in rounds 3–5, while the folder says 1, 3 and 4 did, so the convergence as recorded cannot be accepted either way.
+NOTE TO SELF: Run `python3 -I keep/check_record_against_seal.py <run root> <logs dir>` first; accept only at 42 of 42, then check that `runner_state.json` again holds the Gemini-SIM and Fable-SIM verdicts on C0036, C0043, C0045 and C0047, and read record 48 of the chain again.
+FOR THE HIL: Repair proposed: restore the 19 files written at 01:42:28 in the run folder to what the run wrote, and accept the end only when the checker in `keep` prints 42 of 42. If the originals no longer exist, say so, because then rounds 3–5 have to be run again rather than reported.

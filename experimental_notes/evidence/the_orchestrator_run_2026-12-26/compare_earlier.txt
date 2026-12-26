@@ -1,0 +1,24 @@
+folder                         | sim45_canary_20260901T145630Z_20260901T145631Z | sim45_canary_v2_20260901T214242Z_20260901T214244Z | sim45_memory_20260830T161215Z | sim45_memory_20260830T235237Z | sim45_memory_20260901T003906Z | sim45_memory_20260901T040540Z | sim45_memory_20260908T033008Z | sim45_postfix_20260901T231824Z_20260901T231826Z
+start                          | 2026-09-01T14:56 | 2026-09-01T21:42 | 2026-08-30T16:12 | 2026-08-30T23:52 | 2026-09-01T00:39 | 2026-09-01T04:05 | 2026-09-08T03:30 | 2026-09-01T23:18
+pattern                        | four_layer | four_layer | fff | four_layer | four_layer | four_layer | four_layer | four_layer
+domain                         | statistics | statistics | software | statistics | statistics | statistics | statistics | statistics
+seats                          | 6 | 6 | 6 | 6 | 6 | 6 | 6 | 6
+rounds                         | 4 | 1 | 4 | 4 | 4 | 7 | 4 | 5
+hours in the run               | 1.13 | 0.68 | 0.62 | 1.23 | 0.78 | 2.0 | 4.05 | 1.88
+hours by the clock             | 1.13 | 0.68 | 0.62 | 1.23 | 0.78 | 2.0 | 4.05 | 1.88
+legs                           | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded
+minutes per round              | 27 7 6 8 | 31 | 9 5 5 3 | 17 9 11 6 | 14 12 4 7 | 13 6 15 13 12 8 14 | 68 34 26 72 | 32 23 8 5 10
+how it ended                   | CRITICAL_QUIESCENCE_CONVERGED (two-sided gate): gamma_critical=1.000 >= 0.3 (decay curve flattened) AND 3 consecutive zero-new-critical rounds (history tail=[0, 0, 0]) at round 3 — the two sides of the same diminishing-returns measure agree | HALTED_IRREDUCIBLE_QUEUE_ALARM | CRITICAL_QUIESCENCE_CONVERGED (two-sided gate): gamma_critical=1.000 >= 0.3 (decay curve flattened) AND 3 consecutive zero-new-critical rounds (history tail=[0, 0, 0]) at round 3 — the two sides of the same diminishing-returns measure agree | CRITICAL_QUIESCENCE_CONVERGED (two-sided gate): gamma_critical=1.000 >= 0.3 (decay curve flattened) AND 3 consecutive zero-new-critical rounds (history tail=[0, 0, 0]) at round 3 — the two sides of the same diminishing-returns measure agree | CRITICAL_QUIESCENCE_CONVERGED (two-sided gate, VACUOUS CURVE): zero critical findings across the ENTIRE run (history=[0, 0, 0, 0]) over 8 finding(s) of some severity, so the critical decay curve does not exist and gamma_critical=0.000 is undefined rather than low. The critical error space was exhausted before round one; the 3-round zero-critical condition holds. REVIEW THIS RUN: a clean target and a broken severity classifier look alike from here. | CRITICAL_QUIESCENCE_CONVERGED (two-sided gate): gamma_critical=0.541 >= 0.3 (decay curve flattened) AND 3 consecutive zero-new-critical rounds (history tail=[0, 0, 0]) at round 6 — the two sides of the same diminishing-returns measure agree | HALTED_IRREDUCIBLE_QUEUE_ALARM | CRITICAL_QUIESCENCE_CONVERGED (two-sided gate): gamma_critical=0.953 >= 0.3 (decay curve flattened) AND 3 consecutive zero-new-critical rounds (history tail=[0, 0, 0]) at round 4 — the two sides of the same diminishing-returns measure agree
+threshold of gamma             | 0.3 | 0.3 | 0.3 | 0.3 | 0.3 | 0.3 | 0.3 | 0.3
+gamma, critical                | 0.0 0.0 1.0 1.0 | 0.0 | 0.0 0.0 1.0 1.0 | 0.0 0.0 1.0 1.0 | 0.0 0.0 0.0 0.0 | 0.0 0.0 1.0 0.62 0.54 0.53 0.54 | 0.0 0.0 1.0 0.71 | 0.0 0.0 0.92 0.94 0.95
+findings as sent               | 33 | 16 | 29 | 33 | 10 | 53 | 61 | 40
+new per round                  | 14 3 3 1 | 16 | 15 1 1 2 | 16 5 4 0 | 4 3 0 1 | 14 3 4 5 5 5 3 | 27 8 7 16 | 20 4 7 3 5
+new critical places per round  | 4 0 0 0 | 4 | 2 0 0 0 | 1 0 0 0 | 0 0 0 0 | 1 0 0 1 0 0 0 | 6 0 0 3 | 5 1 0 0 0
+entries of the register        | 22 | 16 | 19 | 25 | 8 | 39 | 61 | 39
+entries with a test            | 20 | 16 | 0 | 18 | 7 | 33 | 54 | 36
+verdicts of the tests          | {'CONFIRMED': 20, 'none': 2} | {'CONFIRMED': 16} | {'none': 17, 'UNTOOLABLE': 2} | {'CONFIRMED': 18, 'none': 7} | {'CONFIRMED': 7, 'none': 1} | {'CONFIRMED': 33, 'none': 6} | {'CONFIRMED': 53, 'none': 6, 'NON_DISCRIMINATING': 1, 'UNTOOLABLE': 1} | {'CONFIRMED': 36, 'none': 3}
+status at the end              | {'CLOSED': 21, 'REFUTED': 1} | {'CLOSED': 16} | {'CORROBORATED': 10, 'WITHHELD': 6, 'UNCONFIRMED': 3} | {'CONFIRMED': 11, 'CLOSED': 9, 'REFUTED': 5} | {'CLOSED': 7, 'REFUTED': 1} | {'CLOSED': 39} | {'CLOSED': 56, 'UNCONFIRMED': 4, 'CONFIRMED': 1} | {'CLOSED': 39}
+settled by                     | {'tool': 22} | {'tool': 16} | {'runner': 16, 'tool': 3} | {'tool': 25} | {'tool': 8} | {'tool': 39} | {'tool': 61} | {'tool': 39}
+calls of a stand-in, last leg  | 39 | 24 | 24 | 30 | 27 | 64 | 64 | 57
+of them failed                 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0
+file under review changed      | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0

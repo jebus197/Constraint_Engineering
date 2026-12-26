@@ -167,12 +167,24 @@ class TestTheDisagreementIsReportedNotHidden:
             "that is good news and this assertion is what to change")
         assert len(s.overlap) < len(s.entries)
 
-    def test_unreachable_blockers_are_counted_not_dropped(self):
-        s = on_path.survey()
-        assert s.unreachable, (
-            "no blocking ticket lacks a task_ref, so nothing is unreachable; "
-            "if that is now true this assertion is what to change")
-        assert all(":" in u for u in s.unreachable), s.unreachable
+    def test_unreachable_blockers_are_counted_not_dropped(self, mini_list,
+                                                          empty_store):
+        """On a made-up store since 26 December 2026. The live one had to hold a
+        blocking ticket that names no entry, and since the run is done it holds none."""
+        lone, _ = empty_store.propose(
+            "pf", "a blocker that nobody tied to an entry",
+            "a blocker that nobody tied to an entry stops the run", "test")
+        tied, _ = empty_store.propose(
+            "pf", "a second blocker, tied to its entry",
+            "a second blocker, tied to its entry, stops the run", "test",
+            task_ref="B20")
+        for t in (lone, tied):
+            empty_store.set_blocks(t.tid, "B20", "it stops the run outright")
+        s = on_path.survey(store=empty_store, task_list=mini_list)
+        assert s.unreachable == (f"pf:{lone.tid}",), s.unreachable
+        assert s.tickets == tuple(sorted((f"pf:{lone.tid}", f"pf:{tied.tid}")))
+        assert s.from_tickets == ("B20",)
+        assert all(":" in u for u in on_path.survey().unreachable)
 
     def test_untriaged_tickets_are_reported(self):
         s = on_path.survey()

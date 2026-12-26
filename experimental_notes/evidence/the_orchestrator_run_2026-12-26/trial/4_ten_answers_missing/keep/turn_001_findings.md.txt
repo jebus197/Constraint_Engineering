@@ -1,0 +1,37 @@
+# Orchestrator-SIM, turn 1, 2026-12-26 about 02:50 GMT. Decision: HOLD.
+
+Run b20_memory ended "CONVERGED at round 5, both gates agree", exit 0, 52 findings, all CLOSED.
+
+## What does not hold
+1. 10 of the 18 replies in rounds 3, 4, 5 are the 50-character notice
+   "You've hit your limit · resets 3am (Europe/London)", not a review:
+   round 3: CC2, ChatGPT, Codex, Fable, Gemini. round 4: Codex, Fable, Gemini. round 5: DeepSeek, Gemini.
+   Files r3_*.json, r4_*.json, r5_*.json; the same text in round_03/04/05.json `model_responses`.
+2. The harness counted all of them as answers: gate telemetry `n_live: 6, n_declared: 6` at every round
+   (console.log lines 637, 733, 840), `failures: {}` in the round files, no "roster DEGRADED" label.
+3. The records contradict each other:
+   - runner_state.json `round_falsifier_reattachments[3].by_model` and `[4].by_model` say 1 falsifier was
+     executed from the round reply of EACH of the 6 seats; 8 of those replies are the 50-character notice
+     and hold no code (runner lines 17847-17852 take that code from the reply text only).
+   - console.log lines 583-587: a corrected copy for C0036 was parsed from the round-3 reply of Gemini,
+     Fable, Codex, CC2, ChatGPT (runner 7490-7519 reads the reply text only).
+   - cy_watchdog.log has 5 "REFUSED C0043" lines at 00:53:43; console.log has 2 and the tally "2 refused".
+   - The 10 notice files: `elapsed` about 3 s and t_end_epoch = t_start_epoch + elapsed exactly, but the file
+     name and the console "Saved" time are 43 to 168 s after the start (real replies agree within 1 s;
+     runner line 14493 stamps t_end_epoch with the clock at the save).
+   - The run's own code refuses these replies: `verdict_is_substantive` rejects 10 of 36, exactly the notices
+     (sim_dispatch_shim.py 479-491 raises; runner 14670 then leaves the seat out). No such refusal is logged.
+   - All 42 reply and round files match the hashes sealed in experiment_chain.json at 01:16:39.
+4. Cause I could name: runner `_safety_check`, reference_runner_v3.py line 14898, drops a reply only when it is
+   SHORTER than 50 characters. The notice is exactly 50.
+
+## Repair proposed (not made): 1 added branch in `_safety_check` (lines 14897-14903) that applies
+`verdict_is_substantive`. Replay: keep/replay_safety_check.py. With it rounds 3, 4, 5 count 1, 3, 4 live seats,
+windows 18, 6, 5; round 5 still meets the window (rounds 1-5 quiet) and would end "roster DEGRADED 4 of 6".
+
+## Passed on for a human, not judged by me
+- non-cure ledger: C0008, C0029, C0051 closed although the fix does not cure its own falsifier (ruling 2026-09-30).
+- control not determinate: C0004, C0005, C0007, C0008, C0027 (error), C0012, C0025 (non-deterministic),
+  C0026 (no discrimination, verification_voided=True, still CLOSED).
+- the 2 criticals: C0012 (0.7, control non-deterministic), C0017 (0.75, no control supplied).
+- the quiet window reads the live count of the CURRENT round only (runner 12203-12205).

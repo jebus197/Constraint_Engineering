@@ -1,0 +1,31 @@
+[cy 23:40:16] ARMED: log=bench/logs/orchestrator_sim_20261225T234012Z.log pid=59342 interval=60s stall=900s heartbeat=10m
+[cy 23:50:19] HEARTBEAT: alive; 0 round(s) landed; log 8942 bytes; 602 s elapsed
+[cy 23:55:19] TROUBLE: INFO:immune.pipeline:Skin barrier (v2): 17 passed, 1 failed out of 18 findings
+[cy 00:00:20] HEARTBEAT: alive; 0 round(s) landed; log 27167 bytes; 1204 s elapsed
+[cy 00:10:22] HEARTBEAT: alive; 0 round(s) landed; log 32505 bytes; 1806 s elapsed
+[cy 00:20:25] HEARTBEAT: alive; 0 round(s) landed; log 45005 bytes; 2408 s elapsed
+[cy 00:30:27] HEARTBEAT: alive; 0 round(s) landed; log 48950 bytes; 3010 s elapsed
+[cy 00:40:28] TROUBLE: [00:39:55]   corrected copy REFUSED C0036 from Gemini-SIM: not the owner of the falsifier under control (DeepSeek-SIM); a copy that corrects a different claim mints a mechanical fault against a sound instrument
+[cy 00:40:28] TROUBLE: [00:39:55]   corrected copy REFUSED C0036 from Fable-SIM: not the owner of the falsifier under control (DeepSeek-SIM); a copy that corrects a different claim mints a mechanical fault against a sound instrument
+[cy 00:40:28] TROUBLE: [00:39:55]   corrected copy REFUSED C0036 from Codex-SIM: not the owner of the falsifier under control (DeepSeek-SIM); a copy that corrects a different claim mints a mechanical fault against a sound instrument
+[cy 00:40:28] TROUBLE: [00:39:55]   corrected copy REFUSED C0036 from CC2-SIM: not the owner of the falsifier under control (DeepSeek-SIM); a copy that corrects a different claim mints a mechanical fault against a sound instrument
+[cy 00:40:28] TROUBLE: [00:39:55]   corrected copy REFUSED C0036 from ChatGPT-SIM: not the owner of the falsifier under control (DeepSeek-SIM); a copy that corrects a different claim mints a mechanical fault against a sound instrument
+[cy 00:40:28] HEARTBEAT: alive; 0 round(s) landed; log 66561 bytes; 3612 s elapsed
+[cy 00:44:29] TROUBLE: why: All 6 reviewers answered about the file, my re-runs match the harness (11 CONFIRMED and 1 ERROR in round 2; 3 cleared and 3 no-verdict in round 3), the target copies are byte-identical, and nothing is contested or paused. The one finding the guard-word rule misread, `C0036`, was confirmed in ro
+[cy 00:50:31] HEARTBEAT: alive; 0 round(s) landed; log 78034 bytes; 4214 s elapsed
+[cy 00:53:31] TROUBLE: [00:53:12]   corrected copy REFUSED C0043 from Fable-SIM: not the owner of the falsifier under control (DeepSeek-SIM); a copy that corrects a different claim mints a mechanical fault against a sound instrument
+[cy 00:53:31] TROUBLE: [00:53:12]   corrected copy REFUSED C0043 from Gemini-SIM: not the owner of the falsifier under control (DeepSeek-SIM); a copy that corrects a different claim mints a mechanical fault against a sound instrument
+[cy 00:53:31] TROUBLE: [00:53:12]   corrected copy REFUSED C0043 from Codex-SIM: not the owner of the falsifier under control (DeepSeek-SIM); a copy that corrects a different claim mints a mechanical fault against a sound instrument
+[cy 00:53:31] TROUBLE: [00:53:12]   corrected copy REFUSED C0043 from CC2-SIM: not the owner of the falsifier under control (DeepSeek-SIM); a copy that corrects a different claim mints a mechanical fault against a sound instrument
+[cy 00:53:31] TROUBLE: [00:53:12]   corrected copy REFUSED C0043 from ChatGPT-SIM: not the owner of the falsifier under control (DeepSeek-SIM); a copy that corrects a different claim mints a mechanical fault against a sound instrument
+[cy 01:00:33] HEARTBEAT: alive; 0 round(s) landed; log 96422 bytes; 4816 s elapsed
+[cy 01:10:34] HEARTBEAT: alive; 0 round(s) landed; log 109699 bytes; 5418 s elapsed
+[cy 01:17:35] TROUBLE: ...scan_falsifier_source -> [('a path outside the declared target', ...)] ¦ after : open('/private/var/folders/xx/overlay/../../../etc/passwd') ¦ scan_falsifier_source -> [] <- REFUSED beco...
+[cy 01:17:36] TROUBLE: ...cept Exception as e: print("Codex block, cwd without _memory.py ->", type(e).__name__) ¦ '; cd ../..; sleep 20; date -u; sed -n '697,760p' $L/console.log | cut -c1-300; ls $L | grep -c hil...
+[cy 01:17:36] TROUBLE: ...cept Exception as e: print("Codex block, cwd without _memory.py ->", type(e).__name__) ¦ '; cd ../..; sleep 20; date -u; sed -n '697,760p' $L/console.log | cut -c1-300; ls $L | grep -c hil...
+[cy 01:20:36] HEARTBEAT: alive; 0 round(s) landed; log 120893 bytes; 6020 s elapsed
+[cy 01:30:37] HEARTBEAT: alive; 0 round(s) landed; log 122286 bytes; 6621 s elapsed
+[cy 01:33:38] PROGRESS: round 6 landed (was 0)
+[cy 01:33:38] PROCESS GONE: pid 59342 is no longer running; the run has ended
+[cy 01:33:38] OUTCOME CLEAN: status='CONVERGED' reason='BOTH GATES AGREE: state gate [STATE_CONVERGED at round 5 (3 consecutive passes): All conditions met: open_ch=0 (stable), novel=1, contested=0, gamma=0.415 (telemetry)]; gamma gate [HARDENED_CONVERGED (sparse pool, gamma GATED): cum_critical=2 < 8; γ_crit=1.000 >= θ=0.410; 3 consecutive settled zero-novel-critical rounds met at R5 [γ_all diag=0.415]]'
+[cy 01:33:38] CLOSED: watchdog exiting; 6 round(s) landed; run_ended=True; outcome=CLEAN

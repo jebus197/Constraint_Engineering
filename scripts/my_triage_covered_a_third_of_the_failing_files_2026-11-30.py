@@ -22,13 +22,20 @@ from scipy.stats import beta as _beta
 #: copy belongs to. A typed literal here is entry B293's defect.
 REPO = pathlib.Path(__file__).resolve().parent.parent
 
+#: THE RECORD THIS WAS MEASURED ON: 23 November 2026, 19 failing tests in 16 files, the
+#: file as commit 40b00160 holds it. `resources/suite_record.json` is always the LATEST
+#: record. Since the suite turned green on 25 December 2026 it names no failing file, and
+#: the share below was a division by 0. The copy lies in the tree, so that a copy of the
+#: project without its history gives the same figures.
+RECORD = REPO / "experimental_notes" / "data" / "suite_record_2026-11-23.json"
+
 
 
 def main() -> int:
     """The measurement, inside a function so importing this file does
     nothing. Returns 0: it reports a state of the world, not a verdict.
     """
-    rec = json.loads((REPO / "resources" / "suite_record.json").read_text())
+    rec = json.loads(RECORD.read_text())
     old = set(rec["failed_tests"])
 
     #: the 22, lifted verbatim from the short test summary of the 2026-11-30 run

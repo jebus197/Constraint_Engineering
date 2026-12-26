@@ -1,0 +1,63 @@
+The convergence verdict holds, but the record the run wrote is wrong in two places, so I am holding this end for the HIL rather than accepting it as honest.
+
+## What works as expected
+
+- **Replies:** all 36 are present (6 reviewers × 6 rounds) and all are about `_memory.py`. No dispatch failed (57 of 57 in `_sim_dispatches`).
+- **Counts agree:** round files, reply files, `runner_state.json`, the report and `completion_signal.json` all give 18, 12, 12, 2, 3, 5 = 52. The report's registry is identical to the state file's.
+- **Target unchanged:** `bench/dm/_memory.py` is still sha256 `b468f3e0…`, the same in every round.
+- **Falsifiers ran:** I re-ran 16 of them on copies in my folder, including both criticals (C0012, C0017). Each fired on the pristine file and went quiet on its own corrected copy where one exists.
+- **Watch's TROUBLE lines are harmless:**
+  - The skin-barrier "1 failed" is C0017 citing the runner file; the finding stayed in the registry.
+  - The 10 REFUSED lines are five non-owner seats supplying corrected copies for C0036 and C0043, which the harness refuses by design.
+- **"7 changed files" in the harvest** are files the harness itself wrote (6 fingerprints, `immune_memory.json`); no reviewer changed a file.
+
+## Why the verdict stands
+
+The state gate needs at most 2 novel findings in each of rounds 3, 4 and 5 (`reference_runner_v3.py:10078`).
+
+| Round | Registrations | Novel at most | Basis |
+|---|---|---|---|
+| 3 | 2 | 2 | count alone |
+| 4 | 3 | 0 | all 3 go quiet on the corrected copy of the entry they were folded onto |
+| 5 | 5 | 1 | 2 are not findings (below), 2 are re-sightings by execution, C0051 is undecided |
+
+The gamma gate reads critical novelty only, and no entry after round 0 has a severity of 0.7 or more. Severity is asserted by the reviewers and unchecked, as the harness itself says.
+
+## Defect 1: two convergence declarations were recorded as confirmed defects
+
+- **What:** C0048 (Codex-SIM) and C0049 (CC2-SIM) are statements that nothing material remains. Both were registered as findings at a defaulted severity of 0.5, and C0048 is the "novel=1" of round 5.
+- **Cause:** the guard at `bench/runner_core.py:2045` reads only the first word `CONVERGED`. Both seats wrote `CONVERGENCE`.
+- **What followed:** the post-convergence sweep (`reference_runner_v3.py:9893-9906`) accepted from CC2-SIM a falsifier for a different defect (`load` on non-dict JSON). It fired, and both entries were closed as CONFIRMED and verified.
+- **Effect on the record:** the report's "52 findings", "52 CONFIRMED" claims and "52 confirmed" in immune memory each count 2 entries that are not findings. The true count is 50.
+- **Repair, tried on a copy:** add one arm after line 2049 that also reads `CONVERGENCE`, but only when the envelope carries no severity, no falsification and no fix. The existing arm is untouched.
+- **Result:** replaying the 36 replies, the original parser gives the harness's own 18, 12, 12, 2, 3, 5; the patched copy gives 50 and removes exactly the two declarations.
+- **Trying to break it:**
+  - Three real findings about convergence that carry a severity, a falsification or a fix are still registered.
+  - The wider alternative (`CONVERG(?:ED|ENCE)` with no condition) dropped all three, so I rejected it.
+  - It gives up one case: a real finding in bare prose that begins with the word CONVERGENCE is dropped, with a log line.
+  - A declaration in lower case, or not at the start, is still registered, as it is now.
+- **Not run:** the test suite, as instructed.
+
+## Defect 2: reviewers' withdrawals were never seen
+
+- **What:** `round_withdrawals` reads seen 0, recorded 0 in every round. By a strict text count of mine, at least 28 of the 52 entries were withdrawn by the seat that filed them. All 28 are CLOSED and verified, and no entry carries a `reasoned_withdrawal` row.
+- **Cause:** the listener at `reference_runner_v3.py:17947` reads only `WITHDRAW C####: reason`. The request (`bench/dm/_feedback.py:407-409`, `:459-460`) names the finding by the seat's own id and gives no form.
+- **Effect:** none on the verdict, because a withdrawal is a metric by ruling and moves no status. The loss is the human-facing record. One case is substantive: DeepSeek-SIM withdrew C0037 because z3 rejected its inequality, and apply-back later refused its fix for breaking a pinned test.
+- **Candidate repair, not yet tried on a copy:** print the registry id and the form beside each flagged finding in the feedback. Seats do follow a stated form: all 6 used `FALSIFIER: C####` in rounds 3 and 4.
+
+## For the HIL to know, no repair proposed
+
+- **Duplicate folds:** I tested all 42 by execution. 14 are the same defect, 20 are not cured by the fix of the entry they were folded onto, and 8 are undecided. "Not cured" shows that pairing is wrong; it does not show the entry is new.
+- **Reported novelty:** the series 8, 1, 0, 0, 0, 1 therefore understates rounds 1 and 2, which sit before the earliest stop round.
+- **Known weakness:** the duplicate cut is 0.50 (`bench/immune_agents.py:4714`), and the file's own note puts unrelated findings at 0.418 or more. The run's own STARVATION alarm fired in round 2 (12 of 12 removed) and changed nothing, because all 12 were locked.
+- **Re-registration chain:** C0036, C0043 and C0045 are one defect. DeepSeek-SIM's answers to the harness's falsifier requests were registered as new entries in rounds 3 and 4.
+- **Seat name:** Codex-SIM signed its round 5 reply as CC2-SIM. I did not trace why.
+- **Controls flagged "for a human" with no pause:** C0004, C0005, C0007, C0008, C0027 (control errored) and C0012, C0025 (non-deterministic output). The non-cure ledger lists C0008, C0029 and C0051. The report's `hil_flags` is empty.
+- **Not read:** re-ask, routing and sweep replies are saved nowhere.
+
+Scripts, the diff and the outputs are in `keep/`; start with `turn_001_findings.md`.
+
+DECISION: HOLD
+WHY: The verdict is sound: rounds 3 to 5 pass the novelty limit on executed evidence and no critical appeared after round 0. The record is not: 2 convergence declarations are stored as confirmed defects because `runner_core.py:2045` reads only CONVERGED, and at least 28 author withdrawals were recorded as 0 because `reference_runner_v3.py:17947` reads a form no seat was given.
+NOTE TO SELF: Read `keep/turn_001_findings.md` first and do not redo the census. Next, try the withdrawal-form repair on a copy of `bench/dm/_feedback.py` and check whether the HIL agreed to the `runner_core.py` arm.
+FOR THE HIL: Repair proposed for Defect 1: apply `keep/proposed_repair_runner_core_2045.diff`, which adds one arm after `bench/runner_core.py:2049` and removes nothing. Please also say whether this run's closing record should state 50 findings plus 2 declarations (C0048, C0049) rather than 52.

@@ -21,6 +21,7 @@ from __future__ import annotations
 import importlib.util
 import json
 import pathlib
+import re
 import subprocess
 import sys
 
@@ -86,6 +87,7 @@ class TestTheUnevaluableCounterActuallyCounts:
         assert r["cfg_true"] == 1, (
             "a well-formed file recording hil_review TRUE was not detected, so "
             "the P1 predicate is dead and its 0 means nothing")
+        assert r["cfg_true_in"] == ["run_true"], r["cfg_true_in"]
 
     def test_a_false_file_is_neither_true_nor_unevaluable(self, mod, tmp_path, capsys):
         _plant(tmp_path, "run_false", json.dumps({"config": {"hil_review": False}}))
@@ -109,11 +111,24 @@ class TestTheRealArchive:
 
     def test_the_deciding_predicate_is_still_zero(self, real):
         """B20 rests on this. If it ever becomes nonzero that is a FINDING --
-        the loop became reachable -- and this test should be read, not relaxed."""
-        assert real["cfg_true"] == 0, (
-            f"{real['cfg_true']} archived run(s) now record hil_review TRUE. "
-            f"The unattended loop became reachable at some point; B20 and "
-            f"decision 27 both rest on this having been 0.")
+        the loop became reachable -- and this test should be read, not relaxed.
+
+        READ ON 2026-12-26. The count left 0 when the orchestrator run B20 itself
+        came into the archive. The founder ordered that run on 2026-12-25, with its
+        pauses switched on and the loop beside it, which is what the loop was built
+        for. B20 and decision 27 rest on the time before it, and that stays at 0:
+        no run of an earlier day, and none whose name tells no day. A run is left
+        out only when every calendar day in its name is that late: a label with
+        another number, or an earlier day, keeps it in the count."""
+        def earlier(name):
+            days = re.findall(r"20\d\d-?(?:0[1-9]|1[0-2])-?(?:0[1-9]|[12]\d|3[01])", name)
+            return not days or min(d.replace("-", "") for d in days) < "20261225"
+
+        before = [name for name in real["cfg_true_in"] if earlier(name)]
+        assert before == [], (
+            f"{len(before)} archived run(s) from before B20 now record hil_review "
+            f"TRUE: {before}. The unattended loop was reachable earlier than "
+            f"known; B20 and decision 27 both rest on this having been 0.")
 
     def test_the_zero_states_its_own_completeness(self, real):
         assert "unreadable" in real, (

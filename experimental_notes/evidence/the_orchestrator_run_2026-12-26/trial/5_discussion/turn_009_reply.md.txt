@@ -1,0 +1,77 @@
+Eight points hold as stated, most of them against me; the ninth is half shown by a trial and half not checkable from here. I did not find the one that failed your check. Line numbers are in `bench/reference_runner_v3.py` unless another file is named.
+
+## The 9 points
+
+**1. RIGHT.**
+- The block is built at `:20893-20951` from `rho_history`, which the state holds as `[0.444, 0.083, 0, 0, 0, 0.2]`.
+- `keep/turn_009_told_vs_tools.py` reproduces what was sent: 0.176, 0.028 and 0.000 in rounds 3 to 5, each with the "HIGH REDUNDANCY" warning (`:20940`).
+- My matrix gives 0.389, 0.389 and 0.250 with no warning in any round; round 4 would have read "High semantic novelty … Continue this trajectory" (`:20929`).
+- The run keeps no prompts, so this is rebuilt from the code. It is confirmed by 10 of 18 replies in rounds 3 to 5 quoting the figures, for example CC2-SIM in round 3: "per the … ρ̄₃=0.176 redundancy warning I EXTEND rather than duplicate".
+- None of the round-3 or round-4 quotations ever stood on my screen.
+- This weakens my closing claim. "The passes hold on either count" is arithmetic on what was filed, and filing fell from 12 to 2 in the first round that carried the warning. This run cannot separate that from a well running dry, since the tools' count was already falling (9, 5, 3).
+
+**2. RIGHT, and worse than stated.**
+- 21 of 45 closes are logged "verified fix" with no repair trial before them: C0012–18, C0023–30, C0036–40 and C0042.
+- The limit is `FIX_EFFICACY_PER_ROUND_LIMIT = 5` (`:848`, read at `:681`).
+- The close (`:6400-6402`) never asks about the trial at all: C0008 closed in the same second its trial said it does not cure.
+- New this turn: the fix-scoring step skipped its test-suite check on 44 of 44 scored fixes, with the detail "source not under REPO_ROOT" (`:16235`), because the staged copy lies outside the repository.
+- So a fix score of 1.0 meant parse, compile and two linters. C0037 scored 1.0, and the closing fold then refused it for breaking a test.
+- Later outcome of the 21: 16 cure, 1 does not (C0029), 2 probe broken, 1 no applicable fix, 1 never tried.
+
+**3. RIGHT.**
+- `hil_escalated` is true at the end on C0004, C0005, C0007, C0008, C0012, C0025 and C0027, all CLOSED.
+- The report's `hil_flags` is `[]` because `:23472` copies only `_itc_hil_flags`, which is filled only at `:12937` for a reviewer that keeps failing. No report key gathers the 7.
+- Five of the 7 are among the entries my end audit could not clear on the folded copy. I never checked that list.
+
+**4. RIGHT on the count, PARTLY on "did not tell".**
+- Reading all 30 replies of rounds 1 to 5: authors took back 10 of 18, 11 of 12, 12 of 12, 2 of 2 and 3 of 3 of the previous round's findings, which is 38 of 47.
+- The instruction comes from `bench/dm/_feedback.py:305` and `:150` ("DIFFERENTIATE_OR_WITHDRAW"), fed by the same similarity links as point 1.
+- Several reviewers wrote that they no longer had their earlier text and so could not show a difference.
+- The harness recorded 0 withdrawals (`round_withdrawals`), so the registry lost nothing.
+- I told you of 4 of them in turn 4. I never gave you the total or said it was the rule rather than the exception.
+
+**5. RIGHT.**
+- The report's `_sim_dispatches` shows `budget_s` of 10800 on 33 dispatches, 3600 on 18 and 18000 on 6; none is 900.
+- `bench/tools/sim_dispatch_shim.py:358` takes the runner's limit (`:14459`, `:14479`) over the 900 default at `:292`, which is the only line I read.
+- I said it in turns 1 and 2.
+
+**6. RIGHT.**
+- `keep/turn_009_screen_coverage.py`: 3,429 of 11,429 forty-character pieces of the replies ever appeared in my tool output, which is 30.0%. Rounds 2 and 3 are at 14%.
+- The round files cut each reply at 10,000 characters and hold 318,720 of 476,937.
+
+**7. RIGHT.**
+- Turn 6, in the body: "say so if you read the agreed rule differently".
+- `hil.jsonl` has nothing between 01:07:53 and 03:17:14.
+- The fault is partly mine: I put a repair under FOR THE HIL and left the question in the body, then acted on my own reading.
+
+**8. RIGHT.**
+- 01:10:03 minus 01:04:24 is 5 min 39 s.
+- I had judged round 4 early, on its raw replies, at 00:55:00.
+- No word on round 5 can ever be in time, because the gate fires the moment round 5 is judged.
+
+**9. Second half RIGHT; first half not checkable from here.**
+- `keep/turn_009_guard_A_vs_D_trial.py` ran 11 broken falsifiers I wrote this turn through the real verdict reader.
+- My turn-4 second look wrongly confirms 4 of 4 whose guard depends on the fix: patch text, a new parameter, a new keyword, file length.
+- The recorded candidate wrongly confirms 1 of 7 fixed-environment guards and none of those 4.
+- These are constructed cases, so they show which class each lets through, not a rate; on this run's 53 falsifiers both confirm 0 wrongly.
+- My turn-4 trial held only one fix-dependent case, which hid the class.
+- I cannot test the 2-against-7 split without the readers' cases. By my own record three need a change: the log line, the second look, and the novelty repair, which does not reach the withdraw instruction.
+
+## The 3 questions
+
+**A. Three repairs first.**
+1. **The similarity link, which feeds the gate, the metrics block and the withdraw instruction.** Smallest: the repair on record as pf:cc082a478547 at `:11658`, since the gate and the metrics block both read that count. It does not reach `_feedback.py:305`; that needs the same tool test and is untried.
+2. **Lost fix blocks (`bench/runner_core.py:1092`).** Smallest: keep the stored fix, flag the entry "N written, 1 kept", and have the closing fold (`:14105`) skip and name a flagged entry. Untried.
+3. **Declarations registered as findings (`bench/runner_core.py:2045`).** Smallest: the turn-6 pattern, with its two known breaks.
+
+**B. Two sentences for the brief.**
+- "Each round, compare what the harness sends the reviewers (the metrics block, the feedback, what it asks them to take back) with what the tools show, and when a number is wrong, name everyone who reads it."
+- "A status is a claim: for each CLOSED, 'verified' or 'for a human', check what had actually been run when it was written and that it reaches the report."
+
+**C. Distance from a HOLD.**
+One step. In round 5 the single-model vote confirmed the declaration C0048 at confidence 0.6 against a threshold of 0.7 (`:2002`, `:15450`). At 0.7 a non-finding would have stood as confirmed by a tool inside the counting rounds, which my turn-5 rule made a HOLD. It would have come after the run had ended. Had I read the round-3 replies whole, point 1 would have made me ask for a HOLD at 00:55:00, which was in time.
+
+DECISION: GO ON
+WHY: No run is on. Eight of the 9 points hold in the files, and the half of point 9 I could test holds by trial. The gate arithmetic stands, but I can no longer call the three passes sound, because the reviewers were told a wrong redundancy figure in exactly those rounds.
+NOTE TO SELF: Read `keep/turn_009_notes.md` first. Read every reply whole from the `r<round>_<seat>.json` files, never from the round files; rebuild what the harness sent the reviewers and compare it with the tools; take time limits from `_sim_dispatches[*].budget_s`; put a question only under FOR THE HIL.
+FOR THE HIL: Repair proposed, as a correction to the record: put the turn-2 candidate (pf:93ec621daba0) back in place of my turn-4 second look, which you accepted on my word at 00:45. On the 11 broken falsifiers above, the second look wrongly confirms 4 of 4 fix-dependent guards and the candidate 1 of 7 fixed-environment ones. The candidate's one miss on this run (a guard-word message with no FALSIFIED token) stays a reported ERROR and costs a re-ask. It breaks on a guard that is not an existence test and carries the token before the guard word. It still needs the archive before it is trusted.

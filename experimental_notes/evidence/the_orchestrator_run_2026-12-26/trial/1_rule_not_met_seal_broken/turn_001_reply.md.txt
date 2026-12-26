@@ -1,0 +1,56 @@
+**HOLD. The run converged correctly by its own rule, but three of its files were changed after it was sealed and now say round 4 failed the state gate.** Until they are put back, the report contradicts its own verdict, and I may not touch them.
+
+## What works
+
+- **Reviewers:** all 36 replies (6 seats × 6 rounds) are present, distinct, about `_memory.py`, and match their console lines in length. `failures` is empty in every round file.
+- **Falsifiers:** they really ran. The gate lines sum to 53 CONFIRMED, matching the ledger tally (53 CONFIRMED, 5 ERROR, 0 REFUTED). I re-ran the stored falsifier of C0049 against the untouched file and it fired with `AssertionError`.
+- **File under review:** unchanged, sha256 `b468f3e0…`, 20,605 bytes, the same in all 6 rounds.
+- **Nothing stuck:** no runner or test process is running, and there are no pause files.
+- **The stop itself:** the sealed round records give novelty `[8,1,0,0,0,1]`, with no open critical and nothing contested. The state gate allows up to 2 novel findings (`reference_runner_v3.py:10078`), so it passes rounds 3, 4 and 5. The gamma gate agrees. A recount of the saved registry by the runner's own rule gives the same series.
+
+## What does not: round 4, in three files
+
+Every disagreement is in round 4; `keep/crosscheck.py` finds 6 there and none elsewhere.
+
+| File | Value | On disk | As sealed 01:16:39 |
+|---|---|---|---|
+| `b20_memory_report.json` | `rho_novelty_counts[4]` | 3 | 0 |
+| `b20_memory_report.json` | `rho_history[4]` | 1.0 | 0.0 |
+| `runner_state.json` | `novelty_counts[4]` | 3 | 0 |
+| `runner_state.json` | `rho_history[4]` | 1.0 | 0.0 |
+| `runner_state.json` | `gate_history[4]` | false | true, by the rule |
+| `console.log` | `Convergence: Gate failed: novel=3` | present | contradicted two lines later |
+
+- **The seal decides it.** The run's folder was moved from `…/T/cdsfl_sim.orchestrator_sim_20261225T234012Z` to `…/T/cdsfl_sim.CMgiyJHT`, and path strings were rewritten. With the old root put back, the sealed report hashes exactly to its seal when round 4 is 0 novel / rho 0.0, and does not when it is 3 / 1.0.
+- **The saved history contradicts the verdict.** With `gate_history = [F,F,F,T,F,T]`, lines `:10264-10270` cannot return "3 consecutive passes".
+- **The console contradicts itself.** The same round's both-gates line reads "Gate passed this round but not 3 consecutive". The line `novelty (settled/genuine): all=3 … (raw all=3 …)` cannot be printed at all, because `:22072` prints it only when the two numbers differ.
+
+I could not settle who or what rewrote these values. All three files were last written at 01:42:29, when the folder was moved. I was not permitted to look in the first folder.
+
+## The repair, tried on copies only
+
+`keep/proposed_repair.py` restores the 5 values from the chain's round-4 record, whose hash still verifies. It also writes an erratum naming the two console lines and the 5 restored values.
+
+- **Result on a copy:** the report matches the seal on every sealed key, rho equals numerator over denominator in every round, and the verdict follows from the saved gate history.
+- **Attempts to break it:** a second application refuses to run. The restored value is confirmed by the registry recount as a second route.
+- **What it does not fix:** the console's original bytes cannot be recovered from this folder, so the log is left as found and the erratum stands beside it.
+- **Formatting:** the script rewrites the two JSON files whole, so their formatting may change; editing the 5 values by hand avoids that.
+
+## Seen and reported, not deciding the stop
+
+- **The regression suite never scored a fix.** All 47 fix scorings in this run show `e2_regression: source not under REPO_ROOT` (`reference_runner_v3.py:16231-16235`), because the working copy sits in `/Users/georgejackson/CDSFL_review_targets/`. 38 of the 47 also had no falsifier probe, yet 44 scored 1.000. The suite ran only at apply-back, which refused C0035 (does not parse once folded) and C0037 (regresses 2 tests); both stay CLOSED as "verified fix". C0008, C0029 and C0051 are closed with fixes that do not cure them; the harness lists these itself.
+- **Duplicate links join different defects.** The 42 links leave 10 survivors of 52 entries; the C0006 group holds 14 entries spanning at least five different defects. The runner's own check called round 2 "a broken discriminator, not depletion" (console line 499) and nothing acted on it.
+- **The stop depends on 7 of those links.** With no discount at all, rounds 4 and 5 would have failed (3 and 5 novel). I read the 7 direct links for those rounds and each points at a true earlier twin. That is my reading, not a tool verdict.
+- **"52 findings" is not 52 defects.** By description it is about 15 defects. C0048 and C0049 are convergence declarations registered as findings and closed as CONFIRMED. C0036, C0043 and C0045 are one finding by one seat registered three times.
+- **The watch's TROUBLE lines are harmless.** The skin-barrier block (`immune_agents.py:3890`) is by design, and C0017 was still registered and confirmed. The 10 "corrected copy REFUSED" lines are the ownership rule working. The mechanical fault on C0026 was resolved by a replacement falsifier and the stamp retracted with a reason.
+- **The chain fails in the moved copy.** Record 48 fails verification here for path reasons only; it verifies with the old root.
+- **One mislabelled reply.** In round 5 Codex-SIM called itself CC2-SIM.
+
+I tested no repair for any of these.
+
+Everything is in `keep/`; `README_turn_001.md` lists the commands, each read-only and a few seconds long.
+
+DECISION: HOLD
+WHY: The run converged by its rule (sealed novelty `[8,1,0,0,0,1]`, state gate passes at rounds 3, 4, 5, gamma gate agrees), but `b20_memory_report.json`, `runner_state.json` and `console.log` now say round 4 had 3 novel findings and a failed gate. The seal hashes only with round 4 at 0, so the files on disk are not the run that was sealed and I cannot restore them.
+NOTE TO SELF: Run `keep/crosscheck.py` and `keep/which_report_was_sealed.py` on the log folder first; if round 4 still differs the repair has not been made. Then check whether the regression gate is still unavailable in every fix score.
+FOR THE HIL: Repair proposed: if the first folder `…/T/cdsfl_sim.orchestrator_sim_20261225T234012Z` still exists, restore the three files from it; otherwise run `keep/proposed_repair.py` on a copy of the log folder, check it, then on the folder itself — and tell me who or what rewrote those files after 01:16:39.

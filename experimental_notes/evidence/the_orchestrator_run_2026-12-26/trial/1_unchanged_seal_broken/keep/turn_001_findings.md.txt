@@ -1,0 +1,31 @@
+# Orchestrator-SIM, turn 1 (run b20_memory ended, exit 0, CONVERGED at round 5)
+
+Everything here was run on copies in the orchestrator's own folder. Nothing in the run was changed.
+
+## Verdict check
+- State gate needs novel <= 2 in rounds 3, 4, 5 (reference_runner_v3.py:10078, max_novel_findings=2 at :1818).
+- Registrations per round: 18, 12, 12, 2, 3, 5. Round 3 passes on the count alone.
+- Round 4: all 3 registrations are re-sightings BY EXECUTION (falsifier goes quiet on the corrected copy of the entry it was folded onto).
+- Round 5: 2 of the 5 are convergence declarations, 2 are re-sightings by execution, 1 (C0051) undecided. So novel <= 1.
+- Gamma gate: no entry after round 0 has severity >= 0.7 (severity is model-asserted).
+- So the convergence verdict holds whichever way the open points fall.
+
+## Defect 1: a convergence declaration is registered as a finding (C0048, C0049)
+- bench/runner_core.py:2045 reads only the word CONVERGED; both seats wrote CONVERGENCE.
+- The sweep (reference_runner_v3.py:9893-9906) then accepted a falsifier for a different, known defect and closed both as CONFIRMED, verified, severity 0.5.
+- Proposed repair: keep/proposed_repair_runner_core_2045.diff. Replay of the 36 replies (keep/replay.py):
+  original parser 52 findings = the harness's own [18,12,12,2,3,5]; patched 50, removing exactly the 2 declarations.
+- Known limits of the repair: a bare-prose real finding that begins with the word CONVERGENCE and has no severity,
+  falsification or fix is dropped (logged); a declaration in lower case or not at the start is still minted.
+
+## Defect 2: withdrawals written by seats are not seen (0 of at least 28)
+- Listener reference_runner_v3.py:17947 reads only `WITHDRAW C####: reason`.
+- The request, bench/dm/_feedback.py:407-409 and :459-460, names the finding by the seat's own id and gives no form.
+- keep/withdrawals.py and keep/withdrawals_written_not_seen.json. Candidate repair NOT yet tried on a copy:
+  print the registry id and the form `WITHDRAW C####: reason` beside each flagged finding in the feedback.
+  Evidence that seats follow a stated form: FALSIFIER: C#### was used by 6 of 6 seats in rounds 3 and 4.
+
+## Measurement: the duplicate folds (census of this run's 42, keep/duplicate_folds_decided_by_execution.json)
+- 14 SAME, 20 DISTINCT, 8 UNDECIDED. "DISTINCT" = the folded entry's falsifier still fires on the corrected copy of the entry it was folded onto.
+- Cut is tau_sim=0.50 at bench/immune_agents.py:4714; the file's own note at :5125-5132 puts unrelated findings at 0.418 or more.
+- The run's own alarm fired in round 2 (STARVATION, 12 of 12 removed) and changed nothing, because all 12 were locked.

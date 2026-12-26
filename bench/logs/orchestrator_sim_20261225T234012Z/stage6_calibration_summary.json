@@ -1,0 +1,100 @@
+{
+  "rounds_observed": 6,
+  "findings_assessed": 52,
+  "mean_nu_k_proxy": 0.5,
+  "mean_c_ext": 0.0,
+  "mean_h_ratio": 0.6577,
+  "mean_delta": 0.0,
+  "mean_c_base": 0.5,
+  "mean_c_freq": 0.6035,
+  "flaw_class_encounter_counts": {
+    "5": 29,
+    "6": 8,
+    "2": 4,
+    "4": 4,
+    "1": 7
+  },
+  "speculative_count": 0,
+  "speculative_fraction": 0.0,
+  "latest_shadow_e_combined": null,
+  "latest_shadow_d_eff": null,
+  "e_value_alpha": 0.05,
+  "e_value_threshold": 20.0,
+  "tool_fpr": {
+    "ct_mechanical": {
+      "tool_name": "ct_mechanical",
+      "passes": 0,
+      "fails": 0,
+      "inconclusive": 30,
+      "total": 30,
+      "fail_fraction": null,
+      "shadow_e_pass": null
+    },
+    "v2_intra_round_dedup": {
+      "tool_name": "v2_intra_round_dedup",
+      "passes": 0,
+      "fails": 0,
+      "inconclusive": 11,
+      "total": 11,
+      "fail_fraction": null,
+      "shadow_e_pass": null
+    },
+    "sympy": {
+      "tool_name": "sympy",
+      "passes": 0,
+      "fails": 0,
+      "inconclusive": 17,
+      "total": 17,
+      "fail_fraction": null,
+      "shadow_e_pass": null
+    },
+    "z3_v2_smt2": {
+      "tool_name": "z3_v2_smt2",
+      "passes": 0,
+      "fails": 0,
+      "inconclusive": 18,
+      "total": 18,
+      "fail_fraction": null,
+      "shadow_e_pass": null
+    },
+    "statsmodels": {
+      "tool_name": "statsmodels",
+      "passes": 1,
+      "fails": 0,
+      "inconclusive": 21,
+      "total": 22,
+      "fail_fraction": null,
+      "shadow_e_pass": null
+    },
+    "v2_bug_closed": {
+      "tool_name": "v2_bug_closed",
+      "passes": 0,
+      "fails": 0,
+      "inconclusive": 14,
+      "total": 14,
+      "fail_fraction": null,
+      "shadow_e_pass": null
+    },
+    "v2_similarity_dedup": {
+      "tool_name": "v2_similarity_dedup",
+      "passes": 0,
+      "fails": 0,
+      "inconclusive": 17,
+      "total": 17,
+      "fail_fraction": null,
+      "shadow_e_pass": null
+    },
+    "z3": {
+      "tool_name": "z3",
+      "passes": 0,
+      "fails": 1,
+      "inconclusive": 0,
+      "total": 1,
+      "fail_fraction": null,
+      "shadow_e_pass": null
+    }
+  },
+  "source_cooccurrence": {},
+  "gamma_src_used": 0.7,
+  "alpha_freq_used": 0.1
+}

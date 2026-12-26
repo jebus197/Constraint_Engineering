@@ -1,0 +1,323 @@
+# PANEL BRIEF — WHAT WAS ADDED TO THE ANALYSIS AFTER YOUR CHECK, AND 3 TEST REPAIRS
+
+Round: `blind_the_gate_on_repairs_2026-12-26`. Free seats only (`cc2`, `fable`),
+**MAX reasoning effort**. **BLIND**: neither of you sees the other. No agreement is required.
+A short round: the merge of this branch to `main` waits for it and for nothing else.
+
+**HIS INSTRUCTIONS, verbatim.** 2026-12-25, 22:21: *"The goal post B20 is for a detailed analysis of
+this experiment and the orchestrator's performance, followed by a full merge of the simulated branch
+to main, upon successful completion of B20. (But not before a full analysis has been carried out.)"*
+2026-12-23: *"Finally make sure any fixes you produce on your own are also checked with the panel."*
+
+**TRY TO REFUTE IT.** The session that wrote this prepared the run, played the person in it, called the
+gate's refusal right at first and had to take that back. A statement that is only plausible is not a check.
+
+
+## ARTEFACT STAMPS AT DISPATCH
+
+Each seat's copy is a photograph taken when its sandbox was staged. These
+are the sha256 digests and modification times of every artefact this brief
+names, AS DISPATCHED. If an artefact has changed since, a seat's reading of
+it was correct against the state below and must not be read as an error
+against a later state. Recompute with `sha256sum <path>` to compare.
+
+FROZEN AT 2026-12-26T06:38:40+00:00
+TICKET ROWS AT FREEZE 10508
+
+| artefact | sha256 (first 16) | bytes | modified (UTC) |
+|---|---|---|---|
+| `experimental_notes/The_Orchestrator_Run_Analysis_2026-12-26.md` | `2a75a9de0cbab5f0` | 24175 | 2026-12-26T06:36:32+00:00 |
+| `experimental_notes/evidence/the_orchestrator_run_2026-12-26/gate_on_repairs.py` | `e5ef2014ed1cfd7c` | 8470 | 2026-12-26T06:19:41+00:00 |
+| `bench/dm/_memory.py` | `b468f3e0dd5754ef` | 20605 | 2026-09-17T16:27:57+00:00 |
+| `experimental_notes/evidence/the_orchestrator_run_2026-12-26/recheck_findings.py` | `04b41e16319d5869` | 4757 | 2026-12-26T03:34:57+00:00 |
+| `scripts/register.py` | `11323e2a58405b59` | 11878 | 2026-10-31T01:52:08+00:00 |
+| `bench/tests/test_a_declared_mode_is_reconciled_2026-10-18.py` | `c66ca038e289c530` | 37430 | 2026-12-26T06:16:23+00:00 |
+| `bench/tests/test_a_models_word_does_not_close_a_finding_2026-11-03.py` | `583a7f7d90cdcb50` | 10856 | 2026-12-26T06:16:23+00:00 |
+| `bench/tests/test_the_on_path_partition_binds_2026-11-29.py` | `4c379f646c81d696` | 23236 | 2026-12-26T06:16:23+00:00 |
+| `<batch source set>` | `7b7c13c8155b9260` | 152 changed source path(s) | 2026-12-26T06:38:41+00:00 |
+
+## ★★★ YOUR TIME, READ THIS FIRST
+
+An attempt is cut off after 5,400 s, and an answer that is not finished by then is lost. **Begin to
+write your answer after 30 minutes at the latest.** Work in the order 1 to 4 and say what you did not
+reach.
+
+## ★★★ THE MATERIAL-IMPACT REGIME IS IN FORCE
+
+What counts is that the analysis tells him the truth, that the 3 tests still catch the fault they were
+written for, and that the merge does no harm. Everything else is RECORDED and LEFT. **Tag EVERY finding
+`FALSE-IN-THE-ANALYSIS`, `TEST-MADE-WEAKER`, `AGAINST-THE-MERGE`, `FOR-THE-NEXT-RUN` or
+`NEITHER-PARK-IT`.**
+
+## REQUIRED SECTION 1 — WHAT YOUR LAST ROUND ACHIEVED
+
+From `blind_the_orchestrator_run_analysis_2026-12-26`: 8 statements were put right by your findings, the
+order of the repairs was changed as you asked (the 5th and the 6th moved up), and your repairs of the
+declarations and of the scorer wait as tickets. Nothing has been committed since, so this text is new to
+the project and to you.
+
+## WHAT IS NEW, AND WHERE IT STANDS
+
+1. `experimental_notes/The_Orchestrator_Run_Analysis_2026-12-26.md`, section "What the review found": the
+   3 points that begin "52 of 52 tests fire again", "The gate on repairs refused a repair for the first
+   time" and "An untried repair has full marks at that gate"; section "The 3 predictions": "47 of them by a
+   test that could have said no"; section "What should be repaired": the 7th and the 8th; and point 6 of
+   the short answer: 8 repairs instead of 6 before the next experiment whose result counts. To make room,
+   other sentences were shortened: appendix A holds every word that changed since you read it.
+2. The scripts behind it, in `experimental_notes/evidence/the_orchestrator_run_2026-12-26/`, each with its
+   stored output beside it (`.txt`):
+   - `gate_on_repairs.py` (no argument): every decision of the gate in the run and in 34 earlier runs.
+   - `whole_repairs.py RUN_FOLDER COPY`: the 3 repairs found not to cure, as stored and as written.
+   - `tests_that_can_only_confirm.py [COPY]`: tests that say yes with the fault and without it.
+   COPY is a copy of the project OUTSIDE your repository tree; the scripts write `bench/dm/_memory.py`
+   there and put it back. `recheck_findings.py` beside them names 2 folders of the session's own: change
+   them in your copy.
+3. The tickets: `python3 scripts/register.py --id 97547ecf3edd` (a test that can only say yes),
+   `7eea9948805b` (full marks for an untried repair), `65bbdf3f83c2` (a repair of several parts judged by its
+   first), `5f31a349111a` (the text in the run program that is no longer true).
+4. 3 test files that this run turned red because it now stands in the archive; appendix B holds the whole change.
+   - `test_a_declared_mode_is_reconciled_2026-10-18.py`: 1 row added to its register of known runs.
+   - `test_a_models_word_does_not_close_a_finding_2026-11-03.py`: closures split by the day a run began;
+     before the repair of 3 November 34 of 412 without proof, since then 0 are allowed.
+   - `test_the_on_path_partition_binds_2026-11-29.py`: 1 test now uses a made-up store.
+   The instruction behind them, his, 2026-12-25: failing tests are to be repaired "in such a way that they
+   will remain valid/useful, but would be unlikely to happen again".
+
+## WHAT TO ANSWER
+
+1. **What in the new or the shortened sentences is false, overstated or missing?** Give the sentence, what
+   is true instead, and the file, line or command that shows it. Look hardest at: "3 of them could not have
+   done otherwise"; "102 of 1,138 tests are built so" (the form is judged without running the test: find 1
+   that is counted and can say no, or 1 that is not counted and cannot); "0 of 1,989 in 34 earlier runs";
+   "together they cure"; "18 of 18 repairs known not to cure had passed". The note holds exactly the 300
+   lines it may have: where you want something added, name what may go.
+2. **Do the 3 repaired tests still catch what they were written for?** Put each fault back in your copy and
+   call the test function yourself. Name an input that the old form caught and the new form lets through.
+3. **Where do the 2 new repairs belong** in the order of 10, and is each really needed before the next
+   experiment whose result counts? For the test that can only say yes: what exact rule would you build, and
+   what does it do to the 1,138 archived tests? For the untried repair: hold the risk, as is done for text
+   files, or try every repair before it is judged? They are built after the merge, not now. A line of code
+   that you have tried is worth more than a view.
+4. **Is there a reason against the merge to `main`** in anything you saw?
+
+## THE STANDARDS A REPAIR IS JUDGED BY
+
+1. **Additive:** nothing removed unless a committed measurement shows the replacement is better; nothing
+   added that no caller reaches and no test executes.
+2. **Simplest sufficient:** *sufficient* means it reaches the consequence the fault has for the person
+   using it, ordered: something he is never shown, then a visible over-report, then cosmetics.
+3. **Composability is a claim that needs a measurement.** Otherwise prefer the single repair.
+
+## RULES FOR YOUR COPY
+
+- **Run things.** A claim you did not execute is labelled UNTESTED.
+- **DO NOT RUN THE TEST SUITE, A BOARD, OR ANY pytest.** His machine has 8 GiB and 2 of you. Import a
+  test module and call its functions yourself where a question needs it.
+- **Do not start a run, the wrapper, the start script or the supervisor on this project**, here or in
+  your copy, and start no Claude program that would use his allowance.
+- Do not change the run's folder. Never open, print or copy `.env` or any key. Work step by step, 1
+  command at a time.
+- **DELIVER EACH FIX AS A FILE** at its real path in your sandbox repository tree: a corrected sentence
+  into the analysis itself, a corrected test into the test file. Every fix is TESTED by a runnable
+  falsifier that you have EXECUTED; give its output. Put your scripts under
+  `experimental_notes/seat_evidence/blind_the_gate_on_repairs_2026-12-26/`.
+- **Add no new test file**: put a test into the file that already covers the subject.
+- **The instruments for this round are Wilson and S_k:** any proportion you report carries its Wilson
+  interval, unless it was counted over a complete list; the score S_k and its threshold are what the gate
+  decides by.
+- Digits only, never spelled numbers. Refer to models as "it".
+
+## TERMINATION
+
+Stop a question after 2 attacks in a row that find nothing new (diminishing returns). Do not report style.
+After this round comes the merge: then only a finding that makes the analysis untrue for him, a test
+weaker, or the merge harmful, is worked before it.
+
+## OUTPUT SHAPE — return these fields, in this order
+
+- `## Verdict` — for each question 1 to 4, 1 line: SOUND, REPAIRED BY ME, or BROKEN, and the 1 command
+  that shows it.
+- `## Findings` — each with: title; tag; the sentence or line it is about; what is true instead; the
+  falsifier you ran and its output; the path of the corrected file in your copy.
+- `## Statements I could not break` — what you attacked and with what, at most 10.
+- `## The 2 new repairs` — for each: its place in the order, the exact rule, what you ran.
+- `## Disagreement` — your strongest disagreement with this brief or the analysis.
+- `## What would refute me` — for your 3 most consequential claims, the observation that would overturn
+  each.
+- `## Not reached` — every question or part you did not finish.
+
+## APPENDIX A — every word of the analysis that changed since you read it: [-taken out-] {+put in+}
+
+```
+26 December 2026, [-04:26-]{+06:36+} GMT
+right. {+What was added after that went through a 2nd round.+}
+   minutes after the round they were about, while the run went [-on without waiting for them.-]{+on.+} In a trial after the run it refused all 4 copies
+   that had been damaged on purpose and accepted both undamaged [-ones:-]{+ones. So+} it can [-refuse, but-]{+refuse;+} whether[-it would do so-] in time stays open.
+5. **The review itself is good.** Its 50 findings are 20 separate faults, 14 of them real,[-and every test fires again-]
+[-   when it is run again. That is-] the 2nd best of 9 runs on
+   this file. But 8 of 21 known real faults were not reported:[-the end means-] that [-the reviewers stopped finding-]{+no+} new [-faults,-]{+ones came does+} not [-that-]{+make+} the file[-is-] clean.
+6. **Nothing found here stands in the way of the merge**, and the panel saw no reason against it either. [-6-]{+8+} repairs[-of-]
+[-   the harness-]
+   should come before the next experiment whose result counts, and 2 more before the next[-run-] with an orchestrator.[-They are named below.-]
+answer limit for 900 seconds when it was 10,800 and more, so it might have called a slow reviewer lost.[-Its brief names-]
+[-no limit (`pf:b35ede781613`, the brief that misled it).-]
+time a proposed repair for after the run. The stand-in answered 3 times,[-to say-] that the proposals hold and will be made
+[-later. No answer-]{+later, and+} changed [-a-]{+no+} decision. 1 answer was owed and not given: [-in turn 6 it laid open how-]{+yes,+} it had read the agreed rule for [-refusing, and asked to be told if the person read it differently. Its reading was right.-]{+refusing rightly.+}
+All 17 are faults of the harness, not of the reviewed [-file. The assistant-]{+file,+} checked[-each-] in the [-program afterwards, and-]
+[-all 17 are true.-]{+program.+} None[-of them-] changed how [-this-]{+the+} run ended.
+  because the harness tries at most 5 repairs a round (`pf:43e87097b795`).[-1 was called verified in the same second in-]
+[-  which the check had said that its repair does not cure.-]
+- **7 findings were marked for a person and reached no list** [-(`pf:d5775a536ed9`). By the project's own order of harms-]
+[-  a silent omission is-]{+(`pf:d5775a536ed9`): silent,+} the worst [-kind.-]{+kind of harm.+}
+on [-the reviewers:-]{+them:+} that 1 fault was held back, and[-the entries-] with repeats[-included fell to-] 10 {+entries came+} where 22 were predicted, P [-0.05, as-]{+0.05. But+} the[-warning asks. The-] separate
+[-An extra drop has P 0.60, but numbers-]{+Numbers+} this small can hardly show [-a-]{+an extra+} drop: a halving would be seen in 0.08 of such runs. By the earlier fall
+alone the limit of 2 holds in all 3 rounds with probability 0.69, so the same end is likely without [-the warning, and-]{+it,+} not proven.
+- [-**Every test holds.** 52-]{+**52+} of 52 {+tests+} fire again on the reviewed [-file.-]{+file, but 3 of them could not have done otherwise** (`pf:97547ecf3edd`, a+}
+{+  test that can only say yes). C0007, C0008 and C0011 assert something and then print the word for proven in any case,+}
+{+  and the checker takes a failed assertion for proof as well. With their fault repaired by hand all 3 still say proven,+}
+{+  while another test of the same fault falls silent. The 3 findings do not hang on this: both readers had checked them+}
+{+  in another way, 1 is real and 2 are arguable. In the archive 102 of 1,138 tests are built so, 0.090, Wilson [0.074,+}
+{+  0.108]; what they confirmed still needs a test that can fail.+}
+[-And-]{+- **The gate on repairs refused+} a [-full score-]{+repair for the first time in this project, and half of it was missing.** 1+} of [-1.0-]{+45+}
+{+  decisions, against 0 of 1,989 in 34 earlier runs, Wilson [0, 0.002]. The harness had kept 1 of 2 parts+} for [-a-]{+C0051;+}
+{+  together they cure, as the orchestrator saw. All 3 repairs found not to cure are such parts. C0051 was closed anyway.+}
+{+- **An untried+} repair {+has full marks at that gate** (`pf:7eea9948805b`). 36 of the 45 were judged so, 0.800, Wilson+}
+{+  [0.662, 0.891], and each lowered the remaining risk. Tried later, 31 cured, 2 did not and 3 gave no verdict. A full+}
+{+  score+} means only that the file can still be read and compiled: the {+project's+} tests[-of the project-] were run for 0 of the 44
+  (`pf:dc23f200aa49`). {+In September 18 of 18 repairs known not to cure had passed.+}
+All 3 hold. **Tools, not models, settle at least 80 per cent of the findings:** 50 of 50, Wilson [0.929, [-1];-]{+1], and 47 of+}
+{+them by a test that could have said no, Wilson [0.838, 0.979];+} the 2 declarations were closed by a tool as well, on a
+seal it proved the break,[-rightly, and the mistake was-] the [-assistant's.-]{+assistant's mistake.+} In the other it did not mention the [-seal: it-]
+[-refused because declarations are stored as findings-]{+seal+} and [-withdrawals as 0,-]{+refused for 2+}
+weaknesses {+of the record+} that it {+had+} accepted[-with a correction-] in the 3 turns above. Its brief should [-say what to do then-]{+cover that+} (`pf:c70f12feb523`).
+the word that at least 1 had not stood a check. It took 10.4 minutes and 39 [-commands, and-]{+commands;+} its figures [-came out the same-]{+held+} when run again.
+control, 1 of them was overstated. It called that right too, and [-added-]{+said+} that it had not found the[-point that had-] failed [-the check: it looked before it agreed, but it did not object.-]{+point.+}
+All are in the ticket store, and none changed how this run ended. The first [-6-]{+8+} should be made before an experiment whose
+1st they are the 3 that the orchestrator had named first. {+The 7th and the 8th were found after that.+}
+7. {+**A test that can only say yes counts as proof** (`pf:97547ecf3edd`). It should be sent back, like a broken one.+}
+{+8. **An untried repair has full marks** (`pf:7eea9948805b`). For text files that is forbidden already.+}
+{+9.+} **The run does not wait for the orchestrator** (`pf:98dc075490e4`). It should wait once, when both stop rules agree.
+[-8.-]{+10.+} **Its brief** (`pf:b35ede781613`, [-the brief that-]{+which+} misled it) should carry the 2 sentences above and the answer limit.
+- What it does when nobody looks. In its 1st turn it opened the settings, [-and they-]{+which+} say that the experiment is about what
+  it settles by itself and what it overlooks [-(`pf:87d08a55808b`). They do-]{+(`pf:87d08a55808b`),+} not[-say-] what is hoped [-for, and it-]{+for. It+} never mentioned [-that it had read them.-]{+this.+}
+```
+
+## APPENDIX B — the 3 test repairs
+
+```diff
+diff --git a/bench/tests/test_a_declared_mode_is_reconciled_2026-10-18.py b/bench/tests/test_a_declared_mode_is_reconciled_2026-10-18.py
+index d76d6966..de6c9932 100644
+--- a/bench/tests/test_a_declared_mode_is_reconciled_2026-10-18.py
++++ b/bench/tests/test_a_declared_mode_is_reconciled_2026-10-18.py
+@@ -388,6 +388,17 @@ KNOWN_ARCHIVE_DISAGREEMENTS = {
+     # open for his ruling rather than being closed on 2 runs.
+     "study_run1b_rerun_20261102T033919Z_20261102T033920Z":
+         "location_keyed_convergence DECLARED_NOT_OPERATING",
++    # 2026-12-26, THE ORCHESTRATOR RUN: the same designed relation a 3rd time, with
++    # this run's own figures, read from its report:
++    #     hierarchical_novelty_convergence  declared True,
++    #                                       substituted [0, 1, 2, 3, 4, 5]
++    #     location_keyed_convergence        declared True, substituted []
++    # Neither was asked for and failed (`fell_back` is empty for both). So the finer
++    # rule fed the count side in all 6 rounds, and the rule it refines stood by. The
++    # end of the run does not hang on which of the 2 did it: both series read
++    # [2, 0, 0, 0, 0, 0].
++    "orchestrator_sim_20261225T234012Z":
++        "location_keyed_convergence DECLARED_NOT_OPERATING",
+ }
+ 
+ 
+diff --git a/bench/tests/test_a_models_word_does_not_close_a_finding_2026-11-03.py b/bench/tests/test_a_models_word_does_not_close_a_finding_2026-11-03.py
+index 6963147a..66117ec5 100644
+--- a/bench/tests/test_a_models_word_does_not_close_a_finding_2026-11-03.py
++++ b/bench/tests/test_a_models_word_does_not_close_a_finding_2026-11-03.py
+@@ -163,9 +163,13 @@ class TestTheArchiveFigureIsRecomputed:
+     """The numbers in the fix's comment may not outlive their evidence."""
+ 
+     def test_the_unbacked_closure_count_is_still_what_the_comment_says(self):
++        """The comment's 34 of 412 are the runs begun before the repair of 3 November
++        2026 (commit a0eb9d00). A run begun since may add closures, and not 1 of them
++        without proof. Until 26 December both were counted together, so the first run
++        after the repair turned this red with 45 closures, every one of them proven."""
+         if not LOGS.is_dir():
+             pytest.skip("the log archive is not present here")
+-        total = unbacked = 0
++        before, since = [0, 0], [0, 0]                  # [without proof, all]
+         for rep in sorted(LOGS.glob("*/*_report.json")):
+             if "sandbox_harvest" in str(rep):
+                 continue
+@@ -176,6 +180,10 @@ class TestTheArchiveFigureIsRecomputed:
+             ents = ((d.get("registry") or {}).get("entries")) or {}
+             if not isinstance(ents, dict):
+                 continue
++            # A report that does not say when it began counts as new, where nothing
++            # is excused.
++            began = str(d.get("start_time") or "9")[:10]
++            side = before if began < "2026-11-03" else since
+             for e in ents.values():
+                 if not isinstance(e, dict):
+                     continue
+@@ -183,17 +191,19 @@ class TestTheArchiveFigureIsRecomputed:
+                     continue
+                 if e.get("status_mechanism") != "verified_flag":
+                     continue
+-                total += 1
++                side[1] += 1
+                 if not (e.get("falsifier_verdict") == "CONFIRMED"
+                         or e.get("bugzilla_verified")):
+-                    unbacked += 1
+-        if total == 0:
++                    side[0] += 1
++        if before[1] + since[1] == 0:
+             pytest.skip("no archived closure uses the verified_flag mechanism")
+-        assert (unbacked, total) == (34, 412), (
+-            f"the archive now shows {unbacked} of {total} unbacked closures, "
+-            f"not 34 of 412. If a new run added one, the fix is not holding; "
+-            f"if the archive changed, update the comment at the CLOSED "
+-            f"transition and this test together.")
++        assert since[0] == 0, (
++            f"{since[0]} of {since[1]} closures in the runs begun since the repair "
++            f"have no proof behind them: the fix is not holding")
++        assert before == [34, 412], (
++            f"the runs before the repair now show {before[0]} of {before[1]} "
++            f"unbacked closures, not 34 of 412. The archive changed: update the "
++            f"comment at the CLOSED transition and this test together.")
+ 
+ 
+ class TestWhyTheFixWasNotFoldedBack:
+diff --git a/bench/tests/test_the_on_path_partition_binds_2026-11-29.py b/bench/tests/test_the_on_path_partition_binds_2026-11-29.py
+index d6b3c50d..956369cc 100644
+--- a/bench/tests/test_the_on_path_partition_binds_2026-11-29.py
++++ b/bench/tests/test_the_on_path_partition_binds_2026-11-29.py
+@@ -167,12 +167,24 @@ class TestTheDisagreementIsReportedNotHidden:
+             "that is good news and this assertion is what to change")
+         assert len(s.overlap) < len(s.entries)
+ 
+-    def test_unreachable_blockers_are_counted_not_dropped(self):
+-        s = on_path.survey()
+-        assert s.unreachable, (
+-            "no blocking ticket lacks a task_ref, so nothing is unreachable; "
+-            "if that is now true this assertion is what to change")
+-        assert all(":" in u for u in s.unreachable), s.unreachable
++    def test_unreachable_blockers_are_counted_not_dropped(self, mini_list,
++                                                          empty_store):
++        """On a made-up store since 26 December 2026. The live one had to hold a
++        blocking ticket that names no entry, and since the run is done it holds none."""
++        lone, _ = empty_store.propose(
++            "pf", "a blocker that nobody tied to an entry",
++            "a blocker that nobody tied to an entry stops the run", "test")
++        tied, _ = empty_store.propose(
++            "pf", "a second blocker, tied to its entry",
++            "a second blocker, tied to its entry, stops the run", "test",
++            task_ref="B20")
++        for t in (lone, tied):
++            empty_store.set_blocks(t.tid, "B20", "it stops the run outright")
++        s = on_path.survey(store=empty_store, task_list=mini_list)
++        assert s.unreachable == (f"pf:{lone.tid}",), s.unreachable
++        assert s.tickets == tuple(sorted((f"pf:{lone.tid}", f"pf:{tied.tid}")))
++        assert s.from_tickets == ("B20",)
++        assert all(":" in u for u in on_path.survey().unreachable)
+ 
+     def test_untriaged_tickets_are_reported(self):
+         s = on_path.survey()
+```
