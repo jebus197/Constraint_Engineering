@@ -28,9 +28,9 @@ WHAT THIS FILE HOLDS, AND WHY EACH PART IS EXECUTED RATHER THAN READ.
      which is how `_check_memory_updated` already treats the same situation, and
      is not the same as asserting the condition holds.
 
-THE FIXTURES ARE BUILT FROM THE LIVE HISTORY ON PURPOSE. `HEAD~59` and `HEAD~60`
-are real commits in this repository, so the distance the check measures is the
-distance git actually reports rather than a number a mock was told to return.
+THE FIXTURES ARE BUILT FROM THE LIVE HISTORY ON PURPOSE. The commits 59 and 60
+behind HEAD are real ones in this repository, so the distance the check measures
+is the distance git actually reports rather than a number a mock was told to return.
 That is why these tests skip rather than fail outside a checkout with enough
 depth: the instrument is git, and without git there is nothing to measure.
 
@@ -73,6 +73,23 @@ def _sha(rev: str) -> str | None:
     return r.stdout.strip() or None
 
 
+def _behind(n: int) -> str | None:
+    """The commit that git itself puts exactly n behind HEAD, by the count the check uses.
+
+    NOT `HEAD~n`, corrected 2026-12-26. The 2 agree only while the history is 1 line. `HEAD~n`
+    follows the first parents, and since the merge of that day those lead into the old `main`:
+    `HEAD~59` stood 723 commits behind. In this order no commit comes before its descendants, so
+    the wanted one is found at or before place n."""
+    def git(*args):
+        return subprocess.run(["git", *args], cwd=ROOT, capture_output=True,
+                              text=True, timeout=30).stdout.split()
+
+    for sha in reversed(git("rev-list", "--date-order", f"--max-count={n + 1}", "HEAD")):
+        if git("rev-list", "--count", f"{sha}..HEAD") == [str(n)]:
+            return sha
+    return None
+
+
 def _block(tmp_path, sha: str) -> pathlib.Path:
     """A minimal RECOVERY.md the borrowed parser accepts, naming one commit."""
     p = tmp_path / "RECOVERY.md"
@@ -98,9 +115,9 @@ class TestTheMargin:
     """The boundary, on both sides, against the guard's own real ceiling."""
 
     def test_one_inside_the_ceiling_passes(self, sv, ceiling, tmp_path):
-        sha = _sha(f"HEAD~{ceiling - 1}")
+        sha = _behind(ceiling - 1)
         if not sha:
-            pytest.skip(f"history shallower than {ceiling} commits here")
+            pytest.skip(f"no commit stands exactly {ceiling - 1} behind here: a shallow clone, or a merge just there")
         got = sv._check_recovery_currency(ROOT, recovery=_block(tmp_path, sha))
         assert got.passed, (
             f"{ceiling - 1} behind plus this save's 1 is exactly the ceiling of "
@@ -110,9 +127,9 @@ class TestTheMargin:
             self, sv, ceiling, tmp_path):
         """THE MUTATION POINT. Without the margin this goes green, and the
         follow-up save B29 is about returns."""
-        sha = _sha(f"HEAD~{ceiling}")
+        sha = _behind(ceiling)
         if not sha:
-            pytest.skip(f"history shallower than {ceiling + 1} commits here")
+            pytest.skip(f"no commit stands exactly {ceiling} behind here: a shallow clone, or a merge just there")
         got = sv._check_recovery_currency(ROOT, recovery=_block(tmp_path, sha))
         assert not got.passed, (
             f"a block exactly {ceiling} commits behind passed the PRE-flight, so "
@@ -124,9 +141,9 @@ class TestTheMargin:
     def test_the_margin_is_a_parameter_and_zero_restores_the_old_behaviour(
             self, sv, ceiling, tmp_path):
         """Proves the margin is what decides, not some other difference."""
-        sha = _sha(f"HEAD~{ceiling}")
+        sha = _behind(ceiling)
         if not sha:
-            pytest.skip(f"history shallower than {ceiling + 1} commits here")
+            pytest.skip(f"no commit stands exactly {ceiling} behind here: a shallow clone, or a merge just there")
         rec = _block(tmp_path, sha)
         assert sv._check_recovery_currency(
             ROOT, recovery=rec, commits_this_save_will_add=0).passed

@@ -1688,7 +1688,7 @@ The run is `bench/logs/orchestrator_sim_20261225T234012Z`, the analysis
 `experimental_notes/The_Orchestrator_Run_Analysis_2026-12-26.md`. The 10 repairs that it names are
 open tickets and not items of this list: they are a new batch, and he has not agreed to it yet.
 
-### 47. MERGE TO `main` — the whole branch, after the analysis · NEXT
+### ~~47. MERGE TO `main` — the whole branch, after the analysis~~ · DONE 2026-12-26 · commit `b769ac2b`, pushed; no conflict, and the merged files are exactly those of the branch
 
-A trial of the merge on 2026-12-26 showed no conflict, and the merged files are exactly those of
-this branch.
+It followed the analysis, as he had ordered. 4 test files are red on `main` until the next batch, only
+because the run now stands in the archive; `resources/RECOVERY.md` names them and says why they wait.

@@ -405,9 +405,8 @@ class TestTheInverseDirectionAlsoHolds:
         #: and what the ruling means, so removing the detail (the guard's other
         #: remedy) would destroy the record of the ruling itself. Giving any of
         #: them an ask would put a decided question back in his queue, which is
-        #: what he objected to on 2026-10-19.
-        "B235": "ruled 2026-12-07: merge to main AFTER the orchestrator run B20; "
-                "the entry stays OPEN because the merge is still owed",
+        #: what he objected to on 2026-10-19. B235, the merge to main, was the 3rd;
+        #: it left this list on 2026-12-26, when the merge was made.
         "B289": "ruled 2026-12-07 by his approval of the 8-item plan: freeze the "
                 "on-path set now, bar = C2's predicate; OPEN because the 2nd side "
                 "of a two-sided development stop is unbuilt",

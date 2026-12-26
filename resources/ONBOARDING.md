@@ -39,9 +39,9 @@ never the problem: it is 1214 lines, it was added on 2026-04-08, and a probe tha
 `subprocess.run` with a recorder caught it dispatching real `pip install` and `brew install`
 commands. The documents simply never routed anyone to it.
 
-## CURRENT STATE — 2026-12-26 07:26 GMT
+## CURRENT STATE — 2026-12-26 09:47 GMT
 
-**B20, THE BOUNDED ORCHESTRATOR RUN, IS COMPLETE, SUCCESSFUL AND ANALYSED.** 6 stand-in reviewers read the immune memory (`bench/dm/_memory.py`) in 6 rounds on 2026-12-25 and 2026-12-26, a 7th model watched over them as orchestrator, and the run ended by itself with both stop rules in agreement. The run was made with the programs of commit `f56f3c40` on `sim/shakedown-2026-09-29`. What it shows and what it does not: `experimental_notes/The_Orchestrator_Run_Analysis_2026-12-26.md`.
+**B20, THE BOUNDED ORCHESTRATOR RUN, IS COMPLETE, SUCCESSFUL AND ANALYSED, AND THE WORK OF ITS BRANCH IS MERGED TO `main`.** 6 stand-in reviewers read the immune memory (`bench/dm/_memory.py`) in 6 rounds on 2026-12-25 and 2026-12-26, a 7th model watched over them as orchestrator, and the run ended by itself with both stop rules in agreement. The run was made with the programs of commit `f56f3c40` on `sim/shakedown-2026-09-29`. What it shows and what it does not: `experimental_notes/The_Orchestrator_Run_Analysis_2026-12-26.md`.
 
 **WHAT IT MEANS FOR A NEWCOMER.** An experiment can now run from start to end without a person. The orchestrator finds faults of the harness that a person watching at 60-second intervals does not see, and it proposes repairs, which somebody else has to check: 8 of its 9 needed a change. The number of new faults per round, by which a run decides that it may end, still goes by the wording of the findings. That is the first of 8 repairs that come before the next experiment whose result counts; among the others are a test that can only say yes, which counts as proof, and a repair that nobody has tried, which has full marks.
 

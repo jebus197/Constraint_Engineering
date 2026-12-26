@@ -934,6 +934,22 @@
       "title": "B260 — the protocol you named for the stand-in role is your own paraphrase of CDSFL layer 1",
       "what": "You instructed that the stand-in human-in-the-loop role use the Meta AI Prompting Guidelines and Best Practices protocols previously discussed. That exact phrase has 0 anchors anywhere in the record. The concept it names is 7 months old: layer 1 of the 3-layer schema, Meta structured prompting, from arXiv 2603.01896 -- explicit premises, an execution trace over concrete values, a formal conclusion, and any disagreement between premises and trace raised as the finding.",
       "why": "Two of my own readings were wrong before the third was right, in opposite directions 20 minutes apart, and both are recorded because the pattern repeats: a narrow search found 0 files and I nearly reported that the protocol has no referent; a looser search found 5 and I dismissed them as over-matching."
+    },
+    "task:B235": {
+      "evidence_line": "Producer: `scripts/the_decisions_closed_on_both_nets_2026-11-23.py`, which named B170 as buried. Branch figures from `git rev-list --left-right --count`.",
+      "options": [
+        "**Make the shakedown branch the repository default. This is the recommendation.** It is where every commit has gone for over 54 days and where all 645 commits live, so it already IS the line of development; making it the default removes a divergence rather than resolving it, and needs no merge.",
+        "**Merge back to main.** Keeps `main` as the canonical branch, at the cost of a merge of 645 commits against 1 -- measured conflict-free, so the cost is review rather than conflict resolution.",
+        "**Leave both as they are.** Costs nothing today and keeps a permanent divergence, which is the state that produced B170's original alarm."
+      ],
+      "recommendation_standards": "ADDITIVE: none of the 3 loses a commit, since the branch is pushed; they differ in which name is canonical. SIMPLEST SUFFICIENT: option 1 needs no merge and no review of 645 commits, so it is the simplest sufficient route to a single line of development. COMPOSABILITY: options 1 and 2 are mutually exclusive rather than composable.",
+      "spoken_heading": "B235 - WHETHER THE SHAKEDOWN BRANCH MERGES TO MAIN OR BECOMES THE REPOSITORY DEFAULT",
+      "title": "B235 - whether the shakedown branch merges to main or becomes the repository default, split out of B170 because closing B170 buried it",
+      "what": "B170 measured a branch exposure and was closed when it was discharged: the branch is 645 commits ahead of `main`, 638 were already on the remote, the remaining 7 are now pushed, and it reports 0 ahead of its upstream. **But B170's own closing text says that whether the branch eventually merges to main or becomes the repository default \"remains a separate, non-urgent question\"** -- so closing it moved a live question into a DONE entry where no surface renders it.",
+      "why": "The census found it within minutes of the close, which is the instrument earning its place: 2 of the 6 entries closed that night came out buried, 0.333333 with a Wilson interval of [0.096771, 0.700007] and Clopper-Pearson [0.043272, 0.777222], a wide interval on 6 trials and stated as wide. The question itself is not urgent and nothing is at risk: the branch is pushed and the work is safe either way. `main` holds 1 commit this branch lacks, measured conflict-free, and this branch holds 645 it lacks.",
+      "ruled": "2026-12-07",
+      "his_words": "b235: we merge to main after the orchestrator run B20.",
+      "what_the_ruling_means": "MERGE AFTER B20. The shakedown branch does not become the repository default and does not merge before the bounded run. Until that run has executed and been recorded the standing constraint is unchanged: push the BRANCH only, never merge."
     }
   },
   "_what_this_is": [
@@ -1229,22 +1245,6 @@
     "title": "B234 - the ticket identity function mixes 2 namespaces without a tag, so an anchor and a task reference carrying the same string collide",
     "what": "`tid_of` in `bench/ticket_store.py` builds a ticket's identity from its kind plus whichever reference it was given, and records nothing about WHICH field supplied it. Reproduced to the digit: `anchor='N1'` and `task_ref='N1'` both give `79c4c133a05e`, while `task_ref='task:N1'` gives `8bca49e6bd57`. Where a reference exists it is the whole identity, so the same reference with completely different text gives the same identity.",
     "why": "The live scope is narrow, which is why this is latent rather than an incident. Measured over all 3604 tickets: 2476 distinct anchors, 370 distinct task references, **3 strings used as both** -- `entry-B136`, `entry-B137` and `entry-B138` -- and **0 identities reachable from 2 different origins**. So the collision has not yet produced a duplicate identity. The repair that actually fixes it is to digest the FIELD NAME alongside its value, and that changes every future identity, so it must land with a migration for the existing 3604 rows in 1 batch. `migrate_identity` already exists for exactly that."
-  },
-  "task:B235": {
-    "evidence_line": "Producer: `scripts/the_decisions_closed_on_both_nets_2026-11-23.py`, which named B170 as buried. Branch figures from `git rev-list --left-right --count`.",
-    "options": [
-      "**Make the shakedown branch the repository default. This is the recommendation.** It is where every commit has gone for over 54 days and where all 645 commits live, so it already IS the line of development; making it the default removes a divergence rather than resolving it, and needs no merge.",
-      "**Merge back to main.** Keeps `main` as the canonical branch, at the cost of a merge of 645 commits against 1 -- measured conflict-free, so the cost is review rather than conflict resolution.",
-      "**Leave both as they are.** Costs nothing today and keeps a permanent divergence, which is the state that produced B170's original alarm."
-    ],
-    "recommendation_standards": "ADDITIVE: none of the 3 loses a commit, since the branch is pushed; they differ in which name is canonical. SIMPLEST SUFFICIENT: option 1 needs no merge and no review of 645 commits, so it is the simplest sufficient route to a single line of development. COMPOSABILITY: options 1 and 2 are mutually exclusive rather than composable.",
-    "spoken_heading": "B235 - WHETHER THE SHAKEDOWN BRANCH MERGES TO MAIN OR BECOMES THE REPOSITORY DEFAULT",
-    "title": "B235 - whether the shakedown branch merges to main or becomes the repository default, split out of B170 because closing B170 buried it",
-    "what": "B170 measured a branch exposure and was closed when it was discharged: the branch is 645 commits ahead of `main`, 638 were already on the remote, the remaining 7 are now pushed, and it reports 0 ahead of its upstream. **But B170's own closing text says that whether the branch eventually merges to main or becomes the repository default \"remains a separate, non-urgent question\"** -- so closing it moved a live question into a DONE entry where no surface renders it.",
-    "why": "The census found it within minutes of the close, which is the instrument earning its place: 2 of the 6 entries closed that night came out buried, 0.333333 with a Wilson interval of [0.096771, 0.700007] and Clopper-Pearson [0.043272, 0.777222], a wide interval on 6 trials and stated as wide. The question itself is not urgent and nothing is at risk: the branch is pushed and the work is safe either way. `main` holds 1 commit this branch lacks, measured conflict-free, and this branch holds 645 it lacks.",
-    "ruled": "2026-12-07",
-    "his_words": "b235: we merge to main after the orchestrator run B20.",
-    "what_the_ruling_means": "MERGE AFTER B20. The shakedown branch does not become the repository default and does not merge before the bounded run. Until that run has executed and been recorded the standing constraint is unchanged: push the BRANCH only, never merge."
   },
   "task:B236": {
     "_why_no_spoken_heading": "Nothing is put to him. The repair tightens a lint rule, which raises the finding total on every existing document -- the master task list already stands at 23 findings with HEAD and tree equal -- and a new finding on a file nobody is editing refuses a commit. So it needs its own measurement against the project's own corpus and its own batch, which is a plan rather than a question. A craft finding from the same measurement is recorded in the entry: of 5 ways to mark a discussed number-word, only double quotes are stripped before the check runs.",
