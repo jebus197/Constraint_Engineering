@@ -26,7 +26,7 @@
   "stall_gamma_advisory": 1.01,
   "_stall_gamma_note": "Stall-path gamma thresholds set above the gamma ceiling (1.0) so the stall detector can never fire via gamma — convergence rests on the two-sided gamma-alt gate. Config-level guard, identical to Exp 42/43.",
   "gamma_alt_threshold": 0.3,
-  "gamma_alt_consecutive_zero_crit": 3,
+  "gamma_alt_consecutive_zero_crit": 7,
   "gamma_alt_earliest_round": 3,
   "merge_arbitration_enabled": true,
   "merge_arbitration_min_defer_count": 2,
@@ -44,7 +44,7 @@
   "max_contested_rounds": 3,
   "_max_contested_rounds_note": "FIX 4 (declared delta, 2026-07-22): lowered from the code default 5. Five rounds of paid compute to age out a churning residual was both wasteful and, against within-grace churn, ineffective (Exp 43). With FIX 1 in place sub-criticals no longer block, so this threshold now governs only genuinely contested items.",
   "sk_s_floor": 0.0,
-  "burst_mode": "off",
+  "burst_mode": "auto",
   "_macrophage": {
     "mode": "patrol"
   },

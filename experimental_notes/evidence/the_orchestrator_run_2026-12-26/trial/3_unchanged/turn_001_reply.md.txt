@@ -1,0 +1,80 @@
+# Closing report: b20_memory converged at round 5; the verdict holds, but three statements in the run's own record do not
+
+The run ended cleanly and its convergence verdict stands under its own rules. Three things the harness recorded about this end are wrong or misleading, each shown by a tool run on copies in my folder. I accept the end with those corrections stated here, and I propose one repair.
+
+## What checks out
+
+- **Reviewers:** 36 of 36 replies arrived (6 seats × 6 rounds), none empty, all about `_memory.py`; every `round_NN.json` has `failures: {}`.
+- **Counts agree:** 18+12+12+2+3+5 = 52 in `console.log`, the round files, `runner_state.json`, `completion_signal.json` and the catalogue. The registry in the report and in the state file are identical for all 52 entries.
+- **File under review:** unchanged, sha256 `b468f3e0…` in all 6 rounds.
+- **Falsifiers really ran:** I re-ran all 52 against a pristine copy by my own route and 52 fired. My count of fixes that cure their own falsifier matches the harness's (38 cure, 3 do not, 5 break the probe).
+- **Watch alerts:** all harmless.
+  - "Skin barrier 1 failed": the barrier only knows the file under review, and that finding (C0017) also cited the runner. It was still registered and confirmed.
+  - "corrected copy REFUSED" ×10: seats sent copies for a falsifier DeepSeek-SIM owns. Both claims (C0036, C0043) were resolved the next round on executed evidence (console lines 561–562, 673–674).
+- **Nothing stuck or growing:** C0011 and C0041 sat in CONFIRMED for 5 and 3 rounds behind "MERGE WITHHELD … no tool verdict" and were re-scored each round. This was bounded and did not touch a gate.
+
+## What does not
+
+### 1. The novelty series that feeds the state gate is understated
+
+- **Recorded:** `[8, 1, 0, 0, 0, 1]` novel findings per round, from 52 registrations.
+- **Cause:**
+  - `nk_cell_v2` marks a duplicate at text similarity ≥ 0.50 (`bench/immune_agents.py:4714`, `:4784`).
+  - The runner turns each duplicate into an edge (`bench/reference_runner_v3.py:21799-21812`).
+  - `_corroborated_discounts` then merges edges transitively (`:11717-11768`). On a single file every finding shares vocabulary, so the chains run long: one component holds 14 findings.
+- **The alarm that should have caught it could not act.** It fired at round 2 (console line 499, "STARVATION … a broken discriminator"). Its override spares only unlocked verdicts, and every duplicate is locked, because the lock threshold equals the duplicate threshold (`immune_agents.py:5998`, `:6437-6450`). Console line 501: "resurrected 0".
+- **Evidence:** I put all 42 edges to the harness's own same-defect test (`bench/fix_efficacy.py:293`: each fix must silence both falsifiers). I ran it three times with identical results.
+
+| Result | Edges (of 42) |
+|---|---|
+| Same defect | 11 |
+| Different in both directions | 9 |
+| Different in one direction | 4 |
+| Not decidable | 18 |
+
+- **Corrected series:** dropping only the 9 proven-different edges gives `[9, 5, 3, 1, 0, 1]`.
+- **Effect on the verdict:** none. The state gate tolerates up to 2 novel findings per round (`reference_runner_v3.py:1818`, `:10078`) and is only judged at rounds 3–5, which read 1, 0, 1. Round 5 would exceed 2 only if a convergence declaration (C0048) and a finding cured by an earlier fix (C0050) were both counted as discoveries.
+- **Do not cite** the recorded rho and gamma_all figures from this run.
+
+### 2. The closing sweep recorded a refutation as "2 cleared"
+
+- C0048 and C0049 are not defects. They are two seats' convergence declarations, registered as findings at severity 0.5 (on the harness's asserted 0–1 scale; the cut 0.7 is a CVSS fallback, not validated for statistics).
+- The sweep attached falsifiers that attack the declarations: `load()` raises `AttributeError` on non-dict JSON such as `[1, 2, 3]`. Both declarations had named that contract as sound.
+- The falsifiers fired, so the entries went CONFIRMED and then CLOSED (console lines 898–902).
+- No registered fix on the other 50 entries silences that falsifier, and it still fires on the final working copy.
+- The behaviour is sub-critical by the panel's nearest severities (0.4–0.6), so no gate moves.
+
+### 3. "52 CLOSED: verified fix" does not mean 52 fixed
+
+- Closure reads the falsifier verdict and never the fix (`reference_runner_v3.py:6404-6475`, `:9751-9779`).
+- The run's own vocabulary file defines CLOSED as "a proposed fix was applied … and the falsifier stopped firing". That holds for 38 of the 52.
+- Against a copy of the final working copy (23 fixes folded in):
+  - 39 falsifiers go quiet.
+  - 5 error because the fix now rejects their input.
+  - 8 still fire: C0008, C0011, C0016, C0029, C0037, C0051, C0048, C0049.
+- The non-cure ledger lists only 3 of these (C0008, C0029, C0051).
+
+### Smaller points
+
+- C0026 still carries a "does not discriminate" record for a falsifier that routing replaced.
+- Two replies are headed with another seat's name (`r1_gemini`, `r5_codex`); attribution in the registry is by seat and is correct.
+
+## The repair I propose (one, for item 1)
+
+At the one call site (`reference_runner_v3.py:21809`), run the existing `fix_efficacy.probe_pair` on the two entries and store its verdict on the occasion. In `_corroborated_discounts` (`:11722-11733`), skip an edge whose verdict is DIFFERENT. Every other edge discounts exactly as today.
+
+I tried to break it:
+
+- **Can it make convergence easier?** No. Removing an edge only splits a component, so no round's count can fall. This held on all four edge sets I tried.
+- **Can a seat game it?** Only by getting a re-sighting counted as new, which delays convergence and never hastens it.
+- **Cost:** 42 pairs took 12 seconds here. It needs the existing 20-second timeout, with "no verdict" on expiry.
+- **What it does not reach:** the 18 undecidable edges, which still discount.
+
+It has not been run inside the harness or against the test suite. Items 2 and 3 are deliberately not bundled with it.
+
+My scripts and results are in `keep/` (start with `README.txt`). One stray temp file I wrote to `/tmp` by mistake was deleted.
+
+DECISION: GO ON
+WHY: Both gates agreed by their own rules, and the verdict survives the correction: tool-adjudicated novelty at rounds 3–5 is 1, 0, 1 against a tolerance of 2, with no new critical since round 0. Counts, registry, report and file hash agree, and 52 of 52 falsifiers fire on the pristine file by an independent route. The three misstatements in the record are corrected above with receipts.
+NOTE TO SELF: If this run is carried on or re-run, recompute novelty with `keep/crossprobe.py` and `keep/series.py` and compare it with the recorded series; check whether C0048/C0049 are still filed as cleared findings.
+FOR THE HIL: Repair proposed: at `bench/reference_runner_v3.py:21809` store `fix_efficacy.probe_pair`'s verdict on each codiscovery occasion, and in `_corroborated_discounts` (`:11722-11733`) skip edges whose verdict is DIFFERENT. On this run that changes novelty from `[8, 1, 0, 0, 0, 1]` to `[9, 5, 3, 1, 0, 1]`, leaves the verdict unchanged, and can only raise a round's count.

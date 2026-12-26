@@ -556,9 +556,42 @@ class TestMemoryIndexAudit:
         for i in range(10):
             (memory_dir / f"file_{i}.md").write_text("body\n")
         audit = sv._audit_memory_index(memory_dir)
-        assert audit.headroom == sv._MEMORY_INDEX_LIMIT_CHARS - audit.chars
+        #: ★ AGAINST `sv`'s OWN REFUSAL, NOT THE LOADER'S LIMIT. This line
+        #: asserted `_MEMORY_INDEX_LIMIT_CHARS - chars` and so PINNED THE
+        #: DEFECT: `headroom` was deliberately changed on 2026-11-08 to measure
+        #: the distance to the point at which `_check_memory_index_size`
+        #: REFUSES, because the loader-limit form overstated every runway figure
+        #: by exactly the reserve -- its own docstring records 1,326 characters
+        #: and room for 11 entries reported where 76 characters and 0 remained.
+        #: This assertion has been red since that fix landed, which is the
+        #: `a guard can pin the defect as current behaviour` shape: the guard
+        #: went red BECAUSE the subject was repaired.
+        #:
+        #: THE 2 FRAMES BOTH EXIST AND MUST NOT BE CONFLATED, which is the same
+        #: error found in this project's own prose on 2026-11-17: the index sat
+        #: 7 characters from the refusal point and 507 from the loader's 25,000,
+        #: and a sentence pairing the first figure with the second's frame is
+        #: wrong in the direction that matters -- it reads as room that is not
+        #: there. The operative number for whether a save succeeds is the
+        #: distance to the REFUSAL, so that is what `headroom` reports and what
+        #: is asserted here. The loader relationship is asserted separately
+        #: below so neither frame is lost.
+        assert audit.headroom == audit.refuse_chars - audit.chars
+        assert audit.refuse_chars == int(
+            sv._MEMORY_INDEX_LIMIT_CHARS * sv._MEMORY_INDEX_REFUSE_FRACTION)
+        assert audit.headroom < sv._MEMORY_INDEX_LIMIT_CHARS - audit.chars, (
+            "the refusal-point headroom must be the SMALLER of the 2, or the "
+            "reserve has gone and the report is overstating the runway again")
         assert audit.median_entry > 0
-        assert audit.entries_left == audit.headroom // (audit.median_entry + 1)
+        # THE PROPERTY, NOT THE FORMULA. This asserted the chars-only
+        # quotient until 2026-10-29, which PINNED the defect: the loader
+        # truncates on characters OR lines and the reported runway ignored
+        # lines. A formula assertion cannot tell a correct change from a
+        # regression, so it holds the 2 bounds instead.
+        assert audit.entries_left <= audit.headroom // (audit.median_entry + 1)
+        assert audit.entries_left <= audit.lines_headroom
+        assert audit.entries_left == min(
+            audit.headroom // (audit.median_entry + 1), audit.lines_headroom)
         sv._print_memory_index_report(audit)
         out = capsys.readouterr().out
         assert f"Headroom: {audit.headroom} characters" in out
@@ -845,7 +878,22 @@ class TestPreflightAssembly:
             ),
         }
 
-    def test_a_complete_save_passes_all_four_checks(
+    #: ★ A SET, NOT A COUNT -- his guidance of 2026-10-16, in his terms: a
+    #: count cannot say what moved, and a set catches a swap. This test asserted
+    #: the literal string "All 4 completeness checks passed." and broke on
+    #: 2026-10-29 when `recovery-currency` became the 5th check (task B29, his
+    #: ruling of 2026-10-19 choosing Option 3). The count is now DERIVED from the
+    #: set below, so adding a 6th check fails on the SET -- which names what
+    #: changed -- rather than on a bare number that says only that something did.
+    #:
+    #: The sibling `_print_save_alert` test is deliberately left alone: it passes
+    #: `total=4` explicitly, so its "1 of 4" is the formatter's own argument and
+    #: not a claim about how many checks the pre-flight runs.
+    EXPECTED_CHECKS = ("memory-updated", "open-brain-reachable",
+                       "tracker-copies-agree", "memory-index-headroom",
+                       "recovery-currency")
+
+    def test_a_complete_save_passes_every_completeness_check(
         self, tmp_path: Path, git_repo: Path, monkeypatch: pytest.MonkeyPatch,
         capsys: pytest.CaptureFixture,
     ) -> None:
@@ -853,10 +901,13 @@ class TestPreflightAssembly:
         monkeypatch.setattr(sv, "_OPEN_BRAIN_ROOT", tmp_path / "OpenBrain")
         assert sv._preflight_completeness(git_repo, **world) is True
         out = capsys.readouterr().out
-        assert "All 4 completeness checks passed." in out
-        for name in ("memory-updated", "open-brain-reachable",
-                     "tracker-copies-agree", "memory-index-headroom"):
-            assert f"[PASS] {name}" in out
+        assert (f"All {len(self.EXPECTED_CHECKS)} completeness checks passed."
+                in out), (
+            f"the pre-flight reported a different number of checks than the "
+            f"{len(self.EXPECTED_CHECKS)} named in EXPECTED_CHECKS:\n{out}")
+        for name in self.EXPECTED_CHECKS:
+            assert f"[PASS] {name}" in out, (
+                f"{name} is named in EXPECTED_CHECKS and did not report PASS")
 
     def test_one_failure_fails_the_pre_flight_and_raises_the_alert(
         self, tmp_path: Path, git_repo: Path, monkeypatch: pytest.MonkeyPatch,

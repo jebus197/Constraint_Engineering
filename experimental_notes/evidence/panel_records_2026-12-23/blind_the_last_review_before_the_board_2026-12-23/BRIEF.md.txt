@@ -1,0 +1,289 @@
+# PANEL BRIEF — THE LAST REVIEW BEFORE THE BOARD AND THE ORCHESTRATOR RUN
+
+Round: `blind_the_last_review_before_the_board_2026-12-23`. Free seats only (`cc2`,
+`fable`), **MAX reasoning effort**. **BLIND**: answer alone. A joint round follows.
+
+**HIS INSTRUCTIONS, verbatim.** 2026-12-13: *"This can be considered in a final verification
+step, when a free panel will check all your fixes from this list, test if they have indeed
+been applied and make appropriate recommendations regarding this, and your fixes."*
+2026-12-23: *"Finally make sure any fixes you produce on your own are also checked with the
+panel."* And on the older blocking tickets: *"then test their answers/fixes (in both these
+cases) and then apply them, as a matter of priority immediately before the proposed full
+board run."*
+
+**WE NEED CODE, NOT A TRIAGE.** An earlier round was wasted because its brief asked which
+problems matter instead of asking for the repairs. Where you find a fault, deliver the
+repaired file. Where you find none, say what you ran that would have shown it.
+
+
+## ARTEFACT STAMPS AT DISPATCH
+
+Each seat's copy is a photograph taken when its sandbox was staged. These
+are the sha256 digests and modification times of every artefact this brief
+names, AS DISPATCHED. If an artefact has changed since, a seat's reading of
+it was correct against the state below and must not be read as an error
+against a later state. Recompute with `sha256sum <path>` to compare.
+
+FROZEN AT 2026-12-23T11:49:15+00:00
+TICKET ROWS AT FREEZE 9533
+
+| artefact | sha256 (first 16) | bytes | modified (UTC) |
+|---|---|---|---|
+| `scripts/chunked_suite_2026-11-30.py` | `cace447a77090957` | 125777 | 2026-12-23T11:06:37+00:00 |
+| `bench/board_budget.py` | `057fc957b9eb4c89` | 92834 | 2026-12-23T09:11:09+00:00 |
+| `experimental_notes/THE_FIX_LIST_LIVE_2026-12-10.md` | `60018f5af17d8141` | 113653 | 2026-12-23T11:19:21+00:00 |
+| `experimental_notes/Revised_Plan_To_The_Orchestrator_Run_2026-12-23.md` | `8f082cf3d26a9c27` | 6349 | 2026-12-23T06:44:39+00:00 |
+| `experimental_notes/data/deliberate_breaks_2026-12-23.json` | `0fc22e28cdd9c5e3` | 39818 | 2026-12-23T11:40:14+00:00 |
+| `scripts/break_it_on_purpose_2026-12-23.py` | `d9f4dc8c5e14dca0` | 4974 | 2026-12-23T11:40:14+00:00 |
+| `scripts/launch_the_orchestrator_run_v2_2026-11-24.sh` | `64fe4afb8aae9992` | 10205 | 2026-12-23T11:45:48+00:00 |
+| `scripts/suite_record.py` | `a11b7f9550d93c9a` | 85627 | 2026-12-23T10:18:13+00:00 |
+| `bench/tools/run_simulated_experiment_sandboxed.sh` | `8aabea9db613dbfb` | 12942 | 2026-12-23T10:11:18+00:00 |
+| `bench/tools/cy_actuator_2026-11-03.py` | `919978433a7d0ebc` | 19202 | 2026-12-23T11:38:45+00:00 |
+| `bench/tools/run_simulated_experiment.py` | `f8c8e47e0a25af65` | 75754 | 2026-12-23T10:38:22+00:00 |
+| `bench/runner_core.py` | `fa6f1131050dbb93` | 103129 | 2026-12-23T08:46:45+00:00 |
+| `bench/experiment_11_orchestrator.py` | `2025b3f20c90eff2` | 141061 | 2026-12-23T08:46:45+00:00 |
+| `bench/live_dispatch_policy.py` | `3ac34870cf09794a` | 6636 | 2026-12-23T08:46:45+00:00 |
+| `bench/openrouter_tools.py` | `25b0ddd6e0176678` | 33950 | 2026-11-02T15:07:57+00:00 |
+| `hooks/chunk_the_board.py` | `f025dc0045c06016` | 35841 | 2026-12-23T11:00:23+00:00 |
+| `hooks/material_impact_gate.py` | `ad7fe4a227d334bd` | 56526 | 2026-12-23T11:00:23+00:00 |
+| `hooks/cy_monitor_gate.py` | `d7303206636a7740` | 30364 | 2026-12-23T10:23:47+00:00 |
+| `bench/tests/test_a_partial_suite_cannot_be_recorded_2026-11-30.py` | `59c4b7eda1db229b` | 143923 | 2026-12-23T11:07:48+00:00 |
+| `scripts/do_the_falsifiers_read_their_target_2026-12-09.py` | `6e32067a13d21ade` | 18416 | 2026-12-23T11:37:57+00:00 |
+| `bench/reference_runner_v3.py` | `a142ed152f418f97` | 1330272 | 2026-12-23T11:37:21+00:00 |
+| `bench/ticket_store.py` | `97cead889190d54c` | 123022 | 2026-12-07T08:36:53+00:00 |
+| `bench/hil_review_trigger.py` | `28b8461c91af96a3` | 18079 | 2026-12-09T00:51:28+00:00 |
+| `bench/tests/test_two_sided_gate.py` | `14eb53e4f8d00064` | 31067 | 2026-12-23T11:46:05+00:00 |
+| `bench/tests/test_both_gates_must_agree_2026-11-08.py` | `8fe3a7605d5af7f8` | 7454 | 2026-11-08T20:34:04+00:00 |
+| `bench/tests/test_the_resume_index_is_translated_2026-12-06.py` | `c14fefe3e9b7eafd` | 4631 | 2026-12-23T10:25:05+00:00 |
+| `bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py` | `57b008687ba683c9` | 186623 | 2026-12-23T10:04:51+00:00 |
+| `bench/dm/_memory.py` | `b468f3e0dd5754ef` | 20605 | 2026-09-17T16:27:57+00:00 |
+| `<batch source set>` | `bd54a5e7f0c68ced` | 331 changed source path(s) | 2026-12-23T11:49:15+00:00 |
+
+## ★★★ THE MATERIAL-IMPACT REGIME IS IN FORCE
+
+B20 is the bounded orchestrator run: a simulated review with stand-in seats, watched by a
+2nd program that notices when the run stops for a person and records what it would do next,
+without doing it. Only a finding that would stop B20 running or completing, make it unsafe,
+or make its result unreadable, is FIXED now. Everything else is RECORDED and LEFT.
+**Tag EVERY finding `BLOCKS-B20`, `UNINTERPRETABLE` or `NEITHER-PARK-IT`.**
+
+## REQUIRED SECTION 1 — WHAT YOUR LAST ROUND ACHIEVED
+
+From `joint_the_class_and_the_sanity_question_2026-12-15`, after testing in this tree:
+- **Memory limit (`fable`, rated CRITICAL by you):** a program that leaves its process group
+  was invisible to the limit. Adopted inside `scripts/chunked_suite_2026-11-30.py` (class
+  `Lineage`): group, parentage and a token in the environment, counted and cleared after
+  every chunk. Each route alone misses some of 7 real process trees; together 0 are missed.
+- **The commit check's faulty probe (both of you):** a broken `bench/board_budget.py` was
+  read as an absent one and the commit went through. Your 2 repairs were right on 8 of 8
+  constructed cases against 5 of 8 for the old probe; a shorter form of them is in
+  `hooks/pre-commit`.
+- **`cc2`'s sorting of the 19 recorded failing tests** was used: each was re-run alone. 12
+  pass, 2 no longer exist, 3 were repaired, 2 are refreshed last before the board.
+
+## WHERE EVERYTHING IS
+
+Your copy has no git history. The day's code changes, 54 files, are in
+`experimental_notes/evidence/what_changed_2026-12-23.diff`. The list he reads is
+`experimental_notes/THE_FIX_LIST_LIVE_2026-12-10.md`; the approved plan is
+`experimental_notes/Revised_Plan_To_The_Orchestrator_Run_2026-12-23.md`. Every repair of
+today was broken on purpose and the breaks are data you can re-run or extend:
+`experimental_notes/data/deliberate_breaks_2026-12-23.json`, 159 breaks, read by
+`scripts/break_it_on_purpose_2026-12-23.py`. (Running its groups starts pytest, so do not;
+`--check` is fine.)
+
+**WORK IN THE ORDER A TO I. If you run out, say which questions you did not reach.**
+
+## QUESTION A — CAN THE ORCHESTRATOR RUN START WHEN IT SHOULD NOT, OR BE REFUSED WHEN IT SHOULD?
+
+The route, all of it new or changed today: `scripts/launch_the_orchestrator_run_v2_2026-11-24.sh`
+reads the settings, asks `python3 scripts/suite_record.py may-start`, then starts
+`bench/tools/run_simulated_experiment_sandboxed.sh`, which makes a throwaway copy, carries
+the permission in as a file, and runs `bench/tools/cy_actuator_2026-11-03.py` around
+`bench/tools/run_simulated_experiment.py`. A paused run is carried on by naming its folder.
+
+He approved the start rule on 2026-12-23: a clean board plus a pass of the 13 slow test files
+the board leaves out is enough, in place of a full run of all 1,016 test files.
+`scripts/suite_record.py:validity_refusal` implements it: route 1 is a green full record;
+route 2 is a green board record and a green slow-file record made on exactly the present
+files, unless the last full record is RED and no tested file has changed since.
+
+**WHAT TO DECIDE, with code where it is wrong:**
+1. Enumerate the states of the 3 records (missing, unreadable, red, stale, green) with z3 or
+   by hand-written enumeration of the REAL functions. Which state is answered wrongly?
+2. **A repair in the middle of a run.** His rule for a long run is pause, repair, carry on. A
+   repair to any file under `bench/` or `scripts/` moves `harness_digest()`, so carrying on is
+   refused until the board and the slow files pass again, about 3 hours. Is that right, given
+   that rounds before and after the repair ran on different code? If a cheaper rule is sound,
+   write it. My own candidate: allow a RESUME on the old records plus a green run of the tests
+   the commit check derives from the repaired files, and write the round at which the code
+   changed into the run's own record. Refute or build it.
+3. **The run's folder is copied back only at the end**, so a power cut loses every round. There
+   was a real power cut last week. Deliver the smallest repair to
+   `run_simulated_experiment_sandboxed.sh` that keeps the checkpoint safe after every round
+   without letting a seat write into the real repository.
+
+## QUESTION B — CAN A PAID CALL STILL HAPPEN IN A SIMULATED RUN?
+
+Until this morning the block on paid calls was installed in the parent process and absent in
+the child that makes the call, and the recorded start command would have used 4 paid routes.
+Now `bench/runner_core.py:_dispatch_worker` installs it before anything else,
+`bench/experiment_11_orchestrator.py:dispatch` refuses every route but the free one by name,
+and `bench/live_dispatch_policy.py` holds the list of paid hosts.
+
+**WHAT TO DECIDE.** Trace every call site a simulated run can reach that opens a network
+connection or starts a program: burst decomposition, the immune memory, the similarity and
+matching steps, `bench/openrouter_tools.py`, falsifiers and test commands run as children,
+`urllib`, `requests`, `httpx`, `curl`. Is there 1 path that still bills? Is any key loaded
+into the environment of a simulated run or of a falsifier it starts? Deliver the repair.
+
+## QUESTION C — THE 4 LIVE GATES CHANGED TODAY
+
+They are already in force on his machine, for you too.
+- `hooks/chunk_the_board.py`: a command that would start a whole board or suite is refused
+  unless its first line quotes words he typed in this session about that kind of run; 1 green
+  result spends them; this check fails closed.
+- `hooks/material_impact_gate.py`: the run's 2 shell starters are reserved for him as well.
+- `hooks/cy_monitor_gate.py`: a run that paused, or died, is reported as such with the commands
+  that carry it on; before, it read as finished.
+- `hooks/pre-commit`: a board stopped half way is no longer recorded as a pass.
+
+**WHAT TO DECIDE.** For each: (1) an ORDINARY command that is now wrongly refused, which is the
+fault that makes people route round a gate; (2) a command that starts the forbidden thing and
+is let through. Feed the hooks real JSON on standard input in your copy; do not start anything.
+Known limits, do not report them again: a name held in a variable, a copy under another name,
+a run started from inside a script or test, and the terminal-tab and Desktop Commander tools.
+
+## QUESTION D — WHAT IS A GREEN BOARD, AND DOES THE CARRY-ON ORDER REACH ONE?
+
+His ruling, 2026-12-23: *"A green board is a green board, surely?"* A failing chunk pauses the
+run, is repaired and re-tested, and the run carries on from there; at the end only the chunks
+that passed BEFORE the last repair run once more. `scripts/suite_record.py:chunks_to_run`
+gives the order; `scripts/chunked_suite_2026-11-30.py:leave_board_record` writes the result.
+Every board of up to 7 chunks with every set of broken chunks ends green without going back
+to the start, in `bench/tests/test_a_partial_suite_cannot_be_recorded_2026-11-30.py`.
+
+**THE LANDING, AND THIS IS THE PART TO ATTACK.** For this batch the commit check's quick
+selection picks 225 test files, over its own limit of 81, exits 3, and the check then runs the
+FULL board of 370 files itself, 6 to a chunk, resuming by itself. So I intend the commit to BE
+the board run: a red chunk refuses the commit, I repair, re-stage and commit again, and it
+carries on from that chunk. No 2nd board.
+
+**WHAT TO DECIDE.** Is there a state in which the board record says GREEN and some chunk has
+not passed on the final files? Does the record written during the commit still count after the
+commit lands? Is anything in the 370 files, or in the check itself, able to change a counted
+file while the board runs, so that the run can never finish? Deliver the repair.
+
+## QUESTION E — THE CONTROL THAT COULD NOT SEE THE FILE UNDER REVIEW
+
+A falsifier is a small program that shows a claimed fault is real. The control re-runs it
+against a corrected copy: if it still fires, it never depended on the fault. Since 2026-10-15
+the reviewed copy lives outside the repository and the control swapped only paths inside it.
+Whole archive, producer `scripts/do_the_falsifiers_read_their_target_2026-12-09.py`:
+- falsifiers that open the project path: a conclusion on **58 of 74 = 0.783784**, Wilson
+  [0.677263, 0.862295];
+- falsifiers that open the reviewed copy: a conclusion on **0 of 68**, Wilson
+  [0.000000, 0.053471].
+
+Repaired in `bench/reference_runner_v3.py` (`_build_discrimination_overlay`,
+`_staged_run_folders`, `_retarget_falsifier`), which also serves the fix-efficacy probe and
+the execution matcher. Found on the way: the closing check for a PROSE target read a field
+`verdict` that the result does not have, so it refused every real repair; it now reads
+`outcome`.
+
+**WHAT TO DECIDE.** Can the repaired swap give a WRONG conclusion, not merely none: 2 run
+folders that staged the same file name, a staged copy that differs from the project file, a
+falsifier that reads both? The control's base text is still the project file; repairs are
+folded in only at the close of a run, so I hold the 2 are the same bytes during the rounds.
+Refute that or accept it.
+
+## QUESTION F — THE 19 OLDER TICKETS THAT BLOCK B20, WITH MY ANSWER FOR EACH
+
+For each: AGREE or REFUTE with what you ran. Where the answer needs code that is not in the
+tree, deliver it. `bench/ticket_store.py` reads the store; the ticket text is there.
+
+| ticket | subject | my answer |
+|---|---|---|
+| `fr:3599a74cc1aa` | what a pause must tell him | BUILT: `bench/hil_review_trigger.py`, both pauses use it, tested in `bench/tests/test_two_sided_gate.py`; since today the start script refuses settings that leave it out |
+| `pf:573681c2b46f`, `pf:656ef00432e2`, `pf:e747a68642d8` | the falsifier control concludes nothing | 1 cause, repaired today: question E |
+| `qs:e85f3d2e1c13` | which stopping rule | answered by his ruling of 2026-11-08, both gates must agree; built; `bench/tests/test_both_gates_must_agree_2026-11-08.py` |
+| `pf:46e0aa767303` | the stand-in role protocol is undefined | a naming defect; no code reads the name; drop from B20 |
+| `frx:6db8a4ca674c` | no termination condition for the development work | supplied by the 2-clause bound on the work queue; it never touched the run itself |
+| `frx:5869d6f5e92e` | resume by chunk index | built: `bench/tests/test_the_resume_index_is_translated_2026-12-06.py` |
+| `frx:7bda5be719f4` | a red run must exit red | built: `red_for_exit`, tested in the partial-suite test file |
+| `pf:8ff945b22cc3` | a board test started the whole board | located and repaired 2026-12-15 |
+| `pf:b54f95a4384f` | the slow-file route released over a board record | refused; `bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py` |
+| `frx:0f54693bf482` | nothing wrote the slow-file record | built and heard from a real command line since today; same test file |
+| `qs:240dc79b69c9` | which record releases an experiment | answered by him on 2026-12-23: question A |
+| `stm:cf08498cbfaa`, `pf:0922e31cefce` | the declared target has drifted | settled when he chooses the target; until then nothing is re-declared |
+| `stm:238986130875` | work only on blocking items | a standing instruction, not a task |
+| `pf:43fdf233fc53` | a model took a role by claiming it had verified itself | a real fault, but the runner never calls the 2 methods; not on this run's path |
+| `frx:0c3470e3db62` | the red full record regenerates | the start rule no longer needs that record; the class stays open for the full run |
+| `pf:f741dd0bb057` | 2 board tests red on a clean tree | both are among the 13 slow files now; closes when that pass is green |
+
+## QUESTION G — WAS EVERY STRUCK ITEM REALLY APPLIED?
+
+He has caught me marking unapplied work as done. In the live list items 1 to 21 and 23 are
+struck. For EACH: name the file and function that carries it and 1 light command that shows it
+working in your copy. **Name every item that is only written about.** Item 7b, "quarantine by
+reach, ranked by cost", rests on a detector that finds 3 of 5 known cases: may it stay struck?
+
+## QUESTION H — ITEMS 22, 40 AND 42, WHICH WAIT FOR YOU BEFORE THEY ARE STRUCK
+
+Item 22, no board or suite without his words. Item 40, the start check. Item 42, a run that
+pauses, is repaired and carries on, checked every minute by `scripts/chunked_suite_2026-11-30.py`
+through its pulse file. For each: APPLIED, or what is missing, as code.
+
+## QUESTION I — WHAT WOULD STOP THE RUN IN ITS FIRST 10 MINUTES?
+
+Nothing has run end to end; he alone may start it. Read the route from the start script to the
+2nd round and name the SINGLE most likely reason it fails, stops early or produces a result
+nobody can read, and repair it. Then advise on the 4 choices he will make, 1 line of reason
+each: the target (`bench/dm/_memory.py`, whose own tests take about 3 s;
+`bench/runner_core.py`; or the list of open entries); 4 rounds or 16; burst mode off (the
+pause for review happens every round) or auto (his stated preference, but it can pause only
+between phases); a wall-clock limit of 1,800 s against a seat limit of 5,400 s.
+
+## THE STANDARDS A REPAIR IS JUDGED BY
+
+1. **Additive:** nothing removed unless a committed measurement shows the replacement is
+   better; nothing added that no caller reaches and no test executes.
+2. **Simplest sufficient:** *sufficient* means it reaches the consequence the fault has for the
+   person using it, ordered: something he is never shown, then a visible over-report, then
+   cosmetics.
+3. **Composability is a claim that needs a measurement.** Propose 2 repairs together only if
+   you measured that together they beat either alone; otherwise prefer the single repair.
+
+**ATTACK MY OWN FIXES HARDEST.** I wrote every one of them today, alone.
+
+## RULES FOR YOUR COPY
+
+- **Run things.** Import modules, call functions, feed hooks, build tiny projects in a
+  temporary folder. A claim you did not execute is labelled UNTESTED.
+- **DO NOT RUN THE TEST SUITE, A BOARD, OR ANY pytest.** His machine has 8 GiB and 2 of you.
+- **Do not run the 2 start scripts, the launcher or the supervisor on this project**, here or
+  in your copy. In a tiny project of your own, with a stand-in for the launcher, it is fine.
+- Never open, print or copy `.env` or any key. Work step by step, 1 command at a time.
+- **DELIVER EACH FIX AS A FILE** at its real path in your sandbox repository tree. A fix left
+  in prose is lost. Every fix is TESTED by a falsifier you have EXECUTED; give its output.
+- **The instrument for this round is Wilson:** any proportion you report carries its Wilson
+  interval, and a full count of a list carries none.
+
+## TERMINATION
+
+Stop a question after 2 attacks in a row that find nothing new. Do not report style.
+
+## OUTPUT SHAPE — return these fields, in this order
+
+- `## Verdict` — for each question A to I, 1 line: SOUND, REPAIRED BY ME, or BROKEN, and the
+  1 command that shows it.
+- `## Findings` — each with: title; tag (`BLOCKS-B20`, `UNINTERPRETABLE`, `NEITHER-PARK-IT`);
+  severity on the software scale; file and function; the falsifier you ran and its output; the
+  path of the repaired file in your copy.
+- `## The 19 tickets` — 1 line each: AGREE or REFUTE and the evidence.
+- `## The struck items` — 1 line each: APPLIED (file, function, command) or NOT APPLIED.
+- `## Advice for his 4 choices` — 1 line each, with the reason.
+- `## Disagreement` — your strongest disagreement with this brief's own framing.
+- `## What would refute me` — for your 3 most consequential claims, the observation that would
+  overturn each.
+- `## Not reached` — every question or part you did not finish.

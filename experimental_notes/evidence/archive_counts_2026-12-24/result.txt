@@ -1,0 +1,137 @@
+Made by archive_counts.py on 2026-12-24, 21:48 GMT, its part on the reader at
+23:11, over the records in bench/logs of that hour.
+
+== reader
+  3135  real: answers
+    14  real: answers with a new name
+ 10008  real: findings before
+  9998  real: findings now
+    36  real: names that are gone
+    27  real: names that are new
+     8  real: same name, now with other content
+   602  stand-in: answers
+    78  stand-in: answers with a new name
+   913  stand-in: findings before
+  1048  stand-in: findings now
+     6  stand-in: names that are gone
+   141  stand-in: names that are new
+    27  stand-in: same name, now with other content
+stand-in: answers that gained a finding 78 of 602 = 0.1296, Wilson [0.1051, 0.1588], Clopper-Pearson [0.1038, 0.1591]
+stand-in: runs that gained a finding    23 of 30 = 0.7667, Wilson [0.5907, 0.8821], Clopper-Pearson [0.5772, 0.9007]
+real: answers that gained a finding 14 of 3135 = 0.0045, Wilson [0.0027, 0.0075], Clopper-Pearson [0.0024, 0.0075]
+real: runs that gained a finding    11 of 65 = 0.1692, Wilson [0.0972, 0.2782], Clopper-Pearson [0.0876, 0.2827]
+
+== seal
+text     sealed     commissioning_arm4_prose_20260922T053349Z
+text     sealed     commissioning_arm4_prose_20260930T064044Z
+text     sealed     free_run1_directive_whole_20261015T061123Z_20261015T061124Z
+text     sealed     free_run2_severity_spec_20261015T073418Z_20261015T073418Z
+text     sealed     free_run3_no_spec_20261028T235529Z_20261028T235530Z
+text     sealed     leg3_final_shakedown_20261015T220118Z
+text     sealed     prose_convergence_run1b_2026-10-02_20261002T044234Z
+text     sealed     severity_bounds_validation_20261102T004713Z_20261102T004713Z
+text     sealed     study_run1b_2026-10-03_20261003T100439Z
+text     sealed     study_run1b_rerun_20261102T033919Z_20261102T033920Z
+program  NOT SEALED commissioning_arm1_panel_20260921T215405Z
+program  NOT SEALED commissioning_arm1_panel_20260929T194414Z
+program  NOT SEALED commissioning_arm1_panel_20260929T214647Z
+program  NOT SEALED commissioning_arm2_single_20260922T020120Z
+program  NOT SEALED commissioning_arm2_single_20260930T031047Z
+program  NOT SEALED commissioning_arm3_contrast_20260922T025824Z
+program  NOT SEALED commissioning_arm3_contrast_20260930T051219Z
+program  NOT SEALED sim45_memory_20260908T033008Z
+programs not sealed: 8 of 8 = 1.0000, Wilson [0.6756, 1.0000], Clopper-Pearson [0.6306, 1.0000]
+texts not sealed:    0 of 10 = 0.0000, Wilson [0.0000, 0.2775], Clopper-Pearson [0.0000, 0.3085]
+Fisher's exact test, 2 sides: p = 2.2852964e-05
+
+== rounds
+22 runs since 2026-08-30 with 3 rounds or more, each counted once
+  commissioning_arm1_panel_20260921T215405Z             8 rounds   2.71 h  did not converge
+  commissioning_arm1_panel_20260929T194414Z             4 rounds   1.45 h  converged after round 4
+  commissioning_arm1_panel_20260929T214647Z             8 rounds   4.44 h  did not converge
+  commissioning_arm2_single_20260922T020120Z            4 rounds   0.80 h  converged after round 4
+  commissioning_arm2_single_20260930T031047Z            8 rounds   1.75 h  did not converge
+  commissioning_arm3_contrast_20260922T025824Z          8 rounds   1.94 h  did not converge
+  commissioning_arm3_contrast_20260930T051219Z          4 rounds   1.22 h  converged after round 4
+  free_run1_directive_whole_20261015T061123Z_2026101    4 rounds   0.82 h  converged after round 4
+  free_run2_severity_spec_20261015T073418Z_20261015T    5 rounds   0.69 h  converged after round 5
+  free_run3_no_spec_20261028T235529Z_20261028T235530    5 rounds   0.62 h  converged after round 5
+  leg3_final_shakedown_20261015T220118Z                 5 rounds   0.69 h  converged after round 5
+  prose_convergence_run1b_2026-10-02_20261002T044234    3 rounds   2.49 h  did not converge
+  severity_bounds_validation_20261102T004713Z_202611    6 rounds   1.07 h  converged after round 6
+  sim45_canary_20260901T145630Z_20260901T145631Z        4 rounds   0.79 h  converged after round 4
+  sim45_memory_20260830T161215Z                         4 rounds   0.37 h  converged after round 4
+  sim45_memory_20260830T235237Z                         4 rounds   0.72 h  converged after round 4
+  sim45_memory_20260901T003906Z                         4 rounds   0.61 h  converged after round 4
+  sim45_memory_20260901T040540Z                         7 rounds   1.35 h  converged after round 7
+  sim45_memory_20260908T033008Z                         4 rounds   3.32 h  did not converge
+  sim45_postfix_20260901T231824Z_20260901T231826Z       5 rounds   1.30 h  converged after round 5
+  study_run1b_2026-10-03_20261003T100439Z               8 rounds   3.60 h  did not converge
+  study_run1b_rerun_20261102T033919Z_20261102T033920    6 rounds   1.06 h  converged after round 6
+converged within 4 rounds: 8 of 22 = 0.3636, Wilson [0.1973, 0.5705], Clopper-Pearson [0.1720, 0.5934]
+converged within 5 rounds: 12 of 22 = 0.5455, Wilson [0.3466, 0.7308], Clopper-Pearson [0.3221, 0.7561]
+converged within 6 rounds: 14 of 22 = 0.6364, Wilson [0.4295, 0.8027], Clopper-Pearson [0.4066, 0.8280]
+converged within 8 rounds: 15 of 22 = 0.6818, Wilson [0.4732, 0.8364], Clopper-Pearson [0.4513, 0.8614]
+cut to 6 rounds, with 0 s added to each: would lose a round to a limit of 10800 s: 0 of 22 = 0.0000, Wilson [0.0000, 0.1487], Clopper-Pearson [0.0000, 0.1544]
+cut to 6 rounds, with 300 s added to each: would lose a round to a limit of 10800 s: 0 of 22 = 0.0000, Wilson [0.0000, 0.1487], Clopper-Pearson [0.0000, 0.1544]
+
+== ends
+25 runs with stand-in reviewers, each counted once
+  did not converge, as they really ended 10 of 25 = 0.4000, Wilson [0.2340, 0.5926], Clopper-Pearson [0.2113, 0.6133]
+no curve on record, so the pause rule cannot be asked: none
+with 4 rounds:
+  converged            8 of 25 = 0.3200, Wilson [0.1721, 0.5159], Clopper-Pearson [0.1495, 0.5350]
+  halted by the alarm  5 of 25 = 0.2000, Wilson [0.0886, 0.3913], Clopper-Pearson [0.0683, 0.4070]
+  out of rounds        12 of 25 = 0.4800, Wilson [0.3003, 0.6650], Clopper-Pearson [0.2780, 0.6869]
+  ended by itself      13 of 25 = 0.5200, Wilson [0.3350, 0.6997], Clopper-Pearson [0.3131, 0.7220]
+  halted, or out of rounds 17 of 25 = 0.6800, Wilson [0.4841, 0.8279], Clopper-Pearson [0.4650, 0.8505]
+  never paused for a stall 25 of 25 = 1.0000, Wilson [0.8668, 1.0000], Clopper-Pearson [0.8628, 1.0000] | paused: []
+with 6 rounds:
+  converged            14 of 25 = 0.5600, Wilson [0.3707, 0.7333], Clopper-Pearson [0.3493, 0.7560]
+  halted by the alarm  5 of 25 = 0.2000, Wilson [0.0886, 0.3913], Clopper-Pearson [0.0683, 0.4070]
+  out of rounds        6 of 25 = 0.2400, Wilson [0.1150, 0.4343], Clopper-Pearson [0.0936, 0.4513]
+  ended by itself      19 of 25 = 0.7600, Wilson [0.5657, 0.8850], Clopper-Pearson [0.5487, 0.9064]
+  halted, or out of rounds 11 of 25 = 0.4400, Wilson [0.2667, 0.6293], Clopper-Pearson [0.2440, 0.6507]
+  never paused for a stall 25 of 25 = 1.0000, Wilson [0.8668, 1.0000], Clopper-Pearson [0.8628, 1.0000] | paused: []
+
+== routes
+files that are no JSON, left out: 0
+stand-in: came by the backup route  437 of 602 = 0.7259, Wilson [0.6889, 0.7600], Clopper-Pearson [0.6884, 0.7612]
+stand-in, first route: refused  5 of 165 = 0.0303, Wilson [0.0130, 0.0690], Clopper-Pearson [0.0099, 0.0693], 5 of them not empty
+stand-in, backup route: refused  1 of 437 = 0.0023, Wilson [0.0004, 0.0128], Clopper-Pearson [0.0001, 0.0127], 1 of them not empty
+real: came by the backup route  1610 of 3135 = 0.5136, Wilson [0.4961, 0.5310], Clopper-Pearson [0.4959, 0.5312]
+real, first route: refused  21 of 1525 = 0.0138, Wilson [0.0090, 0.0210], Clopper-Pearson [0.0085, 0.0210], 17 of them not empty
+real, backup route: refused  25 of 1610 = 0.0155, Wilson [0.0105, 0.0228], Clopper-Pearson [0.0101, 0.0228], 5 of them not empty
+
+== silent
+stand-in: a reviewer asked in a round gave no answer 0 of 590 = 0.0000, Wilson [0.0000, 0.0065], Clopper-Pearson [0.0000, 0.0062]
+stand-in: runs in which that happened 0 of 25 = 0.0000, Wilson [0.0000, 0.1332], Clopper-Pearson [0.0000, 0.1372]
+real: a reviewer asked in a round gave no answer 111 of 1950 = 0.0569, Wilson [0.0475, 0.0681], Clopper-Pearson [0.0471, 0.0681]
+real: runs in which that happened 15 of 40 = 0.3750, Wilson [0.2422, 0.5297], Clopper-Pearson [0.2273, 0.5420]
+
+== every course of 6 rounds (every_course.py)
+before: 729 courses of 6 rounds, threshold 0.41
+    38  gamma closes, never paused
+    16  gamma closes, paused
+    98  gamma never closes, never paused
+   577  gamma never closes, paused
+  paused before, or in, the round in which gamma closes: 11 of the 54 that close = 0.2037, Wilson [0.1177, 0.3290]
+      (0, 0, 0, 0, 0, 0) paused after round 4, gamma closes in round 4
+      (0, 0, 0, 0, 0, 1) paused after round 4, gamma closes in round 4
+      (0, 0, 0, 0, 0, 2) paused after round 4, gamma closes in round 4
+      (0, 0, 0, 0, 1, 0) paused after round 4, gamma closes in round 4
+      (0, 0, 0, 0, 1, 1) paused after round 4, gamma closes in round 4
+      (0, 0, 0, 0, 1, 2) paused after round 4, gamma closes in round 4
+      (0, 0, 0, 0, 2, 0) paused after round 4, gamma closes in round 4
+      (0, 0, 0, 0, 2, 1) paused after round 4, gamma closes in round 4
+      (0, 0, 0, 0, 2, 2) paused after round 4, gamma closes in round 4
+      (0, 1, 1, 0, 0, 0) paused after round 4, gamma closes in round 6
+      (0, 2, 2, 0, 0, 0) paused after round 4, gamma closes in round 6
+now: 729 courses of 6 rounds, threshold 0.41
+    39  gamma closes, never paused
+    15  gamma closes, paused
+    98  gamma never closes, never paused
+   577  gamma never closes, paused
+  paused before, or in, the round in which gamma closes: 2 of the 54 that close = 0.0370, Wilson [0.0102, 0.1254]
+      (0, 1, 1, 0, 0, 0) paused after round 4, gamma closes in round 6
+      (0, 2, 2, 0, 0, 0) paused after round 4, gamma closes in round 6

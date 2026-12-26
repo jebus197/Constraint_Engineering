@@ -1,0 +1,207 @@
+{
+  "model": "fable",
+  "route": "claude_cli",
+  "ok": true,
+  "chars": 10811,
+  "tool_calls": [
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"shasum -a 256 bench/on_path.py | cut -c1-16 && cat bench/on_path.py\", \"description\": \"Check stamp and read the on-path module\"}",
+      "t_offset_s": 2.789
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat scripts/the_2026-11-29_batch_figures.py; grep -rn \\\"on_path\\\" --include=*.py --include=*.sh --include=pre-commit -l . | head -30\", \"description\": \"Read figure producer and find callers of on_path\"}",
+      "t_offset_s": 4.363
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -rln \\\"on_path\\\" --include=\\\"*.py\\\" --include=\\\"*.sh\\\" . 2>/dev/null | head -30; grep -n \\\"on_path\\\\|terminated()\\\" hooks/pre-commit hooks/*.py scripts/raise_an_entry_2026-11-02.py scripts/task_list_markers.py 2>/dev/null | head -30; snap(){ find . -type f -not -path './.pytest_cache/*' -not -name '*.pyc' -print0 | xargs -0 stat -f '%N %z %m' | sort | shasum -a 256; }; snap; pyth",
+      "t_offset_s": 21.338
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat bench/tests/test_the_on_path_partition_binds_2026-11-29.py; cat scripts/does_the_goal_scoped_stop_actually_terminate_2026-11-26.py | head -150\", \"description\": \"Read the guard test and the branching model script\"}",
+      "t_offset_s": 23.167
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 150,260p scripts/does_the_goal_scoped_stop_actually_terminate_2026-11-26.py; python3 scripts/does_the_goal_scoped_stop_actually_terminate_2026-11-26.py 2>&1 | tail -40; python3 -m bench.on_path\", \"description\": \"Read the remainder of the branching script and run it and the module\"}",
+      "t_offset_s": 29.172
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'EOF'\\nimport sys, collections, dataclasses\\nsys.path.insert(0,'scripts'); sys.path.insert(0,'.')\\nimport task_list_markers as tlm\\nents = tlm.parse_entries()\\nprint(len(ents), collections.Counter((e.state or '') for e in ents))\\nprint([f.name for f in dataclasses.fields(ents[0])])\\ne=[x for x in ents if x.ident=='B288'][0]\\nprint({f.name:(str(getattr(e,f.name))[:150]) for",
+      "t_offset_s": 51.368
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"head -c 1500 bench/tickets/tickets.jsonl; echo; wc -l bench/tickets/tickets.jsonl; python3 - <<'EOF'\\nimport sys, collections\\nsys.path.insert(0,'.')\\nfrom bench.ticket_store import TicketStore\\nst=TicketStore()\\not=st.open_tickets()\\nprint(collections.Counter((t.severity or 'NONE', t.blocks or '-') for t in ot))\\nprint(collections.Counter((t.source) for t in ot).most_common(25))\\nb=s",
+      "t_offset_s": 61.477
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -rnE \\\"bench\\\\.on_path|import on_path|on_path\\\\.(survey|partition|terminated)|\\\\.terminated\\\\(\\\\)\\\" --include=\\\"*.py\\\" --include=\\\"*.sh\\\" --include=\\\"pre-commit\\\" . 2>/dev/null | grep -v \\\"bench/logs/\\\" | grep -v \\\"^./bench/on_path.py\\\" | cut -c1-170; echo ---; grep -rlE \\\"per.day|landed on a single day|by_day|raised_on\\\" scripts/*.py | head; grep -n \\\"BLOCKED\\\" scripts/task_list",
+      "t_offset_s": 73.54
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -rlE \\\"\\\\.workable\\\\(\\\\)\\\" hooks scripts bench/*.py 2>/dev/null | head -12; ls hooks | head -50; python3 - <<'EOF'\\nimport sys; sys.path.insert(0,'.')\\nfrom bench.ticket_store import TicketStore, ESCALATIONS\\nst=TicketStore()\\nw=st.workable(); b=st.blocking_milestone('B20')\\nprint('open',len(st.open_tickets()),'workable',len(w),'his_queue',len(st.his_queue()))\\nwb=[t for t in b i",
+      "t_offset_s": 89.442
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"workable\\\\|blocking_milestone\\\\|milestone\\\\|def \\\\|exit\\\\|decision\\\" hooks/ticket_queue_gate.py | cut -c1-160 | head -80\", \"description\": \"Read the stop gate's decision logic\"}",
+      "t_offset_s": 93.907
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 52,135p hooks/ticket_queue_gate.py; sed -n 155,215p hooks/ticket_queue_gate.py\", \"description\": \"Read the stop gate main body\"}",
+      "t_offset_s": 98.69
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -lE \\\"18 open|from 18|50 entries|48 are still open\\\" scripts/*.py experimental_notes/*.md 2>/dev/null | head; python3 - <<'EOF'\\nimport sys, re, collections\\nsys.path.insert(0,'scripts')\\nimport task_list_markers as tlm\\nents=tlm.parse_entries()\\nB=[e for e in ents if re.fullmatch(r'B\\\\d+',e.ident)]\\nprint(len(B), B[0].ident, B[-1].ident)\\nd=collections.OrderedDict()\\nnodate=0\\nr",
+      "t_offset_s": 120.93
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -rn \\\"def .*gamma\\\" bench/dm/*.py | head -5; python3 - <<'EOF'\\nimport sys, re, collections, datetime as dt\\nsys.path.insert(0,'scripts'); sys.path.insert(0,'.')\\nimport numpy as np\\nfrom scipy import stats\\nimport task_list_markers as tlm\\nents=tlm.parse_entries()\\nB=[e for e in ents if re.fullmatch(r'B\\\\d+',e.ident)]\\n# monotone creation-date proxy: idents are issued in order; ",
+      "t_offset_s": 135.903
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"    def all\\\" -A8 bench/ticket_store.py | head -14; sed -n 1,16p hooks/ticket_queue_gate.py; sed -n 24,50p hooks/ticket_queue_gate.py; sed -n 216,252p hooks/ticket_queue_gate.py; echo '{}' | python3 hooks/ticket_queue_gate.py 2>&1 | head -5; echo \\\"exit=${pipestatus[2]}\\\"; ls bench/tests | grep -i \\\"ticket_queue\\\\|stop_gate\\\\|queue_gate\\\" | head\", \"description\": \"Read gate h",
+      "t_offset_s": 181.179
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'EOF'\\nimport pathlib, json, sys\\nsys.path.insert(0,'.')\\np=pathlib.Path('bench/on_path.py'); s=p.read_text()\\nanchor='def report(milestone: str = DEFAULT_MILESTONE, *, store=None,'\\nassert s.count(anchor)==1\\nnew='''#: \\u2500\\u2500 THE STOP SCOPE AND THE ADMISSION BUDGET (panel seat `fable`, 2026-11-29) \\u2500\\u2500\\n#: `terminated()` above had NO caller outside its guard",
+      "t_offset_s": 223.777
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'EOF'\\nimport sys; sys.path.insert(0,'scripts')\\nimport task_list_markers as tlm\\nents=tlm.parse_entries()\\nprint([(e.ident,e.state,e.status,e.text[:90]) for e in ents if e.ident in('B20','A20','20')])\\nprint([e.ident for e in ents if 'orchestrator' in e.text[:200].lower()][:15])\\nEOF\\ngrep -n \\\"GOAL_ENTRY\\\" scripts/what_actually_blocks_the_orchestrator_run_2026-11-24.py |",
+      "t_offset_s": 233.618
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'EOF'\\nimport pathlib\\np=pathlib.Path('bench/on_path.py'); s=p.read_text()\\na='''    scoped = any(e.ident == milestone and (e.state or \\\"\\\") == \\\"OPEN\\\" for e in ents)'''\\nb='''    #: NOT `== \\\"OPEN\\\"`: the live B20 entry is DEFERRED, measured 2026-11-29.\\n    scoped = any(e.ident == milestone and (e.state or \\\"\\\") not in (\\\"DONE\\\", \\\"WITHDRAWN\\\")\\n                 for e i",
+      "t_offset_s": 267.315
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'EOF'\\nimport sys, tempfile, pathlib; sys.path.insert(0,'.')\\nfrom bench.ticket_store import TicketStore\\nst=TicketStore(pathlib.Path(tempfile.mkdtemp())/'t.jsonl')\\na,n=st.propose(\\\"pf\\\",\\\"seed blocker 0\\\",\\\"seed blocker number 0 stops the run\\\",\\\"test\\\"); print(a.tid,a.status,n)\\nst.set_blocks(a.tid,\\\"B20\\\",\\\"it stops the run outright\\\")\\nst.close(a.tid,\\\"worked\\\",\\\"benc",
+      "t_offset_s": 356.441
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'EOF'\\nimport pathlib\\np=pathlib.Path('bench/tests/test_the_on_path_partition_binds_2026-11-29.py'); s=p.read_text()\\na='''                c, _note = empty_store.propose(\\n                    \\\"pf\\\", f\\\"child blocker {n}\\\",\\n                    f\\\"child blocker number {n} stops the run\\\", \\\"test\\\")\\n'''\\nb='''                #: DISTINCT WORDS, because `propose` merges a re",
+      "t_offset_s": 363.985
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat > scripts/the_scoped_mean_is_not_m_times_share_2026-11-29.py <<'EOF'\\n#!/usr/bin/env python3\\n\\\"\\\"\\\"IS `m * share < 1` EVIDENCE THAT THE SCOPED LOOP TERMINATES? (seat `fable`)\\n\\nHYPOTHESIS UNDER TEST (bench/on_path.py, and its guard\\n`test_the_scoped_mean_is_below_one_so_the_loop_terminates`): the scoped\\noffspring mean is m * share = 1.201201 * 10/81 = 0.148296 < 1.\\n\\nFALSIFIED",
+      "t_offset_s": 413.346
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"T=bench/tests/test_the_on_path_partition_binds_2026-11-29.py\\ncp bench/on_path.py /tmp/_op.bak; cp hooks/ticket_queue_gate.py /tmp/_g.bak\\npython3 - <<'EOF'\\nimport pathlib\\np=pathlib.Path('bench/on_path.py'); s=p.read_text()\\na=\\\"return self.scoped and (self.budget_exhausted or\\\"; assert s.count(a)==1\\np.write_text(s.replace(a,\\\"return self.scoped and (False or\\\"))\\nEOF\\necho \\\"M1 bu",
+      "t_offset_s": 429.03
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"tail -3 /private/tmp/claude-501/-private-var-folders-cc-scptwd-s4cgclnjn5937fyjw0000gn-T-cdsfl-panel-ppbbf-ln-repo/b6c3c8d5-20db-44e5-9951-78f315ebb1c5/tasks/bfjn5tpib.output\", \"description\": \"Read the final guard run result\"}",
+      "t_offset_s": 612.902
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"shasum -a 256 bench/on_path.py | cut -c1-16 && cat bench/on_path.py\", \"description\": \"Check stamp and read the on-path module\"}",
+      "t_offset_s": 3.402
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat scripts/the_2026-11-29_batch_figures.py; ls\", \"description\": \"Read the figure producer\"}",
+      "t_offset_s": 4.559
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"(find . -type f | xargs shasum -a 256 2>/dev/null | sort -k2 > /tmp/fable_before.txt); wc -l /tmp/fable_before.txt; python3 bench/on_path.py 2>&1 | tail -30; python3 scripts/the_2026-11-29_batch_figures.py 2>&1 | tail -70\", \"description\": \"Snapshot tree hashes, run on_path and the figure producer\", \"timeout\": 400000}",
+      "t_offset_s": 16.027
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 1,400p scripts/does_the_goal_scoped_stop_actually_terminate_2026-11-26.py\", \"description\": \"Read the branching model script\"}",
+      "t_offset_s": 17.551
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat bench/tests/test_the_on_path_partition_binds_2026-11-29.py | sed -n 1,260p; grep -n \\\"on_path\\\" -r hooks scripts bench --include=*.py --include=*.sh --include=pre-commit -l | head -30\", \"description\": \"Read the guard and find callers of on_path\"}",
+      "t_offset_s": 61.812
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'EOF'\\nimport sys, collections\\nsys.path.insert(0,'.'); sys.path.insert(0,'scripts')\\nimport task_list_markers as tlm\\nents = tlm.parse_entries()\\nprint(collections.Counter((e.state or '') for e in ents))\\ne=ents[-1]\\nprint([f for f in dir(e) if not f.startswith('_')])\\nprint(e.ident, e.state, repr(e.text[:600]))\\nfrom bench.ticket_store import TicketStore\\nst=TicketStore(",
+      "t_offset_s": 65.637
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n -i \\\"gamma\\\" docs/GLOSSARY.md | head -12; python3 - <<'EOF'\\nimport sys, re, collections\\nsys.path.insert(0,'.'); sys.path.insert(0,'scripts')\\nimport task_list_markers as tlm\\nents = tlm.parse_entries()\\nday=collections.Counter(); nod=0\\nadded={}\\nfor e in ents:\\n    m=re.search(r\\\"Added (\\\\d{4}-\\\\d{2}-\\\\d{2})\\\", e.text)\\n    if m: day[m.group(1)]+=1; added[e.ident]=m.group(1",
+      "t_offset_s": 75.574
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -rn \\\"^def .*gamma\\\\|^    def .*gamma\\\" bench/*.py bench/dm/*.py | head -12; python3 - <<'EOF'\\nimport sys, collections\\nsys.path.insert(0,'.')\\nfrom bench.ticket_store import TicketStore, TERMINAL, REJECTED\\nimport inspect\\nst=TicketStore()\\nprint(inspect.signature(st.blocking_milestone)); print(inspect.getsource(st.blocking_milestone))\\nallt=[t for t in st.all()] if hasattr(st,",
+      "t_offset_s": 89.836
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'EOF' 2>&1 | tail -25\\nimport sys, re, collections\\nsys.path.insert(0,'.'); sys.path.insert(0,'scripts')\\nimport task_list_markers as tlm\\nfrom bench.reference_runner_v3 import _estimate_gamma, _gamma_is_estimable\\nents=tlm.parse_entries()\\nday=collections.Counter()\\nfor e in ents:\\n    m=re.search(r\\\"Added (\\\\d{4}-\\\\d{2}-\\\\d{2})\\\", e.text)\\n    if m: day[m.group(1)]+=1\\ni",
+      "t_offset_s": 107.811
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"^TERMINAL\\\\|^REJECTED\\\\|    def all\\\\|    def open_tickets\\\\|    def set_blocks\\\\|    def close\\\\|    def propose\\\\|    def set_severity\\\\|    def resolve\\\" bench/ticket_store.py; grep -n \\\"BLOCKED\\\" scripts/task_list_markers.py | head -5; python3 - <<'EOF'\\nimport sys, collections\\nsys.path.insert(0,'.')\\nfrom bench.ticket_store import TicketStore\\nst=TicketStore()\\no=st.op",
+      "t_offset_s": 196.426
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'EOF'\\nimport pathlib\\np=pathlib.Path(\\\"bench/on_path.py\\\"); s=p.read_text()\\n# 1. direct execution: REPO on sys.path before anything imports `bench.`\\na='''DEFAULT_MILESTONE = \\\"B20\\\"\\n'''\\nassert s.count(a)==1\\ns=s.replace(a,a+'''\\n#: `python3 bench/on_path.py` raised ModuleNotFoundError: No module named\\n#: 'bench' (panel seat `fable`, 2026-11-29, by execution): `_store",
+      "t_offset_s": 231.263
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n '\\\"fr\\\"\\\\|\\\"frx\\\"\\\\|\\\"stm\\\"\\\\|\\\"pf\\\"\\\\|\\\"qs\\\"' bench/ticket_store.py | head -12; python3 - <<'EOF'\\nimport sys,tempfile,pathlib\\nsys.path.insert(0,'.')\\nfrom bench.ticket_store import TicketStore\\nst=TicketStore(pathlib.Path(tempfile.mkdtemp())/\\\"t.jsonl\\\")\\nfor n in (\\\"alpha renderer writes twice\\\",\\\"the ledger loses a row on restart\\\",\\\"gamma estimator clamps negative values",
+      "t_offset_s": 308.361
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 325,345p bench/ticket_store.py; python3 - <<'EOF'\\nimport pathlib\\nt=pathlib.Path(\\\"bench/tests/test_the_scoped_flow_is_counted_not_modelled_2026-11-29.py\\\"); s=t.read_text()\\na='''    t, _ = store.propose(kind, f\\\"blocking thing {n}\\\",\\n                         f\\\"blocking thing number {n} that stops the run\\\", \\\"test\\\")'''\\nassert s.count(a)==1\\ns=s.replace(a,'''    #: DISTIN",
+      "t_offset_s": 315.734
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"(find . -type f -not -name \\\"*.pyc\\\" | xargs shasum -a 256 2>/dev/null | sort -k2 > /tmp/fable_after.txt); grep -v \\\"\\\\.pyc\\\" /tmp/fable_before.txt > /tmp/fb.txt; diff /tmp/fb.txt /tmp/fable_after.txt | grep '^[<>]' | awk '{print $1,$3}' | sort -u | head -20; python3 - <<'EOF'\\nimport z3, sympy as sp\\nc=z3.Int('c'); s=z3.Solver(); s.add(c>=0,c<=17, (25-c)*1 < 8); print(\\\"z3: cohort<=1",
+      "t_offset_s": 333.342
+    }
+  ],
+  "n_tool_calls": 36,
+  "stopped_reason": null,
+  "tool_iterations": null,
+  "elapsed_s": 1026.7,
+  "response": "## 1. VERDICT\n\n**UNSOUND as proved; the stopping rule itself is the right shape but INSUFFICIENT alone.** `OnPath.terminated()` is a reasonable exit criterion. The claim that it is *finite* \u2014 the declared figure `0.148296` \u2014 is not a measurement of the scoped process and is contradicted by the project's own ticket store.\n\n## 2. REASONING\n\n**The declared scoped mean is the wrong quantity.** `offspring_mean_scoped` returns `m \u00d7 share`. The scoped process's mean is `m \u00d7 P(child on-path | parent on-path)`. The originating script says so in its own docstring (\"The scoped mean is NOT the unscoped mean times the on-path SHARE\"), calls the worst case \"the one that decides it\", and reports the worst case as failing. `bench/on_path.py` and the batch producer then assert termination on the base-rate route alone. The z3 `unsat` is interval arithmetic on that same route (1.213213 \u00d7 0.212551 \u2248 0.258); it adds no information about the conditional probability.\n\n**The parentage gap is not fatal to measurement, because the flow can be counted without it.** The ticket store keeps every ticket that ever declared `blocks=B20`, settled or not. Applying the batch's own estimator form, (raised \u2212 cohort)/settled, to that population:\n\n| quantity | value |\n|---|---|\n| ever raised / settled / open | 25 / 8 / 17 |\n| founder-statement kinds (`fr`, `frx`, `stm`), i.e. not offspring | 11 |\n| m_on, cohort 0 | 3.125 |\n| m_on, cohort = the 11 founder statements | 1.75 |\n| m_on < 1 requires cohort above | 17 (z3 `unsat` for cohort \u2264 17; SymPy `17 < c`; Wolfram Language `c > 17`) |\n\nSo the scoped mean is below 1 only if more than 17 of 25 on-path tickets were not produced by on-path work. With the 11 founder statements as the cohort, the 14 remaining arrivals against 8 settlements have probability 4.2e-11 under m_on = 0.148296 (Poisson). The base-rate figure is rejected by the record; the true value is not shown to be below 1.\n\n**Entry-level evidence agrees.** All 10 on-path entries were added on or after 2026-11-24 and none has closed. The on-path count has gone 5 \u2192 8 \u2192 10.\n\n**The model omits immigration.** 11 of 25 on-path tickets are the founder's own statements. A branching process with immigration does not go extinct even at m < 1; its population settles near \u03bb/(1\u2212m). \"Terminates with probability 1\" needs intake to stop, which is a freeze, not a property of the loop.\n\n**Severity does not decide on-path in the implementation.** Open tickets cross-tabulated: 13 CRITICAL tickets declare no milestone, and 1 NON_CRITICAL ticket blocks B20. The scope is the self-declared `blocks` field, set by the same agent doing the work. The composability claim (scoping + severity terminate where neither does alone) therefore has no measurement behind it: the composed arm's own measured flow is 1.75\u20133.125.\n\n**Gamma shows no diminishing returns.** Over 308 dated entries on 29 active days, the project's `_estimate_gamma` returns 0.0000 on three of four windowings (0.1727 on calendar days since 2026-11-01, below 0.30). An independent NumPy log-log fit gives cumulative \u221d t^1.378, i.e. gamma = \u22120.378, which the project estimator clamps to 0. The founder should be told plainly: a list that generates its own entries is not a finite list.\n\n**Smaller points, executed:**\n- `python3 bench/on_path.py` exited 1 with `ModuleNotFoundError: No module named 'bench'`; only `-m bench.on_path` worked. Fixed.\n- The `BLOCKED` branch in `blocks_the_run_or_blocked` is unreachable: the caller requires `state == \"OPEN\"` first. No entry is BLOCKED today (states: 334 DONE, 81 OPEN, 12 WITHDRAWN, 5 DEFERRED), so the guard's `extra` check is vacuous. Not changed.\n- A blocking ticket whose `task_ref` names a non-open entry would appear in neither `from_tickets` nor `unreachable`. No live case today, and `terminated()` still holds on it, so it fails safe.\n\n**On the five attack points:**\n1. **Union:** correct choice. Its effect on the share is irrelevant because the share is not the deciding quantity.\n2. **Untriaged off-path:** acceptable only if triage is bounded. As written, not triaging is a route to `terminated()`. 10 open tickets are untriaged.\n3. **Partition:** exhaustive and disjoint over OPEN entries (test passes). It silently excludes the 5 DEFERRED entries and the 8 unreachable tickets from both halves. 71 to \"the experiment\" is a disposal unless the experiment's output is barred from re-entering the on-path set without a `blocks` ruling.\n4. **Stage-0 placement and `hooks/stage0_restage.sh`:** not examined. I ran out of budget; the producer's section 5 (bare run mutates 0 files) reproduced, nothing more.\n5. **Depth limit:** reporting is right, refusing all parentless entries is not, and retro-parenting 430 entries is make-work. The measurement that mattered was available without parentage. If parentage is wanted, require it only on entries declaring `blocks=<milestone>`, going forward.\n\n## 3. FALSIFIER AND ITS EXECUTED RESULT\n\n`python3 bench/on_path.py` (after the fix):\n\n```\nMEASURED FLOW OF TICKETS BLOCKING B20\n  ever raised / settled / still open  : 25 / 8 / 17\n  of those raised, founder statements : 11\n  scoped offspring mean, cohort 0     : 3.125000\n  scoped offspring mean, cohort = founder statements : 1.750000\n  m_on < 1 needs a cohort ABOVE       : 17\n  THE RECORD SHOWS THE SCOPED SET DRAINING : False\n```\n\n`python3 -m pytest bench/tests/test_the_scoped_flow_is_counted_not_modelled_2026-11-29.py -q -p no:cacheprovider` \u2192 `6 passed in 8.87s`.\n\nBefore I corrected a fixture in my own new test, the two test files together gave 22 passed, 1 failed; all 17 existing on-path guard tests passed after the edit to `bench/on_path.py`. `bench/tests/test_two_sided_gate.py` and the on-path guard gave `19 passed` before any edit.\n\nTree state: sha256 of every non-`.pyc` file before and after. The only differences are `bench/on_path.py` (modified) and the new test file. The batch producer and the bare renderer run left everything else unchanged.\n\n## 4. FIX\n\n- **`bench/on_path.py`**:\n  - adds `ScopedFlow`, `scoped_flow()` and `EXOGENOUS_KINDS`: births, deaths and founder-sourced arrivals of the scoped population, counted from `TicketStore.all()`;\n  - `report()` now prints them, so `main()` reaches it;\n  - puts `REPO` on `sys.path` at import so direct execution works.\n  - Nothing removed; `offspring_mean_scoped` is untouched.\n- **`bench/tests/test_the_scoped_flow_is_counted_not_modelled_2026-11-29.py`**: 6 tests on injected stores plus a subprocess run of the script.\n\nNot done: the existing test `test_the_scoped_mean_is_below_one_so_the_loop_terminates` and the declared figure `0.148296` still assert the base-rate claim. I did not alter them; they should be relabelled as the base-rate bound, not the scoped mean.\n\n**The second side of a two-sided development stop:** yes, it should be two-sided. Side 1 is `terminated()`. Side 2 is `ScopedFlow`: over K consecutive batches, settlements must exceed non-founder arrivals. If not, the loop halts and the scope goes to the founder; it does not continue.\n\n## 5. DISAGREEMENT\n\nThe brief frames the open question as whether an unmeasured conditional probability is fatal, and offers a 4\u21922 anecdote. The question was answerable from data already in the tree, and the answer goes against the batch. The brief's own \"figures moved while writing\" paragraph is the scoped population growing with zero closures, presented as reassurance. I also disagree that termination should be *proved* by a branching model at all: with founder intake and self-declared scope, no extinction theorem applies. Termination here is a policy that is enforced, not a property that is derived.\n\n## 6. WHAT WOULD REFUTE ME\n\n- Parentage on the 14 non-founder B20 tickets showing more than 6 were not raised from on-path work (cohort > 17).\n- A run of batches where B20 settlements exceed non-founder B20 arrivals.\n- Evidence that `blocks=B20` was back-filled onto old tickets, which would make \"ever raised\" an overcount of arrivals. 22 of 25 carry no `created` stamp, so I could not date them.\n\nPasses: 2. The second pass (smaller on_path defects) produced nothing above threshold.\n\n## 7. THE DEFINITIVE ANSWER TO THE 3-DAY LOOP\n\nUse **release exit criteria with a bug bar and a scope freeze** \u2014 standard release-management practice (ship-blocker triage, zero-bug-bounce, known-issues list). Freeze the B20 blocker set at a named moment. After that, a new item joins only by an explicit ruling that it would make the run invalid, unsafe or uninterpretable. Everything else is recorded as a known issue and cannot block. The run launches when the frozen set is empty. If blocker arrivals meet or exceed settlements for K consecutive batches, development stops and the founder chooses between cutting scope and running the dry-run arm with the known-issues list. It refuses three things: self-declared `blocks=B20` on a new finding without that ruling, counting an untriaged ticket as either cleared or blocking past a triage deadline, and any claim that the loop \"terminates with probability 1\". Severity contributes as the bar for admission; it is not the stop.\n\nTRIAGE | Declared scoped offspring mean 0.148296 is base-rate share, refuted by ticket-store flow (1.75 to 3.125) | severity=CRITICAL | escalate=NONE | why=the batch's central termination claim rests on a quantity its own source script disowns and the record contradicts\nTRIAGE | Branching model omits founder intake; 11 of 25 on-path tickets are exogenous | severity=CRITICAL | escalate=NONE | why=with immigration no extinction result holds, so termination needs a scope freeze not a proof\nTRIAGE | Severity does not decide on-path; 13 open CRITICAL tickets off-path, 1 NON_CRITICAL on-path | severity=NON_CRITICAL | escalate=NONE | why=the composability claim has no measurement but the blocks field still scopes correctly\nTRIAGE | Gamma over daily new entries shows no diminishing returns (0.0 clamped, -0.378 unclamped) | severity=CRITICAL | escalate=NONE | why=the premise that the list is finite is false and the founder asked directly\nTRIAGE | bench/on_path.py crashed when run as a script | severity=NON_CRITICAL | escalate=NONE | why=entry point unreachable by direct execution; fixed and tested here\nTRIAGE | BLOCKED branch in blocks_the_run_or_blocked is unreachable | severity=NON_CRITICAL | escalate=NONE | why=dead addition and a vacuous guard clause, no live BLOCKED entries today\nTRIAGE | Untriaged-off-path default lets non-triage satisfy the stop | severity=NON_CRITICAL | escalate=NONE | why=10 untriaged tickets today; needs a triage deadline before the stop can be trusted\nTRIAGE | Stage-0 placement and STAGE re-staging contract not examined | severity=NON_CRITICAL | escalate=NONE | why=budget ran out; no verdict offered on item 4 beyond the reproduced dry-run figure",
+  "t_start_epoch": 1795920180.47452,
+  "t_end_epoch": 1795921207.178522,
+  "attempts": [
+    {
+      "attempt": 1,
+      "path": "/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_ppbbf_ln/repo",
+      "built": false
+    },
+    {
+      "attempt": 2,
+      "path": "/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_11gbw92f/repo",
+      "built": true
+    }
+  ]
+}

@@ -78,8 +78,10 @@ live path is disabled by default; it is never unreachable.
 from __future__ import annotations
 
 import ipaddress
+import json
 import os
 import pathlib
+import time
 import sys
 import socket
 import subprocess
@@ -96,6 +98,14 @@ import pytest
 
 OPT_IN_ENV = "CDSFL_ALLOW_LIVE_DISPATCH"
 _LIVE = os.environ.get(OPT_IN_ENV) == "1"
+
+#: ★ GIT'S OWN VARIABLES STAY OUT OF THE TESTS, 2026-12-23. Inside a commit git tells
+#: the hook `GIT_INDEX_FILE=.git/index`, and every git command that a test starts is
+#: told the same. In a linked work tree `.git` is a file, so that path leads nowhere and
+#: git ends with 128: a test that passes by itself refused the commit. A test finds its
+#: repository by the folder it stands in, inside a commit as outside it.
+for _name in ("GIT_INDEX_FILE", "GIT_PREFIX", "GIT_DIR", "GIT_WORK_TREE"):
+    os.environ.pop(_name, None)
 
 if not _LIVE:
     os.environ["CDSFL_UNDER_PYTEST"] = "1"
@@ -301,8 +311,21 @@ def _free_allowed(host) -> bool:
 #: free_network test and restored afterwards.
 _CREDENTIAL_SUFFIXES = ("_API_KEY", "_TOKEN", "_SECRET", "_ACCESS_KEY",
                         "_SECRET_KEY")
+#: ★ CDSFL_CREDENTIAL_PASSPHRASE ADDED 2026-11-11, found by tracing what
+#: depends on the new credential store rather than after something went wrong.
+#: The suffix list above catches a name ending in _API_KEY, _TOKEN, _SECRET,
+#: _ACCESS_KEY or _SECRET_KEY, and this one ends in _PASSPHRASE, so it matched
+#: NOTHING. On its own a passphrase bills nobody -- but it UNLOCKS
+#: `bench/credential_store.py`, whose whole purpose is to hold vendor API keys,
+#: so leaving it in the environment during a free-network window reinstates
+#: exactly the route this hold-list exists to close, one indirection further
+#: out. The same argument applies to a confined panel seat: the store file is
+#: encrypted and useless to a seat that reads it by absolute path, which is why
+#: encryption at rest beats the plain `.env` it replaces, but a passphrase
+#: sitting in the environment would hand over the key as well as the lock.
 _CREDENTIAL_NAMES = ("CDSFL_KEY_DIR", "AWS_ACCESS_KEY_ID",
-                     "AWS_SECRET_ACCESS_KEY", "AWS_SESSION_TOKEN")
+                     "AWS_SECRET_ACCESS_KEY", "AWS_SESSION_TOKEN",
+                     "CDSFL_CREDENTIAL_PASSPHRASE")
 _held_credentials: dict = {}
 
 
@@ -515,9 +538,81 @@ def pytest_unconfigure(config):
         uninstall_netguard()
 
 
+# ─────────────────────────────────────────────────────────────────────────────
+# THE TREE WATCHER — which test file was running when the tree changed.
+#
+# ★ ENTRY B192. On 2026-11-13, 2 documents were rewritten at 06:27 during a
+# 04:10-to-07:30 suite run and THE WRITER WAS UNIDENTIFIABLE. 4 separate
+# explanations were each tested and refuted. A clean-tree measurement is only
+# clean if every writer is accounted for, so an unattributable write means the
+# next clean run can be spoiled the same way with no warning.
+#
+# ★ IT ATTRIBUTES BY TIME-SLICE, NOT BY CATCHING THE WRITER IN THE ACT. By the
+# time a changed path is noticed the writing process has usually exited, and
+# `lsof` on an already-closed file returns nothing. What IS knowable is which
+# test file was executing in the interval the change appeared in, and that is
+# what gets recorded.
+#
+# ★ PER TEST FILE, NEVER PER TEST, and the figure is measured rather than
+# guessed: `git status --porcelain -uall` costs a mean of 0.1275 s here, so 933
+# test files is 118.9 s -- about 0.0737 of a 1612 s board -- while 1 snapshot
+# per test across roughly 15,400 tests would be 32.7 minutes and is refused.
+#
+# ★ OPT-IN, because +7.4 per cent on EVERY board is not free and his machine is
+# a fixed resource. `CDSFL_WATCH_TREE=1` turns it on for the run that needs it.
+#
+# ★ AND IT CAN NEVER FAIL THE SUITE. Every call is wrapped: a watcher that
+# breaks a board is worse than no watcher, and this one exists to explain a
+# board rather than to gate it.
+#: Derived from this file's own location, never typed: a hardcoded root
+#: is the hazard `work_not_narrate.py` carries, where a producer reading
+#: it in a sandbox measures the HOME checkout instead of the tree under
+#: review.
+_REPO_FOR_WATCH = pathlib.Path(__file__).resolve().parent.parent.parent
+_WATCH_TREE = os.environ.get("CDSFL_WATCH_TREE") == "1"
+_watch_state = {"last_file": None, "dirty": None, "events": []}
+
+
+def _tree_dirty_set():
+    """The set of paths git reports as changed, or None when it cannot tell."""
+    try:
+        r = subprocess.run(["git", "status", "--porcelain", "-uall"],
+                           cwd=str(_REPO_FOR_WATCH), capture_output=True,
+                           text=True, timeout=30)
+        if r.returncode != 0:
+            return None
+        return {ln[3:].strip() for ln in r.stdout.splitlines() if len(ln) > 3}
+    except Exception:                                          # noqa: BLE001
+        return None
+
+
+def _watch_checkpoint(nodeid):
+    """Record any path that appeared since the previous checkpoint."""
+    if not _WATCH_TREE:
+        return
+    try:
+        this_file = (nodeid or "").split("::", 1)[0]
+        if this_file == _watch_state["last_file"]:
+            return
+        now = _tree_dirty_set()
+        before = _watch_state["dirty"]
+        if before is not None and now is not None:
+            for path in sorted(now - before):
+                _watch_state["events"].append({
+                    "path": path,
+                    "appeared_while_running": _watch_state["last_file"],
+                    "noticed_entering": this_file,
+                })
+        _watch_state["dirty"] = now
+        _watch_state["last_file"] = this_file
+    except Exception:                                          # noqa: BLE001
+        return
+
+
 @pytest.hookimpl(hookwrapper=True, tryfirst=True)
 def pytest_runtest_protocol(item, nextitem):
     _state.current_nodeid = item.nodeid
+    _watch_checkpoint(item.nodeid)
     # The free-host window is open ONLY for the duration of a test that
     # declares `free_network`, and closes in every exit path below.
     _is_free = item.get_closest_marker("free_network") is not None
@@ -620,6 +715,33 @@ def _report_unsupported_done_entries(terminalreporter):
 
 
 def pytest_terminal_summary(terminalreporter, exitstatus, config):
+    #: ★ THE WATCHER'S OWN REPORT, entry B192. A ledger nobody reads is the
+    #: same defect as no ledger, so the attribution is printed in the summary
+    #: AND written beside the run. Silent when the watcher is off, so a normal
+    #: board gains 0 lines.
+    if _WATCH_TREE:
+        try:
+            _ev = _watch_state["events"]
+            terminalreporter.write_sep("=", "TREE WATCHER (CDSFL_WATCH_TREE=1)")
+            if not _ev:
+                terminalreporter.write_line(
+                    "  0 paths appeared during the run. The tree was not written "
+                    "to by any test file in this session.")
+            else:
+                terminalreporter.write_line(
+                    f"  {len(_ev)} path(s) appeared DURING the run, attributed to "
+                    f"the test file that was executing:")
+                for e in _ev:
+                    who = e["appeared_while_running"] or "(before the first test)"
+                    terminalreporter.write_line(f"    {e['path']}")
+                    terminalreporter.write_line(f"        while running: {who}")
+            _out = _REPO_FOR_WATCH / ".cdsfl_tmp" / "tree_watch.jsonl"
+            _out.parent.mkdir(parents=True, exist_ok=True)
+            with _out.open("a", encoding="utf-8") as _fh:
+                _fh.write(json.dumps({"events": _ev}) + "\n")
+            terminalreporter.write_line(f"  ledger: {_out}")
+        except Exception as _wexc:                             # noqa: BLE001
+            terminalreporter.write_line(f"  tree watcher report FAILED: {_wexc}")
     _report_unsupported_done_entries(terminalreporter)
     if _LIVE:
         terminalreporter.write_sep(
@@ -653,6 +775,45 @@ def pytest_terminal_summary(terminalreporter, exitstatus, config):
     )
 
 
+def restore_modes_for_cleanup(root) -> None:
+    """Make a pytest temp tree deletable, WITHOUT reaching outside it.
+
+    Extracted from the autouse fixture on 2026-10-17 so a guard can CALL it
+    rather than depend on test ordering to observe its teardown. A test that
+    asserted on this by running after another test would prove nothing the
+    moment the order changed.
+    """
+    try:
+        for p in sorted(pathlib.Path(root).rglob("*"), reverse=True):
+            # A SYMLINK IS SKIPPED, BECAUSE `Path.chmod` FOLLOWS IT OUT OF THE
+            # SANDBOX. Found 2026-10-17 by execution: a new test symlinked the
+            # repo's `scripts/` tree into `tmp_path`, and this teardown chmodded
+            # 22 REAL REPO FILES to 600, stripping the execute bit git records as
+            # 100755. The reach is not limited to the repo --
+            # `test_desktop_mirrors_stay_current_2026-09-10` symlinks EVERY entry
+            # of `Path.home()` into `tmp_path`, and
+            # `test_canary_seeding_2026-08-28` symlinks the repository root, so
+            # every run of those has been setting real files to 600 and real
+            # directories to 700. The evidence is the pair of literals: the umask
+            # here is 022, so anything created by a tool on this machine is 644,
+            # yet `~/.zshrc`, `~/.gitconfig`, `~/AGENTS.md` and 361 of 400 tracked
+            # scripts stand at exactly 600 and the repository root at exactly 700.
+            #
+            # SKIPPING LOSES NOTHING. `rm_rf` unlinks a symlink without reading
+            # its target, so the target's permissions were never needed to delete
+            # the tree -- which is all this fixture exists to make possible.
+            if p.is_symlink():
+                continue
+            try:
+                p.chmod(0o700 if p.is_dir() else 0o600)
+            except OSError:
+                pass
+        if not pathlib.Path(root).is_symlink():
+            pathlib.Path(root).chmod(0o700)
+    except OSError:
+        pass
+
+
 @pytest.fixture(autouse=True)
 def _restore_tmp_permissions_for_cleanup(request):
     """Give pytest back the permissions it needs to delete its own temp trees.
@@ -678,12 +839,133 @@ def _restore_tmp_permissions_for_cleanup(request):
     tmp = request.node.funcargs.get("tmp_path") if hasattr(request.node, "funcargs") else None
     if tmp is None:
         return
+    restore_modes_for_cleanup(tmp)
+
+
+#: ★ THE CENSUS PRODUCER RUNS ONCE PER SESSION, NOT ONCE PER GUARD.
+#: Added 2026-11-26 after it refused a commit board for the 2nd time.
+#:
+#: WHAT HAPPENED. `scripts/the_census_counts_what_the_reader_excludes_2026-11-04.py`
+#: is executed by 2 DECLARED board guards with a BYTE-IDENTICAL invocation:
+#:   - test_the_census_producer_actually_runs_2026-11-04.py, via a module-scoped
+#:     `run` fixture, and
+#:   - test_the_census_counts_only_his_writing_2026-11-04.py, INLINE inside a
+#:     test at line 275.
+#: Both pass `cwd=REPO, capture_output=True, text=True, timeout=600` and both
+#: read only `returncode` and `stdout`. So a board pays for the same producer
+#: TWICE, at a standalone cost measured at 313.2 s, and the 2nd payment buys
+#: nothing.
+#:
+#: WHY RAISING THE TIMEOUT DID NOT WORK, and I tried it tonight. The budget was
+#: lifted from 300 s to 600 s earlier the same day to match the sibling, on the
+#: reasoning that 600 s leaves 1.92x headroom over 313.2 s. The board then timed
+#: out ANYWAY at about 42 per cent, and -- exactly as guard A's own comment
+#: records from the previous occurrence -- pytest was killed before printing its
+#: summary, so the other failures went unnamed. A standalone measurement cannot
+#: size a budget for a subprocess competing with 2500 other tests on 8 cores and
+#: 8 GiB. Raising it again would be the treadmill entry B178 already names.
+#:
+#: WHY A SESSION FIXTURE IS THE FIX RATHER THAN A BIGGER NUMBER. It is the only
+#: change that reduces the WORK instead of extending the allowance: 2 identical
+#: executions become 1. It is behaviour-preserving, because both consumers want
+#: the same command and the same 2 fields. And it is not autouse, so it costs
+#: nothing for the 988 test files that never ask for it.
+#:
+#: ★ IT MUST NOT TURN A TIMEOUT INTO A PASS. On timeout the fixture RAISES, the
+#: same as the inline call it replaces. A fixture that swallowed the timeout and
+#: skipped would convert a refusal into silence, which is the vacuous-guard
+#: fault this project has met repeatedly.
+#: 4x, the SAME headroom `scripts/cdsfl_sv.py:COMMIT_TIMEOUT_HEADROOM` uses, and
+#: cited rather than re-chosen so there is 1 multiplier in the project and not 2.
+CENSUS_TIMEOUT_HEADROOM = 4
+#: THE FLOOR IS DERIVED FROM A MEASUREMENT, not picked. 306.47 s is the producer's
+#: real standalone cost, timed on 2026-11-26 with `/usr/bin/time -p`, exit 0 and
+#: "ALL HELD: True". 4 x 306.47 = 1225.88, so the floor is 1226 s. Re-time the
+#: producer and re-derive this if it is ever quoted again.
+CENSUS_MEASURED_STANDALONE_S = 306.47
+CENSUS_TIMEOUT_FLOOR = int(CENSUS_TIMEOUT_HEADROOM * CENSUS_MEASURED_STANDALONE_S) + 1
+#: OUTSIDE the repository: a ledger inside the tree would be an untracked file
+#: the board's own cleanliness guards can see, which is `a guard can write to
+#: the live file it guards`.
+CENSUS_LEDGER = pathlib.Path.home() / ".claude" / ".cdsfl_census_seconds"
+
+
+def _record_census_seconds(elapsed: float) -> None:
+    """Append this run's cost. NEVER raises: a ledger is a convenience."""
     try:
-        for p in sorted(pathlib.Path(tmp).rglob("*"), reverse=True):
-            try:
-                p.chmod(0o700 if p.is_dir() else 0o600)
-            except OSError:
-                pass
-        pathlib.Path(tmp).chmod(0o700)
-    except OSError:
+        CENSUS_LEDGER.parent.mkdir(parents=True, exist_ok=True)
+        with CENSUS_LEDGER.open("a", encoding="utf-8") as f:
+            f.write(f"{elapsed:.2f}\n")
+    except Exception:                      # noqa: BLE001
         pass
+
+
+def _census_budget(repo) -> int:
+    """`max(FLOOR, 4 x the worst of the last 10 recorded runs)`.
+
+    With no ledger the floor applies, exactly as `commit_timeout` does on a
+    fresh checkout. An unreadable ledger also yields the floor -- the error
+    path must never produce a SMALLER budget than the floor, because that would
+    turn a missing file into a refused commit.
+    """
+    try:
+        vals = [float(x) for x in
+                CENSUS_LEDGER.read_text(encoding="utf-8").split()[-10:]]
+    except Exception:                      # noqa: BLE001
+        return CENSUS_TIMEOUT_FLOOR
+    if not vals:
+        return CENSUS_TIMEOUT_FLOOR
+    return max(CENSUS_TIMEOUT_FLOOR,
+               int(CENSUS_TIMEOUT_HEADROOM * max(vals)) + 1)
+
+
+@pytest.fixture(scope="session")
+def census_producer_run():
+    """Execute the census producer ONCE per pytest session and share the result.
+
+    Returns the CompletedProcess. Skips -- visibly -- when the producer or the
+    corpus it reads is absent, which is what both existing guards already do;
+    a test that passes on a missing corpus is the vacuous case.
+    """
+    import subprocess
+    import sys
+
+    repo = pathlib.Path(__file__).resolve().parents[2]
+    producer = (repo / "scripts"
+                / "the_census_counts_what_the_reader_excludes_2026-11-04.py")
+    responses = pathlib.Path.home() / "Developer_Projects" / "Responses"
+    if not producer.is_file():
+        pytest.skip(f"producer absent: {producer}")
+    if not responses.is_dir():
+        pytest.skip(f"the Responses corpus is absent at {responses}")
+    #: ★ THE BUDGET IS DERIVED, NOT TYPED, and the 600 it replaces refused a
+    #: 4th commit board on 2026-11-26 AFTER the duplicate execution was removed.
+    #:
+    #: WHAT THE DEDUP DID AND DID NOT DO. Removing the 2nd execution is proven
+    #: -- `pytest --setup-plan` reports this fixture set up exactly once across
+    #: both guard files, with 7 consumers -- and it halved the TOTAL exposure.
+    #: It does nothing for a SINGLE call that exceeds the budget, which is what
+    #: happened: standalone the producer takes 306.47 s and exits 0, and under a
+    #: 6000-test board on 8 cores 1 call still passed 600 s. I had written that
+    #: paying the budget once instead of twice "buys 2x the headroom"; that is
+    #: true of the total and irrelevant to 1 call breaching it, and it is
+    #: recorded here because the sentence was wrong where it mattered.
+    #:
+    #: THE SHAPE IS THE PROJECT'S OWN, from `scripts/cdsfl_sv.py:commit_timeout`:
+    #: `max(FLOOR, 4 x recorded)`, built after a fixed 60 s waiter killed every
+    #: `sv --commit` once the guard set outgrew it. Its docstring states the
+    #: principle this guard needed: *"A LARGER TYPED NUMBER WOULD ONLY MOVE THE
+    #: DATE OF THE NEXT FAILURE"*. Raising 300 to 600 by hand earlier today was
+    #: exactly that move, and it bought about 6 hours.
+    #:
+    #: AND A TIMEOUT HERE EXISTS TO CATCH A HANG, NOT TO ENFORCE A SPEED LIMIT.
+    #: George ruled on 2026-11-10 that a commit takes as long as it takes and
+    #: that a bound is only worth having for the case that never returns. A
+    #: slow producer returns; a hung one does not.
+    budget = _census_budget(repo)
+    t0 = time.time()
+    try:
+        return subprocess.run([sys.executable, str(producer)], cwd=str(repo),
+                              capture_output=True, text=True, timeout=budget)
+    finally:
+        _record_census_seconds(time.time() - t0)

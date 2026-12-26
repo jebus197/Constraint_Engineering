@@ -1,0 +1,43 @@
+{
+  "_status": "THE TARGET IS CHOSEN. The founder, 2026-12-25, 13:05 GMT, verbatim: \"go with the immune memory as B20's target.\" And at 16:02, verbatim: \"Remember for direct reference how our other experiments have run. You shouldn't be looking to create any substantially new methodology. Any meaningful divergence should be justified.\" So every number here is the one the earlier simulated runs used, and each difference that is left has its reason beside it. experimental_notes/data/b20_run_settings.json is the copy that a run is started with: the start script reads nothing else, and it refuses to start while a file outside bench/logs is uncommitted.",
+  "_why_this_target_first": "8 earlier stand-in runs on this file exist to compare with: 6 converged, after 4 to 7 rounds, and 2 were halted by the alarm. It has 489 lines, bench/runner_core.py more than 2100.",
+  "test_article": "bench/dm/_memory.py",
+  "context_files": [],
+  "models": [
+    "CC2",
+    "ChatGPT",
+    "Codex",
+    "DeepSeek",
+    "Fable",
+    "Gemini"
+  ],
+  "_seats": "6, as in the earlier runs on this file. Claude models play them, as since 2026-10-07: CC2, Codex and ChatGPT by claude-opus-4-8, Gemini by opus, Fable and DeepSeek by fable. Every name carries -SIM in the records.",
+  "experiment_name": "b20_memory",
+  "test_cmd": "python3 -m pytest bench/tests/test_dynamic_management.py::TestImmuneMemory bench/tests/test_immune_memory_consumption.py bench/tests/test_drift_detector_is_wired_2026-09-17.py::TestItActuallyDetects bench/tests/test_immune_memory_evaluation.py -q --tb=line --deselect bench/tests/test_immune_memory_evaluation.py::TestCounterfactual",
+  "_check_on_a_repair": "The commands of both reviewers as 1. MEASURED 2026-12-24 in a copy made like the one a run works in: it passes before any repair (51 passed, 27 skipped, 13.4 s of the 120 s it may take) and it noticed 11 of 14 small faults put into the target on purpose (Wilson 95 per cent 0.5241 to 0.9243, experimental_notes/evidence/repair_checks_2026-12-24/). Left out by name: 9 tests of TestCounterfactual, which read the old run records, and the copy does not hold those.",
+  "topology": "star",
+  "pattern": "cdsfl",
+  "max_rounds": 16,
+  "extension_cap": 16,
+  "wall_clock_cap_s": 28800,
+  "earliest_stop_round": 3,
+  "domain": "statistics",
+  "rho_threshold": 0.25,
+  "rho_rolling_window": 3,
+  "consecutive_rounds_required": 3,
+  "sk_enabled": true,
+  "sk_s_floor": 0.0,
+  "burst_mode": "auto",
+  "hil_interaction": {
+    "onboarding_first_skipping_installed": "Read resources/ONBOARDING.md first. Skip installing any tool that is already on this machine.",
+    "purpose_of_the_experiment": "To see how the orchestrator sees a run through: what it settles by itself, what it needs the human in the loop for, and what it overlooks. It is a model that works under the full CDSFL system prompt, looks at the run at every round, pause and alert, and decides whether the run goes on. Another Claude session stands in for the human in the loop.",
+    "same_register_he_uses_now": "Plain English, the way George and the assistant talk now, with no unexplained shorthand."
+  },
+  "_rounds": "At most 16, 3 quiet rounds in a row, no stop before round index 3, domain statistics: the values of 7 of the 8 earlier runs on this file; the 1st, on 2026-08-30, was a short trial with 4 rounds and other values. The proposal of 2026-12-24 had 6 rounds, 2, 2 and software; they went back on 2026-12-25 because no sound reason was left for them. With both stop gates having to agree, the founder's ruling of 2026-11-08, a run can now end after 6 rounds at the earliest, so a limit of 6 would have left it no room.",
+  "_time_limit": "28800 s, the runner's own value and that of the runs of November. It is read only when a round starts. At the pace of the earlier runs on this file 6 rounds take between about 1 and 6 hours. 3600 s is set for 1 call, as in every simulated run since 2026-09-08. A reviewer's answer is cut off only after 3 times that, 10800 s, and CC2's after 5 times, 18000 s (wall_limit in bench/reference_runner_v3.py, as in the earlier runs). So 1 reviewer that hangs can hold a round for 3 hours, and CC2 for 5, of the 8; the longest of 1,050 recorded answers took 26 minutes. The clock starts again in every carried-on leg.",
+  "_splitting": "burst_mode auto, by the founder's ruling of 2026-10-06. Asked today, the planner splits neither target. Both reviewers would write off, because a split run that is carried on has never been tried.",
+  "_gate": "gamma_alt_threshold and gamma_alt_earliest_round are not set, so the runner's own apply: 0.41, set on 2026-10-27 after the founder's ruling that this rule become a 2-part test, because at 0.30 it had blocked none of 8 runs that closed too early, and round 3. The runs on this file had 0.30, the 2 simulated runs of 2026-11-02 had 0.41. The number was chosen from 30 ends of earlier runs, whose verdicts came through the reader of tests that was repaired on 2026-12-25.",
+  "_what_counts_as_success": "The run comes to an end of its own, the report holds every round and is sealed, and the report, the log of the watch and the record of the orchestrator name the same end. These ends are possible. (1) It converges. (2) It ends without converging: ROUNDS_USED_UP, WALL_CLOCK_CAP, or HALTED_IRREDUCIBLE_QUEUE_ALARM when more than 2 critical findings have no test that can judge them. (3) all_models_failed: no seat answered, as when the allowance is used up; the round in which that happened is not in the report, and the run can be carried on. A pause for a person is not an end: the orchestrator reads why the run paused and decides; with GO ON the run is carried on from its checkpoint, at most 3 times before the human in the loop has said something, and with HOLD it stands until the human in the loop has answered. A run that failed, or ended without converging, is carried on only after a word of the human in the loop. Until it has come to its end a paused run has only a part report, <experiment_name>_hil_rNN.json, which is not sealed. If only some seats fall silent the run goes on, and needs more quiet rounds to converge. With 2 of the 6 answering it needs 9 quiet rounds. The reason for the end and the list of pauses (stop_reason, hil_paused_at) are not covered by the seal.",
+  "_system_prompt": "The founder, same message, verbatim: \"our orchestrator in this experiment is to run exclusively under the full CDSFL system prompt, and not anything else. (As should the simulated subagents for this experiment.)\" So every call of a model in the run gets the CDSFL text as its system prompt. The 6 reviewers and the orchestrator get all of it: the core, the text for the domain, pattern cdsfl and the operational directives. The short calls of the runner and the 4 kinds of call of the immune stages get the core and the operational directives. Pattern cdsfl is pattern four_layer without its 1st layer, a published prompting method of Meta that the message withdrew. The earlier runs on this file, but for that 1st trial, used four_layer, and all 8 handed the CDSFL text over as an ordinary message. In those 7 the core reached every reviewer as a list of its settings and 5 rules of conduct, 2,503 characters for 27,000, beside the pattern and the operational directives, and without a text for the domain (MEASURED 2026-12-25: experimental_notes/evidence/what_the_reviewers_were_told_2026-12-25). Since 2026-10-15 the core goes out whole, by the founder's ruling of the day before. In this run all 6 reviewers get the same whole text, 91,749 characters; for 4 of them the composer would else have cut or reworded it for the real model of that name. So a comparison with the earlier runs is weaker than it was.",
+  "_what_is_recorded_about_the_orchestrator": "orchestrator/decisions.jsonl: 1 row per turn with what woke it, its decision, its reasons, its question or proposed repair, the number of commands it ran and the seconds it took; the reply and every command stand beside it. orchestrator/hil.jsonl: every word of the human in the loop, with its time and kind. actuator_decisions.jsonl: what the supervising program did. Reported afterwards, as plain counts: the turns; the words of the human in the loop, and what each was about; the faults of the run the orchestrator noticed before the human in the loop did, those it noticed later or never, and its false alarms. No number is set beforehand that would make it \"mostly unsupervised\": the founder judges that from the counts."
+}

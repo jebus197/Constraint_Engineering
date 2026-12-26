@@ -30,10 +30,28 @@ there is no second representation of a call site to execute against.
 """
 from __future__ import annotations
 
+import os
+import re
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
+
+#: ★ EVERY NESTED LAUNCH IS BOUNDED, 2026-10-28, on a panel falsifier from the
+#: fable seat: `bench/tests/test_nested_suite_launches_are_bounded_2026-10-28.py`
+#: reported 13 `subprocess` calls in this file with no `timeout`, and a wedged
+#: child in a nested test is indistinguishable from the B37 deadlock it was the
+#: residual risk for. The figure had been MEASURED and RATCHETED and never
+#: fixed, which is the half of the additive standard about additions nothing
+#: reaches, applied to a measurement nothing acted on.
+#:
+#: 120 IS GENEROUS AND FINITE, which is the whole point. Every launch here is a
+#: `git` call in a temporary repository or a short `sh -c` sourcing the hook
+#: library; none runs the full pre-commit board, whose own cost is about 320 s.
+#: So 120 s is far above any legitimate runtime and converts a wedged child from
+#: a suite-wide hang into a clean `TimeoutExpired` naming the call.
+_LAUNCH_TIMEOUT_S = 120
 
 REPO = Path(__file__).resolve().parents[2]
 HOOK = REPO / "hooks" / "pre-commit"
@@ -54,9 +72,22 @@ CITATION_REPORT_LINE = ("    experimental_notes/Note.md:11354 names `f`, which "
 #:   scripts/citation_content_guard_2026-09-10.py:132 -- REPORT mode, no arrow
 CITATION_REPORT_WILSON = "  23/127 = 18.1102%  Wilson [12.3818%, 25.7112%]  n=127"
 
+#: ★ THE RENDERER'S 3 OUTPUT FORMS, added 2026-11-29 for entry B285 A GUARD ON
+#: THE COMMIT BOARD REWRITES 2 LIVE VERSIONED FILES. Cited to their producing
+#: lines in the same convention as the 5 above, and the NEGATIVE half is
+#: additionally proved BY EXECUTION in
+#: `TestTheRendererRunDoesNotAnnounceAStage` below, because a literal cannot
+#: show that the real script still prints this shape.
+#:   scripts/render_the_task_list_as_one_line_each_2026-11-26.py:299
+RENDER_OK = "  STAGE: experimental_notes/Note.md"
+#:   scripts/render_the_task_list_as_one_line_each_2026-11-26.py:303 -- dry run
+RENDER_DRY = "  DRY RUN -- nothing written. Re-run with --write, or give"
+#:   scripts/render_the_task_list_as_one_line_each_2026-11-26.py:301 -- outside
+RENDER_OUTSIDE = "  wrote (outside the repository) /tmp/x/Note.md"
+
 
 def _git(repo: Path, *args: str) -> str:
-    r = subprocess.run(["git", *args], cwd=repo, capture_output=True, text=True)
+    r = subprocess.run(["git", *args], cwd=repo, capture_output=True, text=True, timeout=_LAUNCH_TIMEOUT_S)
     assert r.returncode == 0, f"git {' '.join(args)} -> {r.returncode}\n{r.stderr}"
     return r.stdout
 
@@ -66,7 +97,7 @@ def repo(tmp_path: Path) -> Path:
     """A scratch repository with 1 committed file and 1 uncommitted edit."""
     r = tmp_path / "repo"
     (r / "experimental_notes").mkdir(parents=True)
-    subprocess.run(["git", "init", "-q", "."], cwd=r, check=True)
+    subprocess.run(["git", "init", "-q", "."], cwd=r, check=True, timeout=_LAUNCH_TIMEOUT_S)
     _git(r, "config", "user.email", "t@example.invalid")
     _git(r, "config", "user.name", "t")
     for name in ("EXPERIMENT_RUN_LEDGER.md", "Note.md", "Untouched.md"):
@@ -84,12 +115,140 @@ def _feed(repo: Path, function: str, stdin: str) -> subprocess.CompletedProcess:
     """Source the REAL helper in the scratch repo and pipe output through it."""
     script = f'. "{LIB}"\n{function}\n'
     return subprocess.run(["sh", "-c", script], cwd=repo, input=stdin,
-                          capture_output=True, text=True)
+                          capture_output=True, text=True, timeout=_LAUNCH_TIMEOUT_S)
 
 
 def _staged(repo: Path) -> set[str]:
     out = _git(repo, "diff", "--cached", "--name-only")
     return {ln for ln in out.splitlines() if ln}
+
+
+class TestTheRenderOutputStagesOnlyWhatItWrote:
+    """Entry B285: the renderer's write moved into stage 0, so its report must
+    re-stage exactly the paths it names and nothing else."""
+
+    def test_a_stage_line_stages_that_path(self, repo):
+        r = _feed(repo, "cdsfl_restage_from_render_output", RENDER_OK + "\n")
+        assert r.returncode == 0, r.stderr
+        assert _staged(repo) == {"experimental_notes/Note.md"}
+
+    def test_the_dry_run_line_stages_nothing(self, repo):
+        """THE PROPERTY THAT MATTERS. A board runs the renderer BARE, so the
+        dry-run report reaches this helper on every commit and must be inert."""
+        r = _feed(repo, "cdsfl_restage_from_render_output", RENDER_DRY + "\n")
+        assert r.returncode == 0, r.stderr
+        assert _staged(repo) == set()
+
+    def test_an_outside_the_repository_write_stages_nothing(self, repo):
+        r = _feed(repo, "cdsfl_restage_from_render_output", RENDER_OUTSIDE + "\n")
+        assert r.returncode == 0, r.stderr
+        assert _staged(repo) == set()
+
+    def test_both_written_paths_in_one_stream_land(self, repo):
+        stream = ("  STAGE: experimental_notes/Note.md\n"
+                  "  STAGE: experimental_notes/EXPERIMENT_RUN_LEDGER.md\n")
+        r = _feed(repo, "cdsfl_restage_from_render_output", stream)
+        assert r.returncode == 0, r.stderr
+        assert _staged(repo) == {"experimental_notes/Note.md",
+                                 "experimental_notes/EXPERIMENT_RUN_LEDGER.md"}
+
+    def test_an_unnamed_modified_file_stays_unstaged(self, repo):
+        _feed(repo, "cdsfl_restage_from_render_output", RENDER_OK + "\n")
+        assert "experimental_notes/Untouched.md" not in _staged(repo)
+
+
+class TestTheRendererRunDoesNotAnnounceAStage:
+    """THE EXECUTION HALF. A literal cannot show that the live script still
+    prints these shapes, which is `execute-do-not-grep`."""
+
+    def test_a_bare_run_announces_no_stage_and_writes_nothing(self, tmp_path):
+        import hashlib
+        repo_root = Path(__file__).resolve().parents[2]
+        script = repo_root / "scripts/render_the_task_list_as_one_line_each_2026-11-26.py"
+        if not script.is_file():
+            pytest.skip("the renderer is not in this checkout")
+        one = repo_root / "experimental_notes/CDSFL_TASK_LIST_ONE_LINE.md"
+        before = hashlib.sha256(one.read_bytes()).hexdigest() if one.is_file() else None
+        r = subprocess.run([sys.executable, str(script)], cwd=repo_root,
+                           capture_output=True, text=True, timeout=180)
+        assert r.returncode == 0, r.stderr[-2000:]
+        assert "STAGE:" not in r.stdout, (
+            "a BARE run announced a staged path, so the board would re-stage "
+            "a file it wrote while judging the tree")
+        assert "DRY RUN" in r.stdout
+        after = hashlib.sha256(one.read_bytes()).hexdigest() if one.is_file() else None
+        assert before == after, (
+            "the bare run changed the 1-line task list, which is entry B285")
+
+    def test_a_write_run_does_announce_its_staged_paths(self, tmp_path):
+        """THE POSITIVE BRANCH, AND THE GAP THE P-PASS FOUND.
+
+        The 5 literal-fed tests above exercise the `sed`, not the producer, so
+        DELETING the `STAGE:` print from the renderer left every one of them
+        green while the hook silently staged nothing -- which is the exact A2
+        defect this whole file exists to close, re-entering through the new
+        stage.
+
+        `--out-dir` is pointed at `.cdsfl_tmp/`, which `.gitignore:83` ignores.
+        That is INSIDE the repository, so `relative_to(REPO)` succeeds and the
+        `STAGE:` branch is the one taken, and it is ignored, so the tree's
+        tracked state cannot change. Writing outside the repository would take
+        the other branch and test nothing.
+        """
+        import shutil
+        repo_root = Path(__file__).resolve().parents[2]
+        script = repo_root / "scripts/render_the_task_list_as_one_line_each_2026-11-26.py"
+        if not script.is_file():
+            pytest.skip("the renderer is not in this checkout")
+        probe = repo_root / ".cdsfl_tmp" / f"render_probe_{os.getpid()}"
+        try:
+            probe.mkdir(parents=True, exist_ok=True)
+            rel = probe.relative_to(repo_root)
+            r = subprocess.run([sys.executable, str(script), "--out-dir", str(rel)],
+                               cwd=repo_root, capture_output=True, text=True,
+                               timeout=180)
+            assert r.returncode == 0, r.stderr[-2000:]
+            staged = [ln.split("STAGE:", 1)[1].strip()
+                      for ln in r.stdout.splitlines() if "STAGE:" in ln]
+            assert len(staged) == 2, (
+                f"a --write run announced {len(staged)} staged path(s), not 2. "
+                f"The hook re-stages exactly what this prints, so a missing "
+                f"announcement ships the unrepaired content.\n{r.stdout[-1500:]}")
+            for q in staged:
+                assert (repo_root / q).is_file(), f"announced but absent: {q}"
+            assert "DRY RUN" not in r.stdout
+        finally:
+            shutil.rmtree(probe, ignore_errors=True)
+
+    def test_the_same_text_on_another_day_is_not_another_archive(self):
+        """2 MB a day, and a run carried on after midnight sent back to its start."""
+        import shutil
+        repo_root = Path(__file__).resolve().parents[2]
+        script = repo_root / "scripts/render_the_task_list_as_one_line_each_2026-11-26.py"
+        probe = repo_root / ".cdsfl_tmp" / f"archive_probe_{os.getpid()}"
+
+        def write():
+            r = subprocess.run([sys.executable, str(script), "--out-dir",
+                                str(probe.relative_to(repo_root))], cwd=repo_root,
+                               capture_output=True, text=True, timeout=180)
+            assert r.returncode == 0, r.stderr[-2000:]
+            return sorted(p.name for p in probe.glob("*ARCHIVE*"))
+        try:
+            probe.mkdir(parents=True)
+            [made] = write()
+            title, _, rest = (probe / made).read_text().partition("\n")
+            assert made[-13:-3] in title, "the title no longer carries the date"
+            old = probe / "CDSFL_TASK_LIST_SETTLED_ARCHIVE_2026-11-26.md"
+            (probe / made).rename(old)
+            old.write_text(title.replace(made[-13:-3], "2026-11-26") + "\n" + rest)
+            assert write() == [old.name], "the same text was archived twice"
+            size = re.search(r"^<!-- gate-cost: files=\d+ collected=\d+", rest, re.M).group()
+            old.write_text(title + "\n" + rest.replace(size, "<!-- gate-cost: files=1 collected=2"))
+            assert write() == [old.name], "a new size of the board made another archive"
+            old.write_text(title + "\n" + rest + "1 entry more")
+            assert write() == [old.name, made], "a changed text was not archived"
+        finally:
+            shutil.rmtree(probe, ignore_errors=True)
 
 
 class TestTheControlHolds:
@@ -250,7 +409,7 @@ class TestThePartialCommitNotice:
             ["sh", "-c", f'. "{LIB}"\ncdsfl_warn_if_partial_commit\n'],
             cwd=repo, capture_output=True, text=True,
             env={"PATH": "/usr/bin:/bin:/usr/local/bin",
-                 "GIT_INDEX_FILE": str(fake)})
+                 "GIT_INDEX_FILE": str(fake)}, timeout=_LAUNCH_TIMEOUT_S)
         assert r.returncode == 0, "a notice must never refuse a commit"
         assert "pathspec commit" in r.stderr
 
@@ -259,7 +418,7 @@ class TestThePartialCommitNotice:
             ["sh", "-c", f'. "{LIB}"\ncdsfl_warn_if_partial_commit\n'],
             cwd=repo, capture_output=True, text=True,
             env={"PATH": "/usr/bin:/bin:/usr/local/bin",
-                 "GIT_INDEX_FILE": ".git/index"})
+                 "GIT_INDEX_FILE": ".git/index"}, timeout=_LAUNCH_TIMEOUT_S)
         assert r.stderr == "", (
             "a notice on the ordinary case teaches people to ignore it")
 
@@ -284,7 +443,7 @@ class TestThePartialCommitNotice:
             ["sh", "-c", f'. "{LIB}"\ncdsfl_warn_if_partial_commit\n'],
             cwd=repo, capture_output=True, text=True,
             env={"PATH": "/usr/bin:/bin:/usr/local/bin",
-                 "GIT_INDEX_FILE": str(fake)})
+                 "GIT_INDEX_FILE": str(fake)}, timeout=_LAUNCH_TIMEOUT_S)
         assert r.returncode == 0
         assert "pathspec commit" in r.stderr, (
             "the notice is silent on git's own temporary-index name, so it can "
@@ -310,7 +469,7 @@ class TestThePartialCommitNotice:
             ["sh", "-c", f'. "{LIB}"\ncdsfl_warn_if_partial_commit\n'],
             cwd=repo, capture_output=True, text=True,
             env={"PATH": "/usr/bin:/bin:/usr/local/bin",
-                 "GIT_INDEX_FILE": str(path)})
+                 "GIT_INDEX_FILE": str(path)}, timeout=_LAUNCH_TIMEOUT_S)
         assert r.stderr == "", (
             f"the notice fired on {name}, which is the real index")
 
@@ -359,7 +518,7 @@ class TestThePartialCommitNotice:
         r = subprocess.run(
             ["sh", "-c", f'. "{LIB}"\ncdsfl_warn_if_partial_commit\n'],
             cwd=repo, capture_output=True, text=True,
-            env={"PATH": "/usr/bin:/bin:/usr/local/bin"})
+            env={"PATH": "/usr/bin:/bin:/usr/local/bin"}, timeout=_LAUNCH_TIMEOUT_S)
         assert r.stderr == ""
 
 
@@ -417,7 +576,7 @@ class TestPartialStagingStagesOnlyTheDelta:
         return subprocess.run(
             ["sh", "-c", script, "sh", str(editor), str(f), str(gap),
              str(self.WIP_LINE)],
-            cwd=repo, capture_output=True, text=True)
+            cwd=repo, capture_output=True, text=True, timeout=_LAUNCH_TIMEOUT_S)
 
     def _index(self, repo: Path) -> str:
         return _git(repo, "show", ":experimental_notes/Note.md")
@@ -513,7 +672,7 @@ class TestPartialStagingStagesOnlyTheDelta:
                   '| cdsfl_restage_paths\n'
                   'cdsfl_snapshot_cleanup\n')
         r = subprocess.run(["sh", "-c", script, "sh", str(f)], cwd=repo,
-                           capture_output=True, text=True)
+                           capture_output=True, text=True, timeout=_LAUNCH_TIMEOUT_S)
         idx = _git(repo, "show", ":experimental_notes/A Note With Spaces.md")
         assert "REPAIRED" in idx, f"{r.stdout}\n{r.stderr}"
         assert "AUTHOR-WIP" not in idx
@@ -541,7 +700,7 @@ class TestPartialStagingStagesOnlyTheDelta:
                   'printf "experimental_notes/Note.md\\n" | cdsfl_restage_paths\n'
                   'cdsfl_snapshot_cleanup\n')
         r = subprocess.run(["sh", "-c", script], cwd=repo, capture_output=True,
-                           text=True)
+                           text=True, timeout=_LAUNCH_TIMEOUT_S)
         assert "collides" not in r.stderr, (
             f"a repair that changed nothing was reported as a collision:\n"
             f"{r.stderr}")
@@ -610,7 +769,7 @@ class TestAMissingHelperRefuses:
     def _scratch_with_hook(self, tmp_path: Path, with_lib: bool) -> Path:
         r = tmp_path / "hookrepo"
         (r / "hooks").mkdir(parents=True)
-        subprocess.run(["git", "init", "-q", "."], cwd=r, check=True)
+        subprocess.run(["git", "init", "-q", "."], cwd=r, check=True, timeout=_LAUNCH_TIMEOUT_S)
         (r / "hooks" / "pre-commit").write_text(
             HOOK.read_text(encoding="utf-8"), encoding="utf-8")
         (r / "hooks" / "pre-commit").chmod(0o755)
@@ -636,3 +795,61 @@ class TestAMissingHelperRefuses:
                            capture_output=True, text=True, timeout=120)
         assert "stage0_restage.sh is missing" not in p.stderr
         assert "guard file(s) missing" in p.stderr, p.stderr
+
+
+class TestAFullyStagedFileThatARepairTouches:
+    """The scenario that cried wolf twice on 2026-10-17.
+
+    `git add -A` stages everything, so nothing is withheld. A stage-0 repair
+    then writes to one of those files, and from that moment the file has BOTH
+    staged and unstaged changes -- which is what `cdsfl_is_partially_staged`
+    tests for, because it is evaluated AFTER the repairs run. The file has no
+    snapshot copy, since it was not partially staged when the snapshot was
+    taken, so the delta mechanism cannot run and the caller reported a collision
+    that had not happened. The repair then lagged a commit behind on a file
+    where a plain `git add` was always safe.
+
+    Observed on 2 consecutive commits, on the master task list, with the message
+    "staging it would commit work you withheld" when no work had been withheld.
+    This is the 3rd distinct cause of a false collision message in this helper,
+    after a word-split path and an empty patch, which is why the condition is
+    now keyed on the snapshot rather than re-derived after the fact.
+    """
+
+    def _fully_staged_then_repaired(self, repo: Path) -> subprocess.CompletedProcess:
+        f = repo / "experimental_notes" / "Note.md"
+        f.write_text("".join(f"L{i}\n" for i in range(1, 9)), encoding="utf-8")
+        _git(repo, "add", "experimental_notes/Note.md")      # NOTHING withheld
+        script = (f'. "{LIB}"\n'
+                  'cdsfl_snapshot_partially_staged\n'
+                  'python3 -c "'
+                  "import pathlib;"
+                  "p=pathlib.Path('experimental_notes/Note.md');"
+                  "t=p.read_text().replace('L4','L4 REPAIRED');"
+                  'p.write_text(t)"\n'
+                  'printf "experimental_notes/Note.md\\n" | cdsfl_restage_paths\n'
+                  'cdsfl_snapshot_cleanup\n')
+        return subprocess.run(["sh", "-c", script], cwd=repo,
+                              capture_output=True, text=True, timeout=_LAUNCH_TIMEOUT_S)
+
+    def test_the_repair_reaches_the_index(self, repo):
+        r = self._fully_staged_then_repaired(repo)
+        idx = _git(repo, "show", ":experimental_notes/Note.md")
+        assert "REPAIRED" in idx, (
+            f"the repair did not reach the index, so it lags a commit behind "
+            f"on a file where nothing was withheld.\nstdout={r.stdout}\n"
+            f"stderr={r.stderr}")
+
+    def test_no_collision_is_reported(self, repo):
+        r = self._fully_staged_then_repaired(repo)
+        assert "collides" not in r.stderr, (
+            f"a collision was reported although `git add -A` had staged "
+            f"everything and nothing was withheld:\n{r.stderr}")
+        assert "work you withheld" not in r.stderr, r.stderr
+
+    def test_it_takes_the_plain_add_and_says_so(self, repo):
+        r = self._fully_staged_then_repaired(repo)
+        assert "re-staged experimental_notes/Note.md" in r.stdout, r.stdout
+        assert "delta" not in r.stdout, (
+            "the delta mechanism is for a file the AUTHOR partially staged; "
+            "this one was fully staged and only the repair wrote to it")

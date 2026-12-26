@@ -1,0 +1,152 @@
+{
+  "model": "fable",
+  "route": "claude_cli",
+  "ok": true,
+  "chars": 10557,
+  "tool_calls": [
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"ls | head -50 && cat bench/ordinal_gate.py && shasum -a 256 bench/ordinal_gate.py scripts/what_depth_limit_does_his_own_band_imply_2026-11-26.py scripts/what_the_domain_cut_changes_on_the_archive_2026-11-26.py scripts/audit_the_task_list_readers_2026-11-26.py\"}",
+      "t_offset_s": 3.622
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat scripts/what_depth_limit_does_his_own_band_imply_2026-11-26.py; cat scripts/what_the_domain_cut_changes_on_the_archive_2026-11-26.py\"}",
+      "t_offset_s": 4.978
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 -c \\\"\\nfrom bench.ordinal_gate import critical_cut,is_critical\\nfrom bench.cdsfl_registry import domain_vocabulary as dv\\nimport json\\nfor d in ('software','cs_software','code','engineering','biology','chemistry','statistics','physics','mathematics','information_science','cross_domain','medicine','nonsense',''):\\n    try: s=dv.severity(d)\\n    except Exception as e: s=repr(e)\\",
+      "t_offset_s": 11.417
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -rn \\\"ordinal_gate\\\\|critical_cut(\\\\|is_critical(\\\" --include='*.py' . | grep -v \\\"sandbox_harvest\\\\|^./bench/ordinal_gate.py\\\" | head -60; ls bench/tests | grep 2026-11-26; ls scripts | grep 2026-11-26; ls -la .git 2>/dev/null | head -3\"}",
+      "t_offset_s": 19.844
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 10495,10570p bench/reference_runner_v3.py; sed -n 40,70p bench/convergence_location.py; sed -n 800,830p bench/evidence.py; grep -n \\\"DEFAULT_SEVERITY_DOMAIN\\\" -r bench --include='*.py' | grep -v sandbox_harvest | head -20\"}",
+      "t_offset_s": 29.094
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n '\\\"--domain\\\"' -A6 bench/reference_runner_v3.py | head -30; grep -n \\\"CRITICAL_SEVERITY_THRESHOLD\\\\|CRITICAL_SEVERITY_PROVENANCE\\\" bench/reference_runner_v3.py | wc -l; grep -rn \\\"CRITICAL_SEVERITY_PROVENANCE\\\" --include='*.py' bench scripts | grep -v sandbox_harvest | head; grep -rn \\\"critical_level\\\\|severity(\\\" bench/cdsfl_registry/*.py | grep -v \\\"^bench/cdsfl_registry/dom",
+      "t_offset_s": 39.277
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 925,1000p bench/cdsfl_registry/composer.py; grep -n \\\"args.domain\\\\|domain=\\\" bench/reference_runner_v3.py | head -30\"}",
+      "t_offset_s": 46.501
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"(python3 -m pytest -q -p no:cacheprovider bench/tests/test_a_bare_date_is_not_a_window_bound_2026-11-26.py bench/tests/test_the_attribution_convention_binds_2026-11-26.py bench/tests/test_the_cut_is_the_domains_not_a_constant_2026-11-26.py bench/tests/test_the_depth_limit_terminates_the_work_2026-11-26.py 2>&1 | tail -15); for s in what_depth_limit_does_his_own_band_imply what_the_dom",
+      "t_offset_s": 50.88
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"ls-files\\\\|subprocess\\\\|def \\\" scripts/audit_the_task_list_readers_2026-11-26.py | head -20; grep -rln \\\"DEPTH_LIMIT\\\" --include='*.py' . | grep -v sandbox_harvest; grep -n \\\"def git_window_bound\\\" -B3 -A45 scripts/cdsfl_utils.py bench/cdsfl_utils.py 2>/dev/null | head -90\"}",
+      "t_offset_s": 89.616
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"for tz in Europe/London America/New_York UTC; do TZ=$tz python3 -c \\\"\\nimport sys; sys.path.insert(0,'scripts')\\nimport cdsfl_utils as u\\nfrom datetime import datetime\\nprint('$tz', u.git_window_bound('2026-07-01'), '| true offset that day:', datetime(2026,7,1).astimezone().strftime('%z'))\\\"; done; grep -n \\\"DEPTH_LIMIT\\\\|def depth\\\\|def check\\\\|def set_marker\\\\|parent\\\" scripts/task_",
+      "t_offset_s": 99.414
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 468,520p scripts/task_list_markers.py; sed -n 725,900p scripts/task_list_markers.py; grep -c \\\"parent:\\\" docs/*TASK* 2>/dev/null; grep -n \\\"^LIST\\\\b\\\" scripts/task_list_markers.py\"}",
+      "t_offset_s": 102.575
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -c \\\"| parent:\\\" experimental_notes/CDSFL_MASTER_TASK_LIST.md; grep -c \\\"^<!-- task:\\\" experimental_notes/CDSFL_MASTER_TASK_LIST.md; grep -rn \\\"parent=\\\" --include='*.py' scripts hooks bench 2>/dev/null | grep -v \\\"sandbox_harvest\\\\|\\\\.parent\\\\b\\\\|argparse\\\\|parents\\\" | grep -i \\\"set_marker\\\\|parent=\\\" | head -20; grep -rn \\\"depth_escalations\\\\|beyond_depth_limit\\\" --include='*.p",
+      "t_offset_s": 118.79
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -c \\\"depth\\\\|parent:\\\" scripts/blocker_triage.py; sed -n 520,560p scripts/task_list_markers.py | grep -n \\\"return\\\" ; grep -n \\\"MARKER = \\\\|MARKER=\\\" -A8 scripts/task_list_markers.py | head -20; python3 - <<'E'\\nimport sys,shutil,tempfile,pathlib\\nsys.path.insert(0,'scripts')\\nimport task_list_markers as t\\nd=pathlib.Path(tempfile.mkdtemp())/'experimental_notes'; d.mkdir()\\np=d/'",
+      "t_offset_s": 138.412
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -rln \\\"ATTRIBUTION\\\" --include='*.py' scripts hooks bench | grep -v \\\"sandbox_harvest\\\\|seat_evidence\\\" | head; grep -rl \\\"^#* *ATTRIBUTION\\\" --include='*.md' . 2>/dev/null | grep -v \\\"sandbox_harvest\\\\|seat_evidence\\\" | head; sed -n 1,60p scripts/does_a_leading_asterisk_get_spoken_2026-11-26.py\"}",
+      "t_offset_s": 144.017
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /tmp && d=$(mktemp -d) && for t in \\\"The gate refused the commit at twenty past one.\\\" \\\"* The gate refused the commit at twenty past one.\\\" \\\"# The gate refused the commit at twenty past one.\\\" \\\"hash The gate refused the commit at twenty past one.\\\" \\\"asterisk The gate refused the commit at twenty past one.\\\" \\\"#The gate refused the commit at twenty past one.\\\" \\\"# 5 gates refuse",
+      "t_offset_s": 153.606
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"ATTRIBUTION\\\\|attribution\\\\|def _declares\\\\|unmarked\\\" scripts/note_vagueness_lint.py | head -50\"}",
+      "t_offset_s": 167.914
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 1657,1760p scripts/note_vagueness_lint.py; sed -n 1885,1900p scripts/note_vagueness_lint.py\"}",
+      "t_offset_s": 170.689
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'E'\\nimport sys,pathlib,re\\nsys.path.insert(0,'scripts')\\nimport note_vagueness_lint as L\\nfiles=[p for p in pathlib.Path('experimental_notes').rglob('*.txt') if 'sandbox_harvest' not in str(p) and 'seat_evidence' not in str(p)]\\ntts=[p for p in files if L._is_tts(p)]\\ndec=[]\\nfor p in tts:\\n    t=p.read_text(errors='replace')\\n    if L.declares_attribution(t):\\n        m=",
+      "t_offset_s": 181.656
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'E'\\nimport sys; sys.path.insert(0,'scripts')\\nimport task_list_markers as t, collections\\nes=t.parse_entries(t.LIST)\\nc=collections.Counter(e.state for e in es); print(len(es), c)\\nE\\nsed -n 50,76p scripts/audit_the_task_list_readers_2026-11-26.py; grep -n \\\"ATTRIBUTION\\\\|attribution\\\" bench/tests/test_the_attribution_convention_binds_2026-11-26.py | head -20; grep -n \\\"o",
+      "t_offset_s": 201.492
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"_declaration_pattern\\\" -A14 scripts/read_founder_responses_2026-10-11.py | head -40; ls -la scripts/cdsfl_utils.py scripts/note_vagueness_lint.py | cut -c1-12\"}",
+      "t_offset_s": 207.286
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"declares_attribution\\\" -B3 -A22 scripts/read_founder_responses_2026-10-11.py | sed -n 30,110p\"}",
+      "t_offset_s": 212.074
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'E'\\nimport pathlib\\np=pathlib.Path('scripts/note_vagueness_lint.py'); s=p.read_text()\\nold='''ATTRIBUTION_DECLARATION = re.compile(\\n    r\\\"^(?:\\\\\\\\*\\\\\\\\s+)?ATTRIBUTION\\\\\\\\b.*$\\\", re.M | re.I)'''\\nnew='''#: CASE-SENSITIVE, panel repair 2026-11-26 (fable seat). With `re.I` any line\\n#: opening with the ordinary word \\\"Attribution\\\" declared the convention, and the\\n#: Wolf",
+      "t_offset_s": 233.316
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 -m pytest -q -p no:cacheprovider bench/tests/test_panel_repairs_fable_2026-11-26.py -k census 2>&1 | grep -E \\\"^E\\\" | head -8\"}",
+      "t_offset_s": 256.945
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'E'\\nimport pathlib\\np=pathlib.Path('bench/tests/test_panel_repairs_fable_2026-11-26.py'); s=p.read_text()\\ni=s.index(\\\"def test_the_reader_census_refuses_an_empty_population\\\")\\ns=s[:i]+'''def test_the_reader_census_refuses_an_empty_population(tmp_path):\\n    \\\"\\\"\\\"With git unable to list files the producer must not print a verdict and exit 0.\\\"\\\"\\\"\\n    r = subprocess.ru",
+      "t_offset_s": 268.788
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat > scripts/panel_falsifiers_fable_2026-11-26.py <<'E'\\n#!/usr/bin/env python3\\n\\\"\\\"\\\"Falsifiers for 2 defects the fable seat REPORTS but does not repair (2026-11-26).\\n\\nEach prints FALSIFIED when the defect is present and exits 1; exits 0 otherwise.\\nInstrument: a Wilson interval on each proportion, computed on 2 routes\\n(statsmodels and the closed form in SymPy).\\n\\nF1. THE CUT D",
+      "t_offset_s": 310.736
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'E'\\nimport pathlib\\np=pathlib.Path('scripts/cdsfl_utils.py'); s=p.read_text()\\nold='''    off = datetime.strptime(s, \\\"%Y-%m-%d\\\").astimezone().strftime(\\\"%z\\\")\\n    clock = \\\"23:59:59\\\" if end_of_day else \\\"00:00:00\\\"\\n'''\\nnew='''    #: Taken AT THE CLOCK TIME USED, so the closing bound of a day on which the\\n    #: clocks change carries the evening's offset and not the",
+      "t_offset_s": 329.592
+    }
+  ],
+  "n_tool_calls": 26,
+  "stopped_reason": null,
+  "tool_iterations": null,
+  "elapsed_s": 381.5,
+  "response": "## 1. DELIVERY STATUS\n\nNo write was refused. Five files were written into the sandbox tree at their real paths:\n\n- `scripts/cdsfl_utils.py` (repair)\n- `scripts/note_vagueness_lint.py` (repair)\n- `scripts/audit_the_task_list_readers_2026-11-26.py` (repair)\n- `bench/tests/test_panel_repairs_fable_2026-11-26.py` (new: 7 falsifier tests for the 3 repairs)\n- `scripts/panel_falsifiers_fable_2026-11-26.py` (new: falsifiers for 2 defects I report but did not repair)\n\nThe sandbox is not a git work tree, so `git status --porcelain` could not run and I did not verify the \"46 paths\" figure. Two results below are artefacts of that, not defects in your tree:\n\n- The guard `test_the_bare_form_is_clock_dependent_and_the_normalised_form_is_not` fails here (0 commits to count). The other 57 of 58 tests in the 4 guards pass.\n- The audit producer printed \"0 of 0 = nan\", so the 174 and 144 figures are unreproduced. Its exit-0 on that empty result is a real defect (D5).\n\nI did not run the 4 mutation scripts or the 1,533-test figure; those are unverified by me.\n\n## 2. VERDICTS ON W1 TO W5\n\n**W1 \u2014 CONFIRMED, and worse than stated.** The replacement is a no-op in every domain, not only `software`.\n\n- Command: `python3 scripts/panel_falsifiers_fable_2026-11-26.py` (exits 1, prints `FALSIFIED F1`).\n- Product code makes 4 calls to `critical_cut`, all at import with the default domain; 0 of 4 pass the run's own domain (Wilson 95% [0.0000, 0.4899]).\n- `ordinal_gate.is_critical` has 0 product callers.\n- `CRITICAL_SEVERITY_PROVENANCE` is read by nothing but its own test, so the provenance \"meant to be recorded beside any decision\" is recorded beside none.\n- The runner's `--domain` never reaches the cut. A `--domain biology` run is still gated at 0.7, not 0.6. A `--domain statistics` run is gated at 0.7, though `ordinal_gate.py` says such a caller \"must NOT fall back to a number\".\n- All three import sites fall back to `7.0 / 10.0` when the cut is `None` or the vocabulary fails. Only the runner records that it did; `evidence.py` and `convergence_location.py` fall back silently. That is the frozen constant written as a ratio.\n\n**W2 \u2014 CONFIRMED.** Route 2 invents a conversion the scale does not declare.\n\n- Command: `python3 scripts/what_the_domain_cut_changes_on_the_archive_2026-11-26.py` (reproduces 7,465 severities, 3,546 critical at 0.7, 0 moved).\n- Biology's cut is 3/5 = 0.6. A seat mapping CTCAE Grade 3 as grade/5 reports 0.6 and is critical. A seat mapping it as (grade\u22121)/(5\u22121) reports 0.5 and is not. Both are strictly increasing, so the verdict fails your own admissibility test.\n- The composed directive gives the seat the scale, the levels and the critical level, but no mapping onto 0-to-1.\n- Applied to the archive, the biology cut moves +980 decisions and the chemistry cut \u22121,376, on floats never scored on those scales.\n- The repair is your STAGE 0 item (carry a value and scale-name pair, compare on the scale's own levels), not a different divisor.\n\n**W3 \u2014 CONFIRMED.** The value 3 is not robust and the derivation is circular in two places.\n\n- Command: the SymPy sweep (inline `python3 - <<E`), cross-checked with `wolframscript` (`{5, 3, 2, 1, 1}` for 1 to 5 founding items; computed with Wolfram Language, local Wolfram Engine).\n- At the strict end the limit is 5, 3, 2, 1, 1 for 1, 2, 3, 4, 5 on-path founding items. One more on-path item changes the answer, yet `DEPTH_LIMIT = 3` is a typed literal that nothing recomputes.\n- The offspring mean (416 \u2212 band)/333 uses the 12-to-20 band as the assumed founding population. The same band is then the target, with a different founding count (2) for the projection.\n- The band describes list size at one time; the sum of m^i is cumulative progeny over all generations. They are different quantities.\n- Escalated entries \"stay live, counted and presented\", so the limit does not bound list size at all.\n- The producer says its inputs come \"from the record rather than from memory\", but 416 and 333 are typed. The list now parses to 418 entries (333 DONE), so 416 is stale.\n\n**W4 \u2014 CONFIRMED.** The limit can fire on nothing.\n\n- Command: the same falsifier script, `FALSIFIED F2`.\n- 0 of 418 markers carry `parent:` (Wilson 95% [0.0000, 0.0091]). There are 0 product callers passing `parent=` to `set_marker`, and 0 escalations now.\n- Nothing requires a new entry to record a parent. An entry without one has depth 0, so omitting the field escapes the limit.\n- The `check()` message says the entry \"ESCALATES to the founder through scripts/blocker_triage.py\". That file contains 0 occurrences of `depth` or `parent:`. The only effect is a line in `check()`'s problems list.\n\n**W5 \u2014 UNDECIDABLE for Firefox Read Aloud; REFUTED for the local engine, including the hash.**\n\n- Command: `say -o p.aiff \"<text>\"; afinfo p.aiff`.\n- The sentence renders at 2.511791 s bare, with a leading `* `, and with a leading `# `. Spoken \"hash\" gives 2.855102 s and \"asterisk\" 3.088844 s.\n- The batch's own producer measured only the asterisk; the hash is now measured too.\n- Second tool: none. This is one engine and one sentence, so treat it as single-route.\n- If the markers are silent, the attribution is inaudible. The convention then serves the parser only, which is what Rule 35 says it is for.\n- Per-file opt-in was not sufficient as dispatched; see D3.\n\n## 3. DEFECTS NOT NAMED IN THE BRIEF\n\n**D1 (repaired). `git_window_bound` used today's UTC offset, not the named day's.**\n- As dispatched, `TZ=Europe/London` gave `2026-07-01 00:00:00 +0000`; the true offset that day is `+0100`. New York gave `-0500` against a true `-0400`.\n- The sandbox clock reports GMT. If your machine is on UK time, every bare date between late March and late October was 1 hour off local midnight.\n- Repair: the offset is now taken from the named date at the clock time used. Falsifier: 5 tests in the new test file.\n\n**D2 (reported). The cut does not follow the run's domain.** This is W1 above. I did not repair it: wiring it moves live stopping behaviour in biology and chemistry, and needs a refuse-or-escalate policy for the 5 no-scale domains. That is your decision, not a panel patch.\n\n**D3 (repaired). The attribution declaration was case-insensitive.**\n- Any line starting with the word \"Attribution\" opted the file in. The Wolfram terms require exactly such a line.\n- Measured: 1 of 388 spoken files declared by that accident (Wilson 95% [0.000455, 0.014453], statsmodels and Wolfram Language agree). 0 of 388 match the capitalised form.\n- The founder-response reader shares the pattern, so an accidental declaration also changes its continuation walk.\n- Repair: dropped `re.I`. All 15 attribution guard tests still pass.\n\n**D4 (reported). Nothing writes `parent:`, and the named escalation route does not exist.** This is W4.\n\n**D5 (repaired). The audit producer exited 0 with \"0 of 0 = nan\" and a VERDICT when `git ls-files` failed.** It now refuses with a non-zero exit.\n\n**D6 (reported, minor).**\n- `is_critical(float('nan'), 'software')` returns `False`, not `None`.\n- Route 1 takes the scale maximum as \"the largest number in any label\", so a level label mentioning any larger number would silently change the cut.\n- A hand-written marker with `parent:` out of field order loses the whole marker (state parses as `None`). The `responded` field already has the same weakness.\n\n## 4. WHERE THE BRIEF ARGUES RATHER THAN MEASURES\n\n- \"The frozen 0.7 is gone from all 7 live severity sites\" is true of the literal and false of the behaviour. The value is frozen at import to the software cut, with `7.0 / 10.0` as the fallback.\n- \"`check()` reports\u2026 which is what makes it reachable\" establishes that the loop runs. It never iterates on live data.\n- \"Derived, not chosen\" overstates the depth limit: a band-dependent mean times a live count, frozen as a literal.\n- \"0 decisions move\" and \"10 of 10 mutations red\" measure the code against itself. Neither can show that the gate or the limit acts on anything.\n- \"5 of 11 domains\" (the module) and \"6 of the 10 declared domains\" (the core directive) disagree. I did not resolve which is right.\n\n## 5. STRONGEST SELF-FALSIFICATION\n\n- **D1 repair.** My first version took the offset at midnight. On a clock-change day that gave the closing bound the morning's offset: `--until=2026-03-29 23:59:59 +0000` in London, 1 hour late. I found it by attacking the fix, corrected it, and added a test. Wolfram Language independently gives `2026-03-29T23:59:59+01:00`.\n- **Mutation check on all 3 repairs.** I reverted each and re-ran `python3 -m pytest -q bench/tests/test_panel_repairs_fable_2026-11-26.py`: 4 failed, 2 passed. The 2 passes are the winter-date cases, which cannot discriminate in November. On the repaired tree all 7 tests pass.\n- **F1 is a static AST count.** A call through a differently named variable would be scored as passing a run's domain, which would hide the defect, not invent it. A caller reaching the gate dynamically would be missed; a text search found none.\n\n## 6. FIGURES\n\n| Figure | Command | Tools |\n|---|---|---|\n| Depth table: 5.377280 at D=3, mean 400/333 = 1.201201, limit 3 strict and 5 loose | `python3 scripts/what_depth_limit_does_his_own_band_imply_2026-11-26.py` | SymPy, mpmath, z3 |\n| Limit by founding count 1 to 5: 5, 3, 2, 1, 1 | inline SymPy sweep; `wolframscript` | SymPy, Wolfram Language |\n| 7,465 severities; 3,546 critical; 0 moved (Wilson [0, 0.000514]); biology +980; chemistry \u22121,376 | `python3 scripts/what_the_domain_cut_changes_on_the_archive_2026-11-26.py` | statsmodels, SciPy |\n| 0 of 4 `critical_cut` calls pass a run's domain, Wilson [0, 0.4899] | `python3 scripts/panel_falsifiers_fable_2026-11-26.py` | statsmodels, SymPy closed form |\n| 0 of 418 markers carry `parent:`, Wilson [0, 0.0091] | same script | statsmodels, SymPy closed form |\n| 1 of 388 files declare by accident, Wilson [0.000455, 0.014453] | inline lint census; `wolframscript` | statsmodels, Wolfram Language |\n| Speech durations 2.511791 / 2.855102 / 3.088844 s | `say` and `afinfo` | single route |\n| Guards: 57 of 58 pass in the sandbox | `python3 -m pytest -q` on the 4 guard files | pytest only |\n\n**Termination.** Four passes, and each found something: the cut, the depth limit, the window bound with the attribution pattern and audit producer, then the flaw in my own D1 repair. I stopped on budget, not on two clean passes, so this is not a convergence declaration. The mechanism I would examine next is the bare-date ratchet itself (whether a date flag assembled by string concatenation gets past it), which I did not test.",
+  "t_start_epoch": 1795666721.8686578,
+  "t_end_epoch": 1795667103.394911,
+  "attempts": [
+    {
+      "attempt": 1,
+      "path": "/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_nox5ttak/repo",
+      "built": false
+    }
+  ]
+}

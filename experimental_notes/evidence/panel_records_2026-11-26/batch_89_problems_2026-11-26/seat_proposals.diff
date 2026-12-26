@@ -1,0 +1,227 @@
+### cc2:attempt-1:.cdsfl_deny_canonical_writes.sb
+--- /dev/null	2026-11-26 20:06:33
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_smiwndng/repo/.cdsfl_deny_canonical_writes.sb	2026-11-26 20:01:15
+@@ -0,0 +1,19 @@
++(version 1)
++(allow default)
++(deny file-write* (subpath "/Users/georgejackson/Developer_Projects/Constraint_Engineering"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/commands"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/agents"))
++(deny file-write* (literal "/Users/georgejackson/.claude/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/.claude/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/.claude/mcp_settings.json"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/commands"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/agents"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/mcp_settings.json"))
+
+### fable:attempt-1:.cdsfl_deny_canonical_writes.sb
+--- /dev/null	2026-11-26 20:06:42
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_edutv446/repo/.cdsfl_deny_canonical_writes.sb	2026-11-26 20:01:35
+@@ -0,0 +1,19 @@
++(version 1)
++(allow default)
++(deny file-write* (subpath "/Users/georgejackson/Developer_Projects/Constraint_Engineering"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/commands"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/agents"))
++(deny file-write* (literal "/Users/georgejackson/.claude/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/.claude/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/.claude/mcp_settings.json"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/commands"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/agents"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/mcp_settings.json"))
+
+### fable:attempt-1:bench/tests/test_the_new_producers_actually_execute_2026-11-26.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tests/test_the_new_producers_actually_execute_2026-11-26.py	2026-11-26 19:09:01
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_edutv446/repo/bench/tests/test_the_new_producers_actually_execute_2026-11-26.py	2026-11-26 20:04:43
+@@ -274,8 +274,47 @@
+     "the_roster_aware_window_mutations_2026-11-12.py",
+     "the_second_person_marker_mutations_2026-11-22.py",
+ )
++
++
++def _invokes_pytest_and_writes(src: str) -> tuple[bool, bool]:
++    """Does this source CALL a subprocess with a literal "pytest" argument, and
++    does it CALL a file-writing method?
++
++    ★ PARSED, NOT SUBSTRING-SEARCHED, panel seat 2026-11-26. The first form was
++    `"pytest" in src` plus `"shutil." in src`. A harness whose docstring says it
++    once ran pytest and which calls `shutil.which` satisfies both while invoking
++    nothing and writing nothing -- the same substring-is-not-a-call defect this
++    file's own header rejects for the ratchet. Measured on the 11 harnesses:
++    the parsed predicate holds on 11 of 11, and it returns (False, False) on
++    that inert script where the substring form returned True.
++    """
++    import ast
++    invokes = mutates = False
++    for n in ast.walk(ast.parse(src)):
++        if not (isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)):
++            continue
++        f = n.func
++        if f.attr in ("run", "Popen", "check_output", "check_call", "call"):
++            if any(isinstance(c, ast.Constant) and c.value == "pytest"
++                   for a in n.args for c in ast.walk(a)):
++                invokes = True
++        if f.attr in ("write_text", "write_bytes"):
++            mutates = True
++        if (f.attr in ("replace", "copy", "copy2", "copyfile", "move")
++                and isinstance(f.value, ast.Name)
++                and f.value.id in ("os", "shutil")):
++            mutates = True
++    return invokes, mutates
+ 
+ 
++def test_a_script_that_only_mentions_pytest_does_not_justify_an_exemption():
++    """The negative control for the predicate above: the passing input cannot
++    test a defence, so an inert script must be REFUSED by it."""
++    inert = '"""Once ran pytest. No longer."""\nimport shutil\nprint(shutil.which("ls"))\n'
++    assert "pytest" in inert and "shutil." in inert      # the old form said yes
++    assert _invokes_pytest_and_writes(inert) == (False, False)
++
++
+ class TestAnExemptedHarnessStillJustifiesItsExemption:
+     """The exemption is not a free pass: it is a CLAIM about each harness, and
+     these tests are what makes the claim falsifiable.
+@@ -299,13 +338,12 @@
+         """READ, not assumed. The 2 properties are checked separately so the
+         failure says WHICH one stopped being true."""
+         src = (SCRIPTS / name).read_text(encoding="utf-8", errors="replace")
+-        assert "pytest" in src, (
++        invokes, mutates = _invokes_pytest_and_writes(src)
++        assert invokes, (
+             f"{name} no longer invokes pytest, so it would not recurse and "
+             f"the recursion half of its exemption no longer holds. Either wire "
+             f"it to a caller or re-state why a board must not run it.")
+-        writes = any(t in src for t in
+-                     ("write_text", "write_bytes", "os.replace", "shutil."))
+-        assert writes, (
++        assert mutates, (
+             f"{name} no longer writes to files, so the tree-mutation half of "
+             f"its exemption no longer holds. A harness that mutates nothing can "
+             f"be executed by a test like any other producer.")
+
+### fable:attempt-1:bench/tools/cy_actuator_2026-11-03.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tools/cy_actuator_2026-11-03.py	2026-11-26 15:46:08
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_edutv446/repo/bench/tools/cy_actuator_2026-11-03.py	2026-11-26 20:04:20
+@@ -123,19 +123,19 @@
+ # green -- a citation that resolves is not the same as a citation that is
+ # right.
+ CITATIONS = {
+-    "A2.default":      ("bench/reference_runner_v3.py", 2401,
++    "A2.default":      ("bench/reference_runner_v3.py", 2424,
+                         "hil_review: bool = False"),
+-    "A2.gate.round":   ("bench/reference_runner_v3.py", 22129,
++    "A2.gate.round":   ("bench/reference_runner_v3.py", 22152,
+                         "if cfg.hil_review and not"),
+-    "A2.pause.round":  ("bench/reference_runner_v3.py", 22143,
++    "A2.pause.round":  ("bench/reference_runner_v3.py", 22166,
+                         "if _hil_verdict.should_pause:"),
+-    "A2.exit.round":   ("bench/reference_runner_v3.py", 22153,
+-                        "sys.exit(42)"),
+-    "A2.gate.phase":   ("bench/reference_runner_v3.py", 22193,
++    "A2.exit.round":   ("bench/reference_runner_v3.py", 22176,
++                        "sys.exit(42)"),
++    "A2.gate.phase":   ("bench/reference_runner_v3.py", 22216,
+                         "if cfg.hil_review:"),
+-    "A2.pause.phase":  ("bench/reference_runner_v3.py", 22198,
++    "A2.pause.phase":  ("bench/reference_runner_v3.py", 22221,
+                         "if not _hil_verdict.should_pause:"),
+-    "A2.exit.phase":   ("bench/reference_runner_v3.py", 22223,
++    "A2.exit.phase":   ("bench/reference_runner_v3.py", 22246,
+                         "sys.exit(42)"),
+     "A3.property":     ("bench/launch_exp39.py", 85,
+                         "def hil_paused"),
+
+### fable:attempt-1:experimental_notes/CDSFL_TASK_LIST_ONE_LINE.md
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/experimental_notes/CDSFL_TASK_LIST_ONE_LINE.md	2026-11-26 19:09:08
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_edutv446/repo/experimental_notes/CDSFL_TASK_LIST_ONE_LINE.md	2026-11-26 20:04:04
+@@ -1,6 +1,6 @@
+ # CDSFL task list, 1 line per LIVE entry
+ 
+-26 November 2026, 19:09 GMT.
++26 November 2026, 20:04 GMT.
+ 
+ Generated by `scripts/render_the_task_list_as_one_line_each_2026-11-26.py`. 1 line per entry: entry code, machine-readable descriptor, primary ticket hash, severity, state. **The live master task list is NOT modified by this script**, because between 110 and 165 surfaces resolve paths into it and a reader that finds fewer entries reports a smaller world rather than failing.
+ 
+@@ -78,6 +78,7 @@
+ B276  pf:0eccb75a45d9    NON_CRITICAL  OPEN        THE 4 ADVISORIES ASSESSED AGAINST THE LIVE TREE: 3
+ B277  pf:aabaa8de397f    CRITICAL      OPEN        THE BOARD REFUSED ON A GUARD I HAD "FIXED"
+ B278  pf:1a9c67731e63    NON_CRITICAL  OPEN        THE 360-GUARD NAMING RUN RETURNED 89 PROBLEMS AND 77
++B279  pf:81f44360ff04    UNTRIAGED     OPEN        THE JOINT PANEL ROUND FOUND A DEAD SWITCH
+ C21   pf:32e9b4f1dd82    NON_CRITICAL  DEFERRED    The routing-ladder cluster, consolidated: what his 2026-10-09 reframing settled
+ C33   pf:5b14adc4b9cd    NON_CRITICAL  DEFERRED    A DISCUSSION, NOT A BUILD: putting the questions register
+ R1    fr:a3882e39c6b1    CRITICAL      DEFERRED    Restart Exp 53, the zero-plant control
+@@ -85,7 +86,7 @@
+ 
+ # CDSFL task list, 1 line per SETTLED entry
+ 
+-26 November 2026, 19:09 GMT.
++26 November 2026, 20:04 GMT.
+ 
+ Generated by `scripts/render_the_task_list_as_one_line_each_2026-11-26.py`. 1 line per entry: entry code, machine-readable descriptor, primary ticket hash, severity, state. **The live master task list is NOT modified by this script**, because between 110 and 165 surfaces resolve paths into it and a reader that finds fewer entries reports a smaller world rather than failing.
+ 
+
+### fable:attempt-1:scripts/file_against_an_entry_2026-11-26.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/scripts/file_against_an_entry_2026-11-26.py	2026-11-26 15:43:33
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_edutv446/repo/scripts/file_against_an_entry_2026-11-26.py	2026-11-26 20:05:51
+@@ -56,8 +56,8 @@
+ #: `answer_help` reads `sys.argv` when no argv is passed, so a module-level
+ #: call raises SystemExit(2) for ANY importer whose argv it does not
+ #: recognise -- which is every test that execs this file, because pytest
+-#: argv carries the test paths. 252 of the 278 scripts calling this helper
+-#: already place it inside a def or the __main__ guard; the 25 that did not
++#: argv carries the test paths. 255 of the 279 scripts calling this helper
++#: already place it inside a def or the __main__ guard; the 24 that did not
+ #: were all written on 2026-11-25 and 2026-11-26, so module level is the
+ #: anomaly and not the convention.
+ 
+
+### fable:attempt-1:scripts/panel_falsifiers/r7_the_per_mb_bound_is_implied_by_the_ceiling_2026-11-26.py
+--- /dev/null	2026-11-26 20:06:43
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_edutv446/repo/scripts/panel_falsifiers/r7_the_per_mb_bound_is_implied_by_the_ceiling_2026-11-26.py	2026-11-26 20:05:44
+@@ -0,0 +1,30 @@
++#!/usr/bin/env python3
++"""FALSIFIER, panel seat 2026-11-26, repair R7.
++
++CLAIM UNDER TEST: `SECONDS_PER_MB_BOUND` in
++`bench/tests/test_a_png_named_md_is_not_his_writing_2026-11-03.py` can fire
++while the 100 s ceiling passes. Prints FALSIFIED when it cannot, on the bounds
++READ FROM THE REAL TEST CLASS and the corpus size the batch measured.
++"""
++import importlib.util, pathlib, sys
++from z3 import Real, Solver, sat
++
++REPO = pathlib.Path(__file__).resolve().parents[2]
++p = REPO / "bench/tests/test_a_png_named_md_is_not_his_writing_2026-11-03.py"
++spec = importlib.util.spec_from_file_location("g", p)
++g = importlib.util.module_from_spec(spec); spec.loader.exec_module(g)
++cls = next(v for v in vars(g).values()
++           if isinstance(v, type) and hasattr(v, "SECONDS_PER_MB_BOUND"))
++ceiling = cls.SHELL_GUARD_TIMEOUT_S * cls.READER_SHARE
++rate = cls.SECONDS_PER_MB_BOUND
++MEASURED_MB = 24.52          # the batch's own declared figure
++el, mb = Real("el"), Real("mb")
++s = Solver()
++s.add(el > 0, mb >= MEASURED_MB, el < ceiling, el / mb >= rate)
++verdict = s.check()
++print(f"ceiling {ceiling:.1f} s, rate {rate} s/MB, crossover corpus {ceiling/rate:.2f} MB")
++print(f"rate bound fires while ceiling passes, corpus >= {MEASURED_MB} MB: {verdict}")
++if verdict != sat:
++    print("FALSIFIED: the per-MB assertion is implied by the ceiling at this "
++          "corpus and every larger one; it is unreachable")
++    sys.exit(1)

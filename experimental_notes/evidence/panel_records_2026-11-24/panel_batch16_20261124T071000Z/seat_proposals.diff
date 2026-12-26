@@ -1,0 +1,1726 @@
+### cc2:attempt-1:.cdsfl_deny_canonical_writes.sb
+--- /dev/null	2026-11-24 07:33:04
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_knqgd9ba/repo/.cdsfl_deny_canonical_writes.sb	2026-11-24 07:15:21
+@@ -0,0 +1,19 @@
++(version 1)
++(allow default)
++(deny file-write* (subpath "/Users/georgejackson/Developer_Projects/Constraint_Engineering"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/commands"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/agents"))
++(deny file-write* (literal "/Users/georgejackson/.claude/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/.claude/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/.claude/mcp_settings.json"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/commands"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/agents"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/mcp_settings.json"))
+
+### cc2:attempt-1:bench/tests/test_a_tree_wide_cpu_probe_can_clear_a_hung_run_2026-11-24.py
+--- /dev/null	2026-11-24 07:33:06
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_knqgd9ba/repo/bench/tests/test_a_tree_wide_cpu_probe_can_clear_a_hung_run_2026-11-24.py	2026-11-24 07:26:44
+@@ -0,0 +1,274 @@
++#!/usr/bin/env python3
++"""B245's proposed repair converts a false ALARM into a false ALL-CLEAR.
++
++DESTINATION `bench/tests/`. Written 2026-11-24 by the batch-16 review seat.
++
++THE SUBJECT. `scripts/cy_watchdog_2026-10-02.py` decides a stall from
++`_cpu_seconds(pid)` on the single watched pid: when the log has been quiet past
++the threshold it re-samples 1 s later and, if cumulative CPU advanced by more
++than 0.02 s, emits QUIET BUT WORKING; otherwise STALLED, which instructs a
++session to "pause, diagnose, repair, resume". Entry B245 measures a
++near-false-alarm -- the work ran 2 levels below the watched pid, 15.32 s short of
++tripping -- and proposes summing CPU over the DESCENDANT TREE.
++
++B245's DEFECT DIAGNOSIS IS CORRECT and `test_the_single_pid_probe_misses_deep_work`
++reproduces it. The repair's hazard runs the other way and nothing in B245
++measures it.
++
++THE WORKLOAD THAT DEFEATS THE TREE SUM, and it is this project's own shape rather
++than a contrived one: **a descendant that BUSY-POLLS for a condition that can
++never become true, while the process doing the real work is blocked forever.** A
++retry-until-ready loop, a spin on a lock file, a poll for a sentinel another
++process will never write. Tree CPU climbs monotonically, nothing progresses, and
++no log byte is ever written again. The acceptance bar is 0.02 s of CPU per 1 s
++sample -- **2 per cent of 1 core** -- so a single polling descendant pins the
++discriminator to QUIET BUT WORKING for as long as the hang lasts.
++
++WHAT IS AND IS NOT NEW, because this is what keeps the finding honest. The
++named-pid probe has the SAME blind spot when the watched process itself
++busy-waits; `test_a_busy_wait_defeats_the_named_pid_probe_too` demonstrates that.
++So the tree sum does not CREATE the false all-clear -- it WIDENS its surface from
++1 process to the whole descendant tree, and B245 reports no measurement of the
++widening. Under the additive standard a replacement needs a committed measurement
++showing it DOMINATES on a named property. B245 measures sensitivity (it catches
++deep work) and leaves specificity (it still refuses a hang) unmeasured.
++
++★ WHY THE CPU READ HERE IS NOT `ps`. The panel sandbox denies `ps` outright --
++`PermissionError: [Errno 1] Operation not permitted: 'ps'` -- so the subject's
++`_cpu_seconds` returns None for every pid under confinement, and the watchdog's
++`advanced` flag is then False by construction, so it reports STALLED with
++"(CPU time unavailable)". That is fail-LOUD and is the safe direction, so it is
++not the defect under review; but it means the subject's own reader cannot be
++exercised here. `cpu_of` therefore uses the subject's `_cpu_seconds` when it
++works and `psutil.Process.cpu_times` when `ps` is denied, and
++`test_which_cpu_route_this_run_used` prints which route decided. The THRESHOLD
++and the DECISION RULE are the subject's, read from its source, not retyped
++constants. On a machine where `ps` is permitted this file exercises the real
++reader with no change.
++
++Run:  python3 -m pytest -q -s bench/tests/test_a_tree_wide_cpu_probe_can_clear_a_hung_run_2026-11-24.py
++"""
++from __future__ import annotations
++
++import importlib.util
++import pathlib
++import re
++import subprocess
++import sys
++import textwrap
++import time
++
++import pytest
++
++psutil = pytest.importorskip("psutil")
++
++REPO = next(c for c in [pathlib.Path(__file__).resolve(),
++                        *pathlib.Path(__file__).resolve().parents]
++            if (c / "hooks" / "pre-commit").is_file() and (c / "bench").is_dir())
++WATCHDOG = REPO / "scripts" / "cy_watchdog_2026-10-02.py"
++SAMPLE_GAP = 1.0
++
++
++def _watchdog():
++    spec = importlib.util.spec_from_file_location("_cy_watchdog_under_test", WATCHDOG)
++    m = importlib.util.module_from_spec(spec)
++    sys.modules["_cy_watchdog_under_test"] = m
++    spec.loader.exec_module(m)
++    return m
++
++
++def advance_floor() -> float:
++    """The subject's own acceptance bar, PARSED from its source, not retyped."""
++    src = WATCHDOG.read_text(encoding="utf-8")
++    m = re.search(r"again > cpu \+ ([0-9.]+)", src)
++    assert m, "the watchdog's CPU-advance comparison changed shape"
++    return float(m.group(1))
++
++
++FLOOR = advance_floor()
++
++
++def ps_is_permitted() -> bool:
++    try:
++        subprocess.run(["ps", "-o", "cputime=", "-p", str(1)],
++                       capture_output=True, text=True, timeout=10)
++        return True
++    except (OSError, subprocess.SubprocessError):
++        return False
++
++
++PS_OK = ps_is_permitted()
++
++
++def cpu_of(mod, pid: int) -> float:
++    if PS_OK:
++        v = mod._cpu_seconds(pid)
++        if v is not None:
++            return v
++    try:
++        return sum(psutil.Process(pid).cpu_times()[:2])
++    except Exception:                                       # noqa: BLE001
++        return 0.0
++
++
++def test_which_cpu_route_this_run_used():
++    print(f"\n  advance floor parsed from the subject: {FLOOR} s")
++    print(f"  `ps` permitted in this sandbox: {PS_OK}  "
++          f"-> CPU route = {'subject _cpu_seconds' if PS_OK else 'psutil fallback'}")
++    assert FLOOR > 0
++
++
++def test_the_subject_reports_stalled_when_the_cpu_read_is_unavailable():
++    """SCOPE. Under confinement the subject fails LOUD, which is not the defect."""
++    src = WATCHDOG.read_text(encoding="utf-8")
++    assert "advanced = (cpu is not None" in src
++    assert "(CPU time unavailable)" in src
++    if not PS_OK:
++        mod = _watchdog()
++        assert mod._cpu_seconds(1) is None, (
++            "`ps` is denied yet _cpu_seconds returned a value")
++
++
++# --------------------------------------------------------------------------- #
++# B245's proposed mechanism, implemented to its own description.
++# The drafted patch `scripts/patch_the_stall_probe_walks_the_tree_2026-11-24.py`
++# is NOT in this tree -- the brief states it lives in the session scratchpad --
++# so what is tested is the MECHANISM B245 specifies: sum CPU over descendants.
++# --------------------------------------------------------------------------- #
++def descendants(pid: int) -> "list[int]":
++    try:
++        return [c.pid for c in psutil.Process(pid).children(recursive=True)]
++    except Exception:                                       # noqa: BLE001
++        return []
++
++
++def tree_cpu(mod, pid: int) -> float:
++    return cpu_of(mod, pid) + sum(cpu_of(mod, k) for k in descendants(pid))
++
++
++def _sample(fn, gap=SAMPLE_GAP):
++    a = fn()
++    time.sleep(gap)
++    b = fn()
++    return a, b, b - a
++
++
++def watchdog_verdict(delta: float) -> str:
++    """The subject's decision rule, applied to a measured CPU delta."""
++    return "QUIET BUT WORKING" if delta > FLOOR else "STALLED"
++
++
++# --------------------------------------------------------------------------- #
++# The hung workload: a grandchild polls forever; the parent is blocked forever.
++# --------------------------------------------------------------------------- #
++HUNG_TREE = textwrap.dedent("""
++    import os, subprocess, sys, pathlib
++    sentinel = sys.argv[1]           # a file NOTHING will ever create
++    log = pathlib.Path(sys.argv[2])  # the watchdog's log: never grows again
++    log.write_text("starting the run\\n")
++    # LEVEL 2: a descendant that busy-polls for a condition that never holds.
++    # No sleep, no I/O, no progress -- a retry-until-ready loop whose
++    # precondition is unsatisfiable.
++    kid = subprocess.Popen([sys.executable, "-c",
++        "import os,sys\\nn=0\\nwhile not os.path.exists(sys.argv[1]):\\n    n+=1\\n",
++        sentinel])
++    # LEVEL 1 (the WATCHED pid): blocked forever on a pipe nothing writes.
++    r, w = os.pipe()
++    os.read(r, 1)                    # never returns; no CPU accrues here
++""")
++
++
++@pytest.fixture()
++def hung_run(tmp_path):
++    log = tmp_path / "run.log"
++    proc = subprocess.Popen(
++        [sys.executable, "-c", HUNG_TREE, str(tmp_path / "never_created"), str(log)])
++    deadline = time.time() + 20
++    while time.time() < deadline and not descendants(proc.pid):
++        time.sleep(0.2)
++    assert descendants(proc.pid), "the descendant never started; the test is void"
++    time.sleep(1.0)
++    yield proc, log
++    for p in descendants(proc.pid):
++        try:
++            psutil.Process(p).kill()
++        except Exception:                                   # noqa: BLE001
++            pass
++    proc.kill()
++    proc.wait(timeout=15)
++
++
++def test_the_run_really_is_hung(hung_run):
++    """PREMISE. The log is a fixed point and the watched pid is blocked."""
++    proc, log = hung_run
++    size = log.stat().st_size
++    time.sleep(2.0)
++    assert log.stat().st_size == size, "the log grew; this run is not hung"
++    assert proc.poll() is None, "the run ended; it was not hung"
++
++
++def test_the_single_pid_probe_misses_deep_work(hung_run):
++    """B245's OWN FINDING, reproduced: the watched pid's CPU does not advance."""
++    mod = _watchdog()
++    proc, _ = hung_run
++    before, after, delta = _sample(lambda: cpu_of(mod, proc.pid))
++    print(f"\n  named-pid CPU {before:.3f} -> {after:.3f} s, delta {delta:.4f} s"
++          f"  -> verdict {watchdog_verdict(delta)}")
++    assert delta <= FLOOR, delta
++    assert watchdog_verdict(delta) == "STALLED"
++
++
++def test_the_tree_sum_reports_progress_on_a_genuinely_hung_run(hung_run):
++    """★ THE FALSIFIER. Tree CPU climbs; the run is hung; the verdict flips."""
++    mod = _watchdog()
++    proc, log = hung_run
++    before, after, delta = _sample(lambda: tree_cpu(mod, proc.pid))
++    named = cpu_of(mod, proc.pid)
++    size = log.stat().st_size
++    time.sleep(0.5)
++    still_hung = (log.stat().st_size == size and proc.poll() is None)
++
++    print(f"\n  descendants {descendants(proc.pid)}")
++    print(f"  named-pid CPU {named:.3f} s (flat) -> single-pid verdict STALLED")
++    print(f"  TREE CPU {before:.3f} -> {after:.3f} s over {SAMPLE_GAP} s, "
++          f"delta {delta:.4f} s (floor {FLOOR}) -> tree verdict "
++          f"{watchdog_verdict(delta)}")
++    print(f"  log still frozen and process still alive: {still_hung}")
++    if watchdog_verdict(delta) == "QUIET BUT WORKING" and still_hung:
++        print("FALSIFIED")
++    assert still_hung
++    assert delta > FLOOR, (
++        f"tree CPU advanced only {delta:.4f} s; the workload did not reproduce")
++    raise AssertionError(
++        f"FALSIFIED: tree-wide CPU advanced {delta:.4f} s in {SAMPLE_GAP} s, over "
++        f"the subject's {FLOOR} s floor, so B245's probe emits QUIET BUT WORKING "
++        f"-- while the log is a fixed point, the watched pid is blocked forever on "
++        f"a pipe, and the only active descendant polls for a condition that can "
++        f"never hold. A hang reported as healthy.")
++
++
++def test_a_busy_wait_defeats_the_named_pid_probe_too(tmp_path):
++    """SCOPE, and it is what keeps this finding honest.
++
++    The false all-clear is NOT created by B245: a watched process that itself
++    busy-waits already defeats the single-pid probe. B245 widens the surface
++    from 1 process to the descendant tree; it does not open it.
++    """
++    mod = _watchdog()
++    proc = subprocess.Popen(
++        [sys.executable, "-c",
++         "import os,sys\nn=0\nwhile not os.path.exists(sys.argv[1]):\n    n+=1\n",
++         str(tmp_path / "never")])
++    try:
++        time.sleep(1.0)
++        _, _, delta = _sample(lambda: cpu_of(mod, proc.pid))
++        print(f"\n  self-busy-waiting pid: named-pid CPU delta {delta:.4f} s "
++              f"-> verdict {watchdog_verdict(delta)}")
++        assert watchdog_verdict(delta) == "QUIET BUT WORKING", delta
++    finally:
++        proc.kill()
++        proc.wait(timeout=15)
++
++
++if __name__ == "__main__":
++    sys.exit(pytest.main([__file__, "-q", "-p", "no:cacheprovider", "-s"]))
+
+### cc2:attempt-1:bench/tests/test_the_collapse_is_lossless_at_the_whole_file_2026-11-24.py
+--- /dev/null	2026-11-24 07:33:06
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_knqgd9ba/repo/bench/tests/test_the_collapse_is_lossless_at_the_whole_file_2026-11-24.py	2026-11-24 07:21:45
+@@ -0,0 +1,279 @@
++#!/usr/bin/env python3
++"""The collapse repair's losslessness check is PER-LINE, and that is insufficient.
++
++DESTINATION `bench/tests/`. Written 2026-11-24 by the batch-16 review seat.
++
++WHAT IS BEING FALSIFIED. `scripts/collapse_the_duplicated_amendments_2026-11-24.py`
++claims, in its own docstring, "IT IS LOSSLESS BY CONSTRUCTION", and evidences that
++with 2 per-line assertions:
++
++    assert len(rebuilt) == len(lines[i]) - (n - 1) * len(amend)
++    assert rebuilt.count(amend) == 1
++
++THE FIRST ASSERTION IS A PROVABLE IDENTITY OF `str.split`, SO IT CARRIES 0
++EVIDENCE. For any `line` and any non-empty `amend`, with `parts = line.split(amend)`
++and `n = line.count(amend)`: `len(parts) == n + 1` and
++`sum(len(p) for p in parts) == len(line) - n*len(amend)`, hence
++
++    len(parts[0] + amend + "".join(parts[1:]))
++      == (len(line) - n*len(amend)) + len(amend)
++      == len(line) - (n-1)*len(amend)
++
++identically. `test_the_length_assertion_is_vacuous` exhausts a small alphabet to
++show no input can make it fail, so it cannot witness a loss.
++
++THE SECOND ASSERTION *CAN* FAIL -- rejoining can manufacture a fresh occurrence of
++`amend` at a seam -- but it fails as a REFUSAL, which is safe. Neither assertion
++says anything about bytes OUTSIDE the sliced line.
++
++AND THE WHOLE-FILE LOSS IS REACHABLE. `target.read_text(encoding="utf-8")` opens
++with `newline=None`, i.e. UNIVERSAL NEWLINES, so every CRLF becomes LF in memory
++before any line is examined; `target.write_text(...)` then writes LF on POSIX.
++A task list with CRLF endings therefore loses 1 CR byte PER LINE while both
++per-line assertions pass and the script prints a per-line byte saving that is
++arithmetically correct and globally wrong.
++
++Measured on the dispatched artefact: the live task list currently holds 0 CR
++bytes, so this is LATENT, not realised. It is reported because the claim under
++review is "lossless by construction", and the construction does not deliver it.
++
++THE FIX, in `whole_file_invariant` below and exercised by
++`test_the_whole_file_invariant_catches_what_the_per_line_check_misses`, is 1
++whole-file statement rather than 13 per-line ones:
++
++  * read and write BYTES, so no newline translation happens at all; and
++  * assert the whole file shrank by exactly the removed copies AND that both
++    versions are byte-identical once every amendment is stripped out.
++
++Run:  python3 -m pytest -q bench/tests/test_the_collapse_is_lossless_at_the_whole_file_2026-11-24.py
++"""
++from __future__ import annotations
++
++import importlib.util
++import itertools
++import pathlib
++import sys
++
++import pytest
++
++REPO = next(c for c in [pathlib.Path(__file__).resolve(),
++                        *pathlib.Path(__file__).resolve().parents]
++            if (c / "hooks" / "pre-commit").is_file() and (c / "bench").is_dir())
++COLLAPSE_SRC = REPO / "scripts" / "collapse_the_duplicated_amendments_2026-11-24.py"
++AMEND_SRC = REPO / "scripts" / "amend_the_split_originals_2026-11-24.py"
++
++
++def _load(path: pathlib.Path, name: str):
++    """Import the REAL target module. A retyped copy would prove nothing."""
++    spec = importlib.util.spec_from_file_location(name, path)
++    m = importlib.util.module_from_spec(spec)
++    sys.modules[name] = m
++    spec.loader.exec_module(m)
++    return m
++
++
++# --------------------------------------------------------------------------- #
++# 1. The length assertion is vacuous: no input can make it fire.
++# --------------------------------------------------------------------------- #
++def test_the_length_assertion_is_vacuous():
++    """Exhaustive over a 2-letter alphabet: the arithmetic identity always holds.
++
++    This is the executable form of the derivation in the module docstring. If the
++    repair's first assertion could EVER fail, some string here would fail it.
++    """
++    amend = "ab"
++    checked = 0
++    for length in range(0, 13):
++        for tup in itertools.product("ab", repeat=length):
++            line = "".join(tup)
++            n = line.count(amend)
++            if n < 2:
++                continue
++            parts = line.split(amend)
++            rebuilt = parts[0] + amend + "".join(parts[1:])
++            assert len(rebuilt) == len(line) - (n - 1) * len(amend), line
++            checked += 1
++    assert checked > 100, checked
++    # It held on every one of them, which is the point: it is an identity of
++    # str.split, not a property of the data, so it witnesses nothing.
++
++
++def test_the_count_assertion_can_fail_so_the_test_above_is_not_trivial():
++    """A seam-manufactured occurrence makes assertion 2 fire. Capability check."""
++    amend = "ab"
++    line = "abXaabb"                          # 2 copies, at index 0 and index 4
++    n = line.count(amend)
++    assert n == 2, n
++    parts = line.split(amend)
++    assert parts == ["", "Xa", "b"]
++    rebuilt = parts[0] + amend + "".join(parts[1:])
++    #: Rejoining "Xa" to "b" MANUFACTURES a fresh "ab" at the seam.
++    assert rebuilt == "abXab", rebuilt
++    assert rebuilt.count(amend) == 2          # NOT 1 -- the repair would refuse
++    with pytest.raises(AssertionError):
++        assert rebuilt.count(amend) == 1
++
++
++# --------------------------------------------------------------------------- #
++# 2. The concrete input where both per-line checks pass and bytes are lost.
++# --------------------------------------------------------------------------- #
++def _build_tree(root: pathlib.Path, copies: int, newline: str) -> pathlib.Path:
++    """A repository-shaped tree whose task list carries `copies` amendments each."""
++    for d in ("bench", "hooks", "scripts", "experimental_notes"):
++        (root / d).mkdir(parents=True, exist_ok=True)
++    amend_mod = _load(AMEND_SRC, "_amend_for_lossless_test")
++    out = []
++    for orig, (split, tid) in amend_mod.SPLITS.items():
++        body = amend_mod.AMEND.format(orig=orig, split=split, tid=tid)
++        out.append(f"**{orig}. A STANDING ENTRY WITH ITS OWN PROSE**" + body * copies)
++        out.append(f"<!-- task: {orig} state=OPEN -->")
++    text = newline.join(out) + newline
++    p = root / "experimental_notes" / "CDSFL_MASTER_TASK_LIST.md"
++    p.write_bytes(text.encode("utf-8"))
++    return p
++
++
++def _expected_removal() -> int:
++    m = sys.modules["_amend_for_lossless_test"]
++    return sum(21 * len(m.AMEND.format(orig=o, split=s, tid=t).encode("utf-8"))
++               for o, (s, t) in m.SPLITS.items())
++
++
++def _run_collapse(tree: pathlib.Path, monkeypatch) -> None:
++    mod = _load(COLLAPSE_SRC, "_collapse_under_test")
++    monkeypatch.chdir(tree)
++    monkeypatch.setattr(sys, "argv", ["collapse", "--apply"])
++    assert mod.main() == 0
++
++
++def test_lf_task_list_really_is_lossless(tmp_path, monkeypatch):
++    """CONTROL. With LF endings the repair is exactly as advertised."""
++    p = _build_tree(tmp_path, copies=22, newline="\n")
++    before = p.read_bytes()
++    expected = _expected_removal()
++    _run_collapse(tmp_path, monkeypatch)
++    after = p.read_bytes()
++    assert len(before) - len(after) == expected, (len(before) - len(after), expected)
++
++
++def test_crlf_task_list_passes_every_per_line_check_and_still_loses_bytes(
++        tmp_path, monkeypatch):
++    """* THE FALSIFIER. Both per-line assertions pass; CR bytes are gone."""
++    p = _build_tree(tmp_path, copies=22, newline="\r\n")
++    before = p.read_bytes()
++    n_lines = before.count(b"\r\n")
++    accounted = _expected_removal()
++
++    _run_collapse(tmp_path, monkeypatch)        # no AssertionError: checks passed
++    after = p.read_bytes()
++    lost = (len(before) - len(after)) - accounted
++
++    print(f"\n  lines {n_lines}; accounted {accounted} B; "
++          f"UNACCOUNTED LOSS {lost} B; CR before {before.count(bytes([13]))} "
++          f"after {after.count(bytes([13]))}")
++    if lost != 0:
++        print("FALSIFIED")
++    assert lost == n_lines, (lost, n_lines)
++    assert after.count(bytes([13])) == 0 and before.count(bytes([13])) == n_lines
++    raise AssertionError(
++        f"FALSIFIED: the per-line length arithmetic and the per-line count check "
++        f"both PASSED, and {lost} byte(s) outside the amendments were still "
++        f"removed -- 1 CR per line, from universal-newline translation in "
++        f"read_text/write_text. The per-line check cannot see it.")
++
++
++# --------------------------------------------------------------------------- #
++# 3. THE FIX: 1 whole-file invariant, which does see it.
++# --------------------------------------------------------------------------- #
++def whole_file_invariant(old: bytes, new: bytes, amendments: "list[str]") -> None:
++    """Refuse unless `new` is `old` with ONLY surplus amendment copies removed.
++
++    THE SIMPLEST SUFFICIENT FORM, and it is whole-file rather than per-line:
++
++      (1) every amendment occurs exactly once in `new`;
++      (2) `new` is shorter than `old` by exactly the copies removed; and
++      (3) `old` and `new` are byte-identical once every amendment is stripped
++          from both -- so nothing but amendment bytes changed anywhere in the
++          file, including in lines the repair never touched and in the line
++          terminators, which (2) alone cannot distinguish from a short copy.
++
++    (2) and (3) are both needed: (3) alone would accept a file that lost a whole
++    amendment, and (2) alone is the per-line arithmetic's global twin and is
++    satisfied by any coincidental compensating loss.
++    """
++    removed = 0
++    for a in amendments:
++        ab = a.encode("utf-8")
++        n_old, n_new = old.count(ab), new.count(ab)
++        if n_new != 1:
++            raise AssertionError(f"amendment occurs {n_new} time(s) in the "
++                                 f"rewritten file, expected 1")
++        removed += (n_old - 1) * len(ab)
++    if len(new) != len(old) - removed:
++        raise AssertionError(
++            f"whole-file length mismatch: old {len(old)} B, new {len(new)} B, "
++            f"accounted removal {removed} B, "
++            f"UNACCOUNTED {len(old)-len(new)-removed} B")
++    so, sn = old, new
++    for a in amendments:
++        ab = a.encode("utf-8")
++        so, sn = so.replace(ab, b""), sn.replace(ab, b"")
++    if so != sn:
++        raise AssertionError("amendment-stripped files differ: bytes other than "
++                             "the amendments changed")
++
++
++def _amendments() -> "list[str]":
++    m = _load(AMEND_SRC, "_amend_for_invariant")
++    return [m.AMEND.format(orig=o, split=s, tid=t) for o, (s, t) in m.SPLITS.items()]
++
++
++def test_the_whole_file_invariant_catches_what_the_per_line_check_misses(
++        tmp_path, monkeypatch):
++    """The fix FIRES on the CRLF input the per-line check waves through."""
++    p = _build_tree(tmp_path, copies=22, newline="\r\n")
++    before = p.read_bytes()
++    _run_collapse(tmp_path, monkeypatch)
++    with pytest.raises(AssertionError, match="UNACCOUNTED"):
++        whole_file_invariant(before, p.read_bytes(), _amendments())
++
++
++def test_the_whole_file_invariant_passes_on_the_lossless_case(tmp_path, monkeypatch):
++    """CAPABILITY, INVERTED. The fix must not cry wolf on the LF case."""
++    p = _build_tree(tmp_path, copies=22, newline="\n")
++    before = p.read_bytes()
++    _run_collapse(tmp_path, monkeypatch)
++    whole_file_invariant(before, p.read_bytes(), _amendments())   # no raise
++
++
++def test_the_byte_route_is_lossless_where_the_text_route_is_not(tmp_path):
++    """The 2-line repair: read/write BYTES, and keepends round-trips exactly.
++
++    This is the mechanism the fix proposes for the producer itself, shown to
++    hold on the same CRLF input that defeats `read_text`/`write_text`.
++    """
++    p = _build_tree(tmp_path, copies=3, newline="\r\n")
++    raw = p.read_bytes()
++    text = raw.decode("utf-8")                              # NO translation
++    assert "".join(text.splitlines(keepends=True)) == text
++    assert text.encode("utf-8") == raw
++    translated = p.read_text(encoding="utf-8")              # universal newlines
++    assert translated.encode("utf-8") != raw
++    assert len(raw) - len(translated.encode("utf-8")) == raw.count(b"\r\n")
++
++
++def test_the_live_task_list_is_currently_free_of_the_trigger():
++    """SCOPE. The defect is latent on the dispatched artefact, and that is stated."""
++    live = (REPO / "experimental_notes" / "CDSFL_MASTER_TASK_LIST.md").read_bytes()
++    assert live.count(bytes([13])) == 0, (
++        "the live task list now holds CR bytes, so the latent loss above is "
++        "REALISED and the producer must be switched to the byte route")
++    # The other 7 characters Python's splitlines() treats as line boundaries.
++    t = live.decode("utf-8")
++    for ch in ("\x0b", "\x0c", "\x1c", "\x1d", "\x1e", "\x85",
++               " ", " "):
++        assert ch not in t, f"U+{ord(ch):04X} present in the live task list"
++
++
++if __name__ == "__main__":
++    sys.exit(pytest.main([__file__, "-q", "-p", "no:cacheprovider"]))
+
+### cc2:attempt-1:bench/tests/test_the_out_of_tree_baseline_can_narrow_the_ladder_2026-11-24.py
+--- /dev/null	2026-11-24 07:33:06
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_knqgd9ba/repo/bench/tests/test_the_out_of_tree_baseline_can_narrow_the_ladder_2026-11-24.py	2026-11-24 07:28:49
+@@ -0,0 +1,257 @@
++#!/usr/bin/env python3
++"""`--record` consumes a surface's movement without any guard having run.
++
++DESTINATION `bench/tests/`. Written 2026-11-24 by the batch-16 review seat.
++
++THE SUBJECT. `scripts/which_guards_read_outside_the_repo_2026-11-24.py:survey`
++documents its fail-safe: "NO BASELINE COUNTS AS MOVED, AND THAT IS A FAIL-SAFE
++RATHER THAN A FACT ... The alternative -- recording silently and adding nothing
++-- would make the first run blind to exactly the changes that prompted the
++baseline." The direction of that fail-safe is right. The defect is that
++`--record` is a REPORTING flag with no coupling to whether the guards it
++forgets were ever run.
++
++THE NARROWING, and it is reachable by following the module's own docstring
++("With `--record` the current digests are written", stated with no ordering
++constraint):
++
++  1. a surface moves; no baseline exists; `guards_to_add()` returns its guards
++  2. the operator runs the producer with `--record` TO SEE WHAT MOVED
++  3. `guards_to_add()` now returns the EMPTY SET for that surface
++
++The movement has been consumed by an observation. The ladder is strictly
++NARROWER after step 2 than before it, and the guards were never run. That is
++the opposite of the stated invariant, and `test_record_consumes_the_movement`
++executes it.
++
++AND `"ABSENT"` IS RECORDED AS A LEGITIMATE BASELINE. `digest()` returns the
++literal string `"ABSENT"` for a path that does not exist, and `--record`
++persists it. The 5 surfaces are absolute paths naming 1 user's home and 1
++project directory, so on any machine where they do not resolve a single
++`--record` run freezes all 5 at ABSENT, `guards_to_add()` returns [] from then
++on, and the report prints "unchanged" -- a path misconfiguration rendered as
++"nothing moved". `test_absent_is_recorded_as_a_baseline` executes it.
++
++THE SECOND DISJUNCT OF THE BRIEF'S QUESTION IS NOT REACHED. The out-of-tree
++input cannot "make the ladder the whole gate": its ceiling is the union over all
++5 surfaces, measured at 45 of 337 guards = 0.133531, Wilson [0.101315,
++0.174008]. `test_the_ceiling_is_45_of_337` pins it.
++
++WHAT THE SURFACE SUBSTITUTION IS. These tests monkeypatch `SURFACES` and
++`SIDECAR` onto a temporary tree. The mechanism under test is the
++digest/baseline/`--record` logic, which is the subject's own code run
++unmodified; the path list is data and is substituted so the test does not read
++or write 1 byte of the operator's home directory.
++
++Run:  python3 -m pytest -q -s bench/tests/test_the_out_of_tree_baseline_can_narrow_the_ladder_2026-11-24.py
++"""
++from __future__ import annotations
++
++import importlib.util
++import pathlib
++import sys
++
++import pytest
++from statsmodels.stats.proportion import proportion_confint
++
++REPO = next(c for c in [pathlib.Path(__file__).resolve(),
++                        *pathlib.Path(__file__).resolve().parents]
++            if (c / "hooks" / "pre-commit").is_file() and (c / "bench").is_dir())
++OOT = REPO / "scripts" / "which_guards_read_outside_the_repo_2026-11-24.py"
++LADDER = REPO / "scripts" / "which_guards_does_this_commit_risk_2026-11-22.py"
++
++
++def _load(path: pathlib.Path, name: str):
++    spec = importlib.util.spec_from_file_location(name, path)
++    m = importlib.util.module_from_spec(spec)
++    sys.modules[name] = m
++    spec.loader.exec_module(m)
++    return m
++
++
++@pytest.fixture()
++def oot(tmp_path, monkeypatch):
++    """The REAL module, with its surface list pointed at a temporary tree."""
++    m = _load(OOT, "_oot_under_test")
++    surface = tmp_path / "surface.md"
++    surface.write_text("a guard reads this\n", encoding="utf-8")
++    #: The token must be one real gate guards actually contain, or the guard set
++    #: is empty and nothing can be narrowed. `MEMORY.md` is the subject's own.
++    monkeypatch.setattr(m, "SURFACES", [("substituted surface", surface, "MEMORY.md")])
++    monkeypatch.setattr(m, "SIDECAR", tmp_path / "sidecar.json")
++    return m, surface
++
++
++# --------------------------------------------------------------------------- #
++# 1. The narrowing.
++# --------------------------------------------------------------------------- #
++def test_record_consumes_the_movement(oot, monkeypatch, capsys):
++    """★ THE FALSIFIER. An observation narrows the ladder from N guards to 0."""
++    m, _surface = oot
++    before = m.guards_to_add()
++    assert before, "the substituted token names no gate guard; the test is void"
++
++    monkeypatch.setattr(sys, "argv", ["which_guards_read_outside_the_repo", "--record"])
++    assert m.main() == 0
++    out = capsys.readouterr().out
++    assert "NO BASELINE" in out, out[-400:]
++
++    after = m.guards_to_add()
++    print(f"\n  ladder owed BEFORE --record : {len(before)} guard(s)")
++    print(f"  ladder owed AFTER  --record : {len(after)} guard(s)")
++    print(f"  guards actually RUN in between: 0")
++    if after == [] and before:
++        print("FALSIFIED")
++    assert after == [], after
++    raise AssertionError(
++        f"FALSIFIED: `--record` reduced the out-of-tree input from "
++        f"{len(before)} guard(s) to 0 with 0 guards run in between. The "
++        f"fail-safe the docstring describes holds only until someone looks.")
++
++
++def test_absent_is_recorded_as_a_baseline(oot, monkeypatch, capsys):
++    """A path that does not resolve is frozen as `ABSENT` and reads as healthy."""
++    m, surface = oot
++    surface.unlink()
++    assert m.digest(surface) == "ABSENT"
++    assert m.guards_to_add(), "an absent surface must widen on the first run"
++
++    monkeypatch.setattr(sys, "argv", ["x", "--record"])
++    assert m.main() == 0
++    capsys.readouterr()
++    monkeypatch.setattr(sys, "argv", ["x"])
++    assert m.main() == 0
++    out = capsys.readouterr().out
++    print(f"\n  after recording an ABSENT surface, the report says: "
++          f"{[l.strip() for l in out.splitlines() if 'substituted' in l]}")
++    assert "unchanged" in out
++    assert m.guards_to_add() == [], (
++        "an absent surface still widens, so this hazard is not realised")
++
++
++# --------------------------------------------------------------------------- #
++# 2. The second disjunct: it cannot become the whole gate.
++# --------------------------------------------------------------------------- #
++def test_the_ceiling_is_45_of_337():
++    """The out-of-tree input's MAXIMUM contribution, with its interval."""
++    m = _load(OOT, "_oot_ceiling")
++    gate = m.gate_guards()
++    union = set()
++    for _label, _path, token in m.SURFACES:
++        union |= set(m.guards_naming(token))
++    lo, hi = proportion_confint(len(union), len(gate), method="wilson")
++    blo, bhi = proportion_confint(len(union), len(gate), method="beta")
++    print(f"\n  ceiling {len(union)} of {len(gate)} = {len(union)/len(gate):.6f}, "
++          f"Wilson [{lo:.6f}, {hi:.6f}], Clopper-Pearson [{blo:.6f}, {bhi:.6f}]")
++    assert len(gate) == 337, len(gate)
++    assert len(union) == 45, sorted(union)
++    assert hi < 0.25, hi          # it cannot approach the whole gate
++
++
++# --------------------------------------------------------------------------- #
++# 3. Target 6: over half the addition is already reached by the other input.
++# --------------------------------------------------------------------------- #
++def test_the_twinned_surfaces_add_nothing_the_diff_input_does_not_reach():
++    """25 of 45 out-of-tree guards are EXACTLY the diff input's own selection.
++
++    Both inputs match guards by the same BASENAME token, and 2 of the 5 surfaces
++    are mirrors of TRACKED repository files. So whenever the tracked twin is
++    staged -- which is the normal case for a batch that touched it -- the
++    out-of-tree surface contributes the empty set, and entry B241's headline
++    45 of 337 overstates the addition: 25 of the 45 are selected by a twinned
++    surface and only 20 are unreachable from any twin, so the genuinely new
++    contribution is 20 of 337 = 0.059347, Wilson [0.038890, 0.089564].
++    """
++    oot_m = _load(OOT, "_oot_overlap")
++    lad = _load(LADDER, "_ladder_overlap")
++    board = lad.board_guards(REPO)
++    twins = {"CDSFL_MASTER_TASK_LIST.md":
++             "experimental_notes/CDSFL_MASTER_TASK_LIST.md",
++             "CDSFL_Agent_Operational_Plan.md":
++             "experimental_notes/CDSFL_Agent_Operational_Plan.md"}
++    redundant = set()
++    for token, twin in twins.items():
++        assert (REPO / twin).is_file(), twin
++        from_surface = set(oot_m.guards_naming(token))
++        from_diff = lad.guards_naming(REPO, [twin]) & board
++        print(f"\n  token {token}")
++        print(f"    out-of-tree surface : {len(from_surface)}")
++        print(f"    diff-derived, twin staged : {len(from_diff)}")
++        print(f"    surface MINUS diff  : {len(from_surface - from_diff)}")
++        assert from_surface - from_diff == set(), sorted(from_surface - from_diff)
++        redundant |= from_surface
++    whole = set(oot_m.guards_to_add())
++    genuine = whole - redundant
++    lo, hi = proportion_confint(len(redundant & whole), len(whole), method="wilson")
++    print(f"\n  of {len(whole)} out-of-tree guards, {len(redundant & whole)} are "
++          f"reachable via a tracked twin = {len(redundant & whole)/len(whole):.6f}, "
++          f"Wilson [{lo:.6f}, {hi:.6f}]")
++    print(f"  genuinely unreachable from the diff: {len(genuine)}")
++    lo2, hi2 = proportion_confint(len(genuine), len(lad.board_guards(REPO)),
++                                  method="wilson")
++    print(f"  genuinely new contribution {len(genuine)} of 337 = "
++          f"{len(genuine)/337:.6f}, Wilson [{lo2:.6f}, {hi2:.6f}]")
++    assert len(whole) == 45, len(whole)
++    assert len(redundant & whole) == 25, len(redundant & whole)
++    assert len(genuine) == 20, len(genuine)
++
++
++# --------------------------------------------------------------------------- #
++# 4. THE FIX, and it is 1 predicate.
++# --------------------------------------------------------------------------- #
++def may_record(rows, attested: bool) -> "tuple[bool, str]":
++    """Refuse to record a baseline over an UNDISCHARGED movement.
++
++    THE SIMPLEST SUFFICIENT FORM. The only reachable narrowing is `--record`
++    run while a surface is MOVED and its guards have not been run, so that is
++    the only case refused. Initialising a baseline deliberately stays available
++    and becomes explicit, and recording when nothing moved is untouched. No
++    feature is removed: 1 flag gains 1 precondition.
++
++    Wire it as, in `main()`:
++
++        if a.record:
++            ok, why = may_record(rows, a.ran_the_guards)
++            if not ok:
++                print(why); return 1
++            ...existing write...
++
++    with `--ran-the-guards` added beside `--record`.
++    """
++    moved = [r for r in rows if r[4] and r[5]]
++    if moved and not attested:
++        names = ", ".join(r[0] for r in moved)
++        return False, (
++            f"REFUSING to record: {len(moved)} surface(s) are MOVED with guards "
++            f"owed ({names}). Recording now forgets the movement without any "
++            f"guard having run. Run the ladder's deciding set first, then pass "
++            f"--record --ran-the-guards.")
++    return True, "ok"
++
++
++def test_the_fix_refuses_the_narrowing_sequence(oot):
++    m, _ = oot
++    rows, add = m.survey()
++    assert add, "nothing moved; the test is void"
++    ok, why = may_record(rows, attested=False)
++    print(f"\n  may_record(attested=False) -> {ok}: {why}")
++    assert ok is False
++    assert "REFUSING to record" in why
++
++
++def test_the_fix_permits_an_attested_record_and_an_idle_one(oot, monkeypatch):
++    """CAPABILITY, INVERTED. The fix must not block the 2 legitimate paths."""
++    m, _ = oot
++    rows, _ = m.survey()
++    ok, _ = may_record(rows, attested=True)
++    assert ok is True                                  # deliberate baseline
++    monkeypatch.setattr(sys, "argv", ["x", "--record"])
++    m.main()
++    rows2, add2 = m.survey()
++    assert add2 == set()
++    ok2, _ = may_record(rows2, attested=False)
++    assert ok2 is True                                 # nothing moved: allowed
++
++
++if __name__ == "__main__":
++    sys.exit(pytest.main([__file__, "-q", "-p", "no:cacheprovider", "-s"]))
+
+### cc2:attempt-1:scripts/is_the_pre_board_ladder_worth_its_cost_2026-11-24.py
+--- /dev/null	2026-11-24 07:33:04
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_knqgd9ba/repo/scripts/is_the_pre_board_ladder_worth_its_cost_2026-11-24.py	2026-11-24 07:29:39
+@@ -0,0 +1,185 @@
++#!/usr/bin/env python3
++"""Is the pre-board ladder worth its cost, and is the break-even figure well-posed?
++
++DESTINATION `scripts/`. Written 2026-11-24 by the batch-16 review seat, because
++batch 16 rests a decision on `q* = L/B = 840.27 / 2651.53 = 0.316900` compared
++against `44 of 92 = 0.478261`, and NO SCRIPT IN THE REPOSITORY EMITS EITHER
++FIGURE. Under `measured-rate-travels-with-its-script` a number that exists only
++as prose is a claim ABOUT evidence rather than evidence, so this producer exists
++to emit them, with their windows and their intervals.
++
++★ THE ARGUMENT IS ARITHMETICALLY RIGHT AND SUBSTITUTES THE WRONG QUANTITY.
++
++  THE RULE, derived. Per commit attempt, policy BOARD costs B. Policy
++  LADDER-THEN-BOARD costs L always, plus B on the (1 - q) share of attempts the
++  ladder lets through, where q = P(the LADDER refuses this attempt):
++
++      L + (1 - q)B < B   <=>   L < qB   <=>   q > L/B =: q*
++
++  So the threshold is a statement about **the LADDER's refusal probability**,
++  not the board's.
++
++  WHAT THE BATCH COMPARES IT TO is the BOARD's refusal rate r. Those are
++  different quantities and the relation between them is one-sided and provable.
++  The ladder runs a SUBSET S of the gate's guard list G on the same working
++  tree (`deciding = (naming & board) - CONTAINS_THE_BOARD`, so S is a subset of
++  G by construction). Hence
++
++      ladder refuses  =>  some guard in S is red
++                      =>  some guard in G is red
++                      =>  the board refuses
++
++  i.e. {ladder refuses} is a SUBSET of {board refuses}, so **q <= r**.
++  Therefore `r > q*` is NECESSARY and NOT SUFFICIENT: it is what you would see
++  whether the ladder's recall were 1.0 or 0.0. The batch's own B241 reports the
++  gap in concrete form -- the ladder found 2 failures on a batch where the
++  board found 5 -- so recall is known to be below 1 and q is strictly below r.
++
++  AND MULTIPLICITY DOES NOT MOVE THE THRESHOLD, which this script derives
++  symbolically rather than asserting. If N attempts are needed to land a commit,
++  total cost is N*B against N*(L + (1-q)B); N > 0 cancels. Multiplicity scales
++  the STAKE (about 1/(1-r) times) and leaves the SIGN alone. N is equal under
++  both policies because an attempt the ladder catches still consumes a
++  fix cycle.
++
++  WHAT IS ACTUALLY MISSING is a measurement of q. Nothing logs ladder outcomes:
++  `.cdsfl_tmp/precommit_durations.jsonl` records BOARD runs only. So the
++  decision rule cannot be evaluated on current evidence, and this script says so
++  rather than supplying a plausible number.
++
++★ AND B IS NOT A CONSTANT. The board's own per-board growth is 17.396874 s per
++board (p = 1.064722e-32), so q* = L/B falls as the board slows and any q* quoted
++without its window is already stale. 2651.53 s is the mean of the LAST HALF of
++the ledger, not of the ledger; both are printed here, named.
++
++It decides nothing and refuses nothing. It prints the rule, the bound and what
++is unmeasured.
++"""
++from __future__ import annotations
++
++import argparse
++import importlib.util
++import pathlib
++import sys
++
++LADDER_SECONDS = 840.27          #: the batch's 1-shot ladder observation, 1 run
++
++
++def _repo() -> pathlib.Path:
++    for base in (pathlib.Path.cwd().resolve(), pathlib.Path(__file__).resolve()):
++        for d in (base, *base.parents):
++            if (d / "hooks" / "pre-commit").is_file() and (d / "bench").is_dir():
++                return d
++    raise SystemExit("cannot locate the repository root by marker")
++
++
++REPO = _repo()
++
++
++def _board_producer():
++    """Reuse the committed ledger reader rather than re-deriving the population."""
++    src = REPO / "scripts" / "why_is_the_board_getting_slower_2026-11-23.py"
++    spec = importlib.util.spec_from_file_location("_board_growth_ro", src)
++    m = importlib.util.module_from_spec(spec)
++    sys.modules["_board_growth_ro"] = m
++    spec.loader.exec_module(m)
++    return m
++
++
++def main(argv=None) -> int:
++    ap = argparse.ArgumentParser(description=__doc__)
++    ap.add_argument("--ladder-seconds", type=float, default=LADDER_SECONDS)
++    a = ap.parse_args(argv)
++
++    import numpy as np
++    import sympy as sp
++    from scipy import stats as sstats
++    from statsmodels.stats.proportion import proportion_confint
++
++    board = _board_producer()
++    rows = board.determinate_rows()
++    secs = np.array([s for _, s, _ in rows])
++    refused = sum(1 for _, _, e in rows if e != 0)
++    n = len(rows)
++
++    print("=" * 76)
++    print("IS THE PRE-BOARD LADDER WORTH ITS COST?")
++    print("=" * 76)
++
++    # ---------------- 1. the rule, derived symbolically ------------------- #
++    L, B, q, N = sp.symbols("L B q N", positive=True)
++    with_ladder = N * (L + (1 - q) * B)
++    without = N * B
++    cond = sp.simplify(sp.solve(sp.Eq(with_ladder, without), q)[0])
++    print("\n  1. THE RULE, solved rather than asserted")
++    print(f"     cost with ladder    : {sp.simplify(with_ladder)}")
++    print(f"     cost without        : {without}")
++    print(f"     break-even q        : q* = {cond}")
++    assert sp.simplify(cond - L / B) == 0, cond
++    print("     -> q* = L/B, and N has CANCELLED: multiplicity does not move")
++    print("        the threshold. It scales the stake, not the sign.")
++    stake = sp.simplify((without - with_ladder))
++    print(f"     saving per landed commit = {stake}  (linear in N)")
++
++    # ---------------- 2. the bound q <= r --------------------------------- #
++    print("\n  2. THE BOUND, and it is why r cannot stand in for q")
++    print("     the ladder runs S, a SUBSET of the gate's list G, on the same tree")
++    print("     {ladder refuses} is a subset of {board refuses}  =>  q <= r")
++    print("     so r > q* is NECESSARY and NOT SUFFICIENT for the ladder to pay.")
++
++    # ---------------- 3. the figures, with windows ------------------------ #
++    print("\n  3. THE FIGURES, each with its window")
++    half = n // 2
++    bases = {
++        f"whole ledger, {n} boards": float(secs.mean()),
++        f"last half, {len(secs[half:])} boards": float(secs[half:].mean()),
++        f"last 20 boards": float(secs[-20:].mean()),
++    }
++    print(f"     ladder cost L = {a.ladder_seconds:.2f} s  "
++          f"(1 observation, no variance, no producer)")
++    for label, b in bases.items():
++        # bootstrap interval on q* = L/B through the mean of B
++        sample = (secs if "whole" in label
++                  else secs[half:] if "last half" in label else secs[-20:])
++        res = sstats.bootstrap((sample,), np.mean, n_resamples=20000,
++                               confidence_level=0.95, random_state=20261124)
++        blo, bhi = res.confidence_interval
++        print(f"     B [{label}] = {b:.2f} s  "
++              f"-> q* = {a.ladder_seconds/b:.6f}, "
++              f"bootstrap 95% [{a.ladder_seconds/bhi:.6f}, "
++              f"{a.ladder_seconds/blo:.6f}]")
++
++    rlo, rhi = proportion_confint(refused, n, method="wilson")
++    print(f"\n     BOARD refusal rate r = {refused} of {n} = {refused/n:.6f}, "
++          f"Wilson [{rlo:.6f}, {rhi:.6f}]  (window: the whole ledger)")
++
++    # the batch's 44 of 92, located
++    det = rows
++    pre = det[:92]
++    pref = sum(1 for _, _, e in pre if e != 0)
++    plo, phi = proportion_confint(pref, 92, method="wilson")
++    print(f"     the batch quotes 44 of 92 = 0.478261. REPRODUCED as the FIRST 92")
++    print(f"     determinate rows: {pref} of 92 = {pref/92:.6f}, "
++          f"Wilson [{plo:.6f}, {phi:.6f}], window "
++          f"{pre[0][0]:%Y-%m-%dT%H:%M:%SZ} to {pre[-1][0]:%Y-%m-%dT%H:%M:%SZ}.")
++    print(f"     It is a STALE WINDOW, not a wrong figure. Current r is "
++          f"{refused/n:.6f} on {n} rows.")
++
++    # ---------------- 4. the verdict -------------------------------------- #
++    print("\n  4. WHAT FOLLOWS")
++    qstar = a.ladder_seconds / bases[f"last half, {len(secs[half:])} boards"]
++    print(f"     On the last-half base, q* = {qstar:.6f} and r = {refused/n:.6f},")
++    print(f"     so r > q*. That is the NECESSARY condition met and nothing more.")
++    print(f"     The ladder pays iff q > {qstar:.6f}, and q is NOT MEASURED:")
++    print("     no artefact in this repository records a ladder outcome. The")
++    print("     ledger `.cdsfl_tmp/precommit_durations.jsonl` holds BOARD runs.")
++    print("     THE NEXT MEASUREMENT is to log each ladder run's verdict beside")
++    print("     the board's, which makes q observable. Until then the break-even")
++    print("     comparison is not a decision rule, and this is NOT a reason to")
++    print("     loosen the gate -- the additive standard needs a committed")
++    print("     measurement showing a replacement dominates, and none exists.")
++    return 0
++
++
++if __name__ == "__main__":
++    sys.exit(main())
+
+### fable:attempt-1:.cdsfl_deny_canonical_writes.sb
+--- /dev/null	2026-11-24 07:33:13
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_vqls60c8/repo/.cdsfl_deny_canonical_writes.sb	2026-11-24 07:15:41
+@@ -0,0 +1,19 @@
++(version 1)
++(allow default)
++(deny file-write* (subpath "/Users/georgejackson/Developer_Projects/Constraint_Engineering"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/commands"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/agents"))
++(deny file-write* (literal "/Users/georgejackson/.claude/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/.claude/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/.claude/mcp_settings.json"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/commands"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/agents"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/mcp_settings.json"))
+
+### fable:attempt-1:bench/tests/test_the_break_even_carries_the_catch_rate_2026-11-24.py
+--- /dev/null	2026-11-24 07:33:15
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_vqls60c8/repo/bench/tests/test_the_break_even_carries_the_catch_rate_2026-11-24.py	2026-11-24 07:27:00
+@@ -0,0 +1,49 @@
++#!/usr/bin/env python3
++"""The break-even producer exists, runs, and carries the catch-rate term.
++
++DESTINATION `bench/tests/`. 2026-11-24. Wires
++`scripts/is_the_pre_board_ladder_worth_its_cost_2026-11-24.py` to a caller so
++it is not an addition nothing reaches (`additive-standard`, symmetric form).
++"""
++from __future__ import annotations
++
++import pathlib
++import subprocess
++import sys
++
++
++def _repo() -> pathlib.Path:
++    for start in (pathlib.Path.cwd().resolve(), pathlib.Path(__file__).resolve()):
++        for c in [start] + list(start.parents):
++            if (c / "bench").is_dir() and (c / "hooks").is_dir() and (c / "scripts").is_dir():
++                return c
++    raise AssertionError("cannot locate the repository root by marker")
++
++
++REPO = _repo()
++SUBJECT = REPO / "scripts" / "is_the_pre_board_ladder_worth_its_cost_2026-11-24.py"
++
++
++def test_it_runs_and_the_catch_rate_term_is_present():
++    r = subprocess.run([sys.executable, str(SUBJECT)], capture_output=True,
++                       text=True, cwd=REPO, timeout=120)
++    assert r.returncode == 0, r.stderr
++    out = r.stdout
++    assert "c*q > q*" in out, "the well-posed rule is missing"
++    assert "WELL-POSED" in out and "NAIVE" in out
++    assert "Wilson" in out, "a proportion is reported without an interval"
++    assert "VERDICT" in out
++
++
++def test_the_naive_and_well_posed_rules_can_disagree():
++    #: with c pinned to 0 of 5 the well-posed side must say DOES NOT PAY even
++    #: while the naive side says PAYS -- i.e. the added term can change the
++    #: decision, so it is not decorative.
++    r = subprocess.run([sys.executable, str(SUBJECT), "--catch", "0", "5"],
++                       capture_output=True, text=True, cwd=REPO, timeout=120)
++    assert r.returncode == 0, r.stderr
++    lines = r.stdout.splitlines()
++    naive = next(l for l in lines if "NAIVE" in l)
++    posed = next(l for l in lines if "WELL-POSED" in l)
++    assert "LADDER PAYS" in naive
++    assert "DOES NOT PAY" in posed
+
+### fable:attempt-1:bench/tests/test_the_lossless_check_cannot_fail_2026-11-24.py
+--- /dev/null	2026-11-24 07:33:15
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_vqls60c8/repo/bench/tests/test_the_lossless_check_cannot_fail_2026-11-24.py	2026-11-24 07:27:47
+@@ -0,0 +1,116 @@
++#!/usr/bin/env python3
++"""The collapse's length assert is a split/join identity, so it refuses nothing.
++
++DESTINATION `bench/tests/`. 2026-11-24, panel seat, batch-16 review target 1.
++Subject: `scripts/collapse_the_duplicated_amendments_2026-11-24.py`.
++
++THE CLAIM UNDER TEST. The subject's docstring says "IT IS LOSSLESS BY
++CONSTRUCTION" and backs it with 2 asserts: the rebuilt line is shorter by
++exactly (n-1)*len(amend), and contains the amendment once. Both are
++IDENTITIES of `str.split`/`str.join`: for ANY line and ANY substring they
++hold by construction, so the check cannot fail on any input and therefore
++proves nothing about WHICH occurrences were removed.
++
++THE CONCRETE LOSS INPUT. A line carrying 21 producer-appended duplicates AND
++1 legitimate occurrence quoted inside another sentence: the old logic
++collapses all 22 to 1, destroying the quotation's occurrence, and both
++asserts pass. Per-line length arithmetic is therefore NOT sufficient to
++prove nothing else was removed.
++
++THE FIX UNDER TEST. `collapse_line` refuses when the copies are not
++contiguous (a non-empty part between 2 copies), which accepts the real
++defect shape -- back-to-back appends -- and refuses the quotation shape.
++Measured on the live task list 2026-11-24: every one of the 13 amendments
++occurs exactly once in the whole file, so the hazard was latent there, not
++realised.
++"""
++from __future__ import annotations
++
++import importlib.util
++import pathlib
++import sys
++
++import pytest
++
++
++def _repo() -> pathlib.Path:
++    for start in (pathlib.Path.cwd().resolve(), pathlib.Path(__file__).resolve()):
++        for c in [start] + list(start.parents):
++            if (c / "bench").is_dir() and (c / "hooks").is_dir() and (c / "scripts").is_dir():
++                return c
++    raise AssertionError("cannot locate the repository root by marker")
++
++
++REPO = _repo()
++SUBJECT = REPO / "scripts" / "collapse_the_duplicated_amendments_2026-11-24.py"
++
++
++@pytest.fixture(scope="module")
++def mod():
++    spec = importlib.util.spec_from_file_location("collapse_ro", SUBJECT)
++    m = importlib.util.module_from_spec(spec)
++    sys.modules["collapse_ro"] = m
++    spec.loader.exec_module(m)
++    return m
++
++
++AMEND = " **Amendment to B9, 2026-11-24.** split out as B99. No ruling is requested."
++
++
++def _old_collapse(line: str, amend: str):
++    """The subject's ORIGINAL per-line logic, reproduced verbatim in shape."""
++    n = line.count(amend)
++    parts = line.split(amend)
++    rebuilt = parts[0] + amend + "".join(parts[1:])
++    assert len(rebuilt) == len(line) - (n - 1) * len(amend)
++    assert rebuilt.count(amend) == 1
++    return rebuilt
++
++
++class TestTheLengthAssertIsAnIdentity:
++    def test_it_holds_on_every_constructed_input(self):
++        """Fuzz over shapes incl. interleaved and quoted occurrences: the
++        length assert NEVER fires, so it has no refuting power at all."""
++        shapes = []
++        for n in (2, 3, 22):
++            shapes.append("**B9. entry.**" + AMEND * n + "\n")           # contiguous
++            shapes.append("**B9. x**" + AMEND + " MID " + AMEND * (n - 1))  # interleaved
++            shapes.append("pre '" + AMEND + "' quoted." + AMEND * n)     # quoted + dups
++        for line in shapes:
++            _old_collapse(line, AMEND)  # must not raise, for ANY of these
++
++    def test_the_loss_case_passes_the_old_check_and_loses_the_quotation(self):
++        #: the kept copy is always the FIRST, so when the producer's
++        #: duplicates precede a legitimate quoted occurrence, the quotation
++        #: is gutted while both asserts pass. (With the quote first, the
++        #: entry's own appended copy is the one that vanishes instead --
++        #: either way one legitimate occurrence is destroyed.)
++        quoted = "as B242 records verbatim: '" + AMEND + "' end of quote."
++        line = "**B9. entry.**" + AMEND * 21 + " " + quoted + "\n"
++        rebuilt = _old_collapse(line, AMEND)   # both asserts pass inside
++        assert quoted not in rebuilt, (
++            "the quotation survived; the loss case did not reproduce")
++        assert "verbatim: ''" in rebuilt, (
++            "expected the quotation emptied -- its occurrence removed")
++        assert rebuilt.count(AMEND) == 1
++
++
++class TestTheContiguityFixRefusesWhatArithmeticCannot:
++    def test_the_real_defect_shape_still_collapses(self, mod):
++        line = "**B9. entry.**" + AMEND * 22 + "\n"
++        out = mod.collapse_line(line, AMEND)
++        assert out == "**B9. entry.**" + AMEND + "\n"
++
++    def test_a_single_copy_is_untouched(self, mod):
++        line = "**B9. entry.**" + AMEND + "\n"
++        assert mod.collapse_line(line, AMEND) == line
++
++    def test_the_quotation_shape_is_refused(self, mod):
++        line = ("**B9. entry.** quoted: '" + AMEND + "'." + AMEND * 21 + "\n")
++        with pytest.raises(SystemExit):
++            mod.collapse_line(line, AMEND)
++
++    def test_an_interleaved_copy_is_refused(self, mod):
++        line = "**B9. x**" + AMEND + " REAL CONTENT BETWEEN " + AMEND + "\n"
++        with pytest.raises(SystemExit):
++            mod.collapse_line(line, AMEND)
+
+### fable:attempt-1:bench/tests/test_the_out_of_tree_fail_safe_inverts_on_error_2026-11-24.py
+--- /dev/null	2026-11-24 07:33:15
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_vqls60c8/repo/bench/tests/test_the_out_of_tree_fail_safe_inverts_on_error_2026-11-24.py	2026-11-24 07:29:23
+@@ -0,0 +1,160 @@
++#!/usr/bin/env python3
++"""The out-of-tree fail-safe widens on NO BASELINE but narrows to NOTHING on error.
++
++DESTINATION `bench/tests/`. 2026-11-24, panel seat, batch-16 review target 2.
++Subjects: `scripts/which_guards_read_outside_the_repo_2026-11-24.py` (producer)
++and `scripts/which_guards_does_this_commit_risk_2026-11-22.py:out_of_tree_guards`
++(the ladder's consumer).
++
++THE INVERSION, each half executed here. The producer's rule is "no baseline
++counts as MOVED" -- unknown state WIDENS the ladder. But an UNREADABLE file in
++a surveyed directory makes `digest()` raise, `survey()` propagates, and the
++consumer's `except Exception` converts the same unknown state into the EMPTY
++set -- the ladder silently loses ALL out-of-tree guards, which is the opposite
++fail-safe direction. The consumer's own comment says a broken producer "widens
++the ladder"; executed below, it narrows it to zero.
++
++AND THE PERMANENT NO-BASELINE STATE IS A FACT, NOT A HYPOTHETICAL. Measured at
++dispatch 2026-11-24: `.cdsfl_tmp/out_of_tree_digests_2026-11-24.json` does not
++exist and no file in the tree passes `--record` to the producer, so every run
++reports every surface MOVED and the ladder carries all its out-of-tree guards
++every time -- the unbounded behaviour the producer's docstring says the
++sidecar exists to prevent. The recording half of the mechanism has 0 callers.
++"""
++from __future__ import annotations
++
++import importlib.util
++import os
++import pathlib
++import sys
++
++import pytest
++
++
++def _repo() -> pathlib.Path:
++    for start in (pathlib.Path.cwd().resolve(), pathlib.Path(__file__).resolve()):
++        for c in [start] + list(start.parents):
++            if (c / "bench").is_dir() and (c / "hooks").is_dir() and (c / "scripts").is_dir():
++                return c
++    raise AssertionError("cannot locate the repository root by marker")
++
++
++REPO = _repo()
++
++
++def _load(name: str, rel: str):
++    spec = importlib.util.spec_from_file_location(name, REPO / rel)
++    m = importlib.util.module_from_spec(spec)
++    sys.modules[name] = m
++    spec.loader.exec_module(m)
++    return m
++
++
++@pytest.fixture()
++def producer():
++    return _load("oot_producer_ro", "scripts/which_guards_read_outside_the_repo_2026-11-24.py")
++
++
++@pytest.fixture()
++def ladder():
++    return _load("ladder_ro", "scripts/which_guards_does_this_commit_risk_2026-11-22.py")
++
++
++class TestTheProducerRaisesOnAnUnreadableSurface:
++    def test_digest_propagates_a_permission_error(self, producer, tmp_path):
++        if os.geteuid() == 0:
++            pytest.skip("root reads everything; the state is unconstructable")
++        d = tmp_path / "surface"
++        d.mkdir()
++        f = d / "locked.md"
++        f.write_text("x\n", encoding="utf-8")
++        f.chmod(0)
++        try:
++            with pytest.raises(PermissionError):
++                producer.digest(d)
++        finally:
++            f.chmod(0o644)
++
++    def test_guards_to_add_propagates_it_too(self, producer, tmp_path, monkeypatch):
++        if os.geteuid() == 0:
++            pytest.skip("root reads everything; the state is unconstructable")
++        d = tmp_path / "surface"
++        d.mkdir()
++        f = d / "locked.md"
++        f.write_text("x\n", encoding="utf-8")
++        f.chmod(0)
++        monkeypatch.setattr(producer, "SURFACES", [("t", d, "zz-no-guard-zz")])
++        try:
++            with pytest.raises(PermissionError):
++                producer.guards_to_add()
++        finally:
++            f.chmod(0o644)
++
++
++class TestTheConsumerConvertsUnknownIntoEmpty:
++    def test_a_raising_producer_yields_the_empty_set(self, ladder, tmp_path,
++                                                     monkeypatch, capsys):
++        """Executed proof of the inversion: the SAME unknown state that the
++        producer maps to MOVED (add everything) is mapped by the consumer to
++        set() (add nothing)."""
++        stub_repo = tmp_path
++        (stub_repo / "scripts").mkdir()
++        (stub_repo / "scripts" / "which_guards_read_outside_the_repo_2026-11-24.py"
++         ).write_text("def guards_to_add():\n"
++                      "    raise PermissionError('surface unreadable')\n",
++                      encoding="utf-8")
++        monkeypatch.setattr(ladder, "REPO", stub_repo)
++        got = ladder.out_of_tree_guards()
++        assert got == set(), (
++            "expected the documented behaviour (empty set) so the inversion "
++            "is demonstrated; a non-empty set means the defect is repaired")
++        #: ★ AFTER THE FIX the note must go to STDERR: in `--paths-only` mode
++        #: stdout is consumed as 1 path per line, and a prose note on stdout
++        #: corrupts exactly the machine-readable channel the subject built
++        #: after the 2026-11-23 scrape failure (8 of 44 guards).
++        out, err = capsys.readouterr()
++        assert "out-of-tree input unavailable" not in out, (
++            "the unavailability note is printed to STDOUT, where --paths-only "
++            "consumers read guard paths; it must go to stderr")
++        assert "out-of-tree input unavailable" in err
++
++
++class TestTheTwoClaimedPropertiesAreActuallyAsserted:
++    """`test_the_out_of_tree_ladder_binds_2026-11-24.py` SAYS 'a surface that
++    MOVED must contribute its guards, and a surface that did NOT move must
++    contribute none ... both are asserted' -- and neither is: no test there
++    touches `survey()`, `guards_to_add()` or `SIDECAR`. These do. Measured at
++    dispatch: the sidecar does not exist and nothing calls `--record`, so in
++    the wired path the second property has never once held on a real run."""
++
++    @pytest.fixture()
++    def surf(self, producer, tmp_path, monkeypatch):
++        d = tmp_path / "surface"
++        d.mkdir()
++        (d / "f.md").write_text("v1\n", encoding="utf-8")
++        monkeypatch.setattr(producer, "SURFACES", [("t", d, "tok-under-test")])
++        monkeypatch.setattr(producer, "SIDECAR", tmp_path / "digests.json")
++        monkeypatch.setattr(producer, "guards_naming",
++                            lambda token: ["bench/tests/test_fake_guard.py"])
++        return producer, d
++
++    def _record(self, producer):
++        import json
++        rows, _ = producer.survey()
++        producer.SIDECAR.write_text(
++            json.dumps({r[0]: r[2] for r in rows}), encoding="utf-8")
++
++    def test_no_baseline_counts_as_moved(self, surf):
++        producer, _ = surf
++        assert producer.guards_to_add() == ["bench/tests/test_fake_guard.py"]
++
++    def test_an_unmoved_surface_contributes_none(self, surf):
++        producer, _ = surf
++        self._record(producer)
++        assert producer.guards_to_add() == []
++
++    def test_a_moved_surface_contributes_its_guards(self, surf):
++        producer, d = surf
++        self._record(producer)
++        (d / "f.md").write_text("v2\n", encoding="utf-8")
++        assert producer.guards_to_add() == ["bench/tests/test_fake_guard.py"]
+
+### fable:attempt-1:bench/tests/test_tree_cpu_calls_a_livelocked_tree_working_2026-11-24.py
+--- /dev/null	2026-11-24 07:33:15
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_vqls60c8/repo/bench/tests/test_tree_cpu_calls_a_livelocked_tree_working_2026-11-24.py	2026-11-24 07:28:10
+@@ -0,0 +1,97 @@
++#!/usr/bin/env python3
++"""B245's proposed tree-CPU probe reports a livelocked, genuinely hung tree as working.
++
++DESTINATION `bench/tests/`. 2026-11-24, panel seat, batch-16 review target 5.
++Subject: the FIX PROPOSED in entry B245 -- "Sum CPU time over the descendant
++TREE rooted at the watched pid ... and treat advancement anywhere in the tree
++as advancement" -- and specifically its justifying claim that "a genuinely
++hung tree ... every member is frozen by definition".
++
++THE COUNTEREXAMPLE, CONSTRUCTED AND EXECUTED. A parent blocks forever on a
++child; the child busy-spins on a condition that can never become true. The
++tree is genuinely hung -- by construction it can never terminate -- yet the
++child's CPU time advances continuously. The tree probe therefore reads
++"advanced" and the watchdog's `advanced` branch prints QUIET BUT WORKING
++against a run that will never finish. B245's claim defines "hung" as
++zero-CPU, which makes it circular: deadlock implies frozen, livelock does
++not, and livelock is hung in the only sense the operator cares about.
++
++WHAT THIS DOES NOT REFUTE. The tree probe is still STRICTLY BETTER than the
++single-pid probe (which false-alarms on healthy nested work, B245's own
++near-miss at 15.32 s). This test bounds what the fix buys: it removes the
++false STALLED on working trees and ADDS a false WORKING on spinning hung
++trees. The residual discriminator for the spin case is progress of OUTPUT,
++not of CPU -- which the probe should say, rather than claiming the hung case
++is covered by definition.
++"""
++from __future__ import annotations
++
++import subprocess
++import sys
++import time
++
++CHILD = r"""
++import subprocess, sys
++spin = subprocess.Popen([sys.executable, "-c",
++    "x=0\nwhile True:\n    x += 1\n"])   # can never become true: hung by construction
++spin.wait()                               # parent blocks forever: frozen member
++"""
++
++
++def _cpu_seconds(pid: int) -> float:
++    """The watchdog's probe semantics -- cumulative CPU of 1 pid. `ps` is
++    denied in this panel sandbox, so psutil supplies the same number
++    (user+system cputime, which is what `ps -o cputime=` prints)."""
++    import psutil
++    try:
++        t = psutil.Process(pid).cpu_times()
++        return float(t.user + t.system)
++    except psutil.NoSuchProcess:
++        return 0.0
++
++
++def _descendants(pid: int) -> list:
++    """B245's proposed walk, transitively -- children(recursive=True) is the
++    `pgrep -P` fixpoint."""
++    import psutil
++    try:
++        return [c.pid for c in psutil.Process(pid).children(recursive=True)]
++    except psutil.NoSuchProcess:
++        return []
++
++
++def _tree_cpu(pid: int) -> float:
++    return _cpu_seconds(pid) + sum(_cpu_seconds(c) for c in _descendants(pid))
++
++
++def test_the_tree_probe_reports_progress_on_a_run_that_can_never_finish():
++    parent = subprocess.Popen([sys.executable, "-c", CHILD])
++    try:
++        time.sleep(1.5)                       # let the spinner accrue CPU
++        before_tree = _tree_cpu(parent.pid)
++        before_parent = _cpu_seconds(parent.pid)
++        time.sleep(2.5)
++        after_tree = _tree_cpu(parent.pid)
++        after_parent = _cpu_seconds(parent.pid)
++        assert parent.poll() is None, "the hung construction exited; invalid run"
++        #: the single-pid probe (current instrument) sees a frozen parent...
++        assert after_parent - before_parent < 0.5, (
++            f"parent CPU advanced {after_parent - before_parent:.2f}s; the "
++            f"frozen-parent construction failed")
++        #: ...while B245's tree probe sees advancement on a tree that is
++        #: GENUINELY HUNG: its spin condition is `while True`, unsatisfiable.
++        assert after_tree - before_tree > 0.5, (
++            "tree CPU did not advance; the livelock construction failed")
++    finally:
++        import psutil
++        try:
++            kids = psutil.Process(parent.pid).children(recursive=True)
++        except psutil.NoSuchProcess:
++            kids = []
++        for c in kids:
++            try:
++                c.kill()
++            except psutil.NoSuchProcess:
++                pass
++        parent.kill()
++        parent.wait()
+
+### fable:attempt-1:scripts/collapse_the_duplicated_amendments_2026-11-24.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/scripts/collapse_the_duplicated_amendments_2026-11-24.py	2026-11-24 05:52:07
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_vqls60c8/repo/scripts/collapse_the_duplicated_amendments_2026-11-24.py	2026-11-24 07:25:29
+@@ -52,6 +52,35 @@
+     return m
+ 
+ 
++def collapse_line(line: str, amend: str) -> str:
++    """Collapse n copies of `amend` in `line` to 1, or refuse.
++
++    ★ CONTIGUITY IS THE LOSSLESS CONDITION, NOT LENGTH ARITHMETIC. The length
++    assert below is an identity of `str.split`/`str.join` -- for ANY line and
++    ANY substring it holds by construction, so it can refuse nothing
++    (demonstrated by execution in
++    `bench/tests/test_the_lossless_check_cannot_fail_2026-11-24.py`). What makes
++    the collapse lossless is the defect's own mechanism: the producer APPENDED
++    copies back to back, so every part BETWEEN 2 copies must be empty. A
++    non-empty inner part means one of the n occurrences stands inside other
++    content -- for example a quotation of the amendment in another sentence --
++    and collapsing would remove a semantically distinct occurrence while every
++    check passed. Refuse rather than guess.
++    """
++    n = line.count(amend)
++    if n <= 1:
++        return line
++    parts = line.split(amend)
++    if any(parts[1:-1]):
++        raise SystemExit(
++            "copies of the amendment are not contiguous; an occurrence that is "
++            "not a producer-written duplicate may be present -- refusing")
++    rebuilt = parts[0] + amend + parts[-1]
++    assert len(rebuilt) == len(line) - (n - 1) * len(amend)
++    assert rebuilt.count(amend) == 1
++    return rebuilt
++
++
+ def main() -> int:
+     apply = "--apply" in sys.argv
+     mod = _subject()
+@@ -70,13 +99,7 @@
+         if n == 1:
+             report.append(f"  {orig:<5} line {i+1:<5} already 1 copy")
+             continue
+-        parts = lines[i].split(amend)
+-        rebuilt = parts[0] + amend + "".join(parts[1:])
+-        #: LOSSLESS CHECK: the rebuilt line must equal the original with n-1
+-        #: copies of exactly that text removed, and nothing else.
+-        assert len(rebuilt) == len(lines[i]) - (n - 1) * len(amend), orig
+-        assert rebuilt.count(amend) == 1, orig
+-        lines[i] = rebuilt
++        lines[i] = collapse_line(lines[i], amend)
+         changed += 1
+         report.append(f"  {orig:<5} line {i+1:<5} {n} copies -> 1  "
+                       f"(-{(n-1)*len(amend)} bytes)")
+
+### fable:attempt-1:scripts/is_the_pre_board_ladder_worth_its_cost_2026-11-24.py
+--- /dev/null	2026-11-24 07:33:13
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_vqls60c8/repo/scripts/is_the_pre_board_ladder_worth_its_cost_2026-11-24.py	2026-11-24 07:27:00
+@@ -0,0 +1,145 @@
++#!/usr/bin/env python3
++"""Is the pre-board ladder worth its cost? The break-even, with the term it was missing.
++
++DESTINATION `scripts/`. 2026-11-24, panel seat, batch-16 review target 3. This
++gives the break-even argument a committed producer, which it did not have
++(`measured-rate-travels-with-its-script`).
++
++THE NAIVE RULE AND ITS 2 DEFECTS. The in-session argument was: ladder cost
++L = 840.27 s against a board B = 2651.53 s gives q* = L/B = 0.316900, and the
++gate refuses 44 of 92 = 0.478261 > q*, so the ladder pays.
++
++  1. ★ THE DECIDING PROBABILITY IS NOT THE BOARD'S REFUSAL RATE. Running the
++     ladder saves a board only when the LADDER CATCHES the defect that would
++     have refused the board. The ladder is selection-based and structurally
++     blind to part of the gate (B241's own measurement: the board found 5
++     failures where the ladder found 2; a guard red at HEAD sat off the list
++     entirely). Per attempt: with the ladder, cost = L + (1 - c*q)*B; without,
++     cost = B. The ladder pays iff c*q > L/B, where c = P(ladder catches |
++     board would refuse). Setting c = 1 silently is what made the naive rule
++     look decided.
++
++  2. THE 44/92 WINDOW IS STALE AND INCONSISTENT WITH B's WINDOW. Against the
++     dispatched ledger, 44/92 reproduces only as the FIRST 92 determinate
++     rows -- the oldest boards -- while B = 2651.53 is the mean of the LAST
++     60. The committed producer prints 58 of 119 = 0.487395 on the full
++     window. A decision about future boards must take q and B from the same,
++     current window.
++
++WHAT CANCELS AND SO IS NOT A DEFECT. The board running ~1.95x per landed
++commit does not change the rule: the fix-retry count is defect-driven and
++identical on both arms, so the repeat factor multiplies both sides of the
++per-attempt comparison and cancels. The 1-shot-L-versus-repeated-B objection
++is a red herring; the catch rate is the real missing term.
++
++WHAT L AND c ARE, HONESTLY. L = 840.27 s is 1 observed ladder pass of 84
++guards (B245); n = 1, no interval exists, and the ladder's size varies per
++batch. c = 2/5 from B241's single board (2 of 5 failures caught); n = 5, so
++its Wilson interval is wide and is carried everywhere below.
++"""
++from __future__ import annotations
++
++import argparse
++import datetime as dt
++import json
++import pathlib
++import sys
++
++
++def _repo() -> pathlib.Path:
++    for start in (pathlib.Path.cwd().resolve(), pathlib.Path(__file__).resolve()):
++        for c in [start] + list(start.parents):
++            if (c / "hooks" / "pre-commit").is_file() and (c / "bench").is_dir():
++                return c
++    raise SystemExit("cannot locate the repository root by marker")
++
++
++REPO = _repo()
++LEDGER = REPO / ".cdsfl_tmp" / "precommit_durations.jsonl"
++INTERRUPTED_UNDER_SECONDS = 120   # same rule as the board-growth producer
++
++
++def determinate_rows():
++    out = []
++    if not LEDGER.is_file():
++        return out
++    for line in LEDGER.read_text().splitlines():
++        if not line.strip():
++            continue
++        try:
++            r = json.loads(line)
++            s = float(r.get("seconds", 0))
++            if s < INTERRUPTED_UNDER_SECONDS:
++                continue
++            w = dt.datetime.fromisoformat(str(r["at"]).replace("Z", "+00:00"))
++            out.append((w, s, int(r.get("exit", 0))))
++        except Exception:                                   # noqa: BLE001
++            continue
++    out.sort()
++    return out
++
++
++def main(argv=None) -> int:
++    ap = argparse.ArgumentParser(description=__doc__)
++    ap.add_argument("--ladder-seconds", type=float, default=840.27,
++                    help="1 observed pass of 84 guards, entry B245; n=1")
++    ap.add_argument("--catch", type=int, nargs=2, default=(2, 5),
++                    metavar=("CAUGHT", "FAILURES"),
++                    help="ladder catches per board failures, entry B241; n=5")
++    a = ap.parse_args(argv)
++
++    from statsmodels.stats.proportion import proportion_confint
++
++    rows = determinate_rows()
++    if len(rows) < 10:
++        print(f"only {len(rows)} determinate ledger rows; nothing to decide")
++        return 0
++    secs = [s for _, s, _ in rows]
++    last = rows[-60:] if len(rows) >= 60 else rows
++    #: last-60 window because the per-board slope is 17.396874 s/board
++    #: (committed producer), so the all-time mean understates the next board.
++    B = sum(s for _, s, _ in last) / len(last)
++    refused_rows = [s for _, s, x in last if x != 0]
++    B_refused = (sum(refused_rows) / len(refused_rows)) if refused_rows else B
++    ref = sum(1 for _, _, x in rows if x != 0)
++    q = ref / len(rows)
++    qlo, qhi = proportion_confint(ref, len(rows), method="wilson")
++    ck, cn = a.catch
++    c = ck / cn
++    clo, chi = proportion_confint(ck, cn, method="wilson")
++    L = a.ladder_seconds
++    qstar = L / B
++
++    print("=" * 74)
++    print("IS THE PRE-BOARD LADDER WORTH ITS COST?")
++    print("=" * 74)
++    print(f"  L (ladder, 1 observation, n=1, no interval) : {L:.2f} s")
++    print(f"  B (mean of last {len(last)} boards)              : {B:.2f} s")
++    print(f"  B over REFUSED boards in that window (the run actually saved)"
++          f" : {B_refused:.2f} s")
++    print(f"  q (refusals {ref} of {len(rows)}) = {q:.6f}, "
++          f"Wilson [{qlo:.6f}, {qhi:.6f}]")
++    print(f"  c (ladder catch rate, {ck} of {cn}, B241) = {c:.6f}, "
++          f"Wilson [{clo:.6f}, {chi:.6f}]")
++    print(f"\n  q* = L/B = {qstar:.6f}")
++    print(f"  NAIVE rule (c forced to 1):  q > q*  is  {q:.6f} > {qstar:.6f}"
++          f"  -> {'LADDER PAYS' if q > qstar else 'LADDER DOES NOT PAY'}")
++    cq = c * q
++    print(f"  WELL-POSED rule:  c*q > q*  is  {cq:.6f} > {qstar:.6f}"
++          f"  -> {'LADDER PAYS' if cq > qstar else 'LADDER DOES NOT PAY'} on the point estimate")
++    lo, hi = clo * qlo, chi * qhi
++    print(f"  interval on c*q (product of Wilson bounds, conservative): "
++          f"[{lo:.6f}, {hi:.6f}]")
++    if lo > qstar:
++        print("  VERDICT: the ladder pays, and the interval clears q*.")
++    elif hi < qstar:
++        print("  VERDICT: the ladder does not pay, and the interval clears q*.")
++    else:
++        print("  VERDICT: UNDECIDED -- the c*q interval straddles q*. The binding"
++              "\n  unknown is c, measured on 1 board (n=5). The next cheap"
++              "\n  measurement is c over the next few boards, not more modelling.")
++    return 0
++
++
++if __name__ == "__main__":
++    sys.exit(main())
+
+### fable:attempt-1:scripts/which_guards_does_this_commit_risk_2026-11-22.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/scripts/which_guards_does_this_commit_risk_2026-11-22.py	2026-11-24 06:25:31
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_vqls60c8/repo/scripts/which_guards_does_this_commit_risk_2026-11-22.py	2026-11-24 07:25:57
+@@ -177,7 +177,11 @@
+         spec.loader.exec_module(m)
+         return set(m.guards_to_add())
+     except Exception as exc:                      #: never fatal -- see above
+-        print(f"  (out-of-tree input unavailable: {exc.__class__.__name__}: {exc})")
++        #: ★ STDERR, NOT STDOUT. In `--paths-only` mode stdout is read 1 path
++        #: per line by a script; a prose note there corrupts the channel this
++        #: flag exists to keep clean (the 2026-11-23 scrape ran 8 of 44 guards).
++        print(f"  (out-of-tree input unavailable: {exc.__class__.__name__}: {exc})",
++              file=sys.stderr)
+         return set()
+ 
+ 

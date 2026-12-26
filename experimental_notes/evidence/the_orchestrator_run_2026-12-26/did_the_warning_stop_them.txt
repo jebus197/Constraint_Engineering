@@ -1,0 +1,9 @@
+filed by the reviewers: [18, 12, 12, 2, 3, 5] | rounds 0 to 2 alone: start 17.11, factor 0.806 a round; they predict 22.0 for rounds 3 to 5, found 10, P(at most 10) = 0.0036
+    extra drop from round 3 on: likelihood ratio 3.64, P by simulation 0.0517 [0.0451, 0.0591]
+separate new faults, by running the tests: [9, 5, 3, 1, 0, 1] | rounds 0 to 2 alone: start 8.94, factor 0.573 a round; they predict 3.2 for rounds 3 to 5, found 2, P(at most 2) = 0.3791
+    extra drop from round 3 on: likelihood ratio 0.33, P by simulation 0.5978 [0.5824, 0.6130]
+COULD THIS TEST HAVE SHOWN AN EFFECT AT ALL? (asked by both reviewers of the free panel, 26 December)
+    a warning that halves the new faults of rounds 3 to 5 would be seen in 0.084 [0.076, 0.093] of such runs
+    a warning that ends them altogether would be seen in 0.254 [0.241, 0.268] of such runs
+    even 3 rounds without any new fault would give P 0.082 [0.073, 0.090]
+    by the fall of rounds 0 to 2 alone the limit of 2 new faults holds in all of rounds 3, 4 and 5 with probability 0.6917

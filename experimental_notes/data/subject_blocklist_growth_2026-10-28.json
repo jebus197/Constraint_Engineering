@@ -1,0 +1,242 @@
+{
+  "growth": [
+    {
+      "tickets": 250,
+      "subjects": 92,
+      "blocked": 80,
+      "blocked_share": 0.8695652173913043
+    },
+    {
+      "tickets": 500,
+      "subjects": 164,
+      "blocked": 152,
+      "blocked_share": 0.926829268292683
+    },
+    {
+      "tickets": 750,
+      "subjects": 243,
+      "blocked": 222,
+      "blocked_share": 0.9135802469135802
+    },
+    {
+      "tickets": 1000,
+      "subjects": 285,
+      "blocked": 260,
+      "blocked_share": 0.9122807017543859
+    },
+    {
+      "tickets": 1250,
+      "subjects": 350,
+      "blocked": 319,
+      "blocked_share": 0.9114285714285715
+    },
+    {
+      "tickets": 1500,
+      "subjects": 403,
+      "blocked": 361,
+      "blocked_share": 0.8957816377171216
+    },
+    {
+      "tickets": 1750,
+      "subjects": 411,
+      "blocked": 369,
+      "blocked_share": 0.8978102189781022
+    },
+    {
+      "tickets": 2000,
+      "subjects": 411,
+      "blocked": 369,
+      "blocked_share": 0.8978102189781022
+    },
+    {
+      "tickets": 2250,
+      "subjects": 411,
+      "blocked": 369,
+      "blocked_share": 0.8978102189781022
+    },
+    {
+      "tickets": 2500,
+      "subjects": 411,
+      "blocked": 369,
+      "blocked_share": 0.8978102189781022
+    },
+    {
+      "tickets": 2750,
+      "subjects": 411,
+      "blocked": 369,
+      "blocked_share": 0.8978102189781022
+    },
+    {
+      "tickets": 3000,
+      "subjects": 411,
+      "blocked": 369,
+      "blocked_share": 0.8978102189781022
+    },
+    {
+      "tickets": 3250,
+      "subjects": 411,
+      "blocked": 369,
+      "blocked_share": 0.8978102189781022
+    },
+    {
+      "tickets": 3327,
+      "subjects": 489,
+      "blocked": 431,
+      "blocked_share": 0.8813905930470347
+    }
+  ],
+  "cross_kind": {
+    "pairs_total": 3448,
+    "pairs_blocked_only_cross_kind": 3000,
+    "share": 0.8700696055684455,
+    "by_kind": {
+      "fr": 403,
+      "qs": 394,
+      "wr": 410,
+      "stm": 431,
+      "disc": 431,
+      "dis": 431,
+      "ds": 431,
+      "pf": 69
+    }
+  },
+  "monotone": {
+    "sympy_partial_sum": "Sum(a(n), (n, 0, N))",
+    "sympy_difference_nonnegative": "True",
+    "z3_can_the_blocklist_shrink": "unsat"
+  },
+  "replay_shipped": {
+    "kind_aware": false,
+    "eligible": 33,
+    "suppressed": 9,
+    "rate": 0.2727272727272727,
+    "wilson95": [
+      0.15067440885420644,
+      0.44217559002872625
+    ],
+    "examples": [
+      {
+        "tid": "9fba61d08954",
+        "kind": "fr",
+        "title": "a terminal entry point for searching the register",
+        "blocked_on_subject": "LIVE",
+        "by_tid": "3e3e563c7f94",
+        "by_kind": "fr",
+        "by_status": "MERGED",
+        "by_title": "namespace paths such as issues-open and dupes"
+      },
+      {
+        "tid": "3e3e563c7f94",
+        "kind": "fr",
+        "title": "namespace paths such as issues-open and dupes",
+        "blocked_on_subject": "LIVE",
+        "by_tid": "9fba61d08954",
+        "by_kind": "fr",
+        "by_status": "CLOSED",
+        "by_title": "a terminal entry point for searching the register"
+      },
+      {
+        "tid": "0dff2c161fdd",
+        "kind": "qs",
+        "title": "Does 70:30 reported-not-gated satisfy his depth-over-breadth intent",
+        "blocked_on_subject": "depth_and_breadth_are_measurable_2026-10-25",
+        "by_tid": "f9a93f52b7d8",
+        "by_kind": "qs",
+        "by_status": "CLOSED",
+        "by_title": "Keep the unenforceable 70:30 ratio as stated intent, or drop it for th"
+      },
+      {
+        "tid": "524186098488",
+        "kind": "qs",
+        "title": "Does the 2026-10-08 ruling raising the quiet run to 7 still stand",
+        "blocked_on_subject": "REQUIRED_QUIET_RUN",
+        "by_tid": "4a5b77b4b571",
+        "by_kind": "pf",
+        "by_status": "CLOSED",
+        "by_title": "C12. A RULING HE GAVE, NOT CARRIED OUT, dated 2026-10-08: fix the fals"
+      },
+      {
+        "tid": "bc80040e3b48",
+        "kind": "pf",
+        "title": "The FFAFP gate names phantom files as changed, from heredoc-body strin",
+        "blocked_on_subject": "ffafp_stop_gate",
+        "by_tid": "b2bdba24632d",
+        "by_kind": "pf",
+        "by_status": "CLOSED",
+        "by_title": "The FFAFP gate counts EXECUTED files as CHANGED files"
+      },
+      {
+        "tid": "f9a93f52b7d8",
+        "kind": "qs",
+        "title": "Keep the unenforceable 70:30 ratio as stated intent, or drop it for th",
+        "blocked_on_subject": "depth_and_breadth_are_measurable_2026-10-25",
+        "by_tid": "0dff2c161fdd",
+        "by_kind": "qs",
+        "by_status": "DEPRECATED",
+        "by_title": "Does 70:30 reported-not-gated satisfy his depth-over-breadth intent"
+      }
+    ]
+  },
+  "replay_kind_aware": {
+    "kind_aware": true,
+    "eligible": 33,
+    "suppressed": 5,
+    "rate": 0.15151515151515152,
+    "wilson95": [
+      0.06650457281607566,
+      0.3091987588044212
+    ],
+    "examples": [
+      {
+        "tid": "9fba61d08954",
+        "kind": "fr",
+        "title": "a terminal entry point for searching the register",
+        "blocked_on_subject": "LIVE",
+        "by_tid": "3e3e563c7f94",
+        "by_kind": "fr",
+        "by_status": "MERGED",
+        "by_title": "namespace paths such as issues-open and dupes"
+      },
+      {
+        "tid": "3e3e563c7f94",
+        "kind": "fr",
+        "title": "namespace paths such as issues-open and dupes",
+        "blocked_on_subject": "LIVE",
+        "by_tid": "9fba61d08954",
+        "by_kind": "fr",
+        "by_status": "CLOSED",
+        "by_title": "a terminal entry point for searching the register"
+      },
+      {
+        "tid": "0dff2c161fdd",
+        "kind": "qs",
+        "title": "Does 70:30 reported-not-gated satisfy his depth-over-breadth intent",
+        "blocked_on_subject": "depth_and_breadth_are_measurable_2026-10-25",
+        "by_tid": "f9a93f52b7d8",
+        "by_kind": "qs",
+        "by_status": "CLOSED",
+        "by_title": "Keep the unenforceable 70:30 ratio as stated intent, or drop it for th"
+      },
+      {
+        "tid": "bc80040e3b48",
+        "kind": "pf",
+        "title": "The FFAFP gate names phantom files as changed, from heredoc-body strin",
+        "blocked_on_subject": "ffafp_stop_gate",
+        "by_tid": "b2bdba24632d",
+        "by_kind": "pf",
+        "by_status": "CLOSED",
+        "by_title": "The FFAFP gate counts EXECUTED files as CHANGED files"
+      },
+      {
+        "tid": "f9a93f52b7d8",
+        "kind": "qs",
+        "title": "Keep the unenforceable 70:30 ratio as stated intent, or drop it for th",
+        "blocked_on_subject": "depth_and_breadth_are_measurable_2026-10-25",
+        "by_tid": "0dff2c161fdd",
+        "by_kind": "qs",
+        "by_status": "DEPRECATED",
+        "by_title": "Does 70:30 reported-not-gated satisfy his depth-over-breadth intent"
+      }
+    ]
+  }
+}

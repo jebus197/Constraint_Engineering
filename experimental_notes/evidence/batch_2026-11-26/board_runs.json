@@ -1,0 +1,40 @@
+{
+  "_what": "The 2 full declared-guard runs of 2026-11-26, as pytest reported them. Counts are transcribed from the run logs so every proportion in scripts/the_2026-11-26_batch_figures.py has an auditable denominator rather than a typed one.",
+  "before": {
+    "guards_declared": 360,
+    "failed": 39, "passed": 5916, "skipped": 39, "xfailed": 2, "errors": 50,
+    "seconds": 6700.47,
+    "per_test_cap_s": 1400,
+    "note": "the 1400 s cap was used because pytest-timeout aborts the whole SESSION, so at the project's global 300 s the FAILED summary never prints"
+  },
+  "after": {
+    "guards_declared": 361,
+    "failed": 4, "passed": 6052, "skipped": 27, "xfailed": 2, "errors": 0,
+    "seconds": 6908.64,
+    "per_test_cap_s": 1400,
+    "note": "all 4 failures were consequences of adding entry B278 itself; the 2 remedies the guards named were then run and their 40 tests pass"
+  },
+  "generator_cluster": {
+    "distinct_failing_files": 15,
+    "files_reading_the_generator": 8,
+    "errors_cleared": 50,
+    "failures_cleared": 27,
+    "cluster_rerun": {"files": 28, "failed": 12, "passed": 424, "skipped": 6, "errors": 0, "seconds": 1239.32}
+  },
+  "reader_cost_2026-11-26": {
+    "_route": "python3 scripts/the_2026-11-26_batch_figures.py --windows re-measures these",
+    "response_files": 127,
+    "megabytes": 24.52,
+    "window_sweep": [{"days_back": 4, "seconds": 61.46, "items": 25},
+                     {"days_back": 10, "seconds": 61.70, "items": 40},
+                     {"days_back": 27, "seconds": 61.93, "items": 184}],
+    "unloaded_single_run_s": 61.56
+  },
+  "reachability": {
+    "_route": "python3 scripts/the_2026-11-26_batch_figures.py --reach re-measures these",
+    "population": 899,
+    "reached_before": 887,
+    "reached_after": 899,
+    "note": "ONE population both sides. An earlier statement of 887 of 898 -> 898 of 898 mixed 2 populations, because staging scripts/how_big_must_the_lean_pool_be_2026-11-26.py grew the tracked set by 1 between the 2 measurements."
+  }
+}

@@ -1,0 +1,227 @@
+2026-12-25T23:54:53 INFO Domain config loaded: statistics (1 sections)
+2026-12-25T23:54:53 INFO Skin barrier (v2): 17 passed, 1 failed out of 18 findings
+2026-12-25T23:54:53 INFO   BLOCKED: DeepSeek-SIM_F001 — Cited file not found: bench/reference_runner_v3.py
+2026-12-25T23:54:53 INFO DC v2 reclassification: Gemini-SIM_F002 — v1=mathematical → v2=statistical (conf=0.85)
+2026-12-25T23:54:53 INFO DC v2 reclassification: Codex-SIM_F002 — v1=mathematical → v2=statistical (conf=0.85)
+2026-12-25T23:54:53 INFO DC v2 reclassification: CC2-SIM_F001 — v1=code_structural → v2=mathematical (conf=0.85)
+2026-12-25T23:54:53 INFO DC v2 reclassification: ChatGPT-SIM_F001 — v1=code_structural → v2=mathematical (conf=0.85)
+2026-12-25T23:54:53 INFO DC v2 reclassification: ChatGPT-SIM_F002 — v1=logical → v2=mathematical (conf=0.85)
+2026-12-25T23:54:53 INFO DC v2 reclassification: Fable-SIM_F001 — v1=code_structural → v2=mathematical (conf=0.85)
+2026-12-25T23:54:53 INFO DC v2 reclassification: Fable-SIM_F002 — v1=code_behavioral → v2=uncategorised (conf=0.30)
+2026-12-25T23:54:53 INFO DC v2 reclassification: Fable-SIM_F003 — v1=mathematical → v2=uncategorised (conf=0.30)
+2026-12-25T23:54:53 INFO DC v2 reclassification: Fable-SIM_F005 — v1=mathematical → v2=statistical (conf=0.85)
+2026-12-25T23:54:53 INFO DC v2 reclassification: DeepSeek-SIM_F002 — v1=code_structural → v2=mathematical (conf=0.85)
+2026-12-25T23:54:53 INFO DC v2 (v2): 10/17 findings reclassified
+2026-12-25T23:54:53 INFO LLM classifier: SEMI-ACTIVE (CLI Haiku, override_threshold=0.70). 17 findings to classify.
+2026-12-25T23:54:55 INFO LLM classifier: Gemini-SIM_F001 — regex=mathematical llm=logical (conf=0.85, BLOCKED by MATHEMATICAL guard, 2.8s)
+2026-12-25T23:54:58 INFO LLM classifier OVERRIDE: Gemini-SIM_F002 — regex=statistical → llm=code_behavioral (conf=0.85, threshold=0.70 cleared, 2.1s)
+2026-12-25T23:55:00 INFO LLM classifier OVERRIDE: Gemini-SIM_F003 — regex=mathematical → llm=code_behavioral (conf=0.93, threshold=0.70 cleared, 2.1s)
+2026-12-25T23:55:04 INFO LLM classifier OVERRIDE: Codex-SIM_F002 — regex=statistical → llm=code_behavioral (conf=0.85, threshold=0.70 cleared, 2.1s)
+2026-12-25T23:55:06 INFO LLM classifier OVERRIDE: Codex-SIM_F003 — regex=mathematical → llm=code_behavioral (conf=0.90, threshold=0.70 cleared, 2.0s)
+2026-12-25T23:55:08 INFO LLM classifier OVERRIDE: CC2-SIM_F001 — regex=mathematical → llm=code_behavioral (conf=0.90, threshold=0.70 cleared, 2.2s)
+2026-12-25T23:55:11 INFO LLM classifier OVERRIDE: CC2-SIM_F002 — regex=statistical → llm=code_behavioral (conf=0.72, threshold=0.70 cleared, 3.1s)
+2026-12-25T23:55:16 INFO LLM classifier OVERRIDE: ChatGPT-SIM_F002 — regex=mathematical → llm=code_behavioral (conf=0.80, threshold=0.70 cleared, 3.2s)
+2026-12-25T23:55:22 INFO LLM classifier: Fable-SIM_F001 — regex=mathematical llm=logical (conf=0.85, BLOCKED by MATHEMATICAL guard, 2.2s)
+2026-12-25T23:55:24 INFO LLM classifier OVERRIDE: Fable-SIM_F002 — regex=uncategorised → llm=code_behavioral (conf=0.85, threshold=0.70 cleared, 2.0s)
+2026-12-25T23:55:26 INFO LLM classifier OVERRIDE: Fable-SIM_F003 — regex=uncategorised → llm=code_behavioral (conf=0.92, threshold=0.70 cleared, 2.0s)
+2026-12-25T23:55:28 INFO LLM classifier OVERRIDE: Fable-SIM_F004 — regex=mathematical → llm=code_behavioral (conf=0.90, threshold=0.70 cleared, 2.0s)
+2026-12-25T23:55:30 INFO LLM classifier OVERRIDE: Fable-SIM_F005 — regex=statistical → llm=mathematical (conf=0.85, threshold=0.70 cleared, 2.4s)
+2026-12-25T23:55:33 INFO LLM classifier: DeepSeek-SIM_F002 — regex=mathematical llm=logical (conf=0.80, BLOCKED by MATHEMATICAL guard, 2.2s)
+2026-12-25T23:55:33 INFO LLM classifier: 3/17 agree with regex (17.6%), 11 overrides applied
+2026-12-25T23:55:33 INFO B Cell v2 (v2): 7 claims checked, 0 grounded proofs
+2026-12-25T23:55:33 INFO   Gemini-SIM_F001: UNCERTAIN (0.15) — [B_v2] not a numeric/SMT-verifiable claim — deferred to falsifier gate / HIL
+2026-12-25T23:55:33 INFO   Codex-SIM_F001: UNCERTAIN (0.15) — [B_v2] numeric claim references no known source constant — not SMT-groundable
+2026-12-25T23:55:33 INFO   ChatGPT-SIM_F001: UNCERTAIN (0.15) — [B_v2] not a numeric/SMT-verifiable claim — deferred to falsifier gate / HIL
+2026-12-25T23:55:33 INFO   ChatGPT-SIM_F003: UNCERTAIN (0.15) — [B_v2] not a numeric/SMT-verifiable claim — deferred to falsifier gate / HIL
+2026-12-25T23:55:33 INFO   Fable-SIM_F001: UNCERTAIN (0.15) — [B_v2] not a numeric/SMT-verifiable claim — deferred to falsifier gate / HIL
+2026-12-25T23:55:33 INFO   Fable-SIM_F005: UNCERTAIN (0.15) — [B_v2] not a numeric/SMT-verifiable claim — deferred to falsifier gate / HIL
+2026-12-25T23:55:33 INFO   DeepSeek-SIM_F002: UNCERTAIN (0.15) — [B_v2] not a numeric/SMT-verifiable claim — deferred to falsifier gate / HIL
+2026-12-25T23:55:41 INFO NK v2 (v2): 10 verdicts (10 intra-round dups, 0 bugs closed, 0 escalated to HIL)
+2026-12-25T23:57:14 INFO CT v2 (v2): 0 verdicts in 101.3s — none
+2026-12-25T23:58:12 INFO B-Cell specialist (LIVE, domain=statistics): 7 verdicts
+2026-12-25T23:58:12 INFO Formalisation agent: 2 math/logic findings, 0 with preconditions, 0 potential false rejections, 0 counter-verdicts
+2026-12-25T23:58:12 INFO Helper T v2 (v2): 17 findings — 0 CONFIRMED, 0 REJECTED, 7 UNCERTAIN, 10 DUPLICATE
+2026-12-25T23:58:12 INFO Reconciliation LOCKED: ChatGPT-SIM_F002 — both pipelines REJECTED (v1=0.67, v2=0.67, max=0.67 >= 0.5)
+2026-12-25T23:58:12 INFO Reconciliation LOCKED: DeepSeek-SIM_F002 — both pipelines REJECTED (v1=0.65, v2=0.65, max=0.65 >= 0.5)
+2026-12-25T23:58:12 INFO Reconciliation LOCKED: CC2-SIM_F001 — both pipelines REJECTED (v1=0.66, v2=0.66, max=0.66 >= 0.5)
+2026-12-25T23:58:12 INFO Reconciliation LOCKED: Fable-SIM_F003 — both pipelines REJECTED (v1=0.75, v2=0.75, max=0.75 >= 0.5)
+2026-12-25T23:58:12 INFO Reconciliation LOCKED: Fable-SIM_F005 — both pipelines REJECTED (v1=0.57, v2=0.57, max=0.57 >= 0.5)
+2026-12-25T23:58:12 INFO Reconciliation LOCKED: Fable-SIM_F004 — both pipelines REJECTED (v1=0.58, v2=0.58, max=0.58 >= 0.5)
+2026-12-25T23:58:12 INFO Reconciliation LOCKED: ChatGPT-SIM_F003 — both pipelines REJECTED (v1=0.71, v2=0.71, max=0.71 >= 0.5)
+2026-12-25T23:58:12 INFO Reconciliation LOCKED: Fable-SIM_F001 — both pipelines REJECTED (v1=0.57, v2=0.57, max=0.57 >= 0.5)
+2026-12-25T23:58:12 INFO Reconciliation LOCKED: Codex-SIM_F002 — both pipelines REJECTED (v1=0.68, v2=0.68, max=0.68 >= 0.5)
+2026-12-25T23:58:12 INFO Reconciliation LOCKED: ChatGPT-SIM_F001 — both pipelines REJECTED (v1=0.66, v2=0.66, max=0.66 >= 0.5)
+2026-12-25T23:58:12 INFO Reconciliation locked 10 finding(s): CC2-SIM_F001, ChatGPT-SIM_F001, ChatGPT-SIM_F002, ChatGPT-SIM_F003, Codex-SIM_F002, DeepSeek-SIM_F002, Fable-SIM_F001, Fable-SIM_F003, Fable-SIM_F004, Fable-SIM_F005
+2026-12-25T23:58:12 INFO RT v2: ChatGPT-SIM at 3/3 (100% removed) — windowing (round 1/3 before AUTOIMMUNE)
+2026-12-25T23:58:12 INFO RT v2 (v2): AUTOIMMUNE flagged — [RT_v2] UNCERTAIN rate 7/17 (41.2%) exceeds 30% — verification tools may be non-functional (fail-open)
+2026-12-25T23:58:12 INFO Autoimmune override: resurrected 7 findings, kept 10 locked rejections
+2026-12-25T23:58:27 INFO Fix NOT verified: Gemini-SIM_F001 — verdict=HARMFUL (issues introduced)
+2026-12-25T23:58:27 INFO Fix NOT verified: Gemini-SIM_F002 — verdict=HARMFUL (issues introduced)
+2026-12-25T23:58:27 INFO Fix NOT verified: Gemini-SIM_F003 — verdict=HARMFUL (issues introduced)
+2026-12-25T23:58:27 INFO Fix NOT verified: Codex-SIM_F001 — verdict=HARMFUL (issues introduced)
+2026-12-25T23:58:27 INFO Fix NOT verified: Codex-SIM_F003 — verdict=HARMFUL (issues introduced)
+2026-12-25T23:58:27 INFO Fix NOT verified: CC2-SIM_F002 — verdict=HARMFUL (issues introduced)
+2026-12-25T23:58:27 INFO Fix NOT verified: Fable-SIM_F002 — verdict=HARMFUL (issues introduced)
+2026-12-25T23:58:27 INFO UNCERTAIN-ESCALATED to HIL: Gemini-SIM_F001 (B-Cell cannot ground claim in source)
+2026-12-25T23:58:27 INFO Escalated 1 UNCERTAIN findings to HIL (B-Cell cannot verify)
+2026-12-26T00:16:04 INFO Domain config loaded: statistics (1 sections)
+2026-12-26T00:16:04 INFO Skin barrier (v2): 12 passed, 0 failed out of 12 findings
+2026-12-26T00:16:04 INFO DC v2 reclassification: Fable-SIM_F006 — v1=mathematical → v2=uncategorised (conf=0.30)
+2026-12-26T00:16:04 INFO DC v2 reclassification: Fable-SIM_F008 — v1=code_structural → v2=mathematical (conf=0.85)
+2026-12-26T00:16:04 INFO DC v2 reclassification: DeepSeek-SIM_F004 — v1=logical → v2=mathematical (conf=0.85)
+2026-12-26T00:16:04 INFO DC v2 reclassification: Codex-SIM_F011 — v1=mathematical → v2=statistical (conf=0.85)
+2026-12-26T00:16:04 INFO DC v2 reclassification: CC2-SIM_CC2R1_F101 — v1=code_structural → v2=statistical (conf=0.85)
+2026-12-26T00:16:04 INFO DC v2 reclassification: ChatGPT-SIM_F101 — v1=code_structural → v2=mathematical (conf=0.85)
+2026-12-26T00:16:04 INFO DC v2 (v2): 6/12 findings reclassified
+2026-12-26T00:16:04 INFO LLM classifier: SEMI-ACTIVE (CLI Haiku, override_threshold=0.70). 12 findings to classify.
+2026-12-26T00:16:07 INFO LLM classifier OVERRIDE: Gemini-SIM_F001 — regex=mathematical → llm=code_behavioral (conf=0.92, threshold=0.70 cleared, 2.4s)
+2026-12-26T00:16:11 INFO LLM classifier OVERRIDE: Fable-SIM_F006 — regex=uncategorised → llm=code_behavioral (conf=0.92, threshold=0.70 cleared, 2.2s)
+2026-12-26T00:16:13 INFO LLM classifier: Fable-SIM_F007 — regex=mathematical llm=uncategorised (conf=0.50, BLOCKED by MATHEMATICAL guard, 2.2s)
+2026-12-26T00:16:16 INFO LLM classifier OVERRIDE: Fable-SIM_F008 — regex=mathematical → llm=code_behavioral (conf=0.92, threshold=0.70 cleared, 2.7s)
+2026-12-26T00:16:18 INFO LLM classifier OVERRIDE: DeepSeek-SIM_F003 — regex=mathematical → llm=code_behavioral (conf=0.90, threshold=0.70 cleared, 2.2s)
+2026-12-26T00:16:21 INFO LLM classifier OVERRIDE: DeepSeek-SIM_F004 — regex=mathematical → llm=code_behavioral (conf=0.88, threshold=0.70 cleared, 2.7s)
+2026-12-26T00:16:23 INFO LLM classifier: Codex-SIM_F010 — regex=mathematical llm=logical (conf=0.80, BLOCKED by MATHEMATICAL guard, 2.2s)
+2026-12-26T00:16:25 INFO LLM classifier OVERRIDE: Codex-SIM_F011 — regex=statistical → llm=code_behavioral (conf=0.90, threshold=0.70 cleared, 2.5s)
+2026-12-26T00:16:28 INFO LLM classifier OVERRIDE: CC2-SIM_CC2R1_F101 — regex=statistical → llm=code_behavioral (conf=0.90, threshold=0.70 cleared, 2.2s)
+2026-12-26T00:16:31 INFO LLM classifier OVERRIDE: ChatGPT-SIM_F101 — regex=mathematical → llm=code_behavioral (conf=0.72, threshold=0.70 cleared, 3.0s)
+2026-12-26T00:16:32 INFO LLM classifier OVERRIDE: ChatGPT-SIM_F102 — regex=mathematical → llm=code_behavioral (conf=0.90, threshold=0.70 cleared, 1.9s)
+2026-12-26T00:16:32 INFO LLM classifier: 1/12 agree with regex (8.3%), 9 overrides applied
+2026-12-26T00:16:32 INFO B Cell v2 (v2): 3 claims checked, 0 grounded proofs
+2026-12-26T00:16:32 INFO   Gemini-SIM_F002: UNCERTAIN (0.15) — [B_v2] not a numeric/SMT-verifiable claim — deferred to falsifier gate / HIL
+2026-12-26T00:16:32 INFO   Fable-SIM_F007: UNCERTAIN (0.15) — [B_v2] not a numeric/SMT-verifiable claim — deferred to falsifier gate / HIL
+2026-12-26T00:16:32 INFO   Codex-SIM_F010: UNCERTAIN (0.15) — [B_v2] not a numeric/SMT-verifiable claim — deferred to falsifier gate / HIL
+2026-12-26T00:16:34 INFO NK v2 (v2): 11 verdicts (0 intra-round dups, 5 bugs closed, 0 escalated to HIL)
+2026-12-26T00:17:52 INFO CT v2 (v2): 0 verdicts in 79.6s — none
+2026-12-26T00:18:42 INFO B-Cell specialist (LIVE, domain=statistics): 3 verdicts
+2026-12-26T00:18:42 INFO Formalisation agent: 0 math/logic findings, 0 with preconditions, 0 potential false rejections, 0 counter-verdicts
+2026-12-26T00:18:42 INFO Helper T v2 (v2): 12 findings — 0 CONFIRMED, 0 REJECTED, 1 UNCERTAIN, 11 DUPLICATE
+2026-12-26T00:18:42 INFO Reconciliation LOCKED: Gemini-SIM_F002 — both pipelines REJECTED (v1=0.56, v2=0.56, max=0.56 >= 0.5)
+2026-12-26T00:18:42 INFO Reconciliation LOCKED: DeepSeek-SIM_F004 — both pipelines REJECTED (v1=0.58, v2=0.58, max=0.58 >= 0.5)
+2026-12-26T00:18:42 INFO Reconciliation LOCKED: Codex-SIM_F010 — both pipelines REJECTED (v1=0.60, v2=0.60, max=0.60 >= 0.5)
+2026-12-26T00:18:42 INFO Reconciliation LOCKED: Fable-SIM_F006 — both pipelines REJECTED (v1=0.65, v2=0.65, max=0.65 >= 0.5)
+2026-12-26T00:18:42 INFO Reconciliation LOCKED: ChatGPT-SIM_F101 — both pipelines REJECTED (v1=0.60, v2=0.60, max=0.60 >= 0.5)
+2026-12-26T00:18:42 INFO Reconciliation LOCKED: Fable-SIM_F007 — both pipelines REJECTED (v1=0.54, v2=0.54, max=0.54 >= 0.5)
+2026-12-26T00:18:42 INFO Reconciliation LOCKED: DeepSeek-SIM_F003 — both pipelines REJECTED (v1=0.64, v2=0.64, max=0.64 >= 0.5)
+2026-12-26T00:18:42 INFO Reconciliation LOCKED: Gemini-SIM_F001 — both pipelines REJECTED (v1=0.57, v2=0.57, max=0.57 >= 0.5)
+2026-12-26T00:18:42 INFO Reconciliation LOCKED: CC2-SIM_CC2R1_F101 — both pipelines REJECTED (v1=0.65, v2=0.65, max=0.65 >= 0.5)
+2026-12-26T00:18:42 INFO Reconciliation LOCKED: Fable-SIM_F008 — both pipelines REJECTED (v1=0.56, v2=0.56, max=0.56 >= 0.5)
+2026-12-26T00:18:42 INFO Reconciliation LOCKED: ChatGPT-SIM_F102 — both pipelines REJECTED (v1=0.51, v2=0.51, max=0.51 >= 0.5)
+2026-12-26T00:18:42 INFO Reconciliation locked 11 finding(s): CC2-SIM_CC2R1_F101, ChatGPT-SIM_F101, ChatGPT-SIM_F102, Codex-SIM_F010, DeepSeek-SIM_F003, DeepSeek-SIM_F004, Fable-SIM_F006, Fable-SIM_F007, Fable-SIM_F008, Gemini-SIM_F001, Gemini-SIM_F002
+2026-12-26T00:18:42 INFO RT v2: depletion (not autoimmune) — removal rate 11/12 (91.7%), all duplicates, rejected=0
+2026-12-26T00:18:42 INFO RT v2: Fable-SIM at 3/3 (100% removed) — windowing (round 1/3 before AUTOIMMUNE)
+2026-12-26T00:18:42 INFO RT v2 (v2): depletion — 91.7% removal rate (all duplicates)
+2026-12-26T00:18:44 INFO Fix NOT verified: Codex-SIM_F011 — verdict=HARMFUL (issues introduced)
+2026-12-26T00:33:07 INFO Domain config loaded: statistics (1 sections)
+2026-12-26T00:33:07 INFO Skin barrier (v2): 12 passed, 0 failed out of 12 findings
+2026-12-26T00:33:07 INFO DC v2 reclassification: ChatGPT-SIM_F201 — v1=mathematical → v2=statistical (conf=0.85)
+2026-12-26T00:33:07 INFO DC v2 reclassification: DeepSeek-SIM_F005 — v1=logical → v2=mathematical (conf=0.85)
+2026-12-26T00:33:07 INFO DC v2 reclassification: DeepSeek-SIM_F007 — v1=mathematical → v2=statistical (conf=0.85)
+2026-12-26T00:33:07 INFO DC v2 (v2): 3/12 findings reclassified
+2026-12-26T00:33:07 INFO LLM classifier: SEMI-ACTIVE (CLI Haiku, override_threshold=0.70). 12 findings to classify.
+2026-12-26T00:33:10 INFO LLM classifier: Gemini-SIM_F003 — regex=mathematical llm=uncategorised (conf=0.55, BLOCKED by MATHEMATICAL guard, 2.1s)
+2026-12-26T00:33:13 INFO LLM classifier OVERRIDE: Fable-SIM_F009 — regex=mathematical → llm=code_behavioral (conf=0.92, threshold=0.70 cleared, 3.0s)
+2026-12-26T00:33:16 INFO LLM classifier OVERRIDE: Fable-SIM_F010 — regex=mathematical → llm=code_behavioral (conf=0.82, threshold=0.70 cleared, 3.3s)
+2026-12-26T00:33:19 INFO LLM classifier OVERRIDE: ChatGPT-SIM_F201 — regex=statistical → llm=code_behavioral (conf=0.72, threshold=0.70 cleared, 3.4s)
+2026-12-26T00:33:21 INFO LLM classifier: DeepSeek-SIM_F005 — regex=mathematical llm=logical (conf=0.85, BLOCKED by MATHEMATICAL guard, 2.1s)
+2026-12-26T00:33:23 INFO LLM classifier: DeepSeek-SIM_F006 — regex=mathematical llm=logical (conf=0.80, BLOCKED by MATHEMATICAL guard, 2.1s)
+2026-12-26T00:33:25 INFO LLM classifier OVERRIDE: DeepSeek-SIM_F007 — regex=statistical → llm=mathematical (conf=0.93, threshold=0.70 cleared, 2.1s)
+2026-12-26T00:33:27 INFO LLM classifier: DeepSeek-SIM_F008 — regex=mathematical llm=logical (conf=0.80, BLOCKED by MATHEMATICAL guard, 2.0s)
+2026-12-26T00:33:30 INFO LLM classifier: Codex-SIM_F030 — regex=mathematical llm=logical (conf=0.85, BLOCKED by MATHEMATICAL guard, 2.2s)
+2026-12-26T00:33:32 INFO LLM classifier OVERRIDE: Codex-SIM_F031 — regex=mathematical → llm=code_behavioral (conf=0.90, threshold=0.70 cleared, 2.1s)
+2026-12-26T00:33:35 INFO LLM classifier OVERRIDE: CC2-SIM_F201 — regex=mathematical → llm=code_behavioral (conf=0.82, threshold=0.70 cleared, 3.3s)
+2026-12-26T00:33:37 INFO LLM classifier: 1/12 agree with regex (8.3%), 6 overrides applied
+2026-12-26T00:33:37 INFO B Cell v2 (v2): 7 claims checked, 0 grounded proofs
+2026-12-26T00:33:37 INFO   Gemini-SIM_F003: UNCERTAIN (0.15) — [B_v2] not a numeric/SMT-verifiable claim — deferred to falsifier gate / HIL
+2026-12-26T00:33:37 INFO   DeepSeek-SIM_F005: UNCERTAIN (0.15) — [B_v2] not a numeric/SMT-verifiable claim — deferred to falsifier gate / HIL
+2026-12-26T00:33:37 INFO   DeepSeek-SIM_F006: UNCERTAIN (0.15) — [B_v2] not a numeric/SMT-verifiable claim — deferred to falsifier gate / HIL
+2026-12-26T00:33:37 INFO   DeepSeek-SIM_F007: UNCERTAIN (0.15) — [B_v2] numeric claim references no known source constant — not SMT-groundable
+2026-12-26T00:33:37 INFO   DeepSeek-SIM_F008: UNCERTAIN (0.15) — [B_v2] not a numeric/SMT-verifiable claim — deferred to falsifier gate / HIL
+2026-12-26T00:33:37 INFO   Codex-SIM_F030: UNCERTAIN (0.15) — [B_v2] not a numeric/SMT-verifiable claim — deferred to falsifier gate / HIL
+2026-12-26T00:33:37 INFO   CC2-SIM_F202: UNCERTAIN (0.15) — [B_v2] not a numeric/SMT-verifiable claim — deferred to falsifier gate / HIL
+2026-12-26T00:33:38 INFO NK v2 (v2): 12 verdicts (0 intra-round dups, 6 bugs closed, 0 escalated to HIL)
+2026-12-26T00:35:16 INFO CT v2 (v2): 0 verdicts in 98.8s — none
+2026-12-26T00:35:16 INFO B-Cell specialist (LIVE, domain=statistics): 7 verdicts
+2026-12-26T00:35:16 INFO Formalisation agent: 0 math/logic findings, 0 with preconditions, 0 potential false rejections, 0 counter-verdicts
+2026-12-26T00:35:16 INFO Helper T v2 (v2): 12 findings — 0 CONFIRMED, 0 REJECTED, 0 UNCERTAIN, 12 DUPLICATE
+2026-12-26T00:35:16 INFO Reconciliation LOCKED: Fable-SIM_F009 — both pipelines REJECTED (v1=0.71, v2=0.71, max=0.71 >= 0.5)
+2026-12-26T00:35:16 INFO Reconciliation LOCKED: Fable-SIM_F010 — both pipelines REJECTED (v1=0.55, v2=0.55, max=0.55 >= 0.5)
+2026-12-26T00:35:16 INFO Reconciliation LOCKED: CC2-SIM_F202 — both pipelines REJECTED (v1=0.74, v2=0.74, max=0.74 >= 0.5)
+2026-12-26T00:35:16 INFO Reconciliation LOCKED: CC2-SIM_F201 — both pipelines REJECTED (v1=0.68, v2=0.68, max=0.68 >= 0.5)
+2026-12-26T00:35:16 INFO Reconciliation LOCKED: ChatGPT-SIM_F201 — both pipelines REJECTED (v1=0.71, v2=0.71, max=0.71 >= 0.5)
+2026-12-26T00:35:16 INFO Reconciliation LOCKED: Codex-SIM_F031 — both pipelines REJECTED (v1=0.72, v2=0.72, max=0.72 >= 0.5)
+2026-12-26T00:35:16 INFO Reconciliation LOCKED: Gemini-SIM_F003 — both pipelines REJECTED (v1=0.66, v2=0.66, max=0.66 >= 0.5)
+2026-12-26T00:35:16 INFO Reconciliation LOCKED: DeepSeek-SIM_F008 — both pipelines REJECTED (v1=0.65, v2=0.65, max=0.65 >= 0.5)
+2026-12-26T00:35:16 INFO Reconciliation LOCKED: DeepSeek-SIM_F006 — both pipelines REJECTED (v1=0.55, v2=0.55, max=0.55 >= 0.5)
+2026-12-26T00:35:16 INFO Reconciliation LOCKED: DeepSeek-SIM_F005 — both pipelines REJECTED (v1=0.66, v2=0.66, max=0.66 >= 0.5)
+2026-12-26T00:35:16 INFO Reconciliation LOCKED: Codex-SIM_F030 — both pipelines REJECTED (v1=0.69, v2=0.69, max=0.69 >= 0.5)
+2026-12-26T00:35:16 INFO Reconciliation LOCKED: DeepSeek-SIM_F007 — both pipelines REJECTED (v1=0.51, v2=0.51, max=0.51 >= 0.5)
+2026-12-26T00:35:16 INFO Reconciliation locked 12 finding(s): CC2-SIM_F201, CC2-SIM_F202, ChatGPT-SIM_F201, Codex-SIM_F030, Codex-SIM_F031, DeepSeek-SIM_F005, DeepSeek-SIM_F006, DeepSeek-SIM_F007, DeepSeek-SIM_F008, Fable-SIM_F009, Fable-SIM_F010, Gemini-SIM_F003
+2026-12-26T00:35:16 INFO RT v2: DeepSeek-SIM at 4/4 (100% removed) — windowing (round 1/3 before AUTOIMMUNE)
+2026-12-26T00:35:16 INFO RT v2 (v2): AUTOIMMUNE flagged — [RT_v2] STARVATION: 12/12 findings removed — NOTHING survived the pipeline (duplicated=12, rejected=0). A duplicate rate this total is a broken discriminator, not depletion.
+2026-12-26T00:35:16 INFO RT v1 vs v2: flag differs — v1=False v2=True ([RT_v2] STARVATION: 12/12 findings removed — NOTHING survived the pipeline (duplicated=12, rejected=0). A duplicate rate this total is a broken discriminator, not depletion.)
+2026-12-26T00:35:16 INFO Autoimmune override: resurrected 0 findings, kept 12 locked rejections
+2026-12-26T00:45:17 INFO Domain config loaded: statistics (1 sections)
+2026-12-26T00:45:17 INFO Skin barrier (v2): 2 passed, 0 failed out of 2 findings
+2026-12-26T00:45:17 INFO DC v2 reclassification: DeepSeek-SIM_F009 — v1=mathematical → v2=uncategorised (conf=0.30)
+2026-12-26T00:45:17 INFO DC v2 (v2): 1/2 findings reclassified
+2026-12-26T00:45:17 INFO LLM classifier: SEMI-ACTIVE (CLI Haiku, override_threshold=0.70). 2 findings to classify.
+2026-12-26T00:45:20 INFO LLM classifier OVERRIDE: DeepSeek-SIM_C0036 — regex=mathematical → llm=code_behavioral (conf=0.95, threshold=0.70 cleared, 2.6s)
+2026-12-26T00:45:22 INFO LLM classifier OVERRIDE: DeepSeek-SIM_F009 — regex=uncategorised → llm=code_behavioral (conf=0.93, threshold=0.70 cleared, 2.0s)
+2026-12-26T00:45:22 INFO LLM classifier: 0/2 agree with regex (0.0%), 2 overrides applied
+2026-12-26T00:45:22 INFO B Cell v2 (v2): 0 claims checked, 0 grounded proofs
+2026-12-26T00:45:22 INFO NK v2 (v2): 2 verdicts (0 intra-round dups, 1 bugs closed, 0 escalated to HIL)
+2026-12-26T00:46:25 INFO CT v2 (v2): 0 verdicts in 63.3s — none
+2026-12-26T00:46:25 INFO B-Cell specialist (LIVE, domain=statistics): 0 verdicts
+2026-12-26T00:46:25 INFO Formalisation agent: 0 math/logic findings, 0 with preconditions, 0 potential false rejections, 0 counter-verdicts
+2026-12-26T00:46:25 INFO Helper T v2 (v2): 2 findings — 0 CONFIRMED, 0 REJECTED, 0 UNCERTAIN, 2 DUPLICATE
+2026-12-26T00:46:25 INFO Reconciliation LOCKED: DeepSeek-SIM_F009 — both pipelines REJECTED (v1=0.56, v2=0.56, max=0.56 >= 0.5)
+2026-12-26T00:46:25 INFO Reconciliation LOCKED: DeepSeek-SIM_C0036 — both pipelines REJECTED (v1=0.67, v2=0.67, max=0.67 >= 0.5)
+2026-12-26T00:46:25 INFO Reconciliation locked 2 finding(s): DeepSeek-SIM_C0036, DeepSeek-SIM_F009
+2026-12-26T00:54:11 INFO Domain config loaded: statistics (1 sections)
+2026-12-26T00:54:11 INFO Skin barrier (v2): 3 passed, 0 failed out of 3 findings
+2026-12-26T00:54:11 INFO DC v2 (v2): 0/3 findings reclassified
+2026-12-26T00:54:11 INFO LLM classifier: SEMI-ACTIVE (CLI Haiku, override_threshold=0.70). 3 findings to classify.
+2026-12-26T00:54:15 INFO LLM classifier OVERRIDE: DeepSeek-SIM_C0043 — regex=mathematical → llm=code_behavioral (conf=0.93, threshold=0.70 cleared, 4.1s)
+2026-12-26T00:54:17 INFO LLM classifier OVERRIDE: CC2-SIM_F001 — regex=mathematical → llm=code_behavioral (conf=0.85, threshold=0.70 cleared, 2.1s)
+2026-12-26T00:54:19 INFO LLM classifier OVERRIDE: ChatGPT-SIM_F050 — regex=mathematical → llm=code_behavioral (conf=0.90, threshold=0.70 cleared, 2.0s)
+2026-12-26T00:54:19 INFO LLM classifier: 0/3 agree with regex (0.0%), 3 overrides applied
+2026-12-26T00:54:19 INFO B Cell v2 (v2): 0 claims checked, 0 grounded proofs
+2026-12-26T00:54:20 INFO NK v2 (v2): 3 verdicts (0 intra-round dups, 0 bugs closed, 0 escalated to HIL)
+2026-12-26T00:55:29 INFO CT v2 (v2): 0 verdicts in 69.9s — none
+2026-12-26T00:55:29 INFO B-Cell specialist (LIVE, domain=statistics): 0 verdicts
+2026-12-26T00:55:29 INFO Formalisation agent: 0 math/logic findings, 0 with preconditions, 0 potential false rejections, 0 counter-verdicts
+2026-12-26T00:55:29 INFO Helper T v2 (v2): 3 findings — 0 CONFIRMED, 0 REJECTED, 0 UNCERTAIN, 3 DUPLICATE
+2026-12-26T00:55:29 INFO Reconciliation LOCKED: ChatGPT-SIM_F050 — both pipelines REJECTED (v1=0.67, v2=0.67, max=0.67 >= 0.5)
+2026-12-26T00:55:29 INFO Reconciliation LOCKED: DeepSeek-SIM_C0043 — both pipelines REJECTED (v1=0.71, v2=0.71, max=0.71 >= 0.5)
+2026-12-26T00:55:29 INFO Reconciliation LOCKED: CC2-SIM_F001 — both pipelines REJECTED (v1=0.72, v2=0.72, max=0.72 >= 0.5)
+2026-12-26T00:55:29 INFO Reconciliation locked 3 finding(s): CC2-SIM_F001, ChatGPT-SIM_F050, DeepSeek-SIM_C0043
+2026-12-26T01:00:09 INFO Domain config loaded: statistics (1 sections)
+2026-12-26T01:00:09 INFO Skin barrier (v2): 5 passed, 0 failed out of 5 findings
+2026-12-26T01:00:09 INFO DC v2 reclassification: Codex-SIM_CC2_R5_CONVERGENCE — v1=mathematical → v2=statistical (conf=0.85)
+2026-12-26T01:00:09 INFO DC v2 reclassification: CC2-SIM_CONVERGENCE_R5 — v1=logical → v2=statistical (conf=0.85)
+2026-12-26T01:00:09 INFO DC v2 reclassification: Fable-SIM_F001 — v1=mathematical → v2=statistical (conf=0.85)
+2026-12-26T01:00:09 INFO DC v2 reclassification: Fable-SIM_F002 — v1=mathematical → v2=uncategorised (conf=0.30)
+2026-12-26T01:00:09 INFO DC v2 (v2): 4/5 findings reclassified
+2026-12-26T01:00:09 INFO LLM classifier: SEMI-ACTIVE (CLI Haiku, override_threshold=0.70). 5 findings to classify.
+2026-12-26T01:00:12 INFO LLM classifier: Codex-SIM_CC2_R5_CONVERGENCE — regex=statistical llm=mathematical (conf=0.10, below threshold 0.70, 3.0s)
+2026-12-26T01:00:15 INFO LLM classifier: CC2-SIM_CONVERGENCE_R5 — regex=statistical llm=mathematical (conf=0.10, below threshold 0.70, 2.2s)
+2026-12-26T01:00:17 INFO LLM classifier OVERRIDE: ChatGPT-SIM_DRIFT_PERSIST — regex=mathematical → llm=code_behavioral (conf=0.92, threshold=0.70 cleared, 2.1s)
+2026-12-26T01:00:19 INFO LLM classifier OVERRIDE: Fable-SIM_F001 — regex=statistical → llm=mathematical (conf=0.88, threshold=0.70 cleared, 2.1s)
+2026-12-26T01:00:21 INFO LLM classifier: 1/5 agree with regex (20.0%), 2 overrides applied
+2026-12-26T01:00:21 INFO Layer 2 LLM classifier: 1 UNCATEGORISED findings to reclassify
+2026-12-26T01:00:23 INFO B Cell v2 (v2): 1 claims checked, 0 grounded proofs
+2026-12-26T01:00:23 INFO   Fable-SIM_F001: UNCERTAIN (0.15) — [B_v2] not a numeric/SMT-verifiable claim — deferred to falsifier gate / HIL
+2026-12-26T01:00:24 INFO NK v2 (v2): 4 verdicts (1 intra-round dups, 2 bugs closed, 0 escalated to HIL)
+2026-12-26T01:00:56 INFO CT v2 (v2): 0 verdicts in 33.6s — none
+2026-12-26T01:01:18 INFO B-Cell specialist (LIVE, domain=statistics): 3 verdicts
+2026-12-26T01:01:18 INFO Formalisation agent: 0 math/logic findings, 0 with preconditions, 0 potential false rejections, 0 counter-verdicts
+2026-12-26T01:01:18 INFO Helper T v2 (v2): 5 findings — 0 CONFIRMED, 0 REJECTED, 1 UNCERTAIN, 4 DUPLICATE
+2026-12-26T01:01:18 INFO Reconciliation LOCKED: CC2-SIM_CONVERGENCE_R5 — both pipelines REJECTED (v1=0.57, v2=0.57, max=0.57 >= 0.5)
+2026-12-26T01:01:18 INFO Reconciliation LOCKED: ChatGPT-SIM_DRIFT_PERSIST — both pipelines REJECTED (v1=0.74, v2=0.74, max=0.74 >= 0.5)
+2026-12-26T01:01:18 INFO Reconciliation LOCKED: Fable-SIM_F001 — both pipelines REJECTED (v1=0.61, v2=0.61, max=0.61 >= 0.5)
+2026-12-26T01:01:18 INFO Reconciliation LOCKED: Fable-SIM_F002 — both pipelines REJECTED (v1=0.76, v2=0.76, max=0.76 >= 0.5)
+2026-12-26T01:01:18 INFO Reconciliation locked 4 finding(s): CC2-SIM_CONVERGENCE_R5, ChatGPT-SIM_DRIFT_PERSIST, Fable-SIM_F001, Fable-SIM_F002
+2026-12-26T01:01:18 INFO RT v2: depletion (not autoimmune) — removal rate 4/5 (80.0%), all duplicates, rejected=0
+2026-12-26T01:01:18 INFO RT v2 (v2): depletion — 80.0% removal rate (all duplicates)
+2026-12-26T01:01:18 INFO UNCERTAIN-ESCALATED to HIL: Codex-SIM_CC2_R5_CONVERGENCE (B-Cell cannot ground claim in source)
+2026-12-26T01:01:18 INFO Escalated 1 UNCERTAIN findings to HIL (B-Cell cannot verify)

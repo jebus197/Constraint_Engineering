@@ -1,0 +1,26 @@
+{
+  "timestamp": "20261226T005619Z",
+  "phase": "r5",
+  "model_label": "DeepSeek-SIM",
+  "prompt_length": 203,
+  "response_length": 4248,
+  "response": "**Round 5 (DeepSeek-SIM): no new DISCOVERY findings; C0043 withdrawn as a duplicate; convergence declared on `_memory.py`.**\n\n## Schema feedback: DeepSeek-SIM_C0043 (NEAR-DUPLICATE of C0036)\n\n<<<CDSFL_FIELD field=VERDICT id=C0043>>>MERGE C0036 <- C0043<<<CDSFL_FIELD_END>>>\n<<<CDSFL_FIELD field=VERDICT_EVIDENCE id=C0043>>>\nWITHDRAWN as an independent finding. C0043 and C0036 name the same mechanism at the same site: in `record_experiment`, emptiness is tested on `str(exp_id).strip()` while the id is stored and compared unstripped. Same function, same lines, same flaw class, same one-line fix (normalise once, then test, store and compare the normalised value). I cannot show a distinct mechanism, file or flaw class, so the duplicate flag is correct. C0045 already carries the fix for this root cause and passed its discrimination control. No resubmission.\n<<<CDSFL_FIELD_END>>>\n\n## Residual clearing\n\nI have no findings parked as UNCONFIRMED; the registry shows 0 OPEN and 0 UNRESOLVED. I issue no CHALLENGE or REOPEN this round, because I have no new evidence against any settled entry.\n\n## Probes run this round\n\nI ran six probes against the real target file, each aimed at a place a material defect could still hide. None produced a finding above threshold.\n\n| Probe | Result | Disposition |\n|---|---|---|\n| Key type on read vs write: record `{\"1\": (99, 1)}`, then `pi_mem(1)` and `pi_mem(\"1\")` | 0.9851 and 0.5 | Not filed. Same root cause as C0044/C0003 (key normalisation); it needs a caller that violates the `int` annotation, and I cannot see the caller, so any further claim would be [SPECULATIVE]. |\n| `load(path, expected_hash=\"abc\")` on a file with `\"source_hash\": 123` | `TypeError: 'int' object is not subscriptable` | Not filed. Same class as C0009 and its two extensions (undocumented exception from `load` on a malformed file). It fails loudly on a hand-corrupted file. |\n| Two experiments of `(1e308, 1e308)` on one class | `pi_mem` returns `nan` | Not filed. Each count passes `_check_count` and the sum overflows, but counts near 1e308 are unreachable from finding registries. LOW, which the brief excludes. |\n| Save, load, then read `pi_mem`, `experiment_ids`, `provenance_complete` | 0.5, `('e1',)`, True | Clean. |\n| `allow_reingest=True` on an already-recorded id | ids `('e1', 'e1')`, count 2 | Behaves as documented. |\n| Bool and numeric-string counts `(True, \"3\")` | stored as 1.0 and 3.0 | Lenient coercion through `_check_count`. LOW. |\n\n## Convergence declaration\n\n**CONVERGED.** I can name no specific, plausible, high-value mechanism in this file that has not been examined (Guard 2), and this is the third consecutive round with zero novel findings (ρ̄₃ = 0.000, γ = 0.385).\n\nHard assumptions and where each stands:\n- **Counts are finite and non-negative on ingest and on load:** covered by C0001/C0014/C0018/C0040/C0046/C0047, and `experiments_seen` by C0032/C0035.\n- **`decay_rate` actually decays:** enforced in `__init__`; C0004/C0007.\n- **Blended prior stays in [0, 1]:** C0002/C0005/C0037.\n- **Duplicate-ingestion guard and provenance ledger:** C0036/C0045, C0020/C0022/C0025.\n- **Key identity (int vs string, collisions, file key vs inner key):** C0003/C0015/C0021/C0024/C0028/C0044.\n- **Drift detector (slack value, NaN input, threshold validation, state not persisted):** C0008/C0011/C0016, C0019/C0023, C0010, C0026/C0029.\n- **Source hash (no separators, read-error fallback):** C0030/C0031/C0033/C0034/C0038/C0041, C0027.\n- **`load` exception contract and non-atomic `save`:** C0006/C0009/C0012/C0017/C0039/C0042, C0013.\n\nResidual findings this round are the three unfiled items above. The domain declares no severity scale of its own, so I inherit the application's (the review brief's CRITICAL/HIGH/MEDIUM/LOW ordering). The maximum over the three is LOW, below the HIGH critical level.\n\nThis declaration covers `_memory.py` only. The callers in `reference_runner_v3` were not in scope, so the key-type probe's real-world reach is untraced. The fixes for C0011, C0041, C0045, C0046 and C0047 are listed as applied, but the staged file still shows the pre-fix code, so I have not verified them against a patched copy.\n\nNo statistical proportions are reported this round, so no intervals are owed.",
+  "metadata": {
+    "round": 5,
+    "elapsed": 48.8,
+    "chars": 4248,
+    "findings_count": 0,
+    "decomposed": false,
+    "inround_reask": false,
+    "t_start_epoch": 1798246530.83495,
+    "t_end_epoch": 1798246579.617268,
+    "prompt_chars_full": 137587,
+    "directive_chars": 91749,
+    "composer_fallback": false,
+    "constraint_count": 22,
+    "token_estimate": 10300,
+    "constraint_density": 0.0021359223300970874,
+    "coherence_budget": 0.01,
+    "cid": "d3e4710cb8e0a41a"
+  }
+}

@@ -1,0 +1,77 @@
+{
+  "round": 4,
+  "domain": "statistics",
+  "final_verdicts": {
+    "ChatGPT-SIM_F050": "DUPLICATE",
+    "DeepSeek-SIM_C0043": "DUPLICATE",
+    "CC2-SIM_F001": "DUPLICATE"
+  },
+  "verdicts": [
+    {
+      "round": 4,
+      "finding_id": "DeepSeek-SIM_C0043",
+      "canonical_id": "C0045",
+      "cell_type": "CellType.CYTOTOXIC_T",
+      "claim_type": "",
+      "tool_used": "ct_mechanical",
+      "verdict": "UNCERTAIN",
+      "confidence": 0.0,
+      "evidence": "CT agent did not investigate this finding"
+    },
+    {
+      "round": 4,
+      "finding_id": "DeepSeek-SIM_C0043",
+      "canonical_id": "C0045",
+      "cell_type": "CellType.NK_CELL",
+      "claim_type": "",
+      "tool_used": "v2_similarity_dedup",
+      "verdict": "DUPLICATE",
+      "confidence": 0.7076304054260254,
+      "evidence": "[NK_v2] Duplicate of DeepSeek-SIM_C0036 (sim=0.708)"
+    },
+    {
+      "round": 4,
+      "finding_id": "CC2-SIM_F001",
+      "canonical_id": "C0046",
+      "cell_type": "CellType.CYTOTOXIC_T",
+      "claim_type": "",
+      "tool_used": "ct_mechanical",
+      "verdict": "UNCERTAIN",
+      "confidence": 0.0,
+      "evidence": "CT agent did not investigate this finding"
+    },
+    {
+      "round": 4,
+      "finding_id": "CC2-SIM_F001",
+      "canonical_id": "C0046",
+      "cell_type": "CellType.NK_CELL",
+      "claim_type": "",
+      "tool_used": "v2_similarity_dedup",
+      "verdict": "DUPLICATE",
+      "confidence": 0.7169649696350098,
+      "evidence": "[NK_v2] Duplicate of Codex-SIM_F031 (sim=0.717)"
+    },
+    {
+      "round": 4,
+      "finding_id": "ChatGPT-SIM_F050",
+      "canonical_id": "C0047",
+      "cell_type": "CellType.CYTOTOXIC_T",
+      "claim_type": "",
+      "tool_used": "ct_mechanical",
+      "verdict": "UNCERTAIN",
+      "confidence": 0.0,
+      "evidence": "CT agent did not investigate this finding"
+    },
+    {
+      "round": 4,
+      "finding_id": "ChatGPT-SIM_F050",
+      "canonical_id": "C0047",
+      "cell_type": "CellType.NK_CELL",
+      "claim_type": "",
+      "tool_used": "v2_similarity_dedup",
+      "verdict": "DUPLICATE",
+      "confidence": 0.6702439403533935,
+      "evidence": "[NK_v2] Duplicate of Codex-SIM_F031 (sim=0.670)"
+    }
+  ]
+}

@@ -1,0 +1,207 @@
+# JOINT ROUND 2: each of you now sees the OTHER's findings and the OTHER's code
+
+You answered the previous brief BLIND: neither of you saw the other's reply, and
+neither of you saw the other's delivered patches. Between you there are 22
+findings, 10 CRITICAL -- 0.454545, Wilson [0.269203, 0.653402], Clopper-Pearson
+[0.243862, 0.677895], both intervals computed on 2 independent routes agreeing to
+1.11e-16. 14 of those findings were seen by only 1 seat.
+
+**PROVENANCE OF EVERY FIGURE ABOVE AND BELOW.** Producer:
+`scripts/what_the_two_seats_disagreed_about_2026-12-09.py`, exit 0, which reads
+the landed replies of round `batch_todays_fixes_2026-12-09_joint` and prints the
+pairing it used so you can audit it. **The figures are NOT declared as
+re-executable figure rows and that is deliberate, not an omission:** the validator
+RE-EXECUTES a declared figure and runs it BARE, which means against HEAD, and
+those replies are UNCOMMITTED at dispatch -- HEAD is 3b74d49d. A declared figure
+would therefore fail for a reason unrelated to its truth. The project's rule
+covers exactly this: a figure true only of the working tree may not be declared;
+state it with its revision named. **So: working tree at HEAD 3b74d49d plus the batch's uncommitted
+changes, whose exact digest is the `<batch source set>` row of the ARTEFACT STAMPS
+table below, rebuilt from the live tree at dispatch so it cannot drift from
+what you are reviewing.** Re-run the producer rather than trusting these numbers.
+
+**YOUR TASK IS NOT TO REPEAT YOURSELF.** It is to do the 3 things only exposure
+makes possible:
+
+1. **RESOLVE THE 2 SEVERITY DISAGREEMENTS** named below. One of you is wrong, or
+   the 2 of you are describing different defects under 1 title. Say which.
+2. **ATTACK THE OTHER SEAT'S DELIVERED PATCH.** Each of you wrote code into your
+   sandbox tree. Neither has been tested against the other's. A patch that is
+   correct alone and wrong in combination is the failure this round exists to
+   find, and the project's own standard says a composed fix must be MEASURED to
+   dominate either part alone, not merely coexist with it.
+3. **REPAIR WHAT YOU BREAK OR FIND.** A finding without a delivered fix is half
+   an answer.
+
+
+## ARTEFACT STAMPS AT DISPATCH
+
+Each seat's copy is a photograph taken when its sandbox was staged. These
+are the sha256 digests and modification times of every artefact this brief
+names, AS DISPATCHED. If an artefact has changed since, a seat's reading of
+it was correct against the state below and must not be read as an error
+against a later state. Recompute with `sha256sum <path>` to compare.
+
+FROZEN AT 2026-12-09T01:32:07+00:00
+TICKET ROWS AT FREEZE 8899
+
+| artefact | sha256 (first 16) | bytes | modified (UTC) |
+|---|---|---|---|
+| `scripts/what_the_two_seats_disagreed_about_2026-12-09.py` | `eed0bac7445c9a79` | 7683 | 2026-12-09T01:25:55+00:00 |
+| `bench/tests/test_an_anchor_string_is_not_a_write_target_2026-11-26.py` | `6c31453d97d28e92` | 6846 | 2026-11-26T08:55:14+00:00 |
+| `hooks/ffafp_audit.py` | `41be74b5f8a0b28b` | 83202 | 2026-11-26T08:55:23+00:00 |
+| `bench/board_budget.py` | `260a8e8ae0da99f0` | 30111 | 2026-12-08T23:22:28+00:00 |
+| `scripts/suite_record.py` | `7e901a26e3c8af03` | 68154 | 2026-12-08T23:36:32+00:00 |
+| `bench/confer_maths_panel_2026-09-05.py` | `eae4ac7f93076f16` | 156253 | 2026-12-08T23:46:27+00:00 |
+| `bench/hil_review_trigger.py` | `28b8461c91af96a3` | 18079 | 2026-12-09T00:51:28+00:00 |
+| `<batch source set>` | `1e032bd01440d917` | 29 changed source path(s) | 2026-12-09T01:32:07+00:00 |
+
+## THE 2 SEVERITY DISAGREEMENTS -- resolve them
+
+**D1. A non-literal QUARANTINE at HEAD.** cc2 called this CRITICAL ("Lane ratchet
+fails open on a non-literal QUARANTINE at HEAD"); fable called the same subject
+NON_CRITICAL ("Non-literal QUARANTINE disables the lane ratchet"). Decide: does
+`ast.literal_eval` returning non-literal cause a FAIL-OPEN that admits a coverage
+loss, or is it unreachable in practice? Name the input that settles it.
+
+**D2. A board guard deleted outright.** cc2 called this NON_CRITICAL ("Board guard
+deleted outright passes check()"); fable called it CRITICAL ("Board guard could be
+deleted with no lane entry"). Decide whether the ratchet's hole is reachable
+WITHOUT a lane entry, and whether `lane_ratchet_findings` closes it or only
+narrows it.
+
+2 of 4 paired subjects disagree -- 0.500000, Wilson [0.150039, 0.849961]. At 4
+pairs that RATE is not estimable and is not being claimed; the 2 disagreements
+themselves are the subject.
+
+## THE 14 FINDINGS ONLY 1 SEAT HAS SEEN
+
+cc2 alone raised: the ladder exit code discarded so a CRASHED ladder silently gets
+the smoke tier; `--resume` starting a fresh experiment without the validity
+refusal; the C1 digest blind to skip-worktree, assume-unchanged, a nested repo and
+a directory symlink; and the discrimination overlay never reaching a staged target
+outside the repository (the only SPEC_OR_PERFORMANCE escalation in 22 findings).
+
+fable alone raised: the validity refusal turning an EXISTING `run_preflight` guard
+RED; 3 experiment entries skipping the validity refusal; the lane and smoke checks
+having no deciding caller in `check()`; the smoke tier able to drop its own
+checker; the 4th smoke file holding none of the stated property; the C1 digest
+still blind to gitignored files; the interaction spec placing launch elements at a
+pause; and the discrimination aggregate bins not being exhaustive.
+
+**Each of you should now judge the other's unseen findings.** Where you think one
+is wrong, say so with the evidence. Where you think it is right and under-rated,
+say that -- an escalation is as much a finding as a refutation.
+
+## PARENT REPLY, seat cc2, quoted contiguously
+
+Its 25, 50 and 75 per cent interior spans -- the 3 offsets the
+dispatcher's own quotation check samples:
+
+```
+S", which stopped being true when 0-selection moved to smoke. A commit that breaks the ladder therefore drops itself, and every later commit, to 4 guards.
+
+**DISAGREEMENT:** `test_an_anchor_string_is_not_a_write_target_2026-11-26.py` guards `hooks/ffafp_audit.py`'s write attribution. That is none of
+```
+
+```
+EAN (no fix) |
+
+**No fix for gitignored:** a gitignored file is outside "the batch as version control sees it" by definition. Hashing it would pull in logs, caches and virtual environments. Named artefacts are still covered by their own per-file sha256 stamps.
+
+**FIX (written):**
+- `bench/confer_mat
+```
+
+```
+change:** the spec makes elements 3 and 4 *exactly one of*. The founder's words are conditional: name the target, and *where no target exists* explain the nature. Nothing in them makes "both" ambiguous; a briefing with both is richer, not unclear. The repair is one line: `either_ok = len(either) >= 
+```
+
+## PARENT REPLY, seat fable, quoted contiguously
+
+Its 25, 50 and 75 per cent interior spans -- the 3 offsets the
+dispatcher's own quotation check samples:
+
+```
+026-08-25.py`, GUARD 2 |
+
+I left the fourth file in place: removing it needs a measurement I do not have. The hook comment should either state what it is there for or stop implying it serves the property. The set that holds the property is the first three.
+
+**FALSIFICATION:** Mapped by reading each 
+```
+
+```
+module and drives `batch_source_digest()` in fresh git repositories. What would refute me: a route among the nine from 2026-12-05 that I did not test. I tested the five named here, not all nine.
+
+**MEASUREMENT:**
+
+| Route | Before | After |
+|---|---|---|
+| Plain tracked edit (control) | moved | move
+```
+
+```
+rd`; 24 passed.
+
+## WHERE I DISAGREE
+
+1. **The brief, Q3.** "The deadlock argument does not transfer" is contradicted by a guard in the repository that asserts the exemption on the experiment runner itself. Either the 2026-09-20 ruling covered experiments or that test over-read it; the code cannot h
+```
+
+## The 3 project standards bind your answer
+
+ADDITIVE: work adds; a feature is never removed without a committed measurement
+showing a replacement dominates on a named property; and symmetrically, an
+addition no caller reaches is not additive either.
+SIMPLEST SUFFICIENT: the smallest change addressing the root cause and the
+consequences traced in FOLLOW.
+COMPOSABILITY: a composed fix may be recommended ONLY with a measurement showing
+it dominates either part alone on a named property. Where a single fix performs
+as well, the single fix is PREFERRED.
+
+## USE THE HARNESS
+
+You have a sandbox copy of the repository. Run things. SymPy, z3, NumPy, SciPy,
+statsmodels, mpmath and pytest are installed. Wolfram is available through the
+serial gate as a SECOND falsifier only. Derive every figure yourself; do not take
+one from this brief on trust.
+
+## OUTPUT SHAPE -- a finding without a fix is incomplete
+
+For each of Q1 to Q5:
+
+- **VERDICT:** 1 or 2 sentences.
+- **DISAGREEMENT:** where you disagree with this brief, with the other seat's
+  parent reply, or with the code. Disagreement is kept, never smoothed.
+- **FALSIFICATION:** what you ran, and what would refute YOU.
+- **MEASUREMENT:** figures you derived here, each with its method.
+- **★ THE FIX, DELIVERED AS A FILE -- not as prose.** WRITE YOUR REPAIR INTO THE
+  SANDBOX REPOSITORY TREE AT ITS REAL PATH. Edit `bench/board_budget.py`,
+  `hooks/pre-commit`, `scripts/suite_record.py`,
+  `bench/confer_maths_panel_2026-09-05.py`, `bench/hil_review_trigger.py` or
+  whichever file the repair belongs in, and add or extend the guard under
+  `bench/tests/` that holds it. A fix left in prose, or written into scratch
+  space, is DESTROYED AT TEARDOWN and is not delivered: the harvester collects
+  the tree, so only a file at its real path survives to be adopted.
+  Then say, in your reply, WHICH FILES YOU WROTE and what each change does.
+  If you judge no repair is needed, say so explicitly -- that is a verdict, not
+  an omission. If you cannot write one, name the evidence that would let someone
+  else write it.
+- **TRIAGE | <title> | severity=CRITICAL|NON_CRITICAL | escalate=NONE|SAFETY|LEGAL_ETHICAL|IRREDUCIBLE|FUNDAMENTAL|SPEC_OR_PERFORMANCE | why=...**
+
+## TERMINATION
+
+Stop when you have attacked all 5 and proposed a fix or an explicit no-fix for
+each. Do not pad. A hard or contested judgement is NOT a reason to escalate:
+escalate only on safety, legal or ethical grounds, genuine computational
+irreducibility, a fundamental change to how CDSFL works, or a negative impact on
+the specification or performance.
+
+## WHAT WOULD REFUTE ME
+
+Any of: the quarantine lane losing coverage by a route its 3 properties do not
+cover; the smoke tier failing to hold its stated property; a path to an
+experiment start that skips the validity refusal; a C1 blind route that still
+reports CLEAN; or my ast measurement being the wrong instrument for the question
+it answers.
+

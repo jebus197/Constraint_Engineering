@@ -35,6 +35,22 @@ SINCE = "2026-08-01"
 BULK_FILE_CUT = 40
 
 #: Each class carries the words that assign it, most specific first.
+#: ★ B273: A BARE DATE IS NOT A WINDOW BOUND -- his verdict of 2026-11-25,
+#: marked frx. `git log --since=2026-11-22` means "since 2026-11-22 AT THE
+#: CURRENT TIME OF DAY", so the same command returned 16 commits at 06:00 and 13
+#: at 22:15 from the same repository. The helper normalises a bare date to that
+#: day's local midnight with an explicit offset and leaves an explicit time
+#: alone. ONE definition, in `scripts/cdsfl_utils.py`.
+def _git_since(when: str) -> str:
+    import importlib.util as _ilu, pathlib as _pl, sys as _sys
+    _p = _pl.Path(__file__).resolve().parent / "cdsfl_utils.py"
+    if not _p.is_file():
+        _p = _pl.Path(__file__).resolve().parents[1] / "scripts" / "cdsfl_utils.py"
+    _s = _ilu.spec_from_file_location("_cdsfl_utils_window", _p)
+    _m = _ilu.module_from_spec(_s)
+    _sys.modules.setdefault("_cdsfl_utils_window", _m)
+    _s.loader.exec_module(_m)
+    return _m.git_since(when)
 CLASSES = (
     ("MEASURED-THEN-IGNORED", (
         "measures", "before committing", "remote", "printed", "recorded in five",
@@ -67,9 +83,9 @@ def classify(subject: str) -> str:
 
 
 def measure() -> dict:
-    saves = [ln for ln in _log(f"--since={SINCE}", "--pretty=format:%h %s")
+    saves = [ln for ln in _log(_git_since(SINCE), "--pretty=format:%h %s")
              if ln.split(" ", 1)[-1].startswith("sv:")]
-    repairs = _log(f"--since={SINCE}", "--pretty=format:%h|%ad|%s",
+    repairs = _log(_git_since(SINCE), "--pretty=format:%h|%ad|%s",
                    "--date=short", "--", SV_SCRIPT)
     rows = []
     for line in repairs:

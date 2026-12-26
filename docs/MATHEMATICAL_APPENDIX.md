@@ -166,7 +166,7 @@ The mathematical model evolved through **six** stages. The 5 links between them 
 
 - **Nesting** — the earlier model *is* the later one at fixed parameter values, so the later can output the earlier: **1→2** (K=1, d=1, uniform p), **4→5** (η=1, σ=1, ν=0), **5→6** (c_ext=0).
 - **Identity** — the same function in 2 forms, invertible both ways: **3→4**. One pass multiplies the odds (1−R)/R by exactly 1/(1−q), so the recursion's closed form `1/(1+((1−π)/π)/(1−q)ⁿ)` *is* the batch posterior, for every n. This link is stronger than a nesting, not weaker.
-- **Recoordination, per flaw class** — **2→3**, and this one is not a generalisation. F_n reports coverage; R_n reports residual risk, whose range is [0, π_k], so for any prior below 1 it cannot emit F_n's values at all, and at π = 1 it is the constant 1. Solving for a prior that makes them agree gives π = (1−m)/(1−m+m²), which depends on m — a parameter that must be retuned at every evaluation point is not a parameter restriction. What is true: R_n reuses F_n's kernel m_k = Π_i(1−d_i·p_ik) verbatim and applies the Möbius readout R_k = π_k(1−C_k)/((1−π_k)+π_k(1−C_k)), invertible as C_k = (π_k−R_k)/(π_k(1−R_k)), round-trip residual exactly 0. (SIGN CORRECTED 2026-09-18: this line read `(π_k−R_k)/(π_k(R_k−1))`, which is the NEGATIVE of the inverse and returns C = −3/4 at π = 1/2, R = 1/5 — not a coverage. Line 119 of this file carried the correct form throughout, so the 2 statements disagreed, and the claim of a 0 round-trip residual was false for the form written here. Confirmed by SymPy and by Wolfram Language independently, and named first by the proposed revision 1.1 as an isolated inverse sign error.)
+- **Recoordination, per flaw class** — **2→3**, and this one is not a generalisation. F_n reports coverage; the per-class R_k reports residual risk, whose range is [0, π_k], so for any prior below 1 it cannot emit F_n's values at all, and at π = 1 it is the constant 1. Solving for a prior that makes them agree gives π = (1−m)/(1−m+m²), which depends on m — a parameter that must be retuned at every evaluation point is not a parameter restriction. What is true: R_n reuses F_n's kernel m_k = Π_i(1−d_i·p_ik) verbatim and applies the Möbius readout R_k = π_k(1−C_k)/((1−π_k)+π_k(1−C_k)), invertible as C_k = (π_k−R_k)/(π_k(1−R_k)), round-trip residual exactly 0. (SIGN CORRECTED 2026-09-18: this line read `(π_k−R_k)/(π_k(R_k−1))`, which is the NEGATIVE of the inverse and returns C = −3/4 at π = 1/2, R = 1/5 — not a coverage. Line 119 of this file carried the correct form throughout, so the 2 statements disagreed, and the claim of a 0 round-trip residual was false for the form written here. Confirmed by SymPy and by Wolfram Language independently, and named first by the proposed revision 1.1 as an isolated inverse sign error.) (SYMBOL CORRECTED 2026-11-04: the range clause above attributed [0, π_k] to R_n. R_n is the w_k-weighted SUM over classes, whose range is [0, Σ_k w_k]; nothing in this file or in the operational directive normalises the w_k, so R_n is an expected-loss scale and can exceed 1 -- z3 returns `sat` for R_n > 1 under non-convex weights and `unsat` under convex ones, and `sat` for R_n exceeding 0.5 while every per-class R_k is at or below it. [0, π_k] is the range of the per-class R_k under the §1 Möbius readout, which is the quantity this bullet's argument needs, so only the symbol was wrong. Raised by a panel seat reading `bench/directives/universal/cdsfl_operational.md`, not by a reader of this file; producer `scripts/the_weighted_risk_is_not_a_probability_2026-11-04.py`. The copy under `docs/maths_revision_review_2026-09-10/` is a dated review snapshot and is deliberately left as it stood.)
 - **What the aggregate does, and what it does not mean.** Summed over classes, neither scalar determines the other: class coverages (0.2, 0.8) and (0.5, 0.5) both give F_n = 0.5 while giving R_n of 11/36 and 1/3. **That is a property of the weighted sum, not of the coordinate change.** F_n is already many-to-one over its own class vector, and so is R_n — both discard the same information at the same step, and neither is privileged. The correspondence is exact wherever information is preserved, which is per class and at the vector level.
 
 Reduction is also **many-to-one**: F_n, D(n) and G_n are structurally distinct and all reduce to C(n). So "X reduces to Y" never licenses reasoning back up the chain from Y to X — the output alone does not identify its ancestor. That is why reductions are tested here rather than assumed.
@@ -1252,19 +1252,289 @@ The asymmetric rates are the primary construct. The derived scalar is a convenie
 
 ### 7.7 Per-Finding Severity
 
-> **Sev(f) = W(class) · confidence · V(verification)**
+> **★ READ §7.7.1 BEFORE USING THIS FORMULA. Pointer added 2026-12-13, entry B143
+> THE APPENDIX'S SEVERITY FORMULA CANNOT BE COMPUTED, part P4.** The product below
+> is **NOT** the current definition of severity. Since 2026-11-11 severity is the
+> ORDERED PAIR `severity_d(f) = ( c_d(f) , credence(f) )` (§7.7.1), and this
+> product is the definition of the SECOND coordinate only — the credence factor —
+> under its own name. It is not removed, and it is not consequence.
+>
+> **WHY THIS POINTER EXISTS.** §7.7.1 was measured on 2026-12-12 to be an island:
+> the string `7.7.1` occurred **1** time in this 2476-line file, on its own
+> heading, with **0** inbound references and no row in the §7.10 status table. A
+> reader arriving at this heading met the superseded form first and could leave
+> without ever reaching the correction 170 lines below.
+
+> **Sev(f) = W(class) · confidence · Ver(verification)**
+>
+> **The verification factor was called `V` until 2026-11-11 and was renamed on the founder's
+> instruction to fix the naming collisions in this formula.** `cdsfl_core_formal.md:417` uses
+> `V(f)` for MATERIALITY -- the consequence if the defect ships -- so the same letter named a
+> consequence in one canonical document and an evidence weight in the other. The 2 meanings are
+> not merely different: they are the 2 halves the severity work of 2026-11-11 is separating.
 
 | Factor | Value | Meaning |
 |---|---|---|
 | W(HARD) | 1.0 | Hard constraint violation |
 | W(SOFT) | 0.5 | Soft preference |
-| V(True) | 1.0 | Computationally verified |
-| V(None) | 0.5 | Not assessed |
-| V(False) | 0.0 | Computationally disproved |
+| Ver(True) | 1.0 | Computationally verified |
+| Ver(None) | 0.5 | Not assessed |
+| Ver(False) | 0.0 | Computationally disproved |
 
 **Key property:** Disproved findings always receive zero severity, regardless of confidence. A model that is very confident about something wrong gets zero credit. This prevents hallucinated findings from inflating severity scores.
 
 **Verified:** HARD, conf=0.9, verified=True → 0.90. HARD, conf=0.9, verified=False → 0.00.
+
+**Two cautions on using this formula as a gate** (added 2026-10-13, both derived
+with SymPy and independently with z3; producer
+`scripts/the_severity_cut_collapses_the_formula_2026-10-13.py`):
+
+1. **At a 0.7 critical cut the formula collapses to a conjunction.** The factor
+   sets are discrete and confidence is bounded in [0,1], so the supremum of
+   Sev over confidence is 1 for (HARD, V=True) and at most 1/2 in each of the
+   other five cells. Hence `Sev(f) ≥ 0.7` **is identically** `class = HARD ∧
+   verified = True ∧ confidence ≥ 0.7` (z3 returns unsat for the negation of
+   that equivalence), and inside the one surviving cell `Sev = confidence`
+   exactly. The two harness-owned factors act as a conjunctive pre-filter on
+   eligibility; they place no constraint on the magnitude. A severity gate built
+   this way is therefore **not** "the opposite of a vote" — it is the same vote
+   taken over a smaller population. Making it tool-decided requires replacing
+   `confidence` with a harness-computed quantity; §7.8 Approach B
+   (`S_v = 1/(1 + exp(−Λ_total))`) is that quantity and is already specified. **That substitution
+   replaces `confidence` ALONE.** `Ver` is retained as a separate factor, so the
+   KEY PROPERTY below survives it: a disproved finding scores
+   `W · S_v · Ver(False) = 0` exactly (z3: unsat for a result above 0; SymPy
+   simplifies the product to 0). Do **not** read this sentence as licensing
+   `Sev = W · S_v` with the `Ver` column removed — `S_v = 1/(1+exp(−Λ_total))`
+   has no zero (SymPy returns no real solution; z3 unsat; Wolfram Language
+   `Solve` returns `{}`; the Λ → −∞ limit is 0 and unattained), so that form
+   cannot represent `Ver(False) = 0` at all and the key property would become
+   unrepresentable rather than merely unstated. Note also that this is a
+   **provenance** repair — it changes who computed the belief factor, from the
+   model to the harness — and it does **not** discharge the magnitude
+   deficiency this caution opens with. See caution 3.
+
+2. **Do not import §1's default rule into W.** `cdsfl_core.txt` §1 sets
+   `class(c) = HARD if c is ambiguous`, which is conservative where it is
+   written — treating an unclear constraint as non-negotiable risks nothing.
+   Here it inverts: `Sev(HARD) > Sev(SOFT)` strictly for every confidence > 0
+   (z3: unsat for the negation), so `ambiguous → HARD` **inflates** severity and
+   pushes findings toward the critical side of the gate. In the severity context
+   the conservative default is SOFT, and the asymmetry must be stated wherever
+   the class is collected.
+
+3. **No cut above W(SOFT) is a bound on consequence magnitude, under any
+   candidate formula — so caution 1's provenance repair does not discharge
+   caution 1's own objection.** (Added 2026-11-06; producer
+   `scripts/no_severity_bound_above_one_half_is_a_magnitude_test_2026-11-06.py`,
+   which parses the factor tables above at run time rather than restating
+   them.) The general statement, quantified over the cut as a free real rather
+   than sampled at chosen values: for any severity of the **shape**
+   `Sev = W · B` with `W ∈ {W(SOFT), W(HARD)}` and `B ∈ [0,1]`, where `B` is
+   any composition of belief factors whatsoever,
+
+   > `Sev ≥ c`  ⇔  `W = W(HARD) ∧ B ≥ c`,  for every `c ∈ (W(SOFT), W(HARD)]`
+
+   (z3 returns unsat for the negation over all three variables at once; SymPy
+   gives `max_B W(SOFT)·B = 1/2`, which cannot reach any such `c`;
+   independently corroborated with Wolfram Language, `Resolve[ForAll[...]]`
+   returning `True` on each `W` branch and `Reduce` finding no counterexample).
+   Because the statement is about the shape and not about a particular `B`, it
+   covers every repair on the table: `W·confidence·V` (as written),
+   `W·S_v·V` (caution 1), `W·σ(Λ_total)` alone, and `W·S_v` with `V`
+   deleted. All four collapse identically.
+
+   Consequence magnitude enters `Sev` through `W` alone, and `W` has **two**
+   values. A cut above `W(SOFT)` therefore tests the class (binary) and the
+   belief (continuous) and constrains impact not at all. The honest name for
+   such a cut is **a bound on belief conditional on `class = HARD`**, and
+   moving it — 0.7 to 0.8, say — tightens the belief requirement while leaving
+   impact untouched. A cut that genuinely bounds magnitude needs a consequence
+   scale with more than two levels.
+
+   **THE CITATION THAT STOOD HERE WAS DEAD AND IS REPLACED, 2026-11-11.** It read
+   that "`cdsfl_core.txt` §10 already enumerates five material-defect categories,
+   which is the existing vocabulary for one". That file is **39 lines long, has no
+   §10, and enumerates no such categories** -- it is the 5-step P-pass loop. Nothing
+   in `bench/` or `docs/` enumerates them either. So the caution pointed at a
+   vocabulary that does not exist, and a reader following the pointer would have
+   found the 5 steps of a falsification loop and mistaken them for a consequence
+   scale.
+
+   **WHAT ACTUALLY SUPPLIES SUCH A SCALE IS THE DOMAIN, AND THAT IS NOW MEASURED
+   RATHER THAN PROMISED.** The free panel round `severity_is_ordinal_2026-11-11`
+   carried the cut into the 4 validated scales named in its own section 4 by the
+   linear map `x -> lo + 0.7 * (hi - lo)` and executed it: **CVSS lands on 7.0,
+   exactly the High boundary, and is therefore expressible as the rank "High or
+   above"; FMEA lands on 7.3, CTCAE on 3.8 and INES on 4.9, all BETWEEN levels.**
+   So 1 of the 4 can receive the frozen cut as a rank and 3 cannot, and each
+   domain's critical level must be a per-scale frozen LEVEL rather than a number
+   carried across from here.
+
+   Specifying such a scale is not done here and remains the open question of entry
+   B143, the appendix severity formula whose 2 inputs are read from nowhere.
+
+   **Measured consequence of this, on the archive** (producer
+   `scripts/the_computed_severity_is_three_valued_on_the_archive_2026-11-06.py`,
+   run 2026-11-06, exit 0, over 3,170 archived entries carrying a severity). **The figures here are the DECLARED-FRAME ones and differ from the delivering seat's own reply, which used a bare recursive glob and counted every harvest copy: 3,474 against 3,170.** 4 populations exist on this archive -- **3,170 authoritative**, by the whole-file digest dedup that `scripts/severity_was_never_computed_from_the_model_2026-10-12.py` has used since 2026-10-12; 3,474 with no dedup at all, which is what the brief told the seats; 3,311 at 1 directory level, where the `exp36_evidence_latest` and `experiment_18` symlinks are followed and 1 run is counted twice; and 3,101 under a name-based exclusion that is WITHDRAWN as over-aggressive, since it drops run state that is not a byte-identical copy. The frame defect is not a finding of this round: it is recorded in that 2026-10-12 producer's own docstring and it RECURRED here in 3 places. The THREE-VALUED result holds in all 4; only the counts move. Frames measured side by side by `scripts/the_severity_census_has_three_frames_2026-11-06.py`.
+   `constraint_class` and `confidence` are present on **0** entries each
+   (Wilson 95% [0.000000, 0.001210]), and `compute_sev_f` defaults both to
+   their stricter readings, so the **computed** severity reduces to
+   `Ver(verification)` alone and is **three-valued** on the whole archive:
+   `0.0` on 32 entries, `0.5` on 1,980, `1.0` on 1,158. Every cut in
+   `(0.5, 1.0]` therefore induces the *same* partition, and moving
+   `CRITICAL_SEVERITY_THRESHOLD` from 0.7 to 0.8, 0.9 or 0.95 reclassifies
+   **0** entries. On the model-asserted `severity` float the release door reads
+   today the same moves reclassify 522, 1,060 and 1,270 entries respectively,
+   but whether any of that movement is impact-related is **unmeasurable on
+   this archive**.
+
+   **CORRECTED 2026-11-11, and the distinction matters.** This passage read
+   that the movement is unmeasurable *because the class is recorded nowhere*.
+   The archive figure above is unchanged and still exact -- 0 of 3,170 archived
+   entries carry `constraint_class`, because every one of them predates any
+   writer. But **a writer now exists**: `constraint_class` is carried on the
+   `Finding` dataclass, accepted as a canonical envelope field, and written into
+   the registry entry by `FindingRegistry.register`, on the founder's B84
+   acceptance of 2026-11-11 and B87's ruling that the field is separable because
+   `cdsfl_operational.md` section 11 already instructs every seat to classify
+   every constraint as HARD or SOFT. So the honest statement is that the class
+   is **not yet POPULATED**, not that it is unrecordable -- the reader
+   `stamp_sev_f` had been reading the key with 0 writers since the severity
+   work, and that half is now closed. `confidence` remains genuinely sourceless
+   and is NOT built. The measurement becomes possible once a run lands entries
+   carrying the class; until then every figure above stands as written.
+   Collecting the two missing inputs is
+   therefore prior to choosing a bound, and is the open question of entry B87.
+
+### 7.7.1 The symbolic form: severity as a per-domain ordering, not a constant
+
+**ADDED 2026-11-12 on the founder's ruling** — *"On the Greek lettering fix, if
+it holds then you should implement it. But the models on the harness (and anyone
+reading our maths model, and the mathematical appendix) wil have to be instructed
+how to use it."* It holds. The seat-facing half of the instruction lives in
+`bench/directives/universal/cdsfl_core_formal.md`, which the composer carries to
+every seat by construction; this section is the reader-facing half.
+
+**THE PRIMITIVES ARE SUPPLIED BY THE DOMAIN, NOT BY THE MODEL.** For each domain
+d ∈ 𝔇:
+
+| symbol | what it is |
+|---|---|
+| `≽_d` | d's consequence ORDERING over findings — a total preorder |
+| `θ_d` | d's CRITICAL LEVEL: a **distinguished element of that ordering** |
+| `σ_d` | the NAME of the scale (CVSS v4.0, CTCAE v5.0, AIAG-VDA FMEA, GHS Rev. 11, …) |
+
+`σ_d` is part of the primitive and not decoration. A consequence value without
+its scale name cannot be compared with anything: measured with a units library, a
+clinical grade and a software score are both **dimensionless**, so
+`CTCAE 3 + CVSS 7.0` evaluates to `10.0` and dimensional analysis has nothing to
+refuse. The refusal has to be on `σ`. So **a consequence is reported as a
+(value, scale-name) pair**, never as a bare number.
+
+**WHAT THE MODEL ASSERTS, AND WHAT IT DOES NOT.** It asserts that for every
+domain the triple `(≽_d, θ_d, σ_d)` EXISTS. It asserts nothing about any
+particular numbering of `≽_d`. This is the founder's own framing — the maths
+model sits at a higher level of abstraction than the individual measures — and it
+is why the model does not become wrong when a domain revises its scale.
+
+**THE GATE.** `critical_d(f) ⇔ c_d(f) ≽_d θ_d`, where `c_d(f)` is f's consequence
+in d. Both sides live in the same domain, so the comparison is between a value
+and a LEVEL OF ITS OWN SCALE rather than between a value and a constant imported
+from elsewhere.
+
+**INVARIANCE, PROVEN rather than asserted (2026-11-12, 2 independent tools).**
+For every strictly increasing re-parameterisation φ of the scale, φ preserves
+`≽_d`, so `critical_d` is unchanged: a constraint solver returns **unsat** for a
+counterexample. The superseded form `V(f) ≥ θ_crit` returns **sat** — it is
+breakable by a re-labelling that preserves every pairwise order. That difference
+is the entire reason for this section.
+
+**ADMISSIBLE STATISTICS.** A statistic S is admissible on an ordinal scale iff it
+commutes with re-parameterisation, `S(φ ∘ c) = φ(S(c))` for every strictly
+increasing φ. Verified on a constraint solver and a symbolic algebra system:
+
+| statistic | admissible | evidence |
+|---|---|---|
+| max, min, any SELECTED order statistic | **yes** | solver: unsat — the maximum cannot fail to map to the maximum |
+| median at odd *n* (a selected value) | **yes** | same |
+| median at even *n*, INTERPOLATED | **no** | it *is* the mean of the 2 middle values |
+| sum | **no** | φ(a)+φ(b) = a²+b² against φ(a+b) = a²+2ab+b², unequal for all a,b>0 |
+| mean | **no** | the same identity |
+| count above a TRANSPORTED level | **yes** | solver: unsat |
+| count above a FIXED value | **no** | solver: sat |
+
+So the convergence term `ΔV(K) = Σ_{genuine_new(K)} V(f)` is **inadmissible** and
+becomes `Δ_d(K) = max_{f ∈ genuine_new(K)} c_d(f)`, an order statistic. The
+second conjunct of the convergence condition was already rank-safe and is
+unchanged. Note that the first conjunct is now a COMPARISON OF LEVELS,
+`Δ_d(K) ≺_d θ_d`, and not a magnitude being called "small" — "small" has no
+meaning on an ordinal scale.
+
+**WHERE A DOMAIN DECLARES NO SCALE.** `σ_d = none` ⇒ `(≽_d, θ_d)` is inherited
+from the APPLICATION domain, with the reason stated. 6 of the 10 declared domains
+are in this case. This is not an evasion: the same reversed inequality is
+epistemic in a convergence proof and lethal in a fan-blade tolerance, so the
+consequence is a property of the application and not of the error's form.
+
+**COMPOSITION ACROSS DOMAINS**, per the founder's rule of 2026-11-12: where a
+formally defined conversion `ψ : σ_{d₁} → σ_{d₂}` exists, compose through ψ and
+cite it; **otherwise report both consequences, each in its own scale**. Sharing
+the word "severity" is not a conversion.
+
+**WHAT §7.7's PRODUCT BECOMES.** `Sev(f) = W(class) · confidence · Ver(verification)`
+is a **credence** formula wearing a consequence name — a finding both seats of the
+2026-11-11 blind round reached independently. Its key property, that a disproved
+finding scores 0, is right for credence and wrong for consequence, because a
+disproved finding has NO consequence rather than a consequence of zero. So
+severity is an ORDERED PAIR:
+
+> **severity_d(f) = ( c_d(f) , credence(f) )**
+
+with `credence(f)` being today's §7.7 product under its own name. A product of a
+consequence and a belief is neither. **§7.7 is NOT removed**: it remains the
+definition of the credence factor, and the pair makes explicit which half it is.
+
+**AND `W` KEEPS 2 WEIGHTS. A 3RD WAS PUT TO A FREE PANEL AND IS REJECTED — his
+ruling, 2026-12-12.** The proposal was to give `W(class)` a 3rd consequence weight
+strictly inside `(1/2, 1)`, on the ground that this is the only change making any
+fixed cut a MAGNITUDE test rather than a belief test. It is rejected on 2
+independent and separately fatal grounds, each re-derived on 2 tools:
+
+1. **EPISTEMIC.** The cut remains a class-rescaled test on model-asserted
+   `confidence`, so belief still decides. Arity does not change what the quantity
+   measures.
+2. **MEASUREMENT-THEORETIC.** `W · B ≥ c` — the product tested against a fixed
+   real cut — stays breakable by an order-preserving relabelling with 3 weights
+   exactly as with 2. z3 returns **sat** at both arities; at 3 weights a witness is
+   `bA = 1/4, bB = 1/2, c = 1/2, k = 3/2, w = (11/16, 23/32, 3/4)`. SymPy in exact
+   rationals gives an explicit 3-weight witness where `count(W · B ≥ c)` falls from
+   **1 to 0** under `φ(x) = x/2`, a strictly increasing map that preserves every
+   pairwise order. So a 3rd weight repairs the ARITY of `W` and leaves the
+   inadmissibility untouched.
+
+**THE REASON ORIGINALLY GIVEN FOR REJECTING IT WAS FALSE, AND IS CORRECTED HERE
+RATHER THAN QUIETLY DROPPED.** The 2026-11-14 panel brief argued that R2 and the
+ordered pair are mutually exclusive, because once consequence magnitude is carried
+by the domain's ordinal scale a 3rd weight repairs a quantity with no job. Both
+blind seats inherited that reason. It is wrong: **an ordered pair is compared
+LEXICOGRAPHICALLY**, and the second coordinate is this section's product, which
+contains `W`. So when `c_d` TIES the decision falls through to `credence`, and
+`credence` ranks by `W`. With `c_d` tied and belief terms `9/10` and `8/10`, SymPy
+in exact rationals gives credence `9/10` against `4/5` under 2 weights, so A
+outranks B, and `18/25` against `4/5` under 3 weights, so B outranks A — **the
+ordering FLIPS**. z3 returns **sat** for the existence of such a flip with the 3rd
+weight strictly inside `(1/2, 1)`, witness `bA = 1/2, bB = 3/8, w₃ = 5/8`, and
+**unsat** for its negation. A 3rd weight therefore DOES change orderings; the
+rejection stands on the 2 grounds above and not on this one.
+
+**WHAT THE RULING COSTS, stated so it does not read as a free decision.** No cut
+above `1/2` ever tests consequence magnitude, and magnitude must come from the
+domain's own ordinal scale — which is this document's already-established position
+that severity is ordinal and a frozen numeric cut is inadmissible on it. Moving the
+cut to `0.8`, `0.9` or `0.95` still reclassifies **0** archived entries. Producer
+for the ordering flip: `scripts/the_credence_coordinate_still_carries_consequence_2026-11-14.py`.
+Entry B143 THE APPENDIX'S SEVERITY FORMULA CANNOT BE COMPUTED.
 
 ### 7.8 Multi-Verifier Severity (Bayesian Evidence Fusion)
 
@@ -1293,6 +1563,18 @@ Where Λ_prior = 0 (uniform prior: P(claim true) = 0.5 before any verification).
 **Veto property:** SymPy negative weight magnitude (4.60) exceeds sum of other positive weights (3.62). SymPy falsification overwhelms other verifications — a mathematically grounded veto. (Table corrected during 5-model meta-test, 27 March 2026 — original Dimensional and Numerical negative weights were computed as ln(FNR/TPR) instead of the correct ln(FNR/TNR). Veto property is strengthened by the correction since correct negative weights are more negative.)
 
 **Verified:** SymPy falsified + others verified → S_v = 0.272 (below 0.5 threshold). All verified → S_v = 0.9999. All indeterminate → S_v = 0.5 (neutral).
+
+**`S_v` is a credence, not a severity** (clarified 2026-11-06). Despite this
+section's heading, the quantity derived here is the posterior probability that
+the **claim is true**: `Λ_prior = 0` is set above from "uniform prior:
+P(claim true) = 0.5", and the 0.5 comparison in the Verified line is §7.11's
+*selection* threshold. `S_v` carries no consequence term, so it is not `Sev(f)`
+and the two are not competing specifications of one quantity. Its role is to be
+the belief factor that §7.7 caution 1 substitutes for the model's self-reported
+`confidence`. Reading `S_v = 0.273` as "the severity of a disproved finding" and
+contrasting it with §7.7's `0` compares a credence with a severity: under
+§7.7's formula with that substitution the disproved finding scores
+`1 · 0.27289178365887046 · 0 = 0`, and the KEY PROPERTY holds.
 
 ### 7.9 Capability Fingerprint
 
@@ -1330,7 +1612,8 @@ No single number tells the whole story. A model might find many things quickly (
 | Runner convergence gate (§7.4) | 5-condition gate operational; 2/5 non-contributing in Exp 36 | Implemented; C₆ (churn) pending; ascending abstraction guard pending |
 | O_A + S_sync^emp (§7.5) | Verified, edge cases handled, 3-regime discrimination | Ready for implementation |
 | Δ (§7.6) | Verified | Ready for implementation |
-| Sev(f) (§7.7) | Verified | Implemented in pipeline |
+| Sev(f) (§7.7) | Verified | **NOT implemented.** The product is computed nowhere in the gating path; `bench/reference_runner_v3.py` reads a model-asserted float. `confidence` and the HARD/SOFT class are not collected (0 of **3,170** distinct archived entries carry either), and the §7.7 KEY PROPERTY is violated on **27 of 32** disproved findings — **84.3750%**, Wilson [68.2459%, 93.1356%], Clopper-Pearson [67.2121%, 94.7249%]. **★ CORRECTED 2026-11-04, AND THE PREVIOUS FIGURE WAS INFLATED BY THIS PROJECT'S OWN EVIDENCE-PRESERVATION STEP.** This row read *37 of 42, 88.0952%, Wilson [74.9996%, 94.8062%]* and that denominator triple-counted 5 findings. `scripts/severity_was_never_computed_from_the_model_2026-10-12.py` globbed `bench/logs/**/runner_state.json`, which matches **77** files of which **10** sit under `sandbox_harvest/` — the directory a PANEL RUN writes to preserve what its seats produced. Content-hash deduplication leaves **67** distinct registries, and the 5 REFUTED findings of `commissioning_arm1_panel_20260929T214647Z` had each entered the tally 3 times: `42 = 32 + 2*5` and `37 = 27 + 2*5`, both exact to the integer. **Found by the `fable` seat of the 2026-11-04 severity panel and reproduced independently before adoption**; the producer now deduplicates by content hash and PRINTS the skip, because a rate whose denominator is not stated cannot be checked by its reader. The direction of the finding is unchanged: the key property is still violated on most disproved findings. The earlier 35 of 40 / 87.5000% recorded here carries the same defect and is superseded rather than merely stale. Applied advisory-only by `FindingRegistry.severity_spec_shadow`, which GATES NOTHING. Producers: `scripts/severity_was_never_computed_from_the_model_2026-10-12.py`, `scripts/the_severity_cut_collapses_the_formula_2026-10-13.py`. (Row corrected 2026-10-13; it read "Implemented in pipeline" and that was false.) |
+| **severity_d(f) = (c_d(f), credence(f)) (§7.7.1)** | **THE CURRENT DEFINITION, and it had no row here until 2026-12-13** (entry B143 THE APPENDIX'S SEVERITY FORMULA CANNOT BE COMPUTED, part P4). The ordinal gate `critical_d(f) ⇔ c_d(f) ≽_d θ_d` is admissible where a frozen numeric cut is not: z3 returns **unsat** for an order-preserving re-scaling against a cut named by a distinguished element and **sat** against a fixed value. | **DIRECTIVE HALF IMPLEMENTED, RUNNER HALF NOT, AND 1 DEFECT IN THE DEFINITION ITSELF IS OPEN.** Every composed seat prompt carries `critical_d` and names a domain CRITICAL LEVEL; `bench/reference_runner_v3.py` carries `critical_d` **0** times and still decides on a float, with the per-domain cut RESOLVED unconditionally and ENFORCED only behind `cfg.domain_cut_enforced`, default OFF. **★ FINDING J-A, from the joint free round of 2026-11-14 and recorded here for the first time on 2026-12-13:** `W(class)` is keyed on the core directives' §1 **consequence** partition and sits INSIDE the coordinate named `credence`, so when the first coordinate TIES, the lexicographic comparison falls through to `credence` and the pair **double-counts consequence** — the exact defect §7.7.1 names in its own text ("a product of a consequence and a belief is neither") surviving inside its own repair. Measured by the seat: identical evidence gave different credence in **6 of 6** class cells, z3 **sat** for today's `W · conf · Ver` under an evidential-invariance test and **unsat** for a repaired `conf · Ver`. So `W` is not jobless, it is MISPLACED, and the remedy is to move it to the consequence coordinate rather than to add a third weight — which is why the 3rd-weight proposal was rejected on 2026-12-12. **NOT YET ACTED ON; it is a change to the model and carries its own round.** And the second coordinate's own input is still sourceless: `confidence` is present on **0** archived entries, Wilson [0.000000, 0.001210]. |
 | Multi-verifier (§7.8) | Verified, Λ notation, both approaches | Ready for implementation |
 | Fingerprint (§7.9) | Verified | Partially implemented |
 | Manager selection (§7.11) | Defined, uses §7.7/§7.8 | Ready for implementation |

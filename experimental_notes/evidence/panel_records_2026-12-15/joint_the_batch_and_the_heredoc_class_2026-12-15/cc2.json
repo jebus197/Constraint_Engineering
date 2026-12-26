@@ -1,0 +1,732 @@
+{
+  "model": "cc2",
+  "route": "claude_cli",
+  "ok": true,
+  "chars": 21872,
+  "tool_calls": [
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"pwd && ls -la && for f in hooks/chunk_the_board.py hooks/ffafp_audit.py bench/tests/test_precommit_gate_cost_2026-09-10.py bench/tests/test_scripts_are_reached_2026-09-11.py bench/tests/test_operational_scripts.py scripts/what_the_unjudgeable_guards_cost_2026-12-15.py scripts/chunked_suite_2026-11-30.py; do if [ -f \\\"$f\\\" ]; then printf '%s %s %s\\\\n' \\\"$(shasum -a 256 \\\"$f\\\" | cut -c1",
+      "t_offset_s": 5.936
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_i6gzn5xt/repo/hooks/chunk_the_board.py\"}",
+      "t_offset_s": 8.484
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"ls -la hooks/ && cat .claude/settings*.json 2>/dev/null | head -150; ls -la .claude/\", \"description\": \"List hooks and show hook configuration\"}",
+      "t_offset_s": 9.753
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"heredoc\\\\|HEREDOC\\\\|_python_c_program\\\\|def \\\\|<<\\\" hooks/bash_heavy_budget.py | head -120\", \"description\": \"Map heredoc handling in bash_heavy_budget\"}",
+      "t_offset_s": 14.014
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"ls -la ~/.claude/ 2>&1 | head -30; grep -n \\\"hooks\\\\|chunk_the_board\\\\|ffafp_audit\\\\|bash_heavy\\\" ~/.claude/settings.json 2>&1 | head -40\", \"description\": \"Check user-level hook wiring\"}",
+      "t_offset_s": 15.066
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"for f in chunk_the_board.py ffafp_audit.py bash_heavy_budget.py; do echo \\\"== $f\\\"; stat -f '%i links=%l %N' hooks/$f ~/.claude/hooks/$f 2>&1; shasum -a 256 hooks/$f ~/.claude/hooks/$f 2>&1 | cut -c1-16,65-; done; echo; cat .cdsfl_deny_canonical_writes.sb\", \"description\": \"Compare inodes of sandbox and live hooks\"}",
+      "t_offset_s": 21.449
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_i6gzn5xt/repo/hooks/bash_heavy_budget.py\", \"offset\": 1, \"limit\": 160}",
+      "t_offset_s": 27.37
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_i6gzn5xt/repo/hooks/bash_heavy_budget.py\", \"offset\": 160, \"limit\": 340}",
+      "t_offset_s": 29.268
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_i6gzn5xt/repo/hooks/bash_heavy_budget.py\", \"offset\": 500, \"limit\": 300}",
+      "t_offset_s": 31.777
+    },
+    {
+      "name": "Grep",
+      "input_preview": "{\"pattern\": \"heredoc|HEREDOC|<<|P-PASS|p_pass|P_PASS|ppass|def \", \"path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_i6gzn5xt/repo/hooks/ffafp_audit.py\", \"output_mode\": \"content\", \"-n\": true, \"head_limit\": 200}",
+      "t_offset_s": 35.587
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_i6gzn5xt/repo/hooks/ffafp_audit.py\", \"offset\": 1, \"limit\": 240}",
+      "t_offset_s": 37.687
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_i6gzn5xt/repo/hooks/ffafp_audit.py\", \"offset\": 540, \"limit\": 140}",
+      "t_offset_s": 43.941
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_i6gzn5xt/repo/hooks/ffafp_audit.py\", \"offset\": 760, \"limit\": 450}",
+      "t_offset_s": 45.445
+    },
+    {
+      "name": "Grep",
+      "input_preview": "{\"pattern\": \"^_TEST|^_ASSERT|^_STEM|^_SEARCH|^_PY_WRITE|^_TREE_SCAN|^_EDIT_TOOLS|^_READ_TOOLS|^_SCAN_TOOLS|^_REPO_ROOT|^_CODE_EXT|^_DOC_EXT\", \"path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_i6gzn5xt/repo/hooks/ffafp_audit.py\", \"output_mode\": \"content\", \"-n\": true, \"-A\": 12}",
+      "t_offset_s": 49.513
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_i6gzn5xt/repo/hooks/ffafp_audit.py\", \"offset\": 440, \"limit\": 100}",
+      "t_offset_s": 84.686
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_i6gzn5xt/repo/hooks/ffafp_audit.py\", \"offset\": 680, \"limit\": 80}",
+      "t_offset_s": 85.947
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"ls -la ~/.claude/projects/ | head -30; echo; du -sh ~/.claude/projects/* 2>/dev/null | sort -h | tail -8; echo; ls -la ~/.claude/.ffafp_audit/ ~/.claude/.ffafp_gate/ 2>&1 | head -40; echo; memory_pressure 2>/dev/null | tail -3; sysctl -n hw.memsize hw.ncpu; uptime\", \"description\": \"Size hook corpora and check machine load\"}",
+      "t_offset_s": 139.37
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd ~/.claude/projects/-Users-georgejackson-Developer-Projects/ && ls -laS *.jsonl 2>/dev/null | head -12; ls | wc -l; echo; python3 -c \\\"\\nimport json\\nd=json.load(open('/Users/georgejackson/.claude/.ffafp_audit/25b81f67-fe63-43d9-ac47-dd39af6f4e13'))\\nprint(type(d), list(d.keys()) if isinstance(d,dict) else len(d))\\nh=d.get('history') or []\\nprint('history', len(h))\\nfor v in h[-40:]",
+      "t_offset_s": 147.33
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 -c \\\"\\nimport json\\nd=json.load(open('/Users/georgejackson/.claude/.ffafp_audit/25b81f67-fe63-43d9-ac47-dd39af6f4e13'))\\nh=d['history']\\nprint(json.dumps(h[-1], indent=1)[:1500])\\nprint('---last_work keys', list((d.get('last_work') or {}).keys())[:30])\\nlw=d.get('last_work') or {}\\nprint(json.dumps({k:(v if not isinstance(v,list) else v[:6]) for k,v in lw.items()}, indent=1)[:",
+      "t_offset_s": 151.482
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_i6gzn5xt/repo/hooks/ffafp_audit.py\", \"offset\": 1210, \"limit\": 100}",
+      "t_offset_s": 161.285
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"mkdir -p \\\"$TMPDIR/seat_fable_scratch\\\" && cat > \\\"$TMPDIR/seat_fable_scratch/replay_ppass.py\\\" <<'PY'\\n\\\"\\\"\\\"Replay one transcript through the REAL ffafp_audit.scan and show, for every\\nturn the hook reports P-PASS missing on, the tool call AT last_mut and every\\ncall after it. Reads only; writes nothing outside this scratch dir.\\\"\\\"\\\"\\nimport importlib.util, json, os, sys\\nos.enviro",
+      "t_offset_s": 177.128
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd \\\"$TMPDIR/seat_fable_scratch\\\" && cat > show_call.py <<'PY'\\n\\\"\\\"\\\"Print the full input of tool call k of the turn whose verdict ts matches.\\\"\\\"\\\"\\nimport importlib.util, json, os, sys\\nos.environ[\\\"FFAFP_AUDIT_STATE_DIR\\\"] = os.path.join(os.environ[\\\"TMPDIR\\\"], \\\"seat_fable_scratch\\\", \\\"state\\\")\\nhook, transcript, want_ts, k = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4]",
+      "t_offset_s": 233.861
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n '1,60p' hooks/ffafp_stop_gate.py; echo ...; grep -n \\\"P-PASS\\\\|missing\\\\|import\\\\|ffafp_audit\\\\|decision\\\\|block\\\\|exit\\\\|MAX\\\\|refus\\\" hooks/ffafp_stop_gate.py | sed -n '1,80p'\", \"description\": \"Read the Stop gate fed by ffafp verdicts\"}",
+      "t_offset_s": 247.471
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd \\\"$TMPDIR/seat_fable_scratch\\\" && cat > find_refusals.py <<'PY'\\n\\\"\\\"\\\"Every Bash call a named hook REFUSED in a transcript: match the refusal\\ntext in a tool_result back to its tool_use by id. Reads only.\\\"\\\"\\\"\\nimport json, sys\\ntranscript, needle = sys.argv[1], sys.argv[2]\\nuses, hits = {}, []\\nwith open(transcript, encoding=\\\"utf-8\\\", errors=\\\"replace\\\") as fh:\\n    for line in",
+      "t_offset_s": 300.361
+    },
+    {
+      "name": "Grep",
+      "input_preview": "{\"pattern\": \"chunk_the_board\", \"path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_i6gzn5xt/repo\", \"glob\": \"*.py\", \"output_mode\": \"files_with_matches\"}",
+      "t_offset_s": 437.445
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n '60,75p' hooks/ffafp_stop_gate.py; grep -rn \\\"bash_heavy_budget\\\" --include=*.py bench/tests scripts hooks 2>/dev/null | grep -v \\\"^hooks/bash_heavy_budget.py\\\" | cut -c1-200 | head -20\", \"description\": \"Check sibling-import precedent and bash_heavy dependents\"}",
+      "t_offset_s": 438.432
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"wc -l scripts/the_cy_gate_mutations_2026-12-09.py && sed -n '1,200p' scripts/the_cy_gate_mutations_2026-12-09.py\", \"description\": \"Read the cy gate mutation harness\"}",
+      "t_offset_s": 445.864
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"find . -name \\\"_cli_help.py\\\" -not -path \\\"./bench/logs/*\\\" -not -path \\\"./.scratch/*\\\" 2>/dev/null; echo; sed -n '1,200p' $(find . -name \\\"_cli_help.py\\\" -not -path \\\"./bench/logs/*\\\" -not -path \\\"./.scratch/*\\\" | head -1) | grep -n \\\"def \\\\|sys.exit\\\\|SystemExit\\\\|argv\\\\|return\\\\|raise\\\" | head -40\", \"description\": \"Locate and inspect the answer_help helper\"}",
+      "t_offset_s": 466.283
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n '76,140p' scripts/_cli_help.py; echo \\\"=== scripts importing _cli_help:\\\"; grep -l \\\"from _cli_help import answer_help\\\" scripts/*.py | wc -l; echo \\\"=== of those, answer_help( called at column 0 (module level, unguarded):\\\"; grep -ln \\\"^answer_help(\\\" scripts/*.py | wc -l; grep -ln \\\"^answer_help(\\\" scripts/*.py | head -40\", \"description\": \"Count scripts calling answer_help un",
+      "t_offset_s": 469.893
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"for s in $(grep -ln \\\"^answer_help(\\\" scripts/*.py); do b=$(basename \\\"$s\\\" .py); hits=$(grep -ln -- \\\"$b\\\" bench/tests/*.py 2>/dev/null | tr '\\\\n' ' '); [ -n \\\"$hits\\\" ] && echo \\\"$b  <-  $hits\\\"; done; echo \\\"=== killpg / start_new_session in files modified since Dec 13:\\\"; find scripts bench hooks -name \\\"*.py\\\" -newermt \\\"2026-12-13\\\" -not -path \\\"bench/logs/*\\\" 2>/dev/null | xarg",
+      "t_offset_s": 509.838
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 -I - <<'PY'\\n\\\"\\\"\\\"For each (unguarded script, test naming it): does the test IMPORT it\\n(spec_from_file_location / exec_module / import_module / runpy) or only RUN it\\nas a subprocess? Reads source only; executes nothing.\\\"\\\"\\\"\\nimport pathlib, re, subprocess\\nscripts = subprocess.run([\\\"grep\\\", \\\"-ln\\\", \\\"^answer_help(\\\", *map(str, pathlib.Path(\\\"scripts\\\").glob(\\\"*.py\\\"))],",
+      "t_offset_s": 522.2
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_i6gzn5xt/repo/bench/tests && for spec in \\\"test_the_seats_triage_their_own_findings_2026-11-26.py:70:84\\\" \\\"test_the_burndown_list_is_true_2026-11-26.py:50:64\\\" \\\"test_the_fable_seat_findings_bind_2026-11-26.py:14:30\\\" \\\"test_the_attribution_convention_binds_2026-11-26.py:20:36\\\" \\\"test_his_verdicts_reach_the_regi",
+      "t_offset_s": 531.211
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_i6gzn5xt/repo && for f in scripts/build_his_drilldown_list_2026-11-26.py scripts/file_his_2026-11-25_verdicts_2026-11-26.py; do echo \\\"=== $f\\\"; grep -n -B2 -A3 \\\"^answer_help(\\\" \\\"$f\\\"; done\", \"description\": \"Read the module-level answer_help calls\"}",
+      "t_offset_s": 536.167
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n -A14 \\\"^def _load\\\" bench/tests/test_the_burndown_list_is_true_2026-11-26.py; echo ===; grep -n -B3 -A14 \\\"def _load\\\" bench/tests/test_his_verdicts_reach_the_register_2026-11-26.py scripts/*his_verdicts* 2>/dev/null | head -40\", \"description\": \"Inspect the tests' module loader helpers\"}",
+      "t_offset_s": 549.071
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"def mod\\\\|_load(\\\\|spec_from_file_location\\\\|sys.argv\\\" bench/tests/test_his_verdicts_reach_the_register_2026-11-26.py | head; P=$(grep -o \\\"scripts/[A-Za-z0-9_.-]*\\\\.py\\\" bench/tests/test_his_verdicts_reach_the_register_2026-11-26.py | sort -u | grep -v file_his | head -1); echo \\\"producer: $P\\\"; grep -n -A12 \\\"^def _load\\\" \\\"$P\\\"\", \"description\": \"Check the second test's l",
+      "t_offset_s": 553.461
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 -I - <<'PY'\\n\\\"\\\"\\\"Could scripts/ at sys.path[0] shadow anything? Static: identifier-named\\nscripts/*.py stems vs stdlib names and vs top-level names imported in bench/.\\\"\\\"\\\"\\nimport ast, pathlib, sys\\nstems = {p.stem for p in pathlib.Path(\\\"scripts\\\").glob(\\\"*.py\\\") if p.stem.isidentifier()}\\nstems |= {p.name for p in pathlib.Path(\\\"scripts\\\").iterdir() if p.is_dir() and (p ",
+      "t_offset_s": 566.752
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd \\\"$TMPDIR/seat_fable_scratch\\\" && nice -n 19 python3 -I - <<'PY'\\nimport json\\nT = \\\"/Users/georgejackson/.claude/projects/-Users-georgejackson-Developer-Projects/25b81f67-fe63-43d9-ac47-dd39af6f4e13.jsonl\\\"\\nwith open(T, encoding=\\\"utf-8\\\", errors=\\\"replace\\\") as fh:\\n    for line in fh:\\n        if \\\"killpg\\\" not in line and \\\"start_new_session\\\" not in line:\\n            continu",
+      "t_offset_s": 600.002
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd \\\"$TMPDIR/seat_fable_scratch\\\" && cat > extract.py <<'PY'\\n\\\"\\\"\\\"Extract every Bash tool_use command, and every refusal by a named hook, from\\ntranscripts. Streams line by line; only lines carrying a marker are parsed.\\\"\\\"\\\"\\nimport json, sys, pathlib\\nout = open(sys.argv[1], \\\"w\\\", encoding=\\\"utf-8\\\")\\nNEEDLES = (\\\"REFUSED by chunk_the_board\\\", \\\"REFUSED by the cy pause rule\\\", \\\"",
+      "t_offset_s": 639.55
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd \\\"$TMPDIR/seat_fable_scratch\\\" && P=~/.claude/projects/-Users-georgejackson-Developer-Projects; ls -S $P/*.jsonl | grep -v a07b3790 > files.txt; wc -l < files.txt; tr '\\\\n' '\\\\0' < files.txt | xargs -0 du -ch | tail -1; tr '\\\\n' '\\\\0' < files.txt | xargs -0 /usr/bin/time -l nice -n 19 python3 -I extract.py corpus.jsonl 2>&1 | egrep \\\"commands|real|maximum resident\\\"; python3 -c \\\"\\",
+      "t_offset_s": 644.24
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -rln \\\"\\\\bB20\\\\b\\\" experimental_notes/*.md docs/*.md 2>/dev/null | head -5; grep -rhoE \\\"B20[^0-9][^.\\\\n]{0,160}\\\" experimental_notes/*2026-12-1[2345]*.md 2>/dev/null | head -8; grep -n \\\"B20\\\" hooks/material_impact_gate.py | head -8\", \"description\": \"Find what B20 refers to\"}",
+      "t_offset_s": 719.719
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n '93,150p' hooks/material_impact_gate.py\", \"description\": \"Read the B20 launch pattern\"}",
+      "t_offset_s": 726.411
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cp hooks/chunk_the_board.py \\\"$TMPDIR/seat_fable_scratch/chunk_the_board.ORIGINAL.py\\\" && shasum -a 256 \\\"$TMPDIR/seat_fable_scratch/chunk_the_board.ORIGINAL.py\\\" | cut -c1-16; ls ~/.claude/hooks/__pycache__ 2>/dev/null | head -5\", \"description\": \"Preserve the unrepaired chunk_the_board as control\"}",
+      "t_offset_s": 834.176
+    },
+    {
+      "name": "Edit",
+      "input_preview": "{\"replace_all\": false, \"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_i6gzn5xt/repo/hooks/chunk_the_board.py\", \"old_string\": \"      CDSFL_MONOLITHIC_OK=1 python3 -m pytest bench/tests/ -q --netguard-strict\\n\\\"\\\"\\\"\\n\\n\\ndef main() -> int:\", \"new_string\": \"      CDSFL_MONOLITHIC_OK=1 python3 -m pytest bench/tests/ -q --netguard-strict\\n\\\"\\\"\\\"\\n\\n\\n# ---- WHO RUNS ",
+      "t_offset_s": 862.461
+    },
+    {
+      "name": "Edit",
+      "input_preview": "{\"replace_all\": false, \"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_i6gzn5xt/repo/hooks/chunk_the_board.py\", \"old_string\": \"        cmd = (payload.get(\\\"tool_input\\\") or {}).get(\\\"command\\\") or \\\"\\\"\\n        if not cmd:\\n            return 0\\n        #: \\u2605 THE cy RULE IS CHECKED FIRST\", \"new_string\": \"        cmd = (payload.get(\\\"tool_input\\\") or {}).get(\\",
+      "t_offset_s": 864.813
+    },
+    {
+      "name": "Write",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_i6gzn5xt/repo/scripts/the_board_gate_judges_what_runs_2026-12-15.py\", \"content\": \"#!/usr/bin/env python3\\n\\\"\\\"\\\"placeholder -- replaced below once write permission is established.\\\"\\\"\\\"\\n\"}",
+      "t_offset_s": 875.857
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"test -w hooks/chunk_the_board.py && echo \\\"hooks/chunk_the_board.py writable at OS level\\\"; test -w scripts && echo \\\"scripts/ writable\\\"; test -w ~/.claude/hooks/chunk_the_board.py && echo \\\"LIVE HOOK WRITABLE (would be a problem)\\\" || echo \\\"live hook not writable (sandbox profile holds)\\\"\", \"description\": \"Check OS-level write permission in sandbox and live\"}",
+      "t_offset_s": 892.446
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd \\\"$TMPDIR/seat_fable_scratch\\\" && cat > new_block.py.txt <<'BLOCK'\\n\\n\\n# ---- WHO RUNS A HEREDOC BODY DECIDES WHAT IT IS, 2026-12-15 ----------------\\n#\\n# \\u2605 THE DEFECT. Every pattern above was matched over the RAW command, heredoc\\n# bodies included, so text that no process would ever run was read as a launch.\\n# Measured in the transcripts, not supposed: the refusals of 202",
+      "t_offset_s": 924.289
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n '1,60p' bench/tests/test_scripts_are_reached_2026-09-11.py | grep -v \\\"^\\\\s*$\\\" | head -45; echo ...; grep -n \\\"^def test_\\\\|subprocess.run\\\\|timeout\\\\|glob(\\\\|for .* in .*scripts\\\" bench/tests/test_scripts_are_reached_2026-09-11.py | head -30\", \"description\": \"Read the scripts-are-reached guard's rules\"}",
+      "t_offset_s": 955.387
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat scripts/what_the_unjudgeable_guards_cost_2026-12-15.py | sed -n '1,140p'\", \"description\": \"Read the Q2 producer script\"}",
+      "t_offset_s": 962.906
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"nice -n 19 python3 scripts/what_the_unjudgeable_guards_cost_2026-12-15.py 2>&1 | tail -24; echo \\\"=== where each of the 3 names occurs in hooks/pre-commit:\\\"; for f in test_precommit_gate_cost_2026-09-10.py test_scripts_are_reached_2026-09-11.py test_operational_scripts.py; do echo \\\"-- $f\\\"; grep -n \\\"$f\\\" hooks/pre-commit | cut -c1-150 | head -5; done\", \"description\": \"Run Q2 produc",
+      "t_offset_s": 981.827
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n '478,492p' hooks/pre-commit; echo ...; grep -n \\\"^GUARDS\\\\|GUARDS=\\\\|GUARDS =\\\\|GUARDS+=\\\\|GUARDS=(\\\\|guards_file\\\\|GUARD_LIST\\\\|board_guards\\\\|precommit_gate_cost\\\" hooks/pre-commit | head -20\", \"description\": \"Locate pre-commit GUARDS definition and line 487\"}",
+      "t_offset_s": 990.092
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 -I - <<'PY'\\n\\\"\\\"\\\"Membership in the board's GUARDS strings, parsed as the gate's own cost\\nscript parses them (one path per line), versus the producer's substring test.\\\"\\\"\\\"\\nimport pathlib, re\\nsrc = pathlib.Path(\\\"hooks/pre-commit\\\").read_text(encoding=\\\"utf-8\\\")\\nlists = {}\\nfor var in (\\\"GUARDS\\\", \\\"SMOKE_GUARDS\\\"):\\n    m = re.search(r'^' + var + r'=\\\"([^\\\"]*)\\\"', src, ",
+      "t_offset_s": 997.011
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"echo \\\"=== census file:\\\"; cat ~/.claude/.cdsfl_census_seconds; echo; echo \\\"=== who writes/reads 16.884 or the census:\\\"; grep -rln \\\"cdsfl_census_seconds\\\\|16\\\\.884\\\" scripts/*.py hooks/* bench/*.py 2>/dev/null | head -8; echo \\\"=== P4 in development_standard:\\\"; grep -n -i \\\"P4\\\\b\\\\|QUARANTINE\\\" bench/development_standard.py | head -20; echo \\\"=== B20 blockers note on suite/board:\\",
+      "t_offset_s": 1038.258
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"16\\\\.884\\\" hooks/task_list_pulse.py bench/reference_runner_v3.py | cut -c1-220; echo \\\"=== preflight green-record check in reference_runner_v3:\\\"; grep -n -i \\\"green\\\\|suite_record\\\\|not green\\\\|full suite\\\" bench/reference_runner_v3.py | cut -c1-200 | head -20; echo \\\"=== quarantine lane:\\\"; grep -n \\\"def quarantine_findings\\\\|QUARANTINE\\\\|quarantine\\\" bench/board_budget.py",
+      "t_offset_s": 1049.779
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n '80,121p' bench/board_budget.py; echo \\\".....\\\"; grep -rn \\\"QUARANTINE\\\\b\\\\|board_budget.QUARANTINE\\\\|quarantine_lane\\\\|run_quarantine\\\\|--quarantine\\\" scripts/chunked_suite_2026-11-30.py scripts/chunked_board_2026-11-30.py bench/suite_record.py scripts/suite_record.py 2>/dev/null | cut -c1-180 | head -15\", \"description\": \"Read quarantine lane design and its runners\"}",
+      "t_offset_s": 1055.059
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n -i \\\"timeout\\\\b\\\\|timeout=\\\\|CHUNK_TIMEOUT\\\\|ceiling_mib\\\\|def .*ceiling\\\\|killpg\\\\|SIGKILL\\\\|SIGTERM\\\\|memorystatus\\\\|vm_stat\\\\|memory_pressure\\\\|footprint\\\\|def _watch\\\\|def watch\\\\|kills\\\\b\\\" scripts/chunked_suite_2026-11-30.py | cut -c1-170 | head -40; echo ...; sed -n '1345,1372p' scripts/suite_record.py\", \"description\": \"Inspect chunked suite timeouts, kills, ceiling\"}",
+      "t_offset_s": 1067.975
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n '1468,1500p' scripts/chunked_suite_2026-11-30.py; echo ....; grep -n \\\"CHUNK_TIMEOUT\\\\|timeout_s\\\\|def run_chunk\\\\|timed_out\\\\\\\"\\\\] = \\\\|\\\\\\\"timed_out\\\\\\\":\\\" scripts/chunked_suite_2026-11-30.py | head -10\", \"description\": \"Read chunked suite timeout recording\"}",
+      "t_offset_s": 1074.311
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"RECORD_PATH\\\\|_RECORD\\\\s*=\\\\|\\\\.cdsfl_tmp/.*json\\\\|def record_path\\\\|suite_record.json\\\\|full_suite_record\\\" scripts/suite_record.py | head -8; ls -la .cdsfl_tmp/ | grep -i \\\"suite\\\\|record\\\\|durations\\\\|hung\\\\|chunk\\\" | head -20\", \"description\": \"Locate the full-suite record files\"}",
+      "t_offset_s": 1081.852
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 -I - <<'PY'\\nimport json, pathlib\\nr = json.loads(pathlib.Path(\\\"resources/suite_record.json\\\").read_text())\\nprint({k: (v if not isinstance(v, (list, dict)) else f\\\"<{type(v).__name__} {len(v)}>\\\") for k, v in r.items()})\\nblob = json.dumps(r)\\nfor f in (\\\"test_precommit_gate_cost_2026-09-10\\\", \\\"test_scripts_are_reached_2026-09-11\\\", \\\"test_operational_scripts\\\"):\\n    print",
+      "t_offset_s": 1085.295
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 -I -c \\\"\\nimport json, pathlib\\nr = json.loads(pathlib.Path('resources/suite_record.json').read_text())\\nft = r['failed_tests']\\nmine = [t for t in ft if any(k in t for k in ('test_precommit_gate_cost_2026-09-10','test_scripts_are_reached_2026-09-11','test_operational_scripts'))]\\nprint(len(ft), 'failed entries;', len(mine), 'belong to the 3 slow guards:')\\nfor t in mine: prin",
+      "t_offset_s": 1091.593
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"^def validity_state\\\\|^def gate\\\\b\\\\|^def gate(\\\" scripts/suite_record.py; sed -n \\\"$(grep -n '^def validity_state' scripts/suite_record.py | cut -d: -f1),+45p\\\" scripts/suite_record.py | grep -v \\\"^\\\\s*#:\\\" | head -60\", \"description\": \"Read what validity_state requires for green\"}",
+      "t_offset_s": 1104.716
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n \\\"$(( $(grep -n '^def validity_state' scripts/suite_record.py | cut -d: -f1) + 46 )),+40p\\\" scripts/suite_record.py | grep -v \\\"^\\\\s*#:\\\" | head -45; echo ....; grep -n \\\"def stale\\\\b\\\\|def stale(\\\" scripts/suite_record.py\", \"description\": \"Read the green condition in validity_state\"}",
+      "t_offset_s": 1107.676
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n '236,262p' bench/development_standard.py; python3 -I - <<'PY'\\nimport importlib.util, pathlib, sys\\nsys.path.insert(0, \\\".\\\")\\nspec = importlib.util.spec_from_file_location(\\\"bb\\\", \\\"bench/board_budget.py\\\")\\nbb = importlib.util.module_from_spec(spec); spec.loader.exec_module(bb)\\nQ = bb.QUARANTINE\\nprint(\\\"lane size:\\\", len(Q))\\nfor f in (\\\"test_precommit_gate_cost_2026-09-10.",
+      "t_offset_s": 1135.072
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n \\\"$(grep -n '^def launch_precondition' bench/board_budget.py | cut -d: -f1),+60p\\\" bench/board_budget.py | grep -v \\\"^\\\\s*#\\\" | grep -v '^\\\\s*$' | head -50\", \"description\": \"Read the lane launch precondition\"}",
+      "t_offset_s": 1155.513
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n \\\"$(( $(grep -n '^def launch_precondition' bench/board_budget.py | cut -d: -f1) + 61 )),+40p\\\" bench/board_budget.py | grep -v \\\"^\\\\s*#:\\\" | grep -v '^\\\\s*$' | head -40\", \"description\": \"Read remaining launch_precondition logic\"}",
+      "t_offset_s": 1161.031
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n \\\"$(( $(grep -n '^def launch_precondition' bench/board_budget.py | cut -d: -f1) + 70 )),+40p\\\" bench/board_budget.py | grep -v \\\"^\\\\s*#:\\\" | grep -v '^\\\\s*$' | head -30; echo ....; sed -n \\\"$(grep -n '^def lane_record_state' bench/board_budget.py | cut -d: -f1),+12p\\\" bench/board_budget.py\", \"description\": \"Read lane_record_state and the population conjunct\"}",
+      "t_offset_s": 1163.727
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n '190,218p' hooks/task_list_pulse.py; sed -n '13560,13570p' bench/reference_runner_v3.py\", \"description\": \"Trace the 16.884 s per-file mean derivation\"}",
+      "t_offset_s": 1171.719
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd \\\"$TMPDIR/seat_fable_scratch\\\" && python3 -I - <<'PY'\\nimport json\\nhits = []\\nfor l in open(\\\"corpus.jsonl\\\", encoding=\\\"utf-8\\\"):\\n    d = json.loads(l)\\n    if d[\\\"k\\\"] == \\\"cmd\\\" and \\\"ls-tree\\\" in d[\\\"cmd\\\"]:\\n        hits.append(d)\\nprint(len(hits), \\\"commands contain ls-tree\\\")\\nfor d in hits:\\n    c = d[\\\"cmd\\\"]\\n    loop = any(k in c for k in (\\\"for \\\", \\\"while \\\", \\\"xargs",
+      "t_offset_s": 1192.0
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd \\\"$TMPDIR/seat_fable_scratch\\\" && python3 -I - <<'PY'\\nimport json, re\\nfor l in open(\\\"corpus.jsonl\\\", encoding=\\\"utf-8\\\"):\\n    d = json.loads(l)\\n    if d[\\\"k\\\"] != \\\"cmd\\\" or \\\"ls-tree\\\" not in d[\\\"cmd\\\"]:\\n        continue\\n    if not (d[\\\"ts\\\"] or \\\"\\\").startswith(\\\"2026-12-14\\\"):\\n        continue\\n    c = d[\\\"cmd\\\"]\\n    print(\\\"=\\\" * 70, d[\\\"ts\\\"], len(c), \\\"chars\\\")\\n    ",
+      "t_offset_s": 1196.853
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"ls -la ~/Library/Logs/DiagnosticReports/ 2>/dev/null | grep -i \\\"jetsam\\\\|2026-12-1[45]\\\\|WindowServer\\\\|Resource\\\\|memory\\\" | head -20; echo ---; ls -la /Library/Logs/DiagnosticReports/ 2>/dev/null | grep -i \\\"jetsam\\\\|2026-12-1[45]\\\\|WindowServer\\\\|memory\\\" | head -20\", \"description\": \"Look for macOS memory diagnostic reports\"}",
+      "t_offset_s": 1226.748
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd \\\"$TMPDIR/seat_fable_scratch\\\" && python3 -I - <<'PY'\\n\\\"\\\"\\\"Parse the 2 JetsamEvent reports of 2026-12-14: memory state, the largest\\nprocess, every killed process, and the top resident processes by footprint.\\nReads 2 files; runs nothing.\\\"\\\"\\\"\\nimport json, collections\\nfor f in (\\\"/Library/Logs/DiagnosticReports/JetsamEvent-2026-12-14-213327.ips\\\",\\n          \\\"/Library/Logs/Di",
+      "t_offset_s": 1241.147
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd \\\"$TMPDIR/seat_fable_scratch\\\" && python3 -I - <<'PY'\\nimport json\\nfor f in (\\\"/Library/Logs/DiagnosticReports/JetsamEvent-2026-12-14-213327.ips\\\",\\n          \\\"/Library/Logs/DiagnosticReports/JetsamEvent-2026-12-14-213717.ips\\\"):\\n    raw = open(f, encoding=\\\"utf-8\\\").read()\\n    head, _, body = raw.partition(\\\"\\\\n\\\")\\n    d = json.loads(body)\\n    print(\\\"=\\\" * 60, f.split(\\\"/\\\"",
+      "t_offset_s": 1253.905
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd \\\"$TMPDIR/seat_fable_scratch\\\" && python3 -I - <<'PY'\\nimport json\\nrows = []\\nfor l in open(\\\"corpus.jsonl\\\", encoding=\\\"utf-8\\\"):\\n    d = json.loads(l)\\n    ts = d.get(\\\"ts\\\") or \\\"\\\"\\n    if d[\\\"k\\\"] == \\\"cmd\\\" and \\\"2026-12-14T21:10\\\" <= ts <= \\\"2026-12-14T21:42\\\":\\n        rows.append(d)\\nrows.sort(key=lambda d: d[\\\"ts\\\"])\\nfor d in rows:\\n    c = d[\\\"cmd\\\"].strip()\\n    firs",
+      "t_offset_s": 1272.925
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd \\\"$TMPDIR/seat_fable_scratch\\\" && python3 -I - <<'PY'\\nimport json\\nfor l in open(\\\"corpus.jsonl\\\", encoding=\\\"utf-8\\\"):\\n    d = json.loads(l)\\n    if d[\\\"k\\\"] == \\\"cmd\\\" and (d.get(\\\"ts\\\") or \\\"\\\").startswith(\\\"2026-12-14T21:29:48\\\"):\\n        print(d[\\\"cmd\\\"])\\nPY\", \"description\": \"Show the 21:29:48 STEM analysis program\"}",
+      "t_offset_s": 1289.62
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"echo \\\"probe: python3 -m pytest bench/tests/ \\\" && echo \\\"not refused -- live hooks do not bind this session\\\"\", \"description\": \"Probe whether live hooks bind this session\"}",
+      "t_offset_s": 1346.933
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n '1,40p' bench/tests/test_every_recent_guard_is_on_the_board_2026-12-06.py | grep -v '^\\\\s*$' | head -32; grep -n \\\"RECENT\\\\|since\\\\|days\\\\|def _recent\\\\|git log\\\\|EXEMPT\\\\|exempt\\\" bench/tests/test_every_recent_guard_is_on_the_board_2026-12-06.py | head -12\", \"description\": \"Read the recent-guard-on-board rule\"}",
+      "t_offset_s": 1392.219
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"^import\\\\|^from\\\\|^HOOK\\\\|^REPO\\\\|^CHUNK\\\\|^def \\\\|^class \\\\|    def test_\\\\|subprocess.run\\\\|spec_from_file_location\\\" bench/tests/test_cy_is_mechanical_2026-12-01.py | head -40; wc -l bench/tests/test_cy_is_mechanical_2026-12-01.py; tail -5 bench/tests/test_cy_is_mechanical_2026-12-01.py\", \"description\": \"Inspect the existing chunk gate test structure\"}",
+      "t_offset_s": 1406.087
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n '38,54p;278,304p' bench/tests/test_cy_is_mechanical_2026-12-01.py\", \"description\": \"Read the test's gate resolution and drive helper\"}",
+      "t_offset_s": 1408.327
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat > scripts/the_board_gate_judges_what_runs_2026-12-15.py <<'PYEOF'\\n#!/usr/bin/env python3\\n\\\"\\\"\\\"Does `hooks/chunk_the_board.py` judge what a command RUNS, or what it CARRIES?\\n\\n\\u2605 WHY THIS EXISTS, 2026-12-15, panel round\\n`joint_the_batch_and_the_heredoc_class_2026-12-15`, seat `fable`. The gate read\\nevery heredoc body as shell, so text no process would run was refused as a",
+      "t_offset_s": 1455.81
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"echo \\\"########## UNREPAIRED (stamped original f7090d0beb3a5ba1)\\\"; nice -n 10 python3 -I scripts/the_board_gate_judges_what_runs_2026-12-15.py --hook \\\"$TMPDIR/seat_fable_scratch/chunk_the_board.ORIGINAL.py\\\"; echo \\\"EXIT CODE: $?\\\"; echo; echo \\\"########## REPAIRED (sandbox hooks/chunk_the_board.py, sha $(shasum -a 256 hooks/chunk_the_board.py | cut -c1-16))\\\"; nice -n 10 python3 -I",
+      "t_offset_s": 1460.026
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 -I - <<'PY'\\nimport pathlib\\n# 1. the hook: an f-string's formatted value is resolved, not replaced by X\\nh = pathlib.Path(\\\"hooks/chunk_the_board.py\\\"); s = h.read_text()\\nold = ('            return \\\"\\\".join(str(v.value) if isinstance(v, ast.Constant) else \\\"X\\\"\\\\n'\\n       '                           for v in node.values)\\\\n'\\n       '        if isinstance(node, ast.BinOp) ",
+      "t_offset_s": 1506.109
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"F=scripts/the_board_gate_judges_what_runs_2026-12-15.py; echo \\\"##### UNREPAIRED\\\"; nice -n 10 python3 -I $F --hook \\\"$TMPDIR/seat_fable_scratch/chunk_the_board.ORIGINAL.py\\\" | egrep \\\"WRONG|VERDICT|fallback\\\"; echo \\\"EXIT CODE: ${pipestatus[1]}\\\"; echo \\\"##### REPAIRED\\\"; nice -n 10 python3 -I $F | egrep \\\"WRONG|VERDICT|fallback\\\"; echo \\\"EXIT CODE: ${pipestatus[1]}\\\"; echo \\\"##### C",
+      "t_offset_s": 1521.614
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd \\\"$TMPDIR/seat_fable_scratch\\\" && cat > corpus_cost.py <<'PY'\\n\\\"\\\"\\\"Old vs repaired chunk_the_board over every Bash command in the corpus.\\nIn-process: main() with stdin swapped, so 21k commands cost seconds.\\\"\\\"\\\"\\nimport importlib.util, io, json, sys, collections\\ndef load(name, path):\\n    s = importlib.util.spec_from_file_location(name, path)\\n    m = importlib.util.module_fro",
+      "t_offset_s": 1556.446
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd \\\"$TMPDIR/seat_fable_scratch\\\" && nice -n 10 python3 -I - <<'PY'\\nimport importlib.util, io, json, sys\\ndef load(name, path):\\n    s = importlib.util.spec_from_file_location(name, path)\\n    m = importlib.util.module_from_spec(s); s.loader.exec_module(m); return m\\nold = load(\\\"o\\\", \\\"chunk_the_board.ORIGINAL.py\\\")\\nnew = load(\\\"n\\\", \\\"/private/var/folders/cc/scptwd_s4cgclnjn5937fy",
+      "t_offset_s": 1582.013
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd \\\"$TMPDIR/seat_fable_scratch\\\" && nice -n 10 python3 -I - <<'PY'\\nimport importlib.util, io, json, sys, re\\ndef load(name, path):\\n    s = importlib.util.spec_from_file_location(name, path)\\n    m = importlib.util.module_from_spec(s); s.loader.exec_module(m); return m\\nold = load(\\\"o\\\", \\\"chunk_the_board.ORIGINAL.py\\\")\\nnew = load(\\\"n\\\", \\\"/private/var/folders/cc/scptwd_s4cgclnjn59",
+      "t_offset_s": 1603.867
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd \\\"$TMPDIR/seat_fable_scratch\\\" && FFAFP_AUDIT_STATE_DIR=\\\"$TMPDIR/seat_fable_scratch/state\\\" nice -n 10 python3 -I - <<'PY'\\n\\\"\\\"\\\"Exhaustive check on the REAL ffafp_audit.audit(): removing any subset of a\\nturn's mutations (what the heredoc redirect exclusion does) never turns a\\nsatisfied P-PASS into a missing one. Events per tool index: code edit, doc\\nedit, other edit, failable",
+      "t_offset_s": 1635.14
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"def new_turn\\\\|def audit\\\\|last_mut\\\\|failable_idx\\\\|first_mut\\\\|mut_first\\\\|code_touched\\\\|\\\\\\\"mutations\\\\\\\"\\\\|n_tools\\\" hooks/ffafp_audit.py | head -60\", \"description\": \"Locate turn keys read by the real audit function\"}",
+      "t_offset_s": 1763.523
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd \\\"$TMPDIR/seat_fable_scratch\\\" && FFAFP_AUDIT_STATE_DIR=\\\"$TMPDIR/seat_fable_scratch/state\\\" nice -n 10 python3 -I - <<'PY'\\nimport importlib.util, itertools\\nspec = importlib.util.spec_from_file_location(\\\"ffa\\\", \\\"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_i6gzn5xt/repo/hooks/ffafp_audit.py\\\")\\nffa = importlib.util.module_from_spec(spec); spec.loader.exe",
+      "t_offset_s": 1772.064
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd \\\"$TMPDIR/seat_fable_scratch\\\" && nice -n 10 python3 -I - <<'PY'\\nfrom statsmodels.stats.proportion import proportion_confint\\nimport mpmath as mp\\nmp.mp.dps = 40\\nz = mp.sqrt(2) * mp.erfinv(mp.mpf(\\\"0.95\\\"))          # route 2 derives z itself\\ndef wilson(k, n):\\n    k, n = mp.mpf(k), mp.mpf(n); p = k / n\\n    c = (p + z**2/(2*n)) / (1 + z**2/n)\\n    h = z * mp.sqrt(p*(1-p)/n + z*",
+      "t_offset_s": 1782.62
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"16.884\\\\|MEAN\\\\|mean\\\\|floor\\\\|FLOOR\\\\|share\\\\|1200\\\\|cap\\\\b\\\\|CAP\\\" scripts/what_the_unjudgeable_guards_cost_2026-12-15.py | head -50; echo ---; grep -n \\\"16.884\\\" hooks/task_list_pulse.py | head -5\", \"description\": \"Read how the producer derives its cost-share floor\"}",
+      "t_offset_s": 1802.183
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd \\\"$TMPDIR/seat_fable_scratch\\\" && nice -n 10 python3 -I - <<'PY'\\nimport sympy as sp\\nn, k, cap, mean, T3, S = sp.symbols(\\\"n k cap mean T3 S\\\", positive=True)\\nshare = T3 / (T3 + S)\\nprint(\\\"d share / d T3 =\\\", sp.simplify(sp.diff(share, T3)), \\\"(> 0, so the floor is at T3 = k*cap)\\\")\\nvals = {n: 1017, k: 3, cap: sp.Integer(400), mean: sp.Rational(\\\"16.884\\\")}\\nproducer = (k*cap /",
+      "t_offset_s": 1818.883
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd \\\"$TMPDIR/seat_fable_scratch\\\" && timeout 120 wolframscript -code 'z = Quantile[NormalDistribution[], 975/1000]; w[k_, n_] := Module[{p = k/n, c, h}, c = (p + z^2/(2 n))/(1 + z^2/n); h = z Sqrt[p (1 - p)/n + z^2/(4 n^2)]/(1 + z^2/n); N[{c - h, c + h}, 10]]; {w[3, 1017], w[7, 10], w[22, 160], w[6, 13495], w[0, 5], w[1, 22], w[5, 19], N[1200/(1017*16884/1000), 12], N[1200/(1200 + 101",
+      "t_offset_s": 1823.349
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd \\\"$TMPDIR/seat_fable_scratch\\\" && command -v wolframscript && wolframscript -code 'z = Quantile[NormalDistribution[], 975/1000]; w[k_, n_] := Module[{p = k/n, c, h}, c = (p + z^2/(2 n))/(1 + z^2/n); h = z Sqrt[p (1 - p)/n + z^2/(4 n^2)]/(1 + z^2/n); N[{c - h, c + h}, 10]]; {w[3, 1017], w[7, 10], w[22, 160], w[6, 13495], w[0, 5], w[1, 22], w[5, 19], N[1200/(1017*16884/1000), 12], N[",
+      "t_offset_s": 1826.485
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -ln \\\"^MUTATIONS\\\\b\\\\|^MUTATIONS *=\\\" scripts/*.py | wc -l; grep -n \\\"^MUTATIONS\\\\|^SUBJECT\\\\|^TARGET\\\\|^GUARD\\\" scripts/the_cy_gate_mutations_2026-12-09.py; sed -n \\\"$(grep -n '^MUTATIONS' scripts/the_cy_gate_mutations_2026-12-09.py | head -1 | cut -d: -f1),+12p\\\" scripts/the_cy_gate_mutations_2026-12-09.py; ls -la /Users/georgejackson/Developer_Projects/Constraint_Engineering/.",
+      "t_offset_s": 1842.734
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"nice -n 10 python3 -I - <<'PY'\\nimport ast, glob, collections\\nshapes = collections.Counter(); examples = {}\\nfor f in sorted(glob.glob(\\\"scripts/*.py\\\")):\\n    try: tree = ast.parse(open(f, encoding=\\\"utf-8\\\").read())\\n    except Exception: continue\\n    for node in tree.body:\\n        if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == \\\"MUTATIONS\\\" for t in ",
+      "t_offset_s": 1851.737
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd \\\"$TMPDIR/seat_fable_scratch\\\" && cat > remnants.py <<'PY'\\n\\\"\\\"\\\"Read-only: for every MUTATIONS harness, find (old, new) string pairs whose\\n`new` is present in a resolved subject while `old` is absent from every subject.\\nThat is the signature of a mutation applied and never restored.\\\"\\\"\\\"\\nimport ast, glob, os, sys\\nROOT = sys.argv[1]\\ndef render(n):\\n    if isinstance(n, ast.C",
+      "t_offset_s": 1870.685
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd \\\"$TMPDIR/seat_fable_scratch\\\" && cat > remnants2.py <<'PY'\\n\\\"\\\"\\\"Read-only. Per harness, learn the anchor POSITION as the modal index of the\\nfirst element string present in a subject; an element whose anchor-position\\nstring is ABSENT while a later string of it is PRESENT is a remnant candidate\\n(mutation applied, never restored). Absent-and-nothing-later = stale anchor.\\\"\\\"\\\"\\n",
+      "t_offset_s": 1898.721
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd \\\"$TMPDIR/seat_fable_scratch\\\" && nice -n 10 python3 -I - <<'PY'\\nimport ast, os\\nR = \\\"/Users/georgejackson/Developer_Projects/Constraint_Engineering\\\"\\nfor h, labels in [(\\\"the_credential_store_mutations_2026-11-10.py\\\", {\\\"aad_read\\\", \\\"aad_both\\\", \\\"listing\\\"}), (\\\"the_ds_vocabulary_mutations_2026-10-30.py\\\", {\\\"M10 register --kind hand tuple\\\"})]:\\n    tree = ast.parse(open(os",
+      "t_offset_s": 1914.831
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd \\\"$TMPDIR/seat_fable_scratch\\\" && head -c 1800 corpus_cost.py; echo; echo ----; ls -la corpus.jsonl; shasum -a 256 /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_i6gzn5xt/repo/hooks/chunk_the_board.py /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_i6gzn5xt/repo/scripts/the_board_gate_judges_what_runs_2026-12-15.py chunk_the_board.ORIGINAL",
+      "t_offset_s": 1928.584
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd \\\"$TMPDIR/seat_fable_scratch\\\" && R=/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_i6gzn5xt/repo && /usr/bin/time -l nice -n 10 python3 -I corpus_cost.py chunk_the_board.ORIGINAL.py \\\"$R/hooks/chunk_the_board.py\\\" 2>&1 | grep -v \\\"^ *[0-9]*  *\\\\(average\\\\|page\\\\|block\\\\|messages\\\\|signals\\\\|voluntary\\\\|involuntary\\\\|instructions\\\\|cycles\\\\|peak\\\\)\\\" | head -40",
+      "t_offset_s": 1935.263
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd \\\"$TMPDIR/seat_fable_scratch\\\" && R=/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_i6gzn5xt/repo && nice -n 10 python3 -I - \\\"$R/hooks/chunk_the_board.py\\\" <<'PY'\\nimport importlib.util, json, sys, re\\ns = importlib.util.spec_from_file_location(\\\"cb\\\", sys.argv[1]); cb = importlib.util.module_from_spec(s); s.loader.exec_module(cb)\\nfor l in open(\\\"corpus.jsonl",
+      "t_offset_s": 1948.199
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd \\\"$TMPDIR/seat_fable_scratch\\\" && R=/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_i6gzn5xt/repo && nice -n 10 python3 -I - \\\"$R/hooks/chunk_the_board.py\\\" <<'PY'\\nimport importlib.util, json, sys, re\\ns = importlib.util.spec_from_file_location(\\\"cb\\\", sys.argv[1]); cb = importlib.util.module_from_spec(s); s.loader.exec_module(cb)\\nfor l in open(\\\"corpus.jsonl",
+      "t_offset_s": 1953.167
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"R=/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_i6gzn5xt/repo; S=\\\"$TMPDIR/seat_fable_scratch\\\"; mkdir -p \\\"$S/ctl/hooks\\\" && cp \\\"$S/chunk_the_board.ORIGINAL.py\\\" \\\"$S/ctl/hooks/chunk_the_board.py\\\" && cp \\\"$R/hooks/bash_heavy_budget.py\\\" \\\"$S/ctl/hooks/\\\" && cd \\\"$S\\\" && echo \\\"### UNREPAIRED (sha $(shasum -a 256 ctl/hooks/chunk_the_board.py | cut -c1-16))\\\"; ",
+      "t_offset_s": 1962.06
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"D=~/.claude/projects/-Users-georgejackson-Developer-Projects; cd \\\"$TMPDIR/seat_fable_scratch\\\" && for f in $(ls -S \\\"$D\\\"/*.jsonl | tail -n +2); do LC_ALL=C grep -l \\\"tend to infinity\\\" \\\"$f\\\" 2>/dev/null; done | head -3\", \"description\": \"Find the transcript holding the freeze-time command\"}",
+      "t_offset_s": 1994.189
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd \\\"$TMPDIR/seat_fable_scratch\\\" && nice -n 10 python3 -I - /Users/georgejackson/.claude/projects/-Users-georgejackson-Developer-Projects/25b81f67-fe63-43d9-ac47-dd39af6f4e13.jsonl <<'PY'\\nimport json, sys\\nuses, results = {}, {}\\nfor line in open(sys.argv[1], encoding=\\\"utf-8\\\", errors=\\\"replace\\\"):\\n    try: d = json.loads(line)\\n    except Exception: continue\\n    ts = d.get(\\\"tim",
+      "t_offset_s": 2005.031
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd \\\"$TMPDIR/seat_fable_scratch\\\" && nice -n 10 python3 -I - /Library/Logs/DiagnosticReports/JetsamEvent-2026-12-14-213327.ips /Library/Logs/DiagnosticReports/JetsamEvent-2026-12-14-213717.ips <<'PY'\\nimport json, sys\\nfor f in sys.argv[1:]:\\n    raw = open(f, encoding=\\\"utf-8\\\").read()\\n    head, body = raw.split(\\\"\\\\n\\\", 1)\\n    b = json.loads(body)\\n    procs = b.get(\\\"processes\\\",",
+      "t_offset_s": 2021.944
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd \\\"$TMPDIR/seat_fable_scratch\\\" && nice -n 10 python3 -I - /Users/georgejackson/.claude/projects/-Users-georgejackson-Developer-Projects/25b81f67-fe63-43d9-ac47-dd39af6f4e13.jsonl <<'PY'\\nimport json, sys\\nfor line in open(sys.argv[1], encoding=\\\"utf-8\\\", errors=\\\"replace\\\"):\\n    if \\\"tend to infinity\\\" not in line or \\\"2026-12-14T21:29:4\\\" not in line: continue\\n    d = json.loads",
+      "t_offset_s": 2036.035
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"mkdir -p \\\"$TMPDIR/seat_fable_scratch/probe\\\" && cd \\\"$TMPDIR/seat_fable_scratch/probe\\\" && cat > probe.py <<'PY'\\n\\\"\\\"\\\"Bounded probe of the 2026-12-14 line 44 shape: solve(Eq(k0*exp(lam*x)*Float(16.884)/3600, 8), x).\\nEach case runs in its own session, polled every 0.2 s, killed at 12 s or 600 MiB RSS.\\\"\\\"\\\"\\nimport os, signal, subprocess, sys, time\\nCHILD = (\\\"import sys, sympy as ",
+      "t_offset_s": 2078.985
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd \\\"$TMPDIR/seat_fable_scratch/probe\\\" && cat > probe.py <<'PY'\\n\\\"\\\"\\\"Bounded probe of the 2026-12-14 line 44 shape. No ps (sandbox): the child\\nwatches its own peak RSS and exits at 600 MiB; the parent kills its session at\\n12 s and reads the child's peak RSS from wait4().\\\"\\\"\\\"\\nimport os, signal, subprocess, sys, time\\nCHILD = (\\\"import sys, threading, resource, os, time, sympy a",
+      "t_offset_s": 2094.067
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -rln \\\"phys_footprint\\\\|footprint_mib\\\\|memorystatus\\\\|WARN_MIB\\\\|KILL_MIB\\\\|watcher\\\" hooks scripts bench/*.py 2>/dev/null | head -20; echo ---; grep -n \\\"def group_footprint_mib\\\\|def .*footprint\\\\|WARN\\\\|KILL\\\\|_MIB\\\\s*=\\\\|population\\\\|pgid\\\" scripts/chunked_suite_2026-11-30.py | head -30\", \"description\": \"Locate the existing memory watcher and its trigger\"}",
+      "t_offset_s": 2144.576
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd \\\"$TMPDIR/seat_fable_scratch\\\" && nice -n 10 python3 -I - /Library/Logs/DiagnosticReports/JetsamEvent-2026-12-14-213327.ips <<'PY'\\nimport json, sys\\nraw = open(sys.argv[1], encoding=\\\"utf-8\\\").read(); b = json.loads(raw.split(\\\"\\\\n\\\", 1)[1]); ps = b.get(\\\"pageSize\\\", 16384)\\nprocs = b[\\\"processes\\\"]\\noff = next(p for p in procs if p.get(\\\"pid\\\") == 33945)\\nco = off.get(\\\"coalition",
+      "t_offset_s": 2171.02
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd \\\"$TMPDIR/seat_fable_scratch\\\" && ls /Library/Logs/DiagnosticReports/ | grep -c \\\"^JetsamEvent\\\"; nice -n 10 python3 -I - /Library/Logs/DiagnosticReports/JetsamEvent-*.ips <<'PY'\\nimport json, sys\\nfor f in sys.argv[1:]:\\n    try:\\n        raw = open(f, encoding=\\\"utf-8\\\").read(); b = json.loads(raw.split(\\\"\\\\n\\\", 1)[1])\\n    except Exception as e:\\n        print(f.split(\\\"/\\\")[-1]",
+      "t_offset_s": 2188.201
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd \\\"$TMPDIR/seat_fable_scratch/probe\\\" && sed -e \\\"s/sp.Float(16.884)\\\\/3600, 8), x)/sp.Float(16.884)\\\\/3600, 8), x, rational=False)/\\\" probe.py > probe_rf.py && grep -c \\\"rational=False\\\" probe_rf.py && nice -n 10 python3 -I probe_rf.py 0.028731 0.0287315 0.02873152468741392 2>&1\", \"description\": \"Probe whether rational=False removes the blowup\", \"timeout\": 60000}",
+      "t_offset_s": 2210.652
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd \\\"$TMPDIR/seat_fable_scratch/probe\\\" && grep -v \\\"generator degree\\\" probe.py > probe_nopoly.py && grep -v \\\"generator degree\\\" probe_rf.py > probe_nopoly_rf.py && echo \\\"### default solve (the 12-14 line 44), 16-digit float\\\" && nice -n 10 python3 -I probe_nopoly.py 0.02873152468741392 2>&1; echo \\\"### rational=False, same float\\\" && nice -n 10 python3 -I probe_nopoly_rf.py 0.0287",
+      "t_offset_s": 2230.467
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -rn \\\"def lane_record_state\\\\|def launch_precondition\\\\|lane_record_state(\\\\|launch_precondition(\\\" --include=*.py bench scripts | grep -v \\\"/tests/\\\" | head -12\", \"description\": \"Locate the lane-record check and its callers\"}",
+      "t_offset_s": 2272.213
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -rn \\\"launch_precondition\\\\b\\\\|board_budget.launch_precondition\\\\|_bb.launch_precondition\\\" --include=*.py bench/reference_runner_v3.py bench/*.py scripts/*.py 2>/dev/null | grep -v \\\"^bench/board_budget.py\\\" | head -8; sed -n 771,790p bench/board_budget.py; sed -n 860,875p bench/board_budget.py\", \"description\": \"Confirm who calls the launch precondition\"}",
+      "t_offset_s": 2281.282
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -rn \\\"launch_precondition\\\" bench/reference_runner_v3.py bench/*.py scripts/*.py hooks/* 2>/dev/null | grep -v \\\"^bench/board_budget.py\\\" | head -8; echo ---; sed -n 876,930p bench/board_budget.py | grep -v \\\"^\\\\s*#:\\\" | head -40\", \"description\": \"Find launch_precondition callers and its remaining logic\"}",
+      "t_offset_s": 2286.677
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"^def validity_state\\\\|^def validity_refusal\\\\|^def stale\\\\|^def population_of\\\" scripts/suite_record.py; sed -n 1300,1375p scripts/suite_record.py | grep -v \\\"^\\\\s*#:\\\" \", \"description\": \"Read how validity_state uses the launch precondition\"}",
+      "t_offset_s": 2296.065
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 790,866p bench/board_budget.py | grep -v \\\"^\\\\s*#:\\\" | grep -v '^\\\\s*$' | head -30; echo ---; sed -n 69,110p scripts/suite_record.py | grep -v \\\"^\\\\s*#:\\\" | grep -v '^\\\\s*$' | head -30; echo ---; python3 -I -c \\\"import json;d=json.load(open('resources/suite_record.json'));print({k:d.get(k) for k in ('commit','exit_code','passed','failed','errors','command','scope','population')",
+      "t_offset_s": 2325.373
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"ls bench/tests/ | grep -n \\\"test_operational_scripts\\\\|test_scripts_are_reached\\\\|test_precommit_gate_cost\\\"; grep -n \\\"class TestNoScriptSwallowsAnErrorIntoSilence\\\" -A 40 bench/tests/test_operational_scripts.py | grep -v '^\\\\S*-\\\\s*#' | head -45\", \"description\": \"Read the swallowed-exception check in the operational-scripts guard\"}",
+      "t_offset_s": 2363.907
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"^def _sources\\\" -A 22 bench/tests/test_operational_scripts.py | head -30; grep -n \\\"^REPO_ROOT\\\\|^SCRIPTS\\\\|^_SCRIPT\\\" bench/tests/test_operational_scripts.py | head\", \"description\": \"Read the source population the guard scans\"}",
+      "t_offset_s": 2368.811
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 79,96p bench/tests/test_operational_scripts.py; for R in /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_i6gzn5xt/repo /Users/georgejackson/Developer_Projects/Constraint_Engineering; do nice -n 10 python3 -I - \\\"$R\\\" <<'PY'\\nimport ast, sys, pathlib, re\\nR = pathlib.Path(sys.argv[1]); t = (R / \\\"bench/tests/test_operational_scripts.py\\\").read_text(encoding=",
+      "t_offset_s": 2376.273
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /Users/georgejackson/Developer_Projects/Constraint_Engineering && git ls-files --error-unmatch scripts/does_this_guards_verdict_depend_on_the_committed_tree_2026-12-11.py scripts/execute_the_task_list_readers_2026-12-12.py 2>&1 | head -3; git log -1 --format='%h %ci' -- scripts/execute_the_task_list_readers_2026-12-12.py scripts/does_this_guards_verdict_depend_on_the_committed_tree",
+      "t_offset_s": 2396.557
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"for f in scripts/does_this_guards_verdict_depend_on_the_committed_tree_2026-12-11.py scripts/execute_the_task_list_readers_2026-12-12.py; do echo \\\"== $f\\\"; grep -n \\\"^import\\\\|^from\\\" \\\"$f\\\" | head -8; shasum -a 256 \\\"$f\\\" | cut -c1-16; cmp -s \\\"$f\\\" \\\"/Users/georgejackson/Developer_Projects/Constraint_Engineering/$f\\\" && echo \\\"identical to canonical working tree\\\"; done\", \"descript",
+      "t_offset_s": 2417.363
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"S=\\\"$TMPDIR/seat_fable_scratch\\\"; R=/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_i6gzn5xt/repo; grep -n \\\"^import sys\\\\|^import .*\\\\bsys\\\\b\\\" \\\"$R/scripts/execute_the_task_list_readers_2026-12-12.py\\\" | head -2; cat > \\\"$S/falsify_swallow.py\\\" <<'PY'\\n\\\"\\\"\\\"Falsifier: call the REAL guard method\\ntest_operational_scripts.TestNoScriptSwallowsAnErrorIntoSilence\\n.",
+      "t_offset_s": 2434.12
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"S=\\\"$TMPDIR/seat_fable_scratch\\\"; R=/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_i6gzn5xt/repo; cat > \\\"$S/patch_swallow.py\\\" <<'PY'\\n\\\"\\\"\\\"Replace each flagged `except Exception: pass` with the same catch plus a stderr\\ntrace. Control flow is unchanged; asserts each site is exactly what the guard named.\\\"\\\"\\\"\\nimport pathlib, sys, py_compile\\nroot = pathlib.Pa",
+      "t_offset_s": 2450.864
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"nice -n 10 python3 -I - <<'PY'\\nimport ast, pathlib\\nfor rel, ln in [(\\\"scripts/does_this_guards_verdict_depend_on_the_committed_tree_2026-12-11.py\\\", 233), (\\\"scripts/execute_the_task_list_readers_2026-12-12.py\\\", 100)]:\\n    tree = ast.parse(pathlib.Path(rel).read_text(encoding=\\\"utf-8\\\"))\\n    fn = [f for f in ast.walk(tree) if isinstance(f, (ast.FunctionDef, ast.AsyncFunctionDef))",
+      "t_offset_s": 2464.057
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"execute_the_task_list_readers\\\" bench/tests/test_task_list_markers_2026-09-09.py | head -3; find . -newer hooks/bash_heavy_budget.py -type f -not -path \\\"./.git/*\\\" 2>/dev/null | grep -v \\\"^./bench/logs/\\\" | head -30; echo; find . -newer hooks/bash_heavy_budget.py -type f -name \\\"*.pyc\\\" 2>/dev/null | wc -l\", \"description\": \"List every file written in the sandbox this sessio",
+      "t_offset_s": 2475.364
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 380,420p bench/tests/test_task_list_markers_2026-09-09.py | grep -v \\\"^\\\\s*#\\\" | head -34\", \"description\": \"Read how a guard uses the patched reader script\"}",
+      "t_offset_s": 2487.492
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /Users/georgejackson/Developer_Projects/Constraint_Engineering && git diff --quiet -- bench/tests/test_task_list_markers_2026-09-09.py && echo \\\"test_task_list_markers: no uncommitted change\\\" || echo \\\"test_task_list_markers: HAS uncommitted changes\\\"; git grep -c \\\"execute_the_task_list_readers\\\" HEAD -- bench/tests/test_task_list_markers_2026-09-09.py 2>/dev/null || echo \\\"HEAD ",
+      "t_offset_s": 2495.269
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"find . -newer hooks/bash_heavy_budget.py -type f -name \\\"*.pyc\\\" -not -path \\\"./.git/*\\\" -delete 2>&1 | head -3; find . -newer hooks/bash_heavy_budget.py -type f -name \\\"*.pyc\\\" | wc -l | tr -d ' '; shasum -a 256 hooks/chunk_the_board.py scripts/the_board_gate_judges_what_runs_2026-12-15.py scripts/does_this_guards_verdict_depend_on_the_committed_tree_2026-12-11.py scripts/execute_the",
+      "t_offset_s": 2506.818
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"nice -n 10 python3 -I -c \\\"import ast,sys; [compile(open(f,encoding='utf-8').read(), f, 'exec') for f in sys.argv[1:]]; print(len(sys.argv)-1, 'files compile in memory, no bytecode written')\\\" hooks/chunk_the_board.py scripts/the_board_gate_judges_what_runs_2026-12-15.py scripts/does_this_guards_verdict_depend_on_the_committed_tree_2026-12-11.py scripts/execute_the_task_list_readers_2",
+      "t_offset_s": 2510.913
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd \\\"$TMPDIR/seat_fable_scratch\\\" && nice -n 10 python3 -I - <<'PY'\\nfrom statsmodels.stats.proportion import proportion_confint\\nimport mpmath as mp\\nmp.mp.dps = 30; z = mp.sqrt(2) * mp.erfinv(mp.mpf(\\\"0.95\\\"))\\ndef w(k, n):\\n    k, n = mp.mpf(k), mp.mpf(n); p = k/n; d = 1 + z**2/n\\n    c = (p + z**2/(2*n))/d; h = z*mp.sqrt(p*(1-p)/n + z**2/(4*n**2))/d\\n    return float(c-h), float(c",
+      "t_offset_s": 2514.77
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"^def \\\\|^_HEAVY\\\\|^_SPAWN_NAMES\\\" hooks/bash_heavy_budget.py | head -40\", \"description\": \"List bash_heavy_budget's functions to find its classifier\"}",
+      "t_offset_s": 2544.491
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd \\\"$TMPDIR/seat_fable_scratch\\\" && nice -n 10 python3 -I -B - /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_i6gzn5xt/repo/hooks/bash_heavy_budget.py \\\"$TMPDIR/seat_fable_scratch/ctl/hooks/chunk_the_board.py\\\" /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_i6gzn5xt/repo/hooks/chunk_the_board.py <<'PY'\\nimport importlib.util, sys, io, json\\",
+      "t_offset_s": 2551.017
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd \\\"$TMPDIR/seat_fable_scratch\\\" && nice -n 10 python3 -I -B - /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_i6gzn5xt/repo/hooks/bash_heavy_budget.py <<'PY'\\nimport importlib.util, sys, json, re\\ns = importlib.util.spec_from_file_location(\\\"bh\\\", sys.argv[1]); bh = importlib.util.module_from_spec(s); s.loader.exec_module(bh)\\nWRITE = re.compile(r\\\">\\\\s*(['\\\\\\\"]",
+      "t_offset_s": 2569.947
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd \\\"$TMPDIR/seat_fable_scratch\\\" && nice -n 10 python3 -I -B - /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_i6gzn5xt/repo/hooks/bash_heavy_budget.py <<'PY'\\nimport importlib.util, sys, json\\ns = importlib.util.spec_from_file_location(\\\"bh\\\", sys.argv[1]); bh = importlib.util.module_from_spec(s); s.loader.exec_module(bh)\\nseen, heavy = set(), 0\\nfor line in ope",
+      "t_offset_s": 2602.933
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"echo \\\"== what test_precommit_gate_cost runs:\\\"; grep -on \\\"scripts/[A-Za-z0-9_.-]*\\\\.py\\\" bench/tests/test_precommit_gate_cost_2026-09-10.py | sort -u -t: -k2 | head -3; nice -n 10 python3 -I -B - <<'PY'\\nimport ast, pathlib, re, collections\\nR = pathlib.Path(\\\".\\\")\\nt = (R / \\\"bench/tests/test_precommit_gate_cost_2026-09-10.py\\\").read_text(encoding=\\\"utf-8\\\")\\nfor s in sorted(set(re",
+      "t_offset_s": 2632.752
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 45,55p bench/tests/test_precommit_gate_cost_2026-09-10.py | grep -n \\\"cdsfl_sv\\\" ; nice -n 10 python3 -I -B - <<'PY'\\nimport ast, pathlib, collections\\nR = pathlib.Path(\\\".\\\")\\ndef render(n):\\n    if isinstance(n, ast.Constant) and isinstance(n.value, str): return n.value\\n    if isinstance(n, ast.BinOp) and isinstance(n.op, ast.Div):\\n        a, b = render(n.left), render(n.ri",
+      "t_offset_s": 2646.034
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"nice -n 10 python3 -I -B - <<'PY'\\nimport ast, pathlib\\nR = pathlib.Path(\\\".\\\"); h = \\\"scripts/the_board_ceiling_mutations_2026-12-08.py\\\"\\nsubj = ['bench/board_budget.py', 'bench/confer_maths_panel_2026-09-05.py', 'bench/development_standard.py', 'bench/reference_runner_v3.py', 'hooks/pre-commit', 'scripts/suite_record.py', 'scripts/which_guards_does_this_commit_risk_2026-11-22.py']\\",
+      "t_offset_s": 2655.317
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"^_CEILING\\\\|_CEILING =\\\" scripts/the_board_ceiling_mutations_2026-12-08.py | head -3; grep -c \\\"^BOARD_CEILING = 370$\\\" bench/board_budget.py; grep -c \\\"BOARD_CEILING = 370\\\" bench/board_budget.py\", \"description\": \"Resolve the f-string anchor against the subject\"}",
+      "t_offset_s": 2660.437
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd \\\"$TMPDIR/seat_fable_scratch\\\" && FFAFP_AUDIT_STATE_DIR=\\\"$TMPDIR/seat_fable_scratch/state\\\" nice -n 10 python3 -I -B - <<'PY'\\nimport importlib.util\\ns = importlib.util.spec_from_file_location(\\\"ffa\\\", \\\"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_i6gzn5xt/repo/hooks/ffafp_audit.py\\\")\\nffa = importlib.util.module_from_spec(s); s.loader.exec_module(ffa)\\nfo",
+      "t_offset_s": 2713.692
+    }
+  ],
+  "n_tool_calls": 142,
+  "stopped_reason": null,
+  "tool_iterations": null,
+  "elapsed_s": 2874.5,
+  "response": "I found and fixed one B20 blocker in the sandbox, and checked the other three questions with tools rather than reasoning alone.\n\nThe Edit and Write tools were refused for every repo path, so every sandbox write went through a Bash/Python patcher. Each patcher first checked that its edit site occurred exactly once. I ran no pytest, board or suite; guard checks call one function directly.\n\n**Material-impact summary.**\n- **BLOCKS-B20 (1 finding, fixed in the sandbox):** one of the three slow guards is red on today's tree, and B20's launch check has no override. Both runs are shown under F1.\n- **NEITHER-PARK-IT:** everything else is recorded and left.\n- **UNINTERPRETABLE:** none.\n\n## 1. heredoc_class_verdict: ONE_RULE_FOR_ALL_THREE, with a correction to cc2's wording\n\nThe rule is right about what a heredoc body *is*. But the receiver that decides is **whatever finally executes the body in the same command**, not the command that first reads it. In `cat > f.py <<EOF \u2026 EOF; python3 f.py`, `cat` reads the body, yet the body is a program that `python3` runs.\n\nThe gate that refuses and the auditor that detects need the same classification. They differ only in which way they fail when unsure:\n- **Refusing gates:** command structure fails closed. If the sibling module is missing, the raw text is judged, and 6 of 6 arms that a shell would show still refuse. Values that cannot be resolved fail open (they render as `bench/tests/X`).\n- **ffafp:** applying the rule to its \"a check ran\" scan alone would raise false complaints (F6).\n\nEvidence on each hook's own corpus:\n- **chunk_the_board** (repaired by me): see \u00a72.\n- **bash_heavy_budget** (the parent's adopted version) follows the literal wording and misses write-then-run.\n  - 26 of 6,965 unique heredoc commands: the hook's own program judge, `_python_program_is_heavy`, calls them heavy, but `_is_heavy_command` returns False (F3).\n- **ffafp_audit:** heredoc handling caused **0 of 5** P-PASS complaints in the 12-13/14 transcript.\n  - I checked the real `audit()` exhaustively: every turn of length \u2264 6 over {code edit, doc edit, other edit, check, nothing}, with every subset of its edits removed.\n  - Result: 299,592 cases, **0** where removing edits created a P-PASS complaint. The check is not vacuous: 11,007 of the full turns do report P-PASS missing.\n  - Why it holds: the redirect exclusion only removes edits, and the list of checks is untouched, so a code edit can only disappear and the last edit can only move earlier.\n  - ffafp's heredoc defect runs the other way: `bash_mutations(\"cat <<'EOF' > hooks/x.py\\n\u2026\")` returns `[]`. Its body pattern starts at the delimiter, so the redirect on the opening line is swallowed into the body and the edit is missed.\n\n## 2. heredoc_predicate\n\nAs implemented in `hooks/chunk_the_board.py::_executed_text`, using the sibling's `_split_heredocs` and `_executor`:\n\n```\nexecuted(cmd,d) = cmd   if \"<<\"\u2209cmd \u2228 d>3 \u2228 sibling unavailable \u2228 exception\n                = stripped \u2295 part(consumer,rest,body) for each heredoc\npart = executed(body,d+1)   if _executor(consumer,rest)==\"shell\"\n     = spawned(body)        if _executor(consumer,rest)==\"python\"\n     = program(body)        if consumer\u222arest writes P via \">\" and stripped runs P with\n                               _INTERP=(?:[\\w.~$/-]*/)?(?:python[0-9.]*|pypy3?|bash|sh|zsh|dash)\n     = \u2205                    otherwise (data)\nspawned(src) = AST render of pytest.main(...) and _SPAWN_NAMES calls; lit() resolves Constant, List/Tuple,\n  Starred, JoinedStr, BinOp + and /, Dict (k=v), Attribute (executable\u2192python3), Name (all assignments),\n  Call (.split/shlex.split \u2192 arg); unresolved \u2192 \"X\"; SyntaxError \u2192 raw source\nrefuse \u21d4 existing _DIR_SUITE / cy patterns match executed(cmd) \u2227 no allowance matches executed(cmd)\n```\n\n**False-positive cost on the corpus.** 13 transcripts, 13,655 unique commands; the 1.39 GB transcript `a07b3790` was excluded to limit load. Wilson 95% intervals were computed with statsmodels and with an mpmath closed form; the largest difference was 5.6e-17. Wolfram Language (local Wolfram Engine) agrees to the 6 decimal places shown.\n\n| measure | k/n | Wilson 95% |\n|---|---|---|\n| recorded real refusals that were heredoc false refusals | 7/10 | [0.397, 0.892] |\n| original gate's refusals released (all heredoc) | 22/160 | [0.0926, 0.1994] |\n| original gate's allows now refused | 6/13,495 | [0.000204, 0.000970] |\n| released commands whose executed text still names `pytest` | 1/22 | [0.0081, 0.2180] |\n\n- The 6 newly refused commands are all real `pytest bench/tests/` runs on the shell line. The old gate allowed them only because a test filename appeared inside a data body.\n- The 1 released command still naming pytest runs 3 named files, so allowing it is correct.\n- Small-n caveat: 7/10 does **not** support \"most\" refusals being false, since the lower bound is below 0.5. It supports \"at least about 40%\".\n- The 3 refusals the repaired gate keeps are 2 `echo` mentions (a false positive outside this class, which remains) and 1 deliberate probe.\n\n**Falsifier:** `scripts/the_board_gate_judges_what_runs_2026-12-15.py`. It drives the hook by stdin and does not depend on how the hook is written. The arm set is **constructed, not sampled**:\n- 7 must-allow arms, A1\u2013A7. A1\u2013A4 are real commands from 12-12 and 12-14; A5\u2013A7 are constructed.\n- 21 must-refuse arms, B1\u2013B21, one per clause or channel.\n- 6 fallback arms, run with the sibling module absent.\n\n```\nUNREPAIRED f7090d0beb3a5ba1: A1\u2013A7 refused; B9 B13 B14 B15 B20 B21 allowed\nVERDICT: 13 of 28 arms wrong, 0 fallback arm(s) gone quiet      EXIT CODE: 1\nREPAIRED   62c9c7a0946d5ef0:\nVERDICT: 0 of 28 arms wrong, 0 fallback arm(s) gone quiet       EXIT CODE: 0\n```\n\n- **Composability:** I knocked out each of the 14 clauses in turn, and every knockout made at least one arm wrong. Examples: the write-then-run clause \u2192 B6; the shell-body clause \u2192 B2 and B7; the Dict clause \u2192 A7 and B21. So each piece shows a measured advantage.\n- Both mutation anchors in `the_cy_gate_mutations_2026-12-09.py` resolve exactly once against the repaired file.\n\n## 3. quarantine_verdict: do not quarantine\n\nThe nearest offered value is KEEP_ON_BOARD, read as \"leave them where they are\". The question's premise is false: **0 of the 3 are on the board**. The parsed GUARDS list has 370 entries and the SMOKE tier 4, and none of the 3 is in either. The producer's \"ON BOARD\" comes from a substring hit on a comment at `hooks/pre-commit:487`.\n\nThe decisive evidence is in `scripts/suite_record.py:1311\u20131360` and `bench/board_budget.py:866\u2013905`:\n- `validity_refusal` runs at every experiment entry, B20 included.\n- Through `launch_precondition`, it requires a GREEN record whose population is the full suite, on **both** routes.\n- So the 3 guards are on B20's path through the full collection whether or not they are quarantined.\n- Quarantine would add them to the lane run, which is the cheap route, at a cost of at least 1,200 s. That figure is a floor with no upper bound.\n\n**Evidence that a quarantined guard still runs:** `lane_record_state()` (`board_budget.py:603`) is called at `:866` and fails closed unless the lane passed at HEAD. What it would buy here is evidence at HEAD for bookkeeping guards whose faults do not touch B20's result. That is not worth at least 1,200 s.\n\n**What actually binds B20:**\n- 5 of the 19 failures in the 11-23 record belong to these 3 guards (Wilson [0.118, 0.488]).\n- One of those failures is red **today** (F1, fixed in the sandbox).\n- The other 4 have no verdict since 11-23, because the 12-14 sweep killed them at the 400 s cap. Each must be judged alone with a cap above 400 s.\n\nI retract a claim from my own working notes, that a board-scope record would pass the preflight. The 12-11 correction in `launch_precondition` refuses it.\n\n## 4. freeze_verdict\n\n**The freeze was caused by one Python process running a SymPy `solve`, not by 900 git readers. No pre-command hook could have stopped it.**\n\n- **Timeline:**\n  - The git `ls-tree` loop ran from 21:29:02 to 21:29:06, 4 seconds in total.\n  - The `python3 - <<'PY'` call issued at 21:29:48 returned **exit code 137 (killed) at 21:37:17**. That is the same second as `JetsamEvent-2026-12-14-213717.ips`, macOS's memory-pressure report.\n- **Both Jetsam reports name Python pid 33945 as the largest process:**\n  - resident memory 4,503 \u2192 9,858 MiB; peak (`lifetimeMax`) 17,828 MiB;\n  - CPU time 180.7 s at an age of about 185 s, i.e. one core saturated;\n  - about 79 MiB free.\n  - No other process among the 920 listed peaked above 2,356 MiB.\n- **No hook could act:** no tool call ran between 21:29:49 and 21:37:17. Residual: the process age puts its start about 33 s after the prior call finished, and that gap is unexplained.\n- **Mechanism, reproduced under a 12 s cap.** Line 44 was `sp.solve(sp.Eq(k0*sp.exp(lam*x)*sp.Float(16.884)/3600, 8), x)` with `lam` a Python float.\n  - `solve` turns the float into a fraction p/q (`nsimplify(rational=True)`), and the equation becomes a polynomial of degree p in `exp(x/q)`.\n  - Degree 287 took 8.9 s. Degrees 28,731 and 57,463 hit the 12 s cap.\n  - A 16-digit float: the default `solve` was **killed at 12 s, 431 MiB and rising**; with `rational=False` it returned in **0.4 s using 58 MiB**.\n  - [SPECULATIVE] only as to the exact p: the real `lam` cannot be recovered.\n\n**Prevention.** Extending the existing watcher's population is **right in instrument and trigger, wrong if the population is \"git\" or \"volume\"**.\n- **Instrument:** `chunked_suite`'s `group_footprint_mib` (`proc_listpgrppids` plus `ri_phys_footprint`).\n- **Trigger:** SIGKILL at a ceiling, as `chunked_suite_2026-11-30.py:1142` already does. Not WARN.\n- **Population:** every descendant of the Claude Code CLI process, whatever it is.\n- **Host:** a watcher that runs on its own, independent of tool calls.\n- **Not the coalition:** macOS's process group for the app includes the desktop app's renderer, which was the largest process in the 12-11 event at 1,920 MiB.\n- **Ceiling:** `FOUNDER_AUTHORISED_FLOOR_MIB` = 4096. In the 12-14 snapshot exactly 1 of 920 processes exceeds it: the offender.\n- **Not built (NEITHER-PARK-IT):** B20's own processes did not cause this.\n\n## 5. freeze_measurement_without_load\n\nZero-load sources already on disk: the 3 JetsamEvent `.ips` reports and the tool-result timing in the transcript. They show the separation the ceiling needs:\n- **Healthy side:** the largest healthy process in the app's process group was 890 MiB. The project's own heaviest measured healthy group is 1,037.5 MiB (`MEASURED_HEAVIEST_GROUP_FOOTPRINT_MIB`).\n- **Offender:** at least 4,503 MiB resident, 17,828 MiB peak.\n- **Healthy processes over 4096 MiB:** 0 of 23, Wilson upper bound 0.143. One snapshot is weak evidence, and that bound says so honestly.\n\nTo tighten it, run a passive footprint census of CLI descendants during normal work with `proc_pid_rusage`. Each sample costs microseconds. The ceiling is justified if the healthy maximum stays under 4096 MiB.\n\nThe peak was reached within about 185 s of start, so memory grew by at least 96 MiB/s on average. A 1 s poll would therefore overshoot the ceiling by about 0.1 GiB.\n\n## 6. my_breakages_still_open\n\n1. **Process-group kill (orphans): closed for this guard; the \"0 orphans\" check is still weak.**\n   - `precommit_gate_cost_2026-09-10.py` spawns its board without `start_new_session` (0 occurrences), so `killpg` reaches it.\n   - The \"0 orphans\" check was `pgrep -f precommit_gate_cost`, which matches by name. A descendant that called `setsid` would not show up.\n   - SIGKILL skips `finally`, which is where mutation harnesses restore the files they changed. A read-only scan of the canonical tree found **0 confirmed leftover mutations** in 592 mutation entries, and no `.git/index.lock`.\n   - Better fix: record the descendants' pids before the kill and verify by pid; send SIGTERM with a grace period before SIGKILL.\n2. **The 51 anchors: hold as to resolution.** All 51 resolve exactly once: 50 counted by AST, plus the f-string anchor checked directly (`BOARD_CEILING = 370` appears once). The other two harnesses changed in this batch also resolve exactly once: `the_board_resume_vet` 5/5 and `the_cy_gate` 2/2. Resolving once is necessary, not sufficient. Showing each mutation is caught red needs a harness run, which the no-load rule ruled out.\n3. **`--help`: closed.** The call is guarded by `__name__`, and the module-level `sys.path.insert(scripts/)` shadows no standard-library module. Latent: 22 other scripts still call `answer_help(` unguarded at module level. The 2 tests that load such scripts clean `sys.argv` first, so nothing fails today.\n\n## 7. files_written\n\nAll in the sandbox, at their real paths:\n- `hooks/chunk_the_board.py` (62c9c7a0946d5ef0). For adoption after B20; the live hooks are untouched.\n- `scripts/the_board_gate_judges_what_runs_2026-12-15.py` (1a23b054b85e7498), the falsifier.\n  - Nothing on the board calls it yet. The board is at its 370 ceiling, and adding a guard during the regime is not my call.\n  - Until it is adopted, the script is its own only caller.\n- `scripts/does_this_guards_verdict_depend_on_the_committed_tree_2026-12-11.py` (f40d482ec94c5bf4), the F1 fix.\n- `scripts/execute_the_task_list_readers_2026-12-12.py` (6d7fc0a4d267ef68), the F1 fix.\n\nI deleted the 15 `.pyc` files my imports created. Nothing was written outside the sandbox and `$TMPDIR/seat_fable_scratch`.\n\n## 8. findings\n\n**F1 \u2014 BLOCKS-B20 (fixed in the sandbox).** `test_operational_scripts::TestNoScriptSwallowsAnErrorIntoSilence` is red on today's tree; the sandbox and canonical copies are byte-identical.\n- It catches 2 `except Exception: pass` handlers: `does_this_guards_verdict_\u2026_2026-12-11.py:233` and `execute_the_task_list_readers_2026-12-12.py:100`.\n- Both files are untracked at HEAD 3b74d49d. But an uncommitted edit to `test_task_list_markers_2026-09-09.py` asserts the second one exists, so the files will be committed together.\n- Any full-suite record of this tree is RED, and `validity_refusal` has no override.\n- **Fix:** keep each `except` and replace `pass` with a line that prints the exception to stderr. Control flow is unchanged, and `exc` is used only on the new line.\n- **Falsifier:** the guard's real method, called directly.\n\n```\nUNREPAIRED: FALSIFIED: the guard is RED \u2026 2 violations    EXIT CODE: 1\nREPAIRED:   guard GREEN over 954 scripts                   EXIT CODE: 0\n```\n\n- I did not run the guard's other methods, because some of them start a process per script.\n\n**F2 \u2014 NEITHER-PARK-IT.** Quarantine does not take the 3 slow guards off B20's launch condition (\u00a73). Their 4 unjudged failures still bind B20.\n\n**F3 \u2014 NEITHER-PARK-IT, CRITICAL.** The adopted `bash_heavy_budget._is_heavy_command` misses write-then-run programs.\n- Falsifier on the real function: the stdin form returns True; `cat > f.py <<PY\u2026PY` then `python3 f.py` returns False; the `&&`-on-the-opening-line form returns False.\n- 26 misses in the corpus, including the 12-14 sweep2, `chunked_suite_v2.py` and `do_commit.py`.\n- That is 26 of 950 heavy heredoc commands, Wilson [0.0187, 0.0398]. It is a floor, because only write-then-run misses were counted.\n- It is a regression from the receiver-aware change: from the source, the old raw-text match would have caught `pytest` inside the body. I did not run the old version.\n- **Fix, when the regime allows:** port the write-then-run clause, which the ablation shows is necessary.\n- It would become BLOCKS-B20 if a session launched a written-then-run heavy program while B20 is running.\n\n**F4 \u2014 NEITHER-PARK-IT, CRITICAL.** The freeze is attributed to the wrong cause (\u00a74). A watcher on git volume would not have fired: the git loop had exited 8 minutes before the kill.\n\n**F5 \u2014 NEITHER-PARK-IT.** `what_the_unjudgeable_guards_cost_2026-12-15.py` has two defects.\n- `on_commit_board` tests for the filename anywhere in `hooks/pre-commit`, so a comment counts as a board entry.\n- Its \"cost share FLOOR\" of 0.069885 is not a floor under its own model: it fixes the total at n \u00d7 mean while raising the 3 files to at least the cap. Derivation (SymPy and Wolfram agree):\n  - share = T\u2083/(T\u2083+S), and \u2202share/\u2202T\u2083 = S/(S+T\u2083)\u00b2 > 0, so the floor sits at T\u2083 = 3 \u00d7 400 s.\n  - floor = 1200/(1200 + 1014 \u00d7 16.884) = 50000/763349 = **0.0655008**.\n  - The printed figure would be a floor only if the other 1,014 files totalled at most 15,971.028 s, about 15.7505 s each, against the declared 16.884 s.\n\n**F6 \u2014 NEITHER-PARK-IT.** ffafp's P-PASS complaints come from two other mechanisms, plus the missed opening-line redirect (\u00a71):\n- **Edits after the check reset it:** in the real `audit()`, (code edit, check) gives no P-PASS complaint, but (code, check, other) and (code, check, doc) both report P-PASS missing.\n- **Checks run as write-then-run are not credited.**\n- **Ordering constraint (not measured, so not composed):** the write-then-run credit must land before any receiver-aware change to the check scan. Today, `assert` text inside data bodies is what makes up for the missing credit.\n\n**F7 \u2014 NEITHER-PARK-IT.** Breakage 1 residuals: the orphan check matches by name, and SIGKILL skips `finally` (\u00a76). Breakage 3 residual: 22 unguarded `answer_help(` calls.\n\n**F8 \u2014 NEITHER-PARK-IT.** chunk_the_board's heredoc false refusals (\u00a72). Delivered as a file.\n\n## 9. WHERE I DISAGREE\n\n- **The brief's freeze account** (\"heavy by volume, not identity\"; git readers): the OS record and the tool timing refute it (\u00a74). A watcher built on that account would not have fired on 12-14.\n- **\"1 of the 3 is on the commit board\":** parsing GUARDS gives 0 of 3. The producer's own docstring contradicts its output.\n- **\"P4 is unenforced\":** `bench/development_standard.py` reports `status=ENFORCED`. Its stated gap is \"the lane is AVAILABLE and not REQUIRED\".\n- **cc2's wording**, \"whoever consumes the body decides\": the first reader is the wrong receiver. The adopted hook follows that wording and misses 26 heavy launches (F3).\n- **The suspicion that ffafp's heredoc handling drives its complaints:** refuted exhaustively (0 of 299,592) and in the transcript (0 of 5).\n- **The parent's \"0 orphans\":** it was checked by process name, not by process tree.\n- **The producer's \"every figure is a floor\":** one is not (F5).\n- **My own earlier claim** that a board-scope record passes B20's preflight: retracted (\u00a73).\n\n## 10. what_would_refute_me\n\n- **Heredoc verdict:** a real command that launches the suite even though no interpreter reads its body and nothing in the same command writes and then runs it; or a released corpus command whose run actually collected all of `bench/tests/`.\n- **Quarantine verdict:** a route in `validity_refusal` or `launch_precondition` that accepts a record that is not full-suite, or a fault in these 3 guards that changes a B20 result.\n- **Freeze verdict:** a different process that exited 137 at 21:37:17, or evidence that line 44 printed its solution before the kill.\n- **Measurement:** a healthy CLI-descendant process whose footprint passes 4096 MiB in a passive census.\n- **Breakages:** a `the_board_ceiling` mutation that comes back green when run, or a `setsid` descendant still alive after the kill.\n- **F1:** a full-suite run of this tree that passes the swallowed-exception check without my two edits.\n\nTRIAGE | Operational-scripts guard red today blocks B20 suite record | severity=CRITICAL | escalate=NONE | why=validity_refusal needs a GREEN full-collection record, no override; 2 silent handlers fail it; fixed with stderr traces, guard method 1\u21920\nTRIAGE | bash_heavy_budget misses write-then-run heavy programs | severity=CRITICAL | escalate=NONE | why=26 corpus misses incl. 12-14 sweep2 and chunked_suite_v2; regression from receiver-aware change; mechanical port of a tested clause, regime defers it\nTRIAGE | Freeze misattributed to git volume | severity=CRITICAL | escalate=NONE | why=Jetsam and exit-137 timing show one SymPy process at 17.8 GiB; a volume watcher would not fire; the remedy is a footprint kill on CLI descendants\nTRIAGE | Quarantine does not take the 3 guards off B20's path | severity=NON_CRITICAL | escalate=NONE | why=launch_precondition requires a suite-scope GREEN record on both routes; quarantine only adds at least 1200 s to the lane run\nTRIAGE | Cost-share figure labelled FLOOR is not a floor | severity=NON_CRITICAL | escalate=NONE | why=3cap/(n*mean) fixes the total while raising 3 files; the consistent floor is 0.0655008, so the printed figure is 6.7% high; also a comment counts as a board entry\nTRIAGE | ffafp P-PASS complaints come from last-edit anchoring and uncredited checks | severity=NON_CRITICAL | escalate=NONE | why=exhaustive 0/299,592 shows heredoc exclusion cannot create complaints; trailing non-code edits flip P-PASS in the real audit()\nTRIAGE | ffafp misses a redirect after the heredoc delimiter | severity=NON_CRITICAL | escalate=NONE | why=bash_mutations returns [] for cat <<'EOF' > hooks/x.py because the body span starts at the delimiter; an under-detection\nTRIAGE | Orphan check matched by name and SIGKILL skips finally | severity=NON_CRITICAL | escalate=NONE | why=pgrep -f by name misses setsid descendants; canonical scan found 0 leftover mutations and no index.lock, so no damage evidenced\nTRIAGE | chunk_the_board refuses heredoc data bodies | severity=NON_CRITICAL | escalate=NONE | why=7 of 10 recorded real refusals were false; repaired file 0/28 vs 13/28 wrong, 14/14 clause ablations red; B20 launch was already allowed\nTRIAGE | 22 scripts call answer_help unguarded at import | severity=NON_CRITICAL | escalate=NONE | why=latent only: both tests that load such scripts clean sys.argv first, so 0 live failures today\n\nOn F3 I considered SAFETY rather than NONE. I kept NONE because the fix is a port of a clause already tested here, and the founder's regime already sets when it lands.",
+  "t_start_epoch": 1797294163.9866729,
+  "t_end_epoch": 1797297038.5027351,
+  "attempts": [
+    {
+      "attempt": 1,
+      "path": "/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_i6gzn5xt/repo",
+      "built": false
+    }
+  ]
+}

@@ -1,0 +1,487 @@
+{
+  "model": "cc2",
+  "route": "claude_cli",
+  "ok": true,
+  "chars": 16434,
+  "tool_calls": [
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"pwd && ls && git -C . log --oneline -5 2>/dev/null | head -20\", \"description\": \"Orient in repo\"}",
+      "t_offset_s": 4.525
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd \\\"$(git rev-parse --show-toplevel 2>/dev/null || pwd)\\\" && sha256sum scripts/was_this_batch_reviewed_2026-11-22.py scripts/what_the_boards_own_table_says_2026-11-23.py scripts/close_an_entry_2026-11-02.py .cdsfl_tmp/precommit_durations.jsonl bench/tests/test_the_spoken_copy_is_not_older_than_its_record_2026-11-13.py 2>&1\", \"description\": \"Verify artefact digests\"}",
+      "t_offset_s": 6.636
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"git status 2>&1 | head -5; echo \\\"---GITIGNORE harvest---\\\"; grep -n \\\"harvest\\\\|bench/logs\\\" .gitignore | head -40\", \"description\": \"Check git and gitignore harvest rules\"}",
+      "t_offset_s": 11.228
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"wc -l scripts/what_the_boards_own_table_says_2026-11-23.py && sed -n '1,120p' scripts/what_the_boards_own_table_says_2026-11-23.py\", \"description\": \"Read Q2 producer head\"}",
+      "t_offset_s": 12.623
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"ls -la | head -20; echo \\\"---\\\"; ls -d .git 2>&1; echo \\\"--- rest of producer ---\\\"; sed -n '120,218p' scripts/what_the_boards_own_table_says_2026-11-23.py\", \"description\": \"Check .git and read rest of producer\"}",
+      "t_offset_s": 16.555
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 scripts/what_the_boards_own_table_says_2026-11-23.py 2>&1 | head -30\", \"description\": \"Run Q2 producer as-is\"}",
+      "t_offset_s": 23.206
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"ls -la .cdsfl_tmp/ && echo \\\"--- board log ---\\\" && head -3 .cdsfl_tmp/board_durations_20261124T002834Z.log 2>&1 && wc -l .cdsfl_tmp/board_durations_20261124T002834Z.log 2>&1\", \"description\": \"List tmp dir and board log\"}",
+      "t_offset_s": 24.975
+    },
+    {
+      "name": "Agent",
+      "input_preview": "{\"subagent_type\": \"Explore\", \"description\": \"Q1 harvest ignore rule\", \"prompt\": \"Repo root: /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_715zr7h7/repo (note: NO .git directory \\u2014 staged copy).\\n\\nQuestion: `.gitignore` lines 72-74 were widened from `bench/logs/*/<kind>_harvest/**/files/bench/logs/**` to `bench/logs/*/<kind>_harvest/**/files/**` for 3 harvest kinds (sand",
+      "t_offset_s": 70.384
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_715zr7h7/repo/.gitignore\", \"offset\": 20, \"limit\": 65}",
+      "t_offset_s": 74.535
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"ls -la /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_715zr7h7/repo; ls /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_715zr7h7/repo/bench/logs 2>/dev/null | head -50\", \"description\": \"List repo root and bench/logs\"}",
+      "t_offset_s": 76.12
+    },
+    {
+      "name": "Agent",
+      "input_preview": "{\"subagent_type\": \"Explore\", \"description\": \"Q3/Q6 decision surfaces\", \"prompt\": \"Repo root: /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_715zr7h7/repo (NO .git directory \\u2014 staged copy).\\n\\nI need facts about this project's \\\"decisions surface\\\" and its append-only ticket store. Answer by reading/running, not guessing.\\n\\nTASK A \\u2014 find and characterise the surface",
+      "t_offset_s": 83.797
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'EOF'\\nimport importlib.util, pathlib, sys\\nrepo = pathlib.Path.cwd()\\nsys.path.insert(0, str(repo/\\\"scripts\\\"))\\nspec = importlib.util.spec_from_file_location(\\\"prod\\\", repo/\\\"scripts\\\"/\\\"what_the_boards_own_table_says_2026-11-23.py\\\")\\nm = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)\\nm._is_root = lambda c: (c/\\\"bench\\\").is_dir() and (c/\\\"hooks\\\").is",
+      "t_offset_s": 86.947
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"ls -la /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_715zr7h7/repo\", \"description\": \"List repo root\"}",
+      "t_offset_s": 87.688
+    },
+    {
+      "name": "Glob",
+      "input_preview": "{\"pattern\": \"**/do_the_two_decision_surfaces_agree*\"}",
+      "t_offset_s": 88.175
+    },
+    {
+      "name": "Grep",
+      "input_preview": "{\"pattern\": \"tid_of\", \"output_mode\": \"files_with_matches\"}",
+      "t_offset_s": 88.893
+    },
+    {
+      "name": "Grep",
+      "input_preview": "{\"pattern\": \"pf:d3e10595|wr:2282755f|qs:813f49dd\", \"output_mode\": \"files_with_matches\"}",
+      "t_offset_s": 89.954
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'EOF'\\nimport importlib.util, pathlib, sys\\nrepo = pathlib.Path.cwd(); sys.path.insert(0,str(repo/\\\"scripts\\\"))\\nspec=importlib.util.spec_from_file_location(\\\"prod\\\", repo/\\\"scripts\\\"/\\\"what_the_boards_own_table_says_2026-11-23.py\\\")\\nm=importlib.util.module_from_spec(spec); spec.loader.exec_module(m)\\nm._is_root=lambda c:(c/\\\"bench\\\").is_dir() and (c/\\\"hooks\\\").is_dir()\\n",
+      "t_offset_s": 94.897
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_715zr7h7/repo/scripts/do_the_two_decision_surfaces_agree_2026-11-01.py\"}",
+      "t_offset_s": 95.935
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat .cdsfl_tmp/board_durations_20261124T002834Z.log\", \"description\": \"Read full live board durations log\"}",
+      "t_offset_s": 96.056
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_715zr7h7/repo/bench/ticket_store.py\"}",
+      "t_offset_s": 96.656
+    },
+    {
+      "name": "Grep",
+      "input_preview": "{\"pattern\": \"def (reopen|close|_note_alias|adopt_identity|retitle|merge|set_status|supersede|declare_blocker|defer|reject|answer|record)\", \"path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_715zr7h7/repo/bench/ticket_store.py\", \"output_mode\": \"content\", \"-n\": true}",
+      "t_offset_s": 102.513
+    },
+    {
+      "name": "Grep",
+      "input_preview": "{\"pattern\": \"^#+.*\\\\bB215\\\\b|^#+.*\\\\bB218\\\\b|^\\\\*\\\\*B215|B215\", \"path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_715zr7h7/repo/experimental_notes\", \"output_mode\": \"files_with_matches\"}",
+      "t_offset_s": 104.219
+    },
+    {
+      "name": "Grep",
+      "input_preview": "{\"pattern\": \"STATUSES|status not in|_LEGACY_STATUSES\", \"path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_715zr7h7/repo/bench/ticket_store.py\", \"output_mode\": \"content\", \"-n\": true}",
+      "t_offset_s": 105.789
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_715zr7h7/repo/bench/ticket_store.py\", \"offset\": 1095, \"limit\": 135}",
+      "t_offset_s": 109.519
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_715zr7h7/repo/bench/ticket_store.py\", \"offset\": 1780, \"limit\": 165}",
+      "t_offset_s": 110.617
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'PY'\\nimport os, re\\nfrom pathlib import Path\\nfrom collections import Counter, defaultdict\\n\\nROOT = Path(\\\"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_715zr7h7/repo\\\")\\nKINDS = [\\\"sandbox_harvest\\\", \\\"worktree_harvest\\\", \\\"panel_worktree_harvest\\\"]\\n\\n# ---------- 1. enumerate every real file under bench/logs/*/<kind>/**/files/** ----------\\nharv",
+      "t_offset_s": 116.268
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"rg -n \\\"_LEGACY_STATUSES|STATUSES\\\" --glob '!bench/logs/**' --glob '!.cdsfl_tmp/**' . | head -50\", \"description\": \"Find all uses of STATUSES and legacy statuses\"}",
+      "t_offset_s": 121.52
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"rg -n \\\"^### .*\\\\bB(215|218|94|91)\\\\b|^## .*\\\\bB(215|218|94|91)\\\\b|^\\\\*\\\\*B(215|218|94|91)\\\\b|^B(215|218|94|91)\\\\.\\\" experimental_notes/CDSFL_MASTER_TASK_LIST.md | head -40; echo \\\"---FILE SIZE---\\\"; wc -l experimental_notes/CDSFL_MASTER_TASK_LIST.md\", \"description\": \"Locate B215 B218 B94 B91 headings in task list\"}",
+      "t_offset_s": 124.264
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"timeout 300 python3 scripts/do_the_two_decision_surfaces_agree_2026-11-01.py 2>&1 | tail -60; echo \\\"EXIT=$?\\\"\", \"description\": \"Run the two-decision-surfaces agreement script\"}",
+      "t_offset_s": 134.393
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n '1,80p' experimental_notes/CDSFL_MASTER_TASK_LIST.md\", \"description\": \"Read task list header and legend\"}",
+      "t_offset_s": 135.602
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'PY'\\nimport os, re\\nfrom pathlib import Path\\nfrom collections import Counter, defaultdict\\n\\nROOT = Path(\\\"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_715zr7h7/repo\\\")\\nKINDS = [\\\"sandbox_harvest\\\",\\\"worktree_harvest\\\",\\\"panel_worktree_harvest\\\"]\\n\\n# ---- gitignore pattern -> regex (git wildmatch subset) ----\\ndef rx(pat):\\n    dironly = pat.end",
+      "t_offset_s": 139.693
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 scripts/do_the_two_decision_surfaces_agree_2026-11-01.py 2>&1 | tail -70; echo \\\"EXIT=${pipestatus[1]}\\\"\", \"description\": \"Run the surfaces agreement script\"}",
+      "t_offset_s": 141.676
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"rg -n \\\"task: (B215|B218|B94|B91) \\\\|\\\" experimental_notes/CDSFL_MASTER_TASK_LIST.md\", \"description\": \"Show marker lines for the four entries\"}",
+      "t_offset_s": 143.263
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"rg -n \\\"B218\\\" experimental_notes/CDSFL_MASTER_TASK_LIST.md | head -5; echo \\\"=== tail entries ===\\\"; rg -n \\\"^\\\\*\\\\*B2(1[0-9]|2[0-9])\\\\.\\\" experimental_notes/CDSFL_MASTER_TASK_LIST.md | cut -c1-150\", \"description\": \"Find B218 and nearby entries\"}",
+      "t_offset_s": 152.696
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"ls scripts/task_list_markers.py 2>/dev/null; rg -n \\\"state: OPEN|state == \\\\\\\"OPEN\\\\\\\"|state != \\\\\\\"OPEN\\\\\\\"|\\\\.state\\\\b\\\" scripts/morning_report_build_2026-10-12.py | head -40\", \"description\": \"Check marker module and morning report state filter\"}",
+      "t_offset_s": 154.166
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"head -3 bench/tickets/tickets.jsonl | python3 -c \\\"\\nimport sys,json\\nfor l in sys.stdin:\\n    d=json.loads(l); print(json.dumps(d,indent=1)[:900]); print('---')\\n\\\"; echo \\\"LINES:\\\"; wc -l bench/tickets/tickets.jsonl\", \"description\": \"Inspect tickets.jsonl format\"}",
+      "t_offset_s": 155.702
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'PY'\\nimport os, re, hashlib\\nfrom pathlib import Path\\nfrom collections import Counter, defaultdict\\nROOT = Path(\\\"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_715zr7h7/repo\\\")\\nKINDS = [\\\"sandbox_harvest\\\",\\\"worktree_harvest\\\",\\\"panel_worktree_harvest\\\"]\\ndef rx(pat):\\n    dironly = pat.endswith(\\\"/\\\"); segs = pat.rstrip(\\\"/\\\").split(\\\"/\\\"); out=[",
+      "t_offset_s": 160.102
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"R=/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_715zr7h7/repo\\necho \\\"--- x_report.json (no canonical path anywhere) ---\\\"\\nwc -c \\\"$R/bench/logs/fingerprint_ladder_review_2026-10-05/sandbox_harvest/cc2/attempt-1/files/.scratch/ps/synthetic_run/x_report.json\\\"\\nhead -c 700 \\\"$R/bench/logs/fingerprint_ladder_review_2026-10-05/sandbox_harvest/cc2/attempt-1/files/.",
+      "t_offset_s": 169.691
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'PY'\\nimport json, collections\\nrows=[]\\nfor l in open('bench/tickets/tickets.jsonl',encoding='utf-8'):\\n    l=l.strip()\\n    if l:\\n        rows.append(json.loads(l))\\nprint(\\\"total rows:\\\", len(rows))\\nseq=collections.defaultdict(list)\\nfor i,r in enumerate(rows):\\n    seq[r['tid']].append((i,r['status']))\\nprint(\\\"distinct tids:\\\", len(seq))\\nTERMINAL={\\\"CLOSED\\\",\\\"CONF",
+      "t_offset_s": 169.76
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"rg -ln \\\"NEEDS HIS RULING|Decisions that need you|awaiting|AWAITING|NEEDS A RULING|needs his ruling\\\" --glob 'scripts/**' --glob 'bench/*.py' | head -40\", \"description\": \"Find scripts referencing rulings/awaiting\"}",
+      "t_offset_s": 171.803
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'EOF'\\nimport importlib.util, pathlib, re, sys\\nrepo=pathlib.Path.cwd()\\nspec=importlib.util.spec_from_file_location(\\\"rd\\\", repo/\\\"scripts\\\"/\\\"which_tests_outlive_the_global_timeout_2026-10-18.py\\\")\\nrd=importlib.util.module_from_spec(spec); spec.loader.exec_module(rd)\\nlog=repo/\\\".cdsfl_tmp\\\"/\\\"board_durations_20261124T002834Z.log\\\"\\nrows=rd.read_durations(log)\\nper={k:s",
+      "t_offset_s": 173.064
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'EOF'\\nimport json,pathlib,numpy as np\\nfrom scipy import stats as st\\nrows=[json.loads(l) for l in open(\\\".cdsfl_tmp/precommit_durations.jsonl\\\") if l.strip()]\\nprint(\\\"rows:\\\",len(rows)); print(\\\"keys:\\\",sorted(rows[0].keys()))\\nprint(\\\"sample:\\\",rows[0])\\nprint(\\\"last:\\\",rows[-1])\\nEOF\", \"description\": \"Inspect precommit durations schema\"}",
+      "t_offset_s": 175.168
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"rg -n \\\"DONE|OPEN\\\" scripts/task_list_markers.py | head -60\", \"description\": \"Check state filtering in task_list_markers\"}",
+      "t_offset_s": 176.73
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"rg -n \\\"def decisions|def open_items|def parse_entries|def classify_text|_MARKER|state\\\\b.*OPEN|DONE\\\" scripts/task_list_markers.py | head -60; echo \\\"=== LINES ===\\\"; wc -l scripts/task_list_markers.py\", \"description\": \"Outline task_list_markers\"}",
+      "t_offset_s": 178.138
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"rg -n \\\"def decisions|no_ruling_needed|ruling_is_spent|state != \\\\\\\"OPEN\\\\\\\"|state not in|== \\\\\\\"OPEN\\\\\\\"|state\\\\] *!=|\\\\\\\"DONE\\\\\\\"\\\" scripts/morning_report_build_2026-10-12.py scripts/build_decisions_file_2026-11-07.py | head -60\", \"description\": \"Find decision filters in the two renderers\"}",
+      "t_offset_s": 182.882
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd bench/tests && for f in test_what_the_commit_gate_runs_2026-11-01 test_what_a_simulated_run_would_test_2026-11-03 test_his_words_are_read_from_both_records_2026-11-03 test_the_census_counts_only_his_writing_2026-11-04 test_the_census_producer_actually_runs_2026-11-04 test_which_of_b21s_five_steps_are_built_2026-11-09 test_the_reminder_measurement_holds_2026-11-14 test_the_ds_kind_i",
+      "t_offset_s": 187.005
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_715zr7h7/repo/scripts/morning_report_build_2026-10-12.py\", \"offset\": 82, \"limit\": 50}",
+      "t_offset_s": 187.212
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_715zr7h7/repo/scripts/morning_report_build_2026-10-12.py\", \"offset\": 753, \"limit\": 60}",
+      "t_offset_s": 188.521
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'EOF'\\nimport json,numpy as np\\nfrom scipy import stats as st\\nrows=[json.loads(l) for l in open(\\\".cdsfl_tmp/precommit_durations.jsonl\\\") if l.strip()]\\ndet=[r for r in rows if r[\\\"seconds\\\"]>120]\\nprint(\\\"total rows\\\",len(rows),\\\"determinate(>120s)\\\",len(det))\\ndef ci(x):\\n    x=np.array(x,float); n=len(x); m=x.mean(); s=x.std(ddof=1)\\n    h=st.t.ppf(0.975,n-1)*s/np.sqrt",
+      "t_offset_s": 198.203
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"for f in scripts/build_decisions_file_2026-11-07.py scripts/why_are_the_open_entries_open_2026-11-17.py scripts/how_many_verdicts_really_await_him_2026-11-06.py scripts/which_open_entries_already_have_his_ruling_2026-10-30.py scripts/how_many_items_actually_remain_2026-11-09.py scripts/work_remaining_section_2026-10-20.py scripts/does_a_ruled_entry_still_ask_for_a_ruling_2026-10-17.py",
+      "t_offset_s": 199.181
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_715zr7h7/repo/scripts/does_a_ruled_entry_still_ask_for_a_ruling_2026-10-17.py\", \"offset\": 115, \"limit\": 80}",
+      "t_offset_s": 206.233
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"echo \\\"### why_are_the_open_entries_open\\\"; head -60 scripts/why_are_the_open_entries_open_2026-11-17.py\", \"description\": \"Read the open-entries script header\"}",
+      "t_offset_s": 207.178
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 scripts/does_a_ruled_entry_still_ask_for_a_ruling_2026-10-17.py 2>&1 | head -40\", \"description\": \"Run the ruled-entry-still-asks detector\"}",
+      "t_offset_s": 215.563
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_715zr7h7/repo && python3 - <<'EOF'\\nimport json,numpy as np\\nfrom scipy import stats as st\\nrows=[json.loads(l) for l in open(\\\".cdsfl_tmp/precommit_durations.jsonl\\\") if l.strip()]\\ndet=[r for r in rows if r[\\\"seconds\\\"]>120]\\nprint(\\\"total\\\",len(rows),\\\"determinate(>120)\\\",len(det))\\ndef ci(x):\\n    x=np.array(x",
+      "t_offset_s": 215.799
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"echo \\\"=== close_an_entry: surfaces ===\\\"; rg -n \\\"SURFACE|surfaces|^[A-Z_]+ *= *REPO\\\" scripts/close_an_entry_2026-11-02.py | head -30; echo; echo \\\"=== raise_an_entry: surfaces ===\\\"; rg -n \\\"SURFACE|surfaces|^[A-Z_]+ *= *REPO\\\" scripts/raise_an_entry_2026-11-02.py | head -30\", \"description\": \"Identify the three surfaces in raise/close scripts\"}",
+      "t_offset_s": 217.711
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'EOF'\\nimport importlib.util,pathlib,re\\nrepo=pathlib.Path.cwd()\\nspec=importlib.util.spec_from_file_location(\\\"rd\\\",repo/\\\"scripts\\\"/\\\"which_tests_outlive_the_global_timeout_2026-10-18.py\\\")\\nrd=importlib.util.module_from_spec(spec);spec.loader.exec_module(rd)\\nrows=rd.read_durations(repo/\\\".cdsfl_tmp\\\"/\\\"board_durations_20261124T002834Z.log\\\")\\nper={k:sum(v.values()) for",
+      "t_offset_s": 226.372
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"rg -n \\\"TERMINAL\\\" bench/tests/test_ticket_store_2026-10-17.py scripts/has_the_ticket_store_earned_its_place_2026-11-03.py scripts/a_guard_cannot_refuse_his_own_remedy_2026-11-03.py 2>/dev/null | head -30; echo \\\"=== monotonic / backwards guards ===\\\"; rg -rln \\\"terminal.*live|monotonic|cannot be walked back|resurrect\\\" --glob 'bench/tests/*.py' --glob 'scripts/*.py' | head -20\", \"des",
+      "t_offset_s": 229.505
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"rg -n \\\"B91|B94\\\" experimental_notes/Decisions_Awaiting_You_2026-11-23_GENERATED.txt experimental_notes/Morning_Report_2026-11-23_GENERATED.md 2>/dev/null | head -20; echo \\\"--- files ---\\\"; ls experimental_notes | rg \\\"Decisions_Awaiting|Morning_Report\\\" | tail -12\", \"description\": \"Check whether B91/B94 appear in the generated surfaces\"}",
+      "t_offset_s": 231.275
+    },
+    {
+      "name": "Grep",
+      "input_preview": "{\"pattern\": \"def test.*(reopen|closed_ticket|terminal)\", \"path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_715zr7h7/repo/bench/tests\", \"output_mode\": \"content\", \"-i\": true, \"-n\": true, \"head_limit\": 30}",
+      "t_offset_s": 242.389
+    },
+    {
+      "name": "Grep",
+      "input_preview": "{\"pattern\": \"_append\\\\(\", \"path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_715zr7h7/repo\", \"glob\": \"*.py\", \"output_mode\": \"content\", \"-n\": true, \"head_limit\": 40}",
+      "t_offset_s": 243.959
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_715zr7h7/repo\\nT=\\\"bench/logs/fingerprint_ladder_review_2026-10-05/sandbox_harvest/cc2/attempt-1/files/.scratch/ps/synthetic_run/x_report.json\\\"\\nls -l \\\"$T\\\" && echo \\\"--- canonical? ---\\\"; ls -l .scratch/ps/synthetic_run/x_report.json 2>&1\\necho \\\"--- any x_report.json outside harvest? ---\\\"\\nfind . -name 'x_rep",
+      "t_offset_s": 245.387
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n '460,500p' bench/tests/test_the_ds_kind_is_confined_to_his_annotations_2026-10-30.py; echo \\\"=========== ticket_store tests 60-100\\\"; sed -n '60,100p' bench/tests/test_ticket_store_2026-10-17.py\", \"description\": \"Read resurrection and terminal-status tests\"}",
+      "t_offset_s": 250.365
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'EOF'\\nimport hashlib,pathlib,time,re,importlib.util,sys\\nrepo=pathlib.Path.cwd()\\nspec=importlib.util.spec_from_file_location(\\\"prod\\\",repo/\\\"scripts\\\"/\\\"what_the_boards_own_table_says_2026-11-23.py\\\")\\nm=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)\\nm._is_root=lambda c:(c/\\\"bench\\\").is_dir() and (c/\\\"hooks\\\").is_dir()\\ng=m.guard_classes(repo)\\ndated=s",
+      "t_offset_s": 252.863
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'PY'\\nimport json\\nrows=[json.loads(l) for l in open('bench/tickets/tickets.jsonl',encoding='utf-8') if l.strip()]\\nfor i in (7101,7302,7304,7401,7408,5859,5860,5861,6359,7600):\\n    r=rows[i]\\n    print(f\\\"--- row {i}  tid={r['tid']} kind={r['kind']} status={r['status']} task_ref={r.get('task_ref')!r}\\\")\\n    print(\\\"   title:\\\", r['title'][:120])\\n    print(\\\"   notes:\\\"",
+      "t_offset_s": 256.384
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'PY'\\nimport json\\nrows=[json.loads(l) for l in open('bench/tickets/tickets.jsonl',encoding='utf-8') if l.strip()]\\nfor tid in ('79c4c133a05e','a868b621bd91','e8951f2ed269','1b14e9771b61','37a1daf85193','b88dd1847ba8','69f1b81bb9f0'):\\n    hist=[(i,r['status'],r.get('source'),r.get('source_ref','')[:40],r.get('resolution','')[:50]) for i,r in enumerate(rows) if r['tid']==t",
+      "t_offset_s": 270.421
+    },
+    {
+      "name": "Grep",
+      "input_preview": "{\"pattern\": \"tickets\\\\.jsonl|STORE\\\\.open\\\\(|open\\\\(\\\"a\\\"|write_text\", \"path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_715zr7h7/repo/scripts\", \"output_mode\": \"content\", \"-n\": true, \"head_limit\": 25}",
+      "t_offset_s": 273.972
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_715zr7h7/repo\\necho \\\"=== producers that derive their input set at RUNTIME (glob/walk/git) ===\\\"\\npython3 - <<'EOF'\\nimport pathlib,re,importlib.util\\nrepo=pathlib.Path.cwd()\\nspec=importlib.util.spec_from_file_location(\\\"prod\\\",repo/\\\"scripts\\\"/\\\"what_the_boards_own_table_says_2026-11-23.py\\\")\\nm=importlib.util.m",
+      "t_offset_s": 276.908
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_715zr7h7/repo\\nls bench/ | head -30; echo \\\"--- bench/dm ---\\\"; ls bench/dm 2>/dev/null | head -20\\necho \\\"=== existing cache precedent? ===\\\"; ls bench/dm/_*cache* bench/_*cache* 2>/dev/null; grep -rln \\\"sha256\\\" bench/dm/ 2>/dev/null | head -5\\necho \\\"=== the guard that refuses unreached producers ===\\\"; sed -n ",
+      "t_offset_s": 295.519
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'PY'\\nimport json\\nrows=[json.loads(l) for l in open('bench/tickets/tickets.jsonl',encoding='utf-8') if l.strip()]\\nfor i in (7292,7302,7303):\\n    r=rows[i]\\n    print(i, r['status'], 'task_ref=',repr(r.get('task_ref')), 'anchor=',repr(r.get('anchor')), 'kind=',r['kind'])\\nprint()\\n# how many rows carry an anchor key at all\\nprint(\\\"rows with 'anchor' key:\\\", sum(1 for r ",
+      "t_offset_s": 295.758
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 -c \\\"\\nimport sys; sys.path.insert(0,'bench')\\nfrom ticket_store import tid_of\\nfor tr in ('N1','task:N1','N2','task:N2'):\\n    print(tr, tid_of('pf','', tr), tid_of('pf','x', tr))\\n\\\"\", \"description\": \"Compute tid_of for the candidate task refs\"}",
+      "t_offset_s": 309.696
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"rg -n 'task_ref=f?\\\"task:|task_ref=\\\\s*f\\\"task:|f\\\"task:\\\\{' scripts/*.py bench/*.py | head -20; echo \\\"=== raise_an_entry propose call ===\\\"; rg -n \\\"propose|task_ref\\\" scripts/raise_an_entry_2026-11-02.py | head -20; echo \\\"=== close_an_entry ===\\\"; rg -n \\\"propose|close\\\\(|task_ref|STORE|TicketStore\\\" scripts/close_an_entry_2026-11-02.py | head -25\", \"description\": \"Find writers pa",
+      "t_offset_s": 321.803
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n '1,35p' scripts/close_an_entry_2026-11-02.py; echo \\\"=== raise_an_entry 1-40 ===\\\"; sed -n '1,40p' scripts/raise_an_entry_2026-11-02.py\", \"description\": \"Read the surface lists in raise/close scripts\"}",
+      "t_offset_s": 327.117
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"rg -o \\\"task: B[0-9]+ \\\\|\\\" experimental_notes/CDSFL_MASTER_TASK_LIST.md | rg -o \\\"B[0-9]+\\\" | sort -t B -k2 -n | tail -5; echo \\\"--- B218 anywhere in repo (non-log) ---\\\"; rg -l \\\"B218\\\" --glob '!bench/logs/**' --glob '!.cdsfl_tmp/**' . | head\", \"description\": \"Find highest B entry and check B218 existence\"}",
+      "t_offset_s": 333.467
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"rg -n -B3 -A3 \\\"B218\\\" scripts/what_the_boards_own_table_says_2026-11-23.py | head -20\", \"description\": \"Check the B218 reference\"}",
+      "t_offset_s": 336.523
+    },
+    {
+      "name": "Write",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_715zr7h7/repo/bench/dm/_producer_cache.py\", \"content\": \"\\\"\\\"\\\"A producer-execution cache keyed on the producer's bytes AND its INPUT SET.\\n\\nWRITTEN 2026-11-24 by the free panel, answering entry B218 / brief Q4.\\n\\nWHY NOT THE PROPOSED SHAPE. Q4 proposes keying a producer's cached execution on\\n``sha256`` of the pr",
+      "t_offset_s": 367.701
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat .cdsfl_deny_canonical_writes.sb; echo \\\"=== touch test ===\\\"; touch bench/dm/_perm_probe && echo \\\"bench/dm writable\\\" && rm bench/dm/_perm_probe; touch bench/tests/_perm_probe && echo \\\"bench/tests writable\\\" && rm bench/tests/_perm_probe; touch scripts/_perm_probe && echo \\\"scripts writable\\\" && rm scripts/_perm_probe\", \"description\": \"Check write permissions in repo tree\"}",
+      "t_offset_s": 373.194
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat > bench/dm/_producer_cache.py <<'PYEOF'\\n\\\"\\\"\\\"A producer-execution cache keyed on the producer's bytes AND its INPUT SET.\\n\\nWRITTEN 2026-11-24 by the free panel, answering entry B218 / brief Q4.\\n\\nWHY NOT THE PROPOSED SHAPE. Q4 proposes keying a producer's cached execution on\\n``sha256`` of the producer's own bytes alone. Measured on this tree, that key is\\nUNSOUND for 69 of 15",
+      "t_offset_s": 417.9
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat > bench/tests/test_a_producer_cache_must_key_on_inputs_too_2026-11-24.py <<'PYEOF'\\n\\\"\\\"\\\"A bytes-only producer cache serves a STALE answer. The closure key does not.\\n\\nWRITTEN 2026-11-24 by the free panel, as the runnable falsifier for brief Q4.\\n\\nQ4 proposed caching a producer's execution against ``sha256`` of the producer's\\nown bytes, and asked what that gets wrong. This fil",
+      "t_offset_s": 456.631
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'EOF'\\nimport importlib.util,pathlib,json,inspect\\nspec=importlib.util.spec_from_file_location(\\\"ts\\\",pathlib.Path(\\\"bench/ticket_store.py\\\"))\\nts=importlib.util.module_from_spec(spec); spec.loader.exec_module(ts)\\nprint(\\\"=== 1. tid_of: does a NEW task_ref force a NEW tid? ===\\\")\\na=ts.tid_of(\\\"pf\\\",\\\"the SAME verbatim text\\\",task_ref=\\\"task:B17\\\")\\nb=ts.tid_of(\\\"pf\\\",\\\"t",
+      "t_offset_s": 501.248
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'EOF'\\nimport importlib.util,pathlib,sys,inspect\\nspec=importlib.util.spec_from_file_location(\\\"ts\\\",pathlib.Path(\\\"bench/ticket_store.py\\\"))\\nts=importlib.util.module_from_spec(spec); sys.modules[\\\"ts\\\"]=ts; spec.loader.exec_module(ts)\\nprint(\\\"=== 1. tid_of: does a NEW task_ref force a NEW tid? ===\\\")\\na=ts.tid_of(\\\"pf\\\",\\\"the SAME verbatim text\\\",task_ref=\\\"task:B17\\\")\\",
+      "t_offset_s": 508.287
+    },
+    {
+      "name": "Grep",
+      "input_preview": "{\"pattern\": \"_LEGACY_STATUSES\", \"output_mode\": \"content\", \"-n\": true}",
+      "t_offset_s": 509.038
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 -c \\\"\\nimport importlib.util,pathlib,sys,inspect\\ns=importlib.util.spec_from_file_location('ts',pathlib.Path('bench/ticket_store.py'));ts=importlib.util.module_from_spec(s);sys.modules['ts']=ts;s.loader.exec_module(ts)\\nprint(inspect.signature(ts.TicketStore.__init__))\\nprint(inspect.signature(ts.TicketStore.propose))\\nprint(inspect.signature(ts.TicketStore.close))\\nprint('fie",
+      "t_offset_s": 529.402
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat > bench/tests/test_a_split_entrys_ticket_is_a_new_tid_2026-11-24.py <<'PYEOF'\\n\\\"\\\"\\\"A split entry's ticket MUST be a new tid citing the closed one. Form (b).\\n\\nWRITTEN 2026-11-24 by the free panel, answering brief Q6.\\n\\nQ6 asks which of 3 ticket forms is correct when a split entry is raised for a\\nlive ask whose original ticket is CLOSED: (a) a new row re-opening the EXISTING\\n",
+      "t_offset_s": 572.218
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'EOF'\\nimport importlib.util,pathlib,sys,tempfile\\ns=importlib.util.spec_from_file_location(\\\"ts\\\",pathlib.Path(\\\"bench/ticket_store.py\\\"));ts=importlib.util.module_from_spec(s);sys.modules[\\\"ts\\\"]=ts;s.loader.exec_module(ts)\\nd=pathlib.Path(tempfile.mkdtemp()); st=ts.TicketStore(d/\\\"t.jsonl\\\")\\no,_=st.propose(kind=\\\"pf\\\",title=\\\"t\\\",verbatim=\\\"v\\\",source=\\\"task_list\\\",anc",
+      "t_offset_s": 580.672
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'EOF'\\nimport importlib.util,pathlib,sys\\ns=importlib.util.spec_from_file_location(\\\"ts\\\",pathlib.Path(\\\"bench/ticket_store.py\\\"));ts=importlib.util.module_from_spec(s);sys.modules[\\\"ts\\\"]=ts;s.loader.exec_module(ts)\\nA=ts.tid_of(\\\"pf\\\",\\\"text one\\\",anchor=\\\"N1\\\")            # anchor namespace\\nB=ts.tid_of(\\\"pf\\\",\\\"text two\\\",task_ref=\\\"N1\\\")          # task_ref namespace\\",
+      "t_offset_s": 597.236
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'PY'\\nimport pathlib\\np=pathlib.Path(\\\"bench/tests/test_a_split_entrys_ticket_is_a_new_tid_2026-11-24.py\\\")\\nt=p.read_text()\\nold=t[t.index(\\\"    def test_an_anchor_collision_can_supersede_a_closed_row\\\"):t.index(\\\"    def test_form_b_with_its_own_task_ref_cannot_collide\\\")]\\nnew='''    def test_an_anchor_and_a_task_ref_with_one_string_collide(self):\\n        \\\"\\\"\\\"DERIVED",
+      "t_offset_s": 611.622
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat > scripts/what_a_producer_cache_would_cost_2026-11-24.py <<'PYEOF'\\n#!/usr/bin/env python3\\n\\\"\\\"\\\"Does a producer-execution cache pay, and what does the proposed key get wrong?\\n\\nDESTINATION `scripts/`. Written 2026-11-24 by the free panel, for brief Q4.\\n\\nQ4 asks for the break-even catch rate of a cache that is a MANDATORY PRE-CHECK,\\nand for what a bytes-only key gets wrong. B",
+      "t_offset_s": 662.14
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"timeout 240 python3 -m pytest bench/tests/test_the_spoken_copy_is_not_older_than_its_record_2026-11-13.py -q 2>&1 | tail -18\", \"description\": \"Run the guard that blocked batch 14\"}",
+      "t_offset_s": 742.039
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 -m pytest bench/tests/test_the_spoken_copy_is_not_older_than_its_record_2026-11-13.py -q 2>&1 | tail -22\", \"description\": \"Run the batch-14 blocking guard\"}",
+      "t_offset_s": 744.511
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -nE \\\"mtime|st_mtime|getmtime|stat\\\\(\\\\)\\\" bench/tests/test_the_spoken_copy_is_not_older_than_its_record_2026-11-13.py | head -8; echo \\\"--- what it compares ---\\\"; grep -nE \\\"older|record|GENERATED\\\" bench/tests/test_the_spoken_copy_is_not_older_than_its_record_2026-11-13.py | head -12\", \"description\": \"Check if blocking guard uses mtime\"}",
+      "t_offset_s": 753.055
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"ls -l bench/dm/_producer_cache.py bench/tests/test_a_producer_cache_must_key_on_inputs_too_2026-11-24.py bench/tests/test_a_split_entrys_ticket_is_a_new_tid_2026-11-24.py scripts/what_a_producer_cache_would_cost_2026-11-24.py && python3 -m pytest bench/tests/test_a_producer_cache_must_key_on_inputs_too_2026-11-24.py bench/tests/test_a_split_entrys_ticket_is_a_new_tid_2026-11-24.py -q ",
+      "t_offset_s": 761.634
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"which wolframscript 2>&1 || echo \\\"WOLFRAM ABSENT on this host\\\"\", \"description\": \"Check Wolfram availability\"}",
+      "t_offset_s": 801.755
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"wolframscript -code 'With[{sol=Reduce[L+(1-q)*B<B && B>0 && L>0, q, Reals]}, Print[sol]]; Print[Simplify[Reduce[L+(1-q)B<B,q,Reals]/.{B->37.1968,L->3.7926*^-3/159}]]' 2>&1 | head -10; echo \\\"EXIT=$?\\\"\", \"description\": \"Wolfram check of break-even derivation\"}",
+      "t_offset_s": 805.473
+    }
+  ],
+  "n_tool_calls": 93,
+  "stopped_reason": null,
+  "tool_iterations": null,
+  "elapsed_s": 901.5,
+  "response": "Wolfram confirms the break-even independently. All deliverables green. Writing up.\n\n---\n\n# Panel reply \u2014 batches 14/15/16, free seat\n\nAll 5 dispatch digests recomputed and **match exactly**. Wolfram was available (local Wolfram Engine) and used as second falsifier on Q4's algebra.\n\n---\n\n## Q1. Does `files/**` hide anything it should not?\n\n**verdict: REFUTED.** The widening hides a harvest artefact that exists nowhere else, and 0 of the newly-hidden files are duplicates.\n\n**reasoning.** Your throwaway-repository check found \"2 leaks\" because the throwaway repo did not contain the real harvest tree. Against the actual tree \u2014 2235 files under the three `files/` subtrees \u2014 last-match-wins over `.gitignore` lines 48\u201374 changes the status of exactly **26 files**, all matching `*report*.json`. Of those 26: **0 byte-identical duplicates**, 25 same-path-different-bytes, 1 with no counterpart anywhere.\n\nThe named refutation you asked for:\n\n```\nbench/logs/fingerprint_ladder_review_2026-10-05/sandbox_harvest/cc2/attempt-1/\n    files/.scratch/ps/synthetic_run/x_report.json        777 bytes\n```\n\n`find . -name 'x_report.json' | wc -l` \u2192 **1**. There is no `.scratch/ps/synthetic_run/x_report.json` from repo root and no file of that basename anywhere outside the harvest. It is a seat-authored synthetic claim registry \u2014 precisely the category the 2026-09-30 comment says it protects (\"a seat-written script is not a duplicate\"). Your conclusion that the comment's concern is \"untouched\" holds for *scripts*; it fails for seat-written *JSON fixtures*, which the negation `!**/*report*.json` was reaching and the widening now hides.\n\nThe other 25 are snapshots of `experimental_notes/data/morning_report_decisions.json` across 2026-10-12 \u2192 2026-11-23 carrying **14 distinct sha256**, none equal to the canonical file's. Those are historical states of a mutable ledger, not copies. Whether you want them tracked is your call; calling them duplicates is not available on the measurement.\n\nSeparately: `bench/logs/*/worktree_harvest/**` matches **0 files** \u2014 no such directory exists anywhere. That rule line is an addition nothing reaches.\n\n**evidence.** `sha256sum` on all 5 stamps; `find . -name 'x_report.json'`; a gitignore last-match-wins reimplementation over lines 48\u201374 (no `git` in the sandbox) walking all three harvest kinds; per-file sha256 against the stripped canonical path.\n\n**what_would_refute_me.** Show `x_report.json` is reachable at a canonical path I missed, or that `.scratch/` is excluded from \"the repository\" by a rule I did not read.\n\n---\n\n## Q2. Does the new producer reproduce every figure?\n\n**verdict: the guard-class figures reproduce exactly; the dated-producer count and the durations attribution do not.**\n\nReproduced, running `guard_classes` on the real 332: runtime **68**, runtime\u2227experiment-location **12**, Desktop **19**, of those walking a directory **8**, producer-named **18**, invoking a script **18 of 18**. All as quoted.\n\n**Defect 1 \u2014 the count is 161, not 160.**\n\n```\ndated count: 161      # of which 159 exist in scripts/\nnot in scripts/: ['a_producer_that_nothing_runs_2099-01-01.py',\n                  'his_words_arrive_where_nothing_looks_2026-11-03.py']\n```\n\n160 reproduces as neither the regex's 161 nor the on-disk 159.\n\n**Defect 2 \u2014 the durations attribution misattributes, and this is the material one.** `durations()`'s `PROD` regex is name-based. On the live board it matches 7 rows / 310.17 s and **misses 208.28 s across 7 further rows that name a producer**, including `TestTheProducerRunsAndReportsBothIntervals` (CamelCase defeats the required underscore) and `test_the_producer_ACTUALLY_RUNS` (case). Switching to the content instrument already present in the same file \u2014 `INVOKES`, plus \"names a non-test dated producer\" \u2014 gives:\n\n| route | rows | seconds | floor on whole-board share |\n|---|---|---|---|\n| name (yours) | 7 of 25 | 310.17 | 0.095438 |\n| content | **25 of 25** | **929.92** | **0.286134** \u2014 2.998\u00d7 yours |\n\nEvery row in the top-25 is a producer execution. Your floor is sound in direction but understates by a factor of three, which weakens B218's own case against itself.\n\n**Defect 3 \u2014 the lower-bound labelling is honest for one figure and not the other.** `producer_s / board_seconds` is a genuine floor. But you also quote `producer_s / total_s` (0.405454, 0.333545) as a share. That quantity carries two opposing biases \u2014 the regex undercounts the numerator, the slowest-25 selection overcounts producers \u2014 so it is neither a lower nor an upper bound on anything about the board. It is honest only read as \"share of the tabulated rows\", which is not a fact about the board.\n\n**Defect 4 \u2014 the producer cannot run where it is reviewed.** `_is_root` requires `(c/\".git\").exists()`. A staged panel sandbox has no `.git`, so the script exits with \"cannot locate the repository root by marker\" \u2014 in exactly the environment whose whole purpose is re-deriving it. The docstring's stated reason for the CWD fallback (\"so the script can be tested before it is installed\") is defeated by the `.git` conjunct.\n\n**evidence.** `guard_classes` and `durations` imported and executed from the stamped file; `read_durations` imported directly; per-row `INVOKES`/`DATED` scan of all 25 tabulated files.\n\n**what_would_refute_me.** Show that any of the 12 unmatched files does *not* execute a producer \u2014 each one I checked carries 1\u20137 subprocess call sites and names a dated script.\n\n---\n\n## Q3. Is splitting the 8 right?\n\n**verdict: SOUND. Your framing survives; I found no surface you missed.**\n\n**reasoning.** Every decisions surface filters to OPEN, transitively from one chokepoint: `morning_report_build_2026-10-12.py:task_items()` does `continue` on `DONE`/`WITHDRAWN`. The spoken builder, the two-surface comparator, the work-remaining block, the ruled-but-open report, the closability triage, the verdict count and the resume pointer all inherit it. The single tool that admits DONE \u2014 `does_a_ruled_entry_still_ask_for_a_ruling_2026-10-17.py` \u2014 is gated on a `ruled:` date and is a defect detector, not a surface you read; run clean it reports 0 over 361 entries.\n\nThe precedent is confirmed empirically: **B94 appears in both live surfaces, B91 in neither** \u2014 and B91's own marker carries no `ruled:` field, so it is invisible even to the near-miss detector. B94's header already states your argument in 2026-11-03 prose.\n\nThe repair you may not have considered, offered and then withdrawn by its own measurement: widen `task_items()` to admit DONE entries *that a predicate marks as still asking* \u2014 8, not 48. That is strictly cheaper than 8 splits. I do not recommend it, and the reason is your own evidence: three predicates were defeated and the survivor erred on 1 of 6. A predicate that misfires at ~17% is not fit to gate your queue, and a false negative there is silent. The manual split puts the judgement where the measurement says it has to be. Your rejection of all three alternatives stands.\n\n**evidence.** `do_the_two_decision_surfaces_agree_2026-11-01.py` executed (exit 0, 8 decisions, z3 bijection and SymPy FiniteSet both True); `does_a_ruled_entry_still_ask_for_a_ruling_2026-10-17.py` executed; `grep` over 12 surface scripts for their state filters; B91/B94 membership checked in the generated report and spoken file.\n\n**what_would_refute_me.** A surface outside the repo \u2014 a hook-rendered pointer \u2014 that reads DONE entries. I checked `work_not_narrate.py`'s `open_items()`; it is OPEN-only.\n\n---\n\n## Q4. Is the cache right, and does it pay?\n\n**verdict: it pays by six orders of magnitude, and the PROPOSED KEY IS REFUTED by execution. I have built the corrected form.**\n\n**The break-even, derived.** With L the mandatory pre-check and B the avoided execution:\n\nE[with] = L + (1\u2212q)B,  E[without] = B \u27f9 pays \u27fa L < qB \u27fa **q > q\\* = L/B**\n\nWolfram Language (local Wolfram Engine) independently: `Reduce[L+(1-q)B<B, q, Reals]` \u2192 `L > 0 && B > 0 && q > L/B`, and at the measured values `q > 6.4126\u00d710\u207b\u2077`.\n\n**L and B measured, not assumed.** sha256 over all 159 real producers (1,703,034 bytes) = **3.79 ms**, 23.85 \u00b5s each. B = 37.1968 s mean tabulated row. **q\\* = 6.41\u00d710\u207b\u2077.** The hash cost is not merely negligible against 385.68 s \u2014 it is ~1.6 million times smaller than a single hit. Arithmetically there is no question.\n\n**But the key is wrong, and here is the named producer you asked for.** `a_rule_excluded_from_blocking_still_blocks_2026-11-08.py` \u2014 the board's **slowest row, 97.83 s**. Run under an audit hook it **opens 2259 files, lists 2432 directories, and spawns a subprocess**. Its output is a function of the whole `bench/tests` tree; add one test and its correct answer changes while its bytes do not. The cache's single biggest prize is its single clearest unsoundness. Counted over the corpus: **116 of 159, Wilson [0.655707, 0.792582]**, have output that is not a function of their own bytes (58 walk/glob, 76 shell out; 69 on a git-only narrowing).\n\nAnd the regime matters: the cache pays across *repeated commit attempts*, and attempt N+1 exists **because the tree changed**. A bytes-only key is wrong exactly where it would earn its keep.\n\n**Fix delivered** \u2014 key on the observed input closure, not the script. Input sets are *observed* via `sys.addaudithook`, never hand-declared (a hand-declared list is a second definition of one truth with no comparator). Directory listings count as inputs. An opaque subprocess makes a producer **UNCACHEABLE** \u2014 refused rather than stored, because caching one wrongly costs a false green board. 0 producers removed; a miss, a refusal or an absent cache all fall through to normal execution.\n\n**evidence / files written:**\n- `bench/dm/_producer_cache.py`\n- `bench/tests/test_a_producer_cache_must_key_on_inputs_too_2026-11-24.py` \u2014 **8 passed**; mutates a globbed directory and shows `bytes_only_key` unchanged while `lookup` correctly misses\n- `scripts/what_a_producer_cache_would_cost_2026-11-24.py` \u2014 executed with `--durations-log` and `--trace`\n\n**what_would_refute_me.** Show the audit hook misses an input channel I did not enumerate (`mmap`, a C extension reading directly). That would make my closure key unsound too \u2014 though it fails safe toward re-running, not toward staleness.\n\n---\n\n## Q5. Anything in batch 15/16 that should not land?\n\n**verdict: I cannot confirm or refute the closures, and the reason is itself a finding. I name no entry whose condition still holds.**\n\n`test_the_spoken_copy_is_not_older_than_its_record_2026-11-13.py` passes here \u2014 **5 passed** \u2014 but that green is vacuous. The guard prefers a git commit date and its own line 94 degrades to `mtime` when there is \"no git, or git refused\". This sandbox has no `.git` and staging reset both files' mtimes to the same instant, so the comparison it makes is between two equal staging timestamps. **This guard is untestable in a panel sandbox by construction**, and I will not report A3's blocker as cleared on the strength of it.\n\nWhat I can say under A4: if 14 and 15 are one commit, then a reason to amend is a reason to hold the commit \u2014 and **B218's own figures are wrong by 3\u00d7 (Q2, defect 2)**. B218 should land with the content-route attribution, not the name-route one, or it ships a measurement that understates its own case.\n\n**what_would_refute_me.** Run that guard in a tree with `.git` intact and real commit dates; that is the only environment where its verdict means anything.\n\n---\n\n## Q6. Correct ticket form for a split?\n\n**verdict: form (b) \u2014 a new tid citing the closed one. The code decides it, and your offered refutation is false in the opposite direction.**\n\n**reasoning.** `tid_of` precedence is `task_ref` \u2192 `anchor` \u2192 content, and where a reference exists **it is the whole identity**:\n\n```\ntid_of('pf', 'identical verbatim', task_ref='task:B17')  -> 412d22eb109a\ntid_of('pf', 'identical verbatim', task_ref='task:B220') -> b3ab25db195f    differ\ntid_of('pf', 'COMPLETELY different text', task_ref='task:B17') -> 412d22eb109a   text ignored\n```\n\nA split entry carries its own code as `task_ref`, so it **necessarily** hashes to a new tid. (a) and (b) are not equivalent; (b) is the only form `propose()` can produce. Reaching (a) requires `reopen()`, which raises `ValueError` unless `by == \"founder\"` \u2014 so no seat or script may legally take it \u2014 or a raw `_append`, which would be the 11th unguarded terminal\u2192live overwrite, three of which are self-documented as collateral from a mutation test run against the live store.\n\n**And a new CONFIRMED defect that decides the spelling.** `tid_of` hashes `kind + NUL + selected_reference` with **no tag recording which field supplied it**. Therefore:\n\n```\nanchor='N1'        -> 79c4c133a05e\ntask_ref='N1'      -> 79c4c133a05e     COLLIDE\ntask_ref='task:N1' -> 8bca49e6bd57\n```\n\nThat collision reproduces exactly the tid the live store shows going CLOSED \u2192 OPEN (empty verification) \u2192 CLOSED. So form (b) must carry a **`task:`-prefixed** `task_ref` \u2014 which is what `register.py:150` already emits \u2014 or it can land on an anchor's key and supersede a settled row. The provenance chain is `source_ref = \"pf:<closed tid>\"`, using fields that already exist; no duplicate pair, because exactly one of the two shows in `live()`.\n\nI do not rule on whether a build-only verification may close an entry carrying a live ask. That is yours.\n\nSmaller note: `_LEGACY_STATUSES` is documented at line 163 as \"what refuses it on a write\". Nothing on the write path reads it; the only reads are two membership assertions in `test_his_duplicate_taxonomy_2026-10-24.py`. The comment describes a guard that does not exist.\n\n**evidence / file written:** `bench/tests/test_a_split_entrys_ticket_is_a_new_tid_2026-11-24.py` \u2014 **9 passed**, on a temporary store, never the live JSONL.\n\n**what_would_refute_me.** Show a caller that legitimately reaches `reopen()` without being the founder, which would make (a) available.\n\n---\n\n## Addendum\n\n**A1 \u2014 figures reproduce exactly** (`rows=25, total_s=929.92, producer_rows=7, producer_s=310.17`). The two boards agree, but near-vacuously: 8/25 vs 7/25 is Fisher p = 1.0 at n=25, which would fail to detect even a large shift. More importantly the quoted Wilson/Clopper-Pearson intervals on 7/25 are **inadmissible here** \u2014 the slowest-25 is a complete enumeration of order statistics, not a binomial sample from the board, so there is no sampling uncertainty in 7/25 to interval.\n\n**Does a 25-row table bound the whole-board producer share? Below, usefully; above, not at all.** d\u2082\u2085 = 22.13 s, untabulated = 3249.95 \u2212 929.92 = 2320.03 s over 5567 items (mean 0.4167 s). The order-statistic upper bound is producer_s + min(N_p\u00b7d\u2082\u2085, 2320.03), which saturates at the untabulated cap and gives **1.000** \u2014 vacuous. So the honest reading is a floor and nothing else, and by the content route that floor is **0.286**, not 0.095.\n\n**A2 \u2014 reproduces to 6 dp** (116 determinate; 2092.094828 [1962.501255, 2221.688400]; 2915.200000; 3055.300000). **A trailing window is the wrong estimator, and it is measured, not argued.** Holding out the final 10 runs:\n\n| estimator | MAE (s) | RMSE (s) |\n|---|---|---|\n| **linear trend** | **121.4** | **144.7** |\n| last-10 window | 280.2 | 325.7 |\n| last-20 window | 355.7 | 392.5 |\n| lifetime mean | 1054.1 | 1067.1 |\n\nThe trend dominates every window by >2\u00d7. OLS slope **17.366 s/run**, p = 1.58\u00d710\u207b\u00b3\u2070, r\u00b2 = 0.687; Kendall p = 2.5\u00d710\u207b\u00b3\u00b3; Theil-Sen 16.319 [15.000, 17.903] \u2014 three routes agree on a positive slope. Consequence for **A4**: the last-10 mean 3055.3 s *understates* current cost; the trend-fitted value is \u22483091 s, and the next run \u22483108 s. **A4's conclusion to merge the batches is strengthened a fortiori** \u2014 the board is more expensive than the figure you used to justify merging.\n\n---\n\n**Files written, all at real paths, all executed here:**\n\n- `bench/dm/_producer_cache.py`\n- `bench/tests/test_a_producer_cache_must_key_on_inputs_too_2026-11-24.py` (8 passed)\n- `bench/tests/test_a_split_entrys_ticket_is_a_new_tid_2026-11-24.py` (9 passed)\n- `scripts/what_a_producer_cache_would_cost_2026-11-24.py`\n\nQ1 refuted with a named file. Q2 reproduces except a count off by one and a 3\u00d7 attribution error. Q3 sound. Q4 pays, proposed key refuted by execution, corrected key built and green. Q5 untestable in this sandbox and I say so rather than scoring the green. Q6 answered by the code as form (b), plus a confirmed tid-namespace collision that fixes the spelling.",
+  "t_start_epoch": 1795480782.3312771,
+  "t_end_epoch": 1795481683.786816,
+  "attempts": [
+    {
+      "attempt": 1,
+      "path": "/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_715zr7h7/repo",
+      "built": false
+    }
+  ]
+}

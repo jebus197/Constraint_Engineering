@@ -1,0 +1,192 @@
+{
+  "model": "cc2",
+  "route": "claude_cli",
+  "ok": true,
+  "chars": 10455,
+  "tool_calls": [
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_e60faxb_/repo; sed -n 1,140p bench/tests/test_panel_rounds_have_a_full_record_2026-09-11.py; echo ======; sed -n 100,200p bench/tests/test_panel_records_are_preserved_2026-09-11.py; ls bench/logs 2>/dev/null | head; ls experimental_notes/evidence | grep panel_records | tail -3\"}",
+      "t_offset_s": 3.872
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_e60faxb_/repo; grep -n \\\"CDSFL_MILESTONE_GATE\\\\|CDSFL_COMMIT_GATE\\\\|SMOKE_GUARDS\\\\|environ\\\" hooks/pre-commit | head -40; grep -n \\\"^def \\\\|QUARANTINE\\\\|quarantin\\\" bench/board_budget.py | head -60\"}",
+      "t_offset_s": 12.622
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_e60faxb_/repo; sed -n 1,99p bench/tests/test_panel_records_are_preserved_2026-09-11.py | grep -n \\\"def \\\\|LOGS\\\\|SCRIPT\\\\|import\\\" ; ls bench/logs | wc -l; ls bench/logs | grep 2026-12-10\"}",
+      "t_offset_s": 14.364
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_e60faxb_/repo; sed -n 75,152p bench/board_budget.py; python3 -c \\\"\\nimport sys;sys.path.insert(0,'.')\\nfrom bench import board_budget as b\\nprint(len(b.QUARANTINE)); print(len(b.board_files()))\\nbf=set(b.board_files())\\nfor f in ['bench/tests/test_panel_rounds_have_a_full_record_2026-09-11.py','bench/tests/test_pa",
+      "t_offset_s": 18.906
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_e60faxb_/repo; sed -n 591,640p bench/board_budget.py; grep -n \\\"test_panel_rounds_have\\\\|test_panel_records_are\\\\|^GUARDS=\\\\|^SMOKE_GUARDS\\\" hooks/pre-commit; grep -rln \\\"test_panel_rounds_have_a_full_record\\\\|test_panel_records_are_preserved\\\" bench scripts hooks | head\"}",
+      "t_offset_s": 30.55
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_e60faxb_/repo; python3 - <<'E'\\nimport sys,re;sys.path.insert(0,'.')\\nfrom bench import board_budget as b\\nbf=b.board_files()\\nhits=[f for f in bf if re.search(r'\\\"logs\\\"|bench/logs',open(f).read())]\\nprint(len(bf),len(hits))\\nfor h in hits: print(h)\\nE\\nsed -n 1688,1700p hooks/pre-commit; grep -n \\\"BOARD_CEILING\\",
+      "t_offset_s": 60.853
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_e60faxb_/repo; cp -p hooks/pre-commit /tmp/precommit.orig; cp -p bench/board_budget.py /tmp/bb.orig\\npython3 - <<'E'\\nimport re,pathlib\\nh=pathlib.Path('hooks/pre-commit'); t=h.read_text()\\nfor f in ['bench/tests/test_panel_records_are_preserved_2026-09-11.py\\\\n','bench/tests/test_panel_rounds_have_a_full_record_2",
+      "t_offset_s": 81.313
+    },
+    {
+      "name": "Write",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_e60faxb_/repo/bench/tests/test_a_panel_round_cannot_gate_a_commit_2026-12-10.py\", \"content\": \"\\\"\\\"\\\"A panel round must have NO impact on a commit. His ruling, 2026-12-10,\\nverbatim: \\\"The panel should have no impact on a commit. It is purely advisory!\\nYou need to fix this!\\\"\\n\\nTHE MECHANISM. `test_panel_rounds_ha",
+      "t_offset_s": 96.099
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_e60faxb_/repo; echo \\\"== FIXED\\\"; python3 -m pytest -q -p no:cacheprovider bench/tests/test_a_panel_round_cannot_gate_a_commit_2026-12-10.py 2>&1 | tail -4\\necho \\\"== REVERSION (hook+board_budget restored to dispatch state)\\\"; cp hooks/pre-commit /tmp/pc.fix; cp bench/board_budget.py /tmp/bb.fix; cp -p /tmp/precom",
+      "t_offset_s": 99.699
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_e60faxb_/repo; ls -ld bench/tests hooks bench; touch bench/tests/.probe && echo writable && rm bench/tests/.probe; git status 2>&1|head -1; ls -la hooks/pre-commit bench/board_budget.py\"}",
+      "t_offset_s": 104.006
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_e60faxb_/repo; cat > bench/tests/test_a_panel_round_cannot_gate_a_commit_2026-12-10.py <<'EOF'\\n\\\"\\\"\\\"A panel round must have NO impact on a commit. His ruling, 2026-12-10,\\nverbatim: \\\"The panel should have no impact on a commit. It is purely advisory!\\nYou need to fix this!\\\"\\n\\nTHE MECHANISM. `test_panel_rounds",
+      "t_offset_s": 119.187
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_e60faxb_/repo; CDSFL_BOARD_BUDGET_OK=1 python3 -m pytest -q -p no:cacheprovider $(python3 -c \\\"import sys;sys.path.insert(0,'.');from bench import board_budget as b;print(' '.join(b.smoke_files()))\\\") bench/tests/test_a_round_that_never_ran_owes_no_record_2026-09-21.py 2>&1 | grep -E \\\"FAILED|passed|failed|^E \\\" |",
+      "t_offset_s": 134.435
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_e60faxb_/repo; F=$(python3 -c \\\"import sys;sys.path.insert(0,'.');from bench import board_budget as b;print(' '.join(b.smoke_files()))\\\"); run(){ CDSFL_BOARD_BUDGET_OK=1 python3 -m pytest -q -p no:cacheprovider $F bench/tests/test_a_round_that_never_ran_owes_no_record_2026-09-21.py 2>&1 | grep -E \\\"^FAILED|passed|",
+      "t_offset_s": 165.257
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_e60faxb_/repo; F=$(python3 -c \\\"import sys;sys.path.insert(0,'.');from bench import board_budget as b;print(' '.join(b.smoke_files()))\\\"); CDSFL_BOARD_BUDGET_OK=1 python3 -m pytest -q -rf -p no:cacheprovider $F bench/tests/test_a_round_that_never_ran_owes_no_record_2026-09-21.py 2>&1 | grep -E \\\"^FAILED|[0-9]+ (pa",
+      "t_offset_s": 171.495
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_e60faxb_/repo; F=$(python3 -c \\\"import sys;sys.path.insert(0,'.');from bench import board_budget as b;print(' '.join(b.smoke_files()))\\\"); CDSFL_BOARD_BUDGET_OK=1 python3 -m pytest -q -rf -p no:cacheprovider $F 2>&1 | tail -12 | cut -c1-170\"}",
+      "t_offset_s": 175.862
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_e60faxb_/repo; F=$(python3 -c \\\"import sys;sys.path.insert(0,'.');from bench import board_budget as b;print(' '.join(b.smoke_files()))\\\"); r(){ CDSFL_BOARD_BUDGET_OK=1 python3 -m pytest -q -rf -p no:cacheprovider ${=F} bench/tests/test_a_round_that_never_ran_owes_no_record_2026-09-21.py 2>&1 | grep -E \\\"^FAILED|[0",
+      "t_offset_s": 181.05
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_e60faxb_/repo; CDSFL_BOARD_BUDGET_OK=1 python3 -m pytest -q -p no:cacheprovider \\\"bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py::TestTheBoardHasExactlyOneHeadReader::test_every_mutation_anchor_still_resolves_exactly_once\\\" 2>&1 | grep -E \\\"^E \\\" | head; grep -n \\\"ANCHOR\\\\|anchors\\\" bench/tests/test_t",
+      "t_offset_s": 263.854
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_e60faxb_/repo; grep -rn \\\"ceiling may stay above the board\\\" --include=*.py . | grep -v \\\"^./bench/logs\\\" | head; \"}",
+      "t_offset_s": 267.487
+    },
+    {
+      "name": "Grep",
+      "input_preview": "{\"pattern\": \"ceiling may stay above the board\", \"path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_e60faxb_/repo\", \"glob\": \"!bench/logs/**\", \"output_mode\": \"content\", \"-A\": 4}",
+      "t_offset_s": 270.253
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_e60faxb_/repo; cp -p scripts/the_board_ceiling_mutations_2026-12-08.py /tmp/mut.orig; python3 - <<'E'\\nimport pathlib\\np=pathlib.Path('scripts/the_board_ceiling_mutations_2026-12-08.py'); s=p.read_text()\\nold=\\\"\\\"\\\"     'BOARD_CEILING = 373',\\n     'BOARD_CEILING = 383',\\\"\\\"\\\"\\nnew=\\\"\\\"\\\"     'BOARD_CEILING = 371'",
+      "t_offset_s": 278.212
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_e60faxb_/repo; sed -i '' 's/\\\"the half that makes the ratchet true -- 10 slots of headroom survive the \\\"/\\\"the half that makes the ratchet true -- 2 slots of headroom survive the \\\"/' scripts/the_board_ceiling_mutations_2026-12-08.py; sed -n 1,40p scripts/the_board_ceiling_mutations_2026-12-08.py | grep -n \\\"usag",
+      "t_offset_s": 285.463
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_e60faxb_/repo; sed -n 399,470p scripts/the_board_ceiling_mutations_2026-12-08.py\"}",
+      "t_offset_s": 287.845
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_e60faxb_/repo; T=bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py; r(){ CDSFL_BOARD_BUDGET_OK=1 python3 -m pytest -q -rf -p no:cacheprovider $T 2>&1 | grep -E \\\"^FAILED|[0-9]+ (passed|failed)\\\" | cut -c1-140; }; r > /tmp/a.txt; sed -i '' 's/^BOARD_CEILING = 371$/BOARD_CEILING = 373/' bench/board_budget.",
+      "t_offset_s": 293.597
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_e60faxb_/repo; python3 -m pytest -q -p no:cacheprovider bench/tests/test_every_recent_guard_is_on_the_board_2026-12-06.py 2>&1 | grep -E \\\"^E \\\" | cut -c1-300 | head -8\"}",
+      "t_offset_s": 358.361
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_e60faxb_/repo; python3 - <<'E'\\nimport pathlib,re\\nh=pathlib.Path('hooks/pre-commit'); t=h.read_text()\\na='bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py\\\\n'\\ni=t.index('GUARDS=\\\"'); j=t.index('\\\"',i+8)\\nblock=t[i:j]; assert 'test_a_panel_round_cannot_gate' not in block\\nt=t[:j]+'\\\\nbench/tests/test_a",
+      "t_offset_s": 373.963
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_e60faxb_/repo; CDSFL_BOARD_BUDGET_OK=1 python3 -m pytest -q -p no:cacheprovider \\\"bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py::TestTheBoardHasExactlyOneHeadReader\\\" 2>&1 | grep \\\"^E \\\" | head -3; grep -n \\\"BOARD_CEILING = 37\\\" scripts/the_board_ceiling_mutations_2026-12-08.py\"}",
+      "t_offset_s": 431.533
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_e60faxb_/repo; python3 - <<'E'\\nimport pathlib\\nh=pathlib.Path('hooks/pre-commit'); t=h.read_text()\\nx='\\\\nbench/tests/test_a_panel_round_cannot_gate_a_commit_2026-12-10.py\\\"'\\nassert t.count(x)==1; t=t.replace(x,'\\\"')\\no=pathlib.Path('/tmp/precommit.orig').read_text()\\nassert t.replace('bench/tests/test_panel_rec",
+      "t_offset_s": 443.441
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_e60faxb_/repo; N=bench/tests/test_a_panel_round_cannot_gate_a_commit_2026-12-10.py; echo \\\"== FIX\\\"; python3 -m pytest -q -p no:cacheprovider $N 2>&1|tail -1; cp -p /tmp/precommit.orig hooks/pre-commit; cp -p /tmp/bb.orig bench/board_budget.py; echo \\\"== REVERSION\\\"; python3 -m pytest -q -p no:cacheprovider $N 2>&",
+      "t_offset_s": 482.306
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_e60faxb_/repo; python3 - <<'E'\\nimport sys,re,ast;sys.path.insert(0,'.')\\nfrom bench import board_budget as b\\nfrom statsmodels.stats.proportion import proportion_confint as ci\\nbf=b.board_files(); n=len(bf)\\ndyn=[f for f in bf if re.search(r'spec_from_file_location|import_module|__import__|runpy',open(f).read())]",
+      "t_offset_s": 492.965
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_e60faxb_/repo; L=\\\"bench/tests/test_stated_gate_count_matches_measurement_2026-09-07.py bench/tests/test_the_blocker_set_has_one_predicate_2026-10-17.py bench/tests/test_the_harness_registry_needs_no_prehash_2026-10-17.py bench/tests/test_the_quiet_run_is_seven_where_it_can_be_2026-10-17.py bench/tests/test_the_re",
+      "t_offset_s": 502.279
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_e60faxb_/repo; L=$(python3 -c \\\"\\nimport sys,re;sys.path.insert(0,'.')\\nfrom bench import board_budget as b\\nprint(' '.join(f for f in b.board_files() if re.search(r'\\\\\\\"logs\\\\\\\"|bench/logs',open(f).read())))\\\"); echo $(echo $L | wc -w) files; r(){ CDSFL_BOARD_BUDGET_OK=1 python3 -m pytest -q -rf -p no:cacheprovid",
+      "t_offset_s": 553.005
+    },
+    {
+      "name": "ToolSearch",
+      "input_preview": "{\"query\": \"select:TaskStop\", \"max_results\": 1}",
+      "t_offset_s": 1156.523
+    },
+    {
+      "name": "TaskStop",
+      "input_preview": "{\"task_id\": \"bc2r5wvoa\"}",
+      "t_offset_s": 1157.867
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_e60faxb_/repo; sleep 1; rm -rf bench/logs/planted_probe_round_2026-12-10; ls bench/logs | grep -c planted; pkill -f \\\"pytest -q -rf -p no:cacheprovider\\\" ; cat /tmp/q0.txt 2>/dev/null | tail -2; python3 -c \\\"import sys;sys.path.insert(0,'.');from bench import board_budget as b;print(len(b.board_files()),b.BOARD_CE",
+      "t_offset_s": 1159.564
+    }
+  ],
+  "n_tool_calls": 34,
+  "stopped_reason": null,
+  "tool_iterations": null,
+  "elapsed_s": 1214.1,
+  "response": "I moved the 2 panel-record guards off the commit gate into the existing `QUARANTINE` lane. Nothing is deleted, and both still run in the full collection. A new guard on the board keeps them off: it fails on the reverted code and passes with the fix. Q1 is settled for those 2 files. Q6 is answered but not built. The fix is unverified against git, because this sandbox has none.\n\n## Q1 \u2014 a panel round must never gate a commit\n\n**Verdict.** Remove the 2 guards from the commit gate. Having the dispatcher write the mirror first only makes the failures rarer, which does not meet his ruling.\n\n**Reasoning.**\n- Both guards read `bench/logs/`, which git ignores. Their pass/fail therefore depends on state the commit does not contain, so a panel round can turn them red without any change to the tree.\n- I reproduced your figure against the live archive: **4 failed, 15 passed in 8.52 s**.\n- Why the dispatcher-first candidate fails: a round's replies arrive over time and the gate pass averages 45.5 min. A reply landing mid-pass makes the mirror's sha256 differ from the live copy (`test_no_copy_has_diverged_from_its_original`). The full-record note cannot exist before all replies do. So any gate run that overlaps a round can still go red.\n- A sealed manifest or an age window has the same flaw: something live is still consulted.\n- I checked whether other board files have the same exposure:\n  - 10 board files walk the logs directory live. I planted a brief plus a `cc2.json` round in `bench/logs/` and ran those 10 before and after: both runs gave `133 passed, 3 skipped`. **They are not affected.**\n  - 53 board files mention `logs` at all. I started the same planted-round test on all of them but stopped it at the 600 s limit. The other 43 are **untested**; the planted directory was removed (0 left).\n\n**Fix (3 files changed, 1 added).**\n- `hooks/pre-commit`: the 2 guards are removed from `GUARDS`. Their slot now holds the new guard, so the anchor at the end of the list is untouched.\n- `bench/board_budget.py`: the 2 guards are added to `QUARANTINE` with the mechanism and his ruling in their entries. `BOARD_CEILING` goes 373 \u2192 372 (\u22122 removed, +1 new guard). `lane_check()` returns `(True, 'lane 12 file(s), every one still collected')`; the board is 372 under a ceiling of 372.\n- `scripts/the_board_ceiling_mutations_2026-12-08.py`: the \"ceiling may stay above the board\" mutation now targets 372 \u2192 373. With the old text it targeted nothing (`n=0`). I applied that mutant by hand and it is caught by `test_the_ceiling_fell_with_the_board`.\n- `bench/tests/test_a_panel_round_cannot_gate_a_commit_2026-12-10.py` (new, 0.3 s, reads only tracked files). It checks four things:\n  - neither panel guard is on the board;\n  - both are quarantined, not deleted;\n  - neither is in the smoke tier;\n  - a guard's own population function still reports a round planted in a scratch archive, so the check still observes at the milestone.\n\n**Falsifier.** The new test file. The reversion tested is `hooks/pre-commit` and `bench/board_budget.py` restored byte-for-byte to the dispatch state.\n```\n== FIX\n4 passed in 0.32s\n== REVERSION\nE  AssertionError: FALSIFIED: a panel round can still gate a commit via ['bench/tests/test_panel_records_are_preserved_2026-09-11.py', 'bench/tests/test_panel_rounds_have_a_full_record_2026-09-11.py']\nE  AssertionError: bench/tests/test_panel_records_are_preserved_2026-09-11.py left the board without the lane\n2 failed, 2 passed in 0.27s\n```\n\nSmoke tier plus `test_a_round_that_never_ran_owes_no_record`, dispatch state \u2192 fix: **11 failed \u2192 9 failed**.\n- The 2 that went green are `test_every_recent_guard_is_on_the_board_2026-12-06`. Measured with the new file present in the tree, so they were failing only because the new guard was not yet on the board.\n- The 9 that remain fail in both states with \"git could not be reached\" or \"not tracked by git\": this sandbox is not a git repository. **The gate's git-dependent half is therefore UNVERIFIED here** and needs one smoke run on the real machine.\n\n**What would refute this.**\n- Any board file that turns red when a round is planted in `bench/logs/`. The 43 untested files are where to look.\n- Separately: the full collection still runs the 2 guards. If the B20 launch predicate requires a green full collection, an unmirrored round can still **block an experiment launch** \u2014 not a commit, so his ruling as worded holds. Whether he means that too is his call.\n\n**Disagreement.** With your candidate, for the timing reason above.\n\n**Confidence.** High for these 2 files. Medium for \"never\" across the whole board, because 43 files are untested.\n\n## Q6 \u2014 the correct scoping rule\n\n**Verdict.** The first rule is that a commit-gate test's result must depend only on the committed tree. That rule is computable now by the planted-state test above. Reachability from the B20 entry point comes second, and a static trace of it is unsound here.\n\n**Evidence.** Over the 372 board files:\n\n| construct | files | share | Wilson 95% |\n|---|---|---|---|\n| dynamic import (`spec_from_file_location` / `import_module` / `runpy`) | 258 | 0.693548 | [0.644920, 0.738221] |\n| `subprocess` | 152 | 0.408602 | [0.359830, 0.459243] |\n\nA trace over the import tree misses every one of those links. Most `spec_from_file_location` calls take literal `REPO / \"scripts\" / ...` paths, which an AST pass could resolve; `subprocess` calls and files read at runtime it cannot.\n\n**What would refute this.**\n- For the dependence rule: a test it excludes that guards an artefact B20 reads at runtime from an ignored path, which would then corrupt a run unseen.\n- For reachability: a board check excluded by the trace whose subject B20 runs through `subprocess`.\n\n**Disagreement.** With `cc2`: reachability as the primary rule needs runtime tracing (recording file opens) to be sound here, not AST tracing.\n\n**Confidence.** Medium. I have not built a reachability tool.\n\n## Q2\n\n**(a) Extend `check()` to verify that a principle holds: yes, but report the result, don't gate on it.**\n- A duration predicate depends on machine load and swap, so gating a commit on it repeats the Q1 defect.\n- \"Holds\" cannot be measured for P3, which is unenforced by its own declaration, so the extension would brand it false correctly but uselessly.\n- Your P1 figures reproduce on statsmodels: 0 of 185, Wilson [0, 0.020342]; 13 of 185, [0.041523, 0.116501].\n- P1's label should drop to PARTIAL until the duration measurement meets its statement. I did not make that edit.\n\n**(b) Your premise is false.** The lane has been used: `BOARD_CEILING` fell 383 \u2192 373 on 2026-12-08 with 10 files quarantined, and this fix is the second use. A wrong quarantine is detected only at the milestone (the green-full-collection requirement you cite). Without P3's culprit-finding, the commit that broke it is unknown.\n\n**Confidence.** Medium.\n\n## Q3 \u2014 can failing tests be stripped?\n\n**Verdict.** I agree: no. Stripping is correct only when the test's oracle is wrong, and then it must be reported as a finding. A test that depends on state outside the commit is a scoping fault, fixed by quarantine, not deletion \u2014 which is what Q1 did.\n\n**Disagreement.** \"The checks are right\" was only half true. The 2 checks were right about the record, but wrong to sit on the commit gate.\n\n**Confidence.** High.\n\n## Q4 \u2014 is there another way?\n\n**Verdict.** Running the gate on the previous commit asynchronously and gating on its result is sound here; it is P3. Two of your candidates are unsound or untested on this machine.\n\n- **Hash-incremental per test:** unsound under 69% dynamic imports unless file reads are traced at runtime.\n- **Warm persistent process:** untested, and limited by memory on a machine already holding 4.8 GiB in swap.\n- **Cloud runner:** moves credentials off his machine; untested.\n\n**What would refute this.** A warm process holding the board's imports within the measured 430 MiB reserve.\n\n**Confidence.** Low. None of this was measured.\n\n## Q5 \u2014 safe per-fix verification without a per-fix board\n\n**Verdict.** A per-fix targeted test misses cross-file anchors and ratchets. Running the smoke tier plus the diff's ladder closes most of that gap cheaply.\n\n**Evidence: my own fix.** Its targeted test passed while it broke 2 mutation anchors and the recent-guard rule. All 3 were caught only by the 4-file smoke tier, in about 30 s.\n\n**Still missed.** The subjects derived at runtime (68 of 332, by the hook's own count).\n\n**Confidence.** Medium.\n\n## WHERE I DISAGREE\n\n1. **With the brief:** \"P4's lane has never been used\" is false; there were 10 entries before this fix.\n2. **With the brief's candidate fix:** a mirror written by the dispatcher cannot meet \"never\", because a round is in flight for longer than a gate pass.\n3. **With `cc2`:** reachability is not the first scoping rule on this codebase. Whether a test depends only on the committed tree is cheaper and is testable now.\n4. **With my own fix's reach:** it does not stop a panel round blocking the B20 launch through the full collection. That needs his ruling on whether \"advisory\" extends there.\n\nTRIAGE | Panel-record guards read git-ignored bench/logs on commit gate | severity=CRITICAL | escalate=NONE | why=a mandated panel round reddened the commit gate with no tree change; fixed by quarantine, falsifier red on reversion\nTRIAGE | 43 board files mentioning logs untested against a planted round | severity=NON_CRITICAL | escalate=NONE | why=10 live-walkers proven unaffected; remainder unmeasured, the residual route by which a round could still gate a commit\nTRIAGE | Full collection still runs panel guards, so a round can block B20 launch | severity=NON_CRITICAL | escalate=SPEC_OR_PERFORMANCE | why=his ruling names commits; whether advisory extends to the launch predicate is a specification decision\nTRIAGE | P1 label ENFORCED while 0/185 passes meet its statement | severity=NON_CRITICAL | escalate=NONE | why=label asserts a property nothing measures; demote to PARTIAL and report the duration predicate, never gate on it\nTRIAGE | Brief claims quarantine lane never used; 10 entries since 2026-12-08 | severity=NON_CRITICAL | escalate=NONE | why=factual error in the brief's framing of Q2b, verified from board_budget.QUARANTINE\nTRIAGE | Static reachability trace unsound: 258/372 board files import dynamically | severity=NON_CRITICAL | escalate=NONE | why=a scoping rule built on an AST import trace would silently drop guarded subjects",
+  "t_start_epoch": 1796919368.910045,
+  "t_end_epoch": 1796920583.032247,
+  "attempts": [
+    {
+      "attempt": 1,
+      "path": "/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_e60faxb_/repo",
+      "built": false
+    }
+  ]
+}

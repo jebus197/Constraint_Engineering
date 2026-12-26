@@ -58,6 +58,21 @@ bench/logs/**
 !bench/logs/**/*.PROVENANCE.jsonl
 !bench/logs/*.PROVENANCE.jsonl
 
+# A HARVEST COPY OF A TRACKED ARTEFACT IS A DUPLICATE; A SEAT-WRITTEN SCRIPT IS NOT.
+# Measured 2026-09-30 by scripts/seat_evidence_is_gitignored_2026-09-30.py: the two
+# `**` negations above match at ANY depth, so they also un-ignore the harvest's own
+# copies of report/runner_state JSONs nested under
+# <run>/sandbox_harvest/<seat>/attempt-N/files/bench/logs/<run>/. Committing the
+# falsifier-root-cause round, `git add -A` therefore staged 20 such copies -- 47 MB,
+# 344,597 insertions, and 20 of 20 BYTE-IDENTICAL to files already tracked at their
+# canonical paths (cmp) -- while leaving out the 3 seat-written falsifiers that
+# produced every figure the round published. The selection was exactly inverted.
+# Re-ignoring the nested duplicates restores the intent of the negations without
+# touching what they were written for: the canonical <run>/ artefacts one level up.
+bench/logs/*/sandbox_harvest/**/files/**
+bench/logs/*/worktree_harvest/**/files/**
+bench/logs/*/panel_worktree_harvest/**/files/**
+
 # Answer keys and planted-defect records live OUTSIDE this repo
 # (founder ruling 2026-08-25). See ../CDSFL_experiment_keys/README.md
 *_KEY.md
@@ -67,3 +82,29 @@ bench/logs/**
 # scratch written by falsifier execution during a run
 .cdsfl_tmp/
 .mutants/
+
+# Generated morning reports — DERIVED, and every source is versioned.
+# Committing one churns on every commit, because its own work-done ledger would
+# then list the commit that carries it. Rebuild with:
+#   python3 scripts/morning_report_build_2026-10-12.py --write
+# at the HEAD the file names in its own header, and it reproduces byte for byte.
+experimental_notes/Morning_Report_*_GENERATED.md
+#   python3 scripts/build_decisions_file_2026-11-07.py --write
+experimental_notes/Decisions_Awaiting_You_*_GENERATED.md
+experimental_notes/Decisions_Awaiting_You_*_GENERATED.txt
+
+# Superseded copies kept beside a regenerated document (scripts/regenerate_*).
+# Kept on disk for recovery, deliberately NOT committed: they are byte copies of
+# a file whose history git already holds, so committing them is churn.
+*.superseded-*
+
+# ★ ADDED 2026-11-26 so the DEVELOPMENT tier may use pytest --lf / --stepwise.
+# The commit board at hooks/pre-commit passes `-p no:cacheprovider`, which is
+# what makes `--lf` an UNRECOGNISED ARGUMENT -- the plugin that defines the flag
+# is the one being disabled. The board must keep disabling it, because the cache
+# writes `.pytest_cache` into the tree and a board that dirties the tree it is
+# judging is the hazard `a guard can write to the live file it guards` names.
+# Ignoring the directory lets the development tier keep its cache without ever
+# dirtying a commit.
+.pytest_cache/
+scripts/suite_chunked_v2.log

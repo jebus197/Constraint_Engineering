@@ -1,0 +1,264 @@
+# THE WORK BECAME INFINITE — why, and how to make it terminate
+
+## ARTEFACT STAMPS AT DISPATCH
+
+- `experimental_notes/THE_STANDING_GOAL.md` — the founder's handover, 2026-11-21
+- `~/.claude/hooks/task_list_pulse.py` — injects the goal into every turn
+- `~/.claude/hooks/work_not_narrate.py` — 1180 lines, Stop hook
+- `~/.claude/hooks/ticket_queue_gate.py` — 238 lines, Stop hook
+- `hooks/pre-commit` — the commit board
+- `.cdsfl_tmp/precommit_durations.jsonl` — 156 rows, 125 determinate
+
+## REQUIRED SECTION 1 — The question
+
+The founder stopped the session tonight and asked 2 things, in his own words:
+
+> *"Are you churning on minor issues that are blocking progress?"*
+
+> *"I think partly what might be wrong is the script that tells you to keep
+> working. Rather than take us closer to our intended objective, it might be
+> causing you to churn endlessly?"*
+
+> *"run a free interactive panel with CC2 and Fable and ask them how to best fix
+> this problem and how to rationalise your tests so the project can actually
+> move forward. Moving the project forward should be our priority. Not more
+> vacuous tests!"*
+
+**ANSWER TWO QUESTIONS. Both are design questions, not code-reading exercises.**
+
+**Q1. TERMINATION.** How should the session's stop condition be redefined so
+that the session can terminate, without losing the protections the 7 Stop hooks
+were each built for?
+
+**Q2. TEST RATIONALISATION.** How should the test estate and the commit board
+be rationalised so that landing a batch stops costing more than doing the work?
+
+### THE EVIDENCE FOR Q1, each figure with its producer
+
+**1. THE INJECTED GOAL INVERTS THE FOUNDER'S OWN QUALIFICATION.**
+`experimental_notes/THE_STANDING_GOAL.md` carries his verbatim words:
+
+> *"That does not mean that you need to cut corners, but it does mean you should
+> strive to not allow the work to become infinite."*
+
+The same file carries an `<!-- INJECT-BEGIN -->` block that a `UserPromptSubmit`
+hook prints into EVERY turn. That block reads:
+
+> "Do not stop while work remains; do not cut corners to go faster."
+
+It kept the cut-corners clause, DROPPED the anti-infinity clause, and added a
+sentence he never wrote whose meaning is the opposite. Measured 2026-11-25:
+the string `infinite` occurs 2 times in the goal file and **0 times** in the
+hook's injected text. His stated target is also narrower than the block
+suggests: *"the final item on your master task list, which is the orchestrator
+run"* — a single named item, not the whole list.
+
+**2. THE STOP CONDITION IS FORMALLY UNREACHABLE.**
+`work_not_narrate.py` refuses a stop "while the work list has open items".
+`ticket_queue_gate.py` prods "until every ticket is resolved". So stopping
+requires `open == 0` on both surfaces. Current state: 66 open entries, 157 open
+tickets. Measured drift from 2 DELIVERED surfaces 21 days apart —
+`Inventory_And_Answers_2026-11-04.txt` line 29 said "251 entries: 23 open", and
+the per-turn hook now says 416 entries, 66 open — is **+2.047619 open entries
+per day**, SymPy exact 43/21.
+
+Solving `66 + drift*t = 0` for `t >= 0`: SymPy returns NO SOLUTION and z3
+returns **unsat**. The gates' stop condition cannot be reached under the
+measured dynamics, so they refuse for ever.
+
+**3. THE FEEDBACK TERM, which is why the drift is positive and not merely nonzero.**
+`scripts/why_the_queue_never_drains_2026-11-24.py`: of 198 judgeable entries
+added in November, **171 are defects in the project's own checking machinery**
+rather than in the subject it studies — 0.863636, Wilson 95%
+[0.808869, 0.904562], Clopper-Pearson [0.807832, 0.908174]. A refused stop
+triggers FFAFP; FFAFP produces findings; findings become entries; entries raise
+`open`. The gate's own enforcement feeds its own stop condition away from 0.
+
+**4. THE DESTINATION IS 2 ITEMS AWAY, NOT 66.**
+`scripts/what_actually_blocks_the_orchestrator_run_2026-11-24.py`: all 4
+buildable orchestrator components measure BUILT, 0 NOT BUILT. Of 66 open
+entries, **2 are on the path to the run** — 0.030303, Wilson
+[0.008350, 0.103925] — and 64 are off it, carrying 341,605 characters.
+
+### THE EVIDENCE FOR Q2
+
+**5. THE INSTRUMENT ESTATE IS ACCELERATING.** First-commit date of every file
+under `scripts/` and `bench/tests/`, purely mechanical with no classifier:
+**1,822 instrument files ever added, 581 of them in the last 25 days** —
+0.318880, Wilson [0.297881, 0.340642], Clopper-Pearson [0.297512, 0.340833].
+Per-day rate 23.24 in November against 17.00 in October, ratio 1.3671.
+
+**6. THE COMMIT BOARD COSTS MORE THAN THE WORK.** 125 determinate boards in
+`.cdsfl_tmp/precommit_durations.jsonl` (31 rows under 120 s excluded as
+indeterminate, because a board killed by hand is shape-identical to a fast
+refusal): mean **2,189.168 s = 36.49 min**, median 2,115 s, range 128 s to
+3,826 s. Refused **64 of 125 = 0.512000**, Wilson [0.425331, 0.597954],
+Clopper-Pearson [0.421017, 0.602402]. So E[boards to land 1 batch] = 125/61 =
+2.049180 exactly (SymPy), and **E[gate time per landed batch] = 1.2461 h**.
+Over the last 3 days: 36 determinate boards, **29.90 h of 72 = 0.415247 of
+wall-clock**, of which **18.41 h produced no new work at all, only a refusal**.
+The board live as this brief is written has been running 51 minutes.
+
+**Q2 CARRIES A THIRD CLAUSE, ADDED BY THE FOUNDER AFTER THIS BRIEF WAS
+DRAFTED, in his own words:**
+
+> *"'Rationalisation' should include a consideration of how many of these tests
+> we actually need."*
+
+**SO ANSWER A NUMBER, NOT ONLY A STRUCTURE.** How many tests does this project
+actually need, and by what criterion is a test in or out?
+
+**7. HALF THE TEST ESTATE IS NOT ABOUT THE RUN.** Measured 2026-11-25 by
+computing the orchestrator run's transitive import closure with `ast` and then
+asking, per test file, whether it IMPORTS one of those modules or names one of
+their paths:
+
+- live test files in `bench/tests/`: **977**
+- the run's transitive import closure: **70** repository files
+- test files that import a run-path module or name a run-path path:
+  **460 of 977 = 0.470829**, Wilson [0.439705, 0.502181], Clopper-Pearson
+  [0.439147, 0.502688] — of which 247 by import and 213 by path
+- **517 of 977 = 0.529171 neither import nor name any file the run executes**,
+  and every one of them gates every commit
+
+The board that landed immediately before this dispatch ran **5,851 tests in
+3,607 s** to land a batch whose entire subject was 10 guards.
+
+**AND 2 LIMITS ON THAT FIGURE, STATED SO NO SEAT OVER-READS IT.** First, a
+looser predicate — bare module-stem substring — returned 737 rather than 460.
+That looser number is rejected, but NOT for the reason first given: only 2
+run-path stems are 6 characters or shorter, so the gap is not stem collision.
+It is module names appearing in comments and docstrings with no import and no
+path, which is mention and not reference. Second, 460 is an UPPER bound on
+relevance, not a lower bound on necessity: a test can import a run-path module
+and assert nothing about it. **Do not read "460 are needed" from this.** Read
+"at most 460 of 977 are even about the run, and 517 are definitely not".
+
+**THE ESTATE'S OWN SCALE, for the arithmetic:** 1,822 instrument files ever
+added; 977 live test files; 5,851 collected tests; 36.49 min mean board;
+0.512000 refusal rate; 1.2461 h expected gate time per landed batch.
+
+## REQUIRED SECTION 2 — Use the harness
+
+Do not reason from this brief alone. Run these and read what they print:
+
+```
+python3 scripts/why_the_queue_never_drains_2026-11-24.py
+python3 scripts/what_actually_blocks_the_orchestrator_run_2026-11-24.py
+sed -n '1,40p' experimental_notes/THE_STANDING_GOAL.md
+grep -n 'INJECT-BEGIN' -A 14 experimental_notes/THE_STANDING_GOAL.md
+head -60 ~/.claude/hooks/work_not_narrate.py
+head -40 ~/.claude/hooks/ticket_queue_gate.py
+```
+
+**THE MATHEMATICAL INSTRUMENT THAT BEARS ON THIS, AND WHAT IT SHOULD SAY.**
+The question "how many tests do we need" is the question "which findings are
+above threshold", and this project already has a model for that: the **severity
+model** and the **two-sided gate** that reads it. Use them as instruments, do
+not describe them.
+
+- The **severity model** assigns each finding a severity in [0.0, 1.0] and the
+  gate's CRITICAL cut sits at 0.7. Over 3,094 registry entries the archive's
+  severity standard deviation is 0.226387, and 1,105 of the 1,389 CRITICAL calls
+  the gate has ever made — 0.795536, Clopper-Pearson [0.773352, 0.816463] — sit
+  ABOVE the 0.65 to 0.74 band. **Expected to say:** that a gating set selected by
+  severity is far smaller than 977, and that the cut, not the count, is the
+  parameter to argue about. If it says otherwise, report that.
+- The **two-sided gate** is the project's own mechanism for refusing in both
+  directions rather than one. **Expected to say:** that a single unconditional
+  board is a one-sided gate on cost, and that a tiered gate is the two-sided
+  form. If the gate's own source contradicts that reading, say so.
+
+A seat that returns prose about a fix without having run anything has not
+answered.
+
+The 7 Stop hooks are at `~/.claude/hooks/`: `compaction_task_boundary.py`,
+`cy_monitor_gate.py`, `ffafp_stop_gate.py`, `sv_milestone_gate.py`,
+`ticket_queue_gate.py`, `his_responses_freshness_gate.py`,
+`work_not_narrate.py`. Each exists for a recorded incident, named in its own
+docstring. **Read why each one was built before proposing anything about it.**
+
+## REQUIRED SECTION 3 — Produce a fix, and test it
+
+**A FINDING WITHOUT A FIX IS INCOMPLETE, AND A FIX WITHOUT A RUNNABLE FALSIFIER
+THAT YOU HAVE EXECUTED IS A HYPOTHESIS, NOT A FIX.** Report the exact command
+you ran and the output you saw, pasted, not summarised.
+
+**WHERE THE FIX MUST BE DELIVERED: written INTO the sandbox repository tree at
+its real path, as a file.** A fix described in prose is not delivered, and a fix
+written to scratch space is destroyed when the sandbox is torn down. Rounds 5
+and 6 on 2026-09-10 returned 0 source files for exactly that reason while both
+seats reported writing and running working code. Write your falsifier to
+`scripts/` and any guard to `bench/tests/` at a real path, and say the paths.
+
+**COMPOSABILITY, AS THE FOUNDER DEFINES IT.** Where more than 1 repair is in
+play, compose ONLY on a DEMONSTRATED advantage over each fix alone, where the
+demonstration is a MEASUREMENT and not a judgement, and prefer the single fix
+wherever it performs as well. Asking merely whether the repairs conflict or are
+independent is the weak non-interference form his definition explicitly
+excludes.
+
+**THE HARD CONSTRAINT IS `additive-standard`, and it binds your proposal.**
+Nothing may be disabled or removed unless a COMMITTED MEASUREMENT shows the
+replacement dominates on a named property. A judgement that something is better
+is not evidence that it is. Symmetrically: any new flag, gate or entry point you
+propose must be wired to a caller and executed by a test, or it is not additive
+either. **"Add another checker" is very likely the wrong answer here** — the
+measured failure mode is 1,822 instruments and accelerating.
+
+`simplicity-default` and `composability-requires-a-measurement` also bind: if a
+single fix performs as well as a composed one, the single fix is PREFERRED, and
+a composed fix may only be recommended with a measurement showing it dominates
+either part alone.
+
+For EACH of Q1 and Q2 give:
+- the fix, concretely, naming files and the change
+- which protection it preserves and how you know
+- the measurement that would show it dominates what is there now
+- what it does NOT fix
+
+## REQUIRED SECTION 4 — What would refute you
+
+State, for each proposal, the observation that would refute it. Also attack the
+brief's own framing. In particular:
+
+- Is the `open == 0` reading of the Stop hooks actually right? Read their code.
+  If any gate has a weaker condition than this brief claims, say so — the
+  unsat result depends on the reading, not on the solver.
+- Is the linear drift model fair? The drift is estimated from 2 points 21 days
+  apart. If the arrival process is not stationary, the unsat conclusion may be
+  an artefact of the model rather than a property of the arrival process itself.
+- Is the 0.863636 instrument share a real finding or a classifier artefact? Its
+  own producer calls the classifier textual and a snapshot.
+- Is "2 of 66 on the path" right, or does its textual predicate miss blockers?
+  Its own producer calls itself a LOWER bound.
+- Is the churn actually necessary? This project's method is that an unverified
+  claim is not evidence, and 16 of 18 errors on 2026-11-03 were caught BY the
+  checking machinery. Argue the opposite case if the evidence supports it.
+
+## REQUIRED SECTION 5 — Output shape
+
+Return, in this order:
+
+1. `Q1 VERDICT` — your fix for termination, under Section 3's shape.
+2. `Q2 VERDICT` — your fix for test rationalisation, under Section 3's
+   shape, AND an explicit answer to how many tests are needed: a count or
+   a range, plus the criterion that decides membership. `additive-standard`
+   still binds: a test may only leave the gating set if you name the
+   measurement showing the replacement dominates. Moving a test to a
+   slower tier is NOT removal and needs no such measurement.
+3. `WHAT I WOULD DO FIRST` — exactly 1 action, the single highest-value one.
+4. `DISAGREEMENT WITH THE BRIEF'S OWN FRAMING` — mandatory, not optional. If
+   you agree with everything, say which claim you checked hardest and how.
+5. `WHAT I COULD NOT CHECK` — name what you could not reach from the sandbox.
+
+Disagreement between seats is preserved as information. Do NOT converge.
+
+## REQUIRED SECTION 6 — Termination
+
+Diminishing returns is this project's own criterion: stop when a further pass produces no new above-threshold findings, and SAY HOW MANY PASSES YOU RAN.
+
+Stop when you have answered both questions under Section 3's shape and stated
+your refutation conditions. Do not survey the 66 open entries. Do not write new
+test files. Do not propose a new monitoring layer unless you can name the
+measurement that shows it dominates not having that layer.

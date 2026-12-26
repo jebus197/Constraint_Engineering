@@ -356,8 +356,34 @@ def dispatch_experiment(exp_config_obj, cdsfl_text: str, runner_cfg) -> dict:
     arity (launch_exp40.py's original two-argument call was the bug
     fixed at commit 22adc0b).
     """
+    _refuse_on_validity()
     from bench.reference_runner_v3 import run_experiment
     return run_experiment(exp_config_obj, cdsfl_text, runner_cfg)
+
+
+def _refuse_on_validity() -> None:
+    """Exit 1 unless `suite_record.validity_refusal` allows a start. No override.
+
+    ★ 2026-12-09, seat `fable`, joint round. This function is the launchers'
+    only route to `run_experiment`, and it consulted no suite record at all --
+    neither the spend gate nor the validity refusal that
+    `reference_runner_v3.run_preflight` applies. A suite_record that cannot be
+    imported refuses too: a failed lookup is not a green suite.
+    """
+    import sys as _sys
+    from pathlib import Path as _Path
+    _scripts = str(_Path(__file__).resolve().parent.parent / "scripts")
+    if _scripts not in _sys.path:
+        _sys.path.insert(0, _scripts)
+    try:
+        import suite_record as _suite_record
+        why = _suite_record.validity_refusal()
+    except Exception as exc:                                       # noqa: BLE001
+        why = (f"REFUSED on VALIDITY: the suite record could not be consulted "
+               f"({type(exc).__name__}: {exc})")
+    if why:
+        print(f"LAUNCH {why}", file=_sys.stderr)
+        raise SystemExit(1)
 
 
 # Auto-load .env on import so subprocesses (the runner's model-dispatch

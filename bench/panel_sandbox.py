@@ -33,6 +33,7 @@ from __future__ import annotations
 
 import hashlib
 import fnmatch
+import json
 import os
 import shutil
 import subprocess
@@ -78,6 +79,13 @@ def secret_ignore(*extra_patterns):
     secrets, so every one of them materialises `.env` outside the repo. Wrapping
     the same list here keeps their existing exclusions and adds the credential
     patterns, rather than leaving 4 copies of the rule to drift apart.
+
+    THIS DESCRIBES THE 4 `copytree` CALLERS AND NOT `build` BELOW, a distinction
+    that cost a containment breach on 2026-09-30. `build` clones with `cp -Rc`,
+    which takes NO ignore callable, so nothing in this paragraph ever applied to
+    the panel sandbox: it carried `__pycache__` and `*.pyc` through, and a `.pyc`
+    embeds the absolute source path it was compiled from. See `_purge_bytecode`,
+    which removes them after the copy because the copy itself cannot filter.
     """
     base = shutil.ignore_patterns(*extra_patterns) if extra_patterns else None
 
@@ -144,8 +152,246 @@ def _tracked_digest(repo: Path) -> Dict[str, str]:
     return digest
 
 
-def build(repo: Path) -> Path:
+def _purge_bytecode(dest: Path) -> int:
+    """Remove every compiled-bytecode artefact from a fresh sandbox. Returns the count.
+
+    WHY THIS EXISTS, and it is a CONTAINMENT repair rather than a size one. Found
+    2026-09-30 by the fable seat inspecting its OWN failure: its regression run
+    inside a sandbox produced tracebacks naming paths in the REAL repository. A
+    `.pyc` embeds the absolute source path it was compiled from in `co_filename`,
+    so a cached test module imported inside the sandbox reports a `__file__`
+    OUTSIDE the sandbox, and anything deriving a path from `__file__` can then
+    import real-repository modules into a panel measurement. It demonstrated this
+    by running `strings` over the `.pyc`, purging, and re-running.
+
+    THE PRIMARY COPY PATH CANNOT FILTER, WHICH IS WHY THIS IS A POST-COPY PURGE.
+    `build` clones with `cp -Rc` for the metadata cost, and a clone takes
+    everything; `shutil.copytree(..., ignore=...)` is only the FALLBACK when the
+    clone fails. So the ignore list never ran on this machine's filesystem. The
+    `_NEVER_COPY` delete loop beside it is also NON-RECURSIVE -- it removes
+    `dest / name` only -- while caches are scattered throughout a tree. Both
+    reasons force a recursive sweep here.
+
+    Measured before the fix, over the 104 sandboxes still on disk from the
+    2026-09-30 rounds: individual sandboxes carried 61, 83, 24 and 4 `.pyc`
+    files. `secret_ignore`'s docstring already CLAIMED that callers exclude
+    `__pycache__` and `*.pyc`; that describes the callers of `secret_ignore`, not
+    this path, and the claim is corrected there.
+
+    Directories are removed before files so the file sweep has less to walk, and
+    both are tolerant of a racing removal.
+    """
+    removed = 0
+    for d in sorted(dest.rglob("__pycache__"), key=lambda q: -len(q.parts)):
+        if d.is_dir() and not d.is_symlink():
+            removed += sum(1 for _ in d.rglob("*") if _.is_file())
+            shutil.rmtree(d, ignore_errors=True)
+    for pattern in ("*.pyc", "*.pyo"):
+        for f in dest.rglob(pattern):
+            try:
+                if f.is_file() or f.is_symlink():
+                    f.unlink(missing_ok=True)
+                    removed += 1
+            except OSError:
+                continue
+    return removed
+
+
+def purge_round_evidence(dest: Path, round_names) -> int:
+    """Remove every artefact of the named panel round(s) from a sandbox copy.
+
+    WHY THIS EXISTS. Panel review runs in star topology: each seat answers BLIND
+    first, and a joint round follows once the blind replies are in. A blind round
+    is only blind if the seat cannot read what the other seat said -- and the
+    sandbox is a whole-repository clone, so the moment round 1's replies are
+    harvested into the tree, every later sandbox carries them.
+
+    THIS HAS ALREADY HAPPENED ONCE AND WAS RECORDED RATHER THAN FIXED. The
+    2026-10-03 session state says of the three-round sequence: "ROUND 2 WAS NOT
+    BLIND WITH RESPECT TO ROUND 1: every round-2 sandbox contained round 1's
+    harvested seat evidence, so its richer output cannot be attributed to the
+    standards alone. The containment fix is to exclude prior rounds' seat evidence
+    from a blind round's sandbox copy." That fix is this function.
+
+    It reproduced again on 2026-10-05: a cc2 blind re-run was dispatched at 04:33
+    after the fable seat's full reply had been harvested into the tree at 03:18,
+    and the sandbox was verified to contain both
+    `experimental_notes/seat_evidence/<round>/fable_FULL_REPLY.md` and the mirrored
+    `experimental_notes/evidence/panel_records_*/<round>/fable.json`. The run was
+    killed rather than allowed to produce a contaminated comparison.
+
+    A POST-COPY PURGE, for the reason `_purge_bytecode` gives: `build` clones with
+    `cp -Rc`, a clone takes everything, and the `ignore=` callable only runs on the
+    fallback path. Filtering at copy time is therefore not available here.
+
+    VERIFIED, NOT ASSUMED, to the same standard as the credential scrub: the caller
+    re-walks for survivors and refuses the sandbox if any remain. A purge that
+    silently missed a file would leave the sandbox looking blind while it is not,
+    which is worse than no purge because it would be trusted.
+    """
+    removed = 0
+    for name in round_names:
+        name = str(name).strip()
+        if not name:
+            continue
+        for q in sorted(dest.rglob(f"*{name}*"), key=lambda z: -len(z.parts)):
+            try:
+                if q.is_dir() and not q.is_symlink():
+                    removed += sum(1 for _ in q.rglob("*") if _.is_file())
+                    shutil.rmtree(q, ignore_errors=True)
+                elif q.exists() or q.is_symlink():
+                    q.unlink(missing_ok=True)
+                    removed += 1
+            except OSError:
+                continue
+    return removed
+
+
+def round_fingerprints(round_dir: Path, n: int = 12, min_len: int = 40) -> list:
+    """Distinctive phrases from a round's seat replies, for CONTENT checking.
+
+    A path check alone cannot establish blindness, and assuming it could is the
+    error this function exists to prevent. Measured 2026-10-05: after purging every
+    path containing the round id, the sandbox still carried the other seat's
+    verdict through `Panel_FULL_RECORD_Fingerprint_Ladder_2026-10-05.md` and
+    `The_Blockers_Were_Shown_As_Settled_2026-10-05.md` -- both written FROM that
+    round, neither named for it. The purge reported 0 survivors and the seat could
+    still read the whole review.
+
+    Phrases are drawn from the replies themselves so the check cannot drift from
+    what was actually said.
+
+    `n` IS 12 WORDS, NOT 6. At 6 the first version returned 0 fingerprints on a
+    real reply and the guard would have passed over nothing: a 6-word English
+    phrase averages about 31 characters, below the 40-character floor that keeps
+    common phrases out, so every candidate was rejected. Caught by its own test.
+    """
+    out = []
+    for q in sorted(round_dir.glob("*.json")):
+        if q.name.endswith(".tools.json"):
+            continue
+        try:
+            d = json.loads(q.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        body = d.get("response") if isinstance(d, dict) else None
+        if not isinstance(body, str) or not body.strip():
+            continue
+        words = body.split()
+        for i in range(0, max(0, len(words) - n), max(1, (len(words) - n) // 24 or 1)):
+            phrase = " ".join(words[i:i + n])
+            if len(phrase) >= min_len and phrase not in out:
+                out.append(phrase)
+    return out
+
+
+def surviving_round_evidence(dest: Path, round_names, blind_text=()) -> list:
+    """What a sandbox can still reach of a round it must be blind to.
+
+    Returns PATHS naming the round plus any file whose CONTENT carries one of
+    `blind_text`. Empty means blind. A caller passing only `round_names` gets the
+    path check alone, which 2026-10-05 showed is NOT sufficient on its own.
+    """
+    out = []
+    for name in round_names:
+        name = str(name).strip()
+        if name:
+            out.extend(dest.rglob(f"*{name}*"))
+    if blind_text:
+        seen = set(out)
+        for q in dest.rglob("*"):
+            if not q.is_file() or q in seen:
+                continue
+            try:
+                if q.stat().st_size > 4_000_000:
+                    continue
+                body = q.read_text(encoding="utf-8", errors="ignore")
+            except OSError:
+                continue
+            if any(t in body for t in blind_text):
+                out.append(q)
+                seen.add(q)
+    return out
+
+
+#: THE 1 FILE OF ITS OWN ROUND A SEAT IS SUPPOSED TO SEE.
+OWN_ROUND_KEEP = ("BRIEF.md",)
+
+
+def coseat_survivors(dest: Path, own_round) -> list:
+    """What a sandbox can still reach of ITS OWN round, brief excluded.
+
+    THE GAP THIS CLOSES, PROVEN BY EXECUTION 2026-10-08 against the live tree of
+    `division_count_and_bidirectional_ladder_blind_2026-10-08`. `blind_of` names
+    OTHER rounds. It has no way to say "blind of my own round's other seats", and
+    the first dispatch of a 2-seat blind round cannot know a co-seat will land
+    while it is still running. Measured on that round: built with `blind_of=()`
+    -- which is what it was running under -- a fresh sandbox carried
+    `fable.json` and `fable.tools.attempt1.json.txt`, the co-seat's whole 12,299
+    character reply. That is what a RETRY would have been handed, because
+    `fresh_sandbox_for_attempt` clones the LIVE tree at retry time.
+
+    AND THE EXISTING CONTROL CANNOT BE USED INSTEAD. Passing the round's own name
+    to `blind_of` removes the WHOLE directory, `BRIEF.md` with it, measured in the
+    same probe: a seat told to work in the tree would find no brief there at all.
+    So the fix needs file-level selectivity, not another entry in `blind_of`.
+
+    THE WALK IS `surviving_round_evidence`'S, NOT A SECOND ONE. Two predicates
+    about what counts as "an artefact of this round" would be the producer and
+    consumer drift this project keeps paying for -- each individually correct and
+    disagreeing at the boundary. This EXPANDS that function's output rather than
+    re-deriving it.
+
+    AND THE EXPANSION IS THE WHOLE POINT, because the first version of this
+    function got it wrong in the direction that reports success. The round name
+    appears in the DIRECTORY name, not in `fable.json`, so
+    `surviving_round_evidence`'s `rglob(f"*{name}*")` matches the directory and
+    nothing inside it. A first version discarded directories as "not evidence"
+    and therefore returned an EMPTY survivor list while the co-seat's reply sat
+    untouched in the sandbox -- a check that agreed with what it was hoping for.
+    Caught by looking at the files instead of at the predicate, which is this
+    project's own standing rule: check the predicate before the result.
+    """
+    if not own_round:
+        return []
+    keep = {(dest / "bench" / "logs" / str(own_round) / k).resolve()
+            for k in OWN_ROUND_KEEP}
+    out, seen = [], set()
+    for q in surviving_round_evidence(dest, (own_round,)):
+        # A MATCH MAY BE A DIRECTORY, and then its CONTENTS are the evidence.
+        members = sorted(q.rglob("*")) if q.is_dir() else [q]
+        for m in members:
+            if not m.is_file():
+                continue
+            try:
+                rm = m.resolve()
+            except OSError:
+                rm = m
+            if rm in keep or rm in seen:
+                continue
+            seen.add(rm)
+            out.append(m)
+    return out
+
+
+def purge_coseat_evidence(dest: Path, own_round) -> int:
+    """Remove this round's own seat artefacts, keeping only the brief."""
+    n = 0
+    for q in coseat_survivors(dest, own_round):
+        try:
+            q.unlink(missing_ok=True)
+            n += 1
+        except OSError:
+            continue
+    return n
+
+
+def build(repo: Path, blind_of=(), blind_text=(), own_round=None) -> Path:
     """A throwaway copy of `repo` a seat may write to freely.
+
+    `blind_of` names panel rounds this sandbox must NOT be able to read, so a
+    blind round in star topology is genuinely blind. Default empty: every existing
+    caller behaves exactly as before, which is what makes this additive.
 
     Clone if the filesystem supports it (metadata cost), else copy. Flags are
     cleared immediately: `.env` carries BSD `uchg`, `cp -Rc` preserves it, and an
@@ -160,6 +406,10 @@ def build(repo: Path) -> Path:
         shutil.copytree(repo, dest, symlinks=True,
                         ignore=shutil.ignore_patterns(*_NEVER_COPY))
     subprocess.run(["chflags", "-R", "nouchg,noschg", str(base)], capture_output=True)
+    # BYTECODE FIRST, because a stale `.pyc` is a route back into the real tree
+    # (see `_purge_bytecode`), and because removing these directories shrinks the
+    # symlink walk below.
+    _purge_bytecode(dest)
     for name in _NEVER_COPY:
         victim = dest / name
         if victim.is_dir() and not victim.is_symlink():
@@ -173,6 +423,46 @@ def build(repo: Path) -> Path:
             resolved = (link.parent / target).resolve()
             if target.is_absolute() or not str(resolved).startswith(str(dest.resolve()) + os.sep):
                 link.unlink()
+    # PRIOR-ROUND EVIDENCE, before the credential scrub so a refusal below leaves
+    # nothing half-purged. Default empty, so this is inert unless a caller asks.
+    if blind_of or blind_text:
+        if blind_of:
+            purge_round_evidence(dest, blind_of)
+        if blind_text:
+            # CONTENT-BEARING FILES ARE REMOVED TOO, not merely detected. A file
+            # carrying the other seat's verdict defeats blindness whatever it is
+            # called.
+            for q in list(surviving_round_evidence(dest, (), blind_text)):
+                try:
+                    q.unlink(missing_ok=True)
+                except OSError:
+                    continue
+        leaked = surviving_round_evidence(dest, blind_of, blind_text)
+        if leaked:
+            shutil.rmtree(base, ignore_errors=True)
+            raise RuntimeError(
+                f"panel sandbox still exposes {len(leaked)} artefact(s) of the "
+                f"round(s) it must be blind to, e.g. "
+                + ", ".join(sorted(str(q.relative_to(dest)) for q in leaked[:4]))
+                + ". A blind round that can read the other seat's reply is not a "
+                "blind round."
+            )
+    # ITS OWN ROUND'S CO-SEAT REPLIES, same verify-and-refuse shape as the 2
+    # blocks above and for the same stated reason. Inert when `own_round` is None,
+    # so every existing caller behaves exactly as before.
+    if own_round:
+        purge_coseat_evidence(dest, own_round)
+        left = coseat_survivors(dest, own_round)
+        if left:
+            shutil.rmtree(base, ignore_errors=True)
+            raise RuntimeError(
+                f"panel sandbox still exposes {len(left)} artefact(s) of its OWN "
+                f"round {own_round!r}, e.g. "
+                + ", ".join(sorted(str(q.relative_to(dest)) for q in left[:4]))
+                + ". A seat that can read its co-seat's reply is not answering "
+                "blind, and a retry clones the live tree at retry time."
+            )
+
     # Credentials last, and VERIFIED rather than assumed: a scrub that silently
     # missed a file would leave the sandbox looking safe while it is not, which is
     # worse than no scrub at all because it would be trusted.
@@ -183,6 +473,21 @@ def build(repo: Path) -> Path:
         raise RuntimeError(
             "panel sandbox still exposes credential-bearing files after scrub: "
             + ", ".join(sorted(str(p.name) for p in survivors))
+        )
+    # VERIFIED RATHER THAN ASSUMED, to the same standard as the credential scrub
+    # directly above, and for the same reason its comment gives: a purge that
+    # silently missed a file would leave the sandbox looking contained while it is
+    # not, which is worse than no purge because it would be trusted.
+    stale = [q for pat in ("*.pyc", "*.pyo") for q in dest.rglob(pat)]
+    stale += [q for q in dest.rglob("__pycache__") if q.is_dir()]
+    if stale:
+        shutil.rmtree(base, ignore_errors=True)
+        raise RuntimeError(
+            f"panel sandbox still carries {len(stale)} compiled-bytecode "
+            f"artefact(s) after the purge, e.g. "
+            + ", ".join(sorted(str(q.relative_to(dest)) for q in stale[:4]))
+            + ". A .pyc embeds the absolute path it was compiled from, so an "
+            "import inside the sandbox can resolve to the real repository."
         )
     return dest
 
@@ -706,10 +1011,23 @@ def harvest(sandbox: Path, repo: Path, dest: Path) -> dict:
         (dest / "changes.diff").write_text(
             "\n".join(f"### {rel}\n{d}" for rel, d in sorted(seat_diffs.items())),
             encoding="utf-8")
+    # SEAT EVIDENCE OUT OF THE IGNORED TREE, 2026-10-01. Wired HERE rather than
+    # at the 3 call sites, for the same reason `run_log_rel` is derived here:
+    # one place to fix, and no call site can forget it.
+    preserved = preserve_seat_evidence(Path(dest), Path(repo))
+    if preserved.get("preserved"):
+        print(f"    harvest preserved {len(preserved['preserved'])} seat-written "
+              f"file(s) to {preserved['dir']} -- they exist nowhere else a clone "
+              f"can reach", flush=True)
+    if preserved.get("failed"):
+        print(f"    harvest FAILED to preserve {len(preserved['failed'])} "
+              f"seat-written file(s); they remain only in the ignored tree",
+              flush=True)
     return {"sandbox": str(sandbox), "dest": str(dest), "changed": len(seat_diffs),
             "changed_including_excluded": len(diffs),
             "skipped_own_log_output": len(skipped_own),
             "files_taken": taken, "bytes": bytes_taken, "failed": failed,
+            "seat_evidence_preserved": preserved,
             "harvested": not failed}
 
 
@@ -730,3 +1048,310 @@ def release(sandbox: Path, repo: Path, dest: Path, reap: bool = False) -> dict:
                              "would destroy the only surviving record")
     m["exists"] = Path(sandbox).exists()
     return m
+
+
+# ═════════════════════════════════════════════════════════════════════════════
+# PREVENTION FOR THE BASH HALF, added 2026-10-01 on the founder's "Fix it".
+#
+# THE GAP, reported by the cc2 seat in the free panel of 2026-09-30 and left
+# unaddressed until now: confinement was ASYMMETRIC ACROSS TOOLS. `--allowedTools`
+# withholds Write and Edit, so those are prevented; a shell write through Bash is
+# not, and Bash cannot be withheld because every STEM tool the seats are required
+# to use runs through it. This module's own header says so -- "The seat wrote
+# anyway, through Bash, which no tool-list can restrain" -- and answered with
+# position plus detection: a COPY so relative paths are harmless, and a
+# before/after fingerprint so an absolute-path write is caught afterwards.
+#
+# Detection is not prevention, and the founder's rule is prevention: "none of the
+# models ... should ever be able to reach the real repo, let alone edit it".
+#
+# WHAT THIS ADDS: a macOS kernel sandbox profile that DENIES WRITES to the
+# canonical tree for the seat process and everything it spawns, including a shell
+# redirection, which is precisely what no tool-list can reach.
+#
+# MEASURED 2026-10-01 against the real canonical path, 6 properties:
+#   write inside the sandbox copy        ALLOWED
+#   `echo > <canonical>/new`             DENIED, file not created
+#   `echo >> <canonical>/README.md`      DENIED
+#   `git -C <canonical> config --local`  DENIED, "could not lock config file"
+#   reading the canonical tree           ALLOWED  (a seat must read source)
+#   python3 with sympy, and HOME writes  ALLOWED  (STEM tools stay primary)
+#
+# A TARGETED DENY, NOT A GLOBAL ONE, and the choice is deliberate. A profile that
+# denied all writes and allow-listed the sandbox also broke the CLI's own state
+# and cache directories, so it would have traded a confinement gap for a dead
+# seat. Denying exactly the canonical subpath is the smallest rule that closes
+# the founder's stated hole, and `control_plane_fingerprint` already covers the
+# home directory by detection.
+#
+# IT DEGRADES BY REPORTING, NEVER BY PRETENDING. On a machine with no
+# `sandbox-exec` -- every non-macOS host -- `confine` returns the command
+# unchanged and a mechanism string saying so, and the caller records that string.
+# The alternative, failing the dispatch, would make the harness unrunnable
+# elsewhere; the alternative of silence would let a reader believe a control was
+# in force that was not. Same shape as the Wolfram ruling: nobody is compelled to
+# have it, and where it exists it is used.
+_CONFINE_PROFILE = ".cdsfl_deny_canonical_writes.sb"
+
+#: What `confine` returns when it could not confine. A caller that records this
+#: string is recording the ABSENCE of the control, which is the point.
+NO_CONFINEMENT = "none: sandbox-exec unavailable"
+NOT_CONFINABLE = "none: cwd is inside the canonical tree"
+CONFINED = "sandbox-exec: writes to the canonical tree denied"
+
+
+def _sandbox_exec() -> str | None:
+    """The kernel sandbox binary, or None where there is none."""
+    return shutil.which("sandbox-exec")
+
+
+def confinement_profile(repo: Path, where: Path, also: tuple = (), unseen: tuple = ()) -> Path:
+    """Write the deny-canonical-writes profile into `where`, returning its path.
+    `also` names further trees that are denied: a simulated run works in a copy of the
+    repository, and its orchestrator may write neither into the copy nor into the original.
+    `unseen` names folders whose CONTENTS cannot be read. Their attributes can: where those are
+    refused too, pytest stops at the folder instead of passing it by.
+
+    Both paths are RESOLVED. `subpath` in a sandbox profile matches the real
+    filesystem path, so an unresolved `/var/...` (a symlink to `/private/var`)
+    silently matches nothing -- measured while building this, where an
+    allow-rule on the unresolved temp path denied the sandbox its own writes.
+    """
+    path = Path(where) / _CONFINE_PROFILE
+    rules = ["(version 1)", "(allow default)",
+             *(f'(deny file-write* (subpath "{Path(tree).resolve()}"))' for tree in (repo, *also)),
+             *(f'(deny file-read-data (subpath "{Path(tree).resolve()}"))' for tree in unseen)]
+    rules += _control_plane_denies()
+    path.write_text("\n".join(rules) + "\n", encoding="utf-8")
+    return path
+
+
+#: The surfaces under the operator's config that a LATER session EXECUTES.
+#: Everything else there is state the CLI must keep writing.
+_EXECUTED_SURFACES = ("hooks", "plugins", "scheduled-tasks", "commands", "agents")
+_EXECUTED_FILES = ("settings.json", "CLAUDE.md", "mcp_settings.json")
+
+
+def _control_plane_denies() -> list:
+    """Deny the config surfaces a later session would EXECUTE.
+
+    FOUND BY THE cc2 SEAT, 2026-10-01, running under this very profile and
+    attacking it: *"`~/.claude` is writable. A seat cannot write the repo, but it
+    can write something the operator's NEXT session executes with full rights.
+    The deny-list covers the artefact and not the agent that edits it."* It
+    demonstrated the write and removed the file.
+
+    THAT IS A PERSISTENCE ROUTE INTO THE REPO BY PROXY, and it defeats the
+    founder's rule -- *"none of the models ... should ever be able to reach the
+    real repo, let alone edit it"* -- without ever touching the repo.
+
+    WHY THIS IS SURGICAL AND NOT A BLANKET DENY ON `~/.claude`. A blanket deny
+    was measured as breaking the CLI's own state when the repo profile was first
+    built, which would trade a confinement gap for a dead seat. Measured on this
+    machine, the directory holds BOTH kinds: `hooks/`, `settings.json`,
+    `CLAUDE.md`, `mcp_settings.json`, `plugins/` and `scheduled-tasks/` are read
+    and EXECUTED by a later session, while `cache/`, `sessions/`, `projects/`,
+    `file-history/`, `debug/` and `history.jsonl` are state a running seat
+    writes. Only the first group is denied.
+
+    BOTH PATHS ARE DENIED. `~/.claude` is a symlink into iCloud here, and a
+    sandbox profile matches the REAL path, so the resolved target is the one
+    that binds; the symlink path is listed too so the rule still holds on a
+    machine where it is a real directory.
+    """
+    import os
+
+    home = Path(os.path.expanduser("~"))
+    roots = {home / ".claude"}
+    try:
+        roots.add((home / ".claude").resolve())
+    except OSError:                                           # pragma: no cover
+        pass
+    out = []
+    for root in sorted(str(r) for r in roots):
+        for d in _EXECUTED_SURFACES:
+            out.append(f'(deny file-write* (subpath "{root}/{d}"))')
+        for f in _EXECUTED_FILES:
+            out.append(f'(deny file-write* (literal "{root}/{f}"))')
+    return out
+
+
+def confine(cmd, repo: Path, cwd: "Path | str | None", also: tuple = (),
+            unseen: tuple = ()) -> tuple[list, str]:
+    """Wrap `cmd` so it cannot WRITE into `repo`, nor `also`, nor read what is in `unseen`.
+    Returns (argv, mechanism).
+
+    `mechanism` is always a sentence a report can carry verbatim, so whether the
+    control was in force is recorded rather than assumed. The command is
+    returned unchanged whenever it cannot be applied.
+    """
+    argv = list(cmd)
+    if cwd is None:
+        return argv, NOT_CONFINABLE
+    real_repo, real_cwd = Path(repo).resolve(), Path(cwd).resolve()
+    # A cwd INSIDE the canonical tree cannot be confined by this rule: the deny
+    # would also refuse the seat its own working directory. `.claude/worktrees`
+    # is the live example. Reported, not silently skipped.
+    if real_cwd == real_repo or real_repo in real_cwd.parents:
+        return argv, NOT_CONFINABLE
+    binary = _sandbox_exec()
+    if not binary:
+        return argv, NO_CONFINEMENT
+    try:
+        profile = confinement_profile(real_repo, real_cwd, also, unseen)
+    except OSError as exc:                                    # noqa: BLE001
+        return argv, f"none: profile not written ({exc})"
+    return [binary, "-f", str(profile), *argv], CONFINED
+
+
+# ═════════════════════════════════════════════════════════════════════════════
+# SEAT EVIDENCE REACHES A CLONE, added 2026-10-01 on the founder's ruling that a
+# recurring fault be repaired rather than re-reported.
+#
+# THE FAULT. A harvest lands under `bench/logs/<run>/.../files/<rel>`, and
+# `.gitignore:48` ignores `bench/logs/**`. So EVERY seat-written file is
+# invisible to git by construction. Measured by
+# `scripts/seat_evidence_is_gitignored_2026-09-30.py`, which decides each case
+# by CALLING `git check-ignore` and `git ls-files` rather than reading the
+# ignore file: 251 seat `.py` files across 22 panel rounds, 251 of 251 = 100%
+# ignored, and 46 of 251 = 18.3267% UNPRESERVED, Wilson [14.0302%, 23.5781%] --
+# existing nowhere a clone could reach. 11 rounds have stranded evidence.
+#
+# WHY IT MATTERS BEYOND TIDINESS. `measured-rate-travels-with-its-script` says a
+# rate may be cited only if the script that produced it is committed alongside
+# it. A producer in a gitignored directory is that rule's own defect wearing a
+# filename: `scripts/panel_figure_provenance_2026-09-20.py` names harvest paths
+# as the producer of published figures, so in a fresh clone those producers are
+# simply absent. 12 scripts and 2 design notes were rescued BY HAND on
+# 2026-09-30, which is exactly the manual step this replaces.
+#
+# WHY NOT JUST UN-IGNORE THE HARVEST. That was tried and reverted for cause: the
+# harvest also holds copies of files ALREADY TRACKED at their canonical paths,
+# and un-ignoring it staged 20 byte-identical duplicates totalling 47 MB while
+# still leaving the unique evidence out. 144 of the 251 are seat EDITS to
+# tracked files, where the canonical file already reaches a clone and only the
+# diff is new -- and `changes.diff` already carries that. So only the files with
+# NO tracked counterpart are copied out, which is the set that is actually lost.
+#
+# `.scratch/` IS DELIBERATELY NOT PRESERVED. The stranding measurement calls it
+# "the only group that SHOULD be unpreserved": a seat's scratch space is working
+# residue, not evidence.
+_PRESERVE_SUFFIXES = (".py", ".md")
+_NO_PRESERVE_PARTS = (".scratch", "__pycache__", ".git")
+
+#: Where preserved evidence lands. Inside `experimental_notes/` because that
+#: tree is tracked and is already where this project keeps its record.
+SEAT_EVIDENCE_DIR = Path("experimental_notes") / "seat_evidence"
+
+
+def _harvest_identity(dest: Path, repo: Path) -> tuple[str, str]:
+    """(round, seat) for a harvest destination, derived from its position.
+
+    Derived rather than passed, for the reason `_run_log_dir` gives: the 3
+    harvest call sites have different depths and a signature change would have
+    to reach all 3. The run directory is the ancestor sitting directly inside a
+    directory named `logs`; the seat is whatever lies between it and `dest`.
+    """
+    dest = Path(dest).resolve()
+    parts = dest.parts
+    run = seat = ""
+    for i, part in enumerate(parts[:-1]):
+        if part == "logs" and i + 1 < len(parts):
+            run = parts[i + 1]
+            tail = [p for p in parts[i + 2:]
+                    if not p.startswith("attempt-")
+                    and p not in ("sandbox_harvest", "worktree_harvest",
+                                  "panel_worktree_harvest", "files")]
+            seat = tail[0] if tail else "seat"
+            break
+    return run or dest.parent.name, seat or "seat"
+
+
+def _should_preserve(rel: str) -> bool:
+    p = Path(rel)
+    if p.suffix not in _PRESERVE_SUFFIXES:
+        return False
+    return not any(part in _NO_PRESERVE_PARTS for part in p.parts)
+
+
+def preserve_seat_evidence(dest: Path, repo: Path) -> dict:
+    """Copy harvested seat files that NO tracked file corresponds to into the
+    tracked tree, so a clone can reach them.
+
+    Returns a manifest. Never raises: a preservation failure must not fail a
+    harvest, and must not be silent either -- every skip and every error is
+    named in the returned dict.
+    """
+    dest, repo = Path(dest), Path(repo)
+    files_dir = dest / "files"
+    out = {"preserved": [], "already_tracked": [], "skipped": [],
+           "failed": [], "dir": "", "round": "", "seat": ""}
+    if not files_dir.is_dir():
+        return out
+    run, seat = _harvest_identity(dest, repo)
+    out["round"], out["seat"] = run, seat
+    target_root = repo / SEAT_EVIDENCE_DIR / run / seat
+    for src in sorted(files_dir.rglob("*")):
+        if not src.is_file():
+            continue
+        rel = src.relative_to(files_dir).as_posix()
+        if not _should_preserve(rel):
+            out["skipped"].append(rel)
+            continue
+        # A file that already exists at its canonical path reaches a clone
+        # without this; the harvest's `changes.diff` carries what the seat
+        # altered. Copying it out again is the 47 MB of duplicates.
+        if (repo / rel).is_file():
+            out["already_tracked"].append(rel)
+            continue
+        try:
+            target = target_root / rel
+            target.parent.mkdir(parents=True, exist_ok=True)
+            body = src.read_bytes()
+            digest = hashlib.sha256(body).hexdigest()
+            # PROVENANCE AT SOURCE, so the file says where it came from even if
+            # it is read on its own. The seat's own sha256 is recorded BEFORE
+            # the header is prepended, so byte-identity with the harvest copy
+            # stays checkable afterwards.
+            # THE HARVEST PATH IS DELIBERATELY NOT CITED, corrected 2026-10-01.
+            #
+            # This header first read "Harvested from <absolute path under
+            # bench/logs/...>, which `.gitignore` places outside version
+            # control" -- and `test_cited_evidence_is_recoverable_2026-09-11`
+            # caught it on the first live round: 11 preserved files cited 11
+            # paths a reader cannot reach, taking the unrecoverable-citation
+            # ratchet from 20 to 25. The header was announcing its own defect
+            # in the same sentence.
+            #
+            # The round and the seat above identify the origin and ARE
+            # reachable, and the sha256 pins the bytes, so naming the ignored
+            # path added nothing a reader could use.
+            header = (
+                f"# PRESERVED SEAT EVIDENCE. Written by seat {seat!r} during "
+                f"panel round {run!r}, at the path shown above.\n"
+                f"# Rescued from that round's sandbox harvest, which "
+                f"`.gitignore` keeps out of version control; the harvest path "
+                f"is NOT cited here because a citation a reader cannot follow "
+                f"is not evidence.\n"
+                f"# sha256 of the seat's original, before this header: {digest}\n"
+                f"# Copied by bench/panel_sandbox.py:preserve_seat_evidence. "
+                f"NOT edited.\n"
+            )
+            if src.suffix == ".md":
+                header = header.replace("# ", "<!-- ", 1).rstrip("\n") + " -->\n"
+            target.write_bytes(header.encode("utf-8") + body)
+            out["preserved"].append({"rel": rel, "sha256": digest,
+                                     "path": str(target.relative_to(repo))})
+        except OSError as exc:                                  # noqa: PERF203
+            out["failed"].append({"path": rel, "error": str(exc)})
+    if out["preserved"]:
+        out["dir"] = str(target_root.relative_to(repo))
+        try:
+            man = target_root / "PROVENANCE.json"
+            man.write_text(json.dumps(
+                {"round": run, "seat": seat,
+                 "harvest": str(dest),
+                 "preserved": out["preserved"]}, indent=2), encoding="utf-8")
+        except OSError as exc:                                  # noqa: BLE001
+            out["failed"].append({"path": "PROVENANCE.json", "error": str(exc)})
+    return out

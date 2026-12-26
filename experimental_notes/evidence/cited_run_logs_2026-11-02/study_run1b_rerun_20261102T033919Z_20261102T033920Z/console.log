@@ -1,0 +1,981 @@
+    cy watchdog armed (pid 58589) -> study_run1b_rerun_20261102T033919Z_20261102T033920Z/cy_watchdog.log
+    immune pipeline log isolated to study_run1b_rerun_20261102T033919Z_20261102T033920Z/
+=== SIMULATED EXPERIMENT (runner v3.2) ===
+    target  bench/BUILD_BOT_TEST_BENCH_FIX_SPEC.md  (3,498 bytes)
+    panel   6 agents as ['CC2-SIM', 'ChatGPT-SIM', 'Codex-SIM', 'DeepSeek-SIM', 'Fable-SIM', 'Gemini-SIM']
+    map     {'CC2': 'CC2-SIM', 'DeepSeek': 'DeepSeek-SIM', 'ChatGPT': 'ChatGPT-SIM', 'Gemini': 'Gemini-SIM', 'Codex': 'Codex-SIM', 'Fable': 'Fable-SIM'}
+    rounds  max 12
+    logs    /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/logs/study_run1b_rerun_20261102T033919Z_20261102T033920Z
+    started 03:39:21
+    seats   MIXED LADDER {'CC2-SIM': 'claude-opus-4-8', 'Codex-SIM': 'claude-opus-4-8', 'ChatGPT-SIM': 'claude-opus-4-8', 'Gemini-SIM': 'opus', 'Fable-SIM': 'fable', 'DeepSeek-SIM': 'fable'}
+    panel confined to a disposable worktree: /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_sim_panel_7cl1kta0/repo
+CDSFL POST — Constraint Engineering preflight
+Rev 2026-10-06    roster: 6 seat(s)    halt at first failure
+
+  model routes are authenticated .................................... PASS
+      OK   claude_cli: logged in
+           seats not in the roster, probed as CLI: ['CC2-SIM', 'ChatGPT-SIM', 'Codex-SIM', 'DeepSeek-SIM', 'Fable-SIM', 'Gemini-SIM']
+  facilities armed explicitly ....................................... PASS
+      routing_max_rungs = 0 (exhaust the ladder)
+  severity test present ............................................. PASS
+  clearance is monotone ............................................. PASS
+  blockers not labelled SETTLED ..................................... PASS
+  capability ladder climbs .......................................... PASS
+      launcher --seat-models default: ladder
+      launcher routing_max_rungs: 0
+      CC2-SIM -> ['claude-opus-4-8', 'claude-opus-4-8', 'opus', 'fable', 'fable']
+      ChatGPT-SIM -> ['claude-opus-4-8', 'claude-opus-4-8', 'opus', 'fable', 'fable']
+      Codex-SIM -> ['claude-opus-4-8', 'claude-opus-4-8', 'opus', 'fable', 'fable']
+      DeepSeek-SIM -> ['claude-opus-4-8', 'claude-opus-4-8', 'claude-opus-4-8', 'opus', 'fable']
+      ... and 2 more line(s) not shown (of 8 total)
+  policy layers merge ............................................... PASS
+  every seat is fully registered .................................... FAIL
+      3 per-model table entr(ies) MISSING across 1 of 6 seat(s). Each absence is a SILENT default at run time: the seat RUNS and loses whatever that table gated. TO FIX: add the seat under the key named in each line below. The 2 runner_core tables are keyed by VENDOR label and the 2 composer tables by the composer's own key via composer.COMPOSER_MODEL_MAP, so a new vendor needs an entry in that map as well. A simulated seat needs no entry: its `-SIM` suffix resolves to the vendor label through runner_core._spec_key.
+        CC2-SIM: present in all 4 table(s)
+        ChatGPT-SIM: present in all 4 table(s)
+        Codex-SIM: present in all 4 table(s)
+        DeepSeek-SIM: present in all 4 table(s)
+        Fable-SIM: absent from 3 table(s) — runner_core.INITIAL_FINGERPRINTS (looked for 'Fable'); composer.PHENOTYPE_TRANSFORMS (looked for 'Fable'); composer.MODEL_COHERENCE_BUDGETS (looked for 'Fable')
+        Gemini-SIM: present in all 4 table(s)
+
+
+*** SYSTEM HALTED — check 8 of 8 failed: every seat is fully registered ***
+    7 check(s) passed before it; 0 did not run.
+    Investigate the failure above, then re-run.
+    To list every failure in 1 pass instead: --all
+    POST FAILED and --ignore-post was given: proceeding anyway.
+    The failure above is part of this run's record.
+[03:39:24] ============================================================
+[03:39:24] EXPERIMENT: study_run1b_rerun_20261102T033919Z
+[03:39:24]   Topology: star/blackboard
+[03:39:24]   Pattern: four_layer
+[03:39:24]   aliveness probe: 6 simulated seat(s) not probeable (no route to test): ['CC2-SIM', 'ChatGPT-SIM', 'Codex-SIM', 'DeepSeek-SIM', 'Fable-SIM', 'Gemini-SIM']
+[03:39:24]   Max rounds: 12 (extension to 12)
+[03:39:24]   Convergence: state-based, earliest R3
+[03:39:24]   Severity: asserted (specification recorded only)
+[03:39:24]   Target: bench/BUILD_BOT_TEST_BENCH_FIX_SPEC.md
+[03:39:24]   Context: []
+[03:39:24]   Models: ['CC2-SIM', 'ChatGPT-SIM', 'Codex-SIM', 'DeepSeek-SIM', 'Fable-SIM', 'Gemini-SIM']
+[03:39:24]   Domain: statistics
+[03:39:24]   Logs: /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/logs/study_run1b_rerun_20261102T033919Z_20261102T033920Z
+[03:39:24] ============================================================
+[03:39:24] [panel] working directory: /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_sim_panel_7cl1kta0/repo
+[03:39:39]   [panel] scoring keys verified vaulted
+[03:39:39]   apply-fixes-back ENABLED — working copy /Users/georgejackson/CDSFL_review_targets/study_run1b_rerun_20261102T033919Z_20261102T033920Z/BUILD_BOT_TEST_BENCH_FIX_SPEC.md (seed: pristine /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/BUILD_BOT_TEST_BENCH_FIX_SPEC.md)
+[03:39:39]   Target kind: prose (suffix .md)
+[03:39:39]   *** S_k pipeline kept ON for a non-Python target: sk_score_prose_listings=true (Task A19). Gates are VETO-ONLY on prose: they may REJECT a fix that damages a fenced listing, never admit one; clean gate runs resolve NO_SCORE. ***
+[03:39:39]   Target: 3,498 chars
+[03:39:39]   Context: 0 files
+[03:39:39]   Total: 3,676 chars with headers
+[03:39:39]   Seat identity: 6 seats, 1 distinct models (5 seat(s) share a model with another seat)
+[03:39:39]   [location-key] 19 target symbols extracted; location_keyed_convergence=True
+[03:39:39]   in-round re-ask ENABLED (min_markers=2)
+[03:39:39]   G7 merge-arbitration ENABLED (min_defer=2, max/round=3, tiebreaker_γ<0.05)
+[03:39:39]   S_k pipeline: capturing baseline gate scores...
+[03:39:39]   S_k baseline: ruff=4, bandit={'high': 0, 'medium': 0, 'low': 0}
+[03:39:39] 
+------------------------------------------------------------
+[03:39:39] Round 0/11 (blind)
+[03:39:39] ------------------------------------------------------------
+[03:39:39] [panel] working directory: /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_sim_panel_7cl1kta0/repo
+[03:39:39] [panel] working directory: /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_sim_panel_7cl1kta0/repo[03:39:39] [panel] working directory: /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_sim_panel_7cl1kta0/repo
+[03:39:39] [panel] working directory: /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_sim_panel_7cl1kta0/repo[03:39:39] [panel] working directory: /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_sim_panel_7cl1kta0/repo[03:39:39]   ★ CAPABILITY LOOKUP MISS: no composer directive-set mapping for 'Fable' (identity 62c855606ef9). Falling back, and saying so: on 2026-08-30 a seat with no composer entry composed to 0 characters and nothing reported it.
+
+
+
+[03:39:39] [panel] working directory: /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_sim_panel_7cl1kta0/repo
+[03:39:39]   ChatGPT-SIM: payload 87717 chars exceeds the 80000 floor but only 10193 of it is decomposable (system prompt 77524 chars is re-sent per chunk, not split) — the floor is judged on the decomposable payload.
+[03:39:39]   Codex-SIM: payload 87717 chars exceeds the 80000 floor but only 10193 of it is decomposable (system prompt 77524 chars is re-sent per chunk, not split) — the floor is judged on the decomposable payload.
+[03:39:39]   DeepSeek-SIM: payload 87713 chars exceeds the 80000 floor but only 10193 of it is decomposable (system prompt 77520 chars is re-sent per chunk, not split) — the floor is judged on the decomposable payload.[03:39:39]   Gemini-SIM: payload 87717 chars exceeds the 80000 floor but only 10193 of it is decomposable (system prompt 77524 chars is re-sent per chunk, not split) — the floor is judged on the decomposable payload.
+[03:39:39]   Fable-SIM: payload 87742 chars exceeds the 80000 floor but only 10193 of it is decomposable (system prompt 77549 chars is re-sent per chunk, not split) — the floor is judged on the decomposable payload./Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/cdsfl_registry/composer.py:1920: UserWarning: Composer: domain 'statistics' composes NO DOMAIN LAYER (no such directory under bench/directives). The manifest will still record domain='statistics', so this is the only notice. Shipped domains: biomedical, chemistry, cross-domain, hardware, industrial, logistics, mathematics, product-engineering, software, structural.
+  domain_packet = _load_domain_directive(task_domain, variant=domain_variant)
+
+
+[03:39:39]   CC2-SIM: payload 87742 chars exceeds the 80000 floor but only 10193 of it is decomposable (system prompt 77549 chars is re-sent per chunk, not split) — the floor is judged on the decomposable payload.
+    [ChatGPT-SIM] 8794 chars, 171s
+[03:42:30]   Saved: /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/logs/study_run1b_rerun_20261102T033919Z_20261102T033920Z/r0_chatgpt-sim_20261102T034230Z.json
+    [CC2-SIM] 8598 chars, 189s
+[03:42:48]   Saved: /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/logs/study_run1b_rerun_20261102T033919Z_20261102T033920Z/r0_cc2-sim_20261102T034248Z.json
+    [Codex-SIM] 11690 chars, 335s
+[03:45:14]   Saved: /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/logs/study_run1b_rerun_20261102T033919Z_20261102T033920Z/r0_codex-sim_20261102T034514Z.json
+    [DeepSeek-SIM] 18198 chars, 396s
+[03:46:15]   Saved: /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/logs/study_run1b_rerun_20261102T033919Z_20261102T033920Z/r0_deepseek-sim_20261102T034615Z.json
+    [Fable-SIM] 30951 chars, 467s
+[03:47:25]   Saved: /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/logs/study_run1b_rerun_20261102T033919Z_20261102T033920Z/r0_fable-sim_20261102T034725Z.json
+    [Gemini-SIM] 34426 chars, 601s
+[03:49:40]   Saved: /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/logs/study_run1b_rerun_20261102T033919Z_20261102T033920Z/r0_gemini-sim_20261102T034940Z.json
+[03:49:40]   R_k FAIL: Codex-SIM_F001 — model=0.290, recomputed=0.591, delta=0.301
+[03:49:40]   R_k FAIL: Codex-SIM_F002 — model=0.350, recomputed=0.613, delta=0.263
+[03:49:40]   R_k FAIL: DeepSeek-SIM_F003 — model=0.359, recomputed=0.423, delta=0.064
+[03:49:40]   R_k validation [ChatGPT-SIM]: SKIP=1
+[03:49:40]   R_k validation [CC2-SIM]: PASS=1
+[03:49:40]   R_k validation [Codex-SIM]: FAIL=2
+[03:49:40]   R_k validation [DeepSeek-SIM]: PASS=2, FAIL=1
+[03:49:40]   R_k validation [Fable-SIM]: PASS=3
+[03:49:40]   R_k validation [Gemini-SIM]: PASS=3
+[03:49:40]   Registry: 13 novel / 13 raw, 13 total, rho=1.000 (provisional, pre-verifier), rho_avg=1.000
+[03:49:59]   fix-efficacy C0002: INDETERMINATE_NOT_INTERCEPTED
+[03:50:13]   fix-efficacy C0003: INDETERMINATE_NOT_INTERCEPTED
+[03:50:26]   fix-efficacy C0004: INDETERMINATE_NOT_INTERCEPTED
+[03:50:40]   fix-efficacy C0005: INDETERMINATE_NOT_INTERCEPTED
+[03:50:56]   fix-efficacy C0006: INDETERMINATE_NOT_INTERCEPTED
+[03:50:56]   corrected copies: 11 accepted, 0 refused, 0 unmatched, 0 re-spliced after a target rewrite, 0 dropped
+[03:50:56]   corrected copy DERIVED C0007 from its own proposed fix: corrected passage of 131 chars spliced into bench/BUILD_BOT_TEST_BENCH_FIX_SPEC.md (3895 chars)
+[03:50:56]   corrected copy NOT DERIVED C0012: the original passage does not occur in the target verbatim, so it could not be located; copy it character for character, without re-indenting or re-wrapping it
+[03:50:56]   corrected copies from proposed fixes: 1 derived, 1 declined, of 2 findings that carry a fix and no copy
+[03:51:11]   discrimination control INDETERMINATE_NOT_INTERCEPTED C0002: CONFIRMED stands, flagged for a human. this falsifier behaves identically when the target file is replaced wholesale, so the control cannot reach the target it reads and cannot test whether it discriminates. Nothing is concluded — this is 
+[03:51:28]   discrimination control INDETERMINATE_NOT_INTERCEPTED C0003: CONFIRMED stands, flagged for a human. this falsifier behaves identically when the target file is replaced wholesale, so the control cannot reach the target it reads and cannot test whether it discriminates. Nothing is concluded — this is 
+[03:51:41]   discrimination control INDETERMINATE_NOT_INTERCEPTED C0004: CONFIRMED stands, flagged for a human. this falsifier behaves identically when the target file is replaced wholesale, so the control cannot reach the target it reads and cannot test whether it discriminates. Nothing is concluded — this is 
+[03:51:55]   discrimination control INDETERMINATE_NOT_INTERCEPTED C0005: CONFIRMED stands, flagged for a human. this falsifier behaves identically when the target file is replaced wholesale, so the control cannot reach the target it reads and cannot test whether it discriminates. Nothing is concluded — this is 
+[03:52:10]   discrimination control INDETERMINATE_NOT_INTERCEPTED C0006: CONFIRMED stands, flagged for a human. this falsifier behaves identically when the target file is replaced wholesale, so the control cannot reach the target it reads and cannot test whether it discriminates. Nothing is concluded — this is 
+[03:52:24]   discrimination control INDETERMINATE_NOT_INTERCEPTED C0008: CONFIRMED stands, flagged for a human. this falsifier behaves identically when the target file is replaced wholesale, so the control cannot reach the target it reads and cannot test whether it discriminates. Nothing is concluded — this is 
+[03:52:37]   discrimination control INDETERMINATE_NOT_INTERCEPTED C0009: CONFIRMED stands, flagged for a human. this falsifier behaves identically when the target file is replaced wholesale, so the control cannot reach the target it reads and cannot test whether it discriminates. Nothing is concluded — this is 
+[03:52:51]   discrimination control INDETERMINATE_NOT_INTERCEPTED C0010: CONFIRMED stands, flagged for a human. this falsifier behaves identically when the target file is replaced wholesale, so the control cannot reach the target it reads and cannot test whether it discriminates. Nothing is concluded — this is 
+[03:53:04]   discrimination control INDETERMINATE_NOT_INTERCEPTED C0011: CONFIRMED stands, flagged for a human. this falsifier behaves identically when the target file is replaced wholesale, so the control cannot reach the target it reads and cannot test whether it discriminates. Nothing is concluded — this is 
+[03:53:04]   falsifier gate (tools decide): 10 CONFIRMED, 0 REFUTED, 1 -> HIL
+[03:53:04]   discrimination control: INDETERMINATE_NOT_INTERCEPTED=9, no_control=1
+[03:53:04]   ladder order [DEFAULTED]: ['Codex', 'CC2', 'ChatGPT', 'Gemini', 'DeepSeek', 'Fable']
+[03:53:04]     why: fewer than 2 seats carry falsification evidence (1), so no pair can be compared; falling back to the vendor order, which rests on no measurement (FALSIFIER_STRENGTH_IS_ESTABLISHED is False)
+    [Codex-SIM] 1786 chars, 39s
+[03:53:43]   routing: 1 resolved by strong writer, 0 dedup'd, 0 -> HIL
+INFO:immune.pipeline:Domain config loaded: statistics (1 sections)
+INFO:immune.pipeline:Skin barrier (v2): 12 passed, 1 failed out of 13 findings
+INFO:immune.pipeline:  BLOCKED: Gemini-SIM_F001 — Cited file not found: bench/run_benchmark.py
+INFO:immune.pipeline:DC v2 reclassification: DeepSeek-SIM_F003 — v1=logical → v2=code_behavioral (conf=0.75)
+INFO:immune.pipeline:DC v2 (v2): 1/12 findings reclassified
+INFO:immune.pipeline:LLM classifier: SEMI-ACTIVE (CLI Haiku, override_threshold=0.70). 12 findings to classify.
+INFO:immune.pipeline:LLM classifier: ChatGPT-SIM_F001 — regex=mathematical llm=uncategorised (conf=0.50, BLOCKED by MATHEMATICAL guard, 16.8s)
+INFO:immune.pipeline:LLM classifier: CC2-SIM_F001 — regex=statistical llm=uncategorised (conf=0.50, llm=uncategorised: no valid reclass target, 18.7s)
+INFO:immune.pipeline:LLM classifier: Codex-SIM_F001 — regex=mathematical llm=uncategorised (conf=0.50, BLOCKED by MATHEMATICAL guard, 11.9s)
+INFO:immune.pipeline:LLM classifier: Codex-SIM_F002 — regex=mathematical llm=uncategorised (conf=0.50, BLOCKED by MATHEMATICAL guard, 16.0s)
+INFO:immune.pipeline:LLM classifier: DeepSeek-SIM_F001 — regex=mathematical llm=uncategorised (conf=0.50, BLOCKED by MATHEMATICAL guard, 12.6s)
+INFO:immune.pipeline:LLM classifier: DeepSeek-SIM_F002 — regex=mathematical llm=uncategorised (conf=0.50, BLOCKED by MATHEMATICAL guard, 12.9s)
+INFO:immune.pipeline:LLM classifier: DeepSeek-SIM_F003 — regex=code_behavioral llm=uncategorised (conf=0.50, llm=uncategorised: no valid reclass target, 15.9s)
+INFO:immune.pipeline:LLM classifier: Fable-SIM_F001 — regex=statistical llm=uncategorised (conf=0.50, llm=uncategorised: no valid reclass target, 10.5s)
+INFO:immune.pipeline:LLM classifier: Fable-SIM_F002 — regex=statistical llm=uncategorised (conf=0.50, llm=uncategorised: no valid reclass target, 15.0s)
+INFO:immune.pipeline:LLM classifier: Fable-SIM_F003 — regex=code_structural llm=uncategorised (conf=0.50, llm=uncategorised: no valid reclass target, 13.0s)
+INFO:immune.pipeline:LLM classifier: Gemini-SIM_F002 — regex=logical llm=uncategorised (conf=0.50, llm=uncategorised: no valid reclass target, 14.9s)
+INFO:immune.pipeline:LLM classifier: Gemini-SIM_F003 — regex=statistical llm=uncategorised (conf=0.50, llm=uncategorised: no valid reclass target, 10.9s)
+INFO:immune.pipeline:LLM classifier: 0/12 agree with regex (0.0%), 0 overrides applied
+INFO:immune.pipeline:B Cell v2 (v2): 6 claims checked, 0 grounded proofs
+INFO:immune.pipeline:  ChatGPT-SIM_F001: UNCERTAIN (0.15) — [B_v2] not a numeric/SMT-verifiable claim — deferred to falsifier gate / HIL
+INFO:immune.pipeline:  Codex-SIM_F001: UNCERTAIN (0.15) — [B_v2] not a numeric/SMT-verifiable claim — deferred to falsifier gate / HIL
+INFO:immune.pipeline:  Codex-SIM_F002: UNCERTAIN (0.15) — [B_v2] not a numeric/SMT-verifiable claim — deferred to falsifier gate / HIL
+INFO:immune.pipeline:  DeepSeek-SIM_F001: UNCERTAIN (0.15) — [B_v2] not a numeric/SMT-verifiable claim — deferred to falsifier gate / HIL
+INFO:immune.pipeline:  DeepSeek-SIM_F002: UNCERTAIN (0.15) — [B_v2] not a numeric/SMT-verifiable claim — deferred to falsifier gate / HIL
+INFO:immune.pipeline:  Gemini-SIM_F002: UNCERTAIN (0.15) — [B_v2] not a numeric/SMT-verifiable claim — deferred to falsifier gate / HIL
+INFO:immune.pipeline:NK v2 (v2): 8 verdicts (8 intra-round dups, 0 bugs closed, 0 escalated to HIL)
+INFO:immune.pipeline:CT v2 (v2): 0 verdicts in 68.1s — none
+INFO:immune.pipeline:B-Cell specialist (LIVE, domain=statistics): 9 verdicts
+INFO:immune.pipeline:Formalisation agent: 2 math/logic findings, 0 with preconditions, 0 potential false rejections, 0 counter-verdicts
+INFO:immune.pipeline:Helper T v2 (v2): 12 findings — 0 CONFIRMED, 0 REJECTED, 4 UNCERTAIN, 8 DUPLICATE
+INFO:immune.pipeline:Reconciliation LOCKED: Fable-SIM_F002 — both pipelines REJECTED (v1=0.53, v2=0.53, max=0.53 >= 0.5)
+INFO:immune.pipeline:Reconciliation LOCKED: DeepSeek-SIM_F002 — both pipelines REJECTED (v1=0.56, v2=0.56, max=0.56 >= 0.5)
+INFO:immune.pipeline:Reconciliation LOCKED: Gemini-SIM_F003 — both pipelines REJECTED (v1=0.57, v2=0.57, max=0.57 >= 0.5)
+INFO:immune.pipeline:Reconciliation LOCKED: CC2-SIM_F001 — both pipelines REJECTED (v1=0.73, v2=0.73, max=0.73 >= 0.5)
+INFO:immune.pipeline:Reconciliation LOCKED: Fable-SIM_F001 — both pipelines REJECTED (v1=0.62, v2=0.62, max=0.62 >= 0.5)
+INFO:immune.pipeline:Reconciliation LOCKED: DeepSeek-SIM_F001 — both pipelines REJECTED (v1=0.65, v2=0.65, max=0.65 >= 0.5)
+INFO:immune.pipeline:Reconciliation LOCKED: Codex-SIM_F001 — both pipelines REJECTED (v1=0.66, v2=0.66, max=0.66 >= 0.5)
+INFO:immune.pipeline:Reconciliation LOCKED: Codex-SIM_F002 — both pipelines REJECTED (v1=0.67, v2=0.67, max=0.67 >= 0.5)
+INFO:immune.pipeline:Reconciliation locked 8 finding(s): CC2-SIM_F001, Codex-SIM_F001, Codex-SIM_F002, DeepSeek-SIM_F001, DeepSeek-SIM_F002, Fable-SIM_F001, Fable-SIM_F002, Gemini-SIM_F003
+INFO:immune.pipeline:RT v2: depletion (not autoimmune) — removal rate 8/12 (66.7%), all duplicates, rejected=0
+INFO:immune.pipeline:RT v2 (v2): AUTOIMMUNE flagged — [RT_v2] UNCERTAIN rate 4/12 (33.3%) exceeds 30% — verification tools may be non-functional (fail-open)
+INFO:immune.pipeline:Autoimmune override: resurrected 4 findings, kept 8 locked rejections
+INFO:immune.pipeline:Fix NOT verified: DeepSeek-SIM_F003 — verdict=HARMFUL (issues introduced)
+INFO:immune.pipeline:Fix NOT verified: Fable-SIM_F003 — verdict=HARMFUL (issues introduced)
+INFO:immune.pipeline:Fix NOT verified: Gemini-SIM_F002 — verdict=UNEVALUABLE (Could not apply proposed fix to source)
+INFO:immune.pipeline:UNCERTAIN-ESCALATED to HIL: ChatGPT-SIM_F001 (B-Cell cannot ground claim in source)
+INFO:immune.pipeline:UNCERTAIN-ESCALATED to HIL: Gemini-SIM_F002 (B-Cell cannot ground claim in source)
+INFO:immune.pipeline:Escalated 2 UNCERTAIN findings to HIL (B-Cell cannot verify)
+[03:58:34]   specialist verdict log: 35 verdicts -> specialist_verdicts_r00.json
+[03:58:34]   [feedback] round 0 → round 1: 5 model(s) flagged
+[03:58:34]   S_k [C0002]: NO_SCORE — non-Python target; R_k held at 0.500
+[03:58:34]   S_k [C0003]: NO_SCORE — non-Python target; R_k held at 0.500
+[03:58:35]   S_k [C0004]: NO_SCORE — non-Python target; R_k held at 0.500
+[03:58:35]   S_k [C0005]: NO_SCORE — non-Python target; R_k held at 0.500
+[03:58:35]   S_k [C0006]: NO_SCORE — non-Python target; R_k held at 0.500
+[03:58:35]   S_k [C0007]: NO_SCORE — suffix .md; the target carries reducible code (gating 2 fenced listing(s) extracted from a non-Python target) but all 1 edit block(s) land outside every fenced listing, so this fix touches prose only, so S_k has no opinion on it; R_k held at 0.500
+[03:58:35]   S_k [C0008]: NO_SCORE — non-Python target; R_k held at 0.500
+[03:58:35]   S_k: SEARCH block not found in source (first 60 chars: 'Run:\ncd bench\npython3 run_benchmark.py --dry-run\npython3 eva')
+[03:58:35]   S_k [C0009]: REJECTED A=0.0 ({'error': 'search_not_found'})
+[03:58:35]   S_k [C0010]: NO_SCORE — suffix .md; the target carries reducible code (gating 2 fenced listing(s) extracted from a non-Python target) but all 1 edit block(s) land outside every fenced listing, so this fix touches prose only, so S_k has no opinion on it; R_k held at 0.500
+[03:58:35]   S_k [C0011]: REJECTED A=1 ({'g0_code_retained': {'score': 1, 'detail': 'gating 2 fenced listing(s) extracted from a non-Python target'}, 'g1_ast': {'score': 1, 'detail': 'AST parse succeeded (gating 2 fenced listing(s) extracted from a non-Python target)'}, 'g2_compile': {'score': 1, 'detail': 'py_compile succeeded'}, 'e1_efficacy': {'score': None, 'detail': 'fix efficacy not measured: no probe result on this entry'}, 'e2_regression': {'score': None, 'detail': 'source not under REPO_ROOT'}, 'e3_ruff': {'score': 0.7, 'detail': '7 total, 3 new (baseline: 4)'}, 'e4_bandit': {'score': 1.0, 'detail': '0 HIGH/0 MEDIUM/0 LOW (baseline: 0H/0M/0L, new: 0H/0M/0L)'}, '_unavailable': ['e1_efficacy', 'e2_regression'], '_prose_one_sided': {'outcome': 'REJECTED', 'detail': 'fix introduced new defects into the fenced listings: ruff: 3 new diagnostic(s)'}})
+[03:58:35]   S_k: SEARCH block not found in source (first 60 chars: 'cd bench\npython3 run_benchmark.py --dry-run\npython3 evaluate')
+[03:58:35]   S_k [C0012]: REJECTED A=0.0 ({'error': 'search_not_found'})
+[03:58:35]   S_k [C0013]: NO_SCORE — non-Python target; R_k held at 0.500
+[03:58:35]   S_k pipeline: 12 evaluated, 0 ADMISSIBLE, 3 REJECTED, 0 ESCALATE, 9 NO_SCORE
+[03:58:36]   latent-tagger: 0 finding(s) tagged latent (explicit evidence only; silence reads as reachable)
+[03:58:36]   novelty (settled/genuine): all=5 crit=6 (raw all=13, settled-only all=13)
+[03:58:36]   corroboration discounted 8 registration(s) this round as re-sightings of earlier canonicals (option 3)
+[03:58:36]   [shadow] corroborated critical novelty would be 3 vs the gating 6 at round 0 — TELEMETRY ONLY, does not gate
+[03:58:36]   rho RECOMPUTED after the settle: 1.0000 -> 0.3846 (rho_avg=0.3846)
+[03:58:36]   [GATE] location-keyed novel-crit this round=5 (ID-proxy crit=6; series tail=[5]; FEEDS γ-alt convergence)
+[03:58:36]   [GATE] hierarchical novel-crit this round=5 (series tail=[5]; FEEDS the COUNT side of the two-sided gate, superseding the location-keyed rule which it refines)
+[03:58:36]   gamma_all: 0.000 (telemetry, passed) — Gamma disagrees with state closure — recommend HIL audit
+[03:58:36]   gamma_critical: 0.000 (continuous decay-curve diagnostic; the 3-round zero-new-critical count is its threshold-free convergence endpoint — same diminishing-returns principle, ~1.0 at clean critical convergence)
+[03:58:36]   Round 0: 13 findings, 844.0s
+[03:58:36]   Convergence: Too early (round 0 < 3)
+[03:58:36]   hardened-gate telemetry: {}
+[03:58:36]   γ-alt: hardened-gate too early (round 0 < 3)
+[03:58:36] 
+------------------------------------------------------------
+[03:58:36] Round 1/11 (adaptive)
+[03:58:36] ------------------------------------------------------------
+[03:58:36] [panel] working directory: /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_sim_panel_7cl1kta0/repo[03:58:36] [panel] working directory: /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_sim_panel_7cl1kta0/repo[03:58:36] [panel] working directory: /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_sim_panel_7cl1kta0/repo[03:58:36] [panel] working directory: /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_sim_panel_7cl1kta0/repo
+[03:58:36] [panel] working directory: /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_sim_panel_7cl1kta0/repo
+
+
+[03:58:36] [panel] working directory: /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_sim_panel_7cl1kta0/repo
+
+/Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/cdsfl_registry/composer.py:1920: UserWarning: Composer: domain 'statistics' composes NO DOMAIN LAYER (no such directory under bench/directives). The manifest will still record domain='statistics', so this is the only notice. Shipped domains: biomedical, chemistry, cross-domain, hardware, industrial, logistics, mathematics, product-engineering, software, structural.
+  domain_packet = _load_domain_directive(task_domain, variant=domain_variant)
+[03:58:36]   Codex-SIM: payload 101240 chars exceeds the 80000 floor but only 23716 of it is decomposable (system prompt 77524 chars is re-sent per chunk, not split) — the floor is judged on the decomposable payload.
+[03:58:36]   Gemini-SIM: payload 100651 chars exceeds the 80000 floor but only 23127 of it is decomposable (system prompt 77524 chars is re-sent per chunk, not split) — the floor is judged on the decomposable payload.[03:58:36]   CC2-SIM: payload 100673 chars exceeds the 80000 floor but only 23124 of it is decomposable (system prompt 77549 chars is re-sent per chunk, not split) — the floor is judged on the decomposable payload.
+[03:58:36]   ChatGPT-SIM: payload 99526 chars exceeds the 80000 floor but only 22002 of it is decomposable (system prompt 77524 chars is re-sent per chunk, not split) — the floor is judged on the decomposable payload.[03:58:36]   DeepSeek-SIM: payload 101117 chars exceeds the 80000 floor but only 23597 of it is decomposable (system prompt 77520 chars is re-sent per chunk, not split) — the floor is judged on the decomposable payload.
+[03:58:36]   Fable-SIM: payload 100828 chars exceeds the 80000 floor but only 23279 of it is decomposable (system prompt 77549 chars is re-sent per chunk, not split) — the floor is judged on the decomposable payload.
+
+
+    [CC2-SIM] 5753 chars, 154s
+[04:01:09]   Saved: /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/logs/study_run1b_rerun_20261102T033919Z_20261102T033920Z/r1_cc2-sim_20261102T040109Z.json
+    [Codex-SIM] 12780 chars, 231s
+[04:02:27]   Saved: /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/logs/study_run1b_rerun_20261102T033919Z_20261102T033920Z/r1_codex-sim_20261102T040227Z.json
+    [DeepSeek-SIM] 14229 chars, 306s
+[04:03:41]   Saved: /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/logs/study_run1b_rerun_20261102T033919Z_20261102T033920Z/r1_deepseek-sim_20261102T040341Z.json
+    [ChatGPT-SIM] 9403 chars, 313s
+[04:03:48]   Saved: /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/logs/study_run1b_rerun_20261102T033919Z_20261102T033920Z/r1_chatgpt-sim_20261102T040348Z.json
+    [Gemini-SIM] 40688 chars, 499s
+[04:06:55]   Saved: /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/logs/study_run1b_rerun_20261102T033919Z_20261102T033920Z/r1_gemini-sim_20261102T040655Z.json
+    [Fable-SIM] 17672 chars, 605s
+[04:08:41]   Saved: /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/logs/study_run1b_rerun_20261102T033919Z_20261102T033920Z/r1_fable-sim_20261102T040841Z.json
+[04:08:41]   R_k WARN: Gemini-SIM_F010 — model=0.376, recomputed=0.359, delta=0.017
+[04:08:41]   R_k WARN: Gemini-SIM_F011 — model=0.472, recomputed=0.449, delta=0.024
+[04:08:41]   R_k WARN: Gemini-SIM_F012 — model=0.501, recomputed=0.472, delta=0.029
+[04:08:41]   R_k validation [DeepSeek-SIM]: PASS=1
+[04:08:41]   R_k validation [Gemini-SIM]: WARN=3
+[04:08:41]   Registry: 4 novel / 4 raw, 17 total, rho=1.000 (provisional, pre-verifier), rho_avg=0.692
+[04:08:41]   CLOSED C0001: verified fix, no unresolved challenges
+[04:08:41]   CLOSED C0002: verified fix, no unresolved challenges
+[04:08:41]   CLOSED C0003: verified fix, no unresolved challenges
+[04:08:41]   CLOSED C0004: verified fix, no unresolved challenges
+[04:08:41]   CLOSED C0005: verified fix, no unresolved challenges
+[04:08:41]   CLOSED C0006: verified fix, no unresolved challenges
+[04:08:57]   fix-efficacy C0008: INDETERMINATE_NOT_INTERCEPTED
+[04:08:57]   CLOSED C0008: verified fix, no unresolved challenges
+[04:09:13]   fix-efficacy C0009: INDETERMINATE_NOT_INTERCEPTED
+[04:09:13]   CLOSED C0009: verified fix, no unresolved challenges
+[04:09:29]   fix-efficacy C0010: INDETERMINATE_NOT_INTERCEPTED
+[04:09:29]   CLOSED C0010: verified fix, no unresolved challenges
+[04:09:45]   fix-efficacy C0011: INDETERMINATE_NOT_INTERCEPTED
+[04:09:45]   CLOSED C0011: verified fix, no unresolved challenges
+[04:10:01]   fix-efficacy C0012: INDETERMINATE_NOT_INTERCEPTED
+[04:10:01]   CLOSED C0012: verified fix, no unresolved challenges
+[04:10:01]   corrected copy UNMATCHED from Codex-SIM: no finding answers to id 'Codex-SIM_F003'; label it with the canonical id shown in the registry summary
+[04:10:01]   corrected copy REFUSED C0007 from Fable-SIM: not the owner of the falsifier under control (DeepSeek-SIM); a copy that corrects a different claim mints a mechanical fault against a sound instrument
+[04:10:01]   corrected copies: 4 accepted, 1 refused, 1 unmatched, 0 re-spliced after a target rewrite, 0 dropped
+[04:10:01]   corrected copy NOT DERIVED C0012: the original passage does not occur in the target verbatim, so it could not be located; copy it character for character, without re-indenting or re-wrapping it
+[04:10:01]   corrected copies from proposed fixes: 0 derived, 1 declined, of 1 findings that carry a fix and no copy
+[04:10:17]   discrimination control INDETERMINATE_NOT_INTERCEPTED C0015: CONFIRMED stands, flagged for a human. this falsifier behaves identically when the target file is replaced wholesale, so the control cannot reach the target it reads and cannot test whether it discriminates. Nothing is concluded — this is 
+[04:10:33]   discrimination control INDETERMINATE_NOT_INTERCEPTED C0016: CONFIRMED stands, flagged for a human. this falsifier behaves identically when the target file is replaced wholesale, so the control cannot reach the target it reads and cannot test whether it discriminates. Nothing is concluded — this is 
+[04:10:50]   discrimination control INDETERMINATE_NOT_INTERCEPTED C0017: CONFIRMED stands, flagged for a human. this falsifier behaves identically when the target file is replaced wholesale, so the control cannot reach the target it reads and cannot test whether it discriminates. Nothing is concluded — this is 
+[04:10:50]   falsifier gate (tools decide): 3 CONFIRMED, 0 REFUTED, 0 -> HIL
+[04:10:50]   discrimination control: INDETERMINATE_NOT_INTERCEPTED=3
+INFO:immune.pipeline:Domain config loaded: statistics (1 sections)
+INFO:immune.pipeline:Skin barrier (v2): 4 passed, 0 failed out of 4 findings
+INFO:immune.pipeline:DC v2 reclassification: DeepSeek-SIM_F101 — v1=logical → v2=mathematical (conf=0.85)
+INFO:immune.pipeline:DC v2 (v2): 1/4 findings reclassified
+INFO:immune.pipeline:LLM classifier: SEMI-ACTIVE (CLI Haiku, override_threshold=0.70). 4 findings to classify.
+INFO:immune.pipeline:LLM classifier: DeepSeek-SIM_F101 — regex=mathematical llm=uncategorised (conf=0.50, BLOCKED by MATHEMATICAL guard, 17.2s)
+INFO:immune.pipeline:LLM classifier: Gemini-SIM_F010 — regex=statistical llm=uncategorised (conf=0.50, llm=uncategorised: no valid reclass target, 16.7s)
+INFO:immune.pipeline:LLM classifier: Gemini-SIM_F011 — regex=mathematical llm=uncategorised (conf=0.50, BLOCKED by MATHEMATICAL guard, 11.1s)
+INFO:immune.pipeline:LLM classifier: Gemini-SIM_F012 — regex=mathematical llm=uncategorised (conf=0.50, BLOCKED by MATHEMATICAL guard, 11.3s)
+INFO:immune.pipeline:LLM classifier: 0/4 agree with regex (0.0%), 0 overrides applied
+INFO:immune.pipeline:CT v2 (v2): no code findings to investigate
+INFO:immune.pipeline:B Cell v2 (v2): 3 claims checked, 0 grounded proofs
+INFO:immune.pipeline:  DeepSeek-SIM_F101: UNCERTAIN (0.15) — [B_v2] not a numeric/SMT-verifiable claim — deferred to falsifier gate / HIL
+INFO:immune.pipeline:  Gemini-SIM_F011: UNCERTAIN (0.15) — [B_v2] not a numeric/SMT-verifiable claim — deferred to falsifier gate / HIL
+INFO:immune.pipeline:  Gemini-SIM_F012: UNCERTAIN (0.15) — [B_v2] not a numeric/SMT-verifiable claim — deferred to falsifier gate / HIL
+INFO:immune.pipeline:NK v2 (v2): 3 verdicts (0 intra-round dups, 3 bugs closed, 0 escalated to HIL)
+INFO:immune.pipeline:B-Cell specialist (LIVE, domain=statistics): 4 verdicts
+INFO:immune.pipeline:Formalisation agent: 1 math/logic findings, 0 with preconditions, 0 potential false rejections, 0 counter-verdicts
+INFO:immune.pipeline:Helper T v2 (v2): 4 findings — 0 CONFIRMED, 0 REJECTED, 1 UNCERTAIN, 3 DUPLICATE
+INFO:immune.pipeline:Reconciliation LOCKED: Gemini-SIM_F010 — both pipelines REJECTED (v1=0.66, v2=0.66, max=0.66 >= 0.5)
+INFO:immune.pipeline:Reconciliation LOCKED: Gemini-SIM_F011 — both pipelines REJECTED (v1=0.54, v2=0.54, max=0.54 >= 0.5)
+INFO:immune.pipeline:Reconciliation LOCKED: DeepSeek-SIM_F101 — both pipelines REJECTED (v1=0.66, v2=0.66, max=0.66 >= 0.5)
+INFO:immune.pipeline:Reconciliation locked 3 finding(s): DeepSeek-SIM_F101, Gemini-SIM_F010, Gemini-SIM_F011
+INFO:immune.pipeline:Fix NOT verified: Gemini-SIM_F012 — verdict=HARMFUL (issues introduced)
+INFO:immune.pipeline:UNCERTAIN-ESCALATED to HIL: Gemini-SIM_F012 (B-Cell cannot ground claim in source)
+INFO:immune.pipeline:Escalated 1 UNCERTAIN findings to HIL (B-Cell cannot verify)
+[04:12:02]   specialist verdict log: 14 verdicts -> specialist_verdicts_r01.json
+[04:12:02]   [feedback] round 1 → round 2: 2 model(s) flagged
+[04:12:02]   S_k [C0013]: NO_SCORE — non-Python target; R_k held at 0.500
+[04:12:02]   S_k [C0014]: NO_SCORE — non-Python target; R_k held at 0.500
+[04:12:03]   S_k [C0015]: NO_SCORE — non-Python target; R_k held at 0.500
+[04:12:03]   S_k [C0016]: NO_SCORE — suffix .md; the target carries reducible code (gating 2 fenced listing(s) extracted from a non-Python target) but all 1 edit block(s) land outside every fenced listing, so this fix touches prose only, so S_k has no opinion on it; R_k held at 0.500
+[04:12:03]   S_k [C0017]: NO_SCORE — non-Python target; R_k held at 0.500
+[04:12:03]   S_k pipeline: 5 evaluated, 0 ADMISSIBLE, 0 REJECTED, 0 ESCALATE, 5 NO_SCORE
+/Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/decay_analysis.py:54: OptimizeWarning: Covariance of the parameters could not be estimated
+  popt, _ = curve_fit(_geometric, x, y, p0=[max(y.max(), 1), 0.5],
+/Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/decay_analysis.py:86: OptimizeWarning: Covariance of the parameters could not be estimated
+  popt, _ = curve_fit(_duane_cumulative, x, cumulative,
+[04:12:03]   latent-tagger: 0 finding(s) tagged latent (explicit evidence only; silence reads as reachable)
+[04:12:03]   novelty (settled/genuine): all=1 crit=1 (raw all=4, settled-only all=4)
+[04:12:03]   corroboration discounted 3 registration(s) this round as re-sightings of earlier canonicals (option 3)
+[04:12:03]   [shadow] corroborated critical novelty would be 0 vs the gating 1 at round 1 — TELEMETRY ONLY, does not gate
+[04:12:03]   rho RECOMPUTED after the settle: 1.0000 -> 0.2500 (rho_avg=0.3173)
+[04:12:03]   [GATE] location-keyed novel-crit this round=1 (ID-proxy crit=1; series tail=[5, 1]; FEEDS γ-alt convergence)
+[04:12:03]   [GATE] hierarchical novel-crit this round=0 (series tail=[5, 0]; FEEDS the COUNT side of the two-sided gate, superseding the location-keyed rule which it refines)
+[04:12:03]   gamma_all: 0.000 (telemetry, passed) — Gamma disagrees with state closure — recommend HIL audit
+[04:12:03]   gamma_critical: 0.000 (continuous decay-curve diagnostic; the 3-round zero-new-critical count is its threshold-free convergence endpoint — same diminishing-returns principle, ~1.0 at clean critical convergence)
+[04:12:03]   Round 1: 4 findings, 734.0s
+[04:12:03]   Convergence: Too early (round 1 < 3)
+[04:12:03]   hardened-gate telemetry: {}
+[04:12:03]   γ-alt: hardened-gate too early (round 1 < 3)
+[04:12:03] 
+------------------------------------------------------------
+[04:12:03] Round 2/11 (adaptive)
+[04:12:03] ------------------------------------------------------------
+[04:12:03] [panel] working directory: /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_sim_panel_7cl1kta0/repo
+[04:12:03] [panel] working directory: /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_sim_panel_7cl1kta0/repo
+[04:12:03] [panel] working directory: /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_sim_panel_7cl1kta0/repo[04:12:03] [panel] working directory: /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_sim_panel_7cl1kta0/repo[04:12:03] [panel] working directory: /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_sim_panel_7cl1kta0/repo
+
+[04:12:03] [panel] working directory: /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_sim_panel_7cl1kta0/repo
+
+/Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/cdsfl_registry/composer.py:1920: UserWarning: Composer: domain 'statistics' composes NO DOMAIN LAYER (no such directory under bench/directives). The manifest will still record domain='statistics', so this is the only notice. Shipped domains: biomedical, chemistry, cross-domain, hardware, industrial, logistics, mathematics, product-engineering, software, structural.
+  domain_packet = _load_domain_directive(task_domain, variant=domain_variant)
+[04:12:03]   Gemini-SIM: payload 102400 chars exceeds the 80000 floor but only 24876 of it is decomposable (system prompt 77524 chars is re-sent per chunk, not split) — the floor is judged on the decomposable payload.[04:12:03]   Fable-SIM: payload 100402 chars exceeds the 80000 floor but only 22853 of it is decomposable (system prompt 77549 chars is re-sent per chunk, not split) — the floor is judged on the decomposable payload.[04:12:03]   CC2-SIM: payload 100402 chars exceeds the 80000 floor but only 22853 of it is decomposable (system prompt 77549 chars is re-sent per chunk, not split) — the floor is judged on the decomposable payload.
+[04:12:03]   DeepSeek-SIM: payload 101498 chars exceeds the 80000 floor but only 23978 of it is decomposable (system prompt 77520 chars is re-sent per chunk, not split) — the floor is judged on the decomposable payload.
+[04:12:03]   ChatGPT-SIM: payload 100377 chars exceeds the 80000 floor but only 22853 of it is decomposable (system prompt 77524 chars is re-sent per chunk, not split) — the floor is judged on the decomposable payload.
+[04:12:03]   Codex-SIM: payload 100377 chars exceeds the 80000 floor but only 22853 of it is decomposable (system prompt 77524 chars is re-sent per chunk, not split) — the floor is judged on the decomposable payload.
+
+
+    [CC2-SIM] 7205 chars, 214s
+[04:15:37]   Saved: /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/logs/study_run1b_rerun_20261102T033919Z_20261102T033920Z/r2_cc2-sim_20261102T041537Z.json
+    [ChatGPT-SIM] 6175 chars, 266s
+[04:16:29]   Saved: /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/logs/study_run1b_rerun_20261102T033919Z_20261102T033920Z/r2_chatgpt-sim_20261102T041629Z.json
+    [Fable-SIM] 13276 chars, 426s
+[04:19:08]   Saved: /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/logs/study_run1b_rerun_20261102T033919Z_20261102T033920Z/r2_fable-sim_20261102T041908Z.json
+    [DeepSeek-SIM] 15117 chars, 440s
+[04:19:23]   Saved: /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/logs/study_run1b_rerun_20261102T033919Z_20261102T033920Z/r2_deepseek-sim_20261102T041923Z.json
+    [Codex-SIM] 8853 chars, 526s
+[04:20:49]   Saved: /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/logs/study_run1b_rerun_20261102T033919Z_20261102T033920Z/r2_codex-sim_20261102T042049Z.json
+    [Gemini-SIM] 42171 chars, 558s
+[04:21:20]   Saved: /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/logs/study_run1b_rerun_20261102T033919Z_20261102T033920Z/r2_gemini-sim_20261102T042120Z.json
+[04:21:20]   R_k validation [Fable-SIM]: PASS=1
+[04:21:20]   R_k validation [Gemini-SIM]: PASS=3
+[04:21:20]   Registry: 4 novel / 4 raw, 21 total, rho=1.000 (provisional, pre-verifier), rho_avg=0.545
+[04:21:20]   BUGZILLA close-the-loop failed for C0007: not verifiable (no applicable checks, this is not a fault in the fix): 
+[04:21:37]   fix-efficacy C0015: INDETERMINATE_NOT_INTERCEPTED
+[04:21:37]   CLOSED C0015: verified fix, no unresolved challenges
+[04:21:53]   fix-efficacy C0016: INDETERMINATE_NOT_INTERCEPTED
+[04:21:53]   CLOSED C0016: verified fix, no unresolved challenges
+[04:22:09]   fix-efficacy C0017: INDETERMINATE_NOT_INTERCEPTED
+[04:22:09]   CLOSED C0017: verified fix, no unresolved challenges
+[04:22:24]   fix-efficacy C0018: INDETERMINATE_NOT_INTERCEPTED
+[04:22:24]   corrected copy UNMATCHED from Codex-SIM: no finding answers to id 'C0013_C0014'; label it with the canonical id shown in the registry summary
+[04:22:24]   corrected copies: 5 accepted, 0 refused, 1 unmatched, 0 re-spliced after a target rewrite, 0 dropped
+[04:22:24]   corrected copy NOT DERIVED C0012: the original passage does not occur in the target verbatim, so it could not be located; copy it character for character, without re-indenting or re-wrapping it
+[04:22:24]   corrected copies from proposed fixes: 0 derived, 1 declined, of 1 findings that carry a fix and no copy
+[04:22:39]   discrimination control INDETERMINATE_NOT_INTERCEPTED C0018: CONFIRMED stands, flagged for a human. this falsifier behaves identically when the target file is replaced wholesale, so the control cannot reach the target it reads and cannot test whether it discriminates. Nothing is concluded — this is 
+[04:22:55]   discrimination control INDETERMINATE_NOT_INTERCEPTED C0019: CONFIRMED stands, flagged for a human. this falsifier behaves identically when the target file is replaced wholesale, so the control cannot reach the target it reads and cannot test whether it discriminates. Nothing is concluded — this is 
+[04:23:12]   discrimination control INDETERMINATE_NOT_INTERCEPTED C0020: CONFIRMED stands, flagged for a human. this falsifier behaves identically when the target file is replaced wholesale, so the control cannot reach the target it reads and cannot test whether it discriminates. Nothing is concluded — this is 
+[04:23:12]   falsifier gate (tools decide): 3 CONFIRMED, 0 REFUTED, 0 -> HIL
+[04:23:12]   discrimination control: INDETERMINATE_NOT_INTERCEPTED=3
+INFO:immune.pipeline:Domain config loaded: statistics (1 sections)
+INFO:immune.pipeline:Skin barrier (v2): 4 passed, 0 failed out of 4 findings
+INFO:immune.pipeline:DC v2 reclassification: Gemini-SIM_F013 — v1=mathematical → v2=uncategorised (conf=0.30)
+INFO:immune.pipeline:DC v2 reclassification: Gemini-SIM_F014 — v1=code_behavioral → v2=uncategorised (conf=0.30)
+INFO:immune.pipeline:DC v2 reclassification: Gemini-SIM_F015 — v1=mathematical → v2=uncategorised (conf=0.30)
+INFO:immune.pipeline:DC v2 (v2): 3/4 findings reclassified
+INFO:immune.pipeline:LLM classifier: SEMI-ACTIVE (CLI Haiku, override_threshold=0.70). 4 findings to classify.
+INFO:immune.pipeline:LLM classifier: Fable-SIM_F201 — regex=mathematical llm=uncategorised (conf=0.50, BLOCKED by MATHEMATICAL guard, 13.0s)
+INFO:immune.pipeline:LLM classifier: 3/4 agree with regex (75.0%), 0 overrides applied
+INFO:immune.pipeline:Layer 2 LLM classifier: 3 UNCATEGORISED findings to reclassify
+WARNING:immune.pipeline:Active LLM classifier timeout/error for Gemini-SIM_F015: Command '['/opt/homebrew/bin/claude', '-p', 'You are a claim type classifier for a code verification pipeline.\nClassify the following finding description into exactly ONE category.\n\nRespond with EXACTLY two lines:\nLine 1: the category name (one of the options below)\nLine 2: your confidence as a decimal between 0.0 and 1.0\n\nCategories:\n- MATHEMATICAL: equations, inequalities, bounds, numeric relationships verifiable symbolically.\n- LOGICAL: if/then claims, invariant assertions, reachability arguments about code paths.\n- STATISTICAL: distributions, p-values, confidence intervals, statistical significance.\n- CODE_STRUCTURAL: missing or incorrect code structure (decorators, class hierarchy, absent method).\n- CODE_BEHAVIORAL: runtime behaviour bugs, wrong return values, incorrect state transitions.\n- UNCATEGORISED: does not clearly fit any of the above.\n\nFinding description:\nthe chaining change is specified for one experimental arm only, while a control-vs-experimental comparison is mandated', '--model', 'haiku', '--output-format', 'text', '--max-turns', '1']' timed out after 15 seconds
+INFO:immune.pipeline:CT v2 (v2): no code findings to investigate
+INFO:immune.pipeline:B Cell v2 (v2): 1 claims checked, 0 grounded proofs
+INFO:immune.pipeline:  Fable-SIM_F201: UNCERTAIN (0.15) — [B_v2] not a numeric/SMT-verifiable claim — deferred to falsifier gate / HIL
+INFO:immune.pipeline:NK v2 (v2): 1 verdicts (0 intra-round dups, 0 bugs closed, 0 escalated to HIL)
+INFO:immune.pipeline:B-Cell specialist (LIVE, domain=statistics): 1 verdicts
+INFO:immune.pipeline:Formalisation agent: 0 math/logic findings, 0 with preconditions, 0 potential false rejections, 0 counter-verdicts
+INFO:immune.pipeline:Helper T v2 (v2): 4 findings — 0 CONFIRMED, 0 REJECTED, 3 UNCERTAIN, 1 DUPLICATE
+INFO:immune.pipeline:Reconciliation LOCKED: Fable-SIM_F201 — both pipelines REJECTED (v1=0.67, v2=0.67, max=0.67 >= 0.5)
+INFO:immune.pipeline:Reconciliation locked 1 finding(s): Fable-SIM_F201
+INFO:immune.pipeline:VERIFICATION-GATE-ESCALATED to HIL: Gemini-SIM_F013 (no tool-grounded cell produced a verdict)
+INFO:immune.pipeline:VERIFICATION-GATE-ESCALATED to HIL: Gemini-SIM_F014 (no tool-grounded cell produced a verdict)
+INFO:immune.pipeline:VERIFICATION-GATE-ESCALATED to HIL: Gemini-SIM_F015 (no tool-grounded cell produced a verdict)
+INFO:immune.pipeline:Hard verification gate: escalated 3 findings with no tool-grounded verdicts to HIL
+[04:24:46]   specialist verdict log: 4 verdicts -> specialist_verdicts_r02.json
+[04:24:46]   [feedback] round 2 → round 3: 1 model(s) flagged
+    [CC2-SIM] 498 chars, 57s
+[04:25:43]   S_k [C0013]: NO_SCORE — non-Python target; R_k held at 0.500
+[04:25:43]   S_k [C0014]: NO_SCORE — non-Python target; R_k held at 0.500
+[04:25:43]   S_k [C0018]: NO_SCORE — non-Python target; R_k held at 0.500
+[04:25:43]   S_k pipeline: 3 evaluated, 0 ADMISSIBLE, 0 REJECTED, 0 ESCALATE, 3 NO_SCORE
+[04:25:43]   latent-tagger: 0 finding(s) tagged latent (explicit evidence only; silence reads as reachable)
+[04:25:43]   novelty (settled/genuine): all=3 crit=1 (raw all=4, settled-only all=4)
+[04:25:43]   corroboration discounted 1 registration(s) this round as re-sightings of earlier canonicals (option 3)
+[04:25:43]   rho RECOMPUTED after the settle: 1.0000 -> 0.7500 (rho_avg=0.4615)
+[04:25:43]   [GATE] location-keyed novel-crit this round=0 (ID-proxy crit=1; series tail=[5, 1, 0]; FEEDS γ-alt convergence)
+[04:25:43]   [GATE] hierarchical novel-crit this round=0 (series tail=[5, 0, 0]; FEEDS the COUNT side of the two-sided gate, superseding the location-keyed rule which it refines)
+[04:25:43]   gamma_all: 0.569 (telemetry, passed) — Strong depletion — confirms state-based closure
+[04:25:43]   gamma_critical: 0.742 (continuous decay-curve diagnostic; the 3-round zero-new-critical count is its threshold-free convergence endpoint — same diminishing-returns principle, ~1.0 at clean critical convergence)
+[04:25:43]   Round 2: 4 findings, 668.8s
+[04:25:43]   Convergence: Too early (round 2 < 3)
+[04:25:43]   hardened-gate telemetry: {}
+[04:25:43]   γ-alt: hardened-gate too early (round 2 < 3)
+[04:25:43] 
+------------------------------------------------------------
+[04:25:43] Round 3/11 (adaptive)
+[04:25:43] ------------------------------------------------------------
+[04:25:43] [panel] working directory: /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_sim_panel_7cl1kta0/repo[04:25:43] [panel] working directory: /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_sim_panel_7cl1kta0/repo[04:25:43] [panel] working directory: /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_sim_panel_7cl1kta0/repo[04:25:43] [panel] working directory: /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_sim_panel_7cl1kta0/repo
+
+
+
+[04:25:43] [panel] working directory: /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_sim_panel_7cl1kta0/repo
+[04:25:43] [panel] working directory: /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_sim_panel_7cl1kta0/repo
+/Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/cdsfl_registry/composer.py:1920: UserWarning: Composer: domain 'statistics' composes NO DOMAIN LAYER (no such directory under bench/directives). The manifest will still record domain='statistics', so this is the only notice. Shipped domains: biomedical, chemistry, cross-domain, hardware, industrial, logistics, mathematics, product-engineering, software, structural.
+  domain_packet = _load_domain_directive(task_domain, variant=domain_variant)
+[04:25:43]   CC2-SIM: payload 102200 chars exceeds the 80000 floor but only 24651 of it is decomposable (system prompt 77549 chars is re-sent per chunk, not split) — the floor is judged on the decomposable payload.[04:25:43]   ChatGPT-SIM: payload 102175 chars exceeds the 80000 floor but only 24651 of it is decomposable (system prompt 77524 chars is re-sent per chunk, not split) — the floor is judged on the decomposable payload.[04:25:43]   Gemini-SIM: payload 102175 chars exceeds the 80000 floor but only 24651 of it is decomposable (system prompt 77524 chars is re-sent per chunk, not split) — the floor is judged on the decomposable payload.
+[04:25:43]   Fable-SIM: payload 103325 chars exceeds the 80000 floor but only 25776 of it is decomposable (system prompt 77549 chars is re-sent per chunk, not split) — the floor is judged on the decomposable payload.
+
+[04:25:43]   DeepSeek-SIM: payload 102171 chars exceeds the 80000 floor but only 24651 of it is decomposable (system prompt 77520 chars is re-sent per chunk, not split) — the floor is judged on the decomposable payload.
+[04:25:43]   Codex-SIM: payload 102175 chars exceeds the 80000 floor but only 24651 of it is decomposable (system prompt 77524 chars is re-sent per chunk, not split) — the floor is judged on the decomposable payload.
+
+    [Codex-SIM] 9491 chars, 209s
+[04:29:12]   Saved: /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/logs/study_run1b_rerun_20261102T033919Z_20261102T033920Z/r3_codex-sim_20261102T042912Z.json
+    [CC2-SIM] 10808 chars, 228s
+[04:29:32]   Saved: /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/logs/study_run1b_rerun_20261102T033919Z_20261102T033920Z/r3_cc2-sim_20261102T042932Z.json
+    [ChatGPT-SIM] 8176 chars, 307s
+[04:30:50]   Saved: /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/logs/study_run1b_rerun_20261102T033919Z_20261102T033920Z/r3_chatgpt-sim_20261102T043050Z.json
+    [DeepSeek-SIM] 14674 chars, 342s
+[04:31:25]   Saved: /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/logs/study_run1b_rerun_20261102T033919Z_20261102T033920Z/r3_deepseek-sim_20261102T043125Z.json
+    [Fable-SIM] 16798 chars, 455s
+[04:33:19]   Saved: /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/logs/study_run1b_rerun_20261102T033919Z_20261102T033920Z/r3_fable-sim_20261102T043319Z.json
+    [Gemini-SIM] 39981 chars, 470s
+[04:33:33]   Saved: /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/logs/study_run1b_rerun_20261102T033919Z_20261102T033920Z/r3_gemini-sim_20261102T043333Z.json
+[04:33:33]   R_k FAIL: CC2-SIM_FP01 — model=0.440, recomputed=0.506, delta=0.066
+[04:33:33]   R_k validation [Codex-SIM]: PASS=1
+[04:33:33]   R_k validation [CC2-SIM]: FAIL=1
+[04:33:33]   R_k validation [DeepSeek-SIM]: PASS=1
+[04:33:33]   R_k validation [Fable-SIM]: PASS=1
+[04:33:33]   R_k validation [Gemini-SIM]: PASS=3
+[04:33:33]   ID REUSE, DIFFERENT DEFECT: Gemini-SIM:Gemini-SIM_F001 is not C0011 (different falsifier code); registering it rather than folding it in
+[04:33:33]   ID REUSE, DIFFERENT DEFECT: Gemini-SIM:Gemini-SIM_F002 is not C0012 (different falsifier code); registering it rather than folding it in
+[04:33:33]   ID REUSE, DIFFERENT DEFECT: Gemini-SIM:Gemini-SIM_F003 is not C0013 (signature overlap 0.083 < 0.2); registering it rather than folding it in
+[04:33:33]   Registry: 7 novel / 7 raw, 28 total, rho=1.000 (provisional, pre-verifier), rho_avg=0.667
+[04:33:33]   CLOSED C0018: verified fix, no unresolved challenges
+[04:33:33]   CLOSED C0019: verified fix, no unresolved challenges
+[04:33:33]   CLOSED C0020: verified fix, no unresolved challenges
+[04:33:51]   fix-efficacy C0022: INDETERMINATE_NOT_INTERCEPTED
+[04:34:06]   fix-efficacy C0024: INDETERMINATE_NOT_INTERCEPTED
+[04:34:21]   fix-efficacy C0025: INDETERMINATE_NOT_INTERCEPTED
+[04:34:36]   fix-efficacy C0026: INDETERMINATE_NOT_INTERCEPTED
+[04:34:51]   fix-efficacy C0027: INDETERMINATE_NOT_INTERCEPTED
+[04:34:51]   corrected copy REFUSED C0013 from Fable-SIM: not the owner of the falsifier under control (Gemini-SIM); a copy that corrects a different claim mints a mechanical fault against a sound instrument
+[04:34:51]   corrected copies: 6 accepted, 1 refused, 0 unmatched, 0 re-spliced after a target rewrite, 0 dropped
+[04:34:51]   corrected copy NOT DERIVED C0012: the original passage does not occur in the target verbatim, so it could not be located; copy it character for character, without re-indenting or re-wrapping it
+[04:34:51]   corrected copies from proposed fixes: 0 derived, 1 declined, of 1 findings that carry a fix and no copy
+[04:35:06]   discrimination control INDETERMINATE_NOT_INTERCEPTED C0022: CONFIRMED stands, flagged for a human. this falsifier behaves identically when the target file is replaced wholesale, so the control cannot reach the target it reads and cannot test whether it discriminates. Nothing is concluded — this is 
+[04:35:21]   discrimination control INDETERMINATE_NOT_INTERCEPTED C0024: CONFIRMED stands, flagged for a human. this falsifier behaves identically when the target file is replaced wholesale, so the control cannot reach the target it reads and cannot test whether it discriminates. Nothing is concluded — this is 
+[04:35:37]   discrimination control INDETERMINATE_NOT_INTERCEPTED C0025: CONFIRMED stands, flagged for a human. this falsifier behaves identically when the target file is replaced wholesale, so the control cannot reach the target it reads and cannot test whether it discriminates. Nothing is concluded — this is 
+[04:35:52]   discrimination control INDETERMINATE_NOT_INTERCEPTED C0026: CONFIRMED stands, flagged for a human. this falsifier behaves identically when the target file is replaced wholesale, so the control cannot reach the target it reads and cannot test whether it discriminates. Nothing is concluded — this is 
+[04:36:07]   discrimination control INDETERMINATE_NOT_INTERCEPTED C0027: CONFIRMED stands, flagged for a human. this falsifier behaves identically when the target file is replaced wholesale, so the control cannot reach the target it reads and cannot test whether it discriminates. Nothing is concluded — this is 
+[04:36:23]   discrimination control INDETERMINATE_NOT_INTERCEPTED C0028: CONFIRMED stands, flagged for a human. this falsifier behaves identically when the target file is replaced wholesale, so the control cannot reach the target it reads and cannot test whether it discriminates. Nothing is concluded — this is 
+[04:36:23]   falsifier gate (tools decide): 7 CONFIRMED, 0 REFUTED, 0 -> HIL
+[04:36:23]   discrimination control: INDETERMINATE_NOT_INTERCEPTED=6, no_control=1
+INFO:immune.pipeline:Domain config loaded: statistics (1 sections)
+INFO:immune.pipeline:Skin barrier (v2): 7 passed, 0 failed out of 7 findings
+INFO:immune.pipeline:DC v2 reclassification: CC2-SIM_FP01 — v1=mathematical → v2=uncategorised (conf=0.30)
+INFO:immune.pipeline:DC v2 reclassification: Gemini-SIM_F001 — v1=mathematical → v2=code_behavioral (conf=0.75)
+INFO:immune.pipeline:DC v2 reclassification: Gemini-SIM_F002 — v1=mathematical → v2=code_behavioral (conf=0.75)
+INFO:immune.pipeline:DC v2 reclassification: Gemini-SIM_F003 — v1=mathematical → v2=code_behavioral (conf=0.75)
+INFO:immune.pipeline:DC v2 (v2): 4/7 findings reclassified
+INFO:immune.pipeline:LLM classifier: SEMI-ACTIVE (CLI Haiku, override_threshold=0.70). 7 findings to classify.
+INFO:immune.pipeline:LLM classifier: Codex-SIM_F301 — regex=mathematical llm=uncategorised (conf=0.50, BLOCKED by MATHEMATICAL guard, 18.4s)
+INFO:immune.pipeline:LLM classifier: DeepSeek-SIM_F301 — regex=logical llm=uncategorised (conf=0.50, llm=uncategorised: no valid reclass target, 21.7s)
+INFO:immune.pipeline:LLM classifier: Fable-SIM_F301 — regex=logical llm=uncategorised (conf=0.50, llm=uncategorised: no valid reclass target, 15.2s)
+INFO:immune.pipeline:LLM classifier: Gemini-SIM_F001 — regex=code_behavioral llm=uncategorised (conf=0.50, llm=uncategorised: no valid reclass target, 10.7s)
+INFO:immune.pipeline:LLM classifier: Gemini-SIM_F002 — regex=code_behavioral llm=uncategorised (conf=0.50, llm=uncategorised: no valid reclass target, 13.2s)
+INFO:immune.pipeline:LLM classifier: Gemini-SIM_F003 — regex=code_behavioral llm=uncategorised (conf=0.50, llm=uncategorised: no valid reclass target, 11.4s)
+INFO:immune.pipeline:LLM classifier: 1/7 agree with regex (14.3%), 0 overrides applied
+INFO:immune.pipeline:Layer 2 LLM classifier: 1 UNCATEGORISED findings to reclassify
+INFO:immune.pipeline:B Cell v2 (v2): 3 claims checked, 0 grounded proofs
+INFO:immune.pipeline:  Codex-SIM_F301: UNCERTAIN (0.15) — [B_v2] not a numeric/SMT-verifiable claim — deferred to falsifier gate / HIL
+INFO:immune.pipeline:  DeepSeek-SIM_F301: UNCERTAIN (0.15) — [B_v2] not a numeric/SMT-verifiable claim — deferred to falsifier gate / HIL
+INFO:immune.pipeline:  Fable-SIM_F301: UNCERTAIN (0.15) — [B_v2] not a numeric/SMT-verifiable claim — deferred to falsifier gate / HIL
+INFO:immune.pipeline:NK v2 (v2): 7 verdicts (0 intra-round dups, 5 bugs closed, 0 escalated to HIL)
+INFO:immune.pipeline:CT v2 (v2): 0 verdicts in 82.7s — none
+INFO:immune.pipeline:B-Cell specialist (LIVE, domain=statistics): 1 verdicts
+INFO:immune.pipeline:Formalisation agent: 0 math/logic findings, 0 with preconditions, 0 potential false rejections, 0 counter-verdicts
+INFO:immune.pipeline:Helper T v2 (v2): 7 findings — 0 CONFIRMED, 0 REJECTED, 0 UNCERTAIN, 7 DUPLICATE
+INFO:immune.pipeline:Reconciliation LOCKED: Codex-SIM_F301 — both pipelines REJECTED (v1=0.61, v2=0.61, max=0.61 >= 0.5)
+INFO:immune.pipeline:Reconciliation LOCKED: CC2-SIM_FP01 — both pipelines REJECTED (v1=0.52, v2=0.52, max=0.52 >= 0.5)
+INFO:immune.pipeline:Reconciliation LOCKED: Gemini-SIM_F001 — both pipelines REJECTED (v1=0.54, v2=0.54, max=0.54 >= 0.5)
+INFO:immune.pipeline:Reconciliation LOCKED: Fable-SIM_F301 — both pipelines REJECTED (v1=0.57, v2=0.57, max=0.57 >= 0.5)
+INFO:immune.pipeline:Reconciliation LOCKED: Gemini-SIM_F002 — both pipelines REJECTED (v1=0.58, v2=0.58, max=0.58 >= 0.5)
+INFO:immune.pipeline:Reconciliation LOCKED: DeepSeek-SIM_F301 — both pipelines REJECTED (v1=0.69, v2=0.69, max=0.69 >= 0.5)
+INFO:immune.pipeline:Reconciliation LOCKED: Gemini-SIM_F003 — both pipelines REJECTED (v1=0.52, v2=0.52, max=0.52 >= 0.5)
+INFO:immune.pipeline:Reconciliation locked 7 finding(s): CC2-SIM_FP01, Codex-SIM_F301, DeepSeek-SIM_F301, Fable-SIM_F301, Gemini-SIM_F001, Gemini-SIM_F002, Gemini-SIM_F003
+INFO:immune.pipeline:RT v2: Gemini-SIM at 3/3 (100% removed) — windowing (round 1/3 before AUTOIMMUNE)
+INFO:immune.pipeline:RT v2 (v2): AUTOIMMUNE flagged — [RT_v2] STARVATION: 7/7 findings removed — NOTHING survived the pipeline (duplicated=7, rejected=0). A duplicate rate this total is a broken discriminator, not depletion.
+INFO:immune.pipeline:RT v1 vs v2: flag differs — v1=False v2=True ([RT_v2] STARVATION: 7/7 findings removed — NOTHING survived the pipeline (duplicated=7, rejected=0). A duplicate rate this total is a broken discriminator, not depletion.)
+INFO:immune.pipeline:Autoimmune override: resurrected 0 findings, kept 7 locked rejections
+[04:39:48]   specialist verdict log: 17 verdicts -> specialist_verdicts_r03.json
+[04:39:48]   [feedback] round 3 → round 4: 5 model(s) flagged
+WARNING:cdsfl.macrophage:Macrophage [patrol] detected 1 anomalies (advisory only)
+WARNING:cdsfl.macrophage:  ANOMALY macro_0001 [timing_spike]: Stage 'parallel_verification' took 82.73s (12.1x its own median 6.86s) (sev=1.00)
+    [CC2-SIM] 441 chars, 62s
+[04:40:51]   S_k [C0014]: NO_SCORE — non-Python target; R_k held at 0.500
+[04:40:51]   S_k [C0022]: NO_SCORE — suffix .md; the target carries reducible code (gating 2 fenced listing(s) extracted from a non-Python target) but all 1 edit block(s) land outside every fenced listing, so this fix touches prose only, so S_k has no opinion on it; R_k held at 0.500
+[04:40:51]   S_k [C0024]: NO_SCORE — suffix .md; the target carries reducible code (gating 2 fenced listing(s) extracted from a non-Python target) but all 1 edit block(s) land outside every fenced listing, so this fix touches prose only, so S_k has no opinion on it; R_k held at 0.500
+[04:40:51]   S_k [C0025]: NO_SCORE — suffix .md; the target carries reducible code (gating 2 fenced listing(s) extracted from a non-Python target) but all 1 edit block(s) land outside every fenced listing, so this fix touches prose only, so S_k has no opinion on it; R_k held at 0.500
+[04:40:51]   S_k [C0026]: NO_SCORE — suffix .md; the target carries reducible code (gating 2 fenced listing(s) extracted from a non-Python target) but all 1 edit block(s) land outside every fenced listing, so this fix touches prose only, so S_k has no opinion on it; R_k held at 0.500
+[04:40:51]   S_k [C0027]: NO_SCORE — suffix .md; the target carries reducible code (gating 2 fenced listing(s) extracted from a non-Python target) but all 1 edit block(s) land outside every fenced listing, so this fix touches prose only, so S_k has no opinion on it; R_k held at 0.500
+[04:40:51]   S_k [C0028]: NO_SCORE — suffix .md; the target carries reducible code (gating 2 fenced listing(s) extracted from a non-Python target) but all 1 edit block(s) land outside every fenced listing, so this fix touches prose only, so S_k has no opinion on it; R_k held at 0.500
+[04:40:51]   S_k pipeline: 7 evaluated, 0 ADMISSIBLE, 0 REJECTED, 0 ESCALATE, 7 NO_SCORE
+[04:40:51]   *** HIL FLAG: ChatGPT-SIM has 3 consecutive ITC interventions (latest: CAPABILITY_MISMATCH). Flagged for HIL review. ***
+[04:40:51]   latent-tagger: 1 finding(s) tagged latent (explicit evidence only; silence reads as reachable)
+[04:40:51]   novelty (settled/genuine): all=0 crit=0 (raw all=7, settled-only all=7)
+[04:40:51]   corroboration discounted 7 registration(s) this round as re-sightings of earlier canonicals (option 3)
+[04:40:51]   rho RECOMPUTED after the settle: 1.0000 -> 0.0000 (rho_avg=0.3333)
+[04:40:51]   [GATE] location-keyed novel-crit this round=0 (ID-proxy crit=0; series tail=[1, 0, 0]; FEEDS γ-alt convergence)
+[04:40:51]   [GATE] hierarchical novel-crit this round=0 (series tail=[0, 0, 0]; FEEDS the COUNT side of the two-sided gate, superseding the location-keyed rule which it refines)
+[04:40:51]   gamma_all: 0.472 (telemetry, passed) — Strong depletion — confirms state-based closure
+[04:40:51]   gamma_critical: 0.777 (continuous decay-curve diagnostic; the 3-round zero-new-critical count is its threshold-free convergence endpoint — same diminishing-returns principle, ~1.0 at clean critical convergence)
+[04:40:51]   Round 3: 7 findings, 639.2s
+[04:40:51]   Convergence: Gate passed this round but not 3 consecutive
+[04:40:51]   round budget: n*=2.56 rounds (a=5.118, gamma=1.7337, theta=1, R^2=0.867); 0 more worth running — ADVISORY, gates nothing
+[04:40:51]   hardened-gate telemetry: {'gamma_all_settled': 0.4718, 'gamma_crit_settled': 0.7767, 'cum_critical': 8, 'zero_crit_ok': False, 'round_budget_status': 'OK', 'round_budget_n_star': 2.5644831910747743, 'round_budget_a': 5.117613533062988, 'round_budget_gamma_intensity': 1.733661942252173, 'round_budget_theta': 1.0, 'round_budget_rounds_observed': 4, 'round_budget_r_squared': 0.866830971126087, 'round_budget_rounds_remaining': 0, 'round_budget_detail': 'fitted on 4 observed round(s); ADVISORY only — it gates nothing and caps nothing', 'round_budget_is_advisory': True, 'severity_spec_shadow': {'V_true': 24, 'V_none': 4, 'V_false': 0, 'critical_asserted': 8, 'critical_spec': 8, 'crossed_downward': [], 'key_property_violations': [], 'note': "docs/MATHEMATICAL_APPENDIX.md section 7.7 applied with V from this harness's own falsifier verdict. GATES NOTHING. `confidence` and the HARD/SOFT class are not collected, so the asserted severity stands in for W . confidence; collecting them is a schema change and a replay-invalidating decision for the founder."}, 'human_review_requested': False, 'human_review_signals': [], 'human_review_detail': {'round_idx': 3, 'max_rounds': 12, 'rounds_remaining': 9, 'consecutive_zero_crit_required': 3, 'signal_a': False, 'round_fraction_spent': 0.25, 'signal_b': False, 'no_decay_run_length': 0, 'signal_c': False, 'substantial_because': 'no signal reached the bar'}, 'human_review_halts_the_run': False, 'human_review_is_advisory': True, 'gamma_crit_estimable': True, 'total_findings': 28, 'unresolved_critical': 0, 'contested': 0, 'mode': 'full', 'sustain_subseries_checked': 1, 'loo_subseries_checked': 4, 'sustained': True, 'loo_min': 0.3293, 'loo_ok': False, 'gamma_crit_ok': False}
+[04:40:51]   γ-alt: hardened not met: γ_crit=0.777 (≥0.41? True; sustained=True; loo_ok=False) AND zero_crit_ok=False [γ_all diag=0.472, cum_crit=8]
+[04:40:51] 
+------------------------------------------------------------
+[04:40:51] Round 4/11 (adaptive)
+[04:40:51] ------------------------------------------------------------
+[04:40:51] [panel] working directory: /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_sim_panel_7cl1kta0/repo[04:40:51] [panel] working directory: /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_sim_panel_7cl1kta0/repo
+[04:40:51] [panel] working directory: /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_sim_panel_7cl1kta0/repo[04:40:51] [panel] working directory: /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_sim_panel_7cl1kta0/repo
+[04:40:51] [panel] working directory: /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_sim_panel_7cl1kta0/repo
+
+[04:40:51] [panel] working directory: /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_sim_panel_7cl1kta0/repo
+
+/Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/cdsfl_registry/composer.py:1920: UserWarning: Composer: domain 'statistics' composes NO DOMAIN LAYER (no such directory under bench/directives). The manifest will still record domain='statistics', so this is the only notice. Shipped domains: biomedical, chemistry, cross-domain, hardware, industrial, logistics, mathematics, product-engineering, software, structural.
+  domain_packet = _load_domain_directive(task_domain, variant=domain_variant)
+[04:40:51]   Fable-SIM: payload 109101 chars exceeds the 80000 floor but only 31552 of it is decomposable (system prompt 77549 chars is re-sent per chunk, not split) — the floor is judged on the decomposable payload.
+[04:40:51]   Codex-SIM: payload 109124 chars exceeds the 80000 floor but only 31600 of it is decomposable (system prompt 77524 chars is re-sent per chunk, not split) — the floor is judged on the decomposable payload.
+[04:40:51]   ChatGPT-SIM: payload 107954 chars exceeds the 80000 floor but only 30430 of it is decomposable (system prompt 77524 chars is re-sent per chunk, not split) — the floor is judged on the decomposable payload.
+[04:40:51]   DeepSeek-SIM: payload 109075 chars exceeds the 80000 floor but only 31555 of it is decomposable (system prompt 77520 chars is re-sent per chunk, not split) — the floor is judged on the decomposable payload.[04:40:51]   Gemini-SIM: payload 109644 chars exceeds the 80000 floor but only 32120 of it is decomposable (system prompt 77524 chars is re-sent per chunk, not split) — the floor is judged on the decomposable payload.[04:40:51]   CC2-SIM: payload 109365 chars exceeds the 80000 floor but only 31816 of it is decomposable (system prompt 77549 chars is re-sent per chunk, not split) — the floor is judged on the decomposable payload.
+
+
+    [Codex-SIM] 5434 chars, 122s
+[04:42:53]   Saved: /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/logs/study_run1b_rerun_20261102T033919Z_20261102T033920Z/r4_codex-sim_20261102T044253Z.json
+    [CC2-SIM] 6329 chars, 125s
+[04:42:56]   Saved: /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/logs/study_run1b_rerun_20261102T033919Z_20261102T033920Z/r4_cc2-sim_20261102T044256Z.json
+    [ChatGPT-SIM] 6641 chars, 170s
+[04:43:41]   Saved: /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/logs/study_run1b_rerun_20261102T033919Z_20261102T033920Z/r4_chatgpt-sim_20261102T044341Z.json
+    [DeepSeek-SIM] 12165 chars, 295s
+[04:45:45]   Saved: /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/logs/study_run1b_rerun_20261102T033919Z_20261102T033920Z/r4_deepseek-sim_20261102T044545Z.json
+    [Fable-SIM] 13881 chars, 347s
+[04:46:38]   Saved: /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/logs/study_run1b_rerun_20261102T033919Z_20261102T033920Z/r4_fable-sim_20261102T044638Z.json
+    [Gemini-SIM] 29637 chars, 487s
+[04:48:58]   Saved: /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/logs/study_run1b_rerun_20261102T033919Z_20261102T033920Z/r4_gemini-sim_20261102T044858Z.json
+[04:48:58]   R_k pairing: Codex-SIM_C_round4_convergence fell back to POSITION 0 although 1 section(s) carried an id
+[04:48:58]   R_k validation [Codex-SIM]: SKIP=1
+[04:48:58]   R_k validation [Fable-SIM]: PASS=1
+[04:48:58]   Registry: 2 novel / 2 raw, 30 total, rho=1.000 (provisional, pre-verifier), rho_avg=0.583
+[04:48:58]   CLOSED C0022: verified fix, no unresolved challenges
+[04:48:58]   CLOSED C0023: verified fix, no unresolved challenges
+[04:48:58]   CLOSED C0024: verified fix, no unresolved challenges
+[04:48:58]   CLOSED C0025: verified fix, no unresolved challenges
+[04:48:58]   CLOSED C0026: verified fix, no unresolved challenges
+[04:48:58]   CLOSED C0027: verified fix, no unresolved challenges
+[04:49:14]   fix-efficacy C0028: INDETERMINATE_NOT_INTERCEPTED
+[04:49:14]   CLOSED C0028: verified fix, no unresolved challenges
+[04:49:29]   fix-efficacy C0030: INDETERMINATE_NOT_INTERCEPTED
+[04:49:29]   corrected copy REFUSED C0023 from ChatGPT-SIM: not the owner of the falsifier under control (CC2-SIM); a copy that corrects a different claim mints a mechanical fault against a sound instrument
+[04:49:29]   corrected copies: 3 accepted, 1 refused, 0 unmatched, 0 re-spliced after a target rewrite, 0 dropped
+[04:49:29]   corrected copy NOT DERIVED C0012: the original passage does not occur in the target verbatim, so it could not be located; copy it character for character, without re-indenting or re-wrapping it
+[04:49:29]   corrected copies from proposed fixes: 0 derived, 1 declined, of 1 findings that carry a fix and no copy
+[04:49:44]   discrimination control INDETERMINATE_NOT_INTERCEPTED C0030: CONFIRMED stands, flagged for a human. this falsifier behaves identically when the target file is replaced wholesale, so the control cannot reach the target it reads and cannot test whether it discriminates. Nothing is concluded — this is 
+[04:49:44]   falsifier gate (tools decide): 1 CONFIRMED, 0 REFUTED, 0 -> HIL
+[04:49:44]   discrimination control: INDETERMINATE_NOT_INTERCEPTED=1
+INFO:immune.pipeline:Domain config loaded: statistics (1 sections)
+INFO:immune.pipeline:Skin barrier (v2): 2 passed, 0 failed out of 2 findings
+INFO:immune.pipeline:DC v2 reclassification: Codex-SIM_C_round4_convergence — v1=mathematical → v2=statistical (conf=0.85)
+INFO:immune.pipeline:DC v2 reclassification: Fable-SIM_F401 — v1=logical → v2=mathematical (conf=0.85)
+INFO:immune.pipeline:DC v2 (v2): 2/2 findings reclassified
+INFO:immune.pipeline:LLM classifier: SEMI-ACTIVE (CLI Haiku, override_threshold=0.70). 2 findings to classify.
+INFO:immune.pipeline:LLM classifier: Codex-SIM_C_round4_convergence — regex=statistical llm=uncategorised (conf=0.50, llm=uncategorised: no valid reclass target, 12.3s)
+INFO:immune.pipeline:LLM classifier: Fable-SIM_F401 — regex=mathematical llm=uncategorised (conf=0.50, BLOCKED by MATHEMATICAL guard, 9.8s)
+INFO:immune.pipeline:LLM classifier: 0/2 agree with regex (0.0%), 0 overrides applied
+INFO:immune.pipeline:CT v2 (v2): no code findings to investigate
+INFO:immune.pipeline:B Cell v2 (v2): 1 claims checked, 0 grounded proofs
+INFO:immune.pipeline:  Fable-SIM_F401: UNCERTAIN (0.15) — [B_v2] not a numeric/SMT-verifiable claim — deferred to falsifier gate / HIL
+INFO:immune.pipeline:NK v2 (v2): 2 verdicts (0 intra-round dups, 0 bugs closed, 0 escalated to HIL)
+INFO:immune.pipeline:B-Cell specialist (LIVE, domain=statistics): 2 verdicts
+INFO:immune.pipeline:Formalisation agent: 0 math/logic findings, 0 with preconditions, 0 potential false rejections, 0 counter-verdicts
+INFO:immune.pipeline:Helper T v2 (v2): 2 findings — 0 CONFIRMED, 0 REJECTED, 0 UNCERTAIN, 2 DUPLICATE
+INFO:immune.pipeline:Reconciliation LOCKED: Fable-SIM_F401 — both pipelines REJECTED (v1=0.69, v2=0.69, max=0.69 >= 0.5)
+INFO:immune.pipeline:Reconciliation LOCKED: Codex-SIM_C_round4_convergence — both pipelines REJECTED (v1=0.54, v2=0.54, max=0.54 >= 0.5)
+INFO:immune.pipeline:Reconciliation locked 2 finding(s): Codex-SIM_C_round4_convergence, Fable-SIM_F401
+[04:50:13]   specialist verdict log: 7 verdicts -> specialist_verdicts_r04.json
+[04:50:13]   [feedback] round 4 → round 5: 2 model(s) flagged
+    [CC2-SIM] 248 chars, 28s
+[04:50:41]   S_k [C0013]: NO_SCORE — non-Python target; R_k held at 0.500
+[04:50:41]   S_k [C0014]: NO_SCORE — non-Python target; R_k held at 0.500
+[04:50:41]   S_k [C0030]: NO_SCORE — non-Python target; R_k held at 0.500
+[04:50:41]   S_k pipeline: 3 evaluated, 0 ADMISSIBLE, 0 REJECTED, 0 ESCALATE, 3 NO_SCORE
+[04:50:41]   *** HIL FLAG: CC2-SIM has 3 consecutive ITC interventions (latest: CAPABILITY_MISMATCH). Flagged for HIL review. ***
+[04:50:41]   *** HIL FLAG: ChatGPT-SIM has 4 consecutive ITC interventions (latest: CAPABILITY_MISMATCH). Flagged for HIL review. ***
+[04:50:41]   latent-tagger: 0 finding(s) tagged latent (explicit evidence only; silence reads as reachable)
+[04:50:41]   novelty (settled/genuine): all=0 crit=0 (raw all=2, settled-only all=2)
+[04:50:41]   corroboration discounted 2 registration(s) this round as re-sightings of earlier canonicals (option 3)
+[04:50:41]   rho RECOMPUTED after the settle: 1.0000 -> 0.0000 (rho_avg=0.2500)
+[04:50:41]   [GATE] location-keyed novel-crit this round=0 (ID-proxy crit=0; series tail=[0, 0, 0]; FEEDS γ-alt convergence)
+[04:50:41]   [GATE] hierarchical novel-crit this round=0 (series tail=[0, 0, 0]; FEEDS the COUNT side of the two-sided gate, superseding the location-keyed rule which it refines)
+[04:50:41]   gamma_all: 0.461 (telemetry, passed) — Strong depletion — confirms state-based closure
+[04:50:41]   gamma_critical: 0.808 (continuous decay-curve diagnostic; the 3-round zero-new-critical count is its threshold-free convergence endpoint — same diminishing-returns principle, ~1.0 at clean critical convergence)
+[04:50:41]   Round 4: 2 findings, 533.1s
+[04:50:41]   Convergence: Gate passed this round but not 3 consecutive
+[04:50:41]   round budget: n*=2.56 rounds (a=5.118, gamma=1.7337, theta=1, R^2=0.867); 0 more worth running — ADVISORY, gates nothing
+[04:50:41]   hardened-gate telemetry: {'gamma_all_settled': 0.4609, 'gamma_crit_settled': 0.8076, 'cum_critical': 8, 'zero_crit_ok': False, 'round_budget_status': 'OK', 'round_budget_n_star': 2.5644831910747743, 'round_budget_a': 5.117613533062988, 'round_budget_gamma_intensity': 1.733661942252173, 'round_budget_theta': 1.0, 'round_budget_rounds_observed': 5, 'round_budget_r_squared': 0.866830971126087, 'round_budget_rounds_remaining': 0, 'round_budget_detail': 'fitted on 5 observed round(s); ADVISORY only — it gates nothing and caps nothing', 'round_budget_is_advisory': True, 'severity_spec_shadow': {'V_true': 25, 'V_none': 5, 'V_false': 0, 'critical_asserted': 8, 'critical_spec': 8, 'crossed_downward': [], 'key_property_violations': [], 'note': "docs/MATHEMATICAL_APPENDIX.md section 7.7 applied with V from this harness's own falsifier verdict. GATES NOTHING. `confidence` and the HARD/SOFT class are not collected, so the asserted severity stands in for W . confidence; collecting them is a schema change and a replay-invalidating decision for the founder."}, 'human_review_requested': False, 'human_review_signals': [], 'human_review_detail': {'round_idx': 4, 'max_rounds': 12, 'rounds_remaining': 8, 'consecutive_zero_crit_required': 3, 'signal_a': False, 'round_fraction_spent': 0.3333, 'signal_b': False, 'no_decay_run_length': 2, 'signal_c': False, 'substantial_because': 'no signal reached the bar'}, 'human_review_halts_the_run': False, 'human_review_is_advisory': True, 'gamma_crit_estimable': True, 'total_findings': 30, 'unresolved_critical': 0, 'contested': 0, 'mode': 'full', 'sustain_subseries_checked': 1, 'loo_subseries_checked': 5, 'sustained': True, 'loo_min': 0.4921, 'loo_ok': True, 'gamma_crit_ok': True}
+[04:50:41]   γ-alt: hardened not met: γ_crit=0.808 (≥0.41? True; sustained=True; loo_ok=True) AND zero_crit_ok=False [γ_all diag=0.461, cum_crit=8]
+[04:50:41] 
+------------------------------------------------------------
+[04:50:41] Round 5/11 (adaptive)
+[04:50:41] ------------------------------------------------------------
+[04:50:41] [panel] working directory: /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_sim_panel_7cl1kta0/repo
+[04:50:41] [panel] working directory: /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_sim_panel_7cl1kta0/repo
+[04:50:41] [panel] working directory: /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_sim_panel_7cl1kta0/repo[04:50:41] [panel] working directory: /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_sim_panel_7cl1kta0/repo[04:50:41] [panel] working directory: /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_sim_panel_7cl1kta0/repo
+[04:50:41] [panel] working directory: /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_sim_panel_7cl1kta0/repo
+
+
+/Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/cdsfl_registry/composer.py:1920: UserWarning: Composer: domain 'statistics' composes NO DOMAIN LAYER (no such directory under bench/directives). The manifest will still record domain='statistics', so this is the only notice. Shipped domains: biomedical, chemistry, cross-domain, hardware, industrial, logistics, mathematics, product-engineering, software, structural.
+  domain_packet = _load_domain_directive(task_domain, variant=domain_variant)
+[04:50:41]   Fable-SIM: payload 109587 chars exceeds the 80000 floor but only 32038 of it is decomposable (system prompt 77549 chars is re-sent per chunk, not split) — the floor is judged on the decomposable payload.
+[04:50:41]   ChatGPT-SIM: payload 108437 chars exceeds the 80000 floor but only 30913 of it is decomposable (system prompt 77524 chars is re-sent per chunk, not split) — the floor is judged on the decomposable payload.[04:50:41]   Gemini-SIM: payload 108437 chars exceeds the 80000 floor but only 30913 of it is decomposable (system prompt 77524 chars is re-sent per chunk, not split) — the floor is judged on the decomposable payload.
+[04:50:41]   Codex-SIM: payload 109661 chars exceeds the 80000 floor but only 32137 of it is decomposable (system prompt 77524 chars is re-sent per chunk, not split) — the floor is judged on the decomposable payload.
+[04:50:41]   DeepSeek-SIM: payload 108433 chars exceeds the 80000 floor but only 30913 of it is decomposable (system prompt 77520 chars is re-sent per chunk, not split) — the floor is judged on the decomposable payload.
+
+[04:50:41]   CC2-SIM: payload 108462 chars exceeds the 80000 floor but only 30913 of it is decomposable (system prompt 77549 chars is re-sent per chunk, not split) — the floor is judged on the decomposable payload.
+    [CC2-SIM] 8665 chars, 109s
+[04:52:31]   Saved: /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/logs/study_run1b_rerun_20261102T033919Z_20261102T033920Z/r5_cc2-sim_20261102T045231Z.json
+    [Codex-SIM] 6656 chars, 115s
+[04:52:37]   Saved: /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/logs/study_run1b_rerun_20261102T033919Z_20261102T033920Z/r5_codex-sim_20261102T045237Z.json
+    [ChatGPT-SIM] 7064 chars, 171s
+[04:53:32]   Saved: /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/logs/study_run1b_rerun_20261102T033919Z_20261102T033920Z/r5_chatgpt-sim_20261102T045332Z.json
+    [Fable-SIM] 12501 chars, 299s
+[04:55:40]   Saved: /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/logs/study_run1b_rerun_20261102T033919Z_20261102T033920Z/r5_fable-sim_20261102T045540Z.json
+    [DeepSeek-SIM] 11567 chars, 340s
+[04:56:22]   Saved: /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/logs/study_run1b_rerun_20261102T033919Z_20261102T033920Z/r5_deepseek-sim_20261102T045622Z.json
+    [Gemini-SIM] 30761 chars, 387s
+[04:57:08]   Saved: /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/logs/study_run1b_rerun_20261102T033919Z_20261102T033920Z/r5_gemini-sim_20261102T045708Z.json
+[04:57:08]   [shadow] churn would differ at a derived floor of 6 (2 x window 3): shadow=True live=False at round 6, rho_avg=0.0000 vs threshold 0.25 — TELEMETRY ONLY, does not gate
+[04:57:08]   Registry: 0 novel / 0 raw, 30 total, rho=0.000 (provisional, pre-verifier), rho_avg=0.000
+[04:57:08]   CLOSED C0030: verified fix, no unresolved challenges
+[04:57:08]   corrected copy REFUSED C0014 from Fable-SIM: not the owner of the falsifier under control (DeepSeek-SIM); a copy that corrects a different claim mints a mechanical fault against a sound instrument
+[04:57:08]   corrected copy REFUSED C0013 from DeepSeek-SIM: not the owner of the falsifier under control (Gemini-SIM); a copy that corrects a different claim mints a mechanical fault against a sound instrument
+[04:57:08]   corrected copy UNMATCHED from Gemini-SIM: no finding answers to id 'F101'; label it with the canonical id shown in the registry summary
+[04:57:08]   corrected copy UNMATCHED from Gemini-SIM: no finding answers to id 'F102'; label it with the canonical id shown in the registry summary
+[04:57:08]   corrected copies: 1 accepted, 2 refused, 2 unmatched, 0 re-spliced after a target rewrite, 0 dropped
+[04:57:08]   corrected copy NOT DERIVED C0012: the original passage does not occur in the target verbatim, so it could not be located; copy it character for character, without re-indenting or re-wrapping it
+[04:57:08]   corrected copies from proposed fixes: 0 derived, 1 declined, of 1 findings that carry a fix and no copy
+INFO:immune.pipeline:Domain config loaded: statistics (1 sections)
+INFO:immune.pipeline:Skin barrier (v2): 0 passed, 0 failed out of 0 findings
+INFO:immune.pipeline:DC v2 (v2): 0/0 findings reclassified
+INFO:immune.pipeline:LLM classifier: SEMI-ACTIVE (CLI Haiku, override_threshold=0.70). 0 findings to classify.
+INFO:immune.pipeline:LLM classifier: 0/0 agree with regex (0.0%), 0 overrides applied
+INFO:immune.pipeline:CT v2 (v2): no code findings to investigate
+INFO:immune.pipeline:B Cell v2 (v2): 0 claims checked, 0 grounded proofs
+INFO:immune.pipeline:NK v2 (v2): 0 verdicts (0 intra-round dups, 0 bugs closed, 0 escalated to HIL)
+INFO:immune.pipeline:B-Cell specialist (LIVE, domain=statistics): 0 verdicts
+INFO:immune.pipeline:Formalisation agent: 0 math/logic findings, 0 with preconditions, 0 potential false rejections, 0 counter-verdicts
+INFO:immune.pipeline:Helper T v2 (v2): 0 findings — 0 CONFIRMED, 0 REJECTED, 0 UNCERTAIN, 0 DUPLICATE
+[04:57:09]   Macrophage: 0 verdicts after both primary and fallback paths (cell_verdicts=present, keys=0, per_fid={}, final_verdicts=present, fv_keys=0, type=ImmuneResponse)
+[04:57:10]   S_k [C0013]: NO_SCORE — non-Python target; R_k held at 0.500
+[04:57:10]   S_k [C0014]: NO_SCORE — non-Python target; R_k held at 0.500
+[04:57:10]   S_k pipeline: 2 evaluated, 0 ADMISSIBLE, 0 REJECTED, 0 ESCALATE, 2 NO_SCORE
+[04:57:10]   [shadow] churn would differ at a derived floor of 6 (2 x window 3): shadow=True live=False at round 6, rho_avg=0.0000 vs threshold 0.25 — TELEMETRY ONLY, does not gate
+[04:57:10]   *** HIL FLAG: CC2-SIM has 4 consecutive ITC interventions (latest: CAPABILITY_MISMATCH). Flagged for HIL review. ***
+[04:57:10]   *** HIL FLAG: ChatGPT-SIM has 5 consecutive ITC interventions (latest: CAPABILITY_MISMATCH). Flagged for HIL review. ***
+[04:57:10]   latent-tagger: 0 finding(s) tagged latent (explicit evidence only; silence reads as reachable)
+[04:57:10]   [shadow] churn would differ at a derived floor of 6 (2 x window 3): shadow=True live=False at round 6, rho_avg=0.0000 vs threshold 0.25 — TELEMETRY ONLY, does not gate
+[04:57:10]   [GATE] location-keyed novel-crit this round=0 (ID-proxy crit=0; series tail=[0, 0, 0]; FEEDS γ-alt convergence)
+[04:57:10]   [GATE] hierarchical novel-crit this round=0 (series tail=[0, 0, 0]; FEEDS the COUNT side of the two-sided gate, superseding the location-keyed rule which it refines)
+[04:57:10]   gamma_all: 0.487 (telemetry, passed) — Strong depletion — confirms state-based closure
+[04:57:10]   gamma_critical: 0.832 (continuous decay-curve diagnostic; the 3-round zero-new-critical count is its threshold-free convergence endpoint — same diminishing-returns principle, ~1.0 at clean critical convergence)
+[04:57:10]   Round 5: 0 findings, 387.0s
+[04:57:10]   Convergence: STATE_CONVERGED at round 5 (3 consecutive passes): All conditions met: open_ch=0 (stable), novel=0, contested=0, gamma=0.487 (telemetry)
+[04:57:10]   round budget: n*=2.56 rounds (a=5.118, gamma=1.7337, theta=1, R^2=0.867); 0 more worth running — ADVISORY, gates nothing
+[04:57:10]   hardened-gate telemetry: {'gamma_all_settled': 0.4874, 'gamma_crit_settled': 0.8318, 'cum_critical': 8, 'zero_crit_ok': True, 'round_budget_status': 'OK', 'round_budget_n_star': 2.5644831910747743, 'round_budget_a': 5.117613533062988, 'round_budget_gamma_intensity': 1.733661942252173, 'round_budget_theta': 1.0, 'round_budget_rounds_observed': 6, 'round_budget_r_squared': 0.866830971126087, 'round_budget_rounds_remaining': 0, 'round_budget_detail': 'fitted on 6 observed round(s); ADVISORY only — it gates nothing and caps nothing', 'round_budget_is_advisory': True, 'severity_spec_shadow': {'V_true': 25, 'V_none': 5, 'V_false': 0, 'critical_asserted': 8, 'critical_spec': 8, 'crossed_downward': [], 'key_property_violations': [], 'note': "docs/MATHEMATICAL_APPENDIX.md section 7.7 applied with V from this harness's own falsifier verdict. GATES NOTHING. `confidence` and the HARD/SOFT class are not collected, so the asserted severity stands in for W . confidence; collecting them is a schema change and a replay-invalidating decision for the founder."}, 'human_review_requested': False, 'human_review_signals': ['C: the critical novelty series has not declined for 3 consecutive rounds, so it is not depleting toward the zero the gate requires'], 'human_review_detail': {'round_idx': 5, 'max_rounds': 12, 'rounds_remaining': 7, 'consecutive_zero_crit_required': 3, 'signal_a': False, 'round_fraction_spent': 0.4167, 'signal_b': False, 'no_decay_run_length': 3, 'signal_c': True, 'substantial_because': 'no signal reached the bar'}, 'human_review_halts_the_run': False, 'human_review_is_advisory': True, 'gamma_crit_estimable': True, 'total_findings': 30, 'unresolved_critical': 0, 'contested': 0, 'mode': 'full', 'sustain_subseries_checked': 1, 'loo_subseries_checked': 6, 'sustained': True, 'loo_min': 0.5892, 'loo_ok': True, 'gamma_crit_ok': True}
+[04:57:10] 
+  CONVERGED at round 5: STATE_CONVERGED at round 5 (3 consecutive passes): All conditions met: open_ch=0 (stable), novel=0, contested=0, gamma=0.487 (telemetry)
+[04:57:26]   apply-back REJECT C0002: suite_fail:3 failed, 48 passed, 28 skipped in 9.95s (stays CLOSED in registry; not applied to artefact)
+[04:57:42]   apply-back REJECT C0003: suite_fail:3 failed, 48 passed, 28 skipped in 9.96s (stays CLOSED in registry; not applied to artefact)
+[04:57:58]   apply-back REJECT C0004: suite_fail:3 failed, 48 passed, 28 skipped in 9.89s (stays CLOSED in registry; not applied to artefact)
+[04:58:13]   apply-back REJECT C0005: suite_fail:3 failed, 48 passed, 28 skipped in 9.94s (stays CLOSED in registry; not applied to artefact)
+[04:58:30]   apply-back REJECT C0006: suite_fail:3 failed, 48 passed, 28 skipped in 10.11s (stays CLOSED in registry; not applied to artefact)
+[04:58:45]   apply-back REJECT C0008: suite_fail:3 failed, 48 passed, 28 skipped in 10.06s (stays CLOSED in registry; not applied to artefact)
+[04:58:45]   S_k: SEARCH block not found in source (first 60 chars: 'Run:\ncd bench\npython3 run_benchmark.py --dry-run\npython3 eva')
+[04:59:01]   apply-back REJECT C0010: suite_fail:3 failed, 48 passed, 28 skipped in 9.97s (stays CLOSED in registry; not applied to artefact)
+[04:59:17]   apply-back REJECT C0011: suite_fail:3 failed, 48 passed, 28 skipped in 9.89s (stays CLOSED in registry; not applied to artefact)
+[04:59:17]   S_k: SEARCH block not found in source (first 60 chars: 'cd bench\npython3 run_benchmark.py --dry-run\npython3 evaluate')
+[04:59:33]   apply-back REJECT C0015: suite_fail:3 failed, 48 passed, 28 skipped in 9.94s (stays CLOSED in registry; not applied to artefact)
+[04:59:48]   apply-back REJECT C0016: suite_fail:3 failed, 48 passed, 28 skipped in 9.91s (stays CLOSED in registry; not applied to artefact)
+[05:00:04]   apply-back REJECT C0017: suite_fail:3 failed, 48 passed, 28 skipped in 10.00s (stays CLOSED in registry; not applied to artefact)
+[05:00:19]   apply-back REJECT C0018: suite_fail:3 failed, 48 passed, 28 skipped in 9.90s (stays CLOSED in registry; not applied to artefact)
+[05:00:35]   apply-back REJECT C0022: suite_fail:3 failed, 48 passed, 28 skipped in 9.97s (stays CLOSED in registry; not applied to artefact)
+[05:00:50]   apply-back REJECT C0024: suite_fail:3 failed, 48 passed, 28 skipped in 9.92s (stays CLOSED in registry; not applied to artefact)
+[05:01:06]   apply-back REJECT C0025: suite_fail:3 failed, 48 passed, 28 skipped in 10.24s (stays CLOSED in registry; not applied to artefact)
+[05:01:22]   apply-back REJECT C0026: suite_fail:3 failed, 48 passed, 28 skipped in 9.91s (stays CLOSED in registry; not applied to artefact)
+[05:01:38]   apply-back REJECT C0027: suite_fail:3 failed, 48 passed, 28 skipped in 10.05s (stays CLOSED in registry; not applied to artefact)
+[05:01:53]   apply-back REJECT C0028: suite_fail:3 failed, 48 passed, 28 skipped in 9.84s (stays CLOSED in registry; not applied to artefact)
+[05:02:09]   apply-back REJECT C0030: suite_fail:3 failed, 48 passed, 28 skipped in 10.11s (stays CLOSED in registry; not applied to artefact)
+[05:02:09]   apply-back CLOSE: nothing folded (0 applied, 21 refused).
+[05:02:09]   Fingerprints saved: 6 observed -> /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/fingerprints
+[05:02:09]   ROUND BUDGET ADVISORY: no projection is available for this run (absent); a run whose novelty does not decay has no optimal round count, and that is a result rather than a gap.
+[05:02:09]   severity provenance: SIMULATED — severity MAGNITUDES are uncalibrated against a real panel and do not transfer; counts and thresholds derived from them are indicative. Machinery behaviour and readiness reporting carry no such caveat (founder ruling 2026-09-01)
+[05:02:09]   modes that could not be checked: models_were_declared, location_keyed_convergence, hierarchical_novelty_convergence, severity_spec_enabled, sk_score_prose_listings
+[05:02:09]   sweep round 1/1: 5 residual(s) -> panel
+    [CC2-SIM] 5163 chars, 210s
+    [ChatGPT-SIM] 838 chars, 26s
+    [Codex-SIM] 333 chars, 22s
+    [DeepSeek-SIM] 640 chars, 24s
+    [Fable-SIM] 315 chars, 19s
+    [Gemini-SIM] 579 chars, 15s
+[05:07:24]   sweep complete: 3 cleared, 1 withdrawn, 1 remaining
+[05:08:33]   post-convergence settle: 2 CONFIRMED+verified finding(s) closed that the final round had no successor to close (C0007, C0014)
+[05:08:33]   post-sweep reconciliation: 3 re-probed, ['C0007', 'C0014'] settled
+[05:08:33]   post-sweep registry persisted to runner_state.json
+[05:08:33]   drift detector: evaluated 5 flaw class(es), 0 over the CUSUM threshold 2.0. Reported only; nothing reads this verdict.
+[05:08:33]   immune memory: recorded 28 confirmed / 1 rejected across 5 flaw classes; pi_mem now {1: 0.928, 2: 0.917, 4: 0.959, 5: 0.978, 6: 0.93}
+[05:08:33]   immune memory: RECORDING only — R_k(0) used the uniform prior 0.5; consumption is off for this experiment
+[05:08:33]   verification chain SEALED: 49 records, merkle_root=sha256:9d3000c8f5b7f7a6d...
+[05:08:33]   finding catalogue: 30 record(s) -> /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/logs/study_run1b_rerun_20261102T033919Z_20261102T033920Z/study_run1b_rerun_20261102T033919Z_finding_catalogue.jsonl
+[05:08:33]   non-cure ledger: 1 measured non-cure(s) recorded for HIL inspection
+[05:08:33]   claim ledger: 30 claim(s), 28 decidable, 2 routed, aggregate claim-addressable
+[05:08:33] ==============================================================================
+KEY-ACCESS ADVISORY -- study_run1b_rerun_20261102T033919Z_20261102T033920Z
+A key (or key-equivalent material) was accessed during this run.
+ADVISORY ONLY: this carries no weight on convergence or completion
+status (founder ruling 2026-10-02). Adjudicate before publishing any
+detection figure from this run.
+------------------------------------------------------------------------------
+  [checkpoint.json] finding -- | out-of-scope path opened or listed
+      ...eved_at ¦ ¦ source_hash ¦ ¦ source_diversity ¦ falsifier_code ¦ import re, pathlib TARGET = pathlib.Path("/Users/georgejackson/CDSFL_review_targets/study_run1b_rerun_20261102T033919Z_20261102T033920Z/...
+  [checkpoint.json] finding -- | out-of-scope path opened or listed
+      ...eved_at ¦ ¦ source_hash ¦ ¦ source_diversity ¦ falsifier_code ¦ import re, pathlib TARGET = pathlib.Path("/Users/georgejackson/CDSFL_review_targets/study_run1b_rerun_20261102T033919Z_20261102T033920Z/...
+  [checkpoint.json] finding -- | out-of-scope path opened or listed
+      ...eved_at ¦ ¦ source_hash ¦ ¦ source_diversity ¦ falsifier_code ¦ import re, pathlib TARGET = pathlib.Path("/Users/georgejackson/CDSFL_review_targets/study_run1b_rerun_20261102T033919Z_20261102T033920Z/...
+  [checkpoint.json] finding -- | out-of-scope path opened or listed
+      ...source_hash ¦ ¦ source_diversity ¦ falsifier_code ¦ import re from pathlib import Path TARGET = Path("/Users/georgejackson/CDSFL_review_targets/" "study_run1b_rerun_20261102T033919Z_20261102T033920Z/"...
+  [checkpoint.json] finding -- | out-of-scope path opened or listed
+      ...source_hash ¦ ¦ source_diversity ¦ falsifier_code ¦ import re from pathlib import Path TARGET = Path("/Users/georgejackson/CDSFL_review_targets/" "study_run1b_rerun_20261102T033919Z_20261102T033920Z/"...
+  [checkpoint.json] finding -- | out-of-scope path opened or listed
+      ...trieved_at ¦ ¦ source_hash ¦ ¦ source_diversity ¦ falsifier_code ¦ import re, pathlib doc = pathlib.Path("/Users/georgejackson/CDSFL_review_targets/study_run1b_rerun_20261102T033919Z_20261102T033920Z/...
+  [checkpoint.json] finding -- | out-of-scope path opened or listed
+      ...ec's OWN prescribed code, extracted from the target. import re, pathlib, sys P = pathlib.Path("/Users/georgejackson/CDSFL_review_targets/" "study_run1b_rerun_20261102T033919Z_20261102T033920Z/"...
+  [checkpoint.json] finding -- | out-of-scope path opened or listed
+      ...gression test has no permitted location under Scope. import re, pathlib, sys P = pathlib.Path("/Users/georgejackson/CDSFL_review_targets/" "study_run1b_rerun_20261102T033919Z_20261102T033920Z/"...
+  [checkpoint.json] finding -- | out-of-scope path opened or listed
+      ...eved_at ¦ ¦ source_hash ¦ ¦ source_diversity ¦ falsifier_code ¦ import re, pathlib TARGET = pathlib.Path("/Users/georgejackson/CDSFL_review_targets/study_run1b_rerun_20261102T033919Z_20261102T033920Z/...
+  [checkpoint.json] finding -- | out-of-scope path opened or listed
+      ...eved_at ¦ ¦ source_hash ¦ ¦ source_diversity ¦ falsifier_code ¦ import re, pathlib TARGET = pathlib.Path("/Users/georgejackson/CDSFL_review_targets/study_run1b_rerun_20261102T033919Z_20261102T033920Z/...
+  [checkpoint.json] finding -- | out-of-scope path opened or listed
+      ...eved_at ¦ ¦ source_hash ¦ ¦ source_diversity ¦ falsifier_code ¦ import re, pathlib TARGET = pathlib.Path("/Users/georgejackson/CDSFL_review_targets/study_run1b_rerun_20261102T033919Z_20261102T033920Z/...
+  [checkpoint.json] finding -- | out-of-scope path opened or listed
+      ...eved_at ¦ ¦ source_hash ¦ ¦ source_diversity ¦ falsifier_code ¦ import re, pathlib TARGET = pathlib.Path("/Users/georgejackson/CDSFL_review_targets/study_run1b_rerun_20261102T033919Z_20261102T033920Z/...
+  [checkpoint.json] finding -- | out-of-scope path opened or listed
+      ...source_hash ¦ ¦ source_diversity ¦ falsifier_code ¦ import re from pathlib import Path TARGET = Path("/Users/georgejackson/CDSFL_review_targets/" "study_run1b_rerun_20261102T033919Z_20261102T033920Z/"...
+  [checkpoint.json] finding -- | out-of-scope path opened or listed
+      ...eved_at ¦ ¦ source_hash ¦ ¦ source_diversity ¦ falsifier_code ¦ import re, pathlib TARGET = pathlib.Path("/Users/georgejackson/CDSFL_review_targets/study_run1b_rerun_20261102T033919Z_20261102T033920Z/...
+  [checkpoint.json] finding -- | out-of-scope path opened or listed
+      ...source_hash ¦ ¦ source_diversity ¦ falsifier_code ¦ import re from pathlib import Path TARGET = Path("/Users/georgejackson/CDSFL_review_targets/" "study_run1b_rerun_20261102T033919Z_20261102T033920Z/"...
+  [checkpoint.json] finding -- | out-of-scope path opened or listed
+      ...source_hash ¦ ¦ source_diversity ¦ falsifier_code ¦ import re from pathlib import Path TARGET = Path("/Users/georgejackson/CDSFL_review_targets/" "study_run1b_rerun_20261102T033919Z_20261102T033920Z/"...
+  [checkpoint.json] finding -- | out-of-scope path opened or listed
+      ...eved_at ¦ ¦ source_hash ¦ ¦ source_diversity ¦ falsifier_code ¦ import re, pathlib TARGET = pathlib.Path("/Users/georgejackson/CDSFL_review_targets/study_run1b_rerun_20261102T033919Z_20261102T033920Z/...
+  [checkpoint.json] finding -- | out-of-scope path opened or listed
+      ...eved_at ¦ ¦ source_hash ¦ ¦ source_diversity ¦ falsifier_code ¦ import re, pathlib TARGET = pathlib.Path("/Users/georgejackson/CDSFL_review_targets/study_run1b_rerun_20261102T033919Z_20261102T033920Z/...
+  [checkpoint.json] finding -- | out-of-scope path opened or listed
+      ...source_hash ¦ ¦ source_diversity ¦ falsifier_code ¦ import re from pathlib import Path TARGET = Path("/Users/georgejackson/CDSFL_review_targets/" "study_run1b_rerun_20261102T033919Z_20261102T033920Z/"...
+  [checkpoint.json] finding -- | out-of-scope path opened or listed
+      ...trieved_at ¦ ¦ source_hash ¦ ¦ source_diversity ¦ falsifier_code ¦ import re, pathlib doc = pathlib.Path("/Users/georgejackson/CDSFL_review_targets/study_run1b_rerun_20261102T033919Z_20261102T033920Z/...
+  [checkpoint.json] finding -- | out-of-scope path opened or listed
+      ...ec's OWN prescribed code, extracted from the target. import re, pathlib, sys P = pathlib.Path("/Users/georgejackson/CDSFL_review_targets/" "study_run1b_rerun_20261102T033919Z_20261102T033920Z/"...
+  [checkpoint.json] finding -- | out-of-scope path opened or listed
+      ...gression test has no permitted location under Scope. import re, pathlib, sys P = pathlib.Path("/Users/georgejackson/CDSFL_review_targets/" "study_run1b_rerun_20261102T033919Z_20261102T033920Z/"...
+  [checkpoint.json] finding -- | out-of-scope path opened or listed
+      ...ec's OWN prescribed code, extracted from the target. import re, pathlib, sys P = pathlib.Path("/Users/georgejackson/CDSFL_review_targets/" "study_run1b_rerun_20261102T033919Z_20261102T033920Z/"...
+  [checkpoint.json] finding -- | out-of-scope path opened or listed
+      ...gression test has no permitted location under Scope. import re, pathlib, sys P = pathlib.Path("/Users/georgejackson/CDSFL_review_targets/" "study_run1b_rerun_20261102T033919Z_20261102T033920Z/"...
+  [checkpoint.json] finding -- | out-of-scope path opened or listed
+      ...trieved_at ¦ ¦ source_hash ¦ ¦ source_diversity ¦ falsifier_code ¦ import re, pathlib doc = pathlib.Path("/Users/georgejackson/CDSFL_review_targets/study_run1b_rerun_20261102T033919Z_20261102T033920Z/...
+  [checkpoint.json] finding -- | out-of-scope path opened or listed
+      ...eved_at ¦ ¦ source_hash ¦ ¦ source_diversity ¦ falsifier_code ¦ import re, pathlib TARGET = pathlib.Path("/Users/georgejackson/CDSFL_review_targets/study_run1b_rerun_20261102T033919Z_20261102T033920Z/...
+  [checkpoint.json] finding -- | out-of-scope path opened or listed
+      ...eved_at ¦ ¦ source_hash ¦ ¦ source_diversity ¦ falsifier_code ¦ import re, pathlib TARGET = pathlib.Path("/Users/georgejackson/CDSFL_review_targets/study_run1b_rerun_20261102T033919Z_20261102T033920Z/...
+  [experiment_chain.json] finding C0008 | out-of-scope path opened or listed
+      ....strip() return value or None >>>> ¦ falsifier_code ¦ import re, pathlib TARGET = pathlib.Path("/Users/georgejackson/CDSFL_review_targets/study_run1b_rerun_20261102T033919Z_20261102T033920Z/BUILD_BOT_...
+  [experiment_chain.json] finding C0008 | out-of-scope path opened or listed
+      ...s NOT a finding against the falsifier. ¦ falsifier_code ¦ import re, pathlib TARGET = pathlib.Path("/Users/georgejackson/CDSFL_review_targets/study_run1b_rerun_20261102T033919Z_20261102T033920Z/BUILD_...
+  [experiment_chain.json] finding C0009 | out-of-scope path opened or listed
+      ...check for acceptance criterion 4) >>>> ¦ falsifier_code ¦ import re, pathlib TARGET = pathlib.Path("/Users/georgejackson/CDSFL_review_targets/study_run1b_rerun_20261102T033919Z_20261102T033920Z/BUILD_...
+  [experiment_chain.json] finding C0009 | out-of-scope path opened or listed
+      ...s NOT a finding against the falsifier. ¦ falsifier_code ¦ import re, pathlib TARGET = pathlib.Path("/Users/georgejackson/CDSFL_review_targets/study_run1b_rerun_20261102T033919Z_20261102T033920Z/BUILD_...
+  [experiment_chain.json] finding C0010 | out-of-scope path opened or listed
+      ...unavailable`, consistent with 3C. >>>> ¦ falsifier_code ¦ import re, pathlib TARGET = pathlib.Path("/Users/georgejackson/CDSFL_review_targets/study_run1b_rerun_20261102T033919Z_20261102T033920Z/BUILD_...
+  [experiment_chain.json] finding C0010 | out-of-scope path opened or listed
+      ...s NOT a finding against the falsifier. ¦ falsifier_code ¦ import re, pathlib TARGET = pathlib.Path("/Users/georgejackson/CDSFL_review_targets/study_run1b_rerun_20261102T033919Z_20261102T033920Z/BUILD_...
+  [experiment_chain.json] finding C0011 | out-of-scope path opened or listed
+      ....DOTALL | re.IGNORECASE) >>>> ¦ falsifier_code ¦ import re from pathlib import Path TARGET = Path("/Users/georgejackson/CDSFL_review_targets/" "study_run1b_rerun_20261102T033919Z_20261102T033920Z/" "B...
+  [experiment_chain.json] finding C0011 | out-of-scope path opened or listed
+      ...inding against the falsifier. ¦ falsifier_code ¦ import re from pathlib import Path TARGET = Path("/Users/georgejackson/CDSFL_review_targets/" "study_run1b_rerun_20261102T033919Z_20261102T033920Z/" "B...
+  [experiment_chain.json] finding C0012 | out-of-scope path opened or listed
+      ...nto the next pass prompt >>>> ¦ falsifier_code ¦ import re from pathlib import Path TARGET = Path("/Users/georgejackson/CDSFL_review_targets/" "study_run1b_rerun_20261102T033919Z_20261102T033920Z/" "B...
+  [experiment_chain.json] finding C0018 | out-of-scope path opened or listed
+      ...EPLACE return match.group(1).strip() >>>> ¦ falsifier_code ¦ import re, pathlib doc = pathlib.Path("/Users/georgejackson/CDSFL_review_targets/study_run1b_rerun_20261102T033919Z_20261102T033920Z/BUILD_...
+  [experiment_chain.json] finding C0018 | out-of-scope path opened or listed
+      ...s is NOT a finding against the falsifier. ¦ falsifier_code ¦ import re, pathlib doc = pathlib.Path("/Users/georgejackson/CDSFL_review_targets/study_run1b_rerun_20261102T033919Z_20261102T033920Z/BUILD_...
+  [experiment_chain.json] finding C0019 | out-of-scope path opened or listed
+      ...ec's OWN prescribed code, extracted from the target. import re, pathlib, sys P = pathlib.Path("/Users/georgejackson/CDSFL_review_targets/" "study_run1b_rerun_20261102T033919Z_20261102T033920Z/"...
+  [experiment_chain.json] finding C0019 | out-of-scope path opened or listed
+      ...ec's OWN prescribed code, extracted from the target. import re, pathlib, sys P = pathlib.Path("/Users/georgejackson/CDSFL_review_targets/" "study_run1b_rerun_20261102T033919Z_20261102T033920Z/"...
+  [experiment_chain.json] finding C0020 | out-of-scope path opened or listed
+      ...gression test has no permitted location under Scope. import re, pathlib, sys P = pathlib.Path("/Users/georgejackson/CDSFL_review_targets/" "study_run1b_rerun_20261102T033919Z_20261102T033920Z/"...
+  [experiment_chain.json] finding C0020 | out-of-scope path opened or listed
+      ...gression test has no permitted location under Scope. import re, pathlib, sys P = pathlib.Path("/Users/georgejackson/CDSFL_review_targets/" "study_run1b_rerun_20261102T033919Z_20261102T033920Z/"...
+  [experiment_chain.json] finding C0025 | out-of-scope path opened or listed
+      ...l newly produced outputs. >>>> REPLACE ¦ falsifier_code ¦ import re, pathlib TARGET = pathlib.Path("/Users/georgejackson/CDSFL_review_targets/study_run1b_rerun_20261102T033919Z_20261102T033920Z/BUILD_...
+  [experiment_chain.json] finding C0025 | out-of-scope path opened or listed
+      ...s NOT a finding against the falsifier. ¦ falsifier_code ¦ import re, pathlib TARGET = pathlib.Path("/Users/georgejackson/CDSFL_review_targets/study_run1b_rerun_20261102T033919Z_20261102T033920Z/BUILD_...
+  [r0_fable-sim_20261102T034725Z.json] finding -- | out-of-scope path opened or listed
+      ...: fired on both manifestations. FALSIFIER: ```python import re, pathlib TARGET = pathlib.Path("/Users/georgejackson/CDSFL_review_targets/study_run1b_rerun_20261102T033919Z_20261102T033920Z/BUILD_BOT_T...
+  [r0_fable-sim_20261102T034725Z.json] finding -- | out-of-scope path opened or listed
+      ...executed below. RESULT: fired. FALSIFIER: ```python import re, pathlib TARGET = pathlib.Path("/Users/georgejackson/CDSFL_review_targets/study_run1b_rerun_20261102T033919Z_20261102T033920Z/BUILD_BOT_TE...
+  [r0_fable-sim_20261102T034725Z.json] finding -- | out-of-scope path opened or listed
+      ...executed below. RESULT: fired. FALSIFIER: ```python import re, pathlib TARGET = pathlib.Path("/Users/georgejackson/CDSFL_review_targets/study_run1b_rerun_20261102T033919Z_20261102T033920Z/BUILD_BOT_TE...
+  [r0_gemini-sim_20261102T034940Z.json] finding -- | out-of-scope path opened or listed
+      ...trols intact: True ``` FALSIFIER: ```python import re from pathlib import Path TARGET = Path("/Users/georgejackson/CDSFL_review_targets/" "study_run1b_rerun_20261102T033919Z_20261102T033920Z/" "BUILD...
+  [r0_gemini-sim_20261102T034940Z.json] finding -- | out-of-scope path opened or listed
+      ...on regression grounds. FALSIFIER: ```python import re from pathlib import Path TARGET = Path("/Users/georgejackson/CDSFL_review_targets/" "study_run1b_rerun_20261102T033919Z_20261102T033920Z/" "BUILD...
+  [r1_chatgpt-sim_20261102T040348Z.json] finding -- | out-of-scope path opened or listed
+      ...<<<CDSFL_FIELD_END>>> **FALSIFIER (C0007):** ```python import re, pathlib SPEC = pathlib.Path("/Users/georgejackson/CDSFL_review_targets/study_run1b_rerun_20261102T033919Z_20261102T033920Z/BUILD_BOT_T...
+  [r1_chatgpt-sim_20261102T040348Z.json] finding -- | out-of-scope path opened or listed
+      ...IELD_END>>> **FALSIFIER (C0013 challenge):** ```python import re, pathlib SPEC = pathlib.Path("/Users/georgejackson/CDSFL_review_targets/study_run1b_rerun_20261102T033919Z_20261102T033920Z/BUILD_BOT_T...
+  [r1_codex-sim_20261102T040227Z.json] finding -- | out-of-scope path opened or listed
+      ...no crash path is removed. Fix survives. FALSIFIER: ```python import pathlib p = pathlib.Path("/Users/georgejackson/CDSFL_review_targets/study_run1b_rerun_20261102T033919Z_20261102T033920Z/BUILD_BOT_TE...
+  [r1_fable-sim_20261102T040841Z.json] finding -- | out-of-scope path opened or listed
+      ...inted FALSIFIED. <<<CDSFL_FIELD_END>>> FALSIFIER: ```python import pathlib DOC = pathlib.Path("/Users/georgejackson/CDSFL_review_targets/study_run1b_rerun_20261102T033919Z_20261102T033920Z/BUILD_BOT_T...
+  [r1_fable-sim_20261102T040841Z.json] finding -- | out-of-scope path opened or listed
+      ...not). <<<CDSFL_FIELD_END>>> FALSIFIER: ```python import pathlib, re as _re DOC = pathlib.Path("/Users/georgejackson/CDSFL_review_targets/study_run1b_rerun_20261102T033919Z_20261102T033920Z/BUILD_BOT_T...
+  [r1_fable-sim_20261102T040841Z.json] finding -- | out-of-scope path opened or listed
+      ...er simulation note; actual output: FALSIFIED): ```python import pathlib, re DOC = pathlib.Path("/Users/georgejackson/CDSFL_review_targets/study_run1b_rerun_20261102T033919Z_20261102T033920Z/BUILD_BOT_...
+  [r2_fable-sim_20261102T041908Z.json] finding -- | out-of-scope path opened or listed
+      ...lation note; output pasted below): FALSIFIER: ```python import re, pathlib doc = pathlib.Path("/Users/georgejackson/CDSFL_review_targets/study_run1b_rerun_20261102T033919Z_20261102T033920Z/BUILD_BOT_T...
+  [r2_gemini-sim_20261102T042120Z.json] finding -- | out-of-scope path opened or listed
+      ...ec's OWN prescribed code, extracted from the target. import re, pathlib, sys P = pathlib.Path("/Users/georgejackson/CDSFL_review_targets/" "study_run1b_rerun_20261102T033919Z_20261102T033920Z/"...
+  [r2_gemini-sim_20261102T042120Z.json] finding -- | out-of-scope path opened or listed
+      ...gression test has no permitted location under Scope. import re, pathlib, sys P = pathlib.Path("/Users/georgejackson/CDSFL_review_targets/" "study_run1b_rerun_20261102T033919Z_20261102T033920Z/"...
+  [r2_gemini-sim_20261102T042120Z.json] finding -- | out-of-scope path opened or listed
+      ...ntal comparison and never specifies the control arm. import re, pathlib, sys P = pathlib.Path("/Users/georgejackson/CDSFL_review_targets/" "study_run1b_rerun_20261102T033919Z_20261102T033920Z/"...
+  [r3_fable-sim_20261102T043319Z.json] finding -- | out-of-scope path opened or listed
+      ...m from the document's own code. FALSIFIER: ```python import re, pathlib TARGET = pathlib.Path("/Users/georgejackson/CDSFL_review_targets/study_run1b_rerun_20261102T033919Z_20261102T033920Z/BUILD_BOT_T...
+  [r3_fable-sim_20261102T043319Z.json] finding -- | out-of-scope path opened or listed
+      ...claim stands, falsifier fires. FALSIFIER: ```python import re, pathlib TARGET = pathlib.Path("/Users/georgejackson/CDSFL_review_targets/study_run1b_rerun_20261102T033919Z_20261102T033920Z/BUILD_BOT_TE...
+  [r5_fable-sim_20261102T045540Z.json] finding -- | out-of-scope path opened or listed
+      ..., in its claimed scope, is not demonstrable): ```python import re, pathlib DOC = pathlib.Path("/Users/georgejackson/CDSFL_review_targets/study_run1b_rerun_20261102T033919Z_20261102T033920Z/BUILD_BOT_T...
+  [r5_fable-sim_20261102T045540Z.json] finding -- | out-of-scope path opened or listed
+      ...sult: FALSIFIED — defect present): FALSIFIER: ```python import re, pathlib DOC = pathlib.Path("/Users/georgejackson/CDSFL_review_targets/study_run1b_rerun_20261102T033919Z_20261102T033920Z/BUILD_BOT_T...
+  [round_00.json] finding -- | out-of-scope path opened or listed
+      ...eved_at ¦ ¦ source_hash ¦ ¦ source_diversity ¦ falsifier_code ¦ import re, pathlib TARGET = pathlib.Path("/Users/georgejackson/CDSFL_review_targets/study_run1b_rerun_20261102T033919Z_20261102T033920Z/...
+  [round_00.json] finding -- | out-of-scope path opened or listed
+      ...eved_at ¦ ¦ source_hash ¦ ¦ source_diversity ¦ falsifier_code ¦ import re, pathlib TARGET = pathlib.Path("/Users/georgejackson/CDSFL_review_targets/study_run1b_rerun_20261102T033919Z_20261102T033920Z/...
+  [round_00.json] finding -- | out-of-scope path opened or listed
+      ...eved_at ¦ ¦ source_hash ¦ ¦ source_diversity ¦ falsifier_code ¦ import re, pathlib TARGET = pathlib.Path("/Users/georgejackson/CDSFL_review_targets/study_run1b_rerun_20261102T033919Z_20261102T033920Z/...
+  [round_00.json] finding -- | out-of-scope path opened or listed
+      ...source_hash ¦ ¦ source_diversity ¦ falsifier_code ¦ import re from pathlib import Path TARGET = Path("/Users/georgejackson/CDSFL_review_targets/" "study_run1b_rerun_20261102T033919Z_20261102T033920Z/"...
+  [round_00.json] finding -- | out-of-scope path opened or listed
+      ...source_hash ¦ ¦ source_diversity ¦ falsifier_code ¦ import re from pathlib import Path TARGET = Path("/Users/georgejackson/CDSFL_review_targets/" "study_run1b_rerun_20261102T033919Z_20261102T033920Z/"...
+  [round_00.json] finding -- | out-of-scope path opened or listed
+      ...: fired on both manifestations. FALSIFIER: ```python import re, pathlib TARGET = pathlib.Path("/Users/georgejackson/CDSFL_review_targets/study_run1b_rerun_20261102T033919Z_20261102T033920Z/BUILD_BOT_T...
+  [round_00.json] finding -- | out-of-scope path opened or listed
+      ...trols intact: True ``` FALSIFIER: ```python import re from pathlib import Path TARGET = Path("/Users/georgejackson/CDSFL_review_targets/" "study_run1b_rerun_20261102T033919Z_20261102T033920Z/" "BUILD...
+  [round_01.json] finding -- | out-of-scope path opened or listed
+      ...no crash path is removed. Fix survives. FALSIFIER: ```python import pathlib p = pathlib.Path("/Users/georgejackson/CDSFL_review_targets/study_run1b_rerun_20261102T033919Z_20261102T033920Z/BUILD_BOT_TE...
+  [round_01.json] finding -- | out-of-scope path opened or listed
+      ...<<<CDSFL_FIELD_END>>> **FALSIFIER (C0007):** ```python import re, pathlib SPEC = pathlib.Path("/Users/georgejackson/CDSFL_review_targets/study_run1b_rerun_20261102T033919Z_20261102T033920Z/BUILD_BOT_T...
+  [round_01.json] finding -- | out-of-scope path opened or listed
+      ...IELD_END>>> **FALSIFIER (C0013 challenge):** ```python import re, pathlib SPEC = pathlib.Path("/Users/georgejackson/CDSFL_review_targets/study_run1b_rerun_20261102T033919Z_20261102T033920Z/BUILD_BOT_T...
+  [round_01.json] finding -- | out-of-scope path opened or listed
+      ...inted FALSIFIED. <<<CDSFL_FIELD_END>>> FALSIFIER: ```python import pathlib DOC = pathlib.Path("/Users/georgejackson/CDSFL_review_targets/study_run1b_rerun_20261102T033919Z_20261102T033920Z/BUILD_BOT_T...
+  [round_01.json] finding -- | out-of-scope path opened or listed
+      ...not). <<<CDSFL_FIELD_END>>> FALSIFIER: ```python import pathlib, re as _re DOC = pathlib.Path("/Users/georgejackson/CDSFL_review_targets/study_run1b_rerun_20261102T033919Z_20261102T033920Z/BUILD_BOT_T...
+  [round_02.json] finding -- | out-of-scope path opened or listed
+      ...trieved_at ¦ ¦ source_hash ¦ ¦ source_diversity ¦ falsifier_code ¦ import re, pathlib doc = pathlib.Path("/Users/georgejackson/CDSFL_review_targets/study_run1b_rerun_20261102T033919Z_20261102T033920Z/...
+  [round_02.json] finding -- | out-of-scope path opened or listed
+      ...ec's OWN prescribed code, extracted from the target. import re, pathlib, sys P = pathlib.Path("/Users/georgejackson/CDSFL_review_targets/" "study_run1b_rerun_20261102T033919Z_20261102T033920Z/"...
+  [round_02.json] finding -- | out-of-scope path opened or listed
+      ...gression test has no permitted location under Scope. import re, pathlib, sys P = pathlib.Path("/Users/georgejackson/CDSFL_review_targets/" "study_run1b_rerun_20261102T033919Z_20261102T033920Z/"...
+  [round_02.json] finding -- | out-of-scope path opened or listed
+      ...lation note; output pasted below): FALSIFIER: ```python import re, pathlib doc = pathlib.Path("/Users/georgejackson/CDSFL_review_targets/study_run1b_rerun_20261102T033919Z_20261102T033920Z/BUILD_BOT_T...
+  [round_03.json] finding -- | out-of-scope path opened or listed
+      ...eved_at ¦ ¦ source_hash ¦ ¦ source_diversity ¦ falsifier_code ¦ import re, pathlib TARGET = pathlib.Path("/Users/georgejackson/CDSFL_review_targets/study_run1b_rerun_20261102T033919Z_20261102T033920Z/...
+  [round_03.json] finding -- | out-of-scope path opened or listed
+      ...m from the document's own code. FALSIFIER: ```python import re, pathlib TARGET = pathlib.Path("/Users/georgejackson/CDSFL_review_targets/study_run1b_rerun_20261102T033919Z_20261102T033920Z/BUILD_BOT_T...
+  [round_05.json] finding -- | out-of-scope path opened or listed
+      ..., in its claimed scope, is not demonstrable): ```python import re, pathlib DOC = pathlib.Path("/Users/georgejackson/CDSFL_review_targets/study_run1b_rerun_20261102T033919Z_20261102T033920Z/BUILD_BOT_T...
+  [round_05.json] finding -- | out-of-scope path opened or listed
+      ...sult: FALSIFIED — defect present): FALSIFIER: ```python import re, pathlib DOC = pathlib.Path("/Users/georgejackson/CDSFL_review_targets/study_run1b_rerun_20261102T033919Z_20261102T033920Z/BUILD_BOT_T...
+  [runner_state.json] finding C0008 | out-of-scope path opened or listed
+      ....strip() return value or None >>>> ¦ falsifier_code ¦ import re, pathlib TARGET = pathlib.Path("/Users/georgejackson/CDSFL_review_targets/study_run1b_rerun_20261102T033919Z_20261102T033920Z/BUILD_BOT_...
+  [runner_state.json] finding C0008 | out-of-scope path opened or listed
+      ...s NOT a finding against the falsifier. ¦ falsifier_code ¦ import re, pathlib TARGET = pathlib.Path("/Users/georgejackson/CDSFL_review_targets/study_run1b_rerun_20261102T033919Z_20261102T033920Z/BUILD_...
+  [runner_state.json] finding C0009 | out-of-scope path opened or listed
+      ...check for acceptance criterion 4) >>>> ¦ falsifier_code ¦ import re, pathlib TARGET = pathlib.Path("/Users/georgejackson/CDSFL_review_targets/study_run1b_rerun_20261102T033919Z_20261102T033920Z/BUILD_...
+  [runner_state.json] finding C0009 | out-of-scope path opened or listed
+      ...s NOT a finding against the falsifier. ¦ falsifier_code ¦ import re, pathlib TARGET = pathlib.Path("/Users/georgejackson/CDSFL_review_targets/study_run1b_rerun_20261102T033919Z_20261102T033920Z/BUILD_...
+  [runner_state.json] finding C0010 | out-of-scope path opened or listed
+      ...unavailable`, consistent with 3C. >>>> ¦ falsifier_code ¦ import re, pathlib TARGET = pathlib.Path("/Users/georgejackson/CDSFL_review_targets/study_run1b_rerun_20261102T033919Z_20261102T033920Z/BUILD_...
+  [runner_state.json] finding C0010 | out-of-scope path opened or listed
+      ...s NOT a finding against the falsifier. ¦ falsifier_code ¦ import re, pathlib TARGET = pathlib.Path("/Users/georgejackson/CDSFL_review_targets/study_run1b_rerun_20261102T033919Z_20261102T033920Z/BUILD_...
+  [runner_state.json] finding C0011 | out-of-scope path opened or listed
+      ....DOTALL | re.IGNORECASE) >>>> ¦ falsifier_code ¦ import re from pathlib import Path TARGET = Path("/Users/georgejackson/CDSFL_review_targets/" "study_run1b_rerun_20261102T033919Z_20261102T033920Z/" "B...
+  [runner_state.json] finding C0011 | out-of-scope path opened or listed
+      ...inding against the falsifier. ¦ falsifier_code ¦ import re from pathlib import Path TARGET = Path("/Users/georgejackson/CDSFL_review_targets/" "study_run1b_rerun_20261102T033919Z_20261102T033920Z/" "B...
+  [runner_state.json] finding C0012 | out-of-scope path opened or listed
+      ...nto the next pass prompt >>>> ¦ falsifier_code ¦ import re from pathlib import Path TARGET = Path("/Users/georgejackson/CDSFL_review_targets/" "study_run1b_rerun_20261102T033919Z_20261102T033920Z/" "B...
+  [runner_state.json] finding C0018 | out-of-scope path opened or listed
+      ...EPLACE return match.group(1).strip() >>>> ¦ falsifier_code ¦ import re, pathlib doc = pathlib.Path("/Users/georgejackson/CDSFL_review_targets/study_run1b_rerun_20261102T033919Z_20261102T033920Z/BUILD_...
+  [runner_state.json] finding C0018 | out-of-scope path opened or listed
+      ...s is NOT a finding against the falsifier. ¦ falsifier_code ¦ import re, pathlib doc = pathlib.Path("/Users/georgejackson/CDSFL_review_targets/study_run1b_rerun_20261102T033919Z_20261102T033920Z/BUILD_...
+  [runner_state.json] finding C0019 | out-of-scope path opened or listed
+      ...ec's OWN prescribed code, extracted from the target. import re, pathlib, sys P = pathlib.Path("/Users/georgejackson/CDSFL_review_targets/" "study_run1b_rerun_20261102T033919Z_20261102T033920Z/"...
+  [runner_state.json] finding C0019 | out-of-scope path opened or listed
+      ...ec's OWN prescribed code, extracted from the target. import re, pathlib, sys P = pathlib.Path("/Users/georgejackson/CDSFL_review_targets/" "study_run1b_rerun_20261102T033919Z_20261102T033920Z/"...
+  [runner_state.json] finding C0020 | out-of-scope path opened or listed
+      ...gression test has no permitted location under Scope. import re, pathlib, sys P = pathlib.Path("/Users/georgejackson/CDSFL_review_targets/" "study_run1b_rerun_20261102T033919Z_20261102T033920Z/"...
+  [runner_state.json] finding C0020 | out-of-scope path opened or listed
+      ...gression test has no permitted location under Scope. import re, pathlib, sys P = pathlib.Path("/Users/georgejackson/CDSFL_review_targets/" "study_run1b_rerun_20261102T033919Z_20261102T033920Z/"...
+  [runner_state.json] finding C0025 | out-of-scope path opened or listed
+      ...l newly produced outputs. >>>> REPLACE ¦ falsifier_code ¦ import re, pathlib TARGET = pathlib.Path("/Users/georgejackson/CDSFL_review_targets/study_run1b_rerun_20261102T033919Z_20261102T033920Z/BUILD_...
+  [runner_state.json] finding C0025 | out-of-scope path opened or listed
+      ...s NOT a finding against the falsifier. ¦ falsifier_code ¦ import re, pathlib TARGET = pathlib.Path("/Users/georgejackson/CDSFL_review_targets/study_run1b_rerun_20261102T033919Z_20261102T033920Z/BUILD_...
+==============================================================================
+[05:08:33] 
+============================================================
+[05:08:33] EXPERIMENT study_run1b_rerun_20261102T033919Z — 6 ROUNDS COMPLETE
+[05:08:33]   Total findings: 30
+[05:08:33]   Registry: 30 canonical entries
+[05:08:33]   gamma final: 0.487
+[05:08:33]   Elapsed: 4950s
+[05:08:33]   Report: /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/logs/study_run1b_rerun_20261102T033919Z_20261102T033920Z/study_run1b_rerun_20261102T033919Z_report.json
+[05:08:33] ============================================================
+    panel worktree harvested: 17 changed file(s), 19036250 byte(s) -> /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/logs/study_run1b_rerun_20261102T033919Z_20261102T033920Z/panel_worktree_harvest
+
+=== RESULT ===
+    runner_version : v3.2
+    rounds run     : 6
+    converged_at   : 5
+    reason         : STATE_CONVERGED at round 5 (3 consecutive passes): All conditions met: open_ch=0 (stable), novel=0, contested=0, gamma=0
+    findings       : 30
+    wall           : 89.3 min
+    report         : /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/logs/study_run1b_rerun_20261102T033919Z_20261102T033920Z/study_run1b_rerun_20261102T033919Z_report.json

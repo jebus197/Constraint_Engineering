@@ -70,11 +70,13 @@ class TestEveryPrimitiveIsPatched:
         assert R.decomposed_dispatch.__name__ == "_dd"
 
     def test_restore_puts_all_three_back(self):
-        before = (R.dispatch_to_model, R._multiturn_fallback,
-                  R.decomposed_dispatch)
+        """And the length bounds of the real models, which `install` lifts for the stand-ins."""
+        def now():
+            return (R.dispatch_to_model, R._multiturn_fallback, R.decomposed_dispatch,
+                    S.composer.PHENOTYPE_TRANSFORMS)
+        before = now()
         S.restore(S.install(timeout=5))
-        assert (R.dispatch_to_model, R._multiturn_fallback,
-                R.decomposed_dispatch) == before
+        assert now() == before and before[3]["codex_5_3"].max_directive_chars == 6000
 
     def test_restore_still_accepts_a_bare_callable(self):
         """install() returned one value before 2026-09-01."""

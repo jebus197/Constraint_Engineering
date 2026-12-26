@@ -1,0 +1,1359 @@
+### cc2:attempt-1:.cdsfl_deny_canonical_writes.sb
+--- /dev/null	2026-12-07 07:01:57
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_km8hy3n_/repo/.cdsfl_deny_canonical_writes.sb	2026-12-07 06:28:54
+@@ -0,0 +1,19 @@
++(version 1)
++(allow default)
++(deny file-write* (subpath "/Users/georgejackson/Developer_Projects/Constraint_Engineering"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/commands"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/agents"))
++(deny file-write* (literal "/Users/georgejackson/.claude/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/.claude/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/.claude/mcp_settings.json"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/commands"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/agents"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/mcp_settings.json"))
+
+### fable:attempt-1:.cdsfl_deny_canonical_writes.sb
+--- /dev/null	2026-12-07 07:02:07
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_2bpy1v6y/repo/.cdsfl_deny_canonical_writes.sb	2026-12-07 06:29:14
+@@ -0,0 +1,19 @@
++(version 1)
++(allow default)
++(deny file-write* (subpath "/Users/georgejackson/Developer_Projects/Constraint_Engineering"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/commands"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/agents"))
++(deny file-write* (literal "/Users/georgejackson/.claude/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/.claude/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/.claude/mcp_settings.json"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/commands"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/agents"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/mcp_settings.json"))
+
+### fable:attempt-1:bench/confer_maths_panel_2026-09-05.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/confer_maths_panel_2026-09-05.py	2026-12-07 06:03:29
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_2bpy1v6y/repo/bench/confer_maths_panel_2026-09-05.py	2026-12-07 06:34:41
+@@ -1958,6 +1958,54 @@
+             if tid and tid not in first:
+                 first[tid] = i
+     return first
++
++
++def _ticket_qualifying_since_row(live=None):
++    """tid -> the row at which the ticket's CURRENT qualifying state began.
++
++    ★ ADDED 2026-12-07 BY THE `fable` SEAT, BECAUSE FIRST ROW INDEX ANSWERS THE
++    WRONG QUESTION. C2 asks when a run-invalidating finding ARRIVED. A ticket's
++    first row is when the TICKET arrived, and the two differ whenever a ticket
++    filed before the freeze is recognised as run-invalidating after it: its
++    `set_severity` and `set_blocks` rows land past the freeze while its first
++    row sits before it. Executed against a copy of the live store: a ticket
++    first filed at row 785 was given CRITICAL and blocks=B20 at rows 8693 and
++    8694 against a brief frozen at 8693, and `reopen_required` returned 0.
++
++    Every row is a full snapshot and a later row supersedes
++    (`TicketStore.load`), so this walks the rows in order and records, per tid,
++    the first row of its latest UNBROKEN run of rows that are live, CRITICAL
++    and carry a non-empty `blocks`. A later row that does not qualify drops the
++    tid, so a ticket closed and then re-escalated after the freeze counts from
++    the re-escalation. A row appended to an already-qualifying ticket -- a note,
++    a defer -- does not move the index, so an edit cannot re-flag an old blocker
++    and turn this into the gate that always refuses.
++    """
++    import json as _json3
++    if live is None:
++        live = frozenset({"OPEN"})
++    f = _REPO / "bench" / "tickets" / "tickets.jsonl"
++    since = {}
++    with f.open("r", encoding="utf-8", errors="replace") as fh:
++        for i, line in enumerate(fh):
++            line = line.strip()
++            if not line:
++                continue
++            try:
++                d = _json3.loads(line)
++            except Exception:                                      # noqa: BLE001
++                continue
++            tid = d.get("tid") if isinstance(d, dict) else None
++            if not tid:
++                continue
++            ok = (d.get("status", "") in live
++                  and str(d.get("severity", "") or "").upper() == "CRITICAL"
++                  and bool(str(d.get("blocks", "") or "").strip()))
++            if ok:
++                since.setdefault(tid, i)
++            else:
++                since.pop(tid, None)
++    return since
+ 
+ 
+ def reopen_required(brief):
+@@ -2021,7 +2069,9 @@
+         _store = _ts.TicketStore()
+         _live = getattr(_ts, "LIVE", frozenset({"OPEN"}))
+         _tickets = list(_store._by_tid.values())
+-        _first = _ticket_first_row_index()
++        #: ★ 2026-12-07: when the QUALIFYING STATE began, not when the ticket
++        #: was first filed. `_ticket_first_row_index` is kept for its callers.
++        _first = _ticket_qualifying_since_row(_live)
+     except Exception as exc:                                       # noqa: BLE001
+         return [], (f"the ticket store could not be read "
+                     f"({type(exc).__name__}: {exc}), so C2 cannot be evaluated; "
+
+### fable:attempt-1:bench/decomposed_dispatch.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/decomposed_dispatch.py	2026-09-17 22:31:29
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_2bpy1v6y/repo/bench/decomposed_dispatch.py	2026-12-07 06:32:16
+@@ -1131,6 +1131,23 @@
+     The trade-off is that Codex can't cross-reference between chunks within
+     a single call — but the confer rounds handle cross-chunk synthesis anyway.
+     """
++    #: ★ THE PAID TRIPWIRE COVERS THIS ROUTE TOO, since 2026-12-07. This is the
++    #: SECOND place a `codex exec` subprocess is spawned; the first,
++    #: `experiment_11_orchestrator.dispatch`, has refused under the marker since
++    #: 2026-12-06, and `scripts/suite_record.codex_exec_refusal_is_live` probed
++    #: only that one. A seat whose PRIMARY api is `codex_exec` reaches here from
++    #: `reference_runner_v3._multiturn_fallback` -- including from the `except`
++    #: that catches `dispatch`'s own refusal, so the refusal itself moved the
++    #: call onto this unprotected route (the frx:844f741ac86e pattern again).
++    #: Found by the `fable` seat, round of 2026-12-07. A copied marker
++    #: over-refuses, which is the direction that does not spend.
++    import socket as _sock
++    if getattr(_sock.getaddrinfo, "_cdsfl_paid_tripwire", False):
++        raise RuntimeError(
++            "SIMULATED RUN ATTEMPTED A PAID DISPATCH via the decomposed "
++            "codex_exec subprocess route, which the in-process tripwire cannot "
++            "see. Refusing rather than billing.")
++
+     total = len(chunks) + 1
+     total_chars = sum(c.chars for c in chunks) + len(final_instruction)
+ 
+
+### fable:attempt-1:bench/tests/test_a_disabled_refusal_needs_a_replacement_2026-12-07.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tests/test_a_disabled_refusal_needs_a_replacement_2026-12-07.py	2026-12-07 05:52:08
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_2bpy1v6y/repo/bench/tests/test_a_disabled_refusal_needs_a_replacement_2026-12-07.py	2026-12-07 06:36:57
+@@ -97,17 +97,40 @@
+         tree = ast.parse(src)
+     except SyntaxError:
+         return False
++    names = {"answer_help"}
+     for node in ast.walk(tree):
++        if isinstance(node, ast.ImportFrom):
++            names |= {a.asname for a in node.names
++                      if a.name == "answer_help" and a.asname}
++    for node in ast.walk(tree):
+         if not isinstance(node, ast.Call):
+             continue
+         name = getattr(node.func, "id", None) or getattr(node.func, "attr", None)
+-        if name != "answer_help":
++        if name not in names:
++            #: `functools.partial(answer_help, ...)`, or any wrapper handed the
++            #: function as a value: what it is later called with is not
++            #: readable here, so it is not provably ON.
++            if any((getattr(a, "id", None) or getattr(a, "attr", None)) in names
++                   for a in node.args):
++                return True
+             continue
++        #: ★ WIDENED 2026-12-07 (`fable` seat) FROM "the keyword is the literal
++        #: False" TO "the refusal is NOT PROVABLY ON". Executed against the real
++        #: `answer_help`: a 4th positional argument, `=0`, `=None`, a variable
++        #: bound to False, `=not True`, a `**` dict, an import alias and a
++        #: partial each disable the refusal, and the literal-only scan saw 0 of
++        #: those 8. Over-inclusion is the safe direction: a script wrongly
++        #: admitted to the population only has to exit 2 and write nothing.
++        if len(node.args) >= 4 or any(isinstance(a, ast.Starred)
++                                      for a in node.args):
++            return True
+         for kw in node.keywords:
+-            if (kw.arg == "takes_no_arguments"
+-                    and isinstance(kw.value, ast.Constant)
+-                    and kw.value.value is False):
++            if kw.arg is None:
+                 return True
++            if kw.arg == "takes_no_arguments" and not (
++                    isinstance(kw.value, ast.Constant)
++                    and kw.value.value is True):
++                return True
+     return False
+ 
+ 
+@@ -196,7 +219,54 @@
+     def test_a_different_function_is_not_detected(self):
+         assert not disables_the_refusal(
+             "something_else(__doc__, takes_no_arguments=False)")
++
++    @pytest.mark.parametrize("src", [
++        "answer_help(D, P, None, False)",
++        "answer_help(D, P, takes_no_arguments=0)",
++        "answer_help(D, P, takes_no_arguments=None)",
++        "OFF = False\nanswer_help(D, P, takes_no_arguments=OFF)",
++        "answer_help(D, P, takes_no_arguments=not True)",
++        "answer_help(D, P, **{'takes_no_arguments': False})",
++        "from _cli_help import answer_help as ah\n"
++        "ah(D, P, takes_no_arguments=False)",
++        "import functools\n"
++        "functools.partial(answer_help, takes_no_arguments=False)(D, P)",
++    ])
++    def test_every_other_way_of_disabling_it_is_detected(self, src):
++        """Each form is first EXECUTED against the real `answer_help` to show
++        it does disable the refusal, so the list cannot drift into forms that
++        do nothing."""
++        import contextlib
++        import io
++        from _cli_help import answer_help
++        argv, sys.argv = sys.argv, ["x.py", BOGUS]
++        try:
++            with contextlib.redirect_stdout(io.StringIO()), \
++                    contextlib.redirect_stderr(io.StringIO()):
++                exec(src, {"answer_help": answer_help, "D": "d", "P": "x.py"})
++        except SystemExit:
++            pytest.fail(f"this form does not disable the refusal: {src!r}")
++        finally:
++            sys.argv = argv
++        assert disables_the_refusal(src)
+ 
++    def test_a_deleted_watched_file_is_restored(self, tmp_path, monkeypatch):
++        """The teardown used to raise on the missing file and restore nothing."""
++        a, b = tmp_path / "a.py", tmp_path / "b.py"
++        a.write_text("A0"), b.write_text("B0")
++        monkeypatch.setattr(sys.modules[__name__], "_source_files",
++                            lambda: [a, b])
++        fx = TestEveryDisabledRefusalIsReplaced.protected_tree
++        fn = (fx._get_wrapped_function()
++              if hasattr(fx, "_get_wrapped_function")
++              else getattr(fx, "__wrapped__", fx))
++        gen = fn(None)
++        next(gen)
++        a.unlink(), b.write_text("INJECTED")
++        with pytest.raises(StopIteration):
++            next(gen)
++        assert a.read_text() == "A0" and b.read_text() == "B0"
++
+     def test_an_attribute_call_is_detected(self):
+         """`_cli_help.answer_help(...)` is the same call by another spelling."""
+         assert disables_the_refusal(
+@@ -248,10 +318,24 @@
+         watched = _source_files()
+         before = {p: p.read_bytes() for p in watched}
+         yield before
+-        moved = [p for p in watched if p.read_bytes() != before[p]]
++
++        #: ★ A DELETED OR RENAMED FILE IS A CHANGED FILE, since 2026-12-07.
++        #: `p.read_bytes()` on a watched file the script had moved aside raised
++        #: FileNotFoundError HERE, in the teardown, before a single file was
++        #: written back -- so the one case a killed mutation harness actually
++        #: leaves (one file moved aside, another rewritten) restored nothing.
++        #: Executed by the `fable` seat against this fixture.
++        def _now(p):
++            try:
++                return p.read_bytes()
++            except OSError:
++                return None
++
++        moved = [p for p in watched if _now(p) != before[p]]
+         for p in moved:
++            p.parent.mkdir(parents=True, exist_ok=True)
+             p.write_bytes(before[p])
+-        still = [p for p in watched if p.read_bytes() != before[p]]
++        still = [p for p in watched if _now(p) != before[p]]
+         assert not still, (
+             f"this guard changed {[p.name for p in still]} and could not put "
+             f"them back. Restore by hand with `git checkout HEAD -- <paths>` "
+
+### fable:attempt-1:bench/tests/test_c2_sees_a_post_freeze_escalation_2026-12-07.py
+--- /dev/null	2026-12-07 07:02:10
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_2bpy1v6y/repo/bench/tests/test_c2_sees_a_post_freeze_escalation_2026-12-07.py	2026-12-07 06:35:18
+@@ -0,0 +1,128 @@
++#!/usr/bin/env python3
++"""C2 reopens on a ticket that BECOMES run-invalidating after the freeze. 2026-12-07.
++
++`reopen_required` keyed on a ticket's FIRST row. A ticket filed before the
++freeze and given CRITICAL plus `blocks` after it has its first row below the
++recorded count, so it escaped: executed by the `fable` seat against a copy of
++the live store, first row 785, labels at rows 8693-8694, brief frozen at 8693,
++0 qualifying. The signal is now the row at which the ticket's CURRENT
++qualifying state began (`_ticket_qualifying_since_row`).
++
++Runs on a constructed store under tmp_path; the live store is never written.
++"""
++from __future__ import annotations
++
++import importlib.util
++import json
++import pathlib
++import shutil
++import sys
++
++import pytest
++
++REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
++
++
++@pytest.fixture
++def world(tmp_path):
++    (tmp_path / "bench" / "tickets").mkdir(parents=True)
++    shutil.copy(REPO_ROOT / "bench" / "ticket_store.py",
++                tmp_path / "bench" / "ticket_store.py")
++    sys.path.insert(0, str(REPO_ROOT / "bench"))
++    spec = importlib.util.spec_from_file_location(
++        "_cm_c2_esc", REPO_ROOT / "bench" / "confer_maths_panel_2026-09-05.py")
++    cm = importlib.util.module_from_spec(spec)
++    sys.modules["_cm_c2_esc"] = cm
++    spec.loader.exec_module(cm)
++    cm._REPO = tmp_path
++    #: one real row as the template, so the constructed rows have the store's
++    #: own schema rather than one typed here.
++    with (REPO_ROOT / "bench" / "tickets" / "tickets.jsonl").open() as fh:
++        template = json.loads(next(l for l in fh if l.strip()))
++    store = tmp_path / "bench" / "tickets" / "tickets.jsonl"
++
++    def row(tid, status="OPEN", severity="", blocks=""):
++        d = dict(template, tid=tid, status=status, severity=severity,
++                 blocks=blocks, title=f"constructed {tid}")
++        with store.open("a", encoding="utf-8") as fh:
++            fh.write(json.dumps(d) + "\n")
++
++    def brief(n):
++        b = tmp_path / f"BRIEF_{n}.md"
++        b.write_text(f"TICKET ROWS AT FREEZE {n}\n", encoding="utf-8")
++        return b
++
++    def tids(n):
++        got, why = cm.reopen_required(brief(n))
++        assert why == "", why
++        return {r[0] for r in got}
++
++    yield row, tids
++    sys.modules.pop("_cm_c2_esc", None)
++    sys.modules.pop("_c2_ticket_store", None)
++
++
++def test_a_post_freeze_escalation_of_an_old_ticket_reopens(world):
++    """★ THE ESCAPE. Filed at row 0, labelled at rows 1-2, frozen at 1."""
++    row, tids = world
++    row("aaaa00000001")
++    row("aaaa00000001", severity="CRITICAL")
++    row("aaaa00000001", severity="CRITICAL", blocks="B20")
++    assert tids(1) == {"aaaa00000001"}
++    assert tids(2) == {"aaaa00000001"}
++    assert tids(3) == set()
++
++
++def test_a_note_on_an_old_blocker_does_not_reflag_it(world):
++    """The property that stops this becoming the gate that always refuses."""
++    row, tids = world
++    row("bbbb00000001", severity="CRITICAL", blocks="B20")
++    row("bbbb00000001", severity="CRITICAL", blocks="B20")   # a later edit
++    assert tids(1) == set()
++    assert tids(0) == {"bbbb00000001"}
++
++
++def test_a_closed_then_re_escalated_ticket_counts_from_the_re_escalation(world):
++    row, tids = world
++    row("cccc00000001", severity="CRITICAL", blocks="B20")
++    row("cccc00000001", status="CLOSED", severity="CRITICAL", blocks="B20")
++    assert tids(0) == set()
++    row("cccc00000001", severity="CRITICAL", blocks="B20")
++    assert tids(2) == {"cccc00000001"}
++    assert tids(3) == set()
++
++
++def test_a_new_ticket_after_the_freeze_still_reopens(world):
++    row, tids = world
++    row("dddd00000001")
++    row("dddd00000002", severity="CRITICAL", blocks="B20")
++    assert tids(1) == {"dddd00000002"}
++
++
++def test_on_the_live_store_no_pre_freeze_blocker_is_reflagged():
++    """Against the REAL store, read-only: frozen at the current row count the
++    new signal qualifies nothing, and frozen at 0 it qualifies exactly the
++    live CRITICAL blockers the store itself reports."""
++    sys.path.insert(0, str(REPO_ROOT / "bench"))
++    spec = importlib.util.spec_from_file_location(
++        "_cm_c2_live", REPO_ROOT / "bench" / "confer_maths_panel_2026-09-05.py")
++    cm = importlib.util.module_from_spec(spec)
++    sys.modules["_cm_c2_live"] = cm
++    try:
++        spec.loader.exec_module(cm)
++        import tempfile
++        with tempfile.TemporaryDirectory() as d:
++            store = REPO_ROOT / "bench" / "tickets" / "tickets.jsonl"
++            n = sum(1 for _ in store.open("r", encoding="utf-8", errors="replace"))
++            b = pathlib.Path(d) / "B.md"
++            b.write_text(f"TICKET ROWS AT FREEZE {n}\n")
++            now, why = cm.reopen_required(b)
++            assert why == "" and now == []
++            b.write_text("TICKET ROWS AT FREEZE 0\n")
++            all_, why = cm.reopen_required(b)
++            assert why == ""
++            assert not [r for r in all_ if r[2] == "row ?"], (
++                "the raw-row scan and the loaded store disagree on a ticket")
++    finally:
++        sys.modules.pop("_cm_c2_live", None)
++        sys.modules.pop("_c2_ticket_store", None)
+
+### fable:attempt-1:bench/tests/test_the_codex_exec_refusal_is_probed_2026-12-07.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tests/test_the_codex_exec_refusal_is_probed_2026-12-07.py	2026-12-07 05:56:15
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_2bpy1v6y/repo/bench/tests/test_the_codex_exec_refusal_is_probed_2026-12-07.py	2026-12-07 06:32:43
+@@ -82,6 +82,12 @@
+     module under a real name.
+     """
+     created: list[str] = []
++    #: ★ 2026-12-07: the probe now also asks a LOADED `decomposed_dispatch`.
++    #: A real one loaded by an earlier test in the same process would answer
++    #: these doubles' question for them, so it is hidden here and put back.
++    _hidden = {n: sys.modules.pop(n)
++               for n in ("decomposed_dispatch", "bench.decomposed_dispatch")
++               if n in sys.modules}
+ 
+     def install(dispatch, with_call_codex=True):
+         mod = types.ModuleType("experiment_11_orchestrator")
+@@ -98,6 +104,7 @@
+     yield install
+     for name in created:
+         sys.modules.pop(name, None)
++    sys.modules.update(_hidden)
+ 
+ 
+ class TestTheProbeFailsClosed:
+
+### fable:attempt-1:bench/tests/test_the_decomposed_codex_route_is_probed_2026-12-07.py
+--- /dev/null	2026-12-07 07:02:10
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_2bpy1v6y/repo/bench/tests/test_the_decomposed_codex_route_is_probed_2026-12-07.py	2026-12-07 06:32:43
+@@ -0,0 +1,133 @@
++#!/usr/bin/env python3
++"""The SECOND `codex exec` spawn site is refused and probed too. 2026-12-07.
++
++`scripts/suite_record.codex_exec_refusal_is_live` probed only
++`experiment_11_orchestrator.dispatch`. `bench/decomposed_dispatch._decomposed_codex`
++spawns `codex exec` per chunk and is reached from
++`reference_runner_v3._multiturn_fallback` with the seat's PRIMARY api, never
++through `dispatch`. Measured by the `fable` seat before the repair, with the
++REAL tripwire installed: the gate returned "no seat can bill" for
++`{codex_exec}` while `decomposed_dispatch(api="codex_exec")` reached
++`subprocess.run(["codex", "exec", ...])`.
++
++Constructed doubles only, as the sibling guard does and for its reason.
++"""
++from __future__ import annotations
++
++import importlib.util
++import pathlib
++import socket
++import sys
++import types
++
++import pytest
++
++REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
++_NAMES = ("experiment_11_orchestrator", "bench.experiment_11_orchestrator",
++          "decomposed_dispatch", "bench.decomposed_dispatch")
++
++
++@pytest.fixture
++def sr():
++    spec = importlib.util.spec_from_file_location(
++        "_sr_probe_dd", REPO_ROOT / "scripts" / "suite_record.py")
++    mod = importlib.util.module_from_spec(spec)
++    spec.loader.exec_module(mod)
++    return mod
++
++
++@pytest.fixture
++def modules():
++    """Hide the real modules for the test and put back EXACTLY what was there."""
++    saved = {n: sys.modules.pop(n) for n in _NAMES if n in sys.modules}
++
++    def install(name, **attrs):
++        mod = types.ModuleType(name)
++        for k, v in attrs.items():
++            setattr(mod, k, v)
++        sys.modules[name] = mod
++        return mod
++
++    yield install
++    for n in _NAMES:
++        sys.modules.pop(n, None)
++    sys.modules.update(saved)
++
++
++def _refusing_dispatch(*_a, **_k):
++    raise RuntimeError("SIMULATED RUN ATTEMPTED A PAID DISPATCH via codex_exec")
++
++
++def _orch(install):
++    return install("experiment_11_orchestrator", dispatch=_refusing_dispatch,
++                   call_codex=lambda **_k: None)
++
++
++def test_absent_decomposed_module_leaves_the_dispatch_verdict(sr, modules):
++    _orch(modules)
++    ok, why = sr.codex_exec_refusal_is_live()
++    assert ok is True and "not loaded" in why
++
++
++def test_a_decomposed_route_that_refuses_is_covered(sr, modules):
++    _orch(modules)
++
++    def _dd(**k):
++        assert k["api"] == "codex_exec" and list(k["chunks"]) == []
++        raise RuntimeError("SIMULATED RUN ATTEMPTED A PAID DISPATCH via the "
++                           "decomposed codex_exec subprocess route")
++    modules("decomposed_dispatch", decomposed_dispatch=_dd)
++    ok, why = sr.codex_exec_refusal_is_live()
++    assert ok is True and "decomposed codex_exec route was PROBED" in why
++
++
++@pytest.mark.parametrize("behaviour", ["returns", "other_error", "other_runtime",
++                                       "not_callable"])
++def test_a_decomposed_route_that_does_not_refuse_is_not_covered(
++        sr, modules, behaviour):
++    """★ THE HOLE. `dispatch` refuses, the decomposed route does not: the gate
++    must NOT call a paid dispatch impossible."""
++    _orch(modules)
++
++    def _dd(**_k):
++        if behaviour == "other_error":
++            raise ValueError("empty")
++        if behaviour == "other_runtime":
++            raise RuntimeError("something else")
++        return object()
++    modules("decomposed_dispatch",
++            decomposed_dispatch=None if behaviour == "not_callable" else _dd)
++    ok, why = sr.codex_exec_refusal_is_live()
++    assert ok is False
++    assert "decomposed" in why
++
++
++def test_the_gate_refuses_when_only_the_decomposed_route_is_open(sr, modules,
++                                                               monkeypatch):
++    _orch(modules)
++    modules("decomposed_dispatch", decomposed_dispatch=lambda **_k: object())
++
++    def _gai(host, *a, **k):
++        raise RuntimeError("SIMULATED RUN ATTEMPTED A PAID DISPATCH to " + host)
++    _gai._cdsfl_paid_tripwire = True
++    monkeypatch.setattr(socket, "getaddrinfo", _gai)
++    ok, why = sr.paid_dispatch_is_impossible({"openrouter", "codex_exec"})
++    assert ok is False and "decomposed" in why
++
++
++def test_the_real_decomposed_codex_refuses_before_its_spawn_loop():
++    """Source-level and cheap: the refusal precedes the only `subprocess.run`
++    in `_decomposed_codex`. The behavioural proof is the falsifier in the round
++    record; importing the module here would cost the suite seconds for ever."""
++    import ast
++    src = (REPO_ROOT / "bench" / "decomposed_dispatch.py").read_text("utf-8")
++    fn = next(n for n in ast.walk(ast.parse(src))
++              if isinstance(n, ast.FunctionDef) and n.name == "_decomposed_codex")
++    raises = [n.lineno for n in ast.walk(fn) if isinstance(n, ast.Raise)
++              and "PAID DISPATCH" in ast.unparse(n)]
++    spawns = [n.lineno for n in ast.walk(fn) if isinstance(n, ast.Call)
++              and ast.unparse(n.func) == "subprocess.run"]
++    assert raises and spawns and min(raises) < min(spawns)
++    guard = next(n for n in fn.body if isinstance(n, ast.If)
++                 and any(isinstance(m, ast.Raise) for m in n.body))
++    assert "_cdsfl_paid_tripwire" in ast.unparse(guard.test)
+
+### fable:attempt-1:hooks/compaction_watch.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/hooks/compaction_watch.py	2026-12-07 06:17:44
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_2bpy1v6y/repo/hooks/compaction_watch.py	2026-12-07 06:38:51
+@@ -484,13 +484,25 @@
+         #: wrong about what it finds, where a variable can be wrong about what
+         #: it names -- `execute-do-not-grep` applied to a path.
+         _env = os.environ.get("CLAUDE_PROJECT_DIR") or ""
+-        _candidates = [
+-            pathlib.Path(_env) if _env else None,
+-            pathlib.Path(_env) / "Constraint_Engineering" if _env else None,
++        #: ★ A SET VARIABLE BOUNDS THE SEARCH TO ITSELF -- 2026-12-07, `fable`
++        #: seat. The first form of this list tried the hook's own repository
++        #: and the pinned path even when `CLAUDE_PROJECT_DIR` was SET, so a
++        #: caller that points the variable at a temp directory precisely to
++        #: keep the restore off the real tree -- which is what
++        #: `test_every_versioned_hook_is_the_live_one_2026-10-03.py` does --
++        #: fell through to candidate 3 and fired a real `_auto_restore`
++        #: against the live repository. Executed: that test timed out at 60 s,
++        #: which is the 2026-12-06 defect recorded above, reintroduced by the
++        #: repair of the next day. The variable-less routes are a FALLBACK for
++        #: an absent variable and are now reached only then.
++        _candidates = ([
++            pathlib.Path(_env),
++            pathlib.Path(_env) / "Constraint_Engineering",
++        ] if _env else [
+             pathlib.Path(__file__).resolve().parents[1],
+             pathlib.Path(
+                 "/Users/georgejackson/Developer_Projects/Constraint_Engineering"),
+-        ]
++        ])
+         _root = next(
+             (c for c in _candidates
+              if c is not None and (c / "scripts" / "cdsfl_recover.py").is_file()),
+
+### fable:attempt-1:scripts/a_disabled_refusal_needs_a_replacement_2026-12-07.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/scripts/a_disabled_refusal_needs_a_replacement_2026-12-07.py	2026-12-07 05:52:38
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_2bpy1v6y/repo/scripts/a_disabled_refusal_needs_a_replacement_2026-12-07.py	2026-12-07 06:36:57
+@@ -42,17 +42,40 @@
+         tree = ast.parse(src)
+     except SyntaxError:
+         return False
++    names = {"answer_help"}
+     for node in ast.walk(tree):
++        if isinstance(node, ast.ImportFrom):
++            names |= {a.asname for a in node.names
++                      if a.name == "answer_help" and a.asname}
++    for node in ast.walk(tree):
+         if not isinstance(node, ast.Call):
+             continue
+-        if (getattr(node.func, "id", None)
+-                or getattr(node.func, "attr", None)) != "answer_help":
++        name = getattr(node.func, "id", None) or getattr(node.func, "attr", None)
++        if name not in names:
++            #: `functools.partial(answer_help, ...)`, or any wrapper handed the
++            #: function as a value: what it is later called with is not
++            #: readable here, so it is not provably ON.
++            if any((getattr(a, "id", None) or getattr(a, "attr", None)) in names
++                   for a in node.args):
++                return True
+             continue
++        #: ★ WIDENED 2026-12-07 (`fable` seat) FROM "the keyword is the literal
++        #: False" TO "the refusal is NOT PROVABLY ON". Executed against the real
++        #: `answer_help`: a 4th positional argument, `=0`, `=None`, a variable
++        #: bound to False, `=not True`, a `**` dict, an import alias and a
++        #: partial each disable the refusal, and the literal-only scan saw 0 of
++        #: those 8. Over-inclusion is the safe direction: a script wrongly
++        #: admitted to the population only has to exit 2 and write nothing.
++        if len(node.args) >= 4 or any(isinstance(a, ast.Starred)
++                                      for a in node.args):
++            return True
+         for kw in node.keywords:
+-            if (kw.arg == "takes_no_arguments"
+-                    and isinstance(kw.value, ast.Constant)
+-                    and kw.value.value is False):
++            if kw.arg is None:
+                 return True
++            if kw.arg == "takes_no_arguments" and not (
++                    isinstance(kw.value, ast.Constant)
++                    and kw.value.value is True):
++                return True
+     return False
+ 
+ 
+
+### fable:attempt-1:scripts/cdsfl_recover.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/scripts/cdsfl_recover.py	2026-12-07 06:17:44
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_2bpy1v6y/repo/scripts/cdsfl_recover.py	2026-12-07 06:42:34
+@@ -134,7 +134,12 @@
+     "july": 7, "august": 8, "september": 9, "october": 10, "november": 11,
+     "december": 12,
+ }
+-_ISO_DATE = re.compile(r"\b(\d{4})-(\d{2})-(\d{2})\b")
++#: ★ DIGIT LOOKAROUNDS, NOT `\b`, since 2026-12-07. `\b` after the day fails on
++#: `2026-09-21T21:30:28+01:00`, because `1` and `T` are both word characters,
++#: so the ISO-8601 instant form was read as carrying NO date. RECOVERY.md heads
++#: 5 of its 91 `## SESSION STATE` blocks that way; a newest block written in
++#: that form would have been skipped and an older one returned as newest.
++_ISO_DATE = re.compile(r"(?<!\d)(\d{4})-(\d{2})-(\d{2})(?!\d)")
+ _LONG_DATE = re.compile(
+     r"\b(\d{1,2})\s+(" + "|".join(_MONTHS) + r")\s+(\d{4})\b", re.IGNORECASE
+ )
+
+### fable:attempt-1:scripts/suite_record.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/scripts/suite_record.py	2026-12-07 05:56:53
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_2bpy1v6y/repo/scripts/suite_record.py	2026-12-07 06:32:15
+@@ -785,6 +785,52 @@
+ #: named here is treated as outside the tripwire, the direction that does not
+ #: spend. `claude_cli` is not a paid route and callers do not pass it.
+ _TRIPWIRE_COVERED_APIS = frozenset({"openrouter", "deepseek", "google"})
++
++
++def _decomposed_codex_refusal_is_live() -> tuple[bool, str]:
++    """The SECOND `codex exec` spawn site, probed the same way. 2026-12-07.
++
++    `bench/decomposed_dispatch._decomposed_codex` runs `codex exec` per chunk
++    and is reached from `reference_runner_v3._multiturn_fallback` with the
++    seat's PRIMARY api -- never through `dispatch`, so the probe of `dispatch`
++    says nothing about it. Measured before this existed: with the real tripwire
++    installed the gate returned "no seat can bill" for `{codex_exec}` while
++    `decomposed_dispatch(api="codex_exec", ...)` reached `subprocess.run`.
++
++    THE PROBE CANNOT SPAWN: it passes ZERO chunks, and the only spawn in that
++    function is inside the per-chunk loop. A working refusal raises before the
++    loop; an absent one runs 0 iterations and raises its own empty-response
++    error, which is read as NOT covered.
++
++    A module that is not loaded is not a route in this process, so it is
++    reported covered-by-absence and said so. The runner imports it at module
++    scope before it calls the gate.
++    """
++    import sys as _sys
++    dd = (_sys.modules.get("decomposed_dispatch")
++          or _sys.modules.get("bench.decomposed_dispatch"))
++    if dd is None:
++        return True, "decomposed_dispatch is not loaded in this process"
++    fn = getattr(dd, "decomposed_dispatch", None)
++    if not callable(fn):
++        return False, ("decomposed_dispatch is loaded but exposes no callable "
++                       "`decomposed_dispatch`, so its codex_exec route cannot "
++                       "be probed")
++    try:
++        fn(api="codex_exec", model_id=None, system_prompt="", chunks=[],
++           final_instruction="", timeout=1)
++    except RuntimeError as exc:
++        if "PAID DISPATCH" in str(exc):
++            return True, "the decomposed codex_exec route was PROBED and refuses"
++        return False, (f"the decomposed codex_exec route raised "
++                       f"{type(exc).__name__} rather than the tripwire's own "
++                       f"refusal, so it is not covered")
++    except Exception as exc:                                       # noqa: BLE001
++        return False, (f"the decomposed codex_exec route raised "
++                       f"{type(exc).__name__} rather than refusing, so "
++                       f"`_decomposed_codex` can still spawn `codex exec`")
++    return False, ("the decomposed codex_exec route returned without refusing, "
++                   "so `_decomposed_codex` can still spawn `codex exec`")
+ 
+ 
+ def codex_exec_refusal_is_live() -> tuple[bool, str]:
+@@ -862,9 +908,13 @@
+         dispatch(cfg, "probe", "", False, False, False)
+     except RuntimeError as exc:
+         if "PAID DISPATCH" in str(exc):
++            _dd_ok, _dd_why = _decomposed_codex_refusal_is_live()
++            if not _dd_ok:
++                return False, _dd_why
+             return True, ("the orchestrator's codex_exec branch was PROBED and "
+-                          "refuses while the tripwire marker is set, so the "
+-                          "subprocess route cannot reach a vendor")
++                          "refuses while the tripwire marker is set, and "
++                          + _dd_why + ", so the subprocess route cannot reach "
++                          "a vendor")
+         return False, (f"the codex_exec branch raised {type(exc).__name__} "
+                        f"rather than the tripwire's own refusal, so it is not "
+                        f"evidence of a working refusal")
+
+### fable:attempt-2:.cdsfl_deny_canonical_writes.sb
+--- /dev/null	2026-12-07 07:02:17
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_iu66fdhq/repo/.cdsfl_deny_canonical_writes.sb	2026-12-07 06:46:36
+@@ -0,0 +1,19 @@
++(version 1)
++(allow default)
++(deny file-write* (subpath "/Users/georgejackson/Developer_Projects/Constraint_Engineering"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/commands"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/agents"))
++(deny file-write* (literal "/Users/georgejackson/.claude/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/.claude/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/.claude/mcp_settings.json"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/commands"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/agents"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/mcp_settings.json"))
+
+### fable:attempt-2:bench/confer_maths_panel_2026-09-05.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/confer_maths_panel_2026-09-05.py	2026-12-07 06:03:29
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_iu66fdhq/repo/bench/confer_maths_panel_2026-09-05.py	2026-12-07 06:51:52
+@@ -1959,7 +1959,50 @@
+                 first[tid] = i
+     return first
+ 
++
++def _ticket_qualifying_since_row_index(live):
++    """tid -> the row at which its CURRENT unbroken run of qualifying began.
+ 
++    ★ THE TICKET'S FIRST ROW IS NOT WHEN THE JUDGEMENT ARRIVED (fable seat,
++    2026-12-07). Every mutation appends a full snapshot row, and `propose`
++    writes a ticket with an empty severity and empty `blocks`; `set_severity`
++    and `set_blocks` each append a LATER row. Measured on the store at 8693
++    rows: all 28 live CRITICAL tickets with a non-empty `blocks` were labelled
++    in a later row than their first, by 2 to 2028 rows. Keyed on the first row,
++    a finding filed before the freeze and judged run-invalidating after it was
++    admitted -- the suppressed essential finding C2 exists to refuse.
++
++    A row qualifies when its snapshot is live, CRITICAL and carries a non-empty
++    `blocks`. A non-qualifying row resets the run, so a ticket that was
++    cleared and re-labelled after the freeze counts from the re-labelling.
++    This index is never below the first-row index, so the refusal set can only
++    WIDEN relative to the first-row rule.
++    """
++    import json as _json3
++    f = _REPO / "bench" / "tickets" / "tickets.jsonl"
++    since = {}
++    with f.open("r", encoding="utf-8", errors="replace") as fh:
++        for i, line in enumerate(fh):
++            line = line.strip()
++            if not line:
++                continue
++            try:
++                d = _json3.loads(line)
++            except Exception:                                      # noqa: BLE001
++                continue
++            tid = d.get("tid") if isinstance(d, dict) else None
++            if not tid:
++                continue
++            ok = (d.get("status", "") in live
++                  and str(d.get("severity") or "").upper() == "CRITICAL"
++                  and bool(str(d.get("blocks") or "").strip()))
++            if not ok:
++                since.pop(tid, None)
++            elif tid not in since:
++                since[tid] = i
++    return since
++
++
+ def reopen_required(brief):
+     """C2: qualifying findings that ARRIVED after this brief was frozen.
+ 
+@@ -2022,6 +2065,7 @@
+         _live = getattr(_ts, "LIVE", frozenset({"OPEN"}))
+         _tickets = list(_store._by_tid.values())
+         _first = _ticket_first_row_index()
++        _since = _ticket_qualifying_since_row_index(_live)
+     except Exception as exc:                                       # noqa: BLE001
+         return [], (f"the ticket store could not be read "
+                     f"({type(exc).__name__}: {exc}), so C2 cannot be evaluated; "
+@@ -2034,10 +2078,15 @@
+             continue
+         if not (getattr(tk, "blocks", "") or "").strip():
+             continue
+-        idx = _first.get(tk.tid)
++        #: THE ROW THE LABEL ARRIVED AT, not the row the ticket did. Absent
++        #: means the loaded state qualifies and no row says since when, which
++        #: is unknown and therefore refused.
++        idx = _since.get(tk.tid)
+         if idx is None or idx >= at_freeze:
+             rows.append((tk.tid, tk.kind,
+-                         "row ?" if idx is None else f"row {idx}",
++                         "row ?" if idx is None else
++                         f"row {idx} (ticket first seen at row "
++                         f"{_first.get(tk.tid, '?')})",
+                          tk.severity, tk.blocks, str(tk.title)[:90]))
+     return rows, ""
+ 
+
+### fable:attempt-2:bench/experiment_11_orchestrator.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/experiment_11_orchestrator.py	2026-12-06 00:40:31
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_iu66fdhq/repo/bench/experiment_11_orchestrator.py	2026-12-07 07:00:44
+@@ -2490,7 +2490,25 @@
+         #: Ticket frx:844f741ac86e. A copied marker over-refuses, which is the
+         #: direction that does not spend.
+         import socket as _sock
++        _tripwire_in_effect = False
+         if getattr(_sock.getaddrinfo, "_cdsfl_paid_tripwire", False):
++            _tripwire_in_effect = True
++        else:
++            #: ★ THE MARKER IS ON THE OUTERMOST RESOLVER ONLY (fable seat,
++            #: 2026-12-07). A later wrapper written WITHOUT `functools.wraps`
++            #: that delegates to the tripwire carries no marker: the in-process
++            #: hosts stay refused and THIS branch alone reopened, after
++            #: `suite_record.gate` had already answered "impossible". So the
++            #: refusal is asked for by BEHAVIOUR as well: a name that cannot
++            #: exist under a paid host. Cost on an untripped run: 1 failed
++            #: lookup per codex_exec dispatch. Any other outcome = no tripwire.
++            try:
++                _sock.getaddrinfo("cdsfl-tripwire-probe.api.openai.com", 443)
++            except RuntimeError as _exc:
++                _tripwire_in_effect = "PAID DISPATCH" in str(_exc)
++            except Exception:                                  # noqa: BLE001
++                pass
++        if _tripwire_in_effect:
+             raise RuntimeError(
+                 f"SIMULATED RUN ATTEMPTED A PAID DISPATCH for {config.label} via "
+                 f"the codex_exec subprocess route, which the in-process tripwire "
+
+### fable:attempt-2:bench/tests/test_a_disabled_refusal_needs_a_replacement_2026-12-07.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tests/test_a_disabled_refusal_needs_a_replacement_2026-12-07.py	2026-12-07 05:52:08
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_iu66fdhq/repo/bench/tests/test_a_disabled_refusal_needs_a_replacement_2026-12-07.py	2026-12-07 06:53:21
+@@ -97,16 +97,40 @@
+         tree = ast.parse(src)
+     except SyntaxError:
+         return False
++    #: ★ WIDENED 2026-12-07 (fable seat). The first version matched the NAME
++    #: `answer_help` and the literal `False` only. This repository imports the
++    #: function under an alias at 39 sites (`_answer_help`, `_ah`), and the
++    #: parameter is also reachable as a 4th positional, through `**kwargs`, and
++    #: with any falsy or non-literal value. Each of those disabled the refusal
++    #: and was invisible. The rule is now: on a call to `answer_help` BY ANY
++    #: NAME IT IS BOUND TO, anything other than the literal `True` counts.
++    names = {"answer_help"}
+     for node in ast.walk(tree):
++        if isinstance(node, ast.ImportFrom):
++            names |= {a.asname or a.name for a in node.names
++                      if a.name == "answer_help"}
++    for _ in range(2):                       # `x = answer_help`, one hop twice
++        for node in ast.walk(tree):
++            if (isinstance(node, ast.Assign)
++                    and (getattr(node.value, "id", None)
++                         or getattr(node.value, "attr", None)) in names):
++                names |= {t.id for t in node.targets
++                          if isinstance(t, ast.Name)}
++    for node in ast.walk(tree):
+         if not isinstance(node, ast.Call):
+             continue
+         name = getattr(node.func, "id", None) or getattr(node.func, "attr", None)
+-        if name != "answer_help":
++        if name not in names:
+             continue
++        if len(node.args) >= 4 or any(isinstance(a, ast.Starred)
++                                      for a in node.args):
++            return True
+         for kw in node.keywords:
++            if kw.arg is None:               # **kwargs: cannot be ruled out
++                return True
+             if (kw.arg == "takes_no_arguments"
+-                    and isinstance(kw.value, ast.Constant)
+-                    and kw.value.value is False):
++                    and not (isinstance(kw.value, ast.Constant)
++                             and kw.value.value is True)):
+                 return True
+     return False
+ 
+@@ -202,6 +226,29 @@
+         assert disables_the_refusal(
+             "_cli_help.answer_help(__doc__, takes_no_arguments=False)")
+ 
++    @pytest.mark.parametrize("src", [
++        "from _cli_help import answer_help as _ah\n"
++        "_ah(__doc__, __file__, takes_no_arguments=False)",
++        "from _cli_help import answer_help as _answer_help\n"
++        "_answer_help(__doc__, __file__, takes_no_arguments=False)",
++        "from _cli_help import answer_help\nh = answer_help\n"
++        "h(__doc__, __file__, takes_no_arguments=False)",
++        "answer_help(__doc__, __file__, takes_no_arguments=0)",
++        "answer_help(__doc__, __file__, takes_no_arguments=None)",
++        "answer_help(__doc__, __file__, None, False)",
++        "F = False\nanswer_help(__doc__, __file__, takes_no_arguments=F)",
++        "answer_help(__doc__, __file__, **{'takes_no_arguments': False})",
++        "answer_help(__doc__, __file__, takes_no_arguments=not True)",
++        "answer_help(*a)",
++    ])
++    def test_every_other_spelling_of_a_disabled_refusal_is_detected(self, src):
++        """fable seat, 2026-12-07: 10 forms the first detector could not see."""
++        assert disables_the_refusal(src)
++
++    def test_passing_argv_alone_is_not_detected(self):
++        """The 3rd positional is `argv`; 9 live scripts pass it."""
++        assert not disables_the_refusal("answer_help(__doc__, __file__, argv)")
++
+     def test_unparseable_source_is_not_claimed_either_way(self):
+         assert not disables_the_refusal("def (:::")
+ 
+
+### fable:attempt-2:bench/tests/test_c2_reopens_the_batch_2026-12-07.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tests/test_c2_reopens_the_batch_2026-12-07.py	2026-12-07 06:03:12
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_iu66fdhq/repo/bench/tests/test_c2_reopens_the_batch_2026-12-07.py	2026-12-07 06:51:46
+@@ -293,3 +293,73 @@
+         rows, why = cm.reopen_required(brief)
+         assert why == ""
+         assert rows == [], "a freshly stamped brief cannot already be outrun"
++
++
++class TestTheLabelsArrivalIsWhatCounts:
++    """fable seat, 2026-12-07. `propose` writes a ticket with no severity and
++    no `blocks`; each label is a LATER appended row. Keyed on the ticket's
++    first row, a finding filed before the freeze and judged run-invalidating
++    after it was admitted. Run against the REAL store class in a private tree."""
++
++    @pytest.fixture()
++    def private(self, tmp_path, monkeypatch):
++        import shutil
++        root = tmp_path.resolve()
++        (root / "bench" / "tickets").mkdir(parents=True)
++        shutil.copy(REPO_ROOT / "bench" / "ticket_store.py",
++                    root / "bench" / "ticket_store.py")
++        spec = importlib.util.spec_from_file_location(
++            "_c2_private_store", root / "bench" / "ticket_store.py")
++        ts = importlib.util.module_from_spec(spec)
++        sys.modules["_c2_private_store"] = ts
++        spec.loader.exec_module(ts)
++        store = ts.TicketStore()
++        assert root in store.path.parents, "the private store is not private"
++        mod = _dispatcher()
++        monkeypatch.setattr(mod, "_REPO", root)
++        return mod, store, root
++
++    def _rows(self, store):
++        return sum(1 for _ in store.path.open("r", encoding="utf-8"))
++
++    def test_a_label_applied_after_the_freeze_reopens(self, private):
++        mod, store, root = private
++        t, _ = store.propose("frx", "filed before the freeze, judged after it",
++                             "a defect that makes the bounded run "
++                             "uninterpretable, found late", source="test")
++        frozen = self._rows(store)
++        store.set_severity(t.tid, "CRITICAL", "judged run-invalidating later")
++        store.set_blocks(t.tid, "B20", "it invalidates the bounded run")
++        rows, why = mod.reopen_required(
++            _brief(root, f"TICKET ROWS AT FREEZE {frozen}\n"))
++        assert why == ""
++        assert [r[0] for r in rows] == [t.tid]
++
++    def test_a_label_applied_before_the_freeze_does_not(self, private):
++        mod, store, root = private
++        t, _ = store.propose("frx", "filed and judged before the freeze",
++                             "a defect that makes the bounded run "
++                             "uninterpretable, found early", source="test")
++        store.set_severity(t.tid, "CRITICAL", "judged run-invalidating early")
++        store.set_blocks(t.tid, "B20", "it invalidates the bounded run")
++        rows, why = mod.reopen_required(
++            _brief(root, f"TICKET ROWS AT FREEZE {self._rows(store)}\n"))
++        assert (rows, why) == ([], "")
++
++    def test_every_live_qualifying_ticket_has_a_since_row(self, cm):
++        """Else the real store would refuse every dispatch for ever."""
++        import importlib.util as ilu
++        spec = ilu.spec_from_file_location(
++            "_c2_live_store", REPO_ROOT / "bench" / "ticket_store.py")
++        ts = ilu.module_from_spec(spec)
++        sys.modules["_c2_live_store"] = ts
++        spec.loader.exec_module(ts)
++        since = cm._ticket_qualifying_since_row_index(ts.LIVE)
++        first = cm._ticket_first_row_index()
++        live = [t for t in ts.TicketStore()._by_tid.values()
++                if t.status in ts.LIVE
++                and (t.severity or "").upper() == "CRITICAL"
++                and (t.blocks or "").strip()]
++        assert live, "a falsifier on an empty set proves nothing"
++        assert all(t.tid in since for t in live)
++        assert all(since[t.tid] >= first[t.tid] for t in live)
+
+### fable:attempt-2:bench/tests/test_the_codex_exec_refusal_is_probed_2026-12-07.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tests/test_the_codex_exec_refusal_is_probed_2026-12-07.py	2026-12-07 05:56:15
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_iu66fdhq/repo/bench/tests/test_the_codex_exec_refusal_is_probed_2026-12-07.py	2026-12-07 06:49:33
+@@ -211,7 +211,10 @@
+ 
+     def test_codex_exec_is_admitted_once_probed(self, sr, fake_orchestrator):
+         def _refuse(*a, **k):
+-            raise RuntimeError("SIMULATED RUN ATTEMPTED A PAID DISPATCH")
++            # THE REAL BRANCH'S WORDING: the probe requires `codex_exec` in it
++            # since 2026-12-07, so the fake must say what the orchestrator says.
++            raise RuntimeError("SIMULATED RUN ATTEMPTED A PAID DISPATCH for x "
++                               "via the codex_exec subprocess route")
+         fake_orchestrator(dispatch=_refuse)
+         gai = socket.getaddrinfo
+         try:
+@@ -250,3 +253,48 @@
+             socket.getaddrinfo = gai
+         assert ok is False
+         assert "some_future_subprocess_route" in why
++
++
++def test_the_resolvers_own_refusal_is_not_read_as_the_branchs(sr, fake_orchestrator):
++    """fable seat, 2026-12-07. The tripwire's RESOLVER message also carries
++    "PAID DISPATCH". A dispatch that raises only that has shown nothing about
++    its codex_exec branch, and the probe used to return True on it."""
++    def _resolver_refusal(*a, **k):
++        raise RuntimeError("SIMULATED RUN ATTEMPTED A PAID DISPATCH to "
++                           "api.openai.com. The seam has a hole.")
++    fake_orchestrator(dispatch=_resolver_refusal)
++    ok, why = sr.codex_exec_refusal_is_live()
++    assert ok is False, why
++
++
++def test_an_unmarked_wrapper_does_not_reopen_the_real_codex_exec_branch(monkeypatch):
++    """fable seat, 2026-12-07, against the REAL orchestrator and tripwire.
++
++    The branch tested the MARKER on the outermost resolver. A wrapper written
++    without `functools.wraps` that delegates to the tripwire carries none, so
++    the in-process hosts stayed refused while `codex_exec` alone reached
++    `call_codex` -- after the gate had answered "impossible". `call_codex` is a
++    recorder here, so no vendor is reachable from this test."""
++    import pathlib, sys, types
++    root = pathlib.Path(__file__).resolve().parents[2]
++    for d in ("bench", "bench/tools"):
++        if str(root / d) not in sys.path:
++            sys.path.insert(0, str(root / d))
++    import experiment_11_orchestrator as orch
++    import run_simulated_experiment as rse
++    reached = []
++    monkeypatch.setattr(orch, "call_codex",
++                        lambda **k: reached.append(1) or "VENDOR")
++    real = socket.getaddrinfo
++    try:
++        rse.install_paid_tripwire()
++        trip = socket.getaddrinfo
++        socket.getaddrinfo = lambda h, p, *a, **k: trip(h, p, *a, **k)
++        cfg = types.SimpleNamespace(
++            api="codex_exec", label="x", model_id=None, timeout=1,
++            max_retries=0, extra_body=None, secondary_api=None)
++        with pytest.raises(RuntimeError, match="PAID DISPATCH.*codex_exec"):
++            orch.dispatch(cfg, "p", "", False, False, False)
++    finally:
++        socket.getaddrinfo = real
++    assert reached == []
+
+### fable:attempt-2:bench/tests/test_the_compaction_resume_reaches_current_state_2026-12-07.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tests/test_the_compaction_resume_reaches_current_state_2026-12-07.py	2026-12-07 06:21:09
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_iu66fdhq/repo/bench/tests/test_the_compaction_resume_reaches_current_state_2026-12-07.py	2026-12-07 06:58:50
+@@ -73,28 +73,42 @@
+         assert "_candidates" in src and "is_file()" in src, (
+             "the hook no longer probes for the script it runs")
+ 
+-    @pytest.mark.parametrize("env_value", [
+-        "/Users/georgejackson/Developer_Projects",     # the harness's real value
+-        "",                                             # unset
+-        "/nonexistent/path/entirely",                   # wrong and absent
+-    ])
+-    def test_the_root_resolves_whatever_the_variable_says(self, env_value):
+-        """The resolution is reproduced exactly as the hook performs it, then
+-        asserted to land on a directory that HOLDS the script."""
+-        cands = [
+-            pathlib.Path(env_value) if env_value else None,
+-            pathlib.Path(env_value) / "Constraint_Engineering" if env_value else None,
+-            HOOK.resolve().parents[1],
+-            pathlib.Path(
+-                "/Users/georgejackson/Developer_Projects/Constraint_Engineering"),
+-        ]
+-        root = next((c for c in cands if c is not None
+-                     and (c / "scripts" / "cdsfl_recover.py").is_file()), None)
+-        assert root is not None, (
+-            f"with CLAUDE_PROJECT_DIR={env_value!r} no candidate holds "
+-            f"scripts/cdsfl_recover.py")
++    @pytest.fixture(scope="class")
++    def hook(self):
++        spec = importlib.util.spec_from_file_location("_cw_hook", HOOK)
++        mod = importlib.util.module_from_spec(spec)
++        spec.loader.exec_module(mod)          # `main()` is under `__main__`
++        return mod
++
++    def test_the_harness_value_reaches_the_repository(self, hook):
++        """★ THE HOOK'S OWN FUNCTION IS CALLED (fable seat, 2026-12-07). The
++        first version of this test RE-TYPED the candidate list, so it passed
++        whatever the hook did. The harness names the directory ONE LEVEL ABOVE
++        the repository; reproduced with a real parent and child."""
++        import tempfile
++        with tempfile.TemporaryDirectory() as d:
++            child = pathlib.Path(d) / "Constraint_Engineering" / "scripts"
++            child.mkdir(parents=True)
++            (child / "cdsfl_recover.py").write_text("", encoding="utf-8")
++            assert hook._resolve_repo_root(d) == child.parent
++
++    def test_an_unset_variable_falls_back_to_this_repository(self, hook):
++        root = hook._resolve_repo_root("")
+         assert (root / "scripts" / "cdsfl_recover.py").is_file()
+ 
++    @pytest.mark.parametrize("make", [True, False])
++    def test_a_set_variable_never_reaches_a_tree_it_does_not_name(
++            self, hook, tmp_path, make):
++        """A caller that sets the variable to a temp directory -- as
++        `test_every_versioned_hook_is_the_live_one_2026-10-03.py` does -- must
++        NOT have the restore run against the real repository. That fall-through
++        cost 94.36 s against a 60 s limit, executed 2026-12-07."""
++        d = tmp_path if make else tmp_path / "absent"
++        root = hook._resolve_repo_root(str(d))
++        assert root == d
++        assert REPO_ROOT.resolve() not in (root.resolve(), *root.resolve().parents)
++        assert not (root / "scripts" / "cdsfl_recover.py").is_file()
++
+     def test_the_parent_directory_alone_does_not_hold_the_script(self):
+         """The precondition that makes this defect possible. If this ever fails
+         the test above has stopped discriminating -- `a falsifier on a satisfied
+@@ -153,6 +167,31 @@
+         assert "newer body" in out
+         assert "2026-11-30" in out
+ 
++    def test_two_blocks_on_one_day_are_ordered_by_their_time(self, recover,
++                                                             tmp_path):
++        """fable seat, 2026-12-07. RECOVERY.md holds 2 blocks dated 2026-11-24;
++        a date alone ties them and file order then decides."""
++        f = tmp_path / "r.md"
++        f.write_text("## SESSION STATE — 2026-11-24 01:14 GMT\nOLD\n"
++                     "## SESSION STATE — 2026-11-24 06:21 GMT\nNEW\n",
++                     encoding="utf-8")
++        out = "\n".join(recover.newest_session_state_lines(f))
++        assert "  NEW" in out and "  OLD" not in out
++
++    def test_an_iso_datetime_heading_is_dated(self, recover, tmp_path):
++        """5 of the 91 real headings are written `2026-09-21T21:30:28+01:00`."""
++        f = tmp_path / "r.md"
++        f.write_text("## SESSION STATE — 2026-11-30 02:45 GMT\nOLD\n"
++                     "## SESSION STATE 2026-12-07T06:00:00+00:00 — X\nNEW\n",
++                     encoding="utf-8")
++        out = "\n".join(recover.newest_session_state_lines(f))
++        assert "  NEW" in out and "  OLD" not in out
++        heads = [ln for ln in RECOVERY_MD.read_text(
++            encoding="utf-8", errors="replace").splitlines()
++            if ln.startswith("## SESSION STATE")]
++        assert heads and all(
++            recover._state_heading_instant(h) is not None for h in heads)
++
+     def test_a_file_with_no_session_state_says_unknown_not_absent(self,
+                                                                   recover,
+                                                                   tmp_path):
+
+### fable:attempt-2:hooks/compaction_watch.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/hooks/compaction_watch.py	2026-12-07 06:17:44
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_iu66fdhq/repo/hooks/compaction_watch.py	2026-12-07 06:56:25
+@@ -483,19 +483,7 @@
+         #: picks the first that actually holds the script. A probe cannot be
+         #: wrong about what it finds, where a variable can be wrong about what
+         #: it names -- `execute-do-not-grep` applied to a path.
+-        _env = os.environ.get("CLAUDE_PROJECT_DIR") or ""
+-        _candidates = [
+-            pathlib.Path(_env) if _env else None,
+-            pathlib.Path(_env) / "Constraint_Engineering" if _env else None,
+-            pathlib.Path(__file__).resolve().parents[1],
+-            pathlib.Path(
+-                "/Users/georgejackson/Developer_Projects/Constraint_Engineering"),
+-        ]
+-        _root = next(
+-            (c for c in _candidates
+-             if c is not None and (c / "scripts" / "cdsfl_recover.py").is_file()),
+-            pathlib.Path(_env) if _env
+-            else pathlib.Path(__file__).resolve().parents[1])
++        _root = _resolve_repo_root(os.environ.get("CLAUDE_PROJECT_DIR") or "")
+         msg = msg + "\n\n" + _auto_restore(_root)
+     except Exception:
+         msg = msg + "\n\n  AUTO-RESTORE could not be attempted; the restore is owed manually."
+@@ -508,8 +496,42 @@
+             "additionalContext": msg,
+         },
+     }))
++
++
++def _resolve_repo_root(env_value: str) -> pathlib.Path:
++    """The directory `_auto_restore` runs in. A FUNCTION so a test CALLS it.
++
++    ★ WHEN THE VARIABLE IS SET, ONLY DIRECTORIES IT NAMES ARE CANDIDATES --
++    2026-12-07, fable seat. The first probing version listed this file's own
++    repository and the pinned path as candidates UNCONDITIONALLY. So a caller
++    that set `CLAUDE_PROJECT_DIR` to a temp directory precisely to keep the
++    restore off the real tree -- which is what
++    `test_every_versioned_hook_is_the_live_one_2026-10-03.py` does, and what
++    the 2026-12-06 repair above was written for -- fell through to the real
++    repository again. EXECUTED: 94.36 s against the real tree, over that
++    test's 60 s limit, so the suite could not be recorded green.
+ 
++    Set: the variable itself, then its `Constraint_Engineering` child (the
++    harness names the session root, one level above the repository). Neither
++    holding the script means the restore is reported as not run, in a
++    directory the caller chose. Unset: this file's repository, then the
++    pinned path.
++    """
++    if env_value:
++        _candidates = [pathlib.Path(env_value),
++                       pathlib.Path(env_value) / "Constraint_Engineering"]
++    else:
++        _candidates = [
++            pathlib.Path(__file__).resolve().parents[1],
++            pathlib.Path(
++                "/Users/georgejackson/Developer_Projects/Constraint_Engineering"),
++        ]
++    return next(
++        (c for c in _candidates
++         if (c / "scripts" / "cdsfl_recover.py").is_file()),
++        _candidates[0])
+ 
++
+ # GUARDED UNDER `__main__`, 2026-10-01. This ran at IMPORT time and then called
+ # `sys.exit(0)`, so the module could not be imported at all -- the wart its own
+ # comment above complains about ("importing that hook runs its main(), which
+
+### fable:attempt-2:scripts/cdsfl_recover.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/scripts/cdsfl_recover.py	2026-12-07 06:17:44
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_iu66fdhq/repo/scripts/cdsfl_recover.py	2026-12-07 06:58:50
+@@ -462,8 +462,38 @@
+         headings,
+     ))
+     return out
++
++
++_STATE_INSTANT = re.compile(
++    r"(?<!\d)(\d{4})-(\d{2})-(\d{2})(?:(?:T|\s+)(\d{2}):(\d{2}))?")
++
+ 
++def _state_heading_instant(text: str):
++    """(date, hour, minute) of a SESSION STATE heading, or None.
+ 
++    ★ ADDED 2026-12-07 (fable seat), for 2 formats `resources/RECOVERY.md`
++    ACTUALLY USES and `_heading_date` could not order. (1) 5 of its 91
++    SESSION STATE headings are `2026-09-21T21:30:28+01:00`: `_ISO_DATE` ends
++    in a word boundary, there is none between `21` and `T`, so they parsed as
++    undated and a newest block written that way would never be chosen.
++    (2) 2 blocks share 2026-11-24, at 01:14 and 06:21: a date alone ties them
++    and `max` then returns whichever comes FIRST in the file -- the convention
++    this function's docstring says it does not rely on. A heading with no time
++    sorts before any timed heading of the same date.
++    """
++    found = []
++    for y, m, d, hh, mm in _STATE_INSTANT.findall(text):
++        try:
++            found.append((date(int(y), int(m), int(d)),
++                          int(hh) if hh else -1, int(mm) if mm else -1))
++        except ValueError:
++            continue
++    if not found:
++        only_date = _heading_date(text)
++        return None if only_date is None else (only_date, -1, -1)
++    return max(found)
++
++
+ def newest_session_state_lines(recovery_path: Path, max_lines: int = 60) -> list[str]:
+     """The NEWEST `## SESSION STATE` block of RECOVERY.md, with its line number.
+ 
+@@ -498,12 +528,13 @@
+     if not heads:
+         return ["     (no '## SESSION STATE' heading found — session state is "
+                 "UNKNOWN, not absent)"]
+-    dated = [(i, ln, _heading_date(ln)) for i, ln in heads]
++    dated = [(i, ln, _state_heading_instant(ln)) for i, ln in heads]
+     usable = [h for h in dated if h[2] is not None]
+     if not usable:
+         return [f"     ({len(heads)} SESSION STATE heading(s) found, none "
+                 f"carrying a parseable date — cannot say which is newest)"]
+-    idx, head, when = max(usable, key=lambda h: h[2])
++    idx, head, _instant = max(usable, key=lambda h: h[2])
++    when = _instant[0]
+     #: the block runs to the next '## ' heading, or to end of file
+     end = next((j for j in range(idx + 1, len(lines))
+                 if lines[j].startswith("## ")), len(lines))
+
+### fable:attempt-2:scripts/stamp_the_brief_artefacts_2026-11-06.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/scripts/stamp_the_brief_artefacts_2026-11-06.py	2026-12-07 06:03:33
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_iu66fdhq/repo/scripts/stamp_the_brief_artefacts_2026-11-06.py	2026-12-07 06:52:07
+@@ -149,7 +149,7 @@
+         #: which is how a gate gets switched off within a day. The store is
+         #: APPEND-ONLY JSONL, so ROW ORDER is arrival order exactly, needs no
+         #: per-ticket timestamp, and cannot be faked by editing a field.
+-        f"TICKET ROWS AT FREEZE {_ticket_row_count()}",
++        f"TICKET ROWS AT FREEZE {_ticket_row_count(repo)}",
+         "",
+         "| artefact | sha256 (first 16) | bytes | modified (UTC) |",
+         "|---|---|---|---|",
+
+### fable:attempt-2:scripts/suite_record.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/scripts/suite_record.py	2026-12-07 05:56:53
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_iu66fdhq/repo/scripts/suite_record.py	2026-12-07 06:48:55
+@@ -861,7 +861,11 @@
+         mod.call_codex = _sentinel
+         dispatch(cfg, "probe", "", False, False, False)
+     except RuntimeError as exc:
+-        if "PAID DISPATCH" in str(exc):
++        #: ★ BOTH TOKENS, since 2026-12-07 (fable seat). The tripwire's OWN
++        #: resolver refusal also says "PAID DISPATCH", so a `dispatch` that
++        #: touches a paid host BEFORE its codex_exec branch read as a working
++        #: branch refusal. Only the branch's message names `codex_exec`.
++        if "PAID DISPATCH" in str(exc) and "codex_exec" in str(exc):
+             return True, ("the orchestrator's codex_exec branch was PROBED and "
+                           "refuses while the tripwire marker is set, so the "
+                           "subprocess route cannot reach a vendor")

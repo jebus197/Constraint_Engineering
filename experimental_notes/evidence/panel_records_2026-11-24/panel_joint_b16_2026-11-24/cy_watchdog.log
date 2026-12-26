@@ -1,0 +1,18 @@
+[cy 21:28:41] ARMED: log=/tmp/panel_panel_joint_b16_2026-11-24.log pid=35373 interval=60s stall=900s heartbeat=10m
+[cy 21:28:41] TROUBLE: panel (0 of 2 seats paid): the suite record is NOT green (exit code 1, 18 failed), but this round has 0 paid seats, so there is no spend to protect. Proceeding.
+[cy 21:28:41] TROUBLE: [21:28:40]   [claude-cli:opus] attempt 1 failed (4.4s): claude CLI returned 1:
+[cy 21:29:41] TROUBLE: [21:28:41]   [claude-cli:opus] attempt 1 failed (1.1s): claude CLI returned 1:
+[cy 21:29:41] TROUBLE: [21:28:42]   [claude-cli:opus] attempt 1 failed (1.1s): claude CLI returned 1:
+[cy 21:29:41] TROUBLE: [21:28:43]   [claude-cli:fable] attempt 1 failed (1.1s): claude CLI returned 1:
+[cy 21:29:41] TROUBLE: [21:28:44]   [claude-cli:fable] attempt 1 failed (1.1s): claude CLI returned 1:
+[cy 21:29:41] TROUBLE: [21:28:45]   [claude-cli:fable] attempt 1 failed (1.1s): claude CLI returned 1:
+[cy 21:29:41] TROUBLE: REFUSED: 2 of 2 seat(s) did not answer the aliveness probe.
+[cy 21:29:41] TROUBLE: attempt 1: RuntimeError: Claude CLI call failed after 1 attempts for opus. Last error: claude CLI returned 1:
+[cy 21:29:41] TROUBLE: attempt 2: RuntimeError: Claude CLI call failed after 1 attempts for opus. Last error: claude CLI returned 1:
+[cy 21:29:41] TROUBLE: attempt 3: RuntimeError: Claude CLI call failed after 1 attempts for opus. Last error: claude CLI returned 1:
+[cy 21:29:41] TROUBLE: attempt 1: RuntimeError: Claude CLI call failed after 1 attempts for fable. Last error: claude CLI returned 1:
+[cy 21:29:41] TROUBLE: attempt 2: RuntimeError: Claude CLI call failed after 1 attempts for fable. Last error: claude CLI returned 1:
+[cy 21:29:41] TROUBLE: attempt 3: RuntimeError: Claude CLI call failed after 1 attempts for fable. Last error: claude CLI returned 1:
+[cy 21:29:41] PROCESS GONE: pid 35373 is no longer running; the run has ended
+[cy 21:29:41] OUTCOME NO_SIGNAL: no completion_signal.json and no report: the run recorded no verdict at all
+[cy 21:29:41] CLOSED: watchdog exiting; 0 round(s) landed; run_ended=True; outcome=NO_SIGNAL

@@ -1,0 +1,263 @@
+# PANEL BRIEF — batches 14, 15 and 16, 2026-11-23
+
+**FREE SEATS ONLY.** `PANEL_ONLY` is unset deliberately; paid dispatch needs his
+express authorisation and a committed ledger entry, and neither exists.
+
+
+## ARTEFACT STAMPS AT DISPATCH
+
+Each seat's copy is a photograph taken when its sandbox was staged. These
+are the sha256 digests and modification times of every artefact this brief
+names, AS DISPATCHED. If an artefact has changed since, a seat's reading of
+it was correct against the state below and must not be read as an error
+against a later state. Recompute with `sha256sum <path>` to compare.
+
+| artefact | sha256 (first 16) | bytes | modified (UTC) |
+|---|---|---|---|
+| `scripts/was_this_batch_reviewed_2026-11-22.py` | `82d12af5b65bfd59` | 6690 | 2026-11-22T01:29:39+00:00 |
+| `scripts/what_the_boards_own_table_says_2026-11-23.py` | `07a8c26c0275dbc6` | 10433 | 2026-11-23T23:18:39+00:00 |
+| `scripts/close_an_entry_2026-11-02.py` | `1375be10404cecd9` | 15248 | 2026-11-12T03:03:51+00:00 |
+| `.cdsfl_tmp/precommit_durations.jsonl` | `416746c54af88e7c` | 15129 | 2026-11-24T00:28:34+00:00 |
+| `bench/tests/test_the_spoken_copy_is_not_older_than_its_record_2026-11-13.py` | `84c44c8221a88fe0` | 8314 | 2026-11-14T12:52:24+00:00 |
+
+## Why this round exists, stated against my own record
+
+His standing instruction is that every batch goes to a free panel before its
+fixes are adopted. Measured by `scripts/was_this_batch_reviewed_2026-11-22.py`:
+**0 complete rounds** since batch 13's board started. Batch 14 landed with 1 of
+its 3 items panel-derived -- the durations retention, which both free seats
+proposed in `panel_joint_b12_boardpolicy_20261123T201748Z` -- and 2 items
+reviewed by nobody. Entry B215 measured this lapse at **7 of 10 commits, 6
+consecutively**, and named the cause: the detector is fail-open and I walked
+past its line. This round covers the 2 unreviewed items AND batches 15 and 16
+before either lands.
+
+## USE THE HARNESS. Answer by RUNNING things.
+
+Every figure below names the instrument that produced it. Re-derive rather than
+accept. Where a figure is wrong, say so with the command that shows it.
+
+## Q1. The harvest ignore rule was widened. Does `files/**` hide anything it should not?
+
+`.gitignore` had `bench/logs/*/<kind>_harvest/**/files/bench/logs/**` for 3
+harvest kinds. That reaches only harvest copies of files already under
+`bench/logs/`, while the 3 negations above it -- `!bench/logs/**/*report*.json`,
+`!bench/logs/**/runner_state.json`, `!bench/logs/**/*.PROVENANCE.jsonl` --
+match at ANY depth. So a harvest copy of any repo file whose name matches
+escaped: `.../files/experimental_notes/data/morning_report_decisions.json` did.
+Widened to `files/**`.
+
+**Verified in a throwaway repository:** the 2 leaks vanish and the 3 canonical
+artefacts 1 level up stay visible. A seat-written script at
+`.../files/scripts/seat_falsifier_2026-11-23.py` was invisible under BOTH rule
+sets, so the 2026-09-30 comment's concern -- that a harvest copy of a tracked
+artefact is a duplicate while a seat-written script is not -- is untouched.
+24 already-tracked harvest paths stay tracked, because `.gitignore` never
+untracks the index.
+
+**question** Does the widening hide a harvest artefact that is NOT a duplicate
+of something tracked at its canonical path? **what would refute me** Name 1
+file under a harvest `files/` subtree that exists nowhere else in the repository
+and that the widened rule now ignores.
+
+## Q2. A new producer claims to reproduce every figure 2 new entries quote. Does it?
+
+`scripts/what_the_boards_own_table_says_2026-11-23.py`. It takes board
+membership from `which_guards_does_this_commit_risk_2026-11-22.py:board_guards`
+and durations rows from
+`which_tests_outlive_the_global_timeout_2026-10-18.py:read_durations`, both
+imported rather than reimplemented. It reports: 68 of 332 board guards derive
+their subject set at runtime, 0.204819, Wilson [0.164902, 0.251489]; 12 of 332
+also read an experiment location; 19 of 332 reference the Desktop with 8 walking
+a directory; 18 of 18 producer-named board guards invoke a script; 160 distinct
+dated producers named between them; and from a captured board log, 8 of 25
+durations rows are producer executions totalling 385.68 s = 0.405454 of the rows
+read and at least 0.120281 of a 3206.49 s board.
+
+**question** Is any of those figures wrong, and is the LOWER-bound labelling
+honest? **what would refute me** Show a board guard whose population is derived at run time and which the
+scan misses, or a durations row it misattributes, or an arithmetic error.
+
+## Q3. 8 decisions sit in DONE entries and reach 0 of his surfaces. Is splitting them right?
+
+Measured: 48 of 291 DONE entries carry a `NEEDS HIS RULING` marker, 0.164948,
+Wilson [0.126727, 0.211901]. Narrowing to those with no resolution after the
+last ask gave 11; READING all 11 gives **8 confirmed live** -- B17, B44, B57,
+B141, B182, B185, B194, B204 -- 2 resolved, 1 built with a stale ask, 1 partly
+resolved elsewhere. Executing
+`do_the_two_decision_surfaces_agree_2026-11-01.py:derived()` returns 8
+identifiers and NONE of those 8 is among them. So his real decision queue is 16
+while every surface reports 8.
+
+**3 PREDICATES WERE DEFEATED BEFORE I READ**, and 1 of them matched its own
+pattern: *"NEEDS HIS RULING"* CONTAINS *"HIS RULING"*. The 3rd predicate was
+still right on 5 of 6, erring only on B202, which restates its own ask after
+its ruling so the "last ask" anchor is meaningless there.
+
+**my proposal** Split each of the 8 into its own OPEN entry, as B94 was split
+from B91, with an amendment on each original naming its split. NOT a re-open,
+because each build is complete. NOT 1 entry naming all 8, because the decisions
+surface renders per entry. NOT widening `derived()` to read DONE entries,
+because that puts all 48 markers in front of him with 36 already answered.
+
+**question** Is there a repair I have not considered that makes these reachable
+without either re-opening finished builds or flooding his queue?
+**what would refute me** Show a surface that already reports a DONE entry's live
+ask where he would read it.
+
+## Q4. The board's cost grows with every measurement. Is the cache the right fix, and does it pay?
+
+Entry B218. 18 of 18 producer-named board guards invoke a producer as a
+subprocess; they name 160 dated producers; 8 of the 25 slowest board tests are
+producer executions at 385.68 s. Confirmed on 2 further routes: those 18 files cluster LATE in the board's collection order, mean normalised position 0.708795
+against 0.5 for uniform, Mann-Whitney p = 1.468508e-03 and KS p = 2.941795e-03;
+and the board's tail runs 4.134x slower per percent than its first 60 per cent.
+
+This is structural, not a defect: `measured-rate-travels-with-its-script`
+requires a producer per figure and `test_an_unreached_producer_set_cannot_grow`
+refuses an unreached one, so every new measurement adds a producer execution.
+
+**my proposed fix shape, NOT built** Cache a producer's execution against the
+sha256 of its own bytes: unchanged since its last green board means not re-run,
+changed means always re-run, 0 producers removed.
+
+**question** A cache is a MANDATORY PRE-CHECK paid on every attempt. State its
+break-even catch rate `q* = L/B` and whether it pays. Then say what the cache
+gets WRONG -- a producer whose bytes are unchanged but whose INPUTS moved.
+**what would refute me** Show that the hash cost is not negligible against
+385.68 s, or name a producer whose output depends on state its own bytes do not
+capture.
+
+## Q5. Anything in batches 15 or 16 that should not land?
+
+Batch 15: amendments closing B197 (R = 0.940439, the guard's `R < 1.0` predicate
+now passes), B216 (68 of 332), B172 (built and enforced, guard on the board),
+B179 (its falsifier now run on 3 arms, the 2 substantive arms disagreeing),
+plus amendments refreshing B178's figures as FLOORS and narrowing B170 to 7
+unpushed commits, plus an amendment to B215 recording that the `cy` counter
+climbing 1 to 18 was NOT evidence because a 60-poll probe found 0 key changes.
+2 new entries, B218 and B219. B206 closed through
+`scripts/close_an_entry_2026-11-02.py` so its 5 derived artefacts re-derive.
+
+**question** Is any of those closures unjustified on the evidence given?
+**what would refute me** Name 1 entry I am closing whose stated condition still
+holds.
+
+## Q6. The 8 decisions are closed on BOTH nets. What is the right ticket form for a split?
+
+Measured, reading the append-only store in APPEND order so the LAST row per tid
+is its state: all 8 entries carry tickets -- 8 of 8, Wilson [0.675592,
+1.000000] -- and **every one of those tickets is terminal**: CLOSED or MERGED,
+0 non-terminal, Wilson [0.000000, 0.324408].
+
+  B17 pf:d3e10595=MERGED pf:ad5258e7=CLOSED | B44 wr:2282755f=MERGED
+  pf:4ec81034=CLOSED | B57 pf:913318f3=CLOSED | B141 pf:ffddb18b=CLOSED
+  qs:813f49dd=CLOSED | B182 pf:9950e21f=CLOSED | B185 pf:3142ce49=CLOSED
+  B194 pf:a3b5ccfe=CLOSED | B204 pf:1845e149=CLOSED
+
+So the entry is DONE and the ticket is CLOSED, and NO mechanism returns these to
+him. B141's is a `qs` ticket -- a QUESTION -- closed while its question is live,
+which inverts the facility his `qs` ruling exists to provide.
+
+ROOT CAUSE, AND MY FIRST ANSWER WAS WRONG. I claimed the closes recorded a
+BUILD rather than a RULING. Measured over every verification on every terminal
+close attached to the 8: only **5 of 11**, 0.454545, Wilson [0.212713,
+0.719908]. Each close is CORRECT about the concern its own resolution names -- B141's resolution
+discharges its DESCRIPTOR half truthfully, B182's says the noun side *"was
+widened on his ruling"*. **The actual defect is an entry carrying 2 SEPARABLE
+CONCERNS under 1 identity**: discharging the built half closes the record of
+both, because the unanswered half has no identity to stay open on.
+
+**question** When a split entry is created for a live ask whose original ticket
+is CLOSED, what is the correct ticket form? The store is append-only, so the
+candidates are (a) a new row re-opening the EXISTING tid, (b) a new tid citing
+the closed one as provenance, or (c) something else. Getting it wrong yields
+either a duplicate pair -- this project measured 95 of those -- or a provenance
+chain a reader cannot follow.
+
+**what would refute my framing** Show that a closed ticket on a live question is
+already surfaced somewhere he reads, or that `tid_of` makes (a) and (b)
+equivalent so the choice does not matter.
+
+**A SEPARATE QUESTION IS HIS, NOT YOURS, and is named only so you do not answer
+it:** whether the CONVENTION should be that an entry carrying 2 separable
+concerns is SPLIT when the first is discharged rather than closed. A GATE
+refusing build-only closes was my first proposal and the measurement REFUTES it
+-- it would refuse 6 of these 11 closes which were correct. Advise on the ticket form of Q6 if you wish; do not rule
+on whether a build-only verification may close an entry carrying a live ask.
+
+## ADDENDUM, 2026-11-24 00:36 GMT. 4 facts landed AFTER this brief was drafted.
+
+Read this before answering Q4 and Q5. Nothing above is withdrawn; these are
+further observations, and 1 of them is a SECOND observation of a quantity Q2
+already quotes rather than a correction of it.
+
+**A1. The durations retention block now has a LIVE pass, which it did not have
+when Q4 was written.** It had been exercised only by 3 synthetic boards carrying
+`guards=2`. Batch 14's board ran the real 332 and the block fired:
+`.cdsfl_tmp/board_durations_20261124T002834Z.log`, 4222 bytes, first line
+`# board 20261124T002834Z guards=332 exit=1`. The real reader parses it -- 
+`durations(repo, log)` in `scripts/what_the_boards_own_table_says_2026-11-23.py`
+returns `rows=25, total_s=929.92, producer_rows=7, producer_s=310.17`. The
+hook's own board log at `$TMPDIR/cdsfl_board_24770.log` is gone while leftovers
+dated 2026-11-21 and 2026-11-22 remain, so the `rm` below the block still runs
+and the block captured the table before deletion. 4 of 4 checks pass.
+
+**What this changes for Q4, and it is NOT a correction.** Q2 quotes 8 of 25 rows
+and 385.68 s from an EARLIER captured board. This live board gives 7 of 25 rows,
+0.280000, Wilson [0.142839, 0.475766], Clopper-Pearson [0.120717, 0.493877], and
+310.17 of 929.92 s = 0.333545 of the time the table accounts for. 2 boards, 2
+observations, both in the same direction. **question** Do the 2 boards agree
+within sampling error, and does a 25-row table bound the producer share of a
+WHOLE board at all, given it reports only the slowest 25 of 5567 tests?
+
+**A2. The commit-cost figures pinned in both CLAUDE.md files are stale on a 3rd
+independent route.** From `.cdsfl_tmp/precommit_durations.jsonl`, 145 rows, 116
+determinate at the 120 s floor:
+
+| window | n | mean s | 95 per cent t-interval s |
+|---|---|---|---|
+| all determinate | 116 | 2092.094828 | [1962.501255, 2221.688400] |
+| last 20 | 20 | 2915.200000 | [2821.814801, 3008.585199] |
+| last 10 | 10 | 3055.300000 | [2930.123647, 3180.476353] |
+
+The last-20 and last-10 intervals are DISJOINT from the all-determinate
+interval, so the lifetime mean is not the current cost. numpy and mpmath agree
+to 0.000e+00 on every mean and standard deviation. **question** Is a trailing
+window the right estimator here, or is the growth better modelled as a trend
+whose extrapolation differs from any window mean?
+
+**A3. Batch 14 DID NOT LAND.** Its board failed on exactly 1 guard after
+3249.95 s with 5567 passed, 23 skipped, 2 xfailed:
+`test_the_spoken_copy_is_not_older_than_its_record_2026-11-13.py`. The cause is
+an instance of the class this batch is about -- a derived file left behind a
+record that moved. The remedy is the generator the guard itself names, and it is
+index-neutral because both generated reports are gitignored.
+
+**A4. Batches 14 and 15 now go to 1 board, not 2.** The reason is A2: a saved
+board is 50.92 min, interval [48.84, 53.01], of an 8-core 8-GiB machine that is
+a fixed resource under a standing ruling. So Q5 is asking about content that
+will land in the SAME commit as batch 14's infrastructure, and a reason to hold
+any batch-15 item back is a reason to hold the whole commit.
+
+## OUTPUT SHAPE
+
+Per question: `verdict`, `reasoning`, `evidence` naming what you ran,
+`what_would_refute_me`. Disagreement with me and with the other seat is
+INFORMATION and must not be smoothed. If a figure reproduces, say so; if it
+does not, give the command.
+
+**DELIVER EACH FIX AS A FILE, AT ITS REAL PATH.** Where an answer proposes a
+change -- Q4's producer cache, Q6's ticket form, or any repair reached for in
+Q1, Q2, Q3 or Q5 -- write it INTO the sandbox repository tree at its real path,
+as a file, and run it there. A fix described in prose is not delivered, and a
+fix written to scratch space is destroyed when the sandbox is torn down: rounds
+5 and 6 of 2026-09-10 returned 0 source files for exactly that reason while
+both seats reported writing and running working code. A test belongs under
+`bench/tests/` at the name it would really carry; a producer belongs in
+`scripts/` with its date suffix. Name every path written in the `evidence`
+field so the round's harvest can find it.
+
+## TERMINATION
+
+Stop when every question has a verdict backed by something you executed.

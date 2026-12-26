@@ -1,0 +1,33 @@
+1. THE ORCHESTRATOR RUN
+   decisions 47 on 44 findings, by round [16, 11, 11, 2, 4, 3]
+   passed on without a verdict, because the repair broke its own finding's test or gave none: ['C0004', 'C0005']
+   turned away before the threshold: []
+   judged against a threshold 45 | refused ['C0051']
+   the log says the same, 47 lines in the same order
+   the threshold of all 45 worked out again with 2 tools: the same, and the same verdicts
+   class of fault 1: 1 decisions, risk 0.500 | threshold 0.505  last 0.505
+   class of fault 2: 4 decisions, risk 0.500 0.367 0.263 0.194 | threshold 0.505 0.620 0.735 0.832  last 0.832
+   class of fault 4: 3 decisions, risk 0.500 0.367 0.263 | threshold 0.505 0.620 0.735  last 0.735
+   class of fault 5: 29 decisions, risk 0.500 0.367 0.263 0.194 0.152 0.128 0.115 0.108 0.104 0.102 | threshold 0.505 0.620 0.735 0.832 0.900 0.944 0.969 0.983 0.991 0.995 ... last 1.000
+   class of fault 6: 8 decisions, risk 0.500 0.367 0.263 0.194 0.152 0.128 0.115 0.108 | threshold 0.505 0.620 0.735 0.832 0.900 0.944 0.969 0.983  last 0.983
+   the refused repair: C0051 in round 5, score 0.6 against 0.99999998; trial of the repair: the fix does NOT cure its own falsifier (probe verdict) | the finding stands as CLOSED
+      [00:59:32]   fix-efficacy C0051: FIX_DOES_NOT_CURE_ITS_OWN_FALSIFIER
+      [01:04:24]   S_k [C0051]: REJECTED sk=0.600 < S*=1.000 (Valley of Bad Fixes)
+      [01:09:49]   post-convergence settle: 5 CONFIRMED+verified finding(s) closed that the final round had no successor to close (C0011, C0041, C0050, C0051, C0052)
+   judged before the repair had been tried: 36 of 45 = 0.800, Wilson [0.662, 0.891] | their scores {1.0: 36}
+   what the trial of these said later: {'FIX_CURES_ITS_OWN_FALSIFIER': 31, 'INDETERMINATE_PROBE_BROKEN_AFTER_BASELINE': 3, 'FIX_DOES_NOT_CURE_ITS_OWN_FALSIFIER': 2}
+      C0008: passed at threshold 0.735; with its trial it scores 0.6: refused
+      C0029: passed at threshold 0.735; with its trial it scores 0.6: refused
+   the first of a class has the risk 0.5 and the threshold 0.5049: a repair that does not cure (0.6) passes
+   after repairs with full marks in the same class, the score of C0051 (0.6) is refused from place 2 on (threshold 0.620)
+2. EVERY RUN BEFORE IT IN THE ARCHIVE
+   runs with such decisions 34 | decisions 1989 | of runs that stand there twice, left out: 187
+   refused by the threshold: 0 of 1989 = 0.000, Wilson [0.000, 0.002]
+   the thresholds they were held against: {0.505: 592, 0.0: 1397} (at 0 no score can fail)
+   turned away before the threshold: 319 in 25 runs: {'it did not fit the file': 296, 'it added style faults to a text': 12, 'the file no longer compiled': 11}
+   decided by the corrected threshold (since 7 September 2026): 592 in 8 runs, 2026-09-08 to 2026-09-30 | thresholds {0.505: 592} | lowest score 0.7
+   of these, repairs that had been tried and did not cure: 18 | scores {0.707: 4, 0.714: 11, 0.7: 3} | passed: 18
+   not tried when judged: 454 of 592 = 0.767, Wilson [0.731, 0.799]
+3. THE RULE THAT A REVIEWER (cc2) PROPOSED: only a repair whose own trial silenced its test may lower the risk
+   the orchestrator run: {'passes': 8, 'held, risk unmoved': 36, 'refused': 1} | September: {'held, risk unmoved': 454, 'passes': 120, 'refused': 18}
+   why the failed ones need it: as the first of its class a repair that does not cure (0.6) takes the risk from 0.5 to 0.4756

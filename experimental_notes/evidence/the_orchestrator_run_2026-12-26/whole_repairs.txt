@@ -1,0 +1,14 @@
+C0008 (CC2-SIM): parts written 3, stored 1. Its own test (CONFIRMED = the fault is there):
+   on the file as given: CONFIRMED (FALSIFIED)
+   with the stored part: CONFIRMED (FALSIFIED)
+   with all parts: CONFIRMED (AssertionError: no false alarm -> defect absent)
+C0029 (ChatGPT-SIM): parts written 2, stored 1. Its own test (CONFIRMED = the fault is there):
+   on the file as given: CONFIRMED (AssertionError: CUSUM drift state lost across save->load: pre is_drift)
+   with the stored part: CONFIRMED (AssertionError: CUSUM drift state lost across save->load: pre is_drift)
+   with all parts: REFUTED (clean: detector state survived persistence)
+C0051 (Fable-SIM): parts written 2, stored 1. Its own test (CONFIRMED = the fault is there):
+   on the file as given: CONFIRMED (FALSIFIED: false-alarm rate is set by per-experiment n, which the dete)
+   with the stored part: CONFIRMED (FALSIFIED: false-alarm rate is set by per-experiment n, which the dete)
+   with all parts: REFUTED (median null run length: n=1 -> 5 | n=200 -> 4 (cap 300))
+   false alarms, as given: 101 of 101 with 1; 0 of 101 with 200 | with the stored part: 101 of 101 with 1; 0 of 101 with 200 | with all parts: 101 of 101 with 1; 101 of 101 with 200
+the file is as it was: True

@@ -32,15 +32,19 @@ Usage
 from __future__ import annotations
 
 import argparse
+import functools
 import json
 import math
 import pathlib
+import re
+import subprocess
 import sys
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO))
 
 import bench.convergence_location as CL  # noqa: E402
+from scripts.cdsfl_utils import git_until  # noqa: E402
 
 # Runs carrying both an archived novelty series and a recoverable target.
 RUNS = {
@@ -87,16 +91,43 @@ def estimate_gamma(counts, min_rounds: int = 3) -> float:
     return max(0.0, min(1.0, 1.0 - (n_p * sxy - sx * sy) / denom))
 
 
-def report_for(stem: str):
+def _report_path(stem: str):
     hits = [p for p in (REPO / "bench" / "logs").glob(f"{stem}_*/{stem}_report.json")
             if ".errata" not in str(p)]
-    return json.loads(hits[0].read_text(encoding="utf-8")) if hits else None
+    return hits[0] if hits else None
 
 
-def symbols_for(target_rel, entries):
-    if target_rel and (REPO / target_rel).is_file():
-        return CL.target_symbols(str(REPO / target_rel))
-    import re
+def report_for(stem: str):
+    path = _report_path(stem)
+    return json.loads(path.read_text(encoding="utf-8")) if path else None
+
+
+@functools.lru_cache(maxsize=None)
+def symbols_on(target_rel: str, when: str):
+    """The names in a file as it stood at that moment, or None in a copy without the history."""
+    def git(*words: str) -> str:
+        r = subprocess.run(["git", *words], cwd=REPO, capture_output=True, text=True)
+        return r.stdout if r.returncode == 0 else ""
+    at = git("log", "-1", "--format=%H", git_until(when), "HEAD", "--", target_rel).strip()
+    source = git("show", f"{at}:{target_rel}") if at else ""
+    return CL.target_symbols(source) if source else None
+
+
+def reviewed_symbols(stem: str, target_rel: str):
+    """The names in the target AS THE RUN REVIEWED IT, or None in a copy without the history.
+
+    An archived series was counted on the names of that day's file. Until 2026-12-24 today's
+    file was read instead: 2 new functions in bench/evidence.py, called `state` and `restore`,
+    are words that experiment 44's findings also use, and it no longer seemed to reproduce.
+    """
+    y, mo, d, h, mi, s = re.search(r"_(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)(\d\d)Z",
+                                   _report_path(stem).parent.name).groups()
+    return symbols_on(target_rel, f"{y}-{mo}-{d}T{h}:{mi}:{s}Z")
+
+
+def symbols_for(stem, target_rel, entries):
+    if target_rel:
+        return reviewed_symbols(stem, target_rel)
     ids = set()
     for e in entries.values():
         ids |= set(re.findall(r"\b([A-Z]{2}-\d{2})\b", e.get("description", "") or ""))
@@ -116,7 +147,10 @@ def verify() -> int:
         if not arch:
             print(f"  {run:8s}{'(no archived series)':>44s}"); continue
         ents = rep["registry"]["entries"]
-        got = CL.location_only_series(ents, len(arch) - 1, symbols_for(tgt, ents))
+        names = symbols_for(stem, tgt, ents)
+        if names is None:
+            print(f"  {run:8s}{'(this copy lacks the history of its target)':>44s}"); continue
+        got = CL.location_only_series(ents, len(arch) - 1, names)
         ok = got == arch
         bad += (not ok)
         print(f"  {run:8s}{str(arch)[:44]:>44s}{'':4s}{'MATCH' if ok else 'DIFFERS':>10s}")
@@ -180,7 +214,10 @@ def deltas() -> int:
         if not arch:
             continue
         ents = rep["registry"]["entries"]
-        new_series = CL.location_only_series(ents, len(arch) - 1, symbols_for(tgt, ents))
+        names = symbols_for(stem, tgt, ents)
+        if names is None:
+            continue
+        new_series = CL.location_only_series(ents, len(arch) - 1, names)
         # ★ THE COMPARATOR IS NOT `gamma_critical_history`, AND THIS IS NOT A DETAIL.
         # That archived series is the Duane slope of the SETTLED novelty series, which
         # the gate reads directly (reference_runner_v3.py:4385-4387). The series this

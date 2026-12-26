@@ -144,8 +144,17 @@ INSTRUMENT = (
 DIAGNOSTIC = ("scripts/scripts_are_reached_2026-09-11.py",)
 
 #: Files that carry a ROLL-CALL but may also hold real references, so only the
-#: roll-call LINES are dropped. The parked note cites producers as well as listing
-#: orphans, so excluding it wholly would lose those citations.
+#: roll-call LINES are dropped.
+#:
+#: ★ THIS COMMENT NAMED THE PARKED NOTE AS AN EXAMPLE AND WAS WRONG BY 2026-11-03,
+#: WHICH COST A WASTED REPAIR. It read that the parked note "cites producers as
+#: well as listing orphans, so excluding it wholly would lose those citations".
+#: The parked note is in `INSTRUMENT` and is excluded WHOLLY -- checked by
+#: execution, it is in that tuple and in no other, and `SELF_REFERENTIAL` is
+#: empty. The ground is given above: a file whose job is to name orphans can
+#: never be evidence about them. A session read this sentence as current, cited a
+#: new producer in the parked note to wire it, and the producer stayed unreached;
+#: the citation had to be moved to a note that is actually scanned.
 #: EMPTY, 2026-09-11, and its own guard is what emptied it. The parked note
 #: carried a roll call of orphan paths while orphans existed; all 6 were wired
 #: that day, the roll call went with them, and
@@ -157,8 +166,40 @@ SELF_REFERENTIAL: tuple[str, ...] = ()
 
 #: Measured 2026-09-11. A RATCHET: it may fall, never rise. Raising it means a
 #: new script exists that nothing calls, nothing cites and no document names.
+#: EMPTY, AND IT SHOULD STAY EMPTY WHERE A CITATION WILL DO. On 2026-10-19 the
+#: ratchet reported 8 orphans and 2 of them, both one-off migrations, were added
+#: here with their reasons. `test_the_recorded_set_is_still_accurate` then went
+#: red and was right to: the note written for the other 6,
+#: `experimental_notes/Measurements_That_Were_Never_Delivered_2026-10-19.md`,
+#: NAMES those 2 migrations as well, so they were already reached and the
+#: exemption was pure slack. An exemption that duplicates a citation loosens the
+#: bound by its own width. The reasons they must never acquire a caller -- a
+#: migration that runs twice is a defect -- live in that note, where a reader
+#: will find them, rather than here where only this instrument looks.
+#:
+#: ONE PROPERTY OF THIS INSTRUMENT WORTH KNOWING BEFORE USING IT: reachability
+#: is decided over `git ls-files`, so a NEW note's citations do not count until
+#: the note is at least staged. The 6 measurements above read as orphans until
+#: the note naming them was added to the index.
 UNREACHED: tuple[str, ...] = ()
-
+#: ★ EMPTIED AGAIN 2026-11-02, AND THE RATCHET IS WHAT SAID SO. 5 entries were
+#: added that morning for the 4 mutation harnesses and the behaviour-preserving
+#: comparison, each of which genuinely cannot be RUN from inside the suite --
+#: the harnesses invoke `python3 -m pytest` and would recurse, and the
+#: comparison needs a pre-change copy from a session scratchpad.
+#:
+#: WITHIN MINUTES `test_the_recorded_set_is_still_accurate` reported all 5 as
+#: STALE, and it was right. `bench/tests/test_todays_producers_are_reached_2026-11-02.py`
+#: does not merely MENTION them: `test_an_exempted_harness_still_exists_and_its_reason_still_holds`
+#: reads each one's source and ASSERTS it still invokes pytest, so that the
+#: exemption goes red rather than becoming silent slack if the reason stops
+#: holding. A test asserting a property of a script REACHES that script, which
+#: is exactly what `vouches` permits an instrument to do for another instrument.
+#:
+#: SO THE EXEMPTION WAS UNNECESSARY, and the honest state is that all 12 of that
+#: day's producers are reached by 1 test file: 13 by being EXECUTED, 5 by having
+#: their exemption-reason ASSERTED. Leaving the 5 listed here would have been
+#: slack of exactly the width this ratchet exists to refuse.
 
 #: A line that is nothing but one script path, in any form a roll call is
 #: plausibly written in: `"scripts/x.py",`, a bare indented path, or a markdown
@@ -211,13 +252,40 @@ def vouches(voucher: str, target: str) -> bool:
     return not (voucher in INSTRUMENT and target not in INSTRUMENT)
 
 
+def _named_in(text: str, names: dict) -> list[str]:
+    """Which scripts does this text name, as `x.py` or as `scripts.x`?
+
+    The same answer as `"x.py" in text or "scripts.x" in text`, found for all of
+    them in 1 reading: a name can only stand right before a ".py", or right after a
+    "scripts.", so only those places are looked at.
+    """
+    longest = max(map(len, (n for pair in names.values() for n in pair)), default=0)
+    before = {text[max(0, m.start() - longest):m.start()]
+              for m in re.finditer(r"\.py", text)}
+    after = {text[m.end():m.end() + longest] for m in re.finditer(r"scripts\.", text)}
+    ends = {w[i:] for w in before for i in range(len(w))}
+    starts = {w[:i] for w in after for i in range(1, len(w) + 1)}
+    return [s for s, (stem, module) in names.items()
+            if stem in ends or module in starts]
+
+
 def unreached() -> list[str]:
-    """Scripts that nothing calls, nothing cites and no document names."""
+    """Scripts that nothing calls, nothing cites and no document names.
+
+    EACH FILE IS READ ONCE, AND ONLY WHILE A SCRIPT IS STILL UNACCOUNTED FOR, since
+    2026-12-23. Searching every file once per script took 58 s, and 15 minutes in the
+    suite, so nothing could afford to ask before a commit. The tests, the scripts and
+    the notes come first because that is where nearly every mention is; the answer
+    does not depend on the order.
+    """
     tracked = _tracked()
-    scripts = [f for f in tracked
-               if f.startswith("scripts/") and f.endswith(".py")]
-    bodies = {}
-    for f in tracked:
+    left = {f: (pathlib.Path(f).name[:-3], f[len("scripts/"):-3].replace("/", "."))
+            for f in tracked if f.startswith("scripts/") and f.endswith(".py")}
+    for f in sorted(tracked, key=lambda f: (
+            not f.startswith(("bench/tests/", "scripts/", "hooks/")),
+            not f.endswith(".md"), f)):
+        if not left:
+            break
         if any(f.startswith(a) for a in ARCHIVAL):
             continue
         if not f.endswith((".py", ".sh", ".md", ".toml", ".json", ".txt")) \
@@ -234,19 +302,10 @@ def unreached() -> list[str]:
             text = "\n".join(
                 ln for ln in text.splitlines()
                 if not _ROLL_CALL.fullmatch(ln.strip()))
-        bodies[f] = text
-    out = []
-    for s in scripts:
-        stem = pathlib.Path(s).name
-        module = s[:-3].replace("/", ".")
-        for g, t in bodies.items():
-            if not vouches(g, s):
-                continue
-            if stem in t or module in t:
-                break
-        else:
-            out.append(s)
-    return sorted(out)
+        for s in _named_in(text, left):
+            if vouches(f, s):
+                del left[s]
+    return sorted(left)
 
 
 def main() -> int:

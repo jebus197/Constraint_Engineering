@@ -1,33 +1,44 @@
 # CDSFL Current State
 
-Generated: 29 September 2026 19:50 BST (2026-09-29T19:50:02+01:00)
+Generated: 25 December 2026 08:31 GMT (2026-12-25T08:31:06+00:00)
 
 ---
 
 ## Git
 
-> **SNAPSHOT TAKEN IMMEDIATELY BEFORE THE sv COMMIT — NOT CURRENT TRUTH.**
-> This file is generated first and committed second, so it cannot describe
-> the commit that carries it. Read the block below as follows:
-> **"Last commit" is the PARENT** of the commit containing this file, and
-> **the uncommitted list is the working tree at snapshot time — it is NOT
-> that commit's file list.** The two differ in both directions: sv rewrites
-> docs/CURRENT_STATE.md, resources/ONBOARDING.md and resources/RECOVERY.md
-> *after* this snapshot, and it stages only whitelisted paths. For the
-> commit this file actually lives in and its real contents, run
-> `git log -1 --stat -- docs/CURRENT_STATE.md`.
+> **NOT CURRENT TRUTH ONCE ANYTHING IS COMMITTED.** This file was written
+> without a commit of its own, after `f562687e`, the "Last commit"
+> below, and it still describes that one when a later commit carries it.
 
-- **Branch:** main
-- **Last commit (the PARENT of the commit containing this file):** `67f2e26` Shakedown finding: rho cannot fall, and the code predicted it
-- **Committed:** 2026-09-29 19:29:52 +0100
-- **Remote (as of the snapshot, before the sv push):** up to date with origin/main
-- **Working tree at snapshot time:** clean
+- **Branch:** sim/shakedown-2026-09-29
+- **Last commit:** `f562687e` batch: a board that carries on, tests that fail only for a fault, and a run that survives a stop
+- **Committed:** 2026-12-25 02:02:48 +0000
+- **Remote:** up to date with origin/sim/shakedown-2026-09-29
+- **Working tree:** DIRTY — uncommitted changes present
+
+Uncommitted files:
+- `M bench/tests/test_cy_is_mechanical_2026-12-01.py`
+- `M bench/tests/test_recovery_and_saving_are_mechanical_2026-10-11.py`
+- `M bench/tests/test_sim_naming_and_integrity_directive.py`
+- `M bench/tests/test_the_board_and_suite_are_chunked_2026-11-30.py`
+- `M bench/tests/test_the_on_path_partition_binds_2026-11-29.py`
+- `M bench/tickets/tickets.jsonl`
+- `M bench/tickets/tickets_searches.jsonl`
+- `M docs/CURRENT_STATE.md`
+- `M experimental_notes/CDSFL_Agent_Operational_Plan.md`
+- `M experimental_notes/THE_FIX_LIST_LIVE_2026-12-10.md`
+- `M experimental_notes/The_Batch_Before_The_Orchestrator_Run_2026-12-24.md`
+- `M experimental_notes/The_Target_Of_The_Orchestrator_Run_2026-12-24.md`
+- `M experimental_notes/data/deliberate_breaks_2026-12-23.json`
+- `M experimental_notes/data/output_hashes.json`
+- `M resources/ONBOARDING.md`
+- … and 5 more, not shown (list capped at 15 of 20 — run `git status --porcelain` for the full set)
 
 ---
 
 ## Tests
 
-**8988 tests collected** at 29 September 2026 19:50 BST, HEAD `67f2e26` (`python3 -m pytest bench/tests/ --co -q`)
+**21113 tests collected** at 25 December 2026 08:31 GMT, HEAD `f562687e` + uncommitted working tree (`python3 -m pytest bench/tests/ --co -q`)
 
 This is a COLLECTION count, not a pass count, and it says nothing about whether the run was offline. Quote it only with the timestamp and commit above. The total is not stable: `bench/tests/test_immune_memory_consumption.py` parametrises over the timestamped run directories under `bench/logs/`, so it grows whenever an experiment archives, and new test files land between saves.
 
@@ -57,13 +68,13 @@ For a pass count, run the suite offline and record the result with its own date 
 
 ## Recent Commits
 
-- `67f2e26 Shakedown finding: rho cannot fall, and the code predicted it`
-- `1650b33 A seat inherited its launcher's Claude Code session identity, and that is why`
-- `70da621 BLOCKED: the vault guard falsely refuses the shakedown; 9 hypotheses refuted`
-- `e89a316 Blind panel on the adaptive spec: 6 defects, 4 of them CC1 missed`
-- `1d0dc84 sv: state save 29 September 2026 13:51 BST`
-- `ea43d3f Apply both of Astra's corrections; assess its distributed-compute spec`
-- `d6eeb90 Retract the invented Wolfram denial rule; explorer A-vs-M; I31 cannot fire`
-- `9c39332 sv: resume pointer rewritten for compaction — the shakedown is next and is NOT blocked`
-- `28c4234 None of the 3 "rulings before the run" actually blocks the run, checked against the code`
-- `f33da34 sv: the study window measured against the founder's own marker, and it changes nothing`
+- `f562687e batch: a board that carries on, tests that fail only for a fault, and a run that survives a stop`
+- `91debdb8 sv: handover before the restart, and the recovery documents brought up to date`
+- `3b74d49d batch: bound the board, fix C1's churn digest, and adopt a free panel's ratchet`
+- `97a8ff35 Make the board's exit code honest, then stop paying for a resume that cannot record`
+- `19e69295 sv: the post-landing save, and this board is the pre-B20 launch board`
+- `4298de2d Close the disabled-refusal class, build C2, fix the compaction resume, and chunk the board`
+- `7642735c Adopt the joint round's fix set: 7 B20 blockers closed, measured not judged`
+- `31490832 Clear 26 suite failures, and record the joint round that refuted my own claim`
+- `69a1c8ec Run the suite in 83 chunks, fix 2 slow guards at root, and leave 2 ratchets honestly red`
+- `eb9d1bf6 Answer the 4 blocking items with 1 on-path predicate, and pay 10 guards`

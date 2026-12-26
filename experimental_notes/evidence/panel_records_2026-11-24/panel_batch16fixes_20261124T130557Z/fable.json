@@ -1,0 +1,352 @@
+{
+  "model": "fable",
+  "route": "claude_cli",
+  "ok": true,
+  "chars": 18273,
+  "tool_calls": [
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"pwd && git rev-parse HEAD 2>/dev/null && git status --short 2>/dev/null | head -30\", \"description\": \"Show repo location, HEAD, and staged changes\"}",
+      "t_offset_s": 5.522
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"ls -la && git status 2>&1 | head -5\", \"description\": \"List repo root and check git state\"}",
+      "t_offset_s": 7.628
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sha256sum .cdsfl_tmp/precommit_durations.jsonl scripts/what_a_cheap_preflight_is_worth_2026-11-17.py bench/tests/test_the_nineteen_producers_run_2026-11-17.py scripts/build_decisions_file_2026-11-07.py bench/tests/test_a_failed_load_leaves_no_shell_2026-11-24.py scripts/record_the_failing_set_2026-11-22.py scripts/collapse_the_duplicated_amendments_2026-11-24.py 2>&1\", \"description\": ",
+      "t_offset_s": 12.85
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 scripts/what_a_cheap_preflight_is_worth_2026-11-17.py 2>&1\", \"description\": \"Run the repaired pre-flight producer\"}",
+      "t_offset_s": 13.729
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 scripts/record_the_failing_set_2026-11-22.py --help 2>&1\", \"description\": \"Show record_the_failing_set help\"}",
+      "t_offset_s": 14.428
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 -m pytest -q -p no:cacheprovider bench/tests/test_a_failed_load_leaves_no_shell_2026-11-24.py 2>&1 | tail -5\", \"description\": \"Run new failed-load guard test\"}",
+      "t_offset_s": 20.131
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 -m pytest -q -p no:cacheprovider bench/tests/test_the_nineteen_producers_run_2026-11-17.py 2>&1 | tail -5\", \"description\": \"Run rewritten nineteen-producers guard\"}",
+      "t_offset_s": 21.527
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_az3d0jpd/repo/scripts/what_a_cheap_preflight_is_worth_2026-11-17.py\"}",
+      "t_offset_s": 69.843
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_az3d0jpd/repo/bench/tests/test_the_nineteen_producers_run_2026-11-17.py\"}",
+      "t_offset_s": 72.72
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"_load\\\\|sys.modules\\\\|task_list_markers\\\\|entry_states\\\" scripts/build_decisions_file_2026-11-07.py | head -40\", \"description\": \"Locate _load and sys.modules handling in build_decisions_file\"}",
+      "t_offset_s": 75.665
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n '50,100p' scripts/build_decisions_file_2026-11-07.py; echo ===; sed -n '740,770p' scripts/build_decisions_file_2026-11-07.py\", \"description\": \"Read _load and entry_states\"}",
+      "t_offset_s": 77.613
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_az3d0jpd/repo/scripts/build_decisions_file_2026-11-07.py\", \"offset\": 740, \"limit\": 30}",
+      "t_offset_s": 81.456
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_az3d0jpd/repo/bench/tests/test_a_failed_load_leaves_no_shell_2026-11-24.py\"}",
+      "t_offset_s": 83.523
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n '615,645p' scripts/build_decisions_file_2026-11-07.py\", \"description\": \"Read _load call sites around line 624\"}",
+      "t_offset_s": 93.369
+    },
+    {
+      "name": "Grep",
+      "input_preview": "{\"pattern\": \"gamma\", \"path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_az3d0jpd/repo/docs/GLOSSARY.md\", \"output_mode\": \"content\", \"-i\": true, \"head_limit\": 20}",
+      "t_offset_s": 95.165
+    },
+    {
+      "name": "Grep",
+      "input_preview": "{\"pattern\": \"B218|per-guard\", \"path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_az3d0jpd/repo/scripts\", \"output_mode\": \"files_with_matches\", \"head_limit\": 15}",
+      "t_offset_s": 96.562
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 scripts/why_is_the_board_getting_slower_2026-11-23.py 2>&1 | head -60\", \"description\": \"Run the per-guard trend producer (target 4/5)\"}",
+      "t_offset_s": 98.961
+    },
+    {
+      "name": "Grep",
+      "input_preview": "{\"pattern\": \"consecutive|per_guard|per-guard|CONTAMIN|contamin|flagged\", \"path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_az3d0jpd/repo/scripts/what_the_boards_own_table_says_2026-11-23.py\", \"output_mode\": \"content\", \"-n\": true, \"head_limit\": 30}",
+      "t_offset_s": 106.009
+    },
+    {
+      "name": "Grep",
+      "input_preview": "{\"pattern\": \"2 consecutive|two consecutive|consecutive fast\", \"path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_az3d0jpd/repo\", \"output_mode\": \"files_with_matches\", \"-i\": true, \"head_limit\": 10}",
+      "t_offset_s": 107.654
+    },
+    {
+      "name": "Grep",
+      "input_preview": "{\"pattern\": \"consecutive fast|two consecutive|2 CONSECUTIVE|B218\", \"path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_az3d0jpd/repo/bench/tests\", \"output_mode\": \"files_with_matches\", \"-i\": true, \"head_limit\": 10}",
+      "t_offset_s": 112.039
+    },
+    {
+      "name": "Grep",
+      "input_preview": "{\"pattern\": \"B218\", \"path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_az3d0jpd/repo/experimental_notes/CDSFL_MASTER_TASK_LIST.md\", \"output_mode\": \"content\", \"-n\": true, \"head_limit\": 10}",
+      "t_offset_s": 113.481
+    },
+    {
+      "name": "Grep",
+      "input_preview": "{\"pattern\": \"B218|consecutive|flagged\", \"path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_az3d0jpd/repo/bench/tests/test_todays_producers_run_2026-11-22.py\", \"output_mode\": \"content\", \"-n\": true, \"head_limit\": 25}",
+      "t_offset_s": 116.417
+    },
+    {
+      "name": "Grep",
+      "input_preview": "{\"pattern\": \"fast board|fast_board|FAST|competing pytest\", \"path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_az3d0jpd/repo/bench/tests\", \"output_mode\": \"files_with_matches\", \"glob\": \"*2026-11-2*.py\", \"head_limit\": 10}",
+      "t_offset_s": 120.798
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"ls scripts/*2026-11-23* scripts/*2026-11-24* bench/tests/*2026-11-23* bench/tests/*2026-11-24* 2>/dev/null\", \"description\": \"List artefacts dated Nov 23-24\"}",
+      "t_offset_s": 122.078
+    },
+    {
+      "name": "Grep",
+      "input_preview": "{\"pattern\": \"fast|flag|guards|contamin|consecutive|kendall|spearman|per_guard\", \"path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_az3d0jpd/repo/scripts/why_is_the_board_getting_slower_2026-11-23.py\", \"output_mode\": \"content\", \"-n\": true, \"-i\": true, \"head_limit\": 40}",
+      "t_offset_s": 127.952
+    },
+    {
+      "name": "Grep",
+      "input_preview": "{\"pattern\": \"pre-register|preregister|two consecutive fast|2 consecutive fast|fast boards\", \"path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_az3d0jpd/repo\", \"output_mode\": \"content\", \"-i\": true, \"-n\": true, \"glob\": \"*.py\", \"head_limit\": 20}",
+      "t_offset_s": 132.52
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 2483p experimental_notes/CDSFL_MASTER_TASK_LIST.md | head -c 4000\", \"description\": \"Read B218 entry text\"}",
+      "t_offset_s": 136.569
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"head -3 .cdsfl_tmp/precommit_durations.jsonl; echo ---; tail -4 .cdsfl_tmp/precommit_durations.jsonl; echo ---; grep -c guards .cdsfl_tmp/precommit_durations.jsonl; grep -n contamin .cdsfl_tmp/precommit_durations.jsonl | head -3; wc -l .cdsfl_tmp/precommit_durations.jsonl\", \"description\": \"Inspect durations ledger structure, guards field, flagged row\"}",
+      "t_offset_s": 141.499
+    },
+    {
+      "name": "Grep",
+      "input_preview": "{\"pattern\": \"precommit_durations\", \"path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_az3d0jpd/repo\", \"output_mode\": \"files_with_matches\", \"glob\": \"*.py\", \"head_limit\": 20}",
+      "t_offset_s": 147.522
+    },
+    {
+      "name": "Grep",
+      "input_preview": "{\"pattern\": \"flag|contamin|consecutive\", \"path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_az3d0jpd/repo/experimental_notes/seat_evidence/panel_joint_b12_boardpolicy_20261123T201748Z/fable/scripts/the_growth_is_per_guard_not_more_guards_2026-11-23.py\", \"output_mode\": \"content\", \"-n\": true, \"-i\": true, \"head_limit\": 20}",
+      "t_offset_s": 153.797
+    },
+    {
+      "name": "Grep",
+      "input_preview": "{\"pattern\": \"competing pytest|inflat|flagged row|flag that row|FLAGGED\", \"path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_az3d0jpd/repo\", \"output_mode\": \"files_with_matches\", \"-i\": true, \"head_limit\": 15}",
+      "t_offset_s": 155.606
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -o \\\"consecutive[^.]*\\\" experimental_notes/CDSFL_MASTER_TASK_LIST.md | sort -u | head; grep -no \\\"B218[^|]*\\\" resources/RECOVERY.md | head -5; grep -n \\\"CONSECUTIVE\\\\|consecutive\\\" resources/RECOVERY.md | head -5\", \"description\": \"Find 2-consecutive-fast criterion in notes\"}",
+      "t_offset_s": 161.836
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 2483p experimental_notes/CDSFL_MASTER_TASK_LIST.md | cut -c 4000-12000\", \"description\": \"Read rest of B218 entry\"}",
+      "t_offset_s": 165.236
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 2483p experimental_notes/CDSFL_MASTER_TASK_LIST.md | cut -c 12000-22000\", \"description\": \"Read remainder of B218 entry\"}",
+      "t_offset_s": 167.249
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -c \\\"\\\" experimental_notes/CDSFL_MASTER_TASK_LIST.md; grep -on \\\"competing pytest\\\\|CONSECUTIVE FAST\\\\|consecutive fast\\\\|2 consecutive\\\\|two CONSECUTIVE\\\" experimental_notes/CDSFL_MASTER_TASK_LIST.md | head; grep -on \\\"B25[0-9][^ ]*\\\" experimental_notes/CDSFL_MASTER_TASK_LIST.md | tail -20\", \"description\": \"Search task list for target 4/5 vocabulary\"}",
+      "t_offset_s": 171.723
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 2564p experimental_notes/CDSFL_MASTER_TASK_LIST.md | head -c 9000\", \"description\": \"Read line 2564 with 2-consecutive criterion\"}",
+      "t_offset_s": 174.001
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 836p experimental_notes/CDSFL_MASTER_TASK_LIST.md | grep -o \\\".\\\\{300\\\\}2 consecutive.\\\\{600\\\\}\\\"; sed -n 1523p experimental_notes/CDSFL_MASTER_TASK_LIST.md | grep -o \\\".\\\\{300\\\\}2 consecutive.\\\\{600\\\\}\\\"\", \"description\": \"Read 2-consecutive contexts\"}",
+      "t_offset_s": 180.415
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 836p experimental_notes/CDSFL_MASTER_TASK_LIST.md | grep -oE \\\".{200}2 consecutive.{500}\\\"; echo =SEP=; sed -n 1523p experimental_notes/CDSFL_MASTER_TASK_LIST.md | grep -oE \\\".{200}2 consecutive.{500}\\\"\", \"description\": \"Read 2-consecutive contexts (ERE)\"}",
+      "t_offset_s": 183.079
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 836p experimental_notes/CDSFL_MASTER_TASK_LIST.md | grep -oE \\\".{199}2 consecutive.{250}\\\"\", \"description\": \"Context around 2-consecutive, line 836\"}",
+      "t_offset_s": 185.635
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 1523p experimental_notes/CDSFL_MASTER_TASK_LIST.md | grep -oE \\\".{199}2 consecutive.{250}\\\"\", \"description\": \"Context around 2-consecutive, line 1523\"}",
+      "t_offset_s": 186.309
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 2531p experimental_notes/CDSFL_MASTER_TASK_LIST.md | head -c 6000\", \"description\": \"Read line 2531 (B218 mention)\"}",
+      "t_offset_s": 190.104
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -on \\\"competing\\\" experimental_notes/CDSFL_MASTER_TASK_LIST.md | head -5; grep -on \\\"11:52\\\\|3262\\\\|attempt 4\\\" experimental_notes/CDSFL_MASTER_TASK_LIST.md | head -10; grep -rn \\\"3262\\\\|contaminat\\\" scripts/why_is_the_board_getting_slower_2026-11-23.py | head\", \"description\": \"Search for contamination flag references\"}",
+      "t_offset_s": 197.658
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 1064p experimental_notes/CDSFL_MASTER_TASK_LIST.md | head -c 8000\", \"description\": \"Read line 1064 (attempt 4, B255)\"}",
+      "t_offset_s": 199.664
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -on \\\"B2[45][0-9]\\\\. [A-Z][^*]*\\\" experimental_notes/CDSFL_MASTER_TASK_LIST.md | head -30\", \"description\": \"List recent B24x/B25x entry titles\"}",
+      "t_offset_s": 203.394
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 1067p experimental_notes/CDSFL_MASTER_TASK_LIST.md | head -c 7000\", \"description\": \"Read B250 entry (target 2)\"}",
+      "t_offset_s": 205.373
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -on \\\"B25[0-9]\\\\. [A-Z][^*]*\\\" experimental_notes/CDSFL_MASTER_TASK_LIST.md | head; grep -on \\\"task: B25[0-9]\\\" experimental_notes/CDSFL_MASTER_TASK_LIST.md | head\", \"description\": \"List B25x entries and markers\"}",
+      "t_offset_s": 209.284
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_az3d0jpd/repo/scripts/why_is_the_board_getting_slower_2026-11-23.py\"}",
+      "t_offset_s": 216.717
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -on \\\"pre-registered[^.]*fast[^.]*\\\\|fast[^.]*pre-registered[^.]*\\\\|9\\\\.2 s\\\\|per-guard[^.]*fast[^.]*\\\" resources/RECOVERY.md experimental_notes/Morning_Report_2026-11-24_GENERATED.md experimental_notes/data/morning_report_decisions.json 2>/dev/null | head -10; grep -rn \\\"CONSECUTIVE\\\" resources/RECOVERY.md | head -5\", \"description\": \"Hunt pre-registered fast figure\"}",
+      "t_offset_s": 238.804
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"find scripts bench/tests -newermt \\\"2026-11-24 00:00\\\" -name \\\"*.py\\\" 2>/dev/null | head -30; grep -rln \\\"would refute\\\\|REFUTE\\\" scripts/why_is_the_board_getting_slower_2026-11-23.py\", \"description\": \"Files modified today\"}",
+      "t_offset_s": 243.736
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 2552p experimental_notes/CDSFL_MASTER_TASK_LIST.md | grep -oE \\\"(ladder|board|catch|found)[^*]{0,160}\\\" | grep -iE \\\"catch|found [0-9]|[0-9] of [0-9]\\\" | head -8; ls scripts/the_preflight_viability_mutations_2026-11-24.py scripts/the_failed_load_mutations_2026-11-24.py 2>&1\", \"description\": \"Check B241 catch-rate and mutation scripts existence\"}",
+      "t_offset_s": 291.276
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"find . -name \\\"*preflight*mutation*\\\" -o -name \\\"*failed_load*mutation*\\\" 2>/dev/null | grep -v harvest | head; grep -rn \\\"3 of 5\\\\|B251\\\" scripts/*.py bench/tests/*.py 2>/dev/null | grep -v harvest | head\", \"description\": \"Search for mutation scripts and B251 catch-rate source\"}",
+      "t_offset_s": 296.274
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat > /tmp/t2_success_poison.py <<'EOF'\\n\\\"\\\"\\\"FALSIFIER: a SUCCESSFUL _load of a root-specific file still poisons the\\nglobal name `task_list_markers`. The staged repair cleans up only on FAILURE.\\\"\\\"\\\"\\nimport importlib.util, pathlib, sys, tempfile\\nROOT = pathlib.Path.cwd()\\nsys.path.insert(0, str(ROOT / \\\"scripts\\\"))\\nimport task_list_markers as real\\nassert hasattr(real, \\\"parse_",
+      "t_offset_s": 314.575
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat > /tmp/t145_analysis.py <<'EOF'\\nimport json, pathlib, numpy as np\\nfrom scipy import stats as st\\nfrom statsmodels.stats.proportion import proportion_confint\\nL = pathlib.Path(\\\".cdsfl_tmp/precommit_durations.jsonl\\\")\\nrows=[json.loads(l) for l in L.read_text().splitlines() if l.strip()]\\ndet=[r for r in rows if isinstance(r.get(\\\"seconds\\\"),(int,float)) and r[\\\"seconds\\\"]>=120]\\",
+      "t_offset_s": 336.554
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"import task_list_markers\\\\|__name__\\\\|sys.modules\\\" scripts/task_list_markers.py | head; head -20 scripts/task_list_markers.py\", \"description\": \"Check task_list_markers for name self-dependence\"}",
+      "t_offset_s": 389.705
+    },
+    {
+      "name": "Edit",
+      "input_preview": "{\"replace_all\": false, \"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_az3d0jpd/repo/scripts/build_decisions_file_2026-11-07.py\", \"old_string\": \"    try:\\n        tlm = _load(root / \\\"scripts\\\" / \\\"task_list_markers.py\\\", \\\"task_list_markers\\\")\\n        return {e.ident: (e.state, e.status) for e in tlm.parse_entries()}\\n    except Exception:\\n        return {}\", ",
+      "t_offset_s": 400.764
+    },
+    {
+      "name": "Edit",
+      "input_preview": "{\"replace_all\": false, \"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_az3d0jpd/repo/scripts/build_decisions_file_2026-11-07.py\", \"old_string\": \"    try:\\n        tlm = _load(root / \\\"scripts\\\" / \\\"task_list_markers.py\\\", \\\"task_list_markers\\\")\\n        return {e.ident: (e.state, e.status) for e in tlm.parse_entries()}\\n    except Exception:\\n        return {}\", ",
+      "t_offset_s": 407.385
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'EOF'\\nimport pathlib\\np = pathlib.Path(\\\"scripts/build_decisions_file_2026-11-07.py\\\")\\ns = p.read_text(encoding=\\\"utf-8\\\")\\nold = '''    try:\\n        tlm = _load(root / \\\"scripts\\\" / \\\"task_list_markers.py\\\", \\\"task_list_markers\\\")\\n        return {e.ident: (e.state, e.status) for e in tlm.parse_entries()}\\n    except Exception:\\n        return {}'''\\nnew = '''    #: \\u",
+      "t_offset_s": 416.342
+    },
+    {
+      "name": "Write",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_az3d0jpd/repo/bench/tests/test_a_successful_load_cannot_shadow_the_real_name_2026-11-24.py\", \"content\": \"\\\"\\\"\\\"A SUCCESSFUL load of a root-specific file must not occupy the global name.\\n\\nCompanion to `test_a_failed_load_leaves_no_shell_2026-11-24.py`, and the half it\\ndoes not cover. The restore-on-failure repair",
+      "t_offset_s": 439.033
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat > bench/tests/test_a_successful_load_cannot_shadow_the_real_name_2026-11-24.py <<'PYEOF'\\n\\\"\\\"\\\"A SUCCESSFUL load of a root-specific file must not occupy the global name.\\n\\nCompanion to `test_a_failed_load_leaves_no_shell_2026-11-24.py`, and the half it\\ndoes not cover. The restore-on-failure repair to\\n`scripts/build_decisions_file_2026-11-07.py:_load` cleans `sys.modules` when\\",
+      "t_offset_s": 456.905
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"which wolframscript >/dev/null 2>&1 && wolframscript -code 'mean = 2137.75; rate = 60/121.; {1044.15/(mean*rate), 122.64/(mean*rate), N[{(3/5 + 1.959963985^2/10 - 1.959963985*Sqrt[(3/5*2/5 + 1.959963985^2/20)/5])/(1 + 1.959963985^2/5), (3/5 + 1.959963985^2/10 + 1.959963985*Sqrt[(3/5*2/5 + 1.959963985^2/20)/5])/(1 + 1.959963985^2/5)}, 6]}' || echo WOLFRAM-ABSENT\", \"description\": \"Wolfr",
+      "t_offset_s": 469.832
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat > scripts/the_per_guard_trend_survives_exclusion_2026-11-24.py <<'PYEOF'\\n#!/usr/bin/env python3\\n\\\"\\\"\\\"Does B218's per-guard growth survive EXCLUDING the contaminated boards?\\n\\nWHY THIS EXISTS. Entry B218 claims the board's per-guard cost grows. Board\\nattempt 4 of batch 16 (ledger row 2026-11-24T11:52:24Z) ran with competing\\npytest processes alongside it, which lengthens that ",
+      "t_offset_s": 514.462
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 -m pytest -q -p no:cacheprovider bench/tests/test_his_copy_carries_the_entrys_status_2026-11-21.py 2>&1 | tail -2\", \"description\": \"Re-run the guard that passes tmp_path into entry_states\"}",
+      "t_offset_s": 523.487
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cp scripts/what_a_cheap_preflight_is_worth_2026-11-17.py /tmp/preflight_backup.py\\ncat > scripts/what_a_cheap_preflight_is_worth_2026-11-17.py <<'PYEOF'\\n#!/usr/bin/env python3\\n\\\"\\\"\\\"MUTANT: computes NOTHING, prints the headings the guard asserts.\\\"\\\"\\\"\\nprint(\\\"What a cheap pre-flight is worth, and why the wide one does not pay.\\\")\\nprint(\\\"break-even 9.999999\\\")\\nprint(\\\"   REACHAB",
+      "t_offset_s": 596.968
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat > bench/tests/test_the_preflight_output_matches_its_own_arithmetic_2026-11-24.py <<'PYEOF'\\n\\\"\\\"\\\"The pre-flight producer's PRINTED figures must equal its own arithmetic.\\n\\nWHY. `TestThePreflightArithmeticHolds` asserts the producer's output strings\\nfrom a subprocess. Demonstrated on 2026-11-24, free panel round\\n`panel_batch16fixes`: a mutant that computes NOTHING and prints th",
+      "t_offset_s": 627.163
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"ls .cdsfl_tmp/ | head -25; find . -name \\\"failing_set*\\\" -not -path \\\"*harvest*\\\" 2>/dev/null | head -5\", \"description\": \"Look for failing-set manifests\"}",
+      "t_offset_s": 660.79
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 -c \\\"\\nimport json\\nd=json.load(open('.cdsfl_tmp/board_failing_set_2026-11-22.json'))\\nprint({k:d[k] for k in d if k!='failed' and k!='errored'})\\nprint('failed:', d.get('failed'))\\n\\\" 2>&1 | head -10; grep -c \\\"FAILED\\\" .cdsfl_tmp/board_durations_20261124T115224Z.log 2>/dev/null; grep -o \\\"FAILED [^ ]*\\\" .cdsfl_tmp/board_durations_20261124T115224Z.log 2>/dev/null | sort -u | ",
+      "t_offset_s": 664.9
+    }
+  ],
+  "n_tool_calls": 66,
+  "stopped_reason": null,
+  "tool_iterations": null,
+  "elapsed_s": 816.3,
+  "response": "All evidence is in hand. Three passes ran: (1) instruments + artefact reads, (2) falsifiers, (3) fixes + guards + mutant kills + byte-identical restores. A fourth re-examination pass produced nothing new above the materiality threshold \u2014 terminating there.\n\n---\n\n# PANEL REPLY \u2014 fable seat, `panel_batch16fixes_20261124T130557Z`\n\n**Declared substitutions.** This sandbox has no `.git`, so `git show HEAD:scripts/build_decisions_file_2026-11-07.py` cannot run; the pre-repair behaviour is instead witnessed by the attempt-4 board log on disk (`.cdsfl_tmp/board_durations_20261124T115224Z.log` names all 3 failures, including the census `AttributeError` and the old `test_the_wide_subset_is_refused_on_arithmetic`). All 7 dispatch sha256 stamps recomputed and **matched exactly**. Wolfram ran (local kernel) as second falsifier; result attributed below to Wolfram Language.\n\n---\n\n## TARGET 1 \u2014 viability predicate\n\n- **verdict**: SOUND\n- **reasoning**: The arithmetic reproduces on 3 independent routes (producer's numpy/sympy, my SciPy, Wolfram Language: wide break-even 0.985009, narrow 0.115694, Wilson for 3/5 = [0.230724, 0.882379]). The attack \u2014 n=5, post-hoc, flattering substitution \u2014 **fails on the direction**, and I proved it rather than judged it: the joint verdict pair (narrow pays at the Wilson LOWER bound \u2227 wide fails at the UPPER bound) is invariant over k \u2208 {2, 3, 4} of 5. My own blind reply used c = 2/5 from B241; the repair uses 3/5; **the verdicts are identical at both**, so the dispute over which measurement is right is immaterial to the conclusion. The wide-fails half holds for every k except 5/5. A threshold comparison does belong here: it compares two *measured* quantities at their interval bounds with a declared expiry, which is the correct form for a drifting-quantity verdict. The real residue is provenance: \"entry B251\" exists nowhere in the task list, so the 3-of-5 constant violates `measured-rate-travels-with-its-script` \u2014 a defect in evidence discipline, not in the predicate.\n  **The gamma question, answered as asked: the analogy does not hold.** Gamma is the Duane NHPP depletion exponent over rounds of review of *one* artefact with a finite defect pool (docs/GLOSSARY.md); the pre-flight argument is a cross-sectional cost curve over guard-subset *width*, where each board is a new artefact and nothing depletes. And it is not computable at these sample sizes: a log-log regression on a 5-observation catch history has df = 3; on a synthetic monotone history I measured slope SE 0.106, 95% CI [0.387, 0.978] \u2014 wider than the entire gap between the gate's advisory (0.30) and terminate (0.45) tiers, so even where it computes it cannot discriminate them. **A two-sided criterion of the gate's form would NOT have survived the drift**: two-sidedness defends against noise oscillating around a threshold, and this drift is monotone (board-duration Kendall tau 0.771, p \u2248 5e-36) \u2014 it would have delayed the flip, not prevented it. The repair's actual form (interval-bound robustness + printed expiry margin) is the right replacement; a gamma-form gate here would be false rigour.\n- **falsifier**: `python3 scripts/what_a_cheap_preflight_is_worth_2026-11-17.py`; `python3 /tmp/t145_analysis.py`; `wolframscript -code '...'`\n- **falsifier_output**: producer: `narrow : pays at the point estimate True, and at the LOWER bound True / wide : pays at the point estimate False, and at the UPPER bound False`. Sensitivity: `k=2: narrow_lower_pays=True wide_upper_fails=True \u2026 k=4: True True; k=5: wide_upper_fails=False`. Wolfram Language: `{0.9850087709039878, 0.1156936030873582, {0.230724, 0.882379}}`.\n- **refutation_condition**: a committed catch-rate measurement of 0 or 1 of 5 (narrow half unproven) or 5 of 5 (wide half overturned); or a producer for B251 showing a k outside {2,3,4}.\n- **fix_path**: `bench/tests/test_the_preflight_output_matches_its_own_arithmetic_2026-11-24.py` (also serves target 3; binds printed figures to computation)\n- **figure_drift**: none \u2014 121 rows, 0.495868, 0.985008 reproduced exactly against the stamped ledger.\n\n## TARGET 2 \u2014 `_load` restore-on-failure\n\n- **verdict**: SOUND \u2014 and incomplete, with the gap confirmed by execution and repaired.\n- **reasoning**: Restoring masks nothing: the invisibility downstream is produced by `entry_states`' own `except Exception: return {}`, which is its documented contract (\"a missing marker file costs a flag and never the file\") \u2014 no caller needs to know the table was disturbed, because the empty dict *is* the signal. Nor does restoring hide a legitimate double-registration: nothing in the tree loads two different files under `task_list_markers` on purpose. **But the brief's third attack question is the live one, and the answer is yes**: the root defect is loading a root-specific file under a global name, and the staged repair covers only the path that *raises*. I demonstrated by execution that a **successful** `entry_states(tmp_root)` against a root carrying its own valid `task_list_markers.py` replaces the real module in `sys.modules` permanently \u2014 the same 333-guards-later poisoning, through the door the repair did not close. Fixed: non-canonical roots now load under a path-digest-derived private name; the canonical root's behaviour is byte-identical (additive; the staged guard's 6 tests still pass unmodified).\n- **falsifier**: `python3 /tmp/t2_success_poison.py` (pre-fix, then post-fix); `python3 -m pytest -q bench/tests/test_a_successful_load_cannot_shadow_the_real_name_2026-11-24.py bench/tests/test_a_failed_load_leaves_no_shell_2026-11-24.py`; `python3 -m pytest -q bench/tests/test_his_copy_carries_the_entrys_status_2026-11-21.py`\n- **falsifier_output**: pre-fix: `FALSIFIED: a successful entry_states(tmp_root) replaced the real task_list_markers in sys.modules; \u2026 (module file: /var/folders/\u2026/tmp2rk65yc_/scripts/task_list_markers.py)`. Post-fix: `clean: success path does not poison the global name`; `10 passed in 0.30s`; `19 passed in 56.26s`.\n- **refutation_condition**: a demonstration that some caller requires `entry_states(non-canonical root)` to warm the global name, or that `task_list_markers.py` self-imports by its global name (checked: it does not).\n- **fix_path**: `scripts/build_decisions_file_2026-11-07.py` (edited in place) + `bench/tests/test_a_successful_load_cannot_shadow_the_real_name_2026-11-24.py`\n- **figure_drift**: B250 cites `scripts/the_failed_load_mutations_2026-11-24.py` (\"3 of 3 mutations red\") \u2014 **absent from the tree**.\n\n## TARGET 3 \u2014 is the rewritten guard class vacuous?\n\n- **verdict**: UNSOUND\n- **reasoning**: Answered by mutation, not by reading: I replaced the producer with a mutant that **computes nothing** \u2014 no ledger read, no arithmetic, hardcoded booleans under the same headings \u2014 and all 5 tests of `TestThePreflightArithmeticHolds` passed (`5 passed in 0.46s`). So the brief's suspicion is exact: *none* of the assertions \u2014 separation, direction-at-bounds, expiry, exit code, post-hoc limit \u2014 survives the producer being rewritten to compute wrongly while printing the same strings. It is `execute-do-not-grep` in a new costume: the subprocess is executed, but what is asserted of it is string self-consistency. The compensating control B249 claims (\"5 of 5 mutations red\", `scripts/the_preflight_viability_mutations_2026-11-24.py`) is **not in the tree**, so nothing on the board catches this mutant. The class is not worthless \u2014 the exit-code contract and direction-as-printed are real regression surfaces \u2014 but the load-bearing property, that the printed verdict *is* the arithmetic, was unguarded. Fix delivered: an in-process guard recomputing the break-evens from the module's own `determinate_rows()`/`break_even()` and requiring the printed figures to match to 1e-5 \u2014 green on the real producer, red on the mutant, no figure pinned (expected values move with the ledger).\n- **falsifier**: mutant swap + `python3 -m pytest -q \"bench/tests/test_the_nineteen_producers_run_2026-11-17.py::TestThePreflightArithmeticHolds\"` + byte-identical restore; then same probe against the new guard.\n- **falsifier_output**: against mutant: `5 passed in 0.46s`; restore `sha256 7e78d04fda39b75f\u2026` (matches dispatch stamp). New guard: real producer `1 passed in 2.12s`; mutant `1 failed in 0.20s`.\n- **refutation_condition**: production of the missing mutation harness showing a compute-nothing mutant red on the board as staged; or a demonstration that my mutant fails some other board guard (it does fail `test_a_no_argument_producer_runs_clean`'s needle? No \u2014 it prints `break-even`, so it passes that too; the refutation would need a different mechanism).\n- **fix_path**: `bench/tests/test_the_preflight_output_matches_its_own_arithmetic_2026-11-24.py`\n- **figure_drift**: B249's \"5 of 5 mutations red\" has no producer on disk to reproduce.\n\n## TARGET 4 \u2014 the contaminated row\n\n- **verdict**: SOUND\n- **reasoning**: Flagging versus excluding is settled by computing the exclusion, which neither flag nor removal alone does. Over the 29 ledger rows carrying a `guards` field: Kendall tau 0.4532 (p 4.01e-04) with all rows; 0.4339 (p 9.45e-04) without the flagged 11:52:24 row; **0.3043 (p 4.38e-02) excluding every \u22653000 s board of 2026-11-24**. The per-guard growth survives even the harshest exclusion, so the contaminated row does not carry the conclusion and flagging was sufficient *for the direction* \u2014 though the flag alone was an assertion, and it is now a measurement (producer delivered). On the window confound: within the uniformly-recorded window alone the trend is positive and significant, so the per-guard trend **is** distinguishable from a change in what gets recorded \u2014 by refusing to reach outside that window, which the producer now states as its limit. The recorded `guards` values run 330\u2192339 (not flat), so per-guard normalisation is doing real work.\n- **falsifier**: `python3 scripts/the_per_guard_trend_survives_exclusion_2026-11-24.py`; `python3 -m pytest -q bench/tests/test_the_exclusion_producer_runs_2026-11-24.py`\n- **falsifier_output**: the three tau/p lines above; `the positive trend survives exclusion at alpha 0.05: True`; `2 passed in 1.14s`.\n- **refutation_condition**: an exclusion set, justified on contamination evidence I have not seen, under which tau's p exceeds 0.05 \u2014 the strict variant is already at 0.044, so one more legitimately excluded long board could overturn this.\n- **fix_path**: `scripts/the_per_guard_trend_survives_exclusion_2026-11-24.py` + `bench/tests/test_the_exclusion_producer_runs_2026-11-24.py`\n- **figure_drift**: brief: attempt 4 \"ran 340 guards\"; its ledger row records `guards: 339` (the hook counts 340 *now* \u2014 two instants, two values). B249: attempt 4 \"refused after 3,237.79 s\"; the ledger row records 3262 s (pytest phase vs whole board, presumably \u2014 both exist, neither is labelled).\n\n## TARGET 5 \u2014 the replacement criterion\n\n- **verdict**: UNSOUND\n- **reasoning**: The ledger's own per-guard range is [8.0181, 10.0091] s/guard and the last 5 boards sit at 9.27\u20139.65. Any \"fast\" figure below 8.0181 \u2014 which the brief states the pre-registered figure is \u2014 requires **2 consecutive all-time records** to fire. That criterion tests \"the growth reversed below everything ever observed\", not \"the growth stopped\"; under the measured monotone trend it is unfalsifiable in exactly the practical sense the first test was, but in the opposite direction: the rank test had no power against a continuing trend, this has no power to *detect a stop*. I could not find the pre-registered figure or the criterion anywhere in the tree (no staged artefact carries it), so the claim also lacks a producer \u2014 reported as an absence, not an error. Fix delivered: `stopped()` \u2014 2 consecutive boards each below the median of the 10 preceding \u2014 which fires readily under exchangeability (each board is below that median with probability \u2248 1/2) and never on a monotone rise; both properties executed, not asserted.\n- **falsifier**: `python3 /tmp/t145_analysis.py` (range, last-5); `python3 -m pytest -q bench/tests/test_the_exclusion_producer_runs_2026-11-24.py::test_the_stop_criterion_fires_on_no_growth_and_not_on_growth`\n- **falsifier_output**: `per-guard range [8.0181, 10.0091] s/guard \u2026 last 5: [9.6084 9.5331 9.2725 9.649 9.6224]`; criterion test passed (fires on flat series, silent on growing).\n- **refutation_condition**: the pre-registered figure turning out to sit *inside* the historical range (the brief's claim that it sits below all history is the premise of my verdict and I could not independently verify it); or a named mechanism by which a genuine fix would plausibly produce 2 consecutive sub-8.018 boards, which would restore the original criterion's power.\n- **fix_path**: `stopped()` in `scripts/the_per_guard_trend_survives_exclusion_2026-11-24.py`, executed by its test\n- **figure_drift**: the criterion and its pre-registered figure exist in no staged artefact I could find \u2014 only in this brief.\n\n---\n\n## Composability (as the founder defines it)\n\nThe three repairs were tested for composed advantage, and **in one place composition is demonstrated, by measurement**: the T2 restore-on-failure repair and my success-path fix compose \u2014 the falsifier run matrix is (neither: fails on failure-path AND success-path), (staged repair alone: `FALSIFIED` on success-path), (both: `clean` + 10 guards green) \u2014 neither alone closes both doors on the same mechanism, and the measurement is the pre/post falsifier output quoted under target 2. Everywhere else the single fix is preferred and composition is declined: the T3 arithmetic-binding guard performs as well alone as any rewrite of the staged class (mutant red, real green), so the staged class is left untouched; the T4/T5 producer stands alone. No composed fix was adopted on coexistence grounds.\n\n## Disagreement with the brief's framing (required, per target)\n\n1. **T1**: the brief frames `gamma` as \"this project's measure of exactly that shape\". It is not \u2014 gamma is a *temporal depletion* exponent over rounds on one artefact; the pre-flight question is a *cross-sectional* cost curve over subset width with no depleting pool. The analogy fails at the object level before sample size is even reached, and the two-sided-gate question inherits the category error: the gate's form answers noise, this defect was trend.\n2. **T2**: \"Restoring makes a failed load invisible downstream\" locates the invisibility on the wrong line \u2014 `entry_states`' own `except Exception: return {}` is what makes failure silent, by documented design. The restore changes *nothing* about visibility.\n3. **T3**: the brief groups all five assertions as candidates for the same vacuity. They are not one class: the exit-code assertion is an interface contract, not a grep; the vacuity is confined to arithmetic-vs-output, which is why the right fix binds those two rather than rewriting the class.\n4. **T4**: \"is flagging sufficient or must the row come out\" is a false dichotomy \u2014 the correct instrument is the sensitivity analysis reporting both, which neither option alone is. I answered the question the evidence supports rather than choosing a horn.\n5. **T5**: \"which is the defect it was written to cure\" \u2014 no: the first test had no power against a *continuing* trend; the replacement has no power to detect a *stopped* one. Opposite error directions, and conflating them invites curing one by reinstating the other.\n\n## REQUIRED SECTION 7 \u2014 the joint half\n\nOn the blind round's target 1 I used **c = 2/5** (B241's board-found-5/ladder-found-2) where the repair uses 3/5. Having now computed the full k-sensitivity: **the verdict pair is identical at 2/5 and 3/5** (both interval bounds), so the disagreement between my blind figure and the repair's is immaterial to the direction \u2014 my blind route was wrong about which measurement governs, and it would not have mattered. That is the concrete thing the joint half changed: I withdraw the implication that the c-value choice was load-bearing.\n\nOn cc2's quoted reasoning: its blind target-4 arithmetic **verifies** \u2014 2\u207b\u00b9\u2076 = 1.52587890625e-05 exactly, and with a constant second rater all 17 disagreements are one-directional by algebra, so the sign test's alternative is indeed unfalsifiable; I adopt that argument wholesale, and it sharpened my own practice this round (target 5 is the same genus: a test whose rejection region the data-generating process cannot reach). I also adopt cc2's window discipline \u2014 \"the first 92 determinate rows, window X\u2192Y \u2014 a stale window, not a typed figure\" \u2014 which is why my figure_drift entries carry windows. **Where I still disagree with cc2**: its aside that the watchdog's `STALLED \u2026 (CPU time unavailable)` under confinement is \"fail-loud, the safe direction, so not a defect\". B245's own record shows a false STALLED instructs a pause on *healthy* work and \"a false positive is how a correct rule stops being enforced\" \u2014 fail-loud is only safe where a human reads it; under automation it is the costly direction. That disagreement is preserved, not resolved. Nothing in cc2's excerpts moves any verdict above; the c-value withdrawal is the one change, and it was forced by my own computation, prompted by the juxtaposition.\n\n## REQUIRED SECTION 6 \u2014 termination\n\n**3 passes run** (instruments+reads; falsifiers; fixes+guards+mutant-kills+restores), plus a convergence re-examination that surfaced nothing new above the real-world-consequence threshold. Material findings: 2 (T2 success-path pollution, CONFIRMED and fixed; T3 guard vacuity against a compute-nothing mutant, CONFIRMED and fixed), plus 2 evidence-discipline absences (both cited mutation harnesses and \"entry B251\" missing from the tree). Files delivered into the sandbox tree: 4 new (`bench/tests/test_a_successful_load_cannot_shadow_the_real_name_2026-11-24.py`, `bench/tests/test_the_preflight_output_matches_its_own_arithmetic_2026-11-24.py`, `scripts/the_per_guard_trend_survives_exclusion_2026-11-24.py`, `bench/tests/test_the_exclusion_producer_runs_2026-11-24.py`) and 1 edit (`scripts/build_decisions_file_2026-11-07.py`). Every staged artefact under review restored byte-identical to its dispatch stamp except the one deliberately repaired, and every delivered test executed green in this session.",
+  "t_start_epoch": 1795525835.4572039,
+  "t_end_epoch": 1795526651.79807,
+  "attempts": [
+    {
+      "attempt": 1,
+      "path": "/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_az3d0jpd/repo",
+      "built": false
+    }
+  ]
+}

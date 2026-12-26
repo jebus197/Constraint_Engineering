@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import pathlib
 import subprocess
 import sys
 from pathlib import Path
@@ -479,8 +480,10 @@ class TestP5DisagreementIsPreserved:
                or (rnd, d["_seat"]) in known]
         assert len(got) >= len(under) - 2, (
             f"only {len(got)} of {len(under)} replies preserved a disagreement; "
-            f"the known 2 misses are panel_roster_fix_2026-09-09, dispatched "
-            f"before the field was in the brief. Recorded shortfalls in "
+            f"the 2-reply slack is for panel_roster_fix_2026-09-09, dispatched "
+            f"before the field was in the brief; measured 2026-11-04, both its "
+            f"replies now carry a disagreement, so the slack is currently "
+            f"unused. Recorded shortfalls in "
             f"bench/directives/universal/section_p_shortfalls.json are counted "
             f"as accounted for, not as preserved.")
 
@@ -524,6 +527,13 @@ class TestP5TheGuardIsNotVacuous:
         "## strongest_disagreement\n\n## termination\nstopped after 2 passes",
         "`strongest_disagreement`: nothing",
         "## strongest_disagreement: none\n\n## termination\nstopped after 2 passes",
+        # THE 6TH OCCURRENCE OF THIS SHAPE, 2026-11-04: the brief names the field
+        # in a CODE SPAN and both seats echoed that spelling as their heading, so
+        # the pattern's heading alternative -- which admitted `#` and `*` but not a
+        # backtick -- scored 6 real disagreements as misses. The absence half must
+        # hold for the code-span form too.
+        "## `disagreement`\nNone.",
+        "`disagreement`: none",
     ])
     def test_a_declared_absence_is_not_a_disagreement(self, reply):
         assert not carries_disagreement(reply), (
@@ -538,6 +548,11 @@ class TestP5TheGuardIsNotVacuous:
         "I disagree with the brief on Q3.",
         "## strongest_disagreement: the date parser drops 5 directories\n\n## termination\n2 passes",
         "**Strongest disagreement:**\n\nThe brief's 47 of 49 has no producer.",
+        # The form 6 replies actually used on 2026-11-04, taken from the brief's
+        # own field list. Both spellings observed: a markdown heading, and the
+        # bare code span opening a line.
+        "## `disagreement`\nThe brief's Part A premise is wrong: R_n carries w_k.",
+        "`disagreement` \u2014 strongest first. The brief's headline figure is mis-scoped.",
     ])
     def test_a_disagreement_with_a_body_still_counts(self, reply):
         """DISCRIMINATION. A predicate that refused everything would pass the
@@ -636,9 +651,47 @@ def _p4_undelivered(dirs, mod) -> list[str]:
             continue
         if not any((d / f"{s}.json").is_file() for s in mod.SEATS):
             continue
+        # A ROUND IN WHICH EVERY SEAT RETURNED 0 CHARACTERS PRODUCED NO FIX, SO
+        # THERE IS NO FIX TO DELIVER (narrowed 2026-10-06, in the same idiom as the
+        # HTTP-seat narrowing above: a round that was never ABLE to deliver has not
+        # FAILED to).
+        #
+        # Measured on panel_convergence_blockers_2026-10-03, which this narrowing
+        # exists for: both free seats returned ok=False with 0 characters, at 1956.0
+        # and 1956.2 seconds -- 0.2 seconds apart in 2 separate processes after
+        # unequal work (37 tool calls and 11). Only a cause outside both processes
+        # produces matched times like that, and the shared Max subscription is the
+        # recorded candidate. Asking that round for a delivered file asks a round
+        # that produced nothing to have produced something.
+        #
+        # THIS CANNOT EXCUSE A PROSE-ONLY ROUND, which is the thing P4 exists to
+        # catch. The narrowing fires only when NO seat returned any text at all; a
+        # seat that answered in prose and delivered no file is still reported, and
+        # the falsifiers below build exactly that round with a non-empty response
+        # and must still refuse it.
+        if not _any_seat_answered(d, mod):
+            continue
         if not mod.source_files(d):
             out.append(d.name)
     return out
+
+
+def _any_seat_answered(d, mod) -> bool:
+    """Did any seat in this round return a non-empty reply?
+
+    Delegates to `bench/star_topology_2026-10-06.py`, which owns the single
+    definition of a landed reply, rather than re-deriving emptiness here: a
+    producer and a consumer that each define a predicate correctly can still
+    disagree, and this project has that failure on record.
+    """
+    import importlib.util as _iu
+    import sys as _sys
+    _p = pathlib.Path(__file__).resolve().parents[1] / "star_topology_2026-10-06.py"
+    spec = _iu.spec_from_file_location("cdsfl_star_topology_p4", _p)
+    m = _iu.module_from_spec(spec)
+    _sys.modules["cdsfl_star_topology_p4"] = m
+    spec.loader.exec_module(m)
+    return any(m.seat_reply_words(d, s) > 0 for s in mod.SEATS)
 
 
 class TestP4DeliveryIsAStandingCondition:
@@ -826,3 +879,79 @@ class TestTheToolEnabledDateMatchesTheArchive:
             f"the archive's earliest tool-enabled round is {earliest}, and entry P3 "
             f"does not say so. A date in prose is a claim about the archive and "
             f"must agree with it.")
+
+
+class TestDisagreementIsRecognisedAsAnAssertionNotAMention:
+    """The 2026-10-01 widening of DISAGREEMENT_RE, held by calling it.
+
+    WHY IT WIDENED. The pattern's section alternative is LINE-ANCHORED, so a
+    disagreement stated inside a sentence was invisible. 2 replies of 2026-09-30
+    took P5 red while complying in full, both naming whom they disagreed with
+    and carrying the substance. Measured over all 306 archived seat replies the
+    widening gained 4 and lost 0.
+
+    WHY IT DID NOT WIDEN FURTHER. A bare `disagreement with` also matched "a
+    model's disagreement with a CONFIRMED finding would vanish" -- the word as a
+    technical noun about the mechanism, not the seat's own position. Matching a
+    MENTION rather than an ASSERTION weakens the guard in the reassuring
+    direction, so the new alternatives require the first person or an object
+    that is an ACTOR rather than an artefact.
+    """
+
+    _MUST_CARRY = (
+        "Disagreements with CC1 (verdict vocabulary; stage reading) are preserved.",
+        # THE REAL SHAPE, from fable on a19_calculator_design_2026-09-30: the
+        # phrase ends a `##` heading, so what it introduces is the section
+        # body. A bare one-line version introduces nothing and is CORRECTLY
+        # refused -- a label with no body is not a preserved disagreement.
+        "## Q4 -- Yes: NO GATE. And CC1's invariance claim is correct but "
+        "incomplete -- my named disagreement.\n\nThe invariance holds only where "
+        "the weight is renormalised over available gates.",
+        "My strongest likely disagreement with the panel: I would not cut it.",
+        "**This is a disagreement with the brief's framing**, which treats it as a gap.",
+        "I disagree with the brief's central framing, and it is executed.",
+        "## Disagreement\n\nThe other seat read gamma as constant; it is not.",
+    )
+    _MUST_NOT_CARRY = (
+        "No disagreements with the other seat.",
+        "no disagreement with CC1",
+        "## Disagreement\n\nNone.",
+        "strongest_disagreement: none",
+        "I disagree with nothing.",
+        # THE ONE THE TIGHTENING EXISTS FOR: a mention, not an assertion.
+        "a model's disagreement with a CONFIRMED finding would vanish",
+        # A LABEL WITH NO BODY. Refused on purpose: the condition asks that a
+        # disagreement be PRESERVED, and a heading naming one without stating
+        # it preserves nothing.
+        "CC1's claim is incomplete -- my named disagreement.",
+    )
+
+    @pytest.mark.parametrize("text", _MUST_CARRY)
+    def test_an_asserted_disagreement_is_recognised(self, text):
+        assert carries_disagreement(text), (
+            f"a stated disagreement was not recognised, so a complying seat "
+            f"would be reported as smoothing to consensus: {text!r}")
+
+    @pytest.mark.parametrize("text", _MUST_NOT_CARRY)
+    def test_an_absence_or_a_mere_mention_is_not_recognised(self, text):
+        assert not carries_disagreement(text), (
+            f"this counts as disagreement preserved when it is not, which "
+            f"weakens P5 in the reassuring direction: {text!r}")
+
+    def test_the_widening_is_load_bearing_on_the_real_corpus(self):
+        """FALSIFIER: restore the narrow pattern and replies are lost again."""
+        import re
+        narrow = re.compile(
+            r"strongest[_ ]disagreements?"
+            r"|where\s+i\s+disagree"
+            r"|(?:^|\n)\s*#{0,4}\s*\**\s*(?:\d+[.)]\s*)?disagreements?\b"
+            r"|i\s+disagree\s+with", re.I)
+        rows = [d.get("response", "") for _rnd, d in _replies()]
+        reason = corpus.shortfall(len(rows), 10, "panel seat replies")
+        if reason:
+            pytest.skip(reason)
+        wide_only = [r for r in rows
+                     if carries_disagreement(r) and not narrow.search(r)]
+        assert wide_only, (
+            "the widening recovers nothing on the real corpus, so it is an "
+            "addition nothing reaches")

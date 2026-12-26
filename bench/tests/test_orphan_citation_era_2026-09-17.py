@@ -32,23 +32,51 @@ def mod():
     return m
 
 
-def _wide_population() -> int:
+def _wide_population(repo: Path = REPO) -> set[str]:
     """The WRONG form, run deliberately: sources not excluding bench/logs."""
     raw = subprocess.run(
         ["git", "grep", "-I", "-o", "-E", r"bench/logs/[A-Za-z0-9_][A-Za-z0-9_./-]*",
-         "--", "."], cwd=REPO, capture_output=True, text=True).stdout
-    return len({l.split(":", 1)[1].strip().rstrip(".,);`'\"")
-                for l in raw.splitlines() if ":" in l})
+         "--", "."], cwd=repo, capture_output=True, text=True).stdout
+    return {l.split(":", 1)[1].strip().rstrip(".,);`'\"")
+            for l in raw.splitlines() if ":" in l}
 
 
 def test_the_narrow_form_is_much_smaller_than_the_wide_one(mod):
-    narrow = len(mod.cited_paths())
+    narrow = set(mod.cited_paths())
     wide = _wide_population()
-    assert narrow < wide, "excluding bench/logs changed nothing; the exclusion is not applied"
-    assert wide > 3 * narrow, (
-        f"wide {wide} against narrow {narrow}: the wide form should sweep in "
-        f"thousands of log-internal strings, so this comparison is not exercising "
-        f"what it claims")
+    assert narrow < wide, (
+        "excluding bench/logs changed nothing, or the narrow form names a path the "
+        "wide one does not; the exclusion is not applied")
+
+
+def test_only_the_paths_named_outside_the_logs_are_citations(mod, tmp_path, monkeypatch):
+    """The same comparison on a made-up project, where every answer is known.
+
+    This took the place of `wide > 3 * narrow` on the live tree, 2026-12-25. The
+    committed copies of review records name thousands of log paths, so the live
+    ratio fell from 7.5 to 1.6 while the exclusion worked as before, and the test
+    was red over correct code. Here the 2 answers are exact and cannot drift.
+    """
+    files = {
+        "experimental_notes/A_Note.md": "see bench/logs/run_a/cited.json.\n",
+        "bench/tests/test_x.py": "P = 'bench/logs/run_a/tested.json'\n",
+        "scripts/x.py": "# bench/logs/run_a/coded.json\n",
+        "bench/logs/run_a/transcript.log": "bench/logs/run_a/sibling_1.json\n"
+                                           "bench/logs/run_a/sibling_2.json\n",
+        "experimental_notes/evidence/cited_logs_manifest_2026-09-17.json":
+            '{"rows": {"bench/logs/run_a/its_own_row.json": {}}}\n',
+    }
+    for name, text in files.items():
+        (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / name).write_text(text)
+    for args in (["init", "-q"], ["add", "-A", "-f"]):
+        subprocess.run(["git", *args], cwd=tmp_path, check=True, capture_output=True)
+    monkeypatch.setattr(mod, "REPO", tmp_path)
+    run = "bench/logs/run_a/"
+    assert mod.cited_paths() == {run + "cited.json": {"NOTE"}, run + "tested.json": {"TEST"},
+                                 run + "coded.json": {"CODE"}}
+    assert _wide_population(tmp_path) - set(mod.cited_paths()) == {
+        run + "sibling_1.json", run + "sibling_2.json", run + "its_own_row.json"}
 
 
 def test_no_source_under_bench_logs_contributes(mod):

@@ -83,6 +83,7 @@ DESKTOP_MIRRORS = {
 from cdsfl_utils import (
     git_state,
     latest_experiment,
+    newest_run,
     read_section,
     repo_root,
     test_count,
@@ -216,6 +217,49 @@ def _mtime_iso(path: Path) -> str:
     except OSError as exc:
         return f"!! mtime unreadable ({exc})"
 
+def _responses_dir() -> Path:
+    """The founder's annotated-response folder. A module-level helper so a fixture can
+    displace it, matching the DESKTOP_MIRROR pattern above."""
+    return Path("/Users/georgejackson/Developer_Projects/Responses")
+
+
+def _responses_label() -> str:
+    """Describe the folder by MEASUREMENT, so the entry cannot go stale the way a hand-written
+    description does. Counts come from the project's own format-aware reader."""
+    d = _responses_dir()
+    if not d.is_dir():
+        return "THE FOUNDER'S ANNOTATED RESPONSES — folder not present on this machine"
+    try:
+        import subprocess as _sp
+        import json as _json
+        out = _sp.run([sys.executable,
+                       str(Path(__file__).resolve().parent / "read_founder_responses_2026-10-11.py"),
+                       "--json"], capture_output=True, text=True, timeout=180)
+        cov = _json.loads(out.stdout).get("coverage", {}) if out.returncode == 0 else {}
+    except Exception:
+        cov = {}
+    n_ann = cov.get("annotations_total")
+    n_files = cov.get("annotated_files")
+    blind = cov.get("annotations_in_blind_files")
+    if n_ann is None:
+        return ("THE FOUNDER'S ANNOTATED RESPONSES — his '#' verdicts. READ WITH "
+                "scripts/read_founder_responses_2026-10-11.py, NEVER with grep")
+    # ★ THE EXCLUSION IS NAMED IN THE BANNER, 2026-11-04. Until today these 2
+    # figures were counted over every READABLE file rather than over his own,
+    # so this line told every session he had written 1,953 verdicts when he had
+    # written 839 — 1,114 of the difference coming from an 11 MiB PNG wearing a
+    # `.md` extension and a `.zip`. The counts are now his; the residue is said
+    # out loud, because a figure whose denominator is invisible cannot be
+    # checked by the person reading it.
+    extra = cov.get("annotations_excluded_as_not_his") or 0
+    residue = (f" A further {extra} markers sit in readable files that are NOT his "
+               f"writing and are excluded here." if extra else "")
+    return (f"THE FOUNDER'S ANNOTATED RESPONSES — {n_ann} '#' verdicts across {n_files} files, "
+            f"{blind} of them in files grep treats as BINARY. The only record here he wrote "
+            f"himself.{residue} READ WITH scripts/read_founder_responses_2026-10-11.py, "
+            f"NEVER with grep")
+
+
 
 def first_read_lines(root: Path) -> list[str]:
     """The FIRST READ section: the operational tracker and the live work queue.
@@ -283,6 +327,25 @@ def first_read_lines(root: Path) -> list[str]:
         (
             root / "experimental_notes" / "OUTSTANDING_QUEUE_to_BR2.md",
             "work queue to Bench Run 2",
+        ),
+        (
+            # THE FOUNDER'S OWN VERDICTS, ADDED ON HIS INSTRUCTION 2026-10-11:
+            # *"This is the folder I use to keep all my tts responses in ... You should
+            # probably mark it as one of your available resources for this inventory."*
+            #
+            # IT IS THE ONLY RECORD IN THIS PROJECT THAT CC1 DID NOT WRITE, which is
+            # exactly why it belongs here. On 2026-10-11 an inventory of "what was agreed"
+            # was built from 5 sources that were ALL CC1's own writing -- 2 git-log passes,
+            # WORK_IN_FLIGHT, RECOVERY and the tracker -- so it could not detect an
+            # instruction the founder gave that CC1 never recorded. 29 of his 200 annotations
+            # in that window have no verbal trace in those 5 sources at all.
+            #
+            # AND A NAIVE READER IS BLIND TO A THIRD OF IT: 221 of 691 annotations, 0.3198,
+            # sit in files that `grep` treats as binary because Word writes plain text with
+            # CR-only line endings and high bytes. Read it with the reader, never with grep:
+            #   python3 scripts/read_founder_responses_2026-10-11.py --since <date>
+            _responses_dir(),
+            _responses_label(),
         ),
     ]
     # NEWEST FIRST, AND SAY HOW STALE THE REST ARE.
@@ -398,6 +461,102 @@ def recovery_head_lines(
         len(head),
         headings,
     ))
+    return out
+
+
+_STATE_INSTANT = re.compile(
+    r"(?<!\d)(\d{4})-(\d{2})-(\d{2})(?:(?:T|\s+)(\d{2}):(\d{2}))?")
+
+
+def _state_heading_instant(text: str):
+    """(date, hour, minute) of a SESSION STATE heading, or None.
+
+    ★ ADDED 2026-12-07 (fable seat), for 2 formats `resources/RECOVERY.md`
+    ACTUALLY USES and `_heading_date` could not order. (1) 5 of its 91
+    SESSION STATE headings are `2026-09-21T21:30:28+01:00`: `_ISO_DATE` ends
+    in a word boundary, there is none between `21` and `T`, so they parsed as
+    undated and a newest block written that way would never be chosen.
+    (2) 2 blocks share 2026-11-24, at 01:14 and 06:21: a date alone ties them
+    and `max` then returns whichever comes FIRST in the file -- the convention
+    this function's docstring says it does not rely on. A heading with no time
+    sorts before any timed heading of the same date.
+    """
+    found = []
+    for y, m, d, hh, mm in _STATE_INSTANT.findall(text):
+        try:
+            found.append((date(int(y), int(m), int(d)),
+                          int(hh) if hh else -1, int(mm) if mm else -1))
+        except ValueError:
+            continue
+    if not found:
+        only_date = _heading_date(text)
+        return None if only_date is None else (only_date, -1, -1)
+    return max(found)
+
+
+def newest_session_state_lines(recovery_path: Path, max_lines: int = 60) -> list[str]:
+    """The NEWEST `## SESSION STATE` block of RECOVERY.md, with its line number.
+
+    ★ WHY THIS EXISTS, AND IT IS WHY `rs` RETURNED STALE STATE ON 2026-12-07.
+    The restore read only the `SV:PENDING` region, whose newest parseable
+    heading date was **2026-06-03**, and printed session-state blocks from
+    2026-10-16 and earlier. The newest block sits at line 30 of the same file
+    and is marked READ THIS FIRST -- it was never reached. `pending_work_lines`
+    was honest about its own scope, saying in as many words that it "asserts
+    nothing about which region of the file is newest overall", so this is a
+    SCOPE defect and not a false claim. The founder's memory index names that
+    newest block as where live figures live, so a restore that cannot reach it
+    returns a summary of the project rather than the project -- the exact cost
+    the restore exists to avoid.
+
+    ★ IT IS ADDITIVE: the `SV:PENDING` region is still printed, unchanged. This
+    section is placed BEFORE it, because the block it finds says READ THIS
+    FIRST.
+
+    ★ THE NEWEST BLOCK IS CHOSEN BY ITS OWN PARSED DATE, not by file order. The
+    blocks happen to run newest-first today, and relying on that would be
+    reading a convention as a guarantee.
+    """
+    try:
+        text = recovery_path.read_text(encoding="utf-8", errors="replace")
+    except Exception as exc:                                       # noqa: BLE001
+        return [f"     (RECOVERY.md could not be read: {type(exc).__name__}; "
+                f"session state is UNKNOWN, not absent)"]
+    lines = text.splitlines()
+    heads = [(i, ln) for i, ln in enumerate(lines)
+             if ln.startswith("## SESSION STATE")]
+    if not heads:
+        return ["     (no '## SESSION STATE' heading found — session state is "
+                "UNKNOWN, not absent)"]
+    dated = [(i, ln, _state_heading_instant(ln)) for i, ln in heads]
+    usable = [h for h in dated if h[2] is not None]
+    if not usable:
+        return [f"     ({len(heads)} SESSION STATE heading(s) found, none "
+                f"carrying a parseable date — cannot say which is newest)"]
+    idx, head, _instant = max(usable, key=lambda h: h[2])
+    when = _instant[0]
+    #: the block runs to the next '## ' heading, or to end of file
+    end = next((j for j in range(idx + 1, len(lines))
+                if lines[j].startswith("## ")), len(lines))
+    body = lines[idx:end]
+    out = [f"  {ln}" for ln in body[:max_lines]]
+    if len(body) > max_lines:
+        out.extend([
+            "",
+            f"  [CAP: showing the first {max_lines} of {len(body)} lines of this",
+            f"   block; {len(body) - max_lines} withheld. Full text: "
+            f"{recovery_path}]",
+        ])
+    out.extend([
+        "",
+        f"  [READ: {recovery_path}",
+        f"   lines {idx + 1}-{end} — the NEWEST '## SESSION STATE' block of "
+        f"{len(heads)}, chosen by its own parsed date {when.isoformat()}.",
+        f"   {len(usable)} of {len(heads)} heading(s) carried a parseable date.",
+        "   This is the block the memory index names as where live figures live.",
+        "   It is a DIFFERENT region from the SV:PENDING block below, which",
+        "   scripts/cdsfl_sv.py regenerates; compare their dates.]",
+    ])
     return out
 
 
@@ -787,10 +946,20 @@ def _record_recovery_ran() -> None:
         # version wrote exactly that; a second "fixed" it to `timezone.utc`
         # without importing `timezone`. Both raised, and a blanket
         # `except Exception: pass` reported success either way.
-        (d / "last_recovery").write_text(
-            datetime.now(timezone.utc).isoformat(timespec="seconds"),
-            encoding="utf-8",
-        )
+        stamp = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        (d / "last_recovery").write_text(stamp, encoding="utf-8")
+        # ★ AND AN APPEND-ONLY HISTORY, added 2026-10-24 on his ruling. He asked
+        # "Has that ever happened? Does it work as it should?" and `last_recovery`
+        # could not answer him: it is ONE overwritten value, so it records WHEN
+        # LAST and never HOW OFTEN. On 2026-10-23 the honest answer was "it ran on
+        # the 19th, and I cannot tell you it has run every time" -- a gap in the
+        # record, not in the mechanism. The log makes the question answerable.
+        #
+        # APPEND-ONLY AND NEVER ROTATED HERE. One line is about 30 bytes, so a
+        # restore every hour for a year is under 0.3 MB; pruning it would recreate
+        # the defect it exists to fix, and his standing rule is point, never prune.
+        with (d / "recovery_log").open("a", encoding="utf-8") as fh:
+            fh.write(f"{stamp}\t{pathlib.Path.cwd()}\n")
     except OSError as exc:
         # An unwritable HOME is environmental and must not break a recovery run,
         # but it must not read as success either. Programming errors are NOT
@@ -842,7 +1011,16 @@ def main() -> None:
     print(f"  Last commit: {gs['last_hash']} {gs['last_message']}")
     print(f"  Committed: {gs['last_date']}")
     print(f"  Remote: {gs['remote_sync']}")
-    if git_ok:
+    # `status_known` is the DIRECT signal, added 2026-10-07, and it replaces the
+    # `git_ok` PROXY for this one line. The proxy reads `last_hash`, so it misses
+    # the case where `git log` answers and only `git status` fails: `git_ok` is
+    # then True, and before `git_state` read the status return code this branch
+    # printed "Working tree: clean" for a tree it had not managed to inspect.
+    # Measured 2026-10-07 by failing only `git status` against the live function.
+    # The proxy is KEPT for the other lines, where a missing commit is what it
+    # genuinely detects.
+    status_known = gs.get("status_known", git_ok)
+    if status_known:
         print(f"  Working tree: {'clean' if gs['clean'] else 'DIRTY'}")
     else:
         print("  Working tree: UNKNOWN — 'clean' here would be a guess, because a")
@@ -902,8 +1080,33 @@ def main() -> None:
                 print("  !! LOOKUP FAILED: resources/ONBOARDING.md exists but has no")
                 print("     '## Current State' section. Saved state is UNKNOWN, not empty.")
 
+    # --- NEWEST RUN (by date), BEFORE the numbered-experiment block ---
+    #
+    # A RECOVERING AGENT ASKS "WHAT RAN LAST", AND UNTIL 2026-10-06 THIS REPORT
+    # ANSWERED A DIFFERENT QUESTION. `latest_experiment()` selects the highest
+    # experiment NUMBER among directories matching `exp(\d+)`, so on 2026-10-05 a
+    # restore named exp55_v3_control from 23 August while study_run1b from 3
+    # October sat on disk -- 6-week-old state read as current. Measured: 37 of 81
+    # run directories carrying a report or runner_state are invisible to that
+    # picker, 45.6790%, Wilson [35.2733%, 56.4760%]. Both are printed now, because
+    # both are real: the newest run is what you were doing, the numbered experiment
+    # is the formal arc.
+    _newest = newest_run()
+    print("\n## NEWEST RUN (by modification date -- what ran LAST)\n")
+    if _newest:
+        print(f"  Run: {_newest['name']}")
+        print(f"  Modified: {_newest['modified']}")
+        print(f"  Carries runner_state.json: {_newest['has_runner_state']}")
+        print(f"  Log dir: {_newest['log_dir']}")
+        if not _newest["is_numbered_experiment"]:
+            print("  NOTE: this is NOT an exp<N> directory, so the LATEST EXPERIMENT")
+            print("        block below CANNOT see it. The 2 blocks answer different")
+            print("        questions and may legitimately name different runs.")
+    else:
+        print("  (no run directory carries a report or runner_state.json)")
+
     # --- LATEST EXPERIMENT ---
-    print("\n## LATEST EXPERIMENT\n")
+    print("\n## LATEST EXPERIMENT (highest exp<N>, NOT necessarily the newest)\n")
     exp = latest_experiment()
     if exp:
         print(f"  Experiment: {exp['name']}")
@@ -963,6 +1166,14 @@ def main() -> None:
 
     # --- PENDING WORK (the sv-regenerated region only) ---
     print("\n## PENDING WORK (sv-regenerated region of RECOVERY.md only)\n")
+    #: ★ THE NEWEST SESSION-STATE BLOCK FIRST, because it says READ THIS FIRST
+    #: and because the SV:PENDING region below can be months older -- it was
+    #: 2026-06-03 against 2026-11-30 on 2026-12-07, which is what made `rs`
+    #: return stale state.
+    print("\n## NEWEST SESSION STATE\n")
+    for line in newest_session_state_lines(root / "resources" / "RECOVERY.md"):
+        print(line)
+
     for line in pending_work_lines(root / "resources" / "RECOVERY.md"):
         print(line)
 

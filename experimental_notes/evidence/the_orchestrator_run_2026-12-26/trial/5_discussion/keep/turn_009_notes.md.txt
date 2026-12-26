@@ -1,0 +1,38 @@
+# Orchestrator-SIM, turn 9 (2026-12-26 03:17 -> ~03:50 UTC) — AFTER THE RUN: the HIL passed on 9 points from 8 outside readers + 3 questions.
+RUN=/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_sim.orchestrator_sim_20261225T234012Z/run ; LOGS=$RUN/bench/logs/orchestrator_sim_20261225T234012Z
+New probes (all read-only, light):
+  python3 -I -B keep/turn_009_told_vs_tools.py $LOGS            # what PANEL METRICS told reviewers vs tool count; who cited it
+  python3 -I -B keep/turn_009_screen_coverage.py $LOGS          # share of reply text that ever stood in my tool outputs
+  python3 -I -B keep/turn_009_guard_A_vs_D_trial.py $RUN $LOGS  # guard-word repair A vs D on 11 broken falsifiers (writes ./scratch)
+
+## Verdicts I reached (each checked in the files)
+1 RIGHT. reference_runner_v3.py:20893-20951 builds the block from rho_history. Told rho3 0.176/0.028/0.000 in rounds 3-5 (+ "HIGH
+  REDUNDANCY" warning, :20940, all 3 rounds); tool count gives 0.389/0.389/0.250 and NO warning; round 4 would have read "High semantic
+  novelty ... Continue". Prompts are not kept by the run; confirmed by 10 of 18 replies in r3-5 quoting the figures. None of those
+  r3/r4 quotes ever stood on my screen. My "passes hold on either count" is arithmetic on what was FILED; filing fell 12 -> 2 in the
+  first round with the warning. Not separable from a dry well on this run (tools 9,5,3 already falling).
+2 RIGHT. 21 of 45 closes logged "verified fix" with no fix-efficacy line before them (FIX_EFFICACY_PER_ROUND_LIMIT = 5 at :848, read at
+  :681). The close (:6400-6402) never asks about the trial at all. For those 21 S_k had e1 "not measured" AND e2 "source not under
+  REPO_ROOT". NEW: e2 (the test suite, _run_effect_regression :16218-16235) was skipped on 44 of 44 scored fixes because the staged
+  copy is outside the repo -> S_k 1.0 = parse + compile + ruff + bandit. C0037: S_k 1.0, apply-back refused it (suite_regressed).
+  Later outcome of the 21: 16 cure, 1 not (C0029), 2 probe broken, 1 no applicable fix (C0016), 1 never probed (C0028).
+3 RIGHT. hil_escalated true on C0004 C0005 C0007 C0008 C0012 C0025 C0027 (all CLOSED); report hil_flags [] because :23472 copies only
+  _itc_hil_flags (filled only at :12937). No report key gathers hil_escalated.
+4 RIGHT on the count (38 of 47 = 10/18, 11/12, 12/12, 2/2, 3/3 taken back by their own author the round after), PARTLY on "did not
+  tell": turn 4 reply named 4 of them. Source: _feedback.py:305 -> :150 DIFFERENTIATE_OR_WITHDRAW, same NK links. Harness recorded 0.
+5 RIGHT. _sim_dispatches budget_s: 10800 x33, 3600 x18, 18000 x6; none 900. sim_dispatch_shim.py:358 takes the runner's
+  wall_clock_limit (:14459, :14479) over the 900 default at :292, which is all I read.
+6 RIGHT. 30.0 % of reply text (3429 of 11429 40-char pieces) was ever on my screen; rounds 2 and 3: 14 %. round_NN.json cuts each
+  reply at 10,000 chars (318,720 of 476,937).
+7 RIGHT. Turn 6 body: "say so if you read the agreed rule differently" — not under FOR THE HIL. No HIL message 01:07:53 -> 03:17:14.
+8 RIGHT. 01:10:03 - 01:04:24 = 5 min 39 s. Any word on round 5 can only come after convergence: the gate fires as round 5 is judged.
+9 Second half RIGHT (trial): D confirms 4 of 4 fix-bound guards, A 1 of 7 invariant ones; this run 0 for both. First half (2 hold /
+  7 with a change): NOT CHECKABLE from here; by my own record 3 need a change (log line, D, the novelty repair's reach).
+  -> asked the HIL to put pf:93ec621daba0 (A) back in place of D.
+
+## If I am ever the orchestrator again
+- Read every reply WHOLE from r<round>_<seat>.json (never round_NN.json), before anything else.
+- Reconstruct what the harness SENT (metrics block :20893, feedback _feedback.py) and compare with tools; name every reader of a wrong number.
+- Time limits: read _sim_dispatches[*].budget_s, not a default argument.
+- A question goes under FOR THE HIL or it is not asked.
+- My word lands one round late: judge the round in flight from its raw replies, and say so.

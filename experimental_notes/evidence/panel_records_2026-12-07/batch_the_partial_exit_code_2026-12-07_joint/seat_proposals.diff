@@ -1,0 +1,465 @@
+### cc2:attempt-1:.cdsfl_deny_canonical_writes.sb
+--- /dev/null	2026-12-07 21:12:11
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lpp5blv2/repo/.cdsfl_deny_canonical_writes.sb	2026-12-07 21:01:55
+@@ -0,0 +1,19 @@
++(version 1)
++(allow default)
++(deny file-write* (subpath "/Users/georgejackson/Developer_Projects/Constraint_Engineering"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/commands"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/agents"))
++(deny file-write* (literal "/Users/georgejackson/.claude/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/.claude/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/.claude/mcp_settings.json"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/commands"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/agents"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/mcp_settings.json"))
+
+### cc2:attempt-1:bench/tests/test_a_partial_suite_cannot_be_recorded_2026-11-30.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tests/test_a_partial_suite_cannot_be_recorded_2026-11-30.py	2026-12-07 20:01:35
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lpp5blv2/repo/bench/tests/test_a_partial_suite_cannot_be_recorded_2026-11-30.py	2026-12-07 21:04:06
+@@ -1973,3 +1973,59 @@
+                    for a in pre), (
+             "the default exists but is not True, so the unbound path would "
+             "report a green board instead of refusing")
++
++
++class TestAStitchedRedChunkCannotExit0:
++    """★ ADDED 2026-12-07, joint round `batch_the_partial_exit_code_2026-12-07_joint`,
++    seat cc2. The partial-exit repair made coverage decide the exit code, but
++    `red` stayed THIS LEG's count. `coverage_gap` counts a chunk that FINISHED
++    RED as covered, so: leg 1 banks chunk 2 red at digest D and pauses; leg 2
++    at the same D starts at chunk 3 (`CDSFL_CHUNK_START=3`, an explicit
++    position the hook honours); the stitch is COMPLETE, its tail says
++    `1 failed`, and the leg exited 0. Measured on the real ledger functions
++    before the repair: exit 0 with stitched {'passed': 39, 'failed': 1}.
++
++    LIMIT, stated: `main()` needs git and the founder's REPO path, so the
++    wiring is checked structurally (the last test) and the decision
++    behaviourally through `red_of` and `run_exit_code` over a real ledger.
++    """
++
++    def _bank(self, sr, led, i, counts):
++        sr.append_coverage(index=i, n_chunks=4, chunk_size=6, population="P",
++                           digest="D", unknown=False, files=[f"f{i}"],
++                           counts=counts, path=led)
++
++    def test_red_of_counts_every_red_token(self, runner):
++        assert runner.red_of({"passed": 5}) == 0
++        assert runner.red_of({"failed": 1, "error": 2, "errors": 3}) == 6
++
++    def test_a_stitched_red_chunk_cannot_exit_0(self, runner, sr, tmp_path):
++        led = tmp_path / "cov.jsonl"
++        self._bank(sr, led, 1, {"passed": 10})
++        self._bank(sr, led, 2, {"passed": 9, "failed": 1})
++        for i in (3, 4):
++            self._bank(sr, led, i, {"passed": 10})
++        assert sr.coverage_gap(n_chunks=4, chunk_size=6, population="P",
++                               digest="D", path=led) == ""
++        st, cov, _ = sr.stitched_counts(n_chunks=4, chunk_size=6,
++                                        population="P", digest="D", path=led)
++        assert cov == 4
++        leg_red = runner.red_of({"passed": 20})
++        assert leg_red == 0
++        assert runner.run_exit_code(red=max(leg_red, runner.red_of(st)),
++                                    aborted=[], membound=[], hung=[],
++                                    partial=False) == 1
++
++    def test_main_keys_the_exit_on_the_stitched_red(self):
++        tree = ast.parse(RUNNER.read_text(encoding="utf-8"))
++        main = next(n for n in ast.walk(tree)
++                    if isinstance(n, ast.FunctionDef) and n.name == "main")
++        hits = [n for n in ast.walk(main) if isinstance(n, ast.Assign)
++                and any(isinstance(t, ast.Name) and t.id == "red"
++                        for t in n.targets)
++                and any(isinstance(c, ast.Call) and getattr(c.func, "id", "") == "red_of"
++                        and any(isinstance(a, ast.Name) and a.id == "_st"
++                                for a in c.args)
++                        for c in ast.walk(n.value))]
++        assert hits, ("main() no longer folds red_of(_st) into `red`, so a red "
++                      "chunk banked by an earlier leg at this digest exits 0")
+
+### cc2:attempt-1:scripts/chunked_suite_2026-11-30.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/scripts/chunked_suite_2026-11-30.py	2026-12-07 20:17:48
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lpp5blv2/repo/scripts/chunked_suite_2026-11-30.py	2026-12-07 21:04:36
+@@ -475,6 +475,21 @@
+     return out
+ 
+ 
++def red_of(totals: dict) -> int:
++    """Failed plus errored tests in a pytest-token count mapping.
++
++    ★ ADDED 2026-12-07 (joint round, seat cc2). `red` in `main` was this LEG's
++    count only, while a COMPLETE verdict is a STITCHED one: `coverage_gap`
++    counts a chunk that FINISHED RED as covered (`a FAILURE IS NOT PARTIAL`),
++    so a red chunk banked by an earlier leg at the SAME source digest, followed
++    by a leg that started past it (`CDSFL_CHUNK_START=k+1`, which the hook lets
++    an explicit position do), declared COVERAGE COMPLETE, printed `1 failed` in
++    the stitched tail, and exited 0. The exit code must key on the same totals
++    the declaration does. Falsifier: `test_a_stitched_red_chunk_cannot_exit_0`.
++    """
++    return sum(int(totals.get(k, 0)) for k in ("failed", "error", "errors"))
++
++
+ def run_exit_code(*, red: int, aborted, membound, hung, partial: bool) -> int:
+     """This leg's exit code. 0 ONLY for a COMPLETE, all-green sweep.
+ 
+@@ -1270,7 +1285,7 @@
+                 break
+ 
+         total_el = time.time() - t0
+-        red = totals.get("failed", 0) + totals.get("error", 0) + totals.get("errors", 0)
++        red = red_of(totals)
+         parts = ", ".join(f"{v} {k}" for k, v in sorted(totals.items()))
+         emit("")
+         emit(f"MAX peak across chunks: {max(peaks) if peaks else 0:.1f} MiB   ceiling was {cap:.1f} MiB")
+@@ -1393,6 +1408,10 @@
+             else:
+                 _parts = ", ".join(f"{v} {k}" for k, v in sorted(_st.items()))
+                 _el = _st_el
++                #: ★ THE EXIT KEYS ON THE STITCHED VERDICT, not this leg's. See
++                #: `red_of`: a red chunk banked at this digest by an earlier leg
++                #: is covered, so it must also be red here.
++                red = max(red, red_of(_st))
+         if not _partial:
+             emit(f"COVERAGE COMPLETE: {_covered} of {len(chunks)} chunk(s) have "
+                  f"a known outcome at source digest {_digest}"
+
+### fable:attempt-1:.cdsfl_deny_canonical_writes.sb
+--- /dev/null	2026-12-07 21:12:21
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_14uoe10r/repo/.cdsfl_deny_canonical_writes.sb	2026-12-07 21:02:15
+@@ -0,0 +1,19 @@
++(version 1)
++(allow default)
++(deny file-write* (subpath "/Users/georgejackson/Developer_Projects/Constraint_Engineering"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/commands"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/agents"))
++(deny file-write* (literal "/Users/georgejackson/.claude/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/.claude/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/.claude/mcp_settings.json"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/commands"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/agents"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/mcp_settings.json"))
+
+### fable:attempt-1:bench/tests/test_a_banked_red_reaches_the_exit_code_2026-12-07.py
+--- /dev/null	2026-12-07 21:12:23
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_14uoe10r/repo/bench/tests/test_a_banked_red_reaches_the_exit_code_2026-12-07.py	2026-12-07 21:06:38
+@@ -0,0 +1,172 @@
++"""A COMPLETE stitched run that holds a KNOWN-RED chunk must not exit 0.
++
++Seat `fable`, joint round `batch_the_partial_exit_code_2026-12-07_joint`.
++
++THE DEFECT. `run_exit_code` was repaired on 2026-12-07 so that `partial`
++reaches the exit code. `red` was still THIS LEG's count, while the COMPLETE
++declaration and the aggregate tail are built from `stitched_counts`, which
++spans every leg at one source digest. Executed against the stamped runner
++(sha256 b972bdf4a14a4c09): leg 1 pauses at red chunk 2 of 3 and exits 1; leg 2
++on the UNCHANGED tree with `CDSFL_CHUNK_START=3` runs the green chunk 3, prints
++`CDSFL_PARTIAL_RUN=0` and `1 failed, 2 passed`, and exits 0. `hooks/pre-commit`
++honours an explicit `CDSFL_CHUNK_START` and keys the commit on that code.
++
++THE BEHAVIOURAL TEST RUNS THE REAL `main()` over 2 legs in a scratch git
++repository. Only 3 names are redirected and each is said: `REPO` (the runner
++hard-codes the live tree), `OUT_OF_TREE_INPUTS` (so a concurrent memory write
++cannot move the digest mid-test) and `group_rss_mib` (a sandbox may forbid
++`ps`; it is the RSS sampler only and takes no part in the verdict).
++"""
++from __future__ import annotations
++
++import ast
++import importlib.util
++import pathlib
++import shutil
++import subprocess
++import sys
++
++import pytest
++
++REPO = pathlib.Path(__file__).resolve().parent.parent.parent
++RUNNER = REPO / "scripts" / "chunked_suite_2026-11-30.py"
++
++
++def _load(name: str):
++    sys.path.insert(0, str(REPO / "scripts"))
++    try:
++        import suite_record  # noqa: F401,PLC0415  -- THIS tree's, not the live one
++        spec = importlib.util.spec_from_file_location(name, RUNNER)
++        mod = importlib.util.module_from_spec(spec)
++        saved = sys.argv[:]
++        sys.argv = [name]
++        try:
++            spec.loader.exec_module(mod)
++        finally:
++            sys.argv = saved
++    finally:
++        sys.path.remove(str(REPO / "scripts"))
++    return mod
++
++
++class TestRedForExitIsPure:
++    @pytest.fixture(scope="class")
++    def runner(self):
++        return _load("runner_red_for_exit")
++
++    @pytest.mark.parametrize("leg,stitched,want", [
++        (0, {"passed": 2, "failed": 1}, 1),      # the defect: banked red
++        (0, {"passed": 2, "error": 3}, 3),
++        (0, {"passed": 2, "errors": 2, "failed": 1}, 3),
++        (0, {"passed": 9, "skipped": 4}, 0),     # green stays green
++        (0, {}, 0),
++        (0, None, 0),
++        (5, {"passed": 1}, 5),                   # never LOWERS this leg's red
++        (2, {"failed": 7}, 7),
++    ])
++    def test_table(self, runner, leg, stitched, want):
++        assert runner.red_for_exit(leg, stitched) == want
++
++    def test_it_never_lowers_the_legs_own_count(self, runner):
++        """So no run that exited non-zero before can exit 0 because of it."""
++        for leg in range(0, 4):
++            for f in range(0, 4):
++                for e in range(0, 4):
++                    got = runner.red_for_exit(leg, {"failed": f, "error": e,
++                                                    "passed": 10})
++                    assert got >= leg and got >= f + e
++
++    def test_a_green_word_is_not_counted_red(self, runner):
++        assert runner.red_for_exit(
++            0, {"passed": 5, "skipped": 5, "xfailed": 5, "xpassed": 5,
++                "deselected": 5}) == 0
++
++
++class TestMainRoutesTheStitchedRedToTheExitCode:
++    def test_main_reassigns_red_through_red_for_exit(self):
++        """STRUCTURAL, and its limit is stated: it sees the wiring, not the
++        behaviour. The 2-leg test below is the behavioural half."""
++        tree = ast.parse(RUNNER.read_text(encoding="utf-8"))
++        main = next(n for n in ast.walk(tree)
++                    if isinstance(n, ast.FunctionDef) and n.name == "main")
++        hits = [a for a in ast.walk(main)
++                if isinstance(a, ast.Assign)
++                and any(isinstance(t, ast.Name) and t.id == "red"
++                        for t in a.targets)
++                and isinstance(a.value, ast.Call)
++                and getattr(a.value.func, "id", "") == "red_for_exit"]
++        assert hits, ("main() never assigns `red = red_for_exit(...)`, so a "
++                      "red banked by an earlier leg cannot reach the exit code")
++
++
++@pytest.mark.skipif(not shutil.which("git") or not shutil.which("vm_stat")
++                    or not pathlib.Path("/usr/bin/time").exists(),
++                    reason="needs git, vm_stat and /usr/bin/time")
++class TestTwoLegsEXECUTED:
++    def _leg(self, monkeypatch, scratch, logs, listfile, **env):
++        for k, v in {"CDSFL_CHUNK_LOGDIR": str(logs), "CDSFL_CHUNK": "1",
++                     "CDSFL_CHUNK_STOP_ON_FAIL": "1", "CDSFL_HEALTHY_MAX": "1",
++                     "CDSFL_CHUNK_FILES": str(listfile), **env}.items():
++            monkeypatch.setenv(k, v)
++        for k in ("CDSFL_CHUNK_ONLY", "CDSFL_CHUNK_LIMIT", "CDSFL_SWEEP_OK"):
++            if k not in env:
++                monkeypatch.delenv(k, raising=False)
++        mod = _load("runner_two_legs")
++        sr = sys.modules[mod.append_coverage.__module__]
++        monkeypatch.setattr(sr, "REPO", scratch)
++        monkeypatch.setattr(sr, "OUT_OF_TREE_INPUTS", ())
++        monkeypatch.setattr(mod, "REPO", scratch)
++        monkeypatch.setattr(mod, "group_rss_mib", lambda pgid: 0.0)
++        rc = mod.main()
++        return rc, (logs / "suite_chunked_v2.log").read_text(encoding="utf-8")
++
++    @pytest.fixture()
++    def scratch(self, tmp_path):
++        repo = tmp_path / "repo"
++        (repo / "t").mkdir(parents=True)
++        (repo / "t" / "test_a.py").write_text("def test_a():\n    assert True\n")
++        (repo / "t" / "test_b.py").write_text("def test_b():\n    assert False\n")
++        (repo / "t" / "test_c.py").write_text("def test_c():\n    assert True\n")
++        for cmd in (["git", "init", "-q", "."], ["git", "add", "-A"],
++                    ["git", "-c", "user.name=x", "-c", "user.email=x@x",
++                     "commit", "-qm", "init"]):
++            subprocess.run(cmd, cwd=repo, check=True, capture_output=True)
++        lst = tmp_path / "list.txt"
++        lst.write_text("t/test_a.py\nt/test_b.py\nt/test_c.py\n")
++        logs = tmp_path / "logs"
++        logs.mkdir()
++        return repo, logs, lst
++
++    def test_a_green_leg_completing_over_a_banked_red_exits_nonzero(
++            self, monkeypatch, scratch):
++        repo, logs, lst = scratch
++        rc1, _ = self._leg(monkeypatch, repo, logs, lst, CDSFL_CHUNK_START="1")
++        assert rc1 == 1, "leg 1 pauses at the red chunk 2 and must exit 1"
++        rc2, log2 = self._leg(monkeypatch, repo, logs, lst,
++                              CDSFL_CHUNK_START="3")
++        #: the premise, asserted so this cannot pass vacuously: leg 2 really
++        #: was declared COMPLETE and really did carry the banked red.
++        assert "CDSFL_PARTIAL_RUN=0" in log2, log2[-600:]
++        assert "1 failed, 2 passed" in log2, log2[-600:]
++        assert rc2 != 0, (
++            "FALSIFIED: a run declared COMPLETE whose own aggregate reads "
++            "`1 failed, 2 passed` exited 0, so hooks/pre-commit would let the "
++            "commit through on a known-red chunk")
++
++    def test_a_same_digest_stitch_that_is_all_green_still_exits_zero(
++            self, monkeypatch, scratch):
++        """The repair must not over-refuse: the green stitch his order of
++        2026-12-06 asks for still lands."""
++        repo, logs, lst = scratch
++        (repo / "t" / "test_b.py").write_text("def test_b():\n    assert True\n")
++        subprocess.run(["git", "commit", "-qam", "green", "--author",
++                        "x <x@x>"], cwd=repo, capture_output=True,
++                       env={"GIT_COMMITTER_NAME": "x",
++                            "GIT_COMMITTER_EMAIL": "x@x", "PATH": "/usr/bin:/bin"})
++        rc1, log1 = self._leg(monkeypatch, repo, logs, lst,
++                              CDSFL_CHUNK_ONLY="1 2")
++        assert rc1 == 1 and "CDSFL_PARTIAL_RUN=1" in log1
++        rc2, log2 = self._leg(monkeypatch, repo, logs, lst,
++                              CDSFL_CHUNK_START="3")
++        assert "CDSFL_PARTIAL_RUN=0" in log2, log2[-600:]
++        assert rc2 == 0, log2[-600:]
+
+### fable:attempt-1:bench/tests/test_the_compaction_resume_reaches_current_state_2026-12-07.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tests/test_the_compaction_resume_reaches_current_state_2026-12-07.py	2026-12-07 07:07:10
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_14uoe10r/repo/bench/tests/test_the_compaction_resume_reaches_current_state_2026-12-07.py	2026-12-07 21:09:24
+@@ -232,3 +232,54 @@
+         assert r.returncode == 0, r.stderr[-2000:]
+         assert "## NEWEST SESSION STATE" in r.stdout
+         assert "the NEWEST '## SESSION STATE' block of" in r.stdout
++
++
++class TestAHeadingIsDatedByItsOwnInstant:
++    """A HISTORICAL heading quotes the instant of the block that supersedes it.
++
++    Found by the `cc2` seat in the blind round `batch_the_eight_items_2026-12-07`
++    and still live after the `fable` seat's repair, which kept `max` over every
++    instant on the line. Decided by execution in the joint round: with the
++    newest block BELOW a historical heading that quotes a later instant, the
++    restore picked the historical block.
++    """
++
++    @pytest.fixture()
++    def recover(self):
++        spec = importlib.util.spec_from_file_location("recover_own_instant",
++                                                      RECOVER)
++        mod = importlib.util.module_from_spec(spec)
++        saved = sys.argv[:]
++        sys.argv = ["recover_own_instant"]
++        try:
++            spec.loader.exec_module(mod)
++        finally:
++            sys.argv = saved
++        return mod
++
++    @pytest.mark.parametrize("old_heading", [
++        "## SESSION STATE — 2026-11-01 10:00 GMT [HISTORICAL — the "
++        "2026-12-06 08:00 GMT block above supersedes it]",
++        "## SESSION STATE — 2026-11-01 10:00 GMT, superseded 2026-12-06",
++    ])
++    def test_a_quoted_later_instant_does_not_outrank_the_newest_block(
++            self, recover, tmp_path, old_heading):
++        doc = tmp_path / "RECOVERY.md"
++        doc.write_text(f"{old_heading}\nOLD-BODY\n\n"
++                       "## SESSION STATE — 2026-12-05 09:00 GMT\nNEW-BODY\n",
++                       encoding="utf-8")
++        out = "\n".join(recover.newest_session_state_lines(doc))
++        assert "NEW-BODY" in out and "OLD-BODY" not in out, out
++
++    def test_every_real_heading_is_dated_by_its_first_instant(self, recover):
++        heads = [ln for ln in RECOVERY_MD.read_text(
++            encoding="utf-8").splitlines() if ln.startswith("## SESSION STATE")]
++        assert heads
++        for ln in heads:
++            got = recover._state_heading_instant(ln)
++            first = recover._STATE_INSTANT.search(ln)
++            if first is None:
++                continue
++            assert got is not None
++            assert (got[0].year, got[0].month, got[0].day) == tuple(
++                int(x) for x in first.groups()[:3]), ln
+
+### fable:attempt-1:scripts/cdsfl_recover.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/scripts/cdsfl_recover.py	2026-12-07 07:07:10
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_14uoe10r/repo/scripts/cdsfl_recover.py	2026-12-07 21:09:25
+@@ -491,7 +491,18 @@
+     if not found:
+         only_date = _heading_date(text)
+         return None if only_date is None else (only_date, -1, -1)
+-    return max(found)
++    #: ★ THE FIRST INSTANT, NOT THE LATEST -- corrected 2026-12-07 in the joint
++    #: round `batch_the_partial_exit_code_2026-12-07_joint`. This returned
++    #: `max(found)`, and the `cc2` seat's blind-round finding was that a
++    #: HISTORICAL heading QUOTES the instant of the block that supersedes it
++    #: (`... 2026-11-14 13:37 GMT [HISTORICAL -- the 2026-11-17 01:36 GMT block
++    #: above supersedes it]`), so `max` dated the old block as the new one.
++    #: `fable` missed that and its repair kept the `max`. Re-measured on the
++    #: file as dispatched: 9 of 93 headings carry a later quoted instant,
++    #: 0.096774, Wilson [0.051752, 0.173787], Clopper-Pearson
++    #: [0.045214, 0.175773]; a heading's OWN instant is its first in 93 of 93,
++    #: and the block chosen on the real file is line 30 under either rule.
++    return found[0]
+ 
+ 
+ def newest_session_state_lines(recovery_path: Path, max_lines: int = 60) -> list[str]:
+
+### fable:attempt-1:scripts/chunked_suite_2026-11-30.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/scripts/chunked_suite_2026-11-30.py	2026-12-07 20:17:48
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_14uoe10r/repo/scripts/chunked_suite_2026-11-30.py	2026-12-07 21:07:00
+@@ -512,6 +512,32 @@
+         return 1
+     return 0 if (red == 0 and not aborted and not membound
+                  and not hung) else 1
++
++
++def red_for_exit(leg_red: int, stitched: dict | None) -> int:
++    """The red count the EXIT CODE must answer for: the larger of this leg's
++    own and the stitched record's.
++
++    ★ ADDED 2026-12-07 BY SEAT `fable`, JOINT ROUND
++    `batch_the_partial_exit_code_2026-12-07_joint`, AND IT IS THE SAME DEFECT
++    AS `run_exit_code`'s, ONE TERM OVER. That repair made `partial` reach the
++    exit code. `red` still came from THIS LEG's totals, while the COMPLETE
++    declaration and the aggregate tail come from `stitched_counts` -- every
++    leg at this source state. So a leg that ran only green chunks, completing
++    coverage over an EARLIER leg's KNOWN-RED chunk at the same digest, printed
++    `1 failed, 2 passed` under `CDSFL_PARTIAL_RUN=0` and exited 0. EXECUTED,
++    not argued: leg 1 pauses at red chunk 2 of 3; leg 2 with
++    `CDSFL_CHUNK_START=3` on the unchanged tree exits 0. `hooks/pre-commit`
++    honours an explicit `CDSFL_CHUNK_START` and keys the commit on that code.
++
++    `max` AND NOT A REPLACEMENT: it can only raise the count, so no run that
++    exited non-zero before can exit 0 because of this function. This leg's rows
++    are the LAST rows for their indices, so on an intact ledger the stitched
++    count already includes them; `max` covers the ledger that is not intact.
++    """
++    banked = sum(int(v) for k, v in (stitched or {}).items()
++                 if k in ("failed", "error", "errors"))
++    return max(int(leg_red), banked)
+ 
+ 
+ def current_digest() -> str | None:
+@@ -1393,6 +1419,10 @@
+             else:
+                 _parts = ", ".join(f"{v} {k}" for k, v in sorted(_st.items()))
+                 _el = _st_el
++                #: ★ THE EXIT CODE ANSWERS FOR THE SAME ROWS THE TAIL DECLARES.
++                #: See `red_for_exit`: a COMPLETE run is every leg at this
++                #: digest, so a red banked by an earlier leg is this run's red.
++                red = red_for_exit(red, _st)
+         if not _partial:
+             emit(f"COVERAGE COMPLETE: {_covered} of {len(chunks)} chunk(s) have "
+                  f"a known outcome at source digest {_digest}"

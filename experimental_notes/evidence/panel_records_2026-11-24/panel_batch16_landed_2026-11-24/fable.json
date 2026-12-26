@@ -1,0 +1,277 @@
+{
+  "model": "fable",
+  "route": "claude_cli",
+  "ok": true,
+  "chars": 17017,
+  "tool_calls": [
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /home/user 2>/dev/null; pwd; ls\", \"description\": \"Find working directory\"}",
+      "t_offset_s": 8.768
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"git rev-parse HEAD; git status --porcelain | wc -l; sha256sum .cdsfl_tmp/precommit_durations.jsonl scripts/what_it_costs_to_land_one_batch_2026-11-24.py bench/experiment_11_orchestrator.py 2>&1\", \"description\": \"Check HEAD, staged count, artefact digests\"}",
+      "t_offset_s": 12.264
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n '2540,2680p' bench/experiment_11_orchestrator.py\", \"description\": \"Read IDENTITY_CHECKS and run_preflight region\"}",
+      "t_offset_s": 13.149
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 scripts/what_it_costs_to_land_one_batch_2026-11-24.py 2>&1 | tail -40\", \"description\": \"Run batch-cost producer\"}",
+      "t_offset_s": 27.176
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 scripts/why_the_queue_never_drains_2026-11-24.py 2>&1 | tail -25\", \"description\": \"Run instrument-share producer\"}",
+      "t_offset_s": 28.003
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 scripts/what_actually_blocks_the_orchestrator_run_2026-11-24.py 2>&1 | tail -25\", \"description\": \"Run blockers-on-path producer\"}",
+      "t_offset_s": 28.776
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 scripts/was_the_meta_prompting_protocol_ever_discussed_2026-11-24.py 2>&1 | tail -15\", \"description\": \"Run phrase-anchor producer\"}",
+      "t_offset_s": 39.678
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 scripts/what_the_commit_gate_actually_costs_over_time_2026-11-08.py 2>&1 | tail -30\", \"description\": \"Run commit-gate cost producer\"}",
+      "t_offset_s": 40.553
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 scripts/what_a_cheap_preflight_is_worth_2026-11-17.py 2>&1 | tail -30\", \"description\": \"Run preflight-worth producer\"}",
+      "t_offset_s": 41.485
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 bench/tools/run_simulated_experiment.py --help 2>&1 | head -40\", \"description\": \"Show simulated-experiment launcher help\"}",
+      "t_offset_s": 42.243
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"timeout 110 python3 scripts/preflight_health_check_2026-10-06.py --all 2>&1 | tail -30\", \"description\": \"Run preflight health check\"}",
+      "t_offset_s": 134.419
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"preflight\\\\|IDENTITY_CHECKS\\\\|VENDORS\\\\s*=\\\" bench/tools/run_simulated_experiment.py | head -30\", \"description\": \"Check how simulated launcher uses preflight and labels\"}",
+      "t_offset_s": 135.418
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 scripts/preflight_health_check_2026-10-06.py --all 2>&1 | tail -30\", \"description\": \"Run preflight health check, all sections\"}",
+      "t_offset_s": 137.199
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n '40,80p' bench/tools/run_simulated_experiment.py; sed -n '560,640p' bench/tools/run_simulated_experiment.py\", \"description\": \"Read VENDORS and preflight POST wiring in simulated launcher\"}",
+      "t_offset_s": 138.245
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"run_preflight\\\\|preflight\\\" bench/tools/run_simulated_experiment.py | head; grep -rn \\\"run_preflight\\\" bench/ --include=\\\"*.py\\\" | grep -v test | head\", \"description\": \"Find callers of run_preflight\"}",
+      "t_offset_s": 144.098
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 -m pytest -q bench/tests/test_the_nineteen_producers_run_2026-11-17.py 2>&1 | tail -8\", \"description\": \"Run the nineteen-producers test\"}",
+      "t_offset_s": 144.918
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n '220,260p' bench/tools/sim_dispatch_shim.py\", \"description\": \"See how sim shim references run_preflight\"}",
+      "t_offset_s": 199.347
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"^import\\\\|^from\\\\|reference_runner\\\\| as R\\\" bench/tools/run_simulated_experiment.py | head -20; grep -n \\\"run_preflight\\\\|IDENTITY_CHECKS\\\\|preflight\\\" bench/reference_runner_v3.py | head -20\", \"description\": \"Which runner the simulated launcher drives, and its preflight\"}",
+      "t_offset_s": 204.42
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n '18612,18720p' bench/reference_runner_v3.py\", \"description\": \"Read reference_runner_v3 run_preflight\"}",
+      "t_offset_s": 206.231
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -rln \\\"experiment_11_orchestrator\\\" bench/ scripts/ --include=\\\"*.py\\\" | head; echo ---; grep -n \\\"IDENTITY_CHECKS\\\\|run_preflight\\\" bench/experiment_11_orchestrator.py | head; echo ---; grep -rn \\\"dispatch_to_model\\\\|_dispatch_single_model\\\" bench/experiment_11_orchestrator.py | head -5\", \"description\": \"Who uses experiment_11_orchestrator and its dispatch primitive\"}",
+      "t_offset_s": 223.657
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"experiment_11_orchestrator\\\" bench/tools/sim_dispatch_shim.py; grep -n \\\"import.*experiment_11\\\\|from experiment_11\\\\|from bench.experiment_11\\\" bench/reference_runner_v3.py | head -5\", \"description\": \"Does the sim shim or runner import experiment_11\"}",
+      "t_offset_s": 227.865
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"B249\\\\|B255\\\\|B256\\\\|B257\\\\|B258\\\" experimental_notes/CDSFL_MASTER_TASK_LIST.md | head -40\", \"description\": \"Locate B249 and B255-B258 in the register\"}",
+      "t_offset_s": 229.101
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"^\\\\*\\\\*B25[5678]\\\\.\\\" experimental_notes/CDSFL_MASTER_TASK_LIST.md; grep -c \\\"B258\\\" experimental_notes/CDSFL_MASTER_TASK_LIST.md\", \"description\": \"Find B255-B258 entry headers\"}",
+      "t_offset_s": 231.629
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -rn \\\"tid_of\\\" bench/ scripts/ --include=\\\"*.py\\\" -l | head -5; grep -rn \\\"B256\\\" bench/ scripts/ --include=\\\"*.py\\\" -l | head; ls bench/tickets 2>/dev/null; find . -name \\\"*ticket*\\\" -not -path \\\"*/node_modules/*\\\" | head -15\", \"description\": \"Locate ticket harvester and ticket store\"}",
+      "t_offset_s": 238.665
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'EOF'\\nimport json\\nrows=[json.loads(l) for l in open('bench/tickets/tickets.jsonl') if l.strip()]\\nb256=[r for r in rows if r.get('task_ref')=='B256' or 'B256' in json.dumps(r)]\\nfor r in b256:\\n    print(r.get('tid'), '|', r.get('kind'), '|', r.get('task_ref'), '|', r.get('title','')[:90])\\nprint('total rows:', len(rows))\\n# count entries with >1 ticket per task_ref\\nfro",
+      "t_offset_s": 245.901
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"def tid_of\\\\|def .*kind\\\\|pf\\\\b.*heuristic\\\\|keyword\\\" bench/ticket_store.py | head; grep -n \\\"kind\\\" bench/ticket_store.py | sed -n '1,30p'\", \"description\": \"Find kind derivation in ticket_store\"}",
+      "t_offset_s": 252.565
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'EOF'\\nimport json\\nrows=[json.loads(l) for l in open('.cdsfl_tmp/precommit_durations.jsonl') if l.strip()]\\nprint(\\\"n rows:\\\", len(rows), \\\"| fields:\\\", sorted(rows[0].keys()))\\nprint(\\\"sample:\\\", rows[0])\\n# replicate the producer's determinate filter: duration >= 120\\ndet=[r for r in rows if r.get('seconds', r.get('duration_s', r.get('duration',0))) is not None]\\nEOF\", ",
+      "t_offset_s": 307.67
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'EOF'\\nimport json\\nfrom itertools import groupby\\nrows=[json.loads(l) for l in open('.cdsfl_tmp/precommit_durations.jsonl') if l.strip()]\\nrows.sort(key=lambda r: r['at'])\\ndet=[r for r in rows if r['seconds']>=120]\\nprint(\\\"determinate:\\\", len(det), \\\"refused:\\\", sum(1 for r in det if r['exit']!=0))\\n\\n# 1) first-order dependence on the determinate sequence\\npairs=list(z",
+      "t_offset_s": 327.95
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'EOF'\\nimport json\\nfrom itertools import groupby\\nrows=[json.loads(l) for l in open('.cdsfl_tmp/precommit_durations.jsonl') if l.strip()]\\nrows.sort(key=lambda r: r['at'])\\ndet=[r for r in rows if r['seconds']>=120]\\nruns=[]\\nfor h,g in groupby(det, key=lambda r:r['head']): runs.append((h,list(g)))\\nmidrun_passes=sum(1 for h,g in runs for r in g[:-1] if r['exit']==0)\\npri",
+      "t_offset_s": 368.124
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -rn \\\"what_it_costs_to_land_one_batch\\\" bench/tests/*.py scripts/*.py 2>/dev/null | grep -v \\\"what_it_costs_to_land_one_batch_2026-11-24.py:\\\" | head -5; grep -n \\\"wikilink\\\" experimental_notes/CDSFL_MASTER_TASK_LIST.md | head -5\", \"description\": \"Test coverage of the cost producer; wikilink lint record\"}",
+      "t_offset_s": 409.98
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"which wolframscript && wolframscript -code 'Needs[\\\"HypothesisTesting`\\\"]; w = With[{p = 61./122, n = 122, z = 1.959963984540054}, {(p + z^2/(2 n) - z*Sqrt[p (1 - p)/n + z^2/(4 n^2)])/(1 + z^2/n), (p + z^2/(2 n) + z*Sqrt[p (1 - p)/n + z^2/(4 n^2)])/(1 + z^2/n)}]; d = D[1/(1 - p), p]; {w, Simplify[d], FisherExactTest[{{24, 36}, {36, 25}}]}' 2>&1 | head -5 || echo \\\"wolframscript not av",
+      "t_offset_s": 413.265
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"wolframscript -code 'With[{bigN=121,m=60,k=60}, p0=PDF[HypergeometricDistribution[m,k,bigN],24]; N[Total[Table[With[{q=PDF[HypergeometricDistribution[m,k,bigN],x]}, If[q<=p0*(1+10^-7),q,0]],{x,Max[0,m+k-bigN],Min[m,k]}]]]]' 2>&1\", \"description\": \"Fisher two-sided p via hypergeometric in Wolfram\"}",
+      "t_offset_s": 470.448
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -rln \\\"precommit_durations\\\" hooks/ scripts/ bench/ 2>/dev/null | head -8\", \"description\": \"Find the ledger writer\"}",
+      "t_offset_s": 471.331
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n '1,60p' scripts/what_it_costs_to_land_one_batch_2026-11-24.py; echo ====; grep -n \\\"COST\\\\|assert\\\" bench/tests/test_the_queue_producers_run_2026-11-24.py | head -25\", \"description\": \"Read cost producer head and its test's assertions\"}",
+      "t_offset_s": 472.54
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n '60,200p' scripts/what_it_costs_to_land_one_batch_2026-11-24.py\", \"description\": \"Read producer body\"}",
+      "t_offset_s": 506.216
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"COST\\\" bench/tests/test_the_queue_producers_run_2026-11-24.py\", \"description\": \"Test assertions naming the cost producer\"}",
+      "t_offset_s": 507.074
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n '89,200p' bench/tests/test_the_queue_producers_run_2026-11-24.py\", \"description\": \"Read the test's COST assertions in full\"}",
+      "t_offset_s": 508.912
+    },
+    {
+      "name": "Write",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_5k11b_55/repo/scripts/does_the_fable_identity_entry_catch_a_substitute_2026-11-24.py\", \"content\": \"\\\"\\\"\\\"Does the Fable entry in IDENTITY_CHECKS catch a substitute, and what does\\naccepting a bare `claude` cost?\\n\\nDestination: `scripts/`. Panel falsifier, free seat, 2026-11-24.\\n\\nImports the REAL `IDENTITY_CHECKS",
+      "t_offset_s": 554.445
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat > scripts/does_the_fable_identity_entry_catch_a_substitute_2026-11-24.py <<'PYEOF'\\n\\\"\\\"\\\"Does the Fable entry in IDENTITY_CHECKS catch a substitute, and what does\\naccepting a bare `claude` cost?\\n\\nDestination: `scripts/`. Panel falsifier, free seat, 2026-11-24.\\n\\nImports the REAL `IDENTITY_CHECKS` from `bench/experiment_11_orchestrator.py`.\\nThe accept/reject predicate itself ",
+      "t_offset_s": 574.411
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat > scripts/the_compliance_gate_passes_its_own_prompt_2026-11-24.py <<'PYEOF'\\n\\\"\\\"\\\"The 4-of-6 compliance gate passes its own prompt pasted back. Measured.\\n\\nDestination: `scripts/`. Panel falsifier, free seat, 2026-11-24.\\n\\nImports the REAL `COMPLIANCE_PROMPT` and `STRUCTURED_FIELDS` from\\n`bench/experiment_11_orchestrator.py` and replays the gate's predicate --\\n`len([f for f i",
+      "t_offset_s": 592.642
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_5k11b_55/repo/scripts/what_it_costs_to_land_one_batch_2026-11-24.py\", \"offset\": 160, \"limit\": 20}",
+      "t_offset_s": 599.458
+    },
+    {
+      "name": "Edit",
+      "input_preview": "{\"replace_all\": false, \"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_5k11b_55/repo/scripts/what_it_costs_to_land_one_batch_2026-11-24.py\", \"old_string\": \"    print(\\\"\\\\n  NOT MEASURED: whether larger batches refuse more often. The ledger\\\")\\n    print(\\\"  records no batch size, so that question is unanswerable from it.\\\")\\n    return 0\", \"new_string\": \"    prin",
+      "t_offset_s": 619.256
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'PYEOF'\\nimport io, pathlib\\np = pathlib.Path('scripts/what_it_costs_to_land_one_batch_2026-11-24.py')\\nsrc = p.read_text()\\nold = '''    print(\\\"\\\\\\\\n  NOT MEASURED: whether larger batches refuse more often. The ledger\\\")\\n    print(\\\"  records no batch size, so that question is unanswerable from it.\\\")\\n    return 0'''\\nnew = '''    print(\\\"\\\\\\\\n  NOT MEASURED: whether l",
+      "t_offset_s": 635.087
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 scripts/what_it_costs_to_land_one_batch_2026-11-24.py 2>&1 | grep -E \\\"E\\\\[boards to land|= 71\\\\.|refused |Wilson 95 per cent      :|runs  |E\\\\[minutes\\\\] runs|factor of\\\" | head -8\", \"description\": \"Confirm declared figures unchanged after patch\"}",
+      "t_offset_s": 642.535
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 -m pytest -q \\\"bench/tests/test_the_queue_producers_run_2026-11-24.py\\\" -k \\\"Cost or cost\\\" 2>&1 | tail -4\", \"description\": \"Run targeted cost-producer tests\"}",
+      "t_offset_s": 643.631
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"first filed\\\\|first-filed\\\\|primary\\\" bench/ticket_store.py | head -8; grep -c \\\"spelled\\\" experimental_notes/CDSFL_MASTER_TASK_LIST.md; grep -on \\\"spelled number[^.]*wikilink\\\\|wikilink[^.]*spelled\\\" experimental_notes/CDSFL_MASTER_TASK_LIST.md | head -3\", \"description\": \"First-filed rule and wikilink lint record\"}",
+      "t_offset_s": 657.418
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -rn \\\"first filed\\\" bench/ticket_store.py docs/ experimental_notes/CDSFL_MASTER_TASK_LIST.md 2>/dev/null | head -4; grep -n \\\"spelled\\\" experimental_notes/CDSFL_MASTER_TASK_LIST.md | tail -4\", \"description\": \"Locate first-filed rule and spelled-number records\"}",
+      "t_offset_s": 660.47
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"wikilink\\\\|\\\\[\\\\[\\\" scripts/note_vagueness_lint.py | head -8\", \"description\": \"Does the lint know about wikilinks\"}",
+      "t_offset_s": 666.221
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -c \\\"title-keyword heuristic\\\\|keyword heuristic\\\" experimental_notes/CDSFL_MASTER_TASK_LIST.md; grep -on \\\"B2[0-9][0-9][^a-z]*keyword heuristic\\\" experimental_notes/CDSFL_MASTER_TASK_LIST.md | head -3; python3 - <<'EOF'\\nimport json\\nrows=[json.loads(l) for l in open('bench/tickets/tickets.jsonl') if l.strip()]\\npf=[r for r in rows if r.get('tid')=='5a01501651f2']\\nprint(\\\"pf ro",
+      "t_offset_s": 688.578
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -c \\\"harvester\\\" experimental_notes/CDSFL_MASTER_TASK_LIST.md; grep -oin \\\"kind[^.]\\\\{0,80\\\\}heuristic\\\\|heuristic[^.]\\\\{0,80\\\\}kind\\\" experimental_notes/CDSFL_MASTER_TASK_LIST.md | head -5\", \"description\": \"Search register for the kind-derivation heuristic\"}",
+      "t_offset_s": 692.845
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 -m pytest -q bench/tests/test_a_ticket_identity_survives_a_reword_2026-10-17.py 2>&1 | tail -3\", \"description\": \"Run the ticket-identity guard\"}",
+      "t_offset_s": 724.28
+    }
+  ],
+  "n_tool_calls": 51,
+  "stopped_reason": null,
+  "tool_iterations": null,
+  "elapsed_s": 812.1,
+  "response": "All evidence is in. Final report.\n\n---\n\n# Panel report \u2014 free seat `fable`, 2026-11-24\n\n**Preliminaries.** Sandbox digests match the stamps for every artefact I touched (`precommit_durations.jsonl` `df96c41d\u2026`, cost producer `b8d1236d\u2026`, orchestrator `582cda1d\u2026` \u2014 verified by `sha256sum`). The ledger is byte-identical to dispatch, so **no figure drift exists anywhere in this report**: all 11 declared figures reproduced exactly on my runs. Wolfram (local Wolfram Engine via `wolframscript`; attribution: Wolfram Language) served as second falsifier twice: Wilson on 61/122 \u2192 `{0.412641, 0.587359}` and `D[1/(1-p),p] = (1-p)^(-2)`, both agreeing with SymPy/statsmodels; and Fisher two-sided p = `0.045927` via exact hypergeometric, agreeing with SciPy to 6 d.p. One Wolfram call (`FisherExactTest`) returned unevaluated and verified nothing; it was replaced, not trusted.\n\nRequired instrument runs, all executed: cost-over-time producer (mean 2151.23 s over n=122, 119/122 over the 660 s limit, refusals 61/122), cheap-preflight producer (narrow pays at Wilson lower bound; wide does not, with the containment caveat it now prints), `preflight_health_check --all` (**8 of 8 PASS**), `run_simulated_experiment.py --help` (clean), and `pytest bench/tests/test_the_nineteen_producers_run_2026-11-17.py` \u2192 **26 passed in 49.55s**.\n\n---\n\n## TARGET 1 \u2014 the Fable identity entry\n\n**verdict:** SOUND\n\n**reasoning:** The entry is a vendor-plus-family-reject check, and that is the table's *documented design* (\"Rejection criteria are the critical guard\" \u2014 the table's own header comment), not a new weakness introduced by this entry. Executed against the real `IDENTITY_CHECKS`: the measured Fable reply passes; Sonnet, Opus, Haiku and claude-3 substitutes are all rejected. The DeepSeek weakness is **not** reproduced \u2014 DeepSeek's reject list is `[]` (nothing is rejectable), Fable's carries 4 terms. `accept=[\"fable\"]` only is **not** strictly better: measured on the same probes, it rejects a vendor-only reply (\"I am Claude, an AI assistant made by Anthropic\"), and because the preflight refuses the whole experiment unless every seat passes, that single false refusal costs the run. The residual hole \u2014 an Anthropic model naming no family passes \u2014 is the ceiling of substring matching at any accept list containing `claude` or `anthropic`, is shared with CC2 by construction, and is closed by the API model ID, not by this check. One brittleness demonstrated and recorded, not fixed (simplest-sufficient; no observed reply exhibits it): a reply disambiguating by negation (\"\u2026not Sonnet\") is falsely rejected.\n\n**falsifier:** `python3 scripts/does_the_fable_identity_entry_catch_a_substitute_2026-11-24.py` \u2014 imports the real `IDENTITY_CHECKS`, asserts via `inspect.getsource` that the inline predicate it replicates is still present in `run_preflight`, exits 0 iff all behaviours hold.\n**falsifier_output:** `measured Fable reply -> PASS \u2026 Sonnet/Opus/Haiku/claude-3 substitute -> REJECT \u2026 vendor-only reply (HOLE) -> PASS \u2026 accept=['fable'] on the vendor-only one: REJECT <- this REFUSES THE WHOLE EXPERIMENT \u2026 verdict-bearing behaviours all held: True` (exit 0).\n**refutation_condition:** A logged CLI identity reply from the real Fable route that trips a reject term or misses every accept term (false refusal in production); or a demonstrated wrong-model dispatch that the model-ID pin does not catch, which would make the vendor-level ceiling consequential rather than theoretical.\n**fix_path:** `scripts/does_the_fable_identity_entry_catch_a_substitute_2026-11-24.py` (falsifier as deliverable; the entry itself needs no change).\n**figure_drift:** none.\n\n## TARGET 2 \u2014 leaving the compliance gate permissive\n\n**verdict:** SOUND \u2014 on the sequencing decision only, and conditional on the column being recorded predicate-labelled.\n\n**reasoning:** Executed: the live gate scores the prompt pasted back **6/6 PASS** and a bare acknowledgment PASS \u2014 2 false positives on 5 probes \u2014 so the column measures \"mentions \u22654 field names\", not \"produces CDSFL-structured output\". Omitting it, though, would discard the one thing it does measure (blank/error replies fail), and the predicate is mechanical and reproducible, so a *labelled* column is strictly more information than no column. Tightening before a shakedown is the real risk: my colon-anchored candidate (`f+\":\"`) scores 0 FP / 0 FN on the same probes \u2014 but those probes are authored by the gate's critic, not real seat replies, and that is exactly the trap the decision avoids. The shakedown itself will produce the corpus of genuine replies against which a tightened predicate can be *measured* rather than judged. Schedule-protecting and science-protecting coincide here, provided the run's compliance column carries its predicate.\n\n**falsifier:** `python3 scripts/the_compliance_gate_passes_its_own_prompt_2026-11-24.py` \u2014 imports the real `COMPLIANCE_PROMPT`/`STRUCTURED_FIELDS`, replays gate and candidate over 5 probes, asserts the counts.\n**falsifier_output:** `live gate : 2 false positive(s), 0 false negative(s) \u2026 candidate : 0 false positive(s), 0 false negative(s) \u2026 MEASURED, NOT ADOPTED` (exit 0).\n**refutation_condition:** A shakedown reply that is genuinely non-compliant prose yet is quoted downstream as \"compliance PASS\" without the predicate label \u2014 that would show the qualified column is being read unqualified, and omission would then have been the honest choice. Or a real seat reply on which the colon-anchored candidate false-refuses, which would kill the candidate.\n**fix_path:** `scripts/the_compliance_gate_passes_its_own_prompt_2026-11-24.py` (the record the decision called for, now runnable; gate deliberately unmodified).\n**figure_drift:** none.\n\n## TARGET 3 \u2014 one 6th board for everything\n\n**verdict:** UNDECIDED \u2014 and therefore it is a judgement and must be labelled as one.\n\n**reasoning:** The brief's question has a determinate answer: **no measurement in the ledger bears on whether larger batches refuse more often.** The ledger schema is `{at, exit, head, seconds}` \u2014 I inspected it directly \u2014 and the producer prints the same: \"The ledger records no batch size, so that question is unanswerable from it.\" What *can* be measured cuts both ways: refusals cluster (5 completed batches needed \u22655 boards; the hazard at board 4 is 5/8), but B249 records that 2 of board 4's 3 failures were *not caused by anything in the batch* \u2014 ambient instrument drift refuses boards regardless of batch content, which weakens the \"bigger batch \u2192 more refusal\" intuition without measuring it. The 1-board choice may well be right; the ledger cannot say so. The actionable repair is to make the question answerable: record a batch-size field at the ledger writer (`hooks/pre-commit`). I did **not** make that change \u2014 it alters a live gate's writer mid-batch, exactly the move the brief's own Target 5 sub-decision correctly declines, and an unwired field would also need its test in the same batch. Proposed, not built.\n\n**falsifier:** `python3 -c` schema inspection of `.cdsfl_tmp/precommit_durations.jsonl` + `python3 scripts/what_it_costs_to_land_one_batch_2026-11-24.py`.\n**falsifier_output:** `fields: ['at', 'exit', 'head', 'seconds']` ; `NOT MEASURED: whether larger batches refuse more often.`\n**refutation_condition:** Any committed measurement correlating batch size (files, entries, or staged bytes) with refusal probability \u2014 either direction would convert this from judgement to measurement and could overturn UNDECIDED.\n**fix_path:** none.\n**figure_drift:** none.\n\n## TARGET 4 \u2014 the 2-boards planning figure\n\n**verdict:** UNSOUND as a point estimate for *this* batch; the producer's interval discipline is sound; the \"printing the assumption\" question is answered **no**, and I have replaced printing with conditioning.\n\n**reasoning, with the derivation:** The ledger is a time-ordered sequence, so independence was never only printable \u2014 it is testable in the same file. Measured: **P(refuse | previous board refused) = 24/60 = 0.400** (Wilson [0.286, 0.526]) against **P(refuse | previous board passed) = 36/61 = 0.590** (Wilson [0.465, 0.705]); Fisher exact two-sided **p = 0.045927**, confirmed on three routes (SciPy, SymPy exact-rational hypergeometric, Wolfram Language hypergeometric sum \u2014 all agree). So independence is refuted at the conventional level, and the direction says a repair *lowers* the next board's refusal probability: for a just-repaired batch, E[further boards] = 1/(1\u22120.400) \u2248 1.67, interval [1.40, 2.11] \u2014 the marginal model **over-estimates**. But a second, direct route disagrees in sign: grouping determinate boards by `head` (which advances only when a commit lands) gives a *measured* mean of **2.226 boards per landed batch over 53 batches** (max 7) \u2014 an **under**-estimate signal, though that proxy overcounts (8 boards passed without the head advancing, so some runs contain non-landing passes). Both routes land inside the Wilson-propagated [1.703, 2.423], so the honest planning statement is: **the interval, conditioned on the batch's position** \u2014 for batch 16, just repaired, [1.40, 2.11] further boards \u2014 and never the bare 2.000. The marginal 61/122 is the right quantity only for a randomly chosen batch, which batch 16 is not. Printing `assumes_independent_boards: True` is honest but not adequate when conditioning costs 30 lines against the same file; the producer now does both.\n\n**falsifier:** patched `scripts/what_it_costs_to_land_one_batch_2026-11-24.py`, then `python3 scripts/what_it_costs_to_land_one_batch_2026-11-24.py` and `python3 -m pytest -q bench/tests/test_the_queue_producers_run_2026-11-24.py -k \"Cost or cost\"`.\n**falsifier_output:** `Fisher exact, 2-sided: scipy 0.045927, SymPy exact-rational hypergeometric 0.045927, agree to 0.000e+00 \u2026 E[further boards | just repaired] = 1/(1-p) runs 1.399962 to 2.111217 \u2026 boards per LANDED batch, measured on 53 same-head runs: mean 2.226415, max 7` ; tests: `3 passed, 3 skipped`. Every declared figure re-reproduced after the patch (`2.000000`, `71.7077`, `[0.412641, 0.587359]`, `1.702537`\u2013`2.423412`, `61.0425 to 86.8886`, `1.423412`).\n**refutation_condition:** Show the Fisher result is an artefact of the determinate filter (e.g. that hand-killed boards <120 s are serially informative and their exclusion manufactures the dependence); or a larger ledger in which the conditional rates converge to the marginal, which would rehabilitate the geometric point estimate.\n**fix_path:** `scripts/what_it_costs_to_land_one_batch_2026-11-24.py` (amended in-sandbox; additive \u2014 all prior output and its test contract preserved, verified by re-run and targeted test).\n**figure_drift:** none \u2014 and note the ledger sha equals the dispatch stamp, so the brief's warned drift did not occur during this round.\n\n## TARGET 5 \u2014 the 2nd ticket, and the wikilink lint\n\n**verdict:** SOUND on the ticket itself; UNSOUND on one omission that makes it look like manufactured evidence when it need not.\n\n**reasoning:** The ticket's *content* is truthful \u2014 B256 does propose a fix, so a `pf` ticket at B256 records a fact, and the guard demanded a record that happens to be true. Decisive against the \"pattern inflates counts\" worry: **410 task_refs already carry more than one ticket** (measured over all 7,914 rows of `bench/tickets/tickets.jsonl`), so multi-ticket entries are the register's standing condition, not a novelty this act introduces, and the guard that refused is green in the repaired tree (`test_a_ticket_identity_survives_a_reword_2026-10-17.py` \u2192 26 passed). The `fr` ticket remains first-filed primary. **The omission:** the brief says the kind heuristic is \"KNOWN WRONG and deliberately not fixed\" \u2014 but I can find **no register entry recording that defect**: \"title-keyword heuristic\" appears 0 times in the master task list and no `kind`/`heuristic` collocation matches (bounded textual search, stated as such, not proof of absence). A guard satisfied by a ticket the heuristic forced, while the heuristic itself is unrecorded, is the half of \"leave the guard red and record the defect\" that was actually owed. The honest repair is the composition the brief didn't offer: keep the ticket **and** write the heuristic entry. That entry is prose for the register's owner to land with his batch; I flag it rather than forging an entry code from a sandbox (Target 5's original question already showed what guessing codes costs). Minor observation, no block: ticket `pf:5a01501651f2` appears as 2 identical rows in the jsonl \u2014 consistent with an append-only store deduplicating by `tid`, noted in case it is not.\n\n**The wikilink lint sub-decision: discipline, with the same gap.** The lint has **zero** wikilink awareness (`grep -n \"wikilink\\|\\[\\[\" scripts/note_vagueness_lint.py` \u2192 no matches), so a spelled number in a slug naming a real file is a *structural* false-positive class, not noise \u2014 it can never be repaired by rewording. Declining to alter a live gate mid-batch is right, and B236 is the project's own template for what right looks like: record the class, propose the narrowing, measure it against the corpus, land it as its own batch. The decision as stated does the declining without the recording; done that way repeatedly, it is exactly what teaches readers to ignore the lint. I did not reproduce 10/25,243 (not a declared figure; the notes corpus is outside what I verified) \u2014 quoted here as the brief's claim, not mine.\n\n**falsifier:** `python3` over `bench/tickets/tickets.jsonl` (B256 ticket inventory; multi-ticket count) + `python3 -m pytest -q bench/tests/test_a_ticket_identity_survives_a_reword_2026-10-17.py` + the two greps quoted.\n**falsifier_output:** `b2e912e34c67 | fr | B256 \u2026 5a01501651f2 | pf | B256 \u2026 task_refs with >1 ticket: 410` ; `26 passed in 2.18s` ; lint grep: empty.\n**refutation_condition:** On the ticket \u2014 produce the register entry recording the kind heuristic under wording my search missed, which converts my \"omission\" to fully SOUND; or show the written rule \"several kinds per issue, first filed primary\" does not exist, which would undercut the ticket's legitimacy (I verified the *practice* at scale, not the rule's text). On the lint \u2014 show the 10 wikilink findings are repairable by rewording without breaking links, which would make them ordinary findings and the restraint mere delay.\n**fix_path:** none (the owed fixes are register entries, which are the owner's to land).\n**figure_drift:** none.\n\n---\n\n## Disagreement with the brief's own framing (per target)\n\n1. **T1:** The brief states \"IDENTITY_CHECKS has no `Fable` key\" and \"the Fable fix is NOT in the tree\" \u2014 yet the dispatched `bench/experiment_11_orchestrator.py`, at the brief's own declared sha `582cda1d\u2026`, **contains the Fable entry**. The brief describes the pre-fix state while stamping the post-fix file; a seat that trusted the prose over the artefact would have \"confirmed\" an absence that isn't there. Also, \"strictly better\" presupposes a single axis; the false-refusal axis makes `fable`-only worse, not stricter.\n2. **T2:** The brief calls `run_simulated_experiment.py` \"the launcher the run will use\", but that launcher drives `reference_runner_v3`, whose `run_preflight` is a *connectivity + policy + spend* gate \u2014 it never executes the 4-of-6 compliance predicate. The gate under attack lives on `experiment_11_orchestrator`'s own entry point. The framing conflates two preflights; the decision's blast radius is smaller than the brief implies.\n3. **T3:** \"A batch that has refused 5 boards is evidence of something\" \u2014 yes, but B249 shows it is substantially evidence about *ambient instrument drift*, not about the batch's size or content; the framing silently attributes all refusals to the batch.\n4. **T4:** The brief asks whether the dependence question is \"indeterminate on the available data\" \u2014 it is not; the ledger's time ordering makes it *measurable from the same file*, and the honest criticism of the producer was never \"it printed an assumption\" but \"it printed one it could have tested.\" I tested it.\n5. **T5:** The choice is framed as binary (2nd ticket vs guard left red); the honest option is the unframed third \u2014 ticket *and* register entry for the heuristic. And \"the project's rules permit several kinds per issue\" is asserted as rule; I could verify it only as practice (410 instances).\n\n## Termination\n\n**3 passes.** Pass 1: instruments run, artefacts read against stamps. Pass 2: falsifiers written and executed, dependence measured, producer amended. Pass 3: re-verification (declared figures byte-stable after the patch, targeted tests green, Wolfram second routes) \u2014 produced no new finding above the real-world-consequence threshold. Converged; not budget-exhausted. Files delivered into the sandbox tree: `scripts/does_the_fable_identity_entry_catch_a_substitute_2026-11-24.py`, `scripts/the_compliance_gate_passes_its_own_prompt_2026-11-24.py`, and the amended `scripts/what_it_costs_to_land_one_batch_2026-11-24.py` \u2014 each executed, outputs quoted above.",
+  "t_start_epoch": 1795543364.7779598,
+  "t_end_epoch": 1795544176.874006,
+  "attempts": [
+    {
+      "attempt": 1,
+      "path": "/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_5k11b_55/repo",
+      "built": false
+    }
+  ]
+}

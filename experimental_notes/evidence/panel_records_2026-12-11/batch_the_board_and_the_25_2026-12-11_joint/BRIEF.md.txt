@@ -1,0 +1,227 @@
+# CLOSING JOINT ROUND: the board batch, and 25 decisions that waited on him
+
+Round: `batch_the_board_and_the_25_2026-12-11_joint`
+Parents: `batch_the_gate_is_the_blocker_2026-12-10` (blind) and
+`batch_7x_and_his_25_verdicts_2026-12-10_joint` (joint).
+Seats: free only. 0 paid.
+
+
+## ARTEFACT STAMPS AT DISPATCH
+
+Each seat's copy is a photograph taken when its sandbox was staged. These
+are the sha256 digests and modification times of every artefact this brief
+names, AS DISPATCHED. If an artefact has changed since, a seat's reading of
+it was correct against the state below and must not be read as an error
+against a later state. Recompute with `sha256sum <path>` to compare.
+
+FROZEN AT 2026-12-11T02:06:03+00:00
+TICKET ROWS AT FREEZE 9015
+
+| artefact | sha256 (first 16) | bytes | modified (UTC) |
+|---|---|---|---|
+| `bench/board_budget.py` | `0201c163e4ec6029` | 72247 | 2026-12-11T00:41:38+00:00 |
+| `scripts/suite_record.py` | `365ca135835303e3` | 79398 | 2026-12-11T00:41:31+00:00 |
+| `scripts/chunked_suite_2026-11-30.py` | `d02a939cede873e5` | 108049 | 2026-12-10T23:11:38+00:00 |
+| `bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py` | `79dedbf853164ec1` | 141380 | 2026-12-11T00:43:55+00:00 |
+| `scripts/does_footprint_tighten_the_gate_2026-12-10.py` | `0812233267c53d5c` | 11936 | 2026-12-11T00:44:10+00:00 |
+| `scripts/which_peak_field_sees_the_children_2026-12-10.py` | `79477ff43674f80e` | 8084 | 2026-12-10T23:07:11+00:00 |
+| `scripts/does_the_lane_reach_the_run_path_2026-12-11.py` | `e870b04b4115d7d3` | 11556 | 2026-12-11T00:39:04+00:00 |
+| `<batch source set>` | `0713a681600d2578` | 137 changed source path(s) | 2026-12-11T02:06:03+00:00 |
+
+## WHAT THIS ROUND IS FOR
+
+His instruction, 2026-12-11: *"Continue with B220 through B256. Then the free
+panel, then the tts."* This is that panel. It reviews a batch of **9 applied
+fixes to the commit gate** and **7 closed decisions** out of 25 that had been
+waiting on him, and it exists to find what is wrong with them before they land
+behind a single commit.
+
+**NOTHING IN THIS BATCH IS COMMITTED.** One commit for the whole batch, and no
+board has run: he ruled on 2026-12-10 that a board runs only on his express
+word until every fix is in.
+
+## PART 1 -- THE 9 APPLIED GATE FIXES. FIND WHAT IS WRONG WITH THEM.
+
+1. **F17** a panel round no longer gates a commit. 2 archive-walking checks
+   moved to the quarantine lane; declared ceiling fell 373 to 371.
+2. **F1'** the gate ceiling gained a FLOOR of 2075.0 MiB that cannot fall.
+   Measured: the derived ceiling was 1010.34 MiB against a heaviest known-healthy
+   group footprint of 1021.2 MiB -- 10.86 MiB BELOW healthy demand.
+3. **F11** the watchdog reads summed `ri_phys_footprint` through libproc, with
+   summed `ps rss` retained as the fallback.
+4. **F2'** the kill decision follows the instrument it names; measured not to
+   tighten the gate -- 0 of 8 files newly killed.
+5. **F12** the 2 census guards co-located in 1 chunk; 306.82 s off every board.
+6. **F3** the post-hoc peak now takes `max(parent footprint, max rss)`, because
+   neither field dominates: a child holding 600 MiB moved the footprint by
+   -0.14 to +0.19 MiB while max rss moved +197.3 to +490.3 MiB, and a committed
+   case runs the other way at 7566.7 against 1992.6 MiB.
+7. **7a** a quarantine control: the full-collection record must be GREEN, its
+   scope must be the full collection, the lane must be honest, and the record
+   must be at HEAD. **Its first version was refuted by both of you** -- the
+   population conjunct called a function that does not exist, so it was skipped
+   and the control returned True.
+8. **7d** that control is wired into `suite_record.validity_refusal()`, the real
+   start predicate, with a LANE-ONLY route at HEAD as the cheap alternative:
+   1150.63 s over 12 files against 17172.0 s over 1016, 14.9240x cheaper.
+9. **F15** every new producer is reached by a test; 1 had 0 and now has 1.
+
+**QUESTIONS.** (a) Which of these 9 is the most likely to be wrong, and why?
+(b) 7a's conjunct 4 requires the record at HEAD. Does that make any legitimate
+start unsatisfiable? (c) F3 takes a max of 2 instruments that measure different
+things. Is a max the right composition, or does it mask a case where the smaller
+figure is the correct one?
+
+## PART 2 -- THE 7 CLOSED DECISIONS. CHALLENGE EACH CLOSURE.
+
+Of 25 entries awaiting his ruling, both of you labelled 2 genuinely his
+(**B186** the 4th formal standard, **B224** the resource hook behind his
+tripwire) and 23 mine. 7 are now CLOSED and 18 remain.
+
+- **B190, B222, B223, B232, B233** closed as SUPERSEDED. Verified: the settling
+  ruling exists for 7 of 7 such entries, Wilson [0.645670, 1.000000].
+- **B229** closed as RULED AND ADOPTED. Verified by execution: the census exits
+  0; restoring the bare substring the defect is named for makes it exit 1 with
+  its own diagnostic; restored, exit 0.
+- **B255** closed as SUPERSEDED BY B256. Its premise -- "the queue can never
+  drain" -- is refuted: 94 OPEN of 451 = 0.208426, Wilson
+  [0.173479, 0.248298], and `open_roster` already extracts only the OPEN
+  entries into every turn.
+
+**AFTER THE CLOSURES: OPEN fell 99 to 92, awaiting-him 25 to 18**, and the 6
+guards that police entry closure pass at 1421 tests.
+
+**QUESTIONS.** (d) Is any of the 7 closures wrong -- in particular, does any
+settling ruling fail to cover a clause of the entry it closes? (e) B255 was
+closed as superseded by B256 under the additive standard's removal clause. Is
+that admissible, or is it a removal without a dominating measurement?
+
+## PART 2b -- 6 MORE RULINGS, EACH WITH THE ENTRY'S OWN PREMISE REFUTED
+
+A 6-reader fan-out measured these before I ruled; every ruling below contradicts
+part of the entry it closes, which is why they are here for challenge.
+
+- **B220** RULED: do NOT board the gate-size guard. The file count is already
+  pinned EXACTLY by `BOARD_CEILING = 371`, so a third check is the
+  addition-nothing-needs shape. The marker was stale by 2 and is refreshed to
+  `files=371 collected=6668` -- 1 collection, 0 boards. The collected half stays
+  suite-only: 41 of 371 board files derive their test count at RUNTIME,
+  0.110512, Wilson [0.082514, 0.146493].
+- **B221** RULED: cap the 2 unbounded pass-throughs at 360 and 600 characters
+  with ANNOUNCED overflow; leave the goal block uncapped by decision. The
+  entry's premise is half refuted -- the roster is bounded at 4000, maxes 3981
+  at 1200 entries, and is NOT MONOTONE: 3 of 31 count-decrements INCREASED it.
+  Injection fell 6248 to 6025; the hook still exits 0.
+- **B225** RULED: keep the 0.01 ceiling, derive the window PER ROW, keep client
+  and model version in a separate record. One shared record is 1483.2713x worse
+  on tamper precision and implies a 7.265-minute window. **AND THE RULING IS
+  INERT:** moving the ceiling across 5 values from 0.0001 to 0.9 changed the DUE
+  set 0 times. Ticket `pf:fa78d6f97b27`.
+- **B226** RULED NO. The marker reaches 1 of 60 directive files and 0 of 128
+  blocks in that file announce themselves as proposed, so the requirement
+  refuses nothing. The broad form has a 0.950000 false-positive rate; the
+  synonym form is SELF-REFUTING. The real hazard is the reach:
+  `pf:b6ef005d9168`.
+- **B227** RULED: ratify. **A commit has been refused since 2026-12-06 and 3
+  surfaces said it was undecided** -- the entry, B271, and the hook's own
+  comment, now corrected. What remains his is the WIDTH. 2 holes recorded: 147
+  of 1016 guard files carry no filename date, and the guard is not in the
+  ladder's ALWAYS set.
+- **B231** RULED: narrow the WRITTEN region. **The entry had the direction
+  backwards** -- the spoken path is the stricter one, narrowed per-headline on
+  2026-11-14 at 0.908218 coverage, while the written path wrapped the whole
+  loop, so the same text was EXEMPT written and COUNTED spoken.
+
+**QUESTIONS.** (g) Is any of these 6 rulings wrong? (h) B227's 2 holes and
+B220's suite-only collected half are both deliberate omissions -- is either one
+a mistake? (i) B221 caps a hook that SHARES AN INODE with the live hook and
+whose contract is MUST ALWAYS EXIT 0. Can either new truncation raise?
+
+## PART 3 -- 3 FINDINGS I MADE AGAINST MYSELF. CONFIRM OR REFUTE THEM.
+
+- **The settled-entry archive copies and never moves.** 9 files, 17.1404 MiB,
+  each a distinct sha256 though all exactly 1997001 bytes. The 2026-12-09
+  archive holds 322 markers and ALL 322 are also live; archive-only is 0. They
+  are NOT truncated. **So the daily snapshot buys nothing.** Ticket
+  `pf:8df9c7580eda`.
+- **7 entries justify themselves on a surface since fixed.** Each says
+  `derived()` returns 8 identifiers and the entry is not among them. It returns
+  **25** and all 7 are on it. Ticket `pf:59153f55cf89`.
+- **I measured B255 on the wrong population.** My own regex gave 415 markers;
+  `parse_entries`, the helper the project defines, gives 451 -- a gap of 36. The
+  ruling was unchanged; the figures were wrong.
+
+**QUESTION.** (f) Is there a 4th thing in this batch I have got wrong that I
+have not already caught myself?
+
+## THE 3 FORMAL STANDARDS THAT GOVERN YOUR ANSWER
+
+1. **simplest sufficient** -- the smallest change that addresses root cause.
+2. **additive** -- nothing removed unless a committed measurement shows the
+   replacement dominates on a named property; AND nothing added that no caller
+   reaches and no test executes.
+3. **composability requires a measurement** -- a composed fix may be
+   recommended only with a measurement showing it dominates either part alone.
+
+## DELIVER THE FIX AS A FILE, NOT AS PROSE
+
+Where you propose a change, **WRITE IT INTO THE SANDBOX REPOSITORY TREE AT ITS
+REAL PATH** -- `bench/board_budget.py`, `scripts/suite_record.py`,
+`scripts/chunked_suite_2026-11-30.py` or
+`bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py`. A fix left in
+prose or in scratch space is destroyed at teardown and is NOT delivered: the
+round harvests a diff from the tree and nothing else. Amend the falsifier in the
+same edit, so the fix arrives with the test that would catch its reversion.
+
+## WHEN TO STOP
+
+Stop at diminishing returns, this project's own criterion: when a further pass
+produces no finding that would change a decision. Concretely -- stop when each
+of questions (a) to (i) has an answer backed by a tool result. Do not pad. A
+short answer naming 1 real defect beats a long one confirming me.
+
+## THE OUTPUT SHAPE, FIELD BY FIELD
+
+- **verdict** -- 1 paragraph: is this batch safe to land behind 1 commit?
+- **reasoning** -- the tool results that decide it; name the tool, paste output.
+- **answers** -- (a) to (i), each answered explicitly.
+- **what would refute this** -- the observation that would overturn your own
+  verdict. Mandatory.
+- **disagreement** -- where you differ from the other seat or from me. Keep it.
+- **delivered files** -- the real paths you edited in the sandbox tree.
+- **TRIAGE lines** -- `TRIAGE | finding | severity= | escalate= | why=`.
+
+## USE THE HARNESS
+
+Every claim must come from a tool. SymPy, z3, NumPy, SciPy, statsmodels, mpmath,
+uncertainties, pint, AST, dis, inspect, crosshair, ruff; Wolfram Language via
+the serial gate. Any proportion carries a confidence interval on 2 routes. Do
+not execute the project's collection runner: it costs 4.77 h.
+
+## WHY THIS BRIEF DECLARES NO FIGURES, AND WHAT TO DO INSTEAD
+
+Its own validator flags 23 numeric claims as backed by no declared figure. That
+is named here rather than left silent, and the reason is structural rather than
+laziness.
+
+**A DECLARED FIGURE IS RE-EXECUTED BY THE VALIDATOR, WHICH RUNS PRODUCERS BARE
+-- AND BARE MEANS HEAD.** The producers behind almost every figure above are IN
+THIS BATCH and therefore NOT at HEAD:
+`scripts/does_footprint_tighten_the_gate_2026-12-10.py`,
+`scripts/which_peak_field_sees_the_children_2026-12-10.py` and
+`scripts/does_the_lane_reach_the_run_path_2026-12-11.py` are all uncommitted.
+Declaring them would refuse this brief for a reason unrelated to its content,
+which is the trap the project's own instruction names: a figure true only of the
+working tree may not be declared.
+
+**SO RE-DERIVE THEM YOURSELF. The sandbox you work in carries the WORKING TREE,
+so all 3 producers are present and runnable for you even though the validator
+cannot reach them at HEAD.** Run them. If any figure above fails to reproduce,
+that is a finding and it is one of the most valuable you can return.
+
+**THE 3 FIGURES THAT ARE NOT MINE AND MUST NOT BE TAKEN ON MY WORD EITHER:**
+`4.77` is the full-collection cost in hours, pinned in the project instructions
+and injected into every turn -- reproduce it from the per-file cost if you want
+to challenge it. `0.7` and `2.37` appear inside quoted entry titles which may
+not be edited; they are those entries' own claims, and `2.37` in particular is
+one I have already measured as stale at a live 2.6342 MiB.

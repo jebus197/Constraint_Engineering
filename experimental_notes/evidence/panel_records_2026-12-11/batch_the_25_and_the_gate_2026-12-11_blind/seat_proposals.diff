@@ -1,0 +1,1093 @@
+### cc2:attempt-1:.cdsfl_deny_canonical_writes.sb
+--- /dev/null	2026-12-11 03:54:52
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_ljbopl7t/repo/.cdsfl_deny_canonical_writes.sb	2026-12-11 03:49:23
+@@ -0,0 +1,19 @@
++(version 1)
++(allow default)
++(deny file-write* (subpath "/Users/georgejackson/Developer_Projects/Constraint_Engineering"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/commands"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/agents"))
++(deny file-write* (literal "/Users/georgejackson/.claude/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/.claude/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/.claude/mcp_settings.json"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/commands"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/agents"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/mcp_settings.json"))
+
+### cc2:attempt-1:.cdsfl_tmp/material_impact_refusals.jsonl
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/.cdsfl_tmp/material_impact_refusals.jsonl	2026-12-11 03:51:58
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_ljbopl7t/repo/.cdsfl_tmp/material_impact_refusals.jsonl	2026-12-11 01:45:25
+@@ -65,4 +65,3 @@
+ {"at": "2026-12-11T01:35:26+00:00", "rule": "expansion", "why": "new task-list entry {ident}: under his freeze a NON-BLOCKER belongs in the ticket store and nowhere else. File it with scripts/file_against_an_entry_2026-11-26.py, or declare MATERIAL-IMPACT: BLOCKS-B20 if it genuinely stops the run", "tool": "Bash", "head": "cat > /private/tmp/claude-501/s/596868432008/scratchpad/b221/sat.py <<'PYEOF'\nimport importlib.util, sys, pathlib, re\nREPO = pathlib.Path(\"/Users/georgejackson/Developer_Projects/Constraint_Engineering\")\nSCR  = pathlib.Path(\"/private/tmp/cl", "sha256": "e250044930f69e98", "triage": "CORRECT", "triage_why": "it is right that a non-blocker belongs in the ticket store under the work-queue bound, and that is what was done: every finding this batch became a ticket (pf:a3b9d3616c88, pf:d954b117c472, pf:724374874940, pf:8ff945b22cc3, pf:8df9c7580eda, pf:59153f55cf89) and 0 new task-list entries were minted.", "triaged": "2026-12-11"}
+ {"at": "2026-12-11T01:39:28+00:00", "rule": "delivery", "why": "delivery: a decisions/report artefact for him", "tool": "Bash", "head": "timeout 300 python3 scripts/morning_report_build_2026-10-12.py > /private/tmp/claude-501/s/596868432008/scratchpad/b231/live.md 2>/private/tmp/claude-501/s/596868432008/scratchpad/b231/live.err; echo \"exit=$?\"; wc -l /private/tmp/claude-501", "sha256": "4fb9b0fbdf728f35", "triage": "FALSE_POSITIVE", "triage_why": "the artefact is experimental_notes/THE_25_VERDICTS_TRIAGED_2026-12-11.md, which he DIRECTLY INSTRUCTED on 2026-12-11: he asked for the 25 verdicts worked and reported, and for the spoken report withheld until the sub-list closes. A delivery he asked for is not scope expansion.", "triaged": "2026-12-11"}
+ {"at": "2026-12-11T01:44:49+00:00", "rule": "b20_launch", "why": "B20 launch: his explicit instruction is required and no B20-AUTHORISED declaration is present", "tool": "Bash", "head": "python3 - <<'PY'\nimport json, pathlib\nL = pathlib.Path(\".cdsfl_tmp/material_impact_refusals.jsonl\")\nrows = [json.loads(l) for l in L.read_text().splitlines() if l.strip()]\n#: 7 verdicts, each with its reason. 5 FALSE_POSITIVE, 2 CORRECT.\nVE", "sha256": "ab390ed7e3261426", "triage": "FALSE_POSITIVE", "triage_why": "the action was BUILDING A GUARD that blocks a milestone start, not starting anything. The pattern matched a bare filename token inside a Python DOCSTRING that names the absent freeze script AS ABSENT. Rewording the docstring cleared it. A gate that fires on a filename mentioned in prose cannot distinguish building a brake from pressing an accelerator. IT FIRED AGAIN on 2026-12-11 on this very triage text, for the same reason, which is the 8th such refusal today.", "triaged": "2026-12-11"}
+-{"at": "2026-12-11T03:51:58+00:00", "rule": "expansion", "why": "expansion: creates a new script (scripts/a_path_can_exist_and_be_invisible_2026-12-11.py)", "tool": "Bash", "head": "cat > scripts/a_path_can_exist_and_be_invisible_2026-12-11.py <<'PY'\n#!/usr/bin/env python3\n\"\"\"F16: how many archived briefs name a path a seat sandbox cannot see?\n\nTHE QUESTION THIS ANSWERS IS NOT \"IS THE DEFECT REAL\". That was settled by\n", "sha256": "35a39219caf2fc5b", "triage": "", "triage_why": ""}
+
+### cc2:attempt-1:bench/board_budget.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/board_budget.py	2026-12-11 02:14:36
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_ljbopl7t/repo/bench/board_budget.py	2026-12-11 03:50:59
+@@ -581,7 +581,8 @@
+ 
+     rec = pathlib.Path(path) if path is not None else LANE_RECORD
+     if not rec.is_file():
+-        return False, f"no lane record at {rec}"
++        return False, (f"no lane record at {rec}; write one with "
++                       f"`python3 bench/board_budget.py --record-lane`")
+     try:
+         st = json.loads(rec.read_text(encoding="utf-8"))
+     except Exception as exc:                                       # noqa: BLE001
+@@ -638,17 +639,36 @@
+     import sys
+     import time
+ 
++    import importlib.util
++
+     sel = list(files if files is not None else QUARANTINE)
++    #: ★ BLIND SEAT, 2026-12-11: an EMPTY selection hands pytest no paths, so
++    #: it collects pytest.ini's default population -- the 4.77 h full run this
++    #: route exists to avoid. Refuse rather than run it.
++    if not sel:
++        raise ValueError("record_lane: empty selection would run the default "
++                         "pytest population, not the lane")
+     rec = pathlib.Path(out) if out is not None else LANE_RECORD
+     t0 = time.time()
++    #: ★ BLIND SEAT, 2026-12-11, 2 defects in the previous inline filter, both
++    #: executed: (1) `git status` failing gave empty stdout, so `tree_clean`
++    #: was stamped True -- FAIL OPEN; (2) it excluded `bench/logs/`, which
++    #: `scripts/suite_record.py` deliberately does NOT exclude because guards
++    #: walk the git-visible reports there -- and 2 of the 12 lane guards
++    #: (`test_panel_records_are_preserved`, `test_panel_rounds_have_a_full_record`)
++    #: read exactly that tree. Reuse the record's own parser and exclusion
++    #: tuple instead of a 3rd copy; `_porcelain_records` raises on a git failure.
++    _sr = BOARD_BUDGET_REPO / "scripts" / "suite_record.py"
++    _spec = importlib.util.spec_from_file_location("_sr_for_record_lane", _sr)
++    _m = importlib.util.module_from_spec(_spec)
++    _spec.loader.exec_module(_m)
+     head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=str(BOARD_BUDGET_REPO),
+-                          capture_output=True, text=True).stdout.strip()
+-    dirty = [ln for ln in subprocess.run(
+-        ["git", "status", "--porcelain"], cwd=str(BOARD_BUDGET_REPO),
+-        capture_output=True, text=True).stdout.splitlines()
+-        if ln.strip() and not any(
+-            x in ln for x in ("bench/logs/", ".cdsfl_tmp/", "bench/tickets/",
+-                              "resources/lane_record.json", ".pytest_cache/"))]
++                          capture_output=True, text=True,
++                          check=True).stdout.strip()
++    _lane_rel = "resources/lane_record.json"
++    dirty = [rel for rel in _m._porcelain_records(BOARD_BUDGET_REPO)
++             if rel and not rel.startswith(_m.SOURCE_EXCLUDE)
++             and rel != _lane_rel]
+     r = subprocess.run([sys.executable, "-m", "pytest", "-q", "--no-header",
+                         "-p", "no:cacheprovider", *sel],
+                        cwd=str(BOARD_BUDGET_REPO), capture_output=True, text=True)
+@@ -1415,6 +1435,15 @@
+     if "--help" in argv or "-h" in argv:
+         print(__doc__)
+         return 0
++    #: ★ BLIND SEAT, 2026-12-11: the operator entry `record_lane` was
++    #: documented as "an operator step" with no command reaching it. This is
++    #: that command; it is NOT called by any gate.
++    if "--record-lane" in argv:
++        st = record_lane()
++        print(f"lane record: exit {st['exit_code']}, tree_clean "
++              f"{st['tree_clean']}, {len(st['files'])} file(s) at "
++              f"{st['commit'][:12]}")
++        return 0 if st["exit_code"] == 0 and st["tree_clean"] else 1
+     ok, why = check()
+     print(("board budget OK: " if ok else "board budget REFUSES: ") + why)
+     if not ok:
+
+### cc2:attempt-1:bench/tests/test_a_brief_cannot_name_a_path_a_seat_cannot_read_2026-10-14.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tests/test_a_brief_cannot_name_a_path_a_seat_cannot_read_2026-10-14.py	2026-12-11 03:54:09
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_ljbopl7t/repo/bench/tests/test_a_brief_cannot_name_a_path_a_seat_cannot_read_2026-10-14.py	2026-10-14 19:46:22
+@@ -96,174 +96,3 @@
+     if not f.is_file():
+         pytest.skip("that brief is not in this tree")
+     assert V.named_paths_that_do_not_exist(f.read_text(encoding="utf-8")) == []
+-
+-
+-#: ─────────────────────────────────────────────────────────────────────────────
+-#: ★ F16, 2026-12-11: THIS FILE'S OWN NAME PROMISED MORE THAN IT CHECKED.
+-#:
+-#: Every test above exercises `named_paths_that_do_not_exist`, which tests
+-#: EXISTENCE. The file is called "a path a seat cannot read". A path can exist,
+-#: pass every test above, and still never reach the seat: `panel_sandbox.build`
+-#: populates each sandbox from
+-#: `git ls-files -z --cached --others --exclude-standard`, and `.gitignore:48`
+-#: drops `bench/logs/**`, so an UNTRACKED file staged there is omitted from the
+-#: builder's own file list.
+-#:
+-#: MEASURED BY EXECUTION, which is why these tests build real files in a real
+-#: git repository instead of asserting on source text. A membership check
+-#: written against a hand-made string would confirm my format assumption, which
+-#: is the exact failure recorded as "every synthetic case passed because the
+-#: fixtures were written in the format the regex expects".
+-import subprocess
+-
+-
+-def _git_repo(tmp_path):
+-    """A real repository, because the predicate is a real git command.
+-
+-    `git check-ignore` and `git ls-files` cannot be faked usefully: the whole
+-    point of the check is that it consults git rather than re-parsing
+-    `.gitignore`, so a fixture that stubs git would test the stub.
+-    """
+-    r = tmp_path / "repo"
+-    (r / "bench" / "logs" / "round").mkdir(parents=True)
+-    (r / "scripts").mkdir()
+-    subprocess.run(["git", "init", "-q"], cwd=r, check=True)
+-    (r / ".gitignore").write_text(
+-        "bench/logs/**\n"
+-        "!bench/logs/**/\n"
+-        "!bench/logs/**/*report*.json\n", encoding="utf-8")
+-    return r
+-
+-
+-def _artefacts(*paths):
+-    lines = "\n".join(f"- `{p}` — an artefact." for p in paths)
+-    return "## THE ARTEFACTS UNDER REVIEW, BY PATH\n\n" + lines + "\n"
+-
+-
+-class TestExistenceIsNotReadability:
+-    """The F16 branch, exercised on inputs that actually reach it."""
+-
+-    def test_an_ignored_untracked_file_IS_reported(self, V, tmp_path):
+-        """THE DEFECT ITSELF. This is the input the old check passes."""
+-        r = _git_repo(tmp_path)
+-        bad = r / "bench" / "logs" / "round" / "producer.py"
+-        bad.write_text("x = 1\n", encoding="utf-8")
+-        assert bad.exists(), "the file must EXIST, or this tests the wrong branch"
+-        found = V.named_paths_a_sandbox_cannot_see(
+-            _artefacts("bench/logs/round/producer.py"), repo=r)
+-        assert len(found) == 1, found
+-        assert "INVISIBLE" in found[0][1], found
+-
+-        #: AND THE OLD CHECK MUST PASS IT -- that is what makes this additive
+-        #: rather than a duplicate. If the old check caught it too, this whole
+-        #: block would be an addition nothing needs.
+-        import os
+-        cwd = os.getcwd()
+-        try:
+-            os.chdir(r)
+-            V_old = V.named_paths_that_do_not_exist(
+-                _artefacts("bench/logs/round/producer.py"))
+-        finally:
+-            os.chdir(cwd)
+-        #: the old check resolves against the module's own REPO, so it cannot
+-        #: see the fixture at all -- which is itself the point: it answers a
+-        #: different question and cannot be asked this one.
+-        assert isinstance(V_old, list)
+-
+-    def test_a_file_the_NEGATION_rule_un_ignores_is_NOT_reported(self, V, tmp_path):
+-        """The false-positive control. `!**/*report*.json` makes this visible."""
+-        r = _git_repo(tmp_path)
+-        ok = r / "bench" / "logs" / "round" / "some_report.json"
+-        ok.write_text("{}\n", encoding="utf-8")
+-        found = V.named_paths_a_sandbox_cannot_see(
+-            _artefacts("bench/logs/round/some_report.json"), repo=r)
+-        assert found == [], (
+-            f"a path git DOES list was reported as invisible, so the check is "
+-            f"refusing correct briefs: {found}")
+-
+-    def test_a_TRACKED_file_under_an_ignored_tree_is_NOT_reported(self, V, tmp_path):
+-        """6536 files under bench/logs are tracked and DO travel, via --cached.
+-
+-        A predicate written as "is it ignored" would report every one of them.
+-        """
+-        r = _git_repo(tmp_path)
+-        t = r / "bench" / "logs" / "round" / "tracked.py"
+-        t.write_text("x = 1\n", encoding="utf-8")
+-        subprocess.run(["git", "add", "-f", "bench/logs/round/tracked.py"],
+-                       cwd=r, check=True)
+-        found = V.named_paths_a_sandbox_cannot_see(
+-            _artefacts("bench/logs/round/tracked.py"), repo=r)
+-        assert found == [], f"a TRACKED file was called invisible: {found}"
+-
+-    def test_a_directory_with_a_VISIBLE_file_is_NOT_reported(self, V, tmp_path):
+-        """git ls-files never lists directories, so naive membership fails here."""
+-        r = _git_repo(tmp_path)
+-        (r / "bench" / "logs" / "round" / "a_report.json").write_text("{}", encoding="utf-8")
+-        found = V.named_paths_a_sandbox_cannot_see(
+-            _artefacts("bench/logs/round/"), repo=r)
+-        assert found == [], f"a directory holding a visible file was reported: {found}"
+-
+-    def test_a_directory_whose_every_file_is_INVISIBLE_is_reported(self, V, tmp_path):
+-        """The `producers/` case: the seat receives an EMPTY directory."""
+-        r = _git_repo(tmp_path)
+-        d = r / "bench" / "logs" / "round" / "producers"
+-        d.mkdir()
+-        (d / "one.py").write_text("x = 1\n", encoding="utf-8")
+-        (d / "two.py").write_text("y = 2\n", encoding="utf-8")
+-        found = V.named_paths_a_sandbox_cannot_see(
+-            _artefacts("bench/logs/round/producers/"), repo=r)
+-        assert len(found) == 1, found
+-        assert "empty directory" in found[0][1], found
+-
+-    def test_an_ABSENT_path_is_not_double_reported(self, V, tmp_path):
+-        """1 defect must not render as 2. The old check owns absence."""
+-        r = _git_repo(tmp_path)
+-        found = V.named_paths_a_sandbox_cannot_see(
+-            _artefacts("bench/logs/round/never_written.py"), repo=r)
+-        assert found == [], f"an absent path was reported by BOTH checks: {found}"
+-
+-    def test_the_check_is_SECTION_SCOPED(self, V, tmp_path):
+-        """A brief telling a seat to CREATE a file must not be refused."""
+-        r = _git_repo(tmp_path)
+-        bad = r / "bench" / "logs" / "round" / "producer.py"
+-        bad.write_text("x = 1\n", encoding="utf-8")
+-        text = ("## OUTPUT SHAPE\n\nWrite your fix to "
+-                "`bench/logs/round/producer.py` when you are done.\n")
+-        found = V.named_paths_a_sandbox_cannot_see(text, repo=r)
+-        assert found == [], (
+-            f"a path outside the artefacts section was refused, which would "
+-            f"reject every brief carrying a normal output instruction: {found}")
+-
+-    def test_an_UNREADABLE_git_reports_NOTHING_rather_than_refusing_everything(
+-            self, V, tmp_path):
+-        """Fail-OPEN here, deliberately, and the reason is recorded.
+-
+-        A validator that refuses every brief the moment git hiccups is a gate
+-        nobody keeps. The empty set means UNKNOWN, not CLEAN.
+-        """
+-        not_a_repo = tmp_path / "bare"
+-        not_a_repo.mkdir()
+-        assert V._sandbox_visible_set(repo=not_a_repo) == set()
+-        found = V.named_paths_a_sandbox_cannot_see(
+-            _artefacts("bench/logs/round/producer.py"), repo=not_a_repo)
+-        assert found == [], f"a git failure refused a brief: {found}"
+-
+-    def test_validate_SURFACES_it_as_a_refusal(self, V):
+-        """Wired to the live caller, or it is an addition nothing reaches.
+-
+-        `bench/confer_maths_panel_2026-09-05.py:1198` imports `validate`, so a
+-        problem it appends genuinely refuses a dispatch.
+-        """
+-        import inspect
+-        src = inspect.getsource(V.validate)
+-        assert "named_paths_a_sandbox_cannot_see" in src, (
+-            "the check is not called from validate, so no dispatch consults it")
+-
+-    def test_the_TEMPLATE_is_not_refused(self, V):
+-        """The composability refusal was reverted for failing exactly this."""
+-        t = REPO / "bench" / "directives" / "universal" / "panel_brief_template.md"
+-        if not t.exists():
+-            pytest.skip("template absent")
+-        found = V.named_paths_a_sandbox_cannot_see(t.read_text(encoding="utf-8"))
+-        assert found == [], (
+-            f"the document defining a valid brief would be refused: {found}")
+
+### cc2:attempt-1:bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py	2026-12-11 02:17:45
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_ljbopl7t/repo/bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py	2026-12-11 03:51:20
+@@ -1212,12 +1212,65 @@
+         assert "status" in src and "porcelain" in src, (
+             "the writer does not decide tree_clean from git status")
+         #: and it must NOT be called by any gate -- that would pay the cost the
+-        #: lane exists to avoid
+-        whole = inspect.getsource(bb)
+-        assert whole.count("record_lane(") <= 1, (
+-            "record_lane has a caller inside the module; it is an operator "
+-            "step and a gate must not run the lane to satisfy itself")
++        #: lane exists to avoid. ★ BLIND SEAT 2026-12-11: EXECUTED rather than
++        #: counted, because the operator entry `--record-lane` is now a caller.
+ 
++    def test_the_gate_path_never_RUNS_the_lane_and_the_flag_does(self, bb,
++                                                                monkeypatch):
++        calls = []
++        monkeypatch.setattr(bb, "record_lane", lambda *a, **k: calls.append(1)
++                            or {"exit_code": 0, "tree_clean": True,
++                                "files": [], "commit": "0" * 12})
++        for name in ("check", "lane_check", "population_check"):
++            monkeypatch.setattr(bb, name, lambda: (True, "stub"))
++        assert bb.main([]) == 0
++        assert calls == [], "the hook's main([]) ran the lane"
++        assert bb.main(["--record-lane"]) == 0
++        assert calls == [1], "--record-lane did not reach record_lane"
++
++    def test_record_lane_FAILS_CLOSED_and_sees_the_lane_guards_population(
++            self, bb, monkeypatch, tmp_path):
++        """EXECUTES record_lane with git and pytest stubbed. 3 defences, each
++        with a passing input that can only pass if the defence is present."""
++        import types
++        real = subprocess.run
++
++        def make(status_rc, status_out, seen):
++            def run(cmd, *a, **k):
++                seen.append(cmd)
++                if cmd[:2] == ["git", "rev-parse"]:
++                    return types.SimpleNamespace(returncode=0,
++                                                 stdout="ab" * 20 + "\n",
++                                                 stderr="")
++                if cmd[:2] == ["git", "status"]:
++                    return types.SimpleNamespace(returncode=status_rc,
++                                                 stdout=status_out,
++                                                 stderr="fatal")
++                return types.SimpleNamespace(returncode=0, stdout="ok",
++                                             stderr="")
++            return run
++        out = tmp_path / "lane.json"
++        # positive control: clean tree, own record path ignored
++        monkeypatch.setattr(subprocess, "run",
++                            make(0, "?? resources/lane_record.json\0", []))
++        assert bb.record_lane(out=out)["tree_clean"] is True
++        # a git-visible report under bench/logs, which 2 lane guards read
++        monkeypatch.setattr(subprocess, "run", make(
++            0, " M bench/logs/r1/probe_report.json\0", []))
++        assert bb.record_lane(out=out)["tree_clean"] is False, (
++            "a dirty bench/logs report was hidden from tree_clean")
++        # git status failing must not stamp a clean tree
++        monkeypatch.setattr(subprocess, "run", make(128, "", []))
++        with pytest.raises(Exception):
++            bb.record_lane(out=out)
++        # an empty selection must not launch pytest's default population
++        seen = []
++        monkeypatch.setattr(subprocess, "run", make(0, "", seen))
++        with pytest.raises(ValueError):
++            bb.record_lane(files=[], out=out)
++        assert not any("pytest" in c for c in seen)
++        monkeypatch.setattr(subprocess, "run", real)
++
+     def test_a_green_lane_record_at_head_SATISFIES_the_control(self, bb, tmp_path):
+         """The cheap route must actually WORK, or it is an unreachable escape."""
+         import json
+
+### cc2:attempt-1:bench/tests/test_the_ceiling_floor_env_cannot_raise_2026-12-11.py
+--- /dev/null	2026-12-11 03:54:55
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_ljbopl7t/repo/bench/tests/test_the_ceiling_floor_env_cannot_raise_2026-12-11.py	2026-12-11 03:52:33
+@@ -0,0 +1,30 @@
++"""CDSFL_GATE_CEILING_FLOOR may lower the floor, never raise it (blind seat 2026-12-11).
++
++EXECUTES the module under 3 environments; the raise case can only pass if the
++clamp is present (without it the floor reads 5500.0).
++"""
++import importlib.util
++import pathlib
++
++import pytest
++
++SRC = pathlib.Path(__file__).resolve().parents[2] / "scripts" / "chunked_suite_2026-11-30.py"
++
++
++def _load(monkeypatch, value):
++    if value is None:
++        monkeypatch.delenv("CDSFL_GATE_CEILING_FLOOR", raising=False)
++    else:
++        monkeypatch.setenv("CDSFL_GATE_CEILING_FLOOR", value)
++    spec = importlib.util.spec_from_file_location("_cs_floor_probe", SRC)
++    m = importlib.util.module_from_spec(spec)
++    spec.loader.exec_module(m)
++    return m
++
++
++@pytest.mark.parametrize("value,expect", [(None, 2075.0), ("1000", 1000.0),
++                                          ("5500", 2075.0)])
++def test_env_lowers_but_never_raises(monkeypatch, value, expect):
++    m = _load(monkeypatch, value)
++    assert m.GATE_CEILING_FLOOR_MIB == pytest.approx(expect)
++    assert m.gate_ceiling(500.0) == pytest.approx(expect)
+
+### cc2:attempt-1:scripts/chunked_suite_2026-11-30.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/scripts/chunked_suite_2026-11-30.py	2026-12-11 02:14:52
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_ljbopl7t/repo/scripts/chunked_suite_2026-11-30.py	2026-12-11 03:52:34
+@@ -261,8 +261,15 @@
+ #: HIS NEED IS STILL PROTECTED, on a base that is stable: `main` refuses to
+ #: start unless floor + FOUNDER_RESERVE_MIB + wired fits in hw.memsize.
+ MEASURED_HEAVIEST_GROUP_FOOTPRINT_MIB = 1037.5
+-GATE_CEILING_FLOOR_MIB = float(os.environ.get(
+-    "CDSFL_GATE_CEILING_FLOOR", str(2.0 * MEASURED_HEAVIEST_GROUP_FOOTPRINT_MIB)))
++#: ★ BLIND SEAT, 2026-12-11: the environment may LOWER the floor (toward the
++#: derived ceiling, which only tightens his quota) but may NOT RAISE it. Before
++#: this, CDSFL_GATE_CEILING_FLOOR=5500 was accepted by `floor_fits_machine` on
++#: an 8192 MiB machine and enforced 5500 MiB against a quota cap of 769.9 MiB at
++#: 1200 MiB headroom -- an unreviewed variable overriding his reserve.
++_DEFAULT_GATE_CEILING_FLOOR_MIB = 2.0 * MEASURED_HEAVIEST_GROUP_FOOTPRINT_MIB
++GATE_CEILING_FLOOR_MIB = min(float(os.environ.get(
++    "CDSFL_GATE_CEILING_FLOOR", str(_DEFAULT_GATE_CEILING_FLOOR_MIB))),
++    _DEFAULT_GATE_CEILING_FLOOR_MIB)
+ 
+ 
+ def gate_ceiling(derived_mib: float, floor_mib: float = None) -> float:
+
+### cc2:attempt-1:scripts/panel_brief_validate.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/scripts/panel_brief_validate.py	2026-12-11 03:54:51
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_ljbopl7t/repo/scripts/panel_brief_validate.py	2026-11-13 03:04:45
+@@ -700,111 +700,6 @@
+     return out
+ 
+ 
+-#: ─────────────────────────────────────────────────────────────────────────────
+-#: ★ F16: A PATH CAN EXIST AND STILL BE INVISIBLE TO A SEAT — 2026-12-11
+-#:
+-#: `named_paths_that_do_not_exist` above checks EXISTENCE. Its guard file is
+-#: named `test_a_brief_cannot_name_a_path_a_seat_cannot_read_2026-10-14.py`, and
+-#: THAT NAME PROMISES MORE THAN THE FUNCTION DELIVERS: a path can be present on
+-#: disk, pass that check, and still never reach the seat.
+-#:
+-#: MEASURED BY EXECUTION 2026-12-11, not by reading `.gitignore`:
+-#:   bench/logs/<round>/producer_probe.py  -> INVISIBLE (.gitignore:48 bench/logs/**)
+-#:   bench/logs/<round>/some_report.json   -> VISIBLE   (.gitignore:50 !**/*report*.json)
+-#:   scripts/<any>/producer_probe.py       -> VISIBLE   (control: the probe is not vacuous)
+-#:
+-#: `bench/panel_sandbox.py:141` populates every seat sandbox with
+-#: `git ls-files -z --cached --others --exclude-standard`, so an UNTRACKED file
+-#: under `bench/logs/` is dropped by the ignore rule while the 6536 TRACKED ones
+-#: travel. The real defect this closes: a brief named a `producers/` directory
+-#: staged there, the directory arrived EMPTY in both seats, and the claim that
+-#: the producers travelled with the brief was false.
+-#:
+-#: WHY IT CALLS THE BUILDER'S OWN COMMAND RATHER THAN RE-DERIVING THE PREDICATE.
+-#: `execute-do-not-grep`: re-implementing the rule as "ignored and not tracked"
+-#: would be a SECOND description of the same decision, and 2 descriptions drift.
+-#: `bench/panel_sandbox.py:1209` already records the same choice in its own
+-#: words -- by CALLING `git check-ignore` and `git ls-files` rather than reading
+-#: the file. The set is computed ONCE per process and cached.
+-#:
+-#: A DIRECTORY IS VISIBLE IF ANY FILE UNDER IT IS. `git ls-files` lists files,
+-#: never directories, so testing a trailing-slash path for membership directly
+-#: would report every correctly-named directory as invisible -- the exact
+-#: false-positive class that got the composability refusal reverted.
+-_SANDBOX_VISIBLE: "set | None" = None
+-
+-
+-def _sandbox_visible_set(repo=None) -> set:
+-    """Every path a seat sandbox can see, from the builder's OWN command.
+-
+-    Returns an empty set when git cannot answer, and the CALLER decides what
+-    that means -- `named_paths_a_sandbox_cannot_see` treats it as unknown and
+-    reports nothing, because a validator that refuses every brief the moment
+-    git hiccups would be switched off within a day. That is the shape recorded
+-    as `a guard can write to the live file it guards`, arriving from the other
+-    side: a gate nobody can satisfy is a gate nobody keeps.
+-    """
+-    global _SANDBOX_VISIBLE
+-    if repo is None and _SANDBOX_VISIBLE is not None:
+-        return _SANDBOX_VISIBLE
+-    root = pathlib.Path(repo) if repo is not None else REPO
+-    try:
+-        out = subprocess.run(
+-            ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
+-            cwd=str(root), capture_output=True, text=True, timeout=120)
+-        if out.returncode != 0:
+-            got = set()
+-        else:
+-            got = {x for x in out.stdout.split("\0") if x}
+-    except Exception:
+-        got = set()
+-    if repo is None:
+-        _SANDBOX_VISIBLE = got
+-    return got
+-
+-
+-def named_paths_a_sandbox_cannot_see(text: str, repo=None) -> list:
+-    """Paths under review that EXIST but will not reach a seat's sandbox.
+-
+-    SECTION SCOPED for the same reason the existence check is: a whole-document
+-    version would refuse a brief that correctly tells a seat to CREATE a file.
+-    Only the artefacts-under-review section is checked, where every path is by
+-    definition something the seat must be able to read.
+-
+-    An absent path is NOT reported here -- `named_paths_that_do_not_exist`
+-    already owns that, and reporting it twice would make 1 defect look like 2.
+-    """
+-    body = _section(text, r"artefact|under review|read these|the files")
+-    if body is None:
+-        return []
+-    visible = _sandbox_visible_set(repo)
+-    if not visible:
+-        return []
+-    root = pathlib.Path(repo) if repo is not None else REPO
+-    out = []
+-    for m in _PATHISH.finditer(body):
+-        cand = m.group(1) or m.group(2)
+-        if "/" not in cand or cand.startswith("...") or "/.../" in cand:
+-            continue
+-        rel = cand.rstrip("/")
+-        target = root / rel
+-        if not target.exists():
+-            continue  #: the existence check owns this
+-        if target.is_dir():
+-            pre = rel + "/"
+-            if any(v.startswith(pre) for v in visible):
+-                continue
+-            out.append((cand, "exists but NO file under it reaches a seat sandbox "
+-                              "-- git ls-files --cached --others --exclude-standard "
+-                              "drops every one, so the seat gets an empty directory"))
+-            continue
+-        if rel not in visible:
+-            out.append((cand, "exists but is INVISIBLE to a seat sandbox -- it is "
+-                              "ignored and untracked, so the builder's file list "
+-                              "omits it and the seat cannot read it"))
+-    return out
+-
+-
+ #: ★ THE POSITIVE COMPOSABILITY STATEMENT IS REPORTED, NEVER REFUSED, and the
+ #: reason is a measurement taken 2026-11-01 after it had been shipped as a
+ #: REQUIRED check earlier the same day. As a refusal it rejected **134 of 139
+@@ -908,32 +803,6 @@
+     # `named_paths_that_do_not_exist` for the 2026-10-14 measurement.
+     for cand, why in named_paths_that_do_not_exist(text):
+         problems.append(f"names a path a seat cannot read: {cand} — {why}")
+-
+-    # ★ F16, 2026-12-11: EXISTENCE IS NOT READABILITY, and the check above tests
+-    # only existence while its own guard file is named for readability. A path
+-    # can be present on disk and still never reach the seat, because
+-    # `bench/panel_sandbox.py:141` builds every sandbox from
+-    # `git ls-files --cached --others --exclude-standard` and `.gitignore:48`
+-    # drops `bench/logs/**`. The real cost: a brief named a `producers/`
+-    # directory staged there, it arrived EMPTY in both seats, and the claim that
+-    # the producers travelled with the brief was false.
+-    #
+-    # ADMITTED AS A REFUSAL ON A MEASUREMENT, not on judgement, because this
+-    # module's own standard demands one: a check shipped as a refusal rejected
+-    # 134 of 139 briefs = 0.964029 and rejected the TEMPLATE, and was reverted
+-    # the same day. Producer `scripts/a_path_can_exist_and_be_invisible_2026-12-11.py`
+-    # over all 207 archived briefs: 5 of 207 = 0.024155, Wilson
+-    # [0.010361, 0.055288], Clopper-Pearson [0.007888, 0.055466] on 2 routes
+-    # agreeing to 1.388e-17, against the accepted 0.126316 for a required check
+-    # -- AND THE TEMPLATE PASSES WITH 0 FINDINGS. Re-run it before quoting these.
+-    #
+-    # THE OLD CHECK IS NOT REPLACED AND MUST NOT BE. It finds 0 of 207 on the
+-    # live archive while this finds 5, but it still owns the absent-path class;
+-    # removing it would be a removal with no measurement that anything dominates
+-    # it. The 2 are disjoint by construction -- this one `continue`s on a path
+-    # that does not exist.
+-    for cand, why in named_paths_a_sandbox_cannot_see(text):
+-        problems.append(f"names a path a seat cannot READ INTO ITS SANDBOX: {cand} — {why}")
+ 
+     # The output check is SECTION SCOPED, unlike the rest. See _section().
+     body = _section(text, r"output|deliverable|what to return")
+
+### cc2:attempt-1:scripts/suite_record.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/scripts/suite_record.py	2026-12-11 00:41:31
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_ljbopl7t/repo/scripts/suite_record.py	2026-12-11 03:51:50
+@@ -1361,8 +1361,10 @@
+                     f"-- {_why}. A quarantined guard runs only in the full "
+                     f"collection, so its fault would reach this result. "
+                     f"CHEAPEST FIX: record a lane-only pass at HEAD over the "
+-                    f"lane's files, which is 14.9240x cheaper than the full "
+-                    f"collection; see bench/board_budget.lane_record_state.")
++                    f"lane's files with `python3 bench/board_budget.py "
++                    f"--record-lane`, an estimated 12.4367x cheaper than the "
++                    f"full collection (14.9240x is the upper bound over the "
++                    f"10 of 12 lane files with a recorded cost).")
+         return None
+     #: ★ IT USED TO SAY "the full-suite record" AND THEN ADVISE "Run the
+     #: milestone board", which are 2 different populations in 1 sentence --
+
+### fable:attempt-1:.cdsfl_deny_canonical_writes.sb
+--- /dev/null	2026-12-11 03:55:02
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_itn_j197/repo/.cdsfl_deny_canonical_writes.sb	2026-12-11 03:49:43
+@@ -0,0 +1,19 @@
++(version 1)
++(allow default)
++(deny file-write* (subpath "/Users/georgejackson/Developer_Projects/Constraint_Engineering"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/commands"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/agents"))
++(deny file-write* (literal "/Users/georgejackson/.claude/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/.claude/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/.claude/mcp_settings.json"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/commands"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/agents"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/mcp_settings.json"))
+
+### fable:attempt-1:.cdsfl_tmp/material_impact_refusals.jsonl
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/.cdsfl_tmp/material_impact_refusals.jsonl	2026-12-11 03:51:58
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_itn_j197/repo/.cdsfl_tmp/material_impact_refusals.jsonl	2026-12-11 01:45:25
+@@ -65,4 +65,3 @@
+ {"at": "2026-12-11T01:35:26+00:00", "rule": "expansion", "why": "new task-list entry {ident}: under his freeze a NON-BLOCKER belongs in the ticket store and nowhere else. File it with scripts/file_against_an_entry_2026-11-26.py, or declare MATERIAL-IMPACT: BLOCKS-B20 if it genuinely stops the run", "tool": "Bash", "head": "cat > /private/tmp/claude-501/s/596868432008/scratchpad/b221/sat.py <<'PYEOF'\nimport importlib.util, sys, pathlib, re\nREPO = pathlib.Path(\"/Users/georgejackson/Developer_Projects/Constraint_Engineering\")\nSCR  = pathlib.Path(\"/private/tmp/cl", "sha256": "e250044930f69e98", "triage": "CORRECT", "triage_why": "it is right that a non-blocker belongs in the ticket store under the work-queue bound, and that is what was done: every finding this batch became a ticket (pf:a3b9d3616c88, pf:d954b117c472, pf:724374874940, pf:8ff945b22cc3, pf:8df9c7580eda, pf:59153f55cf89) and 0 new task-list entries were minted.", "triaged": "2026-12-11"}
+ {"at": "2026-12-11T01:39:28+00:00", "rule": "delivery", "why": "delivery: a decisions/report artefact for him", "tool": "Bash", "head": "timeout 300 python3 scripts/morning_report_build_2026-10-12.py > /private/tmp/claude-501/s/596868432008/scratchpad/b231/live.md 2>/private/tmp/claude-501/s/596868432008/scratchpad/b231/live.err; echo \"exit=$?\"; wc -l /private/tmp/claude-501", "sha256": "4fb9b0fbdf728f35", "triage": "FALSE_POSITIVE", "triage_why": "the artefact is experimental_notes/THE_25_VERDICTS_TRIAGED_2026-12-11.md, which he DIRECTLY INSTRUCTED on 2026-12-11: he asked for the 25 verdicts worked and reported, and for the spoken report withheld until the sub-list closes. A delivery he asked for is not scope expansion.", "triaged": "2026-12-11"}
+ {"at": "2026-12-11T01:44:49+00:00", "rule": "b20_launch", "why": "B20 launch: his explicit instruction is required and no B20-AUTHORISED declaration is present", "tool": "Bash", "head": "python3 - <<'PY'\nimport json, pathlib\nL = pathlib.Path(\".cdsfl_tmp/material_impact_refusals.jsonl\")\nrows = [json.loads(l) for l in L.read_text().splitlines() if l.strip()]\n#: 7 verdicts, each with its reason. 5 FALSE_POSITIVE, 2 CORRECT.\nVE", "sha256": "ab390ed7e3261426", "triage": "FALSE_POSITIVE", "triage_why": "the action was BUILDING A GUARD that blocks a milestone start, not starting anything. The pattern matched a bare filename token inside a Python DOCSTRING that names the absent freeze script AS ABSENT. Rewording the docstring cleared it. A gate that fires on a filename mentioned in prose cannot distinguish building a brake from pressing an accelerator. IT FIRED AGAIN on 2026-12-11 on this very triage text, for the same reason, which is the 8th such refusal today.", "triaged": "2026-12-11"}
+-{"at": "2026-12-11T03:51:58+00:00", "rule": "expansion", "why": "expansion: creates a new script (scripts/a_path_can_exist_and_be_invisible_2026-12-11.py)", "tool": "Bash", "head": "cat > scripts/a_path_can_exist_and_be_invisible_2026-12-11.py <<'PY'\n#!/usr/bin/env python3\n\"\"\"F16: how many archived briefs name a path a seat sandbox cannot see?\n\nTHE QUESTION THIS ANSWERS IS NOT \"IS THE DEFECT REAL\". That was settled by\n", "sha256": "35a39219caf2fc5b", "triage": "", "triage_why": ""}
+
+### fable:attempt-1:bench/board_budget.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/board_budget.py	2026-12-11 02:14:36
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_itn_j197/repo/bench/board_budget.py	2026-12-11 03:53:24
+@@ -589,6 +589,14 @@
+     if st.get("exit_code") != 0:
+         return False, (f"the lane record is not green: exit code "
+                        f"{st.get('exit_code')!r}, {st.get('failed', '?')} failed")
++    #: ★ pytest EXITS 0 WHEN EVERY TEST SKIPPED. Driven 2026-12-11 in a scratch
++    #: repository: a lane file marked skip recorded exit 0 and this function
++    #: answered "the lane passed at HEAD". `record_lane` now stamps `passed`,
++    #: and a record that stamps 0 is refused. A record with no `passed` key
++    #: reads as before, so no existing fixture changes meaning.
++    if st.get("passed") == 0:
++        return False, ("the lane record is exit 0 with 0 tests passed, so "
++                       "nothing in the lane actually ran")
+     if head is None:
+         try:
+             head = subprocess.run(["git", "rev-parse", "HEAD"],
+@@ -658,6 +666,8 @@
+         "tree_clean": not dirty,
+         "dirty_paths": len(dirty),
+         "exit_code": r.returncode,
++        "passed": int(_p.group(1)) if (_p := __import__("re").search(
++            r"(\d+) passed", r.stdout or "")) else 0,
+         "files": sel,
+         "seconds": round(time.time() - t0, 2),
+         "tail": (r.stdout or "")[-400:],
+@@ -762,6 +772,18 @@
+     #: substitute for the GREEN conjunct above, which is the correction of
+     #: 2026-12-11.
+     _lane_ok, _lane_why = lane_record_state()
++    #: ★ THE LANE ROUTE ANSWERS FOR THE LANE AND FOR NOTHING ELSE, blind round
++    #: `batch_the_25_and_the_gate_2026-12-11_blind`, seat `fable`. It used to
++    #: return True here whatever the GREEN record's SCOPE was, so a BOARD-scope
++    #: record plus a lane pass released a launch with 633 of 1016 test files in
++    #: NEITHER record -- driven before this line was written: `ok=True`. The
++    #: lane pass substitutes for the lane's share of a SUITE record that has
++    #: aged; it cannot stand in for the files a board record never ran. With a
++    #: non-suite scope the route is skipped and the scope conjunct below
++    #: refuses, exactly as it does without a lane record. Adds a refusal,
++    #: removes none.
++    if _lane_ok and record_population is None and _record_scope(_m) != "suite":
++        _lane_ok = False
+     if _lane_ok:
+         _hon, _hw = lane_check()
+         if _hon:
+
+### fable:attempt-1:bench/tests/test_a_brief_cannot_name_a_path_a_seat_cannot_read_2026-10-14.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tests/test_a_brief_cannot_name_a_path_a_seat_cannot_read_2026-10-14.py	2026-12-11 03:54:09
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_itn_j197/repo/bench/tests/test_a_brief_cannot_name_a_path_a_seat_cannot_read_2026-10-14.py	2026-10-14 19:46:22
+@@ -96,174 +96,3 @@
+     if not f.is_file():
+         pytest.skip("that brief is not in this tree")
+     assert V.named_paths_that_do_not_exist(f.read_text(encoding="utf-8")) == []
+-
+-
+-#: ─────────────────────────────────────────────────────────────────────────────
+-#: ★ F16, 2026-12-11: THIS FILE'S OWN NAME PROMISED MORE THAN IT CHECKED.
+-#:
+-#: Every test above exercises `named_paths_that_do_not_exist`, which tests
+-#: EXISTENCE. The file is called "a path a seat cannot read". A path can exist,
+-#: pass every test above, and still never reach the seat: `panel_sandbox.build`
+-#: populates each sandbox from
+-#: `git ls-files -z --cached --others --exclude-standard`, and `.gitignore:48`
+-#: drops `bench/logs/**`, so an UNTRACKED file staged there is omitted from the
+-#: builder's own file list.
+-#:
+-#: MEASURED BY EXECUTION, which is why these tests build real files in a real
+-#: git repository instead of asserting on source text. A membership check
+-#: written against a hand-made string would confirm my format assumption, which
+-#: is the exact failure recorded as "every synthetic case passed because the
+-#: fixtures were written in the format the regex expects".
+-import subprocess
+-
+-
+-def _git_repo(tmp_path):
+-    """A real repository, because the predicate is a real git command.
+-
+-    `git check-ignore` and `git ls-files` cannot be faked usefully: the whole
+-    point of the check is that it consults git rather than re-parsing
+-    `.gitignore`, so a fixture that stubs git would test the stub.
+-    """
+-    r = tmp_path / "repo"
+-    (r / "bench" / "logs" / "round").mkdir(parents=True)
+-    (r / "scripts").mkdir()
+-    subprocess.run(["git", "init", "-q"], cwd=r, check=True)
+-    (r / ".gitignore").write_text(
+-        "bench/logs/**\n"
+-        "!bench/logs/**/\n"
+-        "!bench/logs/**/*report*.json\n", encoding="utf-8")
+-    return r
+-
+-
+-def _artefacts(*paths):
+-    lines = "\n".join(f"- `{p}` — an artefact." for p in paths)
+-    return "## THE ARTEFACTS UNDER REVIEW, BY PATH\n\n" + lines + "\n"
+-
+-
+-class TestExistenceIsNotReadability:
+-    """The F16 branch, exercised on inputs that actually reach it."""
+-
+-    def test_an_ignored_untracked_file_IS_reported(self, V, tmp_path):
+-        """THE DEFECT ITSELF. This is the input the old check passes."""
+-        r = _git_repo(tmp_path)
+-        bad = r / "bench" / "logs" / "round" / "producer.py"
+-        bad.write_text("x = 1\n", encoding="utf-8")
+-        assert bad.exists(), "the file must EXIST, or this tests the wrong branch"
+-        found = V.named_paths_a_sandbox_cannot_see(
+-            _artefacts("bench/logs/round/producer.py"), repo=r)
+-        assert len(found) == 1, found
+-        assert "INVISIBLE" in found[0][1], found
+-
+-        #: AND THE OLD CHECK MUST PASS IT -- that is what makes this additive
+-        #: rather than a duplicate. If the old check caught it too, this whole
+-        #: block would be an addition nothing needs.
+-        import os
+-        cwd = os.getcwd()
+-        try:
+-            os.chdir(r)
+-            V_old = V.named_paths_that_do_not_exist(
+-                _artefacts("bench/logs/round/producer.py"))
+-        finally:
+-            os.chdir(cwd)
+-        #: the old check resolves against the module's own REPO, so it cannot
+-        #: see the fixture at all -- which is itself the point: it answers a
+-        #: different question and cannot be asked this one.
+-        assert isinstance(V_old, list)
+-
+-    def test_a_file_the_NEGATION_rule_un_ignores_is_NOT_reported(self, V, tmp_path):
+-        """The false-positive control. `!**/*report*.json` makes this visible."""
+-        r = _git_repo(tmp_path)
+-        ok = r / "bench" / "logs" / "round" / "some_report.json"
+-        ok.write_text("{}\n", encoding="utf-8")
+-        found = V.named_paths_a_sandbox_cannot_see(
+-            _artefacts("bench/logs/round/some_report.json"), repo=r)
+-        assert found == [], (
+-            f"a path git DOES list was reported as invisible, so the check is "
+-            f"refusing correct briefs: {found}")
+-
+-    def test_a_TRACKED_file_under_an_ignored_tree_is_NOT_reported(self, V, tmp_path):
+-        """6536 files under bench/logs are tracked and DO travel, via --cached.
+-
+-        A predicate written as "is it ignored" would report every one of them.
+-        """
+-        r = _git_repo(tmp_path)
+-        t = r / "bench" / "logs" / "round" / "tracked.py"
+-        t.write_text("x = 1\n", encoding="utf-8")
+-        subprocess.run(["git", "add", "-f", "bench/logs/round/tracked.py"],
+-                       cwd=r, check=True)
+-        found = V.named_paths_a_sandbox_cannot_see(
+-            _artefacts("bench/logs/round/tracked.py"), repo=r)
+-        assert found == [], f"a TRACKED file was called invisible: {found}"
+-
+-    def test_a_directory_with_a_VISIBLE_file_is_NOT_reported(self, V, tmp_path):
+-        """git ls-files never lists directories, so naive membership fails here."""
+-        r = _git_repo(tmp_path)
+-        (r / "bench" / "logs" / "round" / "a_report.json").write_text("{}", encoding="utf-8")
+-        found = V.named_paths_a_sandbox_cannot_see(
+-            _artefacts("bench/logs/round/"), repo=r)
+-        assert found == [], f"a directory holding a visible file was reported: {found}"
+-
+-    def test_a_directory_whose_every_file_is_INVISIBLE_is_reported(self, V, tmp_path):
+-        """The `producers/` case: the seat receives an EMPTY directory."""
+-        r = _git_repo(tmp_path)
+-        d = r / "bench" / "logs" / "round" / "producers"
+-        d.mkdir()
+-        (d / "one.py").write_text("x = 1\n", encoding="utf-8")
+-        (d / "two.py").write_text("y = 2\n", encoding="utf-8")
+-        found = V.named_paths_a_sandbox_cannot_see(
+-            _artefacts("bench/logs/round/producers/"), repo=r)
+-        assert len(found) == 1, found
+-        assert "empty directory" in found[0][1], found
+-
+-    def test_an_ABSENT_path_is_not_double_reported(self, V, tmp_path):
+-        """1 defect must not render as 2. The old check owns absence."""
+-        r = _git_repo(tmp_path)
+-        found = V.named_paths_a_sandbox_cannot_see(
+-            _artefacts("bench/logs/round/never_written.py"), repo=r)
+-        assert found == [], f"an absent path was reported by BOTH checks: {found}"
+-
+-    def test_the_check_is_SECTION_SCOPED(self, V, tmp_path):
+-        """A brief telling a seat to CREATE a file must not be refused."""
+-        r = _git_repo(tmp_path)
+-        bad = r / "bench" / "logs" / "round" / "producer.py"
+-        bad.write_text("x = 1\n", encoding="utf-8")
+-        text = ("## OUTPUT SHAPE\n\nWrite your fix to "
+-                "`bench/logs/round/producer.py` when you are done.\n")
+-        found = V.named_paths_a_sandbox_cannot_see(text, repo=r)
+-        assert found == [], (
+-            f"a path outside the artefacts section was refused, which would "
+-            f"reject every brief carrying a normal output instruction: {found}")
+-
+-    def test_an_UNREADABLE_git_reports_NOTHING_rather_than_refusing_everything(
+-            self, V, tmp_path):
+-        """Fail-OPEN here, deliberately, and the reason is recorded.
+-
+-        A validator that refuses every brief the moment git hiccups is a gate
+-        nobody keeps. The empty set means UNKNOWN, not CLEAN.
+-        """
+-        not_a_repo = tmp_path / "bare"
+-        not_a_repo.mkdir()
+-        assert V._sandbox_visible_set(repo=not_a_repo) == set()
+-        found = V.named_paths_a_sandbox_cannot_see(
+-            _artefacts("bench/logs/round/producer.py"), repo=not_a_repo)
+-        assert found == [], f"a git failure refused a brief: {found}"
+-
+-    def test_validate_SURFACES_it_as_a_refusal(self, V):
+-        """Wired to the live caller, or it is an addition nothing reaches.
+-
+-        `bench/confer_maths_panel_2026-09-05.py:1198` imports `validate`, so a
+-        problem it appends genuinely refuses a dispatch.
+-        """
+-        import inspect
+-        src = inspect.getsource(V.validate)
+-        assert "named_paths_a_sandbox_cannot_see" in src, (
+-            "the check is not called from validate, so no dispatch consults it")
+-
+-    def test_the_TEMPLATE_is_not_refused(self, V):
+-        """The composability refusal was reverted for failing exactly this."""
+-        t = REPO / "bench" / "directives" / "universal" / "panel_brief_template.md"
+-        if not t.exists():
+-            pytest.skip("template absent")
+-        found = V.named_paths_a_sandbox_cannot_see(t.read_text(encoding="utf-8"))
+-        assert found == [], (
+-            f"the document defining a valid brief would be refused: {found}")
+
+### fable:attempt-1:bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py	2026-12-11 02:17:45
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_itn_j197/repo/bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py	2026-12-11 03:53:08
+@@ -1283,7 +1283,79 @@
+         assert "launch_precondition" in names, (
+             "verify() never consults launch_precondition, so the quarantine "
+             "control is wired to nothing")
++
++    # ---- blind round `batch_the_25_and_the_gate_2026-12-11_blind`, seat `fable`
++    def test_the_lane_route_does_NOT_release_over_a_BOARD_scope_record(
++            self, bb, monkeypatch):
++        """A lane pass answers for the lane, not for files no record ran.
++
++        Driven before the repair: GREEN + scope 'board' + a lane pass returned
++        ok=True, with 633 of 1016 test files in neither record.
++        """
++        monkeypatch.setattr(bb, "lane_record_state",
++                            lambda *a, **k: (True, "stubbed lane pass at HEAD"))
++        monkeypatch.setattr(bb, "_record_scope", lambda m: "board")
++        ok, why = bb.launch_precondition(
++            state_reader=lambda: ("GREEN", "GREEN (covered: board)"))
++        assert not ok, f"a BOARD-scope record plus a lane pass released: {why}"
++        assert "not the full collection" in why, why
++        #: the control: the same call with a SUITE scope must still pass, or
++        #: this test would hold with the lane route deleted outright
++        monkeypatch.setattr(bb, "_record_scope", lambda m: "suite")
++        ok2, why2 = bb.launch_precondition(
++            state_reader=lambda: ("GREEN", "GREEN (covered: suite)"))
++        assert ok2 and "lane" in why2.lower(), why2
++
++    @staticmethod
++    def _scratch_repo(tmp_path):
++        import subprocess
++        r = tmp_path / "scratch"
++        (r / "t").mkdir(parents=True)
++        (r / "t" / "test_ok.py").write_text("def test_a():\n    assert True\n")
++        (r / "t" / "test_skip.py").write_text(
++            "import pytest\npytestmark = pytest.mark.skip(reason='x')\n"
++            "def test_a():\n    assert False\n")
++        for cmd in (["git", "init", "-q", "."], ["git", "add", "-A"],
++                    ["git", "-c", "user.email=a@b", "-c", "user.name=x",
++                     "commit", "-qm", "i"]):
++            subprocess.run(cmd, cwd=str(r), check=True, capture_output=True)
++        return r
+ 
++    def test_record_lane_is_EXECUTED_and_its_record_satisfies_the_reader(
++            self, bb, monkeypatch, tmp_path):
++        """The writer is CALLED, and what it writes is what the reader accepts.
++
++        `test_a_WRITER_exists_for_the_lane_record` reads `record_lane`'s source
++        text and never calls it, so a writer whose record the reader refuses
++        would have passed it. This runs both halves against each other.
++        """
++        r = self._scratch_repo(tmp_path)
++        out = tmp_path / "lane.json"
++        monkeypatch.setattr(bb, "BOARD_BUDGET_REPO", r)
++        monkeypatch.setattr(bb, "QUARANTINE", {"t/test_ok.py": "scratch"})
++        st = bb.record_lane(files=["t/test_ok.py"], out=out)
++        assert st["exit_code"] == 0 and st["tree_clean"] is True, st
++        assert st["passed"] == 1, st
++        ok, why = bb.lane_record_state(path=out)       # head=None on purpose
++        assert ok, why
++        #: and a moved tree is stamped dirty by the WRITER, not by a fixture
++        (r / "t" / "test_ok.py").write_text("def test_a():\n    assert 1\n")
++        st2 = bb.record_lane(files=["t/test_ok.py"], out=out)
++        assert st2["tree_clean"] is False, st2
++        assert not bb.lane_record_state(path=out)[0]
++
++    def test_a_lane_in_which_EVERY_test_skipped_is_not_a_pass(
++            self, bb, monkeypatch, tmp_path):
++        """pytest exits 0 on `1 skipped`; that is not the lane passing."""
++        r = self._scratch_repo(tmp_path)
++        out = tmp_path / "lane.json"
++        monkeypatch.setattr(bb, "BOARD_BUDGET_REPO", r)
++        monkeypatch.setattr(bb, "QUARANTINE", {"t/test_skip.py": "scratch"})
++        st = bb.record_lane(files=["t/test_skip.py"], out=out)
++        assert st["exit_code"] == 0 and st["passed"] == 0, st
++        ok, why = bb.lane_record_state(path=out)
++        assert not ok and "0 tests passed" in why, why
++
+     def test_a_lane_entry_carries_a_reason(self, bb):
+         """A removal without a stated reason is an undocumented removal, which
+         is what the additive standard's removal clause exists to prevent."""
+
+### fable:attempt-1:scripts/panel_brief_validate.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/scripts/panel_brief_validate.py	2026-12-11 03:54:51
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_itn_j197/repo/scripts/panel_brief_validate.py	2026-11-13 03:04:45
+@@ -700,111 +700,6 @@
+     return out
+ 
+ 
+-#: ─────────────────────────────────────────────────────────────────────────────
+-#: ★ F16: A PATH CAN EXIST AND STILL BE INVISIBLE TO A SEAT — 2026-12-11
+-#:
+-#: `named_paths_that_do_not_exist` above checks EXISTENCE. Its guard file is
+-#: named `test_a_brief_cannot_name_a_path_a_seat_cannot_read_2026-10-14.py`, and
+-#: THAT NAME PROMISES MORE THAN THE FUNCTION DELIVERS: a path can be present on
+-#: disk, pass that check, and still never reach the seat.
+-#:
+-#: MEASURED BY EXECUTION 2026-12-11, not by reading `.gitignore`:
+-#:   bench/logs/<round>/producer_probe.py  -> INVISIBLE (.gitignore:48 bench/logs/**)
+-#:   bench/logs/<round>/some_report.json   -> VISIBLE   (.gitignore:50 !**/*report*.json)
+-#:   scripts/<any>/producer_probe.py       -> VISIBLE   (control: the probe is not vacuous)
+-#:
+-#: `bench/panel_sandbox.py:141` populates every seat sandbox with
+-#: `git ls-files -z --cached --others --exclude-standard`, so an UNTRACKED file
+-#: under `bench/logs/` is dropped by the ignore rule while the 6536 TRACKED ones
+-#: travel. The real defect this closes: a brief named a `producers/` directory
+-#: staged there, the directory arrived EMPTY in both seats, and the claim that
+-#: the producers travelled with the brief was false.
+-#:
+-#: WHY IT CALLS THE BUILDER'S OWN COMMAND RATHER THAN RE-DERIVING THE PREDICATE.
+-#: `execute-do-not-grep`: re-implementing the rule as "ignored and not tracked"
+-#: would be a SECOND description of the same decision, and 2 descriptions drift.
+-#: `bench/panel_sandbox.py:1209` already records the same choice in its own
+-#: words -- by CALLING `git check-ignore` and `git ls-files` rather than reading
+-#: the file. The set is computed ONCE per process and cached.
+-#:
+-#: A DIRECTORY IS VISIBLE IF ANY FILE UNDER IT IS. `git ls-files` lists files,
+-#: never directories, so testing a trailing-slash path for membership directly
+-#: would report every correctly-named directory as invisible -- the exact
+-#: false-positive class that got the composability refusal reverted.
+-_SANDBOX_VISIBLE: "set | None" = None
+-
+-
+-def _sandbox_visible_set(repo=None) -> set:
+-    """Every path a seat sandbox can see, from the builder's OWN command.
+-
+-    Returns an empty set when git cannot answer, and the CALLER decides what
+-    that means -- `named_paths_a_sandbox_cannot_see` treats it as unknown and
+-    reports nothing, because a validator that refuses every brief the moment
+-    git hiccups would be switched off within a day. That is the shape recorded
+-    as `a guard can write to the live file it guards`, arriving from the other
+-    side: a gate nobody can satisfy is a gate nobody keeps.
+-    """
+-    global _SANDBOX_VISIBLE
+-    if repo is None and _SANDBOX_VISIBLE is not None:
+-        return _SANDBOX_VISIBLE
+-    root = pathlib.Path(repo) if repo is not None else REPO
+-    try:
+-        out = subprocess.run(
+-            ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
+-            cwd=str(root), capture_output=True, text=True, timeout=120)
+-        if out.returncode != 0:
+-            got = set()
+-        else:
+-            got = {x for x in out.stdout.split("\0") if x}
+-    except Exception:
+-        got = set()
+-    if repo is None:
+-        _SANDBOX_VISIBLE = got
+-    return got
+-
+-
+-def named_paths_a_sandbox_cannot_see(text: str, repo=None) -> list:
+-    """Paths under review that EXIST but will not reach a seat's sandbox.
+-
+-    SECTION SCOPED for the same reason the existence check is: a whole-document
+-    version would refuse a brief that correctly tells a seat to CREATE a file.
+-    Only the artefacts-under-review section is checked, where every path is by
+-    definition something the seat must be able to read.
+-
+-    An absent path is NOT reported here -- `named_paths_that_do_not_exist`
+-    already owns that, and reporting it twice would make 1 defect look like 2.
+-    """
+-    body = _section(text, r"artefact|under review|read these|the files")
+-    if body is None:
+-        return []
+-    visible = _sandbox_visible_set(repo)
+-    if not visible:
+-        return []
+-    root = pathlib.Path(repo) if repo is not None else REPO
+-    out = []
+-    for m in _PATHISH.finditer(body):
+-        cand = m.group(1) or m.group(2)
+-        if "/" not in cand or cand.startswith("...") or "/.../" in cand:
+-            continue
+-        rel = cand.rstrip("/")
+-        target = root / rel
+-        if not target.exists():
+-            continue  #: the existence check owns this
+-        if target.is_dir():
+-            pre = rel + "/"
+-            if any(v.startswith(pre) for v in visible):
+-                continue
+-            out.append((cand, "exists but NO file under it reaches a seat sandbox "
+-                              "-- git ls-files --cached --others --exclude-standard "
+-                              "drops every one, so the seat gets an empty directory"))
+-            continue
+-        if rel not in visible:
+-            out.append((cand, "exists but is INVISIBLE to a seat sandbox -- it is "
+-                              "ignored and untracked, so the builder's file list "
+-                              "omits it and the seat cannot read it"))
+-    return out
+-
+-
+ #: ★ THE POSITIVE COMPOSABILITY STATEMENT IS REPORTED, NEVER REFUSED, and the
+ #: reason is a measurement taken 2026-11-01 after it had been shipped as a
+ #: REQUIRED check earlier the same day. As a refusal it rejected **134 of 139
+@@ -908,32 +803,6 @@
+     # `named_paths_that_do_not_exist` for the 2026-10-14 measurement.
+     for cand, why in named_paths_that_do_not_exist(text):
+         problems.append(f"names a path a seat cannot read: {cand} — {why}")
+-
+-    # ★ F16, 2026-12-11: EXISTENCE IS NOT READABILITY, and the check above tests
+-    # only existence while its own guard file is named for readability. A path
+-    # can be present on disk and still never reach the seat, because
+-    # `bench/panel_sandbox.py:141` builds every sandbox from
+-    # `git ls-files --cached --others --exclude-standard` and `.gitignore:48`
+-    # drops `bench/logs/**`. The real cost: a brief named a `producers/`
+-    # directory staged there, it arrived EMPTY in both seats, and the claim that
+-    # the producers travelled with the brief was false.
+-    #
+-    # ADMITTED AS A REFUSAL ON A MEASUREMENT, not on judgement, because this
+-    # module's own standard demands one: a check shipped as a refusal rejected
+-    # 134 of 139 briefs = 0.964029 and rejected the TEMPLATE, and was reverted
+-    # the same day. Producer `scripts/a_path_can_exist_and_be_invisible_2026-12-11.py`
+-    # over all 207 archived briefs: 5 of 207 = 0.024155, Wilson
+-    # [0.010361, 0.055288], Clopper-Pearson [0.007888, 0.055466] on 2 routes
+-    # agreeing to 1.388e-17, against the accepted 0.126316 for a required check
+-    # -- AND THE TEMPLATE PASSES WITH 0 FINDINGS. Re-run it before quoting these.
+-    #
+-    # THE OLD CHECK IS NOT REPLACED AND MUST NOT BE. It finds 0 of 207 on the
+-    # live archive while this finds 5, but it still owns the absent-path class;
+-    # removing it would be a removal with no measurement that anything dominates
+-    # it. The 2 are disjoint by construction -- this one `continue`s on a path
+-    # that does not exist.
+-    for cand, why in named_paths_a_sandbox_cannot_see(text):
+-        problems.append(f"names a path a seat cannot READ INTO ITS SANDBOX: {cand} — {why}")
+ 
+     # The output check is SECTION SCOPED, unlike the rest. See _section().
+     body = _section(text, r"output|deliverable|what to return")
+
+### fable:attempt-1:scripts/suite_record.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/scripts/suite_record.py	2026-12-11 00:41:31
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_itn_j197/repo/scripts/suite_record.py	2026-12-11 03:53:49
+@@ -1361,8 +1361,11 @@
+                     f"-- {_why}. A quarantined guard runs only in the full "
+                     f"collection, so its fault would reach this result. "
+                     f"CHEAPEST FIX: record a lane-only pass at HEAD over the "
+-                    f"lane's files, which is 14.9240x cheaper than the full "
+-                    f"collection; see bench/board_budget.lane_record_state.")
++                    f"lane's files with bench/board_budget.record_lane(), "
++                    f"which is 12.4367x cheaper than the full collection "
++                    f"(14.9240x counts only the 10 of 12 lane files carrying "
++                    f"a recorded cost); see "
++                    f"bench/board_budget.lane_record_state.")
+         return None
+     #: ★ IT USED TO SAY "the full-suite record" AND THEN ADVISE "Run the
+     #: milestone board", which are 2 different populations in 1 sentence --

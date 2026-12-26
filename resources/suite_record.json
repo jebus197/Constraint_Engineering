@@ -1,15 +1,18 @@
 {
-  "command": "python3 -m pytest bench/tests/ -q --netguard-strict",
-  "commit": "1cfc30e",
-  "when": "2026-09-29T03:15:36+01:00",
+  "command": "python3 scripts/chunked_suite_2026-11-30.py  # full suite in 85 chunk(s)",
+  "population": "suite",
+  "commit": "f562687e",
+  "when": "2026-12-25T08:29:41+00:00",
   "exit_code": 0,
-  "tree_clean_at_record_time": true,
-  "passed": 8878,
+  "tree_clean_at_record_time": false,
+  "harness": "5b4b274c4567cfa985c6116169fa81da29bdce94ecf2de2a55eea44844246571",
+  "passed": 21047,
   "failed": 0,
-  "skipped": 6,
-  "xfailed": 0,
+  "skipped": 62,
+  "xfailed": 3,
   "xpassed": 0,
   "errors": 0,
   "deselected": 0,
-  "seconds": 1990.7
+  "seconds": 9187.22,
+  "failed_tests": []
 }

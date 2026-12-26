@@ -1,0 +1,524 @@
+### cc2:attempt-1:.cdsfl_deny_canonical_writes.sb
+--- /dev/null	2026-11-26 19:45:39
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_e6zk4urp/repo/.cdsfl_deny_canonical_writes.sb	2026-11-26 19:27:11
+@@ -0,0 +1,19 @@
++(version 1)
++(allow default)
++(deny file-write* (subpath "/Users/georgejackson/Developer_Projects/Constraint_Engineering"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/commands"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/agents"))
++(deny file-write* (literal "/Users/georgejackson/.claude/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/.claude/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/.claude/mcp_settings.json"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/commands"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/agents"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/mcp_settings.json"))
+
+### cc2:attempt-1:bench/reference_runner_v3.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/reference_runner_v3.py	2026-11-26 04:44:25
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_e6zk4urp/repo/bench/reference_runner_v3.py	2026-11-26 19:29:24
+@@ -2158,6 +2158,12 @@
+     # repair alone), run 2 ON. Both changes in one run would make neither
+     # attributable.
+     severity_spec_enabled: bool = False
++    # ENFORCE THE RUN DOMAIN'S OWN CRITICAL CUT (2026-11-26 joint panel, cc2).
++    # Read by `wire_module_mirrors` and recorded as
++    # `critical_severity_domain_cut_enforced`. Until this field existed it was
++    # read by getattr from a test double only, so no real run could opt in.
++    # Default OFF: bare floats carry no scale (see `wire_module_mirrors`).
++    domain_cut_enforced: bool = False
+     # Severity a demoted finding is pinned to (must be < CRITICAL_SEVERITY_THRESHOLD).
+     severity_calibration_floor: float = 0.69
+     # LATENT TAGGER (2026-07-31) — the upstream producer severity calibration has
+
+### cc2:attempt-1:bench/tests/test_the_domain_cut_enforcement_has_a_producer_2026-11-26.py
+--- /dev/null	2026-11-26 19:45:42
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_e6zk4urp/repo/bench/tests/test_the_domain_cut_enforcement_has_a_producer_2026-11-26.py	2026-11-26 19:29:05
+@@ -0,0 +1,25 @@
++"""Guard (cc2, joint round 2026-11-26): `domain_cut_enforced` must be settable
++by a real run, not only by a test double. Red before the field and flag existed."""
++import dataclasses, subprocess, sys
++import bench.reference_runner_v3 as r
++
++
++def test_runner_config_has_the_field_default_off():
++    f = {x.name: x for x in dataclasses.fields(r.RunnerConfig)}
++    assert "domain_cut_enforced" in f and f["domain_cut_enforced"].default is False
++
++
++def test_a_real_config_can_enforce_and_the_record_follows():
++    try:
++        off = r.wire_module_mirrors(r.RunnerConfig(domain="chemistry"))
++        assert off["critical_cut_live"] == 0.7 and off["critical_cut_enforced"] is False
++        on = r.wire_module_mirrors(r.RunnerConfig(domain="chemistry", domain_cut_enforced=True))
++        assert on["critical_cut_live"] == 0.8 and r.CRITICAL_SEVERITY_THRESHOLD == 0.8
++    finally:
++        r.wire_module_mirrors(r.RunnerConfig())
++
++
++def test_the_launcher_exposes_the_flag():
++    out = subprocess.run([sys.executable, "bench/tools/run_simulated_experiment.py", "--help"],
++                         capture_output=True, text=True).stdout
++    assert "--domain-cut-enforced" in out
+
+### cc2:attempt-1:bench/tools/run_simulated_experiment.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tools/run_simulated_experiment.py	2026-11-22 08:22:57
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_e6zk4urp/repo/bench/tools/run_simulated_experiment.py	2026-11-26 19:29:05
+@@ -456,6 +456,10 @@
+     # MEASURED AS REACHED BEFORE IT WAS BUILT, over 2,994 archived entries in 59
+     # runs: 7 A4 releases change. Producer:
+     # `scripts/would_the_severity_promotion_reach_anything_2026-10-15.py`.
++    ap.add_argument("--domain-cut-enforced", action="store_true",
++                    help="gate CRITICAL at the run domain's own declared cut "
++                         "instead of the default-domain cut (default: the "
++                         "domain cut is resolved and recorded only)")
+     ap.add_argument("--severity-spec", action="store_true",
+                     help="make the appendix section 7.7 severity specification "
+                          "DECIDE the A4 door instead of merely being recorded "
+@@ -950,6 +954,7 @@
+         latent_tagger_enabled=not args.no_severity_calibration,
+         # See `--severity-spec` above and `RunnerConfig.severity_spec_enabled`.
+         severity_spec_enabled=bool(getattr(args, "severity_spec", False)),
++        domain_cut_enforced=bool(getattr(args, "domain_cut_enforced", False)),
+         # ── COMMISSIONED 2026-09-21 ON THE FOUNDER'S INSTRUCTION ───────────
+         # He ruled: "enable it all now and test it in the next simulated run
+         # and add them all to the programme of study". These 2 are the only
+
+### cc2:attempt-1:scripts/task_list_markers.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/scripts/task_list_markers.py	2026-11-26 16:23:01
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_e6zk4urp/repo/scripts/task_list_markers.py	2026-11-26 19:30:25
+@@ -752,26 +752,24 @@
+ #:
+ #: WHY A LIMIT AT ALL. Working an entry runs the 5-step cycle, whose FIND step
+ #: produces findings, and those findings become entries in the same list the stop
+-#: condition reads. Measured over 416 entries created and 333 closed against his
+-#: stated cohort of 12 to 20, the offspring mean is 1.201201, ABOVE 1, so the
+-#: expected total progeny of a founding entry is INFINITE and the list never
+-#: empties with probability 0.991755 to 0.999210 across that cohort. A process
+-#: TRUNCATED at depth D has expected total `sum_{i=0..D} m**i`, which is finite
+-#: for EVERY offspring mean -- 5.377280 here at D = 3, and still finite at an
+-#: offspring mean of 50. That is why the limit terminates the work and scoping
+-#: alone does not.
+-#:
+-#: WHY 3. Derived from the only numeric target for list SIZE he has ever given,
+-#: 12 to 20 items: 3 is the LARGEST depth whose expected total on-path work,
+-#: 10.7546 items from the 2 live on-path founding entries, stays inside the
+-#: STRICT end of that band. z3 returns unsat for any larger D at that end, so the
+-#: band selects it rather than leaving it to taste; at the loose end it would
+-#: admit 5, and the strict end is taken because overshooting his target is the
+-#: failure this exists to stop. Producer:
+-#: `scripts/what_depth_limit_does_his_own_band_imply_2026-11-26.py`.
++#: condition reads. The list's own created/closed counts put the offspring mean
++#: above 1, so an untruncated process has infinite expected progeny; truncation at
++#: depth D makes the expected total `sum_{i=0..D} m**i`, finite for every mean.
++#: That is why a limit terminates the work and scoping alone does not.
+ #:
+-#: IT IS A SNAPSHOT AND SAYS SO. The on-path founding count is live, so re-run
+-#: the producer rather than quoting the number.
++#: 3 IS A DECLARED ASSUMPTION, NOT A DERIVED CONSTANT (corrected 2026-11-26,
++#: joint panel, cc2 and fable). The producer
++#: `scripts/what_depth_limit_does_his_own_band_imply_2026-11-26.py` CORROBORATES
++#: it at 2 on-path founding items against the strict end (12) of his 12-to-20
++#: band, but the derivation is circular -- the band is an input to the offspring
++#: mean and also the target -- and the answer moves with the live count: at
++#: 422 created / 346 closed it is 6, 3, 2, 1, 1 for 1..5 founding items
++#: (SymPy and Wolfram Language agree). It is held fixed deliberately, because a
++#: stopping parameter recomputed from the state it bounds would move every time
++#: an entry closes. REFUTED, and to be revisited, when the producer's strict-end
++#: answer at the live on-path count is not 3. No live figure is typed here: run
++#: the producer. Note also that the limit binds only on entries that record
++#: `parent:`, and the FIND step does not yet write it.
+ DEPTH_LIMIT = 3
+ 
+ 
+
+### cc2:attempt-1:scripts/the_domain_cut_enforcement_cannot_be_turned_on_2026-11-26.py
+--- /dev/null	2026-11-26 19:45:40
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_e6zk4urp/repo/scripts/the_domain_cut_enforcement_cannot_be_turned_on_2026-11-26.py	2026-11-26 19:28:20
+@@ -0,0 +1,27 @@
++"""FALSIFIER (cc2, joint round 2026-11-26): `domain_cut_enforced` has no producer.
++
++Prints FALSIFIED and exits 1 if no product path can set enforcement on:
++  A. RunnerConfig has no `domain_cut_enforced` field, and
++  B. the runner's argparse accepts no flag that sets it.
++Exits 0 if either path exists.
++"""
++import dataclasses, subprocess, sys, os
++sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
++import bench.reference_runner_v3 as r
++
++fields = {f.name for f in dataclasses.fields(r.RunnerConfig)}
++has_field = "domain_cut_enforced" in fields
++help_txt = subprocess.run([sys.executable, "-m", "bench.reference_runner_v3", "run", "--help"],
++                          capture_output=True, text=True).stdout
++has_flag = "domain-cut" in help_txt or "domain_cut" in help_txt
++# what a real config does for a declared, diverging domain
++cfg = r.RunnerConfig(**{k: v for k, v in {"domain": "chemistry"}.items() if k in fields}) \
++    if "domain" in fields else None
++out = r.wire_module_mirrors(cfg) if cfg is not None else {}
++print(f"field={has_field} flag={has_flag} help_bytes={len(help_txt)} "
++      f"chemistry: cut={out.get('critical_cut')} live={out.get('critical_cut_live')} "
++      f"enforced={out.get('critical_cut_enforced')}")
++if not has_field and not has_flag:
++    print("FALSIFIED: enforcement is reachable only from a test double; "
++          "no RunnerConfig field and no CLI flag can set domain_cut_enforced")
++    sys.exit(1)
+
+### fable:attempt-1:.cdsfl_deny_canonical_writes.sb
+--- /dev/null	2026-11-26 19:45:48
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_3awt1opc/repo/.cdsfl_deny_canonical_writes.sb	2026-11-26 19:27:31
+@@ -0,0 +1,19 @@
++(version 1)
++(allow default)
++(deny file-write* (subpath "/Users/georgejackson/Developer_Projects/Constraint_Engineering"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/commands"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/agents"))
++(deny file-write* (literal "/Users/georgejackson/.claude/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/.claude/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/.claude/mcp_settings.json"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/commands"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/agents"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/mcp_settings.json"))
+
+### fable:attempt-1:bench/reference_runner_v3.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/reference_runner_v3.py	2026-11-26 04:44:25
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_3awt1opc/repo/bench/reference_runner_v3.py	2026-11-26 19:32:17
+@@ -10595,8 +10595,45 @@
+             f"using the CVSS v4.0 High boundary 7.0 of 10. THE GATE IS NOT "
+             f"DOMAIN-VALIDATED FOR THIS RUN.",
+             False)
++
++
++def _domain_own_cut(domain: str):
++    """The domain's OWN declared cut, or None where it declares no scale.
++
++    Added 2026-11-26 (joint round, `fable` seat). `_resolve_run_cut(d)[0]` is
++    the number the gate would USE, which for an undeclared domain is the CVSS
++    fallback 0.7. Recording that under `critical_severity_domain_cut` made an
++    undeclared domain's record numerically identical to software's
++    (domain_cut == threshold == 0.7), so a reader comparing the 2 numbers saw
++    "no divergence" on exactly the runs that are not domain-validated. A domain
++    with no scale has no cut of its own, and the record now says None.
++    """
++    cut, _prov, declared = _resolve_run_cut(domain)
++    return cut if declared else None
+ 
+ 
++def _domain_cut_notice(domain: str, live: float):
++    """One operator-facing line when the live gate is NOT this domain's own cut.
++
++    None when the domain declares a scale and its cut equals the live one --
++    software and engineering today -- so a quiet run stays quiet. Logged at run
++    start by `run_experiment`; before this the dict `wire_module_mirrors`
++    returned was discarded at its only product call site and `declared=False`
++    reached no reader at all.
++    """
++    cut, prov, declared = _resolve_run_cut(domain)
++    want = (domain or "").strip() or DEFAULT_SEVERITY_DOMAIN
++    if not declared:
++        return (f"CRITICAL CUT NOT DOMAIN-VALIDATED: domain {want!r} declares "
++                f"no severity scale; the gate uses the CVSS fallback {live}. "
++                f"{prov}")
++    if cut != live:
++        return (f"CRITICAL CUT DIVERGES FROM THE DOMAIN'S OWN: domain {want!r} "
++                f"declares {cut}, the gate uses {live} (enforcement is off "
++                f"until findings carry a (value, scale) pair). {prov}")
++    return None
++
++
+ #: The domain whose declared scale supplies the module-level cut. It is the same
+ #: default the runner's own `--domain` argument carries, named here so the 2
+ #: cannot drift apart silently.
+@@ -10999,7 +11036,9 @@
+             "critical_cut_enforced": _enforce,
+             "critical_cut_diverges": _cut != _default,
+             "critical_cut_provenance": CRITICAL_SEVERITY_PROVENANCE,
+-            "critical_cut_declared": _declared}
++            "critical_cut_declared": _declared,
++            "critical_cut_notice": _domain_cut_notice(
++                getattr(cfg, "domain", "") or "", _live)}
+ 
+ 
+ def spec_verification_factor(entry: dict) -> float:
+@@ -19191,7 +19230,9 @@
+     _FALSIFIER_GATE["on"] = bool(getattr(cfg, "falsifier_gate_enabled", False))
+     _COMPOSER_COHERENCE_PRUNING["on"] = bool(
+         getattr(cfg, "composer_coherence_pruning", False))
+-    wire_module_mirrors(cfg)
++    _wired = wire_module_mirrors(cfg)
++    if _wired.get("critical_cut_notice"):
++        _log(f"  ★ {_wired['critical_cut_notice']}")
+     _log(f"  Severity: {'SECTION 7.7 SPECIFICATION (deciding)' if _SEVERITY_SPEC['on'] else 'asserted (specification recorded only)'}")
+     _log(f"  Target: {cfg.test_article}")
+     _log(f"  Context: {cfg.context_files}")
+@@ -20052,8 +20093,8 @@
+             # software and engineering (both 0.7); they differ on biology (0.6)
+             # and chemistry (0.8), which is where enforcing it prematurely would
+             # move decisions on floats never scored on those scales.
+-            "critical_severity_domain_cut": _resolve_run_cut(
+-                getattr(cfg, "domain", "") or "")[0],
++            "critical_severity_domain_cut": _domain_own_cut(
++                getattr(cfg, "domain", "") or ""),
+             "critical_severity_domain_cut_enforced": bool(
+                 getattr(cfg, "domain_cut_enforced", False)),
+             # Named limitation, carried in the record rather than in a note that
+
+### fable:attempt-1:bench/tests/test_an_undeclared_cut_reaches_a_reader_2026-11-26.py
+--- /dev/null	2026-11-26 19:45:50
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_3awt1opc/repo/bench/tests/test_an_undeclared_cut_reaches_a_reader_2026-11-26.py	2026-11-26 19:31:46
+@@ -0,0 +1,66 @@
++"""Joint round `batch_depth_and_domain_cut_2026-11-26_joint`, `fable` seat.
++
++`declared=False` was computed by `_resolve_run_cut` and consumed by nothing:
++the dict `wire_module_mirrors` returns was discarded at its only product call
++site, and the run artefact recorded 0.7 as the "domain's own cut" for a domain
++that declares none. These tests EXECUTE the 2 repairs.
++"""
++import importlib
++
++import pytest
++
++
++class _Cfg:
++    def __init__(self, domain, enforce=False):
++        self.domain = domain
++        self.severity_spec_enabled = False
++        self.domain_cut_enforced = enforce
++
++
++@pytest.fixture()
++def R():
++    mod = importlib.import_module("bench.reference_runner_v3")
++    yield mod
++    mod.wire_module_mirrors(_Cfg("software"))      # leave the globals as found
++
++
++@pytest.mark.parametrize("domain", ["statistics", "nonsense_domain"])
++def test_an_undeclared_domain_has_NO_cut_of_its_own_in_the_record(R, domain):
++    assert R._resolve_run_cut(domain)[2] is False
++    assert R._domain_own_cut(domain) is None, (
++        "an undeclared domain was recorded with a numeric cut of its own, "
++        "identical to software's")
++
++
++@pytest.mark.parametrize("domain,want", [("software", 0.7), ("chemistry", 0.8),
++                                         ("biology", 0.6)])
++def test_a_declared_domain_keeps_its_own_cut_in_the_record(R, domain, want):
++    assert R._domain_own_cut(domain) == pytest.approx(want)
++
++
++@pytest.mark.parametrize("domain,token", [
++    ("statistics", "NOT DOMAIN-VALIDATED"),
++    ("nonsense_domain", "NOT DOMAIN-VALIDATED"),
++    ("chemistry", "DIVERGES"),
++    ("biology", "DIVERGES"),
++])
++def test_the_wiring_RETURNS_a_notice_when_the_gate_is_not_the_domains(R, domain, token):
++    got = R.wire_module_mirrors(_Cfg(domain))
++    assert got["critical_cut_notice"] and token in got["critical_cut_notice"]
++
++
++@pytest.mark.parametrize("domain", ["software", "engineering", ""])
++def test_a_validated_non_diverging_run_is_quiet(R, domain):
++    assert R.wire_module_mirrors(_Cfg(domain))["critical_cut_notice"] is None
++
++
++def test_the_product_call_site_LOGS_the_notice_and_does_not_discard_it(R):
++    """Read off the syntax tree: the return of `wire_module_mirrors(cfg)` must
++    be bound, not thrown away as a bare expression statement."""
++    import ast
++    import inspect
++    tree = ast.parse(inspect.getsource(R))
++    bare = [n for n in ast.walk(tree)
++            if isinstance(n, ast.Expr) and isinstance(n.value, ast.Call)
++            and getattr(n.value.func, "id", "") == "wire_module_mirrors"]
++    assert not bare, "wire_module_mirrors(cfg) is called and its result discarded"
+
+### fable:attempt-1:bench/tests/test_the_cut_is_the_domains_not_a_constant_2026-11-26.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tests/test_the_cut_is_the_domains_not_a_constant_2026-11-26.py	2026-11-26 05:48:29
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_3awt1opc/repo/bench/tests/test_the_cut_is_the_domains_not_a_constant_2026-11-26.py	2026-11-26 19:32:13
+@@ -251,6 +251,20 @@
+ def _runner():
+     import importlib
+     return importlib.import_module("bench.reference_runner_v3")
++
++
++@pytest.fixture(autouse=True)
++def _restore_the_runners_cut_globals():
++    """`wire_module_mirrors` REBINDS 2 module globals, and this file calls it
++    with chemistry and with enforcement on. Without this restore the last call
++    leaked into every later test in the same process:
++    `test_critical_prereg_citation.py` then failed on a provenance reading GHS
++    instead of CVSS -- 1 failed, 39 passed when the 2 files ran together, 7
++    passed alone. Found in the joint round of 2026-11-26 by the `fable` seat."""
++    R = _runner()
++    saved = (R.CRITICAL_SEVERITY_THRESHOLD, R.CRITICAL_SEVERITY_PROVENANCE)
++    yield
++    R.CRITICAL_SEVERITY_THRESHOLD, R.CRITICAL_SEVERITY_PROVENANCE = saved
+ 
+ 
+ @pytest.mark.parametrize("domain,want", [("software", 0.7), ("engineering", 0.7),
+
+### fable:attempt-1:bench/tests/test_the_severity_spec_decides_when_promoted_2026-10-15.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tests/test_the_severity_spec_decides_when_promoted_2026-10-15.py	2026-11-26 05:47:21
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_3awt1opc/repo/bench/tests/test_the_severity_spec_decides_when_promoted_2026-10-15.py	2026-11-26 19:45:20
+@@ -200,6 +200,10 @@
+     "critical_cut_diverges",   # whether the 2 differ
+     "critical_cut_provenance", # where the number came from
+     "critical_cut_declared",   # whether the domain declares a scale at all
++    "critical_cut_notice",     # 1 operator line when the gate is not the
++                               # domain's own cut, None otherwise; logged at
++                               # run start so `declared` reaches a reader
++                               # (joint round 2026-11-26, `fable` seat)
+ }
+ 
+ 
+
+### fable:attempt-1:scripts/enforcing_the_domain_cut_splits_the_gate_2026-11-26.py
+--- /dev/null	2026-11-26 19:45:48
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_3awt1opc/repo/scripts/enforcing_the_domain_cut_splits_the_gate_2026-11-26.py	2026-11-26 19:31:46
+@@ -0,0 +1,55 @@
++#!/usr/bin/env python3
++"""FALSIFIER, joint round `batch_depth_and_domain_cut_2026-11-26_joint`, `fable`.
++
++Two claims about `cfg.domain_cut_enforced`, each decided by execution.
++
++A. NOTHING CAN SET IT. It is read with `getattr(cfg, ..., False)` and is not a
++   field of `RunnerConfig`, so no CLI flag or JSON config reaches it.
++B. IF IT WERE SET, THE GATE SPLITS. The runner's threshold moves to the
++   domain's cut while `bench.evidence.LEDGER_CRITICAL_SEVERITY` and
++   `bench.convergence_location`'s default `critical_threshold` stay at the
++   import-time software cut, and the runner calls
++   `hierarchical_novelty_series` without passing a threshold.
++
++Prints FALSIFIED and exits 1 while either holds; exits 0 when both are repaired.
++"""
++import dataclasses
++import inspect
++import pathlib
++import sys
++
++sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
++import bench.convergence_location as CL          # noqa: E402
++import bench.evidence as E                       # noqa: E402
++import bench.reference_runner_v3 as R            # noqa: E402
++
++
++class _Cfg:
++    domain = "chemistry"
++    severity_spec_enabled = False
++    domain_cut_enforced = True
++
++
++bad = 0
++fields = {f.name for f in dataclasses.fields(R.RunnerConfig)}
++if "domain_cut_enforced" not in fields:
++    print("FALSIFIED A: RunnerConfig has no field 'domain_cut_enforced'; the "
++          "enforcing branch of wire_module_mirrors is reached by tests only")
++    bad += 1
++try:
++    R.wire_module_mirrors(_Cfg())
++    runner = R.CRITICAL_SEVERITY_THRESHOLD
++    ledger = E.LEDGER_CRITICAL_SEVERITY
++    conv = inspect.signature(
++        CL.hierarchical_novelty_series).parameters["critical_threshold"].default
++    print(f"enforced chemistry run: runner={runner} evidence={ledger} "
++          f"convergence_location default={conv}")
++    if not (runner == ledger == conv):
++        print("FALSIFIED B: with enforcement on, 1 run gates CRITICAL at "
++              f"{sorted({runner, ledger, conv})} in different modules")
++        bad += 1
++finally:
++    _Cfg.domain_cut_enforced = False
++    _Cfg.domain = "software"
++    R.wire_module_mirrors(_Cfg())
++sys.exit(1 if bad else 0)
+
+### fable:attempt-1:scripts/task_list_markers.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/scripts/task_list_markers.py	2026-11-26 16:23:01
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_3awt1opc/repo/scripts/task_list_markers.py	2026-11-26 19:31:46
+@@ -744,34 +744,44 @@
+     return out
+ 
+ 
+-#: ★ THE DEPTH LIMIT, DERIVED AND NOT CHOSEN -- his ruling 2026-11-26,
+-#: "Build it now. I accept the model's recommedations." ("recommedations" is
+-#: "recommendations".) The repair is the `cc2` seat's, from the joint round
+-#: `termination_and_tests_2026-11-25_joint`, where both free seats returned
+-#: SURVIVES WITH REPAIR on the goal-scoped stop condition.
++#: ★ THE DEPTH LIMIT. A DECLARED ASSUMPTION, CORROBORATED AT ONE COUNT -- NOT
++#: DERIVED. His ruling 2026-11-26, "Build it now. I accept the model's
++#: recommedations." ("recommedations" is "recommendations".) The repair is the
++#: `cc2` seat's, from the joint round `termination_and_tests_2026-11-25_joint`.
++#: This comment said "DERIVED AND NOT CHOSEN" until the joint round
++#: `batch_depth_and_domain_cut_2026-11-26_joint`; both free seats refuted that
++#: independently and the heading now says what the number is.
+ #:
+ #: WHY A LIMIT AT ALL. Working an entry runs the 5-step cycle, whose FIND step
+ #: produces findings, and those findings become entries in the same list the stop
+-#: condition reads. Measured over 416 entries created and 333 closed against his
+-#: stated cohort of 12 to 20, the offspring mean is 1.201201, ABOVE 1, so the
+-#: expected total progeny of a founding entry is INFINITE and the list never
+-#: empties with probability 0.991755 to 0.999210 across that cohort. A process
+-#: TRUNCATED at depth D has expected total `sum_{i=0..D} m**i`, which is finite
+-#: for EVERY offspring mean -- 5.377280 here at D = 3, and still finite at an
+-#: offspring mean of 50. That is why the limit terminates the work and scoping
+-#: alone does not.
+-#:
+-#: WHY 3. Derived from the only numeric target for list SIZE he has ever given,
+-#: 12 to 20 items: 3 is the LARGEST depth whose expected total on-path work,
+-#: 10.7546 items from the 2 live on-path founding entries, stays inside the
+-#: STRICT end of that band. z3 returns unsat for any larger D at that end, so the
+-#: band selects it rather than leaving it to taste; at the loose end it would
+-#: admit 5, and the strict end is taken because overshooting his target is the
+-#: failure this exists to stop. Producer:
+-#: `scripts/what_depth_limit_does_his_own_band_imply_2026-11-26.py`.
++#: condition reads. A branching process TRUNCATED at depth D has expected total
++#: progeny `sum_{i=0..D} m**i` per founding entry, finite for EVERY offspring
++#: mean m, where the untruncated total is infinite once m > 1. That part is
++#: mathematics and does not depend on any figure below.
+ #:
+-#: IT IS A SNAPSHOT AND SAYS SO. The on-path founding count is live, so re-run
+-#: the producer rather than quoting the number.
++#: WHY 3, AND WHY THAT IS A DECLARATION. 3 is the value his ruling accepted. The
++#: producer `scripts/what_depth_limit_does_his_own_band_imply_2026-11-26.py`
++#: CORROBORATES it at 2 on-path founding entries and at no other count: it
++#: prints 6, 3, 2, 1, 1 for 1 to 5 founding entries. It cannot DERIVE it, for 3
++#: reasons, each checkable by running it:
++#:   1. CIRCULAR. His 12-to-20 band is an INPUT to the offspring mean
++#:      (created - band) / closed and is then the TARGET the total is held to.
++#:   2. THE OFFSPRING MEAN IS NOT MEASURED. Measuring it needs parent links, and
++#:      0 live entries carried `parent:` when this was written. The mean is
++#:      inferred from 2 list totals under the assumption in 1.
++#:   3. DIFFERENT QUANTITIES. The band describes list SIZE at one time; the sum
++#:      is CUMULATIVE progeny over all generations.
++#: NO FIGURE FROM THE PRODUCER IS QUOTED HERE. The previous text quoted 416
++#: created, 333 closed, mean 1.201201 and 10.7546 items; the producer now reads
++#: the list and every one of those had moved. Run it; do not copy from it.
++#:
++#: WHY NOT RECOMPUTE THE LIMIT FROM THE LIVE COUNT. A limit that follows the
++#: on-path count would drop from 3 to 2 when 1 unrelated founding entry is
++#: added, escalating entries that were inside the limit when they were written.
++#: Measured the same day: at every limit from 0 to 6 the live list yields 0
++#: escalations, because no entry records a parent, so a recomputed limit has no
++#: demonstrated advantage over this literal and costs a 600-second subprocess
++#: inside `check()`. The limit changes by a ruling, here, in one place.
+ DEPTH_LIMIT = 3
+ 
+ 

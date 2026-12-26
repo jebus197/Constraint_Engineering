@@ -1,0 +1,918 @@
+### cc2:attempt-1:.cdsfl_deny_canonical_writes.sb
+--- /dev/null	2026-12-08 10:30:39
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_3rdr40we/repo/.cdsfl_deny_canonical_writes.sb	2026-12-08 10:19:10
+@@ -0,0 +1,19 @@
++(version 1)
++(allow default)
++(deny file-write* (subpath "/Users/georgejackson/Developer_Projects/Constraint_Engineering"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/commands"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/agents"))
++(deny file-write* (literal "/Users/georgejackson/.claude/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/.claude/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/.claude/mcp_settings.json"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/commands"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/agents"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/mcp_settings.json"))
+
+### cc2:attempt-1:bench/board_budget.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/board_budget.py	2026-12-08 10:16:11
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_3rdr40we/repo/bench/board_budget.py	2026-12-08 10:21:15
+@@ -136,6 +136,26 @@
+     return (int(m.group(1)), "read") if m else (None, "absent")
+ 
+ 
++def board_at_head(repo: pathlib.Path | None = None) -> int | None:
++    """The board's size as COMMITTED at HEAD, or None if HEAD has no readable hook.
++
++    PANEL REPAIR, 2026-12-08. Without this, `check()` enforced a FIXED ceiling
++    (z3 candidate 2), not the ratchet (candidate 3) the docstring claims: a
++    board that dipped to 380 at HEAD could climb back to 383 with BOARD_CEILING
++    left at 383 -- executed in a scratch repository, check() returned True.
++    The low-water mark at HEAD is what makes a dip permanent.
++    """
++    r = repo or repo_root()
++    try:
++        t = subprocess.run(["git", "show", "HEAD:hooks/pre-commit"], cwd=str(r),
++                           capture_output=True, text=True, check=True).stdout
++    except (subprocess.CalledProcessError, OSError):
++        return None
++    m = _GUARDS.search(t)
++    n = len([x for x in m.group(1).split() if x.strip()]) if m else 0
++    return n or None
++
++
+ def low_water(repo: pathlib.Path | None = None) -> int:
+     """The ceiling THIS board implies: the smaller of the board and the cap.
+ 
+@@ -199,6 +219,14 @@
+             f"The board was 4 files on 2026-09-09, all 4 of them documentation "
+             f"checks, and grew at 4.683514 per day to 382. Move {n - BOARD_CEILING} "
+             f"guard(s) into the full suite, which still runs them.")
++    head_n = board_at_head(r)
++    if head_n is not None and n > head_n:
++        return False, (
++            f"THE BOARD GREW from {head_n} files at HEAD to {n}. Headroom given "
++            f"up is not returned: the ceiling is the low-water mark, so "
++            f"BOARD_CEILING {BOARD_CEILING} above {head_n} is stale. Move "
++            f"{n - head_n} guard(s) into the full suite (one-in-one-out at "
++            f"{head_n}).")
+     if n < BOARD_CEILING:
+         return True, (
+             f"board {n} of {BOARD_CEILING}: the ceiling should now be lowered "
+
+### cc2:attempt-1:bench/tests/test_the_cy_arms_derive_from_the_live_gate_2026-12-08.py
+--- /dev/null	2026-12-08 10:30:42
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_3rdr40we/repo/bench/tests/test_the_cy_arms_derive_from_the_live_gate_2026-12-08.py	2026-12-08 10:23:30
+@@ -0,0 +1,44 @@
++"""B215's producer is REACHED: arms from the live gate, shape B discriminates.
++
++Pins `scripts/the_cy_key_arms_from_the_live_gate_2026-12-08.py`. Without this
++file the producer is an addition nothing reaches.
++"""
++import importlib.util
++import pathlib
++
++REPO = pathlib.Path(__file__).resolve().parents[2]
++P = REPO / "scripts" / "the_cy_key_arms_from_the_live_gate_2026-12-08.py"
++
++
++def _m():
++    spec = importlib.util.spec_from_file_location("cy_arms", P)
++    m = importlib.util.module_from_spec(spec)
++    spec.loader.exec_module(m)
++    return m
++
++
++def test_shipped_pareto_dominates_every_subset_arm():
++    rows = _m().scored()
++    shipped = rows.pop("overlap+idle+ceiling")
++    for lab, r in rows.items():
++        assert all(shipped[k] >= r[k] for k in r) and shipped != r, lab
++
++
++def test_idle_signal_earns_its_place_only_through_s6b():
++    rows = _m().scored()
++    a, b = rows["overlap+ceiling"], rows["overlap+idle+ceiling"]
++    assert [k for k in a if a[k] != b[k]] == ["S6b"]
++
++
++def test_s6_is_failed_by_every_arm_and_stays_disclosed():
++    assert not any(r["S6"] for r in _m().scored().values())
++
++
++def test_shape_b_makes_the_retired_and_shipped_keys_disagree():
++    m = _m()
++    seen = m.observe_shape("B", 0.05, 30)
++    d = m.differential(seen)
++    assert d["RETIRED pid-set key"][0] > 0 and d["SHIPPED key"][0] == 0, d
++    seen_a = m.observe_shape("A", 0.05, 15)
++    da = m.differential(seen_a)
++    assert da["RETIRED pid-set key"][0] == 0 == da["SHIPPED key"][0], da
+
+### cc2:attempt-1:scripts/the_cy_key_arms_from_the_live_gate_2026-12-08.py
+--- /dev/null	2026-12-08 10:30:39
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_3rdr40we/repo/scripts/the_cy_key_arms_from_the_live_gate_2026-12-08.py	2026-12-08 10:22:34
+@@ -0,0 +1,200 @@
++#!/usr/bin/env python3
++"""B215's open item: every ablation arm DERIVED FROM THE LIVE GATE at run time.
++
++DESTINATION `scripts/`. Written 2026-12-08 by a panel seat.
++
++WHAT IS NEW AGAINST `scripts/which_cy_refusal_key_survives_2026-11-23.py`,
++which already loads the live gate into a fresh temporary state file per run:
++  1. ARMS AS EXPLICIT FLAGS {overlap, idle, ceiling}, all 8 subsets, plus the
++     RETIRED pid-set key. The sibling's `configure()` tests `"c" not in
++     candidate`, and the word "ceiling" contains a "c", so no arm of the form
++     overlap+ceiling-without-idle can be expressed through it. That arm is
++     the one the composability rule needs: the shipped form must beat it.
++  2. S6b: pid reuse WITH an observed idle between the 2 activities. S6 (no
++     idle) is unclosable by any key over observed pid sets; S6b is the part
++     of that residual the idle signal DOES close, and it is the only scenario
++     here on which the idle mechanism earns its place.
++  3. --shape-b: SHAPE B GENERATED ON PURPOSE with real processes -- a stable
++     parent plus sub-second children, every cmdline matching the gate's own
++     `pytest.*bench/tests` pattern -- observed through the gate's real
++     `runner_processes()`, restricted to this tree so a concurrent board on
++     the machine cannot leak in. Then the cc2 Q5 differential: the RETIRED key
++     and the SHIPPED key must DISAGREE on shape B and agree on shape A.
++No static variant file exists: each arm is the loaded module with attributes
++replaced, and the gate's state file is a fresh temporary path per arm.
++"""
++from __future__ import annotations
++
++import argparse
++import importlib.util
++import itertools
++import os
++import pathlib
++import subprocess
++import sys
++import tempfile
++import time
++
++REPO = pathlib.Path(__file__).resolve().parents[1]
++GATE = pathlib.Path(os.environ.get("CDSFL_CY_GATE_PATH")
++                    or REPO / "hooks" / "cy_monitor_gate.py")
++_SIB = REPO / "scripts" / "which_cy_refusal_key_survives_2026-11-23.py"
++IDLE = "IDLE"
++
++
++def _load(path, name, state=None):
++    if state is not None:
++        os.environ["CDSFL_CY_STATE"] = str(state)
++    spec = importlib.util.spec_from_file_location(name, path)
++    m = importlib.util.module_from_spec(spec)
++    spec.loader.exec_module(m)
++    if state is not None:
++        assert str(m.state_path()) == str(state), "state override not in force"
++    return m
++
++
++def arm(state, overlap=True, idle=True, ceiling=True, retired=False):
++    """The LIVE gate with mechanisms removed. Never a copy of its rule."""
++    m = _load(GATE, "cy_gate_arm", state)
++    if not ceiling:
++        m.MAX_REFUSALS_PER_SESSION = 10 ** 9
++    if not idle:
++        m.note_idle = lambda: None
++    if retired:                 # the pre-B209 key: session + exact observed set
++        m.refusal_key = (lambda p, l, u, pids, _m=m:
++                         f"{(p or {}).get('session_id') or ''}|"
++                         + ",".join(_m.observed_set(l, u, pids)))
++    elif not overlap:
++        orig = m.refusal_key
++
++        def no_overlap(p, l, u, pids, _o=orig, _m=m):
++            before = int(_m._read_state().get("epoch") or 0)
++            k = _o(p, l, u, pids)
++            st = _m._read_state()
++            if int(st.get("epoch") or 0) != before:
++                st["epoch"] = before
++                _m._write_state(st)
++                k = f"{(p or {}).get('session_id') or ''}|e{before}"
++            return k
++        m.refusal_key = no_overlap
++    return m
++
++
++def drive(flags, observations):
++    with tempfile.TemporaryDirectory() as td:
++        m = arm(pathlib.Path(td) / "state.json", **flags)
++        out = []
++        for obs in observations:
++            if obs is IDLE:
++                m.note_idle()
++                out.append({"obs": "idle", "refuse": False})
++                continue
++            r, n, tot = m.decide({"session_id": "s"}, [], [], obs)
++            out.append({"obs": obs, "refuse": r, "n": n, "total": tot,
++                        "key": m._read_state().get("key")})
++        return out
++
++
++def s6b(flags):
++    t = drive(flags, [["500"]] * 61 + [IDLE] + [["500", "900"]] * 3)
++    b = t[62:]
++    return all(r["refuse"] for r in b), f"B refused={[r['refuse'] for r in b]}"
++
++
++def scored():
++    sib = _load(_SIB, "_sib_scenarios")
++    arms = {}
++    for o, i, c in itertools.product((0, 1), repeat=3):
++        lab = "+".join(x for x, f in (("overlap", o), ("idle", i),
++                                      ("ceiling", c)) if f) or "session-only"
++        arms[lab] = dict(overlap=bool(o), idle=bool(i), ceiling=bool(c))
++    # The sibling's scenarios call ITS run(); route them through our arms.
++    rows = {}
++    for lab, fl in arms.items():
++        sib.run = lambda cand, obs, _fl=fl: [
++            {k: v for k, v in r.items()} | {"n": r.get("n", 0)}
++            for r in drive(_fl, obs)]
++        rows[lab] = {s["key"]: s["fn"]("")[0] for s in sib.SCENARIOS}
++        rows[lab]["S6b"] = s6b(fl)[0]
++    return rows
++
++
++def _tree_pids(root_pid):
++    out = subprocess.run(["pgrep", "-P", str(root_pid)], capture_output=True,
++                         text=True).stdout.split()
++    acc = {str(root_pid)}
++    for p in out:
++        acc |= _tree_pids(p)
++    return acc
++
++
++def observe_shape(kind, spacing, polls):
++    """Real processes, observed through the gate's real runner_processes()."""
++    g = _load(GATE, "cy_gate_probe")
++    tag = "bench/tests/__shape_probe__"
++    child = f"import time; time.sleep(0.12)  # pytest {tag}"
++    parent_src = ("import subprocess,sys,time\n"
++                  f"end=time.time()+{spacing*polls+3}\n"
++                  "while time.time()<end:\n"
++                  + ("    subprocess.run([sys.executable,'-c',%r])\n" % child
++                     if kind == "B" else "    time.sleep(0.2)\n"))
++    p = subprocess.Popen([sys.executable, "-c", parent_src,
++                          "pytest", tag])
++    time.sleep(0.4)
++    seen = []
++    try:
++        for _ in range(polls):
++            mine = _tree_pids(p.pid)
++            seen.append(sorted(x for x in g.runner_processes() if x in mine))
++            time.sleep(spacing)
++    finally:
++        p.kill()
++        p.wait()
++    return [s for s in seen if s]
++
++
++def differential(seen):
++    out = {}
++    for lab, fl in (("RETIRED pid-set key", dict(retired=True)),
++                    ("SHIPPED key", {})):
++        t = drive(fl, seen)
++        keys = [r["key"] for r in t]
++        out[lab] = (sum(a != b for a, b in zip(keys, keys[1:])), t[-1]["n"])
++    return out
++
++
++def main(argv=None) -> int:
++    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
++    ap.add_argument("--shape-b", action="store_true")
++    a = ap.parse_args(argv)
++    rows = scored()
++    keys = list(next(iter(rows.values())))
++    print("arm".ljust(26) + "".join(k.ljust(5) for k in keys) + "score")
++    for lab, r in rows.items():
++        print(lab.ljust(26) + "".join(("P" if r[k] else "F").ljust(5)
++                                      for k in keys) + f"{sum(r.values())}/{len(keys)}")
++    shipped = rows["overlap+idle+ceiling"]
++    dom = {lab: all(shipped[k] >= r[k] for k in keys) and shipped != r
++           for lab, r in rows.items() if lab != "overlap+idle+ceiling"}
++    print("shipped strictly dominates (Pareto, per scenario):",
++          "ALL" if all(dom.values()) else
++          "NOT " + ", ".join(k for k, v in dom.items() if not v))
++    if a.shape_b:
++        for kind in ("A", "B"):
++            for sp in (0.05, 0.5):
++                seen = observe_shape(kind, sp, 60 if sp < 0.1 else 20)
++                d = differential(seen)
++                distinct = len({tuple(s) for s in seen})
++                agree = (d["RETIRED pid-set key"][0] > 0) == (d["SHIPPED key"][0] > 0)
++                print(f"shape {kind} spacing {sp}s: {len(seen)} non-empty polls, "
++                      f"{distinct} distinct sets | key changes retired="
++                      f"{d['RETIRED pid-set key'][0]} shipped={d['SHIPPED key'][0]}"
++                      f" | final n retired={d['RETIRED pid-set key'][1]} "
++                      f"shipped={d['SHIPPED key'][1]} | "
++                      + ("AGREE (vacuous on this shape)" if agree
++                         else "DISAGREE (discriminates)"))
++    return 0
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())
+
+### fable:attempt-1:.cdsfl_deny_canonical_writes.sb
+--- /dev/null	2026-12-08 10:30:48
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_5_5zyeja/repo/.cdsfl_deny_canonical_writes.sb	2026-12-08 10:19:30
+@@ -0,0 +1,19 @@
++(version 1)
++(allow default)
++(deny file-write* (subpath "/Users/georgejackson/Developer_Projects/Constraint_Engineering"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/commands"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/agents"))
++(deny file-write* (literal "/Users/georgejackson/.claude/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/.claude/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/.claude/mcp_settings.json"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/commands"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/agents"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/mcp_settings.json"))
+
+### fable:attempt-1:bench/board_budget.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/board_budget.py	2026-12-08 10:16:11
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_5_5zyeja/repo/bench/board_budget.py	2026-12-08 10:22:30
+@@ -136,6 +136,31 @@
+     return (int(m.group(1)), "read") if m else (None, "absent")
+ 
+ 
++def board_at_head(repo: pathlib.Path | None = None) -> int | None:
++    """The board's size AS COMMITTED, or None when HEAD carries no hook.
++
++    ADDED 2026-12-08 ON THE PANEL ROUND (seat fable, Q2). `check()` compared the
++    board against `BOARD_CEILING` only, and nothing lowers that constant when
++    the board shrinks, so a board that fell from 383 to 380 could regrow to 383
++    in the next commit. The module docstring's clause "headroom once given up
++    CANNOT return" was proved for the z3 model and was NOT a property of this
++    code: `low_water()` computed the mark and no deciding path read it.
++    Comparing against the board at HEAD makes the committed board itself the
++    low-water mark, with no second number to keep in step.
++    """
++    r = repo or repo_root()
++    try:
++        out = subprocess.run(["git", "show", "HEAD:hooks/pre-commit"],
++                             cwd=str(r), capture_output=True, text=True,
++                             check=True).stdout
++    except (subprocess.CalledProcessError, OSError):
++        return None
++    m = _GUARDS.search(out)
++    if not m:
++        return None
++    return len([x for x in m.group(1).split() if x.strip()])
++
++
+ def low_water(repo: pathlib.Path | None = None) -> int:
+     """The ceiling THIS board implies: the smaller of the board and the cap.
+ 
+@@ -199,6 +224,14 @@
+             f"The board was 4 files on 2026-09-09, all 4 of them documentation "
+             f"checks, and grew at 4.683514 per day to 382. Move {n - BOARD_CEILING} "
+             f"guard(s) into the full suite, which still runs them.")
++    head_n = board_at_head(r)
++    if head_n is not None and n > head_n:
++        return False, (
++            f"THE BOARD GREW from {head_n} files at HEAD to {n}. The committed "
++            f"board is the low-water mark, so room given up does not come "
++            f"back even while the ceiling constant still reads "
++            f"{BOARD_CEILING}. Move {n - head_n} guard(s) into the full suite, "
++            f"which still runs them.")
+     if n < BOARD_CEILING:
+         return True, (
+             f"board {n} of {BOARD_CEILING}: the ceiling should now be lowered "
+
+### fable:attempt-1:bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py	2026-12-08 08:19:42
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_5_5zyeja/repo/bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py	2026-12-08 10:22:25
+@@ -393,3 +393,48 @@
+         assert "Test-Suite Inversion" in blk, (
+             "the advisory this block implements is not named in it, so nothing "
+             "can tell an implemented rule from a coincidence")
++
++
++class TestHeadroomGivenUpDoesNotReturn:
++    """ADDED 2026-12-08 on the panel round (seat fable, Q2), EXECUTED on real git.
++
++    The module's docstring claimed recovery after a dip is `unsat`. That held
++    for the z3 model and not for `check()`: nothing lowered the constant when
++    the board shrank, so 383 -> 380 -> 383 was admitted. `board_at_head` makes
++    the committed board the low-water mark.
++    """
++
++    def _commit_board(self, r, n):
++        names = " ".join(f"bench/tests/test_g{i}.py" for i in range(n))
++        (r / "hooks" / "pre-commit").write_text(
++            f'#!/bin/sh\nGUARDS="{names}"\n', encoding="utf-8")
++
++    def test_a_board_that_dipped_cannot_regrow(self, bb, tmp_path, monkeypatch):
++        r = _fake_repo(tmp_path, guards=380, ceiling=383, head_ceiling=383)
++        monkeypatch.setattr(bb, "BOARD_CEILING", 383)
++        assert bb.board_at_head(r) == 380
++        self._commit_board(r, 383)          # working tree regrows by 3
++        ok, why = bb.check(r)
++        assert ok is False, why
++        assert "GREW from 380" in why and "to 383" in why, why
++
++    def test_one_in_one_out_below_the_ceiling_is_still_allowed(
++            self, bb, tmp_path, monkeypatch):
++        r = _fake_repo(tmp_path, guards=380, ceiling=383, head_ceiling=383)
++        monkeypatch.setattr(bb, "BOARD_CEILING", 383)
++        ok, why = bb.check(r)               # same size as HEAD: a swap
++        assert ok is True, why
++
++    def test_a_head_with_no_hook_does_not_refuse(self, bb, tmp_path,
++                                                 monkeypatch):
++        r = _fake_repo(tmp_path, guards=10, ceiling=383, head_ceiling=383)
++        subprocess.run(["git", "rm", "-q", "--cached", "hooks/pre-commit"],
++                       cwd=str(r), check=True, capture_output=True)
++        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t",
++                        "-c", "commit.gpgsign=false", "commit", "-q", "-m",
++                        "unhook", "--no-verify"], cwd=str(r), check=True,
++                       capture_output=True)
++        monkeypatch.setattr(bb, "BOARD_CEILING", 383)
++        assert bb.board_at_head(r) is None
++        ok, why = bb.check(r)
++        assert ok is True, why
+
+### fable:attempt-1:bench/tests/test_the_cy_ablation_arms_are_derived_2026-12-08.py
+--- /dev/null	2026-12-08 10:30:51
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_5_5zyeja/repo/bench/tests/test_the_cy_ablation_arms_are_derived_2026-12-08.py	2026-12-08 10:27:00
+@@ -0,0 +1,59 @@
++"""Executes `scripts/the_cy_key_ablation_derives_its_arms_2026-12-08.py`.
++
++NOT ON THE COMMIT BOARD, deliberately: `bench/board_budget.py` holds the board
++at its ceiling, so this runs in the full suite. It uses `--no-generate`, which
++spawns nothing, so it is safe beside a live run.
++"""
++import importlib.util
++import json
++import pathlib
++import subprocess
++import sys
++
++REPO = pathlib.Path(__file__).resolve().parents[2]
++SCRIPT = REPO / "scripts" / "the_cy_key_ablation_derives_its_arms_2026-12-08.py"
++
++
++def _mod():
++    spec = importlib.util.spec_from_file_location("cy_ablation", SCRIPT)
++    m = importlib.util.module_from_spec(spec)
++    spec.loader.exec_module(m)
++    return m
++
++
++def _json():
++    r = subprocess.run([sys.executable, str(SCRIPT), "--no-generate", "--json"],
++                       capture_output=True, text=True, timeout=300)
++    assert r.returncode == 0, r.stdout[-2000:] + r.stderr[-2000:]
++    return json.loads(r.stdout)
++
++
++def test_every_single_mechanism_ablation_disagrees_with_the_shipped_arm():
++    d = _json()
++    assert len(d["rows"]) == 9, sorted(d["rows"])
++    vac = [x["pair"] for x in d["differential"] if x["vacuous"]]
++    assert not vac, f"vacuous ablation(s): {vac}"
++
++
++def test_no_lattice_arm_passes_s6_or_s7_and_start_times_close_s6_only():
++    rows = _json()["rows"]
++    lattice = [k for k in rows if not k.startswith("RETIRED")]
++    assert not [k for k in lattice if rows[k]["S6"]["pass"]]
++    assert not [k for k in lattice if rows[k]["S7"]["pass"]]
++    assert rows["overlap+idle+ceiling SHIPPED"]["S6T"]["pass"]
++
++
++def test_an_arm_the_gate_does_not_read_is_refused_not_scored(tmp_path):
++    """The drift check: a gate whose `decide` ignores the ceiling binds nothing."""
++    src = (REPO / "hooks" / "cy_monitor_gate.py").read_text(encoding="utf-8")
++    needle = "refuse = used <= MAX_REFUSALS and total <= MAX_REFUSALS_PER_SESSION"
++    assert src.count(needle) == 1
++    drifted = tmp_path / "cy_monitor_gate.py"
++    drifted.write_text(src.replace(needle, "refuse = used <= MAX_REFUSALS"),
++                       encoding="utf-8")
++    m = _mod()
++    m.GATE = drifted
++    g = m.load_gate(tmp_path / "state.json")
++    assert "`decide` does not read `MAX_REFUSALS_PER_SESSION`" in m.bind(g)
++    m.GATE = REPO / "hooks" / "cy_monitor_gate.py"
++    assert m.bind(m.load_gate(tmp_path / "state2.json")) == []
+
+### fable:attempt-1:scripts/the_cy_key_ablation_derives_its_arms_2026-12-08.py
+--- /dev/null	2026-12-08 10:30:49
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_5_5zyeja/repo/scripts/the_cy_key_ablation_derives_its_arms_2026-12-08.py	2026-12-08 10:25:41
+@@ -0,0 +1,398 @@
++#!/usr/bin/env python3
++"""B215's remaining item: 1 producer that DERIVES every ablation arm from the live gate.
++
++DESTINATION `scripts/`. Written 2026-12-08 on the panel round (seat fable, Q3).
++
++WHAT IT IS. `hooks/cy_monitor_gate.py` ships 3 mechanisms in its refusal budget:
++the disjoint-set epoch advance inside `refusal_key` (OVERLAP), the observed-idle
++epoch advance `note_idle` (IDLE) and `MAX_REFUSALS_PER_SESSION` (CEILING). This
++file scores the FULL 2^3 lattice of those 3 -- 8 arms -- plus the RETIRED key of
++entry B209, `session_id + "|" + str(pids)`. Every arm is the live module loaded
++fresh, with named attributes replaced at run time. There is no variant file.
++
++WHY THE FULL LATTICE AND NOT 5 ARMS. `which_cy_refusal_key_survives_2026-11-23.py`
++selects mechanisms with `"c" not in candidate`, and the word `ceiling` contains
++`c`, so OVERLAP+CEILING without IDLE cannot be expressed there and was never
++scored. The composability standard asks whether a SMALLER composition performs
++as well as the shipped one; that question needs the arm that was inexpressible.
++
++THE ARMS CANNOT DRIFT SILENTLY. A run-time patch of a name the gate no longer
++reads would leave the arm equal to the shipped gate while the table still
++called it an ablation -- the defect B215's own amendment records under item 4,
++2 arms that were HEAD under 2 labels. So before any arm runs, `bind()` requires
++that each patched name exists AND that the deciding path reads it
++(`decide.__code__.co_names`, `main.__code__.co_names`), and after the table is
++built `differential()` requires every single-mechanism ablation to DISAGREE with
++the shipped arm on at least 1 scenario. An ablation that agrees everywhere is
++reported VACUOUS and the exit code is 1.
++
++THE 2 SHAPES ARE GENERATED, NOT WAITED FOR. Shape B (a stable primary plus
++churning sub-second children) does not occur during a plain commit board, so
++observing whatever is running yields shape A only. `generate()` spawns real
++processes whose command lines match the gate's own `_RUNNER_PATTERNS`, polls the
++gate's own `runner_processes()`, and keeps only the pids this file spawned, so
++another seat's pytest on the same host cannot enter the observation. The same
++recorded sequence is then replayed through every arm.
++
++THE STATE FILE IS A FRESH TEMPORARY DIRECTORY PER ARM PER SCENARIO, asserted
++before any call, so no verdict depends on a session's accumulated refusals and
++the live session's budget is never spent.
++
++S6, S6T AND S7. S6 is 2 activities whose pid sets overlap through pid reuse. It
++is kept and expected to fail for every arm. S6T is the same 2 activities
++observed as (pid, start time) pairs: a reused pid has a later start time, so the
++pairs are disjoint. It is fed to the UNMODIFIED gate, whose `observed_set`
++treats a pid as an opaque token. S7 is 2 activities sharing 1 genuinely live
++process, which (pid, start time) cannot separate either. This file measures
++those 3; it changes nothing in the gate.
++
++Exit 0 when the arms are bound, every ablation is non-vacuous and the retired
++key disagrees with the shipped form on a generated shape B. Exit 1 otherwise.
++"""
++from __future__ import annotations
++
++import argparse
++import importlib.util
++import itertools
++import json
++import os
++import pathlib
++import subprocess
++import sys
++import tempfile
++import threading
++import time
++
++REPO = pathlib.Path(__file__).resolve().parents[1]
++GATE = pathlib.Path(os.environ.get("CDSFL_CY_GATE_PATH")
++                    or REPO / "hooks" / "cy_monitor_gate.py")
++IDLE = "IDLE"
++MECHANISMS = ("overlap", "idle", "ceiling")
++RETIRED = "RETIRED (B209 key)"
++
++#: name patched -> the function whose code must READ it, for the arm to be real
++_READ_BY = {"refusal_key": "decide",
++            "MAX_REFUSALS_PER_SESSION": "decide",
++            "note_idle": "main",
++            "decide": "main"}
++
++
++def load_gate(state: pathlib.Path):
++    os.environ["CDSFL_CY_STATE"] = str(state)
++    spec = importlib.util.spec_from_file_location("cy_gate_ablated", GATE)
++    m = importlib.util.module_from_spec(spec)
++    spec.loader.exec_module(m)
++    assert str(m.state_path()) == str(state), (
++        f"CDSFL_CY_STATE is not in force ({m.state_path()}); refusing to run, "
++        f"because the arms would spend the live session's refusal budget")
++    return m
++
++
++def bind(m) -> list[str]:
++    """Refuse an arm whose patch the deciding path would not read."""
++    problems = []
++    for name, reader in _READ_BY.items():
++        if not hasattr(m, name):
++            problems.append(f"the gate defines no `{name}`")
++            continue
++        fn = getattr(m, reader, None)
++        if fn is None or name not in fn.__code__.co_names:
++            problems.append(f"`{reader}` does not read `{name}`")
++    for name in ("observed_set", "spend", "session_spent", "_read_state",
++                 "_write_state", "runner_processes", "_RUNNER_PATTERNS",
++                 "MAX_REFUSALS"):
++        if not hasattr(m, name):
++            problems.append(f"the gate defines no `{name}`")
++    return problems
++
++
++def configure(m, arm) -> None:
++    """`arm` is a frozenset of MECHANISMS kept, or RETIRED."""
++    if arm == RETIRED:
++        def _retired(payload, live, unwatched, pids):
++            sess = str((payload or {}).get("session_id") or "")
++            return sess + "|" + str(m.observed_set(live, unwatched, pids))
++        m.refusal_key = _retired
++        m.note_idle = lambda: None
++        m.MAX_REFUSALS_PER_SESSION = 10 ** 9
++        return
++    if "ceiling" not in arm:
++        m.MAX_REFUSALS_PER_SESSION = 10 ** 9
++    if "overlap" not in arm:
++        _orig = m.refusal_key
++
++        def _no_overlap(payload, live, unwatched, pids, _o=_orig):
++            before = int(m._read_state().get("epoch") or 0)
++            k = _o(payload, live, unwatched, pids)
++            st = m._read_state()
++            if int(st.get("epoch") or 0) != before:
++                st["epoch"] = before
++                m._write_state(st)
++                k = f"{str((payload or {}).get('session_id') or '')}|e{before}"
++            return k
++        m.refusal_key = _no_overlap
++    if "idle" not in arm:
++        m.note_idle = lambda: None
++
++
++def run(arm, observations) -> list[dict]:
++    with tempfile.TemporaryDirectory() as td:
++        m = load_gate(pathlib.Path(td) / "state.json")
++        problems = bind(m)
++        assert not problems, "ARMS NOT DERIVABLE FROM THIS GATE: " + "; ".join(problems)
++        configure(m, arm)
++        trace = []
++        for obs in observations:
++            if obs == IDLE:
++                m.note_idle()
++                trace.append({"obs": IDLE, "refuse": False})
++                continue
++            refuse, used, total = m.decide({"session_id": "s"}, [], [], list(obs))
++            trace.append({"obs": list(obs), "refuse": refuse, "n": used,
++                          "total": total})
++        return trace
++
++
++# ------------------------------------------------------------ generated shapes
++
++_SLEEPER = "import sys,time; time.sleep(float(sys.argv[1]))"
++
++
++def _spawn(seconds: float) -> subprocess.Popen:
++    #: The trailing words exist only so `pgrep -f` matches the gate's own
++    #: pattern `pytest.*bench/tests`. Nothing under bench/tests is executed.
++    return subprocess.Popen([sys.executable, "-c", _SLEEPER, str(seconds),
++                             "pytest", "bench/tests/cdsfl_generated_shape"],
++                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
++
++
++def generate(shape: str, polls: int, spacing: float) -> dict:
++    """Spawn shape A or B for real and poll the gate's own detector."""
++    with tempfile.TemporaryDirectory() as td:
++        m = load_gate(pathlib.Path(td) / "state.json")
++        problems = bind(m)
++        assert not problems, "; ".join(problems)
++        mine: set[str] = set()
++        procs: list[subprocess.Popen] = []
++        stop = threading.Event()
++        primary = _spawn(3600)
++        procs.append(primary)
++        mine.add(str(primary.pid))
++
++        def churn():
++            while not stop.is_set():
++                c = _spawn(0.30)                 # a SUB-SECOND child
++                procs.append(c)
++                mine.add(str(c.pid))
++                c.wait()
++                stop.wait(0.20)
++
++        t = threading.Thread(target=churn, daemon=True)
++        if shape == "B":
++            t.start()
++        time.sleep(0.4)
++        seq, foreign = [], set()
++        t0 = time.time()
++        try:
++            for _ in range(polls):
++                seen = m.runner_processes()
++                foreign |= {p for p in seen if p not in mine}
++                seq.append(sorted(p for p in seen if p in mine))
++                time.sleep(spacing)
++        finally:
++            stop.set()
++            if shape == "B":
++                t.join(timeout=5)
++            for p in procs:
++                if p.poll() is None:
++                    p.kill()
++                p.wait()
++        keys = [str(s) for s in seq]
++        return {"shape": shape, "spacing": spacing, "polls": polls,
++                "seconds": round(time.time() - t0, 1),
++                "primary_in_every_poll": all(str(primary.pid) in s for s in seq),
++                "distinct_keys": len(set(keys)),
++                "key_changes": sum(a != b for a, b in zip(keys, keys[1:])),
++                "foreign_pids_excluded": len(foreign),
++                "children_spawned": len(procs) - 1,
++                "seq": seq}
++
++
++# ------------------------------------------------------------------- scenarios
++
++def _released(trace):
++    return [i for i, r in enumerate(trace) if r["obs"] != IDLE and not r["refuse"]]
++
++
++def _anti_trap(obs):
++    def oracle(arm):
++        rel = _released(run(arm, obs))
++        return bool(rel), (f"released at event {rel[0]}" if rel
++                           else f"NEVER released in {len(obs)} events")
++    return oracle
++
++
++def _protection(first, second):
++    def oracle(arm):
++        b = run(arm, first + second)[len(first):]
++        return all(r["refuse"] for r in b), f"B refused={[r['refuse'] for r in b]}"
++    return oracle
++
++
++def synthetic() -> list[dict]:
++    flap = []
++    for i in range(200):
++        flap.append(["70507", str(80000 + i)])
++        if i % 5 == 4:
++            flap.append(IDLE)
++    return [
++        {"key": "S3", "prop": "ANTI-TRAP", "why": "fully disjoint observations",
++         "fn": _anti_trap([[str(100 + i)] for i in range(400)])},
++        {"key": "S4", "prop": "ANTI-TRAP", "why": "detector flaps to idle mid-run",
++         "fn": _anti_trap(flap)},
++        {"key": "S5", "prop": "PROTECTION",
++         "why": "2 back-to-back activities, no idle between",
++         "fn": _protection([["500"]] * 61, [["900"]] * 3)},
++        {"key": "S5I", "prop": "PROTECTION",
++         "why": "2 activities with the SAME pid set and an observed idle between",
++         "fn": _protection([["500"]] * 61 + [IDLE], [["500"]] * 3)},
++        {"key": "S6", "prop": "PROTECTION",
++         "why": "2 activities overlapping through PID REUSE, bare pids",
++         "fn": _protection([["500"]] * 61, [["500", "900"]] * 3)},
++        {"key": "S6T", "prop": "PROTECTION",
++         "why": "the same 2 activities observed as (pid, start time)",
++         "fn": _protection([["500@t1"]] * 61, [["500@t2", "900@t2"]] * 3)},
++        {"key": "S7", "prop": "PROTECTION",
++         "why": "2 activities SHARING 1 live process, as (pid, start time)",
++         "fn": _protection([["500@t1"]] * 61, [["500@t1", "900@t2"]] * 3)},
++    ]
++
++
++def arms() -> list:
++    out = []
++    for k in range(len(MECHANISMS) + 1):
++        for c in itertools.combinations(MECHANISMS, k):
++            out.append(frozenset(c))
++    return out + [RETIRED]
++
++
++def label(arm) -> str:
++    if arm == RETIRED:
++        return RETIRED
++    if arm == frozenset(MECHANISMS):
++        return "overlap+idle+ceiling SHIPPED"
++    return "+".join(x for x in MECHANISMS if x in arm) or "none (session-only)"
++
++
++def differential(rows: dict, keys: list[str]) -> list[dict]:
++    """cc2's Q5 rule: present and absent must DISAGREE, else vacuity."""
++    shipped = label(frozenset(MECHANISMS))
++    out = []
++    for mech in MECHANISMS:
++        abl = label(frozenset(MECHANISMS) - {mech})
++        diff = [k for k in keys if rows[shipped][k]["pass"] != rows[abl][k]["pass"]]
++        out.append({"pair": f"SHIPPED vs without {mech}", "disagree_on": diff,
++                    "vacuous": not diff})
++    diff = [k for k in keys if rows[shipped][k]["pass"] != rows[RETIRED][k]["pass"]]
++    out.append({"pair": "SHIPPED vs RETIRED", "disagree_on": diff,
++                "vacuous": not diff})
++    return out
++
++
++def main(argv=None) -> int:
++    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
++    ap.add_argument("--polls", type=int, default=66,
++                    help="polls per generated shape; must exceed MAX_REFUSALS")
++    ap.add_argument("--no-generate", action="store_true",
++                    help="synthetic scenarios only: spawns nothing, runs in seconds")
++    ap.add_argument("--json", action="store_true")
++    a = ap.parse_args(argv)
++
++    scen = synthetic()
++    gen = []
++    if not a.no_generate:
++        gen = [generate("A", a.polls, 0.05), generate("B", a.polls, 0.05),
++               generate("B", a.polls, 0.5)]
++        for i, g in enumerate(gen):
++            g["key"] = f"G{g['shape']}@{g['spacing']}"
++            scen.insert(i, {"key": g["key"], "prop": "ANTI-TRAP",
++                            "why": f"GENERATED shape {g['shape']}, real processes, "
++                                   f"{g['polls']} polls at {g['spacing']} s",
++                            "fn": _anti_trap(g["seq"])})
++    keys = [s["key"] for s in scen]
++    rows = {label(arm): {s["key"]: dict(zip(("pass", "note"), s["fn"](arm)))
++                         for s in scen} for arm in arms()}
++    diffs = differential(rows, keys)
++    shipped = label(frozenset(MECHANISMS))
++    passed = {lab: {k for k in keys if rows[lab][k]["pass"]} for lab in rows}
++    #: Pareto dominance on the SET of scenarios passed, never on a count.
++    not_dominated = sorted(lab for lab in rows if lab != shipped
++                           and not passed[lab] < passed[shipped])
++    equal = sorted(lab for lab in rows if lab != shipped
++                   and passed[lab] == passed[shipped])
++
++    if a.json:
++        print(json.dumps({"rows": rows, "differential": diffs,
++                          "generated": [{k: v for k, v in g.items() if k != "seq"}
++                                        for g in gen],
++                          "not_strictly_dominated_by_shipped": not_dominated},
++                         indent=2))
++    else:
++        print(f"gate under test: {GATE}")
++        print("every arm is that module, loaded fresh, state in its own temp dir\n")
++        for g in gen:
++            print(f"  GENERATED shape {g['shape']} at {g['spacing']} s: "
++                  f"{g['polls']} polls in {g['seconds']} s, "
++                  f"{g['children_spawned']} children spawned, "
++                  f"primary in every poll={g['primary_in_every_poll']}, "
++                  f"distinct keys={g['distinct_keys']}, "
++                  f"key changes={g['key_changes']}, "
++                  f"foreign pids excluded={g['foreign_pids_excluded']}")
++        print()
++        for s in scen:
++            print(f"  {s['key']:8s}[{s['prop']:10s}] {s['why']}")
++        print("\n  " + "arm".ljust(30) + "".join(k.ljust(8) for k in keys))
++        for lab in rows:
++            print("  " + lab.ljust(30) + "".join(
++                ("PASS" if rows[lab][k]["pass"] else "FAIL").ljust(8) for k in keys))
++        print("\n  DIFFERENTIAL (present vs absent must DISAGREE):")
++        for d in diffs:
++            print(f"    {d['pair']:28s} disagree on {d['disagree_on'] or 'NOTHING'}"
++                  f"{'   <-- VACUOUS' if d['vacuous'] else ''}")
++        if gen:
++            print("\n  RELEASE EVENT ON EACH GENERATED SHAPE:")
++        for g in gen:
++            for lab in rows:
++                print(f"    {g['key']:8s} {lab:30s} {rows[lab][g['key']]['note']}")
++        print(f"\n  arms passing the SAME scenario set as SHIPPED: {equal or 'none'}")
++        print(f"  arms SHIPPED does not strictly dominate (set inclusion): "
++              f"{not_dominated or 'none'}")
++        print("  S6 passes for: "
++              f"{sorted(l for l in rows if rows[l]['S6']['pass']) or 'NO ARM'}")
++        print("  S7 passes for: "
++              f"{sorted(l for l in rows if rows[l]['S7']['pass']) or 'NO ARM'}")
++
++    bad = [d for d in diffs if d["vacuous"]]
++    if gen:
++        b_keys = [g["key"] for g in gen if g["shape"] == "B"]
++        a_keys = [g["key"] for g in gen if g["shape"] == "A"]
++        b_disc = any(rows[shipped][k]["pass"] != rows[RETIRED][k]["pass"]
++                     for k in b_keys)
++        a_disc = any(rows[shipped][k]["pass"] != rows[RETIRED][k]["pass"]
++                     for k in a_keys)
++        if not a.json:
++            print(f"\n  shape A separates RETIRED from SHIPPED: {a_disc}")
++            print(f"  shape B separates RETIRED from SHIPPED: {b_disc}")
++        if not b_disc:
++            print("FALSIFIED: generated shape B does not separate the retired key "
++                  "from the shipped form, so the generated set is vacuous")
++            return 1
++    if bad:
++        print("FALSIFIED: " + "; ".join(d["pair"] for d in bad)
++              + " agree on every scenario, so that ablation is vacuous")
++        return 1
++    return 0
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())

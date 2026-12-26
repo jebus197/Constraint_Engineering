@@ -29,6 +29,58 @@ ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "scripts" / "precommit_gate_cost_2026-09-10.py"
 HOOK = ROOT / "hooks" / "pre-commit"
 
+#: ★ THE SUBPROCESS BUDGET IS DERIVED FROM THE RECORD, NOT TYPED. Corrected
+#: 2026-11-11, because the typed 1800 s had been OUTGROWN rather than broken.
+#:
+#: MEASURED from `.cdsfl_tmp/precommit_durations.jsonl`, excluding rows under
+#: 300 s because an infrastructure refusal is not an observation of what a board
+#: costs: the board FIRST crossed 1800 s on 2026-11-09 at 22:47:27, at 1922 s,
+#: and 10 of 45 full boards are over it, 0.222222, Wilson 95% [0.125447,
+#: 0.362693]. The median full board is 1666 s, which is 4.98 times the 334.83 s
+#: the comment below used to quote as current. So the bound did not merely fail
+#: -- it FLAPPED, passing at 1791 s and 1798 s and failing at 1817 s, 1845 s and
+#: 1969 s, which is worse than failing outright because it teaches the reader
+#: that the checker is noise.
+#:
+#: IT STILL CATCHES A GENUINE HANG, which is the only reason to have a bound at
+#: all: the figure scales with what the board has actually cost lately rather
+#: than with what it cost in September, so a board that stops returning still
+#: surfaces as a clean TimeoutExpired rather than as a suite-wide kill. The
+#: floor keeps the old value, so this can only ever widen and never tighten.
+#: The pattern is the one `scripts/cdsfl_sv.py:commit_timeout` already uses and
+#: defends: a bound derived from the project's own history is not arbitrary,
+#: and a typed constant that the subject has outgrown is not a bound.
+_BUDGET_FLOOR_SECONDS = 1800
+_BUDGET_MULTIPLE = 2
+_BUDGET_ROWS = 10
+_LEDGER = ROOT / ".cdsfl_tmp" / "precommit_durations.jsonl"
+#: A row under this is an early refusal, not a board.
+_LEDGER_FLOOR_SECONDS = 300
+
+
+def _recorded_board_budget() -> int:
+    """max(floor, multiple x the worst of the last N recorded full boards)."""
+    try:
+        import json
+        seen = []
+        for line in _LEDGER.read_text(encoding="utf-8").splitlines():
+            try:
+                row = json.loads(line)
+            except Exception:                                # noqa: BLE001
+                continue
+            secs = row.get("seconds")
+            if isinstance(secs, (int, float)) and secs >= _LEDGER_FLOOR_SECONDS:
+                seen.append(float(secs))
+        if not seen:
+            return _BUDGET_FLOOR_SECONDS
+        worst = max(seen[-_BUDGET_ROWS:])
+        return int(max(_BUDGET_FLOOR_SECONDS, _BUDGET_MULTIPLE * worst))
+    except Exception:                                        # noqa: BLE001
+        return _BUDGET_FLOOR_SECONDS
+
+
+BOARD_BUDGET_SECONDS = _recorded_board_budget()
+
 
 @pytest.fixture(scope="module")
 def mod():
@@ -122,7 +174,7 @@ class TestTheCountIsExactAndCurrent:
         has kept the figure true since 14:20 on 2026-09-10; a figure nobody is
         forced to refresh is how the first 3 corrections became possible.
 
-        Refresh with: python3 scripts/precommit_gate_cost_2026-09-10.py
+        Refresh with: python3 scripts/precommit_gate_cost_2026-09-10.py --write --repeats 0
         """
         declared_files, declared_tests = _declared_gate_cost()
         files = mod.gate_files()
@@ -133,7 +185,7 @@ class TestTheCountIsExactAndCurrent:
             f"the collected count has moved to {mod.collected(files)}; the task "
             f"list declares {declared_tests}. This is EXPECTED whenever an entry "
             f"is closed -- refresh the declaration in entry 1.1 with:\n"
-            f"  python3 scripts/precommit_gate_cost_2026-09-10.py")
+            f"  python3 scripts/precommit_gate_cost_2026-09-10.py --write --repeats 0")
 
     def test_the_declaration_is_actually_present_and_parseable(self):
         """ANTI-VACUITY. If the marker vanished, the test above would have
@@ -143,12 +195,99 @@ class TestTheCountIsExactAndCurrent:
 
 
 class TestItRuns:
+    # TIMEOUT OVERRIDE, 2026-10-19. The SECOND confirmed runtime offender
+    # against `pytest.ini`'s 300s global per-test limit, and the one that
+    # killed the full suite at 62% on 2026-10-18 after the first was fixed.
+    # This runs `scripts/precommit_gate_cost_2026-09-10.py`, which runs pytest
+    # over the GUARDS list it READS OUT of the pre-commit hook. It does NOT
+    # execute the hook, and this comment claimed it did until 2026-11-13 --
+    # found while tracing which test rewrote 2 derived docs mid-run, where
+    # this comment was the reason the wrong test was suspected first.
+    # The BOARD it runs was measured at 334.83s in September and runs at a median
+    # of 1666s today, 4.98 times that,
+    # so even `--repeats 1` cannot finish inside 300s. The marker exceeds this
+    # test's OWN subprocess budget, DERIVED above, so a genuine hang surfaces
+    # as that call's clean TimeoutExpired rather than as a suite-wide kill.
+    # Entry B36 records the first case and rejects blanket-fixing all 67
+    # unreachable ceilings, because 66 have no measured defect behind them.
+    # This one does. Widens a timeout; weakens no assertion.
+    @pytest.mark.timeout(BOARD_BUDGET_SECONDS + 60)
     def test_the_script_exits_zero(self):
-        r = subprocess.run([sys.executable, str(SCRIPT), "--repeats", "1"],
-                           cwd=ROOT, capture_output=True, text=True, timeout=1800)
+        # ★ FIX-LIST ITEM 21, 2026-12-15: THIS GUARD USED TO SPAWN THE WHOLE
+        # BOARD. `--repeats 1` reaches `time_once`, which runs
+        # `pytest <every gate file> -q --netguard-strict` as a subprocess, so
+        # running this one guard file cost 1888.36 s = 31:28 on 2026-12-15 and
+        # was the 371-file board observed by pgrep at 2026-12-10 23:01.
+        # `--time-sample 2` exercises the IDENTICAL timing path over 2 files.
+        # Every assertion below is unchanged; only the population shrinks, and
+        # the producer refuses `--time-sample` together with `--write` so a
+        # sample can never be recorded as a board figure.
+        r = subprocess.run([sys.executable, str(SCRIPT), "--repeats", "1",
+                            "--time-sample", "2"],
+                           cwd=ROOT, capture_output=True, text=True,
+                           timeout=BOARD_BUDGET_SECONDS)
         assert r.returncode == 0, f"{r.stdout[-1500:]}\n{r.stderr[-1500:]}"
         assert "tests collected:" in r.stdout
         assert "median" in r.stdout and "range" in r.stdout, (
             "a wall-clock figure must be reported with its spread, not as one number")
         assert "property of this machine" in r.stdout, (
             "the conditions caveat must travel with the figure")
+
+class TestTheGateSBlindSpotIsMeasured:
+    """`repository_reach()` gives the board-reach figure a producer.
+
+    ★ ADDED 2026-10-30 WITH THE FUNCTION, because the same omission had just been
+    made an hour earlier: `scripts/rebuild_morning_report_markdown_2026-10-30.py`
+    was committed with 0 test files naming it, which is the addition-nothing-
+    reaches defect this project has confirmed 11 times. This time the check was
+    made before the commit rather than after.
+
+    WHY THE FUNCTION EXISTS. The reach figure had NO producer and was written by
+    hand 4 times in one night -- 71 of 668, 73 of 723, 73 of 726, and 73 of 727
+    within the hour -- going stale every time, because adding a guard increments
+    the count and prose cannot follow it. `measured-rate-travels-with-its-script`
+    is the rule that was being broken.
+    """
+
+    def test_the_three_counts_are_consistent(self, mod):
+        r = mod.repository_reach()
+        assert r["gate_files_that_exist"] + r["unreached"] == \
+            r["repository_test_files"], (
+            f"the counts do not partition the suite: "
+            f"{r['gate_files_that_exist']} on the list + {r['unreached']} "
+            f"unreached != {r['repository_test_files']} files")
+
+    def test_the_share_matches_its_own_numerator_and_denominator(self, mod):
+        r = mod.repository_reach()
+        expected = r["unreached"] / r["repository_test_files"]
+        assert abs(r["unreached_share"] - expected) < 1e-12, (
+            f"the reported share {r['unreached_share']} is not "
+            f"{r['unreached']}/{r['repository_test_files']} = {expected}")
+
+    def test_the_path_forms_match_so_membership_can_succeed(self, mod):
+        """THE REGRESSION GUARD FOR THE BUG THIS FUNCTION SHIPPED WITH.
+
+        Its first version built the comparison set from ABSOLUTE paths while
+        `gate_files()` returns repository-relative ones, so no membership test
+        could ever succeed and it reported "727 of 727 unreached (1.0000 of the
+        suite)" -- plainly false, and caught by reading the output rather than
+        trusting it. A path-form mismatch is the predicate-error class this
+        project's record names repeatedly.
+
+        So: the unreached count must be STRICTLY less than the total, and the
+        share strictly below 1. Under the mismatch both equal the whole suite.
+        """
+        r = mod.repository_reach()
+        assert r["repository_test_files"] > 0, "no test files were found at all"
+        assert r["unreached"] < r["repository_test_files"], (
+            f"every one of {r['repository_test_files']} test files reads as "
+            f"unreached, which is what a path-form mismatch produces; the gate "
+            f"names {r['gate_files']} of them")
+        assert r["unreached_share"] < 1.0
+
+    def test_the_gate_list_agrees_with_the_other_reader(self, mod):
+        """2 forms of the same count must agree, which is execute-do-not-grep."""
+        r = mod.repository_reach()
+        assert r["gate_files"] == len(mod.gate_files()), (
+            "repository_reach() and gate_files() disagree on how many files the "
+            "gate names, so one of them is reading the hook differently")

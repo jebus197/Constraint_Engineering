@@ -1,0 +1,328 @@
+# BLIND ROUND: 13 verdicts I closed, 9 gate fixes I applied, and what I got wrong
+
+Round: `batch_the_25_and_the_gate_2026-12-11_blind`
+Seats: free only. 0 paid. **BLIND — you are not shown the other seat's reply.**
+
+
+## ARTEFACT STAMPS AT DISPATCH
+
+Each seat's copy is a photograph taken when its sandbox was staged. These
+are the sha256 digests and modification times of every artefact this brief
+names, AS DISPATCHED. If an artefact has changed since, a seat's reading of
+it was correct against the state below and must not be read as an error
+against a later state. Recompute with `sha256sum <path>` to compare.
+
+FROZEN AT 2026-12-11T03:48:35+00:00
+TICKET ROWS AT FREEZE 9018
+
+| artefact | sha256 (first 16) | bytes | modified (UTC) |
+|---|---|---|---|
+| `hooks/local_resource_budget.py` | `e6a0391fa7aec454` | 18556 | 2026-12-05T23:50:41+00:00 |
+| `scripts/precommit_gate_cost_2026-09-10.py` | `867188eb36e516b6` | 10718 | 2026-10-30T05:15:03+00:00 |
+| `bench/board_budget.py` | `877915b499e0c713` | 76685 | 2026-12-11T02:14:36+00:00 |
+| `scripts/suite_record.py` | `365ca135835303e3` | 79398 | 2026-12-11T00:41:31+00:00 |
+| `scripts/chunked_suite_2026-11-30.py` | `9befd96e12173f79` | 108522 | 2026-12-11T02:14:52+00:00 |
+| `scripts/task_list_markers.py` | `58f8731928406b2e` | 66579 | 2026-12-11T02:04:01+00:00 |
+| `scripts/morning_report_build_2026-10-12.py` | `3938dc312e98e1bc` | 110403 | 2026-12-11T02:01:49+00:00 |
+| `bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py` | `8ca65a1566014f2b` | 146753 | 2026-12-11T02:17:45+00:00 |
+| `experimental_notes/THE_FIX_LIST_LIVE_2026-12-10.md` | `76e48df4b8f02238` | 64352 | 2026-12-11T02:15:09+00:00 |
+| `experimental_notes/THE_25_VERDICTS_TRIAGED_2026-12-11.md` | `defafcd884fad917` | 17922 | 2026-12-11T02:15:09+00:00 |
+| `bench/directives/universal/cdsfl_core_formal.md` | `5342cdbf4a330c14` | 33108 | 2026-11-14T06:14:09+00:00 |
+| `bench/ordinal_gate.py` | `593f3eb29a0d683f` | 10093 | 2026-11-30T00:58:41+00:00 |
+| `bench/reference_runner_v3.py` | `9e2a541219a5d180` | 1311747 | 2026-12-09T06:46:56+00:00 |
+| `bench/development_standard.py` | `1ac3e3f3b54aa0d2` | 39921 | 2026-12-09T23:36:29+00:00 |
+| `scripts/what_the_commit_gate_actually_costs_over_time_2026-11-08.py` | `6fe0d6e59494190b` | 15746 | 2026-11-09T03:08:01+00:00 |
+| `scripts/a_bare_entry_code_in_chat_2026-11-10.py` | `59ccd78fa716d5bd` | 12972 | 2026-12-01T06:42:24+00:00 |
+| `scripts/how_many_decisions_actually_need_him_2026-11-01.py` | `165dc41aa669965b` | 29079 | 2026-12-09T23:04:12+00:00 |
+| `scripts/the_cut_is_a_domain_property_not_a_constant_2026-11-11.py` | `8144e9b7096dafbc` | 19219 | 2026-11-14T13:02:19+00:00 |
+| `scripts/does_footprint_tighten_the_gate_2026-12-10.py` | `0812233267c53d5c` | 11936 | 2026-12-11T00:44:10+00:00 |
+| `scripts/which_peak_field_sees_the_children_2026-12-10.py` | `79477ff43674f80e` | 8084 | 2026-12-10T23:07:11+00:00 |
+| `scripts/does_the_lane_reach_the_run_path_2026-12-11.py` | `e870b04b4115d7d3` | 11556 | 2026-12-11T00:39:04+00:00 |
+| `<batch source set>` | `25a552d4eb92c247` | 138 changed source path(s) | 2026-12-11T03:48:36+00:00 |
+
+## WHY THIS ROUND EXISTS, STATED HONESTLY
+
+The founder asked whether a free panel had examined these 25 decisions in **both** a
+blind and a joint run. It had not. 2 JOINT rounds ran
+(`batch_7x_and_his_25_verdicts_2026-12-10_joint` and
+`batch_the_board_and_the_25_2026-12-11_joint`) and **0 blind rounds**. Every other
+batch in this project has a blind round and then a joint one; these 25 skipped the
+independent stage. He caught that. This round closes it.
+
+So your verdicts here are the FIRST independent ones on this work.
+
+## THE 3 FORMAL PROJECT STANDARDS YOU ARE JUDGING AGAINST
+
+1. **`additive-standard`.** Work ADDS to reliability, functionality, accuracy and
+   robustness. Never disable or remove a feature; removal needs a COMMITTED
+   MEASUREMENT showing the replacement dominates on a NAMED property. **Symmetrically,
+   an addition that nothing reaches is not additive either** — every new flag, gate,
+   subcommand or entry point must be wired to a caller AND executed by a test. Over
+   this project's record, 11 confirmed defects were additions that did nothing and
+   **0** were removals of something needed.
+2. **`simplicity-default`.** The simplest sufficient solution wins.
+3. **`composability-requires-a-measurement`.** A composed fix may be recommended ONLY
+   with a committed measurement showing it DOMINATES either part alone on a named
+   property. Where a single fix performs as well or better, the single fix is
+   PREFERRED. "These 2 repairs do not conflict" is the weak reading his definition
+   explicitly excludes.
+
+## WHAT I RULED ON THE 13, AND MY OWN STATED WEAKNESSES
+
+Each of these was closed by me, not by him. **Every one of the 6 that went to a
+fan-out refuted part of its own entry**, which is itself a signal that my entry
+bodies are not reliable descriptions of the tree.
+
+| entry | what it asked | my ruling | the measurement I rested it on |
+|---|---|---|---|
+| B190, B222, B223, B232, B233 | 5 separate questions | all SUPERSEDED | the settling ruling verified for 7 of 7, Wilson [0.645670, 1.000000] |
+| B229 | adopt a census | ADOPTED | reversion exits 1, restored exits 0 |
+| B255 | split the task list document | NO | premise refuted: 94 OPEN of 451 = 0.208426 |
+| B220 | board a guard that checks the gate's declared size | DO NOT BOARD | the count is already pinned exactly by a different mechanism that POSTDATES the entry; a 3rd check would be an addition nothing needs |
+| B221 | cap the per-turn injection | CAPPED 2 pass-throughs | injection 6248 -> 6025 chars; roster shown NOT monotone (3 of 31 decrements RAISED its length) |
+| B225 | a staleness exposure ceiling | KEEP 0.01, derive per row | per-feed windows 14.61 / 32.87 / 51.14 / 65.75 days; a shared record is 1483.2713x worse on tamper precision |
+| B226 | make a draft marker mandatory | NO | reaches 1 of 60 directive files, 0 of 128 blocks announce themselves; broad form 0.950000 false-positive |
+| B227 | may a gap be gated at all | RATIFIED — already gated since 2026-12-06 | 3 surfaces asserted the opposite, including the commit hook's own comment |
+| B231 | does the spoken renderer wrap quotes as the written one does | DIRECTION WAS BACKWARDS | by execution the spoken path is the STRICTER of the 2; the written path wrapped a whole listing in 1 region |
+
+**MY OWN STATED WEAKNESSES. Attack these first.**
+
+- **W1. B225's ruling is INERT.** Moving the ceiling across 5 values from 0.0001 to 0.9
+  changed the due set **0 times**. I ruled on a parameter that reaches nothing. Under
+  `additive-standard`'s symmetric form, is that ruling itself an unwired addition?
+- **W2. B221's premise was HALF FALSE and I kept the entry.** The roster does carry 1
+  line per OPEN entry but it does NOT grow without bound — capped at 4000 chars, peaks
+  at 3981 at 1200 entries, and is non-monotone. I capped 2 OTHER blocks instead. Did I
+  fix the thing the entry was about, or a neighbour of it?
+- **W3. B220's "already pinned" claim rests on a mechanism I did not name here.** If
+  that mechanism can be satisfied without the count being right, my ruling is wrong.
+- **W4. B227: I found the gate already existed and 3 surfaces said otherwise.** I
+  corrected the surfaces. I did NOT measure whether the gate's CUTOFF WIDTH (guard
+  files dated on or after 2026-11-30) is right, and I left that to him.
+- **W5. 7 of these entries justify themselves by saying a decision surface returns 8
+  identifiers and excludes them. That surface returns 25 and all 7 are on it.** I found
+  this with a membership test that was itself BUGGY — it compared bare strings against
+  (ident, descriptor) tuples and reported all 7 absent. Uncorrected it would have
+  CONFIRMED the stale premise. How much of the rest of this batch rests on instruments
+  I have not validated against a known answer?
+
+## THE 9 GATE FIXES, AND THE 2 CRITICAL DEFECTS A JOINT ROUND FOUND IN THEM
+
+The commit board is the founder's named primary blocker. 9 fixes are applied:
+
+1. **F17** — a panel round no longer gates a commit. Board 371 of ceiling 371.
+2. **F1'** — `GATE_CEILING_FLOOR_MIB = 2075.0`, a floor the derived ceiling cannot fall below.
+3. **F11** — the commitment instrument is summed `ri_phys_footprint` via libproc; `ps rss` retained.
+4. **F2'** — the kill decision now follows the instrument it names.
+5. **F12** — the 2 census guards co-located (board positions 131 and 187 swapped).
+6. **F3** — the post-hoc peak now sees children via a `MAXRSS` regex and `peak_demand()`.
+7. **F7** — split into 7a/7b/7c/7d, all 4 applied: a quarantine control, a re-score, a
+   taxonomy fix, and a cheap lane route for the launch precondition.
+8. **F15** — every new falsifier and producer is reached by a caller and a test.
+9. The 25 verdicts themselves.
+
+**A JOINT ROUND THEN FOUND 2 CRITICAL DEFECTS IN WORK I HAD ALREADY REPORTED AS
+VERIFIED. Both seats found both, independently.** They are fixed. Your job is to find
+the ones they missed.
+
+- **C1.** `lane_record_state` read a `REPO` name the module never defined, so the
+  branch raised `NameError`, a bare `except` swallowed it, and the function ALWAYS
+  answered "HEAD could not be read". Every experiment start would have required a
+  4.77 h full-collection run. **My own test could not have caught it: it passed `head=`
+  explicitly and never reached the failing branch.** That is the 4th instance in this
+  batch alone of a test whose passing input cannot exercise the defence it is written for.
+- **C2.** Nothing in the tree ever WROTE the record that cheap route reads. The refusal
+  text advertised a remedy no code could perform. `record_lane()` now exists, stamps
+  `tree_clean` from `git status --porcelain`, and a guard asserts no gate calls it.
+- **C3 (the `fable` seat).** The cheap route ran BEFORE the check that the full-collection
+  record is GREEN, so on 1 path an honest lane could satisfy the control while the
+  harness itself was unverified. Reordered; a guard pins it.
+- **A FIGURE I OVERSTATED.** I called the lane route **14.9240x** cheaper than a full
+  collection. That sums only the 10 of 12 lane files that carry a recorded cost.
+  Extrapolating the other 2 at the measured mean gives **12.4367x** (SymPy and mpmath
+  agreeing to 12.436665131275909719). I quoted the optimistic end.
+
+## WHAT I AM ASKING YOU FOR
+
+1. **Falsify my 13 rulings.** Name any that is WRONG, with the command that shows it.
+   W1 to W5 are the weakest; start there. An entry I closed as "superseded" that is in
+   fact live is the most costly error available here.
+2. **Falsify the 9 gate fixes against the 3 standards.** Specifically: does any of them
+   add a mechanism that NO caller reaches and NO test executes? That is the project's
+   single most common defect class — 11 of 11 confirmed, 0 removals.
+3. **Propose better fixes of your own** where mine is not the simplest sufficient one.
+   If you propose a COMPOSED fix, you MUST give the measurement showing it dominates
+   either part alone on a named property, or state that you have not measured it.
+4. **Tell me which of these, if any, genuinely needs the founder.** He is the HIL for 4
+   classes ONLY: computationally irreducible, safety, legal/ethical, or a FUNDAMENTAL
+   CHANGE IN HOW CDSFL WORKS AS A WHOLE. **A hard or contested judgement is NOT one of
+   the 4.** I currently hold that 3 items are his: B186 (his own proposed 4th formal
+   standard), B224 (`local_resource_budget.py`, which sits behind a tripwire he placed
+   deliberately), and a new question — `GATE_CEILING_FLOOR_MIB = 2075.0` is taken as
+   `max(derived, floor)`, so it OVERRIDES his own memory quota, and it is readable from
+   `CDSFL_GATE_CEILING_FLOOR`, so an environment variable can lower a figure whose whole
+   purpose is not to fall. Is that routing right? Is anything else his?
+
+## HARD CONSTRAINTS ON YOUR WORK
+
+- **DO NOT RUN A BOARD OR THE SUITE.** No `pytest` over `bench/tests`, no
+  `hooks/pre-commit`, no `scripts/chunked_board`, no `scripts/chunked_suite`, no
+  `precommit_gate_cost_2026-09-10.py` (its `--repeats` DEFAULTS TO 5 and launches 5 full
+  boards — that mistake was made twice today). A board costs about 45 minutes of his
+  8 GiB machine and he has **forbidden board runs without his express word**. Running a
+  single named test file is acceptable; running a tree is not.
+- **EXECUTE, DO NOT GREP.** A test asserting on a module's SOURCE TEXT proves only that
+  the module describes itself consistently. Where a producer and a consumer both exist
+  as live code, CALL them and compare outputs. A substring is not a call:
+  `None and f(...)` holds the name and calls nothing.
+- **A MEASURED FIGURE TRAVELS WITH ITS SCRIPT.** Reproduce any number you rely on by
+  running its producer, or say it is unreproducible. Do not repeat a figure from prose.
+- **DIGITS ONLY.** "29", never "twenty-nine".
+- **NO PEER-MODEL VOTING AS EVIDENCE.** A finding is confirmed programmatically or by
+  the founder. Your CONFIRM vote is not evidence; your REPRODUCTION is.
+
+## ARTEFACTS
+
+- `bench/board_budget.py`
+- `scripts/suite_record.py`
+- `scripts/chunked_suite_2026-11-30.py`
+- `scripts/task_list_markers.py`
+- `scripts/morning_report_build_2026-10-12.py`
+- `hooks/pre-commit`
+- `bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py`
+- `experimental_notes/THE_FIX_LIST_LIVE_2026-12-10.md`
+- `experimental_notes/THE_25_VERDICTS_TRIAGED_2026-12-11.md`
+
+## USE THE HARNESS — do not describe it, run it
+
+A seat that returns prose about a fix without having run anything has NOT answered.
+Form your answer USING the machinery that currently works.
+
+The instruments that bear on this question, and what each is expected to say:
+
+- **The SEVERITY model.** Severity in this project is **ORDINAL**: the gate is
+  `critical_d(f) <=> c_d(f) >= theta_d`, where `>=` is the DOMAIN's consequence
+  ORDERING and `theta_d` is the domain's CRITICAL LEVEL, **a distinguished element of
+  that ordering and not a number**. Canonical: `bench/directives/universal/cdsfl_core_formal.md`.
+  **The 0.7 cut is formally DEFUNCT and must not be used**, though it survives in live
+  runner code — if you quote a cut, say which surface you read it from. Call
+  `bench/ordinal_gate.py:critical_cut(domain)`; it answers `None` for a domain
+  declaring no scale, and that `None` must never be read as "not critical".
+  **Expected to say:** whether any of the 2 CRITICAL defects named above, or any you
+  find, is critical by the DOMAIN's level rather than by a float comparison.
+- **`gamma`, the decay curve**, and the **two-sided gate** in
+  `bench/reference_runner_v3.py:_check_gamma_alt_convergence`. Convergence needs BOTH
+  `gamma_critical >= 0.30` AND K consecutive zero-new-critical rounds. **Expected to
+  say:** whether this batch has reached diminishing returns, which is the termination
+  criterion below. Gamma is load-bearing in this project; do not propose demoting it.
+- **`bench/development_standard.py:check()`.** Run it. It verifies that each of the 5
+  development principles names an enforcement point that EXISTS and is REACHED, or is
+  marked UNENFORCED with a reason. **Expected to say:** whether the 9 gate fixes left
+  any principle claiming an enforcement it does not have. **P4 QUARANTINE-NEVER-DELETE
+  is directly in scope** — fix 7's quarantine lane is supposed to realise it.
+- **`bench/board_budget.py:check()`, `lane_check()` and `launch_precondition()`.** Call
+  all 3. **Expected to say:** `check()` returns the board at its ceiling,
+  `lane_check()` that every quarantined file is still collected, and
+  `launch_precondition()` a REFUSAL naming which conjunct failed. If any returns
+  something else, that is a finding.
+- **z3 and SymPy, or NumPy and mpmath.** Every computational claim you make needs 2
+  independent tools agreeing. A proportion needs a confidence interval. Wolfram is
+  available through the serial gate as a SECONDARY falsifier only, never primary, and a
+  Wolfram call that errored or printed no `Out[` line verified NOTHING.
+
+## PRODUCE A FIX, AND TEST IT — and the fix must be DELIVERED as a file
+
+**A finding without a fix is INCOMPLETE. A fix without a runnable falsifier that has
+been EXECUTED is a HYPOTHESIS, not a fix.** Report the exact command you ran and the
+output you saw.
+
+**WHERE THE FIX MUST GO: written INTO the sandbox repository tree at its real path, as
+a file.** A fix described in prose is not delivered. A fix written to scratch space is
+DESTROYED when the sandbox is torn down. Rounds 5 and 6 of 2026-09-10 returned **0**
+source files for exactly that reason while both seats reported writing and running
+working code. Write to the real path; the harvester collects the tree, not your prose.
+
+**ON COMPOSING 2 REPAIRS, as the founder defines it and not the weak form.** Compose
+ONLY on a DEMONSTRATED advantage over each fix alone, where the demonstration is a
+**MEASUREMENT and not a judgement**, and prefer the single fix wherever it performs as
+well. Asking merely whether the repairs conflict, compose or are independent is the
+non-interference reading his definition **explicitly excludes**. If you propose a
+composed fix without that measurement, say so in as many words.
+
+## WHAT WOULD REFUTE YOU
+
+Before you conclude, state what evidence would overturn your own answer. **A verdict
+with no stated refutation condition is an opinion.** Be concrete: name the command
+whose output would change your mind, or the figure whose movement would.
+
+## OUTPUT SHAPE — return exactly these fields
+
+Return 1 block per finding, and then the 2 closing fields. Field by field:
+
+1. `FINDING` — 1 sentence naming the defect and the file:line it lives at.
+2. `SUBJECT` — the exact symbol or path. Never "the mechanism" or "one component".
+3. `STATUS` — 1 of `OBSERVED` (name what you ran) or `HYPOTHESISED` (say what would settle it).
+4. `EVIDENCE` — the command you ran and the output you saw, verbatim.
+5. `SEVERITY` — `CRITICAL` or `NON_CRITICAL`, plus **why**, in at least 12 characters,
+   stated against the DOMAIN's critical level and not a float.
+6. `BLOCKS` — the milestone it stops (`B20`, or empty if it stops none). Milestone-relative.
+7. `WHOSE` — `MINE` (the orchestrator's to do), `HIS` (1 of the 4 HIL classes, name
+   which), or `STALE` (the premise is already false — say what refuted it).
+8. `FIX` — the minimal sufficient change, and **the real path you wrote it to**.
+9. `FALSIFIER` — the command that would break your fix, and its EXECUTED result.
+10. `STANDARD` — which of the 3 formal standards your fix answers to, and how.
+11. `REFUTES_ME` — what would overturn this finding.
+
+Then, once per reply:
+
+- `STRONGEST_DISAGREEMENT_WITH_THIS_BRIEF` — the place where my framing above is most
+  wrong. **This field is mandatory and may not be empty.** Every joint round so far has
+  produced a real correction here, including 2 CRITICAL defects I had already reported
+  as verified. If you cannot find one, say what you checked to reach that conclusion.
+- `PASSES_RUN` — how many passes you made, and what the last one added.
+
+## TERMINATION
+
+**Stop at diminishing returns, which is this project's own criterion: stop when a
+further pass produces no new above-threshold findings, and SAY HOW MANY PASSES YOU
+RAN.** A finding is above threshold if missing it could cause a real failure, an
+invalid experiment, or an unsafe condition. Do not nitpick, do not generate findings
+for their own sake, and do not police style — target correctness, safety and interface
+consistency. 5 passes is the ceiling; 2 consecutive passes with no new above-threshold
+finding is the floor. Report the count either way.
+
+## ★ EVERY FIGURE IN THIS BRIEF IS TYPED PROSE, NOT A RE-EXECUTED DECLARATION — REPRODUCE THEM
+
+The project's own brief validator reports that **19 numeric claims above are backed by
+no declared figure**: 0.645670, 1.000000, 0.208426, 0.01, 14.61, 32.87, 51.14, 65.75,
+1483.2713, 0.950000, 0.0001, 0.9, 6248, 6025, 4000, 3981, 1200, 14.9240 and 12.4367.
+That is stated here rather than concealed, because it is exactly the defect this
+project has recorded under `measured-rate-travels-with-its-script`: *a number that
+exists solely as prose is not evidence, it is a claim about evidence.*
+
+**They are NOT declared deliberately, and the reason is a real constraint rather than
+laziness.** The validator re-executes a declared figure by running its producer BARE,
+and bare means HEAD — while several of these figures are true only of the WORKING TREE,
+because the fixes they measure are uncommitted. Declaring them would make the validator
+refuse on a difference that is correct.
+
+**SO THIS IS PART OF THE ASK: reproduce any figure you rely on, and tell me which ones
+do not reproduce.** The producers are committed and named:
+
+- `scripts/what_the_commit_gate_actually_costs_over_time_2026-11-08.py` — board cost and
+  the refusal rate. **Its ledger is UNVERSIONED and grows by a row per board, so every
+  statistic over it is stale on sight.**
+- `scripts/a_bare_entry_code_in_chat_2026-11-10.py` — the bare-identifier rate.
+- `scripts/how_many_decisions_actually_need_him_2026-11-01.py` — the routing classifier
+  that decides which decisions are his. **It is a text classifier over a living record,
+  and this project has already recorded it getting 3 of 22 wrong in BOTH directions.**
+- `scripts/the_cut_is_a_domain_property_not_a_constant_2026-11-11.py` — the severity work.
+- `scripts/does_footprint_tighten_the_gate_2026-12-10.py` and
+  `scripts/which_peak_field_sees_the_children_2026-12-10.py` — the memory instruments
+  behind fixes F3 and F11.
+- `scripts/does_the_lane_reach_the_run_path_2026-12-11.py` — the lane route of fix 7d.
+  **It carries its own sensitivity control and exits 1 if the control is vacuous.**
+
+**A FIGURE OF MINE THAT YOU CANNOT REPRODUCE IS AN ABOVE-THRESHOLD FINDING.** Report it
+under `FINDING` with the command you ran. 1 such figure has already been corrected this
+batch — 14.9240x to 12.4367x — and it was the panel that caught it, not me.

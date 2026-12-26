@@ -1,0 +1,37 @@
+# Orchestrator-SIM, turn 8 (2026-12-26 02:00 -> UTC) — END TURN. Run over (exit 0, watch CLEAN). Decided HOLD on ONE item: the seal.
+RUN (as shown this turn) = /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_sim.jXo1cGrg/run ; LOGS=$RUN/bench/logs/orchestrator_sim_20261225T234012Z
+Probe: python3 -B keep/turn_008_chain_seal_probe.py $RUN $LOGS   (works on copies under ./scratch; 1 s)
+
+## NEW I — the run folder was MOVED after the run ended, and the move broke the sealed chain
+- The run ran and was sealed (01:16:39) in .../T/cdsfl_sim.orchestrator_sim_20261225T234012Z/run (sandbox launcher
+  bench/tools/run_simulated_experiment_sandboxed.sh:45-48; still named so in panel_worktree_harvest/changes.diff and in
+  turn_002_stream.jsonl). That place is gone. The tree I am shown stands in .../T/cdsfl_sim.jXo1cGrg/run (made 02:00; no
+  .cdsfl_tmp/start_release.txt, bench/state/immune_memory.json is the PRE-run file with 3 experiments).
+- Every text file that named "<old>/run" was rewritten to "<new>/run" at 02:00 (mtime 02:00, all others 01:33):
+  report -200 bytes (8 places), runner_state -150 (6), experiment_chain -100 (4), console.log, cy_watchdog.log, my briefs,
+  streams and notes. 25 bytes a place = len("orchestrator_sim_20261225T234012Z") - len("jXo1cGrg").
+- NO code in bench/tools does this rewrite (grep): whatever moved the folder is outside the tree I can read. Cause not traced
+  to a file and line; that is the question for the HIL.
+- Probe: A chain as it stands -> verify False "Record 48: entry_hash mismatch"; B old root put back in a copy (4 places, all
+  in record 48 = the sealed report) -> "All 49 records verified"; C control, B with 1 character changed -> False.
+  Part 2: the 42 reply and round files on disk hash to their sealed payload_hash, 42 of 42. Sealed report (66 keys) == report
+  on disk on 66 of 66 keys (both carry the rewritten place). So the record's substance is intact; only the seal file was edited.
+- Observation, no repair: 16 report keys are added AFTER the seal (reference_runner_v3.py:23900 seals; :23932 finding_catalogue,
+  :23949 non_cure_ledger, :24037 claim_ledger, :24059 key_access_advisory, :24076 hil_paused_at, + wrapper keys) -> unsealed.
+- The rewrite HELPS in one place: C0026's stored falsifier names the run root (sys.path.insert) and still runs here.
+
+## Re-checked this turn, all as turn 7
+- keep/turn_007_end_audit.py re-run in the moved tree: identical to the saved json (fold 23/21/8; 52 of 52 fire on the unchanged
+  target; on the folded copy 39 silent, 8 fire = C0008 C0011 C0016 C0029 C0037 C0051 + declarations C0048 C0049, 5 no verdict).
+- report: converged_at 5, novelty [8,1,0,0,0,1], raw [18,12,12,2,3,5], 52 entries all CLOSED, report registry == state registry,
+  hil_paused_at NO PAUSE, no *_hil_*.json, actuator_decisions.jsonl: DONE exit 0 pulse CLEAN. Nothing runs (pgrep empty).
+- Target: run tree b468f3e0 (= report target_hashes rounds 0-5); staged and working copy 627990be (folded, by the close).
+- Harness lines I cited in turns 2-7 are unchanged in this tree (runner_core.py:1092, :2045; falsifier_verify.py:1634-1636;
+  reference_runner_v3.py:11658, :14127, :14131) -> no repair has been made yet.
+- The 3 watch lines of 01:16:45 are the KEY-ACCESS ADVISORY quoting orchestrator/ files only (26 lines: system_prompt.md 2,
+  turn streams 24; 0 from a reply, round file or registry). Harmless.
+- panel_worktree_harvest "7 changed files" = 6 fingerprints + immune_memory.json that the RUNNER changed in the run tree; the
+  harvested panel copies are the older ones (23:40:15). No seat wrote anything.
+
+## Open with the HIL (no answer yet): turn 6 declaration guard (runner_core.py:2045), turn 7 fold record (:14127/:14131/:24091).
+## Next turn: if the HIL says the home chain verifies or has been restored -> GO ON; the rest of the end is accepted as reported.

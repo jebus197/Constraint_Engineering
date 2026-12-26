@@ -2082,6 +2082,22 @@ The single most useful thing in this section for a future reader is the γ_all a
 
 ---
 
+## The Orchestrator Run, 25 and 26 December 2026 (Simulated)
+
+The last simulated experiment of the project, task B20 (the bounded orchestrator run). 6 stand-in reviewers, all played by Claude models on a subscription, reviewed the immune memory (`bench/dm/_memory.py`) with the CDSFL text as their only instruction. A 7th model, the orchestrator, watched over the run and decided after every round whether it went on. No model of another company took part, so the run says nothing about how the models of different companies differ.
+
+| Question | Answer |
+|---|---|
+| How it ended | 6 rounds in 96 minutes; both stop rules agreed, at the threshold of 0.41 |
+| What the reviewers found | 52 entries, 2 of which only declare an end; the other 50 are 20 separate faults, 14 of them real |
+| Known real faults found again | 13 of 21, and 1 that none of the 8 earlier runs on this file had found |
+| What the orchestrator did | 8 decisions, all to go on; 17 faults of the harness found and proved, 2 of them known before; 9 repairs proposed, 8 of which needed a change |
+| The tests behind the 50 findings | 47 could have said no; the other 3 cannot say that a fault is gone |
+| The gate on repairs | 1 of 45 repairs refused by its score, the first after 0 of 1,989 in 34 earlier runs; 36 of the 45 were judged before anybody had tried them |
+| The trial after the run | 4 of 4 copies damaged on purpose refused, both undamaged copies accepted |
+
+**What it does not show:** that the orchestrator would stop a bad run in time, because nothing in this run broke, and that the reviewed file is free of faults. The harness recognises new faults by their wording, and by running the tests its number was too low in 4 of the 6 rounds; once the 2 entries that only declare an end are left out, the end holds by every way of counting. The full account, with the repairs that should come before the next experiment whose result counts, is [the analysis of the orchestrator run](../experimental_notes/The_Orchestrator_Run_Analysis_2026-12-26.md). Its figures are worked out from the run's own files by `experimental_notes/evidence/the_orchestrator_run_2026-12-26/figures.py`.
+
 ## Scope of This Record
 
 **Decision, 2026-08-08: the "Nothing is omitted" claim is re-scoped, not restored.** It is replaced by a bounded claim that a machine can check, and that machine now runs.

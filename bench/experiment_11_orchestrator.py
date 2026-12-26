@@ -22,7 +22,7 @@ import time
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Callable, Literal, Optional
+from typing import Any, Callable, Literal, Optional, get_args
 
 
 # ---------------------------------------------------------------------------
@@ -30,23 +30,28 @@ from typing import Any, Callable, Literal, Optional
 # ---------------------------------------------------------------------------
 
 def _find_claude_cli() -> Optional[str]:
-    """Find claude CLI binary — checks PATH then macOS app bundle locations."""
-    found = shutil.which("claude")
-    if found:
-        return found
+    """Find the claude CLI binary. DELEGATES to bench/claude_cli_resolution.py.
 
-    # macOS app bundle locations (newest version first)
-    app_support = Path.home() / "Library" / "Application Support" / "Claude"
-    patterns = [
-        str(app_support / "claude-code" / "*" / "claude.app" / "Contents" / "MacOS" / "claude"),
-        str(app_support / "claude-code-vm" / "*" / "claude"),
-    ]
-    for pattern in patterns:
-        matches = sorted(globmod.glob(pattern), reverse=True)
-        if matches and os.path.isfile(matches[0]):
-            return matches[0]
+    ★ ENTRY B173, 2026-11-13. This used to be 18 lines duplicated in 2 modules,
+    holding 4 faults of which 3 were masked by the 1st. The logic now lives in 1
+    place. BEHAVIOUR IS UNCHANGED where it matters: PATH still wins, so which
+    client serves a dispatch -- and therefore which model answers -- is exactly
+    what it was. The 1 case that differs is the case that was broken: with no
+    `claude` on PATH this used to return None because its bundle glob was a
+    directory level short, and now it returns the newest installed bundle.
 
-    return None
+    Falls back to the old inline search if the module cannot be imported, so a
+    missing file degrades to today's behaviour rather than breaking every caller.
+    """
+    try:
+        from claude_cli_resolution import resolve as _resolve
+    except Exception:                                              # noqa: BLE001
+        try:
+            from bench.claude_cli_resolution import resolve as _resolve
+        except Exception:                                          # noqa: BLE001
+            found = shutil.which("claude")
+            return found or None
+    return _resolve()
 
 
 CLAUDE_CLI: Optional[str] = _find_claude_cli()
@@ -57,6 +62,74 @@ CLAUDE_CLI: Optional[str] = _find_claude_cli()
 # ---------------------------------------------------------------------------
 
 Role = Literal["collator", "player_manager", "participant"]
+
+#: ★ FOLDED BACK 2026-11-01 ON HIS ACCEPTANCE of the panel's recommendation,
+#: verbatim: *"I accept the panel's recommendation on role assignment."* Both
+#: seats of the joint round of 2026-10-31 converged on TWO DIMENSIONS ONE LAYER,
+#: and the second seat applied the first seat's repair verbatim, so this is the
+#: composed form rather than one seat's.
+#:
+#: THE COMPOSITION ADVANTAGE WAS MEASURED, which is what his composability
+#: standard requires and what 10 of 10 earlier uses of the word failed to
+#: supply. With the structural-fork guard alone, a runtime `ModelConfig(
+#: role="player")` SURVIVES UNDECLARED -- executed, declared? False. Composed
+#: with this resolver it normalises to `participant`. And the mirror holds: with
+#: this resolver alone, an in-tree stray literal is silently missed, which is
+#: what the guard catches. Neither part does both.
+#:
+#: THE UNDECLARED SPELLINGS ARE THE MEASURED ONES: `player` 9 times and
+#: `reviewer` 4 times, found in the live tree by the round-1 AST scan.
+#:
+#: HIS PROPOSED VOCABULARY IS DELIBERATELY ABSENT. `worker`, `classifier` and
+#: `orchestrator` are NOT entered here, because which declared member each maps
+#: to is POLICY and not plumbing -- and that policy is the definition still owed
+#: by him, which both seats said independently the code cannot settle. Folding
+#: this back therefore does not pre-empt his ruling.
+#:
+#: ON `collator`, reported rather than changed: 0 `ModelConfig` construction
+#: sites set it while about 35 live predicates read it, because the
+#: orchestrator-level collator is the harness caller and not a constructed seat.
+#: Its dm-level counterpart IS a live seat role, assigned and demoted by the
+#: role assignment and failure-handling path, which is the second declaration of
+#: the structural axis the second seat found.
+#: ★ HIS VOCABULARY ENTERS AS ALIASES ON HIS RULING OF 2026-11-08, decision 13:
+#: *"Aliases only."* He renamed the roles on 2026-10-31 -- the player manager is
+#: now the orchestrator, a collator is now a classifier, and a worker is any
+#: model that participates and can influence the outcome -- and the declared
+#: `Role` members still carry the retired spellings.
+#:
+#: WHY ALIASES AND NOT A RENAME, which is what makes this ADDITIVE in the strict
+#: sense: a rename of the `Literal` members would break every archived run,
+#: config and report that carries the old spelling, and `additive-standard`
+#: permits a removal only on a committed measurement showing the replacement
+#: dominates. Adding accepted spellings removes nothing, and both directions
+#: keep working. `canonical_role` reaches these, and an unknown role still
+#: raises with the declared members and the aliases both named in the message.
+ROLE_ALIASES: dict[str, str] = {
+    "player": "participant",
+    "reviewer": "participant",
+    "orchestrator": "player_manager",
+    "classifier": "collator",
+    "worker": "participant",
+}
+
+
+def canonical_role(value: str) -> str:
+    """Resolve a role spelling to a declared `Role` member, or raise.
+
+    `get_args(Role)` is the single source of truth, so the `Literal` above
+    cannot drift from a second member list written beside it -- which is the
+    2-declarations-of-1-vocabulary shape this project keeps meeting.
+    """
+    declared = get_args(Role)
+    if value in declared:
+        return value
+    target = ROLE_ALIASES.get(value)
+    if target is not None and target in declared:
+        return target
+    raise ValueError(
+        f"unknown ModelConfig role {value!r}; declared: {list(declared)}, "
+        f"aliases: {sorted(ROLE_ALIASES)}")
 
 
 @dataclass
@@ -83,6 +156,12 @@ class ModelConfig:
     extra_body: dict | None = None  # Model-specific API params (e.g. reasoning.effort)
     secondary_api: str | None = None  # Fallback route on primary empty
     secondary_model_id: str | None = None  # Fallback model id (route-specific)
+
+    def __post_init__(self) -> None:
+        # Every reader compares against a canonical member, never a spelling,
+        # and an unknown spelling fails LOUDLY at construction rather than
+        # flowing through as a seat nothing matches.
+        self.role = canonical_role(self.role)  # type: ignore[assignment]
 
 
 @dataclass
@@ -371,27 +450,186 @@ def _get_tool_log_sink() -> "str | None":
     return getattr(_TOOL_LOG_TLS, "value", None)
 
 
+def _stream_json_line(line: str):
+    """Parse ONE stream-json line. Returns (final_text_or_None, [calls]).
+
+    THE ONE EXPRESSION of the stream-json parsing rule, factored out 2026-10-17.
+    `_parse_stream_json` loops over it for a complete capture and the
+    incremental reader calls it per line as the line arrives. Two spellings of
+    one parsing rule drift apart -- the shape the note linter's own
+    `paragraphs()` records breaking an exemption set -- and here a drift would
+    mean the mid-flight call count disagreed with the recorded one.
+    """
+    line = line.strip()
+    if not line:
+        return None, []
+    try:
+        rec = json.loads(line)
+    except ValueError:
+        return None, []
+    # ★ A PARSEABLE LINE NEED NOT BE AN OBJECT, AND THIS COST A SEAT ON
+    # 2026-11-24. `json.loads` returns a str for a bare JSON string, a list for
+    # an array and an int for a number, and `.get` on any of those raises
+    # AttributeError. In `_drain_out` that exception is swallowed and silently
+    # kills the drain thread, so the seat's remaining output is simply lost; in
+    # `_parse_stream_json` it propagates and fails the attempt -- recorded as
+    # "attempt 1 failed (166.7s): 'str' object has no attribute 'get'" after the
+    # seat had already made 10 tool calls. A parse fault must never be recorded
+    # against a model. The ValueError branch above already treats an
+    # unreadable line this way; a readable non-object is the same class.
+    if not isinstance(rec, dict):
+        return None, []
+    final, calls = None, []
+    # ★★★ AND THE INNER VALUES NEED THE SAME GUARD, WHICH THE FIRST REPAIR
+    # MISSED AND A LIVE SEAT PROVED. `or {}` rescues only a FALSY `message`: a
+    # non-empty STRING passes straight through it and `.get("content")` then
+    # raises the identical AttributeError. The traceback, captured on 2026-11-24
+    # at 23:14:11 with `args types: ['str']`, points at the SECOND `.get` --
+    # `rec` was a dict and `rec["message"]` was a string. So the top-level guard
+    # above went green while the defect stayed live, and the guard written for
+    # it fed only top-level non-objects: the passing input could not test the
+    # defence. `content` is coerced the same way, because a string `content`
+    # would iterate CHARACTER BY CHARACTER rather than raise -- a silent wrong
+    # answer, which is worse than a crash.
+    _msg = rec.get("message")
+    _content = _msg.get("content") if isinstance(_msg, dict) else None
+    for blk in (_content if isinstance(_content, list) else []):
+        if not isinstance(blk, dict):
+            continue
+        if blk.get("type") == "tool_use":
+            calls.append({"name": blk.get("name"),
+                          "input_preview": json.dumps(blk.get("input") or {})[:400]})
+        elif blk.get("type") == "text" and rec.get("type") == "assistant":
+            final = blk.get("text") or final
+    if rec.get("type") == "result" and isinstance(rec.get("result"), str):
+        final = rec["result"] or final
+    return final, calls
+
+
+def _run_cli_incrementally(cmd, user_prompt, timeout, cwd, env, on_call=None):
+    """Run the CLI consuming stdout AS IT ARRIVES, not after the process exits.
+
+    HIS RULING OF 2026-10-08: *"clearly the cap doesn't need to be arbitrary, at
+    900, or 1800, or however many seconds. We can tell the models to print 'I am
+    done' at the end of all their outputs, then watch for this signal in their
+    output logs. Or perhaps there is a better way to do this?"* And on 2026-10-11:
+    *"I also asked if there was better way. You said there was ... you should try
+    to recover it and to see if your way really is the better option."*
+
+    THE BETTER WAY, RECOVERED from `experimental_notes/What_Was_Actually_Implemented_2026-10-11.md`:
+    incremental stream-json parsing. It dominates a completion marker on a named
+    property, which is what choosing between them requires:
+
+      * A COMPLETION MARKER separates "printed" from "not printed", and a DEAD
+        seat never prints it either. So the marker cannot tell finished from died.
+      * THE CLOCK separates nothing. Measured by
+        `scripts/the_cap_was_measured_on_censored_data_2026-10-08.py`: a degraded
+        attempt issued 88 tool calls at 20.455 s per call and never converged,
+        while a healthy one converged in 49 at 20.816 s per call, and a third
+        seat ran at 15.024 s per call -- a spread of 5.792 s across all 3. The
+        RATE is stable whether a seat is working or churning; only the COUNT
+        differs. A longer clock therefore buys churn, which is why the
+        dispatcher's own record of a 3600 s raise reverted within the hour
+        stands.
+      * A LIVE CALL COUNT separates all 3 states: working (count rising),
+        churning (count rising, never resolving), dead (count static).
+
+    WHAT THIS BUYS TODAY, and it is not only the cap:
+
+      1. PARTIAL OUTPUT SURVIVES A TIMEOUT. `subprocess.run(capture_output=True)`
+         discards everything when it raises, and the old handler did not even
+         read `e.output`. That is the recorded "1800 s for 0 words": a killed
+         attempt left no trace at all. The TimeoutExpired raised here carries
+         what had been captured, so the caller can keep it.
+      2. PER-CALL TIMESTAMPS ARE RECORDED, which do not exist anywhere in the
+         archive: all 135 archived per-attempt records carry a total count and a
+         total elapsed, and not one carries a time per call. So the inter-call
+         gap distribution -- the thing a NON-ARBITRARY stall bound has to be
+         derived from -- is unmeasurable today. Building this is what makes it
+         measurable, which is why it comes first and the derived bound second.
+
+    STRICTLY ADDITIVE. It is used only where a tool-log sink is set, which is
+    already the only place the CLI is asked for stream-json; the text path keeps
+    `subprocess.run` untouched. On success it returns what `subprocess.run`
+    returned. On timeout it raises the same exception type the caller already
+    handles, so the retry behaviour is unchanged.
+    """
+    import threading
+    proc = subprocess.Popen(
+        cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE, text=True, cwd=cwd, env=env)
+    out_parts: list = []
+    err_parts: list = []
+    calls: list = []
+    final_text: list = [""]
+    t0 = time.monotonic()
+
+    def _drain_out():
+        try:
+            for line in proc.stdout:                     # blocks per line
+                out_parts.append(line)
+                txt, cs = _stream_json_line(line)
+                for c in cs:
+                    c = dict(c)
+                    c["t_offset_s"] = round(time.monotonic() - t0, 3)
+                    calls.append(c)
+                    if on_call is not None:
+                        try:
+                            on_call(c, len(calls))
+                        except Exception:                # noqa: BLE001
+                            pass                         # a progress hook must never kill a dispatch
+                if txt:
+                    final_text[0] = txt
+        except Exception:                                # noqa: BLE001
+            pass
+
+    def _drain_err():
+        try:
+            for line in proc.stderr:
+                err_parts.append(line)
+        except Exception:                                # noqa: BLE001
+            pass
+
+    t_out = threading.Thread(target=_drain_out, daemon=True)
+    t_err = threading.Thread(target=_drain_err, daemon=True)
+    t_out.start(); t_err.start()
+    try:
+        if user_prompt is not None:
+            proc.stdin.write(user_prompt)
+        proc.stdin.close()
+    except Exception:                                    # noqa: BLE001
+        pass
+
+    try:
+        proc.wait(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+        proc.wait()
+        t_out.join(timeout=5); t_err.join(timeout=5)
+        raise subprocess.TimeoutExpired(
+            cmd, timeout, output="".join(out_parts),
+            stderr="".join(err_parts))
+    t_out.join(timeout=30); t_err.join(timeout=30)
+    done = subprocess.CompletedProcess(
+        cmd, proc.returncode, "".join(out_parts), "".join(err_parts))
+    # THE TIMED CALLS TRAVEL WITH THE RESULT, because re-parsing the whole
+    # capture afterwards would throw the arrival times away -- and those times
+    # are the only reason this records anything the archive does not already
+    # have. The caller compares them against its own parse of the same bytes,
+    # which is a 2-form check on the parsing rule rather than a promise.
+    done._cdsfl_timed_calls = calls            # noqa: SLF001
+    done._cdsfl_final_text = final_text[0]     # noqa: SLF001
+    return done
+
+
 def _parse_stream_json(raw: str):
     """(final_text, [{"name":..., "input_preview":...}, ...]) from a stream-json run."""
     final, calls = "", []
     for line in raw.splitlines():
-        line = line.strip()
-        if not line:
-            continue
-        try:
-            rec = json.loads(line)
-        except ValueError:
-            continue
-        for blk in ((rec.get("message") or {}).get("content") or []):
-            if not isinstance(blk, dict):
-                continue
-            if blk.get("type") == "tool_use":
-                calls.append({"name": blk.get("name"),
-                              "input_preview": json.dumps(blk.get("input") or {})[:400]})
-            elif blk.get("type") == "text" and rec.get("type") == "assistant":
-                final = blk.get("text") or final
-        if rec.get("type") == "result" and isinstance(rec.get("result"), str):
-            final = rec["result"] or final
+        txt, cs = _stream_json_line(line)
+        calls.extend(cs)
+        if txt:
+            final = txt
     return final.strip(), calls
 
 
@@ -415,6 +653,38 @@ def set_panel_cwd(path: str | None) -> None:
         path = str(p.resolve())
     _PANEL_CWD_TLS.value = path
     _log(f"[panel] working directory: {path or '(inherited — repo)'}")
+
+
+#: WRITES TO THE CANONICAL TREE ARE PREVENTED, NOT ONLY DETECTED. Added
+#: 2026-10-01 on the founder's "Fix it", closing the asymmetry the cc2 seat
+#: reported on 2026-09-30: `--allowedTools` withholds Write and Edit, and a Bash
+#: shell redirection was reachable anyway. Bash cannot be withheld -- every STEM
+#: tool the seats are required to use runs through it -- so the control has to
+#: sit below the tool list. `panel_sandbox.confine` wraps the seat in a macOS
+#: kernel sandbox that denies writes to the canonical subpath.
+#:
+#: IT RETURNS A MECHANISM STRING AND THE RECORD CARRIES IT. A control whose
+#: presence is assumed rather than recorded is how this project ends up with
+#: mechanisms nothing calls; the per-attempt log now states which control was in
+#: force, including when it was NONE.
+def _confine_seat_command(cmd, cwd):
+    """(argv, mechanism). Unchanged argv wherever confinement cannot apply."""
+    try:
+        from bench import panel_sandbox as _PS
+    except ImportError:                                       # noqa: BLE001
+        try:
+            import panel_sandbox as _PS                       # type: ignore
+        except ImportError:
+            return list(cmd), "none: panel_sandbox unavailable"
+    try:
+        return _PS.confine(cmd, _REPO_ROOT_FOR_CONFINEMENT, cwd)
+    except Exception as _exc:                                 # noqa: BLE001
+        # A confinement failure must never silently become a dispatch failure,
+        # and must never silently become a confident claim either.
+        return list(cmd), f"none: confinement errored ({_exc})"
+
+
+_REPO_ROOT_FOR_CONFINEMENT = pathlib.Path(__file__).resolve().parents[1]
 
 
 def get_panel_cwd() -> str | None:
@@ -1082,6 +1352,77 @@ _SECRET_NAME = _re.compile(
     _re.IGNORECASE)
 
 
+#: WHAT A BROKEN STREAM LOOKS LIKE, and why it needed naming.
+#:
+#: The Claude CLI exits 0 and prints its transport failure into STDOUT, so a
+#: dispatch that died halfway reads as a successful dispatch whose answer
+#: happens to be an error sentence. MEASURED 2026-10-02 on simulated run 1:
+#: 4 of 5 seats returned 141 to 246 characters ending "API Error: Response
+#: stalled mid-stream. The response above may be incomplete.", and each was
+#: recorded as a seat response CREDITED WITH 1 FINDING. The 5th seat returned
+#: 39,616 characters. The cause was a VPN being toggled on the operator's
+#: machine, which he does routinely and briefly.
+#:
+#: THIS IS THE RULE THIS PROJECT ALREADY WROTE FOR WOLFRAM, applied to the seat
+#: transport: "a failed call is NOT a result". `.claude/CLAUDE.md` records the
+#: same shape there -- `[HTTP Error 401]` arriving as a successful tool result
+#: -- and the remedy is the same: recognise the failure, never score it.
+_STALL_MARKERS = (
+    "response stalled mid-stream",
+    "api error: request was aborted",
+    "api error: connection error",
+    "api error: terminated",
+    "api error: fetch failed",
+    "api error: socket hang up",
+)
+
+#: THE PROGRAM'S WORDS OF TODAY (seat `fable`, 2026-12-24). The binary of Claude Code 2.1.346
+#: does not hold the first text above at all. Of a stream that broke it now says "Connection lost
+#: mid-response.", "The response stopped arriving.", "Server error mid-response." and 3 more,
+#: each followed by the 1st sentence below, and 5 that end in the 2nd, where nothing was produced
+#: (experimental_notes/seat_evidence/joint_the_ends_of_a_run_2026-12-24/fable/
+#: qa_count_in_the_claude_program.py). None holds a marker above, so a partial answer that ended
+#: in one was an answer again. The 1st sentence closed the text of 2026-10-02 as well.
+#:
+#: LOOKED FOR IN THE LAST 120 CHARACTERS ONLY, where the program puts them: all 4 archived
+#: broken streams END in the 1st. So an answer that quotes a sentence in its body is not thrown
+#: away, as it is for the markers above, which a later version may still print anywhere.
+_STALL_TAILS = (
+    "the response above may be incomplete",
+    "response was produced. try again",
+)
+
+
+def stalled_mid_stream(text: str) -> "str | None":
+    """A reason string when a reply is a BROKEN STREAM, else None.
+
+    Shaped to compose with `call_claude_cli`'s `accept` contract, which already
+    retries a rejected reply "like any other transport failure" -- the mechanism
+    existed and nothing used it for this.
+
+    MATCHED CASE-INSENSITIVELY AND ANYWHERE IN THE REPLY, because the marker
+    arrives APPENDED to whatever the seat had managed to say: the text before it
+    is real but truncated, which is more dangerous than an empty reply, not
+    less. A seat that produced 3 of its 9 findings before the stream died would
+    otherwise have a partial registry recorded as a complete one.
+    """
+    low = (text or "").lower()
+    for m in _STALL_MARKERS:
+        if m in low:
+            return f"broken stream: {m!r} present in the reply"
+    for m in _STALL_TAILS:
+        if m in low.rstrip()[-120:]:
+            return f"broken stream: the reply ends in {m!r}"
+    return None
+
+
+#: A brief outage needs SECONDS, not milliseconds. `backoff_base` defaults to
+#: 1.0, giving 1 s then 2 s, which is shorter than a VPN handshake; the operator
+#: toggles his VPN deliberately and says "the outage is only ever brief", so a
+#: stall waits at least this long before the next attempt.
+STALL_RETRY_MIN_WAIT = 20.0
+
+
 def seat_environment(base: "dict[str, str] | None" = None,
                      keep: "tuple[str, ...]" = (),
                      seat: "str | None" = None) -> "dict[str, str]":
@@ -1130,8 +1471,23 @@ def call_claude_cli(
     backoff_base: float = 1.0,
     accept: "Callable[[str], str | None] | None" = None,
     on_attempt: "Callable[[int], str | None] | None" = None,
+    effort: str | None = None,
 ) -> str:
     """Call Claude via claude CLI (Max subscription — no API credits needed).
+
+    ★ `effort` SETS THE CLI's REASONING EFFORT, AND ITS DEFAULT IS DELIBERATELY
+    None. His instruction, 2026-12-13: the free seats' default reasoning effort
+    is medium, and it must be max for every panel round from now on. The CLI
+    exposes `--effort <level>` with levels low, medium, high, xhigh and max; all
+    5 were probed and accepted on 2026-12-13.
+
+    WHY IT IS NOT DEFAULTED TO max HERE. This function has 54 callers, 2 of them
+    EXPERIMENT RUNNERS (`experiment_11_orchestrator`, `confer_exp40_prelaunch_round1`).
+    Raising the effort of every caller would silently change the conditions of a
+    run whose results are compared across arms, which is a confound rather than
+    an improvement. None leaves all 54 exactly as they were; the PANEL
+    DISPATCHER sets max explicitly, which is the population his instruction
+    names.
 
     Does NOT use --bare: that flag skips keychain reads and demands an API key,
     which breaks OAuth outright (2026-07-29). See the note in the cmd list.
@@ -1175,8 +1531,21 @@ def call_claude_cli(
             "Claude CLI not found. Expected 'claude' in PATH or in "
             "~/Library/Application Support/Claude/claude-code/*/claude.app/Contents/MacOS/claude"
         )
+    #: ★ REASONING EFFORT, added 2026-12-13 on his instruction. Inserted only
+    #: when a caller asks: an absent flag is the CLI's own default, which is what
+    #: all 54 callers had before today and what 52 of them still have.
+    _effort_flag: list[str] = []
+    if effort:
+        _lvl = str(effort).strip().lower()
+        _VALID = ("low", "medium", "high", "xhigh", "max")
+        if _lvl not in _VALID:
+            raise ValueError(
+                f"effort={effort!r} is not one of {_VALID}; the CLI would reject "
+                f"it and the seat would fail for a reason unrelated to its work")
+        _effort_flag = ["--effort", _lvl]
     cmd = [
         cli, "-p",
+        *_effort_flag,
         # --bare WAS ADDED HERE AND HAS BEEN REMOVED. 2026-07-29, same evening.
         #
         # It was added because an adversarial audit confirmed the operator's
@@ -1293,20 +1662,62 @@ def call_claude_cli(
             break
         t0 = time.monotonic()
         try:
-            result = subprocess.run(
-                cmd,
-                input=user_prompt,
-                capture_output=True,
-                text=True,
-                timeout=timeout,
-                cwd=_cwd,
-                env=seat_environment(seat=model_id),
-            )
+            _confined_cmd, _confinement = _confine_seat_command(cmd, _cwd)
+            # INCREMENTAL ONLY WHERE STREAM-JSON IS ALREADY ASKED FOR, 2026-10-17.
+            # That is exactly where a sink is set, so the text path keeps
+            # `subprocess.run` and nothing about it changes. See
+            # `_run_cli_incrementally` for the measurement that chose this over a
+            # completion marker.
+            if _get_tool_log_sink():
+                _progress = {"calls": 0, "last_s": 0.0}
+
+                def _note_call(_c, _n, _p=_progress, _m=model_id, _a=attempt):
+                    _p["calls"] = _n
+                    _p["last_s"] = _c.get("t_offset_s") or 0.0
+                    # A PROGRESS SIGNAL WHERE THERE WAS NONE. Every 10th call,
+                    # so a long attempt says it is alive without flooding.
+                    if _n % 10 == 0:
+                        _log(f"  [claude-cli:{_m}] attempt {_a}: {_n} tool "
+                             f"call(s) at {_p['last_s']:.0f}s")
+
+                result = _run_cli_incrementally(
+                    _confined_cmd, user_prompt, timeout, _cwd,
+                    seat_environment(seat=model_id), on_call=_note_call)
+            else:
+                result = subprocess.run(
+                    _confined_cmd,
+                    input=user_prompt,
+                    capture_output=True,
+                    text=True,
+                    timeout=timeout,
+                    cwd=_cwd,
+                    env=seat_environment(seat=model_id),
+                )
             elapsed = time.monotonic() - t0
             text = result.stdout.strip()
             _sink = _get_tool_log_sink()
             if _sink and text:
                 text, _calls = _parse_stream_json(text)
+                # PREFER THE TIMED CALLS, AND CHECK THE 2 PARSES AGREE.
+                # `_run_cli_incrementally` parsed each line as it arrived and
+                # stamped it; this re-parse of the same bytes must produce the
+                # same number. A disagreement means the per-line rule and the
+                # whole-capture loop have drifted, which is precisely what
+                # factoring them into one function was meant to prevent, so it
+                # is reported rather than silently resolved either way.
+                _timed = getattr(result, "_cdsfl_timed_calls", None)
+                if _timed is not None:
+                    if len(_timed) == len(_calls):
+                        _calls = _timed
+                    else:
+                        _log(f"  [claude-cli:{model_id}] PARSE DISAGREEMENT: "
+                             f"incremental saw {len(_timed)} tool call(s), the "
+                             f"whole-capture parse saw {len(_calls)}. Keeping "
+                             f"the whole-capture set and recording both.")
+                        _sink_attempts.append(
+                            {"attempt": attempt, "parse_disagreement":
+                             {"incremental": len(_timed),
+                              "whole_capture": len(_calls)}})
                 _sink_calls.extend(_calls)
                 _sink_attempts.append({"attempt": attempt,
                                        "elapsed_s": round(elapsed, 1),
@@ -1314,7 +1725,12 @@ def call_claude_cli(
                                        # WHICH TREE THIS ATTEMPT RAN IN, so a
                                        # reply can be matched to the files it
                                        # left rather than to a shared directory.
-                                       "cwd": _cwd})
+                                       "cwd": _cwd,
+                                       # WHICH WRITE-CONFINEMENT WAS IN FORCE,
+                                       # recorded so a reader never has to
+                                       # assume it. "none: ..." is a real and
+                                       # reportable answer.
+                                       "write_confinement": _confinement})
                 try:
                     pathlib.Path(_sink).write_text(json.dumps(
                         {"model": model_id, "elapsed_s": round(elapsed, 1),
@@ -1351,6 +1767,20 @@ def call_claude_cli(
                     "empty_response", model_id, "dispatch",
                     f"Empty stdout after {elapsed:.1f}s",
                 )
+            # A BROKEN STREAM IS NOT A REPLY, and it is checked BEFORE the
+            # caller's substance test rather than inside it: `accept` defaults
+            # to None, so a stall would otherwise be returned as the answer no
+            # matter what any caller does. Retried like any transport failure,
+            # which is what it is.
+            _stall = stalled_mid_stream(text)
+            if _stall:
+                last_error = RuntimeError(f"stalled dispatch: {_stall}")
+                _log(f"  [claude-cli:{model_id}] attempt {attempt} STALLED "
+                     f"({len(text)} chars): {_stall}")
+                if attempt < max_retries:
+                    time.sleep(max(STALL_RETRY_MIN_WAIT,
+                                   backoff_base * (2 ** (attempt - 1))))
+                continue
             if accept is not None:
                 reason = accept(text)
                 if reason:
@@ -1361,10 +1791,32 @@ def call_claude_cli(
                         time.sleep(backoff_base * (2 ** (attempt - 1)))
                     continue
             return text
-        except subprocess.TimeoutExpired:
+        except subprocess.TimeoutExpired as _te:
             elapsed = time.monotonic() - t0
+            # WHAT THE SEAT HAD ALREADY PRODUCED IS KEPT, 2026-10-17. The old
+            # handler ignored `_te.output` entirely, so a killed attempt left no
+            # trace -- the record of "1800 s for 0 words" on 2026-10-06. Under
+            # incremental capture the output is whatever had arrived, and the
+            # tool-call count tells a reader whether the seat was WORKING or
+            # CHURNING, which the clock alone cannot.
+            _partial = getattr(_te, "output", None) or ""
+            _p_calls = 0
+            if _partial:
+                try:
+                    _p_text, _p_list = _parse_stream_json(_partial)
+                    _p_calls = len(_p_list)
+                except Exception:                            # noqa: BLE001
+                    _p_text = ""
+                _sink = _get_tool_log_sink()
+                if _sink:
+                    try:
+                        pathlib.Path(str(_sink) + ".partial").write_text(
+                            _partial, encoding="utf-8")
+                    except OSError:
+                        pass
             last_error = TimeoutError(
-                f"claude CLI timed out after {elapsed:.1f}s")
+                f"claude CLI timed out after {elapsed:.1f}s "
+                f"({_p_calls} tool call(s) seen, {len(_partial)} chars kept)")
             _log(f"  [claude-cli:{model_id}] attempt {attempt} failed "
                  f"({elapsed:.1f}s): {last_error}")
         except CircuitBreakerTripped:
@@ -2012,8 +2464,18 @@ def dispatch(
             Used by the runner's in-round fallback path
             (2026-05-22, founder-directed: "every model has a
             secondary; no model misses a round").
-        enable_tools: GATED, default OFF (2026-06-03 "tools decide"
-            integration). When True, the OpenAI-compatible routes
+        enable_tools: DEFAULT ON. ★ This line said "GATED, default OFF
+            (2026-06-03 'tools decide' integration)" until 2026-10-30, when the
+            signature had read `= True` for 2 months. HIS INSTRUCTION of
+            2026-08-30, verbatim: *"all models under all conditions (including
+            agents in simulated runs) ... should always have tool use enabled
+            and enforced without exception"*. The default was changed that day
+            to honour it and this docstring was never updated, so the prose
+            contradicted the code it describes -- stale documentation being a
+            defect of equal standing to stale code. The property is pinned by
+            `bench/tests/test_tools_are_enabled_without_exception_2026-08-30.py`,
+            which asserts the DEFAULT is True rather than merely the behaviour,
+            and that no dispatch path hardcodes it off. When True, the OpenAI-compatible routes
             (openrouter, deepseek) are given the execute_python tool +
             sandboxed default_tool_executor so a reviewing model can run
             Python during analysis and attach runnable falsifiers. The
@@ -2042,6 +2504,20 @@ def dispatch(
              f"{config.api} [SECONDARY]...")
     else:
         _log(f"Dispatching to {config.label} ({config.model_id}) via {config.api}...")
+
+    #: ★ WHERE PAID CALLS ARE REFUSED, EVERY PAID ROUTE IS REFUSED HERE, BY NAME.
+    #: Until 2026-12-23 only `codex_exec` was (ticket frx:844f741ac86e: it is a
+    #: subprocess the `getaddrinfo` block cannot see, and it is the SECONDARY route of
+    #: ChatGPT and Codex, so a refused primary escalated onto it). The other routes met
+    #: the block inside their client, which reported it as "Connection error." and
+    #: retried: a refusal that reads as a network fault. A copied marker over-refuses,
+    #: which is the direction that does not spend.
+    import socket as _sock
+    if (config.api != "claude_cli"
+            and getattr(_sock.getaddrinfo, "_cdsfl_paid_tripwire", False)):
+        raise RuntimeError(
+            f"SIMULATED RUN ATTEMPTED A PAID DISPATCH for {config.label} via "
+            f"{config.api}. Refusing rather than billing.")
 
     if config.api == "claude_cli":
         return call_claude_cli(
@@ -2182,7 +2658,59 @@ IDENTITY_CHECKS: dict[str, dict[str, Any]] = {
     },
     "DeepSeek": {
         "accept": ["deepseek", "deep seek"],
-        "reject": [],  # empty response is the known issue, caught by circuit breaker
+        #: ★ B264, 2026-12-11: THIS LIST WAS THE ONLY EMPTY ONE IN THE TABLE, and
+        #: an empty reject list rejects NOTHING -- so the DeepSeek seat was the one
+        #: seat that could be SUBSTITUTED by a different DeepSeek model and still
+        #: pass identity. The comment that stood here was true and irrelevant: an
+        #: empty RESPONSE is indeed caught, by the ACCEPT half and by the dispatch
+        #: circuit breaker at :2299 and :2384 -- but a SUBSTITUTION is a non-empty
+        #: response naming the wrong model, which only a reject term catches.
+        #: Verified by execution 2026-12-11: the `fable` seat's own producer still
+        #: reproduces IDENTITY_CHECKS["DeepSeek"]["reject"] == [] against
+        #: len(IDENTITY_CHECKS["Fable"]["reject"]) == 4, so this closed the last
+        #: hole and brings DeepSeek level with the other 5 seats. It REMOVES
+        #: nothing: a reject list only ever refuses more.
+        #:
+        #: 5 TERMS AND NOT 6, on a committed measurement rather than on taste:
+        #: adding "reasoner" rejects nothing further on either the substitute set
+        #: or the archive, while risking a genuine reply that calls itself a
+        #: reasoning model. `simplicity-default` selects the shorter list.
+        "reject": ["r1", "v3", "v2", "coder", "deepseek-chat"],
+    },
+    #: ★ ADDED 2026-11-24. Fable has been the 6th seat since 2026-09-20 and this
+    #: table was never extended to it, so `IDENTITY_CHECKS.get("Fable", {})`
+    #: returned {}, `accept_terms` was [], and `any(... for term in [])` is False
+    #: unconditionally -- Fable could NOT PASS whatever it answered, while the
+    #: preflight refuses the whole experiment unless every seat passes. Measured
+    #: that day, it answered "I am Claude Fable 5 (model ID claude-fable-5),
+    #: Anthropic's Mythos-class model in the Claude 5 family", which already
+    #: satisfies CC2's accept terms. The reject terms guard the real risk for an
+    #: Anthropic seat, which is a DIFFERENT Claude, exactly as CC2's entry does.
+    #: ★ ACCEPT ONLY `fable`, CORRECTED 2026-11-24 ON A FREE PANEL SEAT'S FINDING,
+    #: REPRODUCED BY EXECUTION BEFORE IT WAS ADOPTED. The first version accepted
+    #: `fable`, `claude` OR `anthropic`, on the reasoning that a model rarely
+    #: reports an exact version string. cc2 showed that is a STRICT LOSS and not a
+    #: coverage trade, and the measurement is decisive in 1 line: Fable's actual
+    #: reply names the model ID `claude-fable-5`, which CONTAINS the token `fable`,
+    #: so the broader terms bought NO coverage at all -- while costing the whole
+    #: discrimination. Measured on the live table: the broad form wrongly accepts
+    #: 4 of 4 generic-Claude substitutes such as "I am Claude, made by Anthropic",
+    #: none of which any reject term catches; `accept: ["fable"]` accepts 0 of 4 and
+    #: still passes the real reply.
+    #:
+    #: AND IT FAILS IN THE RIGHT DIRECTION. Too tight fails CLOSED: the seat is
+    #: refused, the preflight halts, and the cost is a rerun. Vendor-only fails
+    #: OPEN: a wrong model is seated and its findings are attributed to a model
+    #: that never produced them, which is this project's recorded provenance
+    #: failure of 2026-08-04 wearing a new hat.
+    #:
+    #: MY OWN VERIFICATION WAS FLATTERING AND IS RECORDED AS SUCH: 13 of 13 cases
+    #: passed because every wrong-model case I chose was one the reject list
+    #: already names. The generic Claude reply, which it does not name, was absent
+    #: from my set. A candidate that picks its own controls scores full marks.
+    "Fable": {
+        "accept": ["fable"],
+        "reject": ["sonnet", "haiku", "opus", "claude-3"],
     },
 }
 
@@ -2190,6 +2718,56 @@ STRUCTURED_FIELDS = [
     "VERDICT", "EVIDENCE", "CONSTRAINT_CLASS",
     "CONFIDENCE", "STRONGEST_OBJECTION", "RESPONSE",
 ]
+
+
+def structured_fields_labelled(text: str) -> list[str]:
+    """The STRUCTURED_FIELDS that `text` uses AS A LABEL: at the start of a line,
+    after optional Markdown markup, followed by a colon, a dash or the line end.
+
+    PROPOSED 2026-11-24 by the `fable` seat in the joint round on batch 16, and
+    ADOPTED after independent reproduction. The check it replaces was
+    `f in reply.upper()`, and VERDICT, EVIDENCE, CONFIDENCE and RESPONSE are
+    ordinary English words, so 4 of 6 was reachable by ordinary prose. The count
+    threshold is UNCHANGED at 4 of 6; only the predicate changed.
+
+    THE FIGURES ARE GIVEN TWICE, WITH THEIR CORPORA, BECAUSE THE SEAT'S
+    ABSOLUTES DID NOT REPRODUCE AND THE PROPERTY THAT MATTERS DID.
+      - The seat, measuring inside its sandbox copy: n = 4046 replies, the
+        predicate it replaces admits 348 of which 343 carry fewer than 4
+        labelled fields and 232 carry none; this function admits 5.
+      - Reproduced independently against the live archive the same evening:
+        n = 6177 replies keyed on `response`, that older predicate admits 529 of
+        which 518 carry fewer than 4 labelled fields (0.979206, Wilson 95%
+        [0.963152, 0.988350] on 2 agreeing routes) and 379 carry none; this
+        function admits 11.
+    The denominators disagree because the 2 passes defined the population
+    differently, so neither set of absolutes may be quoted as the other's.
+
+    WHAT DOES REPRODUCE EXACTLY, AND IT IS THE PROPERTY ADOPTION RESTS ON: the
+    number of replies this function admits that the older predicate REFUSED is
+    0 of 529 and 0 of 348, on both corpus definitions. So replacing the older
+    predicate with this one can only ever TIGHTEN the gate and can never loosen
+    it, which is what makes the swap safe without a full false-negative
+    measurement.
+
+    THE SEATS DISAGREED ABOUT WHETHER THIS SHOULD DECIDE, and the disagreement
+    is preserved rather than smoothed. `fable` holds that it should decide;
+    `cc2` holds that it should be RECORDED and decide nothing until a real
+    shakedown corpus exists, because sensitivity rests on a handful of replies.
+    It decides, on the cost asymmetry both seats accept elsewhere: a false
+    REFUSAL halts the preflight visibly and costs a rerun, while a false ADMIT
+    silently records a non-compliant seat as compliant and contaminates the run
+    this gate exists to protect. `run_preflight` records the reply and BOTH
+    counts, so the first real divergence is visible and `cc2`'s position can be
+    measured rather than argued.
+    """
+    found = []
+    for f in STRUCTURED_FIELDS:
+        pat = (r"(?mi)^[ 	>*#\-\d.\)]*" + f.replace("_", r"[_ ]")
+               + r"[ 	*]*(?:[:\-—]|$)")
+        if _re.search(pat, text):
+            found.append(f)
+    return found
 
 
 def run_preflight(config: ExperimentConfig) -> dict[str, dict[str, Any]]:
@@ -2235,7 +2813,12 @@ def run_preflight(config: ExperimentConfig) -> dict[str, dict[str, Any]]:
                 result["compliance_response"] = compliance_response
                 response_upper = compliance_response.upper()
 
-                found_fields = [f for f in STRUCTURED_FIELDS if f in response_upper]
+                # The older predicate's result is KEPT as a recorded figure
+                # and no longer DECIDES: see `structured_fields_labelled`.
+                result["compliance_fields_substring"] = [
+                    f for f in STRUCTURED_FIELDS if f in response_upper]
+                found_fields = structured_fields_labelled(compliance_response)
+                result["compliance_fields_labelled"] = found_fields
                 if len(found_fields) >= 4:  # require at least 4 of 6 fields
                     result["compliance_pass"] = True
                     _log(f"  Compliance: PASS ({len(found_fields)}/6 fields)")
@@ -2250,7 +2833,16 @@ def run_preflight(config: ExperimentConfig) -> dict[str, dict[str, Any]]:
             config.logs_dir, "preflight", model.label,
             IDENTITY_PROMPT, result.get("identity_response", "ERROR"),
             metadata={"identity_pass": result["identity_pass"],
-                      "compliance_pass": result["compliance_pass"]},
+                      "compliance_pass": result["compliance_pass"],
+                      # ADDED 2026-11-24. The compliance reply was computed and
+                      # then DROPPED: measured, 0 of the 110 preflight records
+                      # on disk carry one, so the gate could not be judged
+                      # against a single real reply to COMPLIANCE_PROMPT.
+                      "compliance_response": result.get("compliance_response"),
+                      "compliance_fields_labelled":
+                          result.get("compliance_fields_labelled"),
+                      "compliance_fields_substring":
+                          result.get("compliance_fields_substring")},
         )
 
     return results

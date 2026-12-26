@@ -1,0 +1,221 @@
+# PANEL BRIEF — clear the CRITICAL and B20-blocking tickets before the orchestrator run
+
+**Date:** 2026-11-25. **Round:** free seats only, `cc2` and `fable`.
+**Founder instruction this round serves, verbatim:** *"As for the 'blockers' and
+'criticals', probably the fastest way to clear these is in a free panel review,
+using our 3 formal project standards, of 'additive', 'simplest sufficient fix'
+and/or 'composability'. Try to clear these first and then only present any
+remaining issues to me that you can the other models couldn't settle together
+before beginning the orchestrator experiment."*
+("that you can the other models" is "that you and the other models".)
+
+## REQUIRED SECTION 1 — The question
+
+**Of the CRITICAL tickets still open, which can be CLEARED, DEFERRED or
+DOWNGRADED before the B20 orchestrator run under the project's 3 formal
+standards, and which genuinely require the founder?**
+
+The run under discussion is the B20 dry-run arm, now specified by the founder on
+2026-11-25: a SIMULATED run on the free Fable route with no paid seats, a Fable
+instance designated as the ORCHESTRATOR running the Meta-Agent Architecture
+Protocols inside the full CDSFL harness with the CDSFL system prompt as its core
+system prompt, the author acting as human-in-the-loop stand-in and OBSERVING
+rather than orchestrating, on target `bench/dm/_memory.py`.
+
+**Artefacts under review, by path:**
+- `bench/ticket_store.py` — the store holding the severity and blocks fields
+- `bench/tools/run_simulated_experiment.py` — the runnable experiment route
+- `bench/tools/run_simulated_experiment_sandboxed.sh` — the confinement wrapper
+- `scripts/launch_the_orchestrator_run_v2_2026-11-24.sh` — the launcher
+- `bench/experiment_11_orchestrator.py` — preflight only, no run mode
+- `bench/fix_comparator.py` — B20's 4th component, 0 non-test callers
+- `bench/reference_runner_v3.py` — the runner the simulated route drives
+- `experimental_notes/THE_PRIORITY_ORDER_TO_B20_2026-11-24.md` — the criterion
+- `scripts/does_a_falsifier_read_its_target_2026-11-02.py` — the discrimination control
+- `scripts/has_the_bound_orchestrator_been_built_or_run_2026-11-02.py` — the BUILT instrument
+
+**THE CRITERION IS THE FOUNDER'S OWN, quoted from the adopted order:** *PRIORITY
+2 — anything that would make that run invalid, unsafe or uninterpretable. This is
+the only class that may interrupt Priority 1.* Judge each ticket against THAT,
+relative to the simulated dry-run arm described above, not against a general
+notion of importance.
+
+**7 TICKETS CURRENTLY CARRY `blocks=B20`:**
+
+| tid | kind | subject |
+|---|---|---|
+| `1e07987d7a21` | pf | seats inherit the live repository although the panel confines each to a sandbox |
+| `3599a74cc1aa` | fr | no interaction specification exists for the human in the loop |
+| `46e0aa767303` | pf | B260, the stand-in role protocol is a paraphrase with 0 anchors under the name used |
+| `573681c2b46f` | pf | the discrimination control was 100 per cent INDETERMINATE in a live run |
+| `656ef00432e2` | pf | 11 of 15 falsifiers returned an identical verdict on wholesale target replacement |
+| `7c3d56dab841` | pf | B237, 1 of B20's 4 components reaches no production caller |
+| `e85f3d2e1c13` | qs | may the state gate stop a run whose two-sided count side never closed |
+
+**12 FURTHER TICKETS ARE CRITICAL BUT NOT BLOCKING:** `06eecc38a21f`,
+`1124302cec27`, `22f4974daf87`, `2bfe50b75f21`, `443708a9e91e`, `6d2d117c6de3`,
+`981c75bc0941`, `9be82a378981`, `9be924df11ed`, `a7e64483f941`, `e3f34a23463b`,
+`e938b7e62efe`. Judge these too: several may be downgradeable or already stale.
+
+**THE AUTHOR'S OWN PRE-FILTER, STATED SO YOU CAN REFUTE IT RATHER THAN INHERIT
+IT.** The founder's messages of 2026-11-25 appear to settle 5 of the 19 without
+any panel work, and each claim below is one you should check rather than accept:
+
+1. `9be924df11ed` asks whether a free or simulated run needs his permission. He
+   answered in as many words: *"Free Fable route, no paid seats."* So it is
+   ANSWERED, not cleared by argument.
+2. `9be82a378981` says the command-line interface's session has expired. Probed
+   2026-11-25 and it answered, so the ticket is STALE. It surfaced 2 live config
+   faults instead, both the founder's: an untrusted workspace discarding 19
+   permission entries, and an invalid rule `mcp__PDF_Tools*`.
+3. `3599a74cc1aa` and `46e0aa767303` ask for a human-in-the-loop interaction
+   specification and an anchored stand-in role. His 2026-11-25 message supplies
+   much of both: the author observes and records findings, the ORCHESTRATOR runs
+   the Meta-Agent Architecture Protocols, the run exists to check the
+   orchestrator runs and to study its behaviour, the target is
+   `bench/dm/_memory.py`. **Say whether that is sufficient as a specification or
+   whether a named gap remains, and name the gap if so.**
+4. `2bfe50b75f21` (B259, no run mode) was self-corrected the day it was raised:
+   the runnable route is `bench/tools/run_simulated_experiment.py` with
+   `--hil-review`, not `bench/experiment_11_orchestrator.py`. Check that.
+
+**AND 1 FURTHER CLAIM OF THE AUTHOR'S THAT YOU SHOULD TRY HARDEST TO BREAK.**
+`573681c2b46f` and `656ef00432e2` were both OBSERVED in
+`severity_bounds_validation_20261102T004713Z`, a severity-bounds run and NOT an
+orchestrator run, and both record that the control names its own limit rather
+than passing silently, reporting `CONFIRMED stands, flagged for a human`. The
+author therefore judges them EVIDENTIALLY WEAKENING rather than INVALIDATING, so
+they belong in the run's record rather than ahead of it. **If that is wrong, say
+why, and say what the run would report falsely.**
+
+## REQUIRED SECTION 2 — Use the harness
+
+Form your answer by RUNNING the machinery, not by describing it. A seat that
+returns prose about a ticket without having executed anything has not answered.
+
+**Instruments that bear on this question, and what each should tell you:**
+
+- **The two-sided gate** (`bench/reference_runner_v3.py:_check_gamma_alt_convergence`,
+  tests in `bench/tests/test_two_sided_gate.py`). `e85f3d2e1c13` asks whether a
+  state gate may stop a run whose COUNT side never closed. RUN the gate's own
+  tests and report what the gate does when `gamma_critical` is at or above the
+  gate's own alt threshold, which you should read from its source rather than
+  from this brief, while the K-consecutive-zero-new-critical count has not
+  reached K. The gate requires
+  BOTH sides; say whether anything can stop a run on 1 side alone.
+- **`gamma`** is load-bearing and is not to be demoted. Report what
+  `gamma_critical` was in the archived Exp 45 runs on `bench/dm/_memory.py` and
+  whether a run converging at round 3 on that target leaves the count side open.
+- **The severity model.** 19 tickets are now CRITICAL by a hand judgement made
+  2026-11-25. Run `scripts/does_a_falsifier_read_its_target_2026-11-02.py` and
+  report whether the discrimination control is still 100 per cent INDETERMINATE
+  today, or whether that figure has moved since 2026-11-02.
+- **Wilson intervals.** Every proportion you report carries one. The author's
+  figures below are each quoted WITH the producer that makes them, because a
+  number typed in a sentence is not re-executed and this project has already
+  sent a wrong one to 2 seats that way. RE-RUN THEM rather than trusting them,
+  and report any that do not reproduce:
+  - 43 of 416 archived runs name `bench/dm/_memory.py` — producer
+    `scripts/which_target_is_the_short_one_2026-11-25.py`
+  - every declared paid host refused at the transport layer — producer
+    `scripts/does_the_paid_tripwire_still_refuse_2026-11-25.py`
+  - the share of ffafp refusals naming only synthetic labels — producer
+    `scripts/the_fail_open_sentinel_refuses_2026-11-25.py`
+  - the board's subprocess-spawning guard share — producer
+    `scripts/the_board_reruns_its_own_measurements_2026-11-25.py`
+  The 2-sided gate's own threshold and the prior composability share are stated
+  in `~/.claude/CLAUDE.md` and in `bench/tests/test_two_sided_gate.py`; read them
+  there rather than from this brief.
+
+Read the tickets from the store itself rather than from this brief:
+`python3 -c "import sys; sys.path.insert(0,'.'); from bench.ticket_store import TicketStore; st=TicketStore(); print([t.title for t in st.all() if (getattr(t,'severity','') or '')=='CRITICAL'])"`
+
+## REQUIRED SECTION 3 — Produce a fix, and test it
+
+A finding without a fix is half an answer. A fix without a runnable falsifier
+that you have EXECUTED is a hypothesis, not a fix. Report the exact command you
+ran and the output you saw.
+
+**Deliver every fix as a FILE written INTO the sandbox repository tree at its
+real path.** A fix described in prose is not delivered, and a fix written to
+scratch space is destroyed when the sandbox is torn down: rounds 5 and 6 of
+2026-09-10 returned 0 source files for exactly that reason while both seats
+reported writing working code.
+
+**THE 3 FORMAL STANDARDS, which the founder named for this round.**
+
+- **ADDITIVE.** Work adds to reliability, functionality, accuracy, robustness
+  and the project's stated aims. A feature is never disabled or removed, and
+  removal only where something better renders it redundant, where *better* means
+  a COMMITTED MEASUREMENT showing the replacement dominates on a NAMED property.
+  Symmetrically, an addition nothing reaches is not additive either: a new flag,
+  gate or entry point must have a caller and be executed by a test. Clearing a
+  ticket by deleting the mechanism it concerns is NOT additive; downgrading a
+  severity with a stated reason IS.
+- **SIMPLEST SUFFICIENT FIX.** The smallest change addressing the root cause AND
+  the downstream consequences. Justified complexity is complexity that cannot be
+  done without.
+- **COMPOSABILITY, in the founder's own words of 2026-10-02, verbatim:**
+  *"Composability doesn't mean composing two solutions just because they can be
+  composed. It means this principle should be applied where two composed
+  solutions demonstrably provide a better, more robust and/or more efficient
+  solution than either fix in isolation. Where a single fix out performs a
+  composed one, that fix should continue to be preferred. In all cases any fix
+  should also take the first two conditions fully into consideration also."*
+
+  **SO COMPOSABILITY REQUIRES A MEASUREMENT.** Where more than one repair is in
+  play, compose ONLY on a DEMONSTRATED advantage over each fix alone, where the
+  demonstration is a measurement and not a judgement, and prefer the single fix
+  wherever it performs as well. Reporting merely that repairs do not interfere is
+  the weak non-interference sense the founder's definition explicitly excludes,
+  and every prior use of the word measured in this project took that weak
+  sense. The count and its interval are in `~/.claude/CLAUDE.md`; read them
+  there rather than from this brief.
+
+## REQUIRED SECTION 4 — What would refute you
+
+Before concluding on any ticket, state what evidence would overturn your own
+verdict. A verdict with no stated refutation condition is an opinion.
+
+For a CLEAR or DOWNGRADE verdict the refutation condition must be concrete: name
+the observation, during the simulated run on `bench/dm/_memory.py`, that would
+show the ticket did after all make the run invalid, unsafe or uninterpretable.
+
+## REQUIRED SECTION 5 — Output shape
+
+Return, per ticket, exactly these fields:
+
+- `tid` — the 12-character identifier
+- `verdict` — one of CLEAR, DOWNGRADE_TO_NON_CRITICAL, DEFER_PAST_B20,
+  KEEP_BLOCKING, or NEEDS_THE_FOUNDER
+- `standard` — which of additive / simplest sufficient / composability decides it,
+  and for composability the measurement, not a judgement
+- `reasoning` — why, citing file and line
+- `fix` — the path written into the sandbox tree, or `none required` with a reason
+- `falsifier` — the command you ran and its output
+- `refutation_condition` — what would overturn your verdict
+- `disagreement` — the strongest disagreement with the brief's own framing,
+  including with the author's pre-filter and with the weakening-not-invalidating
+  claim in section 1. An empty disagreement field will be read as not having
+  looked.
+
+## Disagreement
+
+State the strongest disagreement with the brief's own framing as its own section
+as well, so it cannot be lost when the per-ticket rows are parsed. Disagreement
+is preserved as information in this project and is never smoothed to consensus.
+
+Then, separately: `founder_queue` — the tickets you judge NEEDS_THE_FOUNDER, with
+1 sentence each saying what exactly is being asked of him. Keep this list as
+short as the evidence allows; the founder's instruction is that only what the
+panel and the author together cannot settle should reach him.
+
+## REQUIRED SECTION 6 — Termination
+
+Stop when a further pass produces no new above-threshold findings, and say how
+many passes you ran. A finding is above threshold if missing it could make the
+simulated run invalid, unsafe or uninterpretable. Do not generate findings for
+their own sake and do not nitpick: 19 tickets is the population, and a verdict of
+CLEAR with sound reasoning is as valuable as a KEEP_BLOCKING.
+
+Written under CDSFL note standard v1.9 (1 November 2026).

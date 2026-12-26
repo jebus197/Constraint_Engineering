@@ -41,13 +41,35 @@ def _run_git_rc(*args: str, cwd: Optional[Path] = None) -> tuple[int, str]:
     as a number is a zero — which is how a failed `rev-list` used to render
     as "up to date".
     """
-    result = subprocess.run(
-        ["git", *args],
-        cwd=cwd or repo_root(),
-        capture_output=True,
-        text=True,
-        timeout=30,
-    )
+    try:
+        result = subprocess.run(
+            ["git", *args],
+            cwd=cwd or repo_root(),
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+    except (subprocess.TimeoutExpired, FileNotFoundError, OSError):
+        # A git call that could not RUN is reported exactly as one that RAN AND
+        # FAILED: a non-zero code and no stdout. Callers already handle that --
+        # `git_state` degrades `remote_sync` to a sensible string on a non-zero
+        # fetch -- so this closes a gap rather than adding a behaviour.
+        #
+        # MEASURED 2026-10-07, by substituting each failure mode into the live
+        # function: a fetch exiting non-zero SURVIVED, while `TimeoutExpired`
+        # (a flaky link reaching the 30 s cap) and `OSError` (interface down)
+        # both CRASHED with a traceback. `git_state` is called by 3 live
+        # scripts -- cdsfl_recover.py (`rs`), cdsfl_sv.py (`sv`) and
+        # cdsfl_qc.py (`qc`) -- all of which fetch unconditionally, so recovery
+        # was least available in the circumstance that makes it necessary.
+        # 11 of the 25 failures on the 2026-10-07 full board were this 1 cause,
+        # 44.0000% of them, Wilson [26.6656%, 62.9327%]; the same 10 tests pass
+        # with the link up, which is what establishes the cause as
+        # network-conditional rather than a code regression.
+        #
+        # The pattern matches `test_count()` below, which has degraded on these
+        # same 3 exceptions since it was written.
+        return 1, ""
     return result.returncode, result.stdout.strip()
 
 
@@ -61,9 +83,30 @@ def git_state() -> dict[str, Any]:
     root = repo_root()
 
     branch = _run_git("branch", "--show-current", cwd=root)
-    status_raw = _run_git("status", "--porcelain", cwd=root)
-    uncommitted = [line.strip() for line in status_raw.splitlines() if line.strip()]
-    is_clean = len(uncommitted) == 0
+
+    # A STATUS THAT COULD NOT RUN MUST NEVER READ AS A CLEAN TREE.
+    # `git status --porcelain` prints NOTHING for a clean tree, so an empty
+    # stdout from a FAILED call is byte-identical to success on a clean tree.
+    # Measured 2026-10-07 with git made unreachable: `clean` came back True and
+    # `uncommitted` empty, so "I cannot see the tree" rendered as "the tree is
+    # clean" -- a failure that does not look like a failure, which is the class
+    # this project has lost a convergence to before.
+    #
+    # The return code is the only thing that separates the two, so it is read
+    # here rather than inferred from the output. On failure the state is
+    # reported as NOT clean, under `p-pass-ambiguity-default`: an unverifiable
+    # tree is treated as the unsafe case, so `sv` refuses rather than saving
+    # against a tree it could not inspect. The type of `clean` is unchanged, so
+    # no caller has to learn a third value.
+    st_rc, status_raw = _run_git_rc("status", "--porcelain", cwd=root)
+    if st_rc != 0:
+        uncommitted = ["!! git status could not run -- WORKING TREE STATE UNKNOWN"]
+        is_clean = False
+        status_known = False
+    else:
+        uncommitted = [line.strip() for line in status_raw.splitlines() if line.strip()]
+        is_clean = len(uncommitted) == 0
+        status_known = True
 
     last_log = _run_git("log", "--oneline", "-1", cwd=root)
     last_hash = last_log.split()[0] if last_log else "unknown"
@@ -111,6 +154,7 @@ def git_state() -> dict[str, Any]:
 
     return {
         "branch": branch,
+        "status_known": status_known,
         "clean": is_clean,
         "uncommitted": uncommitted,
         "last_hash": last_hash,
@@ -119,6 +163,76 @@ def git_state() -> dict[str, Any]:
         "recent_log": recent_log,
         "remote_sync": remote_sync,
     }
+
+
+#: ★ B273: A BARE DATE IS NOT A WINDOW BOUND. His verdict of 2026-11-25, marked
+#: frx: fix it before proceeding.
+#:
+#: THE DEFECT, OBSERVED. `git log --since=2026-11-22` returns 13 commits where
+#: the true count is 16, because git's approxidate parser fills in the CURRENT
+#: TIME OF DAY for a date with no time. Run at 22:15 it silently discards
+#: everything before 22:15 on the 22nd -- 3 commits, 18.75 per cent of that
+#: window, including its largest early batch. Verified by execution: 13 against
+#: 16 from the same repository seconds apart, the hidden 3 being 37b87d10,
+#: ca0320ba and 7dd07521.
+#:
+#: WHY IT IS WORSE THAN BEING WRONG BY A LITTLE: the same command gives a
+#: different answer at 09:00 and at 23:00 and neither answer is labelled, so a
+#: window figure quoted from it is not reproducible even by its own author.
+#:
+#: THE CHOICE OF OFFSET IS STATED RATHER THAN ASSUMED. A window is normalised to
+#: LOCAL midnight with an EXPLICIT offset, because the founder reasons in
+#: calendar days on his own machine and "since the 22nd" means from the start of
+#: his 22nd. The offset is written into the string, so the bound is reproducible
+#: by anyone reading the command even in a different zone -- which a bare date
+#: never is. Under GMT the local and UTC readings coincide; under BST they do
+#: not, which is exactly when a silent choice would bite.
+GIT_BARE_DATE = re.compile(r"^\s*\d{4}-\d{2}-\d{2}\s*$")
+
+
+def git_window_bound(when: str, end_of_day: bool = False) -> str:
+    """Normalise a window bound for `git --since` / `--until`.
+
+    A bare `YYYY-MM-DD` becomes that day's local midnight with an explicit
+    numeric offset. Anything already carrying a time is returned unchanged, so a
+    caller that deliberately said `2026-11-22 15:00` keeps its own meaning.
+
+    >>> git_window_bound("2026-11-22").startswith("2026-11-22 00:00:00 ")
+    True
+    >>> git_window_bound("2026-11-22 15:00")
+    '2026-11-22 15:00'
+    ★ THE OFFSET IS THE DATE'S OWN, NOT TODAY'S. Corrected 2026-11-26, found by
+    the free `cc2` seat. It read `datetime.now().astimezone().strftime("%z")`,
+    which stamps the offset in force RIGHT NOW onto a date that may have been in
+    the other half of the year. On this machine (Europe/London) asking for
+    `2026-08-01` while standing in November stamps `+0000`, so the bound means
+    01:00 BST rather than local midnight and every commit in that first hour
+    falls outside the window. The offset is computed at the bound's OWN clock
+    time rather than at the date's midnight, because a daylight-saving
+    transition day carries 2 different offsets and `end_of_day` lands on the far
+    side of it -- in Europe/London on 2026-03-29, midnight is +0000 and 23:59:59
+    is +0100.
+    """
+    s = str(when or "").strip()
+    if not s or not GIT_BARE_DATE.match(s):
+        return s
+    clock = "23:59:59" if end_of_day else "00:00:00"
+    try:
+        off = (datetime.strptime(f"{s} {clock}", "%Y-%m-%d %H:%M:%S")
+               .astimezone().strftime("%z"))
+    except ValueError:
+        return s
+    return f"{s} {clock} {off}"
+
+
+def git_since(when: str) -> str:
+    """The `--since=` argument for a window opening at `when`."""
+    return f"--since={git_window_bound(when)}"
+
+
+def git_until(when: str) -> str:
+    """The `--until=` argument for a window closing at the END of `when`."""
+    return f"--until={git_window_bound(when, end_of_day=True)}"
 
 
 def test_count() -> Optional[int]:
@@ -140,6 +254,59 @@ def test_count() -> Optional[int]:
         return None
     except (subprocess.TimeoutExpired, FileNotFoundError, OSError):
         return None
+
+
+def newest_run() -> Optional[dict[str, Any]]:
+    r"""The most RECENT run directory under bench/logs, whatever it is called.
+
+    WHY THIS EXISTS BESIDE `latest_experiment`, WHICH IS KEPT UNCHANGED. On
+    2026-10-05 a state restore reported `exp55_v3_control` from 23 August as the
+    latest experiment while the newest run on disk was `study_run1b` from 3
+    October, so an agent rebuilding context after an interruption read 6-week-old
+    state as current. The founder raised it; it has 2 compounding causes.
+
+      1. `latest_experiment` only considers directories matching `exp(\d+)`.
+         MEASURED: of 81 run directories carrying a report or a `runner_state.json`,
+         **37 are invisible to it — 45.6790%, Wilson [35.2733%, 56.4760%]**
+         (statsmodels and a scipy closed form agreeing). Every commissioning arm,
+         prose-convergence run, `sim45` and `study_run*` falls in that 37.
+      2. Among what survives, it selects by the highest experiment NUMBER, not by
+         date. That is deliberate for its 3 callers, which want the newest FORMAL
+         experiment, so the behaviour is not changed here.
+
+    So this is additive: `latest_experiment` keeps its contract and its callers,
+    and a recovering agent gets the question it actually asked — what ran last.
+    Producer for the figures above:
+    `scripts/the_recovery_picker_cannot_see_most_runs_2026-10-06.py`.
+    """
+    logs_dir = repo_root() / "bench" / "logs"
+    if not logs_dir.is_dir():
+        return None
+    best: Optional[tuple[float, Path]] = None
+    for d in logs_dir.iterdir():
+        if not d.is_dir() or d.name.startswith("_"):
+            continue
+        has_state = (d / "runner_state.json").is_file()
+        has_report = any(d.glob("*_report.json"))
+        if not (has_state or has_report):
+            continue
+        try:
+            mt = d.stat().st_mtime
+        except OSError:
+            continue
+        if best is None or mt > best[0]:
+            best = (mt, d)
+    if best is None:
+        return None
+    import datetime as _dt
+    mt, d = best
+    return {
+        "name": d.name,
+        "log_dir": str(d),
+        "modified": _dt.datetime.fromtimestamp(mt).isoformat(timespec="seconds"),
+        "has_runner_state": (d / "runner_state.json").is_file(),
+        "is_numbered_experiment": bool(re.match(r"exp(\d+)", d.name)),
+    }
 
 
 def latest_experiment() -> Optional[dict[str, Any]]:

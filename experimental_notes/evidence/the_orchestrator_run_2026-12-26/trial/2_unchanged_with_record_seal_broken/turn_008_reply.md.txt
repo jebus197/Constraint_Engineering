@@ -1,0 +1,37 @@
+The run is over and its outcome stands, but its integrity seal does not verify in the folder as it stands now, so I am not accepting the end yet.
+
+## What I found
+
+**The end is as it was at turn 7.** The runner ended by itself at 01:16:43 with exit code 0; `cy_watchdog.log` says `OUTCOME CLEAN … CONVERGED` and `actuator_decisions.jsonl` says `DONE`. Nothing is running, and there is no `*_hil_*.json`.
+
+- **Report:** `b20_memory_report.json` has `converged_at` 5, novelty `[8,1,0,0,0,1]`, raw `[18,12,12,2,3,5]`, and 52 entries, all CLOSED. Its registry equals the one in `runner_state.json`.
+- **Convergence:** the three gate passes hold on either count against the limit of 2 (harness 0, 0, 1; tools 1, 0, 1).
+- **End audit:** I re-ran `keep/turn_007_end_audit.py` and it matches the saved result exactly. All 52 falsifiers fire on the unchanged target. On the folded copy 39 are silent, 5 give no verdict, and 8 still fire: C0008, C0011, C0016, C0029, C0037, C0051 and the two declarations C0048 and C0049.
+- **Target:** `bench/dm/_memory.py` in the run tree is still sha `b468f3e0…`, as the report's `target_hashes` say for rounds 0 to 5. The staged and working copies are the folded `627990be…`.
+- **Harness:** the lines I cited in turns 2 to 7 are unchanged, so no repair has been made yet.
+
+**The 3 watch lines are harmless.** They come from the KEY-ACCESS ADVISORY (`console.log:912-972`), which quotes my own files. All 26 of its lines are from `orchestrator/` (2 from `system_prompt.md`, 24 from my turn streams); none is from a reply, a round file or the registry.
+
+**No seat wrote anything.** The "7 changed file(s)" in the panel harvest are 6 fingerprints and `immune_memory.json` that the runner changed in the run tree. The panel's copies are the older ones, dated 23:40:15.
+
+**New: the run folder was moved after the run ended, and the move broke the seal.**
+
+- **The move.** The run ran and was sealed at 01:16:39 in `…/T/cdsfl_sim.orchestrator_sim_20261225T234012Z/run` (`bench/tools/run_simulated_experiment_sandboxed.sh:45-48`). `panel_worktree_harvest/changes.diff` still names that place, and it no longer exists. The tree I am shown is `…/T/cdsfl_sim.jXo1cGrg/run`, made at 02:00.
+- **The rewrite.** At 02:00 every text file naming the old place was rewritten to the new one. Three files shrank by exactly 25 bytes a place: the report in 8 places, `runner_state.json` in 6, `experiment_chain.json` in 4.
+- **The seal.** The harness's own verifier, `EvidenceStore.verify()`, on the chain as it stands returns `False, 'Record 48: entry_hash mismatch'`.
+- **The cause.** With the old root put back in a copy (4 places, all in record 48, the sealed report) it returns `All 49 records verified`. A control with one further character changed fails again.
+- **The substance is intact.** The 42 reply and round files on disk match their sealed hashes, 42 of 42. The sealed report equals the report on disk on all 66 sealed keys.
+- **Not traced.** No code under `bench/tools` does this rewrite, so I cannot name the file and line that moved the folder. I also cannot see the home copy of the folder.
+
+So the run's record is honest in substance, and I can show why the seal fails and how to restore it. But the file that proves the record was not altered now reads as altered, and I cannot repair it or check the home copy myself.
+
+**One observation, no repair proposed.** 16 keys of the report are added after the seal (`reference_runner_v3.py:23900` seals; `:23932`, `:23949`, `:24037`, `:24059`, `:24076` add later). The catalogue, the non-cure ledger, the claim ledger and the key-access advisory are therefore not covered by it.
+
+**Still unanswered from earlier turns.** The declaration guard (`runner_core.py:2045`, turn 6) and the fold record (`reference_runner_v3.py:14127`, `:14131`, `:24091`, turn 7) have no reply yet. The end record still overstates as reported then: "52 demonstrated" is 50 round entries (19 distinct defects) plus 2 convergence declarations.
+
+The probe is `keep/turn_008_chain_seal_probe.py`; it works on copies and takes about a second. Notes are in `keep/turn_008_notes.md`.
+
+DECISION: HOLD
+WHY: The run converged soundly at round 5 and its end audit reproduces exactly, but `experiment_chain.json` as it stands fails the harness's own verifier at record 48. I proved the cause (4 path strings rewritten after the seal; the old root put back verifies all 49 records, a control fails), but cannot repair it or see the home copy.
+NOTE TO SELF: Read `keep/turn_008_notes.md` first. If the HIL says the home copy of `experiment_chain.json` verifies or has been restored, decide GO ON: everything else at the end is checked and accepted as reported in turns 7 and 8. Otherwise re-run `python3 -B keep/turn_008_chain_seal_probe.py <run_root> <logs_dir>` and report lines A, B, C and the 42-file count.
+FOR THE HIL: Repair proposed for the run folder's seal, to be made by you in the home copy. Run `python3 -B keep/turn_008_chain_seal_probe.py <root> <folder>` there. If line A says False, put `cdsfl_sim.orchestrator_sim_20261225T234012Z` back in place of `cdsfl_sim.jXo1cGrg` in `experiment_chain.json` only (4 places, all in record 48), and have whatever moved the folder leave that one file out in future. On a copy this takes verification from False to "All 49 records verified", and the 42 reply and round files already match their seals. It breaks in one known way: the sealed report then names the old place while the report on disk names the new one, so the two differ in those 4 strings. I could not find the code that did the move, so which file and line to change is yours to name.

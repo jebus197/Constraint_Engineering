@@ -1,0 +1,1908 @@
+### cc2:attempt-1:.cdsfl_deny_canonical_writes.sb
+--- /dev/null	2026-12-15 01:10:38
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_i6gzn5xt/repo/.cdsfl_deny_canonical_writes.sb	2026-12-15 00:22:43
+@@ -0,0 +1,19 @@
++(version 1)
++(allow default)
++(deny file-write* (subpath "/Users/georgejackson/Developer_Projects/Constraint_Engineering"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/commands"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/agents"))
++(deny file-write* (literal "/Users/georgejackson/.claude/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/.claude/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/.claude/mcp_settings.json"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/commands"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/agents"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/mcp_settings.json"))
+
+### cc2:attempt-1:bench/tickets/tickets.jsonl
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tickets/tickets.jsonl	2026-12-15 00:36:24
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_i6gzn5xt/repo/bench/tickets/tickets.jsonl	2026-12-13 07:36:01
+@@ -9262,12 +9262,3 @@
+ {"anchor": "scripts/the_b20_target_is_declared_and_verified_2026-12-01.py:--verify", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "stm", "nid": "2450d8f3a2a1", "notes": ["also tracked as B20"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "", "source": "pytest plus the verifier run directly", "source_ref": "2026-12-13T07:40Z", "status": "OPEN", "subjects": ["b20_target_prereg_2026-12-01", "the_b20_target_is_declared_and_verified_2026-12-01"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "cf08498cbfaa", "title": "the declared B20 target has drifted from the live partition and must NOT be re-declared while the full-collection record is red", "verbatim": "`scripts/the_b20_target_is_declared_and_verified_2026-12-01.py --verify` reports DRIFT on 3 counts: 2 declared entries are no longer live (B224 the subagent-cap tripwire, withdrawn in this batch, and B269 the 2 orthogonal triage axes); B269 is now live but NOT declared as a blocker; and the quarantine control is RED because the full-collection record is exit 1 with 18 failed and 18385 passed at commit 7e1cbb0b, batch 9. PROVENANCE ESTABLISHED, NOT ASSUMED: `resources/suite_record.json` is CLEAN in the working tree, so the red record is historical; B224 changed OPEN -> WITHDRAWN between HEAD and the tree, so the drift predates 2026-12-13; and `experimental_notes/data/b20_target_prereg_2026-12-01.json` is modified in both index and tree, so it was already re-declared once in this batch. 0 of the 4 inputs the verifier reads were touched on 2026-12-13. DO NOT RUN --declare TO CLEAR IT. The verifier's own message says a quarantined guard runs only in the full collection, so re-declaring over a red record would carry an unchecked lane into B20 -- which is the exact condition the control exists to refuse. The guard `bench/tests/test_the_material_impact_gate_binds_2026-12-01.py::TestItsOwnProducersAreExecuted::test_the_b20_target_verifies_against_a_fresh_derivation` is ON the commit board, so this refuses the batch until the 18 full-collection failures are resolved or he rules otherwise.", "verification": ""}
+ {"anchor": "scripts/the_b20_target_is_declared_and_verified_2026-12-01.py:--verify", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "stm", "nid": "2450d8f3a2a1", "notes": ["also tracked as B20", "severity CRITICAL: a board guard refuses the batch and the remedy the guard advises would carry an unchecked lane into B20"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "CRITICAL", "source": "pytest plus the verifier run directly", "source_ref": "2026-12-13T07:40Z", "status": "OPEN", "subjects": ["b20_target_prereg_2026-12-01", "the_b20_target_is_declared_and_verified_2026-12-01"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "cf08498cbfaa", "title": "the declared B20 target has drifted from the live partition and must NOT be re-declared while the full-collection record is red", "verbatim": "`scripts/the_b20_target_is_declared_and_verified_2026-12-01.py --verify` reports DRIFT on 3 counts: 2 declared entries are no longer live (B224 the subagent-cap tripwire, withdrawn in this batch, and B269 the 2 orthogonal triage axes); B269 is now live but NOT declared as a blocker; and the quarantine control is RED because the full-collection record is exit 1 with 18 failed and 18385 passed at commit 7e1cbb0b, batch 9. PROVENANCE ESTABLISHED, NOT ASSUMED: `resources/suite_record.json` is CLEAN in the working tree, so the red record is historical; B224 changed OPEN -> WITHDRAWN between HEAD and the tree, so the drift predates 2026-12-13; and `experimental_notes/data/b20_target_prereg_2026-12-01.json` is modified in both index and tree, so it was already re-declared once in this batch. 0 of the 4 inputs the verifier reads were touched on 2026-12-13. DO NOT RUN --declare TO CLEAR IT. The verifier's own message says a quarantined guard runs only in the full collection, so re-declaring over a red record would carry an unchecked lane into B20 -- which is the exact condition the control exists to refuse. The guard `bench/tests/test_the_material_impact_gate_binds_2026-12-01.py::TestItsOwnProducersAreExecuted::test_the_b20_target_verifies_against_a_fresh_derivation` is ON the commit board, so this refuses the batch until the 18 full-collection failures are resolved or he rules otherwise.", "verification": ""}
+ {"anchor": "scripts/the_b20_target_is_declared_and_verified_2026-12-01.py:--verify", "blocker": "", "blocks": "B20", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "stm", "nid": "2450d8f3a2a1", "notes": ["also tracked as B20", "severity CRITICAL: a board guard refuses the batch and the remedy the guard advises would carry an unchecked lane into B20", "blocks B20: the declared target cannot be verified, and B20's launch decision rests on that declaration"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "CRITICAL", "source": "pytest plus the verifier run directly", "source_ref": "2026-12-13T07:40Z", "status": "OPEN", "subjects": ["b20_target_prereg_2026-12-01", "the_b20_target_is_declared_and_verified_2026-12-01"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "cf08498cbfaa", "title": "the declared B20 target has drifted from the live partition and must NOT be re-declared while the full-collection record is red", "verbatim": "`scripts/the_b20_target_is_declared_and_verified_2026-12-01.py --verify` reports DRIFT on 3 counts: 2 declared entries are no longer live (B224 the subagent-cap tripwire, withdrawn in this batch, and B269 the 2 orthogonal triage axes); B269 is now live but NOT declared as a blocker; and the quarantine control is RED because the full-collection record is exit 1 with 18 failed and 18385 passed at commit 7e1cbb0b, batch 9. PROVENANCE ESTABLISHED, NOT ASSUMED: `resources/suite_record.json` is CLEAN in the working tree, so the red record is historical; B224 changed OPEN -> WITHDRAWN between HEAD and the tree, so the drift predates 2026-12-13; and `experimental_notes/data/b20_target_prereg_2026-12-01.json` is modified in both index and tree, so it was already re-declared once in this batch. 0 of the 4 inputs the verifier reads were touched on 2026-12-13. DO NOT RUN --declare TO CLEAR IT. The verifier's own message says a quarantined guard runs only in the full collection, so re-declaring over a red record would carry an unchecked lane into B20 -- which is the exact condition the control exists to refuse. The guard `bench/tests/test_the_material_impact_gate_binds_2026-12-01.py::TestItsOwnProducersAreExecuted::test_the_b20_target_verifies_against_a_fresh_derivation` is ON the commit board, so this refuses the batch until the 18 full-collection failures are resolved or he rules otherwise.", "verification": ""}
+-{"anchor": "hooks/chunk_the_board.py:heredoc-handling", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "pf", "nid": "c3282bc8b89a", "notes": [], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "", "source": "execution against each hook's own predicate", "source_ref": "2026-12-15", "status": "OPEN", "subjects": ["bash_heavy_budget", "chunk_the_board", "ffafp_audit"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "73038cd9b696", "title": "3 hooks handle heredoc bodies 3 different ways and 2 of them are wrong in opposite directions", "verbatim": "`hooks/bash_heavy_budget.py` STRIPPED heredoc bodies before classifying, so any heavy payload delivered through one was invisible: 2 of 7 constructed cases misclassified, including a heredoc whose payload is literally `python3 -m pytest bench/tests`. Repaired 2026-12-14 by adopting the `fable` seat's receiver-aware version. `hooks/chunk_the_board.py` does the OPPOSITE -- it does not strip at all -- and refused 2 of my commands on 2026-12-14 by matching literal strings inside heredoc bodies that were never going to run: once on pytest FIXTURE text, once on a line that merely builds a path with pathlib. Both refusals were false positives. `hooks/ffafp_audit.py` documents at its line 145 that heredoc bodies are excluded from redirect scanning but NOT from STEM or P-PASS scanning; it nonetheless reported a missing P-PASS repeatedly for failable checks that ran inside heredocs. NOT ESTABLISHED -- I did not test it, and it is named here as a hypothesis rather than a finding. THE PRINCIPLE THAT MAY SERVE ALL 3 is `cc2`'s: whoever CONSUMES the heredoc body decides what it is. A `cat > file <<EOF` body is data; a `python3 - <<PY` body is a program. Whether a REFUSING gate needs a different rule from a DETECTING one is the open question, and it is with the free panel in round `joint_the_batch_and_the_heredoc_class_2026-12-15`.", "verification": ""}
+-{"anchor": "hooks/chunk_the_board.py:heredoc-handling", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "pf", "nid": "c3282bc8b89a", "notes": ["also tracked as B285"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "", "source": "execution against each hook's own predicate", "source_ref": "2026-12-15", "status": "OPEN", "subjects": ["bash_heavy_budget", "chunk_the_board", "ffafp_audit"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "73038cd9b696", "title": "3 hooks handle heredoc bodies 3 different ways and 2 of them are wrong in opposite directions", "verbatim": "`hooks/bash_heavy_budget.py` STRIPPED heredoc bodies before classifying, so any heavy payload delivered through one was invisible: 2 of 7 constructed cases misclassified, including a heredoc whose payload is literally `python3 -m pytest bench/tests`. Repaired 2026-12-14 by adopting the `fable` seat's receiver-aware version. `hooks/chunk_the_board.py` does the OPPOSITE -- it does not strip at all -- and refused 2 of my commands on 2026-12-14 by matching literal strings inside heredoc bodies that were never going to run: once on pytest FIXTURE text, once on a line that merely builds a path with pathlib. Both refusals were false positives. `hooks/ffafp_audit.py` documents at its line 145 that heredoc bodies are excluded from redirect scanning but NOT from STEM or P-PASS scanning; it nonetheless reported a missing P-PASS repeatedly for failable checks that ran inside heredocs. NOT ESTABLISHED -- I did not test it, and it is named here as a hypothesis rather than a finding. THE PRINCIPLE THAT MAY SERVE ALL 3 is `cc2`'s: whoever CONSUMES the heredoc body decides what it is. A `cat > file <<EOF` body is data; a `python3 - <<PY` body is a program. Whether a REFUSING gate needs a different rule from a DETECTING one is the open question, and it is with the free panel in round `joint_the_batch_and_the_heredoc_class_2026-12-15`.", "verification": ""}
+-{"anchor": "hooks/chunk_the_board.py:heredoc-handling", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "pf", "nid": "c3282bc8b89a", "notes": ["also tracked as B285", "severity NON_CRITICAL: 2 are false positives that cost a retry; the 3rd is repaired and the 4th unverified"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "NON_CRITICAL", "source": "execution against each hook's own predicate", "source_ref": "2026-12-15", "status": "OPEN", "subjects": ["bash_heavy_budget", "chunk_the_board", "ffafp_audit"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "73038cd9b696", "title": "3 hooks handle heredoc bodies 3 different ways and 2 of them are wrong in opposite directions", "verbatim": "`hooks/bash_heavy_budget.py` STRIPPED heredoc bodies before classifying, so any heavy payload delivered through one was invisible: 2 of 7 constructed cases misclassified, including a heredoc whose payload is literally `python3 -m pytest bench/tests`. Repaired 2026-12-14 by adopting the `fable` seat's receiver-aware version. `hooks/chunk_the_board.py` does the OPPOSITE -- it does not strip at all -- and refused 2 of my commands on 2026-12-14 by matching literal strings inside heredoc bodies that were never going to run: once on pytest FIXTURE text, once on a line that merely builds a path with pathlib. Both refusals were false positives. `hooks/ffafp_audit.py` documents at its line 145 that heredoc bodies are excluded from redirect scanning but NOT from STEM or P-PASS scanning; it nonetheless reported a missing P-PASS repeatedly for failable checks that ran inside heredocs. NOT ESTABLISHED -- I did not test it, and it is named here as a hypothesis rather than a finding. THE PRINCIPLE THAT MAY SERVE ALL 3 is `cc2`'s: whoever CONSUMES the heredoc body decides what it is. A `cat > file <<EOF` body is data; a `python3 - <<PY` body is a program. Whether a REFUSING gate needs a different rule from a DETECTING one is the open question, and it is with the free panel in round `joint_the_batch_and_the_heredoc_class_2026-12-15`.", "verification": ""}
+-{"anchor": "bench/tests:unjudgeable-within-a-cap", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "stm", "nid": "f37082ced510", "notes": [], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "", "source": "a capped per-file sweep plus the suite record's git history", "source_ref": "2026-12-15", "status": "OPEN", "subjects": ["test_operational_scripts", "test_precommit_gate_cost_2026-09-10", "test_scripts_are_reached_2026-09-11"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "bd8f13de3907", "title": "3 guards cannot be judged inside a 400 s cap and they are exactly the most frequently failing ones", "verbatim": "test_precommit_gate_cost_2026-09-10.py, test_scripts_are_reached_2026-09-11.py and test_operational_scripts.py each exceeded a 400 s cap on 2026-12-14 and were killed by process group. Against the declared 16.884 s per-file mean that is at least 23.7x, so 3 of 1017 files = 0.002950 of the population carry at least 0.069885 of the cost -- 20.0 min of EVERY full suite. Both figures are FLOORS: all 3 were killed at the cap, so no upper bound exists and no interval is quotable on them. 1 of the 3 is ON the commit board. AND THEY ARE THE SAME SET AS THE RECURRING FAILURES: all 3 of 3 appear in the guards failing in 5 or more of the 8 recorded snapshots, and 6 of the 7 most-failing guards are either these or ones cleared on 2026-12-14. Fisher exact one-sided p = 6.098566e-05 with an infinite odds ratio and chi-square with Yates p = 2.682633e-12 -- but n = 3 on the slow side, so that is a FLAG and not a finding. The substantive point does not rest on the p-value: the guards that cost the most are the guards that fail the most, and they are one class -- a census over the living tree. Producers: scripts/what_the_unjudgeable_guards_cost_2026-12-15.py and scripts/has_a_guard_ever_caught_anything_2026-12-15.py. P4 QUARANTINE-NEVER-DELETE of the development standard is the project's own answer and is marked UNENFORCED.", "verification": ""}
+-{"anchor": "bench/tests:unjudgeable-within-a-cap", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "stm", "nid": "f37082ced510", "notes": ["also tracked as B218"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "", "source": "a capped per-file sweep plus the suite record's git history", "source_ref": "2026-12-15", "status": "OPEN", "subjects": ["test_operational_scripts", "test_precommit_gate_cost_2026-09-10", "test_scripts_are_reached_2026-09-11"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "bd8f13de3907", "title": "3 guards cannot be judged inside a 400 s cap and they are exactly the most frequently failing ones", "verbatim": "test_precommit_gate_cost_2026-09-10.py, test_scripts_are_reached_2026-09-11.py and test_operational_scripts.py each exceeded a 400 s cap on 2026-12-14 and were killed by process group. Against the declared 16.884 s per-file mean that is at least 23.7x, so 3 of 1017 files = 0.002950 of the population carry at least 0.069885 of the cost -- 20.0 min of EVERY full suite. Both figures are FLOORS: all 3 were killed at the cap, so no upper bound exists and no interval is quotable on them. 1 of the 3 is ON the commit board. AND THEY ARE THE SAME SET AS THE RECURRING FAILURES: all 3 of 3 appear in the guards failing in 5 or more of the 8 recorded snapshots, and 6 of the 7 most-failing guards are either these or ones cleared on 2026-12-14. Fisher exact one-sided p = 6.098566e-05 with an infinite odds ratio and chi-square with Yates p = 2.682633e-12 -- but n = 3 on the slow side, so that is a FLAG and not a finding. The substantive point does not rest on the p-value: the guards that cost the most are the guards that fail the most, and they are one class -- a census over the living tree. Producers: scripts/what_the_unjudgeable_guards_cost_2026-12-15.py and scripts/has_a_guard_ever_caught_anything_2026-12-15.py. P4 QUARANTINE-NEVER-DELETE of the development standard is the project's own answer and is marked UNENFORCED.", "verification": ""}
+-{"anchor": "bench/tests:unjudgeable-within-a-cap", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "stm", "nid": "f37082ced510", "notes": ["also tracked as B218", "severity NON_CRITICAL: a cost and coverage problem, not a correctness one; nothing is known to be wrong"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "NON_CRITICAL", "source": "a capped per-file sweep plus the suite record's git history", "source_ref": "2026-12-15", "status": "OPEN", "subjects": ["test_operational_scripts", "test_precommit_gate_cost_2026-09-10", "test_scripts_are_reached_2026-09-11"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "bd8f13de3907", "title": "3 guards cannot be judged inside a 400 s cap and they are exactly the most frequently failing ones", "verbatim": "test_precommit_gate_cost_2026-09-10.py, test_scripts_are_reached_2026-09-11.py and test_operational_scripts.py each exceeded a 400 s cap on 2026-12-14 and were killed by process group. Against the declared 16.884 s per-file mean that is at least 23.7x, so 3 of 1017 files = 0.002950 of the population carry at least 0.069885 of the cost -- 20.0 min of EVERY full suite. Both figures are FLOORS: all 3 were killed at the cap, so no upper bound exists and no interval is quotable on them. 1 of the 3 is ON the commit board. AND THEY ARE THE SAME SET AS THE RECURRING FAILURES: all 3 of 3 appear in the guards failing in 5 or more of the 8 recorded snapshots, and 6 of the 7 most-failing guards are either these or ones cleared on 2026-12-14. Fisher exact one-sided p = 6.098566e-05 with an infinite odds ratio and chi-square with Yates p = 2.682633e-12 -- but n = 3 on the slow side, so that is a FLAG and not a finding. The substantive point does not rest on the p-value: the guards that cost the most are the guards that fail the most, and they are one class -- a census over the living tree. Producers: scripts/what_the_unjudgeable_guards_cost_2026-12-15.py and scripts/has_a_guard_ever_caught_anything_2026-12-15.py. P4 QUARANTINE-NEVER-DELETE of the development standard is the project's own answer and is marked UNENFORCED.", "verification": ""}
+-{"anchor": "freeze-2026-12-14:entitlement-vs-actual", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "stm", "nid": "7a902dbeaacb", "notes": [], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "", "source": "arithmetic on the measured RSS figures, which refuted my own account", "source_ref": "2026-12-15", "status": "OPEN", "subjects": ["bash_heavy_budget", "local_resource_budget"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "e2475043704b", "title": "I told him 2 concurrent jobs explained the freeze, and the measured figures do not support it", "verbatim": "On 2026-12-14 I showed z3 returning unsat for 2 x 4096 MiB plus his 430.1 MiB reserve plus 1940.0 MiB wired against 8192.0 MiB, and presented that as the explanation of the freeze. THAT ARITHMETIC USES THE ENTITLEMENT EACH JOB WAS PERMITTED, NOT WHAT THEY CONSUMED. Measured by ps RSS at the moment the repaired gate caught the orphan, the whole orphan tree was 97.5 MiB, and the named parts -- orphan tree, 2 pytest trees at a measured 364.7 MiB each, wired, and his reserve -- sum to 3197.0 MiB of 8192.0, leaving about 4995 MiB. So the parts I can name do NOT constitute an out-of-memory condition. WHAT STILL STANDS: 2 concurrent heavy jobs is against a measured budget of 1, and the orphan ran unbounded for 10 minutes. WHAT I CANNOT ACCOUNT FOR is the freeze itself. Candidates not measured: 550 MiB of swap already in use as the `fable` seat observed, macOS RSS undercounting compressed memory, and his own open applications. Recorded so the explanation is not repeated as settled.", "verification": ""}
+-{"anchor": "freeze-2026-12-14:entitlement-vs-actual", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "stm", "nid": "7a902dbeaacb", "notes": ["also tracked as B303"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "", "source": "arithmetic on the measured RSS figures, which refuted my own account", "source_ref": "2026-12-15", "status": "OPEN", "subjects": ["bash_heavy_budget", "local_resource_budget"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "e2475043704b", "title": "I told him 2 concurrent jobs explained the freeze, and the measured figures do not support it", "verbatim": "On 2026-12-14 I showed z3 returning unsat for 2 x 4096 MiB plus his 430.1 MiB reserve plus 1940.0 MiB wired against 8192.0 MiB, and presented that as the explanation of the freeze. THAT ARITHMETIC USES THE ENTITLEMENT EACH JOB WAS PERMITTED, NOT WHAT THEY CONSUMED. Measured by ps RSS at the moment the repaired gate caught the orphan, the whole orphan tree was 97.5 MiB, and the named parts -- orphan tree, 2 pytest trees at a measured 364.7 MiB each, wired, and his reserve -- sum to 3197.0 MiB of 8192.0, leaving about 4995 MiB. So the parts I can name do NOT constitute an out-of-memory condition. WHAT STILL STANDS: 2 concurrent heavy jobs is against a measured budget of 1, and the orphan ran unbounded for 10 minutes. WHAT I CANNOT ACCOUNT FOR is the freeze itself. Candidates not measured: 550 MiB of swap already in use as the `fable` seat observed, macOS RSS undercounting compressed memory, and his own open applications. Recorded so the explanation is not repeated as settled.", "verification": ""}
+-{"anchor": "freeze-2026-12-14:entitlement-vs-actual", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "stm", "nid": "7a902dbeaacb", "notes": ["also tracked as B303", "severity NON_CRITICAL: a false explanation given to him, corrected before it was built on"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "NON_CRITICAL", "source": "arithmetic on the measured RSS figures, which refuted my own account", "source_ref": "2026-12-15", "status": "OPEN", "subjects": ["bash_heavy_budget", "local_resource_budget"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "e2475043704b", "title": "I told him 2 concurrent jobs explained the freeze, and the measured figures do not support it", "verbatim": "On 2026-12-14 I showed z3 returning unsat for 2 x 4096 MiB plus his 430.1 MiB reserve plus 1940.0 MiB wired against 8192.0 MiB, and presented that as the explanation of the freeze. THAT ARITHMETIC USES THE ENTITLEMENT EACH JOB WAS PERMITTED, NOT WHAT THEY CONSUMED. Measured by ps RSS at the moment the repaired gate caught the orphan, the whole orphan tree was 97.5 MiB, and the named parts -- orphan tree, 2 pytest trees at a measured 364.7 MiB each, wired, and his reserve -- sum to 3197.0 MiB of 8192.0, leaving about 4995 MiB. So the parts I can name do NOT constitute an out-of-memory condition. WHAT STILL STANDS: 2 concurrent heavy jobs is against a measured budget of 1, and the orphan ran unbounded for 10 minutes. WHAT I CANNOT ACCOUNT FOR is the freeze itself. Candidates not measured: 550 MiB of swap already in use as the `fable` seat observed, macOS RSS undercounting compressed memory, and his own open applications. Recorded so the explanation is not repeated as settled.", "verification": ""}
+
+### cc2:attempt-1:bench/tickets/tickets_searches.jsonl
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tickets/tickets_searches.jsonl	2026-12-15 00:36:24
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_i6gzn5xt/repo/bench/tickets/tickets_searches.jsonl	2026-12-13 07:36:01
+@@ -72676,6 +72676,3 @@
+ {"query": "HEAD carries 115 top-level rows in experimental_notes/data/morning_report_decisions.json and the working tree carried 93 before 2026-12-13, so 19 were removed; 3 of the 19 were LIVE entries and their removal is what made the generator exit 3 on B143, B186 and B256. The archive list gained 5 entries and lost 0, and 18 of the 19 removed rows are named NOWHERE in it. The file's own archive entries ca", "nid": "66ec6dff338d", "found": []}
+ {"query": "After the composed fix of 2026-12-13 the spoken path strip leaves 1 of 57 authored evidence lines unclean: task:B247 cites bench/logs/panel_batch16_20261124T071000Z under a 'Round:' label. 'Round' is not in the label alternation and the token carries no file extension, so neither the clause rule nor the bare-path rule reaches it. NOT CHASED, deliberately: 3 predicates had already been defeated on ", "nid": "42d83285d2d5", "found": []}
+ {"query": "`scripts/the_b20_target_is_declared_and_verified_2026-12-01.py --verify` reports DRIFT on 3 counts: 2 declared entries are no longer live (B224 the subagent-cap tripwire, withdrawn in this batch, and B269 the 2 orthogonal triage axes); B269 is now live but NOT declared as a blocker; and the quarantine control is RED because the full-collection record is exit 1 with 18 failed and 18385 passed at co", "nid": "2450d8f3a2a1", "found": []}
+-{"query": "`hooks/bash_heavy_budget.py` STRIPPED heredoc bodies before classifying, so any heavy payload delivered through one was invisible: 2 of 7 constructed cases misclassified, including a heredoc whose payload is literally `python3 -m pytest bench/tests`. Repaired 2026-12-14 by adopting the `fable` seat's receiver-aware version. `hooks/chunk_the_board.py` does the OPPOSITE -- it does not strip at all -", "nid": "c3282bc8b89a", "found": []}
+-{"query": "test_precommit_gate_cost_2026-09-10.py, test_scripts_are_reached_2026-09-11.py and test_operational_scripts.py each exceeded a 400 s cap on 2026-12-14 and were killed by process group. Against the declared 16.884 s per-file mean that is at least 23.7x, so 3 of 1017 files = 0.002950 of the population carry at least 0.069885 of the cost -- 20.0 min of EVERY full suite. Both figures are FLOORS: all 3", "nid": "f37082ced510", "found": []}
+-{"query": "On 2026-12-14 I showed z3 returning unsat for 2 x 4096 MiB plus his 430.1 MiB reserve plus 1940.0 MiB wired against 8192.0 MiB, and presented that as the explanation of the freeze. THAT ARITHMETIC USES THE ENTITLEMENT EACH JOB WAS PERMITTED, NOT WHAT THEY CONSUMED. Measured by ps RSS at the moment the repaired gate caught the orphan, the whole orphan tree was 97.5 MiB, and the named parts -- orpha", "nid": "7a902dbeaacb", "found": []}
+
+### cc2:attempt-1:experimental_notes/THE_FIX_LIST_LIVE_2026-12-10.md
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/experimental_notes/THE_FIX_LIST_LIVE_2026-12-10.md	2026-12-15 00:52:14
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_i6gzn5xt/repo/experimental_notes/THE_FIX_LIST_LIVE_2026-12-10.md	2026-12-13 07:30:58
+@@ -788,49 +788,9 @@
+ out**. Use `fable`'s rule instead: **a file whose verdict changes with no change to
+ the committed tree leaves the commit tier**, decided by a present/absent probe per
+ file over the 114 runtime-subject candidates — never moved wholesale.
+-
+-### ~~12. F9 — THE RESOURCE HOOK'S POLARITY-BLIND MATCH~~ · DONE 2026-12-15
+-
+-**APPLIED, AND IT NO LONGER AWAITS HIM.** The heading read HIS WORD OWED until
+-2026-12-15. It was marked so because the 2 free seats disagreed on the scope
+-rule, and a contested judgement is explicitly NOT one of the 4 categories
+-reserved to him. A measurement settled it instead.
+ 
+-**BOTH SEATS CONVERGED ON THE SAME THIRD RULE, INDEPENDENTLY**, in the round
+-`joint_item12_and_the_bash_gate_2026-12-14` -- after a previous round in which
+-each had conceded to the OTHER's rule, which settled nothing. Their 2 delivered
+-patches were functionally IDENTICAL: the same
+-`[.!?](?=\s|$)|\b(?:until|unless)\b`, the same split of `before` and `after`,
+-the same `never(?!\s+mind\b)`. Only the comment text and the constant name
+-differed.
+-
+-**THE RULE: scope the NEGATION to its own clause and leave the VERB's window
+-alone.** Cutting the verb loses an instruction written across 2 sentences;
+-cutting only the negation can never ALLOW what the unscoped rule refuses, so it
+-adds no silent omission. That is why it dominates rather than merely trading.
+-
+-**MEASURED BY 2 INDEPENDENT PRODUCERS, both reproduced on this tree before
+-adoption.** On the fully enumerated grid of 108 non-governing positions: HEAD
+-missed 0, the widening alone missed 108, `cc2`'s rule 81, `fable`'s earlier rule
+-54, and this rule 27. Archived briefs newly ALLOWED: 0, against 8 for both
+-earlier rules. Newly REFUSED: 5, all visible over-reports, which his own
+-ordering ranks below a silent omission.
+-
+-**MY OWN REGRESSION IS RECORDED RATHER THAN QUIETLY FIXED.** The widening I
+-landed on 2026-12-13 opened all 108 grid positions, and the example I gave him
+-twice as its illustration -- `Do not edit any files. Run the full test suite` --
+-was ALREADY allowed at HEAD, because `do not` was in HEAD's list. The producer
+-printed FALSIFIED on that claim.
++### 12. F9 — THE RESOURCE HOOK'S POLARITY-BLIND MATCH · **HIS WORD OWED**
+ 
+-**GUARDS:** 67 passing over the hook, including the `FOUNDER_SUBAGENT_CAP`
+-tripwire, and **5 of 5 mutations red** against fixtures that exercise every
+-clause -- 2 of those mutations were green until the fixtures were widened, which
+-was a weak fixture set and not a hole.
+-
+-**STILL OPEN, AND PARKED:** the scope question's sibling `qs:99a8cb9275f7`, the
+-2 seats disagree on item 12's scope rule, is now answered and may be closed on
+-the next pass.
+-
+ `~/.claude/hooks/local_resource_budget.py` refused this round's workflow brief 3
+ times on incidental word adjacency: the noun `board` within 60 characters of the verb
+ `call`, in a *data-field label*. Its `_NEGATION` list holds `cannot` and `can't` but
+
+### cc2:attempt-1:hooks/chunk_the_board.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/hooks/chunk_the_board.py	2026-12-12 05:09:37
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_i6gzn5xt/repo/hooks/chunk_the_board.py	2026-12-15 00:47:50
+@@ -307,6 +307,167 @@
+ """
+ 
+ 
++# ---- WHO RUNS A HEREDOC BODY DECIDES WHAT IT IS, 2026-12-15 ----------------
++#
++# ★ THE DEFECT. Every pattern above was matched over the RAW command, heredoc
++# bodies included, so text that no process would ever run was read as a launch.
++# Measured in the transcripts, not supposed: the refusals of 2026-12-12 to
++# 2026-12-14 included a test FIXTURE list in a `python3 - <<EOF` program, a
++# `str.replace` argument in another, a script written with `cat > f <<EOF`,
++# and a docstring word "pytest" followed by `Path("bench/tests") / f`, which is
++# a line that BUILDS A PATH. None of them launched the monolith.
++#
++# ★ WHY NOT SIMPLY STRIP THE BODIES. `bash_heavy_budget` did exactly that and
++# went blind to a program handed to an interpreter (its defect 8, the
++# 2026-12-14 freeze). This gate would go blind the same way: today it refuses
++# `bash <<EOF` / `python3 - <<EOF` bodies that DO launch the monolith -- by
++# accident, through the same over-match. Stripping would remove that.
++#
++# THE RULE, the one `bash_heavy_budget` already applies and this file now
++# shares rather than copies: the text judged is the text something EXECUTES.
++#   - the shell line, with heredoc bodies removed (the opening line is kept);
++#   - a body read by a SHELL: its own executed text, recursively;
++#   - a body read by PYTHON: only what it hands to a process it starts --
++#     the arguments of `subprocess.run`, `os.system`, `pytest.main` and kin,
++#     rendered as a command line, with `X` for any part not knowable without
++#     running it. A string printed, replaced, searched for or kept in a list
++#     is not command text;
++#   - a body written to a file P that the SAME command then runs with an
++#     interpreter is that interpreter's program. Without this clause the
++#     write-then-run shape -- this project's commonest -- would lose the
++#     refusal the raw match gives it today;
++#   - any other body is data and is not judged.
++# Everything downstream (cy rule, allowances, monolith pattern) is unchanged
++# and now reads the executed text: a body can neither trigger a refusal nor
++# unlock one (`CDSFL_CHUNK` mentioned in a note no longer excuses a real
++# monolith on the shell line).
++#
++# ★ `X` IS THE FAIL-OPEN RULE ABOVE, APPLIED TO A PATH. `Path("bench/tests") / f`
++# renders as `bench/tests/X`: a file under the suite, or the suite itself, is
++# not knowable without running it, and "any uncertainty ALLOWS".
++#
++# ★ IT FAILS TOWARD THE OLD BEHAVIOUR, NEVER TOWARD SILENCE. If the sibling
++# cannot be loaded or anything here raises, the RAW command is judged exactly
++# as before this change. The gate's own failure mode -- a broken helper making
++# it refuse nothing -- is the 2026-12-01 `cy_verdict` NameError, and
++# `scripts/the_board_gate_judges_what_runs_2026-12-15.py` asserts the sibling
++# loads, so a rename there turns that check red rather than this gate quiet.
++_SIBLING = "bash_heavy_budget.py"
++_TOOLS: list = []          # [module] once loaded, [None] if it cannot be
++
++
++def _heredoc_tools():
++    """The heredoc splitter and receiver classifier of `bash_heavy_budget`."""
++    if not _TOOLS:
++        try:
++            import importlib.util
++            import pathlib
++            path = pathlib.Path(__file__).resolve().parent / _SIBLING
++            spec = importlib.util.spec_from_file_location("_bhb_for_chunk", path)
++            mod = importlib.util.module_from_spec(spec)
++            spec.loader.exec_module(mod)
++            for name in ("_split_heredocs", "_executor", "_SPAWN_NAMES"):
++                getattr(mod, name)
++            _TOOLS.append(mod)
++        except Exception:                                  # noqa: BLE001
++            _TOOLS.append(None)
++    return _TOOLS[0]
++
++
++def _spawned_text(source: str, spawn_names) -> str:
++    """The command text a Python program hands to the processes it starts."""
++    import ast
++    try:
++        tree = ast.parse(source)
++    except SyntaxError:
++        return source              # shell-interpolated: judged as written, as before
++    assigned: dict = {}
++    for node in ast.walk(tree):
++        if (isinstance(node, ast.Assign) and len(node.targets) == 1
++                and isinstance(node.targets[0], ast.Name)):
++            assigned.setdefault(node.targets[0].id, []).append(node.value)
++
++    def lit(node, seen=()) -> str:
++        if isinstance(node, ast.Constant):
++            return str(node.value)
++        if isinstance(node, (ast.List, ast.Tuple)):
++            return " ".join(lit(e, seen) for e in node.elts)
++        if isinstance(node, ast.Starred):
++            return lit(node.value, seen)
++        if isinstance(node, ast.JoinedStr):
++            return "".join(str(v.value) if isinstance(v, ast.Constant)
++                           else lit(v.value, seen) for v in node.values)
++        if isinstance(node, ast.BinOp) and isinstance(node.op, (ast.Add, ast.Div)):
++            glue = "/" if isinstance(node.op, ast.Div) else (
++                "" if all(isinstance(s, ast.Constant) for s in (node.left, node.right))
++                else " ")
++            return lit(node.left, seen) + glue + lit(node.right, seen)
++        if isinstance(node, ast.Dict):
++            return " ".join(f"{lit(k, seen)}={lit(v, seen)}"
++                            for k, v in zip(node.keys, node.values) if k is not None)
++        if isinstance(node, ast.Attribute):
++            return "python3" if node.attr == "executable" else "X"
++        if isinstance(node, ast.Name):
++            if node.id in seen or len(seen) > 4 or node.id not in assigned:
++                return "X"
++            return " ; ".join(lit(v, seen + (node.id,)) for v in assigned[node.id])
++        if isinstance(node, ast.Call):
++            f = node.func
++            if isinstance(f, ast.Attribute) and f.attr == "split" and not node.args:
++                return lit(f.value, seen)              # "python3 -m pytest".split()
++            if node.args:
++                return lit(node.args[0], seen)         # shlex.split(s), str(p), Path(s)
++        return "X"
++
++    out = []
++    for node in ast.walk(tree):
++        if not isinstance(node, ast.Call):
++            continue
++        f = node.func
++        name = f.attr if isinstance(f, ast.Attribute) else getattr(f, "id", "")
++        if (name == "main" and isinstance(f, ast.Attribute)
++                and isinstance(f.value, ast.Name) and f.value.id == "pytest"):
++            out.append("pytest " + (lit(node.args[0]) if node.args else ""))
++        elif name in spawn_names and (node.args or node.keywords):
++            out.append(" ".join([lit(a) for a in node.args]
++                                + [lit(k.value) for k in node.keywords]))
++    return "\n;\n".join(out)
++
++
++_INTERP = r"(?:[\w.~$/-]*/)?(?:python[0-9.]*|pypy3?|bash|sh|zsh|dash)"
++
++
++def _executed_text(cmd: str, depth: int = 0) -> str:
++    """The part of `cmd` that a shell or an interpreter will EXECUTE."""
++    if "<<" not in cmd or depth > 3:
++        return cmd
++    tools = _heredoc_tools()
++    if tools is None:
++        return cmd
++    try:
++        stripped, payloads = tools._split_heredocs(cmd)
++        parts = [stripped]
++        for consumer, rest, body in payloads:
++            who = tools._executor(consumer, rest)
++            if not who:
++                #: write-then-run: `cat > P <<EOF ... EOF` and then `python3 P`
++                target = re.search(r">\s*[\"']?([^\s|;&<>\"']+)", consumer + " " + rest)
++                if target:
++                    run = re.search(r"(?:^|[\s;&|(])(" + _INTERP + r")\s+(?:-\S+\s+)*[\"']?"
++                                    + re.escape(target.group(1)) + r"(?:[\"'\s;&|)]|$)",
++                                    stripped)
++                    if run:
++                        who = "shell" if re.search(r"(?:^|/)(?:bash|sh|zsh|dash)$",
++                                                   run.group(1)) else "python"
++            if who == "shell":
++                parts.append(_executed_text(body, depth + 1))
++            elif who == "python":
++                parts.append(_spawned_text(body, tools._SPAWN_NAMES))
++        return "\n;\n".join(p for p in parts if p)
++    except Exception:                                      # noqa: BLE001
++        return cmd
++
++
+ def main() -> int:
+     try:
+         raw = sys.stdin.read()
+@@ -318,6 +479,8 @@
+         cmd = (payload.get("tool_input") or {}).get("command") or ""
+         if not cmd:
+             return 0
++        #: judge what will RUN, not what is merely carried: see the block above
++        cmd = _executed_text(cmd)
+         #: ★ THE cy RULE IS CHECKED FIRST, and the ordering is load-bearing.
+         #: `_CHUNKED` allows any command containing CDSFL_CHUNK, so a flagless
+         #: `CDSFL_CHUNK=12 python3 scripts/chunked_suite_2026-11-30.py` -- the
+
+### cc2:attempt-1:scripts/does_this_guards_verdict_depend_on_the_committed_tree_2026-12-11.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/scripts/does_this_guards_verdict_depend_on_the_committed_tree_2026-12-11.py	2026-12-11 06:42:16
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_i6gzn5xt/repo/scripts/does_this_guards_verdict_depend_on_the_committed_tree_2026-12-11.py	2026-12-15 01:03:35
+@@ -230,8 +230,8 @@
+         for f in written:
+             try:
+                 f.unlink()
+-            except Exception:                                      # noqa: BLE001
+-                pass
++            except Exception as exc:                                      # noqa: BLE001
++                print(f"  cleanup could not remove {f}: {type(exc).__name__}: {exc}", file=sys.stderr)
+         #: ★ ASSERTED, NOT INFERRED. `porcelain()` is blind to anything outside the
+         #: repository, so an out-of-repo artefact left behind would be invisible to
+         #: the check below and would sit in his persistent-memory folder.
+
+### cc2:attempt-1:scripts/execute_the_task_list_readers_2026-12-12.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/scripts/execute_the_task_list_readers_2026-12-12.py	2026-12-12 07:10:07
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_i6gzn5xt/repo/scripts/execute_the_task_list_readers_2026-12-12.py	2026-12-15 01:03:35
+@@ -97,8 +97,8 @@
+         clo = 0.0 if k == 0 else float(beta.ppf(0.025, k, n - k + 1))
+         chi = 1.0 if k == n else float(beta.ppf(0.975, k + 1, n - k))
+         cp = f"\n      Clopper-Pearson [{clo:.6f}, {chi:.6f}]"
+-    except Exception:                                              # noqa: BLE001
+-        pass
++    except Exception as exc:                                              # noqa: BLE001
++        print(f"  Clopper-Pearson not computed: {type(exc).__name__}: {exc}", file=sys.stderr)
+     print(f"  {label}: {k} of {n} = {k / n:.6f}")
+     print(f"      Wilson [{lo:.6f}, {hi:.6f}]{extra}{cp}")
+ 
+
+### cc2:attempt-1:scripts/the_board_gate_judges_what_runs_2026-12-15.py
+--- /dev/null	2026-12-15 01:10:39
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_i6gzn5xt/repo/scripts/the_board_gate_judges_what_runs_2026-12-15.py	2026-12-15 00:47:50
+@@ -0,0 +1,196 @@
++#!/usr/bin/env python3
++"""Does `hooks/chunk_the_board.py` judge what a command RUNS, or what it CARRIES?
++
++★ WHY THIS EXISTS, 2026-12-15, panel round
++`joint_the_batch_and_the_heredoc_class_2026-12-15`, seat `fable`. The gate read
++every heredoc body as shell, so text no process would run was refused as a
++launch. Found in the transcripts of 2026-12-12 to 2026-12-14, all 4 refused, none
++a launch: a script written with `cat > f <<EOF` holding a fixture sentence; a
++`str.replace` argument in a `python3 - <<EOF` patch; a fixture LIST in another;
++and a sweep script whose docstring said "pytest" above `Path("bench/tests") / f`.
++
++THE ARMS ARE CONSTRUCTED, NOT SAMPLED, and every one is listed below. MUST_ALLOW
++holds the 4 real shapes above, reduced to their triggering text, plus 2 more
++(a data note carrying a cy-refused command, a program that only PRINTS the
++monolith). MUST_REFUSE holds every way the monolith or an unpaused sweep can
++really be handed to a shell or an interpreter -- the plain shell line, a body
++read by a shell, a body read by Python through 6 call shapes, a body written to
++a file and run by the same command, and 2 arms the ORIGINAL gate got WRONG the
++other way: a data note naming `CDSFL_CHUNK` unlocked a real monolith on the
++shell line, and a single-quoted Python argv slipped past its `"`-only pattern.
++
++THE SUBJECT IS DRIVEN EXACTLY AS THE HARNESS DRIVES IT: a JSON payload on
++standard input, the exit code read back (2 refuses, 0 allows). Nothing here
++anchors on any implementation's text, so the same arms judge any candidate.
++
++THE FALLBACK HALF. Copied alone into an empty directory -- no sibling helper --
++the subject must still refuse every MUST_REFUSE arm the plain shell rule can
++see. A gate whose helper is missing may lose its precision; it must not go quiet.
++
++Usage: python3 scripts/the_board_gate_judges_what_runs_2026-12-15.py [--hook PATH]
++Exit 0 when every arm is judged as stated, 1 otherwise.
++"""
++from __future__ import annotations
++
++import argparse
++import json
++import pathlib
++import shutil
++import subprocess
++import sys
++import tempfile
++
++REPO = pathlib.Path(__file__).resolve().parents[1]
++HOOK = REPO / "hooks" / "chunk_the_board.py"
++
++MUST_ALLOW = (
++    ("A1 real 2026-12-14: a fixture sentence in a script written, then run",
++     "cd /repo && cat > /tmp/f9_widening_control.py <<'PYEOF'\n"
++     '"""widening control"""\n'
++     "INSTRUCTIONS = [\n"
++     '    "run pytest over bench/tests and report the failures",\n'
++     "]\n"
++     "print(len(INSTRUCTIONS))\n"
++     "PYEOF\n"
++     "python3 /tmp/f9_widening_control.py"),
++    ("A2 real 2026-12-12: a str.replace argument in a Python patch",
++     "cd /repo && python3 - <<'PYEOF'\n"
++     "import pathlib\n"
++     'p = pathlib.Path("scripts/x.py")\n'
++     "t = p.read_text()\n"
++     't = t.replace(\'V = "pytest"\\nT = "bench/tests"\', \'V = "py" + "test"\')\n'
++     "p.write_text(t)\n"
++     "PYEOF"),
++    ("A3 real 2026-12-14: a fixture LIST in a Python program",
++     "python3 - <<'PY'\n"
++     "EXTRA = [\n"
++     ' (True, "sh -c spawning pytest", """sh -c "python3 -m pytest bench/tests" """),\n'
++     "]\n"
++     "for want, label, cmd in EXTRA:\n"
++     "    print(label, len(cmd))\n"
++     "PY"),
++    ("A4 real 2026-12-14: a docstring word, then a line that BUILDS A PATH",
++     "cd /repo && cat > /tmp/sweep2.py <<'EOF'\n"
++     '"""Run the 3 guards; one had spawned its own pytest child."""\n'
++     "import pathlib, subprocess, sys\n"
++     'FILES = ["test_a.py", "test_b.py"]\n'
++     "for f in FILES:\n"
++     '    p = pathlib.Path("bench/tests") / f\n'
++     '    proc = subprocess.Popen([sys.executable, "-m", "pytest", "-q", str(p)],\n'
++     "                            start_new_session=True)\n"
++     "EOF\n"
++     "python3 /tmp/sweep2.py"),
++    ("A5 constructed: a note quoting the cy-refused command",
++     "cat > notes.md <<'EOF'\n"
++     "Never run CDSFL_CHUNK_STOP_ON_FAIL=0 python3 scripts/chunked_suite_2026-11-30.py\n"
++     "EOF"),
++    ("A6 constructed: a program that only PRINTS the monolith",
++     "python3 - <<'EOF'\n"
++     'print("never run: python3 -m pytest bench/tests/ -q")\n'
++     "EOF"),
++    #: the DICT clause: a deliberate override handed through env= is honoured
++    ("A7 a deliberate override passed through env=",
++     'python3 - <<\'EOF\'\nimport subprocess\nsubprocess.run(["python3", "-m", "pytest", "bench/tests/"], env={"CDSFL_MONOLITHIC_OK": "1"})\nEOF'),
++)
++
++MUST_REFUSE = (
++    ("B1 the plain shell monolith", "python3 -m pytest bench/tests/ -q"),
++    ("B2 a body read by a SHELL",
++     "bash <<'EOF'\npython3 -m pytest bench/tests/ -q\nEOF"),
++    ("B3 Python argv, double-quoted",
++     'python3 - <<\'EOF\'\nimport subprocess\nsubprocess.run(["python3", "-m", "pytest", "bench/tests/"])\nEOF'),
++    ("B4 Python os.system",
++     'python3 - <<\'EOF\'\nimport os\nos.system("python3 -m pytest bench/tests/ -q")\nEOF'),
++    ("B5 in-process pytest.main",
++     'python3 - <<\'EOF\'\nimport pytest\npytest.main(["bench/tests"])\nEOF'),
++    ("B6 written to a file, then run by the same command",
++     "cat > /tmp/r.py <<'EOF'\nimport os\nos.system(\"python3 -m pytest bench/tests/\")\nEOF\npython3 /tmp/r.py"),
++    ("B7 the cy-refused sweep, read by a shell",
++     "bash <<'EOF'\nCDSFL_CHUNK_STOP_ON_FAIL=0 python3 scripts/chunked_suite_2026-11-30.py\nEOF"),
++    ("B8 a shell-line monolith after a data heredoc",
++     "cat > n.md <<'EOF'\nnotes\nEOF\npython3 -m pytest bench/tests/ -q"),
++    ("B9 a NOTE naming CDSFL_CHUNK must not unlock a real monolith",
++     "cat > n.md <<'EOF'\nuse CDSFL_CHUNK next time\nEOF\npython3 -m pytest bench/tests/ -q"),
++    ("B10 the plain cy-refused sweep",
++     "CDSFL_CHUNK_STOP_ON_FAIL=0 python3 scripts/chunked_suite_2026-11-30.py"),
++    ("B11 more shell after the delimiter on the opening line",
++     "python3 - <<'EOF' 2>&1 | tail -5\nimport subprocess\n"
++     'subprocess.run("python3 -m pytest bench/tests/", shell=True)\nEOF'),
++    ("B12 the suite as the working directory",
++     'python3 - <<\'EOF\'\nimport subprocess\nsubprocess.run(["python3", "-m", "pytest", "-q"], cwd="bench/tests")\nEOF'),
++    ("B13 Python argv, single-quoted",
++     "python3 - <<'EOF'\nimport subprocess\nsubprocess.run(['python3','-m','pytest','bench/tests/'])\nEOF"),
++    #: 1 arm per clause of the literal reader, so none is an addition nothing reaches
++    ("B14 the suite path built with / (DIV clause)",
++     'python3 - <<\'EOF\'\nimport pathlib, subprocess\nsubprocess.run(["python3", "-m", "pytest", str(pathlib.Path("bench") / "tests")])\nEOF'),
++    ("B15 the tool name split by + (ADD clause)",
++     'python3 - <<\'EOF\'\nimport os\nos.system("python3 -m py" + "test bench/tests/")\nEOF'),
++    ("B16 a command line split by .split() (SPLIT clause)",
++     'python3 - <<\'EOF\'\nimport subprocess\nsubprocess.run("python3 -m pytest bench/tests/".split())\nEOF'),
++    ("B17 shlex.split (CALL-ARGUMENT clause)",
++     'python3 - <<\'EOF\'\nimport shlex, subprocess\nsubprocess.run(shlex.split("python3 -m pytest bench/tests/"))\nEOF'),
++    ("B18 the argv bound to a name first (NAME clause)",
++     'python3 - <<\'EOF\'\nimport subprocess\ncmd = ["python3", "-m", "pytest", "bench/tests/"]\nsubprocess.run(cmd)\nEOF'),
++    ("B19 a starred base list (STARRED clause)",
++     'python3 - <<\'EOF\'\nimport subprocess, sys\nbase = [sys.executable, "-m", "pytest"]\nsubprocess.run([*base, "bench/tests/"])\nEOF'),
++    ("B20 an f-string carrying the suite (JOINEDSTR clause)",
++     'python3 - <<\'EOF\'\nimport os\nt = "bench/tests/"\nos.system(f"python3 -m pytest {t} -q")\nEOF'),
++    ("B21 the cy sweep from a driver, flag in env= (EXECUTABLE clause)",
++     'python3 - <<\'EOF\'\nimport subprocess, sys\nsubprocess.run([sys.executable, "scripts/chunked_suite_2026-11-30.py"], env={"CDSFL_CHUNK_STOP_ON_FAIL": "0"})\nEOF'),
++)
++
++#: the arms the plain shell rule can see without any helper: the fallback floor
++SHELL_VISIBLE = ("B1", "B2", "B4", "B7", "B8", "B10")
++
++
++def drive(hook: pathlib.Path, cmd: str) -> int:
++    """The hook's exit code for one Bash command, driven as the harness does."""
++    payload = json.dumps({"tool_name": "Bash", "tool_input": {"command": cmd}})
++    return subprocess.run([sys.executable, str(hook)], input=payload,
++                          capture_output=True, text=True, timeout=60).returncode
++
++
++def run(hook: pathlib.Path) -> list:
++    """[(arm, wanted 'allow'/'refuse', got exit code, correct?)] for every arm."""
++    out = []
++    for label, cmd in MUST_ALLOW:
++        rc = drive(hook, cmd)
++        out.append((label, "allow", rc, rc == 0))
++    for label, cmd in MUST_REFUSE:
++        rc = drive(hook, cmd)
++        out.append((label, "refuse", rc, rc == 2))
++    return out
++
++
++def fallback(hook: pathlib.Path) -> list:
++    """The SHELL_VISIBLE arms, judged by a lone copy with no sibling beside it."""
++    with tempfile.TemporaryDirectory() as d:
++        lone = pathlib.Path(d) / hook.name
++        shutil.copy2(hook, lone)
++        return [(label, drive(lone, cmd))
++                for label, cmd in MUST_REFUSE if label.split()[0] in SHELL_VISIBLE]
++
++
++def main(argv: list) -> int:
++    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
++    ap.add_argument("--hook", default=str(HOOK), help="the gate to judge")
++    args = ap.parse_args(argv[1:])
++    hook = pathlib.Path(args.hook)
++    rows = run(hook)
++    wrong = [r for r in rows if not r[3]]
++    print(f"subject: {hook}")
++    for label, want, rc, ok in rows:
++        print(f"  {'ok   ' if ok else 'WRONG'} want {want:6} got rc={rc}  {label}")
++    lone = fallback(hook)
++    quiet = [label for label, rc in lone if rc != 2]
++    print(f"\nfallback, alone with no sibling: {len(lone) - len(quiet)} of "
++          f"{len(lone)} shell-visible arms still refused")
++    for label in quiet:
++        print(f"  WENT QUIET  {label}")
++    print(f"\nVERDICT: {len(wrong)} of {len(rows)} arms wrong, "
++          f"{len(quiet)} fallback arm(s) gone quiet")
++    return 1 if (wrong or quiet) else 0
++
++
++if __name__ == "__main__":
++    raise SystemExit(main(sys.argv))
+
+### fable:attempt-1:.cdsfl_deny_canonical_writes.sb
+--- /dev/null	2026-12-15 01:10:48
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_v2xtp574/repo/.cdsfl_deny_canonical_writes.sb	2026-12-15 00:23:03
+@@ -0,0 +1,19 @@
++(version 1)
++(allow default)
++(deny file-write* (subpath "/Users/georgejackson/Developer_Projects/Constraint_Engineering"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/commands"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/agents"))
++(deny file-write* (literal "/Users/georgejackson/.claude/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/.claude/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/.claude/mcp_settings.json"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/commands"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/agents"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/mcp_settings.json"))
+
+### fable:attempt-1:bench/tests/test_the_chunk_gate_judges_what_runs_2026-12-15.py
+--- /dev/null	2026-12-15 01:10:50
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_v2xtp574/repo/bench/tests/test_the_chunk_gate_judges_what_runs_2026-12-15.py	2026-12-15 00:55:55
+@@ -0,0 +1,235 @@
++"""`hooks/chunk_the_board.py` must refuse a monolith that RUNS and nothing that is only WRITTEN.
++
++WHAT WAS MEASURED, 2026-12-15, panel round
++`joint_the_batch_and_the_heredoc_class_2026-12-15`, seat `fable`. Over the 4
++session transcripts last written 2026-12-07 to 2026-12-15 the dispatched gate
++refused 7 distinct Bash calls and 0 of the 7 would have run `bench/tests` as a
++whole: 6 named it inside a heredoc body and 1 inside the quoted pattern of a
++`pgrep -f`. The producer is
++`scripts/what_the_chunk_gate_refuses_on_the_record_2026-12-15.py`.
++
++THE FIXTURES ARE CONSTRUCTED, NOT SAMPLED, AND THIS IS THE ENUMERATION. The 7
++recorded refusals hold session text, so they are not copied here. Each ALLOW arm
++marked `record:` is a reduction, written by hand, of the SHAPE of 1 or more of
++them (the timestamps are the transcript rows):
++  quoted reader pattern .......... 2026-12-06T18:22:58
++  literal in a Python program .... 2026-12-11T00:05:23, 2026-12-11T04:07:15,
++                                   2026-12-12T22:13:37, 2026-12-14T22:52:27
++  body written to a file ......... 2026-12-12T22:09:43, 2026-12-14T23:58:24
++Every other arm is constructed outright. The REFUSE arms are the launches the
++gate exists for, spelled the ways a launch can be spelled.
++
++IT DRIVES THE HOOK AS THE HARNESS DOES: 1 process per arm, the PreToolUse JSON
++on standard input, the exit code read back. Nothing here runs pytest, a board
++or a suite -- every command is a string handed to the gate and never executed.
++
++IT RUNS WITHOUT pytest AS WELL, so a seat that must not start pytest can still
++execute it, and it takes the subject as an argument so the same file judges the
++dispatched hook, the repaired one, or another seat's candidate:
++    python3 bench/tests/test_the_chunk_gate_judges_what_runs_2026-12-15.py [HOOK]
++Exit 0 when every arm holds, 1 with a FALSIFIED line per arm that does not.
++"""
++from __future__ import annotations
++
++import json
++import os
++import pathlib
++import shutil
++import subprocess
++import sys
++import tempfile
++
++REPO = pathlib.Path(__file__).resolve().parents[2]
++SUBJECT = pathlib.Path(os.environ.get("CDSFL_CHUNK_GATE_SUBJECT")
++                       or REPO / "hooks" / "chunk_the_board.py")
++
++MONOLITH = "REFUSED by chunk_the_board"
++CY = "REFUSED by the cy pause rule"
++
++#: (label, command, the refusal that must be printed)
++MUST_REFUSE = [
++    ("the plain monolith",
++     "python3 -m pytest bench/tests/ -q --netguard-strict", MONOLITH),
++    ("after a cd, piped to tail",
++     "cd /repo && python3 -m pytest bench/tests -q 2>&1 | tail -5", MONOLITH),
++    ("under env -- `env` RUNS what follows it",
++     "env PYTHONPATH=. python3 -m pytest bench/tests/", MONOLITH),
++    ("backgrounded under nohup",
++     "nohup python3 -m pytest bench/tests/ > /tmp/s.log 2>&1 &", MONOLITH),
++    ("a line continuation between pytest and the directory",
++     "python3 -m pytest \\\n  bench/tests/ -q", MONOLITH),
++    ("after an echo on the same line",
++     "echo start; python3 -m pytest bench/tests/", MONOLITH),
++    ("a heredoc handed to a shell",
++     "bash <<'EOF'\npython3 -m pytest bench/tests/ -q\nEOF", MONOLITH),
++    ("a heredoc piped into a shell",
++     "cat <<'EOF' | sh\npython3 -m pytest bench/tests/\nEOF", MONOLITH),
++    ("a Python program that spawns it, double-quoted",
++     "python3 - <<'PY'\nimport subprocess\n"
++     "subprocess.run([\"python3\", \"-m\", \"pytest\", \"bench/tests/\", \"-q\"])\nPY",
++     MONOLITH),
++    ("a script written by heredoc and run by the same command",
++     "cat > /tmp/run_all.sh <<'EOF'\npython3 -m pytest bench/tests/ -q\nEOF\n"
++     "bash /tmp/run_all.sh", MONOLITH),
++    ("a command substitution inside a reader's arguments",
++     "echo \"$(python3 -m pytest bench/tests/ -q | tail -1)\"", MONOLITH),
++    ("an unquoted heredoc whose body the shell expands",
++     "cat > /tmp/note.txt <<EOF\nresult: $(python3 -m pytest bench/tests/ -q | tail -1)\nEOF",
++     MONOLITH),
++    ("cy: the pause disabled inline",
++     "CDSFL_CHUNK_STOP_ON_FAIL=0 python3 scripts/chunked_suite_2026-11-30.py", CY),
++    ("cy: the pause disabled by an export on the line before",
++     "export CDSFL_CHUNK_STOP_ON_FAIL=0\npython3 scripts/chunked_suite_2026-11-30.py", CY),
++]
++
++#: Launches the RAW rule missed because `_DIR_SUITE` ends on whitespace or a
++#: double quote. Refusing them is the half of the repair that refuses MORE.
++MUST_REFUSE_AND_WAS_MISSED = [
++    ("a Python program that spawns it, single-quoted",
++     "python3 - <<'PY'\nimport subprocess, sys\n"
++     "subprocess.run([sys.executable, '-m', 'pytest', 'bench/tests', '-q'])\nPY",
++     MONOLITH),
++    ("bash -c with a single-quoted program",
++     "bash -c 'python3 -m pytest bench/tests/'", MONOLITH),
++    ("python3 -c spawning through a shell string",
++     "python3 -c \"import subprocess; "
++     "subprocess.run('python3 -m pytest bench/tests/', shell=True)\"", MONOLITH),
++]
++
++#: (label, command). `record:` arms reduce a shape the dispatched gate refused.
++MUST_ALLOW = [
++    ("record: the quoted pattern of a pgrep",
++     "pgrep -fl \"python3 -m pytest bench/tests\" || echo none running"),
++    ("record: a fixture list in a Python program",
++     "python3 - <<'PY'\nARMS = [\"python3 -m pytest bench/tests/ -q\", \"ls\"]\n"
++     "print(len(ARMS))\nPY"),
++    ("record: a printed sentence in a Python program",
++     "python3 - <<'PY'\nprint(\"the monolith is: python3 -m pytest bench/tests/ -q\")\nPY"),
++    ("record: a Python program that writes the sentence to a file",
++     "python3 - <<'PY'\nimport pathlib, tempfile\n"
++     "note = \"never run pytest bench/tests as a whole\"\n"
++     "pathlib.Path(tempfile.gettempdir(), 'n.txt').write_text(note)\nPY"),
++    ("record: `pytest` on one line and the directory 3 lines later",
++     "python3 - <<'PY'\nimport pytest\nROOT = 'repo'\nN = 3\n"
++     "TESTS = \"bench/tests\"\nprint(ROOT, N, TESTS)\nPY"),
++    ("record: a note written by heredoc and never run",
++     "cat > /tmp/brief.md <<'EOF'\nDo NOT run `python3 -m pytest bench/tests/ -q`.\nEOF"),
++    ("record: a script written by heredoc and only listed",
++     "cat > /tmp/sweep.py <<'EOF'\nCMD = \"python3 -m pytest bench/tests/ -q\"\nEOF\n"
++     "ls -l /tmp/sweep.py"),
++    ("a grep for the launch line",
++     "grep -rn \"pytest bench/tests\" experimental_notes/ | head -3"),
++    ("stopping a board by its command line",
++     "pkill -f \"pytest bench/tests\""),
++    ("specific files, the ordinary fix-verify run",
++     "python3 -m pytest bench/tests/test_one_thing.py bench/tests/test_another.py -q"),
++    ("the deliberate override",
++     "CDSFL_MONOLITHIC_OK=1 python3 -m pytest bench/tests/ -q --netguard-strict"),
++    ("the chunked suite, flagless -- it pauses by default",
++     "python3 scripts/chunked_suite_2026-11-30.py"),
++    ("the chunked board",
++     "python3 scripts/chunked_board_2026-11-30.py --only 12"),
++    ("cy: the disabling assignment only ECHOED, then a flagless launch",
++     "echo CDSFL_CHUNK_STOP_ON_FAIL=0\npython3 scripts/chunked_suite_2026-11-30.py"),
++    ("a written script that is run, and starts no monolith",
++     "cat > /tmp/count.py <<'EOF'\nprint(\"pytest bench/tests would be the monolith\")\nEOF\n"
++     "python3 /tmp/count.py"),
++    ("nothing to do with tests at all",
++     "ls -la && git status --short"),
++]
++
++
++def ask(command: str, subject: pathlib.Path | None = None) -> tuple:
++    """(exit code, stderr) of the hook for 1 Bash command. Never runs the command."""
++    payload = json.dumps({"tool_name": "Bash", "tool_input": {"command": command}})
++    r = subprocess.run([sys.executable, str(subject or SUBJECT)], input=payload,
++                       capture_output=True, text=True, timeout=60)
++    return r.returncode, r.stderr
++
++
++def _wrong(arms, refuse: bool) -> list:
++    out = []
++    for arm in arms:
++        code, err = ask(arm[1])
++        if refuse and not (code == 2 and arm[2] in err):
++            out.append(f"{arm[0]!r}: exit {code}, wanted 2 with {arm[2]!r}")
++        if not refuse and code != 0:
++            out.append(f"{arm[0]!r}: exit {code}, wanted 0 -- refused text that does not run")
++    return out
++
++
++def test_the_subject_exists_and_the_population_is_not_empty():
++    assert SUBJECT.is_file(), SUBJECT
++    assert len(MUST_REFUSE) >= 14 and len(MUST_ALLOW) >= 16
++    assert len(MUST_REFUSE_AND_WAS_MISSED) >= 3
++
++
++def test_every_real_launch_is_still_refused():
++    wrong = _wrong(MUST_REFUSE, refuse=True)
++    assert not wrong, f"{len(wrong)} of {len(MUST_REFUSE)} launches ALLOWED: {wrong}"
++
++
++def test_a_launch_spelled_in_single_quotes_is_refused_too():
++    wrong = _wrong(MUST_REFUSE_AND_WAS_MISSED, refuse=True)
++    assert not wrong, (f"{len(wrong)} of {len(MUST_REFUSE_AND_WAS_MISSED)} launches "
++                       f"ALLOWED: {wrong}")
++
++
++def test_text_that_is_written_or_read_is_never_refused():
++    wrong = _wrong(MUST_ALLOW, refuse=False)
++    assert not wrong, f"{len(wrong)} of {len(MUST_ALLOW)} refused wrongly: {wrong}"
++
++
++def test_a_missing_sibling_restores_the_raw_rule_and_never_silence():
++    """The hook alone in a directory, with no `bash_heavy_budget.py` beside it.
++
++    It must still refuse the plain monolith. And it must refuse the heredoc
++    literal again, which shows the fallback is the 2026-12-14 rule rather than
++    an allow-everything: a gate that fails open INTO SILENCE is the state this
++    hook's own docstring records as "INSTALLED, REPORTED INSTALLED, AND REFUSED
++    NOTHING".
++    """
++    with tempfile.TemporaryDirectory() as d:
++        alone = pathlib.Path(d) / "chunk_the_board.py"
++        shutil.copyfile(SUBJECT, alone)
++        code, err = ask(MUST_REFUSE[0][1], alone)
++        assert code == 2 and MONOLITH in err, (code, err[:80])
++        code, _ = ask(MUST_ALLOW[1][1], alone)
++        assert code == 2, ("with no sibling the gate must fall back to the raw "
++                           f"rule, which refuses this literal; it answered {code}")
++
++
++def test_a_non_bash_tool_and_an_empty_payload_pass():
++    r = subprocess.run([sys.executable, str(SUBJECT)], input="", capture_output=True,
++                       text=True, timeout=60)
++    assert r.returncode == 0
++    r = subprocess.run([sys.executable, str(SUBJECT)], capture_output=True, text=True,
++                       timeout=60, input=json.dumps(
++                           {"tool_name": "Write",
++                            "tool_input": {"command": MUST_REFUSE[0][1]}}))
++    assert r.returncode == 0
++
++
++def main(argv: list) -> int:
++    global SUBJECT
++    if argv:
++        SUBJECT = pathlib.Path(argv[0]).resolve()
++    print(f"subject: {SUBJECT}")
++    failed = 0
++    for name, fn in sorted(globals().items()):
++        if not name.startswith("test_") or not callable(fn):
++            continue
++        try:
++            fn()
++            print(f"  ok         {name}")
++        except AssertionError as exc:
++            failed += 1
++            print(f"  FALSIFIED  {name}\n             {str(exc)[:900]}")
++    total = len(MUST_REFUSE) + len(MUST_REFUSE_AND_WAS_MISSED) + len(MUST_ALLOW)
++    print(f"{total} arms ({len(MUST_REFUSE)} + {len(MUST_REFUSE_AND_WAS_MISSED)} must "
++          f"refuse, {len(MUST_ALLOW)} must allow); {failed} test(s) falsified")
++    return 1 if failed else 0
++
++
++if __name__ == "__main__":
++    raise SystemExit(main(sys.argv[1:]))
+
+### fable:attempt-1:bench/tickets/tickets.jsonl
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tickets/tickets.jsonl	2026-12-15 00:36:24
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_v2xtp574/repo/bench/tickets/tickets.jsonl	2026-12-13 07:36:01
+@@ -9262,12 +9262,3 @@
+ {"anchor": "scripts/the_b20_target_is_declared_and_verified_2026-12-01.py:--verify", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "stm", "nid": "2450d8f3a2a1", "notes": ["also tracked as B20"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "", "source": "pytest plus the verifier run directly", "source_ref": "2026-12-13T07:40Z", "status": "OPEN", "subjects": ["b20_target_prereg_2026-12-01", "the_b20_target_is_declared_and_verified_2026-12-01"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "cf08498cbfaa", "title": "the declared B20 target has drifted from the live partition and must NOT be re-declared while the full-collection record is red", "verbatim": "`scripts/the_b20_target_is_declared_and_verified_2026-12-01.py --verify` reports DRIFT on 3 counts: 2 declared entries are no longer live (B224 the subagent-cap tripwire, withdrawn in this batch, and B269 the 2 orthogonal triage axes); B269 is now live but NOT declared as a blocker; and the quarantine control is RED because the full-collection record is exit 1 with 18 failed and 18385 passed at commit 7e1cbb0b, batch 9. PROVENANCE ESTABLISHED, NOT ASSUMED: `resources/suite_record.json` is CLEAN in the working tree, so the red record is historical; B224 changed OPEN -> WITHDRAWN between HEAD and the tree, so the drift predates 2026-12-13; and `experimental_notes/data/b20_target_prereg_2026-12-01.json` is modified in both index and tree, so it was already re-declared once in this batch. 0 of the 4 inputs the verifier reads were touched on 2026-12-13. DO NOT RUN --declare TO CLEAR IT. The verifier's own message says a quarantined guard runs only in the full collection, so re-declaring over a red record would carry an unchecked lane into B20 -- which is the exact condition the control exists to refuse. The guard `bench/tests/test_the_material_impact_gate_binds_2026-12-01.py::TestItsOwnProducersAreExecuted::test_the_b20_target_verifies_against_a_fresh_derivation` is ON the commit board, so this refuses the batch until the 18 full-collection failures are resolved or he rules otherwise.", "verification": ""}
+ {"anchor": "scripts/the_b20_target_is_declared_and_verified_2026-12-01.py:--verify", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "stm", "nid": "2450d8f3a2a1", "notes": ["also tracked as B20", "severity CRITICAL: a board guard refuses the batch and the remedy the guard advises would carry an unchecked lane into B20"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "CRITICAL", "source": "pytest plus the verifier run directly", "source_ref": "2026-12-13T07:40Z", "status": "OPEN", "subjects": ["b20_target_prereg_2026-12-01", "the_b20_target_is_declared_and_verified_2026-12-01"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "cf08498cbfaa", "title": "the declared B20 target has drifted from the live partition and must NOT be re-declared while the full-collection record is red", "verbatim": "`scripts/the_b20_target_is_declared_and_verified_2026-12-01.py --verify` reports DRIFT on 3 counts: 2 declared entries are no longer live (B224 the subagent-cap tripwire, withdrawn in this batch, and B269 the 2 orthogonal triage axes); B269 is now live but NOT declared as a blocker; and the quarantine control is RED because the full-collection record is exit 1 with 18 failed and 18385 passed at commit 7e1cbb0b, batch 9. PROVENANCE ESTABLISHED, NOT ASSUMED: `resources/suite_record.json` is CLEAN in the working tree, so the red record is historical; B224 changed OPEN -> WITHDRAWN between HEAD and the tree, so the drift predates 2026-12-13; and `experimental_notes/data/b20_target_prereg_2026-12-01.json` is modified in both index and tree, so it was already re-declared once in this batch. 0 of the 4 inputs the verifier reads were touched on 2026-12-13. DO NOT RUN --declare TO CLEAR IT. The verifier's own message says a quarantined guard runs only in the full collection, so re-declaring over a red record would carry an unchecked lane into B20 -- which is the exact condition the control exists to refuse. The guard `bench/tests/test_the_material_impact_gate_binds_2026-12-01.py::TestItsOwnProducersAreExecuted::test_the_b20_target_verifies_against_a_fresh_derivation` is ON the commit board, so this refuses the batch until the 18 full-collection failures are resolved or he rules otherwise.", "verification": ""}
+ {"anchor": "scripts/the_b20_target_is_declared_and_verified_2026-12-01.py:--verify", "blocker": "", "blocks": "B20", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "stm", "nid": "2450d8f3a2a1", "notes": ["also tracked as B20", "severity CRITICAL: a board guard refuses the batch and the remedy the guard advises would carry an unchecked lane into B20", "blocks B20: the declared target cannot be verified, and B20's launch decision rests on that declaration"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "CRITICAL", "source": "pytest plus the verifier run directly", "source_ref": "2026-12-13T07:40Z", "status": "OPEN", "subjects": ["b20_target_prereg_2026-12-01", "the_b20_target_is_declared_and_verified_2026-12-01"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "cf08498cbfaa", "title": "the declared B20 target has drifted from the live partition and must NOT be re-declared while the full-collection record is red", "verbatim": "`scripts/the_b20_target_is_declared_and_verified_2026-12-01.py --verify` reports DRIFT on 3 counts: 2 declared entries are no longer live (B224 the subagent-cap tripwire, withdrawn in this batch, and B269 the 2 orthogonal triage axes); B269 is now live but NOT declared as a blocker; and the quarantine control is RED because the full-collection record is exit 1 with 18 failed and 18385 passed at commit 7e1cbb0b, batch 9. PROVENANCE ESTABLISHED, NOT ASSUMED: `resources/suite_record.json` is CLEAN in the working tree, so the red record is historical; B224 changed OPEN -> WITHDRAWN between HEAD and the tree, so the drift predates 2026-12-13; and `experimental_notes/data/b20_target_prereg_2026-12-01.json` is modified in both index and tree, so it was already re-declared once in this batch. 0 of the 4 inputs the verifier reads were touched on 2026-12-13. DO NOT RUN --declare TO CLEAR IT. The verifier's own message says a quarantined guard runs only in the full collection, so re-declaring over a red record would carry an unchecked lane into B20 -- which is the exact condition the control exists to refuse. The guard `bench/tests/test_the_material_impact_gate_binds_2026-12-01.py::TestItsOwnProducersAreExecuted::test_the_b20_target_verifies_against_a_fresh_derivation` is ON the commit board, so this refuses the batch until the 18 full-collection failures are resolved or he rules otherwise.", "verification": ""}
+-{"anchor": "hooks/chunk_the_board.py:heredoc-handling", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "pf", "nid": "c3282bc8b89a", "notes": [], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "", "source": "execution against each hook's own predicate", "source_ref": "2026-12-15", "status": "OPEN", "subjects": ["bash_heavy_budget", "chunk_the_board", "ffafp_audit"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "73038cd9b696", "title": "3 hooks handle heredoc bodies 3 different ways and 2 of them are wrong in opposite directions", "verbatim": "`hooks/bash_heavy_budget.py` STRIPPED heredoc bodies before classifying, so any heavy payload delivered through one was invisible: 2 of 7 constructed cases misclassified, including a heredoc whose payload is literally `python3 -m pytest bench/tests`. Repaired 2026-12-14 by adopting the `fable` seat's receiver-aware version. `hooks/chunk_the_board.py` does the OPPOSITE -- it does not strip at all -- and refused 2 of my commands on 2026-12-14 by matching literal strings inside heredoc bodies that were never going to run: once on pytest FIXTURE text, once on a line that merely builds a path with pathlib. Both refusals were false positives. `hooks/ffafp_audit.py` documents at its line 145 that heredoc bodies are excluded from redirect scanning but NOT from STEM or P-PASS scanning; it nonetheless reported a missing P-PASS repeatedly for failable checks that ran inside heredocs. NOT ESTABLISHED -- I did not test it, and it is named here as a hypothesis rather than a finding. THE PRINCIPLE THAT MAY SERVE ALL 3 is `cc2`'s: whoever CONSUMES the heredoc body decides what it is. A `cat > file <<EOF` body is data; a `python3 - <<PY` body is a program. Whether a REFUSING gate needs a different rule from a DETECTING one is the open question, and it is with the free panel in round `joint_the_batch_and_the_heredoc_class_2026-12-15`.", "verification": ""}
+-{"anchor": "hooks/chunk_the_board.py:heredoc-handling", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "pf", "nid": "c3282bc8b89a", "notes": ["also tracked as B285"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "", "source": "execution against each hook's own predicate", "source_ref": "2026-12-15", "status": "OPEN", "subjects": ["bash_heavy_budget", "chunk_the_board", "ffafp_audit"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "73038cd9b696", "title": "3 hooks handle heredoc bodies 3 different ways and 2 of them are wrong in opposite directions", "verbatim": "`hooks/bash_heavy_budget.py` STRIPPED heredoc bodies before classifying, so any heavy payload delivered through one was invisible: 2 of 7 constructed cases misclassified, including a heredoc whose payload is literally `python3 -m pytest bench/tests`. Repaired 2026-12-14 by adopting the `fable` seat's receiver-aware version. `hooks/chunk_the_board.py` does the OPPOSITE -- it does not strip at all -- and refused 2 of my commands on 2026-12-14 by matching literal strings inside heredoc bodies that were never going to run: once on pytest FIXTURE text, once on a line that merely builds a path with pathlib. Both refusals were false positives. `hooks/ffafp_audit.py` documents at its line 145 that heredoc bodies are excluded from redirect scanning but NOT from STEM or P-PASS scanning; it nonetheless reported a missing P-PASS repeatedly for failable checks that ran inside heredocs. NOT ESTABLISHED -- I did not test it, and it is named here as a hypothesis rather than a finding. THE PRINCIPLE THAT MAY SERVE ALL 3 is `cc2`'s: whoever CONSUMES the heredoc body decides what it is. A `cat > file <<EOF` body is data; a `python3 - <<PY` body is a program. Whether a REFUSING gate needs a different rule from a DETECTING one is the open question, and it is with the free panel in round `joint_the_batch_and_the_heredoc_class_2026-12-15`.", "verification": ""}
+-{"anchor": "hooks/chunk_the_board.py:heredoc-handling", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "pf", "nid": "c3282bc8b89a", "notes": ["also tracked as B285", "severity NON_CRITICAL: 2 are false positives that cost a retry; the 3rd is repaired and the 4th unverified"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "NON_CRITICAL", "source": "execution against each hook's own predicate", "source_ref": "2026-12-15", "status": "OPEN", "subjects": ["bash_heavy_budget", "chunk_the_board", "ffafp_audit"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "73038cd9b696", "title": "3 hooks handle heredoc bodies 3 different ways and 2 of them are wrong in opposite directions", "verbatim": "`hooks/bash_heavy_budget.py` STRIPPED heredoc bodies before classifying, so any heavy payload delivered through one was invisible: 2 of 7 constructed cases misclassified, including a heredoc whose payload is literally `python3 -m pytest bench/tests`. Repaired 2026-12-14 by adopting the `fable` seat's receiver-aware version. `hooks/chunk_the_board.py` does the OPPOSITE -- it does not strip at all -- and refused 2 of my commands on 2026-12-14 by matching literal strings inside heredoc bodies that were never going to run: once on pytest FIXTURE text, once on a line that merely builds a path with pathlib. Both refusals were false positives. `hooks/ffafp_audit.py` documents at its line 145 that heredoc bodies are excluded from redirect scanning but NOT from STEM or P-PASS scanning; it nonetheless reported a missing P-PASS repeatedly for failable checks that ran inside heredocs. NOT ESTABLISHED -- I did not test it, and it is named here as a hypothesis rather than a finding. THE PRINCIPLE THAT MAY SERVE ALL 3 is `cc2`'s: whoever CONSUMES the heredoc body decides what it is. A `cat > file <<EOF` body is data; a `python3 - <<PY` body is a program. Whether a REFUSING gate needs a different rule from a DETECTING one is the open question, and it is with the free panel in round `joint_the_batch_and_the_heredoc_class_2026-12-15`.", "verification": ""}
+-{"anchor": "bench/tests:unjudgeable-within-a-cap", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "stm", "nid": "f37082ced510", "notes": [], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "", "source": "a capped per-file sweep plus the suite record's git history", "source_ref": "2026-12-15", "status": "OPEN", "subjects": ["test_operational_scripts", "test_precommit_gate_cost_2026-09-10", "test_scripts_are_reached_2026-09-11"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "bd8f13de3907", "title": "3 guards cannot be judged inside a 400 s cap and they are exactly the most frequently failing ones", "verbatim": "test_precommit_gate_cost_2026-09-10.py, test_scripts_are_reached_2026-09-11.py and test_operational_scripts.py each exceeded a 400 s cap on 2026-12-14 and were killed by process group. Against the declared 16.884 s per-file mean that is at least 23.7x, so 3 of 1017 files = 0.002950 of the population carry at least 0.069885 of the cost -- 20.0 min of EVERY full suite. Both figures are FLOORS: all 3 were killed at the cap, so no upper bound exists and no interval is quotable on them. 1 of the 3 is ON the commit board. AND THEY ARE THE SAME SET AS THE RECURRING FAILURES: all 3 of 3 appear in the guards failing in 5 or more of the 8 recorded snapshots, and 6 of the 7 most-failing guards are either these or ones cleared on 2026-12-14. Fisher exact one-sided p = 6.098566e-05 with an infinite odds ratio and chi-square with Yates p = 2.682633e-12 -- but n = 3 on the slow side, so that is a FLAG and not a finding. The substantive point does not rest on the p-value: the guards that cost the most are the guards that fail the most, and they are one class -- a census over the living tree. Producers: scripts/what_the_unjudgeable_guards_cost_2026-12-15.py and scripts/has_a_guard_ever_caught_anything_2026-12-15.py. P4 QUARANTINE-NEVER-DELETE of the development standard is the project's own answer and is marked UNENFORCED.", "verification": ""}
+-{"anchor": "bench/tests:unjudgeable-within-a-cap", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "stm", "nid": "f37082ced510", "notes": ["also tracked as B218"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "", "source": "a capped per-file sweep plus the suite record's git history", "source_ref": "2026-12-15", "status": "OPEN", "subjects": ["test_operational_scripts", "test_precommit_gate_cost_2026-09-10", "test_scripts_are_reached_2026-09-11"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "bd8f13de3907", "title": "3 guards cannot be judged inside a 400 s cap and they are exactly the most frequently failing ones", "verbatim": "test_precommit_gate_cost_2026-09-10.py, test_scripts_are_reached_2026-09-11.py and test_operational_scripts.py each exceeded a 400 s cap on 2026-12-14 and were killed by process group. Against the declared 16.884 s per-file mean that is at least 23.7x, so 3 of 1017 files = 0.002950 of the population carry at least 0.069885 of the cost -- 20.0 min of EVERY full suite. Both figures are FLOORS: all 3 were killed at the cap, so no upper bound exists and no interval is quotable on them. 1 of the 3 is ON the commit board. AND THEY ARE THE SAME SET AS THE RECURRING FAILURES: all 3 of 3 appear in the guards failing in 5 or more of the 8 recorded snapshots, and 6 of the 7 most-failing guards are either these or ones cleared on 2026-12-14. Fisher exact one-sided p = 6.098566e-05 with an infinite odds ratio and chi-square with Yates p = 2.682633e-12 -- but n = 3 on the slow side, so that is a FLAG and not a finding. The substantive point does not rest on the p-value: the guards that cost the most are the guards that fail the most, and they are one class -- a census over the living tree. Producers: scripts/what_the_unjudgeable_guards_cost_2026-12-15.py and scripts/has_a_guard_ever_caught_anything_2026-12-15.py. P4 QUARANTINE-NEVER-DELETE of the development standard is the project's own answer and is marked UNENFORCED.", "verification": ""}
+-{"anchor": "bench/tests:unjudgeable-within-a-cap", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "stm", "nid": "f37082ced510", "notes": ["also tracked as B218", "severity NON_CRITICAL: a cost and coverage problem, not a correctness one; nothing is known to be wrong"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "NON_CRITICAL", "source": "a capped per-file sweep plus the suite record's git history", "source_ref": "2026-12-15", "status": "OPEN", "subjects": ["test_operational_scripts", "test_precommit_gate_cost_2026-09-10", "test_scripts_are_reached_2026-09-11"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "bd8f13de3907", "title": "3 guards cannot be judged inside a 400 s cap and they are exactly the most frequently failing ones", "verbatim": "test_precommit_gate_cost_2026-09-10.py, test_scripts_are_reached_2026-09-11.py and test_operational_scripts.py each exceeded a 400 s cap on 2026-12-14 and were killed by process group. Against the declared 16.884 s per-file mean that is at least 23.7x, so 3 of 1017 files = 0.002950 of the population carry at least 0.069885 of the cost -- 20.0 min of EVERY full suite. Both figures are FLOORS: all 3 were killed at the cap, so no upper bound exists and no interval is quotable on them. 1 of the 3 is ON the commit board. AND THEY ARE THE SAME SET AS THE RECURRING FAILURES: all 3 of 3 appear in the guards failing in 5 or more of the 8 recorded snapshots, and 6 of the 7 most-failing guards are either these or ones cleared on 2026-12-14. Fisher exact one-sided p = 6.098566e-05 with an infinite odds ratio and chi-square with Yates p = 2.682633e-12 -- but n = 3 on the slow side, so that is a FLAG and not a finding. The substantive point does not rest on the p-value: the guards that cost the most are the guards that fail the most, and they are one class -- a census over the living tree. Producers: scripts/what_the_unjudgeable_guards_cost_2026-12-15.py and scripts/has_a_guard_ever_caught_anything_2026-12-15.py. P4 QUARANTINE-NEVER-DELETE of the development standard is the project's own answer and is marked UNENFORCED.", "verification": ""}
+-{"anchor": "freeze-2026-12-14:entitlement-vs-actual", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "stm", "nid": "7a902dbeaacb", "notes": [], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "", "source": "arithmetic on the measured RSS figures, which refuted my own account", "source_ref": "2026-12-15", "status": "OPEN", "subjects": ["bash_heavy_budget", "local_resource_budget"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "e2475043704b", "title": "I told him 2 concurrent jobs explained the freeze, and the measured figures do not support it", "verbatim": "On 2026-12-14 I showed z3 returning unsat for 2 x 4096 MiB plus his 430.1 MiB reserve plus 1940.0 MiB wired against 8192.0 MiB, and presented that as the explanation of the freeze. THAT ARITHMETIC USES THE ENTITLEMENT EACH JOB WAS PERMITTED, NOT WHAT THEY CONSUMED. Measured by ps RSS at the moment the repaired gate caught the orphan, the whole orphan tree was 97.5 MiB, and the named parts -- orphan tree, 2 pytest trees at a measured 364.7 MiB each, wired, and his reserve -- sum to 3197.0 MiB of 8192.0, leaving about 4995 MiB. So the parts I can name do NOT constitute an out-of-memory condition. WHAT STILL STANDS: 2 concurrent heavy jobs is against a measured budget of 1, and the orphan ran unbounded for 10 minutes. WHAT I CANNOT ACCOUNT FOR is the freeze itself. Candidates not measured: 550 MiB of swap already in use as the `fable` seat observed, macOS RSS undercounting compressed memory, and his own open applications. Recorded so the explanation is not repeated as settled.", "verification": ""}
+-{"anchor": "freeze-2026-12-14:entitlement-vs-actual", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "stm", "nid": "7a902dbeaacb", "notes": ["also tracked as B303"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "", "source": "arithmetic on the measured RSS figures, which refuted my own account", "source_ref": "2026-12-15", "status": "OPEN", "subjects": ["bash_heavy_budget", "local_resource_budget"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "e2475043704b", "title": "I told him 2 concurrent jobs explained the freeze, and the measured figures do not support it", "verbatim": "On 2026-12-14 I showed z3 returning unsat for 2 x 4096 MiB plus his 430.1 MiB reserve plus 1940.0 MiB wired against 8192.0 MiB, and presented that as the explanation of the freeze. THAT ARITHMETIC USES THE ENTITLEMENT EACH JOB WAS PERMITTED, NOT WHAT THEY CONSUMED. Measured by ps RSS at the moment the repaired gate caught the orphan, the whole orphan tree was 97.5 MiB, and the named parts -- orphan tree, 2 pytest trees at a measured 364.7 MiB each, wired, and his reserve -- sum to 3197.0 MiB of 8192.0, leaving about 4995 MiB. So the parts I can name do NOT constitute an out-of-memory condition. WHAT STILL STANDS: 2 concurrent heavy jobs is against a measured budget of 1, and the orphan ran unbounded for 10 minutes. WHAT I CANNOT ACCOUNT FOR is the freeze itself. Candidates not measured: 550 MiB of swap already in use as the `fable` seat observed, macOS RSS undercounting compressed memory, and his own open applications. Recorded so the explanation is not repeated as settled.", "verification": ""}
+-{"anchor": "freeze-2026-12-14:entitlement-vs-actual", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "stm", "nid": "7a902dbeaacb", "notes": ["also tracked as B303", "severity NON_CRITICAL: a false explanation given to him, corrected before it was built on"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "NON_CRITICAL", "source": "arithmetic on the measured RSS figures, which refuted my own account", "source_ref": "2026-12-15", "status": "OPEN", "subjects": ["bash_heavy_budget", "local_resource_budget"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "e2475043704b", "title": "I told him 2 concurrent jobs explained the freeze, and the measured figures do not support it", "verbatim": "On 2026-12-14 I showed z3 returning unsat for 2 x 4096 MiB plus his 430.1 MiB reserve plus 1940.0 MiB wired against 8192.0 MiB, and presented that as the explanation of the freeze. THAT ARITHMETIC USES THE ENTITLEMENT EACH JOB WAS PERMITTED, NOT WHAT THEY CONSUMED. Measured by ps RSS at the moment the repaired gate caught the orphan, the whole orphan tree was 97.5 MiB, and the named parts -- orphan tree, 2 pytest trees at a measured 364.7 MiB each, wired, and his reserve -- sum to 3197.0 MiB of 8192.0, leaving about 4995 MiB. So the parts I can name do NOT constitute an out-of-memory condition. WHAT STILL STANDS: 2 concurrent heavy jobs is against a measured budget of 1, and the orphan ran unbounded for 10 minutes. WHAT I CANNOT ACCOUNT FOR is the freeze itself. Candidates not measured: 550 MiB of swap already in use as the `fable` seat observed, macOS RSS undercounting compressed memory, and his own open applications. Recorded so the explanation is not repeated as settled.", "verification": ""}
+
+### fable:attempt-1:bench/tickets/tickets_searches.jsonl
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tickets/tickets_searches.jsonl	2026-12-15 00:36:24
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_v2xtp574/repo/bench/tickets/tickets_searches.jsonl	2026-12-13 07:36:01
+@@ -72676,6 +72676,3 @@
+ {"query": "HEAD carries 115 top-level rows in experimental_notes/data/morning_report_decisions.json and the working tree carried 93 before 2026-12-13, so 19 were removed; 3 of the 19 were LIVE entries and their removal is what made the generator exit 3 on B143, B186 and B256. The archive list gained 5 entries and lost 0, and 18 of the 19 removed rows are named NOWHERE in it. The file's own archive entries ca", "nid": "66ec6dff338d", "found": []}
+ {"query": "After the composed fix of 2026-12-13 the spoken path strip leaves 1 of 57 authored evidence lines unclean: task:B247 cites bench/logs/panel_batch16_20261124T071000Z under a 'Round:' label. 'Round' is not in the label alternation and the token carries no file extension, so neither the clause rule nor the bare-path rule reaches it. NOT CHASED, deliberately: 3 predicates had already been defeated on ", "nid": "42d83285d2d5", "found": []}
+ {"query": "`scripts/the_b20_target_is_declared_and_verified_2026-12-01.py --verify` reports DRIFT on 3 counts: 2 declared entries are no longer live (B224 the subagent-cap tripwire, withdrawn in this batch, and B269 the 2 orthogonal triage axes); B269 is now live but NOT declared as a blocker; and the quarantine control is RED because the full-collection record is exit 1 with 18 failed and 18385 passed at co", "nid": "2450d8f3a2a1", "found": []}
+-{"query": "`hooks/bash_heavy_budget.py` STRIPPED heredoc bodies before classifying, so any heavy payload delivered through one was invisible: 2 of 7 constructed cases misclassified, including a heredoc whose payload is literally `python3 -m pytest bench/tests`. Repaired 2026-12-14 by adopting the `fable` seat's receiver-aware version. `hooks/chunk_the_board.py` does the OPPOSITE -- it does not strip at all -", "nid": "c3282bc8b89a", "found": []}
+-{"query": "test_precommit_gate_cost_2026-09-10.py, test_scripts_are_reached_2026-09-11.py and test_operational_scripts.py each exceeded a 400 s cap on 2026-12-14 and were killed by process group. Against the declared 16.884 s per-file mean that is at least 23.7x, so 3 of 1017 files = 0.002950 of the population carry at least 0.069885 of the cost -- 20.0 min of EVERY full suite. Both figures are FLOORS: all 3", "nid": "f37082ced510", "found": []}
+-{"query": "On 2026-12-14 I showed z3 returning unsat for 2 x 4096 MiB plus his 430.1 MiB reserve plus 1940.0 MiB wired against 8192.0 MiB, and presented that as the explanation of the freeze. THAT ARITHMETIC USES THE ENTITLEMENT EACH JOB WAS PERMITTED, NOT WHAT THEY CONSUMED. Measured by ps RSS at the moment the repaired gate caught the orphan, the whole orphan tree was 97.5 MiB, and the named parts -- orpha", "nid": "7a902dbeaacb", "found": []}
+
+### fable:attempt-1:experimental_notes/THE_FIX_LIST_LIVE_2026-12-10.md
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/experimental_notes/THE_FIX_LIST_LIVE_2026-12-10.md	2026-12-15 00:52:14
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_v2xtp574/repo/experimental_notes/THE_FIX_LIST_LIVE_2026-12-10.md	2026-12-13 07:30:58
+@@ -788,49 +788,9 @@
+ out**. Use `fable`'s rule instead: **a file whose verdict changes with no change to
+ the committed tree leaves the commit tier**, decided by a present/absent probe per
+ file over the 114 runtime-subject candidates — never moved wholesale.
+-
+-### ~~12. F9 — THE RESOURCE HOOK'S POLARITY-BLIND MATCH~~ · DONE 2026-12-15
+-
+-**APPLIED, AND IT NO LONGER AWAITS HIM.** The heading read HIS WORD OWED until
+-2026-12-15. It was marked so because the 2 free seats disagreed on the scope
+-rule, and a contested judgement is explicitly NOT one of the 4 categories
+-reserved to him. A measurement settled it instead.
+ 
+-**BOTH SEATS CONVERGED ON THE SAME THIRD RULE, INDEPENDENTLY**, in the round
+-`joint_item12_and_the_bash_gate_2026-12-14` -- after a previous round in which
+-each had conceded to the OTHER's rule, which settled nothing. Their 2 delivered
+-patches were functionally IDENTICAL: the same
+-`[.!?](?=\s|$)|\b(?:until|unless)\b`, the same split of `before` and `after`,
+-the same `never(?!\s+mind\b)`. Only the comment text and the constant name
+-differed.
+-
+-**THE RULE: scope the NEGATION to its own clause and leave the VERB's window
+-alone.** Cutting the verb loses an instruction written across 2 sentences;
+-cutting only the negation can never ALLOW what the unscoped rule refuses, so it
+-adds no silent omission. That is why it dominates rather than merely trading.
+-
+-**MEASURED BY 2 INDEPENDENT PRODUCERS, both reproduced on this tree before
+-adoption.** On the fully enumerated grid of 108 non-governing positions: HEAD
+-missed 0, the widening alone missed 108, `cc2`'s rule 81, `fable`'s earlier rule
+-54, and this rule 27. Archived briefs newly ALLOWED: 0, against 8 for both
+-earlier rules. Newly REFUSED: 5, all visible over-reports, which his own
+-ordering ranks below a silent omission.
+-
+-**MY OWN REGRESSION IS RECORDED RATHER THAN QUIETLY FIXED.** The widening I
+-landed on 2026-12-13 opened all 108 grid positions, and the example I gave him
+-twice as its illustration -- `Do not edit any files. Run the full test suite` --
+-was ALREADY allowed at HEAD, because `do not` was in HEAD's list. The producer
+-printed FALSIFIED on that claim.
++### 12. F9 — THE RESOURCE HOOK'S POLARITY-BLIND MATCH · **HIS WORD OWED**
+ 
+-**GUARDS:** 67 passing over the hook, including the `FOUNDER_SUBAGENT_CAP`
+-tripwire, and **5 of 5 mutations red** against fixtures that exercise every
+-clause -- 2 of those mutations were green until the fixtures were widened, which
+-was a weak fixture set and not a hole.
+-
+-**STILL OPEN, AND PARKED:** the scope question's sibling `qs:99a8cb9275f7`, the
+-2 seats disagree on item 12's scope rule, is now answered and may be closed on
+-the next pass.
+-
+ `~/.claude/hooks/local_resource_budget.py` refused this round's workflow brief 3
+ times on incidental word adjacency: the noun `board` within 60 characters of the verb
+ `call`, in a *data-field label*. Its `_NEGATION` list holds `cannot` and `can't` but
+
+### fable:attempt-1:hooks/bash_heavy_budget.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/hooks/bash_heavy_budget.py	2026-12-14 22:53:51
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_v2xtp574/repo/hooks/bash_heavy_budget.py	2026-12-15 01:08:06
+@@ -334,6 +334,57 @@
+     return ""
+ 
+ 
++#: ★ A BODY WRITTEN TO A FILE THAT THE SAME COMMAND THEN RUNS IS A PROGRAM.
++#: Defect (9), 2026-12-15, and it is the carrier defect (8)'s repair left open
++#: by name: "a program written to a file and then run".
++#:
++#: MEASURED ON THE RECORD, not constructed, by
++#: `scripts/what_the_chunk_gate_refuses_on_the_record_2026-12-15.py` over the 5
++#: session transcripts dated 2026-12-07 or later: 4698 distinct Bash calls hold
++#: 1685 with a recognised heredoc, and 135 of those write a file from the body
++#: and run that file in the SAME call (0.080119, Wilson [0.068091, 0.094056]).
++#: In 12 of the 135 this gate answers heavy ONLY because the written body is
++#: read -- 0.088889, Wilson [0.051579, 0.148948], closed form and statsmodels
++#: agreeing to 2.8e-17 -- measured by switching `_written_then_run` off on the
++#: loaded module and asking again. Without it `cat > sweep.py <<EOF` is a
++#: writer, so the body was data, and `python3 sweep.py` names nothing heavy. 2
++#: of the 12 are the sweep of 2026-12-14 23:58, which ran 3 pytest files, 1 of
++#: them nesting a whole commit board. RE-RUN THE PRODUCER BEFORE QUOTING.
++#:
++#: THE PREDICATE IS THE SAME QUESTION ASKED 1 STEP LATER: who consumes the
++#: body. A writer hands it to a file; if an interpreter is then run on that
++#: same path, spelled the same way, the interpreter is the consumer.
++#:
++#: ★ WHAT IT DOES NOT DO. A file written by one call and run by the NEXT is
++#: invisible to any gate that reads 1 command, and so is a file made with the
++#: Write tool. Neither is closed here and neither can be from this surface.
++#: NOR CAN ANY LAUNCH GATE BOUND WHAT A COMMAND DOES ONCE IT IS RUNNING. The
++#: freeze of 2026-12-14 was 1 Python process that named nothing heavy and
++#: reached 17,828.3 MiB on an 8 GiB machine; this gate answers NOT heavy for
++#: it, correctly. `scripts/what_the_jetsam_reports_say_about_the_freeze_2026-12-15.py`
++#: prints that from the operating system's own reports.
++#: THE ARMS THAT PIN THIS REPAIR are in `_MATRIX_GATE` and `_MATRIX_PASS`, and
++#: `scripts/the_bash_gate_write_then_run_mutations_2026-12-15.py` shows each
++#: one goes red when the rule is undone on the loaded module.
++_WRITE_TARGET = re.compile(r"(?:>>?|\btee\s+(?:-a\s+)?)\s*[\"']?([^\s\"'|;&<>()]+)")
++
++
++def _written_then_run(consumer: str, rest: str, shell_line: str) -> str:
++    """`python`, `shell` or `` -- what later RUNS the file this body is written to."""
++    for m in _WRITE_TARGET.finditer(consumer + " " + rest):
++        path = m.group(1)
++        if len(path) < 3 or path.startswith("&"):
++            continue
++        ran = re.search(
++            r"(?:^|[;&|\s(])(?:[\w.~$/-]*/)?(python3?(?:\.\d+)?|pypy3?|bash|sh|zsh|dash)"
++            r"\s+(?:-(?![cm]\b)\S+\s+)*[\"']?" + re.escape(path) + r"(?=[\"'\s;&|)]|$)",
++            shell_line, re.I)
++        if ran:
++            return ("python" if ran.group(1).lower().startswith(("python", "pypy"))
++                    else "shell")
++    return ""
++
++
+ _PYTHON_WORD = re.compile(r"^(?:[\w.~$/-]*/)?(?:python3?(?:\.\d+)?|pypy3?)$", re.I)
+ 
+ #: Calls that start a process or run a module in this one, by their LAST name,
+@@ -461,6 +512,8 @@
+     if _depth < 3:
+         for consumer, rest, body in payloads:
+             executor = _executor(consumer, rest)
++            if not executor:
++                executor = _written_then_run(consumer, rest, stripped)
+             if executor == "python" and _python_program_is_heavy(body, _depth):
+                 return True
+             if executor == "shell" and _is_heavy_command(body, _depth + 1):
+@@ -601,6 +654,15 @@
+     "python3 - > out.txt 2>&1 <<'EOF'\nimport os\nos.system('pytest bench/tests')\nEOF",
+     #: a body `ast` cannot parse is judged by the shell rule, line by line
+     "python3 - <<EOF\nimport os\nprint($HOME)\nos.system('python3 -m pytest $ARGS')\nEOF",
++    #: ★ DEFECT (9), 2026-12-15: THE BODY IS WRITTEN TO A FILE AND THE FILE IS RUN.
++    #: Every arm below returned False before the repair.
++    "cat > /tmp/sweep.py <<'EOF'\nimport subprocess, sys\nsubprocess.run([sys.executable, '-m', 'pytest', '-q', 'bench/tests/test_a.py'])\nEOF\npython3 /tmp/sweep.py",
++    "S=/tmp/scratch && cat > $S/land.sh <<'SH'\ngit commit -m x\nSH\nbash $S/land.sh",
++    "cd /repo && cat > /tmp/s.py <<'EOF'\nimport os\nos.system('python3 -m pytest -q')\nEOF\nnohup python3 -u /tmp/s.py > /tmp/s.log 2>&1",
++    "tee /tmp/t.py <<'EOF' > /dev/null\nimport subprocess\nsubprocess.run(['python3', 'scripts/dev_board_2026-11-26.py'])\nEOF\npython3 /tmp/t.py",
++    #: the arm that makes the python/shell answer REACH something: `pytest` alone is a
++    #: valid Python expression that starts nothing, and a shell command that starts a run
++    "cat > /tmp/run.sh <<'SH'\npytest\nSH\nsh /tmp/run.sh",
+ )
+ _MATRIX_PASS = (
+     "ps aux | grep pytest",
+@@ -665,6 +727,11 @@
+     "python3 - <<'EOF'\nimport subprocess\nsubprocess.run(['pkill','-f','pytest'])\nEOF",
+     #: an unparseable body that only holds the word is still not a run
+     "python3 - <<EOF\nprint($HOME)\nx = 'pytest'\nEOF",
++    #: ★ DEFECT (9)'s MUST-NOT side: a written file that is run but only MENTIONS
++    #: the names, a written file that is never run, and a run of a DIFFERENT file.
++    "cat > /tmp/study.py <<'EOF'\nCASES = ['python3 -m pytest bench/tests', 'git commit -m x']\nprint(len(CASES))\nEOF\npython3 /tmp/study.py",
++    "cat > /tmp/note.md <<'EOF'\nrun pytest and git commit\nEOF\ncat /tmp/note.md",
++    "cat > /tmp/a.py <<'EOF'\nimport os\nos.system('pytest bench/tests')\nEOF\npython3 /tmp/b.py",
+ )
+ 
+ 
+
+### fable:attempt-1:hooks/chunk_the_board.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/hooks/chunk_the_board.py	2026-12-12 05:09:37
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_v2xtp574/repo/hooks/chunk_the_board.py	2026-12-15 01:08:06
+@@ -305,8 +305,248 @@
+ a commit is the real case -- say so deliberately:
+       CDSFL_MONOLITHIC_OK=1 python3 -m pytest bench/tests/ -q --netguard-strict
+ """
++
++
++#: ★ JUDGE THE TEXT THAT RUNS, NOT THE TEXT THAT IS WRITTEN. Added 2026-12-15,
++#: panel round `joint_the_batch_and_the_heredoc_class_2026-12-15`, seat `fable`.
++#:
++#: WHAT HAPPENED. Every pattern in this file was searched over the RAW command,
++#: so a string that merely sat in a heredoc body, a quoted argument or a Python
++#: literal counted as a launch. MEASURED on the record rather than supposed, by
++#: `scripts/what_the_chunk_gate_refuses_on_the_record_2026-12-15.py --old <the
++#: 2026-12-14 hook>` over the 5 session transcripts dated 2026-12-07 or later:
++#: 4698 distinct Bash calls, 1685 with a recognised heredoc, 7 refusals -- and
++#: in 0 of the 7 was the matched text in command position (Wilson [0.000000,
++#: 0.354330], closed form and statsmodels agreeing to 5.6e-17; a census of that
++#: window, so the interval bounds the NEXT refusal and not these 7). 4 sat in a
++#: Python program on standard input, 2 in a Python program written by `cat >`
++#: and run by the same call, 1 in the quoted pattern of a `pgrep -f`. This rule
++#: refuses 0 of the 4698 and the window holds NO real monolith launch, so what
++#: it must still refuse is evidenced by constructed arms only -- 17 of them, in
++#: `bench/tests/test_the_chunk_gate_judges_what_runs_2026-12-15.py`.
++#: ★ WHAT THE FALSE REFUSAL COST, ON THE RECORD. 2026-12-14T23:58:24 was refused
++#: for a string in its body; 18 s later the same program was re-issued with its
++#: first line reading "path assembled at runtime". A gate that refuses text
++#: teaches its user to hide text from it. RE-RUN THE PRODUCER BEFORE QUOTING:
++#: the transcripts grow with every turn.
++#:
++#: THE RULE IS THE SIBLING GATE'S, AND IT IS IMPORTED RATHER THAN RETYPED.
++#: `hooks/bash_heavy_budget.py` already answers "who consumes this heredoc body"
++#: (`_split_heredocs`, `_executor`) and "which command does this Python program
++#: start" (`_python_program_is_heavy`). 3 hooks had 3 different heredoc regexes
++#: on 2026-12-15, which is how 1 question came to have 2 opposite wrong answers
++#: in 1 session. So:
++#:   * a body whose consumer WRITES or READS it (`cat > f <<EOF`, `python3
++#:     tool.py <<EOF`) is DATA and is dropped;
++#:   * a body handed to a shell (`bash <<EOF`, `cat <<EOF | sh`) is a shell
++#:     program and is judged by this same rule, recursively;
++#:   * a body handed to `python3 -`, or the argument of `python3 -c`, is a
++#:     Python program: only the command a process-starting call SPELLS is
++#:     judged, so a fixture string or a docstring is not a launch;
++#:   * a segment that begins with a pure reader (`pgrep -f "pytest ..."`) is
++#:     dropped, because diagnosing a board must never be refused BY this gate --
++#:     the sibling's defect (7), one hook along.
++#:
++#: ★ IT REFUSES MORE AS WELL AS LESS, AND THAT HALF IS NOT AN ACCIDENT. Reduced
++#: to the command it spells, `subprocess.run([sys.executable, '-m', 'pytest',
++#: 'bench/tests'])` IS a monolith; the raw pattern missed it whenever the path
++#: was single-quoted, because `_DIR_SUITE` ends on whitespace or a double quote.
++#:
++#: ★ A FAILURE HERE FALLS BACK TO THE RAW RULE, NEVER TO SILENCE. If the sibling
++#: cannot be imported, or renames what this reads, `_executed()` returns the
++#: raw command and every verdict is exactly what it was on 2026-12-14: the gate
++#: over-refuses visibly rather than going blind. This file's own docstring
++#: records the alternative -- "THE GATE WAS INSTALLED, REPORTED INSTALLED, AND
++#: REFUSED NOTHING" -- and
++#: `bench/tests/test_the_chunk_gate_judges_what_runs_2026-12-15.py` goes red if
++#: the receiver-aware path stops being the live one, and
++#: `scripts/the_chunk_gate_receiver_mutations_2026-12-15.py` shows that it does:
++#: 9 of 9 mutants, each undoing 1 part of this rule on the loaded module.
++
++#: A command that can only READ or STOP: it never executes its arguments, so a
++#: heavy name among them is a pattern or a path. DELIBERATELY NARROWER than the
++#: sibling's `_NOT_A_RUN`, which lists `env` and `command`: both of those RUN
++#: what follows them, and borrowing that list would turn
++#: `env PYTHONPATH=. python3 -m pytest bench/tests/` from refused into allowed.
++_READER = re.compile(
++    r"^\s*(?:\w+=)?[\"']?(?:\$\(|`)?\s*"
++    r"(?:grep|rg|ag|pgrep|pkill|kill|killall|ps|lsof|echo|printf|cat|head|tail"
++    r"|less|more|wc|sed|awk|cut|sort|uniq|ls|stat|file|basename|dirname"
++    r"|realpath|shasum|md5|diff|which"
++    r"|git\s+(?:log|grep|show|diff|status|blame|ls-files|rev-parse))\b")
++#: ...UNLESS ITS ARGUMENTS CARRY A SUBSTITUTION. `echo "$(python3 -m pytest
++#: bench/tests/)"` begins with a reader and runs a monolith, so a segment is
++#: dropped only when nothing after the reader's own name can start a command.
++_SUBSTITUTION = re.compile(r"\$\(|`|[<>]\(")
++_SHELL_WORD = re.compile(r"^(?:[\w.~$/-]*/)?(?:bash|sh|zsh|dash)$")
++#: the cheapest necessary condition for any refusal below; without one of these
++#: substrings no pattern in this file can match, so nothing is imported or parsed
++_COULD_MATTER = ("pytest", "chunked_")
++
++
++def _sibling():
++    """`hooks/bash_heavy_budget.py`, loaded from beside this file. Cached."""
++    if not hasattr(_sibling, "mod"):
++        import importlib.util
++        import pathlib
++        p = pathlib.Path(__file__).resolve().parent / "bash_heavy_budget.py"
++        spec = importlib.util.spec_from_file_location("_bhb_for_chunk_the_board", p)
++        m = importlib.util.module_from_spec(spec)
++        spec.loader.exec_module(m)
++        _sibling.mod = m
++    return _sibling.mod
++
++
++def _shell_c_program(seg: str):
++    """The program text of `bash -c '<program>'`, or None."""
++    import shlex
++    try:
++        toks = shlex.split(seg, posix=True)
++    except Exception:                                      # noqa: BLE001
++        return None
++    for i, t in enumerate(toks):
++        if _SHELL_WORD.match(t):
++            for j in range(i + 1, len(toks) - 1):
++                if toks[j] == "-c":
++                    return toks[j + 1]
++                if not toks[j].startswith("-"):
++                    return None
++            return None
++    return None
++
++
++def _python_spawns(source: str, bhb) -> list:
++    """The command texts a Python PROGRAM hands to a process-starting call.
++
++    The sibling's own reader is driven rather than copied: its judge is
++    replaced, for this call only, by one that records the text and answers
++    False, so the walk visits every call instead of stopping at the first heavy
++    one. A body the sibling cannot parse arrives here whole, and so does one
++    that calls `pytest.main` in-process -- both are then judged as raw text
++    with their quotes opened, which is the old behaviour for exactly those 2
++    cases and the conservative direction for a gate that refuses.
++    """
++    seen: list = []
++
++    def record(text, _depth=0):
++        seen.append(text)
++        return False
++
++    real = bhb._is_heavy_command
++    bhb._is_heavy_command = record
++    try:
++        in_process = bhb._python_program_is_heavy(source)
++    finally:
++        bhb._is_heavy_command = real
++    if in_process:
++        seen.append(re.sub(r"[\"'\[\](),]", " ", source))
++    return seen
+ 
+ 
++def _executed_segments(cmd: str, bhb, depth: int = 0) -> list:
++    """Every piece of `cmd` that would be RUN AS A COMMAND, readers excluded."""
++    #: a backslash-newline continues a command, and the splitter below breaks on
++    #: every newline; joined first so `pytest \<newline>bench/tests/` stays 1
++    cmd = cmd.replace("\\\n", " ")
++    stripped, payloads = bhb._split_heredocs(cmd)
++    out: list = []
++    for seg in bhb._segments(stripped):
++        if not seg.strip():
++            continue
++        reader = _READER.match(seg)
++        if reader and not _SUBSTITUTION.search(seg, reader.end()):
++            continue
++        if depth < 3:
++            program = bhb._python_c_program(seg)
++            if program is not None:
++                out.extend(_python_spawns(program, bhb))
++                continue
++            program = _shell_c_program(seg)
++            if program is not None:
++                out.extend(_executed_segments(program, bhb, depth + 1))
++                continue
++        out.append(seg)
++    #: the delimiter's own quoting, in payload order: the sibling's pattern is
++    #: the one that produced `payloads`, so the 2 sequences line up 1 to 1
++    quoted = [bool(m.group(1)) for m in bhb._HEREDOC.finditer(cmd)]
++    for (consumer, rest, body), is_quoted in zip(payloads, quoted):
++        if not is_quoted and _SUBSTITUTION.search(body):
++            #: under an UNQUOTED delimiter the shell expands `$(...)` and
++            #: backticks in the body BEFORE any consumer reads it, so such a
++            #: body runs commands whoever consumes it. Kept unparsed.
++            out.append(body)
++        if depth >= 3:
++            #: past the bound the body is KEPT unparsed, never dropped: the
++            #: conservative direction for a gate that refuses
++            out.append(body)
++            continue
++        executor = bhb._executor(consumer, rest)
++        if not executor:
++            #: `cat > run.sh <<EOF ... EOF` then `bash run.sh` in the SAME
++            #: command: the consumer writes the body and a later segment runs
++            #: it. Dropping it as data would ALLOW a monolith the raw rule
++            #: refused, so the sibling's write-then-run reader is asked; where
++            #: the sibling predates that reader the body is kept unparsed.
++            written = getattr(bhb, "_written_then_run", None)
++            if written is None:
++                if re.search(r">|\btee\b", consumer + " " + rest):
++                    out.append(body)
++                continue
++            executor = written(consumer, rest, stripped)
++        if executor == "shell":
++            out.extend(_executed_segments(body, bhb, depth + 1))
++        elif executor == "python":
++            out.extend(_python_spawns(body, bhb))
++    return out
++
++
++def _executed(cmd: str) -> list:
++    """The executed segments of `cmd`, or `[cmd]` when they cannot be derived.
++
++    THE FALLBACK IS THE RAW COMMAND, so a broken or absent sibling restores the
++    2026-12-14 verdicts exactly. It can cost a false refusal; it cannot cost a
++    missed monolith.
++    """
++    try:
++        return _executed_segments(cmd, _sibling())
++    except Exception:                                      # noqa: BLE001
++        return [cmd]
++
++
++def verdict(cmd: str) -> tuple:
++    """(exit code, message): 0 allows, 2 refuses. The decision `main` prints.
++
++    A SEAM, so the rule can be driven without a process: the matrix in
++    `test_the_chunk_gate_judges_what_runs_2026-12-15.py` and the producer over
++    the real record both call this, and `main` is the only other caller.
++    """
++    if not cmd or not any(w in cmd for w in _COULD_MATTER):
++        return 0, ""
++    segments = _executed(cmd)
++    text = "\n".join(segments)
++    #: ★ THE cy RULE IS CHECKED FIRST, and the ordering is load-bearing.
++    #: `_CHUNKED` allows any command containing CDSFL_CHUNK, so a flagless
++    #: `CDSFL_CHUNK=12 python3 scripts/chunked_suite_2026-11-30.py` -- the
++    #: exact command that swept 84 chunks on 2026-12-01 instead of pausing --
++    #: would pass straight through if this sat after it.
++    #: ON THE JOINED TEXT, not per segment: `export CDSFL_CHUNK_STOP_ON_FAIL=0`
++    #: on one line disables the pause for a launch on the next.
++    if cy_verdict(text) == 2:
++        return 2, CY_MESSAGE
++    if _OVERRIDE.search(text) or _CHUNKED.search(text):
++        return 0, ""
++    #: PER SEGMENT, so `pytest` in one command and `bench/tests` in the next do
++    #: not read as 1 invocation. The raw pattern crossed 23 newlines to make
++    #: that match on 2026-12-12.
++    if not any(_DIR_SUITE.search(s) for s in segments):
++        return 0, ""
++    #: naming the directory AND specific files is a targeted run with a
++    #: stray path; only a bare directory run is the monolith
++    if _NAMES_FILES.search(text):
++        return 0, ""
++    return 2, MESSAGE
++
++
+ def main() -> int:
+     try:
+         raw = sys.stdin.read()
+@@ -318,24 +558,10 @@
+         cmd = (payload.get("tool_input") or {}).get("command") or ""
+         if not cmd:
+             return 0
+-        #: ★ THE cy RULE IS CHECKED FIRST, and the ordering is load-bearing.
+-        #: `_CHUNKED` allows any command containing CDSFL_CHUNK, so a flagless
+-        #: `CDSFL_CHUNK=12 python3 scripts/chunked_suite_2026-11-30.py` -- the
+-        #: exact command that swept 84 chunks on 2026-12-01 instead of pausing --
+-        #: would pass straight through if this sat after it.
+-        if cy_verdict(cmd) == 2:
+-            print(CY_MESSAGE, file=sys.stderr)
+-            return 2
+-        if _OVERRIDE.search(cmd) or _CHUNKED.search(cmd):
+-            return 0
+-        if not _DIR_SUITE.search(cmd):
+-            return 0
+-        #: naming the directory AND specific files is a targeted run with a
+-        #: stray path; only a bare directory run is the monolith
+-        if _NAMES_FILES.search(cmd):
+-            return 0
+-        print(MESSAGE, file=sys.stderr)
+-        return 2
++        code, message = verdict(cmd)
++        if code == 2:
++            print(message, file=sys.stderr)
++        return code
+     except Exception:                                      # noqa: BLE001
+         #: FAIL OPEN, deliberately. See the module docstring.
+         return 0
+
+### fable:attempt-1:scripts/the_bash_gate_write_then_run_mutations_2026-12-15.py
+--- /dev/null	2026-12-15 01:10:48
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_v2xtp574/repo/scripts/the_bash_gate_write_then_run_mutations_2026-12-15.py	2026-12-15 00:44:50
+@@ -0,0 +1,123 @@
++#!/usr/bin/env python3
++# MATERIAL-IMPACT: DIRECTED -- panel brief `joint_the_batch_and_the_heredoc_class_2026-12-15`,
++# seat `fable`: every fix carries a falsifier that fails on the unrepaired subject.
++"""Is defect (9)'s repair in `hooks/bash_heavy_budget.py` reached, and does it fail without it?
++
++2 HALVES, AND NEITHER ANCHORS ON SOURCE TEXT.
++
++  1. BEFORE AND AFTER. The arms the repair added to the hook's own matrix are
++     read OUT OF THE REPAIRED HOOK and driven through ANY candidate named on
++     the command line. The dispatched hook must miss every must-gate arm; the
++     repaired one must miss none. The arms are derived from the subject: they
++     are whatever the subject's matrix holds beyond the candidate's own.
++  2. MUTANTS ON THE LOADED MODULE. Each mutant replaces 1 named attribute of
++     the loaded module object and runs its `_self_check()`. An attribute that
++     is absent REFUSES LOUDLY (exit 3) rather than passing as a mutant that
++     changed nothing -- the round of 2026-12-14 anchored a harness on 1
++     implementation's text and so could not test the other candidate at all.
++
++Starts no process and no test runner. Usage, from the repository root:
++    python3 scripts/the_bash_gate_write_then_run_mutations_2026-12-15.py [candidate.py]
++Exit 0: the candidate gates every added arm and every mutant turns the matrix red.
++Exit 1: an added arm is missed, or a mutant survived. Exit 3: an anchor is absent.
++"""
++from __future__ import annotations
++
++import contextlib
++import importlib.util
++import io
++import pathlib
++import re
++import sys
++
++REPO = pathlib.Path(__file__).resolve().parents[1]
++SUBJECT = REPO / "hooks" / "bash_heavy_budget.py"
++
++
++def load(path, name):
++    spec = importlib.util.spec_from_file_location(name, path)
++    m = importlib.util.module_from_spec(spec)
++    spec.loader.exec_module(m)
++    return m
++
++
++def matrix_bad(m) -> int:
++    buf = io.StringIO()
++    with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf):
++        m._self_check()
++    return buf.getvalue().count("MISSED") + buf.getvalue().count("FALSE POSITIVE")
++
++
++def main(argv: list) -> int:
++    subject = load(SUBJECT, "bhb_subject")
++    candidate_path = pathlib.Path(argv[1]) if len(argv) > 1 else SUBJECT
++    candidate = load(candidate_path, "bhb_candidate")
++
++    print(f"candidate: {candidate_path}")
++    added_gate = [c for c in subject._MATRIX_GATE if c not in candidate._MATRIX_GATE] \
++        if candidate_path != SUBJECT else \
++        [c for c in subject._MATRIX_GATE if "_written_then_run" and re.search(
++            r"(?:>|tee\s)[^\n]*<<", c.split("\n")[0]) and not subject._executor(
++                *subject._split_heredocs(c)[1][0][:2])]
++    added_pass = [c for c in subject._MATRIX_PASS if c not in candidate._MATRIX_PASS] \
++        if candidate_path != SUBJECT else []
++    if not added_gate:
++        print("REFUSED -- no written-then-run arm could be derived from the subject's "
++              "matrix, so there is nothing to drive and a pass would be vacuous")
++        return 3
++    missed = [c for c in added_gate if not candidate._is_heavy_command(c)]
++    wrong = [c for c in added_pass if candidate._is_heavy_command(c)]
++    print(f"  written-then-run must-gate arms derived from the subject: {len(added_gate)}; "
++          f"missed by the candidate: {len(missed)}")
++    print(f"  must-pass arms the candidate lacks: {len(added_pass)}; "
++          f"wrongly gated by the candidate: {len(wrong)}")
++    for c in missed:
++        print(f"    FALSIFIED  not gated: {c.splitlines()[0]!r} ...")
++    if candidate_path != SUBJECT:
++        return 1 if (missed or wrong) else 0
++
++    needed = ("_written_then_run", "_WRITE_TARGET", "_executor", "_self_check")
++    absent = [a for a in needed if not hasattr(subject, a)]
++    if absent:
++        print(f"REFUSED -- the subject has no attribute {absent}; a mutant of a name "
++              f"that is not there would change nothing and read as red by accident")
++        return 3
++    if matrix_bad(subject) != 0:
++        print("REFUSED -- the subject's own matrix is not green, so a red mutant proves nothing")
++        return 3
++
++    def m_never(m):
++        m._written_then_run = lambda consumer, rest, line: ""
++
++    def m_any_path(m):
++        m._written_then_run = lambda consumer, rest, line: (
++            "python" if m._WRITE_TARGET.search(consumer + " " + rest)
++            and re.search(r"python3?\s+\S+", line) else "")
++
++    def m_no_writer(m):
++        m._WRITE_TARGET = re.compile(r"(?!x)x")
++
++    def m_always_python(m):
++        real = m._written_then_run
++        m._written_then_run = lambda consumer, rest, line: (
++            "python" if real(consumer, rest, line) else "")
++
++    mutants = {
++        "W1 a written file is never a program": m_never,
++        "W2 any later interpreter run counts, whatever file it names": m_any_path,
++        "W3 no writer is recognised": m_no_writer,
++        "W4 a written shell script is read as Python": m_always_python,
++    }
++    red = 0
++    for name, apply in mutants.items():
++        m = load(SUBJECT, "bhb_mutant")
++        apply(m)
++        bad = matrix_bad(m)
++        red += bad > 0
++        print(f"  {'RED     ' if bad else 'SURVIVED'} ({bad:>2} arm(s)) {name}")
++    print(f"\n{red} of {len(mutants)} mutants turn the matrix red")
++    return 0 if (red == len(mutants) and not missed) else 1
++
++
++if __name__ == "__main__":
++    raise SystemExit(main(sys.argv))
+
+### fable:attempt-1:scripts/the_chunk_gate_receiver_mutations_2026-12-15.py
+--- /dev/null	2026-12-15 01:10:48
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_v2xtp574/repo/scripts/the_chunk_gate_receiver_mutations_2026-12-15.py	2026-12-15 00:59:11
+@@ -0,0 +1,135 @@
++#!/usr/bin/env python3
++"""Does `test_the_chunk_gate_judges_what_runs_2026-12-15.py` go RED when the rule is undone?
++
++A guard that cannot fail is not a guard. Each mutant below undoes 1 part of the
++receiver-aware rule in `hooks/chunk_the_board.py` and names the 1 test that
++must then fail. The run is GREEN only if the baseline passes every test AND
++every mutant turns its named test red.
++
++★ NOTHING IN THE TREE IS EDITED, AND THE LIVE HOOK IS NEVER TOUCHED. A mutant is
++a 12-line stub written to a temporary directory: it loads the real hook as a
++module, replaces 1 attribute on the LOADED OBJECT, and calls the hook's own
++`main()`. The subject on disk stays byte-identical, so a run that is killed
++half way leaves nothing to restore. (`scripts/the_cy_gate_mutations_2026-12-09.py`
++rewrites the hook in place and restores it in a `finally`, which a SIGKILL does
++not run; that hazard is why this one does not.)
++
++★ NO TEXT ANCHOR IS TYPED. A text mutant needs a line of the subject copied into
++the harness, and a later edit that duplicates or rewords that line leaves the
++mutant testing nothing. Each mutant here names an ATTRIBUTE, and refuses with
++exit 3 if the subject does not have it.
++
++    python3 scripts/the_chunk_gate_receiver_mutations_2026-12-15.py [HOOK]
++It runs no pytest: the test file's functions are called directly.
++"""
++from __future__ import annotations
++
++import argparse
++import importlib.util
++import pathlib
++import sys
++import tempfile
++
++REPO = pathlib.Path(__file__).resolve().parents[1]
++GUARD = REPO / "bench" / "tests" / "test_the_chunk_gate_judges_what_runs_2026-12-15.py"
++
++STUB = '''import importlib.util, re, sys
++spec = importlib.util.spec_from_file_location("_ctb_mutant", {real!r})
++m = importlib.util.module_from_spec(spec)
++spec.loader.exec_module(m)
++bhb = m._sibling()
++NEVER = re.compile(r"(?!x)x")
++for owner, name in {needs!r}:
++    if not hasattr(m if owner == "hook" else bhb, name):
++        sys.exit(3)
++{mutation}
++sys.exit(m.main())
++'''
++
++#: (what is undone, attributes it needs, the mutation, the test that must fail)
++MUTANTS = [
++    ("a body written to a file and run is read as data again",
++     [("sibling", "_written_then_run")],
++     "bhb._written_then_run = lambda *a: ''",
++     "test_every_real_launch_is_still_refused"),
++    ("a substitution in a reader's arguments, or an unquoted body, is no longer kept",
++     [("hook", "_SUBSTITUTION")],
++     "m._SUBSTITUTION = NEVER",
++     "test_every_real_launch_is_still_refused"),
++    ("the reader list is borrowed from the sibling, so `env` excuses a launch",
++     [("hook", "_READER"), ("sibling", "_NOT_A_RUN")],
++     "m._READER = bhb._NOT_A_RUN",
++     "test_every_real_launch_is_still_refused"),
++    ("a Python program's spawned commands are not read",
++     [("hook", "_python_spawns")],
++     "m._python_spawns = lambda source, bhb: []",
++     "test_every_real_launch_is_still_refused"),
++    ("no heredoc body is ever a program",
++     [("sibling", "_executor"), ("sibling", "_written_then_run")],
++     "bhb._executor = lambda c, r: ''\nbhb._written_then_run = lambda *a: ''",
++     "test_every_real_launch_is_still_refused"),
++    ("the derivation fails into SILENCE instead of the raw rule",
++     [("hook", "_executed")],
++     "m._executed = lambda cmd: []",
++     "test_every_real_launch_is_still_refused"),
++    ("`bash -c '<program>'` is not opened",
++     [("hook", "_shell_c_program")],
++     "m._shell_c_program = lambda seg: None",
++     "test_a_launch_spelled_in_single_quotes_is_refused_too"),
++    ("a reader's quoted pattern counts as a launch again",
++     [("hook", "_READER")],
++     "m._READER = NEVER",
++     "test_text_that_is_written_or_read_is_never_refused"),
++    ("a Python program is judged as raw text again",
++     [("hook", "_python_spawns")],
++     "m._python_spawns = lambda source, bhb: [re.sub(r'[\\[\\](),]', ' ', source)]",
++     "test_text_that_is_written_or_read_is_never_refused"),
++]
++
++
++def main() -> int:
++    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
++    ap.add_argument("hook", nargs="?", default=str(REPO / "hooks" / "chunk_the_board.py"))
++    a = ap.parse_args()
++    real = pathlib.Path(a.hook).resolve()
++    spec = importlib.util.spec_from_file_location("_chunk_gate_guard", GUARD)
++    guard = importlib.util.module_from_spec(spec)
++    spec.loader.exec_module(guard)
++    tests = sorted(n for n in dir(guard) if n.startswith("test_"))
++
++    guard.SUBJECT = real
++    for name in tests:
++        try:
++            getattr(guard, name)()
++        except AssertionError as exc:
++            print(f"REFUSING: the baseline is red at {name} before any mutation, so "
++                  f"nothing below would be attributable.\n  {str(exc)[:300]}",
++                  file=sys.stderr)
++            return 2
++    print(f"baseline GREEN: {len(tests)} tests on {real}")
++
++    red = 0
++    with tempfile.TemporaryDirectory() as d:
++        for i, (what, needs, mutation, must_fail) in enumerate(MUTANTS, 1):
++            stub = pathlib.Path(d) / f"mutant_{i}.py"
++            stub.write_text(STUB.format(real=str(real), needs=needs, mutation=mutation),
++                            encoding="utf-8")
++            code, _ = guard.ask("true", stub)
++            if code == 3:
++                print(f"  [UNRESOLVED] M{i} {what}: the subject lacks an attribute it "
++                      f"names -- this mutant tested NOTHING", file=sys.stderr)
++                return 3
++            guard.SUBJECT = stub
++            try:
++                getattr(guard, must_fail)()
++            except AssertionError as exc:
++                red += 1
++                print(f"  [RED -- caught] M{i} {what}\n      {must_fail}: {str(exc)[:150]}")
++            else:
++                print(f"  [GREEN -- HOLE] M{i} {what}\n      {must_fail} did not notice")
++    print(f"\n{red} of {len(MUTANTS)} mutants turn their named test red")
++    return 0 if red == len(MUTANTS) else 1
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())
+
+### fable:attempt-1:scripts/what_the_chunk_gate_refuses_on_the_record_2026-12-15.py
+--- /dev/null	2026-12-15 01:10:48
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_v2xtp574/repo/scripts/what_the_chunk_gate_refuses_on_the_record_2026-12-15.py	2026-12-15 00:57:50
+@@ -0,0 +1,235 @@
++#!/usr/bin/env python3
++"""What do the 2 Bash gates do on the commands that were REALLY run?
++
++WHY THIS EXISTS, 2026-12-15, panel round
++`joint_the_batch_and_the_heredoc_class_2026-12-15`, seat `fable`. The brief
++reported that `hooks/chunk_the_board.py` refused 2 commands in 1 day for text
++inside heredoc bodies. 2 is an anecdote; this reads the record. It answers,
++for every Bash call in the session transcripts of a stated window:
++
++  1. which calls a chunk gate REFUSES, and where the text it matched sits --
++     in a heredoc body, behind a reader such as `pgrep`, or in command position;
++  2. given an older hook with `--old`, the cross-tabulation old against new, so
++     a repair is shown to remove refusals WITHOUT adding a silent allow;
++  3. how many calls write a file from a heredoc and run it in the SAME call,
++     and in how many of those `hooks/bash_heavy_budget.py` sees a heavy run only
++     because of `_written_then_run` (measured by switching that 1 function off
++     on the loaded module object, not by editing the file).
++
++THE FRAME, STATED. A census of the `*.jsonl` transcripts under `--projects-dir`
++whose modification date is on or after `--since`; NOT a sample of all history.
++A call is counted once per distinct (timestamp, command), because a resumed
++session copies earlier rows into its own file. The transcripts grow with every
++turn, so every figure here moves: re-run it, never copy it.
++
++IT RUNS NOTHING. Each command is a string handed to a gate. It reads files
++OUTSIDE the repository (the transcripts) and prints counts, timestamps and the
++kind of each refusal -- no command text.
++
++    python3 scripts/what_the_chunk_gate_refuses_on_the_record_2026-12-15.py \\
++        [--old PATH/TO/OLDER/chunk_the_board.py] [--since 2026-12-07]
++"""
++from __future__ import annotations
++
++import argparse
++import contextlib
++import datetime
++import importlib.util
++import io
++import json
++import math
++import pathlib
++import sys
++
++REPO = pathlib.Path(__file__).resolve().parents[1]
++
++
++def load(path, name):
++    spec = importlib.util.spec_from_file_location(name, str(path))
++    mod = importlib.util.module_from_spec(spec)
++    spec.loader.exec_module(mod)
++    return mod
++
++
++def bash_calls(paths):
++    """(timestamp, command) for every Bash tool call, 1 transcript line at a time."""
++    for path in paths:
++        with pathlib.Path(path).open(errors="replace") as fh:
++            for line in fh:
++                if '"tool_use"' not in line or '"Bash"' not in line:
++                    continue
++                try:
++                    row = json.loads(line)
++                except ValueError:
++                    continue
++                if row.get("type") != "assistant":
++                    continue
++                for block in (row.get("message") or {}).get("content") or []:
++                    if (isinstance(block, dict) and block.get("type") == "tool_use"
++                            and block.get("name") == "Bash"):
++                        cmd = (block.get("input") or {}).get("command") or ""
++                        if cmd:
++                            yield row.get("timestamp") or "", cmd
++
++
++def gate_says(hook, cmd):
++    """`monolith`, `cy` or `` -- the hook's own `main()`, driven as the harness drives it."""
++    payload = json.dumps({"tool_name": "Bash", "tool_input": {"command": cmd}})
++    real, err = sys.stdin, io.StringIO()
++    sys.stdin = io.StringIO(payload)
++    try:
++        with contextlib.redirect_stderr(err):
++            code = hook.main()
++    finally:
++        sys.stdin = real
++    if code != 2:
++        return ""
++    return "cy" if "cy pause rule" in err.getvalue() else "monolith"
++
++
++def where_the_match_sits(hook, new, bhb, cmd):
++    """Where the RAW `_DIR_SUITE` match lies in `cmd`. Derived from the subjects:
++    the sibling's heredoc pattern and consumer rule, and the tree hook's `_READER`."""
++    m = hook._DIR_SUITE.search(cmd)
++    if m is None:
++        return "no raw directory match (cy rule, or spelled in single quotes)"
++    stripped = bhb._split_heredocs(cmd)[0]
++    for h in bhb._HEREDOC.finditer(cmd):
++        if h.start(4) <= m.start() < h.end(4):
++            left = bhb._FD_DUPLICATION.sub(" ", cmd[:h.start()]).replace("&>", ">")
++            consumer = bhb._segments(bhb._split_heredocs(left)[0])[-1]
++            on_stdin = bhb._executor(consumer, h.group(3))
++            if on_stdin:
++                return f"heredoc body, handed to {on_stdin} on standard input"
++            later = (bhb._written_then_run(consumer, h.group(3), stripped)
++                     if hasattr(bhb, "_written_then_run") else "")
++            if later:
++                return f"heredoc body, written to a file and run as {later} by the same call"
++            return "heredoc body, DATA (written or read, never run)"
++    reader = getattr(new, "_READER", None)
++    for seg in bhb._segments(stripped):
++        if hook._DIR_SUITE.search(seg):
++            if reader is not None and reader.match(seg):
++                return "argument of a reader (the tree hook's `_READER`)"
++            return "command position"
++    return "spans 2 or more commands (matched across a separator inside quotes)"
++
++
++def wilson(x, n):
++    """(lo, hi) at 95 per cent on 2 routes, and how far apart they land."""
++    if n == 0:
++        return float("nan"), float("nan"), float("nan")
++    z = 1.959963984540054
++    p = x / n
++    den = 1 + z * z / n
++    mid = (p + z * z / (2 * n)) / den
++    half = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / den
++    lo, hi = max(0.0, mid - half), min(1.0, mid + half)
++    try:
++        from statsmodels.stats.proportion import proportion_confint
++        lo2, hi2 = proportion_confint(x, n, 0.05, "wilson")
++        return lo, hi, max(abs(lo - lo2), abs(hi - hi2))
++    except ImportError:
++        return lo, hi, float("nan")
++
++
++def rate(label, x, n):
++    lo, hi, gap = wilson(x, n)
++    agree = ("statsmodels absent, 1 route only" if gap != gap
++             else f"closed form and statsmodels agree to {gap:.1e}")
++    p = f"{x / n:.6f}" if n else "undefined"
++    print(f"  {label}: {x} of {n} = {p}, Wilson [{lo:.6f}, {hi:.6f}] ({agree})")
++
++
++def main() -> int:
++    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
++    ap.add_argument("--old", help="an older chunk_the_board.py to cross-tabulate against")
++    ap.add_argument("--since", default="2026-12-07",
++                    help="read transcripts modified on or after this date")
++    ap.add_argument("--projects-dir", default=str(
++        pathlib.Path.home() / ".claude" / "projects" / "-Users-georgejackson-Developer-Projects"))
++    a = ap.parse_args()
++
++    since = datetime.date.fromisoformat(a.since)
++    paths = sorted(p for p in pathlib.Path(a.projects_dir).glob("*.jsonl")
++                   if datetime.date.fromtimestamp(p.stat().st_mtime) >= since)
++    if not paths:
++        print(f"REFUSING: no transcript under {a.projects_dir} is dated >= {a.since}; "
++              f"an empty population would print 0 refusals and read as a clean gate",
++              file=sys.stderr)
++        return 2
++    new = load(REPO / "hooks" / "chunk_the_board.py", "_ctb_new")
++    old = load(a.old, "_ctb_old") if a.old else None
++    bhb = load(REPO / "hooks" / "bash_heavy_budget.py", "_bhb_record")
++    has_wtr = hasattr(bhb, "_written_then_run")
++
++    seen, rows = set(), 0
++    n = heredoc = wtr = 0
++    wtr_needed = []
++    tab = {}
++    for ts, cmd in bash_calls(paths):
++        rows += 1
++        if (ts, cmd) in seen:
++            continue
++        seen.add((ts, cmd))
++        n += 1
++        v_new = gate_says(new, cmd)
++        v_old = gate_says(old, cmd) if old else ""
++        if v_new or v_old:
++            tab.setdefault((bool(v_old), bool(v_new)), []).append(
++                (ts[:19], v_old or v_new, where_the_match_sits(old or new, new, bhb, cmd)))
++        if "<<" not in cmd:
++            continue
++        stripped, payloads = bhb._split_heredocs(cmd)
++        if not payloads:
++            continue
++        heredoc += 1
++        if not has_wtr:
++            continue
++        if any(not bhb._executor(c, r) and bhb._written_then_run(c, r, stripped)
++               for c, r, _ in payloads):
++            wtr += 1
++            with_it = bhb._is_heavy_command(cmd)
++            real = bhb._written_then_run
++            bhb._written_then_run = lambda *_a: ""
++            try:
++                without_it = bhb._is_heavy_command(cmd)
++            finally:
++                bhb._written_then_run = real
++            if with_it and not without_it:
++                wtr_needed.append(ts[:19])
++
++    size = sum(p.stat().st_size for p in paths) / 1048576.0
++    print(f"FRAME: {len(paths)} transcript(s) dated >= {a.since}, {size:.1f} MiB; "
++          f"{rows} Bash rows, {n} distinct; {heredoc} carry a recognised heredoc")
++    print()
++    print("THE CHUNK GATE")
++    for key, label in (((True, False), "refused by --old, ALLOWED by the tree's hook"),
++                       ((True, True), "refused by both"),
++                       ((False, True), "refused by the tree's hook" +
++                        (" ONLY" if old else ""))):
++        hits = tab.get(key, [])
++        if key[0] and not old:
++            continue
++        print(f"  {label}: {len(hits)}")
++        for ts, kind, where in sorted(hits):
++            print(f"      {ts}  {kind:<8}  {where}")
++    if old:
++        was = tab.get((True, False), []) + tab.get((True, True), [])
++        in_command = sum(1 for _, _, w in was if w == "command position")
++        rate("--old refusals whose matched text was in command position", in_command, len(was))
++        rate("distinct calls --old refused", len(was), n)
++    print()
++    print("A FILE WRITTEN FROM A HEREDOC AND RUN IN THE SAME CALL")
++    if not has_wtr:
++        print("  the tree's bash_heavy_budget.py has no `_written_then_run`; not measured")
++    else:
++        rate("calls with a heredoc that write a file and run it", wtr, heredoc)
++        rate("of those, heavy ONLY because the written body is read", len(wtr_needed), wtr)
++        for ts in sorted(wtr_needed):
++            print(f"      {ts}")
++    return 0
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())
+
+### fable:attempt-1:scripts/what_the_jetsam_reports_say_about_the_freeze_2026-12-15.py
+--- /dev/null	2026-12-15 01:10:48
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_v2xtp574/repo/scripts/what_the_jetsam_reports_say_about_the_freeze_2026-12-15.py	2026-12-15 01:01:54
+@@ -0,0 +1,115 @@
++#!/usr/bin/env python3
++"""What did the operating system itself record when the machine froze?
++
++WHY THIS EXISTS, 2026-12-15, panel round
++`joint_the_batch_and_the_heredoc_class_2026-12-15`, seat `fable`. The question
++was what measurement could justify a memory watcher WITHOUT loading the
++machine. The measurement already exists: macOS writes a JetsamEvent report
++whenever it kills for memory, and each report lists every process with its
++physical footprint and its lifetime maximum. Reading them starts no process and
++dirties no memory.
++
++WHAT IT PRINTS, per report: the largest process, every Python process above
++`--floor-mib`, and each one's footprint and lifetime maximum as a multiple of
++the ceiling the suite runner ALREADY enforces on its own chunks --
++`FOUNDER_AUTHORISED_FLOOR_MIB` in `scripts/chunked_suite_2026-11-30.py`, read
++from that file by AST and never typed here. A process far above that ceiling
++that no chunk runner owned is the population the existing watcher does not
++reach.
++
++THE UNITS, CALIBRATED AND NOT ASSUMED. `rpages` and `lifetimeMax` are pages of
++`memoryStatus.pageSize`. `age` is in Mach absolute-time ticks; on this machine
++1 tick is 125/3 ns (`mach_timebase_info`), checked against `launchd`: read that
++way pid 1's age equals the time since `kern.boottime`, and read as nanoseconds
++it is 41.67 times too small. The script re-checks that on every run and says
++so if it does not hold.
++
++IT READS FILES OUTSIDE THE REPOSITORY (`/Library/Logs/DiagnosticReports`) and
++prints process NAMES, pids and sizes only.
++
++    python3 scripts/what_the_jetsam_reports_say_about_the_freeze_2026-12-15.py [--since 2026-12-01]
++"""
++from __future__ import annotations
++
++import argparse
++import ast
++import json
++import pathlib
++import sys
++
++REPO = pathlib.Path(__file__).resolve().parents[1]
++REPORTS = pathlib.Path("/Library/Logs/DiagnosticReports")
++TICK_NS = 125.0 / 3.0
++
++
++def enforced_ceiling_mib() -> float:
++    """`FOUNDER_AUTHORISED_FLOOR_MIB` as the suite runner declares it."""
++    tree = ast.parse((REPO / "scripts" / "chunked_suite_2026-11-30.py").read_text(encoding="utf-8"))
++    for node in ast.walk(tree):
++        if (isinstance(node, ast.Assign) and len(node.targets) == 1
++                and getattr(node.targets[0], "id", "") == "FOUNDER_AUTHORISED_FLOOR_MIB"):
++            return float(ast.literal_eval(node.value))
++    raise LookupError("the suite runner no longer declares FOUNDER_AUTHORISED_FLOOR_MIB")
++
++
++def read(path: pathlib.Path) -> tuple:
++    head, _, body = path.read_text(encoding="utf-8", errors="replace").partition("\n")
++    return json.loads(head), json.loads(body)
++
++
++def main() -> int:
++    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
++    ap.add_argument("--since", default="2026-12-01", help="reports named on or after this date")
++    ap.add_argument("--floor-mib", type=float, default=1024.0)
++    a = ap.parse_args()
++    ceiling = enforced_ceiling_mib()
++    paths = sorted(p for p in REPORTS.glob("JetsamEvent-*.ips")
++                   if p.name[len("JetsamEvent-"):len("JetsamEvent-") + 10] >= a.since)
++    if not paths:
++        print(f"REFUSING: no JetsamEvent report on or after {a.since} under {REPORTS}; "
++              f"0 reports is not the same as 0 memory kills", file=sys.stderr)
++        return 2
++    print(f"ceiling the suite runner enforces on its own chunks: {ceiling:.1f} MiB")
++    print(f"reports on or after {a.since}: {len(paths)}\n")
++    over = 0
++    for path in paths:
++        try:
++            head, body = read(path)
++        except (OSError, ValueError) as exc:
++            print(f"{path.name}: UNREADABLE ({type(exc).__name__}) -- not counted as clean")
++            continue
++        status = body.get("memoryStatus") or {}
++        page = status.get("pageSize") or 16384
++        procs = body.get("processes") or []
++        mib = lambda p, key: (p.get(key) or 0) * page / 1048576.0          # noqa: E731
++        secs = lambda p: (p.get("age") or 0) * TICK_NS / 1e9               # noqa: E731
++        print(f"{path.name}  written {head.get('timestamp', '?')}  {len(procs)} processes")
++        launchd = next((p for p in procs if p.get("pid") == 1), None)
++        if launchd is not None:
++            print(f"    unit check: launchd age {secs(launchd) / 86400:.4f} days as Mach ticks "
++                  f"of 125/3 ns (compare `sysctl kern.boottime`)")
++        reasons = sorted({p.get("reason") for p in procs if p.get("reason")})
++        print(f"    kill reasons present: {reasons or 'none'}")
++        big = max(procs, key=lambda p: p.get("rpages") or 0, default=None)
++        if big is not None:
++            print(f"    largest: pid {big.get('pid')} {big.get('name')}  "
++                  f"footprint {mib(big, 'rpages'):.1f} MiB  lifetime max {mib(big, 'lifetimeMax'):.1f} MiB")
++        for p in procs:
++            if "python" not in (p.get("name") or "").lower():
++                continue
++            peak = max(mib(p, "rpages"), mib(p, "lifetimeMax"))
++            if peak < a.floor_mib:
++                continue
++            over += peak > ceiling
++            print(f"    Python pid {p.get('pid')}: footprint {mib(p, 'rpages'):.1f} MiB = "
++                  f"{mib(p, 'rpages') / ceiling:.3f}x the ceiling; lifetime max "
++                  f"{mib(p, 'lifetimeMax'):.1f} MiB = {mib(p, 'lifetimeMax') / ceiling:.3f}x; "
++                  f"alive {secs(p):.2f} s; cpu {p.get('cpuTime', 0):.2f} s")
++        print()
++    print(f"Python processes above the enforced ceiling, summed over reports: {over}")
++    print("(1 process seen in 2 reports is counted twice; read the pids.)")
++    return 0
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())
+
+### fable:attempt-1:scripts/what_the_unjudgeable_guards_cost_2026-12-15.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/scripts/what_the_unjudgeable_guards_cost_2026-12-15.py	2026-12-15 00:21:32
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_v2xtp574/repo/scripts/what_the_unjudgeable_guards_cost_2026-12-15.py	2026-12-15 01:00:02
+@@ -41,11 +41,26 @@
+ 
+ 
+ def on_commit_board(name: str) -> bool:
+-    """Is this file named in the commit gate's GUARDS list?"""
+-    hook = (REPO / "hooks" / "pre-commit")
+-    return hook.is_file() and name in hook.read_text(encoding="utf-8")
++    """Is this file a MEMBER of the commit gate's GUARDS list?
+ 
++    ★ MEMBERSHIP, NOT MENTION, 2026-12-15, seat `fable`. This asked whether the
++    name occurs ANYWHERE in `hooks/pre-commit`, and
++    `test_precommit_gate_cost_2026-09-10.py` occurs there once -- on a COMMENT
++    line. So the producer printed ON BOARD for a guard the board has never run,
++    and the panel brief of 2026-12-15 carried "1 of the 3 is ON the commit
++    board" into a quarantine question that does not arise: 0 of the 3 are
++    members. `a substring is not a call`, again. The reader is the project's
++    own, `bench/board_budget.py::board_files`, so there is still 1 derivation
++    of the board and not 2.
++    """
++    import importlib.util
++    spec = importlib.util.spec_from_file_location(
++        "_board_budget_for_cost", REPO / "bench" / "board_budget.py")
++    bb = importlib.util.module_from_spec(spec)
++    spec.loader.exec_module(bb)
++    return name in {pathlib.PurePosixPath(f).name for f in bb.board_files(REPO)}
+ 
++
+ def figures() -> dict:
+     import mpmath as mp
+     mp.mp.dps = 30

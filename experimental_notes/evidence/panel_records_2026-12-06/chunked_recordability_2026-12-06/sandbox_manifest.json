@@ -1,0 +1,84 @@
+{
+  "reap_requested": false,
+  "kept": [
+    "/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_ih9tujm4/repo",
+    "/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_ms_pb1ts/repo"
+  ],
+  "harvest_bytes": 266836,
+  "per_attempt": [
+    {
+      "sandbox": "/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_ih9tujm4/repo",
+      "dest": "/Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/logs/chunked_recordability_2026-12-06/sandbox_harvest/cc2/attempt-1",
+      "changed": 3,
+      "changed_including_excluded": 3,
+      "skipped_own_log_output": 0,
+      "files_taken": [
+        ".cdsfl_deny_canonical_writes.sb",
+        ".cdsfl_tmp/material_impact_refusals.jsonl",
+        "scripts/the_suite_digest_is_blind_to_walked_logs_2026-12-06.py"
+      ],
+      "bytes": 33362,
+      "failed": [],
+      "seat_evidence_preserved": {
+        "preserved": [
+          {
+            "rel": "scripts/the_suite_digest_is_blind_to_walked_logs_2026-12-06.py",
+            "sha256": "6816feddec6014a436fdc8d3e1d166143cd402a049fb441c6e0566c9467e6207",
+            "path": "experimental_notes/seat_evidence/chunked_recordability_2026-12-06/cc2/scripts/the_suite_digest_is_blind_to_walked_logs_2026-12-06.py"
+          }
+        ],
+        "already_tracked": [],
+        "skipped": [
+          ".cdsfl_deny_canonical_writes.sb",
+          ".cdsfl_tmp/material_impact_refusals.jsonl"
+        ],
+        "failed": [],
+        "dir": "experimental_notes/seat_evidence/chunked_recordability_2026-12-06/cc2",
+        "round": "chunked_recordability_2026-12-06",
+        "seat": "cc2"
+      },
+      "harvested": true,
+      "reaped": false,
+      "exists": true,
+      "seat": "cc2",
+      "attempt": 1
+    },
+    {
+      "sandbox": "/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_ms_pb1ts/repo",
+      "dest": "/Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/logs/chunked_recordability_2026-12-06/sandbox_harvest/fable/attempt-1",
+      "changed": 5,
+      "changed_including_excluded": 5,
+      "skipped_own_log_output": 0,
+      "files_taken": [
+        ".cdsfl_deny_canonical_writes.sb",
+        ".cdsfl_tmp/material_impact_refusals.jsonl",
+        "bench/tests/test_a_partial_suite_cannot_be_recorded_2026-11-30.py",
+        "scripts/chunked_suite_2026-11-30.py",
+        "scripts/suite_record.py"
+      ],
+      "bytes": 233474,
+      "failed": [],
+      "seat_evidence_preserved": {
+        "preserved": [],
+        "already_tracked": [
+          "bench/tests/test_a_partial_suite_cannot_be_recorded_2026-11-30.py",
+          "scripts/chunked_suite_2026-11-30.py",
+          "scripts/suite_record.py"
+        ],
+        "skipped": [
+          ".cdsfl_deny_canonical_writes.sb",
+          ".cdsfl_tmp/material_impact_refusals.jsonl"
+        ],
+        "failed": [],
+        "dir": "",
+        "round": "chunked_recordability_2026-12-06",
+        "seat": "fable"
+      },
+      "harvested": true,
+      "reaped": false,
+      "exists": true,
+      "seat": "fable",
+      "attempt": 1
+    }
+  ]
+}

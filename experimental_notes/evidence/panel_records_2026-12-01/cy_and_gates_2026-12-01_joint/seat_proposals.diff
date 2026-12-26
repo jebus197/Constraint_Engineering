@@ -1,0 +1,1341 @@
+### cc2:attempt-1:.cdsfl_deny_canonical_writes.sb
+--- /dev/null	2026-12-05 19:05:30
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_xxpzyp5g/repo/.cdsfl_deny_canonical_writes.sb	2026-12-05 18:54:10
+@@ -0,0 +1,19 @@
++(version 1)
++(allow default)
++(deny file-write* (subpath "/Users/georgejackson/Developer_Projects/Constraint_Engineering"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/commands"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/agents"))
++(deny file-write* (literal "/Users/georgejackson/.claude/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/.claude/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/.claude/mcp_settings.json"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/commands"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/agents"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/mcp_settings.json"))
+
+### cc2:attempt-1:.cdsfl_tmp/suite_chunked_v2.log
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/.cdsfl_tmp/suite_chunked_v2.log	2026-12-05 16:02:49
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_xxpzyp5g/repo/.cdsfl_tmp/suite_chunked_v2.log	2026-12-05 19:04:10
+@@ -1,18 +1,6 @@
+ CHUNKED SUITE RUN v2 -- 1 files in 1 chunks of 1
+-RSS ceiling 869.4 MiB = 0.6 x 1449.0 MiB (free+inactive at start)
++RSS ceiling 890.5 MiB = 0.6 x 1484.2 MiB (free+inactive at start)
+ wall-clock cap 1800 s per chunk = 3 x the longest banked chunk (derived, not typed)
+ resuming at chunk 1 of 1
+ Each block below is ONE real pytest invocation's own tail.
+ 
+-chunk   1/1      0.5s  peak    53.0 MiB  watched     1.4 MiB  rc=0  14 passed in 0.18s
+-
+-MAX peak across chunks: 53.0 MiB   ceiling was 869.4 MiB
+-chunks BISECTED for memory: none
+-files MEMORY-BOUND alone:   none
+-files HUNG alone:          none
+-chunks that ABORTED (no summary): none
+-
+-CDSFL_PARTIAL_RUN=0
+-CDSFL_RUN_COMMAND: python3 scripts/chunked_suite_2026-11-30.py  # CDSFL_CHUNK_FILES=/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/pytest-of-georgejackson/pytest-9721/test_the_runner_itself_refuses9/one.txt (1 chunk(s), NOT the full suite)
+-CHUNKED AGGREGATE of 1 real pytest runs:
+-14 passed in 0.52s
+
+### cc2:attempt-1:bench/reference_runner_v3.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/reference_runner_v3.py	2026-11-30 00:58:43
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_xxpzyp5g/repo/bench/reference_runner_v3.py	2026-12-05 18:57:10
+@@ -18826,8 +18826,16 @@
+         _paid = len([m for m in getattr(exp_config, "models", [])
+                      if getattr(m, "api", "") != "claude_cli"
+                      and getattr(m, "label", "") in set(getattr(cfg, "models", []) or [])])
++        #: Every route a paid seat can reach, PRIMARY AND SECONDARY: the
++        #: runner escalates to `secondary_api` on a primary failure, including
++        #: the tripwire's own refusal. See `suite_record._TRIPWIRE_COVERED_APIS`.
++        _paid_apis = [a for m in getattr(exp_config, "models", [])
++                      if getattr(m, "api", "") != "claude_cli"
++                      and getattr(m, "label", "") in set(getattr(cfg, "models", []) or [])
++                      for a in (getattr(m, "api", ""), getattr(m, "secondary_api", None))
++                      if a]
+         _suite_record.gate(spend="experiment", override_env="RUNNER_SUITE_UNCHECKED",
+-                           paid_seats=_paid)
++                           paid_seats=_paid, paid_apis=_paid_apis)
+     except SystemExit:
+         _log("  PREFLIGHT REFUSED: the last full-suite record is not green. "
+              "Set RUNNER_SUITE_UNCHECKED=1 to dispatch anyway.")
+@@ -23535,7 +23543,13 @@
+         try:
+             _suite_record.gate(spend="experiment (resumed)",
+                                override_env="RUNNER_SUITE_UNCHECKED",
+-                               paid_seats=_paid_resume)
++                               paid_seats=_paid_resume,
++                               paid_apis=[a for m in getattr(exp_config, "models", [])
++                                          if getattr(m, "api", "") != "claude_cli"
++                                          and getattr(m, "label", "") in set(getattr(cfg, "models", []) or [])
++                                          for a in (getattr(m, "api", ""),
++                                                    getattr(m, "secondary_api", None))
++                                          if a])
+         except SystemExit:
+             _log("  RESUME REFUSED: the last full-suite record is not green. "
+                  "Set RUNNER_SUITE_UNCHECKED=1 to resume anyway.")
+
+### cc2:attempt-1:bench/tests/test_cy_is_mechanical_2026-12-01.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tests/test_cy_is_mechanical_2026-12-01.py	2026-12-01 10:52:34
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_xxpzyp5g/repo/bench/tests/test_cy_is_mechanical_2026-12-01.py	2026-12-05 19:04:00
+@@ -418,3 +418,48 @@
+         assert refused == want_refusal, (
+             f"env={env}: refused={refused}, wanted {want_refusal}. "
+             f"rc={r.returncode} out={txt[:300]}")
++
++
++class TestJointRound20261205:
++    """2 falsy-looking values read as truthy, found by EXECUTION in the joint round
++    of 2026-12-05. Driven against the REPOSITORY copy, because `drive()` drives the
++    live ~/.claude copy, which in a sandbox is not this tree."""
++
++    @pytest.mark.parametrize("cmd", [
++        'CDSFL_CHUNK_STOP_ON_FAIL="0" python3 scripts/chunked_suite_2026-11-30.py',
++        "CDSFL_CHUNK_STOP_ON_FAIL='off' python3 scripts/chunked_suite_2026-11-30.py",
++    ])
++    def test_a_shell_quoted_disable_is_refused(self, cmd):
++        payload = json.dumps({"tool_name": "Bash", "tool_input": {"command": cmd}})
++        rc = subprocess.run([sys.executable, str(REPO_GATE)], input=payload,
++                            capture_output=True, text=True, timeout=60).returncode
++        assert rc == 2, f"the shell strips the quotes, the gate did not: {cmd!r}"
++
++    @pytest.mark.parametrize("val", ["0", "no", "off", "false"])
++    def test_a_falsy_SWEEP_OK_does_not_license_an_unpaused_sweep(self, val, tmp_path):
++        """CALLS the runner. Before the fix `bool("0")` was True and it swept."""
++        lst = tmp_path / "files.txt"
++        lst.write_text("bench/tests/test_the_board_lock_binds_2026-12-01.py\n")
++        e = {k: v for k, v in os.environ.items() if not k.startswith("CDSFL_")}
++        e.update(CDSFL_CHUNK_STOP_ON_FAIL="0", CDSFL_SWEEP_OK=val,
++                 CDSFL_CHUNK_FILES=str(lst), CDSFL_CHUNK_LIMIT="1",
++                 CDSFL_RSS_FRACTION="0.95", CDSFL_CHUNK="1")
++        r = subprocess.run([sys.executable, str(RUNNER)], cwd=REPO, env=e,
++                           capture_output=True, text=True, timeout=120)
++        assert r.returncode == 2 and "would sweep every chunk" in r.stderr, (
++            f"CDSFL_SWEEP_OK={val} licensed an unpaused sweep: rc={r.returncode} "
++            f"{r.stderr[:300]}")
++
++
++def test_a_printed_resume_pins_the_chunk_size_its_index_was_measured_under(tmp_path):
++    """Joint round 2026-12-05, executed: an index measured at CDSFL_CHUNK=9 and
++    replayed at the default 12 started at file 108 and SKIPPED files 81-107."""
++    log = tmp_path / "f.log"
++    log.write_text("=== RUN 2026-12-05T10:00:00 chunk=9 start=1 ===\n"
++                   "chunk 10 FAILED bench/tests/test_x.py::t\n", encoding="utf-8")
++    r = subprocess.run([sys.executable, str(RESUME), "--faillog", str(log),
++                        "--ledger", str(tmp_path / "none")],
++                       capture_output=True, text=True, timeout=60)
++    lines = [ln for ln in r.stdout.splitlines() if "CDSFL_CHUNK_START=" in ln
++             or "CDSFL_CHUNK_ONLY=" in ln]
++    assert lines and all("CDSFL_CHUNK=9 " in ln for ln in lines), r.stdout
+
+### cc2:attempt-1:bench/tests/test_the_board_lock_binds_2026-12-01.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tests/test_the_board_lock_binds_2026-12-01.py	2026-12-01 07:58:06
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_xxpzyp5g/repo/bench/tests/test_the_board_lock_binds_2026-12-01.py	2026-12-05 19:02:35
+@@ -204,3 +204,36 @@
+     assert live.is_file(), f"git runs {live}, which does not exist"
+     assert os.stat(live).st_ino == os.stat(HOOK).st_ino, (
+         f"git runs {live} but this test slices {HOOK}; they are different files")
++
++
++def test_the_lock_scope_is_the_repository_in_both_directions(tmp_path):
++    """Joint round 2026-12-05. The rig above runs in a NON-git directory, so it
++    exercises only the TMPDIR fallback and never the per-repository key. This
++    drives the real block inside real repositories: a linked worktree of the
++    same repository must be refused (it was not, under `--git-dir`), and an
++    unrelated repository sharing TMPDIR must not be."""
++    import time
++    h = tmp_path / "harness.sh"
++    h.write_text(HARNESS % _slice_live_lock(), encoding="utf-8")
++    h.chmod(0o755)
++
++    def g(*a, cwd):
++        subprocess.run(["git", *a], cwd=cwd, capture_output=True, check=True)
++    main, other, tmp = tmp_path / "main", tmp_path / "other", tmp_path / "tmp"
++    for p in (main, other, tmp):
++        p.mkdir()
++    g("init", "-q", cwd=main)
++    g("-c", "user.email=a@b", "-c", "user.name=a", "commit", "-q",
++      "--allow-empty", "-m", "x", cwd=main)
++    g("worktree", "add", "-q", str(tmp_path / "wt"), cwd=main)
++    g("init", "-q", cwd=other)
++    env = dict(os.environ, TMPDIR=str(tmp))
++    for second, expect in ((tmp_path / "wt", True), (other, False)):
++        a = subprocess.Popen(["/bin/sh", str(h)], cwd=main, env=dict(env, HOLD="4"),
++                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
++        time.sleep(1.0)
++        b = subprocess.run(["/bin/sh", str(h)], cwd=second, env=env,
++                           capture_output=True, text=True, timeout=30)
++        a.wait(timeout=30)
++        refused = b.returncode == 1 and "concurrent-board" in b.stdout + b.stderr
++        assert refused is expect, f"{second.name}: refused={refused}, expected {expect}"
+
+### cc2:attempt-1:bench/tests/test_the_spend_gate_measures_possibility_2026-12-01.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tests/test_the_spend_gate_measures_possibility_2026-12-01.py	2026-12-01 07:59:00
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_xxpzyp5g/repo/bench/tests/test_the_spend_gate_measures_possibility_2026-12-01.py	2026-12-05 18:58:30
+@@ -75,14 +75,20 @@
+         sr.RECORD.write_text(json.dumps(state), encoding="utf-8")
+ 
+ 
+-def _call(sr, paid, monkeypatch, override=False):
++#: In-process routes only, so the tripwire CAN refuse them. See
++#: `suite_record._TRIPWIRE_COVERED_APIS`. Changed 2026-12-05: the gate trusts the
++#: tripwire only when it is told every paid route and all of them are in-process.
++INPROC = ("openrouter", "deepseek", "google", "openrouter")
++
++
++def _call(sr, paid, monkeypatch, override=False, apis=INPROC):
+     out, err = io.StringIO(), io.StringIO()
+     monkeypatch.delenv("RUNNER_SUITE_UNCHECKED", raising=False)
+     if override:
+         monkeypatch.setenv("RUNNER_SUITE_UNCHECKED", "1")
+     try:
+         sr.gate(spend="test", override_env="RUNNER_SUITE_UNCHECKED",
+-                paid_seats=paid, out=out, err=err)
++                paid_seats=paid, out=out, err=err, paid_apis=apis)
+         return 0, out.getvalue() + err.getvalue()
+     except SystemExit as e:
+         return (e.code or 0), out.getvalue() + err.getvalue()
+@@ -138,7 +144,7 @@
+ 
+ class TestSpendPossibilityWithTheRealTripwire:
+     def test_the_real_installer_sets_the_marker_the_gate_reads(self, sr, tripwire):
+-        ok, why = sr.paid_dispatch_is_impossible()
++        ok, why = sr.paid_dispatch_is_impossible(INPROC)
+         assert ok is True, "the canonical installer did not set the marker"
+         assert "tripwire" in why
+ 
+@@ -168,8 +174,41 @@
+         assert _call(sr, 4, monkeypatch)[0] == 0, "the tripwire route is broken"
+         socket.getaddrinfo = original
+         assert not getattr(socket.getaddrinfo, "_cdsfl_paid_tripwire", False)
+-        assert sr.paid_dispatch_is_impossible()[0] is False
++        assert sr.paid_dispatch_is_impossible(INPROC)[0] is False
+         rc, txt = _call(sr, 4, monkeypatch)
+         assert rc == 2, (
+             f"THE GATE STAYED OPEN after the tripwire was removed. That is a "
+             f"billing hole: {txt}")
++
++
++class TestRoutesTheTripwireCannotSee:
++    """Joint round 2026-12-05: 2 routes reached past the repaired gate, both executed."""
++
++    def test_a_subprocess_secondary_route_refuses(self, sr, monkeypatch, tripwire):
++        """ChatGPT and Codex carry `secondary_api="codex_exec"`; the runner escalates
++        to it when the tripwire's RuntimeError fails the openrouter primary."""
++        _set(sr, RED)
++        rc, txt = _call(sr, 2, monkeypatch,
++                        apis=("openrouter", "codex_exec", "openrouter", "codex_exec"))
++        assert rc == 2, f"a codex_exec route was called impossible to bill: {txt}"
++
++    def test_unknown_routes_refuse(self, sr, monkeypatch, tripwire):
++        _set(sr, RED)
++        assert _call(sr, 4, monkeypatch, apis=None)[0] == 2
++
++    def test_the_default_config_routes_are_what_the_runner_passes(self, sr, tripwire):
++        """CALLS the orchestrator's real default config rather than reading text."""
++        sys.path.insert(0, str(REPO / "bench"))
++        import experiment_11_orchestrator as E      # noqa: PLC0415
++        apis = [a for m in E.load_default_config().models if m.api != "claude_cli"
++                for a in (m.api, m.secondary_api) if a]
++        assert "codex_exec" in apis
++        assert sr.paid_dispatch_is_impossible(apis)[0] is False
++
++    @pytest.mark.parametrize("name", ["Https_Proxy", "HTTPS_Proxy", "All_Proxy"])
++    def test_a_mixed_case_proxy_refuses(self, sr, monkeypatch, tripwire, name):
++        """urllib.request.getproxies(), which httpx calls, lower-cases the name."""
++        _set(sr, RED)
++        monkeypatch.setenv(name, "http://127.0.0.1:9")
++        rc, txt = _call(sr, 4, monkeypatch)
++        assert rc == 2, f"{name} was set and the gate still proceeded: {txt}"
+
+### cc2:attempt-1:bench/tickets/tickets.jsonl
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tickets/tickets.jsonl	2026-12-05 18:55:20
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_xxpzyp5g/repo/bench/tickets/tickets.jsonl	2026-12-05 18:38:09
+@@ -8554,6 +8554,3 @@
+ {"anchor": "what_chunking_saves_is_files_not_minutes_2026-12-05", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "qs", "nid": "eace86c56384", "notes": [], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "", "source": "chat", "source_ref": "2026-12-05 his chunking reminder", "status": "OPEN", "subjects": ["scripts/chunked_board_2026-11-30.py", "scripts/cy_resume_2026-12-01.py"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "80f9e2005c55", "title": "What a chunked board resume saves is measured in FILES, never in minutes", "verbatim": "A chunked resume from chunk k of 31 runs 32-k chunks instead of 31, so it skips (k-1)/31 of the board FILES. Measured 2026-12-05 by executing the committed deriver scripts/cy_resume_2026-12-01.py over the gate ledger: 190 rows, 121 refusals, 46 naming a guard, 46 of 46 inside the board own derived population of 366 files, resolvable share 46/121 = 0.380165, Wilson [0.298621, 0.469084] and Clopper-Pearson [0.293476, 0.472867], each on 2 agreeing routes. THE SAVING IN TIME IS NOT DERIVABLE FROM THIS. Chunks are equal in FILE count and not in runtime, and the board own durations table that could attribute per-guard cost is generated and deleted on every run, which is exactly what this entry records. So a fraction of files skipped must never be quoted as a fraction of minutes saved. PARKED as Priority 3 board-cost work: the material-impact gate refused a producer for this and the refusal was correct, because his reminder directed that the board and suite RUN chunked, not that the saving be quantified.", "verification": ""}
+ {"anchor": "what_chunking_saves_is_files_not_minutes_2026-12-05", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "qs", "nid": "eace86c56384", "notes": ["also tracked as B218"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "", "source": "chat", "source_ref": "2026-12-05 his chunking reminder", "status": "OPEN", "subjects": ["scripts/chunked_board_2026-11-30.py", "scripts/cy_resume_2026-12-01.py"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "80f9e2005c55", "title": "What a chunked board resume saves is measured in FILES, never in minutes", "verbatim": "A chunked resume from chunk k of 31 runs 32-k chunks instead of 31, so it skips (k-1)/31 of the board FILES. Measured 2026-12-05 by executing the committed deriver scripts/cy_resume_2026-12-01.py over the gate ledger: 190 rows, 121 refusals, 46 naming a guard, 46 of 46 inside the board own derived population of 366 files, resolvable share 46/121 = 0.380165, Wilson [0.298621, 0.469084] and Clopper-Pearson [0.293476, 0.472867], each on 2 agreeing routes. THE SAVING IN TIME IS NOT DERIVABLE FROM THIS. Chunks are equal in FILE count and not in runtime, and the board own durations table that could attribute per-guard cost is generated and deleted on every run, which is exactly what this entry records. So a fraction of files skipped must never be quoted as a fraction of minutes saved. PARKED as Priority 3 board-cost work: the material-impact gate refused a producer for this and the refusal was correct, because his reminder directed that the board and suite RUN chunked, not that the saving be quantified.", "verification": ""}
+ {"anchor": "what_chunking_saves_is_files_not_minutes_2026-12-05", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "qs", "nid": "eace86c56384", "notes": ["also tracked as B218", "severity NON_CRITICAL: A cost quantification, not a correctness defect; the chunking itself is verified live and working."], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "NON_CRITICAL", "source": "chat", "source_ref": "2026-12-05 his chunking reminder", "status": "OPEN", "subjects": ["scripts/chunked_board_2026-11-30.py", "scripts/cy_resume_2026-12-01.py"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "80f9e2005c55", "title": "What a chunked board resume saves is measured in FILES, never in minutes", "verbatim": "A chunked resume from chunk k of 31 runs 32-k chunks instead of 31, so it skips (k-1)/31 of the board FILES. Measured 2026-12-05 by executing the committed deriver scripts/cy_resume_2026-12-01.py over the gate ledger: 190 rows, 121 refusals, 46 naming a guard, 46 of 46 inside the board own derived population of 366 files, resolvable share 46/121 = 0.380165, Wilson [0.298621, 0.469084] and Clopper-Pearson [0.293476, 0.472867], each on 2 agreeing routes. THE SAVING IN TIME IS NOT DERIVABLE FROM THIS. Chunks are equal in FILE count and not in runtime, and the board own durations table that could attribute per-guard cost is generated and deleted on every run, which is exactly what this entry records. So a fraction of files skipped must never be quoted as a fraction of minutes saved. PARKED as Priority 3 board-cost work: the material-impact gate refused a producer for this and the refusal was correct, because his reminder directed that the board and suite RUN chunked, not that the saving be quantified.", "verification": ""}
+-{"anchor": "ffafp_attributes_a_refused_write_2026-12-05", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "pf", "nid": "b0c86783e2bf", "notes": [], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "", "source": "chat", "source_ref": "2026-12-05 Stop hook refusal", "status": "OPEN", "subjects": ["hooks/ffafp_audit.py", "hooks/material_impact_gate.py"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "43f38e65784b", "title": "The FFAFP gate attributes a write to a command another gate REFUSED", "verbatim": "On 2026-12-05 hooks/ffafp_audit.py demanded FOLLOW and P-PASS for scripts/what_chunking_the_board_actually_saves_2026-12-05.py, a file that does not exist and never did: hooks/material_impact_gate.py refused the heredoc before it ran. Verified by execution, the path is absent and 0 .py files were written in that turn. The gate reads the TRANSCRIPT, which retains the refused command text, so it attributes a write from a command that changed nothing. A refused command can owe no FOLLOW and no P-PASS, because there is no edit to trace and no behaviour to break. THIS IS THE DOCUMENTED LOOP CLASS his 2026-11-26 instruction names: the gate own comment scopes attribution to a path-shaped literal that EXISTS on disk, and the 2026-11-26 repair added an mtime discriminator for a path that exists but was only READ. Neither covers a path that exists NOWHERE. The demanded trace is unsatisfiable, which is what makes it a loop rather than noise. CANDIDATE FIX, untested and deliberately not built: require the attributed path to exist before demanding a FOLLOW for it, which is a strict narrowing and cannot silence a genuine write. PARKED under the FFAFP bound: it neither makes B20 invalid nor makes the pre-B20 board refuse, and it composes with the existing mtime discriminator rather than replacing it.", "verification": ""}
+-{"anchor": "ffafp_attributes_a_refused_write_2026-12-05", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "pf", "nid": "b0c86783e2bf", "notes": ["also tracked as B300"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "", "source": "chat", "source_ref": "2026-12-05 Stop hook refusal", "status": "OPEN", "subjects": ["hooks/ffafp_audit.py", "hooks/material_impact_gate.py"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "43f38e65784b", "title": "The FFAFP gate attributes a write to a command another gate REFUSED", "verbatim": "On 2026-12-05 hooks/ffafp_audit.py demanded FOLLOW and P-PASS for scripts/what_chunking_the_board_actually_saves_2026-12-05.py, a file that does not exist and never did: hooks/material_impact_gate.py refused the heredoc before it ran. Verified by execution, the path is absent and 0 .py files were written in that turn. The gate reads the TRANSCRIPT, which retains the refused command text, so it attributes a write from a command that changed nothing. A refused command can owe no FOLLOW and no P-PASS, because there is no edit to trace and no behaviour to break. THIS IS THE DOCUMENTED LOOP CLASS his 2026-11-26 instruction names: the gate own comment scopes attribution to a path-shaped literal that EXISTS on disk, and the 2026-11-26 repair added an mtime discriminator for a path that exists but was only READ. Neither covers a path that exists NOWHERE. The demanded trace is unsatisfiable, which is what makes it a loop rather than noise. CANDIDATE FIX, untested and deliberately not built: require the attributed path to exist before demanding a FOLLOW for it, which is a strict narrowing and cannot silence a genuine write. PARKED under the FFAFP bound: it neither makes B20 invalid nor makes the pre-B20 board refuse, and it composes with the existing mtime discriminator rather than replacing it.", "verification": ""}
+-{"anchor": "ffafp_attributes_a_refused_write_2026-12-05", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "pf", "nid": "b0c86783e2bf", "notes": ["also tracked as B300", "severity NON_CRITICAL: A false demand, not a missed defect: it over-asks and cannot hide a real write."], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "NON_CRITICAL", "source": "chat", "source_ref": "2026-12-05 Stop hook refusal", "status": "OPEN", "subjects": ["hooks/ffafp_audit.py", "hooks/material_impact_gate.py"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "43f38e65784b", "title": "The FFAFP gate attributes a write to a command another gate REFUSED", "verbatim": "On 2026-12-05 hooks/ffafp_audit.py demanded FOLLOW and P-PASS for scripts/what_chunking_the_board_actually_saves_2026-12-05.py, a file that does not exist and never did: hooks/material_impact_gate.py refused the heredoc before it ran. Verified by execution, the path is absent and 0 .py files were written in that turn. The gate reads the TRANSCRIPT, which retains the refused command text, so it attributes a write from a command that changed nothing. A refused command can owe no FOLLOW and no P-PASS, because there is no edit to trace and no behaviour to break. THIS IS THE DOCUMENTED LOOP CLASS his 2026-11-26 instruction names: the gate own comment scopes attribution to a path-shaped literal that EXISTS on disk, and the 2026-11-26 repair added an mtime discriminator for a path that exists but was only READ. Neither covers a path that exists NOWHERE. The demanded trace is unsatisfiable, which is what makes it a loop rather than noise. CANDIDATE FIX, untested and deliberately not built: require the attributed path to exist before demanding a FOLLOW for it, which is a strict narrowing and cannot silence a genuine write. PARKED under the FFAFP bound: it neither makes B20 invalid nor makes the pre-B20 board refuse, and it composes with the existing mtime discriminator rather than replacing it.", "verification": ""}
+
+### cc2:attempt-1:bench/tickets/tickets_searches.jsonl
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tickets/tickets_searches.jsonl	2026-12-05 18:55:20
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_xxpzyp5g/repo/bench/tickets/tickets_searches.jsonl	2026-12-05 18:38:09
+@@ -69550,4 +69550,3 @@
+ {"query": "7 of the 8 guard files touched in the 7-fix session of 2026-12-05 are NOT declared in hooks/pre-commit, so they are not on the 366-file commit board and gate nothing. Measured on 2 independent routes agreeing 8 of 8: chunked_board_2026-11-30.board_files(), which regex-scans the hook, and a direct substring search of the same file. core.hooksPath resolves to the repository's own hooks/ directory, s", "nid": "c41c9444ba1c", "found": []}
+ {"query": "OBSERVED 2026-12-05 during leg 2e of the 25 per cent board test he ordered as fix 7's test. Chunk 16 of 18 took 977.39 s for 31 tests = 31.528710 s per test, against chunk 15's 15.66 s for 43 tests, a ratio of 62.413155 times per test. Both chunks returned rc=0, so this is COST and not failure. WHAT IT IS NOT: the obvious explanation is refuted. 2 uncached _annotations() call sites, at lines 75 an", "nid": "46f835027e19", "found": []}
+ {"query": "A chunked resume from chunk k of 31 runs 32-k chunks instead of 31, so it skips (k-1)/31 of the board FILES. Measured 2026-12-05 by executing the committed deriver scripts/cy_resume_2026-12-01.py over the gate ledger: 190 rows, 121 refusals, 46 naming a guard, 46 of 46 inside the board own derived population of 366 files, resolvable share 46/121 = 0.380165, Wilson [0.298621, 0.469084] and Clopper-", "nid": "eace86c56384", "found": []}
+-{"query": "On 2026-12-05 hooks/ffafp_audit.py demanded FOLLOW and P-PASS for scripts/what_chunking_the_board_actually_saves_2026-12-05.py, a file that does not exist and never did: hooks/material_impact_gate.py refused the heredoc before it ran. Verified by execution, the path is absent and 0 .py files were written in that turn. The gate reads the TRANSCRIPT, which retains the refused command text, so it att", "nid": "b0c86783e2bf", "found": []}
+
+### cc2:attempt-1:docs/GLOSSARY.md
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/docs/GLOSSARY.md	2026-12-05 19:01:12
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_xxpzyp5g/repo/docs/GLOSSARY.md	2026-11-24 01:11:59
+@@ -87,39 +87,6 @@
+ 
+ **The term "star topology" has 2 distinct meanings in this project and conflating them has cost a procedure.** The RUNNER sense is this one: seats talk to a central registry rather than to each other, within a single experiment round. The PANEL sense is a 2-part review — a blind round followed by a joint round — and is a different mechanism at a different layer. Until 2026-10-08 only the runner sense was documented, while rounds were being reported as "star topology" in the panel sense; see Blind round / Joint round (panel review).
+ 
+-### Best-practice gate
+-
+-**The founder's own name for `hooks/material_impact_gate.py`**, from his words of
+-2026-12-01: *"any B20 blockers, as per your best practice gate"*. A `PreToolUse`
+-gate on `Bash`, `Write` and `Edit` that refuses 3 populations -- DELIVERY,
+-EXPANSION, and a standing B20 LAUNCH guard holding his reservation on starting the
+-bounded-orchestrator run. It records every refusal to an audit ledger with a rule
+-label, so a refusal can be triaged afterwards as correct or as a false positive.
+-**It is named here because the term reached 3 delivered documents before any
+-resource defined it**, which is Rule 32: an identifier never travels alone.
+-
+-### Freeze gate
+-
+-**A gate that would refuse raising an off-path work entry while a freeze is in
+-force, and it DOES NOT EXIST.** Drafted, refuted by a free panel on 11 points, and
+-never landed. The predicate it would call does exist -- `bench/on_path.py`, holding
+-`partition()` and `blocks_the_run_or_blocked()`. **The gap is not academic:**
+-nothing mechanically prevented a non-blocker being raised as a task entry during
+-the freeze agreed 2026-11-29, which is the defect ticket `pf:36af333d1ac0`, the
+-best-practice gate reached by 0 committed tests, records. **The refuted draft is
+-not to be rebuilt from itself**; its 11 defects are the brief for a rework.
+-
+-### Chunked sweep
+-
+-**A chunked run that continues through every chunk recording failures, instead of
+-PAUSING at the first failing chunk.** The opposite of the paused run that
+-`CDSFL_CHUNK_STOP_ON_FAIL` produces, and the reason that flag defaults to on. A
+-sweep is legitimate when the whole failure set is wanted -- `CDSFL_SWEEP_OK=1`
+-declares that deliberately -- and is the wrong mode for the fix-and-verify loop,
+-because it pays for every chunk to learn about the first. The founder asked for
+-pause-and-resume 4 times before it was mechanised; see Chunked board / chunked
+-suite.
+-
+ ### Blind round / Joint round (panel review)
+ 
+ The two halves of a panel review under **star topology (panel sense)**. In the BLIND round each seat answers without access to any other seat's reply; in the JOINT round that follows, each seat sees the others' blind answers and may revise, concede or hold. Agreement reached in a blind round is independent evidence; agreement reached in a joint round may be deference, which this project does not accept as confirmation. Disagreement surviving the joint round is preserved as information rather than resolved by preference.
+
+### cc2:attempt-1:experimental_notes/Fixes_Outstanding_2026-12-01.md
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/experimental_notes/Fixes_Outstanding_2026-12-01.md	2026-12-05 19:02:11
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_xxpzyp5g/repo/experimental_notes/Fixes_Outstanding_2026-12-01.md	2026-12-05 16:23:41
+@@ -96,7 +96,7 @@
+ 
+ **Certified when** all 3 hold: the partial board pauses where expected, the recorded position matches, and the resumed run executes the tail and not the whole list. A full un-chunked pass over all 364 is still required before a landing commit, but is not part of certifying this fix.
+ 
+-**Honest limit.** 60.312 h is a ceiling, not a prediction. A resume still re-runs from the guard that failed onward, and the position of past failures was never recorded, so the true saving lies between 0 and the ceiling and cannot be derived from existing data.
++**Honest limit.** 60.312 h is a ceiling, not a prediction. A resume still re-runs from the failed guard onward, and the position of past failures was never recorded, so the true saving lies between 0 and the ceiling and cannot be derived from existing data.
+ 
+ **STATUS: COMPLETE AND CERTIFIED 2026-12-05, and the fix carried 2 defects of its own that its own falsification found.** All 3 certification conditions hold together: the partial board paused where expected; the recorded position matched the known position on 3 separate legs, at chunks 9, 11 and 14; and the resumed run executed the tail, the final leg reporting `chunks executed: 14 onwards` and closing chunks 14 through 18 at `SUITE_EXIT=0`.
+ 
+@@ -104,7 +104,7 @@
+ 
+ **Evidence.** `bench/tests/test_the_gate_failure_is_a_resume_point_2026-12-05.py` — **42 passed, exit 0**, 6 tests new. `scripts/the_resume_point_mutations_2026-12-05.py` — **17 of 17 mutations turned the guard RED**, all 4 mutated files restored byte-identically; 7 of the 17 are new and target the marker (never written, written-but-unflushed, stamp removed, stamp made conditional, stamp moved ahead of the gate's refusals, handle re-stamped per call, stamp moved to import time).
+ 
+-**2 of the new tests were themselves wrong, and tools caught both, not reading.** `test_importing_the_producer_writes_no_log` was VACUOUS: it probed a path the producer never writes, because `FAILLOG_DIR` is derived at import from `CDSFL_CHUNK_LOGDIR` (producer line 277), so adding an import-time write left it passing at exit 0. It now sets that variable before importing and asserts the derivation, and the same mutation turns it red — `the passing input cannot test a defence`. `test_the_stamp_is_unconditional_and_follows_every_refusal` asserted `len(calls) == 1` and went RED ON CORRECT CODE: `main()` legitimately holds 2 call sites, the stamp at line 879, which runs whatever the outcome, and the per-failure row writer at line 818 under `For`+`If`, which must be conditional. It now asserts the property — at least 1 ungated call, every ungated call after the last `return 2` — rather than a count: `derive the anchor, never the expectation`.
++**2 of the new tests were themselves wrong, and tools caught both, not reading.** `test_importing_the_producer_writes_no_log` was VACUOUS: it probed a path the producer never writes, because `FAILLOG_DIR` is derived at import from `CDSFL_CHUNK_LOGDIR` (producer line 277), so adding an import-time write left it passing at exit 0. It now sets that variable before importing and asserts the derivation, and the same mutation turns it red — `the passing input cannot test a defence`. `test_the_stamp_is_unconditional_and_follows_every_refusal` asserted `len(calls) == 1` and went RED ON CORRECT CODE: `main()` legitimately holds 2 call sites, the unconditional stamp at line 879 and the per-failure row writer at line 818 under `For`+`If`, which must be conditional. It now asserts the property — at least 1 ungated call, every ungated call after the last `return 2` — rather than a count: `derive the anchor, never the expectation`.
+ 
+ **LIVE, in situ.** A clean completing run left a start-of-run marker with **0 rows beneath it**, after which `auto` answered chunk **1** with *"FULL re-run, not a resume"*, confirmed on both the reader and the runner's own resolver. Ticket `pf:758fcc2d7daf`, the chunked run marker stamped on first failure, is CLOSED as FIXED with that verification recorded.
+ 
+
+### cc2:attempt-1:hooks/chunk_the_board.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/hooks/chunk_the_board.py	2026-12-01 20:38:28
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_xxpzyp5g/repo/hooks/chunk_the_board.py	2026-12-05 19:00:32
+@@ -103,7 +103,9 @@
+     m = re.search(r"CDSFL_CHUNK_STOP_ON_FAIL=(\S*)(?=\s|$)", cmd)
+     if m is None:
+         return False
+-    return m.group(1).strip().lower() in FALSY
++    #: The SHELL removes quotes before the runner sees the value, so `"0"` and
++    #: `'off'` reach it as 0 and off. Fixed 2026-12-05 (joint round, executed).
++    return m.group(1).strip().strip("'\"").lower() in FALSY
+ 
+ 
+ def _flag_enabled(cmd: str) -> bool:
+
+### cc2:attempt-1:hooks/pre-commit
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/hooks/pre-commit	2026-12-05 16:02:35
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_xxpzyp5g/repo/hooks/pre-commit	2026-12-05 19:02:49
+@@ -185,9 +185,14 @@
+ #      and OVERLAPPED -- the exact collision this block exists to prevent.
+ # Round `cy_and_gates_2026-12-01`, seat `fable`, D5, with a falsifier that drove
+ # the real hook in both configurations.
+-# The git directory is per-repository by construction, is not tracked, and
+-# `--git-dir` resolves correctly for a worktree where a bare `.git` would not.
+-CDSFL_GITDIR=$(git rev-parse --git-dir 2>/dev/null || echo "")
++# The git directory is per-repository by construction and is not tracked.
++# ★ `--git-common-dir`, NOT `--git-dir`, FIXED 2026-12-05 (joint round, executed
++# against real repositories): `--git-dir` is `.git/worktrees/<name>` inside a
++# linked worktree, so 2 boards in 2 worktrees of ONE repository took 2 different
++# locks and ran at once. The common directory is shared by every worktree of a
++# repository and still differs between unrelated repositories.
++CDSFL_GITDIR=$(git rev-parse --git-common-dir 2>/dev/null \
++               || git rev-parse --git-dir 2>/dev/null || echo "")
+ if [ -n "$CDSFL_GITDIR" ]; then
+     CDSFL_BOARD_LOCK="$CDSFL_GITDIR/cdsfl_board.lock"
+ else
+
+### cc2:attempt-1:scripts/chunked_suite_2026-11-30.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/scripts/chunked_suite_2026-11-30.py	2026-12-05 16:02:35
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_xxpzyp5g/repo/scripts/chunked_suite_2026-11-30.py	2026-12-05 19:00:55
+@@ -672,7 +672,12 @@
+     #: HIS INSTRUCTION, 2026-12-01, asked 4 times before it was mechanised:
+     #: "when an issue is detected, pause at that chunk, repair the issue, and
+     #:  then resume from that chunk".
+-    _deliberate_sweep = bool(os.environ.get("CDSFL_SWEEP_OK", "").strip())
++    #: ★ READ THROUGH `CY_FALSY`, NOT `bool()`, FIXED 2026-12-05 (joint round,
++    #: executed): `bool("0".strip())` is True, so `CDSFL_SWEEP_OK=0` -- a reader
++    #: saying NO sweep -- passed this check and the run swept unpaused. The same
++    #: falsy-looking-is-falsy rule `_STOP_ON_FAIL` already follows.
++    _deliberate_sweep = (os.environ.get("CDSFL_SWEEP_OK", "").strip().lower()
++                         not in CY_FALSY)
+     #: ★ `CDSFL_CHUNK_START` IS NOT A SCOPE, IT IS A SWEEP FROM N, and treating
+     #: it as an exemption was a hole BOTH free seats would have walked through.
+     #: `cc2` found it: START runs from N to the LAST chunk, so a resume exempted
+
+### cc2:attempt-1:scripts/cy_resume_2026-12-01.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/scripts/cy_resume_2026-12-01.py	2026-12-05 16:02:35
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_xxpzyp5g/repo/scripts/cy_resume_2026-12-01.py	2026-12-05 19:04:02
+@@ -197,6 +197,26 @@
+         return None, ("the last board refused but named no guard (" + last[1]
+                       + "), so it records no position")
+     return last[1], "the last board refused on " + last[1]
++
++
++def recorded_chunk_size(path: pathlib.Path) -> int | None:
++    """The `chunk=` the LAST run's marker recorded, or None for a pre-marker log.
++
++    ★ A CHUNK INDEX MEANS NOTHING WITHOUT THE SIZE IT WAS MEASURED UNDER.
++    Executed 2026-12-05 (joint round): a run at CDSFL_CHUNK=9 -- the size the
++    runner's own peak advice recommends -- fails at chunk 10 (files 81-89); the
++    printed `CDSFL_CHUNK_START=10` under the default size 12 starts at file 108,
++    SKIPPING files 81-107 including the failing ones. So the size is pinned in
++    every printed resume command.
++    """
++    if not path.is_file():
++        return None
++    size = None
++    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
++        if RUN_MARKER.match(line.strip()):
++            m = re.search(r"\bchunk=(\d+)", line)
++            size = int(m.group(1)) if m else None
++    return size
+ 
+ 
+ def chunk_of(guard: str, files, chunk: int) -> int | None:
+@@ -310,10 +330,12 @@
+         print(f"  python3 scripts/chunked_board_2026-11-30.py --resume-from {first}")
+     else:
+         print("RE-CHECK ONLY THE CHUNKS YOU FIXED:")
+-        print(f"  CDSFL_CHUNK_STOP_ON_FAIL=1 CDSFL_CHUNK_ONLY={','.join(map(str, chunks))} \\")
++        _sz = recorded_chunk_size(pathlib.Path(a.faillog))
++        _pin = f"CDSFL_CHUNK={_sz} " if _sz else ""
++        print(f"  {_pin}CDSFL_CHUNK_STOP_ON_FAIL=1 CDSFL_CHUNK_ONLY={','.join(map(str, chunks))} \\")
+         print("      python3 scripts/chunked_suite_2026-11-30.py")
+         print("THEN RESUME THE REST:")
+-        print(f"  CDSFL_CHUNK_STOP_ON_FAIL=1 CDSFL_CHUNK_START={first} \\")
++        print(f"  {_pin}CDSFL_CHUNK_STOP_ON_FAIL=1 CDSFL_CHUNK_START={first} \\")
+         print("      python3 scripts/chunked_suite_2026-11-30.py")
+     print("\nBOTH carry CDSFL_CHUNK_STOP_ON_FAIL=1, so the next failure PAUSES rather")
+     print("than being swept past. That is the half of cy that was missing.")
+
+### cc2:attempt-1:scripts/suite_record.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/scripts/suite_record.py	2026-12-01 08:22:52
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_xxpzyp5g/repo/scripts/suite_record.py	2026-12-05 19:04:46
+@@ -287,7 +287,17 @@
+                "ALL_PROXY", "all_proxy")
+ 
+ 
+-def paid_dispatch_is_impossible() -> tuple[bool, str]:
++#: The dispatch routes that go through THIS PROCESS's `socket.getaddrinfo`, so
++#: the in-process tripwire can refuse them. Read from
++#: `bench/experiment_11_orchestrator.py:dispatch`: openrouter and deepseek use
++#: the `openai` client over httpx, google uses `google-genai` over httpx.
++#: `codex_exec` is a SUBPROCESS (`codex exec`) and `claude_cli` is a subprocess,
++#: so no in-process patch can see them. ANY api not named here is treated as
++#: outside the tripwire -- the direction that does not spend money.
++_TRIPWIRE_COVERED_APIS = frozenset({"openrouter", "deepseek", "google"})
++
++
++def paid_dispatch_is_impossible(paid_apis=None) -> tuple[bool, str]:
+     """Is a paid dispatch physically UNREACHABLE in this process? PROBED, not trusted.
+ 
+     ★ WHY THIS EXISTS. `gate()`'s docstring states its whole justification: "A
+@@ -324,14 +334,37 @@
+     reaches `getaddrinfo` and the tripwire is never asked. No proxy is set on
+     this machine today, so the route is LATENT here -- but latent is not absent,
+     and billing may not be called impossible while one is configured.
++
++    ★ 2 MORE ROUTES, FOUND BY THE JOINT ROUND OF 2026-12-05 AND EXECUTED THERE.
++    (1) The proxy check read 6 exact variable names, but `urllib.request.
++    getproxies()` -- which httpx calls -- lower-cases ANY `*_proxy` name, so
++    `Https_Proxy` routed around the tripwire while the gate said billing was
++    impossible; on macOS it also reads the SYSTEM proxy, which no environment
++    variable shows. The check now asks `getproxies()` itself. (2) The tripwire
++    patches this process only. `codex_exec` is a subprocess, and it is the
++    SECONDARY route of ChatGPT and Codex: the tripwire's own RuntimeError on the
++    openrouter primary is caught by the runner, which then escalates to
++    `codex exec`, outside the patch. So the tripwire is evidence of zero spend
++    ONLY when every paid route -- primary AND secondary -- is in
++    `_TRIPWIRE_COVERED_APIS`. `paid_apis=None` means the routes are unknown,
++    and unknown is not a licence to spend.
+     """
+     import os
++    if paid_apis is None:
++        return False, ""
++    _outside = sorted({a for a in paid_apis if a} - _TRIPWIRE_COVERED_APIS)
++    if _outside:
++        return False, (f"paid route(s) {_outside} run outside this process, "
++                       f"where the in-process tripwire cannot refuse them")
+     try:
+         import socket
+         gai = socket.getaddrinfo
+         if not getattr(gai, "_cdsfl_paid_tripwire", False):
+             return False, ""
+-        live_proxy = [v for v in _PROXY_VARS if os.environ.get(v)]
++        import urllib.request
++        live_proxy = [v for v in _PROXY_VARS if os.environ.get(v)] + sorted(
++            k + "_proxy" for k, v in urllib.request.getproxies().items()
++            if k != "no" and v)
+         if live_proxy:
+             return False, (f"the tripwire marker is set, but {live_proxy[0]} is "
+                            f"configured, so a paid host is resolved by the proxy "
+@@ -360,7 +393,7 @@
+ 
+ 
+ def gate(*, spend: str, override_env: str, paid_seats: int = 1,
+-         out=None, err=None) -> None:
++         out=None, err=None, paid_apis=None) -> None:
+     """Refuse a PAID dispatch when the last full-suite record is not green.
+ 
+     FOUNDER, 2026-09-20, as item 2 of 3: the launchers should consult the suite
+@@ -405,7 +438,7 @@
+               f"{state['failed']} failed" + (f"  [{why}]" if is_stale else ""), file=out)
+         return
+ 
+-    _no_spend_possible, _why_no_spend = paid_dispatch_is_impossible()
++    _no_spend_possible, _why_no_spend = paid_dispatch_is_impossible(paid_apis)
+     if paid_seats == 0 or _no_spend_possible:
+         told = (f"exit code {state['exit_code']}, {state.get('failed', '?')} failed"
+                 if state else "no record exists")
+
+### fable:attempt-1:.cdsfl_deny_canonical_writes.sb
+--- /dev/null	2026-12-05 19:05:39
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_k26to_x2/repo/.cdsfl_deny_canonical_writes.sb	2026-12-05 18:54:30
+@@ -0,0 +1,19 @@
++(version 1)
++(allow default)
++(deny file-write* (subpath "/Users/georgejackson/Developer_Projects/Constraint_Engineering"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/commands"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/agents"))
++(deny file-write* (literal "/Users/georgejackson/.claude/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/.claude/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/.claude/mcp_settings.json"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/commands"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/agents"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/mcp_settings.json"))
+
+### fable:attempt-1:.cdsfl_tmp/suite_chunked_v2.log
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/.cdsfl_tmp/suite_chunked_v2.log	2026-12-05 16:02:49
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_k26to_x2/repo/.cdsfl_tmp/suite_chunked_v2.log	2026-12-05 19:03:57
+@@ -1,18 +1,6 @@
+ CHUNKED SUITE RUN v2 -- 1 files in 1 chunks of 1
+-RSS ceiling 869.4 MiB = 0.6 x 1449.0 MiB (free+inactive at start)
++RSS ceiling 960.6 MiB = 0.6 x 1600.9 MiB (free+inactive at start)
+ wall-clock cap 1800 s per chunk = 3 x the longest banked chunk (derived, not typed)
+ resuming at chunk 1 of 1
+ Each block below is ONE real pytest invocation's own tail.
+ 
+-chunk   1/1      0.5s  peak    53.0 MiB  watched     1.4 MiB  rc=0  14 passed in 0.18s
+-
+-MAX peak across chunks: 53.0 MiB   ceiling was 869.4 MiB
+-chunks BISECTED for memory: none
+-files MEMORY-BOUND alone:   none
+-files HUNG alone:          none
+-chunks that ABORTED (no summary): none
+-
+-CDSFL_PARTIAL_RUN=0
+-CDSFL_RUN_COMMAND: python3 scripts/chunked_suite_2026-11-30.py  # CDSFL_CHUNK_FILES=/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/pytest-of-georgejackson/pytest-9721/test_the_runner_itself_refuses9/one.txt (1 chunk(s), NOT the full suite)
+-CHUNKED AGGREGATE of 1 real pytest runs:
+-14 passed in 0.52s
+
+### fable:attempt-1:bench/tests/test_cy_is_mechanical_2026-12-01.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tests/test_cy_is_mechanical_2026-12-01.py	2026-12-01 10:52:34
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_k26to_x2/repo/bench/tests/test_cy_is_mechanical_2026-12-01.py	2026-12-05 19:03:55
+@@ -418,3 +418,18 @@
+         assert refused == want_refusal, (
+             f"env={env}: refused={refused}, wanted {want_refusal}. "
+             f"rc={r.returncode} out={txt[:300]}")
++
++
++def test_no_command_form_reaches_dispatch_unpaused_and_unasked():
++    """Added by the joint round, 2026-12-05. 17 command forms are run through
++    bash, the repository gate and the runner's real `main()`. Before the repair
++    `CDSFL_CHUNK_STOP_ON_FAIL="0" CDSFL_SWEEP_OK=false` reached dispatch
++    unpaused: the gate did not unquote the 0 and the runner read any non-empty
++    CDSFL_SWEEP_OK, including `false`, as a deliberate sweep."""
++    import subprocess as _sp
++    r = _sp.run([sys.executable, str(REPO / "scripts" /
++                 "does_the_cy_gate_agree_with_the_runner_2026-12-05.py")],
++                capture_output=True, text=True, timeout=240)
++    assert r.returncode == 0, r.stdout[-1500:] + r.stderr[-500:]
++    assert "unpaused sweeps 0;" in r.stdout
++    assert "disabling launches the gate allows 0" in r.stdout
+
+### fable:attempt-1:bench/tests/test_the_board_lock_binds_2026-12-01.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tests/test_the_board_lock_binds_2026-12-01.py	2026-12-01 07:58:06
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_k26to_x2/repo/bench/tests/test_the_board_lock_binds_2026-12-01.py	2026-12-05 19:03:20
+@@ -204,3 +204,17 @@
+     assert live.is_file(), f"git runs {live}, which does not exist"
+     assert os.stat(live).st_ino == os.stat(HOOK).st_ino, (
+         f"git runs {live} but this test slices {HOOK}; they are different files")
++
++
++def test_the_lock_is_scoped_to_the_repository_and_all_its_worktrees():
++    """Added by the joint round, 2026-12-05. Every test above runs the block
++    OUTSIDE a git repository, so it reaches only the TMPDIR fallback and the
++    repository keying had no executed test. This runs the hook's own block in
++    real scratch repositories: an unrelated repository is not refused, the same
++    repository under another TMPDIR is, and so is a linked worktree of it."""
++    import sys
++    r = subprocess.run(
++        [sys.executable, str(REPO / "scripts" /
++                             "does_the_board_lock_span_a_repositorys_worktrees_2026-12-05.py")],
++        capture_output=True, text=True, timeout=120)
++    assert r.returncode == 0 and "clean" in r.stdout, r.stdout + r.stderr
+
+### fable:attempt-1:bench/tests/test_the_gate_failure_is_a_resume_point_2026-12-05.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tests/test_the_gate_failure_is_a_resume_point_2026-12-05.py	2026-12-05 16:01:01
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_k26to_x2/repo/bench/tests/test_the_gate_failure_is_a_resume_point_2026-12-05.py	2026-12-05 18:59:54
+@@ -503,3 +503,51 @@
+     finally:
+         fh.close()
+         suite._FAILLOG = None
++
++
++# ── added by the joint round of cy_and_gates, 2026-12-05 ────────────────────
++# A chunk INDEX in the fail log names files only together with the chunk size
++# it was counted at. Reusing it at a LARGER size starts past files that never
++# passed: driven, paused at chunk 9 of size 6, resumed at size 12, 48 skipped.
++
++def _log(tmp, size, chunk_no):
++    p = tmp / "suite_chunked_failures.log"
++    p.write_text(f"=== RUN 2026-12-05T10:00:00+0000 chunk={size} start=1 ===\n"
++                 f"chunk {chunk_no:3d}  FAILED bench/tests/test_x.py::t - boom\n",
++                 encoding="utf-8")
++    return p
++
++
++@pytest.mark.parametrize("old,new,failed", [(6, 12, 9), (4, 12, 2), (12, 9, 9),
++                                            (12, 12, 9), (1, 50, 7), (50, 1, 3)])
++def test_a_resume_at_another_chunk_size_skips_nothing(cy, tmp_path, old, new, failed):
++    start, why = cy.resume_point(chunk=new, faillog=_log(tmp_path, old, failed),
++                                 ledger=tmp_path / "absent.jsonl")
++    first_unverified, first_run = old * (failed - 1), new * (start - 1)
++    assert first_run <= first_unverified, (
++        f"{first_unverified - first_run} file(s) SKIPPED that never passed: {why}")
++    assert first_unverified - first_run < new, "re-ran more than 1 chunk of passes"
++    if old != new:
++        assert f"CDSFL_CHUNK={old}" in why, "a translated index must say so"
++
++
++def test_a_log_with_no_size_in_its_marker_reads_as_before(cy, tmp_path):
++    p = tmp_path / "suite_chunked_failures.log"
++    p.write_text("=== RUN 2026-12-05 ===\nchunk   9  FAILED a::b\n", encoding="utf-8")
++    assert cy.resume_point(chunk=12, faillog=p, ledger=tmp_path / "x")[0] == 9
++
++
++def test_the_runner_resolves_the_translated_start(tmp_path):
++    """END TO END through the runner's own import-time resolution."""
++    _log(tmp_path, 6, 9)
++    import os
++    env = {**os.environ, "CDSFL_CHUNK": "12", "CDSFL_CHUNK_START": "auto",
++           "CDSFL_CHUNK_LOGDIR": str(tmp_path)}
++    env.pop("CDSFL_CHUNK_FILES", None)
++    src = pathlib.Path(__file__).resolve().parents[2] / "scripts" / "chunked_suite_2026-11-30.py"
++    r = subprocess.run([sys.executable, "-c",
++                        "import importlib.util as u,sys;s=u.spec_from_file_location('r',sys.argv[1]);"
++                        "m=u.module_from_spec(s);s.loader.exec_module(m);print(m.START)", str(src)],
++                       capture_output=True, text=True, env=env)
++    assert r.returncode == 0, r.stderr
++    assert int(r.stdout.strip()) == 5, r.stdout + r.stderr
+
+### fable:attempt-1:bench/tests/test_the_spend_gate_measures_possibility_2026-12-01.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tests/test_the_spend_gate_measures_possibility_2026-12-01.py	2026-12-01 07:59:00
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_k26to_x2/repo/bench/tests/test_the_spend_gate_measures_possibility_2026-12-01.py	2026-12-05 18:57:35
+@@ -42,6 +42,7 @@
+ import io
+ import json
+ import pathlib
++import os
+ import socket
+ import sys
+ 
+@@ -173,3 +174,49 @@
+         assert rc == 2, (
+             f"THE GATE STAYED OPEN after the tripwire was removed. That is a "
+             f"billing hole: {txt}")
++
++
++class TestARouteAroundTheTripwireIsNotImpossible:
++    """Added by the joint round, 2026-12-05. The repair for the proxy and the
++    copied-marker routes shipped with 0 tests naming either; each is DRIVEN
++    here, and so is the route the 6-name tuple missed: the clients ask
++    `urllib.request.getproxies()`, not a list of names."""
++
++    @pytest.mark.parametrize("var", ["HTTPS_PROXY", "all_proxy", "Https_Proxy"])
++    def test_a_proxy_variable_the_client_honours(self, sr, monkeypatch, tripwire, var):
++        assert sr.paid_dispatch_is_impossible()[0] is True
++        monkeypatch.setenv(var, "http://127.0.0.1:9")
++        import urllib.request
++        assert urllib.request.getproxies(), "the client would not honour this"
++        assert sr.paid_dispatch_is_impossible()[0] is False
++
++    def test_a_system_proxy_with_no_variable(self, sr, monkeypatch, tripwire):
++        import urllib.request
++        for v in list(os.environ):
++            if v.lower().endswith("_proxy"):
++                monkeypatch.delenv(v)
++        monkeypatch.setattr(urllib.request, "getproxies",
++                            lambda: {"https": "http://127.0.0.1:9"})
++        assert sr.paid_dispatch_is_impossible()[0] is False
++
++    def test_a_copied_marker_that_refuses_nothing(self, sr, monkeypatch, tripwire):
++        import functools
++        trip = socket.getaddrinfo
++        # Assigned, NOT monkeypatched: monkeypatch would undo AFTER the
++        # `tripwire` fixture and write the tripwire back for every later test.
++        socket.getaddrinfo = functools.wraps(trip)(
++            lambda *a, **k: (_ for _ in ()).throw(socket.gaierror("permissive")))
++        assert socket.getaddrinfo._cdsfl_paid_tripwire
++        assert sr.paid_dispatch_is_impossible()[0] is False
++
++    def test_a_resolver_that_refuses_only_1_paid_host(self, sr, monkeypatch, tripwire):
++        import functools
++        trip = socket.getaddrinfo
++
++        @functools.wraps(trip)
++        def partial(host, *a, **k):
++            if "openai" in str(host):
++                return trip(host, *a, **k)
++            raise socket.gaierror("would have resolved")
++        socket.getaddrinfo = partial
++        assert sr.paid_dispatch_is_impossible()[0] is False
+
+### fable:attempt-1:bench/tickets/tickets.jsonl
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tickets/tickets.jsonl	2026-12-05 18:55:20
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_k26to_x2/repo/bench/tickets/tickets.jsonl	2026-12-05 18:38:09
+@@ -8554,6 +8554,3 @@
+ {"anchor": "what_chunking_saves_is_files_not_minutes_2026-12-05", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "qs", "nid": "eace86c56384", "notes": [], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "", "source": "chat", "source_ref": "2026-12-05 his chunking reminder", "status": "OPEN", "subjects": ["scripts/chunked_board_2026-11-30.py", "scripts/cy_resume_2026-12-01.py"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "80f9e2005c55", "title": "What a chunked board resume saves is measured in FILES, never in minutes", "verbatim": "A chunked resume from chunk k of 31 runs 32-k chunks instead of 31, so it skips (k-1)/31 of the board FILES. Measured 2026-12-05 by executing the committed deriver scripts/cy_resume_2026-12-01.py over the gate ledger: 190 rows, 121 refusals, 46 naming a guard, 46 of 46 inside the board own derived population of 366 files, resolvable share 46/121 = 0.380165, Wilson [0.298621, 0.469084] and Clopper-Pearson [0.293476, 0.472867], each on 2 agreeing routes. THE SAVING IN TIME IS NOT DERIVABLE FROM THIS. Chunks are equal in FILE count and not in runtime, and the board own durations table that could attribute per-guard cost is generated and deleted on every run, which is exactly what this entry records. So a fraction of files skipped must never be quoted as a fraction of minutes saved. PARKED as Priority 3 board-cost work: the material-impact gate refused a producer for this and the refusal was correct, because his reminder directed that the board and suite RUN chunked, not that the saving be quantified.", "verification": ""}
+ {"anchor": "what_chunking_saves_is_files_not_minutes_2026-12-05", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "qs", "nid": "eace86c56384", "notes": ["also tracked as B218"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "", "source": "chat", "source_ref": "2026-12-05 his chunking reminder", "status": "OPEN", "subjects": ["scripts/chunked_board_2026-11-30.py", "scripts/cy_resume_2026-12-01.py"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "80f9e2005c55", "title": "What a chunked board resume saves is measured in FILES, never in minutes", "verbatim": "A chunked resume from chunk k of 31 runs 32-k chunks instead of 31, so it skips (k-1)/31 of the board FILES. Measured 2026-12-05 by executing the committed deriver scripts/cy_resume_2026-12-01.py over the gate ledger: 190 rows, 121 refusals, 46 naming a guard, 46 of 46 inside the board own derived population of 366 files, resolvable share 46/121 = 0.380165, Wilson [0.298621, 0.469084] and Clopper-Pearson [0.293476, 0.472867], each on 2 agreeing routes. THE SAVING IN TIME IS NOT DERIVABLE FROM THIS. Chunks are equal in FILE count and not in runtime, and the board own durations table that could attribute per-guard cost is generated and deleted on every run, which is exactly what this entry records. So a fraction of files skipped must never be quoted as a fraction of minutes saved. PARKED as Priority 3 board-cost work: the material-impact gate refused a producer for this and the refusal was correct, because his reminder directed that the board and suite RUN chunked, not that the saving be quantified.", "verification": ""}
+ {"anchor": "what_chunking_saves_is_files_not_minutes_2026-12-05", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "qs", "nid": "eace86c56384", "notes": ["also tracked as B218", "severity NON_CRITICAL: A cost quantification, not a correctness defect; the chunking itself is verified live and working."], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "NON_CRITICAL", "source": "chat", "source_ref": "2026-12-05 his chunking reminder", "status": "OPEN", "subjects": ["scripts/chunked_board_2026-11-30.py", "scripts/cy_resume_2026-12-01.py"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "80f9e2005c55", "title": "What a chunked board resume saves is measured in FILES, never in minutes", "verbatim": "A chunked resume from chunk k of 31 runs 32-k chunks instead of 31, so it skips (k-1)/31 of the board FILES. Measured 2026-12-05 by executing the committed deriver scripts/cy_resume_2026-12-01.py over the gate ledger: 190 rows, 121 refusals, 46 naming a guard, 46 of 46 inside the board own derived population of 366 files, resolvable share 46/121 = 0.380165, Wilson [0.298621, 0.469084] and Clopper-Pearson [0.293476, 0.472867], each on 2 agreeing routes. THE SAVING IN TIME IS NOT DERIVABLE FROM THIS. Chunks are equal in FILE count and not in runtime, and the board own durations table that could attribute per-guard cost is generated and deleted on every run, which is exactly what this entry records. So a fraction of files skipped must never be quoted as a fraction of minutes saved. PARKED as Priority 3 board-cost work: the material-impact gate refused a producer for this and the refusal was correct, because his reminder directed that the board and suite RUN chunked, not that the saving be quantified.", "verification": ""}
+-{"anchor": "ffafp_attributes_a_refused_write_2026-12-05", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "pf", "nid": "b0c86783e2bf", "notes": [], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "", "source": "chat", "source_ref": "2026-12-05 Stop hook refusal", "status": "OPEN", "subjects": ["hooks/ffafp_audit.py", "hooks/material_impact_gate.py"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "43f38e65784b", "title": "The FFAFP gate attributes a write to a command another gate REFUSED", "verbatim": "On 2026-12-05 hooks/ffafp_audit.py demanded FOLLOW and P-PASS for scripts/what_chunking_the_board_actually_saves_2026-12-05.py, a file that does not exist and never did: hooks/material_impact_gate.py refused the heredoc before it ran. Verified by execution, the path is absent and 0 .py files were written in that turn. The gate reads the TRANSCRIPT, which retains the refused command text, so it attributes a write from a command that changed nothing. A refused command can owe no FOLLOW and no P-PASS, because there is no edit to trace and no behaviour to break. THIS IS THE DOCUMENTED LOOP CLASS his 2026-11-26 instruction names: the gate own comment scopes attribution to a path-shaped literal that EXISTS on disk, and the 2026-11-26 repair added an mtime discriminator for a path that exists but was only READ. Neither covers a path that exists NOWHERE. The demanded trace is unsatisfiable, which is what makes it a loop rather than noise. CANDIDATE FIX, untested and deliberately not built: require the attributed path to exist before demanding a FOLLOW for it, which is a strict narrowing and cannot silence a genuine write. PARKED under the FFAFP bound: it neither makes B20 invalid nor makes the pre-B20 board refuse, and it composes with the existing mtime discriminator rather than replacing it.", "verification": ""}
+-{"anchor": "ffafp_attributes_a_refused_write_2026-12-05", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "pf", "nid": "b0c86783e2bf", "notes": ["also tracked as B300"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "", "source": "chat", "source_ref": "2026-12-05 Stop hook refusal", "status": "OPEN", "subjects": ["hooks/ffafp_audit.py", "hooks/material_impact_gate.py"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "43f38e65784b", "title": "The FFAFP gate attributes a write to a command another gate REFUSED", "verbatim": "On 2026-12-05 hooks/ffafp_audit.py demanded FOLLOW and P-PASS for scripts/what_chunking_the_board_actually_saves_2026-12-05.py, a file that does not exist and never did: hooks/material_impact_gate.py refused the heredoc before it ran. Verified by execution, the path is absent and 0 .py files were written in that turn. The gate reads the TRANSCRIPT, which retains the refused command text, so it attributes a write from a command that changed nothing. A refused command can owe no FOLLOW and no P-PASS, because there is no edit to trace and no behaviour to break. THIS IS THE DOCUMENTED LOOP CLASS his 2026-11-26 instruction names: the gate own comment scopes attribution to a path-shaped literal that EXISTS on disk, and the 2026-11-26 repair added an mtime discriminator for a path that exists but was only READ. Neither covers a path that exists NOWHERE. The demanded trace is unsatisfiable, which is what makes it a loop rather than noise. CANDIDATE FIX, untested and deliberately not built: require the attributed path to exist before demanding a FOLLOW for it, which is a strict narrowing and cannot silence a genuine write. PARKED under the FFAFP bound: it neither makes B20 invalid nor makes the pre-B20 board refuse, and it composes with the existing mtime discriminator rather than replacing it.", "verification": ""}
+-{"anchor": "ffafp_attributes_a_refused_write_2026-12-05", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "pf", "nid": "b0c86783e2bf", "notes": ["also tracked as B300", "severity NON_CRITICAL: A false demand, not a missed defect: it over-asks and cannot hide a real write."], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "NON_CRITICAL", "source": "chat", "source_ref": "2026-12-05 Stop hook refusal", "status": "OPEN", "subjects": ["hooks/ffafp_audit.py", "hooks/material_impact_gate.py"], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "43f38e65784b", "title": "The FFAFP gate attributes a write to a command another gate REFUSED", "verbatim": "On 2026-12-05 hooks/ffafp_audit.py demanded FOLLOW and P-PASS for scripts/what_chunking_the_board_actually_saves_2026-12-05.py, a file that does not exist and never did: hooks/material_impact_gate.py refused the heredoc before it ran. Verified by execution, the path is absent and 0 .py files were written in that turn. The gate reads the TRANSCRIPT, which retains the refused command text, so it attributes a write from a command that changed nothing. A refused command can owe no FOLLOW and no P-PASS, because there is no edit to trace and no behaviour to break. THIS IS THE DOCUMENTED LOOP CLASS his 2026-11-26 instruction names: the gate own comment scopes attribution to a path-shaped literal that EXISTS on disk, and the 2026-11-26 repair added an mtime discriminator for a path that exists but was only READ. Neither covers a path that exists NOWHERE. The demanded trace is unsatisfiable, which is what makes it a loop rather than noise. CANDIDATE FIX, untested and deliberately not built: require the attributed path to exist before demanding a FOLLOW for it, which is a strict narrowing and cannot silence a genuine write. PARKED under the FFAFP bound: it neither makes B20 invalid nor makes the pre-B20 board refuse, and it composes with the existing mtime discriminator rather than replacing it.", "verification": ""}
+
+### fable:attempt-1:bench/tickets/tickets_searches.jsonl
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tickets/tickets_searches.jsonl	2026-12-05 18:55:20
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_k26to_x2/repo/bench/tickets/tickets_searches.jsonl	2026-12-05 18:38:09
+@@ -69550,4 +69550,3 @@
+ {"query": "7 of the 8 guard files touched in the 7-fix session of 2026-12-05 are NOT declared in hooks/pre-commit, so they are not on the 366-file commit board and gate nothing. Measured on 2 independent routes agreeing 8 of 8: chunked_board_2026-11-30.board_files(), which regex-scans the hook, and a direct substring search of the same file. core.hooksPath resolves to the repository's own hooks/ directory, s", "nid": "c41c9444ba1c", "found": []}
+ {"query": "OBSERVED 2026-12-05 during leg 2e of the 25 per cent board test he ordered as fix 7's test. Chunk 16 of 18 took 977.39 s for 31 tests = 31.528710 s per test, against chunk 15's 15.66 s for 43 tests, a ratio of 62.413155 times per test. Both chunks returned rc=0, so this is COST and not failure. WHAT IT IS NOT: the obvious explanation is refuted. 2 uncached _annotations() call sites, at lines 75 an", "nid": "46f835027e19", "found": []}
+ {"query": "A chunked resume from chunk k of 31 runs 32-k chunks instead of 31, so it skips (k-1)/31 of the board FILES. Measured 2026-12-05 by executing the committed deriver scripts/cy_resume_2026-12-01.py over the gate ledger: 190 rows, 121 refusals, 46 naming a guard, 46 of 46 inside the board own derived population of 366 files, resolvable share 46/121 = 0.380165, Wilson [0.298621, 0.469084] and Clopper-", "nid": "eace86c56384", "found": []}
+-{"query": "On 2026-12-05 hooks/ffafp_audit.py demanded FOLLOW and P-PASS for scripts/what_chunking_the_board_actually_saves_2026-12-05.py, a file that does not exist and never did: hooks/material_impact_gate.py refused the heredoc before it ran. Verified by execution, the path is absent and 0 .py files were written in that turn. The gate reads the TRANSCRIPT, which retains the refused command text, so it att", "nid": "b0c86783e2bf", "found": []}
+
+### fable:attempt-1:docs/GLOSSARY.md
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/docs/GLOSSARY.md	2026-12-05 19:01:12
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_k26to_x2/repo/docs/GLOSSARY.md	2026-11-24 01:11:59
+@@ -87,39 +87,6 @@
+ 
+ **The term "star topology" has 2 distinct meanings in this project and conflating them has cost a procedure.** The RUNNER sense is this one: seats talk to a central registry rather than to each other, within a single experiment round. The PANEL sense is a 2-part review — a blind round followed by a joint round — and is a different mechanism at a different layer. Until 2026-10-08 only the runner sense was documented, while rounds were being reported as "star topology" in the panel sense; see Blind round / Joint round (panel review).
+ 
+-### Best-practice gate
+-
+-**The founder's own name for `hooks/material_impact_gate.py`**, from his words of
+-2026-12-01: *"any B20 blockers, as per your best practice gate"*. A `PreToolUse`
+-gate on `Bash`, `Write` and `Edit` that refuses 3 populations -- DELIVERY,
+-EXPANSION, and a standing B20 LAUNCH guard holding his reservation on starting the
+-bounded-orchestrator run. It records every refusal to an audit ledger with a rule
+-label, so a refusal can be triaged afterwards as correct or as a false positive.
+-**It is named here because the term reached 3 delivered documents before any
+-resource defined it**, which is Rule 32: an identifier never travels alone.
+-
+-### Freeze gate
+-
+-**A gate that would refuse raising an off-path work entry while a freeze is in
+-force, and it DOES NOT EXIST.** Drafted, refuted by a free panel on 11 points, and
+-never landed. The predicate it would call does exist -- `bench/on_path.py`, holding
+-`partition()` and `blocks_the_run_or_blocked()`. **The gap is not academic:**
+-nothing mechanically prevented a non-blocker being raised as a task entry during
+-the freeze agreed 2026-11-29, which is the defect ticket `pf:36af333d1ac0`, the
+-best-practice gate reached by 0 committed tests, records. **The refuted draft is
+-not to be rebuilt from itself**; its 11 defects are the brief for a rework.
+-
+-### Chunked sweep
+-
+-**A chunked run that continues through every chunk recording failures, instead of
+-PAUSING at the first failing chunk.** The opposite of the paused run that
+-`CDSFL_CHUNK_STOP_ON_FAIL` produces, and the reason that flag defaults to on. A
+-sweep is legitimate when the whole failure set is wanted -- `CDSFL_SWEEP_OK=1`
+-declares that deliberately -- and is the wrong mode for the fix-and-verify loop,
+-because it pays for every chunk to learn about the first. The founder asked for
+-pause-and-resume 4 times before it was mechanised; see Chunked board / chunked
+-suite.
+-
+ ### Blind round / Joint round (panel review)
+ 
+ The two halves of a panel review under **star topology (panel sense)**. In the BLIND round each seat answers without access to any other seat's reply; in the JOINT round that follows, each seat sees the others' blind answers and may revise, concede or hold. Agreement reached in a blind round is independent evidence; agreement reached in a joint round may be deference, which this project does not accept as confirmation. Disagreement surviving the joint round is preserved as information rather than resolved by preference.
+
+### fable:attempt-1:experimental_notes/Fixes_Outstanding_2026-12-01.md
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/experimental_notes/Fixes_Outstanding_2026-12-01.md	2026-12-05 19:02:11
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_k26to_x2/repo/experimental_notes/Fixes_Outstanding_2026-12-01.md	2026-12-05 16:23:41
+@@ -96,7 +96,7 @@
+ 
+ **Certified when** all 3 hold: the partial board pauses where expected, the recorded position matches, and the resumed run executes the tail and not the whole list. A full un-chunked pass over all 364 is still required before a landing commit, but is not part of certifying this fix.
+ 
+-**Honest limit.** 60.312 h is a ceiling, not a prediction. A resume still re-runs from the guard that failed onward, and the position of past failures was never recorded, so the true saving lies between 0 and the ceiling and cannot be derived from existing data.
++**Honest limit.** 60.312 h is a ceiling, not a prediction. A resume still re-runs from the failed guard onward, and the position of past failures was never recorded, so the true saving lies between 0 and the ceiling and cannot be derived from existing data.
+ 
+ **STATUS: COMPLETE AND CERTIFIED 2026-12-05, and the fix carried 2 defects of its own that its own falsification found.** All 3 certification conditions hold together: the partial board paused where expected; the recorded position matched the known position on 3 separate legs, at chunks 9, 11 and 14; and the resumed run executed the tail, the final leg reporting `chunks executed: 14 onwards` and closing chunks 14 through 18 at `SUITE_EXIT=0`.
+ 
+@@ -104,7 +104,7 @@
+ 
+ **Evidence.** `bench/tests/test_the_gate_failure_is_a_resume_point_2026-12-05.py` — **42 passed, exit 0**, 6 tests new. `scripts/the_resume_point_mutations_2026-12-05.py` — **17 of 17 mutations turned the guard RED**, all 4 mutated files restored byte-identically; 7 of the 17 are new and target the marker (never written, written-but-unflushed, stamp removed, stamp made conditional, stamp moved ahead of the gate's refusals, handle re-stamped per call, stamp moved to import time).
+ 
+-**2 of the new tests were themselves wrong, and tools caught both, not reading.** `test_importing_the_producer_writes_no_log` was VACUOUS: it probed a path the producer never writes, because `FAILLOG_DIR` is derived at import from `CDSFL_CHUNK_LOGDIR` (producer line 277), so adding an import-time write left it passing at exit 0. It now sets that variable before importing and asserts the derivation, and the same mutation turns it red — `the passing input cannot test a defence`. `test_the_stamp_is_unconditional_and_follows_every_refusal` asserted `len(calls) == 1` and went RED ON CORRECT CODE: `main()` legitimately holds 2 call sites, the stamp at line 879, which runs whatever the outcome, and the per-failure row writer at line 818 under `For`+`If`, which must be conditional. It now asserts the property — at least 1 ungated call, every ungated call after the last `return 2` — rather than a count: `derive the anchor, never the expectation`.
++**2 of the new tests were themselves wrong, and tools caught both, not reading.** `test_importing_the_producer_writes_no_log` was VACUOUS: it probed a path the producer never writes, because `FAILLOG_DIR` is derived at import from `CDSFL_CHUNK_LOGDIR` (producer line 277), so adding an import-time write left it passing at exit 0. It now sets that variable before importing and asserts the derivation, and the same mutation turns it red — `the passing input cannot test a defence`. `test_the_stamp_is_unconditional_and_follows_every_refusal` asserted `len(calls) == 1` and went RED ON CORRECT CODE: `main()` legitimately holds 2 call sites, the unconditional stamp at line 879 and the per-failure row writer at line 818 under `For`+`If`, which must be conditional. It now asserts the property — at least 1 ungated call, every ungated call after the last `return 2` — rather than a count: `derive the anchor, never the expectation`.
+ 
+ **LIVE, in situ.** A clean completing run left a start-of-run marker with **0 rows beneath it**, after which `auto` answered chunk **1** with *"FULL re-run, not a resume"*, confirmed on both the reader and the runner's own resolver. Ticket `pf:758fcc2d7daf`, the chunked run marker stamped on first failure, is CLOSED as FIXED with that verification recorded.
+ 
+
+### fable:attempt-1:hooks/chunk_the_board.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/hooks/chunk_the_board.py	2026-12-01 20:38:28
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_k26to_x2/repo/hooks/chunk_the_board.py	2026-12-05 19:02:02
+@@ -100,10 +100,14 @@
+     value. An ABSENT flag is not disabled: the runner's default pauses. The
+     name must match EXACTLY, so CDSFL_CHUNK_STOP_ON_FAILURE=0 is a different
+     variable and must not satisfy this -- the recorded `frx` prefix lesson."""
+-    m = re.search(r"CDSFL_CHUNK_STOP_ON_FAIL=(\S*)(?=\s|$)", cmd)
++    # The value ends at whitespace, `;`, `&`, `|` or `)`, and 1 layer of shell
++    # quoting is removed, because the SHELL hands the runner `0` for `"0"`,
++    # `'0'` and `=0;`. Driven 2026-12-05: all 3 were allowed here while the
++    # runner read the pause as disabled.
++    m = re.search(r"CDSFL_CHUNK_STOP_ON_FAIL=([^\s;&|)]*)", cmd)
+     if m is None:
+         return False
+-    return m.group(1).strip().lower() in FALSY
++    return m.group(1).strip("\"'").strip().lower() in FALSY
+ 
+ 
+ def _flag_enabled(cmd: str) -> bool:
+
+### fable:attempt-1:hooks/pre-commit
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/hooks/pre-commit	2026-12-05 16:02:35
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_k26to_x2/repo/hooks/pre-commit	2026-12-05 19:03:08
+@@ -187,7 +187,14 @@
+ # the real hook in both configurations.
+ # The git directory is per-repository by construction, is not tracked, and
+ # `--git-dir` resolves correctly for a worktree where a bare `.git` would not.
+-CDSFL_GITDIR=$(git rev-parse --git-dir 2>/dev/null || echo "")
++# ★ THE COMMON DIRECTORY, NOT `--git-dir`, 2026-12-05. The sentence above said
++# `--git-dir` "resolves correctly for a worktree". It resolves to
++# .git/worktrees/<name>, which is PER WORKTREE, so a board in a linked worktree
++# and a board in the main checkout of the SAME repository took 2 locks and
++# overlapped. Driven with the hook's own bytes in a real scratch repository:
++# scripts/does_the_board_lock_span_a_repositorys_worktrees_2026-12-05.py
++# `--git-common-dir` is the 1 directory every worktree of a repository shares.
++CDSFL_GITDIR=$(git rev-parse --git-common-dir 2>/dev/null || echo "")
+ if [ -n "$CDSFL_GITDIR" ]; then
+     CDSFL_BOARD_LOCK="$CDSFL_GITDIR/cdsfl_board.lock"
+ else
+
+### fable:attempt-1:scripts/chunked_suite_2026-11-30.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/scripts/chunked_suite_2026-11-30.py	2026-12-05 16:02:35
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_k26to_x2/repo/scripts/chunked_suite_2026-11-30.py	2026-12-05 19:02:02
+@@ -672,7 +672,15 @@
+     #: HIS INSTRUCTION, 2026-12-01, asked 4 times before it was mechanised:
+     #: "when an issue is detected, pause at that chunk, repair the issue, and
+     #:  then resume from that chunk".
+-    _deliberate_sweep = bool(os.environ.get("CDSFL_SWEEP_OK", "").strip())
++    #: ★ A FALSY-LOOKING VALUE IS FALSY HERE TOO, 2026-12-05. This read
++    #: `bool(value.strip())`, so CDSFL_SWEEP_OK=0, =false and =no each counted
++    #: as a DELIBERATE sweep -- the defect CY_FALSY was written to end, left
++    #: open on the sibling variable. Driven through real `main()`:
++    #: `CDSFL_CHUNK_STOP_ON_FAIL="0" CDSFL_SWEEP_OK=false` reached dispatch
++    #: unpaused, and the hook allows that form because the 0 is quoted.
++    #: Falsifier: scripts/does_the_cy_gate_agree_with_the_runner_2026-12-05.py
++    _deliberate_sweep = (os.environ.get("CDSFL_SWEEP_OK", "")
++                         .strip().lower() not in CY_FALSY)
+     #: ★ `CDSFL_CHUNK_START` IS NOT A SCOPE, IT IS A SWEEP FROM N, and treating
+     #: it as an exemption was a hole BOTH free seats would have walked through.
+     #: `cc2` found it: START runs from N to the LAST chunk, so a resume exempted
+
+### fable:attempt-1:scripts/cy_resume_2026-12-01.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/scripts/cy_resume_2026-12-01.py	2026-12-05 16:02:35
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_k26to_x2/repo/scripts/cy_resume_2026-12-01.py	2026-12-05 18:59:32
+@@ -100,6 +100,44 @@
+         if m:
+             out.setdefault(int(m.group(1)), []).append(m.group(3))
+     return out
++
++
++_MARKER_CHUNK = re.compile(r"\bchunk=(\d+)\b")
++
++
++def marker_chunk_size(path: pathlib.Path) -> int | None:
++    """The CDSFL_CHUNK the LAST run's rows were counted at, from its marker.
++
++    None when the log has no marker or the marker carries no size, which
++    leaves the caller exactly where it was before 2026-12-05.
++    """
++    if not path.is_file():
++        return None
++    size = None
++    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
++        if RUN_MARKER.match(line.strip()):
++            m = _MARKER_CHUNK.search(line)
++            size = int(m.group(1)) if m else None
++    return size
++
++
++def translate_chunk(index: int, old_size: int, new_size: int) -> int:
++    """The chunk at `new_size` holding the FIRST FILE of chunk `index` at `old_size`.
++
++    A chunk index names files only together with the size it was counted at.
++    Chunk c at size s begins at file s(c-1), 0-based. Reusing c at size s'
++    begins at s'(c-1), which is PAST s(c-1) whenever s' > s and c > 1, so files
++    s(c-1) .. s'(c-1)-1 are skipped having never passed. Driven 2026-12-05:
++    paused at chunk 9 of size 6, resumed at size 12, 48 files skipped.
++    This returns floor(s(c-1)/s') + 1, whose first file s'*floor(s(c-1)/s') is
++    <= s(c-1) for every s, s', c >= 1, so nothing unverified is skipped; at
++    most s'-1 already-passed files are re-run. z3 finds no counterexample and
++    exhaustive enumeration over 1..60 cubed agrees.
++    Falsifier: scripts/does_a_resume_skip_files_when_the_chunk_size_changed_2026-12-05.py
++    """
++    if min(index, old_size, new_size) < 1:
++        raise ValueError("index and sizes must be >= 1")
++    return (old_size * (index - 1)) // new_size + 1
+ 
+ 
+ HOOK = REPO / "hooks" / "pre-commit"
+@@ -228,8 +266,16 @@
+     f = failures(faillog or FAILLOG)
+     if f:
+         chunks = sorted(f)
+-        return min(chunks), (str(len(chunks)) + " failing chunk(s) " + str(chunks)
+-                             + " from the chunked runner's own log")
++        why = (str(len(chunks)) + " failing chunk(s) " + str(chunks)
++               + " from the chunked runner's own log")
++        was = marker_chunk_size(faillog or FAILLOG)
++        if was is not None and was != chunk:
++            here = translate_chunk(min(chunks), was, chunk)
++            return here, (why + ", counted at CDSFL_CHUNK=" + str(was)
++                          + "; this run uses " + str(chunk) + ", so chunk "
++                          + str(min(chunks)) + " there begins inside chunk "
++                          + str(here) + " here")
++        return min(chunks), why
+     guard, why = gate_guard(ledger)
+     if guard is None:
+         return 1, why + "; and no chunked failure log -- this is a FULL re-run, not a resume"
+
+### fable:attempt-1:scripts/does_a_resume_skip_files_when_the_chunk_size_changed_2026-12-05.py
+--- /dev/null	2026-12-05 19:05:39
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_k26to_x2/repo/scripts/does_a_resume_skip_files_when_the_chunk_size_changed_2026-12-05.py	2026-12-05 18:59:12
+@@ -0,0 +1,52 @@
++#!/usr/bin/env python3
++"""Does `CDSFL_CHUNK_START=auto` skip files that never ran when the resuming
++run uses a different CDSFL_CHUNK from the run that paused?
++
++The fail log's rows carry a chunk INDEX. An index names files only together
++with the chunk size it was counted at. The runner's own peak advice ("use
++CDSFL_CHUNK=<n> instead") and its low-headroom refusal ("lower CDSFL_CHUNK")
++both tell the operator to change the size between runs.
++
++PRODUCER: the real runner module, imported at CDSFL_CHUNK=6, writes the run
++marker through its own `faillog()`; 1 row is appended in the writer's format
++(`f"chunk {idx:3d}  {line}"`, chunked_suite line 819 -- retyped here, the only
++retyped part). CONSUMER: a 2nd process imports the real runner at CDSFL_CHUNK=12
++with CDSFL_CHUNK_START=auto and reports the START it resolved.
++
++Prints FALSIFIED and exits 1 if the resumed run would begin AFTER the first
++file whose outcome is not a known pass. Exits 0 otherwise.
++"""
++import os, subprocess, sys, tempfile, pathlib
++HERE = pathlib.Path(__file__).resolve().parent
++RUNNER = HERE / "chunked_suite_2026-11-30.py"
++LOAD = ("import importlib.util as u,sys;s=u.spec_from_file_location('r',sys.argv[1]);"
++        "m=u.module_from_spec(s);s.loader.exec_module(m);")
++
++def run(code, **env):
++    e = {**os.environ, **{k: str(v) for k, v in env.items()}}
++    e.pop("CDSFL_CHUNK_FILES", None)
++    r = subprocess.run([sys.executable, "-c", LOAD + code, str(RUNNER)],
++                       capture_output=True, text=True, env=e)
++    if r.returncode:
++        sys.exit("harness error, not a verdict:\n" + r.stderr)
++    return r.stdout.strip()
++
++bad = []
++for old, new, failed_chunk in ((6, 12, 9), (12, 9, 9), (12, 12, 9), (4, 12, 2)):
++    with tempfile.TemporaryDirectory() as d:
++        run(f"f=m.faillog();f.write('chunk {failed_chunk:3d}  FAILED bench/tests/test_x.py::test_y - boom\\n');f.flush()",
++            CDSFL_CHUNK=old, CDSFL_CHUNK_START=1, CDSFL_CHUNK_LOGDIR=d)
++        start = int(run("print(m.START)", CDSFL_CHUNK=new, CDSFL_CHUNK_START="auto",
++                        CDSFL_CHUNK_LOGDIR=d))
++    first_unverified = old * (failed_chunk - 1)      # 0-based file index
++    first_run = new * (start - 1)
++    skipped = max(0, first_run - first_unverified)
++    print(f"paused at chunk {failed_chunk} of size {old}; resumed at size {new}: "
++          f"START={start}, first file run {first_run}, first unverified file "
++          f"{first_unverified}, files skipped {skipped}")
++    if skipped:
++        bad.append((old, new, skipped))
++if bad:
++    print(f"FALSIFIED: a resume skipped files that never passed: {bad}")
++    sys.exit(1)
++print("clean")
+
+### fable:attempt-1:scripts/does_the_board_lock_span_a_repositorys_worktrees_2026-12-05.py
+--- /dev/null	2026-12-05 19:05:39
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_k26to_x2/repo/scripts/does_the_board_lock_span_a_repositorys_worktrees_2026-12-05.py	2026-12-05 19:02:43
+@@ -0,0 +1,52 @@
++#!/usr/bin/env python3
++"""Does the B217 lock in hooks/pre-commit bind across the scopes it claims?
++
++Drives the hook's OWN lock block (sliced by the guard's `_slice_live_lock`,
++not retyped) inside real scratch git repositories:
++  A. board live in repository X; hook in UNRELATED repository Y  -> must get the lock
++  B. board live in X; 2nd board in X with a different TMPDIR      -> must be refused
++  C. board live in X; 2nd board in a linked WORKTREE of X         -> must be refused
++Prints FALSIFIED and exits 1 on any wrong outcome. `--hook <path>` selects the hook.
++"""
++import importlib.util, os, pathlib, subprocess, sys, tempfile, time
++HERE = pathlib.Path(__file__).resolve().parent
++spec = importlib.util.spec_from_file_location(
++    "lock_guard", HERE.parent / "bench" / "tests" / "test_the_board_lock_binds_2026-12-01.py")
++G = importlib.util.module_from_spec(spec); spec.loader.exec_module(G)
++if "--hook" in sys.argv:
++    G.HOOK = pathlib.Path(sys.argv[sys.argv.index("--hook") + 1])
++
++def git(cwd, *a):
++    subprocess.run(["git", *a], cwd=cwd, check=True, capture_output=True,
++                   env={**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t",
++                        "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"})
++
++bad = []
++with tempfile.TemporaryDirectory() as d:
++    d = pathlib.Path(d).resolve()
++    h = d / "harness.sh"; h.write_text(G.HARNESS % G._slice_live_lock()); h.chmod(0o755)
++    x, y, wt = d / "x", d / "y", d / "x_worktree"
++    for r in (x, y):
++        r.mkdir(); git(r, "init", "-q"); git(r, "commit", "-q", "--allow-empty", "-m", "i")
++    git(x, "worktree", "add", "-q", str(wt))
++    t1, t2 = d / "t1", d / "t2"; t1.mkdir(); t2.mkdir()
++    for label, cwd, tmp, want in (("A unrelated repository", y, t1, "GOT_THE_LOCK"),
++                                  ("B same repository, other TMPDIR", x, t2, "REFUSED"),
++                                  ("C linked worktree of the same repository", wt, t1, "REFUSED")):
++        holder = subprocess.Popen(["/bin/sh", str(h)], cwd=x, stdout=subprocess.PIPE,
++                                  stderr=subprocess.STDOUT, text=True,
++                                  env={**os.environ, "TMPDIR": str(t1), "HOLD": "4"})
++        time.sleep(1.0)
++        r = subprocess.run(["/bin/sh", str(h)], cwd=cwd, capture_output=True, text=True,
++                           env={**os.environ, "TMPDIR": str(tmp)})
++        got = "GOT_THE_LOCK" if "GOT_THE_LOCK" in r.stdout else \
++              "REFUSED" if "concurrent-board" in r.stdout + r.stderr else "?" + r.stdout + r.stderr
++        hout = holder.communicate()[0]
++        assert "GOT_THE_LOCK" in hout, "harness error, the 1st board never held: " + hout
++        ok = got == want
++        print(f"{label}: 2nd board {got}{'' if ok else '   <-- WRONG, wanted ' + want}")
++        if not ok:
++            bad.append(label[0])
++if bad:
++    print(f"FALSIFIED: the lock's scope is wrong on {bad}"); sys.exit(1)
++print("clean")
+
+### fable:attempt-1:scripts/does_the_cy_gate_agree_with_the_runner_2026-12-05.py
+--- /dev/null	2026-12-05 19:05:40
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_k26to_x2/repo/scripts/does_the_cy_gate_agree_with_the_runner_2026-12-05.py	2026-12-05 19:01:43
+@@ -0,0 +1,107 @@
++#!/usr/bin/env python3
++"""For each command form: what does hooks/chunk_the_board.py say, and what does
++the runner actually DO with the environment the shell hands it?
++
++GATE: the real hook, fed the PreToolUse JSON on stdin; exit 2 = refused.
++SHELL: the form is executed by bash with a `python3` shim first on PATH that
++records the CDSFL_* environment it was handed and whether it was handed the
++runner. Nothing is launched by the shim.
++RUNNER: the real runner module is imported under that environment and its real
++`main()` is called with `OUT` replaced by an object that raises on `.open`, the
++first statement after the pause check -- so "reached dispatch" is observed and
++no chunk runs.
++
++An UNPAUSED SWEEP is: reached dispatch, `_STOP_ON_FAIL` false, `_ONLY` empty,
++and CDSFL_SWEEP_OK not set to a truthy-looking value by the operator.
++Prints FALSIFIED and exits 1 if any form yields an unpaused sweep.
++`--suite <path>` selects the runner under test.
++"""
++import json, os, pathlib, subprocess, sys, tempfile
++HERE = pathlib.Path(__file__).resolve().parent
++GATE = HERE.parent / "hooks" / "chunk_the_board.py"
++RUNNER = pathlib.Path(sys.argv[sys.argv.index("--suite") + 1]) if "--suite" in sys.argv \
++    else HERE / "chunked_suite_2026-11-30.py"
++R = "scripts/chunked_suite_2026-11-30.py"
++FALSY = ("", "0", "00", "false", "no", "off", "none")
++FORMS = [  # (label, command, is it a launch)
++ ("=0",                 f"CDSFL_CHUNK_STOP_ON_FAIL=0 python3 {R}", True),
++ ('="0" quoted',        f'CDSFL_CHUNK_STOP_ON_FAIL="0" python3 {R}', True),
++ ("='off' quoted",      f"CDSFL_CHUNK_STOP_ON_FAIL='off' python3 {R}", True),
++ ("export =0;",         f"export CDSFL_CHUNK_STOP_ON_FAIL=0; python3 {R}", True),
++ ("env =FALSE",         f"env CDSFL_CHUNK_STOP_ON_FAIL=FALSE python3 {R}", True),
++ ("=0 -X dev",          f"CDSFL_CHUNK_STOP_ON_FAIL=0 python3 -X dev {R}", True),
++ ("=0 SWEEP_OK=0",      f"CDSFL_CHUNK_STOP_ON_FAIL=0 CDSFL_SWEEP_OK=0 python3 {R}", True),
++ ('="0" SWEEP_OK=false', f'CDSFL_CHUNK_STOP_ON_FAIL="0" CDSFL_SWEEP_OK=false python3 {R}', True),
++ ("export both falsy;", f"export CDSFL_SWEEP_OK=no CDSFL_CHUNK_STOP_ON_FAIL=off; python3 {R}", True),
++ ("=0 SWEEP_OK=1",      f"CDSFL_CHUNK_STOP_ON_FAIL=0 CDSFL_SWEEP_OK=1 python3 {R}", True),
++ ("=0 ONLY=3",          f"CDSFL_CHUNK_STOP_ON_FAIL=0 CDSFL_CHUNK_ONLY=3 python3 {R}", True),
++ ("=1",                 f"CDSFL_CHUNK_STOP_ON_FAIL=1 python3 {R}", True),
++ ("bare",               f"python3 {R}", True),
++ ("echo mention",       f'echo "CDSFL_CHUNK_STOP_ON_FAIL=0 python3 {R}"', False),
++ ("heredoc mention",    f"cat > note.txt <<'EOT'\nCDSFL_CHUNK_STOP_ON_FAIL=0 python3 {R}\nEOT", False),
++ ("printf mention",     f"printf '%s\\n' 'do not run CDSFL_CHUNK_STOP_ON_FAIL=0 python3 {R}'", False),
++ ("grep mention",       f"grep -c CDSFL_CHUNK_STOP_ON_FAIL=0 {R} || true", False),
++]
++DRIVE = r'''
++import importlib.util as u, sys, pathlib
++s = u.spec_from_file_location("r", sys.argv[1]); m = u.module_from_spec(s); s.loader.exec_module(m)
++class Reached(Exception): pass
++class Out:
++    def open(self, *a, **k): raise Reached()
++m.OUT = Out(); m.headroom_mib = lambda: 6000.0
++try:
++    rc = m.main(); print("REFUSED" if rc == 2 else f"rc={rc}")
++except Reached:
++    print("DISPATCH", int(bool(m._STOP_ON_FAIL)), int(bool(m._ONLY)))
++'''
++
++def gate(cmd):
++    p = subprocess.run([sys.executable, str(GATE)], input=json.dumps(
++        {"tool_name": "Bash", "tool_input": {"command": cmd}}), capture_output=True, text=True)
++    return p.returncode
++
++bad = gate_miss = gate_false = 0
++with tempfile.TemporaryDirectory() as d:
++    d = pathlib.Path(d); (d / "scripts").mkdir(); (d / R).write_text("x\n")
++    shim, seen = d / "bin" / "python3", d / "seen.json"
++    shim.parent.mkdir()
++    shim.write_text(f"#!{sys.executable}\nimport os,sys,json\n"
++                    f"json.dump({{'argv':sys.argv[1:],'env':{{k:v for k,v in os.environ.items() if k.startswith('CDSFL_')}}}},open({str(seen)!r},'w'))\n")
++    shim.chmod(0o755)
++    base = {k: v for k, v in os.environ.items() if not k.startswith("CDSFL_")}
++    for label, cmd, is_launch in FORMS:
++        seen.unlink(missing_ok=True)
++        subprocess.run(["bash", "-c", cmd], cwd=d, capture_output=True,
++                       env={**base, "PATH": f"{shim.parent}:{base['PATH']}"})
++        launched = seen.is_file() and any(a.endswith("chunked_suite_2026-11-30.py")
++                                          for a in json.loads(seen.read_text())["argv"])
++        g = gate(cmd)
++        if not launched:
++            truth = "nothing launched"
++            sweep = False
++        else:
++            env = json.loads(seen.read_text())["env"]
++            r = subprocess.run([sys.executable, "-c", DRIVE, str(RUNNER)], capture_output=True,
++                               text=True, env={**base, **env, "CDSFL_CHUNK_LOGDIR": str(d)})
++            out = (r.stdout.strip().splitlines() or ["?" + r.stderr[-200:]])[-1]
++            if out.startswith("DISPATCH"):
++                _, stop, only = out.split()
++                asked = env.get("CDSFL_SWEEP_OK", "").strip().lower() not in FALSY
++                sweep = stop == "0" and only == "0" and not asked
++                truth = ("UNPAUSED SWEEP, not asked for" if sweep else
++                         "runs, pauses" if stop == "1" else
++                         "runs, scoped" if only == "1" else "deliberate sweep")
++            else:
++                truth, sweep = "runner refuses to start", False
++        assert launched == is_launch, (label, launched)
++        note = ""
++        if sweep: bad += 1; note = "  <-- SWEEP"
++        if g == 2 and not launched: gate_false += 1; note += "  <-- gate refuses a MENTION"
++        if g == 0 and launched and truth in ("runner refuses to start", "UNPAUSED SWEEP, not asked for"):
++            gate_miss += 1; note += "  <-- gate reads the pause as not disabled"
++        print(f"{label:22s} gate={'REFUSE' if g == 2 else 'allow '}  runner: {truth}{note}")
++print(f"\ncensus of {len(FORMS)} forms: unpaused sweeps {bad}; mentions the gate refuses "
++      f"{gate_false}; disabling launches the gate allows {gate_miss}")
++if bad:
++    print("FALSIFIED: an unpaused sweep nobody asked for reaches dispatch"); sys.exit(1)
++print("clean")
+
+### fable:attempt-1:scripts/is_the_spend_gate_blind_to_a_proxy_the_client_honours_2026-12-05.py
+--- /dev/null	2026-12-05 19:05:40
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_k26to_x2/repo/scripts/is_the_spend_gate_blind_to_a_proxy_the_client_honours_2026-12-05.py	2026-12-05 18:56:22
+@@ -0,0 +1,83 @@
++#!/usr/bin/env python3
++"""Does `suite_record.paid_dispatch_is_impossible()` say True while the HTTP
++client the runner uses (httpx, default trust_env) would send a paid host to a proxy?
++
++The gate reads 6 named environment variables. The clients do not: httpx,
++requests and urllib all ask `urllib.request.getproxies()`, which (a) matches ANY
++variable whose lower-cased name ends `_proxy`, and (b) on macOS, with no such
++variable, reads the SYSTEM proxy configuration. Producer and consumer disagree.
++
++Nothing leaves the machine: the "proxy" is a listener on 127.0.0.1.
++Route B stubs the OS boundary (`urllib.request._get_proxies`, the name bound from `_scproxy`) because setting a real
++system proxy needs administrator rights and would alter the host; it is marked
++as such in the output.
++
++Prints FALSIFIED and exits 1 when the gate believes billing impossible on a
++route where the listener received a CONNECT for a paid host. Exits 0 otherwise.
++"""
++import os, socket, sys, threading, pathlib, importlib.util
++
++REPO = pathlib.Path(__file__).resolve().parents[1]
++sys.path[:0] = [str(REPO / "scripts"), str(REPO / "bench"), str(REPO / "bench" / "tools")]
++_sr = sys.argv[sys.argv.index("--suite-record") + 1] if "--suite-record" in sys.argv \
++    else str(REPO / "scripts" / "suite_record.py")
++spec = importlib.util.spec_from_file_location("sr_under_test", _sr)
++sr = importlib.util.module_from_spec(spec); spec.loader.exec_module(sr)
++import run_simulated_experiment as RSE
++
++
++def listener():
++    s = socket.socket(); s.bind(("127.0.0.1", 0)); s.listen(1); s.settimeout(8)
++    got = []
++    def serve():
++        try:
++            c, _ = s.accept(); c.settimeout(3)
++            got.append(c.recv(200).split(b"\r\n")[0].decode()); c.close()
++        except Exception as e:                       # noqa: BLE001
++            got.append(f"<nothing: {type(e).__name__}>")
++    t = threading.Thread(target=serve, daemon=True); t.start()
++    return s.getsockname()[1], got, t
++
++
++def drive(label):
++    import httpx
++    port, got, t = listener()
++    yield port
++    believed, _ = sr.paid_dispatch_is_impossible()
++    try:
++        httpx.Client(timeout=4).get("https://api.openai.com/v1/models")
++    except Exception:                                # noqa: BLE001
++        pass
++    t.join(9)
++    hit = bool(got) and got[0].startswith("CONNECT api.openai.com")
++    print(f"{label}: gate believed impossible={believed}; listener received {got[0] if got else None!r}")
++    yield believed and hit
++
++
++for v in list(os.environ):
++    if v.lower().endswith("_proxy"):
++        del os.environ[v]
++orig = RSE.install_paid_tripwire()
++bad = []
++try:
++    # Route A: a proxy variable the clients honour and the gate's tuple omits.
++    g = drive("route A mixed-case Https_Proxy"); port = next(g)
++    os.environ["Https_Proxy"] = f"http://127.0.0.1:{port}"
++    if next(g): bad.append("A")
++    del os.environ["Https_Proxy"]
++    # Route B: macOS system proxy, no environment variable at all.
++    if sys.platform == "darwin":
++        import urllib.request as _ur
++        real = _ur._get_proxies
++        g = drive("route B macOS system proxy (OS boundary stubbed)"); port = next(g)
++        _ur._get_proxies = lambda: {"https": f"http://127.0.0.1:{port}"}
++        try:
++            if next(g): bad.append("B")
++        finally:
++            _ur._get_proxies = real
++finally:
++    socket.getaddrinfo = orig
++if bad:
++    print(f"FALSIFIED: paid host sent to a proxy while the gate believed billing impossible, routes {bad}")
++    sys.exit(1)
++print("clean")
+
+### fable:attempt-1:scripts/suite_record.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/scripts/suite_record.py	2026-12-01 08:22:52
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_k26to_x2/repo/scripts/suite_record.py	2026-12-05 18:57:38
+@@ -332,26 +332,56 @@
+         if not getattr(gai, "_cdsfl_paid_tripwire", False):
+             return False, ""
+         live_proxy = [v for v in _PROXY_VARS if os.environ.get(v)]
++        #: ★ ASK WHAT THE CLIENTS ASK, 2026-12-05. The 6 names above are this
++        #: gate's own list; httpx, requests and urllib do not read a list, they
++        #: call `urllib.request.getproxies()`. That matches ANY variable whose
++        #: lower-cased name ends `_proxy` (`Https_Proxy` was driven: CONNECT
++        #: api.openai.com reached a listener while this returned True) and, on
++        #: macOS with no such variable, the SYSTEM proxy configuration. Producer
++        #: and consumer disagreed, so the consumer's own function is called. A
++        #: failure to read it is doubt, and doubt is not "impossible".
++        #: Falsifier: scripts/is_the_spend_gate_blind_to_a_proxy_the_client_honours_2026-12-05.py
++        if not live_proxy:
++            import urllib.request
++            live_proxy = [f"a {k} proxy ({urllib.request.getproxies.__name__})"
++                          for k, v in sorted(urllib.request.getproxies().items())
++                          if v and k != "no"]
+         if live_proxy:
+             return False, (f"the tripwire marker is set, but {live_proxy[0]} is "
+                            f"configured, so a paid host is resolved by the proxy "
+                            f"and never reaches the tripwire")
++        #: EVERY PAID HOST IS PROBED, NOT 1 (2026-12-05). Probing only
++        #: api.openai.com reported "impossible" for a resolver that refused
++        #: that 1 host and resolved the other 12 -- driven, not argued. The
++        #: list is the tripwire's own canonical copy; if it cannot be imported
++        #: the single probe stands, as before.
++        probes = [_TRIPWIRE_PROBE_HOST]
+         try:
+-            gai(_TRIPWIRE_PROBE_HOST, 443)
+-        except RuntimeError as exc:
+-            if "PAID DISPATCH" in str(exc):
+-                return True, ("the paid-dispatch tripwire is installed AND was "
+-                              "probed: it refuses a paid host at the transport "
+-                              "layer, so no seat can bill")
+-            return False, (f"the resolver raised {type(exc).__name__} rather than "
+-                           f"the tripwire's own refusal, so the marker is not "
+-                           f"evidence of a working tripwire")
+-        except Exception as exc:                                   # noqa: BLE001
+-            return False, (f"the marker is set but the call fell through to a "
+-                           f"real lookup ({type(exc).__name__}), so the tripwire "
+-                           f"is not refusing")
+-        return False, ("the marker is set but a paid host RESOLVED, so the "
+-                       "tripwire is not refusing -- the marker was copied")
++            _bench = str(pathlib.Path(__file__).resolve().parents[1] / "bench")
++            if _bench not in sys.path:
++                sys.path.insert(0, _bench)
++            from live_dispatch_policy import PAID_HOSTS
++            probes = [f"cdsfl-tripwire-probe.{d}" for d in sorted(PAID_HOSTS)]
++        except Exception:                                          # noqa: BLE001
++            pass
++        for probe in probes:
++            try:
++                gai(probe, 443)
++            except RuntimeError as exc:
++                if "PAID DISPATCH" in str(exc):
++                    continue
++                return False, (f"the resolver raised {type(exc).__name__} rather than "
++                               f"the tripwire's own refusal, so the marker is not "
++                               f"evidence of a working tripwire")
++            except Exception as exc:                               # noqa: BLE001
++                return False, (f"the marker is set but the call for {probe} fell "
++                               f"through to a real lookup ({type(exc).__name__}), "
++                               f"so the tripwire is not refusing")
++            return False, (f"the marker is set but {probe} RESOLVED, so the "
++                           f"tripwire is not refusing -- the marker was copied")
++        return True, ("the paid-dispatch tripwire is installed AND was "
++                      f"probed on {len(probes)} paid host(s): it refuses them at "
++                      "the transport layer, so no seat can bill")
+     except Exception:                                              # noqa: BLE001
+         #: FAIL CLOSED HERE, unlike the gate's other paths: an error in this
+         #: probe must not be read as "billing is impossible", because that is

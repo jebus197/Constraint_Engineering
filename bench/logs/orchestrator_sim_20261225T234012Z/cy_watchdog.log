@@ -1,0 +1,27 @@
+[cy 23:40:34] ARMED: log=/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_sim.orchestrator_sim_20261225T234012Z/run/bench/logs/orchestrator_sim_20261225T234012Z/console.log pid=59404 interval=60s stall=1200s heartbeat=25m
+[cy 23:54:36] PROGRESS: round 1 landed (was 0)
+[cy 23:55:36] TROUBLE: INFO:immune.pipeline:Skin barrier (v2): 17 passed, 1 failed out of 18 findings
+[cy 00:05:38] HEARTBEAT: alive; 1 round(s) landed; log 30551 bytes; 1503 s elapsed
+[cy 00:16:39] PROGRESS: round 2 landed (was 1)
+[cy 00:30:40] HEARTBEAT: alive; 2 round(s) landed; log 47317 bytes; 3006 s elapsed
+[cy 00:33:40] PROGRESS: round 3 landed (was 2)
+[cy 00:40:41] TROUBLE: [00:39:55]   corrected copy REFUSED C0036 from Gemini-SIM: not the owner of the falsifier under control (DeepSeek-SIM); a copy that corrects a different claim mints a mechanical fault against a sound instrument
+[cy 00:40:41] TROUBLE: [00:39:55]   corrected copy REFUSED C0036 from Fable-SIM: not the owner of the falsifier under control (DeepSeek-SIM); a copy that corrects a different claim mints a mechanical fault against a sound instrument
+[cy 00:40:41] TROUBLE: [00:39:55]   corrected copy REFUSED C0036 from Codex-SIM: not the owner of the falsifier under control (DeepSeek-SIM); a copy that corrects a different claim mints a mechanical fault against a sound instrument
+[cy 00:40:41] TROUBLE: [00:39:55]   corrected copy REFUSED C0036 from CC2-SIM: not the owner of the falsifier under control (DeepSeek-SIM); a copy that corrects a different claim mints a mechanical fault against a sound instrument
+[cy 00:40:41] TROUBLE: [00:39:55]   corrected copy REFUSED C0036 from ChatGPT-SIM: not the owner of the falsifier under control (DeepSeek-SIM); a copy that corrects a different claim mints a mechanical fault against a sound instrument
+[cy 00:45:42] PROGRESS: round 4 landed (was 3)
+[cy 00:53:43] TROUBLE: [00:53:12]   corrected copy REFUSED C0043 from Fable-SIM: not the owner of the falsifier under control (DeepSeek-SIM); a copy that corrects a different claim mints a mechanical fault against a sound instrument
+[cy 00:53:43] TROUBLE: [00:53:12]   corrected copy REFUSED C0043 from Gemini-SIM: not the owner of the falsifier under control (DeepSeek-SIM); a copy that corrects a different claim mints a mechanical fault against a sound instrument
+[cy 00:53:43] TROUBLE: [00:53:12]   corrected copy REFUSED C0043 from Codex-SIM: not the owner of the falsifier under control (DeepSeek-SIM); a copy that corrects a different claim mints a mechanical fault against a sound instrument
+[cy 00:53:43] TROUBLE: [00:53:12]   corrected copy REFUSED C0043 from CC2-SIM: not the owner of the falsifier under control (DeepSeek-SIM); a copy that corrects a different claim mints a mechanical fault against a sound instrument
+[cy 00:53:43] TROUBLE: [00:53:12]   corrected copy REFUSED C0043 from ChatGPT-SIM: not the owner of the falsifier under control (DeepSeek-SIM); a copy that corrects a different claim mints a mechanical fault against a sound instrument
+[cy 00:54:43] PROGRESS: round 5 landed (was 4)
+[cy 00:55:43] HEARTBEAT: alive; 5 round(s) landed; log 86207 bytes; 4509 s elapsed
+[cy 01:00:44] PROGRESS: round 6 landed (was 5)
+[cy 01:16:45] TROUBLE: ...scan_falsifier_source -> [('a path outside the declared target', ...)] ¦ after : open('/private/var/folders/xx/overlay/../../../etc/passwd') ¦ scan_falsifier_source -> [] <- REFUSED beco...
+[cy 01:16:45] TROUBLE: ...cept Exception as e: print("Codex block, cwd without _memory.py ->", type(e).__name__) ¦ '; cd ../..; sleep 20; date -u; sed -n '697,760p' $L/console.log | cut -c1-300; ls $L | grep -c hil...
+[cy 01:16:45] TROUBLE: ...cept Exception as e: print("Codex block, cwd without _memory.py ->", type(e).__name__) ¦ '; cd ../..; sleep 20; date -u; sed -n '697,760p' $L/console.log | cut -c1-300; ls $L | grep -c hil...
+[cy 01:16:45] PROCESS GONE: pid 59404 is no longer running; the run has ended
+[cy 01:16:45] OUTCOME CLEAN: status='CONVERGED' reason='BOTH GATES AGREE: state gate [STATE_CONVERGED at round 5 (3 consecutive passes): All conditions met: open_ch=0 (stable), novel=1, contested=0, gamma=0.415 (telemetry)]; gamma gate [HARDENED_CONVERGED (sparse pool, gamma GATED): cum_critical=2 < 8; γ_crit=1.000 >= θ=0.410; 3 consecutive settled zero-novel-critical rounds met at R5 [γ_all diag=0.415]]'
+[cy 01:16:45] CLOSED: watchdog exiting; 6 round(s) landed; run_ended=True; outcome=CLEAN

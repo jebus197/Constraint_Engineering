@@ -1,0 +1,285 @@
+# JOINT ROUND: the chunked board's exit code, and the half owed from the blind round
+
+Round: `batch_the_partial_exit_code_2026-12-07_joint`
+Parent: `batch_the_eight_items_2026-12-07` (blind, seats `cc2` and `fable`, both replied)
+Seats: `cc2`, `fable`. Free only. No paid seat is dispatched in this round.
+
+
+## ARTEFACT STAMPS AT DISPATCH
+
+Each seat's copy is a photograph taken when its sandbox was staged. These
+are the sha256 digests and modification times of every artefact this brief
+names, AS DISPATCHED. If an artefact has changed since, a seat's reading of
+it was correct against the state below and must not be read as an error
+against a later state. Recompute with `sha256sum <path>` to compare.
+
+FROZEN AT 2026-12-07T21:01:08+00:00
+TICKET ROWS AT FREEZE 8746
+
+| artefact | sha256 (first 16) | bytes | modified (UTC) |
+|---|---|---|---|
+| `scripts/suite_record.py` | `97eb10e5d65d9c86` | 62158 | 2026-12-07T20:17:48+00:00 |
+| `bench/logs/batch_the_eight_items_2026-12-07/cc2.json` | `8ec13d169580eb93` | 36536 | 2026-12-07T06:41:37+00:00 |
+| `bench/logs/batch_the_eight_items_2026-12-07/fable.json` | `38d3488e1ad2de64` | 57826 | 2026-12-07T07:01:57+00:00 |
+| `scripts/chunked_suite_2026-11-30.py` | `b972bdf4a14a4c09` | 84780 | 2026-12-07T20:17:48+00:00 |
+| `scripts/the_partial_suite_mutations_2026-11-30.py` | `aeb46e0c0c4336a8` | 25426 | 2026-12-07T20:02:59+00:00 |
+| `scripts/can_a_resumed_suite_be_recorded_2026-12-06.py` | `9c1b60a7b253cf19` | 4062 | 2026-12-06T17:08:06+00:00 |
+| `scripts/why_board_cost_grows_2026-12-07.py` | `422c1941d9bc4c6e` | 23163 | 2026-12-07T20:56:07+00:00 |
+| `bench/reference_runner_v3.py` | `7ed734261ec8c6f1` | 1299366 | 2026-12-06T00:40:31+00:00 |
+
+## WHY THIS ROUND IS JOINT
+
+The parent round was BLIND: each seat answered without seeing the other. A blind
+round owes a joint half, because a verdict nobody has contradicted is not a
+tested verdict. Your 2 replies are quoted below VERBATIM, so neither of you has
+to take my word for what the other said.
+
+### What `cc2` said, verbatim, first 420 characters of its reply
+
+```
+# Free panel round, 5 repairs: my verdict
+
+**Your question: can the B20 dry-run arm get through on a red suite record without money moving?** Not as stamped. I made `codex_exec_refusal_is_live()` return True while `codex exec` was actually spawned. Defaults are safe today, but the gate's "covered" claim was false. I've built and tested a repair.
+
+**Where the repairs are.** The harness refused my write permission to t
+```
+
+### What `fable` said, verbatim, first 420 characters of its reply
+
+```
+# Panel reply, `fable` seat: 5 repairs, read at the stamped state
+
+Two of the five claims are refuted by execution (2 and 4), and Claim 1 holds only with two gaps that I closed. All repairs are in the sandbox tree at the real paths. The full suite was not run.
+
+| Claim | Verdict | Deciding run |
+|---|---|---|
+| 1. `codex_exec` probe | UPHELD at the instant of the gate; 2 holes found and repaired | An unmarked resolve
+```
+
+
+## THE PARENT REPLIES, FURTHER VERBATIM SPANS
+
+The openings are quoted above. These are interior spans, so that neither
+seat has to rely on my selection of which part of the other's reply
+mattered. Read both replies in full at the paths named above.
+
+### `cc2` -- 3 further spans, verbatim, from the quarter, half and three-quarter points of its reply
+
+At character 2918 of 11672:
+
+```
+awnSiteIsProbed`), and the fixture now registers a stand-in for `decomposed_dispatch`.
+- On the copy: 36 passed, 1 failed. Against the original `suite_record.py`, 2 of the new tests fail, as they should.
+
+**The other angles you named don't 
+```
+
+At character 5836 of 11672:
+
+```
+f 12 or more characters. C2 bounds commission; it does not bound omission.
+
+## Claim 3: disabled-refusal class — UPHELD for the live population; detector incomplete (repair TESTED)
+
+**The detector misses 7 ways to turn the refusal off.** It
+```
+
+At character 8754 of 11672:
+
+```
+US line a reader actually reads still says "NEEDS HIS RULING" in 3 of 3 entries (Wilson [0.4385, 1], CP [0.2924, 1]), and B306's also says "PARKED DELIBERATELY". The patch replaces those phrases, and a re-scan of the copy finds 0 left.
+
+**P
+```
+
+### `fable` -- 3 further spans, verbatim, from the quarter, half and three-quarter points of its reply
+
+At character 4169 of 16678:
+
+```
+ 28   label applied in a LATER row than the ticket's first: 28
+28/28 = 1.000000  Wilson [0.879357, 1.000000]  CP [0.876564, 1.000000]
+row gap min/median/max: 2 3 2028
+```
+
+Falsifier against the real `TicketStore` and the real `reopen_requir
+```
+
+At character 8339 of 16678:
+
+```
+ee: True
+AUTO-RESTORE RAN AND SUCCEEDED (exit 0). Its marker acknowledges this compaction ...
+FALSIFIED: a temp CLAUDE_PROJECT_DIR no longer isolates the hook from the real repository
+```
+
+That test's subprocess limit is 60 s, so this would
+```
+
+At character 12508 of 16678:
+
+```
+ookup to a live paid route to close a latent hole. If you judge that cost not worth it, the simpler alternative is to leave `codex_exec` out of the covered set, which is where the gate stood before this batch.
+
+## Changed files (sha256, fir
+```
+
+## PART 1 -- THE OWED JOINT HALF
+
+Read the other seat's reply in full at `bench/logs/batch_the_eight_items_2026-12-07/cc2.json` and
+`bench/logs/batch_the_eight_items_2026-12-07/fable.json`, field `response`. Then RUN whatever you need
+to decide, in this tree, and answer:
+
+1. Where do your 2 verdicts DISAGREE, and which of you is wrong? Decide it by
+   executing something, not by preferring a reading. Name the command you ran
+   and paste its output.
+2. What did the other seat find that you missed, and what did you find that it
+   missed?
+3. `fable` recorded that 2 of 5 claims were REFUTED by execution. `cc2` recorded
+   a repair it had built and tested. Re-run each other's deciding evidence. Does
+   it still decide the same way at the current tree state?
+
+## PART 2 -- THE NEW SUBJECT: A LIVE GATE NOW REFUSES MORE
+
+This is the part I most want broken, because it changes WHEN A LIVE GATE
+REFUSES, and this project's rule is that such a change goes to the panel
+regardless of size.
+
+### The defect, as found
+
+`scripts/chunked_suite_2026-11-30.py` computed a whole-run coverage verdict as
+`_partial`, printed it as `CDSFL_PARTIAL_RUN` and as
+`NOT RECORDABLE at source digest ...`, and then returned an exit code that named
+only `red`, `aborted`, `membound` and `hung`. `hooks/pre-commit` keys the commit
+on that exit code and never reads the sentinel. So a run the chunker itself
+declared unrecordable still exited 0 and let the commit through.
+
+The route is the ordinary one: `CDSFL_CHUNK_START` defaults to `auto`, so a
+refused board RESUMES; fixing the failure moves the source digest;
+`coverage_gap` keys each banked chunk to the digest it ran at, so earlier chunks
+stop counting while this leg's chunks are green.
+
+### The repair, as made
+
+The decision now lives in `run_exit_code(red, aborted, membound, hung, partial)`,
+a pure function, and `main` passes `_partial` into it. `_partial` is also given a
+fail-closed default of `True` before the log block.
+
+### What I already did to it, so you do not repeat it
+
+- 48 of 48 input combinations match the specification; 0 of 24 partial cases
+  return 0.
+- z3, 5 checks: implementation and specification equivalent, `unsat`; the
+  pre-repair expression against the specification, `sat`, counterexample
+  `partial=True, red=0`; a partial run exiting 0, `unsat`; some run still able
+  to exit 0, `sat`; COMPLETE runs changed by the repair, `unsat`.
+- `scripts/the_partial_suite_mutations_2026-11-30.py`: 56 of 56 caught, 0 holes,
+  0 unresolved, including all 5 added for this repair.
+- 2503 tests across 61 diff-selected guards pass.
+
+### What I want from you, and please RUN it rather than read it
+
+4. BREAK IT. Find an input, an invocation or a sequence of 2 legs where the
+   board still reports a verdict it has not earned, or where it now refuses a
+   run it should accept. Paste the command and its output.
+5. Is the fail-closed default reachable by any path? If it is not, say so --
+   an unreachable default is an unwired addition under this project's additive
+   standard, and I would rather hear that than keep it.
+6. The repair makes a resume after a code change REFUSE, because the digest
+   moves. The founder ruled on 2026-12-06 that a failed chunk must not force a
+   restart from chunk 1. Execute
+   `scripts/can_a_resumed_suite_be_recorded_2026-12-06.py` and tell me whether
+   per-chunk invalidation is derivable at all, or whether his ruling and the
+   measurement are genuinely in tension.
+
+<!-- figure: seconds-per-guard share of board cost growth | scripts/why_board_cost_grows_2026-12-07.py | 0.771487 -->
+
+## USE THE HARNESS -- form your answer by RUNNING it, not by describing it
+
+A reply that returns prose about this repair without having executed anything
+has not answered. Use whatever parts of the machinery currently work.
+
+The instruments that bear on this question, and what each should tell you:
+
+- **Wilson intervals.** Every proportion in this brief and in your reply carries
+  one, on 2 independent routes, because this project's 21 April 2026 rule is
+  that a computational claim is cross-verified by 2 tools. If you report a rate
+  with no interval, you have reported a point estimate as a fact. The producer
+  `scripts/why_board_cost_grows_2026-12-07.py` prints both a Wilson and a
+  Clopper-Pearson interval for every proportion and states the route agreement;
+  run it and check that claim rather than accepting it.
+- **The SEVERITY model.** Severity here is ORDINAL: the gate is
+  `critical_d(f) <=> c_d(f) >= theta_d` where `theta_d` is the domain's
+  CRITICAL LEVEL, a distinguished element of an ordering, NOT a number. The
+  frozen 0.7 cut is defunct as a design and still live in
+  `bench/reference_runner_v3.py`. Tell me what severity this repair's failure
+  mode carries and on which scale, and do not reach for 0.7.
+- **The two-sided gate** is not under review here and is named so you can say
+  if you think it should be: a false green from the board would reach a
+  convergence record, and convergence requires both `gamma_critical` above its
+  threshold AND K consecutive zero-new-critical rounds.
+
+## PRODUCE A FIX, AND TEST IT
+
+A finding without a fix is incomplete. A fix without a runnable falsifier that
+you have EXECUTED is a hypothesis, not a fix. Report the command you ran and the
+output you saw, pasted, not summarised.
+
+**Deliver every fix INTO the sandbox repository tree at its real path, as a
+file.** A fix described in prose is not delivered, and a fix written to scratch
+space is destroyed when the sandbox is torn down: rounds 5 and 6 of 2026-09-10
+returned 0 source files for exactly that reason while both seats reported
+writing and running working code.
+
+If you propose more than one repair, state composability as this project
+defines it: compose ONLY on a DEMONSTRATED advantage over each repair alone,
+where the demonstration is a MEASUREMENT and not a judgement, and prefer the
+single repair wherever it performs as well. Reporting merely that the repairs
+compose, conflict or are independent is the weak non-interference form the
+founder's definition explicitly excludes.
+
+## WHAT WOULD REFUTE YOU
+
+Before you conclude, state what evidence would overturn your own answer. A
+verdict with no stated refutation condition is an opinion. For each finding,
+name the command whose output would show you were wrong.
+
+## OUTPUT SHAPE -- field by field, so replies can be compared without guessing
+
+Return these fields, in this order, for each finding:
+
+1. `finding` -- one sentence naming the subject by path and symbol.
+2. `verdict` -- UPHELD, REFUTED, or UNDECIDED, and nothing else in that field.
+3. `reasoning` -- the derivation, premises first.
+4. `falsifier` -- the command you ran, exactly as run.
+5. `falsifier_output` -- its output, pasted.
+6. `fix` -- the path in the sandbox tree you wrote, or NONE with a reason.
+7. `refutation_condition` -- what would overturn this finding.
+8. `severity` -- on a named scale, with the scale named.
+9. `strongest_disagreement_with_this_brief` -- where my own framing above is
+   wrong. This field is required and may not be empty; if you agree with
+   everything, say what you looked for and failed to find.
+
+Also return 1 `TRIAGE | <title> | severity=... | escalate=... | why=...` line
+per finding, as a literal marker, so the triage is yours and not mine.
+
+## TERMINATION
+
+Stop on DIMINISHING RETURNS, which is this project's own criterion: stop when a
+further pass produces no new above-threshold findings, and say how many passes
+you ran. A finding is above threshold if missing it could cause a real failure,
+an unsafe condition or an uninterpretable experiment. Do not generate findings
+to fill a quota, and do not nitpick style.
+
+## THE 3 STANDARDS THIS PROJECT JUDGES A FIX BY
+
+- ADDITIVE: nothing is removed, and an addition nothing reaches is not additive
+  either. Every new entry point must be wired to a caller and executed by a test.
+- SIMPLEST SUFFICIENT: the smallest change that addresses the root cause and the
+  consequences traced before it was made.
+- COMPOSABILITY: 2 composed fixes are preferred ONLY with a measurement showing
+  the composition dominates either part alone on a named property. Where a
+  single fix performs as well, the single fix is preferred.
+
+Disagreement between the 2 of you is INFORMATION and is kept. Do not converge
+for the sake of converging.

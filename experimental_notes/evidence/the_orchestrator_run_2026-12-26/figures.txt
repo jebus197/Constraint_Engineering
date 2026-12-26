@@ -1,0 +1,58 @@
+1. THE RUN
+  entries 52 per round [18, 12, 12, 2, 3, 5] | declarations of being finished ['C0048', 'C0049'] | findings 50
+  status {'CLOSED': 52} | replies 36 of 36 = 1.0000 [0.9036, 1.0000]
+  seconds per round ['791.9', '1033.1', '838.7', '568.1', '436.8', '274.2'] | calls of stand-ins 57
+  per reviewer {'Gemini-SIM': 6, 'Codex-SIM': 8, 'CC2-SIM': 7, 'ChatGPT-SIM': 8, 'Fable-SIM': 12, 'DeepSeek-SIM': 11}
+  gates [False, False, False, True, True, True] | new by the harness [8, 1, 0, 0, 0, 1]
+2. HOW MANY SEPARATE FAULTS
+  2 readers: same verdict 52 of 52 | same fault 49 of 52, and 50 with C0051, which the 2 readers call new under 2 different names
+  reader 1: entries {'REAL': 38, 'ARGUABLE': 12, 'NOT_A_FAULT': 2} | separate 20 {'REAL': 14, 'ARGUABLE': 6} | new per round [8, 6, 4, 1, 0, 1] | gamma of that 0.4957
+  reader 2: entries {'REAL': 38, 'ARGUABLE': 12, 'NOT_A_FAULT': 2} | separate 20 {'REAL': 14, 'ARGUABLE': 6} | new per round [8, 6, 4, 1, 0, 1] | gamma of that 0.4957
+  known real faults 21 | filed again by the sorting of reader 1 13 of 21 = 0.6190 [0.3844, 0.8189] exact | not filed ['K01', 'K02', 'K10', 'K39', 'K40', 'K41', 'K42', 'K43']
+  known real faults 21 | filed again by the sorting of reader 2 14 of 21 = 0.6667 [0.4303, 0.8541] exact | not filed ['K01', 'K02', 'K39', 'K40', 'K41', 'K42', 'K43']
+  by running, linked when either correction silences the other's test [9, 5, 3, 1, 0, 3] | only when both do [14, 8, 4, 1, 0, 4] | of these only declarations {'either': 2, 'both': 2}
+  links by likeness of wording that the tests contradict 15 of 42 = 0.3571 [0.2299, 0.5083] | per round [1, 6, 7, 1, 0, 0] | all readings {'SAME': 17, 'NOT DECIDED': 10, 'DIFFERENT, both ways': 15}
+  THE 8 EARLIER RUNS ON THIS FILE, from the sealed list: entries, separate faults, real, arguable, entries that name no fault, rounds, hours
+    30 August 16:12 | 19 | 9 | 7 | 2 | 0 | 4 | 0.62
+    30 August 23:52 | 25 | 11 | 9 | 2 | 4 | 4 | 1.23
+    1 September 00:39 | 8 | 6 | 5 | 1 | 0 | 4 | 0.78
+    1 September 04:05 | 39 | 17 | 11 | 6 | 0 | 7 | 2.0
+    1 September 14:56 | 22 | 5 | 4 | 1 | 15 | 4 | 1.13
+    1 September 21:42 | 16 | 0 | 0 | 0 | 16 | 1 | 0.68
+    1 September 23:18 | 39 | 10 | 8 | 2 | 22 | 5 | 1.88
+    8 September 03:30 | 61 | 32 | 19 | 13 | 7 | 4 | 4.05
+  entries that name no fault: earlier runs 64 of 229 = 0.2795 [0.2254, 0.3409] | this run 2 of 52 = 0.0385 [0.0106, 0.1298]
+  real faults of this run that no earlier run had: reader 1 ['NEW-experiment_count-loaded-without-type-check'] | reader 2 [] | sorted differently: {'C0022': ('NEW-experiment_count-loaded-without-type-check', 'K10'), 'C0025': ('NEW-experiment_count-loaded-without-type-check', 'K10'), 'C0051': ('NEW-update_drift-ignores-number-of-findings', 'NEW-drift-ignores-sample-size')}
+  decided by running (new_fault.py) and by the refuter: C0022 and C0025 are a fault of their own, so reader 1 is right: 13 known real faults again, 1 new, not filed 8
+3. WHAT THE REVIEWERS WERE TOLD ABOUT WHAT IS LEFT
+  mean share of new findings, last 3 rounds: told in rounds 3, 4, 5 [0.176, 0.028, 0.0] | by running [0.389, 0.389, 0.25] | the warning needs less than 0.25
+  gamma: shown [0.0, 0.0, 0.252, 0.3348, 0.385, 0.4149] | by running before rounds 3, 4, 5 and at the end [0.4148, 0.4846, 0.553, 0.5906] | threshold 0.41
+  the same message in words, rounds 3, 4, 5: told ['productive phase', 'moderate depletion', 'moderate depletion'] | by running ['moderate depletion', 'strong depletion', 'strong depletion']
+4. TESTS AND REPAIRS
+  every test again on the reviewed file {'CONFIRMED': 52}
+  on the corrected file, 50 findings: silent 39 of 50 = 0.7800 [0.6476, 0.8725] | still fire 6 of 50 = 0.1200 [0.0562, 0.2380] ['C0008', 'C0011', 'C0016', 'C0029', 'C0037', 'C0051'] | no verdict 5 of 50 = 0.1000 [0.0435, 0.2136]
+  repairs {'FIX_CURES_ITS_OWN_FALSIFIER': 38, 'INDETERMINATE_PROBE_BROKEN_AFTER_BASELINE': 5, 'FIX_DOES_NOT_CURE_ITS_OWN_FALSIFIER': 3, 'INDETERMINATE_NO_APPLICABLE_FIX': 2, 'None': 4}
+  closed as verified fix before their repair was tried 21 of 45 = 0.4667 [0.3294, 0.6092]
+5. THE ORCHESTRATOR
+  turn 1 GO ON 2026-12-25T23:42:56+0000 98 s 22 commands | words for the HIL 1
+  turn 2 GO ON 2026-12-26T00:11:26+0000 990 s 99 commands | words for the HIL 90
+  turn 3 GO ON 2026-12-26T00:31:10+0000 884 s 65 commands | words for the HIL 111
+  turn 4 GO ON 2026-12-26T00:43:52+0000 642 s 57 commands | words for the HIL 121
+  turn 5 GO ON 2026-12-26T00:55:00+0000 548 s 57 commands | words for the HIL 96
+  turn 6 GO ON 2026-12-26T01:10:03+0000 844 s 52 commands | words for the HIL 120
+  turn 7 GO ON 2026-12-26T01:23:02+0000 719 s 44 commands | words for the HIL 184
+  turn 8 GO ON 2026-12-26T01:33:09+0000 606 s 30 commands | words for the HIL 174
+  its decision on rounds 0 to 5 came [12.9, 12.4, 8.1, 8.2, 14.6, 18.6] minutes after that round had closed; the next round closed [20.3, 17.0, 11.0, 8.8, 8.9] minutes after it
+  minutes 88.8 | commands 426 | answers of the HIL 3
+  faults of the harness it found by itself 17 | in the ticket store before the run 2 | of the others seen by the session's own watch too 2 | neither 13
+  tokens {'input_tokens': 786, 'cache_creation_input_tokens': 1338681, 'cache_read_input_tokens': 54476893, 'output_tokens': 446663} | at list prices 50.19 US dollars, nothing charged
+  lines of 50 characters or more in the 36 replies: 2620, seen on its screen 893 = 0.341 (a count of all, no interval)
+  votes in envelopes 37 | dropped because of the label or a 2nd word 13
+  statements checked by an independent reader 169 {'TRUE': 137, 'FALSE': 11, 'PARTLY': 20, 'NOT_CHECKABLE': 1} | false 11 of 168 = 0.0655 [0.0370, 0.1134] | fully true 137 of 168 = 0.8155 [0.7500, 0.8668]
+  the tests exactly as stored, after the end: {'REFUTED': 34, 'ERROR': 4, 'CONFIRMED': 14} | on the reviewed file 52 fire
+  the refuter: {'CHANGED': 16, 'STANDS': 78} of 94 | repairs of the orchestrator 9 {'ONLY_WITH_A_CHANGE': 7, 'YES': 2}
+  parts of the report inside the seal 66 of 82
+6. THE 3 PREDICTIONS OF 3 NOVEMBER
+  O1 settled by tools 52 of 52 = 1.0000 [0.9312, 1.0000] | 52 of 52 = 1.0000 [0.9315, 1.0000] exact | without the 2 declarations 50 of 50 = 1.0000 [0.9287, 1.0000] | 50 of 50 = 1.0000 [0.9289, 1.0000] exact
+  O2 BOTH GATES AGREE: state gate [STATE_CONVERGED at round 5 (3 consecutive passes): All conditions met: open_ch=0 (stable), novel=1, contested=0, gamma=0.415 (telemetry)]; gamma gate [HARDENED_CONVERGED (sparse pool, gamma GATED): cu
+  the reviewed file b468f3e0dd5754ef | sealed list da7966dba9d35d58

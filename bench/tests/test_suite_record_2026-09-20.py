@@ -152,7 +152,13 @@ class TestSvCitesItInsteadOfReRunningTheSuite:
         import cdsfl_sv                                            # noqa: PLC0415
         cdsfl_sv._print_suite_citation(ROOT)
         out = capsys.readouterr().out
-        assert "pytest bench/tests/" in out, (
+        #: The rule itself is asked, not 1 of the 2 forms it accepts, 2026-12-25: the record
+        #: of the first suite in chunks names `scripts/chunked_suite_2026-11-30.py`.
+        spec = importlib.util.spec_from_file_location(
+            "a23", ROOT / "bench/tests/test_recovery_session_state_is_current_2026-09-11.py")
+        a23 = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(a23)
+        assert a23._NAMES_A_PRODUCER.search(out), (
             "the citation does not name a runnable producer, which is exactly "
             "what the A23 guard requires of a suite figure")
         assert "Record currency" in out

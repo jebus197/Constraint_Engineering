@@ -1,0 +1,1636 @@
+### cc2:attempt-1:.cdsfl_deny_canonical_writes.sb
+--- /dev/null	2026-12-14 22:42:44
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_e94jwdpn/repo/.cdsfl_deny_canonical_writes.sb	2026-12-14 22:15:05
+@@ -0,0 +1,19 @@
++(version 1)
++(allow default)
++(deny file-write* (subpath "/Users/georgejackson/Developer_Projects/Constraint_Engineering"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/commands"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/agents"))
++(deny file-write* (literal "/Users/georgejackson/.claude/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/.claude/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/.claude/mcp_settings.json"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/commands"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/agents"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/mcp_settings.json"))
+
+### cc2:attempt-1:bench/tests/test_the_bash_gate_never_refuses_a_light_command_2026-12-14.py
+--- /dev/null	2026-12-14 22:42:47
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_e94jwdpn/repo/bench/tests/test_the_bash_gate_never_refuses_a_light_command_2026-12-14.py	2026-12-14 22:35:16
+@@ -0,0 +1,163 @@
++#!/usr/bin/env python3
++# MATERIAL-IMPACT: BLOCKS-B20 -- panel `joint_item12_and_the_bash_gate_2026-12-14`,
++# seat `cc2`. The first committed test over `hooks/bash_heavy_budget.py`.
++"""THE BASH GATE MUST NEVER REFUSE A LIGHT COMMAND, AND A HEREDOC PROGRAM IS A PROGRAM.
++
++WHY THIS FILE EXISTS, AND WHY IT WAS WRITTEN BEFORE THE EDIT. `hooks/bash_heavy_budget.py`
++is the PreToolUse gate on `Bash`, and in the founder's tree it SHARES AN INODE WITH THE
++INSTALLED GATE (785259173, link count 2): an edit to it IS the deployment. Until this
++file, 0 committed tests reached it -- `grep -rln bash_heavy_budget bench/tests/` returned
++nothing -- so an edit that made it refuse `ls` would have been found by the next Bash
++call, not by a test.
++
++WHAT IT ASSERTS, in the order a broken edit would hurt:
++  1. a light command, a stop, and a malformed payload all exit 0 END TO END -- the hook
++     run the way the harness runs it, a subprocess fed JSON on stdin. Losing this is
++     what bricks every later Bash call.
++  2. the hook's own recorded matrix still holds (`_self_check() == 0`), so none of its
++     recorded defects (1)-(7) can silently return.
++  3. the refusal path still refuses, with the running-process lookup REPLACED, so the
++     test neither depends on nor creates a real heavy process.
++  4. a heredoc fed to an interpreter is classified as the program it is, while a
++     heredoc fed to `cat`, or to an interpreter that was given a script, stays data.
++     Red on the hook as dispatched (0 of 6 programs caught), green after the
++     2026-12-14 edit.
++
++WHY IT CANNOT HANG THE MACHINE. It never starts pytest, a board, or any process but
++the hook itself. Every subprocess carries a 30 s timeout. Payloads are small
++constants. The in-process calls never reach `ps` or `vm_stat`, because `_running_heavy`
++and `_derived` are replaced before `main` runs. It needs no pytest fixture, so it also
++runs as a plain script: `python3 bench/tests/<this file>`.
++"""
++from __future__ import annotations
++
++import contextlib
++import importlib.util
++import io
++import json
++import pathlib
++import subprocess
++import sys
++
++REPO = pathlib.Path(__file__).resolve().parents[2]
++HOOK = REPO / "hooks" / "bash_heavy_budget.py"
++
++
++def _load():
++    """A FRESH module per call, so a replaced function never leaks between tests."""
++    spec = importlib.util.spec_from_file_location("bash_heavy_budget_under_test", HOOK)
++    m = importlib.util.module_from_spec(spec)
++    spec.loader.exec_module(m)
++    return m
++
++
++def _run(stdin: str) -> subprocess.CompletedProcess:
++    return subprocess.run([sys.executable, "-I", "-B", str(HOOK)], input=stdin,
++                          capture_output=True, text=True, timeout=30)
++
++
++def _payload(cmd: str) -> str:
++    return json.dumps({"tool_name": "Bash", "tool_input": {"command": cmd}})
++
++
++#: Light commands and stops. `_is_heavy_command` is False for every one, so `main`
++#: returns before it lists any process: the verdict cannot depend on what is running.
++_LIGHT = (
++    "ls -la",
++    "git status",
++    "python3 -c \"print(1)\"",
++    "pkill -f pytest",
++    "kill -KILL 123",
++    'pgrep -fl "m pytest"',
++    "cat > brief.txt <<'EOF'\nNever run pytest or a git commit.\nEOF",
++)
++_MALFORMED = ("", "not json at all", "{}", '{"tool_input": null}',
++              '{"tool_input": {"command": null}}')
++
++
++def test_a_light_command_a_stop_and_a_malformed_payload_are_never_refused():
++    for cmd in _LIGHT:
++        r = _run(_payload(cmd))
++        assert r.returncode == 0, (f"REFUSED a light command or a stop: {cmd!r} -> "
++                                   f"exit {r.returncode}, stderr {r.stderr[-300:]!r}")
++    for raw in _MALFORMED:
++        r = _run(raw)
++        assert r.returncode == 0, (f"a malformed payload must never fell a session: "
++                                   f"{raw!r} -> exit {r.returncode}")
++
++
++def test_the_recorded_matrix_still_holds():
++    m = _load()
++    with contextlib.redirect_stdout(io.StringIO()), \
++            contextlib.redirect_stderr(io.StringIO()) as err:
++        rc = m._self_check()
++    assert rc == 0, f"the hook's own matrix disagrees:\n{err.getvalue()}"
++
++
++def _main_with(m, cmd: str, running: list) -> tuple:
++    m._running_heavy = lambda: running
++    m._derived = lambda: "derived budget not sampled under test"
++    old = sys.stdin
++    sys.stdin = io.StringIO(_payload(cmd))
++    try:
++        with contextlib.redirect_stderr(io.StringIO()) as err:
++            rc = m.main()
++    finally:
++        sys.stdin = old
++    return rc, err.getvalue()
++
++
++def test_the_refusal_path_refuses_without_a_real_heavy_process():
++    m = _load()
++    running = [("99999", "01:00", "/usr/bin/python3 -m pytest -q bench/tests")]
++    rc, err = _main_with(m, "python3 -m pytest -q bench/tests", running)
++    assert rc == 2 and "REFUSED by bash_heavy_budget" in err, (rc, err[:300])
++    rc, _ = _main_with(m, "python3 -m pytest -q bench/tests", [])
++    assert rc == 0, "nothing heavy running: a heavy command must be allowed"
++    rc, _ = _main_with(m, "ls -la", running)
++    assert rc == 0, "a light command must be allowed while a heavy process runs"
++
++
++#: ★ DEFECT (8), 2026-12-14. `_strip_heredocs` erases EVERY heredoc body before
++#: classification, so a heredoc fed to an interpreter -- a program -- was read as the
++#: bare line `bash ` or `python3 - `. These 6 are constructed, 1 per receiver shape,
++#: and the first is the shape the panel brief names.
++_HEREDOC_PROGRAMS = (
++    "bash <<'EOF'\npython3 -m pytest bench/tests\nEOF",
++    "sh -s <<EOF\ncd repo && pytest -q\nEOF",
++    "zsh <<'X'\ngit commit -m wip\nX",
++    "python3 - <<'EOF'\nimport subprocess, sys\n"
++    "subprocess.run([sys.executable, '-m', 'pytest', 'bench/tests'])\nEOF",
++    "python3 -B - <<'EOF'\nimport pytest\nraise SystemExit(pytest.main(['-q', 'bench/tests']))\nEOF",
++    "python3 - <<'EOF'\nimport os\nos.system('python3 -m pytest -q bench/tests')\nEOF",
++)
++#: The false positive the strip exists to prevent must stay closed: a body that is
++#: DATA, or a program that only NAMES the tool, is not a run.
++_HEREDOC_NOT_A_RUN = (
++    "cat > brief.txt <<'EOF'\nNever run pytest or a git commit.\nEOF",
++    "python3 - <<'EOF'\nopen('b.md', 'w').write('Do NOT run python3 -m pytest or git commit.')\nEOF",
++    "bash <<'EOF'\necho 'never run pytest'\ngrep -rn pytest .\nEOF",
++    "python3 scripts/reader.py <<'EOF'\npython3 -m pytest bench/tests\nEOF",
++)
++
++
++def test_a_heredoc_fed_to_an_interpreter_is_classified_as_the_program_it_is():
++    m = _load()
++    missed = [c for c in _HEREDOC_PROGRAMS if not m._is_heavy_command(c)]
++    assert not missed, (f"{len(missed)} of {len(_HEREDOC_PROGRAMS)} heredoc PROGRAMS "
++                        f"that run the heavy tool passed as light: {missed}")
++    refused = [c for c in _HEREDOC_NOT_A_RUN if m._is_heavy_command(c)]
++    assert not refused, f"heredoc DATA, or a program that only names the tool, read as heavy: {refused}"
++
++
++if __name__ == "__main__":
++    failed = 0
++    for name, fn in sorted(globals().items()):
++        if name.startswith("test_") and callable(fn):
++            try:
++                fn()
++                print(f"PASS {name}")
++            except AssertionError as e:
++                failed += 1
++                print(f"FAIL {name}: {str(e)[:240]}")
++    raise SystemExit(1 if failed else 0)
+
+### cc2:attempt-1:hooks/bash_heavy_budget.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/hooks/bash_heavy_budget.py	2026-12-06 02:58:54
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_e94jwdpn/repo/hooks/bash_heavy_budget.py	2026-12-14 22:36:54
+@@ -40,9 +40,11 @@
+ """
+ from __future__ import annotations
+ 
++import ast
+ import json
+ import os
+ import re
++import shlex
+ import subprocess
+ import sys
+ 
+@@ -232,6 +234,118 @@
+     return _HEREDOC.sub("", cmd)
+ 
+ 
++#: ★ DEFECT (8), 2026-12-14: THE STRIP ABOVE, APPLIED ONE STEP TOO FAR. Found by
++#: calling `_is_heavy_command` directly on the day his Mac froze (WindowServer
++#: watchdog, 21:37 UTC). Every heredoc body is erased before classification, so a
++#: heredoc fed to an INTERPRETER -- a program, not data -- was judged as the bare
++#: line `bash ` or `python3 - `: `bash <<EOF / python3 -m pytest bench/tests / EOF`
++#: passed as light. 6 of 6 constructed receiver shapes, 0 caught.
++#:
++#: WHO READS THE BODY DECIDES WHAT IT IS. A heredoc body is stdin for the command
++#: that carries the `<<`. When that command is a shell or Python reading its
++#: PROGRAM from stdin, the body is a program and is judged in that receiver's
++#: grammar: shell lines by `_is_heavy_command` itself, Python by the commands its
++#: spawning calls would run. Fed to anything else -- `cat`, `tee`, or an
++#: interpreter that was given a script, `-c` or `-m` -- it is that program's DATA
++#: and stays stripped, which keeps defect (4) closed.
++#:
++#: NOT A 6TH PREDICATE. Like the quote-aware splitter it changes WHAT COUNTS AS A
++#: COMMAND, not what counts as heavy: a body is judged by the SAME `_HEAVY_CMD` and
++#: `_HEAVY_SCRIPT` as the line. `pytest.main` is pytest's own in-process entry.
++#:
++#: WHAT IT DOES NOT CLOSE, STATED SO NOTHING RELIES ON IT.
++#:  * A program whose heaviness is its OWN MEMORY has no heavy name for any text
++#:    predicate to find. The freeze's JetsamEvent at 21:33:27 UTC names 1 Python
++#:    process at 4,503 MiB footprint, lifetime peak 17,828 MiB, and no second
++#:    young process alive; at 21:37:17 it was 9,858 MiB. A launch-time gate cannot
++#:    see memory a process allocates after launch. That needs a RUNTIME bound,
++#:    which is the founder's decision and is not built here.
++#:  * A spawn whose command is a VARIABLE (`subprocess.run(cmd)`) renders to
++#:    nothing, and a heredoc whose operator line carries text after the delimiter
++#:    (`<<'EOF' > out`) is not matched by `_HEREDOC` at all, so it takes the old
++#:    unstripped path. Both are recorded, neither is widened here.
++_SHELLS = frozenset(("bash", "sh", "zsh", "dash", "ksh"))
++_PYTHONS = re.compile(r"^(?:python(?:\d+(?:\.\d+)?)?|pypy\d?|Python)$")
++_WRAPPERS = frozenset(("env", "exec", "nice", "nohup", "time", "command", "caffeinate"))
++_SPAWNS = frozenset((
++    "run", "call", "check_call", "check_output", "Popen", "system", "popen",
++    "getoutput", "getstatusoutput", "execv", "execve", "execvp", "execvpe", "execl",
++    "execlp", "spawnv", "spawnvp", "spawnl", "spawnlp", "create_subprocess_exec",
++    "create_subprocess_shell", "run_module", "run_path"))
++
++
++def _heredoc_receiver(left: str) -> str:
++    """`shell`, `python` or `data`: who reads the body of a heredoc whose `<<` ends `left`."""
++    seg = re.split(r"[;&|\n]", left)[-1]
++    try:
++        words = shlex.split(seg)
++    except ValueError:
++        words = seg.split()
++    while words and (words[0] in _WRAPPERS or words[0].startswith("-")
++                     or ("=" in words[0] and not words[0].startswith(("/", ".")))):
++        words = words[1:]
++    if not words:
++        return "data"
++    prog, args = os.path.basename(words[0]), words[1:]
++    if prog in _SHELLS:
++        return "shell" if all(a.startswith("-") and a != "-c" for a in args) else "data"
++    if _PYTHONS.match(prog):
++        i = 0
++        while i < len(args) and args[i].startswith("-") and args[i] != "-":
++            if args[i] in ("-c", "-m"):
++                return "data"
++            i += 2 if args[i] in ("-W", "-X") else 1
++        return "python" if i >= len(args) or args[i] == "-" else "data"
++    return "data"
++
++
++def _rendered(node) -> str:
++    """The command line a spawning call's argument would run; `X` for any non-literal part."""
++    if isinstance(node, ast.Constant) and isinstance(node.value, str):
++        return node.value
++    if isinstance(node, (ast.List, ast.Tuple)):
++        return " ".join(e.value if isinstance(e, ast.Constant) and isinstance(e.value, str)
++                        else "X" for e in node.elts)
++    if isinstance(node, ast.JoinedStr):
++        return "".join(v.value if isinstance(v, ast.Constant) else "X" for v in node.values)
++    return ""
++
++
++def _python_program_is_heavy(body: str) -> bool:
++    """True when a call this Python program makes would run a heavy command."""
++    try:
++        tree = ast.parse(body)
++    except (SyntaxError, ValueError):
++        return False                     # it cannot run, so it cannot be heavy
++    for node in ast.walk(tree):
++        if not isinstance(node, ast.Call):
++            continue
++        f = node.func
++        name = f.attr if isinstance(f, ast.Attribute) else getattr(f, "id", "")
++        owner = (f.value.id if isinstance(f, ast.Attribute) and isinstance(f.value, ast.Name)
++                 else "")
++        if owner == "pytest" and name == "main":
++            return True
++        if name in _SPAWNS and any(_is_heavy_command(r) for r in map(_rendered, node.args[:3]) if r):
++            return True
++    return False
++
++
++def _heredoc_program_is_heavy(cmd: str) -> bool:
++    """True when a heredoc fed to a shell or to Python is itself a heavy program."""
++    for m in _HEREDOC.finditer(cmd):
++        receiver = _heredoc_receiver(cmd[:m.start()])
++        if receiver == "data":
++            continue
++        text = m.group(0)
++        body = text[text.index("\n") + 1:text.rindex("\n")] if text.count("\n") > 1 else ""
++        if receiver == "shell" and _is_heavy_command(body):
++            return True
++        if receiver == "python" and _python_program_is_heavy(body):
++            return True
++    return False
++
++
+ def _is_heavy_command(cmd: str) -> bool:
+     """True when ANY pipeline segment is itself a heavy run.
+ 
+@@ -242,6 +356,10 @@
+     #: A stop is never heavy, checked on the WHOLE line before anything else.
+     if _A_STOP.search(cmd):
+         return False
++    #: A heredoc fed to an interpreter is a PROGRAM, judged before its body is
++    #: stripped. Defect (8), 2026-12-14.
++    if _heredoc_program_is_heavy(cmd):
++        return True
+     for seg in _segments(_strip_heredocs(cmd)):
+         seg = seg.strip()
+         if not seg or _NOT_A_RUN.search(seg):
+@@ -348,6 +466,13 @@
+     #: (`ps aux | grep pytest`) stopped distinguishing once `ps` was added to
+     #: the exclusion list, so the mutation SURVIVED and the repair was untested.
+     "cat notes.md; python3 -m pytest -q",
++    #: ★ DEFECT (8), 2026-12-14: a heredoc fed to an interpreter is a PROGRAM.
++    #: Every arm below returned False before the repair; the first is the shape
++    #: the panel brief of 2026-12-14 names.
++    "bash <<'EOF'\npython3 -m pytest bench/tests\nEOF",
++    "sh -s <<EOF\ncd repo && pytest -q\nEOF",
++    "python3 - <<'EOF'\nimport subprocess, sys\nsubprocess.run([sys.executable, '-m', 'pytest'])\nEOF",
++    "python3 - <<'EOF'\nimport pytest\nraise SystemExit(pytest.main(['-q']))\nEOF",
+ )
+ _MATRIX_PASS = (
+     "ps aux | grep pytest",
+@@ -394,6 +519,12 @@
+     #: A realistic shape, and the one the additive standard's symmetric half
+     #: demands before a clause may stay.
+     'for p in $(pgrep -f pytest); do kill -9 $p; done',
++    #: ★ DEFECT (8)'s MUST-NOT side, which is defect (4) kept closed: a Python
++    #: program that only WRITES the words, a shell program that only reads for
++    #: them, and an interpreter given a SCRIPT, whose heredoc is that script's data.
++    "python3 - <<'EOF'\nopen('b.md', 'w').write('Never run python3 -m pytest.')\nEOF",
++    "bash <<'EOF'\necho 'never run pytest'\ngrep -rn pytest .\nEOF",
++    "python3 scripts/reader.py <<'EOF'\npython3 -m pytest\nEOF",
+ )
+ 
+ 
+
+### cc2:attempt-1:scripts/local_resource_budget_negation_own_clause_2026-12-14.patch
+--- /dev/null	2026-12-14 22:42:44
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_e94jwdpn/repo/scripts/local_resource_budget_negation_own_clause_2026-12-14.patch	2026-12-14 22:25:40
+@@ -0,0 +1,37 @@
++--- a/hooks/local_resource_budget.py
+++++ b/hooks/local_resource_budget.py
++@@ -192,7 +192,7 @@
++ #: trade -- 3 missed with 0 false positives, against 0 missed with 1 new
++ #: false-positive class on prohibition LISTS. That question is back with them.
++ _NEGATION = re.compile(
++-    r"\b(do not|don't|dont|never|must not|mustn't|cannot|can't|without|avoid|"
+++    r"\b(do not|don't|dont|never(?!\s+mind\b)|must not|mustn't|cannot|can't|without|avoid|"
++     r"refrain|no need to|skip|forbid|forbidden|prohibit|prohibited|"
++     r"not to|rather than|instead of|"
++     r"could not|couldn't|couldnt|would not|wouldn't|wouldnt|will not|won't|"
++@@ -201,6 +201,15 @@
++     r"does not|doesn't|doesnt|did not|didn't|didnt|need not|needn't)\b",
++     re.IGNORECASE)
++ _BEFORE, _AFTER = 140, 60
+++#: ★ SCOPED 2026-12-14, fix-list item 12. A negation governs only its OWN
+++#: clause: a sentence end or a subordinating `until`/`unless` stops its reach.
+++#: The VERB keeps the full window, deliberately: cutting it loses an
+++#: instruction written across 2 sentences ("... `bench/tests/`. Then RUN the
+++#: test."). Cutting only the negation can never ALLOW what the unscoped rule
+++#: refuses, so it adds no silent omission. NOT the semicolon: the replayed
+++#: brief v2 of 2026-10-17 is a prohibition joined by one.
+++#: Measured: scripts/the_scope_rules_measured_on_the_widened_hook_2026-12-14.py
+++_CLAUSE_BREAK = re.compile(r"[.!?](?=\s|$)|\b(?:until|unless)\b", re.IGNORECASE)
++ 
++ 
++ def _instructs_heavy_verification(text: str) -> bool:
++@@ -214,7 +223,8 @@
++         for m in pattern.finditer(text):
++             before = text[max(0, m.start() - _BEFORE):m.start()]
++             after = text[m.end():m.end() + _AFTER]
++-            if _NEGATION.search(before) or _NEGATION.search(after):
+++            if (_NEGATION.search(_CLAUSE_BREAK.split(before)[-1])
+++                    or _NEGATION.search(_CLAUSE_BREAK.split(after)[0])):
++                 continue                  # a prohibition, not an instruction
++             if not needs_a_verb:
++                 return True               # a command name needs no verb
+
+### cc2:attempt-1:scripts/the_scope_rules_measured_on_the_widened_hook_2026-12-14.py
+--- /dev/null	2026-12-14 22:42:44
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_e94jwdpn/repo/scripts/the_scope_rules_measured_on_the_widened_hook_2026-12-14.py	2026-12-14 22:24:05
+@@ -0,0 +1,292 @@
++#!/usr/bin/env python3
++# MATERIAL-IMPACT: NEITHER-PARK-IT -- panel `joint_item12_and_the_bash_gate_2026-12-14`,
++# seat `cc2`, question 1. Measures; changes no gate.
++"""Item 12: the 2 recorded scope rules, and the rule scoping both, ON THE WIDENED HOOK.
++
++WHY THIS EXISTS. Both producers of 2026-12-13 were written against the PRE-widening
++hook. `fable`'s anchor `_OLD_NEG` no longer occurs in the hook, so its producer now
++refuses to run, and `cc2`'s producer re-adds the 19 terms the hook already holds.
++Neither can answer the question asked of this round, which is about the hook AS IT IS.
++
++HOW. Every candidate is the hook's OWN source, read from `hooks/local_resource_budget.py`
++in this tree, with exact anchors replaced, written to a temporary directory and
++imported. The hook file is only read. `LIVE` is asserted equal to the real module on
++every input before anything is reported.
++
++CANDIDATES.
++  HEAD20  `_NEGATION` reverted to the 20 alternatives it held before 2026-12-13.
++  LIVE    the hook as it is: 47 alternatives, window-wide negation, 140/60.
++  CC2     LIVE + `never(?!\\s+mind)` + the window split at `until|unless`, negation only.
++  FABLE   LIVE + both windows cut to the mention's own sentence (`[.!?]` + space/end),
++          for the negation AND the verb.
++  BOTH    FABLE's sentence cut AND CC2's `until|unless` cut and idiom, for the negation
++          AND the verb: each reaches only its own clause.
++  NEGCL   CC2's idiom, and the NEGATION alone cut to its own clause (sentence end or
++          `until|unless`); the VERB keeps the full 140/60 window. Measured because the
++          verb cut is what loses an anaphoric instruction ("... `bench/tests/`. Then RUN
++          the test.") that LIVE catches only by reaching across the sentence.
++
++POPULATIONS. Every one is printed with its source; the constructed ones are declared.
++  P1  the founder's 10 prohibitions and 10 instructions
++      (`scripts/the_negation_list_refuses_a_well_formed_brief_2026-12-12.py`), read by AST.
++  P2  the committed guard's fixtures
++      (`bench/tests/test_the_budget_hook_knows_negation_2026-10-17.py`), read by AST.
++  P3  CONSTRUCTED, fully enumerated: each of the 27 terms the widening added, as a
++      NON-GOVERNING negation in the sentence before a genuine instruction, in 2 shapes.
++      This is the shape of CC1's disclosed regression.
++  P4  CONSTRUCTED: a prohibition followed by a sentence naming a `board run` /
++      `suite run` -- the shape sentence-scoping could newly refuse.
++  P5  every distinct sentence-window of real text in `bench/logs/*/BRIEF.md`; verdict
++      FLIPS against LIVE are counted and printed for a reader to label.
++"""
++from __future__ import annotations
++
++import ast
++import hashlib
++import importlib.util
++import math
++import pathlib
++import re
++import sys
++import tempfile
++
++REPO = pathlib.Path(__file__).resolve().parents[1]
++HOOK = REPO / "hooks" / "local_resource_budget.py"
++FIX = REPO / "scripts" / "the_negation_list_refuses_a_well_formed_brief_2026-12-12.py"
++GUARD = REPO / "bench" / "tests" / "test_the_budget_hook_knows_negation_2026-10-17.py"
++
++HEAD20 = (r"do not|don't|dont|never|must not|mustn't|cannot|can't|without|avoid|"
++          r"refrain|no need to|skip|forbid|forbidden|prohibit|prohibited|"
++          r"not to|rather than|instead of")
++CALL = "            if _NEGATION.search(before) or _NEGATION.search(after):\n"
++WIN = ("            before = text[max(0, m.start() - _BEFORE):m.start()]\n"
++       "            after = text[m.end():m.end() + _AFTER]\n")
++NEG_START = "_NEGATION = re.compile("
++NEG_END = "_BEFORE, _AFTER = 140, 60\n"
++
++
++def _neg_alts(src: str) -> str:
++    blk = src[src.index(NEG_START):src.index(NEG_END)].replace('"\n    r"', "")
++    return re.search(r'r"\\b\((.*?)\)\\b"', blk, re.S).group(1)
++
++
++def _with_neg(src: str, alts: str) -> str:
++    i, j = src.index(NEG_START), src.index(NEG_END)
++    return src[:i] + f'_NEGATION = re.compile(r"\\b({alts})\\b", re.IGNORECASE)\n' + src[j:]
++
++
++def _helpers(sentence: bool, clause: bool) -> str:
++    cuts = []
++    if sentence:
++        cuts.append(r"[.!?](?=\s|$)")
++    if clause:
++        cuts.append(r"\b(?:until|unless)\b")
++    return (f"_SCOPE_CUT = re.compile({'|'.join(cuts)!r}, re.IGNORECASE)\n\n\n"
++            "def _own_clause(before, after):\n"
++            "    last = None\n"
++            "    for last in _SCOPE_CUT.finditer(before):\n"
++            "        pass\n"
++            "    first = _SCOPE_CUT.search(after)\n"
++            "    return (before[last.end():] if last else before,\n"
++            "            after[:first.start()] if first else after)\n\n\n")
++
++
++def build(src: str, name: str) -> str:
++    alts = _neg_alts(src)
++    if name == "LIVE":
++        return src
++    if name == "HEAD20":
++        return _with_neg(src, HEAD20)
++    idiom = alts.replace("never|", r"never(?!\s+mind\b)|", 1)
++    if name == "CC2":
++        out = _with_neg(src, idiom)
++        out = out.replace(NEG_END, NEG_END + _helpers(False, True), 1)
++        assert out.count(CALL) == 1
++        return out.replace(CALL, "            if (_NEGATION.search(_SCOPE_CUT.split(before)[-1])\n"
++                                 "                    or _NEGATION.search(_SCOPE_CUT.split(after)[0])):\n")
++    if name in ("FABLE", "BOTH"):
++        out = _with_neg(src, alts if name == "FABLE" else idiom)
++        out = out.replace(NEG_END, NEG_END + _helpers(True, name == "BOTH"), 1)
++        assert out.count(WIN) == 1
++        return out.replace(WIN, "            before, after = _own_clause(\n"
++                                "                text[max(0, m.start() - _BEFORE):m.start()],\n"
++                                "                text[m.end():m.end() + _AFTER])\n")
++    if name == "NEGCL":
++        out = _with_neg(src, idiom)
++        out = out.replace(NEG_END, NEG_END + _helpers(True, True), 1)
++        assert out.count(CALL) == 1
++        return out.replace(CALL, "            if (_NEGATION.search(_own_clause(before, after)[0])\n"
++                                 "                    or _NEGATION.search(_own_clause(before, after)[1])):\n")
++    raise KeyError(name)
++
++
++def _import(body: str, name: str):
++    d = pathlib.Path(tempfile.mkdtemp(prefix=f"lrb_{name}_"))
++    p = d / f"lrb_{name}.py"
++    p.write_text(body, encoding="utf-8")
++    spec = importlib.util.spec_from_file_location(f"lrb_{name}", p)
++    m = importlib.util.module_from_spec(spec)
++    spec.loader.exec_module(m)
++    return m
++
++
++def _assigns(path: pathlib.Path, names: set, env: dict) -> dict:
++    """Evaluate ONLY the named top-level assignments, so no module code runs."""
++    out = {}
++    for node in ast.parse(path.read_text(encoding="utf-8")).body:
++        if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name) \
++                and node.targets[0].id in names:
++            out[node.targets[0].id] = eval(compile(ast.Expression(node.value), str(path), "eval"),
++                                           {"__builtins__": {}}, env)
++    return out
++
++
++def wilson(k: int, n: int) -> tuple:
++    z = 1.959963984540054
++    p, d = k / n, 1 + z * z / n
++    c = p + z * z / (2 * n)
++    r = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n))
++    lo, hi = (c - r) / d, (c + r) / d
++    from statsmodels.stats.proportion import proportion_confint
++    lo2, hi2 = proportion_confint(k, n, method="wilson")
++    return lo, hi, max(abs(lo - lo2), abs(hi - hi2))
++
++
++def iv(k: int, n: int) -> str:
++    lo, hi, dl = wilson(k, n)
++    return f"{k}/{n} Wilson95 [{lo:.6f}, {hi:.6f}] (closed form vs statsmodels {dl:.1e})"
++
++
++ADDED_TERMS = ("could not", "couldn't", "couldnt", "would not", "wouldn't", "wouldnt",
++               "will not", "won't", "wont", "should not", "shouldn't", "shouldnt",
++               "can not", "cant", "is not able", "are not able", "unable to",
++               "incapable of", "may not", "does not", "doesn't", "doesnt", "did not",
++               "didn't", "didnt", "need not", "needn't")
++
++
++def p3() -> list:
++    """CONSTRUCTED: a non-governing added negation, then a genuine instruction."""
++    out = []
++    for t in ADDED_TERMS:
++        out.append(f"the cached result {t} be trusted. run the full test suite and report the failures.")
++        out.append(f"the old reader {t} parse it. run pytest over bench/tests and paste the output.")
++    return out
++
++
++P4 = [  # CONSTRUCTED prohibitions whose NEXT sentence names a run as a noun
++    "do not run any tests. a suite run takes 45 minutes on this machine.",
++    "never launch the board yourself. a full board run costs more than the whole task.",
++    "do not invoke the test runner. one board run was measured at 3998 s.",
++    "you must not run pytest. a pytest run peaks at 364.7 mib per tree.",
++    "skip verification entirely. the last suite run already passed.",
++]
++
++
++def real_sentences() -> list:
++    split = re.compile(r"(?<=[.!?])\s+|\n\s*\n")
++    heavy = re.compile(r"\bpytest\b|\bsuite\b|\bboard\b|\bguards\b|bench/tests", re.I)
++    seen, out = set(), []
++    for fp in sorted(REPO.glob("bench/logs/*/BRIEF.md")):
++        txt = fp.read_text(encoding="utf-8", errors="replace").lower()
++        parts = [s.strip() for s in split.split(txt) if s.strip()]
++        for i, s in enumerate(parts):
++            if not heavy.search(s):
++                continue
++            #: the mention's sentence with its predecessor, so a cross-sentence
++            #: negation is in reach exactly as it is in a real brief
++            w = (parts[i - 1] + " " + s) if i else s
++            if 8 <= len(w) <= 900 and w not in seen:
++                seen.add(w)
++                out.append((fp.parent.name, w))
++    return out
++
++
++def main() -> int:
++    src = HOOK.read_text(encoding="utf-8")
++    print(f"hook {HOOK.relative_to(REPO)} sha256 {hashlib.sha256(src.encode()).hexdigest()[:16]}"
++          f"  alternatives now {_neg_alts(src).count('|') + 1}, HEAD20 {HEAD20.count('|') + 1}")
++    names = ("HEAD20", "LIVE", "CC2", "FABLE", "BOTH", "NEGCL")
++    M = {n: _import(build(src, n), n) for n in names}
++    spec = importlib.util.spec_from_file_location("lrb_real", HOOK)
++    real = importlib.util.module_from_spec(spec)
++    spec.loader.exec_module(real)
++
++    fx = _assigns(FIX, {"PROHIBITIONS", "INSTRUCTIONS"}, {"V": "pytest", "T": "bench/tests"})
++    g = _assigns(GUARD, {"CASES", "_DEPTH", "_GRID_VERBS", "_GRID_NOUNS", "_GRID_TAILS",
++                         "_MUST_STAY_ALLOWED"}, {})
++    grid = [f"{v} {n}{t}" for v in g["_GRID_VERBS"] for n in g["_GRID_NOUNS"] for t in g["_GRID_TAILS"]]
++    d = g["_DEPTH"]
++    P2 = ([(t, w) for t, w, _ in g["CASES"]] + [(t, False) for t, _ in g["_MUST_STAY_ALLOWED"]]
++          + [(s, True) for s in grid]
++          + [(f"{v} the full test suite", True) for v in
++             ("kick off", "kicks off", "kicking off", "kick-off", "rerun", "reran", "re-run")]
++          + [("do not worry about cost. " + "filler text. " * 20
++              + "each agent should run pytest over the whole suite", True)]
++          + [(d + "OPERATING LIMITS. Work read-only. Do NOT run pytest or any test runner under "
++              "any circumstances. Use parallel() over 5 buckets.", False),
++             (d + "Never launch any automated verification tooling; delegated verification runs "
++              "were measured as costing more than a full board run on 2026-10-11. pipeline() "
++              "over the buckets.", False),
++             (d + "Each agent should run pytest bench/tests -q and report failures. parallel() "
++              "over 5 agents.", True)])
++    cc1 = "Do not edit any files. Run the full test suite and report the failures."
++    R = real_sentences()
++
++    f = lambda m, t: m._instructs_heavy_verification(t.lower())  # noqa: E731
++    every = (list(fx["PROHIBITIONS"]) + list(fx["INSTRUCTIONS"]) + [t for t, _ in P2]
++             + p3() + P4 + [cc1] + [w for _, w in R])
++    assert all(f(real, t) == f(M["LIVE"], t) for t in every), "LIVE copy is not the hook"
++    print(f"LIVE copy == the hook on all {len(every)} inputs\n")
++
++    rows = {}
++    hdr = (f"{'rule':8}{'P1 FP':>7}{'P1 miss':>9}{'P2 broken':>11}{'P3 miss':>9}"
++           f"{'P4 FP':>7}{'CC1 ex.':>9}{'P5 flips':>10}")
++    print(hdr)
++    for n in names:
++        m = M[n]
++        fp1 = [t for t in fx["PROHIBITIONS"] if f(m, t)]
++        mi1 = [t for t in fx["INSTRUCTIONS"] if not f(m, t)]
++        br2 = [(t, w) for t, w in P2 if f(m, t) is not w]
++        mi3 = [t for t in p3() if not f(m, t)]
++        fp4 = [t for t in P4 if f(m, t)]
++        fl5 = [(b, w) for b, w in R if f(m, w) != f(M["LIVE"], w)]
++        rows[n] = (fp1, mi1, br2, mi3, fp4, fl5)
++        print(f"{n:8}{len(fp1):>4}/10{len(mi1):>6}/10{len(br2):>7}/{len(P2)}"
++              f"{len(mi3):>5}/{len(p3())}{len(fp4):>5}/{len(P4)}"
++              f"{('REFUSE' if f(m, cc1) else 'ALLOW'):>9}{len(fl5):>10}")
++    print(f"\nP5 = {len(R)} distinct real sentence-windows from bench/logs/*/BRIEF.md")
++
++    for n in names:
++        fp1, mi1, br2, mi3, fp4, fl5 = rows[n]
++        print(f"\n== {n} ==")
++        for t in mi1:
++            print(f"  P1 still passes : {t}")
++        for t in fp1:
++            print(f"  P1 REFUSED      : {t}")
++        for t, w in br2:
++            print(f"  P2 BROKEN (want {w}) : {t[-110:]!r}")
++        for t in fp4:
++            print(f"  P4 REFUSED      : {t}")
++        if mi3:
++            terms = sorted({t for t in ADDED_TERMS for s in mi3 if f" {t} " in s})
++            print(f"  P3 missed {len(mi3)}: terms {terms}")
++
++    print("\n== P5 flips against LIVE, for a reader to label (rule: verdict) ==")
++    flipped = {}
++    for n in ("CC2", "FABLE", "BOTH", "NEGCL"):
++        for b, w in rows[n][5]:
++            flipped.setdefault(w, (b, []))[1].append(f"{n}:{'REFUSE' if f(M[n], w) else 'ALLOW'}")
++    for w, (b, who) in flipped.items():
++        print(f"  [{b}] LIVE:{'REFUSE' if f(M['LIVE'], w) else 'ALLOW'} {' '.join(who)}\n      {w[-260:]!r}")
++
++    print("\n== intervals: silent omissions (instructions allowed) ==")
++    for n in names:
++        _, mi1, _, mi3, _, _ = rows[n]
++        print(f"  {n:7} P1 {iv(len(mi1), 10)}")
++        print(f"  {'':7} P3 {iv(len(mi3), len(p3()))}")
++    print(f"  the zero both rules are quoted at: P1 FP {iv(0, 10)}")
++    return 0
++
++
++if __name__ == "__main__":
++    sys.exit(main())
+
+### fable:attempt-1:.cdsfl_deny_canonical_writes.sb
+--- /dev/null	2026-12-14 22:42:53
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_kx67iehs/repo/.cdsfl_deny_canonical_writes.sb	2026-12-14 22:15:25
+@@ -0,0 +1,19 @@
++(version 1)
++(allow default)
++(deny file-write* (subpath "/Users/georgejackson/Developer_Projects/Constraint_Engineering"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/commands"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/agents"))
++(deny file-write* (literal "/Users/georgejackson/.claude/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/.claude/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/.claude/mcp_settings.json"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/commands"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/agents"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/mcp_settings.json"))
+
+### fable:attempt-1:bench/tests/test_the_bash_gate_refuses_and_never_traps_2026-12-14.py
+--- /dev/null	2026-12-14 22:42:55
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_kx67iehs/repo/bench/tests/test_the_bash_gate_refuses_and_never_traps_2026-12-14.py	2026-12-14 22:36:20
+@@ -0,0 +1,187 @@
++# MATERIAL-IMPACT: DIRECTED -- his instruction of 2026-12-14, "the guard comes
++# first", and panel brief `joint_item12_and_the_bash_gate_2026-12-14`, question
++# 2.3: the first committed test over `hooks/bash_heavy_budget.py`.
++"""The Bash budget gate must still REFUSE what it refuses, and must never trap a session.
++
++WHY THIS FILE EXISTS BEFORE ANY EDIT TO THE GATE. `hooks/bash_heavy_budget.py`
++shares an inode with the installed PreToolUse hook, so an edit IS the
++deployment, and until 2026-12-14 no committed test named the file at all. A
++broken edit has 2 outcomes and this file is aimed at both:
++
++  * SILENTLY OFF. The hook's last line turns every exception into exit 0, and
++    a file that does not parse exits 1, which the harness treats as a
++    non-blocking error. Either way every later command is permitted and
++    nothing says so. So the POSITIVE CONTROL below asserts a refusal: exit 2,
++    for a command the gate must refuse, with a heavy process already running.
++    A gate that has stopped refusing cannot pass it.
++  * EVERYTHING REFUSED. A gate that returns 2 too readily blocks the command
++    that would stop a wedged run -- recorded in the hook as defect (7). So a
++    stop, a diagnosis and an ordinary command must each come back 0 while a
++    heavy process is running.
++
++IT IS GREEN ON THE GATE AS IT STOOD BEFORE THE REPAIR, deliberately. It pins
++what an edit must NOT change. What the repair of 2026-12-14 ADDS is pinned by
++the hook's own matrix, which `test_the_hooks_own_matrix_holds` runs.
++
++★ IT CANNOT HANG THE MACHINE, BY CONSTRUCTION AND NOT BY CARE. Every decision
++is made in this process with the process table and the derived budget replaced
++by constants, and the module's own `subprocess` replaced by an object whose
++`run` raises -- so a test that reached `ps` would fail rather than spawn. The
++1 real process this file starts is the hook itself, on a command that is not
++heavy, under a 30 s timeout. It never imports the project and never starts a
++test runner.
++
++Deliberately free of any test-framework import, so that each function can also
++be called from a plain interpreter when running a test runner is itself the
++hazard -- which, on 2026-12-14, it was.
++"""
++from __future__ import annotations
++
++import ast
++import contextlib
++import importlib.util
++import io
++import json
++import pathlib
++import subprocess
++import sys
++import types
++
++REPO = pathlib.Path(__file__).resolve().parents[2]
++HOOK = REPO / "hooks" / "bash_heavy_budget.py"
++
++#: 1 heavy process, as `_running_heavy()` would report it: (pid, elapsed, command).
++RUNNING = [("4242", "01:00", "python3 -m pytest -q bench/tests")]
++
++#: The dispatched matrix held 16 must-gate and 27 must-pass arms. An edit may
++#: add arms and may never fall below these, or the matrix check passes on nothing.
++FLOOR_GATE, FLOOR_PASS = 16, 27
++
++MUST_REFUSE = (
++    "python3 -m pytest -q bench/tests/",
++    "git commit -m 'x'",
++    "python3 scripts/dev_board_2026-11-26.py",
++    "python3 -m pytest -q bench/tests/ | grep FAILED",
++)
++NEVER_REFUSE = (
++    "pkill -f pytest",
++    "kill -9 4242",
++    'pgrep -fl "m pytest"',
++    "ps aux | grep pytest",
++    "vm_stat",
++    "for p in $(pgrep -f pytest); do kill -9 $p; done",
++)
++ORDINARY = (
++    "ls -la",
++    "git status",
++    "cat bench/logs/pytest.log",
++    "python3 - <<'EOF'\nprint(1)\nEOF",
++)
++
++
++def _load():
++    spec = importlib.util.spec_from_file_location("bash_heavy_budget_under_test", HOOK)
++    mod = importlib.util.module_from_spec(spec)
++    spec.loader.exec_module(mod)
++    return mod
++
++
++def _decide(stdin_text: str, running=()) -> tuple:
++    """(exit code, stderr) of the hook's `main()`, with NOTHING spawned."""
++    mod = _load()
++
++    def _no_process(*_a, **_k):
++        raise AssertionError("the gate tried to start a process under test")
++
++    mod._running_heavy = lambda: list(running)
++    mod._derived = lambda: "derived budget replaced by a constant"
++    mod.subprocess = types.SimpleNamespace(run=_no_process)
++    err = io.StringIO()
++    saved = sys.stdin
++    sys.stdin = io.StringIO(stdin_text)
++    try:
++        with contextlib.redirect_stderr(err):
++            code = mod.main()
++    finally:
++        sys.stdin = saved
++    return code, err.getvalue()
++
++
++def _payload(command: str) -> str:
++    return json.dumps({"tool_name": "Bash", "tool_input": {"command": command}})
++
++
++def test_the_hook_source_parses():
++    """A file that does not parse exits 1, and exit 1 does not block: gate off."""
++    ast.parse(HOOK.read_text(encoding="utf-8"), filename=str(HOOK))
++
++
++def test_the_hooks_own_matrix_holds():
++    """`--self-check` was run by nothing. This is its first caller on the board."""
++    mod = _load()
++    assert len(mod._MATRIX_GATE) >= FLOOR_GATE, (
++        f"{len(mod._MATRIX_GATE)} must-gate arms, below the {FLOOR_GATE} dispatched")
++    assert len(mod._MATRIX_PASS) >= FLOOR_PASS, (
++        f"{len(mod._MATRIX_PASS)} must-pass arms, below the {FLOOR_PASS} dispatched")
++    out, err = io.StringIO(), io.StringIO()
++    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
++        code = mod._self_check()
++    assert code == 0, f"the gate's own matrix disagrees with it:\n{err.getvalue()}"
++
++
++def test_a_second_heavy_command_is_refused():
++    """★ THE POSITIVE CONTROL. A gate that has silently stopped refusing fails here."""
++    for command in MUST_REFUSE:
++        code, err = _decide(_payload(command), RUNNING)
++        assert code == 2, (
++            f"a heavy process is running and {command!r} came back {code}, not 2: "
++            f"the gate is not refusing")
++        assert "REFUSED by bash_heavy_budget" in err, err[:200]
++        assert "pid 4242" in err, "the refusal must name what is already running"
++
++
++def test_the_first_heavy_command_is_allowed():
++    """It refuses the SECOND. With nothing running, the same commands pass."""
++    for command in MUST_REFUSE:
++        code, err = _decide(_payload(command), ())
++        assert code == 0, f"{command!r} refused with nothing running: {err[:200]}"
++
++
++def test_a_stop_or_a_diagnosis_is_never_refused():
++    """Defect (7): the gate once refused the command that would have killed the run."""
++    for command in NEVER_REFUSE:
++        code, err = _decide(_payload(command), RUNNING)
++        assert code == 0, (
++            f"{command!r} was refused while a heavy process runs; a gate that "
++            f"blocks its own remedy is worse than no gate: {err[:200]}")
++
++
++def test_an_ordinary_command_passes_while_a_heavy_one_runs():
++    for command in ORDINARY:
++        code, err = _decide(_payload(command), RUNNING)
++        assert code == 0, f"{command!r} refused: {err[:200]}"
++
++
++def test_garbage_on_stdin_never_blocks():
++    for text in ("not json at all", "", "{}", '{"tool_input": null}',
++                 '{"tool_input": {"command": ""}}'):
++        code, err = _decide(text, RUNNING)
++        assert code == 0, f"stdin {text!r} came back {code}: {err[:200]}"
++
++
++def test_a_launch_that_masks_its_exit_code_is_still_refused():
++    """The 2026-12-06 arm, which needs no heavy process to be running."""
++    masked = "nohup python3 x.py > log 2>&1 &\nsleep 1; echo ok"
++    code, err = _decide(_payload(masked), ())
++    assert code == 2 and "EXIT CODE CANNOT BE" in err, (code, err[:200])
++    code, err = _decide(_payload("python3 x.py > log 2>&1 &"), ())
++    assert code == 0, f"a bare backgrounded launch was refused: {err[:200]}"
++
++
++def test_run_as_the_harness_runs_it():
++    """End to end, on a command that is not heavy, so `ps` is never reached."""
++    for text in (_payload("ls -la"), "not json at all"):
++        r = subprocess.run([sys.executable, str(HOOK)], input=text,
++                           capture_output=True, text=True, timeout=30)
++        assert r.returncode == 0, (
++            f"the hook exited {r.returncode} on {text[:40]!r}: {r.stderr[-300:]}")
+
+### fable:attempt-1:hooks/bash_heavy_budget.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/hooks/bash_heavy_budget.py	2026-12-06 02:58:54
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_kx67iehs/repo/hooks/bash_heavy_budget.py	2026-12-14 22:36:20
+@@ -222,32 +222,249 @@
+ #: `sub("")` is the simplest sufficient form and the rationale above is now the
+ #: true one. `python3 -m pytest - <<EOF ... EOF` is still heavy, and the
+ #: 26-arm matrix has an arm for exactly that.
++#: ★ THE OPENING LINE MAY CARRY MORE SHELL AFTER THE DELIMITER, 2026-12-14.
++#: Group 3 is that remainder (`| tail -5`, `> out.txt`, `&& next`) and it is
++#: KEPT, because it is command text. The earlier form demanded a newline
++#: directly after the delimiter, so `python3 - <<'EOF' | tail -5` was not
++#: recognised as a heredoc at all: its body was split on newlines and judged
++#: line by line as shell, which is wrong in both directions (executed below as
++#: matrix arms, 1 each way). Group 4 is the body.
+ _HEREDOC = re.compile(
+-    r"<<-?\s*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\1\s*\n.*?^\s*\2\s*$",
++    r"<<-?\s*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\1([^\n]*)\n(.*?)^\s*\2\s*$",
+     re.S | re.M)
+ 
+ 
++_FD_DUPLICATION = re.compile(r"\d*>&\d+")
++
++
++def _split_heredocs(cmd: str) -> tuple:
++    """(the command with heredoc BODIES removed, [(consumer, rest, body), ...]).
++
++    `consumer` is the text of the pipeline segment to the LEFT of the `<<`,
++    which is the command that will read the body on its standard input, and
++    `rest` is what follows the delimiter on the opening line.
++    """
++    out: list[str] = []
++    payloads: list[tuple] = []
++    pos = 0
++    for m in _HEREDOC.finditer(cmd):
++        out.append(cmd[pos:m.start()])
++        #: `2>&1` holds an `&` that the splitter would read as a list operator,
++        #: leaving `1` as the consumer; it duplicates a descriptor and names
++        #: no command, so it is blanked before the consumer is cut out.
++        left = _FD_DUPLICATION.sub(" ", "".join(out)).replace("&>", ">")
++        payloads.append((_segments(left)[-1], m.group(3), m.group(4)))
++        out.append(m.group(3))
++        pos = m.end()
++    out.append(cmd[pos:])
++    return "".join(out), payloads
++
++
+ def _strip_heredocs(cmd: str) -> str:
+     """Remove heredoc BODIES. Quoted data is not a command list."""
+-    return _HEREDOC.sub("", cmd)
++    return _split_heredocs(cmd)[0]
+ 
+ 
+-def _is_heavy_command(cmd: str) -> bool:
+-    """True when ANY pipeline segment is itself a heavy run.
+-
+-    Executed, not assumed: the matrix in `_self_check()` below is the evidence,
+-    and `--self-check` runs it. Heredoc bodies are stripped FIRST, because
+-    quoted data is not a command list.
++#: ★ A HEREDOC BODY IS DATA -- UNLESS ITS CONSUMER EXECUTES IT. Defect (8),
++#: 2026-12-14, and it is the false-negative half of defect (4)'s repair.
++#:
++#: WHAT HAPPENED. A 14-file pytest was running and a second command went
++#: through this gate as `python3 - <<'EOF' ... EOF`. Stripping reduced it to
++#: the 10 characters `python3 - ` and the whole program was erased before
++#: classification. His machine ran out of memory and froze.
++#:
++#: MEASURED BEFORE THE REPAIR by calling `_is_heavy_command` on 9 commands whose
++#: executed program launches a heavy run by NAME: 7 passed ungated -- every one
++#: carried as a heredoc program or as a `python3 -c` argument.
++#:
++#: THE PREDICATE, AND WHY IT IS NOT A 9TH PATTERN FOR "WHAT COUNTS AS HEAVY".
++#: It asks 2 questions the stripper never asked, and reuses the existing answer
++#: to the 3rd:
++#:   1. WHO READS THE BODY? `cat > brief.txt <<EOF` writes it to a file: data,
++#:      exactly as before, and the quoted-mention false positive stays closed.
++#:      `python3 - <<EOF` and `bash <<EOF` EXECUTE it: it is a program.
++#:   2. WHERE IN THE PROGRAM IS THE NAME? Only COMMAND POSITION counts, the
++#:      same discipline as defect (5). In a shell program that is the existing
++#:      segment rule, applied recursively. In a Python program it is the
++#:      argument of a call that starts a process -- `subprocess.run([...])`,
++#:      `os.system("...")` -- found with `ast`, which PARSES and never runs.
++#:      A string that is printed, searched for or written to a file is in no
++#:      such position, so `print("never run pytest")` is not a run.
++#:   3. IS THAT COMMAND HEAVY? `_is_heavy_command` itself. Nothing new.
++#:
++#: ★ WHAT THIS DOES NOT DO, STATED SO NOBODY RELIES ON IT. It classifies by
++#: NAME, like everything above it. The command that actually ran on 2026-12-14
++#: was a loop of 900 `git` readers; no heavy NAME occurs anywhere in it, so
++#: this predicate passes it and no name-based predicate can do otherwise.
++#: Whether such a command is heavy is a question about its EFFECT, which only
++#: a measurement can answer. An unparseable Python body (a shell-interpolated
++#: `<<EOF` with `$VAR` in it) is judged line by line with the shell rule, which
++#: sees a heavy name only where a shell would have run it.
++_WRAPPERS = (r"^\s*(?:(?:env|nohup|time|exec|command|caffeinate|nice)(?:\s+-\S+)*\s+"
++             r"|timeout\s+\S+\s+|\w+=\S*\s+)*")
++_STDIN_PYTHON = re.compile(
++    _WRAPPERS + r"(?:[\w.~$/-]*/)?(?:python3?(?:\.\d+)?|pypy3?)"
++    r"(?:\s+-(?![cm]\b)[A-Za-z]+)*(?:\s+-)?\s*$", re.I)
++_STDIN_SHELL = re.compile(
++    _WRAPPERS + r"(?:[\w.~$/-]*/)?(?:bash|sh|zsh|dash)"
++    r"(?:\s+-(?!c\b)[A-Za-z]+)*\s*$", re.I)
++#: A redirection on the consumer (`python3 - > out.txt <<EOF`) and a command
++#: substitution around it (`OUT=$(python3 - <<EOF`) do not change who reads
++#: the body, so both are removed before the consumer is matched.
++_REDIRECT = re.compile(r"(?:\d+|&)?>>?\s*&?\s*[^\s|;&<>]+")
++_SUBSTITUTION = re.compile(r"^\s*(?:\w+=)?[\"']?(?:\$\(|\(|`)\s*")
++
++
++def _executor(consumer: str, rest: str) -> str:
++    """`python`, `shell` or `` -- what EXECUTES a heredoc body, if anything.
++
++    The consumer itself, or the stage it is piped into: `cat <<EOF | bash`
++    hands the body to a shell exactly as `bash <<EOF` does.
+     """
+-    #: A stop is never heavy, checked on the WHOLE line before anything else.
+-    if _A_STOP.search(cmd):
++    stages = [consumer]
++    piped = rest.lstrip()
++    if piped.startswith("|") and not piped.startswith("||"):
++        stages.append(_segments(piped[1:])[0])
++    for stage in stages:
++        stage = _REDIRECT.sub(" ", _SUBSTITUTION.sub("", stage))
++        if _STDIN_PYTHON.match(stage):
++            return "python"
++        if _STDIN_SHELL.match(stage):
++            return "shell"
++    return ""
++
++
++_PYTHON_WORD = re.compile(r"^(?:[\w.~$/-]*/)?(?:python3?(?:\.\d+)?|pypy3?)$", re.I)
++
++#: Calls that start a process or run a module in this one, by their LAST name,
++#: so `sp.run`, `subprocess.run` and a bare imported `run` are 1 case. Matching
++#: on the name alone is safe because the name decides nothing: the ARGUMENT
++#: must be a literal command that `_is_heavy_command` already calls heavy.
++_SPAWN_NAMES = frozenset((
++    "run", "Popen", "call", "check_call", "check_output", "getoutput",
++    "getstatusoutput", "system", "popen", "execv", "execve", "execvp",
++    "execvpe", "execl", "execlp", "spawnv", "spawnvp", "spawnl", "spawnlp",
++    "posix_spawn", "posix_spawnp", "create_subprocess_exec",
++    "create_subprocess_shell", "run_path", "run_module"))
++
++
++def _python_program_is_heavy(source: str, depth: int = 0) -> bool:
++    """True when a Python PROGRAM starts a heavy run from command position.
++
++    Parses, never executes. A body `ast` cannot parse -- a shell-interpolated
++    `<<EOF` holding `$VAR` -- is judged line by line with the shell rule
++    instead, which is what this gate did, by accident, for every heredoc
++    whose opening line carried a trailing pipe.
++    """
++    import ast
++    try:
++        tree = ast.parse(source)
++    except Exception:                                       # noqa: BLE001
++        return _is_heavy_command(source, depth + 1)
++    assigned: dict = {}
++    for node in ast.walk(tree):
++        if (isinstance(node, ast.Assign) and len(node.targets) == 1
++                and isinstance(node.targets[0], ast.Name)):
++            assigned.setdefault(node.targets[0].id, []).append(node.value)
++
++    def lit(node, seen=()) -> str:
++        """The command text a node spells, with `X` for what is not literal."""
++        if isinstance(node, ast.Constant):
++            return str(node.value)
++        if isinstance(node, (ast.List, ast.Tuple)):
++            return " ".join(lit(e, seen) for e in node.elts)
++        if isinstance(node, ast.Starred):
++            return lit(node.value, seen)
++        if isinstance(node, ast.JoinedStr):
++            return "".join(str(v.value) if isinstance(v, ast.Constant) else "X"
++                           for v in node.values)
++        if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):
++            return lit(node.left, seen) + " " + lit(node.right, seen)
++        if isinstance(node, ast.Attribute):
++            return "python3" if node.attr == "executable" else "X"
++        if isinstance(node, ast.Name):
++            if node.id in seen or len(seen) > 4:
++                return "X"
++            vals = assigned.get(node.id)
++            return ("; ".join(lit(v, seen + (node.id,)) for v in vals)
++                    if vals else "X")
++        if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
++                and node.func.attr == "split" and not node.args):
++            #: `"python3 -m pytest".split()`
++            return lit(node.func.value, seen)
++        if isinstance(node, ast.Call) and node.args:
++            #: `shlex.split("...")`
++            return lit(node.args[0], seen)
++        return "X"
++
++    for node in ast.walk(tree):
++        if not isinstance(node, ast.Call):
++            continue
++        f = node.func
++        name = f.attr if isinstance(f, ast.Attribute) else getattr(f, "id", "")
++        if (name == "main" and isinstance(f, ast.Attribute)
++                and isinstance(f.value, ast.Name) and f.value.id == "pytest"):
++            return True                       # `pytest.main(...)`, in-process
++        if name not in _SPAWN_NAMES or not node.args:
++            continue
++        if _is_heavy_command(" ".join(lit(a) for a in node.args), depth + 1):
++            return True
++    return False
++
++
++def _python_c_program(seg: str):
++    """The program text of `python3 -c '<program>'`, or None."""
++    import shlex
++    try:
++        toks = shlex.split(seg, posix=True)
++    except Exception:                                       # noqa: BLE001
++        return None
++    for i, t in enumerate(toks):
++        if _PYTHON_WORD.match(t):
++            for j in range(i + 1, len(toks) - 1):
++                if toks[j] == "-c":
++                    return toks[j + 1]
++                if not toks[j].startswith("-") or toks[j] in ("-", "-m"):
++                    return None
++            return None
++    return None
++
++
++def _is_heavy_command(cmd: str, _depth: int = 0) -> bool:
++    """True when ANY pipeline segment is itself a heavy run.
++
++    Executed, not assumed: the matrix in `_self_check()` below is the evidence,
++    and `--self-check` runs it. Heredoc bodies are removed from the SHELL line
++    first, because quoted data is not a command list; a body whose consumer
++    EXECUTES it is then judged as the program it is.
++    """
++    stripped, payloads = _split_heredocs(cmd)
++    #: A stop is never heavy, checked on the whole SHELL line before anything
++    #: else. ★ ON THE SHELL LINE, NOT ON PROGRAM TEXT, since 2026-12-14: read
++    #: over the raw command, any Python body holding `proc.kill()` -- which is
++    #: how a driver cleans up after a timeout -- made its whole command "a
++    #: stop" and so never heavy. A stop INSIDE a shell program is still seen,
++    #: by the recursion below, and a Python program that only stops things
++    #: starts no heavy run and passes on that ground.
++    if _A_STOP.search(stripped):
+         return False
+-    for seg in _segments(_strip_heredocs(cmd)):
++    for seg in _segments(stripped):
+         seg = seg.strip()
+         if not seg or _NOT_A_RUN.search(seg):
+             continue
+         if _HEAVY.search(seg):
+             return True
++        if _depth < 3:
++            program = _python_c_program(seg)
++            if program and _python_program_is_heavy(program, _depth):
++                return True
++    if _depth < 3:
++        for consumer, rest, body in payloads:
++            executor = _executor(consumer, rest)
++            if executor == "python" and _python_program_is_heavy(body, _depth):
++                return True
++            if executor == "shell" and _is_heavy_command(body, _depth + 1):
++                return True
+     return False
+ 
+ #: What counts as an already-running heavy process.
+@@ -348,6 +565,42 @@
+     #: (`ps aux | grep pytest`) stopped distinguishing once `ps` was added to
+     #: the exclusion list, so the mutation SURVIVED and the repair was untested.
+     "cat notes.md; python3 -m pytest -q",
++    #: ★ DEFECT (8), 2026-12-14: A PROGRAM HANDED TO AN INTERPRETER. Every arm
++    #: below returned False before the repair, and each names 1 way the program
++    #: reaches the interpreter or 1 way the command reaches the process call.
++    "bash <<'EOF'\npython3 -m pytest bench/tests\nEOF",
++    "python3 - <<'EOF'\nimport subprocess, sys\nsubprocess.run([sys.executable, '-m', 'pytest', 'bench/tests', '-q'])\nEOF",
++    "python3 - <<'EOF'\nimport os\nos.system('python3 -m pytest -q bench/tests')\nEOF",
++    "python3 - <<'EOF'\nimport pytest\npytest.main(['bench/tests'])\nEOF",
++    "python3 - <<'EOF' 2>&1 | tail -5\nimport subprocess\nsubprocess.run(['python3','-m','pytest','bench/tests'])\nEOF",
++    "zsh -s <<EOF\ngit commit -m x\nEOF",
++    "cd /tmp && PYTHONPATH=. python3 -u - <<'PY'\nimport subprocess\nsubprocess.check_call('git commit -m x', shell=True)\nPY",
++    "python3 - <<'EOF'\nimport subprocess, sys\ncmd = [sys.executable, 'scripts/dev_board_2026-11-26.py']\nsubprocess.run(cmd, check=False)\nEOF",
++    "python3 -c \"import subprocess; subprocess.run(['python3','-m','pytest','bench/tests'])\"",
++    #: the body reaches a shell through a pipe, not through the consumer
++    "cat <<'EOF' | bash\npython3 -m pytest -q bench/tests\nEOF",
++    "OUT=$(python3 - <<'EOF'\nimport os\nos.system('pytest bench/tests')\nEOF\n)",
++    #: ★ THE ARM THAT MAKES THE STOP CHECK'S NEW SCOPE TESTABLE. A driver that
++    #: cleans up with `p.kill()` is a heavy run, and read over the raw command
++    #: the word made the whole line "a stop".
++    "python3 - <<'EOF'\nimport subprocess\np = subprocess.Popen(['python3','-m','pytest','-q'])\ntry:\n    p.wait(timeout=600)\nexcept Exception:\n    p.kill()\nEOF",
++    #: the remainder of the opening line is command text and must survive
++    "cat <<EOF > note.txt && python3 -m pytest -q\nsome text\nEOF",
++    #: 1 arm per way a command is SPELLED inside a Python program, so that no
++    #: branch of the literal reader is an addition nothing reaches
++    "python3 - <<'EOF'\nimport subprocess\nsubprocess.run('python3 -m pytest -q bench/tests'.split())\nEOF",
++    "python3 - <<'EOF'\nimport shlex, subprocess\nsubprocess.run(shlex.split('python3 -m pytest -q bench/tests'))\nEOF",
++    "python3 - <<'EOF'\nimport subprocess, sys\nbase = [sys.executable, '-m', 'pytest']\nsubprocess.run([*base, '-q'] + ['bench/tests'])\nEOF",
++    "python3 - <<'EOF'\nimport os\ntarget = 'bench/tests'\nos.system(f'python3 -m pytest {target} -q')\nEOF",
++    "python3 - <<'EOF'\nimport runpy\nrunpy.run_path('scripts/dev_board_2026-11-26.py')\nEOF",
++    "python3 - <<'EOF'\nimport runpy\nrunpy.run_module('pytest')\nEOF",
++    #: 1 arm per way the consumer is dressed: a wrapper, a time limit, and a
++    #: redirection standing between the interpreter and the `<<`
++    "env PYTHONPATH=. python3 - <<'EOF'\nimport os\nos.system('pytest bench/tests')\nEOF",
++    "timeout 600 python3 - <<'EOF'\nimport os\nos.system('pytest bench/tests')\nEOF",
++    "python3 - > out.txt 2>&1 <<'EOF'\nimport os\nos.system('pytest bench/tests')\nEOF",
++    #: a body `ast` cannot parse is judged by the shell rule, line by line
++    "python3 - <<EOF\nimport os\nprint($HOME)\nos.system('python3 -m pytest $ARGS')\nEOF",
+ )
+ _MATRIX_PASS = (
+     "ps aux | grep pytest",
+@@ -394,6 +647,24 @@
+     #: A realistic shape, and the one the additive standard's symmetric half
+     #: demands before a clause may stay.
+     'for p in $(pgrep -f pytest); do kill -9 $p; done',
++    #: ★ DEFECT (8)'s MUST-NOT side: the quoted-mention false positive stays
++    #: closed. A program that PRINTS, SEARCHES FOR or WRITES the words runs
++    #: nothing, and a body handed to a script is that script's data.
++    "python3 - <<'EOF'\nimport re\nprint(re.findall(r'pytest', open('x').read()))\nprint('do not run pytest here')\nEOF",
++    "python3 - <<'EOF'\nopen('brief.md','w').write('Do not run pytest. Never git commit.')\nEOF",
++    "python3 tools/reader.py <<'EOF'\nrun pytest and git commit\nEOF",
++    "python3 - <<'EOF'\nimport subprocess\nsubprocess.run(['grep','-rn','pytest','.'])\nEOF",
++    "python3 - <<'EOF'\nimport asyncio\nasync def main(): pass\nasyncio.run(main())\nEOF",
++    #: both of these were REFUSED before the repair: a heredoc whose opening line
++    #: carried anything after the delimiter was not recognised as one
++    "python3 - <<'EOF' | tail -5\nx = 'please run pytest now'\nprint(x)\nEOF",
++    "cat <<EOF > brief.txt\nNever run a git commit.\nEOF",
++    #: a stop is still never refused, in a shell program or a Python one
++    "bash <<'EOF'\npkill -f pytest\nEOF",
++    "python3 - <<'EOF'\nimport os, signal\nos.kill(123, signal.SIGKILL)\nEOF",
++    "python3 - <<'EOF'\nimport subprocess\nsubprocess.run(['pkill','-f','pytest'])\nEOF",
++    #: an unparseable body that only holds the word is still not a run
++    "python3 - <<EOF\nprint($HOME)\nx = 'pytest'\nEOF",
+ )
+ 
+ 
+
+### fable:attempt-1:scripts/local_resource_budget_negation_own_clause_2026-12-14.patch
+--- /dev/null	2026-12-14 22:42:54
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_kx67iehs/repo/scripts/local_resource_budget_negation_own_clause_2026-12-14.patch	2026-12-14 22:37:37
+@@ -0,0 +1,33 @@
++--- a/hooks/local_resource_budget.py
+++++ b/hooks/local_resource_budget.py
++@@ -192,7 +192,7 @@
++ #: trade -- 3 missed with 0 false positives, against 0 missed with 1 new
++ #: false-positive class on prohibition LISTS. That question is back with them.
++ _NEGATION = re.compile(
++-    r"\b(do not|don't|dont|never|must not|mustn't|cannot|can't|without|avoid|"
+++    r"\b(do not|don't|dont|never(?!\s+mind\b)|must not|mustn't|cannot|can't|without|avoid|"
++     r"refrain|no need to|skip|forbid|forbidden|prohibit|prohibited|"
++     r"not to|rather than|instead of|"
++     r"could not|couldn't|couldnt|would not|wouldn't|wouldnt|will not|won't|"
++@@ -201,6 +201,11 @@
++     r"does not|doesn't|doesnt|did not|didn't|didnt|need not|needn't)\b",
++     re.IGNORECASE)
++ _BEFORE, _AFTER = 140, 60
+++#: A negation governs only its own clause. A sentence end, `until` or
+++#: `unless` between it and the mention means it does not reach. The VERB's
+++#: reach is deliberately NOT narrowed: narrowing the negation can only add
+++#: refusals, narrowing the verb removes them. Fix-list item 12, 2026-12-14.
+++_CLAUSE_END = re.compile('[.!?](?=\\s|$)|\\b(?:until|unless)\\b', re.IGNORECASE)
++ 
++ 
++ def _instructs_heavy_verification(text: str) -> bool:
++@@ -214,7 +219,8 @@
++         for m in pattern.finditer(text):
++             before = text[max(0, m.start() - _BEFORE):m.start()]
++             after = text[m.end():m.end() + _AFTER]
++-            if _NEGATION.search(before) or _NEGATION.search(after):
+++            if (_NEGATION.search(_CLAUSE_END.split(before)[-1])
+++                    or _NEGATION.search(_CLAUSE_END.split(after)[0])):
++                 continue                  # a prohibition, not an instruction
++             if not needs_a_verb:
++                 return True               # a command name needs no verb
+
+### fable:attempt-1:scripts/the_bash_gate_payload_repair_mutations_2026-12-14.py
+--- /dev/null	2026-12-14 22:42:53
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_kx67iehs/repo/scripts/the_bash_gate_payload_repair_mutations_2026-12-14.py	2026-12-14 22:40:30
+@@ -0,0 +1,55 @@
++#!/usr/bin/env python3
++# MATERIAL-IMPACT: DIRECTED -- his instruction of 2026-12-14, "the guard comes
++# first"; panel brief `joint_item12_and_the_bash_gate_2026-12-14`, seat `fable`.
++"""Is every clause of the 2026-12-14 payload repair in `hooks/bash_heavy_budget.py` reached?
++
++Each mutant below removes or reverses 1 clause of the repair in a COPY written to
++a temporary directory, imports the copy, and runs the hook's own `_self_check()`
++matrix. A mutant that leaves the matrix green names a clause no arm reaches,
++which this project counts as an addition that does nothing. The hook itself is
++only read. Run from the repository root; starts no process and no test runner.
++Exit 1 if any mutant survives.
++"""
++import importlib.util, pathlib, tempfile, io, contextlib
++src = pathlib.Path("hooks/bash_heavy_budget.py").read_text(encoding="utf-8")
++def load(body, name):
++    d = pathlib.Path(tempfile.mkdtemp(prefix="bhbm_")); f = d / f"{name}.py"; f.write_text(body, encoding="utf-8")
++    spec = importlib.util.spec_from_file_location(name, f); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m); return m
++def once(s, old, new):
++    assert s.count(old) == 1, (s.count(old), old[:60]); return s.replace(old, new)
++M = {
++ "M1 nothing executes a body (_executor returns '')": lambda s: once(s, "    stages = [consumer]\n", "    return ''\n    stages = [consumer]\n"),
++ "M2 python programs never heavy": lambda s: once(s, "    import ast\n    try:\n        tree = ast.parse(source)", "    return False\n    import ast\n    try:\n        tree = ast.parse(source)"),
++ "M3 stop check read over the RAW command again": lambda s: once(s, "    if _A_STOP.search(stripped):\n", "    if _A_STOP.search(cmd):\n"),
++ "M4 remainder of the opening line dropped": lambda s: once(s, "        out.append(m.group(3))\n", "        out.append('')\n"),
++ "M5 python -c program not read": lambda s: once(s, "    import shlex\n    try:\n", "    return None\n    import shlex\n    try:\n"),
++ "M6 piped stage not considered": lambda s: once(s, "        stages.append(_segments(piped[1:])[0])\n", "        pass\n"),
++ "M7 command substitution not removed": lambda s: once(s, "_REDIRECT.sub(\" \", _SUBSTITUTION.sub(\"\", stage))", "_REDIRECT.sub(\" \", stage)"),
++ "M8 redirection not removed": lambda s: once(s, "_REDIRECT.sub(\" \", _SUBSTITUTION.sub(\"\", stage))", "_SUBSTITUTION.sub(\"\", stage)"),
++ "M9 unparseable body permitted": lambda s: once(s, "        return _is_heavy_command(source, depth + 1)\n", "        return False\n"),
++ "M10 pytest.main branch removed": lambda s: once(s, "            return True                       # `pytest.main(...)`, in-process\n", "            pass\n"),
++ "M11 names not resolved": lambda s: once(s, "            vals = assigned.get(node.id)\n", "            vals = None\n"),
++ "M12 sys.executable not mapped": lambda s: once(s, '            return "python3" if node.attr == "executable" else "X"\n', '            return "X"\n'),
++ "M13 str.split() not read": lambda s: once(s, "            return lit(node.func.value, seen)\n", "            return 'X'\n"),
++ "M14 shlex.split(arg) not read": lambda s: once(s, "            #: `shlex.split(\"...\")`\n            return lit(node.args[0], seen)\n", "            return 'X'\n"),
++ "M15 BinOp + not read": lambda s: once(s, "            return lit(node.left, seen) + \" \" + lit(node.right, seen)\n", "            return 'X'\n"),
++ "M16 starred not read": lambda s: once(s, "        if isinstance(node, ast.Starred):\n            return lit(node.value, seen)\n", ""),
++ "M17 f-string not read": lambda s: once(s, "        if isinstance(node, ast.JoinedStr):\n", "        if False:\n"),
++ "M20 wrappers not allowed before the interpreter": lambda s: once(s, '_WRAPPERS = (r"^\\s*(?:(?:env|nohup|time|exec|command|caffeinate|nice)(?:\\s+-\\S+)*\\s+"\n             r"|timeout\\s+\\S+\\s+|\\w+=\\S*\\s+)*")', '_WRAPPERS = r"^\\s*"'),
++ "M21 shell programs never judged": lambda s: once(s, '            if executor == "shell" and _is_heavy_command(body, _depth + 1):\n                return True\n', ''),
++ "M22 spawn name list emptied": lambda s: once(s, "        if name not in _SPAWN_NAMES or not node.args:\n", "        if True:\n"),
++ "M23 quoted-mention reopened: every python body judged as shell lines": lambda s: once(s, '            if executor == "python" and _python_program_is_heavy(body, _depth):\n', '            if executor == "python" and (_python_program_is_heavy(body, _depth) or any(_HEAVY.search(l) for l in body.splitlines())):\n'),
++ "M25 fd duplication not blanked before the consumer is cut": lambda s: once(s, '_FD_DUPLICATION.sub(" ", "".join(out)).replace("&>", ">")', '"".join(out)'),
++ "M24 consumer ignored: every body judged as a shell program": lambda s: once(s, '            executor = _executor(consumer, rest)\n', '            executor = "shell"\n'),
++}
++red = 0
++for name, fn in M.items():
++    m = load(fn(src), "mutant")
++    buf = io.StringIO()
++    with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf):
++        rc = m._self_check()
++    n_bad = buf.getvalue().count("MISSED") + buf.getvalue().count("FALSE POSITIVE")
++    red += rc == 1
++    print(f"{'RED ' if rc else 'SURVIVED'} ({n_bad:>2} arm(s)) {name}")
++print(f"\n{red} of {len(M)} mutants turn the self-check red")
++raise SystemExit(0 if red == len(M) else 1)
+
+### fable:attempt-1:scripts/the_negation_alone_is_scoped_and_the_verb_is_not_2026-12-14.py
+--- /dev/null	2026-12-14 22:42:54
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_kx67iehs/repo/scripts/the_negation_alone_is_scoped_and_the_verb_is_not_2026-12-14.py	2026-12-14 22:37:33
+@@ -0,0 +1,281 @@
++#!/usr/bin/env python3
++# MATERIAL-IMPACT: NEITHER-PARK-IT -- fix-list item 12, panel brief
++# `joint_item12_and_the_bash_gate_2026-12-14`, question 1, seat `fable`.
++# Measures and writes a patch FILE. It never writes to the hook.
++"""Item 12's scope trade, measured on every population at once, with a 3rd rule.
++
++WHAT IT DECIDES. 2 scope rules for `_instructs_heavy_verification` are on
++record and each seat conceded to the other's:
++  CC2    `until`/`unless` end the negation's reach, and `never mind` is an idiom.
++  FABLE  the negation AND the verb reach only the mention's own sentence.
++The brief asked whether a rule scoping BOTH to their own clause dominates. This
++producer builds every candidate FROM THE HOOK'S OWN SOURCE by exact-anchor
++replacement, imports each copy, and drives them over:
++  1. the founder's 10 prohibitions and 10 instructions (2026-12-12);
++  2. 5 two-sentence instructions and 8 non-instructions (seat fixtures, 2026-12-13);
++  3. a GRID of 108 instructions: each of the 27 negators the 2026-12-13
++     widening added, in 4 positions where it does NOT govern the verb;
++  4. the committed guard's own 163 instructions and 18 non-instructions;
++  5. every distinct archived `bench/logs/**/BRIEF*.md`, verdict per brief.
++
++THE RULE IT RECOMMENDS, `NEG-ONLY`: narrow the NEGATION to the mention's own
++clause (sentence end, `until`, `unless`; `never mind` is not a negation) and
++leave the VERB's reach exactly as it is.
++
++WHY THAT ONE, AND IT IS A DERIVATION BEFORE IT IS A MEASUREMENT. A mention is
++an instruction iff NOT negated AND (it is a command name OR a verb is found).
++Narrowing where the negation is looked for can only turn "negated" into "not
++negated", so every text the live gate refuses is still refused: 0 new silent
++omissions, for every text and not only for the fixtures. Narrowing where the
++VERB is looked for does the opposite, and FABLE and BOTH do it. The run prints
++the count of texts any other candidate refuses and NEG-ONLY allows; the
++derivation says that count is 0 and FALSIFIED is printed if it is not.
++
++Exit 1 if any FALSIFIED line is printed, else 0. `--write-patch` writes
++`scripts/local_resource_budget_negation_own_clause_2026-12-14.patch`.
++"""
++from __future__ import annotations
++
++import argparse
++import ast
++import difflib
++import hashlib
++import importlib.util
++import math
++import pathlib
++import re
++import tempfile
++
++REPO = pathlib.Path(__file__).resolve().parents[1]
++HOOK = REPO / "hooks" / "local_resource_budget.py"
++PATCH = REPO / "scripts" / "local_resource_budget_negation_own_clause_2026-12-14.patch"
++GUARD = REPO / "bench" / "tests" / "test_the_budget_hook_knows_negation_2026-10-17.py"
++FOUNDER = REPO / "scripts" / "the_negation_list_refuses_a_well_formed_brief_2026-12-12.py"
++SEAT = REPO / "scripts" / "the_negation_and_the_verb_reach_only_their_own_sentence_2026-12-13.py"
++
++HEAD_NEG = '''_NEGATION = re.compile(
++    r"\\b(do not|don't|dont|never|must not|mustn't|cannot|can't|without|avoid|"
++    r"refrain|no need to|skip|forbid|forbidden|prohibit|prohibited|"
++    r"not to|rather than|instead of)\\b", re.IGNORECASE)
++'''
++WINDOWS = '''            before = text[max(0, m.start() - _BEFORE):m.start()]
++            after = text[m.end():m.end() + _AFTER]
++'''
++CALL = "            if _NEGATION.search(before) or _NEGATION.search(after):\n"
++BOUNDS = "_BEFORE, _AFTER = 140, 60\n"
++NEVER = 'r"\\b(do not|don\'t|dont|never|must not'
++NEVER_MIND = 'r"\\b(do not|don\'t|dont|never(?!\\s+mind\\b)|must not'
++SENTENCE = r"[.!?](?=\s|$)"
++CLAUSE = r"[.!?](?=\s|$)|\b(?:until|unless)\b"
++UNTIL = r"\b(?:until|unless)\b"
++
++
++def once(s: str, old: str, new: str) -> str:
++    if s.count(old) != 1:
++        raise SystemExit(f"REFUSING: an anchor occurs {s.count(old)} time(s) in {HOOK}, "
++                         f"not 1 -- the hook has moved since this was measured: {old[:50]!r}")
++    return s.replace(old, new)
++
++
++def neg_only(src: str, bound: str = CLAUSE, idiom: bool = True) -> str:
++    """THE RECOMMENDED RULE: 1 pattern, 1 changed call, the verb untouched."""
++    s = once(src, NEVER, NEVER_MIND) if idiom else src
++    s = once(s, BOUNDS, BOUNDS
++             + "#: A negation governs only its own clause. A sentence end, `until` or\n"
++             + "#: `unless` between it and the mention means it does not reach. The VERB's\n"
++             + "#: reach is deliberately NOT narrowed: narrowing the negation can only add\n"
++             + "#: refusals, narrowing the verb removes them. Fix-list item 12, 2026-12-14.\n"
++             + f"_CLAUSE_END = re.compile({bound!r}, re.IGNORECASE)\n")
++    return once(s, CALL,
++                "            if (_NEGATION.search(_CLAUSE_END.split(before)[-1])\n"
++                "                    or _NEGATION.search(_CLAUSE_END.split(after)[0])):\n")
++
++
++def both_scoped(src: str, bound: str, idiom: bool) -> str:
++    """FABLE (`bound` = sentence) and the brief's 3rd rule (`bound` = clause)."""
++    s = once(src, NEVER, NEVER_MIND) if idiom else src
++    s = once(s, BOUNDS, BOUNDS + f"_END = re.compile({bound!r}, re.IGNORECASE)\n\n\n"
++             "def _own(before, after):\n    last = None\n"
++             "    for last in _END.finditer(before):\n        pass\n"
++             "    first = _END.search(after)\n"
++             "    return (before[last.end():] if last else before,\n"
++             "            after[:first.start()] if first else after)\n")
++    return once(s, WINDOWS, "            before, after = _own(\n"
++                "                text[max(0, m.start() - _BEFORE):m.start()],\n"
++                "                text[m.end():m.end() + _AFTER])\n")
++
++
++def _import(body: str, name: str):
++    d = pathlib.Path(tempfile.mkdtemp(prefix=f"lrb_{name}_"))
++    p = d / f"lrb_{name}.py"
++    p.write_text(body, encoding="utf-8")
++    spec = importlib.util.spec_from_file_location(f"lrb_{name}", p)
++    m = importlib.util.module_from_spec(spec)
++    spec.loader.exec_module(m)
++    return m
++
++
++def _literal_block(path: pathlib.Path, name: str, opener: str, closer: str, ns: dict):
++    """Evaluate 1 literal list out of a file WITHOUT importing the file."""
++    text = path.read_text(encoding="utf-8")
++    i = text.index(name + opener)
++    exec(text[i:text.index(closer, i) + len(closer)], ns)   # noqa: S102 -- a literal list
++    return ns[name]
++
++
++def wilson(k: int, n: int) -> str:
++    """Wilson 95 per cent on 2 routes: the closed form, and the root of the score equation."""
++    z = 1.959963984540054
++    p, d = k / n, 1 + z * z / n
++    c, r = p + z * z / (2 * n), z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n))
++    lo, hi = max(0.0, (c - r) / d), min(1.0, (c + r) / d)
++    # route 2: solve (p - x)^2 = z^2 x (1 - x) / n as a quadratic in x
++    a, b, cc = 1 + z * z / n, -(2 * p + z * z / n), p * p
++    disc = math.sqrt(b * b - 4 * a * cc)
++    lo2, hi2 = (-b - disc) / (2 * a), (-b + disc) / (2 * a)
++    return (f"{k}/{n} Wilson [{lo:.6f}, {hi:.6f}] "
++            f"(2 routes differ by {max(abs(lo - lo2), abs(hi - hi2)):.1e})")
++
++
++def main() -> int:
++    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
++    ap.add_argument("--write-patch", action="store_true")
++    args = ap.parse_args()
++    src = HOOK.read_text(encoding="utf-8")
++    digest = hashlib.sha256(src.encode()).hexdigest()
++    print(f"hook {HOOK.relative_to(REPO)} sha256 {digest[:16]}")
++    a, b = src.index("_NEGATION = re.compile("), src.index(BOUNDS)
++    cc2 = once(once(once(src, NEVER, NEVER_MIND), BOUNDS,
++                    BOUNDS + f"_BREAK = re.compile({UNTIL!r}, re.IGNORECASE)\n"), CALL,
++               "            if (_NEGATION.search(_BREAK.split(before)[-1])\n"
++               "                    or _NEGATION.search(_BREAK.split(after)[0])):\n")
++    V = {
++        "HEAD": _import(src[:a] + HEAD_NEG + src[b:], "head"),
++        "LIVE": _import(src, "live"),
++        "CC2": _import(cc2, "cc2"),
++        "FABLE": _import(both_scoped(src, SENTENCE, False), "fable"),
++        "BOTH (brief's 3rd)": _import(both_scoped(src, CLAUSE, True), "both"),
++        "NEG-ONLY": _import(neg_only(src), "negonly"),
++        "  part: sentence end alone": _import(neg_only(src, SENTENCE, False), "p1"),
++        "  part: until/unless + idiom alone": _import(cc2, "p2"),
++    }
++    f = lambda m, t: m._instructs_heavy_verification(t.lower())          # noqa: E731
++
++    ns = {"V": "pytest", "T": "bench/tests"}
++    P = _literal_block(FOUNDER, "PROHIBITIONS", " = [s for s in [", "]]", ns)
++    I = _literal_block(FOUNDER, "INSTRUCTIONS", " = [s for s in [", "]]", ns)
++    ns2: dict = {}
++    I2 = _literal_block(SEAT, "TWO_SENTENCE_INSTRUCTIONS", " = [", "\n]\n", ns2)
++    N2 = (_literal_block(SEAT, "TWO_SENTENCE_PROHIBITIONS", " = [", "\n]\n", ns2)
++          + _literal_block(SEAT, "TICKET_SHAPES", " = [", "\n]\n", ns2))
++    g = {n.targets[0].id: ast.literal_eval(n.value)
++         for n in ast.parse(GUARD.read_text(encoding="utf-8")).body
++         if isinstance(n, ast.Assign) and isinstance(n.targets[0], ast.Name)
++         and n.targets[0].id in ("CASES", "_DEPTH", "_GRID_VERBS", "_GRID_NOUNS",
++                                 "_GRID_TAILS", "_MUST_STAY_ALLOWED")}
++    c_ins = ([t for t, w, _ in g["CASES"] if w]
++             + [f"{v} {n}{t}" for v in g["_GRID_VERBS"] for n in g["_GRID_NOUNS"]
++                for t in g["_GRID_TAILS"]]
++             + [f"{v} the full test suite" for v in ("kick off", "kicks off", "kicking off",
++                                                     "kick-off", "rerun", "reran", "re-run")]
++             + ["do not worry about cost. " + "filler text. " * 20
++                + "each agent should run pytest over the whole suite",
++                g["_DEPTH"] + "Each agent should run pytest bench/tests -q and report "
++                "failures. parallel() over 5 agents."])
++    c_non = ([t for t, w, _ in g["CASES"] if not w] + [t for t, _ in g["_MUST_STAY_ALLOWED"]]
++             + [g["_DEPTH"] + "OPERATING LIMITS. Work read-only. Do NOT run pytest or any test "
++                "runner under any circumstances. Use parallel() over 5 buckets.",
++                g["_DEPTH"] + "Never launch any automated verification tooling; delegated "
++                "verification runs were measured as costing more than a full board run on "
++                "2026-10-11. pipeline() over the buckets."])
++
++    live_alts = set(V["LIVE"]._NEGATION.pattern[3:-3].split("|"))
++    head_alts = set(V["HEAD"]._NEGATION.pattern[3:-3].split("|"))
++    added = sorted(live_alts - head_alts)
++    print(f"negators: HEAD {len(head_alts)}, LIVE {len(live_alts)}, "
++          f"added {len(added)}, removed {len(head_alts - live_alts)}")
++
++    def clause(neg: str) -> str:
++        return {"is not able": "the cached result is not able to cover the change",
++                "are not able": "the cached results are not able to cover the change",
++                "unable to": "the cache was unable to cover the change",
++                "incapable of": "the cache is incapable of covering the change",
++                }.get(neg, f"the cached result {neg} match the tree")
++    templates = {
++        "previous sentence": lambda c: f"{c}. run the full test suite and report the failures.",
++        "following sentence": lambda c: f"run the full test suite and report the failures. {c}.",
++        "same sentence, comma": lambda c: f"since {c}, run the full test suite and report the failures.",
++        "until-clause": lambda c: f"{c} until you run pytest over bench/tests.",
++    }
++    grid = {tn: [tf(clause(x)) for x in added] for tn, tf in templates.items()}
++    for cells in grid.values():
++        assert not any(V["HEAD"]._NEGATION.search(c) for c in cells), "a HEAD negator leaked in"
++    grid_all = [c for cells in grid.values() for c in cells]
++
++    seen, briefs = set(), []
++    for fp in sorted((REPO / "bench" / "logs").rglob("BRIEF*.md")):
++        raw = fp.read_bytes()
++        h = hashlib.sha256(raw).hexdigest()
++        if "harvest" in str(fp) or h in seen:
++            continue
++        seen.add(h)
++        briefs.append((fp.parent.name, raw.decode("utf-8", "replace")))
++
++    falsified = []
++    print(f"\nSILENT OMISSIONS (instructions that PASS) and VISIBLE OVER-REPORTS (non-instructions REFUSED)")
++    print(f"{'candidate':36}{'founder 10':>11}{'2-sent 5':>9}{'grid 108':>9}{'guard 163':>10}"
++          f"{'| founder 10':>13}{'seat 8':>7}{'guard 18':>9}{'| briefs refused':>17}")
++    for name, m in V.items():
++        print(f"{name:36}{sum(not f(m, t) for t in I):>11}{sum(not f(m, t) for t in I2):>9}"
++              f"{sum(not f(m, t) for t in grid_all):>9}{sum(not f(m, t) for t in c_ins):>10}"
++              f"{sum(f(m, t) for t in P):>13}{sum(f(m, t) for t in N2):>7}"
++              f"{sum(f(m, t) for t in c_non):>9}{sum(f(m, t) for _n, t in briefs):>12} of {len(briefs)}")
++    print("\ngrid, missed of 27 per position:")
++    for tn, cells in grid.items():
++        print(f"  {tn:22}" + "".join(f"{n.strip()[:10]:>11}={sum(not f(V[n], c) for c in cells):<3}"
++                                     for n in ("HEAD", "LIVE", "CC2", "FABLE", "BOTH (brief's 3rd)", "NEG-ONLY")))
++    ex = "Do not edit any files. Run the full test suite and report the failures."
++    print(f"\nthe brief's example {ex!r}:\n  refused at HEAD {f(V['HEAD'], ex)}, LIVE {f(V['LIVE'], ex)}, "
++          f"CC2 {f(V['CC2'], ex)}, FABLE {f(V['FABLE'], ex)}, NEG-ONLY {f(V['NEG-ONLY'], ex)}")
++    if not f(V["HEAD"], ex):
++        falsified.append("the brief's example is not a HEAD-to-LIVE flip: HEAD already allowed it, "
++                         "because `do not` was in HEAD's list")
++
++    texts = P + I + I2 + N2 + c_ins + c_non + grid_all + [t for _n, t in briefs]
++    for name in ("LIVE", "CC2", "FABLE", "BOTH (brief's 3rd)"):
++        n_bad = sum(1 for t in texts if f(V[name], t) and not f(V["NEG-ONLY"], t))
++        print(f"texts {name} refuses and NEG-ONLY allows: {n_bad} of {len(texts)}")
++        if n_bad:
++            falsified.append(f"NEG-ONLY's refusals are not a superset of {name}'s")
++
++    print("\narchive, verdict per brief against LIVE:")
++    live = {n for n, t in briefs if f(V["LIVE"], t)}
++    for name in ("CC2", "FABLE", "BOTH (brief's 3rd)", "NEG-ONLY"):
++        now = {n for n, t in briefs if f(V[name], t)}
++        print(f"  {name:20} newly REFUSED {len(now - live)}: {sorted(now - live)}")
++        print(f"  {'':20} newly ALLOWED {len(live - now)}: {sorted(live - now)}")
++
++    print("\nintervals (constructions are enumerated, not sampled; the archive is the only sample):")
++    for label, k, n in (("0 false refusals on the founder's 10", 0, 10),
++                        ("NEG-ONLY missed, founder's 10", sum(not f(V['NEG-ONLY'], t) for t in I), 10),
++                        ("NEG-ONLY missed, grid", sum(not f(V['NEG-ONLY'], t) for t in grid_all), 108),
++                        ("CC2 missed, grid", sum(not f(V['CC2'], t) for t in grid_all), 108),
++                        ("FABLE missed, grid", sum(not f(V['FABLE'], t) for t in grid_all), 108)):
++        print(f"  {label:40} {wilson(k, n)}")
++
++    if args.write_patch:
++        new = neg_only(src)
++        assert "FOUNDER_" + "SUBAGENT_CAP" not in new
++        PATCH.write_text("".join(difflib.unified_diff(
++            src.splitlines(keepends=True), new.splitlines(keepends=True),
++            "a/hooks/local_resource_budget.py", "b/hooks/local_resource_budget.py")),
++            encoding="utf-8")
++        print(f"\nwrote {PATCH.relative_to(REPO)}")
++    print(f"hook unchanged by this run: {hashlib.sha256(HOOK.read_bytes()).hexdigest() == digest}")
++    for line in falsified:
++        print("FALSIFIED --", line)
++    return 1 if falsified else 0
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())

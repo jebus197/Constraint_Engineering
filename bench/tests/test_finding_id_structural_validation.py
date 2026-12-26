@@ -327,6 +327,28 @@ class TestMixedResponseStillParses:
 # ── Source-truth pins ───────────────────────────────────────────────
 
 
+    @pytest.mark.parametrize("quoted", [
+        '[{"id": "F002", "severity": 0.8}]',
+        '[{"FINDING_ID": "F009", "SEVERITY": 0.9, "DESCRIPTION": "off by one"}]',
+        '{"a": {"finding_id": "C0001", "severity": 0.1}}'])
+    def test_findings_quoted_as_json_do_not_hide_the_reply(self, quoted):
+        """Until 2026-12-24 a JSON example in the evidence was read as the whole reply, and the
+        findings it declared on labelled lines were lost without a word."""
+        reply = "\n".join(f"**FINDING_ID:** F00{n}\n**SEVERITY:** 0.{n}\n"
+                          f"**FIND:** case {n} is taken for its own, as `{quoted}` shows\n"
+                          for n in (1, 2))
+        assert [(f.finding_id, f.severity, f.description) for f in parse_findings("CC2", 0, reply)
+                ] == [(f"CC2_F00{n}", n / 10, f"case {n} is taken for its own, as `{quoted}` shows")
+                      for n in (1, 2)]
+
+    def test_a_reply_in_json_is_still_read_as_json(self):
+        """On a tie the JSON is the reply, as before."""
+        reply = ('[{"FINDING_ID": "F001", "SEVERITY": 0.9, "DESCRIPTION": "the first"}]\n\n'
+                 "FINDING_ID: F002\nSEVERITY: 0.1\nFIND: an older one, for comparison\n")
+        assert [(f.finding_id, f.description) for f in parse_findings("CC2", 0, reply)] == [
+            ("CC2_F001", "the first")]
+
+
 class TestSourceTruth:
     """Pin the validation helper + its placement, so a future refactor
     cannot silently weaken the guard."""

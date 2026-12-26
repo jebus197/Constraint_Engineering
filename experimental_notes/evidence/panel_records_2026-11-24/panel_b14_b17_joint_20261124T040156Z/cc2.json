@@ -1,0 +1,232 @@
+{
+  "model": "cc2",
+  "route": "claude_cli",
+  "ok": true,
+  "chars": 13539,
+  "tool_calls": [
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd ~ 2>/dev/null; pwd; ls; echo \\\"---\\\"; ls -d */ 2>/dev/null | head -40\", \"description\": \"Orient in sandbox\"}",
+      "t_offset_s": 17.64
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"find / -maxdepth 4 -name \\\"cdsfl*\\\" -o -maxdepth 4 -name \\\"bench\\\" -type d 2>/dev/null | head -20\", \"description\": \"Locate repo\"}",
+      "t_offset_s": 18.717
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"pwd && ls | head -40 && echo \\\"--- git?\\\" && ls -a | grep -i git\", \"description\": \"Inspect staged sandbox repo\"}",
+      "t_offset_s": 24.292
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"ls -d /Users/georgejackson/Developer_Projects/* 2>/dev/null | head -30\", \"description\": \"List developer projects\"}",
+      "t_offset_s": 25.032
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"ls bench/tests | wc -l && ls bench/tests | grep -c '2026-11-2' ; echo \\\"--- 11-24 files:\\\"; ls -la bench/tests | grep '2026-11-24'; echo \\\"--- scripts 11-24:\\\"; ls -la scripts | grep '2026-11-24'\", \"description\": \"Check for landed 2026-11-24 artefacts\"}",
+      "t_offset_s": 30.676
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -rn \\\"^## B2[23][0-9]\\\" --include=*.md . 2>/dev/null | tail -30\", \"description\": \"Find task entries B220+\"}",
+      "t_offset_s": 32.125
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"ls -d /Users/georgejackson/Desktop/*/ 2>/dev/null | head -40; echo \\\"---\\\"; ls /Users/georgejackson/Desktop | head -40\", \"description\": \"List Desktop\"}",
+      "t_offset_s": 39.113
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"ls bench/tests | grep -i -E 'producer_cache|split_entry' ; echo \\\"---tasklist:\\\"; ls *.md docs/*.md 2>/dev/null | head; echo \\\"---\\\"; grep -rln \\\"B215\\\" --include=\\\"*.md\\\" . | head\", \"description\": \"Check sandbox for blind-round deliverables and task list\"}",
+      "t_offset_s": 40.678
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lsjmsq27/repo; ls -la experimental_notes/CDSFL_MASTER_TASK_LIST.md; grep -c \\\"^### B\\\" experimental_notes/CDSFL_MASTER_TASK_LIST.md; grep -o \\\"^### B[0-9]*\\\" experimental_notes/CDSFL_MASTER_TASK_LIST.md | tail -25\", \"description\": \"Check sandbox task list entries\"}",
+      "t_offset_s": 49.804
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"ls -la /Users/georgejackson/Desktop/CDSFL_MASTER_TASK_LIST.md; grep -o \\\"^### B[0-9]*\\\" /Users/georgejackson/Desktop/CDSFL_MASTER_TASK_LIST.md 2>/dev/null | tail -25\", \"description\": \"Check desktop task list\"}",
+      "t_offset_s": 51.085
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lsjmsq27/repo; grep -n \\\"B237\\\\|B236\\\\|B220\\\" experimental_notes/CDSFL_MASTER_TASK_LIST.md | head -20\", \"description\": \"Locate B220-B237 in task list\"}",
+      "t_offset_s": 55.545
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lsjmsq27/repo; grep -oE \\\"^#+ *\\\\**B[0-9]+\\\" experimental_notes/CDSFL_MASTER_TASK_LIST.md | tail -5; echo \\\"=== head of file\\\"; head -40 experimental_notes/CDSFL_MASTER_TASK_LIST.md\", \"description\": \"Inspect task list structure\"}",
+      "t_offset_s": 57.509
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lsjmsq27/repo\\necho \\\"=== producer cache files anywhere (excl logs):\\\"\\nfind . -path ./bench/logs -prune -o -name \\\"*producer_cache*\\\" -print 2>/dev/null\\nfind . -path ./bench/logs -prune -o -name \\\"*split_entry*\\\" -print 2>/dev/null\\nfind . -path ./bench/logs -prune -o -name \\\"*2026-11-24*\\\" -print 2>/dev/null | ",
+      "t_offset_s": 75.89
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lsjmsq27/repo\\necho \\\"=== gitignore harvest lines:\\\"; grep -n \\\"harvest\\\" .gitignore\\necho \\\"=== B197 state:\\\"; grep -o \\\"task: B197 | state: [A-Z]* | status: [A-Z]*\\\" experimental_notes/CDSFL_MASTER_TASK_LIST.md\\necho \\\"=== states of the 8:\\\"; for b in B17 B44 B57 B141 B182 B185 B194 B204 B197 B216 B218 B219; do ",
+      "t_offset_s": 79.214
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lsjmsq27/repo\\npython3 - <<'EOF'\\nimport re\\nt=open('experimental_notes/CDSFL_MASTER_TASK_LIST.md',encoding='utf-8').read()\\nfor n in range(220,238):\\n    m=re.search(r'\\\\*\\\\*B%d\\\\.(.{0,210})'%n,t,re.S)\\n    mk=re.search(r'<!-- task: B%d \\\\| ([^>]*)-->'%n,t)\\n    print(n, (m.group(1).replace('\\\\n',' ')[:200] if m ",
+      "t_offset_s": 90.416
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lsjmsq27/repo\\necho \\\"=== B197 mentions outside its own entry:\\\"; grep -n \\\"B197\\\" experimental_notes/CDSFL_MASTER_TASK_LIST.md | awk '{print NR\\\": \\\"substr($0,1,160)}' | head -20\\necho \\\"=== B197 amendment / entry excerpt:\\\"; python3 - <<'EOF'\\nimport re\\nt=open('experimental_notes/CDSFL_MASTER_TASK_LIST.md',enco",
+      "t_offset_s": 104.725
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lsjmsq27/repo\\npython3 - <<'EOF'\\nt=open('experimental_notes/CDSFL_MASTER_TASK_LIST.md',encoding='utf-8').read()\\ni=t.find('**AMENDMENT to B197')\\nprint(t[i:i+3000])\\nEOF\", \"description\": \"Read B197 amendment\"}",
+      "t_offset_s": 109.859
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lsjmsq27/repo\\npython3 - <<'EOF'\\nt=open('experimental_notes/CDSFL_MASTER_TASK_LIST.md',encoding='utf-8').read()\\ni=t.find('**B218.')\\nseg=t[i:i+6000]\\nprint(seg)\\nEOF\", \"description\": \"Read B218 as landed\"}",
+      "t_offset_s": 118.902
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lsjmsq27/repo\\npython3 - <<'EOF'\\nimport json,collections\\nrows=[json.loads(l) for l in open('bench/tickets/tickets.jsonl',encoding='utf-8') if l.strip()]\\nprint(\\\"total rows\\\",len(rows))\\nprint(\\\"keys sample\\\",sorted(rows[-1].keys()))\\n# find tickets for B220..B237\\nwant={f\\\"B{n}\\\" for n in range(220,238)}\\nseen=",
+      "t_offset_s": 138.428
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lsjmsq27/repo\\npython3 - <<'EOF'\\nimport importlib.util,sys,pathlib\\nsys.path.insert(0,'.')\\nspec=importlib.util.spec_from_file_location(\\\"wg\\\",\\\"scripts/which_guards_does_this_commit_risk_2026-11-22.py\\\")\\nm=importlib.util.module_from_spec(spec); spec.loader.exec_module(m)\\nimport inspect\\nprint([n for n in dir(m",
+      "t_offset_s": 141.333
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lsjmsq27/repo\\npython3 - <<'EOF'\\nimport json\\nrows=[json.loads(l) for l in open('bench/tickets/tickets.jsonl',encoding='utf-8') if l.strip()]\\nfor r in rows:\\n    if r.get('task_ref') in ('B220','B235') :\\n        print({k:v for k,v in r.items() if v not in ('',None,[],{})})\\n        print('---')\\nEOF\", \"descript",
+      "t_offset_s": 152.246
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lsjmsq27/repo\\npython3 - <<'EOF'\\nimport importlib.util,sys,pathlib,json\\nspec=importlib.util.spec_from_file_location(\\\"wg\\\",\\\"scripts/which_guards_does_this_commit_risk_2026-11-22.py\\\")\\nm=importlib.util.module_from_spec(spec); spec.loader.exec_module(m)\\ng=m.board_guards(pathlib.Path('.'))\\n# newest by mtime\\nim",
+      "t_offset_s": 155.717
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lsjmsq27/repo\\npython3 - <<'EOF'\\nimport re,json\\nt=open('experimental_notes/CDSFL_MASTER_TASK_LIST.md',encoding='utf-8').read()\\n# find entries that declare themselves a split\\nent=re.findall(r'\\\\*\\\\*B(\\\\d+)\\\\.(.{0,4000}?)(?=<!-- task: B)',t,re.S)\\nsplits={}\\nfor n,body in ent:\\n    m=re.search(r'SPLIT (?:OUT )?O",
+      "t_offset_s": 184.749
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lsjmsq27/repo\\ntimeout 300 python3 scripts/do_the_two_decision_surfaces_agree_2026-11-01.py 2>&1 | tail -30\", \"description\": \"Run the decision-surface comparator\"}",
+      "t_offset_s": 186.137
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lsjmsq27/repo\\npython3 scripts/do_the_two_decision_surfaces_agree_2026-11-01.py 2>&1 | tail -25\", \"description\": \"Run decision-surface comparator\"}",
+      "t_offset_s": 201.908
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lsjmsq27/repo\\npython3 - <<'EOF'\\nimport re,pathlib,json\\n# independent third route: which dated producers read state outside their own bytes?\\nscripts=sorted(p for p in pathlib.Path('scripts').glob('*.py') if re.search(r'_\\\\d{4}-\\\\d{2}-\\\\d{2}\\\\.py$',p.name))\\nprint(\\\"dated scripts present:\\\",len(scripts))\\nPAT={\\",
+      "t_offset_s": 208.191
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lsjmsq27/repo\\npython3 - <<'EOF'\\nimport re,pathlib,collections\\nsrc=pathlib.Path('scripts/what_the_boards_own_table_says_2026-11-23.py').read_text()\\n# reuse the module's own DATED regex if present\\nm=re.search(r'DATED\\\\s*=\\\\s*re\\\\.compile\\\\((.+?)\\\\)\\\\n',src,re.S)\\nprint(\\\"DATED def:\\\",m.group(1)[:160] if m else ",
+      "t_offset_s": 226.876
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lsjmsq27/repo\\npython3 - <<'EOF'\\nimport importlib.util,pathlib,re,collections\\nspec=importlib.util.spec_from_file_location(\\\"wb\\\",'scripts/what_the_boards_own_table_says_2026-11-23.py')\\nmod=importlib.util.module_from_spec(spec); spec.loader.exec_module(mod)\\nspec2=importlib.util.spec_from_file_location(\\\"wg\\\",'s",
+      "t_offset_s": 240.251
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"touch scripts/.writetest_$$ && echo WRITABLE && rm scripts/.writetest_$$\", \"description\": \"Check sandbox writability\"}",
+      "t_offset_s": 262.784
+    },
+    {
+      "name": "Write",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lsjmsq27/repo/scripts/does_a_split_ticket_name_its_original_2026-11-24.py\", \"content\": \"#!/usr/bin/env python3\\n\\\"\\\"\\\"Does a split entry's ticket name the entry it was split out of?\\n\\nWHY THIS EXISTS. Q6 of panel round `panel_b14_b17_20261124T003645Z` asked what\\nthe correct ticket form is for an entry split out o",
+      "t_offset_s": 297.994
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat > scripts/does_a_split_ticket_name_its_original_2026-11-24.py <<'PYEOF'\\n#!/usr/bin/env python3\\n\\\"\\\"\\\"Does a split entry's ticket name the entry it was split out of?\\n\\nWHY THIS EXISTS. Q6 of panel round `panel_b14_b17_20261124T003645Z` asked what\\nthe correct ticket form is for an entry split out of a DONE entry whose own\\nticket is terminal. Both free seats answered form (b) --",
+      "t_offset_s": 324.769
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lsjmsq27/repo\\npython3 - <<'EOF'\\nimport pathlib,re\\np=pathlib.Path('scripts/does_a_split_ticket_name_its_original_2026-11-24.py')\\ns=p.read_text()\\nold='''def splits(task_list_text: str, floor: int = 0) -> dict:\\n    \\\"\\\"\\\"Map each split entry's number to the number it was split out of.\\\"\\\"\\\"\\n    out = {}\\n    f",
+      "t_offset_s": 348.649
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lsjmsq27/repo\\ncat > bench/tests/test_a_split_ticket_names_its_original_2026-11-24.py <<'PYEOF'\\n\\\"\\\"\\\"The split-provenance producer runs, and what it asserts is an invariant.\\n\\nWHAT THIS GUARD DOES AND DELIBERATELY DOES NOT DO. It executes\\n`scripts/does_a_split_ticket_name_its_original_2026-11-24.py` -- so the\\",
+      "t_offset_s": 374.861
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lsjmsq27/repo\\ncat > scripts/which_predicate_decides_a_producers_input_closure_2026-11-24.py <<'PYEOF'\\n#!/usr/bin/env python3\\n\\\"\\\"\\\"The 2 free seats' producer-closure counts differ by their PREDICATE, not\\nby the world, and this script shows it by computing both on one population.\\n\\nWHY THIS EXISTS. In round `p",
+      "t_offset_s": 415.32
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lsjmsq27/repo\\ncat > bench/tests/test_which_predicate_decides_a_producers_input_closure_2026-11-24.py <<'PYEOF'\\n\\\"\\\"\\\"The closure-predicate producer runs, and its 2 predicates nest.\\n\\nWHAT IS GATED AND WHAT IS ONLY REPORTED. Gated: the producer executes, the\\npopulation is non-empty, and the wider channel set ca",
+      "t_offset_s": 434.207
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lsjmsq27/repo\\necho \\\"=== x_report recorded anywhere outside logs/seat_evidence?\\\"\\ngrep -rn \\\"x_report\\\" --include=\\\"*.md\\\" experimental_notes/*.md resources/*.md 2>/dev/null | head -5\\necho \\\"=== _LEGACY_STATUSES sites:\\\"\\ngrep -rn \\\"_LEGACY_STATUSES\\\" --include=\\\"*.py\\\" bench scripts 2>/dev/null | head -10\\nech",
+      "t_offset_s": 448.135
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lsjmsq27/repo\\nwhich wolframscript >/dev/null 2>&1 && wolframscript -code 'k=3; n=14; z=Quantile[NormalDistribution[0,1],0.975]; p=k/n; d=1+z^2/n; c=p+z^2/(2 n); h=z Sqrt[p(1-p)/n+z^2/(4 n^2)]; N[{(c-h)/d,(c+h)/d},8]' ; echo \\\"exit=$?\\\"\", \"description\": \"Wolfram second falsifier on the Wilson interval\"}",
+      "t_offset_s": 450.747
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lsjmsq27/repo\\necho \\\"=== task-list mentions of the widened rule:\\\"\\ngrep -c \\\"files/\\\\*\\\\*\\\" experimental_notes/CDSFL_MASTER_TASK_LIST.md\\ngrep -o \\\"B2[0-9][0-9]\\\\. [A-Z][^*]\\\\{0,90\\\\}\\\" experimental_notes/CDSFL_MASTER_TASK_LIST.md | grep -i \\\"ignore\\\\|harvest\\\" | head -5\\necho \\\"=== sha256 of the 5 dispatch stam",
+      "t_offset_s": 473.149
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lsjmsq27/repo\\ngrep -n \\\"PROD\\\\|INVOKES\\\\|producer_rows\\\\|producer_s\\\" scripts/what_the_boards_own_table_says_2026-11-23.py | head -30\\necho \\\"=== run durations on the live board log:\\\"\\npython3 - <<'EOF'\\nimport importlib.util,pathlib\\nspec=importlib.util.spec_from_file_location(\\\"wb\\\",'scripts/what_the_boards_ow",
+      "t_offset_s": 482.389
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lsjmsq27/repo\\nf=$(find bench/logs/panel_b14_b17_20261124T003645Z -path \\\"*files/scripts/what_the_boards_own_table_says_2026-11-23.py\\\" 2>/dev/null | head -1)\\necho \\\"harvest copy: $f\\\"\\nif [ -n \\\"$f\\\" ]; then shasum -a 256 \\\"$f\\\" | cut -c1-16; diff \\\"$f\\\" scripts/what_the_boards_own_table_says_2026-11-23.py | hea",
+      "t_offset_s": 494.261
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lsjmsq27/repo\\necho \\\"=== any committed script producing the content-route figure?\\\"\\ngrep -rln \\\"0.286134\\\\|929.92\\\\|2.9981\\\" scripts bench/tests bench/*.py 2>/dev/null | head\\necho \\\"=== content-route mention in any script:\\\"\\ngrep -rn \\\"content route\\\\|content_route\\\" scripts bench/tests 2>/dev/null | head -5\\n",
+      "t_offset_s": 507.432
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lsjmsq27/repo\\necho \\\"=== register.py around 145-155:\\\"; sed -n '144,156p' scripts/register.py\\necho \\\"=== does any task_ref on the identity path carry a task: prefix?\\\"\\npython3 - <<'EOF'\\nimport json,collections\\nrows=[json.loads(l) for l in open('bench/tickets/tickets.jsonl',encoding='utf-8') if l.strip()]\\ntr=",
+      "t_offset_s": 550.182
+    }
+  ],
+  "n_tool_calls": 42,
+  "stopped_reason": null,
+  "tool_iterations": null,
+  "elapsed_s": 634.3,
+  "response": "All five dispatch stamps recomputed: **3 of 5 match, 2 do not** \u2014 `what_the_boards_own_table_says_2026-11-23.py` is now `b3c4664d047ff62d` (dispatched `07a8c26c0275dbc6`) and `.cdsfl_tmp/precommit_durations.jsonl` is now `74c17b6b4315bb6b` (dispatched `416746c54af88e7c`). The producer was edited after the blind round. That matters below. Both embedded replies are treated as the other seats, because both are embedded.\n\n---\n\n## Disagreement\n\n### With seat `cc2`\n\n**1. The `task:` prefix on a split ticket's reference is refuted, and by a mechanism worse than \"the line number is off\".** `cc2` wrote that form (b) \"must carry a `task:`-prefixed `task_ref` \u2014 which is what `register.py:150` already emits\". I read the file: at **`scripts/register.py:149`** the expression is `head = \"\".join(c for c in ticket.task_ref if c.isalpha())` returning `f\"task:{head}\"`. It strips digits. `B220` becomes `task:B`. It is a display module label returned by a labelling helper and it never reaches `tid_of`. Had it been on the identity path, every B-entry in the store would share one key. Separately, the spelling is not absent from the store \u2014 **20 of 2104 rows carrying a task reference use a `task:` prefix, 0.009506** \u2014 so adopting it is a 1-per-cent minority convention, not an existing one.\n\n**2. The collision's attributed consequence does not survive my own re-derivation.** `cc2` attributed a live row going CLOSED \u2192 OPEN (empty verification) \u2192 CLOSED to the `anchor`/`task_ref` namespace collision. Over all 7826 rows: 2477 distinct anchors, 390 distinct task references, **3 strings used as both** (`entry-B136`, `entry-B137`, `entry-B138`), and **0 tids reachable from 2 different origin fields**. The collision is real \u2014 I reproduce `anchor='N1'` and `task_ref='N1'` colliding \u2014 and that particular row is not an instance of it.\n\n**3. I disagree that the `worktree_harvest` ignore line is \"an addition nothing reaches\".** I confirm the measurement: `find bench/logs -maxdepth 2 -name worktree_harvest` returns **0**. I dispute the classification. The additive standard's symmetric clause names *flags, gates, subcommands and entry points* \u2014 things a caller must reach. An ignore pattern is a predicate over paths that may exist, not an entry point; a 3-kind symmetric rule set is cheaper to read correctly than a 2-kind asymmetric one, and the cost of the unused line is 1 line. Applying the clause here would make every defensive pattern a defect.\n\nWhere `cc2` is right and I did not find it: the `.git` marker making a producer unrunnable in the sandbox whose purpose is re-deriving it. Both producers I deliver below key their root marker on the artefacts they actually read, for that reason, and say so in the docstring.\n\n### With seat `fable`\n\n**1. Q2's verdict of SOUND does not hold, and `fable`'s own refutation condition was the one that fired.** `fable` asked to be refuted by \"a durations row it misattributes\" and then did not test for one. `cc2` found 18. I ran the committed reader on the live log and it still returns the name route; see the contradiction section, where this becomes a finding against the landed entry rather than against either seat.\n\n**2. The B197 hold was disproportionate, and its reasoning was vindicated anyway.** Under A4 the batches are one commit, so `fable`'s hold was a hold on the whole commit for one entry's disposition wording. The landed result closed B197 and wrote the disposition at closure \u2014 \"the ask assumes the branching ratio has REACHED 1, the ratio is 0.940439, so the question has no subject and is LAPSED BY PREMISE\" \u2014 which is exactly `fable`'s stated withdrawal condition, so the hold is withdrawn on its own terms. But a **second amendment at 03:29:51Z** was then required, because `the_decisions_closed_on_both_nets_2026-11-23.py` recognises resolutions from a fixed vocabulary and LAPSED BY PREMISE is not in it, so B197 was still reported as closed-on-both-nets with a live ask. `fable`'s mechanism was correct; its remedy was the expensive one.\n\n**3. `fable` and `cc2` do not disagree about producer input closure at all, and I can show it.** `fable` reported 138 of 159, `cc2` 116 of 159, and B218 now records them as \"disagreeing on the count and agreeing on the direction\". They used different channel sets. Over an independently declared population \u2014 265 dated producers named by the 334 board guards, board membership and the dated pattern both imported \u2014 `scripts/which_predicate_decides_a_producers_input_closure_2026-11-24.py` returns:\n\n| predicate | k of n | rate | Wilson | the seat whose rate falls inside |\n|---|---|---|---|---|\n| walk-or-shell | 191/265 | 0.720755 | [0.663880, 0.771320] | `cc2` 0.729560 \u2713 |\n| walk, shell or read-another-path | 229/265 | 0.864151 | [0.817662, 0.900233] | `fable` 0.867925 \u2713 |\n\nEach seat's rate lands inside the interval of the predicate it used. The quantity is predicate-dependent and neither seat is wrong; what is wrong is quoting either number without its channel set, which B218 now does twice.\n\n### With the brief's own framing\n\n**Q4 asks for the wrong quantity, and both seats answered the question as asked.** The brief says: \"State its break-even catch rate `q* = L/B` and whether it pays.\" `q* = L/B` is correct for a pre-check whose hits are *right*. The decision here turns on hits that are *wrong*, so the inequality to beat is\n\n```\nE[cache] = L + (1\u2212q)\u00b7B + q\u00b7w\u00b7C ,   w = P(stale | hit),   C = cost of a false green board\npays \u21d4 q\u00b7(B \u2212 w\u00b7C) > L\n```\n\nand if `w\u00b7C \u227d B` there is **no q that pays**. `w` is bounded below at 0.72 by the table above. `C` is the consequence of a verification-integrity failure, which \u00a710 category 3 classes as a HARD violation. **And that is where the arithmetic stops rather than concludes:** `B` is in seconds, `C` is on the verification-integrity ordering, and I can cite no formal conversion between those two scales, so per the ordinal-severity rules the product `w\u00b7C` is not computable and the comparison must be reported as two consequences, not one. The honest answer to Q4 is therefore not a number: **q\\* is not the deciding quantity, and computing it to 6 decimal places \u2014 as both seats did, and as B218 now records at two values, 8.74e-05 and 6.41e-07 \u2014 dresses an undecidable cross-scale trade as settled arithmetic.** The hash cost being negligible is true and decides nothing.\n\n---\n\n## What the landed result contradicts\n\n**Finding 1 (strongest). B218's corrected figure has no committed producer, and the committed producer still emits the figure B218 says understates by 2.9981\u00d7.** B218 as landed adopts `cc2`'s content route in prose: \"the content route claims 25 of 25 keys and 929.92 s, a floor of 0.286134\". The reader that is supposed to produce it was edited (stamp moved `07a8c26c` \u2192 `b3c4664d`) but the attribution route was not:\n\n```\n$ grep -n \"PROD\" scripts/what_the_boards_own_table_says_2026-11-23.py\n159:    PROD = re.compile(r\"producers?_(run|are_reached)|test_the_producer_still_runs\")\n$ python3 -c \"...durations(Path('.'), Path('.cdsfl_tmp/board_durations_20261124T002834Z.log'))\"\n{'rows': 25, 'total_s': 929.92, 'producer_rows': 7, 'producer_s': 310.17}\n$ grep -rln \"0.286134\\|929.92\\|2.9981\" scripts bench/tests bench/*.py\n(no output)\n```\n\n**0 committed scripts emit the corrected figure.** `measured-rate-travels-with-its-script` requires the opposite: the script that travels with B218 reproduces 310.17 s and a floor of 0.095438, which the entry itself marks as wrong. The adoption was textual.\n\n**Finding 2. The provenance condition both seats attached to form (b) landed on 3 of 14 splits.** Both seats said a new tid must cite the original. Measured from the append-only store:\n\n```\n$ python3 scripts/does_a_split_ticket_name_its_original_2026-11-24.py\nFOLLOWABLE FROM THE STORE ALONE: 3 of 14 = 0.214286, Wilson [0.075714, 0.475892]\n    followable  : ['B230', 'B231', 'B235']\n    unfollowable: ['B220','B221','B222','B223','B224','B225','B226','B227','B229','B232','B233']\n    splits whose named original is NOT an entry: 0 []\n```\n\nWilson re-derived independently on the local Wolfram Engine: `{0.07571386712693182, 0.47589230586600284}` \u2014 attribution Wolfram Language. B220's ticket rows carry `source_ref` = the task-list path (`qs`) and `\"B220 state=OPEN status=PROPOSED\"` (`pf`); neither names B141. B235's verbatim does name B170, which is `fable`'s cite-in-the-verbatim form working. So the form landed as (b) \u2014 correct, and both seats called it \u2014 while the condition that makes (b) followable landed on a fifth of the population. **This is Q6's own stated failure mode: \"a provenance chain a reader cannot follow.\"**\n\n**Finding 3. Each split got two tickets, not one.** `fable` advised a single `qs`. The store shows a `qs` and a `pf` per split sharing one `nid` (B220: `qs:896812d76ad7` and `pf:227d852da407`, both OPEN). Not a duplicate pair by the store's own test \u2014 distinct kinds, same subject, both live \u2014 but it is not what either seat advised, and it doubles the rows a future harvester must reconcile.\n\n**Finding 4. No ticket reference carries the spelling `cc2` said was mandatory.** All 31 rows for B220\u2013B235 use bare `B220`-style references. B234 records the reason. Confirmed by my own count above: 20 of 2104 prefixed store-wide, 0 of 31 in this batch.\n\n**Finding 5. `cc2`'s smaller note is CONFIRMED, where B234 left it unverified.** B234 says the `_LEGACY_STATUSES` claim \"is not measured in this entry\". It measures clean:\n\n```\n$ grep -rn \"_LEGACY_STATUSES\" --include=*.py bench scripts   # excluding bench/logs copies\nbench/ticket_store.py:163:  #: ... `_LEGACY_STATUSES` below is what refuses it on a write\nbench/ticket_store.py:176:_LEGACY_STATUSES = frozenset({\"WITHHELD\"})\nbench/tests/test_his_duplicate_taxonomy_2026-10-24.py:108, :109\n```\n\nTwo reads, both assertions in one test. Nothing on the write path reads it. The comment at :163 describes a guard that does not exist.\n\n**Finding 6. Q1's refuting file was already on the record, and neither seat found that.** Both seats named `.../files/.scratch/ps/synthetic_run/x_report.json` as the file the widening hides. The task list has named that exact path since **2026-10-12** (line 1018): \"a synthetic fixture a SEAT wrote inside its own sandbox during the 2026-10-05 panel\". So the refutation is correct and is a re-discovery. The landed result records it only in `experimental_notes/Panel_Round_B14_B17_FULL_RECORD_2026-11-24.md`; `grep -c \"files/\\*\\*\" experimental_notes/CDSFL_MASTER_TASK_LIST.md` returns **0**, so neither the widening nor its one known casualty has an entry.\n\n**What the landed result confirms, stated because a clean verdict is worth as much.** Q3's repair works: `do_the_two_decision_surfaces_agree_2026-11-01.py` now reports **20 decisions, AGREE on all 20**, z3 bijection True, SymPy FiniteSet equality True, with 13 of the splits present by name. The 8 that reached 0 surfaces now reach the one he reads. `board_guards` returns **334**, as the brief states. And neither seat's delivered code landed at a real path \u2014 both were harvested to `experimental_notes/seat_evidence/panel_b14_b17_20261124T003645Z/<seat>/` \u2014 which B218 states as a deliberate choice (\"a change to what a board runs is its own batch\"), so this is a divergence from both seats' recommendations with a reason attached, not a lapse.\n\n---\n\n## Files delivered, at real paths, executed in place\n\n- `scripts/does_a_split_ticket_name_its_original_2026-11-24.py` \u2014 executed; output quoted above. Reports and always exits 0. `--window 0` prints the over-capturing population (15, including B228, which discusses B91's split without being one) so the narrowing is inspectable rather than tuned silently.\n- `bench/tests/test_a_split_ticket_names_its_original_2026-11-24.py` \u2014 **6 passed in 2.32s**. Gates the instrument: producer exits 0, population non-empty, every named original exists as an entry, counts partition, narrowing cannot add members, and the predicate is word-boundaried so B17 does not match inside B170. It deliberately does **not** gate the 3-of-14 rate, because that would refuse every commit until 11 historical rows on an append-only store are amended \u2014 the failure mode B236 names.\n- `scripts/which_predicate_decides_a_producers_input_closure_2026-11-24.py` \u2014 executed; table above. Imports `board_guards` and `DATED` rather than reimplementing either.\n- `bench/tests/test_which_predicate_decides_a_producers_input_closure_2026-11-24.py` \u2014 **4 passed in 2.68s**. Gates that the 2 predicates nest (`narrow.k <= wide.k`, channel sets strictly ordered) and that counts are bounded by the population.\n\nNeither guard was added to `hooks/pre-commit`: whether a commit must be refused for a guard written and not gated is **B227**, open and his. Both are collected by `bench/tests`, so both are reached.\n\n---\n\n## what_would_refute_me\n\nFinding 1 falls if you name a committed script whose execution prints 25 producer rows and 929.92 s from a board log; `grep -rln \"0.286134\\|929.92\\|2.9981\" scripts bench/tests` returning any path refutes it. Finding 2 falls if provenance for a split is held in a field my `FOLLOWABLE` tuple omits \u2014 add it and re-run; the 9 fields I read are listed in the producer. My Q4 position falls if you can cite a formal conversion from the verification-integrity ordering to seconds, in which case `q\u00b7(B \u2212 w\u00b7C) > L` becomes evaluable and the trade is arithmetic after all. My disagreement with `cc2` on the `worktree_harvest` line falls if a committed ruling classes ignore patterns as entry points under the additive standard.",
+  "t_start_epoch": 1795493034.309066,
+  "t_end_epoch": 1795493668.577808,
+  "attempts": [
+    {
+      "attempt": 1,
+      "path": "/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_lsjmsq27/repo",
+      "built": false
+    }
+  ]
+}

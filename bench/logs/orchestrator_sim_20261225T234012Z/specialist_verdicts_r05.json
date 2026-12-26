@@ -1,0 +1,145 @@
+{
+  "round": 5,
+  "domain": "statistics",
+  "final_verdicts": {
+    "Codex-SIM_CC2_R5_CONVERGENCE": "UNCERTAIN",
+    "CC2-SIM_CONVERGENCE_R5": "DUPLICATE",
+    "ChatGPT-SIM_DRIFT_PERSIST": "DUPLICATE",
+    "Fable-SIM_F001": "DUPLICATE",
+    "Fable-SIM_F002": "DUPLICATE"
+  },
+  "verdicts": [
+    {
+      "round": 5,
+      "finding_id": "ChatGPT-SIM_DRIFT_PERSIST",
+      "canonical_id": "C0050",
+      "cell_type": "CellType.CYTOTOXIC_T",
+      "claim_type": "",
+      "tool_used": "ct_mechanical",
+      "verdict": "UNCERTAIN",
+      "confidence": 0.0,
+      "evidence": "CT agent did not investigate this finding"
+    },
+    {
+      "round": 5,
+      "finding_id": "ChatGPT-SIM_DRIFT_PERSIST",
+      "canonical_id": "C0050",
+      "cell_type": "CellType.NK_CELL",
+      "claim_type": "",
+      "tool_used": "v2_bug_closed",
+      "verdict": "DUPLICATE",
+      "confidence": 0.7373415565490724,
+      "evidence": "[NK_v2] Bug CLOSED \u2014 duplicate of ChatGPT-SIM_F101 (sim=0.737) which has a programmatically verified fix. First sufficient fix wins. Move on."
+    },
+    {
+      "round": 5,
+      "finding_id": "Codex-SIM_CC2_R5_CONVERGENCE",
+      "canonical_id": "C0048",
+      "cell_type": "CellType.B_CELL",
+      "claim_type": "",
+      "tool_used": "statsmodels",
+      "verdict": "UNCERTAIN",
+      "confidence": 0.2,
+      "evidence": "stats: STAT_UNPARSEABLE: no testable statistical claim extracted"
+    },
+    {
+      "round": 5,
+      "finding_id": "Codex-SIM_CC2_R5_CONVERGENCE",
+      "canonical_id": "C0048",
+      "cell_type": "CellType.B_CELL",
+      "claim_type": "",
+      "tool_used": "statsmodels",
+      "verdict": "UNCERTAIN",
+      "confidence": 0.2,
+      "evidence": "stats: STAT_UNPARSEABLE: no testable statistical claim extracted"
+    },
+    {
+      "round": 5,
+      "finding_id": "CC2-SIM_CONVERGENCE_R5",
+      "canonical_id": "C0049",
+      "cell_type": "CellType.B_CELL",
+      "claim_type": "",
+      "tool_used": "statsmodels",
+      "verdict": "UNCERTAIN",
+      "confidence": 0.2,
+      "evidence": "stats: STAT_UNPARSEABLE: no testable statistical claim extracted"
+    },
+    {
+      "round": 5,
+      "finding_id": "CC2-SIM_CONVERGENCE_R5",
+      "canonical_id": "C0049",
+      "cell_type": "CellType.B_CELL",
+      "claim_type": "",
+      "tool_used": "statsmodels",
+      "verdict": "UNCERTAIN",
+      "confidence": 0.2,
+      "evidence": "stats: STAT_UNPARSEABLE: no testable statistical claim extracted"
+    },
+    {
+      "round": 5,
+      "finding_id": "CC2-SIM_CONVERGENCE_R5",
+      "canonical_id": "C0049",
+      "cell_type": "CellType.NK_CELL",
+      "claim_type": "",
+      "tool_used": "v2_intra_round_dedup",
+      "verdict": "DUPLICATE",
+      "confidence": 0.5749047851562501,
+      "evidence": "[NK_v2] Intra-round dup of Codex-SIM_CC2_R5_CONVERGENCE (sim=0.575)"
+    },
+    {
+      "round": 5,
+      "finding_id": "Fable-SIM_F001",
+      "canonical_id": "C0051",
+      "cell_type": "CellType.B_CELL",
+      "claim_type": "",
+      "tool_used": "sympy",
+      "verdict": "UNCERTAIN",
+      "confidence": 0.3,
+      "evidence": "SymPy: UNVERIFIABLE: invalid syntax (<string>, line 1)"
+    },
+    {
+      "round": 5,
+      "finding_id": "Fable-SIM_F001",
+      "canonical_id": "C0051",
+      "cell_type": "CellType.B_CELL",
+      "claim_type": "",
+      "tool_used": "z3_v2_smt2",
+      "verdict": "UNCERTAIN",
+      "confidence": 0.15,
+      "evidence": "[B_v2] not a numeric/SMT-verifiable claim \u2014 deferred to falsifier gate / HIL"
+    },
+    {
+      "round": 5,
+      "finding_id": "Fable-SIM_F001",
+      "canonical_id": "C0051",
+      "cell_type": "CellType.B_CELL",
+      "claim_type": "",
+      "tool_used": "statsmodels",
+      "verdict": "UNCERTAIN",
+      "confidence": 0.2,
+      "evidence": "stats: STAT_UNPARSEABLE: no testable statistical claim extracted"
+    },
+    {
+      "round": 5,
+      "finding_id": "Fable-SIM_F001",
+      "canonical_id": "C0051",
+      "cell_type": "CellType.NK_CELL",
+      "claim_type": "",
+      "tool_used": "v2_bug_closed",
+      "verdict": "DUPLICATE",
+      "confidence": 0.6125533580780029,
+      "evidence": "[NK_v2] Bug CLOSED \u2014 duplicate of Fable-SIM_F005 (sim=0.613) which has a programmatically verified fix. First sufficient fix wins. Move on."
+    },
+    {
+      "round": 5,
+      "finding_id": "Fable-SIM_F002",
+      "canonical_id": "C0052",
+      "cell_type": "CellType.NK_CELL",
+      "claim_type": "",
+      "tool_used": "v2_similarity_dedup",
+      "verdict": "DUPLICATE",
+      "confidence": 0.7608959770202637,
+      "evidence": "[NK_v2] Duplicate of DeepSeek-SIM_F009 (sim=0.761)"
+    }
+  ]
+}

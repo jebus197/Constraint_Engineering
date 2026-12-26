@@ -1,0 +1,152 @@
+{
+  "model": "fable",
+  "route": "claude_cli",
+  "ok": true,
+  "chars": 13006,
+  "tool_calls": [
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"^def \\\\|^_[A-Z_]* =\\\\|^[A-Z_]* =\\\" scripts/suite_record.py | head -80; wc -l scripts/suite_record.py scripts/chunked_suite_2026-11-30.py\"}",
+      "t_offset_s": 5.224
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_ms_pb1ts/repo/scripts/suite_record.py\", \"offset\": 90, \"limit\": 570}",
+      "t_offset_s": 8.251
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"source_digest\\\\|population_digest\\\\|coverage_gap\\\\|stitched_counts\\\\|append_coverage\\\\|partial\\\\b\\\\|partial =\\\\|_ONLY\\\\b\\\\|_LIMIT\\\\b\\\\|START\\\\b\\\\|_unknown\\\\|_stopped_at\\\\|SENTINEL\\\\|ledger\\\\|Timeout\\\\|os.environ\\\" \\\"scripts/chunked_suite_2026-11-30.py\\\" | head -200\"}",
+      "t_offset_s": 10.143
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_ms_pb1ts/repo/scripts/chunked_suite_2026-11-30.py\", \"offset\": 400, \"limit\": 100}",
+      "t_offset_s": 13.802
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_ms_pb1ts/repo/scripts/chunked_suite_2026-11-30.py\", \"offset\": 700, \"limit\": 541}",
+      "t_offset_s": 15.09
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 500,672p \\\"scripts/chunked_suite_2026-11-30.py\\\"; grep -n \\\"PYTEST_EXIT\\\\|\\\\\\\"rc\\\\\\\"\\\\|'rc'\\\" scripts/chunked_suite_2026-11-30.py | head -20; grep -rn \\\"netguard.strict\\\\|netguard_strict\\\" --include=conftest.py --include=*.py bench/tests/conftest.py conftest.py bench/conftest.py 2>/dev/null | head -20\"}",
+      "t_offset_s": 55.871
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"ls; cat pytest.ini 2>/dev/null | head -20; grep -n \\\"addopts\\\" pyproject.toml setup.cfg tox.ini 2>/dev/null; grep -rn \\\"netguard-strict\\\\|netguard_strict\\\" conftest.py bench/tests/conftest.py bench/conftest.py 2>/dev/null | head; grep -n \\\"^import\\\\|^from\\\\|^    from\\\\|^TOKEN\\\\|^_FAILNAME\\\\|^PEAK\\\" scripts/chunked_suite_2026-11-30.py | head -40; grep -n \\\"TOKEN = \\\" -A2 scripts/suite_",
+      "t_offset_s": 92.984
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 104,114p bench/tests/conftest.py; sed -n 750,766p bench/tests/conftest.py; grep -n \\\"CDSFL_NETGUARD\\\\|environ\\\" bench/tests/conftest.py | head -12; grep -n \\\"netguard\\\\|NETGUARD\\\" scripts/chunked_suite_2026-11-30.py | head; sed -n 1,60p scripts/_cli_help.py | grep -n \\\"^def \\\\|^import\\\\|^from\\\"; grep -rn \\\"SIGINT\\\\|SIGTERM\\\\|killpg\\\\|\\\\.kill(\\\" scripts/cdsfl_cy*.py hooks/*.py 2",
+      "t_offset_s": 102.678
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 640,672p bench/tests/conftest.py; grep -rn \\\"netguard\\\" bench/tests/test_a_partial_suite_cannot_be_recorded_2026-11-30.py bench/tests/test_the_board_and_suite_are_chunked_2026-11-30.py | head -5; which git vm_stat; python3 --version; python3 -c \\\"import pytest;print(pytest.__version__)\\\"\"}",
+      "t_offset_s": 110.227
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"R=/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_ms_pb1ts/repo; S=$(mktemp -d /tmp/seat_scratch.XXXX); echo $S > /tmp/seat_scratch_path; mkdir -p $S/repo/scripts $S/repo/bench/tests $S/logs; cp \\\"$R/scripts/chunked_suite_2026-11-30.py\\\" $R/scripts/suite_record.py $R/scripts/_cli_help.py $S/repo/scripts/; cd $S/repo\\ncat > bench/tests/test_a_exits.py <<'E'\\nimport",
+      "t_offset_s": 125.001
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"S=$(cat /tmp/seat_scratch_path); cd $S/repo; rm -f $S/logs/*\\ncat > $S/drive.py <<'E'\\n\\\"\\\"\\\"FALSIFIER: runs the REAL runner main() and the REAL suite_record.record().\\nOnly group_rss_mib is replaced (the seat sandbox denies `ps`); it is the RSS\\nsampler, not any part of the outcome/coverage/recording path.\\\"\\\"\\\"\\nimport importlib.util, sys, pathlib, json, os\\nrepo = pathlib.Path(sys.",
+      "t_offset_s": 134.386
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"S=$(cat /tmp/seat_scratch_path); grep -n \\\"^REPO\\\\|^_HERE\\\\|REPO =\\\" $S/repo/scripts/chunked_suite_2026-11-30.py | head; ls $S/repo/bench/tests | head -5; ls $S/repo/bench/tests | wc -l; cd $S/repo && git status --short | head -5; git log --oneline | head -3\"}",
+      "t_offset_s": 211.893
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"S=$(cat /tmp/seat_scratch_path); sed -n 52,79p $S/repo/scripts/chunked_suite_2026-11-30.py; grep -n \\\"REPO\\\" $S/repo/scripts/chunked_suite_2026-11-30.py | sed -n 1,30p\"}",
+      "t_offset_s": 224.302
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"S=$(cat /tmp/seat_scratch_path); cd $S/repo && rm -f $S/logs/* && python3 - <<E\\nimport pathlib\\np=pathlib.Path(\\\"scripts/chunked_suite_2026-11-30.py\\\"); t=p.read_text()\\nold='REPO = pathlib.Path(\\\"/Users/georgejackson/Developer_Projects/Constraint_Engineering\\\")'\\nassert t.count(old)==1\\np.write_text(t.replace(old,'REPO = pathlib.Path(__file__).resolve().parents[1]'))\\nE\\ngit -c user",
+      "t_offset_s": 237.162
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"T=bench/tests/test_a_partial_suite_cannot_be_recorded_2026-11-30.py && grep -n \\\"^def \\\\|^class \\\\|^@pytest\\\\|^import\\\\|^from\\\\|monkeypatch.setattr\\\\|subprocess.run\\\\|^[A-Z_]* = \\\\|^_[a-z_]* = \\\" $T\"}",
+      "t_offset_s": 251.403
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_ms_pb1ts/repo/bench/tests/test_a_partial_suite_cannot_be_recorded_2026-11-30.py\", \"offset\": 494, \"limit\": 520}",
+      "t_offset_s": 263.115
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'E'\\nimport pathlib\\np = pathlib.Path(\\\"scripts/chunked_suite_2026-11-30.py\\\"); t = p.read_text(encoding=\\\"utf-8\\\")\\nanchor = \\\"def time_cap_s() -> float:\\\\n\\\"\\nassert t.count(anchor) == 1\\nfn = '''def exit_code_contradicts_summary(rc: int, summary: str) -> bool:\\n    \\\"\\\"\\\"Did pytest exit NON-ZERO while its summary line shows nothing red?\\n\\n    \\u2605 ADDED 2026-12-06 BY",
+      "t_offset_s": 304.372
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'E'\\nimport pathlib\\np = pathlib.Path(\\\"scripts/chunked_suite_2026-11-30.py\\\"); t = p.read_text(encoding=\\\"utf-8\\\")\\na = t.index(\\\"                #: \\u2605 ITS COUNTS ARE NOT SUMMED EITHER.\\\")\\nb = t.index(\\\"            for m in TOKEN.finditer(summary):\\\\n                totals[\\\")\\nt = t[:a] + t[b:]\\np.write_text(t, encoding=\\\"utf-8\\\")\\nE\\ngrep -n \\\"exit_code_contradicts",
+      "t_offset_s": 315.724
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat >> bench/tests/test_a_partial_suite_cannot_be_recorded_2026-11-30.py <<'E'\\n\\n\\nclass TestANonZeroExitWithAGreenSummaryIsUnknown:\\n    \\\"\\\"\\\"\\u2605 FOUND BY THE `fable` SEAT, FREE PANEL ROUND OF 2026-12-06, BY EXECUTION.\\n\\n    `attempt()` printed `rc=` and never read it, so a chunk's outcome came from\\n    its summary line alone. pytest exits 2 with a GREEN summary when a session",
+      "t_offset_s": 336.307
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"F=scripts/chunked_suite_2026-11-30.py && cp $F /tmp/runner_keep.py && python3 - <<'E'\\nimport pathlib\\np=pathlib.Path(\\\"scripts/chunked_suite_2026-11-30.py\\\"); t=p.read_text()\\nold='''                    or exit_code_contradicts_summary(res[\\\"rc\\\"], summary)):'''\\nassert t.count(old)==1\\np.write_text(t.replace(old,'''                    or False):'''))\\nE\\npython3 -m pytest \\\"bench/te",
+      "t_offset_s": 349.21
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"T=bench/tests/test_a_partial_suite_cannot_be_recorded_2026-11-30.py && awk 'NR>=1013 && NR<=1420' $T | grep -v '^\\\\s*#' | awk '/def test_|assert |sr\\\\.|runner\\\\.|git\\\\(|write_text|monkeypatch|population_digest|source_digest|== |!= /' | cut -c1-150\"}",
+      "t_offset_s": 358.933
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"T=bench/tests/test_a_partial_suite_cannot_be_recorded_2026-11-30.py && grep -n \\\"def test_the_two_digests_AGREE\\\\|def test_the_log_path_honours\\\\|def test_an_OUT_OF_RANGE\\\\|def test_the_declared_chunk_count\\\\|def test_a_MISSING_out\\\" $T; sed -n '/def test_the_two_digests_AGREE/,/def test_an_OUT_OF_RANGE/p' $T | grep -v \\\"^\\\\s*$\\\" | head -60; sed -n '/def test_the_log_path_honours/,/de",
+      "t_offset_s": 370.428
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 1845,1885p bench/confer_maths_panel_2026-09-05.py; D=$(mktemp -d /tmp/seat_sib.XXXX) && cat > $D/sib.py <<'E'\\n\\\"\\\"\\\"FALSIFIER: the REAL batch_source_digest and the REAL source_digest, 1 scratch repo.\\\"\\\"\\\"\\nimport importlib.util, pathlib, subprocess, sys, tempfile\\nR = pathlib.Path(sys.argv[1])\\ndef load(p, n):\\n    s = importlib.util.spec_from_file_location(n, p); m = importl",
+      "t_offset_s": 390.621
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat > bench/tests/test_zz_seat_probe_tmp.py <<'E'\\nimport urllib.request\\ndef test_attempts_outbound_and_swallows_it():\\n    try:\\n        urllib.request.urlopen(\\\"http://cdsfl-seat-probe.invalid/\\\", timeout=2)\\n    except Exception:\\n        pass\\nE\\necho \\\"== as the chunk runner invokes it (run_files cmd) ==\\\"; python3 -m pytest -q --no-header bench/tests/test_zz_seat_probe_tmp.py -",
+      "t_offset_s": 444.982
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'E'\\nimport pathlib\\np = pathlib.Path(\\\"scripts/chunked_suite_2026-11-30.py\\\"); t = p.read_text(encoding=\\\"utf-8\\\")\\nanchor = \\\"def run_files(files: list[str], cap_mib: float, cap_s: float) -> dict:\\\\n\\\"\\nassert t.count(anchor) == 1\\nfn = '''def child_env() -> dict:\\n    \\\"\\\"\\\"The environment every chunk's pytest runs in: STRICT network guard ON.\\n\\n    \\u2605 ADDED 2026-1",
+      "t_offset_s": 477.979
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 -m pytest \\\"bench/tests/test_a_partial_suite_cannot_be_recorded_2026-11-30.py\\\" -q -k \\\"not TestTheStitchIsEXECUTED\\\" -p no:cacheprovider 2>&1 | tail -6; python3 - <<'E'\\n# Q5 probe: does `unknown=` decide anything aggregate_lines emits when `why` is set, as main() always sets it?\\nimport importlib.util, sys\\ns = importlib.util.spec_from_file_location(\\\"r\\\", \\\"scripts/chunked_",
+      "t_offset_s": 488.377
+    }
+  ],
+  "n_tool_calls": 26,
+  "stopped_reason": null,
+  "tool_iterations": null,
+  "elapsed_s": 544.4,
+  "response": "# Seat `fable`: the stitch is not sound yet; 2 false-green routes confirmed and fixed, both upstream of the ledger\n\n## Verdicts\n\n| Q | Verdict | Basis |\n|---|---|---|\n| Q1 same-digest stitching sound | **REFUTED** as a claim about the batch | The ledger logic held, but a row can be written `unknown: false` for a chunk that did not run all its tests |\n| Q2 digesting the memory folder | **UNDECIDED** | Safe direction; I measured neither the refusal rate nor what the 9 referencing tests read |\n| Q3 parked items mis-triaged | **CONFIRMED correctly parked** (7 named; the brief says 8) | None reaches a false green; one can over-refuse permanently |\n| Q4 length-prefix removal | **CONFIRMED sound** | Proven, not sampled |\n| Q5 vacuous tests | **3 found** | Below |\n\n## Strongest falsification: succeeded\n\n**F1. pytest's exit code is printed and never read.** `attempt()` derives a chunk's outcome from the summary line alone. pytest exits 2 with a green summary when a session ends early (`pytest.exit()` in a test, SIGINT to the child), and the later tests never run.\n\nI executed the real `main()` and the real `record()` in a scratch git repository: 2 files, chunk size 1. File 1 holds a passing test, then a test that calls `pytest.exit`, then `assert False`.\n\n```\nchunk   1/2      0.5s  ...  rc=2  1 passed in 0.20s\nchunk   2/2      0.5s  ...  rc=0  1 passed in 0.07s\nCOVERAGE COMPLETE: 2 of 2 chunk(s) have a known outcome at source digest e7979feacfaf868e\nCDSFL_PARTIAL_RUN=0\n2 passed in 1.02s\n---- RECORDED: {\"exit_code\": 0, \"passed\": 2, \"failed\": 0, \"errors\": 0, ...}\nAssertionError: FALSIFIED: a GREEN full-suite record was written although a red test was never executed\n```\n\nThis is the brief's own batch falsifier. The monolithic route lacks the hole, because `record()` is handed the real exit code there.\n\n**Fix, delivered in `scripts/chunked_suite_2026-11-30.py`:** `exit_code_contradicts_summary(rc, summary)` returns `rc != 0 and red == 0`, wired into the `if` that appends to `aborted`.\n\n- **Why it is sufficient:** pytest exits 0 only when every collected test ran and none failed, so a green row at rc 0 is sound.\n- **Why it does not over-refuse:** a non-zero exit explained by a failed or error count stays a known red.\n\nSame falsifier after the fix:\n\n```\nchunks that ABORTED (no summary): [1]\nCDSFL_PARTIAL_RUN=1\nREFUSING to record ...\n```\n\nGuard: `TestANonZeroExitWithAGreenSummaryIsUnknown`, 10 cases. Mutating the call site to `or False` gives 1 failed; mutating the body to `return False` gives 4 failed.\n\nFALSIFIER (it needs a scratch git repository holding the runner, `suite_record.py`, `_cli_help.py` and the 2 test files above; the 2 patches are forced by F5 and by the sandbox denying `ps`):\n\n```python\n# FALSIFIER: run with CDSFL_CHUNK=1 CDSFL_CHUNK_LOGDIR=<dir outside the repo>\nimport importlib.util, sys, pathlib, json, os\nrepo = pathlib.Path(sys.argv[1]); sys.path.insert(0, str(repo/\"scripts\"))\nspec = importlib.util.spec_from_file_location(\"runner\", repo/\"scripts\"/\"chunked_suite_2026-11-30.py\")\nm = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)\nm.group_rss_mib = lambda pgid: 0.0          # RSS sampler only\nm.main()\nimport suite_record as sr\nrec = sr.record(pathlib.Path(os.environ[\"CDSFL_CHUNK_LOGDIR\"])/\"suite_chunked_v2.log\", None, None)\nassert not (rec[\"exit_code\"] == 0 and rec[\"failed\"] == 0), \"FALSIFIED: green record, red test never executed\"\n```\n\n## Other findings\n\n**F2. A chunk does not run under the recorded command's network guard.** `suite_record.COMMAND` carries `--netguard-strict`; `run_files` launches `pytest -q --no-header` and sets nothing equivalent. One probe test that attempts an outbound call and swallows the error:\n\n```\nas the runner invokes it:      1 passed in 0.20s   (rc=0)\nas the recorded COMMAND does:  1 passed, 1 error in 0.19s\n```\n\nSo \"the stitched result is exactly what one monolithic run would have produced\" is false, in the green direction.\n\n**Fix, delivered:** `child_env()` sets `CDSFL_NETGUARD_STRICT=1` and is passed to `Popen`. I used the variable because the flag would exit 4 on a `CDSFL_CHUNK_FILES` list outside `bench/tests/`. With the variable and the runner's own argv, the probe gives `1 passed, 1 error`. Guard: `TestAChunkRunsUnderTheSameNetworkGuardAsTheRecordedCommand`, 4 tests.\n\nExpect this to turn some chunks red on the next sweep; those are reds the monolithic command already reports.\n\n**F3. The sibling is not right; it is right on 1 of the 5 defects.** I drove the real `batch_source_digest` and the real `source_digest` over one scratch repository:\n\n```\nfile added inside an untracked dir    source_digest moved=True  batch_source_digest moved=False\nfile EDITED inside an untracked dir   source_digest moved=True  batch_source_digest moved=False\n2nd edit to a path with a space       source_digest moved=True  batch_source_digest moved=False\nedit to a staged-renamed file         source_digest moved=True  batch_source_digest moved=False\nAssertionError: FALSIFIED: batch_source_digest is blind to 4 of 4 edits source_digest sees\n```\n\nNot fixed: I did not trace its consumers and could not run that module's tests within budget. The simplest repair is for it to call `suite_record._porcelain_records`.\n\n**F4 (Q5). Three tests that cannot detect what they are named for.**\n\n- **`test_the_two_digests_AGREE_WITH_THE_PANELS_by_derived_decision`** never imports `batch_source_digest`. It retypes the sibling's parse inline and exercises the 1 case where both agree. F3 is the proof: the two disagree on 4 of 4 other cases and it stays green.\n- **`test_main_passes_the_unknown_flag_from_the_three_lists`** greps for `unknown=_unknown`. In `main()`, `_partial` implies a non-empty `_why`, and `aggregate_lines` reads `unknown` only when `why` is empty. Executed: flipping `unknown` with `why` set changes the output `False`. It pins a wire that decides nothing.\n- **`test_unknown_outcomes_force_the_partial_sentinel`** passes `partial=True` itself. Executed: all its assertions hold with `unknown=False`.\n\nI left all three in place; repairing or retiring them is the author's call under the additive standard.\n\n**F5. The staged runner executes the live repository.** Line 69 hardcodes `REPO` to the live checkout path, and line 365 puts its `scripts/` first on `sys.path`. A seat that runs its sandbox runner therefore runs the live tree's tests and the live `suite_record.py`, not its own edited copy.\n\nI hit this by accident, and you should know what it did. My first driver ran 3 real chunks (about 70 s) and one earlier stray chunk in the live repository. Nothing was written to the live record or ledger: `record()` refused and the log directory was scratch. That breached your one-heavy-process budget briefly.\n\nNot fixed: `suite_record.py` already uses `Path(__file__).resolve().parents[1]`, but the change needs your decision on why the path was pinned.\n\n## Q2, Q3, Q4 reasoning\n\n**Q4.** Each path is terminated by NUL, not separated. The byte string therefore splits uniquely at its NULs into exactly the original list, empty strings included, so the encoding is injective without any count.\n\n- Checked over 585 lists (lengths 0 to 3, alphabet including `\"\"`, `\"\\n\"`, `\"a\\nb\"`): 0 collisions, and `decode(encode(L)) == L` for all.\n- The newline-with-prefix form collides on 108 of the same lists.\n- Removal is right. I corrected the docstring in `population_digest`, which still said \"the count is mixed in as well\".\n- Wolfram was not called: this is a finite combinatorial check with a direct inverse, and the kernel was not needed to decide it.\n\n**Q3.** By item:\n\n- **No positive sentinel requirement in `record()`:** a killed runner's log is refused, but only by accident. `parse` trips on the unmodelled word `MiB` in the per-chunk line (executed: `REFUSED ... ['MiB']`). Reformat that line and the last chunk's counts become recordable as the suite. Parked is acceptable; the dependency should be written on the ticket.\n- **`'Timeout' in res['out']`:** over-refusal only. But if any passing chunk prints a warning containing \"Timeout\", that chunk is unknown on every run and the sweep can never be recorded. I did not measure whether such a chunk exists; a grep of the last sweep's chunk outputs settles it before the orchestrator run.\n- **Empty `failed_tests`, resolver filter, stop-on-hang, `gate()` text:** none can produce a green. The hung or memory-bound row is written `unknown`.\n- **Gitignored paths:** same class as the memory folder. I could not measure it (the sandbox is not a git repository).\n\n**Q2.** The direction is right. The cost is a refusal whenever any memory file is written during a multi-hour sweep, which pushes back toward the restart he forbade. Digesting only what the guards consume would be narrower, but I did not establish what the 9 test files that reference the folder read, so I will not claim it is sufficient.\n\nTwo residual Q1 risks, not demonstrated as false greens:\n\n- The digest is sampled at 2 instants, so an edit applied and reverted inside one chunk is invisible. The in-place mutation harness does exactly that if run during a sweep.\n- Rows never expire and the digest holds no interpreter or package state, so legs stitch across days and across a `pip install`.\n\n## WHERE I DISAGREE\n\n1. **With the brief's \"THE SIBLING WAS RIGHT WHERE THIS WAS WRONG\".** F3 shows it blind on 4 of 4 rename, quoting and untracked-directory cases. The lesson recorded from that sentence is wrong, and the new guard named after it inherits the error.\n2. **With the framing that the defect \"was 1 line\" in the digest.** Both false greens I confirmed sit between pytest and the row, where the 5 lenses and 37 mutations did not look. A sound ledger over unsound rows is not a sound stitch.\n3. **With \"37 of 37 caught, 0 holes\" as evidence of coverage.** The harness mutates lines that exist. F1 and F2 are absent lines, so no mutation could reach them.\n4. **With the docstring claim of monolithic equivalence.** After F2's fix it is closer, but the ABA and environment gaps above mean it should say \"at 1 sampled source state\", not \"exactly\".\n\n## Delivered files (sha256 first 16, after my edits)\n\n| file | sha256 | change |\n|---|---|---|\n| `scripts/chunked_suite_2026-11-30.py` | `c8fb632ab632ecf3` | `exit_code_contradicts_summary` and `child_env`, both wired |\n| `scripts/suite_record.py` | `eef2c452848cf83b` | `population_digest` docstring only |\n| `bench/tests/test_a_partial_suite_cannot_be_recorded_2026-11-30.py` | `4d6c56fabb0d149c` | 2 classes, 14 new cases |\n\nGuard file result: `79 passed, 1 deselected in 2.82s`. The deselected one is `TestTheStitchIsEXECUTED`, which I did not run because of F5; it launches the runner against the live repository. The full suite was not run.\n\nTRIAGE | Chunk exit code ignored: early-ended session recorded green | severity=CRITICAL | escalate=NONE | why=Executed end to end: rc=2 chunk with an unrun red test produced CDSFL_PARTIAL_RUN=0 and a recorded exit_code 0; fixed and guarded in the sandbox tree\nTRIAGE | Chunks run without the recorded command's strict network guard | severity=CRITICAL | escalate=NONE | why=Same probe test passes as the runner invokes it and errors under suite_record.COMMAND, so a chunked record can be green where the suite is red; fixed and guarded\nTRIAGE | batch_source_digest blind to rename, quoted path and untracked directory edits | severity=NON_CRITICAL | escalate=NONE | why=Real function did not move on 4 of 4 edits source_digest saw; consumers not traced, so I hesitated over CRITICAL and left it unfixed\nTRIAGE | Derived-decision guard retypes the sibling instead of importing it | severity=NON_CRITICAL | escalate=NONE | why=Test stays green while the 2 real digests disagree on 4 of 4 cases, so it cannot detect the drift it is named for\nTRIAGE | Two unknown-flag tests pin a wire that decides nothing | severity=NON_CRITICAL | escalate=NONE | why=Executed: unknown= does not change the tail when why is set, and the sentinel test passes with unknown=False\nTRIAGE | Runner hardcodes REPO to the live checkout | severity=NON_CRITICAL | escalate=NONE | why=A sandbox or worktree copy runs the live tree's tests and live suite_record, so a seat's fix is not what its runner imports; it caused my accidental live run\nTRIAGE | Sentinel-less log refused only by the MiB word in the chunk line | severity=NON_CRITICAL | escalate=NONE | why=Executed refusal depends on an incidental token; reformatting the per-chunk line would make a killed sweep's last chunk recordable\nTRIAGE | Timeout substring may make a passing chunk permanently unknown | severity=NON_CRITICAL | escalate=NONE | why=Over-refusal only, but unmeasured whether any chunk prints the word on a green run, which would block every record\nTRIAGE | Digest is sampled at instants and holds no environment state | severity=NON_CRITICAL | escalate=NONE | why=Edit-and-revert inside one chunk and package changes between legs are invisible; reasoned from the code, not demonstrated as a false green",
+  "t_start_epoch": 1796577723.405429,
+  "t_end_epoch": 1796578267.83922,
+  "attempts": [
+    {
+      "attempt": 1,
+      "path": "/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_ms_pb1ts/repo",
+      "built": false
+    }
+  ]
+}

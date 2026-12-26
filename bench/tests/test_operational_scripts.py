@@ -65,6 +65,8 @@ not in the netguard's blocked-binary list and neither opens a socket.
 from __future__ import annotations
 
 import ast
+import functools
+import io
 import json
 import os
 import re
@@ -153,21 +155,78 @@ def _outer_annotation_name(ann: ast.AST | None) -> str | None:
     return None
 
 
-def _tuple_returning_function_names(sources: list[str]) -> set[str]:
-    """Names of functions that hand back a tuple — annotated or literal."""
-    names: set[str] = set()
+def _variadic_tuple(ann: ast.AST | None) -> bool:
+    """``tuple[str, ...]`` is a homogeneous SEQUENCE, not a verdict record.
+
+    `lines_of(path) -> tuple[str, ...]` hands back a file's lines and `()` when
+    it cannot read one, so `if not lines:` tests EMPTINESS and discards no
+    verdict. Only a FIXED-LENGTH record -- `tuple[bool, str]` -- is true in
+    both outcomes, which is the defect this class exists for. All 3 names the
+    anti-vacuity test pins (`verify_chain`, `_verify_contents`, `_run_git_rc`)
+    are fixed-length and keep their coverage.
+    """
+    if not isinstance(ann, ast.Subscript):
+        return False
+    inner = ann.slice
+    elts = inner.elts if isinstance(inner, ast.Tuple) else [inner]
+    return any(isinstance(e, ast.Constant) and e.value is Ellipsis for e in elts)
+
+
+def _answer(fn: ast.AST) -> str | None:
+    """What a truth test on this function's result can tell.
+
+    "always"    -- a fixed-length tuple on every way out. The test is true whatever
+                   happened, which is the defect this class exists for.
+    "sometimes" -- that, or nothing. `if got:` can ask whether there was an answer.
+    None        -- no tuple.
+    """
+    if _outer_annotation_name(fn.returns) in ("tuple", "Tuple"):
+        # A VARIADIC TUPLE IS A SEQUENCE. See `_variadic_tuple`.
+        return None if _variadic_tuple(fn.returns) else "always"
+    ways = {isinstance(ret.value, ast.Tuple) and len(ret.value.elts) >= 2
+            for ret in _returns_in_own_scope(fn)}
+    return None if True not in ways else "always" if ways == {True} else "sometimes"
+
+
+def _tuple_returning_function_names(sources: list[str]) -> dict[str, set]:
+    """Every function name that can hand back a tuple -> the answers of ALL the
+    functions with that name. 1 name with 2 different answers settles nothing."""
+    names: dict[str, set] = {}
     for src in sources:
         for node in ast.walk(ast.parse(src)):
-            if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                continue
-            if _outer_annotation_name(node.returns) in ("tuple", "Tuple"):
-                names.add(node.name)
-                continue
-            for ret in _returns_in_own_scope(node):
-                if isinstance(ret.value, ast.Tuple) and len(ret.value.elts) >= 2:
-                    names.add(node.name)
-                    break
-    return names
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                names.setdefault(node.name, set()).add(_answer(node))
+    return {name: answers for name, answers in names.items() if answers != {None}}
+
+
+#: METHOD NAMES THE STANDARD LIBRARY ALREADY OWNS, derived from the types rather
+#: than listed by hand -- 2026-10-28.
+#:
+#: WHY THIS IS NEEDED. `_tuple_returning_function_names` collects names by
+#: scanning for functions that RETURN A TUPLE, and the match below is on the NAME
+#: ALONE. `scripts/depth_and_breadth_are_measurable_2026-10-25.py:93` defines
+#: `def split(counts, pivot)`, which returns a tuple -- so the bare name `split`
+#: entered the set and from then on EVERY `str.split()` in the repository that is
+#: tested for truth was reported as discarding a verdict.
+#:
+#: MEASURED 2026-10-28: 7 violations, and all 7 were correct code using the
+#: string method -- `nxt = b[...].split()` then `if nxt else ""`, and
+#: `(subject.split() or [""])[0]`. Testing a LIST for truth is right; the defect
+#: this guard exists for is testing a (bool, message) TUPLE, which is true even
+#: on failure.
+#:
+#: A BARE CALL IS STILL FLAGGED. A project function returning a verdict tuple is
+#: called as `verify_chain(...)` or through a module alias, never as a method on
+#: a string, so excluding builtin METHOD calls costs the guard nothing: none of
+#: `verify_chain`, `_verify_contents` or `_run_git_rc` is a method of a builtin,
+#: and its own anti-vacuity tests pin all 3.
+_BUILTIN_METHODS = frozenset(
+    name
+    for t in (str, bytes, bytearray, list, dict, set, frozenset, tuple, int,
+              float, io.TextIOWrapper, io.BufferedReader, Path, re.Pattern, re.Match)
+    for name in dir(t)
+    if not name.startswith("__")
+)
 
 
 def _called_name(call: ast.Call) -> str | None:
@@ -175,6 +234,10 @@ def _called_name(call: ast.Call) -> str | None:
     if isinstance(func, ast.Name):
         return func.id
     if isinstance(func, ast.Attribute):
+        # `x.split()` is the string method, not a project function that happens
+        # to share the name. See `_BUILTIN_METHODS` above.
+        if func.attr in _BUILTIN_METHODS:
+            return None
         return func.attr
     return None
 
@@ -241,64 +304,70 @@ def _whole_bindings_from(node: ast.AST) -> list[ast.Name]:
     return [t for t in targets if isinstance(t, ast.Name)]
 
 
-def _locally_shadowed(src: str, names: set[str]) -> set[str]:
-    """Names this file DEFINES ITSELF that do NOT return a (bool, message) tuple.
+def _taken_apart(scope: ast.AST, name: str) -> bool:
+    """Whether the code also indexes, unpacks, measures or walks the value. Then it
+    knows the shape, and its truth test asks whether there is anything at all."""
+    def _is(node) -> bool:
+        return isinstance(node, ast.Name) and node.id == name
 
-    TASK A17. The guard collects tuple-returning function names across every
-    script and then flags any call to a function with one of those NAMES, without
-    resolving which function is actually called. On 2026-09-10 a new script
-    defined `scan()` returning a 3-tuple, and `scripts/supersession_check.py:149`
-    was flagged for `if not findings:` -- a truth test that is entirely correct,
-    because THAT file's own `scan()` returns a LIST. A green suite went red for a
-    file nobody had touched, and the fix applied at the time was to rename the
-    new function, which removes the collision without addressing the cause.
-
-    THE CAUSE IS NAME MATCHING WHERE RESOLUTION IS NEEDED. A file that defines a
-    name shadows every other definition of it, so the local definition decides.
-    That is not a heuristic -- it is Python's scoping rule.
-
-    WHAT THIS DELIBERATELY DOES NOT DO. It does not resolve IMPORTS. A name
-    imported from a module that returns a tuple is still flagged, which is the
-    guard working. Only a name the file defines for itself is shadowed, and only
-    when that local definition demonstrably does not return a >= 2-element tuple.
-    """
-    shadowed: set[str] = set()
-    tree = ast.parse(src)
-    for node in ast.walk(tree):
-        if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-            continue
-        if node.name not in names:
-            continue
-        if _outer_annotation_name(node.returns) in ("tuple", "Tuple"):
-            continue
-        returns_a_tuple = any(
-            isinstance(ret.value, ast.Tuple) and len(ret.value.elts) >= 2
-            for ret in _returns_in_own_scope(node))
-        if not returns_a_tuple:
-            shadowed.add(node.name)
-    return shadowed
+    for node in ast.walk(scope):
+        if isinstance(node, (ast.Subscript, ast.Starred)) and _is(node.value):
+            return True
+        if isinstance(node, (ast.For, ast.comprehension)) and _is(node.iter):
+            return True
+        if (isinstance(node, ast.Assign) and _is(node.value)
+                and any(isinstance(t, ast.Tuple) for t in node.targets)):
+            return True
+        if (isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+                and node.func.id == "len" and any(_is(a) for a in node.args)):
+            return True
+    return False
 
 
-def _truthiness_violations(src: str, label: str, names: set[str]) -> list[str]:
+def _truthiness_violations(src: str, label: str, names: dict[str, set]) -> list[str]:
     """Both spellings of the defect, because the real one was the second.
 
       * ``if verify(...)``            — the call itself in boolean position;
       * ``ok = verify(...); if ok:``  — bound to a name with NO unpacking, then
         tested. This is the form scripts/cdsfl_seal_logs.py actually carried.
+
+    ★ WHICH FUNCTION IS CALLED, AND NOT ONLY ITS NAME, 2026-12-23. This matched on
+    the name alone, so each new function that hands back a tuple under a common name
+    turned correct code red somewhere else: `split` 7 times in October, `scan` and
+    `run` after that, and `read`, `resolve`, `check` and 3 more on 23 December, 11
+    complaints: 9 about correct code, 2 about 1 harmless slip. Each time 1 more name
+    was excused. Now:
+
+      * a name the file defines itself means that function, which is Python's own rule;
+      * a method name of a string, a list, a file or a path is theirs;
+      * where every function of that name ALWAYS hands back a tuple, any truth test is
+        the defect;
+      * where they differ, or can also hand back nothing, it is the defect unless the
+        code takes the value apart as well.
     """
     tree = ast.parse(src)
     hits: set[str] = set()
-    # A NAME THIS FILE DEFINES ITSELF WINS. See `_locally_shadowed`.
-    names = names - _locally_shadowed(src, names)
+    own: dict[str, set] = {}
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            own.setdefault(node.name, set()).add(_answer(node))
+
+    def _discards(call: ast.Call, taken_apart: bool = False) -> bool:
+        name = _called_name(call)
+        if isinstance(call.func, ast.Name) and name in own:
+            answers = own[name]
+        elif name in _ALWAYS_TRUTHY_CALLS:
+            return True
+        else:
+            answers = names.get(name, {None})
+        return answers == {"always"} or (answers != {None} and not taken_apart)
 
     for node in _boolean_contexts(ast.walk(tree)):
-        if isinstance(node, ast.Call):
-            called = _called_name(node)
-            if called in names or called in _ALWAYS_TRUTHY_CALLS:
-                hits.add(
-                    f"{label}:{node.lineno}: {called}() is tested for truth "
-                    f"directly; its verdict is discarded"
-                )
+        if isinstance(node, ast.Call) and _discards(node):
+            hits.add(
+                f"{label}:{node.lineno}: {_called_name(node)}() is tested for truth "
+                f"directly; its verdict is discarded"
+            )
 
     scopes = [tree] + [
         n for n in ast.walk(tree)
@@ -306,16 +375,10 @@ def _truthiness_violations(src: str, label: str, names: set[str]) -> list[str]:
     ]
     for scope in scopes:
         bound: dict[str, tuple[int, str]] = {}
-        own = list(_own_scope_nodes(scope))
-        for node in own:
-            targets = _whole_bindings_from(node)
-            if not targets:
-                continue
-            called = _called_name(node.value)
-            if called not in names and called not in _ALWAYS_TRUTHY_CALLS:
-                continue
-            for target in targets:
-                bound[target.id] = (node.lineno, called or "?")
+        for node in _own_scope_nodes(scope):
+            for target in _whole_bindings_from(node):
+                if _discards(node.value, _taken_apart(scope, target.id)):
+                    bound[target.id] = (node.lineno, _called_name(node.value) or "?")
         if not bound:
             continue
         # Bindings come from THIS scope only (above), but the tests are looked
@@ -367,7 +430,9 @@ def _imported_bench_modules() -> list[Path]:
 
 class TestVerdictTuplesAreNeverTestedForTruth:
 
-    def _names(self) -> set[str]:
+    @staticmethod
+    @functools.lru_cache(maxsize=1)
+    def _names() -> dict[str, set]:
         sources = [p.read_text(encoding="utf-8") for p in SCRIPT_PATHS]
         sources += [p.read_text(encoding="utf-8") for p in _imported_bench_modules()]
         return _tuple_returning_function_names(sources)
@@ -513,6 +578,53 @@ class TestVerdictTuplesAreNeverTestedForTruth:
             "        print(msg)\n"
         )
         assert _truthiness_violations(repaired, "<repaired>", self._names()) == []
+
+    #: every way the defect has been written, with the call left open
+    SPELLINGS = (
+        "def f(x):\n    if {call}:\n        print('OK')\n",
+        "def f(x):\n    ok = {call}\n    if not ok:\n        print('BAD')\n",
+        "def f(x):\n    ok: bool = {call}\n    return 0 if ok else 1\n",
+        "def f(x):\n    if (ok := {call}):\n        print(ok)\n",
+        "def f(x):\n    ok = {call}\n    def g():\n        assert ok\n    return g\n",
+    )
+
+    # FALSIFIER, over the whole project instead of 1 example
+    def test_every_verdict_function_of_the_project_is_caught_in_every_spelling(self):
+        """The rule accuses less than it did, so what it must still see is asked of
+        every function there is and not of the 3 that are pinned by name above."""
+        names = self._names()
+        assert len(names) > 400
+        missed = [(name, call) for name in names if not name.startswith("__")
+                  for call in (f"{name}(x)", f"x.{name}()")
+                  if not (call.startswith("x.") and name in _BUILTIN_METHODS)
+                  for spelling in self.SPELLINGS
+                  if not _truthiness_violations(spelling.format(call=call), "x", names)]
+        assert missed == []
+
+    def test_no_method_of_the_project_hides_behind_a_library_name(self):
+        """`x.read()` is taken for the file's own. That is only safe while no class
+        here has a method of such a name that hands back a verdict."""
+        hidden = {fn.name for src in (*_sources().values(),
+                                      *(p.read_text(encoding="utf-8")
+                                        for p in _imported_bench_modules()))
+                  for cls in ast.walk(ast.parse(src)) if isinstance(cls, ast.ClassDef)
+                  for fn in cls.body
+                  if isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef))
+                  and fn.name in _BUILTIN_METHODS and _answer(fn)}
+        assert hidden == set()
+
+    @pytest.mark.parametrize("code", [
+        "with open('a') as fh:\n    while True:\n        b = fh.read(9)\n"
+        "        if not b:\n            break\n",
+        "import pathlib\nd = pathlib.Path('a').expanduser().resolve()\nif d:\n    print(d)\n",
+        "def pair(p):\n    if not p:\n        return None\n    return p, 1\n"
+        "got = pair(3)\nif got and got[0]:\n    print('there is 1')\n",
+        "faults = module.check()\nprint(len(faults))\nif faults:\n    print('not clean')\n",
+        "def verify_chain():\n    return []\nif verify_chain():\n    print('a list')\n",
+    ], ids=["a-file", "a-path", "nothing-or-a-pair", "a-list-from-elsewhere", "its-own"])
+    def test_correct_code_is_not_accused_for_a_name(self, code):
+        """The complaints of 2026-12-23 that were wrong, by kind, and the shadowing of October."""
+        assert _truthiness_violations(code, "<correct>", self._names()) == []
 
     def test_the_live_verdict_still_survives_the_round_trip(self):
         """Structural scans can be satisfied by code that does not work. This
@@ -1126,13 +1238,32 @@ def _prints(node: ast.AST) -> bool:
 
 def _iterated_capped_slices(fn: ast.AST) -> list[tuple[int, str]]:
     iters: list[ast.AST] = []
+    # ★ AND ONLY A COMPREHENSION THAT PRINTS -- 2026-11-04. `_prints` was
+    # written for the `for` arm and never reached this one, so a genexp
+    # building a FIELD was reported as "prints ... and never says what it
+    # withheld": 2 false statements about code that renders nothing.
+    # MEASURED over scripts/: 0 of 7 comprehension capped slices sit inside a
+    # `print(...)` call, Wilson 95% [0.000000, 0.354330], Clopper-Pearson
+    # [0.000000, 0.409616], against 60 of 67 in printing `for` loops -- so
+    # this arm has never matched a printed listing. The test is MEMBERSHIP IN
+    # A `print(...)` CALL rather than `_prints` on the comprehension itself,
+    # because a printed comprehension sits INSIDE the print call and walking
+    # the comprehension alone would miss exactly the shape that must keep
+    # firing.
+    printed: set[int] = set()
+    for node in ast.walk(fn):
+        if isinstance(node, ast.Call) and getattr(node.func, "id", None) == "print":
+            for sub in ast.walk(node):
+                if isinstance(sub, ast.comprehension):
+                    printed.add(id(sub))
     for node in ast.walk(fn):
         if isinstance(node, ast.For):
             # ONLY A LOOP THAT PRINTS. See `_prints`.
             if _prints(node):
                 iters.append(node.iter)
         elif isinstance(node, ast.comprehension):
-            iters.append(node.iter)
+            if id(node) in printed:
+                iters.append(node.iter)
     out: list[tuple[int, str]] = []
     for it in iters:
         if not isinstance(it, ast.Subscript) or not isinstance(it.slice, ast.Slice):
@@ -1328,13 +1459,20 @@ class TestUsageTextAdvertisesOnlyImplementedFlags:
             # Import-only, in a SUBPROCESS: a crash cannot take the suite with
             # it, and nothing enters this session's module namespace. __main__
             # bodies do not run, so this stays a check and never an execution.
+            #
+            # THE PROBE'S OWN ARGUMENT MUST NOT REACH THE SCRIPT, 2026-12-23. The
+            # path stayed in `sys.argv`, and a script that calls `answer_help` at
+            # its top level read it as an option it does not know and refused: 22
+            # sound scripts were reported as "no longer imports". A script with no
+            # `__main__` block does its work ON import, so that kind is asked for
+            # its help, which it answers before any of the work.
             proc = subprocess.run(
                 [sys.executable, "-c",
                  "import importlib.util,sys;"
-                 "spec=importlib.util.spec_from_file_location('probe',sys.argv[1]);"
+                 "spec=importlib.util.spec_from_file_location('probe',sys.argv.pop(1));"
                  "m=importlib.util.module_from_spec(spec);"
                  "sys.modules['probe']=m;spec.loader.exec_module(m)",
-                 str(script)],
+                 str(script), *([] if "__main__" in src else ["--help"])],
                 capture_output=True, text=True, timeout=60, cwd=str(REPO_ROOT),
             )
             assert proc.returncode == 0, (
@@ -1408,7 +1546,81 @@ class TestUsageTextAdvertisesOnlyImplementedFlags:
         )
 
         assert proc.returncode != 0
-        assert "unrecognized arguments" in proc.stderr
+        # ★ A REQUIRED ARGUMENT THE PROBE DID NOT SUPPLY PRE-EMPTS THE EXTRAS
+        # CHECK, and that is argparse's ORDER, not a defect in the script.
+        # `parse_args` reports a missing required argument from inside
+        # `parse_known_args` and exits before the leftovers are examined, so
+        # `raise_an_entry_2026-11-02.py --this-flag-does-not-exist` answers
+        # "the following arguments are required: --entry" and never names the
+        # unknown flag. Supplied with its required argument the SAME script
+        # answers "unrecognized arguments: --this-flag-does-not-exist", exits
+        # 2, and prints nothing -- so argparse still stops before any body
+        # runs and this file's offline contract is unchanged. Asserting on the
+        # extras wording alone accuses a script behaving exactly as required,
+        # which is the 2026-10-28 class: 9 of 36 board failures were guards
+        # doing that. MEASURED 2026-11-04: 1 script in scripts/ carries a
+        # required flag and 0 carry a required positional, so supplying the
+        # named flags covers the whole directory.
+        if "the following arguments are required" in proc.stderr:
+            # ★ POSITIONALS TOO, AND THE 2026-11-04 PREMISE ABOVE IS STALE IN
+            # BOTH HALVES. It reads "1 script carries a required flag and 0
+            # carry a required positional". RE-MEASURED 2026-11-22 by walking
+            # every `add_argument` call in `scripts/` with `ast` -- not by
+            # executing them, because running a parserless script with a stray
+            # flag runs its BODY, and one such probe took over 60 s and had to
+            # be abandoned -- it is now **6 required flags and 1 required
+            # positional**. The positional is `terms`, in
+            # `has_this_already_been_found_2026-11-22.py`.
+            #
+            # SO THE FLAG-ONLY REGEX FOUND NOTHING FOR THAT SCRIPT and this
+            # check accused it of being unprobeable. The script is CORRECT:
+            # given its positional it answers "unrecognized arguments:
+            # --this-flag-does-not-exist" and exits 2, measured. **The PROBE was
+            # wrong, and the probe is what is fixed here** -- changing a correct
+            # script to satisfy a broken check is repairing the measurement,
+            # which is the 9-of-36 class this test names 15 lines above.
+            #
+            # THE NAMES COME FROM ARGPARSE'S OWN MESSAGE, never from source, so
+            # a renamed argument cannot silently fall out of coverage. Raised by
+            # the free panel's joint round on 2026-11-22 and verified here
+            # before adoption rather than taken on the seat's word.
+            _tokens = [x.strip() for x in
+                       proc.stderr.split("the following arguments are required:", 1)[1]
+                       .splitlines()[0].split(",") if x.strip()]
+            _flags = [x for x in _tokens if x.startswith("-")]
+            _positionals = [x for x in _tokens if not x.startswith("-")]
+            assert _tokens, (
+                f"{script.name} requires an argument this probe cannot name, so "
+                f"the unknown-flag path was never reached:\n{proc.stderr[:600]}")
+            proc = subprocess.run(
+                [sys.executable, str(script),
+                 *[a for f in _flags for a in (f, "PROBE")],
+                 *["PROBE" for _ in _positionals],
+                 "--this-flag-does-not-exist"],
+                capture_output=True, text=True, timeout=60, cwd=str(REPO_ROOT),
+            )
+            assert proc.returncode != 0, (
+                f"{script.name} accepted --this-flag-does-not-exist with exit 0 "
+                f"once its required argument(s) {_tokens} were supplied. An "
+                f"unrecognised argument that reads as success is the 118-day "
+                f"no-op again.")
+        # ★ THE PROPERTY, NOT ARGPARSE'S WORDING. This asserted the literal
+        # American "unrecognized arguments", which only argparse emits. A script
+        # routed through `scripts/_cli_help.py::answer_help` refuses just as
+        # loudly and says "unrecognised argument(s)", in the British spelling
+        # this project writes everywhere else -- so the test failed a script
+        # that was behaving exactly as required. What matters is that the
+        # refusal is LOUD and NAMES the offending flag, which is what is now
+        # asserted.
+        loud = ("unrecognized arguments" in proc.stderr
+                or "unrecognised argument" in proc.stderr
+                or "unrecognized argument" in proc.stderr)
+        assert loud, (
+            f"{script.name} exited non-zero but said nothing a reader can act "
+            f"on:\n{proc.stderr[:600]}")
+        assert "--this-flag-does-not-exist" in proc.stderr, (
+            f"{script.name} refused without naming the flag it refused:\n"
+            f"{proc.stderr[:600]}")
 
 
 # ═════════════════════════════════════════════════════════════════════════════
@@ -1435,9 +1647,27 @@ def _stub_qc(monkeypatch, tmp_path: Path, *, crash: bool) -> None:
     monkeypatch.setattr(cdsfl_qc, "repo_root", lambda: tmp_path)
     monkeypatch.setattr(cdsfl_qc, "timestamp_iso", lambda: "2026-08-05T21:00:00+01:00")
     for name in _QC_CHECKS:
+        # ★ `**_kw` MATCHES THE `boom` STUB IMMEDIATELY BELOW, which has taken
+        # kwargs since `check_broken_references` gained its `audit` argument.
+        # `run_check` calls `fn(root)`, so a check needing anything else is
+        # dispatched through a lambda in `main()`, and this double must
+        # tolerate what that lambda forwards. B172 made
+        # `check_test_consistency` the 2nd such check by giving it the
+        # `with_suite` switch that stops `qc` spending 3 hours unasked.
+        #
+        # ★ THIS FILE IS NOT ON THE COMMIT GATE, which is why the sibling
+        # double in `test_cdsfl_qc_and_seal_repairs.py` was fixed with the
+        # repair and this one was not: nothing cheap ran it. Measured
+        # 2026-11-13 by restoring HEAD's `cdsfl_qc.py` under this file: 3
+        # failures at HEAD against 6 with the repair, so exactly 3 were caused
+        # here and all 3 are this stale double. That is B183 exactly -- a
+        # guard outside the gate drifts in silence -- found on my own change.
+        # It does NOT weaken what these tests pin: they assert on main()'s
+        # exit code and its crashed-check count, neither of which this touches.
         monkeypatch.setattr(
             cdsfl_qc, name,
-            lambda _root: [{"category": "OK", "file": "x", "detail": "ran"}],
+            lambda _root, **_kw: [
+                {"category": "OK", "file": "x", "detail": "ran"}],
         )
     if crash:
         def boom(_root, **_kw):

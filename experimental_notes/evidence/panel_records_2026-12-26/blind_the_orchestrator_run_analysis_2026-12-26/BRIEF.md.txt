@@ -1,0 +1,138 @@
+# PANEL BRIEF — THE ANALYSIS OF THE ORCHESTRATOR RUN, BEFORE THE MERGE
+
+Round: `blind_the_orchestrator_run_analysis_2026-12-26`. Free seats only (`cc2`, `fable`),
+**MAX reasoning effort**. **BLIND**: neither of you sees the other. No agreement is required.
+The merge of this branch to `main` waits for the analysis, and the analysis waits for you.
+
+**HIS INSTRUCTIONS, verbatim.** 2026-12-25, 22:21: *"The goal post B20 is for a detailed analysis of
+this experiment and the orchestrator's performance, followed by a full merge of the simulated branch
+to main, upon successful completion of B20. (But not before a full analysis has been carried out.)"*
+2026-12-23: *"Finally make sure any fixes you produce on your own are also checked with the panel."*
+
+**TRY TO REFUTE IT.** The analysis was written by the session that prepared the run and that played
+the person in it. That is a reason to distrust it. A statement that you could not break is worth
+naming together with what you ran; a statement that is only plausible is not a check.
+
+## ★★★ YOUR TIME, READ THIS FIRST
+
+An attempt is cut off after 5,400 s, and an answer that is not finished by then is lost. **Begin to
+write your answer after 45 minutes at the latest**, with whatever you have. Work in the order 1 to 5
+and say what you did not reach.
+
+## ★★★ THE MATERIAL-IMPACT REGIME IS IN FORCE
+
+B20 is over: 6 stand-in reviewers examined `bench/dm/_memory.py`, a stand-in orchestrator watched and
+decided at every round whether the run goes on, and another Claude session stood in for the human in
+the loop (the HIL). What counts now is that the analysis tells him the truth and that the merge does
+no harm. Everything else is RECORDED and LEFT. **Tag EVERY finding `FALSE-IN-THE-ANALYSIS`,
+`AGAINST-THE-MERGE`, `FOR-THE-NEXT-RUN` or `NEITHER-PARK-IT`.**
+
+## REQUIRED SECTION 1 — WHAT YOUR LAST ROUND ACHIEVED
+
+From `joint_the_orchestrator_run_under_cdsfl_2026-12-25`: your repairs were tried in a copy and taken
+where they held, the board passed (7,199 tests) and B20 ran on those files from beginning to end
+without a repair. 5 lines of the scorer changed after your answers; question 4 puts them to you.
+
+## WHAT TO READ
+
+- `experimental_notes/The_Orchestrator_Run_Analysis_2026-12-26.md` — the analysis itself.
+- `experimental_notes/evidence/the_orchestrator_run_2026-12-26/` — `figures.py` works out its figures
+  (`python3 -B experimental_notes/evidence/the_orchestrator_run_2026-12-26/figures.py`, from the
+  project folder, about 4 seconds, no harness is started); beside it the results of the 8 independent
+  readers, the tests run again, the pairs of findings, the sealed list of known faults, and the trial
+  and the discussion with their expectations, briefs and answers.
+- `bench/logs/orchestrator_sim_20261225T234012Z/` — the run itself: report, register, rounds, the 36
+  replies, and `orchestrator/` with the 8 turns, its notes and every command it gave.
+- `experimental_notes/The_Target_Of_The_Orchestrator_Run_2026-12-24.md` — the measure fixed beforehand.
+
+## WHAT TO ANSWER
+
+1. **What in the analysis is false, overstated or missing?** Give the sentence, what is true instead, and
+   the file, line or command that shows it. Look hardest at: the verdict in the first section; "rightly by
+   what it had in front of it"; "13 of them had escaped the assistant's own watch"; the section "Does the
+   end hold", above all "There is no sign of it" (`did_the_warning_stop_them.py` beside the figures); what the
+   trial and the discussion show and what they do not; the comparison with the 8 earlier runs. The note may
+   hold at most 300 lines and holds 299: where you want something added, name what may go.
+2. **Is the order of the 8 repairs right**, and are the first 4 really needed before an experiment whose
+   result counts? What would you leave out?
+3. **Rival repairs. Which one, in which exact form, and why?** Read the tickets with
+   `python3 scripts/register.py --id <hash>` (without the letters in front).
+   - New faults taken for repeats: `cc082a478547` against `a531336983d6`. The definitions of a
+     contradicted link differ: 15 of 42 against 9 of 42.
+   - Declaration of being finished: the pattern in `024bc9103187` against an added branch after
+     `bench/runner_core.py:2049` that reads CONVERGENCE as a declaration only when the envelope carries no
+     severity, no falsification and no repair.
+   - A test read as broken because of 1 word: `93ec621daba0`, which the orchestrator asked back in the
+     discussion, against `6607dde71ce3`.
+   They are built after the merge, not now. A line of code that you have tried is worth more than a view.
+4. **`scripts/score_the_orchestrator_arm_2026-11-03.py`**: 5 lines of it changed on 25 December after the
+   last panel round (`git log -p -1 -- scripts/score_the_orchestrator_arm_2026-11-03.py`). Are they right?
+5. **Is there a reason against the merge to `main`** in anything you saw? If not, say what you looked at.
+
+## THE STANDARDS A REPAIR IS JUDGED BY
+
+1. **Additive:** nothing removed unless a committed measurement shows the replacement is better; nothing
+   added that no caller reaches and no test executes.
+2. **Simplest sufficient:** *sufficient* means it reaches the consequence the fault has for the person
+   using it, ordered: something he is never shown, then a visible over-report, then cosmetics.
+3. **Composability is a claim that needs a measurement.** Otherwise prefer the single repair.
+
+## RULES FOR YOUR COPY
+
+- **Run things.** A claim you did not execute is labelled UNTESTED.
+- **DO NOT RUN THE TEST SUITE, A BOARD, OR ANY pytest.** His machine has 8 GiB and 2 of you. Import a
+  test module and call its functions yourself where a question needs it.
+- **Do not start a run, the wrapper, the start script or the supervisor on this project**, here or in
+  your copy, and start no Claude program that would use his allowance.
+- Do not change the run's folder. Never open, print or copy `.env` or any key. Work step by step, 1
+  command at a time.
+- **DELIVER EACH FIX AS A FILE** at its real path in your sandbox repository tree: a corrected sentence
+  into the analysis itself, a repair of question 3 into the program it belongs to. Every fix is TESTED by
+  a runnable falsifier that you have EXECUTED; give its output. Put your scripts under
+  `experimental_notes/seat_evidence/blind_the_orchestrator_run_analysis_2026-12-26/`.
+- **Add no new test file**: put a test into the file that already covers the subject.
+- **The instrument for this round is Wilson:** any proportion you report carries its Wilson interval,
+  unless it was counted over a complete list.
+- Digits only, never spelled numbers. Refer to models as "it".
+
+## TERMINATION
+
+Stop a question after 2 attacks in a row that find nothing new (diminishing returns). Do not report style.
+After this round comes the merge: then only a finding that makes the analysis untrue for him, or the merge
+harmful, is worked before it.
+
+## OUTPUT SHAPE — return these fields, in this order
+
+- `## Verdict` — for each question 1 to 5, 1 line: SOUND, REPAIRED BY ME, or BROKEN, and the 1 command
+  that shows it.
+- `## Findings` — each with: title; tag; the sentence or line it is about; what is true instead; the
+  falsifier you ran and its output; the path of the corrected file in your copy.
+- `## Statements I could not break` — what you attacked and with what, at most 10.
+- `## Rival repairs` — for each of the 3 pairs: which one, the exact lines, what you ran.
+- `## Disagreement` — your strongest disagreement with this brief or the analysis.
+- `## What would refute me` — for your 3 most consequential claims, the observation that would overturn
+  each.
+- `## Not reached` — every question or part you did not finish.
+
+## ARTEFACT STAMPS AT DISPATCH
+
+Each seat's copy is a photograph taken when its sandbox was staged. These
+are the sha256 digests and modification times of every artefact this brief
+names, AS DISPATCHED. If an artefact has changed since, a seat's reading of
+it was correct against the state below and must not be read as an error
+against a later state. Recompute with `sha256sum <path>` to compare.
+
+FROZEN AT 2026-12-26T03:37:36+00:00
+TICKET ROWS AT FREEZE 10434
+
+| artefact | sha256 (first 16) | bytes | modified (UTC) |
+|---|---|---|---|
+| `bench/dm/_memory.py` | `b468f3e0dd5754ef` | 20605 | 2026-09-17T16:27:57+00:00 |
+| `experimental_notes/The_Orchestrator_Run_Analysis_2026-12-26.md` | `1b23645fdbe58875` | 22445 | 2026-12-26T03:34:59+00:00 |
+| `experimental_notes/evidence/the_orchestrator_run_2026-12-26/figures.py` | `f1d15de93ca56ee2` | 13980 | 2026-12-26T03:34:57+00:00 |
+| `experimental_notes/The_Target_Of_The_Orchestrator_Run_2026-12-24.md` | `3f217a43fa90c5b7` | 9592 | 2026-12-25T20:43:10+00:00 |
+| `experimental_notes/evidence/the_orchestrator_run_2026-12-26/did_the_warning_stop_them.py` | `080586ca2196d1db` | 3203 | 2026-12-26T03:34:57+00:00 |
+| `scripts/register.py` | `11323e2a58405b59` | 11878 | 2026-10-31T01:52:08+00:00 |
+| `bench/runner_core.py` | `bcec297db19141b2` | 116585 | 2026-12-25T19:02:31+00:00 |
+| `scripts/score_the_orchestrator_arm_2026-11-03.py` | `74851211059cb6b0` | 14695 | 2026-12-25T21:50:30+00:00 |
+| `<batch source set>` | `ea96abb70116bd29` | 107 changed source path(s) | 2026-12-26T03:37:43+00:00 |

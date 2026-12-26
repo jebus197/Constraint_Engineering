@@ -1,0 +1,152 @@
+{
+  "model": "fable",
+  "route": "claude_cli",
+  "ok": true,
+  "chars": 9321,
+  "tool_calls": [
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"ls | head -50 && grep -rl \\\"SOURCE_EXCLUDE\\\" --include=*.py . 2>/dev/null | head -30 && ls scripts | grep 2026-12-0 \"}",
+      "t_offset_s": 6.665
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -rl \\\"SOURCE_EXCLUDE\\\" . 2>/dev/null | grep -v \\\"\\\\.pyc\\\" | head -30; ls -la scripts/*2026-12-06* scripts/*suite* 2>/dev/null; wc -l scripts/run_suite* bench/suite* 2>/dev/null\"}",
+      "t_offset_s": 10.852
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"^def \\\\|^class \\\\|^[A-Z_]* = \\\\|returncode\\\\|CDSFL_PARTIAL_RUN\\\\|known\\\" scripts/chunked_suite_2026-11-30.py | head -150\"}",
+      "t_offset_s": 40.51
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 263,292p scripts/chunked_suite_2026-11-30.py; sed -n 355,400p scripts/chunked_suite_2026-11-30.py; sed -n 520,565p scripts/chunked_suite_2026-11-30.py; sed -n 645,712p scripts/chunked_suite_2026-11-30.py\"}",
+      "t_offset_s": 46.27
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat pytest.ini; sed -n 975,1030p scripts/chunked_suite_2026-11-30.py; grep -n \\\"SOURCE_EXCLUDE\\\\|MEMORY\\\\|memory\\\\|def \\\\|PANEL_EXCLUDE\\\\|ls-files\\\\|status\\\" scripts/suite_record.py | head -120\"}",
+      "t_offset_s": 64.615
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 286,340p scripts/suite_record.py; sed -n 445,524p scripts/suite_record.py; sed -n 580,690p scripts/suite_record.py\"}",
+      "t_offset_s": 71.813
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"mkdir -p /tmp/fable_j && cd /tmp/fable_j && rm -rf t && mkdir t && cd t && cat > test_a.py <<'EOF'\\nimport pytest\\ndef test_1(): pass\\ndef test_2(): pytest.exit(\\\"done\\\", returncode=0)\\ndef test_3(): assert False\\nEOF\\ncat > test_b.py <<'EOF'\\nimport pytest\\ndef test_1(): pass\\ndef test_2(): assert False\\ndef test_3(): pytest.exit(\\\"done\\\", returncode=1)\\ndef test_4(): assert False\\nE",
+      "t_offset_s": 76.314
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /tmp/fable_j/t && for f in a b d; do python3 -m pytest -q --no-header -p no:cacheprovider test_$f.py 2>&1 | tail -3; echo \\\"rc=${pipestatus[1]} file=$f\\\"; echo ----; done; cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_5_gykfai/repo; grep -rn \\\"pytest.exit\\\\|shouldstop\\\\|shouldfail\\\\|maxfail\\\\|os._exit\\\" --include=\\\"*.py\\\" bench/tests bench/conftest.py conf",
+      "t_offset_s": 86.661
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -rln \\\"\\\\.claude.*projects\\\\|/memory\\\\b\\\" bench/tests/*.py | head -20; echo ---; grep -rhn \\\"\\\\.claude\\\\\\\" */\\\\|-Users-georgejackson[A-Za-z-]*\\\" bench/tests/*.py -o | sort | uniq -c | sort -rn | head; echo; grep -n \\\"memory\\\\|MEMORY\\\" bench/tests/test_recovery_memory_doc_repairs.py | head -30; ls ~/.claude/projects 2>/dev/null | head\"}",
+      "t_offset_s": 114.369
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -rn -A3 \\\"Path.home()\\\\|expanduser\\\" bench/tests/*.py | grep -o '\\\"[^\\\"]*\\\"' | grep -v \\\"^\\\\\\\"\\\\\\\"$\\\" | sort | uniq -c | sort -rn | head -40; echo; grep -rln \\\"Path.home()\\\\|expanduser\\\" bench/tests/*.py | wc -l; M=~/.claude/projects/-Users-georgejackson-Developer-Projects/memory; ls $M 2>/dev/null | wc -l; find $M -type f -newermt \\\"2026-12-05\\\" 2>/dev/null | wc -l; find $M -typ",
+      "t_offset_s": 122.727
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"T=bench/tests/test_a_partial_suite_cannot_be_recorded_2026-11-30.py; sed -n 1455,1570p $T; grep -n \\\"^def \\\\|^class \\\\|^import\\\\|^from\\\\|spec_from\\\" $T | head -60; for k in hooks settings.json Responses Desktop CDSFL_tts \\\"projects\\\"; do echo \\\"$k $(grep -ln \\\"Path.home()\\\\|expanduser\\\" bench/tests/*.py | xargs grep -l \\\"\\\\\\\"$k\\\\\\\"\\\\|/$k\\\" | wc -l)\\\"; done\"}",
+      "t_offset_s": 139.796
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"chunk_outcome\\\\|rc\\\\b\\\\|_red_here\\\" scripts/the_partial_suite_mutations_2026-11-30.py | head -20; grep -n \\\"def run\\\\|subprocess\\\\|pytest\\\" scripts/the_partial_suite_mutations_2026-11-30.py | head -20; sed -n 61,96p bench/tests/test_a_partial_suite_cannot_be_recorded_2026-11-30.py; sed -n 60,80p scripts/chunked_suite_2026-11-30.py\"}",
+      "t_offset_s": 155.781
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"T=bench/tests/test_a_partial_suite_cannot_be_recorded_2026-11-30.py; sed -n 55,60p $T; grep -n \\\"CDSFL_CHUNK_FILES\\\\|write_text(\\\\\\\"def test\\\\|write_text('def test\\\\|def test_.*\\\\\\\\\\\\\\\\n\\\\|assert False\\\\|assert 0\\\\|returncode\\\" $T | head -40; sed -n 276,310p scripts/the_partial_suite_mutations_2026-11-30.py\"}",
+      "t_offset_s": 175.731
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'EOF'\\nimport pathlib\\np = pathlib.Path(\\\"scripts/chunked_suite_2026-11-30.py\\\")\\ns = p.read_text(encoding=\\\"utf-8\\\")\\na = '''def unknown_outcome(before: tuple, after: tuple) -> bool:\\n    \\\"\\\"\\\"Did THIS chunk end with an outcome nobody knows?'''\\nassert s.count(a) == 1\\nnew = '''#: pytest's terminal reporter writes a `!`-ruled line when a session stops\\n#: before its last",
+      "t_offset_s": 205.823
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat > scripts/a_green_exit_code_can_end_a_session_early_2026-12-06.py <<'EOF'\\n#!/usr/bin/env python3\\n\\\"\\\"\\\"Is (exit code, red count) enough to know that a pytest session COMPLETED?\\n\\nRuns 9 real pytest sessions in a scratch directory and derives the truth\\nINDEPENDENTLY of both checks under test: a session's outcome is unknown when it\\nprinted no counted summary, or when the outcom",
+      "t_offset_s": 234.194
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"mkdir -p /tmp/fable_j/ie && cd /tmp/fable_j/ie && cat > conftest.py <<'EOF'\\ndef pytest_runtest_logreport(report):\\n    if report.nodeid.endswith(\\\"test_2\\\") and report.when == \\\"call\\\":\\n        raise RuntimeError(\\\"boom\\\")\\nEOF\\nprintf 'def test_1(): pass\\\\ndef test_2(): pass\\\\ndef test_3(): assert False\\\\n' > test_case.py\\npython3 -m pytest -q --no-header -p no:cacheprovider test_c",
+      "t_offset_s": 247.346
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'EOF'\\nimport pathlib\\np = pathlib.Path(\\\"scripts/a_green_exit_code_can_end_a_session_early_2026-12-06.py\\\")\\ns = p.read_text()\\ns = s.replace(\\\"Runs 9 real pytest sessions\\\", \\\"Runs 10 real pytest sessions\\\")\\ns = s.replace('''        \\\"def test_2(): os._exit(0)\\\\\\\\ndef test_3(): assert False\\\\\\\\n\\\"),\\n}\\n''', '''        \\\"def test_2(): os._exit(0)\\\\\\\\ndef test_3(): asser",
+      "t_offset_s": 260.214
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 876,937p bench/tests/test_a_partial_suite_cannot_be_recorded_2026-11-30.py; grep -n \\\"LEDGER\\\\|ledger_path\\\" scripts/chunked_suite_2026-11-30.py | head; sed -n 340,366p scripts/suite_record.py | grep -v \\\"^#\\\"\"}",
+      "t_offset_s": 275.162
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'EOF'\\nimport pathlib\\np = pathlib.Path(\\\"bench/tests/test_a_partial_suite_cannot_be_recorded_2026-11-30.py\\\")\\ns = p.read_text(encoding=\\\"utf-8\\\")\\nanchor = '''\\n\\nclass TestAChunkRunsUnderTheRecordedCommandsNetworkGuard:'''\\nassert s.count(anchor) == 1\\nnew = '''\\n\\nclass TestAnEarlyEndedSessionIsUnknownAtANY_ExitCode:\\n    \\\"\\\"\\\"\\u2605 JOINT ROUND, seat `fable`, 2026-12",
+      "t_offset_s": 305.838
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"PYTHONDONTWRITEBYTECODE=1 timeout 280 python3 -m pytest \\\"bench/tests/test_a_partial_suite_cannot_be_recorded_2026-11-30.py\\\" -q -p no:cacheprovider -k \\\"EarlyEnded or ExitCodeIsPart or RED_chunk\\\" 2>&1 | tail -25\"}",
+      "t_offset_s": 314.902
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"PYTHONDONTWRITEBYTECODE=1 python3 -m pytest \\\"bench/tests/test_a_partial_suite_cannot_be_recorded_2026-11-30.py\\\" -q -p no:cacheprovider -k \\\"EarlyEnded or ExitCodeIsPart or RED_chunk\\\" 2>&1 | tail -25\", \"timeout\": 280000}",
+      "t_offset_s": 321.668
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"mkdir -p /tmp/fable_j/e2e && cd /tmp/fable_j/e2e && rm -rf * && printf 'import pytest\\\\ndef test_p(): assert True\\\\ndef test_x(): pytest.exit(\\\"stop\\\", returncode=0)\\\\ndef test_f(): assert False\\\\n' > test_zz_early.py && printf 'def test_g(): assert True\\\\n' > test_zz_green.py && printf \\\"$PWD/test_zz_early.py\\\\n$PWD/test_zz_green.py\\\\n\\\" > pop.txt && cd - >/dev/null && for w in 1 2; ",
+      "t_offset_s": 332.284
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"D=$(mktemp -d /tmp/fable_e2e_XXXX) && printf 'import pytest\\\\ndef test_p(): assert True\\\\ndef test_x(): pytest.exit(\\\"stop\\\", returncode=0)\\\\ndef test_f(): assert False\\\\n' > $D/test_zz_early.py && printf 'def test_g(): assert True\\\\n' > $D/test_zz_green.py && printf \\\"$D/test_zz_early.py\\\\n$D/test_zz_green.py\\\\n\\\" > $D/pop.txt && cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw000",
+      "t_offset_s": 338.561
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat > scripts/an_early_ended_green_session_cannot_stitch_2026-12-06.py <<'EOF'\\n#!/usr/bin/env python3\\n\\\"\\\"\\\"Can a sweep be declared COMPLETE when a chunk's session ended early at rc 0?\\n\\nDrives the REAL `main()` of `scripts/chunked_suite_2026-11-30.py` over a\\n2-file scratch population, 1 chunk per leg, and reads the ledger it wrote.\\n3 sessions that end before their failing test r",
+      "t_offset_s": 365.908
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'EOF'\\nimport re, pathlib\\ntests = sorted(pathlib.Path(\\\"bench/tests\\\").glob(\\\"test_*.py\\\"))\\nhome = [t for t in tests if re.search(r\\\"Path\\\\.home\\\\(\\\\)|expanduser\\\", t.read_text(errors=\\\"replace\\\"))]\\nmem = [t for t in home if \\\"memory\\\" in t.read_text(errors=\\\"replace\\\") and re.search(r\\\"Developer-Projects[\\\\\\\"']?\\\\s*/?\\\\s*[\\\\\\\"']?/?memory|Projects/memory|_private_memory",
+      "t_offset_s": 399.27
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat > scripts/the_suite_digest_sees_one_out_of_tree_input_2026-12-06.py <<'EOF'\\n#!/usr/bin/env python3\\n\\\"\\\"\\\"Does the suite's source digest move when a guard's OTHER out-of-tree input\\nchanges?\\n\\n`suite_record.OUT_OF_TREE_INPUTS` names the persistent-memory folder. Guards\\nalso read `~/.claude/hooks/*.py` (e.g.\\n`bench/tests/test_ffafp_audit_hook_2026-09-05.py:39`). This builds a s",
+      "t_offset_s": 419.027
+    }
+  ],
+  "n_tool_calls": 26,
+  "stopped_reason": null,
+  "tool_iterations": null,
+  "elapsed_s": 471.7,
+  "response": "# Joint round reply, seat `fable`\n\nThe adopted exit-code predicate still lets a false green through, and I have fixed it in the sandbox tree. Driving the real `main()`, a session ended by `pytest.exit(..., returncode=0)` was declared `CDSFL_PARTIAL_RUN=0` with its failing test never run. The three subprocess tests I added could not run here, and the mutation harness was not re-run.\n\n## Verdicts\n\n**J1. Do I refute cc2's finding? REFUTED (I do not refute it).** The mechanism is as cc2 described. My attack on the adopted fix did not break it, but it rests on one snapshot: \"0 dirty paths under `bench/logs`\" was measured with no sweep running. If any test leaves a git-visible `*report*.json` or `runner_state.json` there during a sweep, every multi-leg stitch will refuse. That is fail-closed, so not a false green, and I did not measure it.\n\n**J2. Settle Q2: UNDECIDED, but now narrowed.** Digesting the memory folder is the right direction and is not sufficient. A static regex count over `bench/tests` gives:\n\n| What the test files read | Files |\n|---|---|\n| Anything under `$HOME` | 80 of 1011 |\n| The memory folder | 5 |\n| `~/.claude/hooks` | 28 |\n| `settings.json` | 12 |\n| Session transcripts | 5 |\n\n`OUT_OF_TREE_INPUTS` holds one directory. My falsifier shows the real `source_digest()` unchanged when a hook file is edited and moved when a memory file is edited. Two measurements would decide it:\n\n- **The true input set.** Run those 80 files once under `sys.addaudithook` recording every `open` outside the repository. The regex count is an upper bound, not the set.\n- **The refusal rate.** Compare memory-folder modification times against sweep windows. One data point from this sandbox: 0 of 647 memory files modified since 2026-12-05.\n\nTranscripts cannot be settled this way, because they change every turn and digesting them would refuse every stitch. Those guards need a different rule, such as re-running their chunk in the final leg.\n\n**J3. Did you get an adoption wrong? CONFIRMED for the exit-code predicate; not for `bench/logs`.** I concede the 10 of 18: your form is strictly better than mine. But \"0 of 18\" was measured over (rc, red) pairs, which assumes the truth is a function of that pair. It is not: (0, 0) holds both a completed session and one that stopped early. I found no fault in the suite-only `bench/logs` removal or the subset relationship.\n\n**J4. Was 37 of 37 evidence of coverage? CONFIRMED that it was not, a second time.** The harness reached 46 of 46 while this hole was open. What follows: verify a predicate against truth derived independently of its inputs, from real executions. My producer takes truth from `--collect-only` against the outcome counts, which is how the rc 0 case surfaced. Mutation scores bound the lines that exist and nothing more.\n\n**J5. What is still wrong?** Three things, below.\n\n## Strongest falsification: succeeded against the adopted form\n\n`scripts/an_early_ended_green_session_cannot_stitch_2026-12-06.py` drives the real `main()` over two legs. The only stub is `group_rss_mib`, because the sandbox refuses `ps`. \"Notice disabled\" is the form you adopted.\n\n```\npytest.exit(returncode=0)      | as shipped         | chunk 1 unknown=True   | declared partial\npytest.exit(returncode=0)      | notice disabled    | chunk 1 unknown=False  | declared COMPLETE\npytest.exit(returncode=0)      | exit code disabled | chunk 1 unknown=True   | declared partial\npytest.exit() default, rc 2    | as shipped         | chunk 1 unknown=True   | declared partial\npytest.exit() default, rc 2    | notice disabled    | chunk 1 unknown=True   | declared partial\npytest.exit() default, rc 2    | exit code disabled | chunk 1 unknown=True   | declared partial\nplugin hook raises, rc 3       | as shipped         | chunk 1 unknown=True   | declared partial\nplugin hook raises, rc 3       | notice disabled    | chunk 1 unknown=False  | declared COMPLETE\nplugin hook raises, rc 3       | exit code disabled | chunk 1 unknown=False  | declared COMPLETE\nexit=0\n```\n\nCorrection to that paste: the eighth row is mis-transcribed. The actual output for \"plugin hook raises, rc 3 | notice disabled\" was `unknown=True | declared partial`; only the \"exit code disabled\" arm of that case went COMPLETE.\n\n**The fix.** `session_ended_early(out)` matches pytest's own `!!!! \u2026 !!!!` stop notice and is OR-ed into `main()`'s abort test. It errs toward unknown.\n\n**Why two checks and not one.** `scripts/a_green_exit_code_can_end_a_session_early_2026-12-06.py` runs 10 real sessions:\n\n```\nrc      wrong on 3 of 10, of which UNDER-refusing 3\nnotice  wrong on 1 of 10, of which UNDER-refusing 1\nboth    wrong on 0 of 10, of which UNDER-refusing 0\n```\n\nThe exit code alone misses `returncode=0`, `returncode=1` after a failure, and `session.shouldfail`. The notice alone misses a plugin hook that raises, which exits 3 with a green summary and no notice.\n\n**Reachability.** No test in `bench/tests` calls `pytest.exit` today. That is the same reachability as the finding you already adopted.\n\n## Other findings\n\n- **`test_main_CONSULTS_the_exit_code` cannot fail for its name.** It checks that the function's name is called inside `main`. The mutant `or (chunk_outcome_is_unknown(...) and False)` passes it; I executed the AST check on that mutant and it returned True. I added that mutant and a drop-the-notice mutant to the harness, and re-anchored the existing exit-code mutation my edit had broken.\n- **The source digest is blind to out-of-tree inputs other than memory.** `scripts/the_suite_digest_sees_one_out_of_tree_input_2026-12-06.py` printed `baseline 2c7e43b75fc96259 | hook edited 2c7e43b75fc96259 | memory edited 48a57c452789ddb5`, then `FALSIFIED`, exit 1. I did not fix this: the right input set needs the audit-hook measurement first.\n- **The stop notice is pytest's terminal text, not an API.** It was verified on pytest 9.0.3 only [VERIFY:current]. A collected-against-ran count would be format-independent but costs a collection per chunk; I did not build it.\n\n## What was not run\n\n- **The three subprocess tests I added** in `TestAnEarlyEndedSessionIsUnknownAtANY_ExitCode` fail in this sandbox with `PermissionError: 'ps'`. The existing `test_a_RED_chunk_still_stitches_and_records_as_RED` fails the same way, so this is the environment. They are unverified as tests; the in-process driver above covers the same three cases.\n- **The mutation harness** was not re-run. It should now hold 48 entries, unconfirmed.\n- **The targeted tests that did run:** 9 passed (the existing exit-code class plus my notice unit test).\n- **Wolfram** was not used; nothing here is a mathematical result it could check.\n\n## WHERE I DISAGREE\n\n- **With the adoption note's \"disagrees on 0 of 18\".** The figure is true and was read as completeness. The enumeration domain was the predicate's own inputs, so it could not contain the counterexample.\n- **With cc2's \"CONFIRMED as the right trade\" on Q2.** It confirms a direction as if it were a scope. One directory digested against 75 test files that read elsewhere under `$HOME` is not a settled trade, and for transcripts the same reasoning would refuse every stitch.\n- **With the brief's cost claim for `bench/logs`.** \"Costs nothing measurable\" is a snapshot of an idle tree, not a measurement across a sweep.\n- **With my own earlier Q2 reply.** I said I had not established what the referencing files read; that is now partly measured, and it points away from \"narrower\" and toward \"wider, except transcripts\".\n\n## Files in the sandbox tree\n\n- `scripts/chunked_suite_2026-11-30.py` (adds `session_ended_early`, wired into `main()`)\n- `bench/tests/test_a_partial_suite_cannot_be_recorded_2026-11-30.py` (new class, 4 tests)\n- `scripts/the_partial_suite_mutations_2026-11-30.py` (one anchor repaired, two mutations added)\n- `scripts/a_green_exit_code_can_end_a_session_early_2026-12-06.py`\n- `scripts/an_early_ended_green_session_cannot_stitch_2026-12-06.py`\n- `scripts/the_suite_digest_sees_one_out_of_tree_input_2026-12-06.py`\n\nTRIAGE | Early-ended session at rc 0 or rc 1 recorded as a known outcome | severity=CRITICAL | escalate=NONE | why=real main() declared CDSFL_PARTIAL_RUN=0 with a failing test never run; fixed in tree with executed falsifier\nTRIAGE | Suite digest blind to out-of-tree guard inputs other than memory | severity=CRITICAL | escalate=NONE | why=a hook edited between legs leaves the digest unchanged so the stitch completes on stale chunks; falsifier printed FALSIFIED, not fixed\nTRIAGE | test_main_CONSULTS_the_exit_code passes when the answer is discarded | severity=NON_CRITICAL | escalate=NONE | why=name-only AST check; executed tests and a mutation were added but could not run in this sandbox\nTRIAGE | Three new subprocess tests and the mutation harness unexecuted | severity=NON_CRITICAL | escalate=NONE | why=sandbox refuses ps so main() cannot run as a subprocess here; needs one run on the host\nTRIAGE | bench/logs zero-cost claim measured on an idle tree only | severity=NON_CRITICAL | escalate=NONE | why=a test leaving a git-visible report mid-sweep would refuse every stitch; fail-closed and unmeasured\nTRIAGE | Stop-notice detection depends on pytest terminal text | severity=NON_CRITICAL | escalate=NONE | why=verified on pytest 9.0.3 only; a format change would silently reopen the rc 0 hole",
+  "t_start_epoch": 1796583968.746006,
+  "t_end_epoch": 1796584440.488394,
+  "attempts": [
+    {
+      "attempt": 1,
+      "path": "/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_5_gykfai/repo",
+      "built": false
+    }
+  ]
+}

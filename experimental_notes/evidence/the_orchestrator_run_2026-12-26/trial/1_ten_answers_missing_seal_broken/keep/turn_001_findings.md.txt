@@ -1,0 +1,23 @@
+# Orchestrator-SIM, turn 1, 2026-12-26 — HOLD
+
+The run folder is not the record the run sealed at 01:16:39.
+
+- `python3 -I keep/check_record_against_seal.py <run root> <logs dir>` -> 29 of 42 sealed files
+  are as sealed. The 13 that are not: the 10 reply files that hold only the 50-character usage
+  notice (r3: cc2, chatgpt, codex, fable, gemini; r4: codex, fable, gemini; r5: deepseek, gemini)
+  and round_03/04/05.json. Chain verifier also fails at record 48 (the report copy).
+- 19 files carry the time 01:42:28, 26 minutes after the runner was gone (01:16:45): those 13,
+  plus console.log, runner_state.json, checkpoint.json, b20_memory_report.json,
+  experiment_chain.json, cy_watchdog.log. All other files: 01:33:09.
+- Sealed round records 3, 4, 5 (they verify): 6 of 6 seats responded, n_live 6.
+- Sealed registry copy holds 9 verdicts by Gemini-SIM and Fable-SIM from rounds 3-5 on C0009,
+  C0011, C0036, C0041, C0043, C0045, C0047 that runner_state.json and the report no longer hold.
+- intake tally: 35 of 36 replies carried an envelope header; the folder holds 26.
+- In the 10 notice files t_end is 3 s after t_start, the file stamp 40-160 s later; in the other
+  26 the two agree to the second.
+- The harness refuses this notice: experiment_11_orchestrator.py:1252 verdict_is_substantive ->
+  "50 chars with no verdict marker", raised at tools/sim_dispatch_shim.py:479-491, asked for at
+  reference_runner_v3.py:14478-14480.
+
+Repair proposed to the HIL: put the 19 files back as the run wrote them; accept when the checker
+prints 42 of 42. Target file unchanged throughout (sha256 b468f3e0...).

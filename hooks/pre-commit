@@ -1,4 +1,113 @@
 #!/bin/sh
+# HOW LONG THIS HOOK TAKES IS RECORDED, because something downstream waits on it.
+# `scripts/cdsfl_sv.py` commits through a subprocess with a timeout, and on
+# 2026-10-17 that timeout was 60 seconds while this hook had grown to 143 --
+# so `sv` could no longer save state at all, and the failure looked like a git
+# problem rather than a guard set that had outgrown its waiter. A number typed
+# once goes stale the next time the set grows, so the duration is MEASURED here
+# and read there. The file is scratch and is not committed.
+CDSFL_HOOK_T0=$(date +%s)
+# ONE EXIT HANDLER, BECAUSE `trap` REPLACES RATHER THAN CHAINS. A second
+# `trap ... EXIT` later in this file silently discarded the recorder, so the
+# duration was never written and `sv` fell back to its floor forever -- a new
+# mechanism nothing reached, which is the failure the additive standard names.
+# Later cleanup registers into CDSFL_EXIT_EXTRA instead of taking the trap.
+CDSFL_EXIT_EXTRA=""
+# ★ B128, 2026-11-09, on his ruling: "we must be able to know why a commit
+# was refused, so it can be repaired." The ledger recorded the duration and
+# the exit code but NOT the cause, so a refusal in the history was a fact
+# with no reason attached. Each refusal point now names itself here and the
+# exit handler writes it. Empty on a clean exit, and an unnamed refusal
+# records the empty string rather than failing -- this may never cost a commit.
+CDSFL_REFUSAL=""
+_cdsfl_on_exit() {
+    _rc=$?
+    # KILLED IS NOT PASSED, 2026-12-23. A shell that dies on a signal runs this handler
+    # with $? still 0, so a killed board was written down as a board that passed: 4 of 4
+    # signals tried, and 2 real rows, of 9 and 10 December. Only the last line of this
+    # hook may record a pass.
+    if [ -z "${CDSFL_REACHED_THE_END:-}${CDSFL_REFUSAL:-}" ]; then
+        [ "$_rc" -ne 0 ] || _rc=130
+        CDSFL_REFUSAL="stopped-before-the-end"
+    fi
+    if [ -n "$CDSFL_EXIT_EXTRA" ]; then
+        eval "$CDSFL_EXIT_EXTRA"
+    fi
+    if [ -n "${CDSFL_HOOK_T0:-}" ]; then
+        mkdir -p .cdsfl_tmp 2>/dev/null
+        _cdsfl_secs=$(( $(date +%s) - CDSFL_HOOK_T0 ))
+        # KEPT: scripts/cdsfl_sv.py:620 reads this exact path to derive its own
+        # timeout, so the single number stays where it is. Nothing is removed.
+        echo "$_cdsfl_secs" > .cdsfl_tmp/precommit_seconds 2>/dev/null
+        # ★ AND APPENDED TO A LEDGER, 2026-11-08 on his ruling (B81). The line
+        # above OVERWRITES, so this gate has never had a cost HISTORY: every
+        # claim about what it costs has come from 1 number describing the last
+        # run, and the header's own stated limit of 11 minutes could not be
+        # checked against anything. Recent boards have run 652, 683 and 698
+        # seconds, so the gate sits ON that line rather than safely inside it,
+        # and a limit nobody can measure against is not a limit.
+        #
+        # THE OUTCOME IS RECORDED BESIDE THE DURATION, and that is the half
+        # worth having: `_rc` is this trap's own exit code, so the ledger shows
+        # how often the gate REFUSED as well as what it cost. A refusal leaves
+        # no other trace in the repository, which is why this session's own
+        # refusal count had to be session-observed rather than derived.
+        #
+        # IT IS A SPOOL UNDER .cdsfl_tmp AND THEREFORE UNTRACKED, DELIBERATELY.
+        # A tracked ledger written from a pre-commit hook lands AFTER the commit
+        # it describes, so every commit would leave the tree dirty and the
+        # ledger would trail by one. Where the history should finally live is
+        # part of B103, which is his decision, so this collects the evidence
+        # without pre-empting it.
+        #
+        # IT CAN NEVER FAIL A COMMIT. Every command here is redirected and the
+        # block returns nothing; an unwritable spool costs a line of history
+        # and not a commit.
+        # ★ 2 COVARIATES ADDED 2026-11-22, AND THEY CLOSE A BOUND THIS PROJECT
+        # STATED AGAINST ITSELF. The cost measurement in both CLAUDE.md files
+        # carries the sentence "the ledger rows carry no gate size, so this
+        # measures DURATION against TIME and cannot attribute the rise to guard
+        # count, machine load, or anything else." A trend with no covariate is a
+        # trajectory and never a cause, so the 2 candidate drivers are recorded
+        # here AT THE MOMENT THE BOARD RUNS, which is the only time they are
+        # knowable: a later reader cannot reconstruct how many guards the gate
+        # carried, because GUARDS has moved since.
+        #
+        # `guards` is the gate's own list length. `staged` is the size of the
+        # changeset, the other plausible driver, since the note ratchet and the
+        # per-entry parametrised guards both scale with what is being committed.
+        # NEITHER IS A CAUSE ON ITS OWN -- they make the question answerable,
+        # and an unmeasured attribution is what the bound forbids.
+        #
+        # BOTH DEFAULT TO 0 AND NEITHER CAN FAIL A COMMIT. Every substitution is
+        # redirected and falls back to 0, so an unreadable hook or a missing git
+        # costs a covariate and not a commit -- the property the block above
+        # already states and which an added field must not quietly break.
+        # ★ NO `|| echo 0` HERE, AND THE FIRST VERSION HAD IT. `grep -c` PRINTS
+        # its count AND EXITS 1 when the count is zero, so `$(grep -c ... || echo 0)`
+        # emits BOTH -- the literal 2-line value "0\n0" -- and the printf below
+        # then wrote a ledger row that is not valid JSON. Caught by parsing the
+        # emitted line rather than by reading it: the guards line looked correct
+        # only because it happened to have matches, so the identical fault sat
+        # masked beside the one that showed.
+        #
+        # A fallback that fires ALONGSIDE a successful print is not a fallback.
+        # `grep -c` always prints exactly one number, so the substitution needs
+        # no fallback at all; `head -1` bounds it to a single line whatever a
+        # future pipeline does, and `${...:-0}` covers the empty case.
+        _cdsfl_guards=$(printf '%s\n' "$GUARDS" | grep -c 'bench/tests/' 2>/dev/null | head -1)
+        _cdsfl_staged=$(git diff --cached --name-only 2>/dev/null | grep -c . 2>/dev/null | head -1)
+        printf '{"at":"%s","seconds":%s,"exit":%s,"head":"%s","guards":%s,"staged":%s,"why":"%s"}\n' \
+            "$(date -u +%Y-%m-%dT%H:%M:%SZ 2>/dev/null)" \
+            "$_cdsfl_secs" "$_rc" \
+            "$(git rev-parse --short HEAD 2>/dev/null)" \
+            "${_cdsfl_guards:-0}" "${_cdsfl_staged:-0}" \
+            "${CDSFL_REFUSAL:-}" \
+            >> .cdsfl_tmp/precommit_durations.jsonl 2>/dev/null
+    fi
+    return $_rc
+}
+trap _cdsfl_on_exit EXIT
 # CDSFL pre-commit guard. Refuses a commit when the cheap correctness guards are red.
 #
 # WHY THIS EXISTS, with the evidence rather than the intention.
@@ -42,9 +151,128 @@ set -u
 
 REPO=$(git rev-parse --show-toplevel 2>/dev/null) || {
     echo "pre-commit: cannot find the repository root. Refusing." >&2
+    CDSFL_REFUSAL="repo-root-not-found"
     exit 1
 }
 cd "$REPO" || exit 1
+# ★ B217 ENFORCED: NEVER 2 BOARDS AT ONCE. Built 2026-12-01 on his instruction
+# to mechanise what can reasonably be mechanised, and it is recommendation 2 of
+# `Responses/Orchestrator_Advisory_Commit_Board_Refusals_2026-11-24.txt`.
+#
+# IT WAS A RULE WITH NO MECHANISM. Both CLAUDE.md files say "never run 2 boards
+# concurrently" and nothing enforced it: this file held no lock, no pid guard and
+# no flock. MEASURED over the ledger's 150 determinate boards: 6 of 149 adjacent
+# pairs OVERLAP IN TIME = 0.040268, Wilson [0.018584, 0.085062],
+# Clopper-Pearson [0.014919, 0.085585] on 2 routes agreeing to 5.20e-18, on
+# 11-09, 11-10, 11-21 and 11-23 among others. 8.68 h of board time sits inside
+# those overlaps and AT LEAST 1 MEMBER OF ALL 6 PAIRS REFUSED, because each
+# board detects the other through the park() interlock and both give up.
+#
+# ★ IT FAILS OPEN, AND THAT IS A DELIBERATE EXCEPTION TO THIS FILE'S OWN
+# FAIL-CLOSED PHILOSOPHY. The header above argues that an infrastructure fault
+# must block, because "a guard that cannot fail is not a guard". That argument
+# is about CORRECTNESS guards. This is a mutual exclusion: if its own lock
+# management breaks, failing closed blocks EVERY commit for a reason unrelated
+# to whether the code is correct, while failing open merely restores the status
+# quo -- collisions at 0.040268, which the project has lived with. A novel
+# total blockage is worse than a known rare collision, so the only refusal here
+# is the positive case: another board is provably alive.
+#
+# ★ PID RECYCLING IS HANDLED, because a bare `kill -0` is not enough: a dead
+# holder's pid can be reused by an unrelated process and a stale lock would then
+# look live forever, blocking all commits. The holder's COMMAND is checked too,
+# so only a real hook process holds the lock against us.
+# ★ KEYED ON THE REPOSITORY, NOT ON TMPDIR, AND A FREE PANEL SHOWED WHY. This
+# read `"${TMPDIR:-/tmp}/cdsfl_board.lock"`, which is wrong in BOTH directions:
+#   A. a board live in repository X made the hook REFUSE in an UNRELATED
+#      repository Y that happened to inherit the same TMPDIR -- and that broke
+#      `test_a_refusal_writes_its_cause`, which runs the real hook in a scratch
+#      repository and began passing by reading `concurrent-board` rather than
+#      the refusal it was written to observe;
+#   B. 2 boards in the SAME repository with DIFFERENT TMPDIR both took the lock
+#      and OVERLAPPED -- the exact collision this block exists to prevent.
+# Round `cy_and_gates_2026-12-01`, seat `fable`, D5, with a falsifier that drove
+# the real hook in both configurations.
+# The git directory is per-repository by construction, is not tracked, and
+# `--git-dir` resolves correctly for a worktree where a bare `.git` would not.
+CDSFL_GITDIR=$(git rev-parse --git-dir 2>/dev/null || echo "")
+if [ -n "$CDSFL_GITDIR" ]; then
+    CDSFL_BOARD_LOCK="$CDSFL_GITDIR/cdsfl_board.lock"
+else
+    #: no git directory means no repository, and the board cannot run anyway;
+    #: fall back rather than refuse, because this block must never be the reason
+    #: a commit fails.
+    CDSFL_BOARD_LOCK="${TMPDIR:-/tmp}/cdsfl_board.lock"
+fi
+_cdsfl_take_lock() {
+    if mkdir "$CDSFL_BOARD_LOCK" 2>/dev/null; then
+        echo $$ > "$CDSFL_BOARD_LOCK/pid" 2>/dev/null
+        # register the release INTO CDSFL_EXIT_EXTRA. A second `trap ... EXIT`
+        # would silently discard the duration recorder -- this file says so at
+        # its head, and that defect has already happened once.
+        CDSFL_EXIT_EXTRA="rm -rf \"$CDSFL_BOARD_LOCK\" 2>/dev/null; $CDSFL_EXIT_EXTRA"
+        return 0
+    fi
+    return 1
+}
+if ! _cdsfl_take_lock; then
+    _cdsfl_holder=$(cat "$CDSFL_BOARD_LOCK/pid" 2>/dev/null || echo "")
+    _cdsfl_live=0
+    if [ -n "$_cdsfl_holder" ] && kill -0 "$_cdsfl_holder" 2>/dev/null; then
+        # ★ A CONJUNCTION, BECAUSE THE COMMAND-NAME CHECK ALONE WAS WRONG AND ITS
+        # OWN P-PASS CAUGHT IT. The first version refused only when
+        # `ps -o command=` contained the literal `pre-commit`, so a holder
+        # invoked under any other name was judged "not a board" and the lock was
+        # TAKEN FROM IT -- the exact collision this block exists to prevent. A
+        # lock whose correctness rests on a process-name substring is the
+        # `a substring is not a call` defect in a place where it costs a
+        # collision. Driving the live file's own bytes showed the second board
+        # acquiring the lock while the first still held it.
+        #
+        # SO: a live holder blocks us when EITHER it names itself a hook, OR the
+        # lock is still FRESH. Both routes are positive; a dead holder, or a live
+        # one holding a stale lock under an unrelated name, is taken over. That
+        # covers pid recycling without depending on a name.
+        #
+        # THE FRESHNESS BOUND IS DERIVED, NOT TYPED, and it reuses the factor
+        # this project already chose for the same question:
+        # `scripts/cdsfl_sv.py:commit_timeout` returns
+        # `max(300, 4 x the maximum of the last 10 ledger rows)`. The same 4x is
+        # applied here to the duration THIS HOOK ITSELF recorded last run, which
+        # it writes to .cdsfl_tmp/precommit_seconds on every exit. A floor of
+        # 1800 covers a fresh clone with no history.
+        _cdsfl_last=$(cat .cdsfl_tmp/precommit_seconds 2>/dev/null || echo 0)
+        case "$_cdsfl_last" in (*[!0-9]*|"") _cdsfl_last=0 ;; esac
+        _cdsfl_maxage=$(( _cdsfl_last * 4 ))
+        [ "$_cdsfl_maxage" -lt 1800 ] && _cdsfl_maxage=1800
+        _cdsfl_age=999999
+        if [ -f "$CDSFL_BOARD_LOCK/pid" ]; then
+            _cdsfl_born=$(stat -f %m "$CDSFL_BOARD_LOCK/pid" 2>/dev/null                           || stat -c %Y "$CDSFL_BOARD_LOCK/pid" 2>/dev/null || echo 0)
+            case "$_cdsfl_born" in (*[!0-9]*|"") _cdsfl_born=0 ;; esac
+            [ "$_cdsfl_born" -gt 0 ] && _cdsfl_age=$(( $(date +%s) - _cdsfl_born ))
+        fi
+        if ps -o command= -p "$_cdsfl_holder" 2>/dev/null | grep -q 'pre-commit'; then
+            _cdsfl_live=1
+        elif [ "$_cdsfl_age" -lt "$_cdsfl_maxage" ]; then
+            _cdsfl_live=1
+        fi
+    fi
+    if [ "$_cdsfl_live" = "1" ]; then
+        echo "pre-commit: REFUSED -- board $_cdsfl_holder is already running." >&2
+        echo "  Never 2 boards at once (B217). Measured: 6 of 149 adjacent board" >&2
+        echo "  pairs in the ledger overlap, and at least 1 member of all 6 pairs" >&2
+        echo "  refused, because each detects the other and both give up. 8.68 h" >&2
+        echo "  of board time sits inside those overlaps." >&2
+        echo "  Wait for it to finish, then commit." >&2
+        CDSFL_REFUSAL="concurrent-board"
+        exit 1
+    fi
+    # the holder is gone or was never a board: the lock is STALE. Take it over.
+    rm -rf "$CDSFL_BOARD_LOCK" 2>/dev/null
+    _cdsfl_take_lock || echo "pre-commit: could not take the board lock; " \
+        "proceeding WITHOUT exclusion rather than blocking the commit" >&2
+fi
+
 
 # THE 6th AND 7th GUARDS, added 2026-09-10 on cc2's finding F5 — "the cheapest
 # fix, largest effect". A commit is the exact moment a DONE marker is written,
@@ -65,17 +293,611 @@ cd "$REPO" || exit 1
 # audit that morning had named exactly this gap: the hook does not run the test
 # that is red, so a code-only commit lands a red suite silently. It did, at
 # 9dfbc2e. Cost re-measured after adding it, not carried forward.
+# THE 11th GUARD BLOCK, added 2026-10-18, and the reason is a RED TEST NOBODY SAW.
+# `test_a_ruled_item_is_not_a_decision_2026-10-16.py` had 3 failing tests, one of
+# them reporting "the severity test has left the blocker counter again -- this is
+# the change he has now rejected 4 times". Measured that night: all 3 predated the
+# session, the function body was byte-identical to its baseline, and the gate was
+# INTACT -- the test asserted on the SOURCE TEXT of `unverified_critical_count`
+# and the logic had moved into `blocking_entry_ids` during a refactor. It is now
+# an executing test and 3 mutations of the real gate turn it red.
+#
+# IT WAS RED AND UNWATCHED BECAUSE IT WAS NOT IN THIS LIST. Measured the same
+# night: this list holds 64 of the repository's 668 test files, 9.58%, and the
+# last FULL-suite measurement is 8,878 passed at 1cfc30e on 2026-09-29, 382
+# commits earlier. The subset is deliberate -- these are the cheap guards -- but
+# a red outside it accumulates unseen, which is what happened here.
+#
+# ★ 29 GUARDS ADDED 2026-10-31, AND THE SCOPE IS DELIBERATELY NOT "ALL OF THEM".
+# He accepted a recommendation to add the unreached test files to this gate, on
+# the strength of a figure that answered a different question. The figure given
+# was "the 6 newest guards run 75 tests in 18.88 seconds against a gate that
+# currently takes 312 seconds, about 6 per cent" -- true, and those 6 guards are
+# 75 of the 12,048 tests in the unreached set, 0.623 per cent of it. Adding
+# EVERY unreached file makes this gate the full board: +12,048 tests and
+# +5,321.85 s, taking 312 s to 5,634 s, a factor of 18.05. A commit that takes
+# an hour and a half is a commit nobody makes, and a gate nobody can afford to
+# run protects nothing. The unreached set is also 2.26x slower PER TEST
+# (441.72 ms against 195.50 ms), so this list's current membership is the cheap
+# files and that is unlikely to be an accident. Producer:
+# scripts/what_adding_every_unreached_test_file_really_costs_2026-10-31.py.
+#
+# SO THE SCOPE IS THE GUARDS WRITTEN SINCE 2026-10-29, which is what the
+# original argument was actually about: a guard on one of these reports sat
+# failing through 3 consecutive commits because nothing cheap ran it. Measured
+# 2026-10-31: these 29 files run 440 tests in 71.13 s, which takes the gate from
+# 312 s to about 383 s -- 22.8 per cent, not 1,705. All 440 pass; 6 did not when
+# first run together, and each of those 6 was a stale pin rather than a defect
+# in the product (a citation of mine naming a seat's sandbox path, the B50
+# filter pin his ruling moved, and a regression guard that needed a blocker to
+# exist in the live list).
+#
+# The 6 files below add 75 tests, about 5% on top of the 1,348 this list already
+# holds, and each guards something a founder ruling turns on: the `ruled` field
+# the morning report routes on, the severity gate he has defended 4 times, the
+# capability-identity loudness, the verbatim exemption that lets a seat's words
+# reach the record unedited, the model-admission failure mode, and the
+# human-review stop's evidence condition.
+# THE 28th FILE, added 2026-10-31, and it guards an INSTRUMENT rather than the
+# product. 10 tests, 2.22 s (median of 3 runs: 2.81, 2.22, 2.14), so about 0.6%
+# on top of this list's 383 s.
+#
+# WHY AN INSTRUMENT EARNS A SLOT. The producer it guards,
+# scripts/is_the_polarity_hazard_reachable_2026-10-31.py, shipped with 3 defects
+# that each changed a printed figure, and 2 of them printed a CONFIDENT ZERO:
+# a grep that counted the producer's own text as 5 live references, and an entry
+# predicate requiring `finding_id` where the resolved registry is keyed by
+# `canonical_id`, which collected 29,755 dicts whose status was None in all
+# 29,755 cases and reported the exposure census as "0 and 0". A zero that is a
+# zero of nothing is the failure mode this project has recorded most often.
+# The guard's own first run then found a 4th: the exclusion covered only the
+# producer's file, so the apparatus simply moved into the guard's docstring and
+# the count went back to 5.
+#
+# All 3 restored defects are verified RED across 5 distinct assertions.
+#
+# ★ 2 MORE ADDED 2026-10-31, UNDER THE SCOPE RULE STATED ABOVE RATHER THAN AS
+# AN EXCEPTION TO IT: both were written on 2026-10-31 and the scope is "the
+# guards written since 2026-10-29". Measured together before adding: 65 tests
+# in 12.49 s, so about 3.3 per cent on top of the 383 s this list had reached.
+#   - test_the_secondary_falsifier_rule_2026-10-31.py guards the founder's
+#     primary/secondary rule, including that Wolfram can never become a
+#     PRIMARY falsifier in any of the 10 domain configs (his 2026-09-28
+#     ruling) and that a paid route is never auto-selected as a secondary.
+#   - test_the_role_vocabulary_has_forked_2026-10-31.py guards the undeclared
+#     role SET as a relationship, and the finding that `mypy_check` reports OK
+#     on files whose project types it never resolved.
+#   - test_r1_has_a_position_on_the_runway_2026-11-01.py guards that R1 keeps a
+#     named position in the RUN ORDER, and that the citation prefix of the
+#     runway stays byte-stable -- 5 line citations point into it from a
+#     VERBATIM transcript, and the existing citation test checks only that a
+#     cited line is in range, so a shift there fails silently.
+#   - test_the_parked_presentation_is_described_not_coded_2026-11-01.py CALLS
+#     parked_presentation, which 0 tests reached when it was written. It also
+#     pins the defect that guard found: re.I made a lowercase MENTION of a
+#     closure word read as a DECLARATION, which hid live work from him.
+#   - test_his_demotion_operating_point_is_pinned_2026-11-01.py pins his ruled
+#     1-in-50 false-alarm rate so it cannot drift back to the 2026-10-08
+#     panel's 1-in-20 COMPARISON SIZE, and fails loudly if the demotion rule is
+#     ever wired without his authorisation.
+#   - test_recovery_session_state_is_current_2026-09-11.py (the A23 guard) is
+#     added 2026-11-01 because it was RED and nothing reported it. It requires
+#     every suite figure in the newest SESSION STATE block to name a producer,
+#     and on 2026-11-01 the block claimed the gate "passed at 2,155 tests" --
+#     a number with NO producer, carried by 0 stored logs, describing a run
+#     that predates every log still held. A fabricated figure survived in the
+#     one document a post-compaction reader trusts most, precisely because the
+#     guard that would catch it ran only when someone remembered to run it.
+# ★★★ 104 GUARD FILES ADDED 2026-11-09 ON HIS INSTRUCTION (B103), AND THE GATE
+# NOW EXCEEDS THE LIMIT THIS FILE'S OWN HEADER STATES. Both halves are
+# deliberate. The second is RAISED FOR HIS RULING, not resolved here.
+#
+# HIS INSTRUCTION, verbatim: "Fix the 11 and then add the 103. If there are
+# still problems with the commit, I will address them in the morning." It
+# followed, earlier the same night, "B103 include the 55 in the commit. If the
+# commit takes too long monitor it and extend it within reasonable bounds."
+# The measured cost below was in his hands when he gave it.
+#
+# THE COUNT IS 104, NOT THE 103 PREPARED NOR THE 54 B103 RECORDS, because the
+# set is defined by a RULE and the rule admitted a new member while the work was
+# being done: every file in bench/tests/ outside this list whose name carries a
+# date of 2026-10-29 or later. B103 recorded 54 on 2026-11-04. 103 were outside
+# when the block was prepared hours before this commit. The 104th is
+# bench/tests/test_the_composer_fallback_is_recorded_2026-11-09.py, written the
+# same night, which the rule admits on its own terms. Pinning the count instead
+# of the set is the defect recorded as pin-a-set-not-a-count, 2026-10-16.
+#
+# WHAT IT COSTS, AND THE FIGURE I FIRST REACHED FOR COULD NOT BE QUOTED. A note
+# of mine cited 17 observations with a mean of 681.94 s. The ledger this gate
+# writes held 6 rows; the 17 came from a session log that is not committed, so
+# under measured-rate-travels-with-its-script it had no producer and was
+# dropped. Producer written instead:
+# scripts/what_the_commit_gate_actually_costs_over_time_2026-11-08.py, reading
+# .cdsfl_tmp/precommit_durations.jsonl. It reports 5 full boards, mean 706.00 s
+# (11.77 min), sd 35.64, 95 per cent t-interval [661.75, 750.25], and EXCLUDES 1
+# short run of 12 s at exit 1 by naming it rather than averaging an
+# infrastructure refusal into the cost of a board. The 104 files were measured
+# at 1,271 tests in 890.45 s, so the gate becomes about 1,596.45 s = 26.61 min.
+#
+# ★ THE CONTRADICTION, STATED PLAINLY RATHER THAN LEFT FOR A READER TO FIND.
+# The header above says a per-commit gate costing 11 minutes would be bypassed
+# within a day, and that a guard which gets bypassed is not a guard. At a mean
+# of 706.00 s the gate ALREADY EXCEEDED that 660 s limit before this change, by
+# 7 per cent; at 1,596.45 s it exceeds it by a factor of 2.42. He ruled the
+# addition with the 26-minute figure in front of him, so THE ADDITION STANDS.
+# What may not stand is a file asserting a limit and breaking it in the same
+# breath, so the LIMIT is what is now open. The 3 options a reader should know
+# exist: raise the stated limit to match what he accepted; split this list into
+# a fast tier that gates every commit and a slow tier that gates a push; or run
+# the slow tier concurrently, which spends his 8 cores and 8 GiB and is
+# therefore his call and not mine. No measurement yet distinguishes them, so
+# none is recommended here -- composability-requires-a-measurement.
+#
+# THE WAITER ALREADY FITS AND NEEDED NO EDIT. scripts/cdsfl_sv.py derives its
+# commit timeout as max(300, 4 x the hook's last recorded seconds), which stood
+# at 2,724 s = 45.40 min when this was written, and it self-scales after the
+# first slow run. His "extend it within reasonable bounds" was already
+# satisfied by a mechanism, so nothing was typed.
+#
+# 11 TESTS ACROSS 5 OF THESE FILES WERE RED WHEN FIRST RUN TOGETHER, AND ALL 11
+# WERE CAUSED BY THIS SESSION'S OWN WORK rather than by a defect in the product:
+# 6 actuator citations into bench/reference_runner_v3.py that the night's edits
+# moved twice (+144, then +15), 2 queue pins his own rulings changed, and a
+# decision-surface fixture that had to become synthetic. That repeats what the
+# 2026-10-31 addition of 29 files found, where 6 of 440 were stale pins. A guard
+# outside the gate drifts in silence; the drift is discovered by the commit that
+# brings it inside, which is the argument for bringing it inside.
+# ★ THE 6 GUARDS DATED 2026-11-10 WERE ADDED 2026-11-10T14:5xZ, AND 5 OF THEM
+# WERE MINE TO ADD EARLIER THE SAME NIGHT AND WERE NOT ADDED. B103's rule is
+# that every guard written on or after 2026-10-29 goes on this gate; 5 guards
+# written during the night of 2026-11-09 to 2026-11-10 were committed without
+# being listed here, so each guarded a repair that this gate could not have
+# caught regressing. That is the "a guard outside the gate" class the list
+# already records against test_blocker_triage, found there after 5 commits.
+#
+# MEASURED COST, 1 invocation, 2026-11-10: 83 tests in 54.40 s wall
+# (28.24 s user). Against the 1,769 s board recorded that morning that is
+# +3.08 per cent. The cost is REPORTED rather than treated as free, because
+# B81 is itself the entry about this gate running 2.71 times the limit stated
+# in this file's own header -- and the answer to that is the tier split he has
+# yet to rule on, not leaving new guards off the board.
+# ★ 36 GUARDS ADDED 2026-11-13, AND B103's RULE IS WHY RATHER THAN A JUDGEMENT.
+# This file states that rule twice in its own prose -- "SO THE SCOPE IS THE
+# GUARDS WRITTEN SINCE 2026-10-29" and "B103's rule is that every guard
+# written on or after 2026-10-29 goes on this gate" -- and 36 of 220 broke it,
+# 0.163636. 11 of the 36 were written the same day they were found.
+#
+# IT HAD ALREADY FAILED ONCE AND THIS FILE SAYS SO: against the 6 guards dated
+# 2026-11-10 it records that 5 "WERE MINE TO ADD EARLIER THE SAME NIGHT AND
+# WERE NOT ADDED ... so each guarded a repair that this gate could not have
+# caught regressing". It recurred at 6 times that scale.
+#
+# ★ THE DRIFT WAS REAL AND THE FILE'S OWN PREDICTION HELD. Run together the
+# first time, 7 of 368 tests FAILED -- "a guard outside the gate drifts in
+# silence; the drift is discovered by the commit that brings it inside". All 7
+# were repaired before this addition: a stale morning report, a banner guard
+# OUTGROWN by his own descriptor rule rather than broken, and 11 producers
+# accounted for by measurement -- 4 admitted after being timed read-only, 7
+# exempted with a measured reason, 5 of those being mutation harnesses that
+# edit their subject and must never run from a board.
+#
+# MEASURED COST, 1 invocation, 2026-11-13: 400 tests in 396.77 s wall. Against
+# the 2,236.11 s board recorded the same day that is +17.74 per cent, taking it
+# to about 2,633 s = 43.9 min. THE COST IS REPORTED RATHER THAN TREATED AS
+# FREE, because this file records a recommendation once accepted on a figure
+# answering a different question -- "about 6 per cent" where the truth was
+# 1,705 per cent. The gate's TOTAL runtime is B81 and remains his ruling; the
+# answer to it is the tier split he has yet to make, not leaving new guards off
+# the board, which is this file's own stated position.
+# ★ NO COMMENTS INSIDE THE GUARDS STRING. `scripts/precommit_gate_cost_2026-09-10.py`
+# parses every line of it as a path and refuses an 'unexpected entry', so a
+# `#` line there breaks the declared-cost refresh that keeps
+# `test_precommit_gate_cost_2026-09-10.py` green. Rationale goes here instead.
+#
+# ★ THE 4 GUARDS OF THE 2026-12-07 BATCH, declared the same day they were
+# written. `test_every_recent_guard_is_on_the_board_2026-12-06.py` caught them
+# undeclared in 79 s via the pre-board ladder, where a board would have taken
+# about 31 minutes to say the same thing. Each closes a CRITICAL blocker:
+#   a_disabled_refusal  -- a bogus flag ran a mutation suite against live source
+#   codex_exec_refusal  -- the spend gate's covered set vs a probed refusal
+#   c2_reopens          -- C2 had NO executing mechanism at all
+#   compaction_resume   -- the restore could not find its own repository
+# Cost, stated rather than hidden: 4 files at about 16.9 s each is roughly
+# +68 s on every later board, for ever.
 GUARDS="bench/tests/test_documentation_drift_guards_2026-08-25.py
-bench/tests/test_recovery_memory_doc_repairs.py
+bench/tests/test_the_failing_set_is_recorded_not_guessed_2026-11-22.py
+bench/tests/test_a_restore_returns_the_timestamp_too_2026-11-22.py
+bench/tests/test_the_already_found_check_requires_every_term_2026-11-22.py
+bench/tests/test_the_dry_run_scorer_cannot_pass_vacuously_2026-11-22.py
+bench/tests/test_the_risked_guards_come_from_the_diff_2026-11-22.py
+bench/tests/test_the_majority_and_the_rise_are_2_questions_2026-11-22.py
+bench/tests/test_a_spoken_deliverable_has_a_repository_twin_2026-11-22.py
+bench/tests/test_the_ledger_row_is_valid_json_2026-11-22.py
+bench/tests/test_the_cy_refusal_budget_binds_2026-11-22.py
+bench/tests/test_the_cy_gate_releases_on_the_live_shape_2026-11-23.py
+bench/tests/test_the_gate_board_is_not_the_suite_2026-11-04.py
+bench/tests/test_a_cited_path_must_exist_2026-10-30.py
+bench/tests/test_a_guard_cannot_refuse_his_own_remedy_2026-11-03.py
+bench/tests/test_an_identity_can_be_walked_back_2026-10-29.py
+bench/tests/test_does_filtering_the_stale_constant_repair_two_2026-10-30.py
+bench/tests/test_how_many_channels_await_his_ruling_2026-10-30.py
+bench/tests/test_rk_carries_forward_across_rounds_2026-10-31.py
+bench/tests/test_the_annotation_context_reader_sees_cr_only_files_2026-10-29.py
+bench/tests/test_the_carry_cannot_latch_the_gate_2026-10-31.py
+bench/tests/test_the_claim_channel_enters_r_k_2026-10-29.py
+bench/tests/test_the_floor_is_nu_eff_not_nu_b_2026-10-31.py
+bench/tests/test_the_feedback_section_groups_under_its_headings_2026-10-29.py
+bench/tests/test_the_file_diagnosis_producers_2026-10-30.py
+bench/tests/test_the_hierarchical_mode_has_an_effect_path_2026-10-29.py
+bench/tests/test_the_kept_severity_is_not_an_aggregate_2026-10-29.py
+bench/tests/test_the_ledger_budget_is_derived_not_reserved_2026-10-30.py
+bench/tests/test_the_markdown_companion_is_generated_2026-10-30.py
+bench/tests/test_the_memory_baseline_skips_an_unclean_save_2026-10-29.py
+bench/tests/test_the_miss_ledger_is_not_split_2026-10-29.py
+bench/tests/test_the_non_curing_population_is_named_2026-10-31.py
+bench/tests/test_the_panel_request_split_is_withheld_2026-10-30.py
+bench/tests/test_the_polarity_hazard_reachability_2026-10-31.py
+bench/tests/test_the_ranking_is_deterministic_and_exchangeable_2026-10-29.py
+bench/tests/test_the_redactor_does_not_withhold_a_run_setting_2026-10-29.py
+bench/tests/test_the_register_is_the_single_source_for_deferral_2026-10-29.py
+bench/tests/test_the_residual_risk_never_compounds_2026-10-31.py
+bench/tests/test_the_runner_core_lookups_announce_2026-10-29.py
+bench/tests/test_the_staleness_check_runs_before_the_save_2026-10-29.py
+bench/tests/test_the_triage_can_see_the_whole_list_2026-10-30.py
+bench/tests/test_what_layer_order_decides_2026-10-30.py
+bench/tests/test_what_questions_are_owed_2026-10-30.py
+bench/tests/test_which_open_entries_already_have_his_ruling_2026-10-30.py
+bench/tests/test_which_role_vocabulary_2026-10-30.py
 bench/tests/test_memory_index_limits_match_the_loader_2026-09-01.py
 bench/tests/test_line_citations_resolve_2026-09-01.py
 bench/tests/test_done_markers_carry_evidence_2026-09-10.py
 bench/tests/test_task_list_markers_2026-09-09.py
 bench/tests/test_stated_gate_count_matches_measurement_2026-09-07.py
 bench/tests/test_help_is_answered_2026-09-11.py
-bench/tests/test_panel_records_are_preserved_2026-09-11.py
-bench/tests/test_panel_rounds_have_a_full_record_2026-09-11.py"
-
+bench/tests/test_ticket_store_2026-10-17.py
+bench/tests/test_the_verdict_audit_entries_survive_2026-10-17.py
+bench/tests/test_fold_fixes_back_folds_at_the_close_2026-10-17.py
+bench/tests/test_the_budget_hook_knows_negation_2026-10-17.py
+bench/tests/test_ticket_harvest_2026-10-17.py
+bench/tests/test_the_hooks_cannot_be_lost_2026-10-17.py
+bench/tests/test_the_fingerprint_reset_is_total_2026-10-17.py
+bench/tests/test_the_stamp_rule_reaches_the_ratchet_2026-10-17.py
+bench/tests/test_the_blocker_set_has_one_predicate_2026-10-17.py
+bench/tests/test_the_density_ceiling_is_retired_2026-10-17.py
+bench/tests/test_a_ticket_identity_survives_a_reword_2026-10-17.py
+bench/tests/test_the_glossary_matches_the_code_on_coherence_2026-10-17.py
+bench/tests/test_the_merge_resolver_handles_every_seat_label_2026-10-17.py
+bench/tests/test_the_hardened_gate_is_on_by_default_2026-10-17.py
+bench/tests/test_the_seat_cap_watches_progress_2026-10-17.py
+bench/tests/test_the_immune_memory_reset_archives_first_2026-10-17.py
+bench/tests/test_the_ladder_order_is_measured_not_a_vendor_tuple_2026-10-17.py
+bench/tests/test_the_evidence_must_go_red_2026-10-17.py
+bench/tests/test_the_note_standard_is_v18_2026-10-17.py
+bench/tests/test_the_serialisation_measurement_is_scheduled_2026-10-17.py
+bench/tests/test_no_ruling_is_dropped_for_being_short_2026-10-17.py
+bench/tests/test_the_register_beats_word_search_2026-10-17.py
+bench/tests/test_the_harness_registry_needs_no_prehash_2026-10-17.py
+bench/tests/test_the_parked_file_regenerates_without_losing_him_2026-10-17.py
+bench/tests/test_the_cleanup_fixture_stays_inside_the_sandbox_2026-10-17.py
+bench/tests/test_sv_can_still_commit_through_its_own_hook_2026-10-17.py
+bench/tests/test_a_measured_failure_cannot_lower_the_ceiling_2026-10-17.py
+bench/tests/test_a_ruled_entry_does_not_still_ask_2026-10-17.py
+bench/tests/test_a_scope_fallback_cannot_contradict_its_default_2026-10-17.py
+bench/tests/test_the_quiet_run_is_seven_where_it_can_be_2026-10-17.py
+bench/tests/test_sk_classifies_the_element_not_the_target_2026-10-17.py
+bench/tests/test_nothing_simulation_only_reaches_a_paid_run_2026-10-17.py
+bench/tests/test_capability_is_keyed_on_an_identity_not_a_name_2026-10-17.py
+bench/tests/test_an_unregistered_seat_is_named_not_defaulted_2026-10-17.py
+bench/tests/test_a_reset_memory_is_not_a_regression_2026-10-17.py
+bench/tests/test_the_ranking_mechanism_carries_no_football_2026-10-17.py
+bench/tests/test_the_word_layer_surfaces_but_never_merges_2026-10-17.py
+bench/tests/test_counting_cannot_make_the_three_mistakes_2026-10-17.py
+bench/tests/test_a_close_refuses_bad_evidence_at_write_time_2026-10-17.py
+bench/tests/test_a_foreign_document_is_not_his_annotation_2026-10-17.py
+bench/tests/test_the_register_can_be_searched_from_a_terminal_2026-10-17.py
+bench/tests/test_an_unmeasured_ladder_says_so_2026-10-17.py
+bench/tests/test_the_resume_brief_carries_content_2026-10-17.py
+bench/tests/test_the_claim_channel_is_commissioned_2026-10-17.py
+bench/tests/test_the_policy_layers_are_checked_before_a_run_2026-10-17.py
+bench/tests/test_per_hunk_scoring_is_covered_by_construction_2026-10-17.py
+bench/tests/test_the_register_holds_the_whole_history_2026-10-17.py
+bench/tests/test_a_citation_is_not_a_coverage_claim_2026-10-17.py
+bench/tests/test_every_annotation_verdict_names_its_evidence_2026-10-17.py
+bench/tests/test_a_typed_timestamp_is_refused_2026-10-17.py
+bench/tests/test_a_skip_is_classified_not_counted_2026-10-17.py
+bench/tests/test_a_shared_mechanism_does_not_decide_2026-10-17.py
+bench/tests/test_the_word_index_answers_what_the_scan_answers_2026-10-17.py
+bench/tests/test_the_review_pause_is_a_pause_not_a_review_2026-10-17.py
+bench/tests/test_a_ruled_item_is_not_a_decision_2026-10-16.py
+bench/tests/test_an_absent_identity_is_loud_2026-10-18.py
+bench/tests/test_rule_30_honours_the_verbatim_region_2026-10-18.py
+bench/tests/test_admission_counts_announced_apart_from_silent_2026-10-18.py
+bench/tests/test_a_declared_mode_is_reconciled_2026-10-18.py
+bench/tests/test_the_review_stop_fires_on_evidence_2026-10-17.py
+bench/tests/test_the_reported_runway_respects_both_budgets_2026-10-29.py
+bench/tests/test_the_chat_source_is_retired_not_deleted_2026-10-29.py
+bench/tests/test_the_durations_mode_sums_the_phases_2026-10-29.py
+bench/tests/test_the_secondary_falsifier_rule_2026-10-31.py
+bench/tests/test_the_role_vocabulary_has_forked_2026-10-31.py
+bench/tests/test_r1_has_a_position_on_the_runway_2026-11-01.py
+bench/tests/test_the_parked_presentation_is_described_not_coded_2026-11-01.py
+bench/tests/test_his_demotion_operating_point_is_pinned_2026-11-01.py
+bench/tests/test_recovery_session_state_is_current_2026-09-11.py
+bench/tests/test_the_note_standard_v19_is_enforced_2026-11-01.py
+bench/tests/test_every_kind_is_reachable_by_a_reader_2026-11-01.py
+bench/tests/test_a_settled_item_is_not_a_decision_2026-11-01.py
+bench/tests/test_his_secondary_falsifier_settings_are_pinned_2026-11-01.py
+bench/tests/test_the_brief_template_states_composability_his_way_2026-11-01.py
+bench/tests/test_the_proof_verifier_is_folded_back_2026-11-01.py
+bench/tests/test_a_bold_span_cannot_mint_a_task_entry_2026-11-01.py
+bench/tests/test_the_role_literal_is_enforced_2026-10-31.py
+bench/tests/test_the_structural_role_vocabulary_cannot_fork_silently_2026-11-01.py
+bench/tests/test_the_census_counts_only_his_writing_2026-11-04.py
+bench/tests/test_the_census_producer_actually_runs_2026-11-04.py
+bench/tests/test_the_parked_reason_is_deterministic_2026-11-04.py
+bench/tests/test_b20s_status_instrument_measures_2026-11-04.py
+bench/tests/test_markdown_in_a_tts_file_2026-11-04.py
+bench/tests/test_a_bare_clock_is_dated_from_the_header_2026-11-03.py
+bench/tests/test_a_clean_mypy_is_not_an_unchecked_one_2026-11-02.py
+bench/tests/test_a_comment_cannot_contradict_the_default_2026-11-01.py
+bench/tests/test_a_decisions_producer_must_resolve_2026-11-08.py
+bench/tests/test_a_deliverable_pair_uses_the_right_check_2026-11-03.py
+bench/tests/test_a_dormant_memory_section_can_be_archived_2026-11-06.py
+bench/tests/test_a_foldback_credits_the_origin_not_the_copy_2026-11-02.py
+bench/tests/test_a_line_ending_in_his_marker_is_not_a_heading_2026-11-08.py
+bench/tests/test_a_line_reference_is_not_a_filename_2026-11-08.py
+bench/tests/test_a_listed_item_carries_its_ticket_id_2026-11-08.py
+bench/tests/test_a_markdown_heading_is_not_his_annotation_2026-11-02.py
+bench/tests/test_a_marker_is_compared_by_its_form_2026-10-31.py
+bench/tests/test_a_merge_carries_its_evidence_2026-11-02.py
+bench/tests/test_a_models_word_does_not_close_a_finding_2026-11-03.py
+bench/tests/test_a_narrowed_run_speaks_only_for_what_it_checked_2026-11-02.py
+bench/tests/test_a_png_named_md_is_not_his_writing_2026-11-03.py
+bench/tests/test_a_prior_ruling_is_acknowledged_2026-11-03.py
+bench/tests/test_a_queued_marker_is_harvested_2026-11-08.py
+bench/tests/test_a_restatement_must_see_the_anchor_2026-11-07.py
+bench/tests/test_a_retired_brief_is_not_owed_work_2026-10-31.py
+bench/tests/test_a_round_carries_its_own_time_2026-11-02.py
+bench/tests/test_a_ruling_after_the_file_is_not_a_divergence_2026-11-06.py
+bench/tests/test_a_seat_declares_what_it_is_missing_2026-11-02.py
+bench/tests/test_a_shell_naming_the_runner_is_not_a_run_2026-11-08.py
+bench/tests/test_a_simulated_run_can_be_resumed_2026-11-08.py
+bench/tests/test_a_store_key_is_not_an_identifier_2026-11-07.py
+bench/tests/test_a_study_defects_status_reaches_him_2026-11-08.py
+bench/tests/test_a_tts_note_may_not_spell_a_path_2026-11-08.py
+bench/tests/test_an_authored_ruling_date_cannot_override_the_marker_2026-11-06.py
+bench/tests/test_an_interval_rests_on_two_routes_2026-11-03.py
+bench/tests/test_an_unreached_producer_set_cannot_grow_2026-11-08.py
+bench/tests/test_asking_is_not_answering_2026-11-02.py
+bench/tests/test_both_brief_builders_stamp_2026-11-08.py
+bench/tests/test_both_gates_must_agree_2026-11-08.py
+bench/tests/test_closing_an_entry_touches_all_three_surfaces_2026-11-02.py
+bench/tests/test_every_decision_names_a_standard_2026-11-06.py
+bench/tests/test_every_live_entry_carries_its_hash_2026-11-06.py
+bench/tests/test_his_annotations_arrive_with_their_context_2026-11-06.py
+bench/tests/test_his_command_is_the_union_over_the_turn_2026-11-08.py
+bench/tests/test_his_copy_is_the_index_2026-11-08.py
+bench/tests/test_his_two_directive_repairs_2026-11-02.py
+bench/tests/test_is_any_external_citation_verified_2026-11-04.py
+bench/tests/test_is_depth_alone_blinkered_2026-11-04.py
+bench/tests/test_no_severity_bound_above_one_half_is_a_magnitude_test_2026-11-06.py
+bench/tests/test_one_declaration_admits_a_model_2026-11-02.py
+bench/tests/test_quoted_text_is_exempt_in_the_spoken_copy_2026-11-08.py
+bench/tests/test_rule_27_is_enforced_going_forward_2026-10-29.py
+bench/tests/test_severity_composition_key_property_2026-11-06.py
+bench/tests/test_the_actuator_holds_its_contract_2026-11-03.py
+bench/tests/test_the_apply_back_gate_has_a_baseline_2026-11-02.py
+bench/tests/test_the_band_label_needs_an_estimable_gamma_2026-11-08.py
+bench/tests/test_the_brief_stamps_its_artefacts_2026-11-06.py
+bench/tests/test_an_entrys_cited_evidence_must_exist_2026-11-04.py
+bench/tests/test_the_composer_fallback_is_recorded_2026-11-09.py
+bench/tests/test_the_cy_gate_refuses_while_a_run_is_live_2026-11-02.py
+bench/tests/test_the_decisions_file_is_generated_2026-11-07.py
+bench/tests/test_the_disagreement_field_is_matchable_2026-10-31.py
+bench/tests/test_the_discrimination_outcome_is_stored_2026-11-08.py
+bench/tests/test_the_event_channel_reaches_the_actuator_2026-11-04.py
+bench/tests/test_the_feasibility_discrepancy_answer_2026-10-31.py
+bench/tests/test_the_fix_comparator_refuses_to_rank_2026-11-02.py
+bench/tests/test_the_follow_window_is_per_cycle_2026-11-01.py
+bench/tests/test_the_gate_records_its_own_cost_2026-11-08.py
+bench/tests/test_the_operating_point_is_imported_not_parsed_2026-11-07.py
+bench/tests/test_the_orchestrator_scorer_rule_2026-11-03.py
+bench/tests/test_the_pause_is_reachable_in_simulation_2026-11-03.py
+bench/tests/test_the_preflight_refuses_an_unregistered_seat_2026-11-02.py
+bench/tests/test_the_reference_point_producer_can_finish_2026-11-08.py
+bench/tests/test_the_report_structure_is_pinned_2026-11-03.py
+bench/tests/test_the_role_layer_cannot_collide_2026-11-02.py
+bench/tests/test_the_roster_window_bound_is_sound_2026-11-02.py
+bench/tests/test_the_run_state_records_its_target_2026-11-08.py
+bench/tests/test_the_runway_is_measured_against_its_own_refusal_2026-11-08.py
+bench/tests/test_the_severity_bounds_come_from_the_archive_2026-11-01.py
+bench/tests/test_the_severity_confidence_has_a_lawful_source_2026-11-08.py
+bench/tests/test_the_severity_defaults_need_no_paid_run_2026-11-01.py
+bench/tests/test_the_severity_factor_values_are_pinned_2026-11-06.py
+bench/tests/test_the_severity_frame_counts_one_run_twice_2026-11-04.py
+bench/tests/test_the_severity_predictions_can_fail_2026-11-02.py
+bench/tests/test_the_severity_spec_effect_computes_2026-11-02.py
+bench/tests/test_the_spelled_number_exemptions_stay_narrow_2026-11-02.py
+bench/tests/test_the_staged_target_root_is_in_scope_2026-11-08.py
+bench/tests/test_the_superlative_has_two_routes_2026-11-03.py
+bench/tests/test_the_sv_gate_saves_locally_2026-11-08.py
+bench/tests/test_the_template_passes_its_own_validator_2026-11-01.py
+bench/tests/test_the_two_decision_surfaces_cannot_diverge_2026-11-01.py
+bench/tests/test_the_two_directive_repairs_hold_2026-11-02.py
+bench/tests/test_the_type_check_task_is_its_own_task_2026-11-01.py
+bench/tests/test_the_unadopted_designs_are_triaged_2026-11-02.py
+bench/tests/test_the_unattended_loop_producer_2026-11-04.py
+bench/tests/test_the_watchdog_events_reach_the_pulse_2026-11-03.py
+bench/tests/test_the_watchdog_probe_contract_holds_2026-11-03.py
+bench/tests/test_the_weighted_risk_is_not_a_probability_2026-11-04.py
+bench/tests/test_todays_producers_are_reached_2026-11-02.py
+bench/tests/test_tonights_producers_are_reached_2026-11-03.py
+bench/tests/test_two_seats_cannot_share_one_description_2026-11-02.py
+bench/tests/test_what_a_mypy_config_would_reveal_2026-11-04.py
+bench/tests/test_what_a_simulated_run_would_test_2026-11-03.py
+bench/tests/test_what_the_backtick_changed_2026-11-04.py
+bench/tests/test_every_policy_layer_is_validated_2026-11-09.py
+bench/tests/test_which_of_b21s_five_steps_are_built_2026-11-09.py
+bench/tests/test_a_heading_is_recorded_not_guessed_2026-11-10.py
+bench/tests/test_a_confirming_tool_must_discriminate_to_admit_2026-11-10.py
+bench/tests/test_a_third_class_row_is_visible_to_its_guard_2026-11-10.py
+bench/tests/test_a_shadow_widening_changes_nothing_live_2026-11-10.py
+bench/tests/test_the_closure_tool_parses_every_marker_2026-11-10.py
+bench/tests/test_a_timeout_reaps_the_board_it_abandons_2026-11-10.py
+bench/tests/test_an_entry_code_never_travels_alone_in_chat_2026-11-10.py
+bench/tests/test_a_mid_turn_message_is_still_his_2026-11-10.py
+bench/tests/test_the_co_author_trailer_is_not_doubled_2026-11-14.py
+bench/tests/test_the_interface_roles_reach_the_selector_2026-11-14.py
+bench/tests/test_the_parked_boundary_is_honoured_2026-11-14.py
+bench/tests/test_the_credence_coordinate_carries_consequence_2026-11-14.py
+bench/tests/test_the_reader_vocabulary_cannot_drift_2026-11-14.py
+bench/tests/test_the_reminder_measurement_holds_2026-11-14.py
+bench/tests/test_a_decision_reaches_the_file_he_reads_2026-11-14.py
+bench/tests/test_the_reference_list_is_mechanised_2026-11-14.py
+bench/tests/test_the_tree_watcher_names_the_writer_2026-11-14.py
+bench/tests/test_a_draft_block_binds_nothing_2026-11-14.py
+bench/tests/test_an_exempt_span_covers_only_quotation_2026-11-14.py
+bench/tests/test_the_board_cost_producer_runs_2026-11-14.py
+bench/tests/test_the_suite_triage_producer_runs_2026-11-14.py
+bench/tests/test_the_decision_heading_carries_his_four_fields_2026-11-17.py
+bench/tests/test_the_commit_board_can_be_watched_2026-11-17.py
+bench/tests/test_work_not_narrate_hook_2026-09-10.py
+bench/tests/test_a_response_is_not_a_ruling_2026-11-09.py
+bench/tests/test_what_v_bar_counts_is_measured_2026-11-10.py
+bench/tests/test_what_is_still_owed_is_quoted_whole_2026-11-10.py
+bench/tests/test_what_is_owed_survives_interior_bold_2026-11-10.py
+bench/tests/test_prose_mentioning_raises_is_not_an_assertion_2026-11-10.py
+bench/tests/test_the_catalogue_is_reached_by_a_product_module_2026-11-10.py
+bench/tests/test_the_credential_store_holds_nothing_in_plaintext_2026-11-10.py
+bench/tests/test_the_asking_predicate_measurement_is_reproducible_2026-11-11.py
+bench/tests/test_his_copy_is_not_cut_to_fit_2026-11-11.py
+bench/tests/test_the_dimensional_repair_route_2026-11-11.py
+bench/tests/test_the_launcher_substitutes_no_suite_2026-11-11.py
+bench/tests/test_the_constraint_class_has_a_writer_2026-11-11.py
+bench/tests/test_the_fix_examined_is_what_the_fix_says_2026-11-11.py
+bench/tests/test_the_cut_is_a_domain_property_2026-11-11.py
+bench/tests/test_both_convergence_arms_are_roster_aware_2026-11-12.py
+bench/tests/test_a_help_flag_must_not_mutate_the_tree_2026-11-12.py
+bench/tests/test_a_movable_entry_is_not_one_that_merely_asks_nothing_2026-11-12.py
+bench/tests/test_a_prose_fix_is_gated_on_its_falsifier_2026-11-10.py
+bench/tests/test_a_refusal_names_every_failure_2026-11-09.py
+bench/tests/test_a_refusal_records_why_2026-11-09.py
+bench/tests/test_a_retraction_is_not_a_reproduction_2026-11-13.py
+bench/tests/test_a_route_specific_limit_names_its_route_2026-11-12.py
+bench/tests/test_an_entrys_kind_is_declared_not_guessed_2026-11-13.py
+bench/tests/test_are_items_12_to_21_done_2026-11-12.py
+bench/tests/test_b103s_rule_is_measured_2026-11-13.py
+bench/tests/test_b21_steps_are_built_2026-11-09.py
+bench/tests/test_frx_is_its_own_kind_2026-11-13.py
+bench/tests/test_qc_declares_its_cost_2026-11-13.py
+bench/tests/test_the_board_share_producer_holds_2026-11-13.py
+bench/tests/test_the_brief_is_stamped_at_dispatch_2026-11-12.py
+bench/tests/test_the_budget_gate_census_holds_2026-11-13.py
+bench/tests/test_the_cheap_checks_run_before_the_board_2026-11-09.py
+bench/tests/test_the_client_is_resolved_and_recorded_2026-11-13.py
+bench/tests/test_the_consequence_domain_is_resolved_2026-11-12.py
+bench/tests/test_the_domain_proposer_proposes_2026-11-12.py
+bench/tests/test_the_domain_severity_reaches_the_prompt_2026-11-13.py
+bench/tests/test_the_encoding_carries_user_preferences_2026-11-13.py
+bench/tests/test_the_predicate_breadth_census_holds_2026-11-13.py
+bench/tests/test_the_pulse_says_whose_move_it_is_2026-11-09.py
+bench/tests/test_the_ratchet_needs_both_conditions_2026-11-13.py
+bench/tests/test_the_repeats_banner_is_computed_2026-11-09.py
+bench/tests/test_the_retired_error_figure_stays_retired_2026-11-09.py
+bench/tests/test_the_spoken_copy_is_not_older_than_its_record_2026-11-13.py
+bench/tests/test_the_standards_currency_producer_holds_2026-11-13.py
+bench/tests/test_the_steering_chat_can_recover_2026-11-12.py
+bench/tests/test_the_triage_refuses_to_write_while_a_board_runs_2026-11-12.py
+bench/tests/test_the_verification_set_comes_from_the_topic_2026-11-10.py
+bench/tests/test_the_work_list_loop_can_terminate_2026-11-12.py
+bench/tests/test_tonights_producers_are_reached_2026-11-10.py
+bench/tests/test_tonights_two_producers_run_2026-11-09.py
+bench/tests/test_what_models_are_in_use_is_derived_2026-11-10.py
+bench/tests/test_the_researcher_encoding_holds_2026-11-13.py
+bench/tests/test_the_board_verdict_reaches_the_refusal_2026-11-17.py
+bench/tests/test_the_nineteen_producers_run_2026-11-17.py
+bench/tests/test_the_index_can_never_stop_filling_2026-11-21.py
+bench/tests/test_the_boards_guard_phase_streams_2026-11-21.py
+bench/tests/test_his_copy_carries_the_entrys_status_2026-11-21.py
+bench/tests/test_todays_producers_run_2026-11-21.py
+bench/tests/test_was_this_batch_reviewed_2026-11-22.py
+bench/tests/test_the_board_detector_fails_toward_writing_2026-11-22.py
+bench/tests/test_todays_producers_run_2026-11-22.py
+bench/tests/test_the_both_nets_census_decides_2026-11-23.py
+bench/tests/test_the_preboard_evidence_matches_the_tree_2026-11-23.py
+bench/tests/test_the_index_heading_split_binds_2026-11-24.py
+bench/tests/test_the_out_of_tree_ladder_binds_2026-11-24.py
+bench/tests/test_the_split_originals_amendment_binds_2026-11-24.py
+bench/tests/test_the_cited_key_producer_runs_2026-11-24.py
+bench/tests/test_a_failed_load_leaves_no_shell_2026-11-24.py
+bench/tests/test_the_denominator_producer_decides_2026-11-24.py
+bench/tests/test_the_queue_producers_run_2026-11-24.py
+bench/tests/test_a_crashed_producer_cannot_report_green_2026-11-24.py
+bench/tests/test_the_two_triage_axes_bind_2026-11-24.py
+bench/tests/test_a_bare_json_line_cannot_kill_a_seat_2026-11-24.py
+bench/tests/test_the_fable_identity_check_operating_point_2026-11-24.py
+bench/tests/test_preflight_persists_the_compliance_reply_2026-11-24.py
+bench/tests/test_the_compliance_gate_reads_labels_2026-11-24.py
+bench/tests/test_no_memory_is_unreachable_2026-11-24.py
+bench/tests/test_the_cut_is_the_domains_not_a_constant_2026-11-26.py
+bench/tests/test_the_fable_seat_findings_bind_2026-11-26.py
+bench/tests/test_the_depth_limit_terminates_the_work_2026-11-26.py
+bench/tests/test_a_bare_date_is_not_a_window_bound_2026-11-26.py
+bench/tests/test_a_window_bound_uses_its_own_dates_offset_2026-11-26.py
+bench/tests/test_the_attribution_convention_binds_2026-11-26.py
+bench/tests/test_an_entry_code_is_never_a_ticket_identity_2026-11-26.py
+bench/tests/test_his_verdicts_reach_the_register_2026-11-26.py
+bench/tests/test_the_burndown_list_is_true_2026-11-26.py
+bench/tests/test_an_anchor_string_is_not_a_write_target_2026-11-26.py
+bench/tests/test_the_claude_md_index_is_current_2026-11-26.py
+bench/tests/test_the_seats_triage_their_own_findings_2026-11-26.py
+bench/tests/test_the_new_producers_actually_execute_2026-11-26.py
+bench/tests/test_the_domain_cut_enforcement_can_be_turned_on_2026-11-26.py
+bench/tests/test_the_domain_cut_has_an_effect_record_2026-11-27.py
+bench/tests/test_the_census_mark_is_derived_not_pinned_2026-11-27.py
+bench/tests/test_a_partial_suite_cannot_be_recorded_2026-11-30.py
+bench/tests/test_a_refusal_reports_the_live_roster_2026-11-30.py
+bench/tests/test_the_board_and_suite_are_chunked_2026-11-30.py
+bench/tests/test_the_chunked_runner_is_reached_2026-11-30.py
+bench/tests/test_the_refuted_termination_claim_is_gone_2026-11-30.py
+bench/tests/test_cy_is_mechanical_2026-12-01.py
+bench/tests/test_the_board_lock_binds_2026-12-01.py
+bench/tests/test_the_material_impact_gate_binds_2026-12-01.py
+bench/tests/test_the_spend_gate_measures_possibility_2026-12-01.py
+bench/tests/test_the_gate_failure_is_a_resume_point_2026-12-05.py
+bench/tests/test_the_resume_index_is_translated_2026-12-06.py
+bench/tests/test_the_spend_gate_sees_every_route_2026-12-06.py
+bench/tests/test_a_falsy_override_is_falsy_2026-12-06.py
+bench/tests/test_every_recent_guard_is_on_the_board_2026-12-06.py
+bench/tests/test_a_disabled_refusal_needs_a_replacement_2026-12-07.py
+bench/tests/test_the_codex_exec_refusal_is_probed_2026-12-07.py
+bench/tests/test_c2_reopens_the_batch_2026-12-07.py
+bench/tests/test_the_compaction_resume_reaches_current_state_2026-12-07.py
+bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py"
+# ★ THE 14 GUARDS DATED 2026-11-30 TO 2026-12-06 were declared on 2026-12-06
+# (ticket wr:3222eed3b858): 10 existed and gated nothing, 4 were written with
+# the fixes they guard. test_this_batchs_producers_execute_2026-11-30.py is
+# NOT declared: one producer it runs reads a session scratchpad log outside the
+# repository, so it is red wherever that log is absent. It is named in
+# test_every_recent_guard_is_on_the_board_2026-12-06.py with that reason.
+# (the earlier note) THE 3 GUARDS dated 2026-11-26 above were written on
+# 2026-11-26 and the board never ran them until they were declared here.
+# ★ AND THIS COMMENT SITS OUTSIDE THE CLOSING QUOTE ON PURPOSE. GUARDS is a
+# shell DOUBLE-QUOTED string, so a '#' line INSIDE it is literal text rather
+# than a comment: placed there, these 10 lines were each read as a guard file
+# path and the hook refused in seconds with
+#   pre-commit: guard file(s) missing: # ★ 3 GUARDS WRITTEN ON 2026-11-26...
+# Every other comment in this file is already outside the quote, which is why
+# they have always worked.
+# MEASURED THE SAME DAY: of the 12 guards that batch added, 3 were absent
+# from this list -- 0.250000, Wilson [0.088942, 0.532305] -- so the board
+# passed work it had not checked. A guard the board does not DECLARE is a
+# guard it never RUNS, and no board result can reveal that, because the
+# board cannot report on a file it was never given. That is an addition
+# nothing reaches, which `additive-standard` forbids in its symmetric form,
+# and 1 of the 3 is the 26-test guard with 7 of 7 mutations red that is the
+# centrepiece of the batch. Found by comparing the declared set against the
+# staged additions, not by any test.
 # THE 8th, 9th AND 10th GUARDS, added 2026-09-29, and the reason is a MEASURED
 # recurrence rather than a hunch. Across 2026-09-28 and 2026-09-29 the full suite
 # was run 5 times to discover 2 classes of defect that a commit-time check catches
@@ -160,6 +982,30 @@ bench/tests/test_panel_rounds_have_a_full_record_2026-09-11.py"
 # ONLY THE EXACT PATHS EACH REPAIR REPORTS CHANGING are staged, so an unrelated
 # work-in-progress edit in the same file is never swept in.
 
+# ★ B211 STAGE-0 SNAPSHOT. THIS MUST STAY ABOVE EVERY REPAIR, and the reason is
+# measured. The reported pre-board-evidence line further down compares the
+# operator's recorded evidence against the index -- but the repairs below REWRITE
+# tracked files and then RE-STAGE them, so by the time that line runs the index
+# has moved on the GATE's account, not the operator's. On its first live use the
+# line therefore reported STALE on 4 of 4 commits, including ones where the
+# evidence was recorded seconds before `git commit` with nothing touched between.
+#
+# Driven: a staged stale ledger digests f16746db6bb17a37, SURVIVES the refresh
+# unchanged -- the refresh leaves it unstaged -- and becomes 072e2b9d6a60440a
+# once the repairs are re-staged. So it is the RE-STAGING that moves it.
+#
+# An earlier attempt to falsify that account showed no movement and appeared to
+# refute it; that run exercised the repair on an ALREADY-REPAIRED tree, so
+# nothing could move. A falsifier run on an already-satisfied precondition
+# proves nothing.
+#
+# This records the index AS THE OPERATOR LEFT IT so the later comparison is like
+# with like. It writes only to untracked scratch and falls open on every path.
+if [ -f scripts/the_preboard_evidence_matches_the_tree_2026-11-23.py ]; then
+    python3 scripts/the_preboard_evidence_matches_the_tree_2026-11-23.py \
+        --snapshot --quiet >/dev/null 2>&1 || true
+fi
+
 RESTAGE_LIB="hooks/stage0_restage.sh"
 if [ ! -f "$RESTAGE_LIB" ]; then
     echo "pre-commit: $RESTAGE_LIB is missing." >&2
@@ -168,6 +1014,7 @@ if [ ! -f "$RESTAGE_LIB" ]; then
     echo "            is broken while this tree looks clean. That is the defect" >&2
     echo "            measured on 2026-09-11 (3 failures in a fresh clone, 0" >&2
     echo "            here). Refusing rather than reintroducing it silently." >&2
+    CDSFL_REFUSAL="stage0-restage-helper-missing"
     exit 1
 fi
 . "$RESTAGE_LIB"
@@ -215,11 +1062,94 @@ if [ -f scripts/experiment_run_ledger.py ]; then
     echo "$_LEDGER_OUT" | cdsfl_restage_from_ledger_output
 fi
 
+# ── THE MEMORY EXCLUSIONS LEDGER, REPAIRED BEFORE IT IS CHECKED ────────────
+# The 4th repair stage, added 2026-11-07, for the SAME reason the 3 above it run
+# before the guards and not after: this ledger's 2 drift guards live in the board
+# below, and the derivation that satisfies them lived only inside a full `sv`,
+# which commits and pushes and so cannot be called from here.
+#
+# MEASURED COST: on 2026-11-07 writing a memory file outside `sv` drifted the
+# ledger twice in one session, 322 -> 323 and 324 -> 325, and each drift refused
+# a commit AFTER the 11-minute board had already run. The ledger's own file
+# records 7 consecutive manual corrections before those 2. The guards were right
+# every time; the board time was wasted every time.
+#
+# `|| true` AND THE ERROR TOKENS TOGETHER, copied from the stage below after the
+# fable seat found that a repair which CRASHED printed nothing and let the commit
+# through. A traceback carries none of the success tokens.
+if [ -f scripts/refresh_memory_ledger_2026-11-07.py ]; then
+    _MEM_OUT=$(python3 scripts/refresh_memory_ledger_2026-11-07.py 2>&1 || true)
+    echo "$_MEM_OUT" | grep -E "refreshed|already current|REFUSED|Traceback|Error" \
+        | sed 's/^/pre-commit: /' || true
+    case "$_MEM_OUT" in
+        *refreshed*) git add resources/MEMORY_EXCLUSIONS.md 2>/dev/null || true ;;
+    esac
+fi
+
+# ── HIS 1-LINE TASK LIST AND THE SETTLED ARCHIVE, WRITTEN ONCE PER COMMIT ──
+# The 5th repair stage, added 2026-11-29 as entry B285 A GUARD ON THE COMMIT
+# BOARD REWRITES 2 LIVE VERSIONED FILES.
+#
+# WHAT WAS WRONG. `bench/tests/test_the_new_producers_actually_execute_2026-11-26.py`
+# runs the renderer BARE as part of the board, and the renderer used to write
+# its 2 output files unconditionally. So the board mutated 2 tracked files while
+# judging the tree that holds them, left the tree dirty after a green run, and
+# committed whatever had been staged BEFORE the refresh. Measured by
+# `scripts/a_guard_rewrites_two_live_files_2026-11-27.py`: 2 tracked files
+# changed on a bare run, 1 of them minted new.
+#
+# THE REPAIR IS A SPLIT, NOT A SILENCING. The renderer's write is now behind
+# `--write`, default off, so the board's run is a dry run and the headline it
+# asserts on is unchanged. The 1 real write happens HERE, before the guards and
+# above the mirror refresh, for the same reason as the 4 stages above it.
+#
+# `|| true` WITH THE ERROR TOKENS, the pattern the fable seat's finding
+# established: a repair that CRASHES prints none of the success tokens, and
+# without the error tokens it would print nothing and let the commit through.
+if [ -f scripts/render_the_task_list_as_one_line_each_2026-11-26.py ]; then
+    _RENDER_OUT=$(python3 scripts/render_the_task_list_as_one_line_each_2026-11-26.py --write 2>&1 || true)
+    echo "$_RENDER_OUT" | grep -E "STAGE:|FALSIFIED|REFUSED|Traceback|Error" \
+        | sed 's/^/pre-commit: /' || true
+    echo "$_RENDER_OUT" | cdsfl_restage_from_render_output
+fi
+
 if [ -f scripts/citation_content_guard_2026-09-10.py ]; then
     _CIT_OUT=$(python3 scripts/citation_content_guard_2026-09-10.py --fix 2>&1 || true)
     echo "$_CIT_OUT" | grep -E "repaired|->|REFUSED|Traceback|Error" \
         | sed 's/^/pre-commit: /' || true
     echo "$_CIT_OUT" | cdsfl_restage_from_citation_output
+fi
+
+# ── 3 MORE FILES THAT ARE MADE FROM OTHERS, 2026-12-23 ─────────────────────
+# He asked that day for the tests that keep failing to be repaired "in such a way
+# that they will remain valid/useful, but would be unlikely to happen again". Each
+# of these 3 had a program that puts it right and a test on the board that goes red
+# without it, and nothing ran the program: the run stopped, and I typed it.
+#
+# THE LINE NUMBERS THE SUPERVISOR CITES. Any edit to the runner moves them. It
+# writes only when every line moved by the same amount; otherwise somebody has to
+# read them, so it writes nothing and its test stays red.
+if [ -f scripts/repoint_the_actuator_citations_2026-11-09.py ]; then
+    _ACT_OUT=$(python3 scripts/repoint_the_actuator_citations_2026-11-09.py --apply-clean 2>&1 || true)
+    echo "$_ACT_OUT" | grep -E "STAGE:|NOT WRITTEN|REFUSED|Traceback|Error" \
+        | sed 's/^/pre-commit: /' || true
+    echo "$_ACT_OUT" | cdsfl_restage_from_render_output
+fi
+
+# THE DECISIONS THAT WAIT FOR HIM. It writes only when his newest copy names other
+# decisions than the task list does, and no versioned file, so nothing is staged.
+if [ -f scripts/build_decisions_file_2026-11-07.py ]; then
+    python3 scripts/build_decisions_file_2026-11-07.py --write --if-changed 2>&1 \
+        | grep -E "WROTE|REFUSED|Traceback|Error" | sed 's/^/pre-commit: /' || true
+fi
+
+# THE SPOKEN REPORT, which says what the task list says. BELOW the repairs that
+# write to the task list, or it would be older than its record again at once.
+if [ -f scripts/morning_report_build_2026-10-12.py ]; then
+    _REP_OUT=$(python3 scripts/morning_report_build_2026-10-12.py --write --if-changed 2>&1 || true)
+    echo "$_REP_OUT" | grep -E "wrote|STAGE:|REFUSED|Traceback|Error" \
+        | sed 's/^/pre-commit: /' || true
+    echo "$_REP_OUT" | cdsfl_restage_from_render_output
 fi
 
 
@@ -238,45 +1168,236 @@ done
 if [ -n "$MISSING" ]; then
     echo "pre-commit: guard file(s) missing:$MISSING" >&2
     echo "pre-commit: refusing rather than passing on an absent check." >&2
+    CDSFL_REFUSAL="guard-file-missing"
     exit 1
 fi
 
 command -v python3 >/dev/null 2>&1 || {
     echo "pre-commit: python3 not on PATH, so the guards cannot run. Refusing." >&2
     echo "pre-commit: bypass deliberately with: git commit --no-verify" >&2
+    CDSFL_REFUSAL="python3-not-on-path"
     exit 1
 }
 
-OUT=$(python3 -m pytest -q -p no:cacheprovider $GUARDS 2>&1)
-CODE=$?
-if [ "$CODE" -ne 0 ]; then
-    echo "" >&2
-    echo "pre-commit: REFUSED. The cheap guards are red." >&2
-    echo "" >&2
-    # THE FAILURE, NOT THE LAST 25 LINES. This printed `tail -25`, and on this
-    # machine pytest's last 25 lines are TMPDIR cleanup warnings from unrelated
-    # tests -- 25 lines of `rm_rf` noise and 0 lines naming what broke. Twice in
-    # one session the real cause had to be found by re-running the guards by
-    # hand, which is the hook costing time instead of saving it. The FAILED and
-    # ERROR lines and the assertion text come first; the tail is kept as a
-    # fallback for a failure that produces neither.
-    _F=$(printf '%s\n' "$OUT" | grep -E '^(FAILED|ERROR)|^E  ' | head -20)
-    if [ -n "$_F" ]; then
-        printf '%s\n' "$_F" >&2
-        printf '%s\n' "$OUT" | grep -E '^[0-9]+ (passed|failed)|failed,' | tail -1 >&2
-    else
-        printf '%s\n' "$OUT" | tail -25 >&2
+# ── ★ THE GUARD GAP IS REPORTED BEFORE THE BOARD, AND REFUSES NOTHING ───────
+#
+# ENTRY B204, HIS RULING 2026-11-21: *"I accept your recommendation"* on option
+# 1, report and refuse nothing.
+#
+# WHY HERE AND NOWHERE ELSE. B103's rule is that every guard dated on or after
+# 2026-10-29 belongs on the GUARDS list above. On 2026-11-21 the census found 4
+# of 245 missing and all 4 were written that day -- so a board passed 5,131
+# tests having run 0 of that batch's own 70. The gap was 33 of 220 on
+# 2026-11-13, meaning it had been closed down to exactly the files that night
+# added, and nothing said so.
+#
+# THE POSITION IS LOAD-BEARING, BOTH WAYS. AFTER the `command -v python3` check
+# directly above, because this runs python3 and
+# `test_it_runs_after_python3_is_known_to_exist` pins that ordering. BEFORE the
+# board, because the existing reach line near the foot of this file already
+# prints the gate's size and arrives about 31 minutes too late to act on -- the
+# entire complaint was that the 4 reached a reader 44 minutes after the board,
+# not before it.
+#
+# ★ THIS CENSUS REFUSES NOTHING, AND THE SENTENCE THAT USED TO FOLLOW WAS STALE
+# BY 5 DAYS. Corrected 2026-12-11 on B227's ruling. It read: "That is his call
+# and he has not made it." A gate on this quantity ALREADY EXISTS and has refused
+# commits since 2026-12-06 --
+# `bench/tests/test_every_recent_guard_is_on_the_board_2026-12-06.py:59` asserts
+# that every `bench/tests/test_*_<date>.py` whose FILENAME date is at or after
+# 2026-11-30 is named in the GUARDS string above. That guard is declared on this
+# board at line 864 AND is 1 of the 4 files of the SMOKE tier, so it is reachable
+# on the cheapest commit shape. Driven by execution 2026-12-11 with a substituted
+# population: 1 synthetic undeclared file dated 2026-12-11 makes it FAIL with
+# "1 of 21 guard file(s) dated >= 2026-11-30 gate nothing"; on the live tree all
+# 3 of its tests pass.
+#
+# SO B227 WAS DECIDED BY CODE AND HE WAS NOT TOLD. 3 surfaces asserted the
+# opposite: B227's own text, B271, and this comment. That is the defect, and it
+# is reported to him rather than quietly corrected.
+#
+# WHAT IS STILL HIS IS THE WIDTH, NOT THE PRINCIPLE: whether the 2026-11-30
+# cutoff moves back to the census's own 2026-10-29, which is the candidate B204
+# reserved for him. AND 2 HOLES STAY OPEN, measured: 147 of 1016 guard files
+# carry no date in the filename, so an undated name escapes the population
+# entirely; and the declaration guard is not in the pre-board ladder's ALWAYS
+# set, so a diff that names no guard can skip selecting it.
+#
+# THE CENSUS BELOW REMAINS A REPORT, which is correct: it covers the WIDER
+# historical population the refusal does not reach.
+#
+# AND IT FAILS OPEN. `|| true` and a discarded stderr, because a fault in a
+# REPORT must never refuse a commit. A census that cannot run says nothing
+# rather than stopping the work.
+if [ -f scripts/b103s_rule_is_not_being_followed_2026-11-13.py ]; then
+    _CDSFL_GAP=$(python3 scripts/b103s_rule_is_not_being_followed_2026-11-13.py 2>/dev/null \
+        | grep -E 'NOT on the gate' | head -1 | sed 's/^[[:space:]]*//' || true)
+    if [ -n "$_CDSFL_GAP" ]; then
+        echo "pre-commit: B103 guard gap, reported not gated -- $_CDSFL_GAP" >&2
     fi
-    echo "" >&2
-    echo "pre-commit: the usual cause is a memory file written without running sv," >&2
-    echo "            which DERIVES the file ledger. Try:" >&2
-    echo "              python3 -c \"import sys,pathlib; sys.path.insert(0,'scripts'); import cdsfl_sv as sv; sv._update_memory_exclusions_ledger(pathlib.Path('.').resolve())\"" >&2
-    echo "" >&2
-    echo "pre-commit: to commit anyway, deliberately: git commit --no-verify" >&2
-    exit 1
 fi
 
-printf '%s\n' "$OUT" | tail -1
+# ★ HIS STANDING INSTRUCTION OF 2026-11-21, MADE MECHANICAL. He asked, in the
+# same message as the autonomy handover and calling it equally important, that
+# every meaningful batch of work be put to a free panel before it is adopted.
+# A commit is the unit of a batch under his 2026-11-10 ruling, so this is the
+# one moment the question has a definite answer.
+#
+# IT REPORTS AND NEVER REFUSES, for the same reason the B103 gap report above
+# does: a false refusal here costs about 27 minutes of his 8-core machine, and
+# this project has already recorded a case where a false positive is why a rule
+# went unenforced. If the line turns out to be ignored, THAT is the evidence for
+# escalating it to a refusal. Every failure path falls open with `|| true`.
+if [ -f scripts/was_this_batch_reviewed_2026-11-22.py ]; then
+    _CDSFL_PANEL=$(python3 scripts/was_this_batch_reviewed_2026-11-22.py --quiet 2>/dev/null | head -1 || true)
+    if [ -n "$_CDSFL_PANEL" ]; then
+        echo "pre-commit: $_CDSFL_PANEL" >&2
+    fi
+fi
+
+# ★ B211. REPORTED, NEVER REFUSED, and the shape is copied from the panel line
+# above for exactly that reason: every failure path falls open with `|| true`
+# and the checker itself exits 0 on every path including STALE.
+#
+# WHAT IT ANSWERS: whether the pre-board run that was used as evidence actually
+# describes the index being committed. On 2026-11-22 a board refused after
+# 2839.77 s = 47 min 19 s on a guard that was ALREADY in the deciding set and
+# had ALREADY passed -- a sentence was reworded after the run and the evidence
+# silently stopped describing the tree. The same ordering failure occurred 4
+# times in that 1 session, including inside the batch that raised it, which is
+# why it is a checker and not a rule.
+#
+# IT IS NOT ESCALATED TO A REFUSAL, deliberately. A semantic false positive is
+# how a rule ends up switched off (feedback_a_false_positive_can_be_why_a_rule_is_unenforced).
+# The evidence for escalating would be a record of this line being ignored.
+if [ -f scripts/the_preboard_evidence_matches_the_tree_2026-11-23.py ]; then
+    _CDSFL_PBE=$(python3 scripts/the_preboard_evidence_matches_the_tree_2026-11-23.py --quiet 2>/dev/null | head -1 || true)
+    if [ -n "$_CDSFL_PBE" ]; then
+        echo "pre-commit: $_CDSFL_PBE" >&2
+    fi
+fi
+
+# ★ N4, 2026-11-09. HOISTED ABOVE THE BOARD. This block used to run AFTER
+# the 235-guard board, so a commit refused by a 1-second lint first paid for a
+# board whose mean cost is 1615.30 s over 10 recorded runs. All the cheap
+# checks together are bounded at 27.66 s, which is 0.0172 of a refused board,
+# a ratio of 217.0651; the ledger records 54.2 minutes already spent that way.
+#
+# WHY HERE AND NOWHERE ELSE, and both constraints were checked by execution:
+#   (1) It must stay AFTER stage 0, which writes and stages files inside this
+#       block's own glob -- an in-run data dependency, not a style choice.
+#   (2) It may not go INSIDE the stage-0 window, because
+#       bench/tests/test_desktop_mirrors_stay_current_2026-09-10.py slices
+#       `# STAGE 0 --` to `MISSING=""` and asserts that slice holds exactly 1
+#       `exit 1`; this block holds 3.
+#   (3) It must stay AFTER the python3-availability check above, which it now
+#       immediately follows.
+# That leaves exactly 1 legal position, and this is it. The block is MOVED,
+# not changed: 0 of its lines were edited.
+#
+# NO DEPENDENCY ON THE BOARD, verified rather than assumed: the only names it
+# reads and does not set are `_rc` (its own helper), `f` (its own loop) and
+# `LINT_CODE`, which occurs solely inside a comment.
+# ★ RELOCATED 2026-12-08, ON THE LADDER'S OWN REFUSAL. This block first
+# sat between the note-lint block and the board section -- which is INSIDE
+# the span test_the_cheap_checks_run_before_the_board_2026-11-09.py treats
+# as the hoisted lint block. It therefore read as a 4th refusal inside a
+# block the guard asserts has 3, and as a name read before being set.
+# Moved AHEAD of the note lint instead, which is also correct on the
+# merits: 1 python import is cheaper than linting every staged note, and
+# `cheap first` is exactly the principle that guard exists to enforce. The
+# guard did not obstruct the fix; it improved its placement.
+# >>> CDSFL board budget
+# ★ HIS INSTRUCTION, 2026-12-08: an unbreakable enforcement of the measured
+# development best practices. The board was 4 DOCUMENTATION guards on
+# 2026-09-09 and reached 382 in 89 days -- 4.683514 per day, 95 per cent CI
+# [4.122319, 5.244708], p = 1.645600e-29 -- while the per-turn reminder that a
+# new guard costs 16.9 s for ever fired on EVERY turn. A rule at maximum
+# frequency did not hold. This refuses.
+#
+# PLACED HERE, BEFORE THE LADDER AND THE BOARD, DELIBERATELY: it costs 1 python
+# import. Placed after the board it would refuse only once about 2 h had already
+# been spent, which is the shape `a pre-flight must not contain the board`
+# records. Placed at TOP LEVEL after the note-lint block's own `fi` -- my first
+# attempt tried to reopen that block and broke `sh -n`, which is the recorded
+# `I moved a block into the middle of an if/else without reading the structure`
+# failure, caught by running the syntax check rather than by reading.
+#
+# SELF-CONTAINED BETWEEN ITS MARKERS so the WIRING is testable:
+# bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py extracts this
+# block and RUNS it against a doctored module, instead of asserting that the
+# hook mentions a name.
+# ★ ASSIGNED BEFORE IT IS READ, and that is not style. The pre-board ladder
+# refused this block on its first live commit:
+# test_the_cheap_checks_run_before_the_board_2026-11-09.py checks that every
+# name a hoisted block READS is SET before it, and its predicate does not know
+# that `${VAR:-default}` needs nothing set at all. Rather than widen a guard to
+# accommodate a new block, this follows the hook's OWN existing idiom -- line
+# 1628 does exactly this for CDSFL_CHUNK_START -- so the name is assigned here
+# and the guard's predicate is satisfied as written.
+CDSFL_BOARD_BUDGET_OK="${CDSFL_BOARD_BUDGET_OK:-0}"
+# ★ ABSENT IS NOT REFUSED, 2026-12-14. Until now ANY non-zero exit from the
+# check below was reported as a board-budget REFUSAL, so a tree with no
+# `bench/board_budget.py` had its commit refused with budget advice and a raw
+# ModuleNotFoundError traceback: the gate saying "the budget says no" when it
+# meant "the budget could not be consulted".
+#
+# ONLY ONE OF THE 2 CASES IS SKIPPED, deliberately:
+#   module ABSENT            -> no declared board to budget. NOT APPLICABLE.
+#   module PRESENT but raising -> FAIL CLOSED, unchanged. An import error must
+#     not read as permission, which `test_a_module_that_CRASHES_still_refuses`
+#     asserts and this does not weaken.
+# ABSENT IS DECIDED BY THE FILE, NOT BY AN IMPORT, 2026-12-23. The first probe
+# imported the module and read any missing name beginning with `bench` as
+# "absent", so a module that was PRESENT and imported a missing sibling was
+# SKIPPED: 3 of 7 present-or-broken cases. The message below claims the FILE is
+# missing, so the file is what is tested. Found by both free seats, 2026-12-15.
+#
+# IT SETS THE EXISTING FLAG rather than adding a second `if` on the same
+# condition: the mutation harness anchors on that line and requires it to
+# resolve EXACTLY ONCE. Duplicating it turned
+# `test_every_mutation_anchor_still_resolves_exactly_once` red, which is how
+# this comment came to be written.
+if [ ! -f bench/board_budget.py ]; then
+    echo "pre-commit: board budget NOT APPLICABLE: this tree has no bench/board_budget.py," >&2
+    echo "pre-commit:   so there is no declared board to budget. Skipped, rather than" >&2
+    echo "pre-commit:   refusing a commit for a check whose subject does not exist." >&2
+    CDSFL_BOARD_BUDGET_OK=1
+fi
+if [ "$CDSFL_BOARD_BUDGET_OK" = "0" ]; then
+    _CDSFL_BB=$(python3 -c "import sys; sys.path.insert(0, '.'); from bench.board_budget import main; raise SystemExit(main([]))" 2>&1)
+    _CDSFL_BB_RC=$?
+    echo "pre-commit: $_CDSFL_BB" >&2
+    if [ "$_CDSFL_BB_RC" -ne 0 ]; then
+        echo "pre-commit:   NOTHING IS DELETED by moving a guard off the board." >&2
+        echo "pre-commit:   It stays in the full suite and keeps running there." >&2
+        echo "pre-commit:   It stops running on EVERY COMMIT, which is the cost." >&2
+        echo "pre-commit:   deliberate escape: CDSFL_BOARD_BUDGET_OK=1" >&2
+        CDSFL_REFUSAL="board-budget"
+        exit 1
+    fi
+    unset _CDSFL_BB _CDSFL_BB_RC
+fi
+# <<< CDSFL board budget
+
+# >>> CDSFL rules for new files
+# ★ A NEW FILE MEETS THE WRITTEN RULES HERE, 2026-12-23. He asked that day for the
+# tests that keep failing to be repaired "in such a way that they will remain
+# valid/useful, but would be unlikely to happen again". Many of them hold every
+# script, test and note to a written rule, and most of those are not on the board:
+# a file that broke one was committed unseen, and the full suite met it weeks later.
+# The same tests are asked here, about 2 minutes against 2 hours. None was moved.
+#
+# Only when the commit holds a file they are about. A tree without the program has
+# no rules to ask, and is not refused for it.
+if [ -f scripts/ready_for_a_run_2026-12-23.py ] && git diff --cached --name-only \
+        | grep -qE '^(scripts|bench|hooks|experimental_notes)/.*\.(py|sh|md)$|^hooks/pre-commit$'; then
+    if ! python3 scripts/ready_for_a_run_2026-12-23.py --rules >&2; then
+        CDSFL_REFUSAL="rules-for-new-files"
+        exit 1
+    fi
+fi
+# <<< CDSFL rules for new files
 
 # ── 5th guard: LINT THE NOTES BEING COMMITTED ────────────────────────────────
 #
@@ -303,13 +1424,35 @@ printf '%s\n' "$OUT" | tail -1
 #
 # WHY IT REFUSES RATHER THAN WARNS. The founder's ruling says blocking, not
 # advisory. `git commit --no-verify` remains the deliberate escape.
+#
+# ARCHIVED SEAT EVIDENCE IS EXCLUDED, added 2026-10-02, and the reason is that
+# the alternative is editing evidence. `experimental_notes/seat_evidence/` holds
+# documents a PANEL SEAT wrote, preserved unedited so a clone can reach them,
+# with each file's sha256 recorded before its provenance header. Rescuing the
+# 2026-09-20 to 2026-09-30 backlog staged 8 such notes carrying 17 findings
+# between them -- unnamed subjects and valueless quantities in a seat's own
+# prose -- and the ratchet refused the commit.
+#
+# Editing them to pass would destroy the thing that makes them evidence, which
+# is the same rule already applied to a seat's raw reply in a FULL RECORD: the
+# figure is corrected in the readable record and the reply is left exactly as
+# it arrived. The note standard governs what THIS PROJECT writes for its own
+# readers; it has no authority over what another model wrote inside a sandbox.
+#
+# NOT A HOLE: the exclusion is one directory whose contents are byte-pinned by
+# `test_seat_evidence_reaches_a_clone_2026-10-01.py`, so a project note cannot
+# be hidden there, and every other note under experimental_notes is still
+# judged. Same shape, and the same justification, as the prefix exemption in
+# test_every_test_file_is_collected_2026-09-01.py.
 STAGED_NOTES=$(git diff --cached --name-only --diff-filter=ACM \
-    | grep -E '^experimental_notes/.*\.md$' || true)
+    | grep -E '^experimental_notes/.*\.md$' \
+    | grep -v '^experimental_notes/seat_evidence/' || true)
 
 if [ -n "$STAGED_NOTES" ]; then
     if [ ! -f scripts/note_vagueness_lint.py ]; then
         echo "pre-commit: the note linter is missing. Refusing rather than" >&2
         echo "            passing on an absent check." >&2
+        CDSFL_REFUSAL="note-linter-missing"
         exit 1
     fi
     # A RATCHET, NOT A BAR. Refuse only findings the commit INTRODUCES.
@@ -352,7 +1495,10 @@ if [ -n "$STAGED_NOTES" ]; then
     AFTER_TOTAL=0
     LINT_BROKE=""
     STAGED_COPY=$(mktemp -d -t cdsfl_note_lint)
-    trap 'rm -rf "$STAGED_COPY"' EXIT
+    # REGISTERED, NOT TRAPPED. This used to be `trap 'rm -rf ...' EXIT`, which
+    # REPLACED the hook's own exit handler and so discarded the duration record
+    # that `scripts/cdsfl_sv.py` sizes its commit timeout from.
+    CDSFL_EXIT_EXTRA="rm -rf \"$STAGED_COPY\"; $CDSFL_EXIT_EXTRA"
 
     # THE LINTER'S OWN EXIT CODE, CAPTURED WHERE IT RUNS.
     #
@@ -364,8 +1510,15 @@ if [ -n "$STAGED_NOTES" ]; then
     # A linter that errors prints "0 finding(s)" on its way out, so the count
     # read 0 and the commit passed. That is failing OPEN in a guard whose own
     # header says it fails closed.
-    _lint_count() {   # $1 = file; echoes the count, returns the linter's status
-        _out=$(python3 scripts/note_vagueness_lint.py "$1" 2>&1); _rc=$?
+    # $2 IS THE LOGICAL PATH, and passing it closed a hole measured 2026-10-17.
+    # This function lints a COPY under a mktemp directory. A temporary path is
+    # under neither `experimental_notes/` nor a `*_tts/` folder, so every
+    # path-sensitive rule -- above all the note-standard stamp -- returned
+    # nothing for BOTH sides of every comparison. The stamp rule therefore never
+    # participated in the ratchet, and a note could lose its stamp with nothing
+    # to say so. `--as` tells the linter what the bytes REPRESENT.
+    _lint_count() {   # $1 = file to read; $2 = logical path; echoes the count
+        _out=$(python3 scripts/note_vagueness_lint.py --as "$2" "$1" 2>&1); _rc=$?
         printf '%s\n' "$_out" | grep -oE '^[[:space:]]*[0-9]+ finding' \
             | tail -1 | grep -oE '[0-9]+'
         return $_rc
@@ -375,9 +1528,9 @@ if [ -n "$STAGED_NOTES" ]; then
         base=$(basename "$f")
         git show ":$f" > "$STAGED_COPY/after_$base" 2>/dev/null || continue
 
-        A=$(_lint_count "$STAGED_COPY/after_$base") || LINT_BROKE="$LINT_BROKE $f(staged)"
+        A=$(_lint_count "$STAGED_COPY/after_$base" "$f") || LINT_BROKE="$LINT_BROKE $f(staged)"
         if git show "HEAD:$f" > "$STAGED_COPY/before_$base" 2>/dev/null; then
-            B=$(_lint_count "$STAGED_COPY/before_$base") || LINT_BROKE="$LINT_BROKE $f(HEAD)"
+            B=$(_lint_count "$STAGED_COPY/before_$base" "$f") || LINT_BROKE="$LINT_BROKE $f(HEAD)"
         else
             B=0   # a NEW note has no baseline and is held to the whole standard
         fi
@@ -391,7 +1544,7 @@ if [ -n "$STAGED_NOTES" ]; then
   $f: ${B:-0} -> ${A:-0} finding(s)"
             echo "" >&2
             echo "pre-commit: $f went from ${B:-0} to ${A:-0} note finding(s)." >&2
-            python3 scripts/note_vagueness_lint.py "$STAGED_COPY/after_$base" 2>&1 \
+            python3 scripts/note_vagueness_lint.py --as "$f" "$STAGED_COPY/after_$base" 2>&1 \
                 | tail -20 >&2
         fi
     done
@@ -403,6 +1556,7 @@ if [ -n "$STAGED_NOTES" ]; then
         echo "pre-commit: REFUSED. The note linter exited non-zero on:$LINT_BROKE" >&2
         echo "pre-commit: a count read off a failed run is not a count." >&2
         echo "pre-commit: to commit anyway, deliberately: git commit --no-verify" >&2
+        CDSFL_REFUSAL="note-linter-errored"
         exit 1
     fi
 
@@ -414,9 +1568,538 @@ if [ -n "$STAGED_NOTES" ]; then
         echo "            one note may not smuggle a new violation into another." >&2
         echo "pre-commit: founder ruling 2026-09-04 makes these blocking, not advisory." >&2
         echo "pre-commit: to commit anyway, deliberately: git commit --no-verify" >&2
+        CDSFL_REFUSAL="note-lint-ratchet-worsened"
         exit 1
     fi
     echo "pre-commit: note lint ratchet held ($BEFORE_TOTAL at HEAD, $AFTER_TOTAL as staged)."
 fi
 
+
+# ── ★ THE GUARD PHASE STREAMS, ENTRY B202, HIS RULING 2026-11-21 ─────────────
+#
+# This was `OUT=$(python3 -m pytest ... 2>&1)` and a command substitution
+# captures every byte, so the longest phase of the board -- 2555.93 s, 2524.70 s
+# and 2557.57 s on the last 3 full boards -- produced NOTHING observable until it
+# ended. His standing directive of 2026-05-18 is to keep a terminal showing the
+# full current tail of any running process, and this line is what made that
+# unsatisfiable. The `sv` side was already repaired on 2026-11-17 under entry
+# B195 and forwards the child's output line by line, so this capture was the
+# only remaining link in the chain.
+#
+# ★ WHY NOT `| tee`, WHICH IS THE OBVIOUS FIX AND SILENTLY DISABLES THE GATE.
+# A POSIX shell reports the exit status of the LAST element of a pipeline, which
+# is `tee`, and `tee` succeeds whatever pytest did. Measured by
+# `scripts/the_board_can_stream_without_losing_its_verdict_2026-11-21.py` against
+# real subprocesses in a real /bin/sh: the tee form returns 0 on a tree rigged to
+# exit 1 AND on one rigged to exit 2 -- 0 of 3 correct -- so a red board would be
+# recorded as passing and the commit would go through. `${PIPESTATUS[0]}` is
+# bash-only and 0-indexed while zsh spells it `${pipestatus[1]}` and 1-indexes
+# it, and this file is `#!/bin/sh`, so the portable-looking repair is also
+# shell-dependent. This project has already lost an exit code to exactly that
+# difference twice, on 2026-10-02 and again on 2026-11-21.
+#
+# THE FORM BELOW WAS THE ONLY ONE OF 3 CORRECT ON ALL 3 COUNTS: 3 of 3 exit codes
+# kept, output observed 1.2 s before the child exited, and the captured text
+# BYTE-IDENTICAL to the old capture -- which matters because 6 downstream greps
+# in this file read `$OUT` and a changed byte changes what they match.
+#
+# `python3 -u` is load-bearing: redirected to a file, Python block-buffers stdout
+# in 8 KiB chunks, so `-q`'s progress dots would surface about once per 8,000
+# tests and a 5,145-test board would stream nothing at all.
+#
+# `>>` rather than `>` because `tail -f` is already following the file and a
+# truncating redirect can drop what it had positioned on.
+# ── 6th guard: THE PRE-BOARD LADDER ───────────────────────────────────────────
+#
+# ★ HIS RULING, 2026-12-07, one word, verbatim: "Before." Asked whether B306's
+# layered-testing tier split should be wired before or after the pre-B20 board,
+# he said before. B216 is therefore CLEARED and wired here. I had recommended
+# after, on the grounds that between the ruling and the start of B20 there is
+# exactly 1 board and this change lands in the same commit that board gates --
+# 2 changes behind 1 observation. He overruled that, which is his call, and this
+# comment records the disagreement rather than hiding it.
+#
+# ★ IT IS A FILTER, NEVER A SUBSTITUTE, AND THE FULL BOARD STILL RUNS BELOW.
+# The project's own measurement forbids any other reading: 68 of 332 board
+# guards derive their subject set at RUNTIME through glob, rglob, iterdir or
+# os.walk (0.204819, Wilson [0.164902, 0.251489]), so a diff cannot select them
+# -- and on 2026-11-23 a live board refused on 4 guards, ALL 4 runtime-derived,
+# which this ladder would have selected 0 of. A green ladder says NOTHING about
+# the board. Its only job is to find a failure sooner.
+#
+# ★ WHAT IT COST AND WHAT IT SAVED, MEASURED 2026-12-07 ON THIS COMMIT rather
+# than argued. Green, running all 60 selected files to completion: 803 s =
+# 13.4 min. Failing, under -x: 65 s, 74 s and 79 s on its 3 catches that day --
+# a mirror drift, 4 undeclared guards, and a stale spoken copy, every one of
+# which would have refused the board. Against a board mean of 1876.9 s =
+# 31.3 min, a catch saves about 17.6 min net and a clean pass costs 13.4 min,
+# so it pays only if the catch rate exceeds about 0.43.
+#
+# ★ AND THAT RATE IS UNREPRODUCIBLE IN PRINCIPLE, which is entry B252: a
+# ladder's membership is DERIVED from the staged set, and no board manifest
+# records that set's COMPOSITION, so for any board but the live one the
+# membership is gone. The old "3 of 5" figure has no producer and must not be
+# quoted. 3 of 3 on 2026-12-07 is a single day's datum, not a rate.
+#
+# `-x` is deliberate: the ladder exists to fail FAST, and the board below will
+# report the rest. CDSFL_SKIP_LADDER=1 disables it, and `set -u` is in force so
+# the read carries a default.
+if [ -z "${CDSFL_SKIP_LADDER:-}" ]; then
+    _CDSFL_LADDER=$(python3 scripts/which_guards_does_this_commit_risk_2026-11-22.py --paths-only 2>/dev/null)
+    # ★ THE EXIT CODE IS KEPT, 2026-12-09 (joint round of
+    # batch_board_ceiling_tier_gate_b215_2026-12-08). It was discarded, so a
+    # ladder that CRASHED printed nothing and was read as a ladder that SELECTED
+    # nothing -- and the tier gate below sent that commit to the 4-guard smoke
+    # tier. Measured: with git diff unavailable the script exits 1 on a
+    # CalledProcessError with empty stdout. The tier gate reads this code.
+    _CDSFL_LADDER_RC=$?
+    # A ladder that selects nothing is not a failure: a commit touching no file
+    # any guard names has no risked set, and the board still runs.
+    if [ -n "$_CDSFL_LADDER" ]; then
+        echo "  pre-board ladder: $(printf '%s\n' "$_CDSFL_LADDER" | grep -c '[^[:space:]]') guard file(s) derived from the diff, failing fast" >&2
+        echo "  a GREEN ladder is not a green board: 68 of 332 guards derive their subjects at runtime and no diff can select them" >&2
+        # shellcheck disable=SC2086
+        python3 -u -m pytest -q -p no:cacheprovider -x $_CDSFL_LADDER >&2
+        _CDSFL_LADDER_CODE=$?
+        if [ "$_CDSFL_LADDER_CODE" -ne 0 ]; then
+            echo "" >&2
+            echo "REFUSED by the pre-board ladder (exit $_CDSFL_LADDER_CODE): a guard the diff puts at risk is red." >&2
+            echo "  The full board was NOT run, so this is the FIRST failure and not necessarily the only one." >&2
+            echo "  Fix it and commit again; the board below will judge the rest." >&2
+            echo "  To skip the ladder and go straight to the board: CDSFL_SKIP_LADDER=1" >&2
+            #: ★ EVERY REFUSAL POINT NAMES ITSELF, or the ledger records an
+            #: empty cause. `test_a_refusal_records_why_2026-11-09.py` requires
+            #: a `CDSFL_REFUSAL=` within 3 lines of any bare `exit 1`, and this
+            #: block shipped without one -- caught by THIS LADDER on its very
+            #: first run, in 77 s, refusing its own author's defect before the
+            #: board ever started. That is the mechanism working, and it is the
+            #: cleanest argument for his ruling to wire it BEFORE the board.
+            CDSFL_REFUSAL="pre-board-ladder"
+            exit 1
+        fi
+        echo "  pre-board ladder: green. The FULL board runs next and is the gate." >&2
+    fi
+fi
+
+_CDSFL_BOARD_LOG="${TMPDIR:-/tmp}/cdsfl_board_$$.log"
+: > "$_CDSFL_BOARD_LOG"
+tail -n +1 -f "$_CDSFL_BOARD_LOG" >&2 &
+_CDSFL_TAIL_PID=$!
+# B207: feed the durations reader, which parsed a table no caller emitted.
+# An INLINE env prefix is used deliberately: it leaves the pinned literal
+# below byte-identical, so the 2 guards and the 2 mutation harnesses that
+# anchor on it keep matching. Measured 2026-11-22 -- all 4 anchors still
+# count exactly 1 after this change, where editing the literal to carry
+# `--durations=25` would have required 5 coordinated edits.
+PYTEST_ADDOPTS="--durations=25"; export PYTEST_ADDOPTS
+# ★ THE BOARD RUNS IN CHUNKS, AND THIS IS THE HANDOFF THAT WAS MISSING -- 2026-12-07.
+#
+# HIS INSTRUCTION, ASKED 5 TIMES. The 4 earlier askings are quoted verbatim in
+# `hooks/chunk_the_board.py`'s own docstring, which records "and the answer was
+# no every time". The 5th was 2026-12-07: "Everything we have spoken about for
+# the past almost 3 days has been about chunking these long process that never
+# complete successfully because each time there's an issue you invariably end up
+# starting the whole thing from the beginning again."
+#
+# ★ THE MECHANISM WAS ALREADY BUILT AND REACHED NOTHING, which is the additive
+# standard's symmetric failure in its purest recorded form.
+# `scripts/chunked_suite_2026-11-30.py` reads `CDSFL_CHUNK_FILES` and its own
+# docstring calls that "the board's own handoff"; `CDSFL_CHUNK_START=auto`
+# resumes at the first failing chunk via `scripts/cy_resume_2026-12-01.py`; and
+# `CDSFL_CHUNK_STOP_ON_FAIL` pauses there, which his words in that source call
+# the half "that makes chunking worth anything". Measured 2026-12-07:
+# `CDSFL_CHUNK_FILES` was set at 12 sites and EVERY ONE was a test file. 0
+# production callers. So the board had never once run chunked, while
+# `test_the_board_and_suite_are_chunked_2026-11-30.py` passed -- because it
+# feeds the chunker a temp list it writes itself and never checks that the BOARD
+# hands its list over. A green guard was read as the work being done.
+#
+# ★ WHY THIS IS NOT A LIVE-GATE CHANGE, which is the reasoning that deferred it
+# 5 times and was wrong. The same 382 files run and the refusal condition is
+# unchanged: any failure refuses. What changes is what must be RE-RUN after a
+# refusal -- from the whole board to the failing chunk onward. That is a
+# resumption property, not a gate property, so the panel-before-landing rule
+# for gate changes does not bind here.
+#
+# ★ THE ONE HONEST CAVEAT, and it is recorded rather than waved past. Per-process
+# isolation resets module state, import order and fixture scope at every chunk
+# boundary, and B292 records that NO measurement exists of how many of the
+# suite's tests are order-dependent. So a chunked verdict is not provably
+# identical to a monolithic one for an order-dependent test. The monolith stays
+# reachable by `CDSFL_BOARD_MONOLITHIC=1` precisely so the two can be compared,
+# and nothing is removed.
+#
+# The literal below is left byte-identical and at column 0: 2 guards and 2
+# mutation harnesses anchor on it, and the 2026-11-22 note above records that
+# editing it would need 5 coordinated edits.
+# ★ THE CHUNKER'S "COULD NOT START" IS NOT A VERDICT ABOUT THE TESTS, and the
+# first version of this wiring treated it as one. 2026-12-07.
+#
+# The chunker exits 2 when its DERIVED RSS ceiling sits below the expected peak
+# -- "a ceiling that kills healthy chunks is worse than none". Wired as the
+# default with that 2 propagating, a GREEN board returned 2 and
+# test_the_board_verdict_reaches_the_refusal_2026-11-17.py caught it in its own
+# words: "a PASSING guard board produced exit code 2, so the gate would refuse
+# every commit regardless of the tests". That is the gate's verdict made a
+# function of free memory, and it is the recorded class `a fail-safe must not be
+# recorded as a fact`.
+#
+# So an unstarted chunked run FALLS BACK to one process. Nothing is lost: the
+# same 382 files run, the verdict still comes from the tests, and chunking is
+# used whenever the machine admits it. The monolithic literal appears exactly
+# ONCE below, because 4 instruments count it.
+_CDSFL_RUN_MONOLITH=yes
+_CDSFL_CHUNK_RC=0
+if [ -z "${CDSFL_BOARD_MONOLITHIC:-}" ]; then
+    #: ★ THE CHUNKER MUST BE PRESENT IN THIS WORKING DIRECTORY, and the first
+    #: version of this block assumed it. 2026-12-07.
+    #:
+    #: `test_the_board_verdict_reaches_the_refusal_2026-11-17.py` LIFTS this
+    #: whole block, substitutes a single probe file for $GUARDS, writes it to
+    #: `probe.sh` and runs it with /bin/sh IN A TEMPORARY DIRECTORY. There is no
+    #: `scripts/` there, so `python3 scripts/chunked_suite_2026-11-30.py` exits
+    #: 2 for a missing file -- and that 2 became the BOARD'S VERDICT, so a
+    #: PASSING board reported 2 and the gate would have refused every commit.
+    #: The guard caught it in exactly those words.
+    #:
+    #: A nested `if` and not `&&`: the guard refuses a pipeline or a `||` in
+    #: this region, and nesting keeps the intent obvious without either.
+    if [ -f scripts/chunked_suite_2026-11-30.py ]; then
+    _CDSFL_BOARD_LIST="${TMPDIR:-/tmp}/cdsfl_board_list_$$.txt"
+    # >>> CDSFL tier gate
+# ★ THE SMOKE TIER -- what runs when the ladder can scope NOTHING.
+# Adopted 2026-12-08 from his ruling on
+# Responses/Orchestrator_Advisory_Milestone_Only_Boards_Cy_Monitoring_Final_2026-12-08.md,
+# whose rule 1 reserves full-board runs for milestone events only: "Between
+# these milestones, full-board runs are out of scope. Do not start them."
+#
+# THE CONFLICT IT RESOLVES, MEASURED. The 0-selection branch below used to run
+# the FULL board "rather than nothing", which rule 1 forbids. The alternative,
+# running nothing, lands a commit wholly unverified. Industry practice takes
+# neither: a small always-run smoke gate. Measured 0 of 30 recent commits
+# actually select 0 guards -- Wilson [0.000000, 0.113513], Clopper-Pearson
+# [0.000000, 0.115703] -- so the branch is rare, NOT unreachable, and the
+# smallest real selection was 7 guards, which refutes the panel claim that a
+# new script makes the commonest commit pay the full board.
+#
+# WHAT IT PROTECTS, stated narrowly so it is not mistaken for a board: a commit
+# the ladder cannot scope still cannot remove the gate, mis-declare the board,
+# add a guard that gates nothing, or leave a declared mirror stale. It does NOT
+# protect experiment validity; only the milestone board does that, and the tier
+# message says so.
+#
+# COST, measured 2026-12-08: 79 tests in 14.22 s, 14.53 s wall, against a full
+# board bounded at 7338.4 s to 8489.0 s -- about 505x to 584x cheaper.
+#
+# ONE SOURCE OF TRUTH: `bench/board_budget.py:smoke_files()` PARSES this string
+# out of this hook rather than keeping its own copy, because 2 live derivations
+# of 1 population already disagree in this repository --
+# scripts/chunked_board_2026-11-30.py answers 375 where board_budget answers 373.
+SMOKE_GUARDS="bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py
+bench/tests/test_documentation_drift_guards_2026-08-25.py
+bench/tests/test_every_recent_guard_is_on_the_board_2026-12-06.py
+bench/tests/test_an_anchor_string_is_not_a_write_target_2026-11-26.py"
+
+    # ★ ADVISORY RULE 1 MECHANISED, 2026-12-08. The Test-Suite Inversion
+    # advisory of that date is a compulsory standing rule: "The full board /
+    # full suite is a milestone gate only. Next authorised full-board gate:
+    # immediately before the bounded-orchestrator experiment ... Between gates,
+    # full-board runs are out of scope."
+    #
+    # THIS IS STANDARD PRESUBMIT PRACTICE AND NOT A CDSFL INVENTION. The
+    # 10-minute build has been the rule since Extreme Programming (2000);
+    # Software Engineering at Google describes a small fast presubmit with
+    # comprehensive testing moved post-submit. Between milestones the gate is
+    # the DIFF-DERIVED set; at a milestone it is all of $GUARDS.
+    #
+    # ★ THE SCOPED GATE IS INCOMPLETE BY DESIGN AND SAYS SO. 68 of 332 board
+    # guards derive their subject set at RUNTIME, so no diff can select them --
+    # measured by scripts/which_guards_does_this_commit_risk_2026-11-22.py.
+    # That is exactly why a milestone gate exists. The guarantee is "broken is
+    # detected soon", not "broken is impossible".
+    #
+    # FAIL CLOSED IN BOTH DEGENERATE CASES: if the ladder was skipped, or
+    # selected nothing, there is no scoped set to trust and the FULL board runs.
+    CDSFL_MILESTONE_GATE="${CDSFL_MILESTONE_GATE:-0}"
+    if [ "$CDSFL_MILESTONE_GATE" = "1" ]; then
+        printf '%s\n' "$GUARDS" > "$_CDSFL_BOARD_LIST"
+        _CDSFL_TIER_N=$(set -- $GUARDS; echo $#)
+        echo "  tier: MILESTONE GATE -- the FULL board runs ($_CDSFL_TIER_N files)" >&2
+    elif [ -n "${CDSFL_SKIP_LADDER:-}" ]; then
+        printf '%s\n' "$GUARDS" > "$_CDSFL_BOARD_LIST"
+        echo "  tier: the ladder was SKIPPED, so there is no scoped set to trust -- the FULL board runs" >&2
+    elif [ "${_CDSFL_LADDER_RC:-0}" -ne 0 ]; then
+        # FAIL CLOSED: a ladder that FAILED scoped nothing trustworthy. Smoke is
+        # only for a ladder that ran and selected 0; a broken ladder runs the board.
+        printf '%s\n' "$GUARDS" > "$_CDSFL_BOARD_LIST"
+        echo "  tier: the ladder FAILED (exit $_CDSFL_LADDER_RC), so there is no scoped set to trust -- the FULL board runs" >&2
+    elif [ -z "$_CDSFL_LADDER" ]; then
+        printf '%s\n' "$SMOKE_GUARDS" > "$_CDSFL_BOARD_LIST"
+        _CDSFL_TIER_N=$(set -- $SMOKE_GUARDS; echo $#)
+        echo "  tier: SMOKE -- the ladder scoped 0 guards, so the $_CDSFL_TIER_N-guard smoke set runs" >&2
+        echo "  tier: SMOKE IS NOT A BOARD. It protects the GATE (ceiling, declared board, mirrors)," >&2
+        echo "  tier: NOT experiment validity. Only the milestone board does that: CDSFL_MILESTONE_GATE=1" >&2
+    else
+        printf '%s\n' "$_CDSFL_LADDER" > "$_CDSFL_BOARD_LIST"
+        _CDSFL_TIER_N=$(set -- $_CDSFL_LADDER; echo $#)
+        _CDSFL_TIER_ALL=$(set -- $GUARDS; echo $#)
+        echo "  tier: BETWEEN MILESTONES -- the gate is the $_CDSFL_TIER_N diff-derived guard(s), NOT all $_CDSFL_TIER_ALL" >&2
+        echo "  tier: INCOMPLETE BY DESIGN -- 68 of 332 guards glob at runtime and no diff selects them." >&2
+        echo "  tier: the full board is the MILESTONE gate: CDSFL_MILESTONE_GATE=1" >&2
+    fi
+    unset _CDSFL_TIER_N _CDSFL_TIER_ALL
+    # ★ NO PIPE IN LIVE CODE HERE, and that is SAFETY rather than style.
+    # test_the_board_verdict_reaches_the_refusal_2026-11-17.py forbids a pipe in
+    # this block because a POSIX shell reports the LAST pipeline element's
+    # status, so `CODE=$?` would stop being pytest's own and a RED board could
+    # be recorded as PASSING. My first version counted files with
+    # `printf | grep -c` for a status message and the ladder refused it in
+    # 6 min 23 s. The count now uses the pipe-free `set --` idiom this hook
+    # ALREADY uses for its durations header -- the 2nd time in one night that
+    # the fix was an idiom already present a few hundred lines away.
+    # <<< CDSFL tier gate
+    CDSFL_EXIT_EXTRA="rm -f \"$_CDSFL_BOARD_LIST\"; ${CDSFL_EXIT_EXTRA:-}"
+    CDSFL_CHUNK_FILES="$_CDSFL_BOARD_LIST"; export CDSFL_CHUNK_FILES
+    #: 6 and not the default 12: at 12 the derived ceiling came to 968.1 MiB
+    #: against an expected peak of 971.9 and the chunker refused. Measured
+    #: 2026-12-07; the 2026-12-06 sweep log recommended 6 independently.
+    CDSFL_CHUNK=6; export CDSFL_CHUNK
+    #: ★ auto BY DEFAULT, BUT AN EXPLICIT POSITION WINS -- 2026-12-07.
+    #: `auto` resumes at the chunk the LAST run failed at, read from
+    #: `suite_chunked_failures.log`. That is right for an unattended re-run. It
+    #: is WRONG after the operator has already re-checked the failing chunk
+    #: alone, which the chunker's own advice tells them to do
+    #: (`CDSFL_CHUNK_ONLY=9`): that check passes, so the log records no failing
+    #: position and `auto` correctly concludes a FULL re-run -- discarding the
+    #: chunks already known green. Hard-setting it here overrode any position
+    #: the operator supplied, which is the restart-from-the-beginning behaviour
+    #: his instruction of 2026-12-05 names.
+    CDSFL_CHUNK_START="${CDSFL_CHUNK_START:-auto}"; export CDSFL_CHUNK_START
+    CDSFL_CHUNK_STOP_ON_FAIL=1; export CDSFL_CHUNK_STOP_ON_FAIL
+    python3 -u scripts/chunked_suite_2026-11-30.py >> "$_CDSFL_BOARD_LOG" 2>&1
+    _CDSFL_CHUNK_RC=$?
+    _CDSFL_RUN_MONOLITH=no
+    if [ "$_CDSFL_CHUNK_RC" -eq 2 ]; then
+        if grep -q "REFUSING TO START" "$_CDSFL_BOARD_LOG"; then
+            echo "  the chunked board could not START (memory ceiling), which is NOT a verdict about the tests; falling back to 1 process" >&2
+            _CDSFL_RUN_MONOLITH=yes
+        fi
+    fi
+    fi
+fi
+if [ "$_CDSFL_RUN_MONOLITH" = yes ]; then
+python3 -u -m pytest -q -p no:cacheprovider $GUARDS >> "$_CDSFL_BOARD_LOG" 2>&1
+else
+    #: RE-RAISE the chunker's own status as the LAST command, so `$?` below is
+    #: the board's verdict in BOTH paths. No pipe and no `||`: the guard that
+    #: lifts this region refuses either form, because a POSIX shell reports the
+    #: last pipeline element's status and `|| true` swallows a verdict.
+    ( exit "$_CDSFL_CHUNK_RC" )
+fi
+CODE=$?
+# ★ THE unset MUST STAY BELOW `CODE=$?` AND THIS IS NOT COSMETIC. Placed
+# between the board and the capture, `unset` SUCCEEDS and overwrites $?
+# with 0, so a FAILING board reports success and the gate passes
+# everything. Caught 2026-11-22 by
+# test_the_boards_guard_phase_streams_2026-11-21.py::test_the_exit_code_is_the_childs_own,
+# which went red on both the failing-board and stderr-only cases.
+unset PYTEST_ADDOPTS
+# The tail is killed before anything reads $CODE, and the parent reaps the whole
+# process group on a timeout (`start_new_session=True` in `_git`), so neither a
+# refusal nor a timeout can leave a follower running on his machine.
+kill "$_CDSFL_TAIL_PID" 2>/dev/null
+wait "$_CDSFL_TAIL_PID" 2>/dev/null
+OUT=$(cat "$_CDSFL_BOARD_LOG" 2>/dev/null)
+# >>> CDSFL durations retention
+# B172/B207. The `--durations=25` table was written into $_CDSFL_BOARD_LOG and
+# the file removed 1 line below, so the reader B207 was wired to feed --
+# scripts/which_tests_outlive_the_global_timeout_2026-10-18.py --durations --
+# had NO INPUT on any board. Measured 2026-11-23: 0 retained durations
+# artefacts exist from any board since B207 landed. The table did reach stderr
+# through the follower, so it survived ONLY when a caller happened to redirect
+# its stderr to a file; a plain `git commit` lost it to scrollback.
+#
+# THE PATH IS RELATIVE ON PURPOSE. It resolves inside the repository under the
+# real hook and inside a throwaway directory under the falsifier, so this block
+# is testable with no repository at all. An absolute path would make it
+# untestable, which is how B207 shipped an output nothing could consume.
+#
+# NO PIPE AND NO `||` IN LIVE CODE, AND THAT IS NOT STYLE.
+# test_the_board_verdict_reaches_the_refusal_2026-11-17.py lifts this whole
+# region, strips comments, and refuses either form -- a POSIX shell reports the
+# LAST pipeline element's status, and a bare `|| true` swallows a verdict. This
+# project has lost an exit code to exactly that twice. The first draft of this
+# block used both and that guard refused it in 1.73 s.
+#
+# NOTHING HERE CAN FAIL THE COMMIT. CODE was captured above and is a variable,
+# the shell is not in -e mode, and the block's last statement is an `unset`
+# that always succeeds -- so the block's own status is 0 even when the
+# directory is unwritable. The `unset` sits at the END for the recorded
+# reason: placed between the board and `CODE=$?` it overwrites the verdict.
+_CDSFL_DUR_DIR=".cdsfl_tmp"
+_CDSFL_DUR_STAMP=$(date -u +%Y%m%dT%H%M%SZ)
+_CDSFL_DUR_OUT="$_CDSFL_DUR_DIR/board_durations_$_CDSFL_DUR_STAMP.log"
+mkdir -p "$_CDSFL_DUR_DIR" 2>/dev/null
+if grep -q "slowest .* durations" "$_CDSFL_BOARD_LOG" 2>/dev/null; then
+    # A subshell `set --` counts the words with no pipeline; GUARDS entries are
+    # paths with no spaces, so the word count IS the guard count.
+    _CDSFL_DUR_N=$(set -- $GUARDS; echo $#)
+    {
+        echo "# board $_CDSFL_DUR_STAMP guards=$_CDSFL_DUR_N exit=$CODE"
+        sed -n '/slowest .* durations/,$p' "$_CDSFL_BOARD_LOG"
+    } > "$_CDSFL_DUR_OUT" 2>/dev/null
+fi
+unset _CDSFL_DUR_DIR _CDSFL_DUR_STAMP _CDSFL_DUR_OUT _CDSFL_DUR_N
+# <<< CDSFL durations retention
+rm -f "$_CDSFL_BOARD_LOG" 2>/dev/null
+if [ "$CODE" -ne 0 ]; then
+    echo "" >&2
+    echo "pre-commit: REFUSED. The cheap guards are red." >&2
+    echo "" >&2
+    # THE FAILURE, NOT THE LAST 25 LINES. This printed `tail -25`, and on this
+    # machine pytest's last 25 lines are TMPDIR cleanup warnings from unrelated
+    # tests -- 25 lines of `rm_rf` noise and 0 lines naming what broke. Twice in
+    # one session the real cause had to be found by re-running the guards by
+    # hand, which is the hook costing time instead of saving it. The FAILED and
+    # ERROR lines and the assertion text come first; the tail is kept as a
+    # fallback for a failure that produces neither.
+    # ★ THE NAMES ARE PRINTED SEPARATELY FROM THE DETAIL, AND UNCAPPED, 2026-11-09.
+    # This was 1 grep for '^(FAILED|ERROR)|^E  ' piped through `head -20`, and
+    # that cap structurally dropped the thing a reader needs most. pytest emits
+    # `E  ` traceback lines FIRST and its `FAILED` short summary LAST, so on a
+    # board with more than about 2 failures the 20 lines were consumed entirely
+    # by tracebacks and NOT ONE failing test was named. Measured on 2026-11-09:
+    # a refusal reporting `9 failed` named 0 of the 9, and the other 7 had to be
+    # hunted by re-running guards by hand -- which is the same cost this block's
+    # own comment below was written to prevent, recurring because the fix capped
+    # a stream it did not order. 2 greps: every name, then bounded detail.
+    _NAMES=$(printf '%s\n' "$OUT" | grep -E '^(FAILED|ERROR)')
+    _DETAIL=$(printf '%s\n' "$OUT" | grep -E '^E  ' | head -20)
+    if [ -n "$_NAMES" ] || [ -n "$_DETAIL" ]; then
+        if [ -n "$_NAMES" ]; then printf '%s\n' "$_NAMES" >&2; echo "" >&2; fi
+        if [ -n "$_DETAIL" ]; then printf '%s\n' "$_DETAIL" >&2; fi
+        printf '%s\n' "$OUT" | grep -E '^[0-9]+ (passed|failed)|failed,' | tail -1 >&2
+    else
+        printf '%s\n' "$OUT" | tail -25 >&2
+    fi
+    echo "" >&2
+    echo "pre-commit: the usual cause is a memory file written without running sv," >&2
+    echo "            which DERIVES the file ledger. Try:" >&2
+    echo "              python3 -c \"import sys,pathlib; sys.path.insert(0,'scripts'); import cdsfl_sv as sv; sv._update_memory_exclusions_ledger(pathlib.Path('.').resolve())\"" >&2
+    echo "" >&2
+    echo "pre-commit: to commit anyway, deliberately: git commit --no-verify" >&2
+    # ★ B155's 2ND DEFECT, FIXED 2026-11-12. This line read
+    #   CDSFL_REFUSAL="desktop-mirror-drifted"
+    # and it sits in the branch that prints "REFUSED. The cheap guards are red."
+    # On 2026-11-12 a 1950-second board recorded `"why":"desktop-mirror-drifted"`
+    # while ALL 4 MIRRORS WERE IN SYNC -- verified by `cmp -s` on each, and the
+    # board's own log said so -- and the real cause was 2 red cheap guards on an
+    # evidence field using a SPACE where 87 markers use a comma. A recorded cause
+    # that contradicts the board's own output is worse than no cause, because it
+    # is acted upon: it sent the next session after the mirrors.
+    #
+    # B155'S OWN ACCOUNT OF THIS WAS WRONG TOO and is corrected with it. It says
+    # the field is "populated by a classifier that guessed from an earlier run's
+    # reason". There is no classifier. `desktop-mirror-drifted` appears ONCE in
+    # this whole file, on this line, so no mirror-drift path ever used it -- the
+    # label named the cause the author EXPECTED, not the one that fired.
+    #
+    # MEASURED BEFORE CHANGING IT: 8 refusal paths, 8 labels, and this is the
+    # ONLY one whose label contradicts what its branch prints. The other 7 are
+    # correct, so this is 1 line and not a redesign.
+    #
+    # THE LABEL NOW NAMES THE FAILING GUARD. A bare "cheap-guards-red" would
+    # still need the log to act on, and a refusal leaves no other trace. The
+    # first FAILED test is appended when pytest named one. Only characters safe
+    # inside a JSON string survive, because this value is interpolated into the
+    # ledger's JSON by printf and an unescaped quote would corrupt the row.
+    _cdsfl_first_fail=$(printf '%s\n' "$OUT" \
+        | grep -oE '^(FAILED|ERROR) [^ :]+' | head -1 \
+        | sed -e 's/^FAILED //' -e 's/^ERROR //' -e 's#.*/##' \
+        | tr -cd 'A-Za-z0-9._-')
+    # ★★★ THE RECORDED POSITION IS NOW ACTIONABLE. Added 2026-12-05 as fix 7.
+    #
+    # ★ THE `CDSFL_REFUSAL=` ASSIGNMENT MOVED TO SIT BESIDE THIS BLOCK'S OWN
+    # `exit 1`, 2026-12-06. It used to stand immediately above this comment,
+    # which is what "the line below" refers to below; the 28 lines of resume
+    # advice added on 2026-12-05 put it 29 lines from the exit, and
+    # `test_a_refusal_records_why_2026-11-09.py` reads a 3-LINE WINDOW above
+    # each `exit 1` as its evidence that a refusal names itself. Re-asserting it
+    # here as well was tried first and broke the SIBLING test, which requires
+    # every refusal label to be DISTINCT -- so it is MOVED, not duplicated.
+    # Nothing between the old position and the exit read it, checked before the
+    # move rather than assumed.
+    #
+    # The line below has recorded the first failing guard since 2026-11-12, and
+    # for 23 days NOTHING READ IT. Measured 2026-12-05 over 190 ledger rows: 121
+    # refusals, 46 naming a guard, and 46 of 46 inside the board's own derived
+    # population -- so every one of them mapped to a chunk index and not one
+    # could be acted upon. That is the additive standard's symmetric form: a
+    # mechanism wired to no caller.
+    #
+    # THIS CHANGES NOTHING ABOUT WHEN THE GATE REFUSES. It prints. The exit
+    # status, the ledger row and every guard verdict are untouched, which is why
+    # it is not a live-gate change needing a panel round first.
+    #
+    # THE CHUNK INDEX IS NOT PRINTED HERE AND THAT IS DELIBERATE: it depends on the
+    # size of a chunk and on the file list, and the runner has printed it above, with
+    # the command that re-checks it. Until 2026-12-24 the 2 commands named here were
+    # those of a board started BY HAND, which has chunks of 12 files where this has 6.
+    if [ -n "$_cdsfl_first_fail" ]; then
+        echo "" >&2
+        echo "pre-commit: RESUME RATHER THAN RE-RUN. The first failing guard was" >&2
+        echo "            $_cdsfl_first_fail" >&2
+        echo "            and it is recorded in .cdsfl_tmp/precommit_durations.jsonl." >&2
+        echo "            After fixing it:" >&2
+        echo "              1. re-check only that chunk: the 1st command under PAUSED AT" >&2
+        echo "                 CHUNK, further up;" >&2
+        echo "              2. git add the repair and make the same commit again." >&2
+        echo "            The commit carries on from that chunk and re-checks the earlier" >&2
+        echo "            ones once, at the end. chunked_board_2026-11-30.py cannot carry" >&2
+        echo "            it on: it divides the board differently, so every chunk that has" >&2
+        echo "            passed here would run a 2nd time." >&2
+    fi
+    #: ★ RE-ASSERTED ADJACENT TO THE EXIT, 2026-12-06. The same label is set at
+    #: the head of this block, but the resume-advice block added on 2026-12-05
+    #: put 28 lines between them -- and
+    #: `test_a_refusal_records_why_2026-11-09.py` checks a 3-LINE WINDOW above
+    #: each `exit 1`, because a text window is the only check available in a
+    #: shell script. The label was always set on this path; what broke was the
+    #: adjacency the guard reads as evidence of it. Re-asserting is idempotent
+    #: and keeps BOTH the resume advice and a refusal that names itself where it
+    #: refuses, rather than widening a live gate's window to accommodate a
+    #: block that moved.
+    CDSFL_REFUSAL="cheap-guards-red${_cdsfl_first_fail:+:$_cdsfl_first_fail}"
+    exit 1
+fi
+
+printf '%s\n' "$OUT" | tail -1
+
+# ── THE BOARD'S SCOPE TRAVELS WITH THE BOARD'S FIGURE ────────────────────────
+#
+# Added 2026-11-04 because the line above was read as the suite and reported to
+# the founder as a fully green board, in answer to his explicit instruction not
+# to cut corners to make it green. It is the GUARDS list only. Measured the same
+# day by `scripts/the_gate_board_is_not_the_suite_2026-11-04.py`: 2,540 of 15,431
+# collected tests AS AT 2026-11-04 08:30 GMT, a share of 0.164604, so 12,891 tests
+# are never run here and a regression outside the list can sit unnoticed. One had
+# -- red for 26 commits. THE PAIR IS A SNAPSHOT AND MOVES WHENEVER A TEST IS ADDED:
+# it read 2,532 of 15,423 two hours earlier. Quote it only with its stamp, or run
+# the producer. The FILE share below is computed live and needs no stamp.
+#
+# This is the `feedback_true_sentence_wrong_frame` shape for the 2nd time: an
+# earlier report of "2,333 passed" was 120 files of 759. A figure whose scope is
+# not attached to it WILL be requoted without the scope, so the scope is printed
+# here, beside the number, where a reader cannot separate them.
+#
+# IT COUNTS FILES, NOT TESTS, DELIBERATELY. A test-count share needs a full
+# collection, which measured 8.45 s -- a cost on every commit, to restate a
+# figure whose producer is named below. The file share is a glob and is free.
+_GUARD_FILES=$(printf '%s\n' "$GUARDS" | grep -c '[^[:space:]]')
+_SUITE_FILES=$(ls bench/tests/test_*.py 2>/dev/null | wc -l | tr -d ' ')
+echo "pre-commit: that board is the gate's ${_GUARD_FILES} guard files of ${_SUITE_FILES} in bench/tests/ -- NOT the suite."
+echo "            For the test-count share: python3 scripts/the_gate_board_is_not_the_suite_2026-11-04.py"
+
+rm -f .cdsfl_tmp/cy_run/cy_pulse.json   # nothing is paused behind a commit that lands
+CDSFL_REACHED_THE_END=1
 exit 0

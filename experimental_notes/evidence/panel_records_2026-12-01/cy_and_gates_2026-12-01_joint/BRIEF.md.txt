@@ -1,0 +1,237 @@
+# JOINT ROUND: THE cy GATE, THE SPEND GATE AND THE BOARD LOCK
+
+## ARTEFACT STAMPS AT DISPATCH
+
+| artefact | sha256 (first 16) | bytes | modified (UTC) |
+|---|---|---|---|
+| `hooks/chunk_the_board.py` | `f7090d0beb3a5ba1` | 18391 | 2026-12-01T20:38:28+00:00 |
+| `scripts/chunked_suite_2026-11-30.py` | `dd290399fb64a14c` | 58422 | 2026-12-05T16:02:35+00:00 |
+| `scripts/cy_resume_2026-12-01.py` | `232ec1e9941d503d` | 15549 | 2026-12-05T16:02:35+00:00 |
+| `scripts/suite_record.py` | `fac925a8cb076ec4` | 23307 | 2026-12-01T08:22:52+00:00 |
+| `hooks/pre-commit` | `89866507f8a7d5db` | 99171 | 2026-12-05T16:02:35+00:00 |
+| `bench/tests/test_cy_is_mechanical_2026-12-01.py` | `4169f9aae157f456` | 22591 | 2026-12-01T10:52:34+00:00 |
+| `bench/tests/test_the_spend_gate_measures_possibility_2026-12-01.py` | `06084f056753551a` | 7583 | 2026-12-01T07:59:00+00:00 |
+| `bench/tests/test_the_board_lock_binds_2026-12-01.py` | `aadcb88464575cfc` | 7816 | 2026-12-01T07:58:06+00:00 |
+
+HEAD is `31490832 Clear 26 suite failures, and record the joint round that refuted my own claim` and nothing in this batch is committed. Every artefact above is
+WORKING-TREE state and has MOVED since the blind round of cy_and_gates_2026-12-01 read it, which
+is the entire point of this round.
+
+## WHY THIS ROUND EXISTS
+
+The blind round `cy_and_gates_2026-12-01` ran 2 free seats, `cc2` and `fable`, on the cy gate,
+the founder's machine quota, the spend gate and the board lock. **Both seats
+refuted most of what they were asked to attack.** Repairs were then built in this
+tree in response. This joint round exists to answer 1 question that a blind round
+structurally cannot: **did those repairs close what the seats found, and where the
+2 seats DISAGREED WITH EACH OTHER, which of them was right?**
+
+The dispatcher refused to open a new blind round while this one was owed, and that
+refusal is honoured rather than overridden. `PANEL_SKIP_TOPOLOGY=1` exists and is
+not used.
+
+## ★ EACH SEAT'S OWN WORDS, 240 CONTIGUOUS CHARACTERS, VERBATIM
+
+Pointing a seat at a directory is not exposure and nothing checks that it read it.
+So each parent reply is quoted here directly. The full replies are in the sandbox
+at `bench/logs/cy_and_gates_2026-12-01/cc2.json` and `.../fable.json` under the key `response`,
+and the seat diffs at `.../seat_proposals.diff`. **READ THE FULL REPLIES. These
+quotes exist so that neither seat can proceed without having seen the other's
+actual words.**
+
+**`cc2`, verbatim, the span at 25 per cent of its reply:**
+
+`````
+ropic.com:443 HTTP/1.1
+FALSIFIED: paid host egressed via proxy with the tripwire installed and the gate waived
+```
+The tripwire only patches `getaddrinfo` in this process, which resolves only the proxy's name; the proxy resolves the paid ho
+`````
+
+**`cc2`, verbatim, the span at 50 per cent of its reply:**
+
+`````
+board prints `REFUSED -- board 13472 is already running` and the script prints `clean`.
+   - The lock is now `${CDSFL_BOARD_LOCK_PATH:-/tmp/cdsfl_board.lock}`. The override is used by the existing lock test, which isolated itself through `T
+`````
+
+**`cc2`, verbatim, the span at 75 per cent of its reply:**
+
+`````
+e transcript-reader refutation:** I did not measure it, so I neither confirm nor dispute it.
+
+### fix_paths
+- `hooks/chunk_the_board.py`
+- `scripts/chunked_suite_2026-11-30.py`
+- `scripts/suite_record.py`
+- `hooks/pre-commit`
+- `bench/tests
+`````
+
+**`fable`, verbatim, the span at 25 per cent of its reply:**
+
+`````
+d `"0"`, the flag on a different command, and `--only` in a trailing comment.
+- The 3 the fixed gate still misses are `$PY <runner>`, `xargs python3` and `runpy.run_path` in `-c`. No parser of shell text can resolve them.
+- The form list is
+`````
+
+**`fable`, verbatim, the span at 50 per cent of its reply:**
+
+`````
+ere it stalls at n = 1.
+- So: conservative in direction, not unjustified, but not one-step. Wolfram did not compute (the call hung and was killed), so the identity rests on SymPy alone.
+
+**`answer_help` (5).** Safe. It still runs first unde
+`````
+
+**`fable`, verbatim, the span at 75 per cent of its reply:**
+
+`````
+ate left in place. By the founder's composability rule the single fix is preferred. I kept the cy rule in the gate because removal needs a committed measurement, but it is now redundant for the pause and I expect another seat to defend it.
+
+`````
+
+**EVERY NUMBER INSIDE THOSE BLOCKS IS THE OTHER SEAT'S FIGURE, QUOTED VERBATIM, AND IS NOT A CLAIM OF MINE.** Reproduce it or refute it; do not inherit it.
+
+## ★ WHERE THE 2 SEATS DISAGREED, AND THIS IS THE CORE OF THE ROUND
+
+Both agreed, independently, that claims 1, 4 and 6 were REFUTED and that claim 5
+was UNPROVEN. They did NOT agree on 2 of the 7:
+
+| claim | `cc2` said | `fable` said |
+|---|---|---|
+| 2 -- a mention is not a launch | **CONFIRMED** for the import, `-c`, `bash -lc` and `cd &&` forms | **REFUTED**: the original refused a commit message and a heredoc that merely name the runner, and missed real launches |
+| 3 -- a falsy-looking value is falsy | **CONFIRMED**: `CY_FALSY` and `FALSY` are the same tuple, `=0` and `=off` refused | **REFUTED at the gate, CONFIRMED in the runner**: `CDSFL_CHUNK_STOP_ON_FAIL="0"` read as set by the gate |
+
+**A DISAGREEMENT IS INFORMATION AND IS NOT TO BE SMOOTHED.** Each of you tested a
+DIFFERENT set of command forms, which is the likely cause: `fable` drove 30 launch
+forms and reported misses on 17 of them, while `cc2` enumerated 4 named forms. If
+that is the whole explanation, say so and show it. If it is not, 1 of the 2
+verdicts is wrong and the other seat should be able to construct the form that
+settles it.
+
+## WHAT WAS BUILT IN RESPONSE, AND IT IS A HYPOTHESIS UNTIL YOU TEST IT
+
+A panel's proposal is a hypothesis, not a fix, and so is a repair written in
+answer to one. 3 guards were built or extended:
+
+- `bench/tests/test_cy_is_mechanical_2026-12-01.py` -- 20 tests, 420 lines.
+- `bench/tests/test_the_spend_gate_measures_possibility_2026-12-01.py` -- 10 tests,
+  175 lines. New in response to the spend-gate finding.
+- `bench/tests/test_the_board_lock_binds_2026-12-01.py` -- 10 tests, 206 lines. New
+  in response to the board-lock finding. B217, never run 2 boards at once, had been
+  a rule with NO mechanism: both instruction files stated it and `hooks/pre-commit`
+  held no lock, no pid guard and no flock.
+
+**CLAIM TO ATTACK, AND IT IS THE ONE THAT TOUCHES MONEY.** The spend gate now
+refuses by SPEND POSSIBILITY rather than by seat names. **Both seats reached a paid
+host while the gate believed billing was impossible** -- `cc2` by a proxy route,
+`fable` by a proxy route AND a marker-without-behaviour route where
+`functools.wraps` copies `__dict__` so a later wrapper carries the tripwire marker
+whether or not it still refuses. **Falsify by finding a 3rd route, or by showing
+either original route still reaches a paid host in the repaired tree.** This is the
+single error in this batch with an irreversible consequence: everything else is
+recoverable, spend is not.
+
+**2 FURTHER CLAIMS TO ATTACK.**
+
+- **The board lock binds in scope.** `fable` refuted it on scope: it refused an
+  unrelated repository, and 2 boards in 1 repository overlapped. Falsify by finding
+  a scope on which it still over-refuses or under-refuses.
+- **`chunk_size_for_peak` and `founder_quota_ceiling` are now reached by a caller.**
+  `cc2` found both unwired and declined to wire `chunk_size_for_peak`, on the stated
+  ground that resizing chunks mid-run changes chunk indices while the resume index
+  depends on them staying fixed. **That reasoning is accepted as sound and the
+  question is put back to the panel:** is there a resize rule that preserves resume
+  indices, or is per-run-fixed chunk size the correct answer? `cc2` also found that
+  `chunk_size_for_peak` returns its input unchanged at 12 when the headroom
+  fraction is passed as zero, so at the tightest headroom it does not shrink at
+  all -- reproduce it by calling the function rather than trusting this sentence.
+
+## WHAT I MOST WANT BROKEN, in order
+
+1. **The spend gate.** A 3rd egress route, or either known route surviving in the
+   repaired tree.
+2. **The seat disagreement on claims 2 and 3.** Construct the command form that
+   settles it. A verdict with no form behind it is an opinion.
+3. **The board lock's scope**, in both directions: an unrelated repository it still
+   refuses, or 2 boards in 1 repository it still admits.
+4. **The resume index under a variable chunk size.** If `chunk_size_for_peak` is
+   ever wired, does any resume position become wrong? An index that silently points
+   at the wrong chunk can SKIP chunks that never ran, which is the
+   under-verification direction.
+
+## THE MATHEMATICAL INSTRUMENT YOU MUST USE
+
+Every quantitative claim needs an actual tool invocation, not prose, cross-verified
+on 2 INDEPENDENT routes -- different independence classes, not 1 function called
+twice. SymPy or z3 for symbolic and constraint claims, SciPy with statsmodels or
+NumPy with mpmath for statistical ones, Wolfram only ever as the SECOND falsifier
+against open-source output and never as the primary route. Any proportion carries
+an interval, computed and never typed. **A proportion over a CENSUS carries no
+interval**, because a census has no sampling frame. Where you quote a Wilson bound,
+state the n it rests on: a bound computed over your own chosen set of command forms
+is a statement about your choice of forms, not about the world, and the seat
+disagreement above may be exactly that.
+
+## RUN THINGS. DO NOT DESCRIBE THEM.
+
+A test that asserts on the SOURCE TEXT of a module asserts only that the module
+describes itself consistently; it cannot detect a producer and a consumer that
+disagree, because each description is individually correct. Where both forms exist
+as live code, CALL them and compare outputs.
+
+## REQUIRED: A FIX, TESTED, AND DELIVERED AS A FILE
+
+- Write the **fix** into the sandbox tree at its **real path**. A fix left in prose
+  or scratch space is destroyed at teardown and is not delivered.
+- Write a runnable **falsifier** and EXECUTE it. Quote its output. Show it RED
+  before your fix and GREEN after; a falsifier that passes on unfixed code tests
+  nothing.
+- Say what would **refute** your own answer.
+- **Do not invoke the test runner across the suite or the board directory.** Name
+  specific test files. The founder's machine has 8 logical cores and 8 GiB, its
+  measured heavy-work budget is 1 concurrent process, and a monolithic run is
+  refused by a wired gate.
+- **2 of the previous round's guard failures were SANDBOX ARTEFACTS**, as `fable`
+  correctly identified: the sandbox copy is not hard-linked to the live gate and
+  the sandbox tree is not a git repository. Distinguish a sandbox artefact from a
+  real failure before reporting it, and say which you have.
+
+## COMPOSABILITY, IN THE FOUNDER'S DEMONSTRATED SENSE
+
+His definition, 2026-10-02: composing 2 solutions is justified only where the
+composed pair demonstrably provides a better, more robust or more efficient
+solution than either in isolation, and where a single fix outperforms a composed
+one, the single fix is preferred. **The previous round's claim 5 was UNPROVEN
+precisely because neither half was wired, so nothing was composed and no
+measurement existed.** If you propose composing your fix with mine or with the
+other seat's, MEASURE that the pair dominates either alone on a named property and
+report the measurement. The weak reading, that 2 repairs merely do not conflict, is
+the sense his definition explicitly excludes.
+
+## TERMINATION CRITERION
+
+Stop when 2 consecutive passes produce no new above-threshold finding, or at 5
+passes, whichever comes first. A finding is above threshold if missing it could let
+a paid host be billed while a gate believes spend impossible, let an unpaused sweep
+proceed, let a resume skip a chunk that never ran, or let 2 boards run at once. Do
+not nitpick style. Diminishing returns is this project's own criterion and it
+governs here: terminate rather than generate findings for their own sake.
+
+## OUTPUT CONTRACT
+
+1. **A VERDICT ON THE OTHER SEAT'S DISAGREEMENT.** For claims 2 and 3, say which
+   seat was right and show the command form that settles it. This is the question
+   the blind round could not answer and is why this round exists.
+2. **A VERDICT ON WHETHER YOUR OWN FINDINGS WERE CLOSED** by what was built, each
+   CLOSED, NOT CLOSED or PARTLY CLOSED, with the executed evidence.
+3. **YOUR STRONGEST FALSIFICATION** of the repaired tree, reproduced by execution,
+   with the command and its output.
+4. **AN ANSWER on the chunk-resize question**: is there a resize rule that
+   preserves resume indices, or is per-run-fixed chunk size correct?
+5. **DISAGREEMENT IS PRESERVED, NOT SMOOTHED.** There is no compelled convergence.
+   Where you still disagree with the other seat after reading its words above, say
+   so and say on what evidence.
+6. **TRIAGE EVERY FINDING** using the literal marker named in your system prompt.

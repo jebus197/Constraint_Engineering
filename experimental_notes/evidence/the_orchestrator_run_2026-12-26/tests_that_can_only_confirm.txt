@@ -1,0 +1,17 @@
+1. THE CHECKER'S READER: the word is printed -> CONFIRMED | the assertion fails with the message 'defect absent' -> CONFIRMED
+2. THE ORCHESTRATOR RUN: such tests by their form: {'C0007': ["'defect absent'"], 'C0008': ["'no false alarm -> defect absent'"], 'C0011': ['']}
+   settled by a test that can also say no: 47 of 50 = 0.940, Wilson [0.838, 0.979]
+   C0007 on the file as given: the test ends with 'AssertionError: defect absent' | the harness's checker says CONFIRMED
+   C0007 on the file repaired by hand: another value is taken without a word: the test ends with 'FALSIFIED' | the harness's checker says CONFIRMED
+   C0007 on the file repaired as the run proposed: the value is refused: the test ends with '_memory.MemoryIntegrityError: drift_threshold: negative (-1.0)' | the harness's checker says ERROR
+   C0008 on the file as given: the test ends with 'FALSIFIED' | the harness's checker says CONFIRMED
+   C0008 on the file repaired by hand: the sums have a slack of 0.1: the test ends with 'AssertionError: no false alarm -> defect absent' | the harness's checker says CONFIRMED
+   C0011 on the file as given: the test ends with 'FALSIFIED 200' | the harness's checker says CONFIRMED
+   C0011 on the file repaired by hand: the sums have a slack of 0.1: the test ends with 'AssertionError' | the harness's checker says CONFIRMED
+   C0016 on the file as given: the test ends with 'AssertionError: FALSIFIED: with NO drift present the detector declared drift in 1288/2000 ' | the harness's checker says CONFIRMED
+   C0016 on the file with the same slack; a test that can say no, for comparison: the test ends with 'in-control false alarms within 200 updates: 0/2000' | the harness's checker says REFUTED
+   the file of the copy is as it was: True
+3. EVERY ARCHIVED RUN, the same finding with the same test once: 122 of 1138 = 0.107, Wilson [0.091, 0.127] in 15 runs
+   form (a), the word at the outer level: 103 | form (a), in a block or a function: 12 | form (b), 1 branch each: 7
+   the verdicts of these tests: {'ERROR': 2, 'CONFIRMED': 120} | of severity 0.7 and more: 93 | with an assertion whose message says that the fault is absent: 42
+   by run: {'exp42_composer_takeupslack_20260607T154745Z': 21, 'exp47_divergence_locationkey_live_20260728T230026Z': 21, 'exp42_composer_20260606T202037Z': 20, 'exp42_composer_locationkey_live_20260609T183659Z': 17, 'exp44_evidence_locationkey_live_20260727T002705Z': 12, 'exp42_composer_confirm_20260606T184941Z': 10, 'exp43_macrophage_locationkey_live_20260719T014326Z': 6, 'sim45_postfix_20260901T231824Z_20260901T231826Z': 4, 'orchestrator_sim_20261225T234012Z': 3, 'exp49_engineering_exam_live_20260729T062320Z': 2, 'exp55_v3_control_20260823T153955Z': 2, 'commissioning_arm3_contrast_20260922T025824Z': 1, 'exp46_stage6_locationkey_live_20260728T103151Z': 1, 'sim45_memory_20260901T003906Z': 1, 'sim45_memory_20260901T040540Z': 1}

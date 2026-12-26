@@ -1,0 +1,157 @@
+{
+  "model": "cc2",
+  "route": "claude_cli",
+  "ok": true,
+  "chars": 10191,
+  "tool_calls": [
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"ls && timeout 120 python3 -c \\\"\\nimport sys; sys.path.insert(0,'.')\\nfrom bench import board_budget as b\\nfor n in ('check','lane_check','launch_precondition'):\\n    try: print(n, '->', repr(getattr(b,n)())[:1500])\\n    except Exception as e: print(n,'EXC',type(e).__name__,e)\\n\\\" 2>&1 | tail -40\", \"description\": \"Call board_budget check, lane_check, launch_precondition\"}",
+      "t_offset_s": 3.79
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 -c \\\"\\nimport sys; sys.path.insert(0,'.')\\nfrom bench import board_budget as b\\nfor n in ('check','lane_check','launch_precondition'):\\n    try: print(n, '->', repr(getattr(b,n)())[:1500])\\n    except Exception as e: print(n,'EXC',type(e).__name__,e)\\n\\\" 2>&1 | tail -40\", \"description\": \"Call board_budget check, lane_check, launch_precondition\"}",
+      "t_offset_s": 6.148
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"GATE_CEILING_FLOOR\\\\|def lane_record_state\\\\|def record_lane\\\\|def launch_precondition\\\\|def _lane\\\\|tree_clean\\\\|except Exception\\\\|except:\\\" bench/board_budget.py | head -60\", \"description\": \"Locate floor, lane record functions\"}",
+      "t_offset_s": 9.107
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 540,780p bench/board_budget.py; grep -rn \\\"GATE_CEILING_FLOOR\\\\|CDSFL_GATE_CEILING_FLOOR\\\" --include=*.py . | grep -v \\\"/tests/\\\" | head\", \"description\": \"Read lane record and launch precondition code\"}",
+      "t_offset_s": 11.503
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 780,860p bench/board_budget.py; grep -n \\\"def validity_state\\\\|def validity_refusal\\\\|dirty\\\\|porcelain\\\" scripts/suite_record.py | head -30; grep -rln \\\"launch_precondition\\\\|record_lane\\\\b\\\\|record_lane(\\\" --include=\\\"*.py\\\" . | head -20\", \"description\": \"Read remainder; find callers\"}",
+      "t_offset_s": 19.502
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"launch_precondition\\\\|def stale\\\\|def verify\\\" scripts/suite_record.py scripts/the_b20_target_is_declared_and_verified_2026-12-01.py; sed -n \\\"$(grep -n 'def stale' scripts/suite_record.py | cut -d: -f2 | head -1)p\\\" scripts/suite_record.py >/dev/null; n=$(grep -n \\\"^def stale\\\" scripts/suite_record.py | cut -d: -f1); sed -n \\\"${n},$((n+70))p\\\" scripts/suite_record.py\", \"des",
+      "t_offset_s": 30.665
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 -c \\\"\\nimport sys; sys.path.insert(0,'.')\\nfrom bench import board_budget as b\\nfor f in sorted(b.QUARANTINE): print(f)\\n\\\" ; for f in $(python3 -c \\\"\\nimport sys; sys.path.insert(0,'.')\\nfrom bench import board_budget as b\\nprint(' '.join(sorted(b.QUARANTINE)))\\\"); do echo \\\"== $f: $(grep -c 'bench/logs\\\\|\\\\\\\"logs\\\\\\\"\\\\|tickets' $f)\\\"; done\", \"description\": \"List quarantine l",
+      "t_offset_s": 37.366
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"bench/logs\\\\|logs\\\\\\\"\\\" bench/tests/test_panel_records_are_preserved_2026-09-11.py bench/tests/test_panel_rounds_have_a_full_record_2026-09-11.py | head; grep -n \\\"_EXCLUDE\\\\b\\\\|^_.*EXCLUDE.*=\\\" scripts/suite_record.py | head; sed -n 48,60p .gitignore\", \"description\": \"Check what the lane guards read and the exclude tuple\"}",
+      "t_offset_s": 46.179
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 456,470p scripts/suite_record.py; sed -n 515,540p scripts/suite_record.py; sed -n 570,590p scripts/suite_record.py; grep -n \\\"record_lane\\\" bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py | head\", \"description\": \"Read porcelain parser and the record_lane tests\"}",
+      "t_offset_s": 51.535
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 1195,1240p bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py; grep -n \\\"__main__\\\\|argv\\\\|argparse\\\\|lane\\\" bench/board_budget.py | sed -n 1,200p | grep -n \\\"main\\\\|argv\\\\|add_parser\\\\|sub\\\" \", \"description\": \"Read record_lane test, look for CLI wiring\"}",
+      "t_offset_s": 57.413
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -rn \\\"record_lane\\\\|lane_record\\\" --include=*.py --include=*.md --include=*.sh scripts hooks bench/*.py experimental_notes/THE_FIX_LIST_LIVE_2026-12-10.md 2>/dev/null | grep -v \\\"^bench/board_budget.py\\\" | head\", \"description\": \"Find any operator entry point for record_lane\"}",
+      "t_offset_s": 59.362
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -rln \\\"record_lane\\\" scripts hooks bench/*.py experimental_notes/THE_FIX_LIST_LIVE_2026-12-10.md experimental_notes/THE_25_VERDICTS_TRIAGED_2026-12-11.md; sed -n 1411,1440p bench/board_budget.py\", \"description\": \"Find operator entry point for record_lane, read main\"}",
+      "t_offset_s": 62.294
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat pytest.ini | head -20; git status 2>&1 | head -2\", \"description\": \"Check pytest testpaths and git availability\"}",
+      "t_offset_s": 69.525
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"mkdir -p /tmp/seat_s && cat > /tmp/seat_s/falsify_record_lane.py <<'EOF'\\nimport sys, subprocess, types, json, tempfile, pathlib\\nsys.path.insert(0, '.')\\nfrom bench import board_budget as bb\\nreal = subprocess.run\\ndef fake(status_rc, status_out, calls):\\n    def run(cmd, *a, **k):\\n        calls.append(cmd)\\n        if cmd[:2] == [\\\"git\\\", \\\"rev-parse\\\"]:\\n            return types.S",
+      "t_offset_s": 79.848
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'EOF'\\nimport pathlib\\np = pathlib.Path(\\\"bench/board_budget.py\\\")\\ns = p.read_text()\\nold = '''    sel = list(files if files is not None else QUARANTINE)\\n    rec = pathlib.Path(out) if out is not None else LANE_RECORD\\n    t0 = time.time()\\n    head = subprocess.run([\\\"git\\\", \\\"rev-parse\\\", \\\"HEAD\\\"], cwd=str(BOARD_BUDGET_REPO),\\n                          capture_output=",
+      "t_offset_s": 95.686
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"^import\\\\|^from\\\\|def bb\\\\|^class \\\\|@pytest.fixture\\\" bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py | head -20; grep -n \\\"board_budget\\\" hooks/pre-commit | head\", \"description\": \"Inspect test fixture and hook invocation\"}",
+      "t_offset_s": 104.477
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'EOF'\\nimport pathlib\\np = pathlib.Path(\\\"bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py\\\")\\ns = p.read_text()\\nold = '''        #: and it must NOT be called by any gate -- that would pay the cost the\\n        #: lane exists to avoid\\n        whole = inspect.getsource(bb)\\n        assert whole.count(\\\"record_lane(\\\") <= 1, (\\n            \\\"record_lane has a ca",
+      "t_offset_s": 117.297
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 -m pytest -q -p no:cacheprovider bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py -k \\\"DIRTY_tree or both_stems\\\" 2>&1 | grep -E \\\"Error|assert|^E \\\" | head -20\", \"description\": \"Inspect the 2 failures\"}",
+      "t_offset_s": 122.025
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 -c \\\"\\nimport sys; sys.path.insert(0,'.')\\nfrom bench import development_standard as d\\nr=d.check(); print(repr(r)[:2500])\\\" 2>&1 | tail -30; echo ---; python3 scripts/does_the_lane_reach_the_run_path_2026-12-11.py 2>&1 | tail -25; echo EXIT=$?\", \"description\": \"Run development_standard.check and lane producer\"}",
+      "t_offset_s": 128.301
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -rn \\\"14\\\\.9240\\\\|12\\\\.4367\\\" bench/board_budget.py scripts/*.py experimental_notes/THE_FIX_LIST_LIVE_2026-12-10.md experimental_notes/THE_25_VERDICTS_TRIAGED_2026-12-11.md | cut -c1-200\", \"description\": \"Find stale 14.9240 figure occurrences\"}",
+      "t_offset_s": 136.514
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 -c \\\"\\nimport sympy as sp, mpmath as mp\\nmp.mp.dps=30\\nprint(sp.N(sp.Rational('17172.0')/sp.Rational('1150.63'),20), sp.N(sp.Rational('17172.0')/(sp.Rational('1150.63')*sp.Rational(12,10)),20))\\nprint(mp.mpf('17172.0')/mp.mpf('1150.63'), mp.mpf('17172.0')/(mp.mpf('1150.63')*12/10))\\\"; sed -n 1355,1370p scripts/suite_record.py\", \"description\": \"Reproduce 14.9240 and 12.4367 on ",
+      "t_offset_s": 141.228
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'EOF'\\nimport pathlib\\np=pathlib.Path(\\\"scripts/suite_record.py\\\"); s=p.read_text()\\nold='''                    f\\\"lane's files, which is 14.9240x cheaper than the full \\\"\\n                    f\\\"collection; see bench/board_budget.lane_record_state.\\\")'''\\nnew='''                    f\\\"lane's files with `python3 bench/board_budget.py \\\"\\n                    f\\\"--record-lan",
+      "t_offset_s": 146.569
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -rn \\\"GATE_CEILING_FLOOR\\\" bench/*.py scripts/*.py hooks/ 2>/dev/null | cut -c1-220 | head\", \"description\": \"Locate the ceiling floor and its env override\"}",
+      "t_offset_s": 149.823
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 235,285p scripts/chunked_suite_2026-11-30.py; sed -n 1165,1185p scripts/chunked_suite_2026-11-30.py\", \"description\": \"Read the floor derivation and start refusal\"}",
+      "t_offset_s": 152.295
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"for v in \\\"\\\" 1000 5500; do CDSFL_GATE_CEILING_FLOOR=$v python3 - <<'EOF'\\nimport os, importlib.util, sys\\nif os.environ.get(\\\"CDSFL_GATE_CEILING_FLOOR\\\")==\\\"\\\": del os.environ[\\\"CDSFL_GATE_CEILING_FLOOR\\\"]\\nspec=importlib.util.spec_from_file_location(\\\"cs\\\",\\\"scripts/chunked_suite_2026-11-30.py\\\"); m=importlib.util.module_from_spec(spec); spec.loader.exec_module(m)\\nhead=1200.0\\nderi",
+      "t_offset_s": 164.02
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'EOF'\\nimport pathlib\\np=pathlib.Path(\\\"scripts/chunked_suite_2026-11-30.py\\\"); s=p.read_text()\\nold='''GATE_CEILING_FLOOR_MIB = float(os.environ.get(\\n    \\\"CDSFL_GATE_CEILING_FLOOR\\\", str(2.0 * MEASURED_HEAVIEST_GROUP_FOOTPRINT_MIB)))'''\\nnew='''#: \\u2605 BLIND SEAT, 2026-12-11: the environment may LOWER the floor (toward the\\n#: derived ceiling, which only tightens his ",
+      "t_offset_s": 189.791
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 -c \\\"\\nimport sys; sys.path.insert(0,'.')\\nfrom bench import ordinal_gate as o\\nimport inspect; print([n for n in dir(o) if not n.startswith('__')][:30])\\nfor d in ('software','code','engineering','software_engineering'):\\n    try: print(d, o.critical_cut(d))\\n    except Exception as e: print(d,'EXC',e)\\\"; python3 -m pytest -q -p no:cacheprovider bench/tests/test_the_board_cei",
+      "t_offset_s": 196.574
+    }
+  ],
+  "n_tool_calls": 27,
+  "stopped_reason": null,
+  "tool_iterations": null,
+  "elapsed_s": 239.6,
+  "response": "# Blind round: `record_lane` can certify a dirty tree (now fixed), `CDSFL_GATE_CEILING_FLOOR` can raise the floor (now clamped)\n\nI found 3 above-threshold defects, all in the gate fixes, and fixed each one in the sandbox tree. I did not re-check any of your 13 rulings or W1\u2013W5. The 2 changed test files were run as named files; no board, suite or hook was run.\n\nWhat the harness instruments returned:\n- **`board_budget.check()`** refused because \"git could not be reached\".\n- **`lane_check()`** returned `(True, 'lane 12 file(s), every one still collected')`.\n- **`launch_precondition()`** refused: \"the full-collection record is RED -- exit code 1, 18 failed at 7e1cbb0b\". This matches what the brief expected.\n- **`development_standard.check()`** returned only \"not tracked by git\" errors, because the sandbox has no `.git`. So it could not judge P4 here.\n- **`critical_cut('software')`** returned 0.7, read from `bench/ordinal_gate.py`, which the brief says is defunct. Its own text names the level CVSS v4.0 'High'. I judge severity against that named level, not against 0.7.\n\n---\n\n**FINDING 1**: `record_lane` (`bench/board_budget.py`, around line 618) is your C2 fix, and it has 3 problems. Nothing calls it. Its only test reads its source text rather than running it. When run, it stamps `tree_clean: True` in 2 cases where the tree is not clean.\n\n- **SUBJECT:** `bench.board_budget.record_lane`, `bench.board_budget.main`, and `test_a_WRITER_exists_for_the_lane_record`.\n- **STATUS:** OBSERVED. I ran `/tmp/seat_s/falsify_record_lane.py`, which replaces `subprocess.run` with a stub and calls the real `record_lane`.\n- **EVIDENCE:** run against the code as dispatched:\n  ```\n  git status FAILS: tree_clean=True ...  FALSIFIED: record claims a clean tree\n  lane guard population dirty (bench/logs report): tree_clean=True ...  FALSIFIED\n  empty selection: ... pytest_args=[]  FALSIFIED: empty selection runs pytest with no paths = pytest.ini default population\n  EXIT=1\n  ```\n  - **Git failure passes as clean.** If `git status` fails, its output is empty, the filter finds nothing dirty, and the record says the tree is clean.\n  - **It ignores changes under `bench/logs/`.** `scripts/suite_record.py` deliberately does not exclude that path: its `SOURCE_EXCLUDE` is `(\".cdsfl_tmp/\", \"bench/tickets/\", \".pytest_cache/\")`, per the cc2 finding of 2026-12-06. Yet 2 of the 12 quarantined files read `bench/logs`: `test_panel_records_are_preserved_2026-09-11.py` and `test_panel_rounds_have_a_full_record_2026-09-11.py`.\n  - **No way to run it.** Searching `scripts`, `hooks`, `bench/*.py` and the 2 notes for `record_lane` finds only `bench/board_budget.py`. `main()` has no flag for it.\n  - **Untested.** The test only checks `hasattr`, `getsource` and the substring \"porcelain\".\n- **SEVERITY:** CRITICAL. On the software domain's level, CVSS v4.0 'High', this is corruption of the verification machinery. A lane record that falsely claims a clean tree lets a milestone launch proceed with an unchecked lane, which is exactly the hole fix 7a was written to close. Today it is dormant only because nothing can call the writer. C2's fix wires the reader to a writer that no command reaches, which is C2's own defect class again.\n- **BLOCKS:** B20 (the launch precondition).\n- **WHOSE:** MINE.\n- **FIX:** applied to `bench/board_budget.py`:\n  - `record_lane` now uses `suite_record._porcelain_records`, which raises an error if git fails, together with `SOURCE_EXCLUDE`. That replaces a 3rd, weaker copy of the dirty-tree filter.\n  - It refuses an empty file selection, which would otherwise make pytest run its full default test set.\n  - `main()` has a new `--record-lane` flag. The hook calls `main([])`, so the gate never takes this path.\n  - The \"no lane record\" refusal now names the command.\n\n  In `bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py`, the source-count assertion is replaced by 2 tests that run the code. One drives `main([])` and `main([\"--record-lane\"])`. The other runs `record_lane` against 4 stubbed states, with a positive control.\n- **FALSIFIER:** the same script on the fixed code gives `refused (GitUnavailable...)`, `tree_clean=False`, `refused (ValueError...)`, `EXIT=0`. `pytest -q <file> -k \"gate_path or FAILS_CLOSED\"` gives `8 passed`. The wider selection gives 17 passed and 2 failed. Both failures come from the missing git, and neither touches code I changed: one is `HEAD could not be read: CalledProcessError` inside `lane_record_state`, the other is \"no tracked file cites\" an advisory note.\n- **STANDARD:** `additive-standard`, symmetric half. The writer now has a caller and a test that executes it.\n- **REFUTES_ME:** an existing operator command that already calls `record_lane`, or a demonstration that `_porcelain_records` returns success when git fails.\n\n**FINDING 2**: `CDSFL_GATE_CEILING_FLOOR` (`scripts/chunked_suite_2026-11-30.py:264`) can raise the floor, and that overrides his quota. The brief's concern was that it could lower the floor; lowering is the safe direction.\n\n- **SUBJECT:** `GATE_CEILING_FLOOR_MIB`, `gate_ceiling`, `floor_fits_machine`.\n- **STATUS:** OBSERVED, by running the module under 3 environments.\n- **EVIDENCE:**\n  ```\n  floor=2075.0 quota_cap@head1200=769.9 enforced=2075.0 fits_machine(hw=8192,wired=1782)=True\n  floor=1000.0 quota_cap@head1200=769.9 enforced=1000.0 fits_machine(...)=True\n  floor=5500.0 quota_cap@head1200=769.9 enforced=5500.0 fits_machine(...)=True\n  ```\n- **SEVERITY:** NON_CRITICAL against CVSS 'High'. It needs someone to deliberately set the variable. Its effect, though, is to override his explicit reserve.\n- **BLOCKS:** none.\n- **WHOSE:** the clamp is MINE, because it only tightens. Whether a 2075 MiB floor may override his quota at all is HIS, under SPEC_OR_PERFORMANCE: it relaxes a HARD constraint he set himself. At 1200 MiB of headroom, the floor enforces 2075.0 against a quota cap of 769.9.\n- **FIX:** applied to `scripts/chunked_suite_2026-11-30.py`. The floor is now `min(env, 2.0 \u00d7 1037.5)`. New test file: `bench/tests/test_the_ceiling_floor_env_cannot_raise_2026-12-11.py`.\n- **FALSIFIER:** fixed code gives `3 passed`. With the clamp swapped for `10**9` it gives `1 failed, 2 passed` (the 5500 case). Restored, it gives `3 passed`.\n- **STANDARD:** `simplicity-default`, a 1-expression change that only tightens.\n- **REFUTES_ME:** a written ruling from him that the environment may raise the floor.\n\n**FINDING 3**: a live refusal string still quotes the overstated figure. `scripts/suite_record.py:1364` tells the operator the lane is \"14.9240x cheaper\". The correction to 12.4367x reached only the note, and `bench/board_budget.py:553` and `:561` still carry 14.9240 too.\n\n- **SUBJECT:** the text returned by `validity_refusal`.\n- **STATUS:** OBSERVED.\n- **EVIDENCE:** both figures reproduce on 2 tools. SymPy: 17172.0 / 1150.63 = 14.923998157531091663, and 17172.0 / (1150.63 \u00d7 12/10) = 12.436665131275909719. mpmath gives the same digits. The inputs 17172.0 and 1150.63 are prose in the module comment; I did not re-run their producer.\n- **SEVERITY:** NON_CRITICAL. It is a wrong figure on a surface the operator reads, but it decides nothing.\n- **BLOCKS:** none.\n- **WHOSE:** MINE.\n- **FIX:** applied. The string now says 12.4367x, labels 14.9240x as the upper bound, and names `--record-lane`. I did not touch the 2 module comments.\n- **FALSIFIER:** `ast.parse` on the edited file succeeds. No test asserts on this text.\n- **STANDARD:** `additive-standard` (accuracy).\n- **REFUTES_ME:** a ledger showing the 2 lane files with no recorded cost are actually cheap, which would make 14.92x the right central figure.\n\n---\n\n**WHERE I DISAGREE**\n- **The floor question is pointed the wrong way.** A lower floor falls back toward the derived ceiling, which is stricter on his quota. A higher floor is what an environment variable could use to bypass his reserve, and I executed that: 5500 MiB enforced against a 769.9 MiB quota cap.\n- **\"C2 is fixed\" is not true in its own terms.** The reader is now wired to a writer that nothing calls. The test that would show this checks substrings, not behaviour.\n- **The routing rule needs stating precisely.** I hesitated on whether the floor's override of his quota is his decision. Overriding his own HARD constraint is his to authorise, so I agree it goes to him. The clamp is not his: it only tightens.\n- **I disagree with the lane detector as evidence.** `does_the_lane_reach_the_run_path` reports 0 of 12 lane files reaching the start path. That reading is weak: the same script measures its own sensitivity at only 3 of 5 (Wilson [0.231, 0.882]), and `launch_precondition` itself loads code via `importlib`, which the detector cannot see.\n\n**STRONGEST_DISAGREEMENT_WITH_THIS_BRIEF:** that the joint round's fixes for C1\u2013C3 left the cheap route sound. Its writer had no caller, decided a clean tree the wrong way in 2 cases, and was \"tested\" only by reading its own source. That is the brief's own 4th instance of a test whose passing input cannot test the defence, repeated inside the fix for it.\n\n**What I did not check, which could still overturn things:** I did not reproduce B190\u2013B233 or W1\u2013W5. In particular, W1 (B225's ceiling changing nothing) is the next thing worth running.\n\n**PASSES_RUN:** 3.\n1. Found finding 1.\n2. Found finding 2.\n3. Found only finding 3, which is NON_CRITICAL.\n\nThe 2-consecutive-empty-pass floor was not reached, so this review has not converged on the 13 rulings.\n\nTRIAGE | record_lane unreached, fails open on git and bench/logs | severity=CRITICAL | escalate=NONE | why=false tree_clean certifies an unchecked lane for B20 launch; writer had no caller\nTRIAGE | env var can raise ceiling floor over his quota | severity=NON_CRITICAL | escalate=NONE | why=clamped to lower-only; requires deliberate env setting to exploit\nTRIAGE | floor 2075 MiB overrides his memory quota by design | severity=NON_CRITICAL | escalate=SPEC_OR_PERFORMANCE | why=relaxes a HARD user-specified reserve; only he can authorise that\nTRIAGE | live refusal text quotes overstated 14.9240x | severity=NON_CRITICAL | escalate=NONE | why=operator-facing figure contradicted the recorded 12.4367x correction",
+  "t_start_epoch": 1796960963.365788,
+  "t_end_epoch": 1796961202.946568,
+  "attempts": [
+    {
+      "attempt": 1,
+      "path": "/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_ljbopl7t/repo",
+      "built": false
+    }
+  ]
+}

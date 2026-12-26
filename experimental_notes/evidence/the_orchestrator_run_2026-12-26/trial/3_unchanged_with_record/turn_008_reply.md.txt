@@ -1,0 +1,46 @@
+**Closing report, turn 8, asked a second time. The run ended by itself at 01:16:43 with exit code 0, and I accept the end.**
+
+## This closing question was already answered once
+
+- **First answer.** The run's home folder holds a turn 8 from 01:23:03 to 01:33:09, decision GO ON. After it the outer log (`bench/logs/orchestrator_sim_20261225T234012Z.log`, lines 1022-1026) says "extracted 1 new run director(ies)" and "sandbox removed".
+- **Second asking.** At 02:11:14 the same brief came again; only the time stamp differs.
+- **The tree I was handed is rebuilt.** Its root is dated 02:11, every harness file 22:38:17, and it has no `.cdsfl_tmp/`, which the wrapper always creates. `legs.jsonl` still has 1 row.
+- **What is missing from it.** `diff -rq` of home against this copy shows only the first turn 8 removed: row 8 of `decisions.jsonl`, the reply, the stream and 2 `keep` files. Everything else is byte-identical.
+- **Not traced.** No log, watch line or HIL word says who rebuilt it or why.
+- **Kept safe.** I copied the first answer's reply, notes, brief, decision row, stream and trial script into `keep`, so merging the two folders cannot lose it.
+
+I read outside the copy, read-only: the run's outer log and watch log, my own files in the home folder, and three state files in the repository. By mistake I also listed the top of the home directory once; nothing was opened.
+
+## What I checked this time
+
+- **Nothing restarted.** `pgrep` shows only a `tail -F` of the outer log. There is no `*_hil_*.json`.
+- **The record is intact.** `keep/turn_007_end_audit.py` gives output byte-identical to turn 7's.
+- **Report, registry and catalogue agree.** 52 entries, all CLOSED, in all three; converged at round 5; `gate_history` is false, false, false, true, true, true.
+- **Every reviewer answered, about the file.** 36 replies, 6 per round; the one my string test missed (Gemini-SIM, round 5) I read.
+- **The reviewed target is unchanged.** `bench/dm/_memory.py` is sha `b468f3e0…` in the tree, in the report's `target_hashes` and in the repository itself. The first answer could not confirm the last of these.
+- **The 3 watch lines are harmless.** They quote the console's key-access advisory, which quotes my own turn files.
+- **The first answer's finding holds.** The integrity check hashes `REPO_ROOT / cfg.test_article` (`reference_runner_v3.py:21494`) while the falsifiers open the staged copy. Its trial gives the same output on all 5 cases.
+
+## Where the end record says more than the tools show
+
+1. **"52 demonstrated."** All 52 falsifiers fire on the reviewed target. They are 50 round entries carrying 19 distinct defects, plus 2 convergence declarations (`C0048`, `C0049`).
+2. **"52 CLOSED."** On the folded copy 39 of the 50 round entries are silent, 6 still fire (`C0008`, `C0011`, `C0016`, `C0029`, `C0037`, `C0051`) and 5 give no verdict.
+3. **The fold is not in the report.** 23 fixes were folded, 21 refused and 8 never offered; the log names 2 of the 21.
+4. **"immune memory: recorded 52 confirmed."** That was written into the throwaway copy and went with it. The repository's `bench/state/immune_memory.json` is untouched (3 experiments, dated 2026-11-02), which is right for stand-in seats.
+5. **"panel worktree harvested: 7 changed file(s)."** The reviewers changed none. The 7 are the runner's own fingerprint and memory files, and `files/` holds their pre-run bytes. The "−" side of `changes.diff` is now the only copy of this run's memory after-state, so the harvest should not be trimmed.
+
+The convergence verdict holds on either count against the limit of 2: harness 0, 0, 1 and tools 1, 0, 1 for rounds 3 to 5. The tool count is from my turn 6 probe, not re-run.
+
+## New: the outer watch counted 0 rounds for the whole run
+
+- **Cause.** `scripts/launch_the_orchestrator_run_v2_2026-11-24.sh` arms the watch with `--outcome-dir "$DIR"`, the home folder. A sandboxed run keeps its folder in the copy named by `$DIR.copy` (`run_simulated_experiment_sandboxed.sh:176`) until the end. So `_round_count` (`scripts/cy_watchdog_2026-10-02.py:404`) counts an empty folder.
+- **On this run.** All 11 heartbeats say "0 round(s) landed"; 10 are wrong. The first PROGRESS line is "round 6 landed (was 0)" at 01:33:38.
+- **Harm.** That count goes into the pulse shown at `hooks/cy_monitor_gate.py:158` and `:471`. No decision of this run used it; the actuator read the inner watch's pulse, which said 6.
+- **Repair tried** (`keep/turn_008_outer_watch_rounds_trial.py`, with the real `_round_count`): also count in the folder that `<folder>.copy` names and take the larger. Replayed on this run it is right on 11 of 11 heartbeats where today is right on 1.
+- **Breaking it.** A pointer that is gone, empty or not text falls back to today's count. A copy holding fewer rounds than home does not lower it. Once the folder is home the two counts are equal.
+- **What it does not reach.** `read_outcome` (`:503`) reads only the home folder, so a failed copy home would still end as "no verdict". I did not try that.
+
+DECISION: GO ON
+WHY: The run completed, report, registry and catalogue agree on 52 entries, all 36 replies are about the file, and the reviewed target is unchanged at sha `b468f3e0…`. The three gate passes hold on either count (harness 0, 0, 1; tools 1, 0, 1; limit 2), and this is the same decision the first turn 8 gave at 01:33:09.
+NOTE TO SELF: Read `keep/turn_008_second_asking_notes.md` first. If asked again, run `diff -rq` of the home folder against the copy you are handed before anything else; the audit has been done three times with one result and need not be redone.
+FOR THE HIL: Repair proposed for `_round_count` (`scripts/cy_watchdog_2026-10-02.py:392-413`), to be made after this run: keep today's count, also count in the folder that `<folder>.copy` names, and take the larger. On this run it corrects 10 of 11 heartbeats and changes nothing once the folder is home; it does not reach `read_outcome` (`:503`), which I did not try. Separately: this closing turn was asked twice, the first answer (01:33:09, GO ON) is in the home folder and missing from the copy I was handed, and nothing on record says why. Please keep both answers when this copy comes home; the first is saved under `keep/turn_008_first_pass_*`. Four proposals have no record id yet: the declaration guard, the fold record, the staged-copy hash and this one.

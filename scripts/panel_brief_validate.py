@@ -33,6 +33,8 @@ from __future__ import annotations
 
 import argparse
 import calendar
+import json
+import pathlib
 import re
 import subprocess
 import sys
@@ -46,6 +48,16 @@ TEMPLATE = REPO / "bench" / "directives" / "universal" / "panel_brief_template.m
 #: `nu` is matched with word boundaries so it does not fire inside "number".
 INSTRUMENTS = (r"\bgamma\b", r"\brho\b", r"\bS_k\b", r"\bsigma\b", r"\bnu\b",
                r"two-sided gate", r"\bseverity\b", r"\bDuane\b", r"\bWilson\b")
+
+#: THE WEAK FORM, NAMED SO IT CAN BE REFUSED. This is the exact wording the
+#: 2026-10-18 brief used, and the shape of it generalises: asking only whether
+#: repairs coexist. It is matched on the QUESTION, not on the words composable
+#: or independent alone, which appear legitimately in a brief that goes on to
+#: require the measurement.
+_WEAK_COMPOSABILITY = re.compile(
+    r"(?:say |state |report )?whether (?:the )?(?:\d+ |these )?"
+    r"(?:repairs?|fixes?|solutions?|changes?)\s+"
+    r"compose,?\s*(?:conflict|or conflict)[^.\n]{0,40}", re.I)
 
 CHECKS = (
     ("names the artefact under review",
@@ -61,6 +73,18 @@ CHECKS = (
     ("requires a fix, not only a finding",
      (r"\bfix\b", r"\brepair\b", r"\bremedy\b"),
      "require a fix; a finding on its own is half an answer"),
+    # ★ COMPOSABILITY IN HIS DEMONSTRATED FORM — his ruling of 2026-11-01,
+    # *"I remember this. Yes do it as instructed."* The half he had already
+    # instructed was done: his definition of 2026-10-02 is in both instruction
+    # files verbatim and in the dispatcher's SYSTEM prompt, held by a guard.
+    # THE TEMPLATE WAS THE OTHER HALF AND IT DISAGREED WITH ALL OF THEM: a brief
+    # author is prompted by what this list requires, and this list required
+    # nothing about composability at all, so the one brief that addressed it
+    # stated the standard as, in full, "say whether the repairs compose,
+    # conflict, or are independent" -- the weak non-interference form his
+    # definition explicitly excludes. Measured 2026-10-31: 10 of 10 uses of the
+    # word across the decisions file and the morning report took that weak
+    # sense, Wilson [0.722467, 1.000000].
     ("requires the fix to be TESTED",
      (r"falsifier", r"\btest\b\w*\s+(?:the|your|that)\s+fix", r"\bexecuted?\b.*\bfalsifier\b"),
      "require a runnable falsifier that the seat has EXECUTED, and its output"),
@@ -161,6 +185,56 @@ _TIGHT = re.compile(r"[0-9A-Za-z_]")
 #: rule is conditioned on a digit sitting on the far side, not on the
 #: separator alone.
 _GROUPERS = ",:/"
+
+
+#: ★ RETRACTION MARKERS, entry B174, 2026-11-13. A producer that withdraws a figure
+#: QUOTES the figure it withdraws -- that is what makes the retraction legible --
+#: so any token test over the raw output finds the figure ON ITS OWN RETRACTION
+#: LINE and reads a retraction as a confirmation. Measured the day it was found: a
+#: brief declaring 2 figures the producer printed only inside `REFUTED` lines was
+#: accepted on both, so a withdrawn number could keep passing validation forever.
+#:
+#: THE SHAPE IS ALREADY IN THE RECORD TWICE -- a grep verdict cannot see its
+#: subject removed, and a detector must not spell out its own pattern. It was
+#: found here because a hand-written audit of this very question made the
+#: IDENTICAL error first and its verdict contradicted what the producer plainly
+#: said on the line above.
+_RETRACTION_MARKERS = ("REFUTED", "WITHDRAWN", "SUPERSEDED")
+
+
+def _retraction_line(want: str, haystack: str) -> str | None:
+    """The marker, if `want` appears ONLY on lines that retract it. Else None.
+
+    `_figure_token_found` is NOT changed: its contract -- is this token present --
+    is correct, it has its own boundary tests, and it has a second caller in
+    `_historical_reproduction`. What was wrong is the HAYSTACK this one consumer
+    handed it, which included the producer's own retractions.
+    """
+    lines = haystack.splitlines()
+    plain = "\n".join(ln for ln in lines
+                      if not any(m in ln for m in _RETRACTION_MARKERS))
+    if _figure_token_found(want, plain):
+        return None                      # it genuinely prints, somewhere real
+    for ln in lines:
+        marker = next((m for m in _RETRACTION_MARKERS if m in ln), None)
+        if marker and _figure_token_found(want, ln):
+            return marker
+    return None
+
+#: ★ THE STATED LIMIT OF THE CHECK ABOVE, named rather than hidden, because an
+#: undocumented conservatism is how a reader comes to trust a check further than
+#: it goes. It fires only when the figure appears EXCLUSIVELY on retraction
+#: lines. A producer that also quotes a withdrawn figure on an UNMARKED line --
+#: explanatory prose such as "it read `x = 4` before" -- evades it, and that is
+#: deliberate: the alternative is to treat any passing mention as a retraction,
+#: which would accuse a producer that genuinely still prints the figure. The
+#: false positive is worse than this false negative, because a guard that
+#: accuses correct prose stops being run at all.
+#:
+#: THE BURDEN THEREFORE SITS WITH THE PRODUCER: do not quote a withdrawn figure
+#: on a line that does not carry its marker. Found on the day this check was
+#: written, on the very producer that prompted it -- 2 of its 3 retracted
+#: figures were caught and the 3rd evaded it through exactly this route.
 
 
 def _figure_token_found(want: str, haystack: str) -> bool:
@@ -285,6 +359,63 @@ def _historical_reproduction(want: str, script: Path, brief_path,
     return None
 
 
+
+def _figure_amendment_applies(label, want, brief_path, rel, script, text, repo,
+                              timeout):
+    """Is this figure's failure explained by a RECORDED rule amendment?
+
+    Returns (True, message) only when EVERY condition holds:
+      * the register names this figure label AND this brief;
+      * the superseded and replacement values DIFFER (a record that changes
+        nothing is not an amendment);
+      * the producer's OUTPUT contains the replacement value -- executed, not
+        asserted, so a register entry cannot claim a value the code never prints.
+
+    Anything else returns False and the figure is refused as before. Fails
+    CLOSED: a missing, unreadable or malformed register accepts nothing.
+    """
+    try:
+        regp = REPO / "bench" / "directives" / "universal" / "figure_amendments.json"
+        if not regp.is_file():
+            return False, ""
+        reg = json.loads(regp.read_text(encoding="utf-8"))
+        bp = str(brief_path) if brief_path else ""
+        for a in reg.get("amendments", []):
+            if a.get("figure_label") != label:
+                continue
+            if a.get("brief") and not bp.endswith(str(a["brief"])):
+                continue
+            sup, rep = a.get("superseded_value"), a.get("replacement_value")
+            if not sup or not rep or sup == rep:
+                continue
+            # THE BRIEF MUST ACTUALLY DECLARE THE SUPERSEDED VALUE. Without
+            # this the register launders ANY value for a named figure: the
+            # first version matched on label and brief alone, verified only
+            # that the SUCCESSOR reproduces, and so accepted a brief declaring
+            # 3/640 -- a figure true at NO date. Caught by this project's own
+            # `test_a_figure_that_never_was_true_is_refused_even_archived`,
+            # which is the unsafe direction the as-of ruling exists to hold.
+            if str(want).strip() != str(sup).strip():
+                continue
+            # THE REPLACEMENT IS AN AS-OF VALUE, NOT TODAY'S. The corpus
+            # keeps growing, so the successor of a 2026-09-11 figure reproduces
+            # against the archive AS IT STOOD THEN. Checking it against today's
+            # output would refuse every true amendment the moment the corpus
+            # moved, which is the very defect `--as-of` exists to prevent.
+            # `_historical_reproduction` is reused rather than re-implemented.
+            if _historical_reproduction(str(rep), script, brief_path, text,
+                                        repo, timeout) is None:
+                return False, ""   # the code does not print it: refuse
+            return True, (
+                f"{label!r}: {sup!r} was superseded by {rep!r} on "
+                f"{a.get('ruling_date','?')} — {a.get('ruling','')} The producer "
+                f"{rel} prints the replacement, verified by execution. The "
+                f"archived brief is NOT edited; see "
+                f"bench/directives/universal/figure_amendments.json.")
+        return False, ""
+    except Exception:
+        return False, ""   # fail CLOSED
+
 def check_declared_figures(text: str, repo: Path = REPO,
                            timeout: int = 600, brief_path=None) -> list[str]:
     """Re-execute every declared figure. Empty list means all reproduced.
@@ -394,7 +525,23 @@ def check_declared_figures(text: str, repo: Path = REPO,
         # trailing newline and `9 done` to stderr satisfied a declared
         # `rate = 0.29`. A figure must be found in output that was actually
         # emitted, not in the seam between two streams.
-        if not _figure_token_found(want, r.stdout + "\n" + r.stderr):
+        _out = r.stdout + "\n" + r.stderr
+        # ★ B174: A RETRACTION IS NOT A REPRODUCTION, and it is not a silent
+        # disappearance either. Checked BEFORE acceptance, because the raw output
+        # contains the figure on its own retraction line; and reported with its
+        # own message, because `does not print it` sends a reader to RESTORE a
+        # figure that was deliberately withdrawn. The 2 messages send a reader to
+        # opposite actions, so collapsing them would be worse than the defect.
+        _retracted = _retraction_line(want, _out)
+        if _retracted is not None:
+            problems.append(
+                f"declared figure {label!r}: {want!r} is {_retracted} by its own "
+                f"producer {rel} -- it appears only on a line retracting it. The "
+                f"brief cites a figure the project has withdrawn. Re-issue the "
+                f"brief without it, or with the replacement value; do NOT restore "
+                f"the figure to the producer")
+            continue
+        if not _figure_token_found(want, _out):
             hist = _historical_reproduction(want, script, brief_path, text,
                                             repo, timeout)
             if hist is not None:
@@ -407,6 +554,18 @@ def check_declared_figures(text: str, repo: Path = REPO,
                       f"with that date. The record stands as a claim about "
                       f"evidence as of {hist}; re-run {rel} before REUSING "
                       f"this figure.", file=sys.stderr)
+                continue
+            # A RULE CHANGED UNDERNEATH THE RECORD: consult the amendments
+            # register before refusing. `--as-of` pins the DENOMINATOR, so it
+            # cannot absorb a NUMERATOR moved by a ruling. An amendment is
+            # accepted ONLY when the producer actually prints the REPLACEMENT
+            # value -- checked by execution here, never by reading the register.
+            _amended, _amsg = _figure_amendment_applies(
+                label, want, brief_path, rel, script, text, repo, timeout)
+            if _amended:
+                # LOUD BY DESIGN, like the historical path above: a quiet
+                # amendment is how a register rots into an exemption.
+                print(f"panel-brief: AMENDED FIGURE — {_amsg}", file=sys.stderr)
                 continue
             problems.append(
                 f"declared figure {label!r}: the brief says {want!r} and {rel} "
@@ -500,6 +659,204 @@ def check_currency(brief_path, repo: Path = REPO) -> list[str]:
     return stale
 
 
+#: File extensions worth checking. A bare directory reference is checked too.
+_PATHISH = re.compile(r"`([A-Za-z0-9_./-]+\.(?:py|md|json|toml|txt|diff))`"
+                      r"|`([A-Za-z0-9_./-]+/)`")
+
+
+def named_paths_that_do_not_exist(text: str) -> list:
+    """Paths the brief tells a seat to READ which are not in the tree.
+
+    WHY THIS EXISTS, MEASURED 2026-10-14 ON MY OWN BRIEF. The joint brief for
+    `his_rulings_2026-10-13` told both seats to read
+    `bench/logs/his_rulings_2026-10-13/cc2/` and `fable/`. Those directories do
+    not exist -- the replies are `cc2.json` and `fable.json` -- so a seat
+    following the brief would have found nothing and improvised, and nothing in
+    the harness would have said so. The round was killed for a different reason
+    and the defect was found by accident.
+
+    SECTION SCOPED, DELIBERATELY. A whole-document check would refuse briefs that
+    correctly tell a seat to CREATE a file ("write your fix to
+    `sandbox/my_fix.py`"), which is the normal output instruction. Only the
+    section that enumerates the artefacts UNDER REVIEW is checked, because every
+    path there is by definition something that must already exist.
+
+    An elided path (`.../fable/`) is reported too: a seat cannot follow it, and
+    the brief's author can spell it out at no cost.
+    """
+    body = _section(text, r"artefact|under review|read these|the files")
+    if body is None:
+        return []
+    out = []
+    for m in _PATHISH.finditer(body):
+        cand = m.group(1) or m.group(2)
+        if "/" not in cand:
+            continue
+        if cand.startswith("...") or "/.../" in cand:
+            out.append((cand, "elided — spell the path out so a seat can follow it"))
+            continue
+        if not (REPO / cand).exists():
+            out.append((cand, "named as an artefact under review but not in the tree"))
+    return out
+
+
+#: ─────────────────────────────────────────────────────────────────────────────
+#: ★ F16: A PATH CAN EXIST AND STILL BE INVISIBLE TO A SEAT — 2026-12-11
+#:
+#: `named_paths_that_do_not_exist` above checks EXISTENCE. Its guard file is
+#: named `test_a_brief_cannot_name_a_path_a_seat_cannot_read_2026-10-14.py`, and
+#: THAT NAME PROMISES MORE THAN THE FUNCTION DELIVERS: a path can be present on
+#: disk, pass that check, and still never reach the seat.
+#:
+#: MEASURED BY EXECUTION 2026-12-11, not by reading `.gitignore`:
+#:   bench/logs/<round>/producer_probe.py  -> INVISIBLE (.gitignore:48 bench/logs/**)
+#:   bench/logs/<round>/some_report.json   -> VISIBLE   (.gitignore:50 !**/*report*.json)
+#:   scripts/<any>/producer_probe.py       -> VISIBLE   (control: the probe is not vacuous)
+#:
+#: `bench/panel_sandbox.py:141` populates every seat sandbox with
+#: `git ls-files -z --cached --others --exclude-standard`, so an UNTRACKED file
+#: under `bench/logs/` is dropped by the ignore rule while the 6536 TRACKED ones
+#: travel. The real defect this closes: a brief named a `producers/` directory
+#: staged there, the directory arrived EMPTY in both seats, and the claim that
+#: the producers travelled with the brief was false.
+#:
+#: WHY IT CALLS THE BUILDER'S OWN COMMAND RATHER THAN RE-DERIVING THE PREDICATE.
+#: `execute-do-not-grep`: re-implementing the rule as "ignored and not tracked"
+#: would be a SECOND description of the same decision, and 2 descriptions drift.
+#: `bench/panel_sandbox.py:1209` already records the same choice in its own
+#: words -- by CALLING `git check-ignore` and `git ls-files` rather than reading
+#: the file. The set is computed ONCE per process and cached.
+#:
+#: A DIRECTORY IS VISIBLE IF ANY FILE UNDER IT IS. `git ls-files` lists files,
+#: never directories, so testing a trailing-slash path for membership directly
+#: would report every correctly-named directory as invisible -- the exact
+#: false-positive class that got the composability refusal reverted.
+_SANDBOX_VISIBLE: "set | None" = None
+
+
+def _sandbox_visible_set(repo=None) -> set:
+    """Every path a seat sandbox can see, from the builder's OWN command.
+
+    Returns an empty set when git cannot answer, and the CALLER decides what
+    that means -- `named_paths_a_sandbox_cannot_see` treats it as unknown and
+    reports nothing, because a validator that refuses every brief the moment
+    git hiccups would be switched off within a day. That is the shape recorded
+    as `a guard can write to the live file it guards`, arriving from the other
+    side: a gate nobody can satisfy is a gate nobody keeps.
+    """
+    global _SANDBOX_VISIBLE
+    if repo is None and _SANDBOX_VISIBLE is not None:
+        return _SANDBOX_VISIBLE
+    root = pathlib.Path(repo) if repo is not None else REPO
+    try:
+        out = subprocess.run(
+            ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
+            cwd=str(root), capture_output=True, text=True, timeout=120)
+        if out.returncode != 0:
+            got = set()
+        else:
+            got = {x for x in out.stdout.split("\0") if x}
+    except Exception:
+        got = set()
+    if repo is None:
+        _SANDBOX_VISIBLE = got
+    return got
+
+
+def named_paths_a_sandbox_cannot_see(text: str, repo=None) -> list:
+    """Paths under review that EXIST but will not reach a seat's sandbox.
+
+    SECTION SCOPED for the same reason the existence check is: a whole-document
+    version would refuse a brief that correctly tells a seat to CREATE a file.
+    Only the artefacts-under-review section is checked, where every path is by
+    definition something the seat must be able to read.
+
+    An absent path is NOT reported here -- `named_paths_that_do_not_exist`
+    already owns that, and reporting it twice would make 1 defect look like 2.
+    """
+    body = _section(text, r"artefact|under review|read these|the files")
+    if body is None:
+        return []
+    visible = _sandbox_visible_set(repo)
+    if not visible:
+        return []
+    root = pathlib.Path(repo) if repo is not None else REPO
+    out = []
+    for m in _PATHISH.finditer(body):
+        cand = m.group(1) or m.group(2)
+        if "/" not in cand or cand.startswith("...") or "/.../" in cand:
+            continue
+        rel = cand.rstrip("/")
+        target = root / rel
+        if not target.exists():
+            continue  #: the existence check owns this
+        if target.is_dir():
+            pre = rel + "/"
+            if any(v.startswith(pre) for v in visible):
+                continue
+            out.append((cand, "exists but NO file under it reaches a seat sandbox "
+                              "-- git ls-files --cached --others --exclude-standard "
+                              "drops every one, so the seat gets an empty directory"))
+            continue
+        if rel not in visible:
+            out.append((cand, "exists but is INVISIBLE to a seat sandbox -- it is "
+                              "ignored and untracked, so the builder's file list "
+                              "omits it and the seat cannot read it"))
+    return out
+
+
+#: ★ THE POSITIVE COMPOSABILITY STATEMENT IS REPORTED, NEVER REFUSED, and the
+#: reason is a measurement taken 2026-11-01 after it had been shipped as a
+#: REQUIRED check earlier the same day. As a refusal it rejected **134 of 139
+#: archived briefs = 0.964029**, Wilson 95% [0.918560, 0.984539],
+#: Clopper-Pearson [0.918053, 0.988219] -- and it rejected
+#: `bench/directives/universal/panel_brief_template.md` ITSELF, which failed
+#: exactly 1 check and that check was this one. A validator that refuses the
+#: document defining a valid brief would have blocked the next dispatch outright.
+#:
+#: IT ALSO FAILED THIS MODULE'S OWN STANDARD FOR ADDING A CHECK. The
+#: disagreement check of 2026-10-02 records what justifies one: *"THE TEMPLATE
+#: ALREADY REQUIRED THIS ... and the template passes this check unchanged."* The
+#: template said nothing about composability, so an author following it produced
+#: a brief the validator refused -- a guard accusing correct work. The template
+#: now carries the requirement, which is the half his ruling actually asked for.
+#:
+#: AND THE PRECEDENT FOR ADVISORY IS IN THIS FILE. `check_declared_figures` is
+#: reported rather than refused because refusing "would refuse every brief in
+#: the archive", and the module's own words are that a guard which refuses a
+#: correct brief teaches people to ignore it. The accepted rate for a REQUIRED
+#: check is the disagreement check's 12 of 95 = 0.126316 under section scope;
+#: 0.964029 is not in that class.
+#:
+#: THE WEAK FORM STAYS A REFUSAL, because it is a different act. Stating the
+#: non-interference form is a defect rather than an omission, and it reaches
+#: **1 of 139** archived briefs -- the one that motivated it.
+_DEMONSTRATED_COMPOSABILITY = (
+    r"demonstrabl\w*\s+(?:provide|better)", r"better than either",
+    r"dominates? either", r"advantage over each", r"advantage over either",
+    r"measurement\b[^.]{0,80}\bcomposab", r"composab[^.]{0,120}\bmeasurement")
+
+
+def composability_advisory(text: str) -> list[str]:
+    """Report a brief that asks for a fix without stating composability his way.
+
+    Reported, never refused -- see the measurement above. An empty list means
+    either that the brief states it, or that the brief asks for no fix at all,
+    in which case composability cannot arise.
+    """
+    low = text.lower()
+    if not re.search(r"\bfix\b|\brepair\b|\bremedy\b", low, re.I):
+        return []
+    if any(re.search(pat, low, re.M | re.I)
+           for pat in _DEMONSTRATED_COMPOSABILITY):
+        return []
+    return ["states no composability standard, and asks for a fix: compose ONLY "
+            "on a demonstrated advantage over each fix alone, where the "
+            "demonstration is a MEASUREMENT and not a judgement, and prefer the "
+            "single fix where it performs as well "
+            "(bench/directives/universal/panel_brief_template.md, section 3)"]
+
+
 def validate(text: str) -> list[str]:
     """Return a list of failures. Empty means the brief is dispatchable."""
     low = text.lower()
@@ -518,6 +875,66 @@ def validate(text: str) -> list[str]:
         if not any(re.search(p, low, re.M | re.I) for p in patterns):
             problems.append(f"{label}: NOT FOUND — {remedy}")
 
+    # ★ AND THE WEAK FORM IS REFUSED OUTRIGHT, not merely unrequired. A brief
+    # can satisfy the positive check above and ALSO carry the weak sentence, and
+    # the weak one is the one a seat acts on. His definition excludes it by
+    # name, so it is a defect rather than an omission.
+    # ★ A NEGATED MENTION IS NOT AN INSTRUCTION, found 2026-11-01 when the
+    # TEMPLATE was refused by this check for quoting the weak form in order to
+    # FORBID it. The check's own justification is that "the weak one is the one
+    # a seat acts on" -- and a seat does not act on a sentence saying the weak
+    # form is excluded. Any brief that explains the standard by naming what it
+    # rules out was being refused, which is a guard accusing correct text.
+    # The exclusion markers are matched in the SAME SENTENCE as the phrase, not
+    # document-wide, for the reason the disagreement check records: a
+    # document-wide test is defeated by a brief that embeds other text.
+    _EXCLUDES = re.compile(
+        r"\bexclude[sd]?\b|\bforbid(?:s|den)?\b|\bis not\b|\bnot\s+composab"
+        r"|\bweak(?:er)?\s+(?:form|sense|reading)|\brather than\b|\brefus\w+",
+        re.I)
+    for _m in _WEAK_COMPOSABILITY.finditer(text):
+        _lo = text.rfind(".", 0, _m.start()) + 1
+        _hi = text.find(".", _m.end())
+        _sentence = text[_lo: _hi if _hi != -1 else len(text)]
+        if _EXCLUDES.search(_sentence):
+            continue
+        problems.append(
+            f"states composability in the weak form he excludes: "
+            f"{_m.group(0).strip()!r} — his definition of 2026-10-02 is that a "
+            f"composed fix must demonstrably beat either part alone, measured; "
+            f"mere non-interference is not composability")
+
+    # ★ A PATH A SEAT CANNOT FOLLOW IS A DEFECTIVE BRIEF. See
+    # `named_paths_that_do_not_exist` for the 2026-10-14 measurement.
+    for cand, why in named_paths_that_do_not_exist(text):
+        problems.append(f"names a path a seat cannot read: {cand} — {why}")
+
+    # ★ F16, 2026-12-11: EXISTENCE IS NOT READABILITY, and the check above tests
+    # only existence while its own guard file is named for readability. A path
+    # can be present on disk and still never reach the seat, because
+    # `bench/panel_sandbox.py:141` builds every sandbox from
+    # `git ls-files --cached --others --exclude-standard` and `.gitignore:48`
+    # drops `bench/logs/**`. The real cost: a brief named a `producers/`
+    # directory staged there, it arrived EMPTY in both seats, and the claim that
+    # the producers travelled with the brief was false.
+    #
+    # ADMITTED AS A REFUSAL ON A MEASUREMENT, not on judgement, because this
+    # module's own standard demands one: a check shipped as a refusal rejected
+    # 134 of 139 briefs = 0.964029 and rejected the TEMPLATE, and was reverted
+    # the same day. Producer `scripts/a_path_can_exist_and_be_invisible_2026-12-11.py`
+    # over all 207 archived briefs: 5 of 207 = 0.024155, Wilson
+    # [0.010361, 0.055288], Clopper-Pearson [0.007888, 0.055466] on 2 routes
+    # agreeing to 1.388e-17, against the accepted 0.126316 for a required check
+    # -- AND THE TEMPLATE PASSES WITH 0 FINDINGS. Re-run it before quoting these.
+    #
+    # THE OLD CHECK IS NOT REPLACED AND MUST NOT BE. It finds 0 of 207 on the
+    # live archive while this finds 5, but it still owns the absent-path class;
+    # removing it would be a removal with no measurement that anything dominates
+    # it. The 2 are disjoint by construction -- this one `continue`s on a path
+    # that does not exist.
+    for cand, why in named_paths_a_sandbox_cannot_see(text):
+        problems.append(f"names a path a seat cannot READ INTO ITS SANDBOX: {cand} — {why}")
+
     # The output check is SECTION SCOPED, unlike the rest. See _section().
     body = _section(text, r"output|deliverable|what to return")
     if body is None:
@@ -529,7 +946,142 @@ def validate(text: str) -> list[str]:
         problems.append(
             "states the output shape: NOT FOUND — the output section names no fields. "
             "A heading with nothing under it is not an output shape.")
+
+    # DISAGREEMENT IS A FIELD, NOT A HOPE, and it must be named in the OUTPUT
+    # section specifically.
+    #
+    # MEASURED 2026-10-02 on the round this check exists for. The blind brief of
+    # `integrity_advisory_2026-10-02` made it a mandatory output field and BOTH
+    # seats carried a disagreement. The STAR brief of
+    # `integrity_advisory_r2_2026-10-02` replaced the output shape with
+    # RESOLUTION / WHO WAS RIGHT / EVIDENCE / FIX / WHAT WOULD REFUTE THIS /
+    # CONFIDENCE and dropped the field; it asked for disagreement only as prose
+    # in the termination section. One of the 2 seats then omitted it, and
+    # `TestP5DisagreementIsPreserved` caught the round.
+    #
+    # WHY THE SCOPE MATTERS, and the first version of this check failed on it. A
+    # whole-document regex is defeated by a star brief, which embeds the previous
+    # round's replies VERBATIM. Measured on the defective brief itself: the word
+    # appears on 7 of its lines, so a document-wide check PASSES it, while its
+    # OUTPUT SECTION names no disagreement at all. Section scoping is the only
+    # form that separates the two.
+    #
+    # WHAT JUSTIFIES THE CHECK: THE TEMPLATE ALREADY REQUIRED THIS. The output
+    # section of `bench/directives/universal/panel_brief_template.md` asks for
+    # "the strongest disagreement with the brief's own framing" by name, and the
+    # template passes this check unchanged. The defect was a validator that
+    # permitted divergence from the standard it exists to enforce: 12 of 95
+    # archived briefs diverged and nothing caught them.
+    #
+    # WHAT DOES NOT JUSTIFY IT, AND THE FIRST VERSION OF THIS COMMENT CLAIMED IT
+    # DID. Whether naming the field changes what seats return is NOT ESTABLISHED.
+    # Measured over 50 rounds carrying both a brief and replies: with the field,
+    # 32 of 38 rounds had every seat state a disagreement; without it, 9 of 12.
+    # Fisher exact two-sided p = 6.675478e-01 (within-period p = 6.187658e-01),
+    # scipy and mpmath agreeing to 1e-9. The 1 round that motivated this check is
+    # consistent with chance, and the check is kept for template conformance
+    # alone.
+    #
+    # THE 2 FIGURES THAT STOOD HERE UNTIL 2026-10-02 WERE BOTH FALSE. They said
+    # a whole-document scope refuses 78 of 95 (82.1053%) and the section scope
+    # "1 of the 3 briefs carrying an output section" -- asserted after looking at
+    # 3 briefs by hand. Measured over all 95: section scope refuses 12
+    # (12.6316%, Wilson [7.3757%, 20.7921%]), whole-document 15 (15.7895%,
+    # Wilson [9.8085%, 24.4296%]). Producer:
+    # scripts/brief_disagreement_field_effect_2026-10-02.py.
+    #
+    # A STAR ROUND IS WHERE THIS MATTERS MOST. Its purpose is to reconcile, so it
+    # is the round most able to produce agreement by deference -- which is not
+    # evidence, and which this project does not accept as confirmation.
+    # ★ NO LEADING \b, repaired 2026-10-31. `\b` does NOT match between an
+    # underscore and a letter, because an underscore is a word character -- so
+    # `strongest_disagreement`, which is the field name
+    # `bench/directives/universal/panel_brief_template.md` prescribes and which
+    # every compliant brief uses, did NOT satisfy this check. A brief naming the
+    # field EXACTLY as the template describes it was refused unless the
+    # surrounding prose happened to repeat the word with a space in front.
+    # Observed on the B21 joint brief, which listed `strongest_disagreement` as
+    # a field and was refused; the check's own message demands a FIELD and not
+    # prose, and as written it could only ever be satisfied BY prose. Raised as
+    # pf:6a18bd7974ce. The right-hand boundary is kept, so "disagreement" and
+    # "disagree" both match while an unrelated word cannot run on from it.
+    elif not re.search(r"disagree", body, re.I):
+        problems.append(
+            "requires the seat to state its DISAGREEMENT: NOT FOUND — name "
+            "disagreement as a FIELD in the output section, not as prose "
+            "elsewhere. A round that reconciles is the one most likely to "
+            "converge by deference, and deference is not evidence.")
+    elif not _field_the_detector_can_read(body):
+        # THE VALIDATOR WAS WEAKER THAN THE DETECTOR, SO A BRIEF COULD DECLARE A
+        # FIELD NOTHING WOULD EVER RECOGNISE. Found 2026-10-06 by writing one:
+        # the joint round's brief asked for `## Residual disagreement`, which
+        # satisfies the loose `\bdisagree` test above and is INVISIBLE to
+        # `carries_disagreement`, whose heading alternative requires the word to
+        # open the line. Both seats disagreed substantively and the round was
+        # reported as having lost its disagreement.
+        #
+        # This is the producer/consumer drift this project warns about, in the one
+        # place it is least visible: 2 predicates about the same field, each
+        # individually correct, disagreeing about what counts. The fix is not to
+        # widen the detector -- the recorded 2026-10-02 entry says widening makes
+        # it match MENTIONS -- but to hold the brief to the detector's OWN
+        # definition, imported rather than restated.
+        problems.append(
+            "names disagreement in a form the reply detector CANNOT match: the "
+            "output section must declare a field whose heading OPENS with the "
+            "word (e.g. `## Disagreement`, or the template's 'strongest "
+            "disagreement with the brief's own framing'). A qualifier in front "
+            "of it (`## Residual disagreement`) satisfies a loose word search "
+            "and is invisible to carries_disagreement, so every seat's reply "
+            "would be recorded as having lost its disagreement.")
     return problems
+
+
+def _field_the_detector_can_read(body: str) -> bool:
+    """Would `carries_disagreement` recognise the field this brief declares?
+
+    THE DETECTOR'S PATTERN CANNOT BE APPLIED TO A BRIEF DIRECTLY, and the first
+    version of this check did exactly that and was wrong. `DISAGREEMENT_RE`'s
+    heading alternative requires the word to open a LINE, which is true of a
+    SEAT'S REPLY (`## Disagreement`) and false of a BRIEF, where the same field is
+    declared as a list item (``- `## Disagreement` — a real body``). Applied raw,
+    it refused correct briefs and passed the canonical template only by accident,
+    because the template happens to contain the phrase "strongest disagreement"
+    in prose.
+
+    So each candidate line is NORMALISED to the heading a seat would write -- the
+    bullet, the backticks and the hashes stripped -- and the detector's own
+    imported pattern is applied to that. The question asked is the right one: does
+    the brief declare a field whose HEADING opens with the word?
+
+    The pattern is IMPORTED from panel_condition_compliance_2026-09-10.py, never
+    restated, because a second copy is a second thing to drift and that drift is
+    the defect this check exists to prevent.
+    """
+    import importlib.util
+    import sys
+    _p = (pathlib.Path(__file__).resolve().parent
+          / "panel_condition_compliance_2026-09-10.py")
+    try:
+        spec = importlib.util.spec_from_file_location("cdsfl_pcc_for_brief", _p)
+        m = importlib.util.module_from_spec(spec)
+        sys.modules["cdsfl_pcc_for_brief"] = m
+        spec.loader.exec_module(m)
+    except Exception:
+        # A check that cannot load must not silently pass the brief; but it must
+        # not refuse every brief either, so it defers to the loose test above.
+        return True
+    rx = m.DISAGREEMENT_RE
+    for raw in (body or "").splitlines():
+        # Strip a list marker, then surrounding emphasis, backticks and hashes,
+        # so what remains is the heading text the seat is being asked to write.
+        line = re.sub(r"^\s*(?:[-*+]|\d+[.)])\s*", "", raw)
+        line = line.strip().strip("`").strip("*").strip()
+        line = re.sub(r"^#{1,6}\s*", "", line).strip().strip("`").strip()
+        if rx.search("\n" + line):
+            return True
+    # Also accept the phrasing the canonical template uses in prose.
+    return bool(rx.search(body or ""))
 
 
 def main() -> int:
@@ -567,6 +1119,18 @@ def main() -> int:
         print("  It compares MODIFICATION TIMES only: it cannot see a change to "
               "something the\n  brief describes without naming.", file=sys.stderr)
     text = a.brief.read_text(encoding="utf-8", errors="replace")
+
+    # ★ COMPOSABILITY, REPORTED BESIDE THE CURRENCY WARNING AND FOR THE SAME
+    # REASON. It is wired HERE rather than left as a function nobody calls: an
+    # addition nothing reaches is not an addition, which this project has
+    # confirmed 11 times. The 0.964029 archive refusal rate that forced the
+    # demotion is recorded at `composability_advisory`.
+    _comp = composability_advisory(text)
+    if _comp and not a.quiet:
+        print("panel-brief: COMPOSABILITY ADVISORY —", file=sys.stderr)
+        for _c in _comp:
+            print(f"  {_c}", file=sys.stderr)
+
     # TASK V6, SECOND HALF: numeric claims in the PROSE that nothing re-executes.
     # Reported, never refused -- see `undeclared_figures`.
     _bare = undeclared_figures(text)

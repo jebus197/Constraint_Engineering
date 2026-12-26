@@ -1,0 +1,324 @@
+# Round: the board's scope, its ceiling, and B215's unadopted findings
+
+
+## ARTEFACT STAMPS AT DISPATCH
+
+Each seat's copy is a photograph taken when its sandbox was staged. These
+are the sha256 digests and modification times of every artefact this brief
+names, AS DISPATCHED. If an artefact has changed since, a seat's reading of
+it was correct against the state below and must not be read as an error
+against a later state. Recompute with `sha256sum <path>` to compare.
+
+FROZEN AT 2026-12-08T10:18:25+00:00
+TICKET ROWS AT FREEZE 8825
+
+| artefact | sha256 (first 16) | bytes | modified (UTC) |
+|---|---|---|---|
+| `.cdsfl_tmp/precommit_durations.jsonl` | `37c664c28fabf35f` | 24095 | 2026-12-08T08:28:54+00:00 |
+| `scripts/which_guards_does_this_commit_risk_2026-11-22.py` | `4c04d1880880542c` | 15061 | 2026-11-30T17:33:03+00:00 |
+| `bench/board_budget.py` | `6f97902cc71b23f0` | 11059 | 2026-12-08T10:16:11+00:00 |
+| `hooks/cy_monitor_gate.py` | `5c39fb3626f3c59a` | 28818 | 2026-11-23T13:52:51+00:00 |
+| `scripts/which_cy_refusal_key_survives_2026-11-23.py` | `cf0e442c8c20fbd8` | 12104 | 2026-11-24T08:11:09+00:00 |
+| `experimental_notes/CDSFL_MASTER_TASK_LIST.md` | `748cab3965039727` | 2762182 | 2026-12-08T08:53:28+00:00 |
+| `bench/confer_maths_panel_2026-09-05.py` | `d545452a8c712816` | 153696 | 2026-12-08T10:16:11+00:00 |
+| `scripts/suite_record.py` | `63767b59b7fdc29b` | 64810 | 2026-12-08T10:16:11+00:00 |
+| `bench/tests/test_c2_reopens_the_batch_2026-12-07.py` | `cc016036bb01ecba` | 38649 | 2026-12-08T10:15:00+00:00 |
+| `scripts/the_board_ceiling_mutations_2026-12-08.py` | `cefb8613eb710866` | 10877 | 2026-12-08T10:12:13+00:00 |
+
+## Why you are being asked
+
+The founder's project has a commit gate that grew from 4 test files on
+2026-09-09 to 383 in 89 days and consumed DAYS of his single 8-core
+machine in 2 months -- DERIVE THAT FIGURE YOURSELF from `.cdsfl_tmp/precommit_durations.jsonl`,
+which carries 1 timestamped row per board, and state its interval.
+become the project. An external advisory of 2026-12-08 makes it a compulsory
+standing rule that the full board is a milestone gate only.
+
+2 mechanisms were built on 2026-12-08 in response, and 1 backlog was found
+unapplied. You are asked to falsify all 3, not to approve them.
+
+## The 3 project standards bind your answer
+
+- ADDITIVE: work adds to reliability, functionality and accuracy. A feature is
+  never disabled or removed; removal requires a COMMITTED MEASUREMENT showing
+  the replacement dominates on a NAMED property. Symmetrically, an addition
+  nothing reaches is not additive either.
+- SIMPLEST SUFFICIENT: the smallest change addressing the root cause and the
+  downstream consequences.
+- COMPOSABILITY, in his words: "Composability doesn't mean composing two
+  solutions just because they can be composed. It means this principle should be
+  applied where two composed solutions demonstrably provide a better, more
+  robust and/or more efficient solution than either fix in isolation. Where a
+  single fix out performs a composed one, that fix should continue to be
+  preferred." A composed answer therefore REQUIRES a measurement showing it
+  dominates either part alone. Saying 2 fixes do not conflict is NOT this.
+
+## USE THE HARNESS
+
+Every proportion you state carries a confidence interval, named and computed --
+Wilson or Clopper-Pearson, on 2 independent routes that must agree. Severity is
+ORDINAL: the gate is critical_d(f) iff c_d(f) >= theta_d where theta_d is the
+domain's CRITICAL LEVEL, a distinguished element of the ordering, NOT a number.
+Do not use a frozen numeric cut, a mean or a median. Use SymPy, z3, SciPy,
+NumPy, mpmath as primary; Wolfram only as a second falsifier where available.
+
+## Q1 -- THE TIER GATE. Is a diff-derived commit gate sound here?
+
+`hooks/pre-commit` writes the board's file list at one point. It now writes all
+383 files when `CDSFL_MILESTONE_GATE=1`, and otherwise the DIFF-DERIVED set from
+`scripts/which_guards_does_this_commit_risk_2026-11-22.py`. Both degenerate
+cases fail closed to the full board: a skipped ladder, or a selection of 0.
+
+THE KNOWN HOLE, measured and stated by the hook itself: 68 of 332 board guards
+derive their subject set at RUNTIME by globbing the tree, so no diff can select
+them. Observed 3 times in one session -- a new script in `scripts/` tripped a
+runtime-globbing guard the ladder had not selected, each time costing a board.
+
+ASKED: is the scoped gate defensible given that hole, and what is the correct
+tier-1 set? Industry presubmit is single-digit minutes; the harness-guarding
+subset is a MINORITY of the board -- DERIVE BOTH THE SUBSET SIZE AND THE
+PER-FILE COST YOURSELF, the first by classifying what each board file
+references and the second from the chunked runner's own coverage ledger, and
+say whether scope alone reaches a single-digit-minute gate.
+not reach it. Name a tier-1 set and the property it protects.
+
+WHAT WOULD REFUTE THE DESIGN: a defect class that a diff-derived gate admits and
+that the milestone board would not catch before the experiment runs.
+
+## Q2 -- THE CEILING. Is a non-increasing file count the right bound?
+
+`bench/board_budget.py` holds BOARD_CEILING = 383 and refuses a commit whose
+board exceeds it OR whose ceiling rose against the committed value. z3 over a
+10-step horizon: no ceiling leaves growth past 10000 satisfiable; a FIXED
+ceiling bounds but never compels a fall; a NON-INCREASING ratchet makes a rise
+unsatisfiable, growth unsatisfiable, adding still satisfiable, and headroom
+recovery after a dip unsatisfiable.
+
+THE UNIT IS A STATED COMPROMISE. Cost is seconds, not files, and half the
+board's time sits in about 48 of its 383 files. Per-guard seconds became
+available only on 2026-12-08, because the hook's durations retention was built
+for a monolithic board and went blind when chunking became the default.
+
+ASKED: should the ceiling move to seconds, and if so what refuses a commit when
+the measurement is missing? Fail closed to what?
+
+WHAT WOULD REFUTE IT: a legitimate guard that the ceiling blocks and for which
+no removal is available -- i.e. a case where one-in-one-out is not satisfiable.
+
+## Q3 -- B215. THE REPAIR IS ADOPTED; WHAT IS LEFT IS 1 PRODUCER AND A SCENARIO SET
+
+READ THIS CORRECTION FIRST. An earlier draft of this brief asked you to
+adjudicate the 2 seats' 2026-11-23 disagreement and told you a prerequisite was
+unmet. Both premises were checked by execution on 2026-12-08 and BOTH ARE FALSE
+NOW. Dispatching them would have asked you to re-decide a settled question.
+
+WHAT IS TRUE, each verified in this tree rather than read from the entry:
+
+- `hooks/cy_monitor_gate.py` DEFINES `refusal_key` and `_session_of` at top
+  level (checked with `ast`, not grep). The brief's claim that
+  `hasattr(gate, "refusal_key")` is False was true on 2026-11-23 and is false
+  now. That prerequisite is DISCHARGED.
+- `MAX_REFUSALS_PER_SESSION` is assigned at :297 and READ IN THE DECIDING
+  EXPRESSION at :429, `refuse = used <= MAX_REFUSALS and total <=
+  MAX_REFUSALS_PER_SESSION`. So the composed form -- overlap key plus idle epoch
+  plus an absolute per-session ceiling -- is adopted AND wired, not merely
+  present.
+- It landed in commit `15e5f283`, which exists and touches that file.
+- `scripts/which_cy_refusal_key_survives_2026-11-23.py` IS in the tree, so the
+  figures below are backed by a committed producer.
+- The disagreement is RESOLVED by execution, in cc2's favour: that producer
+  prints session-only 4 of 6, idle-epoch 3 of 6, overlap 4 of 6, both-signals
+  3 of 6, the shipped composed form 5 of 6, and its own verdict line reads
+  "the composed fix STRICTLY dominates every single fix". fable's conclusion
+  that no composition dominates the overlap key alone is refuted by that run.
+- B215's STATUS LINE still reads "ROUND COMPLETE, FINDINGS VERIFIED
+  INDEPENDENTLY, NOTHING ADOPTED", and its own amendment says
+  THE ENTRY'S OWN "NOTHING ADOPTED" IS STALE. The status field was never
+  updated. That is a record defect, not an open technical question.
+
+SO DO NOT RE-ADJUDICATE. 1 item is genuinely open, in the entry's own words:
+
+  "1 self-contained producer that DERIVES each ablation arm at run time from the
+  live gate, so the arms cannot drift from what they ablate"
+
+The ablation scorer currently lives in a session scratchpad and depends on 3
+hypothetical gate variants that also live there. Landing it as 4 static files
+would put 3 ablation arms in the tree as code nothing calls, which the
+unreached-producer ratchet refuses on sight and which the additive standard
+calls an addition nothing reaches.
+
+AND THE SCENARIO SET IS THE HARD HALF. The entry's instruction is to
+"derive the scenario set from BOTH shapes and generate shape B on purpose".
+The 2 observed shapes:
+
+- SHAPE A, a plain commit board: 1 stable matched pid, 0 key changes over 60
+  polls at 2 spacings, because a board is 1 `python3 -u -m pytest` with no
+  nested child matching the gate's patterns.
+- SHAPE B, nested panel-and-board work: a stable primary PLUS churning
+  sub-second children, 3 distinct keys at the finer of 2 sub-second poll
+  spacings and 5 at the coarser.
+
+PROVENANCE OF THE 2 SHAPES, STATED SO YOU KNOW WHAT IS RE-EXECUTED AND WHAT IS
+QUOTED: both shapes and their poll counts are QUOTED from B215's own amendment
+of 2026-11-24T01:04:27+00:00 in `experimental_notes/CDSFL_MASTER_TASK_LIST.md`.
+They are NOT re-measured in this brief and no figure here declares them. The
+0.333333 quoted in Q5 is likewise not a declared figure: it is the DIVISION of
+2 integers stated beside it, 16 of 48 changed source paths, recorded in
+`bench/confer_maths_panel_2026-09-05.py`'s own comment on 2026-12-05 and
+verified here as 16/48 on SymPy and mpmath agreeing exactly. The 2
+sub-second spacings that entry names are 0.05 s and 0.5 s; treat them as its
+record, re-measure them yourself if your answer turns on them, and say so if
+they do not reproduce.
+
+Shape B is the only one that breaks the retired key, and it DOES NOT OCCUR
+during a plain commit board. A set derived by observing whatever happens to be
+running captures shape A alone, scores every candidate full marks and proves
+nothing -- which is the methodological criticism cc2 itself levelled in that
+round.
+
+ASKED, 3 parts, and each must be answered by something you RAN:
+
+1. Write the single self-contained producer. It must derive each ablation arm
+   from the LIVE gate at run time -- no static variant files -- and it must
+   point the gate's state file into a fresh temporary directory per arm so its
+   verdicts do not depend on accumulated session state. Quote its output.
+2. Say how shape B is GENERATED DELIBERATELY and reproducibly, and show that the
+   resulting set is non-vacuous by cc2's own Q5 differential rule: a falsifier
+   must DISAGREE between a tree where the defect is present and one where it is
+   absent, and agreement in either direction is vacuity. An arm pair that agrees
+   does not establish the set discriminates.
+3. S6 is reported by that producer as failing for EVERY candidate including the
+   shipped form, because "Pid reuse makes 2 activities observationally identical
+   to 1, so no key over observed pid sets can separate them", and the per-session
+   ceiling "bounds over-refusal, not under-protection". Say whether that is
+   closable at all by any key over observed process state. If it is not, say so
+   plainly and state what it costs, because a residual documented is worth more
+   than a residual repaired wrongly.
+
+WHAT WOULD REFUTE THIS SECTION: show `MAX_REFUSALS_PER_SESSION` unread by any
+deciding path, which :429 contradicts; or show that shape B does occur during a
+plain commit board, which 60 polls at 2 spacings found 0 evidence of.
+
+## Q4 -- WHICH OF 8 TICKETS GENUINELY STOPS THE DRY RUN?
+
+8 tickets declare they block the bounded-orchestrator experiment. Its
+configuration: Fable orchestrating, simulated subagents standing in for the 4
+paid seats, so the preflight's paid-seat count is 0 and the suite-record gate
+does not refuse -- verified by calling it.
+
+ASKED: of the 8, which would change what the run PRODUCES, as against making it
+slower or untidier? Name each and say why. The error direction is asymmetric: a
+wrong KEEP costs time, a wrong DROP risks the result, so justify every DROP.
+
+## Q5 -- C1's CHURN BOUND DID NOT BIND, AND THE REPAIR IS IN THIS BATCH
+
+This question was added by a RE-FREEZE of this brief on 2026-12-08, after the
+batch grew. That re-freeze is C1 working as designed and it is declared here
+rather than hidden, because the clause whose own enforcement this question is
+about would otherwise have been bypassed by the brief that asks it.
+
+WHAT WAS BROKEN. `BATCH_ROW_NAME = "<batch source set>"` was defined on
+2026-12-05 and READ by `bench/confer_maths_panel_2026-09-05.py:stale_stamps`,
+and NOTHING IN THE TREE EVER WROTE IT. The only writers were inside
+`experimental_notes/seat_evidence/`, which is a seat's sandbox copy. So C1 was a
+CONSUMER WITH NO PRODUCER and every round since 2026-12-05 was bounded by the
+artefacts a brief HAPPENS to name -- the 16-of-48 = 0.333333 coverage the batch
+row exists to replace.
+
+THE 3 ROUTES SEAT `fable` FOUND IN ROUND `batch_the_seven_fixes_2026-12-05`,
+all 3 REPRODUCED against the live module before anything was changed:
+
+- an edit inside an UNTRACKED DIRECTORY: git collapses it to one `?? dir/` row,
+  `dir/` is not a file, so it hashed ABSENT and the digest never moved;
+- an edit to a STAGED RENAME: the porcelain line parsed as the literal
+  `new -> old`, also ABSENT;
+- a brief naming NO artefact: no stamp table is written, and `stale_stamps`
+  returns [] when the heading is absent, so such a brief escaped C1 entirely.
+
+A 4TH HOLE WAS FOUND WHILE REPAIRING THOSE. `batch_source_digest` returned
+`(None, 0)` both when git FAILED and when the tree was CLEAN, and `stale_stamps`
+reads None as COULD NOT BE DERIVED -- so a brief frozen against a clean tree
+could never be refused however much work followed it.
+
+THE REPAIR. `batch_source_digest` now shares
+`scripts/suite_record.py:_porcelain_records`, which uses
+`--porcelain=v1 -z -uall`. That sibling's own docstring already recorded this
+function as blind on 4 of 5 of its cases and deferred the fix with a stated
+precondition -- its consumers were not traced. They are now: `main()` is the
+only live caller, and 5 board guards plus 1 producer pin the surface, 2 of them
+pinning the literal source text `PROMPT = stamp_brief_at_dispatch(`. A new
+`freeze_batch_row` writes the row, called from `main()` AFTER the stamper
+because it appends to the table the stamper creates. 0 changed paths now hashes
+to the empty accumulator's digest, so CLEAN is derived and `(None, 0)` means
+only that git could not answer. The 2 exclusion lists stay asymmetric: only the
+PARSER is shared, because adopting the suite's list would make a brief refuse
+its own dispatch by writing into `bench/logs/`.
+
+EVIDENCE AS DISPATCHED: 14 of 14 properties hold against a real git repository;
+the falsifier is adopted as 14 cases inside
+`bench/tests/test_c2_reopens_the_batch_2026-12-07.py`, 41 passed; and
+`scripts/the_board_ceiling_mutations_2026-12-08.py` reports 21 of 21 mutations
+caught, 0 holes. The FIRST mutation run reported 20 of 21 with 1 HOLE: deleting
+`PROMPT = freeze_batch_row(BRIEF, PROMPT)` from `main()` left every test green,
+because all of them called the function directly. The wiring was closed with 2
+`ast` tests on call ORDER rather than a substring match.
+
+ASKED, 3 parts:
+
+1. FALSIFY THE REPAIR. Name a 4th route past C1 that this does not close, and
+   demonstrate it by execution against a scratch repository. Candidates worth
+   your attention: a submodule, a symlink whose target changes, a file mode
+   change with identical bytes, `core.quotepath` interacting with `-z`,
+   `assume-unchanged` or `skip-worktree`, and a path excluded by name that
+   nonetheless carries source.
+2. IS SHARING THE PARSER RIGHT, OR IS IT THE WRONG COMPOSITION? Under the
+   composability standard quoted above, the composed form here is one parser
+   plus two exclusion lists. Does that demonstrably dominate either a single
+   shared function with a shared list, or two fully independent copies, on a
+   NAMED property? If a single fix performs as well, say so and name it.
+3. THE ASYMMETRY IS A JUDGEMENT OF MINE AND MAY BE WRONG. `bench/logs/` is
+   excluded from the panel digest so a brief's own round directory cannot refuse
+   its dispatch. That also means a seat writing into `bench/logs/` is invisible
+   to C1. Is that exclusion sound, or does it reopen the hole it was built to
+   avoid? Answer with a demonstration, not a preference.
+
+WHAT WOULD REFUTE THIS SECTION: show the batch row written by some route I did
+not find before 2026-12-08; or show a mutation of the repair that the 14 adopted
+cases do not catch.
+
+## OUTPUT SHAPE
+
+For each question, in this order and with these exact field names:
+
+    VERDICT:        your answer in 1 sentence.
+    DISAGREEMENT:   where you expect the OTHER seat to differ, and on what
+                    evidence. If you believe you agree, say so and name the
+                    observation that would reveal a hidden disagreement. This
+                    is a REQUIRED FIELD: a round that reconciles is the one
+                    most likely to converge by deference, and deference is not
+                    evidence.
+    FALSIFICATION:  the strongest attack on your OWN verdict.
+    MEASUREMENT:    the figure, its interval, and the 2 independent routes that
+                    agree. Then,
+for Q2 and Q3, a FIX DELIVERED AS A FILE written into the sandbox tree at its
+real path, with the falsifier you ran and its output quoted verbatim.
+
+End each answer with a TRIAGE line in exactly this form:
+
+    TRIAGE | <title> | severity=... | escalate=... | why=...
+
+severity is CRITICAL or NON_CRITICAL on the ordinal gate above. escalate is one
+of SAFETY, LEGAL_ETHICAL, IRREDUCIBLE, FUNDAMENTAL, SPEC_OR_PERFORMANCE, or
+empty if it is the orchestrator's to settle. A hard or contested judgement is
+NOT grounds to escalate.
+
+## TERMINATION
+
+Answer all 4 and stop. Do not open new questions. If you find something outside
+these 4, state it in 1 sentence under a heading FOUND BUT OUT OF SCOPE and do
+not work it.
+
+## WHAT WOULD REFUTE YOU
+
+State, for each verdict, the observation that would overturn it. A verdict with
+no stated falsifier is not an answer here.

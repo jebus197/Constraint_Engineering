@@ -1,0 +1,264 @@
+# JOINT ROUND: FIXES THAT UNBLOCK B20. EVERY DELIVERABLE IS CODE.
+
+
+## ARTEFACT STAMPS AT DISPATCH
+
+Each seat's copy is a photograph taken when its sandbox was staged. These
+are the sha256 digests and modification times of every artefact this brief
+names, AS DISPATCHED. If an artefact has changed since, a seat's reading of
+it was correct against the state below and must not be read as an error
+against a later state. Recompute with `sha256sum <path>` to compare.
+
+| artefact | sha256 (first 16) | bytes | modified (UTC) |
+|---|---|---|---|
+| `scripts/chunked_suite_2026-11-30.py` | `dd290399fb64a14c` | 58422 | 2026-12-05T16:02:35+00:00 |
+| `scripts/cy_resume_2026-12-01.py` | `232ec1e9941d503d` | 15549 | 2026-12-05T16:02:35+00:00 |
+| `scripts/suite_record.py` | `fac925a8cb076ec4` | 23307 | 2026-12-01T08:22:52+00:00 |
+| `bench/decomposed_dispatch.py` | `46c847f1f9ead5be` | 61217 | 2026-09-17T21:31:29+00:00 |
+| `bench/tests/test_the_gate_failure_is_a_resume_point_2026-12-05.py` | `2446d7dd4771a56b` | 22854 | 2026-12-05T16:01:01+00:00 |
+| `scripts/chunked_board_2026-11-30.py` | `99ae863cdd768555` | 11750 | 2026-12-05T16:02:35+00:00 |
+| `bench/ticket_store.py` | `789f18c6a35caa80` | 120792 | 2026-12-01T09:16:34+00:00 |
+| `scripts/task_list_markers.py` | `6748a1a21ae09cc2` | 64978 | 2026-11-30T01:47:04+00:00 |
+| `hooks/local_resource_budget.py` | `e6a0391fa7aec454` | 18556 | 2026-12-05T23:50:41+00:00 |
+| `bench/confer_maths_panel_2026-09-05.py` | `70a6163635cf0fc9` | 131591 | 2026-12-05T20:19:20+00:00 |
+
+## WHY THIS ROUND EXISTS, AND WHAT THE LAST ONE GOT WRONG
+
+The blind half of this round, `batch_the_seven_fixes_2026-12-05`, asked you for a TRIAGE. Its lines 191
+and 201 and its output-contract item 3 demanded "BLOCKS or DOES NOT BLOCK with a
+reason", and the word "fix" never appeared in connection with those tickets. Both
+seats returned verdicts and 0 fixes. **That was correct behaviour against a brief
+that was wrong**, and the founder has said so: *"The purpose of the panel was to
+provide fixes to unblock the path to b20 as I said. You clearly set the brief up
+incorrectly!"*
+
+So: **this brief requires EXECUTABLE FIXES.** A verdict with no code is not an
+answer here. If you judge a ticket does not block, say so in 1 line and spend
+your effort on one that does -- but the default deliverable is a fix.
+
+## THE BLOCKING SET WAS DERIVED, NOT INHERITED
+
+3 parties measured it differently: the ticket store's own `blocks` field (25 live),
+cc2 (7 judged BLOCKS), fable (7 unconditional + 4 conditional + 2 it says are
+mis-tagged = 11). **Only 5 of 28 are unanimous.** McNemar exact p = 0.070312
+(scipy binomtest identical): the 2 seats are not demonstrably different raters,
+so neither count is a safe substitute. The set used here is the UNION of every
+route, 28 tickets, because a ticket wrongly fixed costs work while a ticket
+wrongly dropped costs the run.
+
+**`frx:9bd1603ededd` (CDSFL_SWEEP_OK=0 authorises an unpaused sweep) is in the set
+ONLY because fable named it** -- no other route carries it. That is the permissive
+failure made concrete, and it is why the union governs.
+
+Coverage of the derived set, with intervals on 2 routes:
+- store `blocks=B20`: 25/28 = 0.892857, Wilson [0.728041, 0.962882]
+- cc2's 7: 7/28 = 0.250000, Wilson [0.126765, 0.433557]
+- fable unconditional: 7/28 = 0.250000, Wilson [0.126765, 0.433557]
+- fable + conditional + mis-tagged: 13/28 = 0.464286, Wilson [0.295316, 0.641873]
+
+20 of the 28 need a fix WRITTEN: 0.714286, Wilson [0.529407, 0.847460],
+Clopper-Pearson [0.513332, 0.867763].
+
+## ★ TIER 1 -- FIX THESE FIRST. A DEFECT HERE MAKES THE RUN INVALID, UNSAFE OR UNINTERPRETABLE
+
+### frx:844f741ac86e -- The spend tripwire REFUSING is what moves a paid call onto an unprotected subprocess
+Found by the cc2 seat in the joint round cy_and_gates_2026-12-01_joint, and NOT found by fable, so it is a single-seat finding. ChatGPT and Codex resolve openrouter first and codex_exec as fallback. When the in-process tripwire raises RuntimeError on the first route, the runner except Exception catches it and falls back to codex exec, a SEPARATE PROCESS the in-process tripwire cannot see. THE TRIPWIRE OWN REFUSAL IS WHAT MOVES THE CALL ONTO THE UNPROTECTED ROUTE, so the safety device causes the bypass. Seat evidence: a falsifier loading the real suite_record, install_paid_tripwire and experiment_11_orchestrator.dispatch returned gate rc 0 on a RED suite record with a codex_exec subprocess launched outside the tripwire; after the seat fix, rc 2 and 0 routes surviving. CONSEQUENCE FOR B20, in the seat own words: that arm is again refused on a red suite record, which reverses the reason the
+
+Subjects: `hooks/pre-commit`, `scripts/chunked_suite_2026-11-30.py`, `scripts/cy_resume_2026-12-01.py`, `scripts/suite_record.py`
+
+### frx:7eeae8effc55 -- The spend gate reads 6 proxy variable names; the HTTP client reads getproxies()
+Converged by cc2 AND fable independently. urllib.request.getproxies(), which httpx and requests use, matches ANY variable whose lower-cased name ends _proxy, and on macOS with none set it reads the system proxy configuration. The gate checked 6 exact names, so Https_Proxy in mixed case defeated it. bench/decomposed_dispatch.py builds httpx.Client with default settings, so the real client honours both. Seat falsifiers reported gate believed impossible True while a 127.0.0.1 listener received CONNECT api.openai.com:443. Nothing left the machine. REACH ON THIS MACHINE TODAY: scutil --proxy shows none and getproxies() returns empty, so both routes are LATENT here, which is why this is severity CRITICAL but not marked blocking. A second half: the probe tested only api.openai.com, so a resolver refusing that 1 host while resolving the other 12 still read as impossible.
+
+Subjects: `hooks/pre-commit`, `scripts/chunked_suite_2026-11-30.py`, `scripts/cy_resume_2026-12-01.py`, `scripts/suite_record.py`
+
+### frx:9bd1603ededd -- CDSFL_SWEEP_OK read as bool(strip()), so =0 and =no authorise an unpaused sweep
+Converged by BOTH seats and found by NEITHER in the blind round, which is the argument for the joint round. The runner read _deliberate_sweep = bool(os.environ.get("CDSFL_SWEEP_OK","").strip()), so =0, =false and =no each count as a DELIBERATE SWEEP and skip the pause check. Combined with the gate quote-capture defect, CDSFL_CHUNK_STOP_ON_FAIL="0" CDSFL_SWEEP_OK=false python3 <runner> passed the gate AND reached dispatch unpaused. This is the identical falsy-value class the batch had already fixed once in CDSFL_CHUNK_STOP_ON_FAIL, present in the sibling variable, and the earlier fix compared the 2 tuples for equality rather than driving the values.
+
+Subjects: `hooks/pre-commit`, `scripts/chunked_suite_2026-11-30.py`, `scripts/cy_resume_2026-12-01.py`, `scripts/suite_record.py`
+
+### pf:573681c2b46f -- The discrimination control is 100% INDETERMINATE in the live run, so it is measuring nothing while reporting per-finding outcomes.
+OBSERVED live in severity_bounds_validation_20261102T004713Z, 2026-11-02. Of 9 discrimination-control outcomes, 9 are INDETERMINATE: 2 INDETERMINATE_BASELINE and 7 INDETERMINATE_NOT_INTERCEPTED. ZERO are determinate. Each one reports 'CONFIRMED stands, flagged for a human', so the finding is not lost and the apparatus names its own limit rather than passing silently -- which is the design working. BUT A CONTROL THAT IS INDETERMINATE ON EVERY FINDING PROVIDES NO DISCRIMINATION EVIDENCE AT ALL, and a reader meeting 9 per-finding control lines could reasonably read them as 9 controls having run. The 2 shapes differ: INDETERMINATE_BASELINE means the falsifier does not reproduce its own CONFIRMED verdict against an UNCHANGED copy under the control's apparatus (it returned ERROR), so the apparatus is not faithful for that falsifier. INDETERMINATE_NOT_INTERCEPTED means the falsifier did not beh
+
+Subjects: `discrimination`, `discrimination_indeterminate`
+
+### pf:656ef00432e2 -- 11 of 15 falsifiers returned an IDENTICAL verdict when the target was replaced wholesale, and the discrimination control declines to say whether that means the
+OBSERVED live in severity_bounds_validation_20261102T004713Z, 2026-11-02, and it is NOT what that run was for. Of 15 discrimination-control outcomes, 0 are determinate. THE 11 SAY, in the control's own words: 'this falsifier behaves identically when the target file is replaced wholesale, so the control cannot reach the target it reads and cannot test whether it discriminates. Nothing is concluded.' 11 of 15 = 0.733333, Wilson 95% [0.480496, 0.891025] [CORRECTED after dispatch, 2026-12-06: quoted from pf:656ef00432e2, whose recorded verbatim carries a TYPED interval. Neither seat examined that ticket, so no reply rests on this figure.], Clopper-Pearson [0.449296, 0.922129], 1-sided binomial against half p = 5.923462e-02. TWO READINGS AND THE CONTROL REFUSES TO CHOOSE, correctly. Either (a) the falsifier's verdict is INDEPENDENT of the file it claims to verify, which would be the most consequential defect class this project could have, or (b) the control cannot instrument the read, which is an apparatus limitation and says nothing about the falsifier. The observation -- ide
+
+Subjects: `discrimination`, `discrimination_indeterminate`, `reverify_falsifier`
+
+### pf:443708a9e91e -- B272. A PARSE FAULT KILLED A PANEL SEAT 6 TIMES ACROSS 3 ROUNDS AND WAS RECORDED AGAINST THE MODEL, AND MY FIRST REPAIR OF IT WENT GREEN WHILE THE DEFECT STAYED
+A PARSE FAULT KILLED A PANEL SEAT 6 TIMES ACROSS 3 ROUNDS AND WAS RECORDED AGAINST THE MODEL, AND MY FIRST REPAIR OF IT WENT GREEN WHILE THE DEFECT STAYED LIVE
+
+Subjects: `_parse_stream_json`, `_stream_json_line`, `call_claude_cli`, `claude_cli`, `json.loads`
+
+### wr:3222eed3b858 -- 7 of 8 guards built this session are not declared on the commit board
+7 of the 8 guard files touched in the 7-fix session of 2026-12-05 are NOT declared in hooks/pre-commit, so they are not on the 366-file commit board and gate nothing. Measured on 2 independent routes agreeing 8 of 8: chunked_board_2026-11-30.board_files(), which regex-scans the hook, and a direct substring search of the same file. core.hooksPath resolves to the repository's own hooks/ directory, so hooks/pre-commit IS the hook that runs and there is no installed-copy split to explain it. The 5 guard files this session CREATED all gate nothing: test_the_gate_failure_is_a_resume_point_2026-12-05.py (fix 7, the resume point), test_the_material_impact_gate_binds_2026-12-01.py, test_the_board_lock_binds_2026-12-01.py, test_the_spend_gate_measures_possibility_2026-12-01.py and test_cy_is_mechanical_2026-12-01.py; 2 modified files are also absent, test_this_batchs_producers_execute_2026-11-30.p
+
+Subjects: `bench/tests/test_the_gate_failure_is_a_resume_point_2026-12-05.py`, `hooks/pre-commit`, `scripts/chunked_board_2026-11-30.py`
+
+### frx:809e22a76aca -- The resume fix repairs resume_point but the module's own CLI bypasses it and prints the untranslated index
+Found by call-site reading and CONFIRMED BY EXECUTION this session. main() recomputes first = chunks[0] and prints it as the operator-facing command, so `python3 scripts/cy_resume_2026-12-01.py` still advises the skipping index. Measured: with chunk 9 recorded at size 6 and resumed at size 12, the CLI printed 9 (starting at file 96) where 48 was the first unverified file. The two auto-resume callers DO reach the fix. P-pass result: 3 of 4 routes closed, R3 open.
+
+Subjects: `scripts/cy_resume_2026-12-01.py`
+
+### pf:88539fee8736 -- The workable() count treats questions, statements and discussions as work
+The function deciding what work remains counts every open non-deferred ticket whatever its kind, so 36 of 167 workable tickets are qs, stm or disc -- 0.215569, Wilson [0.159971, 0.283958] -- being 26 questions, 9 statements and 1 discussion. The Stop gate has therefore been prodding the session to work items that cannot be worked. Found by the fable seat in the joint round termination_and_tests_2026-11-25_joint and reproduced here.
+
+Subjects: `ticket_store.py`
+
+### pf:b2478645c104 -- The task list and the ticket store name different on-path sets, 2 against 15
+The scoped stop condition both free seats propose is meaningless until 1 predicate feeds both surfaces: the master task list names 2 entries on the path to the orchestrator run while the ticket store names 15 open tickets declaring blocks=B20. Measured 2026-11-26: 2 against 15, exactly as the fable seat stated. Found in the joint round termination_and_tests_2026-11-25_joint.
+
+Subjects: `task_list_markers.py`, `ticket_store.py`
+
+## TIER 2 -- FIX THESE IF TIER 1 IS DONE WITH FULL EVIDENCE
+- `pf:0eccb75a45d9` B276. THE 4 ADVISORIES ASSESSED AGAINST THE LIVE TREE: 3 OF 4 RECOMMENDATIONS WERE ALREADY CLOSED OR ANSWERED,
+- `pf:1e07987d7a21` B270. A WORKING ROUTE WAS REPORTED AS A BLOCKER BECAUSE I BOUNDED A 900-SECOND OPERATION AT 100, AND 2 WRONG C
+- `pf:2a38e95cdf02` B288. 8 OF THE 15 TICKETS THAT DECLARE THEY BLOCK B20, THE BOUNDED RUN, CARRY NO TASK REFERENCE, SO NO TASK-LI
+- `pf:46e0aa767303` B260. THE PROTOCOL HE NAMED FOR THE STAND-IN ROLE IS HIS OWN PARAPHRASE OF CDSFL LAYER 1, WITH 0 ANCHORS UNDER
+- `pf:69a28f8cfe12` B287. THE PROJECT'S 2ND TERMINATION MECHANISM IS WIRED INTO EVERY BOARD AND EVERY TURN AND HAS DECIDED NOTHING
+- `frx:6db8a4ca674c` Define and implement a termination condition from industry practice
+- `pf:7c3d56dab841` B237. THE GOAL'S FINAL ITEM MEASURES AS 4 OF 4 BUILT, AND 1 OF THE 4 REACHES NO PRODUCTION CALLER AT ALL, SO B
+- `pf:aabaa8de397f` B277. THE BOARD REFUSED ON A GUARD I HAD "FIXED" HOURS EARLIER BY RAISING ITS TIMEOUT, AND THE REAL DEFECT WAS
+- `pf:be4d32b9a19b` The count of 19 B20-blocking tickets is wrong in BOTH directions, and two CRITICAL spend-class tickets fall ou
+- `frx:d9409333bee4` C2, the rigour guard that reopens a batch, has no executing mechanism at all
+
+## 4 TICKETS ALREADY CARRY A CANDIDATE FIX FROM YOUR OWN BLIND HALF
+
+These are NOT adopted. Confirm, improve or refute each, and say which single fix
+you would take. Under the founder's composability standard a composed fix is
+justified ONLY with a measurement showing the pair dominates either part alone on
+a named property; where a single fix performs as well, the single fix is PREFERRED.
+
+- `frx:d200780ef4f3` batch row has a reader and no writer -- cc2 `with_batch_row`
+  wired into `stamp_brief_at_dispatch`; fable `add_batch_row` + `freeze_batch_row`
+  called in `main()`.
+- `frx:9ac9d3f95fa4` digest blind to untracked dirs and renames -- cc2 `-z
+  --untracked-files=all` recording BOTH sides of a rename; fable the same flags
+  plus `--no-renames`.
+- `frx:e75bb7aab0e6` C1 compares the tree with itself -- cc2 `unstamped_brief_outrun`,
+  refusing with exit 8 when a batch source file is newer than an unstamped brief.
+- `frx:5869d6f5e92e` resume by index skips files -- fable `last_run_chunk_size` +
+  `translate_chunk`. cc2 made NO change to that file (byte-identical, sha256
+  232ec1e9941d...), so there is 1 candidate and no composition question.
+
+**MY OWN MEASUREMENT OF THESE, so you can attack it.** On the C1 batch digest I
+tested all 3 candidates against the 4 routes you found: mine closed 0 of 4, cc2
+4 of 4, fable 3 of 4 -- so a single fix suffices and I ruled composition
+unjustified. On the resume fix, 4 attack routes on your own bytes: canonical 0 of
+4, fable 3 of 4. The defect is worse than the single reported case: **726 of 1728
+size pairs skip work, worst case 121 files**, verified on 3 routes (z3 unsat,
+NumPy enumeration, SymPy identity) reproducing fable's figures exactly.
+
+**AND THE OPEN ROUTE, `frx:809e22a76aca`, WHICH IS IN TIER 1.** fable's fix repairs
+`resume_point`, and the 2 auto-resume callers reach it -- but `main()` recomputes
+`first = chunks[0]` itself and prints the UNTRANSLATED index as the
+operator-facing command. Measured: chunk 9 recorded at size 6, resumed at size
+12, the CLI printed 9 (starting at file 96) where 48 was the first unverified
+file. Fix that.
+
+## 4 TICKETS DO NOT RESOLVE BY CODE -- DO NOT PATCH THEM AS DEFECTS
+- `stm:238986130875` Focus on blocking and high-severity items only; industry best practice, not perfection -- resolves by an ACTION, recorded
+- `fr:3599a74cc1aa` Draw up an interaction specification for the human in the loop, and use it in the orchestrator e -- a feature request -- build unless he rejects it
+- `stm:c9248d25a526` A BEFORE/AFTER GUARD'S CORPUS HAS ROTATED PAST ITS BOUNDARY, SO ITS MEASUREMENT IS NO LONGER REP -- resolves by an ACTION, recorded
+- `qs:e85f3d2e1c13` May the state gate stop a run when the two-sided gate's count side never closed? -- resolves by an ANSWER
+
+Say whether you agree with that routing. Treating a question or a standing policy
+as a defect to patch is the churn the founder's FFAFP bound exists to stop.
+
+## EVERYTHING ELSE FOUND SINCE THE BLIND HALF
+
+- `frx:9c6575cb000e` `PANEL_STALE_OK` was read as `bool(strip())`, so `=0`
+  bypassed the C1 refusal. Same falsy class as `frx:9bd1603ededd`.
+- `pf:e5b0321b5abe` no test executed `stale_stamps` or `batch_source_digest` --
+  which is how 3 C1 defects shipped.
+- `frx:d9409333bee4` **C2 has no executing mechanism at all.** You both found this
+  independently. Nothing reopens a batch; C2 is prose. So the z3 `unsat` result I
+  reported for C1+C2 does not transfer to the system. This is the
+  additive-standard symmetric failure: an addition nothing reaches. **Is C2
+  buildable at all, or is it irreducibly a judgement?** If buildable, build it.
+- `pf:b098e8de60f3` the 6-subagent permission reached NO live surface while a
+  retired figure argued against fan-out on every call. Measured: 0 of 6
+  UserPromptSubmit hooks, 0 of 7 Stop hooks, 0 of 6 injected sections mentioned
+  it, while `local_resource_budget.py` printed "Prefer DEPTH ... over BREADTH
+  (more agents): of 12 errors measured on 2026-10-11, 10 were catchable..." --
+  the figure the founder RETIRED on 2026-11-09. FIXED this session on 4 surfaces
+  and verified by execution. Attack the fix.
+- `pf:f85326096b2a` a verdict-label register error: "defeated" has 298 prose
+  occurrences and its own memory anchor, but 0 string literals as a LABEL against
+  CONFIRMED 6602, REFUTED 4021, CLOSED 2889, FALSIFIED 344. Rule 30 cannot catch
+  it (matches only `the <word> <noun>`, and is reported-only). Unmechanised.
+
+## THE BLIND HALF, QUOTED. THIS IS WHAT MAKES THIS A JOINT ROUND
+
+### cc2 said, verbatim (3 spans of 240 characters)
+`````
+ derived. In a real git repo A passes: `bench/tests/test_c1_sees_the_whole_batch_2026-12-05.py` gives **5 passed**, and `test_exp43_fixes.py -k stale` gives 3 passed.
+
+**The fix**, in `bench/confer_maths_panel_2026-09-05.py`:
+- **`_batch_so
+`````
+`````
+`=0` still counts as a deliberate sweep.
+- **Fixes 1–6: UNDECIDED.** I did not examine them.
+
+## 3. Triage of the blocking tickets
+
+**I could not reproduce "19".** Taking the latest record per ticket id, 27 OPEN tickets carry a "blocks B20/
+`````
+`````
+cation
+
+C1's check (route D above): the stamp is written at dispatch and compared on the next line, so a brief the tree has outrun passes whenever it was not stamped by hand. Together with routes A–C, this is the falsifier and the before/af
+`````
+
+### fable said, verbatim (3 spans of 240 characters)
+`````
+ in the sandbox), or a git version where these flags behave differently (tested on 2.50.1).
+
+## 2. Verdict per fix
+
+Only fix 7 was executed. I did not test fixes 1–6 or the spend routes, so I certify none of them.
+
+| Fix | Verdict | Evidenc
+`````
+`````
+inates cleanly. Worded as a question; it is the assistant's to settle unless it changes how CDSFL works. |
+| `pf:7c3d56dab841` 1 of 4 built items reaches no caller | BLOCKS if that item is on the run's path | I did not check which item; ver
+`````
+`````
+t shows only that a hand-inserted row matched. The mechanism could not have produced that row itself, and it would have dropped it on the first re-freeze.
+- **With "a digest is a fact about the filesystem" as the whole argument.** The diges
+`````
+
+## REQUIRED: A FIX, TESTED, AND DELIVERED AS A FILE
+
+- Write the **fix** into the sandbox tree at its **real path**. Prose and scratch
+  space are destroyed at teardown; a fix that exists only in your reply is lost.
+- Write a runnable **falsifier**, EXECUTE it, quote its output, show it RED before
+  and GREEN after. Restore the original bytes for the BEFORE run and say so.
+- Say what would **refute** your own fix.
+- **Do not invoke the test runner across the suite or the board directory.** Name
+  specific files. This machine has 8 logical cores and 8 GiB; the measured
+  heavy-work budget is 1 concurrent process and a monolithic run is refused by a
+  wired gate.
+- **Distinguish a sandbox artefact from a real failure.** The sandbox has no
+  `.git` and its hook copies are not hard-linked to the live ones. Both seats got
+  this right last round; keep doing it.
+- **Quantity with evidence beats coverage without it.** 4 fixes each shown RED
+  then GREEN is worth more than 20 described. Say plainly which tickets you did
+  not touch.
+
+## OUTPUT CONTRACT
+
+1. **PER TICKET YOU FIXED**: the ticket id, the real path(s) you wrote, the
+   falsifier path, and its RED-then-GREEN output.
+2. **PER TIER 1 TICKET YOU DID NOT FIX**: 1 line saying why not.
+3. **YOUR SINGLE CHOICE** on each of the 4 tickets that already carry a candidate,
+   with the measurement that justifies composing or not composing.
+4. **YOUR STRONGEST FALSIFICATION** of anything in this brief, reproduced by
+   execution, with the command and its output.
+5. **WHERE YOU DISAGREE** with me or with the other seat, preserved as
+   disagreement -- do not converge for its own sake.
+6. **TRIAGE EVERY FINDING YOU RAISE** using the literal marker named in your
+   system prompt.

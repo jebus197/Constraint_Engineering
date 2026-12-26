@@ -29,9 +29,26 @@ if [ -n "$DIRTY" ]; then
   exit 2
 fi
 
-SANDBOX="$(mktemp -d -t cdsfl_sim)"
+# MAY AN EXPERIMENT START ON THIS HARNESS? Asked HERE, in the real repository, because
+# the copy made below has no history to match a record against. The answer goes with it.
+RELEASE="$(python3 scripts/suite_record.py may-start)" || {
+  echo "REFUSING: no sandbox was made and nothing was started." >&2; exit 1; }
+
+TMP="${TMPDIR:-/tmp}"           # by name: `mktemp -t` ignores TMPDIR on macOS
+SANDBOX="$(mktemp -d "${TMP%/}/cdsfl_sim.XXXXXXXX")"
+# A NAMED RUN STANDS IN THE SAME PLACE ON EVERY LEG. A finding's stored test names the file by
+# its whole path and is run again in every round. In a new place it found nothing, and a
+# confirmed finding went to the human as an error. A copy kept from the leg before is moved
+# aside: --force, because git still remembers the place when that leg was cut off early.
+FOLDER="${CDSFL_RUN_FOLDER:-}"
+if [ -n "$FOLDER" ]; then
+  PLACE="${TMP%/}/cdsfl_sim.$(basename "$FOLDER")"
+  [ ! -e "$PLACE" ] || mv "$PLACE" "$SANDBOX.earlier"
+  mv "$SANDBOX" "$PLACE"
+  SANDBOX="$PLACE"
+fi
 WT="$SANDBOX/repo"
-echo "    sandbox  $WT"
+echo "    sandbox  $WT  (commit $(git rev-parse --short HEAD))"
 # PATHSPEC STAGING, NOT A PLAIN WORKTREE (founder ruling 2026-09-01).
 #
 # THE BLINDING WAS DEFEATED BY CONSTRUCTION. A plain `git worktree add` carries
@@ -51,7 +68,7 @@ echo "    sandbox  $WT"
 # needs. Verified: run directories 149 -> 0, reports 54 -> 0, notes 325 -> 0,
 # severities 29,899 -> 0, with target, runner, directives and launcher all
 # present and 455 python files checked out.
-git worktree add --no-checkout --detach "$WT" HEAD >/dev/null 2>&1 || {
+git worktree add --force --no-checkout --detach "$WT" HEAD >/dev/null 2>&1 || {
   echo "FATAL: could not create the sandbox worktree" >&2; exit 1; }
 GITDIR="$(git -C "$WT" rev-parse --git-dir)"
 git -C "$WT" sparse-checkout init --no-cone >/dev/null 2>&1
@@ -136,6 +153,28 @@ if git -C "$RUN" rev-parse --git-dir >/dev/null 2>&1; then
 fi
 echo "    blinded: 0 files across bench/logs, bench/results and experimental_notes"
 echo "    severed: no .git, no reachable history"
+mkdir -p "$RUN/.cdsfl_tmp"
+printf '%s\n' "$RELEASE" > "$RUN/.cdsfl_tmp/start_release.txt"
+
+# A NAMED RUN FOLDER, bench/logs/<name>, set by the orchestrator run's start script. One
+# that already holds a checkpoint is a run that paused: it is carried into this NEW copy,
+# so the rest of the run works on whatever was repaired during the pause.
+if [ -n "$FOLDER" ]; then
+  set -- "$@" --logs-dir "$FOLDER"
+  if [ -f "$REPO/$FOLDER/checkpoint.json" ]; then
+    cp -R "$REPO/$FOLDER" "$RUN/bench/logs/"
+    set -- "$@" --resume
+    echo "    carrying on the run in $FOLDER"
+  fi
+  # WHICH CODE JUDGED WHICH ROUND: 1 line for every start. After a repair the run is carried on
+  # by another commit than judged its first rounds.
+  mkdir -p "$RUN/$FOLDER"
+  printf '{"at": "%s", "commit": "%s", "rounds_before": %d}\n' "$(date +%Y-%m-%dT%H:%M:%S%z)" \
+    "$(git rev-parse HEAD)" "$(find "$RUN/$FOLDER" -maxdepth 1 -name 'round_*.json' | wc -l)" \
+    >> "$RUN/$FOLDER/legs.jsonl"
+  # Where the start script fetches it from if this run is cut off before the copy back below.
+  echo "$RUN" > "$REPO/$FOLDER.copy"
+fi
 
 # CANARY SEEDING (optional, off unless CDSFL_CANARY_CATALOGUE names a catalogue).
 #
@@ -193,8 +232,18 @@ RC=0
 # the directory rather than being a bare flag, so the runner can VERIFY it
 # matches its own root instead of trusting the claim.
 export CDSFL_SANDBOX_ROOT="$RUN"
+# And where it was copied from: the stand-ins (`sim_dispatch_shim`) are kept out of there.
+export CDSFL_ORIGINAL_ROOT="$REPO"
 
-( cd "$RUN" && python3 bench/tools/run_simulated_experiment.py "$@" ) || RC=$?
+if [ -n "$FOLDER" ]; then
+  # WATCHED BY THE ORCHESTRATOR, a stand-in model under the CDSFL prompt: it is woken at every
+  # event and its word is carried out. It can write neither into this copy nor into $REPO.
+  ( cd "$RUN" && python3 bench/tools/cy_actuator_2026-11-03.py --log-dir "$FOLDER" \
+      --orchestrator fable --keep-off "$REPO" \
+      python3 bench/tools/run_simulated_experiment.py "$@" ) || RC=$?
+else
+  ( cd "$RUN" && python3 bench/tools/run_simulated_experiment.py "$@" ) || RC=$?
+fi
 
 # EXTRACT BEFORE TEARDOWN (founder, 2026-08-30: "sandboxes should be deleted
 # after we are done with them and after you have extracted fixes, not before").
@@ -218,11 +267,14 @@ if [ -d "$RUN/bench/logs" ]; then
   for d in "$RUN"/bench/logs/*/; do
     [ -d "$d" ] || continue
     name="$(basename "${d%/}")"
-    if [ -e "$REPO/bench/logs/$name" ]; then
+    # The named folder is this run's own, so it goes back even when it already exists.
+    if [ -e "$REPO/bench/logs/$name" ] && [ "bench/logs/$name" != "$FOLDER" ]; then
       SKIPPED=$((SKIPPED+1))
       continue
     fi
-    cp -R "${d%/}" "$REPO/bench/logs/" && COPIED=$((COPIED+1))
+    cp -R "${d%/}" "$REPO/bench/logs/" || continue
+    COPIED=$((COPIED+1))
+    [ "bench/logs/$name" != "$FOLDER" ] || rm -f "$REPO/$FOLDER.copy"      # it is home
   done
 fi
 echo "    extracted $COPIED new run director(ies); left $SKIPPED existing one(s) alone"
@@ -232,6 +284,6 @@ if [ "$RC" -eq 0 ]; then
   rm -rf "$SANDBOX"
   echo "    sandbox removed"
 else
-  echo "    sandbox KEPT for inspection (exit $RC): $WT" >&2
+  echo "    sandbox KEPT for inspection (exit $RC): $RUN" >&2
 fi
 exit "$RC"

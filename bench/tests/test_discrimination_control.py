@@ -678,6 +678,23 @@ class TestTheGateAppliesTheControl:
             "the cached answer must not survive a rewritten target")
         assert second["target_sha"] != first["target_sha"]
 
+    def test_a_repair_to_the_control_invalidates_it_too(self, mini_repo):
+        """A run carried on after a repair used to keep every answer the faulty control
+        had given (free panel, 2026-12-23)."""
+        reg = _registry_with("C0001", {
+            "severity": 0.85, "falsifier_code": SOUND_FALSIFIER,
+            "corrected_copy": CORRECTED, "description": "d"})
+        entry = reg.entries["C0001"]
+        cfg = RunnerConfig(test_article=TARGET_REL, falsifier_gate_enabled=True)
+        measured_in = []
+        for round_idx in (3, 4, 5):
+            if round_idx == 5:
+                entry["discrimination"]["code_sha"] = "before the repair"
+            entry["status"] = "OPEN"
+            apply_falsifier_verdicts(reg, round_idx, cfg=cfg, repo_root=str(mini_repo))
+            measured_in.append(entry["discrimination"]["round"])
+        assert measured_in == [3, 3, 5]
+
 
 # ─────────────────────────────────────────────────────────────────────────────
 # THE RULE IS SAFE TO PROMOTE — measured, not asserted

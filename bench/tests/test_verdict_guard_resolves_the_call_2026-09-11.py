@@ -20,7 +20,10 @@ starts being ignored -- this project's own sentence about 3 different alarms.
 THE FIX IS PYTHON'S OWN SCOPING RULE, not a heuristic. A file that DEFINES a name
 shadows every other definition of it, so the local definition decides. A name the
 file defines for itself, whose local definition demonstrably does not return a
-tuple of 2 or more elements, is removed from the flagged set FOR THAT FILE ONLY.
+tuple of 2 or more elements, is not flagged IN THAT FILE.
+
+2026-12-23: the rule now carries what EVERY function of a name hands back, so the
+sets passed below became {name: answers}. See `_truthiness_violations`.
 
 WHAT IT DELIBERATELY DOES NOT DO. It does not resolve IMPORTS. A name imported
 from a module that returns a tuple is still flagged -- that is the guard doing
@@ -61,18 +64,18 @@ class TestTheLocalDefinitionDecides:
     def test_a_file_whose_own_function_returns_a_tuple_is_still_flagged(self, g):
         """THE GUARD MUST NOT BE WEAKENED. If this stops firing, A17's fix has
         turned a false positive into a false negative, which is worse."""
-        hits = g._truthiness_violations(TUPLE_SRC, "tuple.py", {"scan"})
+        hits = g._truthiness_violations(TUPLE_SRC, "tuple.py", {"scan": {"always"}})
         assert len(hits) == 1, hits
         assert "findings" in hits[0] and "scan()" in hits[0]
 
     def test_a_file_whose_own_function_returns_a_list_is_not(self, g):
-        assert g._truthiness_violations(LIST_SRC, "list.py", {"scan"}) == []
+        assert g._truthiness_violations(LIST_SRC, "list.py", {"scan": {"always"}}) == []
 
     def test_the_reported_instance_is_no_longer_flagged(self, g):
         """The exact file and the exact collision, reproduced."""
         src = (ROOT / "scripts" / "supersession_check.py").read_text(encoding="utf-8")
         assert g._truthiness_violations(
-            src, "scripts/supersession_check.py", {"scan"}) == []
+            src, "scripts/supersession_check.py", {"scan": {"always"}}) == []
 
     def test_the_reported_instance_really_does_define_scan_returning_a_list(self):
         """ANTI-VACUITY. If supersession_check stopped defining `scan`, the test
@@ -95,11 +98,15 @@ class TestImportsAreStillFlagged:
         guard was built for."""
         src = ("from bench.verification_chain import verify_chain\n\n"
                "def use():\n    ok = verify_chain()\n    if ok:\n        pass\n")
-        hits = g._truthiness_violations(src, "importer.py", {"verify_chain"})
+        hits = g._truthiness_violations(src, "importer.py", {"verify_chain": {"always"}})
         assert len(hits) == 1, hits
 
-    def test_the_shadow_set_is_empty_for_a_file_defining_nothing(self, g):
-        assert g._locally_shadowed("x = 1\n", {"scan", "verify_chain"}) == set()
+    def test_a_file_defining_nothing_is_judged_by_the_other_files(self, g):
+        """Shadowing needs a definition in the file itself; without one, every
+        function of that name in the project decides."""
+        src = "ok = scan()\nif ok:\n    pass\n"
+        assert len(g._truthiness_violations(src, "x.py", {"scan": {"always"}})) == 1
+        assert g._truthiness_violations(src, "x.py", {}) == []
 
 
 class TestTheLiveSuiteIsUnaffected:

@@ -1,0 +1,182 @@
+{
+  "model": "fable",
+  "route": "claude_cli",
+  "ok": true,
+  "chars": 14654,
+  "tool_calls": [
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"ls | head -50 && sed -n 1,200p bench/tests/test_panel_rounds_have_a_full_record_2026-09-11.py\", \"description\": \"List repo and read the first guard test\"}",
+      "t_offset_s": 3.904
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 1,330p bench/tests/test_panel_records_are_preserved_2026-09-11.py\", \"description\": \"Read the second guard test\"}",
+      "t_offset_s": 5.222
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"ls bench/logs 2>&1 | head -5; ls experimental_notes/evidence | grep panel_records | tail -5; wc -l scripts/mirror_panel_records_2026-09-11.py; cat scripts/mirror_panel_records_2026-09-11.py | sed -n 1,400p\", \"description\": \"Inspect archive presence and mirror script\"}",
+      "t_offset_s": 8.793
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"^def \\\\|^class \\\\|^[A-Z_]* = \\\\|^[A-Z_]*: \\\" bench/board_budget.py | head -120\", \"description\": \"Outline board_budget module\"}",
+      "t_offset_s": 10.118
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 86,152p bench/board_budget.py; sed -n 519,563p bench/board_budget.py; grep -n \\\"panel_records_are_preserved\\\\|panel_rounds_have_a_full\\\\|help_is_answered\\\\|actuator_holds\\\" hooks/pre-commit | head; grep -n \\\"QUARANTINE\\\\|quarantined\\\" hooks/pre-commit | head -20\", \"description\": \"Read quarantine lane and hook references\"}",
+      "t_offset_s": 13.258
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"wc -l hooks/pre-commit && grep -n \\\"MILESTONE\\\\|SMOKE_GUARDS\\\\|^GUARDS=\\\\|quarantine\\\\|lane_check\\\\|population_check\\\\|chunked_suite\\\\|panel\\\" hooks/pre-commit | head -90; sed -n 153,321p bench/board_budget.py\", \"description\": \"Read hook tier wiring and lane ratchet\"}",
+      "t_offset_s": 34.656
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'E'\\nfrom bench import board_budget as b\\nimport re,pathlib\\nbf=b.board_files(); print(len(bf), len(b.smoke_files()))\\npat=re.compile(r\\\"mirror_panel_records|panel_records_|make_panel_full_record|FULL_RECORD|archive_rounds|panel_condition_compliance\\\")\\nlogs=re.compile(r'\\\"bench\\\"\\\\s*/\\\\s*\\\"logs\\\"|bench/logs')\\nfor f in bf:\\n    t=pathlib.Path(f).read_text(errors=\\\"replace",
+      "t_offset_s": 52.574
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"ls bench/logs | wc -l; ls bench/logs | grep -c 2026-1; sed -n 1,60p bench/tests/test_help_is_answered_2026-09-11.py | cut -c1-200; grep -n \\\"logs\\\\|iterdir\\\\|glob\\\" bench/tests/test_help_is_answered_2026-09-11.py bench/tests/test_the_actuator_holds_its_contract_2026-11-03.py | head -30; (time python3 -m pytest -q -x --no-header -p no:cacheprovider bench/tests/test_panel_records_are_pr",
+      "t_offset_s": 63.958
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 -m pytest -q --no-header -p no:cacheprovider bench/tests/test_panel_records_are_preserved_2026-09-11.py bench/tests/test_panel_rounds_have_a_full_record_2026-09-11.py 2>&1 | grep -E \\\"^(FAILED|ERROR)|passed|failed\\\" | cut -c1-330; python3 scripts/mirror_panel_records_2026-09-11.py --check | grep -v \\\"missing \\\" | head; python3 scripts/mirror_panel_records_2026-09-11.py --check",
+      "t_offset_s": 74.047
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -rln \\\"DONE ENTRIES WHOSE EVIDENCE FAILED\\\" --include=*.py --include=pre-commit . 2>/dev/null | head; grep -rln \\\"test_panel_records_are_preserved_2026-09-11\\\\|test_panel_rounds_have_a_full_record_2026-09-11\\\" bench/tests scripts hooks bench/*.py 2>/dev/null | head -30; grep -rn \\\"len(QUARANTINE)\\\\|== 10\\\\b.*[Qq]uarantin\\\\|BOARD_CEILING ==\\\\|== 373\\\" bench/tests/*.py | head -20\",",
+      "t_offset_s": 96.294
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -rl \\\"DONE ENTRIES WHOSE EVIDENCE\\\" bench hooks scripts 2>/dev/null | grep -v \\\"/logs/\\\" | head; grep -n \\\"QUARANTINE\\\\|373\\\\|quarantined()\\\" bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py | head -40; grep -ln \\\"board_budget\\\" bench/tests/*.py | head -20; grep -n \\\"test_a_round_that_never_ran\\\" hooks/pre-commit; grep -n \\\"panel_rec\\\\|full_record\\\" bench/tests/test_a_",
+      "t_offset_s": 102.932
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"mkdir -p /tmp/fable_q1 && cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_ti8usd93/repo && python3 scripts/mirror_panel_records_2026-09-11.py --check | grep \\\"missing \\\" | awk '{print $2}' | cut -d/ -f1 | sort -u && cat > /tmp/fable_q1/probe.py <<'E'\\n\\\"\\\"\\\"Constructed ground truth: which board files change outcome when today's panel\\nrounds are PRESENT vs ABSE",
+      "t_offset_s": 140.761
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 /tmp/fable_q1/probe.py batch_the_gate_is_the_blocker_2026-12-10 batch_the_gate_is_the_blocker_2026-12-10_joint > /tmp/fable_q1/probe.out 2>&1; ls bench/logs | grep -c batch_the_gate_is_the_blocker; tail -15 /tmp/fable_q1/probe.out\", \"description\": \"Run the present/absent sensitivity probe over candidate board files\", \"timeout\": 540000, \"run_in_background\": true}",
+      "t_offset_s": 147.688
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 1,80p bench/development_standard.py | cut -c1-160; grep -n \\\"^def \\\\|^class \\\\|^[A-Z_]* = \\\" bench/development_standard.py | head -40\", \"description\": \"Read development_standard outline while probe runs\"}",
+      "t_offset_s": 149.803
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -rln \\\"def validity_state\\\" bench scripts hooks 2>/dev/null | grep -v /logs/; grep -rn \\\"B20\\\" docs/GLOSSARY.md | head -5; ls bench/*.py | wc -l; ls bench | head -80 | tr '\\\\n' ' '\", \"description\": \"Locate B20 entry point and validity_state\"}",
+      "t_offset_s": 155.652
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"ls bench/b20_configs | head; grep -rn \\\"b20_configs\\\\|B20 entry\\\\|b20_launch\\\\|launch_predicate\\\" --include=\\\"*.py\\\" bench/*.py scripts/*.py hooks/* 2>/dev/null | grep -v \\\"^bench/tests\\\" | cut -c1-170 | head -25\", \"description\": \"Find the B20 launch entry module\"}",
+      "t_offset_s": 201.142
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 690,725p hooks/material_impact_gate.py | cut -c1-200; cat bench/b20_configs/b20_dry_run_arm.json | head -40\", \"description\": \"Read the B20 launch rule and its config\"}",
+      "t_offset_s": 205.798
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -rn \\\"test_cmd\\\" bench/runner_core.py bench/tools/run_simulated_resumable_2026-11-08.py bench/tools/run_simulated_experiment.py bench/reference_runner_v3.py bench/dm/*.py 2>/dev/null | cut -c1-190 | head -30\", \"description\": \"Check whether the B20 config test_cmd is executed\"}",
+      "t_offset_s": 214.652
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 13690,13760p bench/reference_runner_v3.py | cut -c1-150; cat /tmp/fable_q1/probe.out 2>/dev/null | tail -5\", \"description\": \"Read the apply-back baseline logic; check probe\"}",
+      "t_offset_s": 220.707
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sleep 100; cat /tmp/fable_q1/probe.out; ls /tmp/fable_q1/\", \"description\": \"Check probe progress\"}",
+      "t_offset_s": 225.391
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat > /tmp/fable_q1/reach.py <<'E'\\n\\\"\\\"\\\"Static reachability from the B20 launch command, and which board files touch it.\\nEdges: import statements resolved to repo files + string constants naming an existing repo .py.\\\"\\\"\\\"\\nimport ast, pathlib, sys, re, json\\nREPO = pathlib.Path.cwd(); sys.path.insert(0, str(REPO))\\nfrom bench import board_budget as b\\ndef mod_to_file(name, here):\\",
+      "t_offset_s": 240.63
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat /tmp/fable_q1/probe.out; ls bench/logs | grep -c batch_the_gate_is_the_blocker; python3 - <<'E'\\nimport json\\nH=set(json.load(open(\\\"/tmp/fable_q1/reach.json\\\"))[\\\"H\\\"])\\nfor n in (\\\"scripts/mirror_panel_records_2026-09-11.py\\\",\\\"bench/paid_dispatch_authorisations.py\\\",\\\"scripts/make_panel_full_record_2026-09-11.py\\\"): print(n, n in H)\\nprint(len([h for h in H if h.startswith(\\\"sc",
+      "t_offset_s": 486.053
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"ls bench/tests | grep -i \\\"development_standard\\\\|quarantine\\\" ; T=\\\"bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py bench/tests/test_every_recent_guard_is_on_the_board_2026-12-06.py bench/tests/test_precommit_gate_cost_2026-09-10.py bench/tests/test_the_board_and_suite_are_chunked_2026-11-30.py bench/tests/test_the_census_mark_is_derived_not_pinned_2026-11-27.py bench/tes",
+      "t_offset_s": 503.503
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -l \\\"development_standard\\\" bench/tests/*.py | head -5; cat > /tmp/fable_q1/run_targets.sh <<'E'\\n#!/bin/bash\\npython3 -m pytest -q --no-header -p no:cacheprovider \\\\\\n bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py \\\\\\n bench/tests/test_every_recent_guard_is_on_the_board_2026-12-06.py \\\\\\n bench/tests/test_precommit_gate_cost_2026-09-10.py \\\\\\n bench/tests/test_the_",
+      "t_offset_s": 509.741
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"pkill -f \\\"pytest -q --no-header -p no:cacheprovider\\\" ; cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_ti8usd93/repo && grep -n \\\"^class \\\\|    def test_\\\" bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py | sed -n 1,200p | cut -c1-120 | grep -n \\\"class\\\" ; sed -n 900,970p bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py\", \"description\": ",
+      "t_offset_s": 1015.532
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat > /tmp/fable_q1/k.sh <<'E'\\n#!/bin/bash\\ntimeout 240 python3 -m pytest -q --no-header -p no:cacheprovider bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py -k \\\"TestTheQuarantineLaneIsHonest or TestEachLaneClauseIsDriven or TestTheLiveBoardIsWithinItsCeiling or TestThePopulationRatchetsBind or TestNoCommitGateFileIsDecidedByThePanelArchive or TestABoardDepartureIsRecorde",
+      "t_offset_s": 1021.507
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"which timeout gtimeout; python3 -m pytest -q --no-header -p no:cacheprovider bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py -k \\\"TestTheQuarantineLaneIsHonest or TestEachLaneClauseIsDriven or TestTheLiveBoardIsWithinItsCeiling or TestThePopulationRatchetsBind or TestABoardDepartureIsRecorded\\\" 2>&1 | tail -12 | cut -c1-260\", \"description\": \"Baseline targeted lane tests (n",
+      "t_offset_s": 1025.94
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'E'\\nimport pathlib\\nh=pathlib.Path(\\\"hooks/pre-commit\\\"); t=h.read_text()\\na=\\\"bench/tests/test_panel_records_are_preserved_2026-09-11.py\\\\nbench/tests/test_panel_rounds_have_a_full_record_2026-09-11.py\\\\n\\\"\\nassert t.count(a)==1\\nh.write_text(t.replace(a,\\\"\\\"))\\nb=pathlib.Path(\\\"bench/board_budget.py\\\"); s=b.read_text()\\nassert s.count(\\\"BOARD_CEILING = 373\\\\n\\\")==1\\ns=s",
+      "t_offset_s": 1048.543
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'E'\\nimport pathlib\\nb=pathlib.Path(\\\"bench/board_budget.py\\\"); s=b.read_text()\\ns=s.replace(\\\"BOARD_CEILING = 371\\\\n\\\",\\\"#: LOWERED 373 -> 371 ON 2026-12-10 with the 2 panel-archive guards entering the\\\\n#: lane below; `test_the_ceiling_fell_with_the_board` requires the two to move together.\\\\nBOARD_CEILING = 371\\\\n\\\")\\nb.write_text(s)\\nt=pathlib.Path(\\\"bench/tests/test_t",
+      "t_offset_s": 1080.528
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cp hooks/pre-commit /tmp/fable_q1/pre-commit.fixed && python3 - <<'E'\\nimport pathlib\\nh=pathlib.Path(\\\"hooks/pre-commit\\\"); t=h.read_text()\\nanchor=\\\"bench/tests/test_help_is_answered_2026-09-11.py\\\\n\\\"\\nassert t.count(anchor)==1\\nh.write_text(t.replace(anchor, anchor+\\\"bench/tests/test_panel_records_are_preserved_2026-09-11.py\\\\nbench/tests/test_panel_rounds_have_a_full_record_2026-",
+      "t_offset_s": 1103.849
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cp bench/board_budget.py /tmp/fable_q1/board_budget.fixed && python3 - <<'E'\\nimport pathlib,re\\nh=pathlib.Path(\\\"hooks/pre-commit\\\"); t=h.read_text()\\nanchor=\\\"bench/tests/test_help_is_answered_2026-09-11.py\\\\n\\\"\\nh.write_text(t.replace(anchor, anchor+\\\"bench/tests/test_panel_records_are_preserved_2026-09-11.py\\\\nbench/tests/test_panel_rounds_have_a_full_record_2026-09-11.py\\\\n\\\"))\\n",
+      "t_offset_s": 1119.29
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 1548,1560p hooks/pre-commit | cut -c1-170; sed -n 1712,1748p hooks/pre-commit | cut -c1-190\", \"description\": \"Read the hook's tier selection to test the brief's every-commit claim\"}",
+      "t_offset_s": 1149.889
+    }
+  ],
+  "n_tool_calls": 32,
+  "stopped_reason": null,
+  "tool_iterations": null,
+  "elapsed_s": 1210.9,
+  "response": "# Seat `fable` \u2014 joint round reply\n\nQ1 is fixed in the tree and seen RED on two reversions. Q6 has a measured answer that goes against the candidate. Q2\u2013Q5 are answered more thinly, and I say where I did not execute.\n\nSandbox caveat: there is no git here, so every HEAD-reading clause (`check()`, `lane_ratchet_findings`) could not be exercised. They must be run on the real tree.\n\n## Q1 \u2014 the panel round reddens the commit gate\n\n**verdict** \u2014 Move the 2 guards off every commit tier through the existing `QUARANTINE` lane. Your dispatcher-mirror candidate does not satisfy the ruling by your own criterion.\n\n**reasoning**\n- I reproduced your figure exactly: `4 failed, 15 passed` across the 2 files, with `mirror --check` reporting 217 of 219 mirrored and both missing rounds dated 2026-12-10.\n- Dispatcher-mirroring only narrows the window. `test_none_is_missing` owes a FULL RECORD note as soon as `was_dispatched` is true, which is 1 seat reply. That note takes a hand-supplied title and context, so it cannot exist while the round is running.\n- The mirror check compares sha256 per file, so a round still receiving replies is unmirrored or diverged by construction.\n- Constructed ground truth: I moved the 2 rounds of 2026-12-10 out of `bench/logs/`, ran every board file that names the archive (54), then put them back and re-ran. Exactly 2 files changed outcome, PASS to FAIL, with 0 timeouts. They are the 2 guards.\n- So the commit gate's dependence on a panel round is confined to these 2 files, within that 54-file candidate set.\n\n**evidence**\n```\ncandidates 54\nSENSITIVE test_panel_records_are_preserved_2026-09-11.py | absent: PASS | present: FAIL\nSENSITIVE test_panel_rounds_have_a_full_record_2026-09-11.py | absent: PASS | present: FAIL\ntimeouts 0 0\nafter fix: 371 371 12 []   (board, ceiling, lane size, quarantine_findings)\npopulation 114 runtime-subject (ceiling 116), 60 living-record (ceiling 62)\n```\n\n**fix**\n- `hooks/pre-commit` \u2014 the 2 lines are removed from `GUARDS`. Nothing else changed.\n- `bench/board_budget.py` \u2014 2 `QUARANTINE` entries with reasons, and `BOARD_CEILING` 373 \u2192 371 (required by `test_the_ceiling_fell_with_the_board`).\n- `bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py` \u2014 new class `TestNoCommitGateFileIsDecidedByThePanelArchive` with 4 tests. It sits in an existing file that is on both the board and the smoke tier, so no new board file is added and it runs on every commit.\n  - The 2 known guards are on no commit tier.\n  - They are in the lane and still exist.\n  - No commit-tier file names `mirror_panel_records_2026-09-11.py` in a string constant (read with `ast`), which blocks a third such guard.\n  - A constructed archive in `tmp_path` gives 3 known answers: empty owes nothing, 1 reply landing gives 1 missing, after `mirror()` gives 0 missing.\n- Nothing stops running: both files stay in the full collection's glob, and `quarantine_findings()` returns `[]`.\n\n**falsifier** \u2014 the new class, run with `-k \"TestNoCommitGateFileIsDecidedByThePanelArchive or TestTheQuarantineLaneIsHonest\"`.\n```\nREVERSION 1 (2 files back in GUARDS, lane kept):        4 failed, 6 passed\nREVERSION 2 (back in GUARDS, lane entries removed, 373): 3 failed, 7 passed\n  FAILED ...::test_the_two_known_archive_guards_are_on_no_commit_tier\n  FAILED ...::test_they_are_quarantined_not_deleted\n  FAILED ...::test_no_commit_tier_file_names_the_round_enumerator\nFIX RESTORED:                                           10 passed\n```\nReversion 2 is the one that shows the addition is needed: the pre-existing lane tests pass on it and only the new class is red. On the wider targeted run the fix gives 26 passed and 1 failed. That failure is `test_the_real_board_passes_its_own_check` (\"git could not be reached\"), which failed identically before my edit.\n\n**what would refute this**\n- A board or smoke file outside my 54-file candidate set that changes outcome when a round directory appears. I selected candidates by regex on archive names, so a file reaching the archive through an intermediate script is not covered. The same present/absent probe over all 371 files settles it.\n- `lane_ratchet_findings` refusing this departure on the real tree.\n\n**disagreement**\n- The fix moves the redness, it does not remove it. The 2 guards still fail in the full collection, and you state the B20 launch predicate requires a green full-collection record. A panel round therefore still blocks a B20 launch until mirrored and recorded. This is where your dispatcher-mirror belongs: as a separate change against that requirement, not composed into this one. I have not measured it, and it leaves the FULL RECORD half open.\n- The P2 and P5 populations fell to 114 and 60 under ceilings of 116 and 62. I did not lower those ceilings because I could not run the ratchet against HEAD. You should.\n\n**confidence** \u2014 high on mechanism and fix; medium on completeness, for the candidate-set limit above.\n\n## Q6 \u2014 the scoping rule\n\n**verdict** \u2014 Static reachability from the B20 launch command is computable here, but it barely discriminates and it puts the panel guards in scope, so it is not the rule.\n\n**reasoning** \u2014 I built the import closure with `ast` from the 2 entry points in `_the_launch_command` (`bench/tools/cy_actuator_2026-11-03.py`, `bench/tools/run_simulated_resumable_2026-11-08.py`). Edges were import statements plus string constants naming an existing repo `.py`.\n\n**evidence**\n```\nB20 closure files: 110 non-test: 108\ndirect     214/373 = 0.573727  Wilson [0.523039, 0.622911]  CP [0.52178, 0.624493]\ntransitive 321/373 = 0.86059   Wilson [0.82175, 0.892078]   CP [0.821232, 0.894098]\ntest_panel_records_are_preserved   direct True\ntest_panel_rounds_have_a_full_record direct True\nscripts/mirror_panel_records_2026-09-11.py in closure: True\n```\n- The transitive rule keeps 86% of the board. Both rules keep the 2 files the founder ruled out, because `mirror_panel_records` falls inside the closure through a string edge.\n- Dropping string edges would lose the `spec_from_file_location` loads this codebase uses everywhere. So the trace over-approximates with string edges and under-approximates without them.\n- It also misses data dependencies (directive JSON, configs) and subprocess commands.\n- The B20 config sets `test_cmd: \"python3 -m pytest bench/tests/ -q --tb=line\"`. If the arm executes it, the entire test directory is reachable from B20 and the rule excludes nothing.\n\n**The rule I would use** has two measurable predicates:\n1. **Exclusion.** A file whose verdict changes with no change to the committed tree (live archive, ticket store, clock) leaves the commit tiers for the lane. The present/absent probe decides it per file. The 114 runtime-subject files are the candidate list, each one probed, not moved wholesale.\n2. **Inclusion.** Left to the existing diff-derived ladder; I have no measurement showing a reachability rule dominates it.\n\n**fix / falsifier** \u2014 none delivered for Q6 beyond the Q1 change, which is the first application of predicate 1.\n\n**what would refute this**\n- A file excluded by predicate 1 whose failure would have caught a defect in one of the 108 closure modules. Concretely: revert a harness fix and show only a de-boarded file goes red.\n- For the reachability verdict: a closure built with a real import tracer (`sys.settrace` or `modulefinder` on a dry run) that keeps well under half the board and excludes the 2 panel guards.\n\n**disagreement** \u2014 with `cc2`'s proposal as you relayed it (I have only the excerpt): the trace measured here does not do the job claimed for it.\n\n**confidence** \u2014 medium. The closure is static and mine; a runtime trace could differ.\n\n## Q2 \u2014 the development standard\n\n**verdict (a)** \u2014 Extend it to report whether a principle holds as a third status, but never as a commit refusal, and re-measure P1 on the right population first.\n\n- `status_counts()` reproduced: `{ENFORCED: 5, PARTIAL: 0, UNENFORCED: 1}`.\n- A duration predicate is a function of machine state (last round's swap finding), not of the diff. Gating a commit on it recreates the defect class Q1 just removed.\n- \"Holds\" has a clean per-commit predicate only for P4 (already checked) and for P2/P5 as non-increasing debt (already checked). For P3 and P6 I see none, but I did not examine them.\n- The module docstring still says \"4 of the 5 principles are UNENFORCED today\". That stale text is the source of your own wrong report.\n\n**verdict (b)** \u2014 The correct first use is the Q1 move. It is the only candidate with a constructed measurement behind it, and it lowers both debts (116 \u2192 114, 62 \u2192 60).\n\n- A wrong quarantine shows up as a lane file red in the full collection while the commit tiers are green on the same tree.\n- That detection is only as fast as the full collection is frequent, and P3 is UNENFORCED. So P3 is the real gap.\n\n**what would refute this** \u2014 post-2026-12-09 non-milestone passes with a mean still far above 600 s.\n\n**confidence** \u2014 medium for (a), since the duration ledger is not in my sandbox; high for (b).\n\n## Q3 \u2014 can the failing tests be stripped\n\n**verdict** \u2014 Deleting, no. Changing tier, yes, for exactly the class Q1 identifies: a test whose verdict is not a function of the committed tree.\n\n- The distinguishing test is the present/absent probe, not a judgement of the test's importance.\n- Your \"the checks are right\" is true and compatible with this. A right check on the wrong tier is still wrong on that tier.\n- I did not examine `test_help_is_answered` or the actuator test beyond a grep, so I offer no verdict on them.\n\n**what would refute this** \u2014 one of the 2 de-boarded guards catching a source defect, as opposed to an archive-state change, that no remaining commit-tier file catches.\n\n**confidence** \u2014 medium.\n\n## Q4 \u2014 is there another way\n\n**verdict** \u2014 Nothing I measured; this is reasoning, not execution.\n\n- **Most promising, already half-built:** the diff-derived ladder with archive-decided files removed.\n- **Per-test content-hash caching:** sound only for tests passing predicate 1 of Q6. The 114 runtime-subject files would cache stale greens.\n- **Warm process or interpreter snapshot:** attacks import cost. You have not shown import cost dominates, and 0.59 of gate time is refusals, so it targets the smaller term.\n- **Gate on the previous commit asynchronously:** this is P3 by another name and the only candidate that closes a recorded gap.\n- **Cloud runner:** a spending decision, not mine to make.\n\n**what would refute this** \u2014 a per-phase timing of one gate pass showing import time above half.\n\n**confidence** \u2014 low.\n\n## Q5 \u2014 commit cadence\n\n**verdict** \u2014 Batch is right, but 1.8224 h is a lower bound.\n\n- The arithmetic holds: 1/(1 \u2212 0.583784) = 2.402597.\n- It assumes refusal probability does not depend on batch size. A 10-fix batch carries more risked guards than a 1-fix commit.\n- It also assumes the historical rate persists. 7 of your 27 refused passes carried the 2 guards now removed.\n- A single targeted file per fix misses the runtime-subject guards, which is what the hook's own \"INCOMPLETE BY DESIGN\" message says. Running the ladder selection for the fix, without committing, closes most of that gap.\n\n**what would refute this** \u2014 a refusal rate measured per batch size showing no dependence.\n\n**confidence** \u2014 low; nothing here was executed.\n\n## WHERE I DISAGREE\n\n1. **\"The 373-file board still runs on every commit\" contradicts the hook.** `hooks/pre-commit:1717\u20131742` runs all of `GUARDS` only on `CDSFL_MILESTONE_GATE=1`, a skipped ladder or a failed ladder. Otherwise it prints \"the gate is the N diff-derived guard(s), NOT all\". Line 1554 says a green ladder is not a green board, not that the board follows.\n2. **The P1 falsification is on the wrong population.** The 185 passes span 31 days; the tier gate landed 2026-12-09. A mean of 2730.6 s mostly describes the gate P1 replaced. The z3 `unsat` is correct arithmetic on a number that does not measure the claim. I could not read the ledger, so this is a challenge to the measurement, not a counter-measurement.\n3. **The 0.40 share and 5.3095 h** inherit the same problem, and failure lines are not independent draws. Several come from 1 pass, so the Wilson interval on 20 of 50 is too narrow.\n4. **Your Q1 candidate** fails the ruling you quoted (see Q1).\n5. **Reachability as the scoping rule** \u2014 measured against, in Q6.\n6. **B20's `test_cmd` may refuse every apply-back.** It runs the whole test directory under `timeout=300` (`bench/reference_runner_v3.py:13703\u201313708`), against your 11273 s suite. The baseline would raise `TimeoutExpired` and return `gate_exec:baseline:TimeoutExpired`. I have not established that the dry-run arm reaches this path and did not execute it. It is one grep for you, and it matters more to B20 validity than anything else in this reply.\n\nTRIAGE | Panel-archive guards gate commits; de-boarded via QUARANTINE | severity=CRITICAL | escalate=NONE | why=founder ruling 2026-12-10 violated on every milestone or ladder-selected commit; fix delivered and seen RED on 2 reversions\nTRIAGE | De-boarded guards still redden the full collection the B20 launch predicate reads | severity=NON_CRITICAL | escalate=NONE | why=a panel round can still block a B20 launch until mirrored and recorded; not a commit, so outside the ruling's letter\nTRIAGE | Static B20 reachability keeps 0.86 of the board and includes the panel guards | severity=NON_CRITICAL | escalate=NONE | why=the proposed scoping rule does not discriminate; adopting it would leave the over-scope in place\nTRIAGE | P1 falsified on passes that mostly predate the tier gate | severity=NON_CRITICAL | escalate=NONE | why=185-pass mean spans 31 days and the tier gate landed 2026-12-09; re-measure on post-change non-milestone passes\nTRIAGE | Brief says the full board runs every commit; hook runs the ladder between milestones | severity=NON_CRITICAL | escalate=NONE | why=hooks/pre-commit lines 1717-1742 contradict the claim, and Q4 to Q6 cost figures rest on it\nTRIAGE | B20 test_cmd runs all of bench/tests under a 300 s timeout | severity=NON_CRITICAL | escalate=NONE | why=baseline would time out and refuse every apply-back if the arm reaches it; reachability unverified and not executed, hence not CRITICAL\nTRIAGE | development_standard docstring still says 4 of 5 UNENFORCED | severity=NON_CRITICAL | escalate=NONE | why=stale prose contradicts status_counts and already caused one wrong report to the founder\nTRIAGE | P2 and P5 ceilings left at 116 and 62 after population fell to 114 and 60 | severity=NON_CRITICAL | escalate=NONE | why=ratchet headroom of 2 each is recoverable growth; lower them on the real tree where HEAD is readable",
+  "t_start_epoch": 1796919388.9181619,
+  "t_end_epoch": 1796920599.8116329,
+  "attempts": [
+    {
+      "attempt": 1,
+      "path": "/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_ti8usd93/repo",
+      "built": false
+    }
+  ]
+}

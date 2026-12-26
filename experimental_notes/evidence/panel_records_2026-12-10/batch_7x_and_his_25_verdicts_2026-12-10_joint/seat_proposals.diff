@@ -1,0 +1,405 @@
+### cc2:attempt-1:.cdsfl_deny_canonical_writes.sb
+--- /dev/null	2026-12-11 00:03:24
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_rhg3c31o/repo/.cdsfl_deny_canonical_writes.sb	2026-12-10 23:57:10
+@@ -0,0 +1,19 @@
++(version 1)
++(allow default)
++(deny file-write* (subpath "/Users/georgejackson/Developer_Projects/Constraint_Engineering"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/commands"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/agents"))
++(deny file-write* (literal "/Users/georgejackson/.claude/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/.claude/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/.claude/mcp_settings.json"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/commands"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/agents"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/mcp_settings.json"))
+
+### cc2:attempt-1:bench/board_budget.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/board_budget.py	2026-12-10 23:54:31
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_rhg3c31o/repo/bench/board_budget.py	2026-12-10 23:59:11
+@@ -539,7 +539,7 @@
+ 
+ 
+ def launch_precondition(record_population: list | None = None,
+-                        state_reader=None) -> tuple:
++                        state_reader=None, record_facts=None) -> tuple:
+     """(ok, why) -- may a milestone experiment start over a quarantined board?
+ 
+     7a OF THE 2026-12-10 BATCH, AND IT IS THE PANEL'S OWN ORDERING, NOT MINE.
+@@ -601,10 +601,40 @@
+     ok, lane_why = lane_check()
+     if not ok:
+         return False, f"the quarantine lane is not honest: {lane_why}"
++
++    #: ★ CONJUNCTS 3 AND 4 IN PRODUCTION, panel round
++    #: `batch_7x_and_his_25_verdicts_2026-12-10_joint`. The 3rd conjunct read
++    #: `_m.recorded_population()`, which `scripts/suite_record.py` DOES NOT
++    #: DEFINE, so `pop` stayed None and the conjunct was skipped on every
++    #: production call. Executed: a GREEN record whose scope is the BOARD --
++    #: which `scripts/chunked_suite_2026-11-30.py` writes, recordably, for a
++    #: complete `CDSFL_CHUNK_FILES` sweep -- returned (True, ...). That record
++    #: excludes every quarantined file by construction. The record carries no
++    #: file list, so the population is established from its declared SCOPE:
++    #: only `suite` scope collects the lane, and `lane_check()` above already
++    #: proved the suite's glob collects every quarantined file.
++    #: 4th conjunct: the record is at HEAD. A quarantined guard runs ONLY in the
++    #: full collection, so a GREEN record older than HEAD says nothing about a
++    #: change since that a quarantined guard would have caught. `stale()` is
++    #: documented in that module as the check "for launchers".
++    if record_facts is None:
++        def record_facts():
++            _st = _m.stale()
++            _rec = (json.loads(_m.RECORD.read_text(encoding="utf-8"))
++                    if _m.RECORD.is_file() else {})
++            _scope = (_rec.get("population")
++                      or _m.population_of(_rec.get("command", "")))
++            return _scope, _st[0], _st[1]
++    scope, is_stale, stale_why = record_facts()
++    if scope != _m.SUITE_POPULATION:
++        return False, (f"the GREEN record's scope is {scope!r}, not "
++                       f"{_m.SUITE_POPULATION!r}: a run that did not collect "
++                       f"the quarantined lane says nothing about it")
++    if is_stale:
++        return False, (f"the GREEN record is not at HEAD ({stale_why}); the "
++                       f"quarantined lane is unchecked against every change since")
+ 
+     pop = record_population
+-    if pop is None and hasattr(_m, "recorded_population"):
+-        pop = _m.recorded_population()
+     if pop is not None:
+         missing = [f for f in QUARANTINE if f not in set(pop)]
+         if missing:
+
+### cc2:attempt-1:bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py	2026-12-10 23:54:29
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_rhg3c31o/repo/bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py	2026-12-10 23:58:47
+@@ -983,7 +983,8 @@
+         #: exists or not -- which is exactly what the first reversion showed.
+         ok, why = bb.launch_precondition(
+             record_population=["bench/tests/PLACEHOLDER_NOT_IN_THE_LANE"],
+-            state_reader=lambda: ("GREEN", "stubbed for this conjunct only"))
++            state_reader=lambda: ("GREEN", "stubbed for this conjunct only"),
++            record_facts=lambda: ("suite", False, "stubbed at HEAD"))
+         assert not ok, f"a population omitting the whole lane was accepted: {why}"
+         assert "NOT in the recorded population" in why, why
+ 
+@@ -992,9 +993,42 @@
+         monkeypatch.setattr(bb, "lane_check", lambda: (True, "stubbed honest"))
+         ok, why = bb.launch_precondition(
+             record_population=list(bb.QUARANTINE),
+-            state_reader=lambda: ("GREEN", "stubbed for this conjunct only"))
+-        assert ok, f"all 3 conjuncts hold and the control still refused: {why}"
++            state_reader=lambda: ("GREEN", "stubbed for this conjunct only"),
++            record_facts=lambda: ("suite", False, "stubbed at HEAD"))
++        assert ok, f"all 4 conjuncts hold and the control still refused: {why}"
++
++    def test_a_green_BOARD_scoped_record_does_not_release_the_lane(self, bb, monkeypatch):
++        """Panel round batch_7x_and_his_25_verdicts_2026-12-10_joint: the 3rd
++        conjunct read `recorded_population()`, which suite_record does not
++        define, so it was SKIPPED in production and a GREEN board-scoped record
++        -- which excludes every quarantined file -- returned ok. NO
++        record_population is passed here: this drives the PRODUCTION path."""
++        monkeypatch.setattr(bb, "lane_check", lambda: (True, "stubbed honest"))
++        ok, why = bb.launch_precondition(
++            state_reader=lambda: ("GREEN", "GREEN (covered: board)"),
++            record_facts=lambda: ("board", False, "stubbed at HEAD"))
++        assert not ok, f"a board-scoped GREEN record released the lane: {why}"
++        assert "scope is 'board'" in why, why
+ 
++    def test_a_STALE_green_record_does_not_release_the_lane(self, bb, monkeypatch):
++        """4th conjunct: quarantined guards run only in the full collection, so a
++        record older than HEAD says nothing about any change since."""
++        monkeypatch.setattr(bb, "lane_check", lambda: (True, "stubbed honest"))
++        ok, why = bb.launch_precondition(
++            state_reader=lambda: ("GREEN", "stubbed"),
++            record_facts=lambda: ("suite", True, "recorded at abc, HEAD is def"))
++        assert not ok, f"a stale GREEN record released the lane: {why}"
++        assert "not at HEAD" in why, why
++
++    def test_the_production_record_facts_reader_runs(self, bb, monkeypatch):
++        """The default reader must execute, not merely exist: with the record
++        conjunct stubbed GREEN, the refusal (or pass) must come from a scope or
++        staleness verdict, never from an AttributeError swallowed upstream."""
++        monkeypatch.setattr(bb, "lane_check", lambda: (True, "stubbed honest"))
++        ok, why = bb.launch_precondition(
++            state_reader=lambda: ("GREEN", "stubbed"))
++        assert ok or ("scope is" in why or "not at HEAD" in why), why
++
+     def test_the_verifier_ACTUALLY_CONSULTS_the_control(self):
+         """It must be reached, or it is an addition no caller uses."""
+         src = (REPO / "scripts"
+
+### cc2:attempt-1:experimental_notes/THE_FIX_LIST_LIVE_2026-12-10.md
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/experimental_notes/THE_FIX_LIST_LIVE_2026-12-10.md	2026-12-10 23:56:57
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_rhg3c31o/repo/experimental_notes/THE_FIX_LIST_LIVE_2026-12-10.md	2026-12-10 23:14:27
+@@ -301,81 +301,13 @@
+ **Regression: 138 passed** in the guard file and 11 in the chunked-runner guard.
+ 
+ ## REMAINING, IN ORDER
+-
+-### 7. F7 SPLIT INTO 7a, 7b, 7c — F7 AS WRITTEN IS REFUTED BY BOTH FREE SEATS
+ 
+-**F7 SAID: quarantine the 29 files that survived an adversarial challenge, saving
+-430.47 s. BOTH SEATS OF THE BLIND ROUND REFUTED IT.** `fable`: *"Nothing needs
+-culling; quarantine alone clears the blocker, and one roughly 306 s cost is a
+-duplicated producer run that can be shared."* `cc2`: *"Quarantine with no deletion
+-is correct. But quarantine on its own is the simplest sufficient fix."*
+-
+-**AND `fable`'s REPLACEMENT IS WHAT LANDED AS FIX 5.** It found the census producer
+-running twice at 310.21 s and 305.66 s and said sharing saves about 306 s with no
+-assertion lost. Measured 306.82 s and applied 2026-12-10. So the panel's answer to
+-*what should we trim* was *nothing — share this one duplicated run instead*, and
+-that is done.
+-
+-**★ 2 DIFFERENT 29s, AND HIS RECOLLECTION IS OF THE OTHER ONE.** He remembered
+-being told *"29 fixes/verdicts awaiting your ruling"*. His own words from an
+-earlier session: *"Also you say there are 29 verdicts awaiting me."* That is a
+-RULING BACKLOG. F7's 29 is the count of files surviving an adversarial challenge
+-of a 147-file cull candidate set. **Unrelated quantities, 1 number.** My previous
+-answer to him said I could not confirm his recollection; that answer was
+-UNDER-SEARCHED -- I had searched only the current session's transcript. Counted by
+-the project's own classifier, **25 OPEN entries are classified OWED today against
+-the 29 he remembers**, so 4 discharged and 25 stand. They are in the joint round.
++### 7. F7 — QUARANTINE THE DEFENSIBLE SET
+ 
+-### ~~7a. THE QUARANTINE CONTROL — the panel's own ordering~~ · DONE 2026-12-10
+-
+-**BOTH SEATS PUT THIS FIRST, BEFORE ANY FURTHER QUARANTINE, AND I HAD NOT DONE
+-IT.** `cc2`: *"Make 'milestone lane green at HEAD' a conjunct of the B20 launch
+-predicate. This adds a condition; it weakens nothing."* `fable`: *"Step 3 is the
+-control: a wrong quarantine then delays detection from commit to launch, never
+-past it. I did not check whether the launch predicate already requires this."*
+-
+-**IT DID NOT, AND THERE WAS NOWHERE TO ATTACH IT.** Measured: **0** references to
+-the quarantine lane in any start-side check, and the freeze script that would
+-sequence a milestone run is ABSENT from the tree (entry B291, drafted and
+-uncommitted). `gate()` in `scripts/suite_record.py` is the SPEND gate and
+-deliberately exempts a 0-paid-seat round, so it cannot carry a validity condition.
+-
+-**BUILT:** `bench/board_budget.py:launch_precondition(record_population=None,
+-state_reader=None)` conjoining 3 things -- the full-collection record is GREEN,
+-`lane_check()` reports the lane honest, and the recorded population ACTUALLY
+-CONTAINED the quarantined files. Consulted by
+-`scripts/the_b20_target_is_declared_and_verified_2026-12-01.py:verify()`, which
+-appends a problem and exits 2, and FAILS CLOSED on any exception.
+-
+-**NOT in the per-commit gate, deliberately:** a quarantined guard is removed from
+-the board on purpose, so putting this in `check()` would make every commit wait on
+-a full-collection record and reinstate the cost the lane exists to remove.
+-
+-**IT REFUSES LIVE TODAY:** *the full-collection record is RED -- exit code 1, 18
+-failed at 7e1cbb0b.* **That is the exact condition that was absent when fix 1
+-quarantined 2 files**, and z3 returns `sat` for a quarantined fault reaching a
+-milestone result under that state, `unsat` with the conjunct in force -- the
+-`unsat` near-tautological, so the content is that the `sat` state was REACHABLE.
+-
+-**P-pass, and the 2nd reversion exposed a hole in my own falsifier.** R1, the
+-verifier stops consulting the control -> the caller test red. R2, the population
+-conjunct is deleted -> **GREEN**, because the record conjunct fires first on
+-today's RED record and masks it: `a falsifier on a satisfied precondition proves
+-nothing`. Closed with a `state_reader` seam so a test can reach past the record;
+-R2 re-driven -> red. **4 tests, 2 reversions red, 10 passed in the lane classes.**
+-
+-### 7b. QUARANTINE BY MEASURED SECONDS, NOT BY TAXONOMY LABEL · WITH THE PANEL
+-
+-Both seats: the criterion should be whether the run or reporting path REACHES the
+-check's subject, measured, not judged from its subject. Folds item 10 in.
+-
+-### 7c. RETIRE OR REPRODUCE THE 29, 430.47 AND 118 · WITH THE PANEL
+-
+-`430.47` and `118 overturned` appear in **exactly 1 file in this repository -- my
+-own fix list** -- and no committed producer emits them, so under
+-`measured-rate-travels-with-its-script` they are claims about evidence. The
+-original adversary was instructed to default to overturning, so 0.802721 measures
+-how easily a route can be constructed, not how many checks are needed.
++The **29** files that survived adversarial challenge (of 147 called bookkeeping,
++**118 overturned**) save **430.47 s**, a 1.070536x speedup. **Not the 50 per cent I
++first claimed** — that figure rested on files a second pass says are not safely
++cullable. The lane already exists and already holds 12.
+ 
+ ### 8. F15 — ADD THE NEW FALSIFIERS TO THE DECLARED LIST
+ 
+
+### fable:attempt-1:.cdsfl_deny_canonical_writes.sb
+--- /dev/null	2026-12-11 00:03:34
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_9ggquqrp/repo/.cdsfl_deny_canonical_writes.sb	2026-12-10 23:57:30
+@@ -0,0 +1,19 @@
++(version 1)
++(allow default)
++(deny file-write* (subpath "/Users/georgejackson/Developer_Projects/Constraint_Engineering"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/commands"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/agents"))
++(deny file-write* (literal "/Users/georgejackson/.claude/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/.claude/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/.claude/mcp_settings.json"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/commands"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/agents"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/mcp_settings.json"))
+
+### fable:attempt-1:bench/board_budget.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/board_budget.py	2026-12-10 23:54:31
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_9ggquqrp/repo/bench/board_budget.py	2026-12-10 23:59:53
+@@ -539,7 +539,7 @@
+ 
+ 
+ def launch_precondition(record_population: list | None = None,
+-                        state_reader=None) -> tuple:
++                        state_reader=None, scope_reader=None) -> tuple:
+     """(ok, why) -- may a milestone experiment start over a quarantined board?
+ 
+     7a OF THE 2026-12-10 BATCH, AND IT IS THE PANEL'S OWN ORDERING, NOT MINE.
+@@ -601,18 +601,56 @@
+     ok, lane_why = lane_check()
+     if not ok:
+         return False, f"the quarantine lane is not honest: {lane_why}"
++
++    #: ★ THE 3rd CONJUNCT WAS DEAD IN PRODUCTION, seat `fable`, joint round
++    #: `batch_7x_and_his_25_verdicts_2026-12-10_joint`. It read
++    #: `hasattr(_m, "recorded_population")`, and `scripts/suite_record.py`
++    #: defines no such name -- so with no argument `pop` stayed None, the check
++    #: was skipped, and a GREEN record of a BOARD sweep (which excludes the lane
++    #: BY CONSTRUCTION) released a start with "record GREEN, lane honest".
++    #: Executed, not argued: the function returned True on exactly that state.
++    #: The record already states its scope -- `population_of(command)` -- so the
++    #: scope is READ from it. "suite" is the glob of bench/tests/, and
++    #: `lane_check()` above has just established every lane file is in that
++    #: glob, so suite scope + honest lane IMPLIES the lane was in the run.
++    #: Anything else -- "board" or "unknown" -- is refused: fail closed.
++    #:
++    #: ★ AND A 4th CONJUNCT: THE RECORD IS AT HEAD. A lane file runs ONLY in the
++    #: full collection. Between the record's commit and HEAD the per-commit
++    #: board re-checks every BOARD file and no LANE file, so a stale green
++    #: record is evidence about the board's subjects and about nothing in the
++    #: lane. `cc2`'s wording in the parent round was "milestone lane green AT
++    #: HEAD"; `validity_state()` reports GREEN on a stale record, deliberately,
++    #: for its own callers, so the HEAD half has to be asked for here.
++    def _scope_from_record():
++        import json as _json
++        _r = _json.loads(_m.RECORD.read_text(encoding="utf-8"))
++        _pop = _r.get("population") or _m.population_of(_r.get("command", ""))
++        _stale, _swhy = _m.stale()
++        return _pop, _stale, _swhy
+ 
++    scope, is_stale, stale_why = (scope_reader or _scope_from_record)()
++    if is_stale:
++        return False, (f"the green record is STALE -- {stale_why}. A quarantined "
++                       f"file runs only in the full collection, so nothing has "
++                       f"checked the lane since that commit")
++
+     pop = record_population
+-    if pop is None and hasattr(_m, "recorded_population"):
+-        pop = _m.recorded_population()
+-    if pop is not None:
++    if pop is None:
++        if scope != _m.SUITE_POPULATION:
++            return False, (f"the green record covered '{scope}', not the full "
++                           f"collection, so the {len(QUARANTINE)} quarantined "
++                           f"file(s) are NOT in the recorded population and the "
++                           f"green record says nothing about them")
++    else:
+         missing = [f for f in QUARANTINE if f not in set(pop)]
+         if missing:
+             return False, (f"{len(missing)} quarantined file(s) are NOT in the "
+                            f"recorded population, so the green record says "
+                            f"nothing about them: {missing[:3]}")
+-    return True, (f"record GREEN, lane honest at {len(QUARANTINE)} file(s)"
+-                  + ("" if pop is None else f", all in a population of {len(pop)}"))
++    return True, (f"record GREEN at HEAD, lane honest at {len(QUARANTINE)} file(s)"
++                  + (f", covered by scope '{scope}'" if pop is None
++                     else f", all in a population of {len(pop)}"))
+ 
+ def quarantined(repo: pathlib.Path | None = None) -> list[str]:
+     """The declared lane, sorted. Read this rather than re-deriving it."""
+
+### fable:attempt-1:bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py	2026-12-10 23:54:29
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_9ggquqrp/repo/bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py	2026-12-10 23:59:23
+@@ -983,7 +983,8 @@
+         #: exists or not -- which is exactly what the first reversion showed.
+         ok, why = bb.launch_precondition(
+             record_population=["bench/tests/PLACEHOLDER_NOT_IN_THE_LANE"],
+-            state_reader=lambda: ("GREEN", "stubbed for this conjunct only"))
++            state_reader=lambda: ("GREEN", "stubbed for this conjunct only"),
++            scope_reader=lambda: ("suite", False, "stubbed at HEAD"))
+         assert not ok, f"a population omitting the whole lane was accepted: {why}"
+         assert "NOT in the recorded population" in why, why
+ 
+@@ -992,8 +993,61 @@
+         monkeypatch.setattr(bb, "lane_check", lambda: (True, "stubbed honest"))
+         ok, why = bb.launch_precondition(
+             record_population=list(bb.QUARANTINE),
+-            state_reader=lambda: ("GREEN", "stubbed for this conjunct only"))
++            state_reader=lambda: ("GREEN", "stubbed for this conjunct only"),
++            scope_reader=lambda: ("suite", False, "stubbed at HEAD"))
+         assert ok, f"all 3 conjuncts hold and the control still refused: {why}"
++
++    # ---- seat `fable`, joint round of 2026-12-10: the conjunct that was dead
++    def test_a_green_BOARD_record_does_not_release_the_lane(self, bb, monkeypatch):
++        """★ THE PRODUCTION PATH, with NO `record_population` argument, which is
++        how `verify()` calls it. The population conjunct read a
++        `recorded_population` that `scripts/suite_record.py` never defined, so
++        it was skipped and a green BOARD sweep -- which excludes the lane by
++        construction -- returned True. Reverting the scope check turns this RED.
++        """
++        monkeypatch.setattr(bb, "lane_check", lambda: (True, "stubbed honest"))
++        for scope in ("board", "unknown"):
++            ok, why = bb.launch_precondition(
++                state_reader=lambda: ("GREEN", "stubbed"),
++                scope_reader=lambda s=scope: (s, False, "stubbed at HEAD"))
++            assert not ok, f"a green '{scope}' record released the lane: {why}"
++            assert "NOT in the recorded population" in why, why
++
++    def test_a_STALE_green_record_does_not_release_the_lane(self, bb, monkeypatch):
++        """A lane file runs only in the full collection, so a green record
++        behind HEAD has checked nothing in the lane since its commit."""
++        monkeypatch.setattr(bb, "lane_check", lambda: (True, "stubbed honest"))
++        ok, why = bb.launch_precondition(
++            state_reader=lambda: ("GREEN", "stubbed"),
++            scope_reader=lambda: ("suite", True, "recorded at aaaa, HEAD is bbbb"))
++        assert not ok, f"a stale green record released the lane: {why}"
++        assert "STALE" in why, why
++
++    def test_a_green_SUITE_record_at_HEAD_releases_it(self, bb, monkeypatch):
++        """Satisfiable on the production path too, or it always fires."""
++        monkeypatch.setattr(bb, "lane_check", lambda: (True, "stubbed honest"))
++        ok, why = bb.launch_precondition(
++            state_reader=lambda: ("GREEN", "stubbed"),
++            scope_reader=lambda: ("suite", False, "recorded at HEAD"))
++        assert ok, why
++
++    def test_the_scope_is_read_from_names_the_record_module_really_has(self):
++        """The dead conjunct was a `hasattr` on a name that did not exist. Every
++        attribute the control reads off `scripts/suite_record.py` must be
++        DEFINED there, so the same silence cannot recur under another name."""
++        src = (REPO / "bench" / "board_budget.py").read_text()
++        fn = next(n for n in ast.walk(ast.parse(src))
++                  if isinstance(n, ast.FunctionDef)
++                  and n.name == "launch_precondition")
++        read = {a.attr for a in ast.walk(fn) if isinstance(a, ast.Attribute)
++                and isinstance(a.value, ast.Name) and a.value.id == "_m"}
++        sr = ast.parse((REPO / "scripts" / "suite_record.py").read_text())
++        defined = {n.name for n in sr.body if isinstance(n, ast.FunctionDef)}
++        defined |= {t.id for n in sr.body if isinstance(n, ast.Assign)
++                    for t in n.targets if isinstance(t, ast.Name)}
++        assert read and read <= defined, (
++            f"the control reads name(s) suite_record.py does not define: "
++            f"{sorted(read - defined)}")
+ 
+     def test_the_verifier_ACTUALLY_CONSULTS_the_control(self):
+         """It must be reached, or it is an addition no caller uses."""

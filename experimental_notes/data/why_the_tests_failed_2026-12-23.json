@@ -1,0 +1,1247 @@
+{
+ "what": "Every test the record names as failing between 2026-11-01 and 2026-12-06: 8 versioned suite results and 27 saved board and ladder logs, 195 identifiers, 176 tests once the variants of 1 test are taken together.",
+ "how": "2 readers, each without the other's answers, read the test, its history and the error text where one was kept, and named what had to change to turn it green again.",
+ "corrected": "2026-12-24: 65 of the 67 tests first put under 'give it 3 planted decisions' had failed because an entry had been added to the task list without its write-up, as the readers' own notes say. Shown by taking 1 write-up out of a throwaway copy: 64 of the 67 went red, and the step before a run refused to start and named the entry. The other 2 held typed wording. The made-up decisions repair another fault, found on 2026-12-23: 25 tests in 9 files that could not pass on a day when he owes no decision.",
+ "causes": {
+  "AUTHOR_RULE": "a file somebody added or changed did not meet a written rule",
+  "PAPERWORK": "a file made from other files had not been made again",
+  "PINNED": "a value typed in the test, while what it describes had rightly changed",
+  "SURROUNDINGS": "the state of the machine, the order of the tests, or 1 unrelated entry",
+  "TODAY": "a statement about how the project stands today",
+  "DEFECT": "a real fault in the code the test guards"
+ },
+ "rows": [
+  {
+   "test": "test_a_bare_date_is_not_a_window_bound_2026-11-26.py::test_no_live_file_hands_a_bare_date_to_a_git_date_flag",
+   "reader_a": "AUTHOR_RULE",
+   "reader_b": "AUTHOR_RULE",
+   "why": "Every live .py file is swept for a git date flag given a bare date; the author of the offending script edits that line.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_a_blind_round_has_a_joint_round_2026-10-08.py::test_the_live_registry_blocks_nothing_right_now",
+   "reader_a": "TODAY",
+   "reader_b": "TODAY",
+   "why": "The live panel registry is asked whether a blind round still owes its joint round; only running that round clears it.",
+   "cure": "a repair of its own"
+  },
+  {
+   "test": "test_a_cited_path_must_exist_2026-10-30.py::test_the_task_list_has_no_unexplained_dead_citation",
+   "reader_a": "AUTHOR_RULE",
+   "reader_b": "AUTHOR_RULE",
+   "why": "File paths cited in the master task list are compared with files on disk; whoever added the citation corrects or explains it.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_a_decision_reaches_the_file_he_reads_2026-11-14.py::test_the_generator_collects_without_a_garbage_identifier",
+   "reader_a": "SURROUNDINGS",
+   "reader_b": "SURROUNDINGS",
+   "why": "Collected entry codes are compared with the B-number pattern; the report generator refused (exit 3) over new entries without authored detail or ticket, so collect() crashed first.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_a_deliverable_pair_uses_the_right_check_2026-11-03.py::test_a_converted_pair_differs_only_by_heading_markers",
+   "reader_a": "PINNED",
+   "reader_b": "AUTHOR_RULE",
+   "why": "A note and its spoken copy are compared after stripping markers; both were right, and the test's own stripping rule had to be widened.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_a_listed_item_carries_its_ticket_id_2026-11-08.py::test_no_task_item_is_missing_its_ticket_id",
+   "reader_a": "PAPERWORK",
+   "reader_b": "PAPERWORK",
+   "why": "Live task entries are compared with the ticket register; new entries had no ticket until the harvester ran.",
+   "cure": "remake the file before a run"
+  },
+  {
+   "test": "test_a_response_is_not_a_ruling_2026-11-09.py::test_a_reply_without_a_ruling_gets_the_reply_note",
+   "reader_a": "SURROUNDINGS",
+   "reader_b": "SURROUNDINGS",
+   "why": "The rendered reply note is compared with the expected sentence; the generator refused (exit 3) over new entries without authored detail, so collect() crashed first.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_a_response_is_not_a_ruling_2026-11-09.py::test_a_ruled_entry_is_told_it_was_ruled",
+   "reader_a": "SURROUNDINGS",
+   "reader_b": "SURROUNDINGS",
+   "why": "The rendered ruling note is compared with the expected sentence; the generator refused (exit 3) over new entries without authored detail, so collect() crashed first.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_a_response_is_not_a_ruling_2026-11-09.py::test_a_ruling_note_and_a_reply_note_are_different_sentences",
+   "reader_a": "SURROUNDINGS",
+   "reader_b": "SURROUNDINGS",
+   "why": "2 rendered notes are compared with each other; the generator refused (exit 3) over new entries without authored detail, so collect() crashed first.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_a_response_is_not_a_ruling_2026-11-09.py::test_a_ruling_takes_precedence_over_a_reply_on_the_same_entry",
+   "reader_a": "SURROUNDINGS",
+   "reader_b": "SURROUNDINGS",
+   "why": "A row with both dates must render the ruling note alone; the generator refused (exit 3) over new entries without authored detail, so collect() crashed first.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_a_response_is_not_a_ruling_2026-11-09.py::test_an_authored_statement_beats_the_derived_one",
+   "reader_a": "SURROUNDINGS",
+   "reader_b": "SURROUNDINGS",
+   "why": "Entry B77's collected owed text must be non-empty; the generator refused (exit 3) over new entries without authored detail, so collect() crashed first.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_a_response_is_not_a_ruling_2026-11-09.py::test_an_entry_with_neither_date_gets_no_note",
+   "reader_a": "SURROUNDINGS",
+   "reader_b": "SURROUNDINGS",
+   "why": "A row without dates must render no note; the generator refused (exit 3) over new entries without authored detail, so collect() crashed first.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_a_response_is_not_a_ruling_2026-11-09.py::test_every_live_derivation_reads_as_english",
+   "reader_a": "AUTHOR_RULE",
+   "reader_b": "AUTHOR_RULE",
+   "why": "Every live entry's derived sentence is swept for shouted words; 1 red was a wrongly flagged entry code, the other most likely an entry's wording (text not recorded).",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_a_response_is_not_a_ruling_2026-11-09.py::test_the_fallback_wording_is_still_reachable",
+   "reader_a": "SURROUNDINGS",
+   "reader_b": "SURROUNDINGS",
+   "why": "A rendered row without owed text must carry the fallback wording; the generator refused (exit 3) over new entries without authored detail, so collect() crashed first.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_a_response_is_not_a_ruling_2026-11-09.py::test_the_live_file_names_what_is_owed_more_often_than_not_naming_it",
+   "reader_a": "SURROUNDINGS",
+   "reader_b": "SURROUNDINGS",
+   "why": "Live decisions naming what is owed are compared with half of all; the generator refused (exit 3) over new entries without authored detail, so collect() crashed first.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_a_response_is_not_a_ruling_2026-11-09.py::test_the_live_queue_now_carries_the_ruling_note",
+   "reader_a": "SURROUNDINGS",
+   "reader_b": "SURROUNDINGS",
+   "why": "Ruled live rows are counted against ruling notes in the rendered file; the generator refused (exit 3) over new entries without authored detail, so collect() crashed first.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_a_ruling_after_the_file_is_not_a_divergence_2026-11-06.py::test_it_exits_zero_on_the_live_tree",
+   "reader_a": "SURROUNDINGS",
+   "reader_b": "AUTHOR_RULE",
+   "why": "Live decision list against the spoken decisions file; in the seen error the report builder refused with exit 3, in 2 of 4 logs they really differed.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_a_ruling_after_the_file_is_not_a_divergence_2026-11-06.py::test_the_exemption_is_reported_rather_than_silent",
+   "reader_a": "SURROUNDINGS",
+   "reader_b": "AUTHOR_RULE",
+   "why": "Needs the decision list derived by the report builder; both reds are that builder refusing with exit 3, so the exemption itself was never judged.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_a_settled_item_is_not_a_decision_2026-11-01.py::test_a_dependant_is_not_presented_as_a_decision",
+   "reader_a": "SURROUNDINGS",
+   "reader_b": "AUTHOR_RULE",
+   "why": "Dependent entries against the rendered decision list; both reds are set-up errors, the report builder refusing over an unrelated entry before anything was compared.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_a_settled_item_is_not_a_decision_2026-11-01.py::test_a_ruling_older_than_its_questions_does_not_silence_them",
+   "reader_a": "SURROUNDINGS",
+   "reader_b": "AUTHOR_RULE",
+   "why": "Entries whose questions are newer than a ruling against the rendered list; both reds are set-up errors from the report builder refusing over an unrelated entry.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_a_settled_item_is_not_a_decision_2026-11-01.py::test_an_entry_he_deferred_is_never_a_decision",
+   "reader_a": "SURROUNDINGS",
+   "reader_b": "AUTHOR_RULE",
+   "why": "Deferred entries against the rendered decision list; both reds are set-up errors from the report builder refusing over an unrelated entry.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_a_settled_item_is_not_a_decision_2026-11-01.py::test_the_generator_and_the_producer_name_the_same_decisions",
+   "reader_a": "AUTHOR_RULE",
+   "reader_b": "AUTHOR_RULE",
+   "why": "Decisions rendered from authored detail against those derived from entry text; cured by amending the entries' wording. 2 of 4 logs were builder refusals at set-up.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_a_spoken_deliverable_has_a_repository_twin_2026-11-22.py::test_every_delivered_spoken_file_has_a_markdown_twin",
+   "reader_a": "SURROUNDINGS",
+   "reader_b": "SURROUNDINGS",
+   "why": "Spoken files on the Desktop against their markdown twins; the file without a twin was a word processor's lock file, made while a document was open.",
+   "cure": "a repair of its own"
+  },
+  {
+   "test": "test_a_store_key_is_not_an_identifier_2026-11-07.py::test_the_decision_queue_is_the_measured_size",
+   "reader_a": "SURROUNDINGS",
+   "reader_b": "SURROUNDINGS",
+   "why": "Live decision count is compared with 1 to 40; the generator refused (exit 3) over new entries without authored detail, so derived() crashed before any count.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_a_store_key_is_not_an_identifier_2026-11-07.py::test_the_producer_exits_zero_and_its_gate_holds",
+   "reader_a": "SURROUNDINGS",
+   "reader_b": "SURROUNDINGS",
+   "why": "The producer's printed gate line (3 of 3 entry points refuse a store key) is expected; the producer died on the generator's refusal before printing it.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_a_ticket_identity_survives_a_reword_2026-10-17.py::test_every_non_canonical_record_is_a_redirect",
+   "reader_a": "AUTHOR_RULE",
+   "reader_b": "AUTHOR_RULE",
+   "why": "Stored ticket ids against ids worked out from the task list; tickets B255 to B257 had no entry there yet, which their author had to add.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_a_ticket_identity_survives_a_reword_2026-10-17.py::test_every_reference_resolves_at_its_own_identity",
+   "reader_a": "PAPERWORK",
+   "reader_b": "PAPERWORK",
+   "why": "Stored ticket register against the task list it is harvested from; new entries had no ticket until the harvester was run.",
+   "cure": "remake the file before a run"
+  },
+  {
+   "test": "test_a_ticket_identity_survives_a_reword_2026-10-17.py::test_no_reference_has_live_work_at_a_superseded_identity",
+   "reader_a": "AUTHOR_RULE",
+   "reader_b": "AUTHOR_RULE",
+   "why": "Live stored tickets against ids worked out from the task list; tickets B255 to B257 had no entry there yet, which their author had to add.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_a_ticket_identity_survives_a_reword_2026-10-17.py::test_the_closed_count_equals_the_task_lists_own",
+   "reader_a": "AUTHOR_RULE",
+   "reader_b": "AUTHOR_RULE",
+   "why": "References held by stored tickets against the entries of the task list; tickets B255 to B257 named entries their author had not yet written.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_a_ticket_identity_survives_a_reword_2026-10-17.py::test_the_register_agrees_with_the_task_list_on_what_is_settled",
+   "reader_a": "PAPERWORK",
+   "reader_b": "PAPERWORK",
+   "why": "Open or settled state in the stored ticket register against the marker in the task list; entries without a ticket are cured by the harvester.",
+   "cure": "remake the file before a run"
+  },
+  {
+   "test": "test_an_entry_code_never_travels_alone_in_chat_2026-11-10.py::test_the_roster_satisfies_rule_32_itself",
+   "reader_a": "AUTHOR_RULE",
+   "reader_b": "AUTHOR_RULE",
+   "why": "Every open entry title is checked for an entry code without a descriptor; new entry B286 cited B256 bare.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_an_interval_rests_on_two_routes_2026-11-03.py::test_every_helper_agrees_with_every_other",
+   "reader_a": "AUTHOR_RULE",
+   "reader_b": "AUTHOR_RULE",
+   "why": "Interval helpers in all scripts are run on 1 input and compared with each other; new scripts' helpers returned another shape or lacked a Clopper-Pearson interval.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_an_interval_rests_on_two_routes_2026-11-03.py::test_every_helper_reports_its_cross_check_magnitude",
+   "reader_a": "AUTHOR_RULE",
+   "reader_b": "AUTHOR_RULE",
+   "why": "Every script's interval helper must return 3 parts, the last being the cross-check size; new scripts' helpers returned a dict, a string or fewer parts.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_an_interval_rests_on_two_routes_2026-11-03.py::test_no_producer_rests_a_quantity_on_one_route",
+   "reader_a": "AUTHOR_RULE",
+   "reader_b": "AUTHOR_RULE",
+   "why": "Every interval-reporting script is swept for a quantity computed by 1 route only; new scripts lacked the 2nd route.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_an_interval_rests_on_two_routes_2026-11-03.py::test_the_intervals_are_ordered_and_bounded",
+   "reader_a": "AUTHOR_RULE",
+   "reader_b": "AUTHOR_RULE",
+   "why": "Every script's interval helper is unpacked and its bounds checked for order within 0 and 1; new scripts' helpers returned another shape.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_an_unreached_producer_set_cannot_grow_2026-11-08.py::test_no_producer_is_unreached_outside_the_pin",
+   "reader_a": "AUTHOR_RULE",
+   "reader_b": "AUTHOR_RULE",
+   "why": "Measuring scripts that no test runs against a pinned list of known ones; whoever adds such a script must give it a test.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_b20s_status_instrument_measures_2026-11-04.py::test_the_never_run_finding_is_unchanged",
+   "reader_a": "TODAY",
+   "reader_b": "TODAY",
+   "why": "The live status instrument must still say the orchestrator run never happened; 3 empty run folders left by refused launches changed its answer and were removed.",
+   "cure": "a repair of its own"
+  },
+  {
+   "test": "test_blocker_triage_2026-09-10.py::test_the_labelled_set",
+   "reader_a": "TODAY",
+   "reader_b": "PINNED",
+   "why": "A hand-typed verdict for each item is compared with the verdict computed from the live task list, which changed as the backlog cleared.",
+   "cure": "a repair of its own"
+  },
+  {
+   "test": "test_cited_evidence_is_recoverable_2026-09-11.py::test_the_unrecoverable_present_set_has_not_grown",
+   "reader_a": "AUTHOR_RULE",
+   "reader_b": "AUTHOR_RULE",
+   "why": "Cited log paths held by no commit are compared with a pinned count; authors cited git-ignored logs, cured by copying them into tracked evidence.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_cited_evidence_is_recoverable_2026-09-11.py::test_the_unrecoverable_set_is_exactly_the_pinned_one",
+   "reader_a": "AUTHOR_RULE",
+   "reader_b": "AUTHOR_RULE",
+   "why": "Cited log paths held by no commit are compared with a pinned list; authors cited git-ignored logs, cured by copying them into tracked evidence.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_cy_is_mechanical_2026-12-01.py::test_an_empty_log_is_not_an_error",
+   "reader_a": "PINNED",
+   "reader_b": "PINNED",
+   "why": "The script's output is compared with a typed phrase, 'nothing to resume', which was retired on purpose for being false; the test was edited.",
+   "cure": "a repair of its own"
+  },
+  {
+   "test": "test_d9_d11_configs_valid_2026-09-05.py::test_the_arm_is_not_null_today",
+   "reader_a": "PINNED",
+   "reader_b": "PINNED",
+   "why": "Live prompts of 2 seats are compared with a recorded flag; growth past both length caps faked a difference, so the test was made cap-aware.",
+   "cure": "a repair of its own"
+  },
+  {
+   "test": "test_desktop_mirrors_stay_current_2026-09-10.py::test_a_drifted_mirror_does_not_refuse_the_commit",
+   "reader_a": "SURROUNDINGS",
+   "reader_b": "SURROUNDINGS",
+   "why": "The test ran the whole commit hook under a 900 s limit; the hook's board outgrew it and TimeoutExpired was raised.",
+   "cure": "a repair of its own"
+  },
+  {
+   "test": "test_documentation_drift_guards_2026-08-25.py::test_declared_desktop_mirror_matches_its_canonical_copy",
+   "reader_a": "PAPERWORK",
+   "reader_b": "PAPERWORK",
+   "why": "The Desktop copy of the master task list is compared with the repository file; it lagged after an edit.",
+   "cure": "remake the file before a run"
+  },
+  {
+   "test": "test_documentation_drift_guards_2026-08-25.py::test_memory_ledger_total_matches_the_directory",
+   "reader_a": "PAPERWORK",
+   "reader_b": "PAPERWORK",
+   "why": "The total stated in MEMORY_EXCLUSIONS.md is compared with the memory files on disk, 398 against 400.",
+   "cure": "remake the file before a run"
+  },
+  {
+   "test": "test_every_decision_names_a_standard_2026-11-06.py::test_every_live_decision_carries_a_recommendation",
+   "reader_a": "SURROUNDINGS",
+   "reader_b": "AUTHOR_RULE",
+   "why": "Setup error: the report generator exited 3 because a live entry lacked authored detail, so the recommendation sweep never ran.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_every_decision_names_a_standard_2026-11-06.py::test_every_live_decision_names_one_of_the_three_standards",
+   "reader_a": "SURROUNDINGS",
+   "reader_b": "AUTHOR_RULE",
+   "why": "Setup error: the report generator exited 3 because a live entry lacked authored detail, so the standards sweep never ran.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_every_decision_names_a_standard_2026-11-06.py::test_the_producer_runs_and_reports_both_halves",
+   "reader_a": "SURROUNDINGS",
+   "reader_b": "SURROUNDINGS",
+   "why": "The producer must exit 0, but the report generator it calls refused (exit 3) because another live entry lacked authored detail.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_every_decision_names_a_standard_2026-11-06.py::test_the_ratchet_is_not_vacuous",
+   "reader_a": "SURROUNDINGS",
+   "reader_b": "SURROUNDINGS",
+   "why": "Setup error: the report generator exited 3 because a live entry lacked authored detail, so live decisions were never counted.",
+   "cure": "none, the test no longer exists"
+  },
+  {
+   "test": "test_every_live_entry_carries_its_hash_2026-11-06.py::test_every_live_entry_has_a_ticket",
+   "reader_a": "PAPERWORK",
+   "reader_b": "PAPERWORK",
+   "why": "Every live task-list entry is compared with the ticket store; new entries had not been harvested into it yet.",
+   "cure": "remake the file before a run"
+  },
+  {
+   "test": "test_every_test_file_is_collected_2026-09-01.py::test_no_test_file_sits_outside_the_collected_root",
+   "reader_a": "AUTHOR_RULE",
+   "reader_b": "AUTHOR_RULE",
+   "why": "Tracked test files are swept for any outside bench/tests; 2 stray duplicates had been added and were removed.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_falsifier_C0036_C0054_conflict_topics_2026-09-10.py::test_the_examples_topic_never_fires_at_all",
+   "reader_a": "PINNED",
+   "reader_b": "PINNED",
+   "why": "Blocks classed as the examples topic are compared with a typed 0; a repair elsewhere legitimately raised the live count to 8, so the test was inverted.",
+   "cure": "none, the test no longer exists"
+  },
+  {
+   "test": "test_fresh_clone_is_actually_run_2026-09-11.py::test_no_script_uses_both",
+   "reader_a": "AUTHOR_RULE",
+   "reader_b": "AUTHOR_RULE",
+   "why": "Every script is swept for using the home-made help function together with an argument parser; whoever adds such a script drops the former.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_help_is_answered_2026-09-11.py::test_every_measurement_script_is_covered",
+   "reader_a": "AUTHOR_RULE",
+   "reader_b": "AUTHOR_RULE",
+   "why": "Every measurement script must answer --help with a usage line; a newly added script ignored the flag.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_help_never_acts_2026-09-11.py::test_every_script_that_writes_answers_help",
+   "reader_a": "AUTHOR_RULE",
+   "reader_b": "AUTHOR_RULE",
+   "why": "Every tracked script that writes must answer --help; newly added scripts ignored the flag and ran.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_help_writers_rate_2026-09-17.py::test_the_working_tree_has_no_offender_under_either_form",
+   "reader_a": "AUTHOR_RULE",
+   "reader_b": "AUTHOR_RULE",
+   "why": "Scripts that write files yet ignore the help flag, expected 0 in the working tree; whoever added the script gives it a help answer.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_his_copy_carries_the_entrys_status_2026-11-21.py::test_a_forced_flag_line_carries_no_markdown",
+   "reader_a": "SURROUNDINGS",
+   "reader_b": "SURROUNDINGS",
+   "why": "A planted flag line is checked for markdown characters; the generator refused (exit 3) over new entries without authored detail, so collect() crashed first.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_his_copy_carries_the_entrys_status_2026-11-21.py::test_both_surfaces_carry_a_forced_flag",
+   "reader_a": "SURROUNDINGS",
+   "reader_b": "SURROUNDINGS",
+   "why": "1 planted flag must appear in both rendered copies; the generator refused (exit 3) over new entries without authored detail, so collect() crashed first.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_his_copy_carries_the_entrys_status_2026-11-21.py::test_entries_exist_that_are_open_and_already_built",
+   "reader_a": "SURROUNDINGS",
+   "reader_b": "SURROUNDINGS",
+   "why": "Live entries that are open yet already built are counted; the generator refused (exit 3) over new entries without authored detail, so the shared fixture crashed first.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_his_copy_carries_the_entrys_status_2026-11-21.py::test_his_copy_carries_the_flag_in_plain_words",
+   "reader_a": "SURROUNDINGS",
+   "reader_b": "SURROUNDINGS",
+   "why": "The rendered copy is searched for the flag wording; the generator refused (exit 3) over new entries without authored detail, so the shared fixture crashed first.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_his_copy_carries_the_entrys_status_2026-11-21.py::test_his_copy_flags_every_entry_whose_record_warrants_it",
+   "reader_a": "SURROUNDINGS",
+   "reader_b": "SURROUNDINGS",
+   "why": "Flagged lines in the rendered copy are compared with entries warranting one; the generator refused (exit 3) over new entries without authored detail, so the fixture crashed first.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_his_copy_carries_the_entrys_status_2026-11-21.py::test_his_copy_is_still_the_index_and_not_the_full_render",
+   "reader_a": "SURROUNDINGS",
+   "reader_b": "SURROUNDINGS",
+   "why": "The size of his copy is compared with the full render; the generator refused (exit 3) over new entries without authored detail, so the shared fixture crashed first.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_his_copy_carries_the_entrys_status_2026-11-21.py::test_his_copy_stays_free_of_markdown_decoration",
+   "reader_a": "SURROUNDINGS",
+   "reader_b": "SURROUNDINGS",
+   "why": "Flag lines are checked for markdown characters; 2 of 3 reds were the generator's refusal crashing the fixture, the 3rd a bracket from entry B270's unfinished authored detail.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_his_copy_carries_the_entrys_status_2026-11-21.py::test_main_asks_for_the_index_for_his_desktop_copy",
+   "reader_a": "SURROUNDINGS",
+   "reader_b": "SURROUNDINGS",
+   "why": "The render mode main() asks for is compared with index-only; the generator refused (exit 3) over new entries without authored detail, so main() crashed first.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_his_copy_carries_the_entrys_status_2026-11-21.py::test_the_dry_run_reports_his_copy_as_a_small_fraction",
+   "reader_a": "SURROUNDINGS",
+   "reader_b": "SURROUNDINGS",
+   "why": "The printed size of his copy is compared with the full render; the generator refused (exit 3) over new entries without authored detail, so main() crashed first.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_his_copy_carries_the_entrys_status_2026-11-21.py::test_the_flag_costs_little_and_cuts_nothing",
+   "reader_a": "SURROUNDINGS",
+   "reader_b": "SURROUNDINGS",
+   "why": "Characters added by flags are compared with a 2,000 limit; the generator refused (exit 3) over new entries without authored detail, so the shared fixture crashed first.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_his_copy_carries_the_entrys_status_2026-11-21.py::test_the_markdown_surface_carries_the_same_count",
+   "reader_a": "SURROUNDINGS",
+   "reader_b": "SURROUNDINGS",
+   "why": "Flag count in the markdown copy is compared with entries warranting one; the generator refused (exit 3) over new entries without authored detail, so the fixture crashed first.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_his_copy_is_not_cut_to_fit_2026-11-11.py::test_every_row_is_present_in_his_copy",
+   "reader_a": "SURROUNDINGS",
+   "reader_b": "SURROUNDINGS",
+   "why": "Every collected decision code is looked for in his copy; the generator refused (exit 3) over new entries without authored detail, so the shared fixture crashed first.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_his_copy_is_not_cut_to_fit_2026-11-11.py::test_the_file_does_not_contradict_its_own_header",
+   "reader_a": "SURROUNDINGS",
+   "reader_b": "SURROUNDINGS",
+   "why": "The copy's no-cutting header is compared with its truncated lines; the generator refused (exit 3) over new entries without authored detail, so the shared fixture crashed first.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_his_copy_is_not_cut_to_fit_2026-11-11.py::test_the_full_render_keeps_the_cap",
+   "reader_a": "SURROUNDINGS",
+   "reader_b": "SURROUNDINGS",
+   "why": "Lead lengths in the full render are compared with its 150-character cap; the generator refused (exit 3) over new entries without authored detail, so the shared fixture crashed first.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_his_copy_is_not_cut_to_fit_2026-11-11.py::test_the_index_only_render_truncates_nothing",
+   "reader_a": "SURROUNDINGS",
+   "reader_b": "SURROUNDINGS",
+   "why": "The index copy is searched for truncated recommendations; the generator refused (exit 3) over new entries without authored detail, so the shared fixture crashed first.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_his_copy_is_not_cut_to_fit_2026-11-11.py::test_the_uncapped_index_stays_small",
+   "reader_a": "SURROUNDINGS",
+   "reader_b": "SURROUNDINGS",
+   "why": "The uncapped index's size is compared with a limit; the generator refused (exit 3) over new entries without authored detail, so the shared fixture crashed first.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_his_words_are_read_from_both_records_2026-11-03.py::test_the_producer_that_was_wrong_now_answers_correctly",
+   "reader_a": "PINNED",
+   "reader_b": "PINNED",
+   "why": "The producer's printed message count was compared with a typed 1421; 3 more messages made it 1424 and the test was edited.",
+   "cure": "a repair of its own"
+  },
+  {
+   "test": "test_line_citations_resolve_2026-09-01.py::test_no_live_citation_names_a_missing_file",
+   "reader_a": "AUTHOR_RULE",
+   "reader_b": "AUTHOR_RULE",
+   "why": "path:line citations in live files must name an existing file; new entry B295 cited a test file held only in an ignored folder.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_live_notes_are_reproducible_2026-09-10.py::test_none_carries_a_figure_without_a_source",
+   "reader_a": "AUTHOR_RULE",
+   "reader_b": "AUTHOR_RULE",
+   "why": "Every live note with a percentage or p-value must name a live script or declare its provenance; a note did neither.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_measurement_survey_is_safe_2026-09-11.py::test_none_consumes_the_flag_as_data",
+   "reader_a": "AUTHOR_RULE",
+   "reader_b": "AUTHOR_RULE",
+   "why": "Every measurement script is run with --help and must print usage; 4 new scripts ran their measurement instead.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_memory_index_limits_match_the_loader_2026-09-01.py::test_the_live_index_has_no_over_long_entries",
+   "reader_a": "AUTHOR_RULE",
+   "reader_b": "AUTHOR_RULE",
+   "why": "Each entry of the live memory index against the 150-character limit; whoever added the entry shortens it.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_memory_index_limits_match_the_loader_2026-09-01.py::test_the_live_index_passes_the_rule",
+   "reader_a": "AUTHOR_RULE",
+   "reader_b": "AUTHOR_RULE",
+   "why": "The save program's own check of the 150-character limit, run on the live memory index; whoever added the entry shortens it.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_note_standard_v17_enforced_2026-08-26.py::test_v17_notes_obey_rules_27_and_28",
+   "reader_a": "AUTHOR_RULE",
+   "reader_b": "AUTHOR_RULE",
+   "why": "Notes declaring standard v1.7 or later are linted for spelled numbers and category nouns; authored sentences broke the rule and were reworded.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_open_brain_assessment_2026-09-10.py::test_the_hash_chain_covers_a_minority",
+   "reader_a": "TODAY",
+   "reader_b": "TODAY",
+   "why": "Hashed share of rows in the live Open Brain store is compared with half; the share moved as the store grew.",
+   "cure": "a repair of its own"
+  },
+  {
+   "test": "test_operational_scripts.py::test_an_unknown_flag_is_rejected_loudly",
+   "reader_a": "AUTHOR_RULE",
+   "reader_b": "AUTHOR_RULE",
+   "why": "Each script that reads arguments is run with an unknown flag and must refuse; 2 new scripts ran on it and exited 0.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_operational_scripts.py::test_help_builds_and_lists_every_advertised_flag",
+   "reader_a": "AUTHOR_RULE",
+   "reader_b": "AUTHOR_RULE",
+   "why": "Each script is run with the help flag and must exit 0; a new script lacked the import lines it needed.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_operational_scripts.py::test_no_bare_or_silently_swallowed_exception_handlers",
+   "reader_a": "AUTHOR_RULE",
+   "reader_b": "AUTHOR_RULE",
+   "why": "Every script is swept for handlers that swallow an exception without a word; the author of the new script repairs the handler.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_operational_scripts.py::test_no_script_prints_a_capped_listing_in_silence",
+   "reader_a": "AUTHOR_RULE",
+   "reader_b": "AUTHOR_RULE",
+   "why": "Every script is swept for printing a cut-off list without saying how many items were left out; its author adds the remainder.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_overstated_entries_2026-09-11.py::test_no_named_entry_carries_a_figure_without_a_script",
+   "reader_a": "AUTHOR_RULE",
+   "reader_b": "AUTHOR_RULE",
+   "why": "Every task entry quoting a figure must name an existing script; entries such as B121 named none.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_panel12_instrument_repairs_2026-09-11.py::test_no_entry_carries_a_figure_without_a_producer",
+   "reader_a": "AUTHOR_RULE",
+   "reader_b": "AUTHOR_RULE",
+   "why": "Figures quoted in live task-list entries against a named producing script; entries B120 and B121 named none, which their author had to add.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_panel_conditions_are_met_2026-09-10.py::test_the_misses_are_the_ones_we_think_they_are",
+   "reader_a": "AUTHOR_RULE",
+   "reader_b": "AUTHOR_RULE",
+   "why": "Every archived panel reply must carry a disagreement section or a recorded shortfall; replies in 6 rounds had neither until recorded.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_panel_records_are_preserved_2026-09-11.py::test_each_mirrored_round_carries_real_content",
+   "reader_a": "PAPERWORK",
+   "reader_b": "PAPERWORK",
+   "why": "Each round's tracked copy must hold at least 2,000 bytes; a new round's copy folder did not exist until the mirror program ran.",
+   "cure": "remake the file before a run"
+  },
+  {
+   "test": "test_panel_records_are_preserved_2026-09-11.py::test_nothing_is_unmirrored",
+   "reader_a": "PAPERWORK",
+   "reader_b": "PAPERWORK",
+   "why": "Panel round folders in the ignored log directory are compared with their tracked copies; new rounds had not been copied.",
+   "cure": "remake the file before a run"
+  },
+  {
+   "test": "test_panel_records_are_preserved_2026-09-11.py::test_the_check_mode_agrees",
+   "reader_a": "PAPERWORK",
+   "reader_b": "PAPERWORK",
+   "why": "The mirror program's --check must report 0 unmirrored rounds; it reported new rounds still uncopied (190 of 191 done).",
+   "cure": "remake the file before a run"
+  },
+  {
+   "test": "test_panel_refuses_a_red_suite_2026-09-20.py::test_an_all_FREE_roster_is_not_gated_even_on_a_red_record",
+   "reader_a": "PINNED",
+   "reader_b": "PINNED",
+   "why": "A free roster on a red record must pass the preflight; the test's typed seat names were refused by a newer registry check, and real names cured it.",
+   "cure": "none, the test no longer exists"
+  },
+  {
+   "test": "test_panel_rounds_have_a_full_record_2026-09-11.py::test_none_is_missing",
+   "reader_a": "AUTHOR_RULE",
+   "reader_b": "AUTHOR_RULE",
+   "why": "Every panel round since the ruling must be named in a FULL RECORD note; building one needs an authored title and context.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_precommit_gate_cost_2026-09-10.py::test_the_entry_figure_matches_the_hook_today",
+   "reader_a": "PAPERWORK",
+   "reader_b": "PAPERWORK",
+   "why": "The gate cost declared in the task list is compared with the file and test counts the commit hook collects today.",
+   "cure": "remake the file before a run"
+  },
+  {
+   "test": "test_precommit_gate_cost_2026-09-10.py::test_the_script_exits_zero",
+   "reader_a": "SURROUNDINGS",
+   "reader_b": "SURROUNDINGS",
+   "why": "The cost script must exit 0, but it ran the whole board under its own 1800 s cap, which the board had outgrown.",
+   "cure": "a repair of its own"
+  },
+  {
+   "test": "test_precommit_guard_2026-09-09.py::test_a_commit_is_refused_in_a_clone_of_this_actual_repository",
+   "reader_a": "SURROUNDINGS",
+   "reader_b": "SURROUNDINGS",
+   "why": "A real hook run in a clone must refuse a planted corruption; the commit board behind it outgrew the test's 900 s limit and timed out.",
+   "cure": "a repair of its own"
+  },
+  {
+   "test": "test_raising_an_entry_reaches_every_surface_2026-11-02.py::test_it_returns_one_row_per_surface_THE_DOCSTRING_NAMES",
+   "reader_a": "AUTHOR_RULE",
+   "reader_b": "AUTHOR_RULE",
+   "why": "The surfaces named in the checker's docstring are compared with those check() returns; an 8th was added without updating the docstring.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_raising_an_entry_reaches_every_surface_2026-11-02.py::test_the_live_entry_reaches_every_surface",
+   "reader_a": "AUTHOR_RULE",
+   "reader_b": "AUTHOR_RULE",
+   "why": "Entry B87 is checked on every surface; most reds came from other live entries lacking authored detail or decision wording.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_recovery_memory_doc_repairs.py::test_the_accounting_matches_the_directory",
+   "reader_a": "PAPERWORK",
+   "reader_b": "PAPERWORK",
+   "why": "The total stated in the stored memory ledger against the memory files on disk; the ledger had not been rebuilt after a file was added.",
+   "cure": "remake the file before a run"
+  },
+  {
+   "test": "test_recovery_session_state_is_current_2026-09-11.py::test_the_block_carries_suite_figures_at_all",
+   "reader_a": "AUTHOR_RULE",
+   "reader_b": "AUTHOR_RULE",
+   "why": "The newest hand-written SESSION STATE block must quote at least 2 suite figures; a new block carried fewer.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_scripts_are_reached_2026-09-11.py::test_check_mode_exits_zero_today",
+   "reader_a": "AUTHOR_RULE",
+   "reader_b": "AUTHOR_RULE",
+   "why": "The reach checker is run on the live tree and must exit 0; new scripts that nothing calls made it fail.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_scripts_are_reached_2026-09-11.py::test_the_unreached_set_has_not_grown",
+   "reader_a": "AUTHOR_RULE",
+   "reader_b": "AUTHOR_RULE",
+   "why": "Scripts that nothing reaches against a pinned list of known ones; whoever adds such a script must wire it to a caller or test.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_source_text_and_neighbour_audit_2026-09-11.py::test_the_class_has_not_grown_silently",
+   "reader_a": "AUTHOR_RULE",
+   "reader_b": "AUTHOR_RULE",
+   "why": "Tests are swept for assertions on source text against a pinned set; a new one appeared and was converted to an executing check.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_stated_gate_count_matches_measurement_2026-09-07.py::test_the_repo_carries_no_count_interval_disagreement",
+   "reader_a": "AUTHOR_RULE",
+   "reader_b": "AUTHOR_RULE",
+   "why": "Every stated count in the repository is compared with its stated Wilson interval; a newly written brief gave a wrong interval.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_sv_rulings.py::test_headroom_is_reported_in_characters_and_in_entries",
+   "reader_a": "PINNED",
+   "reader_b": "PINNED",
+   "why": "Headroom is compared with a typed formula; the limit's definition was changed on purpose on 2026-11-08 and the test was edited on 2026-11-17.",
+   "cure": "a repair of its own"
+  },
+  {
+   "test": "test_task_list_burndown_2026-09-11.py::test_the_process_is_subcritical",
+   "reader_a": "TODAY",
+   "reader_b": "TODAY",
+   "why": "The live task list's ratio of entries added to entries closed must stay below 1; no edit by a change's author lowers it.",
+   "cure": "a repair of its own"
+  },
+  {
+   "test": "test_task_list_figures_have_producers_2026-09-10.py::test_entries_resting_on_the_evidence_field_alone_do_not_grow",
+   "reader_a": "AUTHOR_RULE",
+   "reader_b": "AUTHOR_RULE",
+   "why": "Entries whose figures rest on the evidence field alone against a pinned list; whoever wrote the new entry names the script in its text.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_task_list_figures_have_producers_2026-09-10.py::test_no_entry_cites_a_figure_without_a_live_script",
+   "reader_a": "AUTHOR_RULE",
+   "reader_b": "AUTHOR_RULE",
+   "why": "Figures quoted in task-list entries against scripts that exist on disk; whoever wrote the entry must name the producing script.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_tests_do_not_mutate_the_working_tree_2026-08-26.py::test_no_test_runs_sv_against_the_real_repo_without_dry_run",
+   "reader_a": "PINNED",
+   "reader_b": "PINNED",
+   "why": "Test files are searched with typed patterns for a real save run; the patterns accused a clean new test file, and the test was edited.",
+   "cure": "a repair of its own"
+  },
+  {
+   "test": "test_the_actuator_holds_its_contract_2026-11-03.py::test_every_citation_points_at_a_line_holding_its_substring",
+   "reader_a": "PAPERWORK",
+   "reader_b": "PAPERWORK",
+   "why": "Line numbers stored in the actuator's citation table against the runner lines they name; those that moved did so by the same amount when the runner grew.",
+   "cure": "remake the file before a run"
+  },
+  {
+   "test": "test_the_actuator_holds_its_contract_2026-11-03.py::test_it_reports_no_drift_on_the_current_tree",
+   "reader_a": "PAPERWORK",
+   "reader_b": "PAPERWORK",
+   "why": "The repointing program's report on the live table must show 0 moved citations; the stored line numbers lagged behind the runner.",
+   "cure": "remake the file before a run"
+  },
+  {
+   "test": "test_the_actuator_holds_its_contract_2026-11-03.py::test_the_drifted_case_is_what_the_floor_is_for",
+   "reader_a": "PAPERWORK",
+   "reader_b": "PAPERWORK",
+   "why": "Line numbers read from the live citation table against those recovered from a shifted copy; the stale table supplied wrong starting lines.",
+   "cure": "remake the file before a run"
+  },
+  {
+   "test": "test_the_both_nets_census_decides_2026-11-23.py::test_survey_returns_the_documented_shape",
+   "reader_a": "SURROUNDINGS",
+   "reader_b": "SURROUNDINGS",
+   "why": "Order of tests: an earlier test left an empty task_list_markers module loaded, so the live survey raised AttributeError; alone it passed.",
+   "cure": "a repair of its own"
+  },
+  {
+   "test": "test_the_census_mark_is_derived_not_pinned_2026-11-27.py::test_the_resolved_mark_reaches_pytest_as_a_number",
+   "reader_a": "AUTHOR_RULE",
+   "reader_b": "AUTHOR_RULE",
+   "why": "Every timeout mark in 2 census test files against the derived board budget plus 60; an author had typed 900 into 1 of them.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_the_chat_half_raises_only_real_markers_2026-10-28.py::test_every_chat_raisable_kind_can_be_raised",
+   "reader_a": "PINNED",
+   "reader_b": "PINNED",
+   "why": "The number of chat-raisable kinds is compared with a typed figure; a new kind was added on a ruling, so the figure was raised.",
+   "cure": "a repair of its own"
+  },
+  {
+   "test": "test_the_decisions_file_is_generated_2026-11-07.py::test_a_multiple_claim_is_DISCLOSED_rather_than_resolved_quietly",
+   "reader_a": "SURROUNDINGS",
+   "reader_b": "AUTHOR_RULE",
+   "why": "Multiple claims must be disclosed in the rendered text; nothing was rendered, because the report builder refused with exit 3.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_the_decisions_file_is_generated_2026-11-07.py::test_each_carries_a_heading_and_options",
+   "reader_a": "SURROUNDINGS",
+   "reader_b": "AUTHOR_RULE",
+   "why": "Each collected decision must carry a heading and options; none was collected, because the report builder refused with exit 3.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_the_decisions_file_is_generated_2026-11-07.py::test_each_recommendation_names_a_standard",
+   "reader_a": "SURROUNDINGS",
+   "reader_b": "AUTHOR_RULE",
+   "why": "Each recommendation must name a standard; no decision was collected, because the report builder refused with exit 3.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_the_decisions_file_is_generated_2026-11-07.py::test_every_decision_has_a_recommendation_at_all",
+   "reader_a": "SURROUNDINGS",
+   "reader_b": "AUTHOR_RULE",
+   "why": "Each live decision must mark a recommended option; 2 of 3 reds are the report builder refusing, 1 is entry B270 lacking the mark.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_the_decisions_file_is_generated_2026-11-07.py::test_every_index_line_names_its_recommended_option",
+   "reader_a": "SURROUNDINGS",
+   "reader_b": "AUTHOR_RULE",
+   "why": "Each line of the rendered index must name the recommended option; nothing was rendered, because the report builder refused with exit 3.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_the_decisions_file_is_generated_2026-11-07.py::test_every_live_decision_is_rendered",
+   "reader_a": "SURROUNDINGS",
+   "reader_b": "AUTHOR_RULE",
+   "why": "Live decisions against the rendered file; nothing was rendered, because the report builder refused with exit 3.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_the_decisions_file_is_generated_2026-11-07.py::test_no_file_path_survives",
+   "reader_a": "SURROUNDINGS",
+   "reader_b": "AUTHOR_RULE",
+   "why": "The rendered spoken text must hold no file path; nothing was rendered, because the report builder refused with exit 3.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_the_decisions_file_is_generated_2026-11-07.py::test_no_heading_hashes",
+   "reader_a": "SURROUNDINGS",
+   "reader_b": "AUTHOR_RULE",
+   "why": "The rendered spoken text must hold no heading marks; nothing was rendered, because the report builder refused with exit 3.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_the_decisions_file_is_generated_2026-11-07.py::test_the_index_is_complete_in_both_surfaces",
+   "reader_a": "SURROUNDINGS",
+   "reader_b": "AUTHOR_RULE",
+   "why": "The rendered index against the live decisions, written and spoken; nothing was rendered, because the report builder refused with exit 3.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_the_decisions_file_is_generated_2026-11-07.py::test_the_lint_passes_on_the_spoken_text",
+   "reader_a": "SURROUNDINGS",
+   "reader_b": "AUTHOR_RULE",
+   "why": "The rendered spoken text against the note rules; nothing was rendered, because the report builder refused with exit 3.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_the_decisions_file_is_generated_2026-11-07.py::test_the_lookup_actually_resolves",
+   "reader_a": "SURROUNDINGS",
+   "reader_b": "AUTHOR_RULE",
+   "why": "Ticket ids looked up for each live decision; no decision could be collected, because the report builder refused with exit 3.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_the_decisions_file_is_generated_2026-11-07.py::test_the_markdown_carries_one_per_decision",
+   "reader_a": "SURROUNDINGS",
+   "reader_b": "AUTHOR_RULE",
+   "why": "Ticket ids in the rendered markdown against the live decisions; nothing was rendered, because the report builder refused with exit 3.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_the_decisions_file_is_generated_2026-11-07.py::test_the_spoken_file_carries_NONE_until_he_rules_b104",
+   "reader_a": "SURROUNDINGS",
+   "reader_b": "AUTHOR_RULE",
+   "why": "The rendered spoken text must hold no ticket ids; nothing was rendered, because the report builder refused with exit 3.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_the_depth_limit_terminates_the_work_2026-11-26.py::test_all_existing_markers_still_parse",
+   "reader_a": "PINNED",
+   "reader_b": "PINNED",
+   "why": "The number of live entries that declare a parent is compared with a typed 0; entry B296 declared one on purpose.",
+   "cure": "a repair of its own"
+  },
+  {
+   "test": "test_the_manifest_records_the_length_cap_cut_2026-10-14.py::test_an_uncapped_composition_records_fired_false",
+   "reader_a": "PINNED",
+   "reader_b": "PINNED",
+   "why": "An uncapped model's composition must not be cut; the test's typed 600-line payload passed every cap once the directive packets grew, so the payload is now derived.",
+   "cure": "a repair of its own"
+  },
+  {
+   "test": "test_the_morning_report_is_generated_2026-10-12.py::test_it_carries_every_decision_with_its_options",
+   "reader_a": "PINNED",
+   "reader_b": "PINNED",
+   "why": "Count of the typed word DECISION against the count of options lines; authored prose held the word, and the test now checks block by block.",
+   "cure": "a repair of its own"
+  },
+  {
+   "test": "test_the_morning_report_is_generated_2026-10-12.py::test_it_is_within_the_tts_line_limit",
+   "reader_a": "PINNED",
+   "reader_b": "PINNED",
+   "why": "Length of the spoken report against a ceiling typed as 400 lines; more open items made it longer, and the ceiling in the test became derived.",
+   "cure": "a repair of its own"
+  },
+  {
+   "test": "test_the_morning_report_is_generated_2026-10-12.py::test_the_report_is_within_the_line_limit",
+   "reader_a": "PINNED",
+   "reader_b": "PINNED",
+   "why": "Length of the live report against a ceiling typed as 300 lines; more open items made it longer, and the ceiling in the test became derived.",
+   "cure": "a repair of its own"
+  },
+  {
+   "test": "test_the_nested_suite_stays_bounded_2026-10-28.py::test_the_long_nested_test_raises_its_own_limit_rather_than_the_global_one",
+   "reader_a": "PINNED",
+   "reader_b": "PINNED",
+   "why": "The test looked for a typed number in the gate-cost test's timeout mark; the mark became an expression, so it read none.",
+   "cure": "a repair of its own"
+  },
+  {
+   "test": "test_the_nineteen_producers_run_2026-11-17.py::test_a_no_argument_producer_runs_clean",
+   "reader_a": "TODAY",
+   "reader_b": "TODAY",
+   "why": "Each producer must exit 0, but 2 exit 1 on live state: once shouted words in an amended entry, once the board-time ledger's verdict.",
+   "cure": "a repair of its own"
+  },
+  {
+   "test": "test_the_nineteen_producers_run_2026-11-17.py::test_the_wide_subset_does_not_pay_at_a_measured_catch_rate",
+   "reader_a": "TODAY",
+   "reader_b": "TODAY",
+   "why": "The printed verdict is computed from the live board-time ledger; slower boards moved it across the catch rate's upper bound with no code change.",
+   "cure": "a repair of its own"
+  },
+  {
+   "test": "test_the_nineteen_producers_run_2026-11-17.py::test_the_wide_subset_is_refused_on_arithmetic",
+   "reader_a": "TODAY",
+   "reader_b": "TODAY",
+   "why": "A verdict computed from the live board-time ledger is compared with typed text; slower boards moved break-even below 1. Line is from the earlier revision.",
+   "cure": "none, the test no longer exists"
+  },
+  {
+   "test": "test_the_prefilter_assumption_is_checked_2026-10-28.py::test_the_live_prefilter_is_the_form_the_measurement_chose",
+   "reader_a": "PINNED",
+   "reader_b": "PINNED",
+   "why": "The harvester's pre-filter pattern against the pattern typed in the test; another ticket kind was rightly added to it, and the test was rewritten.",
+   "cure": "a repair of its own"
+  },
+  {
+   "test": "test_the_reference_list_is_mechanised_2026-11-14.py::test_his_short_copy_is_left_alone",
+   "reader_a": "SURROUNDINGS",
+   "reader_b": "AUTHOR_RULE",
+   "why": "The short spoken copy must not hold the reference list; nothing was rendered, because the report builder refused with exit 3.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_the_reference_list_is_mechanised_2026-11-14.py::test_the_generated_report_actually_carries_the_list",
+   "reader_a": "SURROUNDINGS",
+   "reader_b": "AUTHOR_RULE",
+   "why": "The rendered report must hold the reference list; nothing was rendered, because the report builder refused with exit 3.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_the_reference_list_is_mechanised_2026-11-14.py::test_the_generator_gives_each_audience_its_own_render",
+   "reader_a": "SURROUNDINGS",
+   "reader_b": "AUTHOR_RULE",
+   "why": "The markdown and spoken renders must each hold their own form of the list; nothing was rendered, because the report builder refused with exit 3.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_the_reference_list_is_mechanised_2026-11-14.py::test_the_list_names_the_encodings_actually_read_in_the_report",
+   "reader_a": "SURROUNDINGS",
+   "reader_b": "AUTHOR_RULE",
+   "why": "Encoding paths and digests from the producer against the rendered report; nothing was rendered, because the report builder refused with exit 3.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_the_reminder_measurement_holds_2026-11-14.py::test_the_scan_returns_timestamped_rows_in_both_arms",
+   "reader_a": "TODAY",
+   "reader_b": "TODAY",
+   "why": "Transcripts on this machine must hold rows before and after the install date; the older ones aged out of reach, then were gone.",
+   "cure": "a repair of its own"
+  },
+  {
+   "test": "test_the_repeats_banner_is_computed_2026-11-09.py::test_a_frozen_bound_appears_only_as_a_named_correction",
+   "reader_a": "SURROUNDINGS",
+   "reader_b": "SURROUNDINGS",
+   "why": "Setup error: collect() runs the report generator, which refused because a live entry lacked authored detail or a ticket; the banner was never judged.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_the_repeats_banner_is_computed_2026-11-09.py::test_no_foreign_identifier_is_named",
+   "reader_a": "SURROUNDINGS",
+   "reader_b": "SURROUNDINGS",
+   "why": "Setup error: collect() runs the report generator, which refused because a live entry lacked authored detail or a ticket; the banner was never judged.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_the_repeats_banner_is_computed_2026-11-09.py::test_no_number_verb_disagreement_in_the_render",
+   "reader_a": "SURROUNDINGS",
+   "reader_b": "SURROUNDINGS",
+   "why": "Setup error: collect() runs the report generator, which refused because a live entry lacked authored detail or a ticket; the banner was never judged.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_the_repeats_banner_is_computed_2026-11-09.py::test_one_entry_takes_a_singular_verb",
+   "reader_a": "PINNED",
+   "reader_b": "PINNED",
+   "why": "The label for 1 entry is compared with typed text; the renderer was deliberately changed to decision numbers and the test re-pointed.",
+   "cure": "a repair of its own"
+  },
+  {
+   "test": "test_the_repeats_banner_is_computed_2026-11-09.py::test_the_named_entries_are_this_file_s_own",
+   "reader_a": "SURROUNDINGS",
+   "reader_b": "SURROUNDINGS",
+   "why": "2 of 3 reds were setup errors from the refusing report generator; the other was typed wording outgrown by a deliberate renderer change.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_the_repeats_banner_is_computed_2026-11-09.py::test_the_rendered_bound_matches_the_computed_bound",
+   "reader_a": "SURROUNDINGS",
+   "reader_b": "SURROUNDINGS",
+   "why": "Setup error: collect() runs the report generator, which refused because a live entry lacked authored detail or a ticket; the banner was never judged.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_the_repeats_banner_is_computed_2026-11-09.py::test_the_summary_is_computed_from_the_rows",
+   "reader_a": "SURROUNDINGS",
+   "reader_b": "SURROUNDINGS",
+   "why": "Setup error: collect() runs the report generator, which refused because a live entry lacked authored detail or a ticket; the banner was never judged.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_the_repeats_banner_is_computed_2026-11-09.py::test_two_entries_take_a_plural_verb",
+   "reader_a": "PINNED",
+   "reader_b": "PINNED",
+   "why": "The label for 2 entries is compared with typed text; the renderer was deliberately changed to decision numbers and the test re-pointed.",
+   "cure": "a repair of its own"
+  },
+  {
+   "test": "test_the_resume_brief_carries_content_2026-10-17.py::test_overflow_is_announced_and_the_identifiers_always_survive",
+   "reader_a": "PINNED",
+   "reader_b": "PINNED",
+   "why": "Brief length was compared with a typed 900-character budget; the open-entry list legitimately outgrew it and the probe is now derived.",
+   "cure": "a repair of its own"
+  },
+  {
+   "test": "test_the_runway_is_measured_against_its_own_refusal_2026-11-08.py::test_the_constants_still_match_the_installed_binary",
+   "reader_a": "PINNED",
+   "reader_b": "PINNED",
+   "why": "Size limits are read from the installed binary through typed minified names; a re-installed release renamed them, so the pattern matched nothing.",
+   "cure": "a repair of its own"
+  },
+  {
+   "test": "test_the_secondary_falsifier_rule_2026-10-31.py::test_a_failure_cannot_be_read_as_an_answer",
+   "reader_a": "SURROUNDINGS",
+   "reader_b": "SURROUNDINGS",
+   "why": "The test tried to launch the Wolfram kernel and the suite's strict network guard refused the launch, so it ended in ERROR.",
+   "cure": "a repair of its own"
+  },
+  {
+   "test": "test_the_secondary_falsifier_rule_2026-10-31.py::test_the_dispatch_itself_refuses_a_secondary_only_primary",
+   "reader_a": "SURROUNDINGS",
+   "reader_b": "SURROUNDINGS",
+   "why": "The test tried to launch the Wolfram kernel and the suite's strict network guard refused the launch, so it ended in ERROR.",
+   "cure": "a repair of its own"
+  },
+  {
+   "test": "test_the_spec_is_not_work_2026-10-15.py::test_the_count_is_what_the_producer_measured",
+   "reader_a": "PINNED",
+   "reader_b": "PINNED",
+   "why": "Count of hard blocks in the live specification against a typed number; 2 blocks were rightly added, and the number was measured again and updated.",
+   "cure": "a repair of its own"
+  },
+  {
+   "test": "test_the_spoken_copy_is_not_older_than_its_record_2026-11-13.py::test_it_is_not_older_than_the_record_it_reports",
+   "reader_a": "PAPERWORK",
+   "reader_b": "PAPERWORK",
+   "why": "The spoken report on the Desktop against the records it is built from; the records changed and the report had not been built again.",
+   "cure": "remake the file before a run"
+  },
+  {
+   "test": "test_the_standing_goal_survives_compaction_2026-11-22.py::test_every_injected_line_identifies_itself",
+   "reader_a": "DEFECT",
+   "reader_b": "DEFECT",
+   "why": "Each line the live hook prints must carry a label; 1 malformed task entry made the hook print nothing, and the hook's code was repaired.",
+   "cure": "none, it found a real fault"
+  },
+  {
+   "test": "test_the_standing_goal_survives_compaction_2026-11-22.py::test_the_goal_reaches_the_turn_whole",
+   "reader_a": "DEFECT",
+   "reader_b": "DEFECT",
+   "why": "The goal text printed by the live hook is compared with the stored goal; 1 malformed task entry made the hook print nothing, and its code was repaired.",
+   "cure": "none, it found a real fault"
+  },
+  {
+   "test": "test_the_standing_goal_survives_compaction_2026-11-22.py::test_the_live_hook_emits_the_goal",
+   "reader_a": "DEFECT",
+   "reader_b": "DEFECT",
+   "why": "The live hook's printed context must contain the goal; 1 malformed task entry made the hook print nothing, and its code was repaired.",
+   "cure": "none, it found a real fault"
+  },
+  {
+   "test": "test_the_standing_goal_survives_compaction_2026-11-22.py::test_the_live_hook_still_opens_with_the_tasks_prefix",
+   "reader_a": "DEFECT",
+   "reader_b": "DEFECT",
+   "why": "The live hook's context must open with the tasks prefix; 1 malformed task entry made the hook print nothing, and its code was repaired.",
+   "cure": "none, it found a real fault"
+  },
+  {
+   "test": "test_the_two_decision_surfaces_cannot_diverge_2026-11-01.py::test_a_blocked_asking_entry_reaches_the_decision_list",
+   "reader_a": "AUTHOR_RULE",
+   "reader_b": "AUTHOR_RULE",
+   "why": "Authored detail is compared with live decisions; new entries such as B205 had none, so the test's own precondition failed.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_the_two_decision_surfaces_cannot_diverge_2026-11-01.py::test_every_authored_heading_is_rendered_or_pinned",
+   "reader_a": "SURROUNDINGS",
+   "reader_b": "SURROUNDINGS",
+   "why": "Authored decision codes are compared with rendered or pinned codes; the generator refused (exit 3) over new entries without authored detail, so derived() crashed first.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_the_two_decision_surfaces_cannot_diverge_2026-11-01.py::test_every_live_decision_carries_a_join",
+   "reader_a": "AUTHOR_RULE",
+   "reader_b": "SURROUNDINGS",
+   "why": "Every live decision must carry an authored heading; new entries had none, and the generator refused (exit 3) for that same reason.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_the_two_decision_surfaces_cannot_diverge_2026-11-01.py::test_the_check_is_not_vacuous",
+   "reader_a": "SURROUNDINGS",
+   "reader_b": "SURROUNDINGS",
+   "why": "Authored and derived sets are checked for being empty or disjoint; the generator refused (exit 3) over new entries without authored detail, so derived() crashed first.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_the_two_decision_surfaces_cannot_diverge_2026-11-01.py::test_the_checker_passes_on_the_committed_state",
+   "reader_a": "PAPERWORK",
+   "reader_b": "SURROUNDINGS",
+   "why": "The spoken decisions file is compared with decisions derived from the live task list; it had not been regenerated (2 of 4 reds, the others the generator's refusal).",
+   "cure": "remake the file before a run"
+  },
+  {
+   "test": "test_the_two_decision_surfaces_cannot_diverge_2026-11-01.py::test_the_pin_is_not_stale",
+   "reader_a": "SURROUNDINGS",
+   "reader_b": "SURROUNDINGS",
+   "why": "Pinned unrendered codes are compared with rendered ones; the generator refused (exit 3) over new entries without authored detail, so derived() crashed first.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_the_unadopted_designs_are_triaged_2026-11-02.py::test_the_count_matches_the_committed_store_producer",
+   "reader_a": "PAPERWORK",
+   "reader_b": "PAPERWORK",
+   "why": "The stored triage record's row count is compared with the live-module artefact count that its store producer prints.",
+   "cure": "remake the file before a run"
+  },
+  {
+   "test": "test_the_verification_set_comes_from_the_topic_2026-11-10.py::test_tools_that_RAN_but_could_not_decide_do_not_admit",
+   "reader_a": "SURROUNDINGS",
+   "reader_b": "SURROUNDINGS",
+   "why": "Tools that ran without deciding must not admit a finding; the tool list includes deepseek_formal, whose 6 calls to api.deepseek.com were refused by the full run's strict network guard.",
+   "cure": "a repair of its own"
+  },
+  {
+   "test": "test_ticket_harvest_2026-10-17.py::test_no_single_subject_dominates_the_real_task_list",
+   "reader_a": "AUTHOR_RULE",
+   "reader_b": "TODAY",
+   "why": "Tickets sharing a subject in the live task list against a limit of 6; a new entry's wording took it to 7 and was reworded.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_ticket_harvest_2026-10-17.py::test_the_seeded_store_holds_three_integrity_properties",
+   "reader_a": "PAPERWORK",
+   "reader_b": "PAPERWORK",
+   "why": "Stored ticket register against the task list it is harvested from; new entries had no ticket until the harvester was run.",
+   "cure": "remake the file before a run"
+  },
+  {
+   "test": "test_todays_producers_run_2026-11-21.py::test_the_producer_runs_and_says_something",
+   "reader_a": "DEFECT",
+   "reader_b": "DEFECT",
+   "why": "The producer must exit 0 and print its result; it crashed with ZeroDivisionError once the memory index held no lower-salience entries.",
+   "cure": "none, it found a real fault"
+  },
+  {
+   "test": "test_todays_producers_run_2026-11-22.py::test_the_producer_runs_green",
+   "reader_a": "SURROUNDINGS",
+   "reader_b": "SURROUNDINGS",
+   "why": "The cy gate's advice on constructed logs is judged by the producer's exit code; the live park file had switched the gate off, so both arms printed no advice.",
+   "cure": "a repair of its own"
+  },
+  {
+   "test": "test_todays_producers_run_2026-11-22.py::test_the_snapshot_mutation_harness_answers_help_without_working",
+   "reader_a": "PINNED",
+   "reader_b": "PINNED",
+   "why": "--help output is compared with a typed phrase; the script's author removed the old help helper that printed it, and argparse's own option list replaced it.",
+   "cure": "a repair of its own"
+  },
+  {
+   "test": "test_tonights_producers_are_reached_2026-11-08.py::test_the_producer_still_runs",
+   "reader_a": "PAPERWORK",
+   "reader_b": "PAPERWORK",
+   "why": "The rulings producer must exit 0; it cross-checks the stored memory ledger against the memory files, and the ledger had not been rebuilt.",
+   "cure": "remake the file before a run"
+  },
+  {
+   "test": "test_tonights_producers_are_reached_2026-11-10.py::test_every_2026_11_10_producer_is_accounted_for",
+   "reader_a": "AUTHOR_RULE",
+   "reader_b": "AUTHOR_RULE",
+   "why": "Every script dated 2026-11-10 must be in the test's run list or exempt list; 11 newly added scripts were in neither.",
+   "cure": "ask the written rules first"
+  },
+  {
+   "test": "test_tonights_producers_are_reached_2026-11-10.py::test_the_decision_can_actually_refuse",
+   "reader_a": "AUTHOR_RULE",
+   "reader_b": "AUTHOR_RULE",
+   "why": "The listing plus 1 made-up name, less both lists, must leave only the made-up name; 11 unlisted real scripts were left too.",
+   "cure": "ask the written rules first"
+  }
+ ]
+}

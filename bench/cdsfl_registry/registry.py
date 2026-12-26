@@ -7,6 +7,7 @@ Four-layer configuration hierarchy with monotonicity enforcement:
     Layer 2: domains/<domain>.toml — domain-specific additions/overrides
     Layer 3: tasks/<task_id>.toml  — task-specific additions/overrides
     Layer 4: models/<model>.toml   — model-specific tuning
+    Layer 5: roles/<role>.toml     — role-specific tuning (B21, 2026-11-02)
 
 Merge rule: each layer deep-merges into the accumulated policy. If any layer
 attempts to weaken a universal HARD constraint (set a boolean HARD to False,
@@ -217,6 +218,7 @@ def load_effective_policy(
     domain: str,
     task_id: str | None = None,
     model: str | None = None,
+    role: str | None = None,
 ) -> dict[str, Any]:
     """Build the effective policy by merging all applicable layers.
 
@@ -274,10 +276,92 @@ def load_effective_policy(
             policy = _deep_merge(policy, model_config)
             _check_monotonicity(policy, f"model/{model}")
         else:
-            available = [p.stem for p in (REGISTRY_DIR / "models").glob("*.toml")]
+            # A declared `composer_key` may differ from the config's FILENAME.
+            # `[admission].composer_key` is the key the composer's per-model
+            # tables use, and `model_admission.registration_targets` registers a
+            # seat under BOTH its file stem and that key. For 5 of 6 seats the 2
+            # coincide; `Fable.toml` declares `fable_5_1`, so from commit
+            # b7cf4c13 (2026-11-02) every caller resolving through
+            # `COMPOSER_MODEL_MAP` arrived here with a name no file has ever
+            # carried -- `fable_5_1.toml` appears in 0 commits of the whole
+            # history. That commit closed the phenotype/budget default (C18) and
+            # re-opened the FileNotFoundError that adding `Fable.toml` on
+            # 2026-08-30 had closed, so the seat has dispatched DEGRADED since:
+            # compose raises, every call site falls back to the shared static
+            # text, and it loses its 12000-character cap and 0.020 budget.
+            #
+            # Resolve from the DECLARATION, which `Fable.toml` calls the single
+            # registration point, rather than from a second table that could
+            # drift from it. The loud failure is PRESERVED for a genuinely
+            # missing config, which is the property that must not be lost.
+            declared: dict[str, list[Path]] = {}
+            for p in sorted((REGISTRY_DIR / "models").glob("*.toml")):
+                ckey = str(
+                    _load_toml(p).get("admission", {}).get("composer_key", "")
+                ).strip()
+                if ckey:
+                    declared.setdefault(ckey, []).append(p)
+            hits = declared.get(model, [])
+            if len(hits) > 1:
+                raise FileNotFoundError(
+                    f"Ambiguous composer_key {model!r}: declared by "
+                    f"{[p.name for p in hits]}. A composer key must name 1 config."
+                )
+            if hits:
+                model_config = _load_toml(hits[0])
+                policy = _deep_merge(policy, model_config)
+                _check_monotonicity(policy, f"model/{hits[0].stem}")
+            else:
+                available = [p.stem for p in (REGISTRY_DIR / "models").glob("*.toml")]
+                raise FileNotFoundError(
+                    f"Model config not found: {model_path}\n"
+                    f"Available models: {available}\n"
+                    f"Declared composer keys: {sorted(declared)}"
+                )
+
+    # Layer 5: Role-specific
+    #
+    # ★ ADDED 2026-11-02 for task B21. The engine had layers for universal
+    # constraints, domain, task and model, and NO LAYER FOR ROLE, which B21
+    # records as the one part of his design with no home in the 4.
+    #
+    # WHY IT RAISES ON AN UNKNOWN ROLE rather than skipping silently. B21 puts
+    # that choice to the panel and names 2 precedents; there are 3, measured by
+    # execution in `scripts/what_does_layer_order_actually_decide_2026-10-30.py`
+    # -- a missing MODEL file RAISES, a missing TASK file is SILENT, an unknown
+    # DOMAIN WARNS. RAISE is chosen because it matches the model layer, which is
+    # the layer a role most resembles (a named selection a researcher makes), and
+    # because his ruling of 2026-11-01 on model registration is explicit: *"it
+    # should cause the pre-flight checks to fail and the issue should be raised
+    # loudly for the researcher/HIL to investigate and to fix."* A role the
+    # researcher names and misspells is the same failure as a model they name and
+    # misspell.
+    #
+    # WHY PRECEDENCE DOES NOT MATTER HERE, MEASURED NOT ASSUMED. That same
+    # producer reports "Keys the ORDER actually decides: 0" -- 0 of 60 (domain,
+    # model) pairs share any leaf dotpath, Wilson 95% [0.000000, 0.060172] -- and
+    # notes that monotonicity compares against MODULE CONSTANTS rather than the
+    # previous layer, so the protected set is order-independent BY CONSTRUCTION.
+    # It also warns that the disjointness holds "by convention, not by any
+    # enforced rule". So `bench/tests/test_the_role_layer_cannot_collide_2026-11-02.py`
+    # ENFORCES it: if a role file ever writes a key another layer owns, that guard
+    # fails and B21's precedence question becomes live again.
+    #
+    # THE ROLE FILES' CONTENT IS NOT MINE. Each carries only its own identity,
+    # restating the settled `Role` literal. The functional vocabulary is absent
+    # on purpose: composer.py records that which declared member `worker`,
+    # `classifier` and `orchestrator` map to is "POLICY and not plumbing".
+    if role:
+        role_path = REGISTRY_DIR / "roles" / f"{role}.toml"
+        if role_path.exists():
+            role_config = _load_toml(role_path)
+            policy = _deep_merge(policy, role_config)
+            _check_monotonicity(policy, f"role/{role}")
+        else:
+            available = [p.stem for p in (REGISTRY_DIR / "roles").glob("*.toml")]
             raise FileNotFoundError(
-                f"Model config not found: {model_path}\n"
-                f"Available models: {available}"
+                f"Role config not found: {role_path}\n"
+                f"Available roles: {available}"
             )
 
     return policy
@@ -305,44 +389,46 @@ def validate_all_policies() -> dict[str, str]:
         results["universal"] = str(e)
         return results  # If universal itself is broken, stop.
 
-    # Validate each domain config
-    domains_dir = REGISTRY_DIR / "domains"
-    if domains_dir.exists():
-        for toml_file in sorted(domains_dir.glob("*.toml")):
-            name = f"domain/{toml_file.stem}"
+    # ★ EVERY LAYER DIRECTORY THAT EXISTS IS VALIDATED, DERIVED FROM DISK.
+    # This block enumerated `domains`, `models` and `tasks` by name, and that is
+    # exactly how the ROLE layer came to be skipped: B21's step 3 added
+    # `roles/` with 3 configs and the 3-item list was not updated, so
+    # `validate_all_policies()` returned 17 keys covering only domain, model
+    # and universal and reported 0 role entries. Found by EXECUTION on
+    # 2026-11-09 while measuring which of B21's steps were built.
+    #
+    # It matters because step 4 wires this function as a preflight that
+    # REFUSES A RUN. A preflight silent on one layer reads as a clean bill of
+    # health for a layer it never looked at.
+    #
+    # Walking the directories means layer 5 is covered the day it is created.
+    # The singular NAME of each layer is kept for the result key so existing
+    # readers of `domain/x` and `model/y` are unaffected.
+    _SINGULAR = {"domains": "domain", "models": "model", "tasks": "task",
+                 "roles": "role"}
+    for layer_dir in sorted(p for p in REGISTRY_DIR.iterdir()
+                            if p.is_dir() and any(p.glob("*.toml"))):
+        prefix = _SINGULAR.get(layer_dir.name, layer_dir.name.rstrip("s"))
+        for toml_file in sorted(layer_dir.glob("*.toml")):
+            name = f"{prefix}/{toml_file.stem}"
             try:
                 overlay = _load_toml(toml_file)
+            except Exception as e:                                # noqa: BLE001
+                # AN UNREADABLE FILE IS NOT A POLICY VIOLATION, and reporting
+                # it in the same field as one tells a reader the config is
+                # wrong when the truth is that it could not be read.
+                results[name] = f"UNREADABLE: {e}"
+                continue
+            try:
                 merged = _deep_merge(universal, overlay)
                 _check_monotonicity(merged, name)
                 results[name] = "ok"
-            except (PolicyViolationError, Exception) as e:
+            except PolicyViolationError as e:
                 results[name] = str(e)
+            except Exception as e:                                # noqa: BLE001
+                results[name] = f"MERGE FAILED: {e}"
 
-    # Validate each model config
-    models_dir = REGISTRY_DIR / "models"
-    if models_dir.exists():
-        for toml_file in sorted(models_dir.glob("*.toml")):
-            name = f"model/{toml_file.stem}"
-            try:
-                overlay = _load_toml(toml_file)
-                merged = _deep_merge(universal, overlay)
-                _check_monotonicity(merged, name)
-                results[name] = "ok"
-            except (PolicyViolationError, Exception) as e:
-                results[name] = str(e)
 
-    # Validate each task config
-    tasks_dir = REGISTRY_DIR / "tasks"
-    if tasks_dir.exists():
-        for toml_file in sorted(tasks_dir.glob("*.toml")):
-            name = f"task/{toml_file.stem}"
-            try:
-                overlay = _load_toml(toml_file)
-                merged = _deep_merge(universal, overlay)
-                _check_monotonicity(merged, name)
-                results[name] = "ok"
-            except (PolicyViolationError, Exception) as e:
-                results[name] = str(e)
 
     return results
 

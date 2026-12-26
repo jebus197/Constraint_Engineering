@@ -1,0 +1,350 @@
+# PANEL BRIEF — JOINT ROUND on `batch_the_25_and_the_gate_2026-12-11_blind`
+
+Round: `b143_joint_of_the_25_and_the_gate_2026-12-12`. Free seats only (`cc2`,
+`fable`). **JOINT.** Dispatch with `PANEL_JOINT_OF=batch_the_25_and_the_gate_2026-12-11_blind`.
+
+**WHY THIS ROUND EXISTS AND WHY IT COMES FIRST.** The blind round of 2026-12-11 owes
+a joint round and the debt gate refused a later blind round until it is paid. A
+second round WAS dispatched that day under the name
+`batch_the_board_and_the_25_2026-12-11_joint`, and its own `topology.json` records
+`"kind": "blind"` with `"joint_of": []` — **a joint name on a topologically blind
+round**, because `PANEL_JOINT_OF` was never set. Its brief quotes no span of either
+parent reply, so it is not exposure. Recording it as a supersession would be exactly
+the laundering the rule exists to prevent. That naming defect is recorded as a
+finding of this round rather than quietly fixed.
+
+
+## ARTEFACT STAMPS AT DISPATCH
+
+Each seat's copy is a photograph taken when its sandbox was staged. These
+are the sha256 digests and modification times of every artefact this brief
+names, AS DISPATCHED. If an artefact has changed since, a seat's reading of
+it was correct against the state below and must not be read as an error
+against a later state. Recompute with `sha256sum <path>` to compare.
+
+FROZEN AT 2026-12-12T22:12:27+00:00
+TICKET ROWS AT FREEZE 9187
+
+| artefact | sha256 (first 16) | bytes | modified (UTC) |
+|---|---|---|---|
+| `bench/ordinal_gate.py` | `593f3eb29a0d683f` | 10093 | 2026-11-30T00:58:41+00:00 |
+| `bench/board_budget.py` | `18a73f9c8b05dced` | 85511 | 2026-12-11T07:55:16+00:00 |
+| `/tmp/seat_s/falsify_record_lane.py` | `ab8e851d81e536aa` | 1708 | 2026-12-11T03:50:43+00:00 |
+| `scripts/suite_record.py` | `a422de565cc64e72` | 79588 | 2026-12-11T04:11:06+00:00 |
+| `bench/tests/test_panel_records_are_preserved_2026-09-11.py` | `71adf0aea6599f35` | 17444 | 2026-09-20T14:04:37+00:00 |
+| `bench/tests/test_panel_rounds_have_a_full_record_2026-09-11.py` | `4a622189e6794b1d` | 10294 | 2026-10-12T19:15:22+00:00 |
+| `bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py` | `55f69f9d74455228` | 153930 | 2026-12-11T04:11:06+00:00 |
+| `scripts/chunked_suite_2026-11-30.py` | `7f304c20f8eb5597` | 110264 | 2026-12-11T04:05:52+00:00 |
+| `resources/suite_record.json` | `f468103c0d5d4b5c` | 2934 | 2026-11-30T10:34:50+00:00 |
+| `experimental_notes/THE_FIX_LIST_LIVE_2026-12-10.md` | `b3359f4d14cad303` | 83132 | 2026-12-12T12:37:49+00:00 |
+| `bench/logs/batch_the_25_and_the_gate_2026-12-11_blind/cc2.json` | `1e1bd4d4d51b9b19` | 22372 | 2026-12-11T03:53:22+00:00 |
+| `<batch source set>` | `feb9a3642ba7907a` | 168 changed source path(s) | 2026-12-12T22:12:28+00:00 |
+
+## REQUIRED SECTION 1 — THE PARENT REPLIES, QUOTED
+
+Each seat now sees the other's blind reply. Neither saw it when answering. Pointing
+a seat at a directory is not exposure, so the spans are reproduced inline.
+
+### Seat `cc2`, blind reply, IN FULL, verbatim
+
+```
+# Blind round: `record_lane` can certify a dirty tree (now fixed), `CDSFL_GATE_CEILING_FLOOR` can raise the floor (now clamped)
+
+I found 3 above-threshold defects, all in the gate fixes, and fixed each one in the sandbox tree. I did not re-check any of your 13 rulings or W1–W5. The 2 changed test files were run as named files; no board, suite or hook was run.
+
+What the harness instruments returned:
+- **`board_budget.check()`** refused because "git could not be reached".
+- **`lane_check()`** returned `(True, 'lane 12 file(s), every one still collected')`.
+- **`launch_precondition()`** refused: "the full-collection record is RED -- exit code 1, 18 failed at 7e1cbb0b". This matches what the brief expected.
+- **`development_standard.check()`** returned only "not tracked by git" errors, because the sandbox has no `.git`. So it could not judge P4 here.
+- **`critical_cut('software')`** returned 0.7, read from `bench/ordinal_gate.py`, which the brief says is defunct. Its own text names the level CVSS v4.0 'High'. I judge severity against that named level, not against 0.7.
+
+---
+
+**FINDING 1**: `record_lane` (`bench/board_budget.py`, around line 618) is your C2 fix, and it has 3 problems. Nothing calls it. Its only test reads its source text rather than running it. When run, it stamps `tree_clean: True` in 2 cases where the tree is not clean.
+
+- **SUBJECT:** `bench.board_budget.record_lane`, `bench.board_budget.main`, and `test_a_WRITER_exists_for_the_lane_record`.
+- **STATUS:** OBSERVED. I ran `/tmp/seat_s/falsify_record_lane.py`, which replaces `subprocess.run` with a stub and calls the real `record_lane`.
+- **EVIDENCE:** run against the code as dispatched:
+  ```
+  git status FAILS: tree_clean=True ...  FALSIFIED: record claims a clean tree
+  lane guard population dirty (bench/logs report): tree_clean=True ...  FALSIFIED
+  empty selection: ... pytest_args=[]  FALSIFIED: empty selection runs pytest with no paths = pytest.ini default population
+  EXIT=1
+  ```
+  - **Git failure passes as clean.** If `git status` fails, its output is empty, the filter finds nothing dirty, and the record says the tree is clean.
+  - **It ignores changes under `bench/logs/`.** `scripts/suite_record.py` deliberately does not exclude that path: its `SOURCE_EXCLUDE` is `(".cdsfl_tmp/", "bench/tickets/", ".pytest_cache/")`, per the cc2 finding of 2026-12-06. Yet 2 of the 12 quarantined files read `bench/logs`: `test_panel_records_are_preserved_2026-09-11.py` and `test_panel_rounds_have_a_full_record_2026-09-11.py`.
+  - **No way to run it.** Searching `scripts`, `hooks`, `bench/*.py` and the 2 notes for `record_lane` finds only `bench/board_budget.py`. `main()` has no flag for it.
+  - **Untested.** The test only checks `hasattr`, `getsource` and the substring "porcelain".
+- **SEVERITY:** CRITICAL. On the software domain's level, CVSS v4.0 'High', this is corruption of the verification machinery. A lane record that falsely claims a clean tree lets a milestone launch proceed with an unchecked lane, which is exactly the hole fix 7a was written to close. Today it is dormant only because nothing can call the writer. C2's fix wires the reader to a writer that no command reaches, which is C2's own defect class again.
+- **BLOCKS:** B20 (the launch precondition).
+- **WHOSE:** MINE.
+- **FIX:** applied to `bench/board_budget.py`:
+  - `record_lane` now uses `suite_record._porcelain_records`, which raises an error if git fails, together with `SOURCE_EXCLUDE`. That replaces a 3rd, weaker copy of the dirty-tree filter.
+  - It refuses an empty file selection, which would otherwise make pytest run its full default test set.
+  - `main()` has a new `--record-lane` flag. The hook calls `main([])`, so the gate never takes this path.
+  - The "no lane record" refusal now names the command.
+
+  In `bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py`, the source-count assertion is replaced by 2 tests that run the code. One drives `main([])` and `main(["--record-lane"])`. The other runs `record_lane` against 4 stubbed states, with a positive control.
+- **FALSIFIER:** the same script on the fixed code gives `refused (GitUnavailable...)`, `tree_clean=False`, `refused (ValueError...)`, `EXIT=0`. `pytest -q <file> -k "gate_path or FAILS_CLOSED"` gives `8 passed`. The wider selection gives 17 passed and 2 failed. Both failures come from the missing git, and neither touches code I changed: one is `HEAD could not be read: CalledProcessError` inside `lane_record_state`, the other is "no tracked file cites" an advisory note.
+- **STANDARD:** `additive-standard`, symmetric half. The writer now has a caller and a test that executes it.
+- **REFUTES_ME:** an existing operator command that already calls `record_lane`, or a demonstration that `_porcelain_records` returns success when git fails.
+
+**FINDING 2**: `CDSFL_GATE_CEILING_FLOOR` (`scripts/chunked_suite_2026-11-30.py:264`) can raise the floor, and that overrides his quota. The brief's concern was that it could lower the floor; lowering is the safe direction.
+
+- **SUBJECT:** `GATE_CEILING_FLOOR_MIB`, `gate_ceiling`, `floor_fits_machine`.
+- **STATUS:** OBSERVED, by running the module under 3 environments.
+- **EVIDENCE:**
+  ```
+  floor=2075.0 quota_cap@head1200=769.9 enforced=2075.0 fits_machine(hw=8192,wired=1782)=True
+  floor=1000.0 quota_cap@head1200=769.9 enforced=1000.0 fits_machine(...)=True
+  floor=5500.0 quota_cap@head1200=769.9 enforced=5500.0 fits_machine(...)=True
+  ```
+- **SEVERITY:** NON_CRITICAL against CVSS 'High'. It needs someone to deliberately set the variable. Its effect, though, is to override his explicit reserve.
+- **BLOCKS:** none.
+- **WHOSE:** the clamp is MINE, because it only tightens. Whether a 2075 MiB floor may override his quota at all is HIS, under SPEC_OR_PERFORMANCE: it relaxes a HARD constraint he set himself. At 1200 MiB of headroom, the floor enforces 2075.0 against a quota cap of 769.9.
+- **FIX:** applied to `scripts/chunked_suite_2026-11-30.py`. The floor is now `min(env, 2.0 × 1037.5)`. New test file: `bench/tests/test_the_ceiling_floor_env_cannot_raise_2026-12-11.py`.
+- **FALSIFIER:** fixed code gives `3 passed`. With the clamp swapped for `10**9` it gives `1 failed, 2 passed` (the 5500 case). Restored, it gives `3 passed`.
+- **STANDARD:** `simplicity-default`, a 1-expression change that only tightens.
+- **REFUTES_ME:** a written ruling from him that the environment may raise the floor.
+
+**FINDING 3**: a live refusal string still quotes the overstated figure. `scripts/suite_record.py:1364` tells the operator the lane is "14.9240x cheaper". The correction to 12.4367x reached only the note, and `bench/board_budget.py:553` and `:561` still carry 14.9240 too.
+
+- **SUBJECT:** the text returned by `validity_refusal`.
+- **STATUS:** OBSERVED.
+- **EVIDENCE:** both figures reproduce on 2 tools. SymPy: 17172.0 / 1150.63 = 14.923998157531091663, and 17172.0 / (1150.63 × 12/10) = 12.436665131275909719. mpmath gives the same digits. The inputs 17172.0 and 1150.63 are prose in the module comment; I did not re-run their producer.
+- **SEVERITY:** NON_CRITICAL. It is a wrong figure on a surface the operator reads, but it decides nothing.
+- **BLOCKS:** none.
+- **WHOSE:** MINE.
+- **FIX:** applied. The string now says 12.4367x, labels 14.9240x as the upper bound, and names `--record-lane`. I did not touch the 2 module comments.
+- **FALSIFIER:** `ast.parse` on the edited file succeeds. No test asserts on this text.
+- **STANDARD:** `additive-standard` (accuracy).
+- **REFUTES_ME:** a ledger showing the 2 lane files with no recorded cost are actually cheap, which would make 14.92x the right central figure.
+
+---
+
+**WHERE I DISAGREE**
+- **The floor question is pointed the wrong way.** A lower floor falls back toward the derived ceiling, which is stricter on his quota. A higher floor is what an environment variable could use to bypass his reserve, and I executed that: 5500 MiB enforced against a 769.9 MiB quota cap.
+- **"C2 is fixed" is not true in its own terms.** The reader is now wired to a writer that nothing calls. The test that would show this checks substrings, not behaviour.
+- **The routing rule needs stating precisely.** I hesitated on whether the floor's override of his quota is his decision. Overriding his own HARD constraint is his to authorise, so I agree it goes to him. The clamp is not his: it only tightens.
+- **I disagree with the lane detector as evidence.** `does_the_lane_reach_the_run_path` reports 0 of 12 lane files reaching the start path. That reading is weak: the same script measures its own sensitivity at only 3 of 5 (Wilson [0.231, 0.882]), and `launch_precondition` itself loads code via `importlib`, which the detector cannot see.
+
+**STRONGEST_DISAGREEMENT_WITH_THIS_BRIEF:** that the joint round's fixes for C1–C3 left the cheap route sound. Its writer had no caller, decided a clean tree the wrong way in 2 cases, and was "tested" only by reading its own source. That is the brief's own 4th instance of a test whose passing input cannot test the defence, repeated inside the fix for it.
+
+**What I did not check, which could still overturn things:** I did not reproduce B190–B233 or W1–W5. In particular, W1 (B225's ceiling changing nothing) is the next thing worth running.
+
+**PASSES_RUN:** 3.
+1. Found finding 1.
+2. Found finding 2.
+3. Found only finding 3, which is NON_CRITICAL.
+
+The 2-consecutive-empty-pass floor was not reached, so this review has not converged on the 13 rulings.
+
+TRIAGE | record_lane unreached, fails open on git and bench/logs | severity=CRITICAL | escalate=NONE | why=false tree_clean certifies an unchecked lane for B20 launch; writer had no caller
+TRIAGE | env var can raise ceiling floor over his quota | severity=NON_CRITICAL | escalate=NONE | why=clamped to lower-only; requires deliberate env setting to exploit
+TRIAGE | floor 2075 MiB overrides his memory quota by design | severity=NON_CRITICAL | escalate=SPEC_OR_PERFORMANCE | why=relaxes a HARD user-specified reserve; only he can authorise that
+TRIAGE | live refusal text quotes overstated 14.9240x | severity=NON_CRITICAL | escalate=NONE | why=operator-facing figure contradicted the recorded 12.4367x correction
+```
+
+### Seat `fable`, blind reply, IN FULL, verbatim
+
+```
+## Verdict
+
+The 9 gate fixes are not clean: I found 1 defect I rate CRITICAL and 3 NON_CRITICAL in fix 7d and F1', and wrote fixes for 3 of them into the tree. The 13 rulings I did **not** falsify or confirm — I ran nothing against W1 to W5, so they remain unexamined by this seat.
+
+What the instruments said in this sandbox:
+
+| instrument | expected | observed |
+|---|---|---|
+| `board_budget.check()` | board at its ceiling | `(False, 'git could not be reached … REFUSING')` — the sandbox is not a git repository |
+| `board_budget.lane_check()` | every quarantined file collected | `(True, 'lane 12 file(s), every one still collected')` |
+| `board_budget.launch_precondition()` | refusal naming the conjunct | `(False, 'the full-collection record is RED -- exit code 1, 18 failed at 7e1cbb0b …')` |
+| `development_standard.check()` | whether a principle claims enforcement it lacks | 21 findings, every one "is not tracked by git" — cannot answer the P4 question here |
+| `ordinal_gate.critical_cut('software')` | the domain's level | `(0.7, "CVSS v4.0 … critical level 'High' begins at 7 …")`; `mathematics` answers `None` |
+| gamma, `_check_gamma_alt_convergence` | diminishing returns | not run |
+
+---
+
+### Finding 1
+
+- **FINDING** — `launch_precondition` returns True through the lane route whatever the GREEN record's scope is, at `bench/board_budget.py:764` (pre-fix line).
+- **SUBJECT** — `bench/board_budget.py:launch_precondition`, the `lane_record_state()` branch.
+- **STATUS** — OBSERVED. Ran `python3 /tmp/fals_scope.py`: it imports the real module, stubs `lane_record_state` to pass and `_record_scope` to `"board"`, and calls `launch_precondition(state_reader=GREEN)`.
+- **EVIDENCE** — before the fix:
+  ```
+  launch_precondition -> True | record GREEN; stubbed lane pass at HEAD, and the lane is honest
+  files in neither the board record nor the lane record: 633 of 1016
+  AssertionError: FALSIFIED: a BOARD-scope green record plus a lane pass released a launch
+  ```
+  `suite_record.record()` stamps `"population": population_of(_cmd)`, so a board-scope green record is a writable state. `validity_state` returns GREEN on `exit_code == 0` with the scope only in its text.
+- **SEVERITY** — CRITICAL. An experiment would start with 633 test files run in no record, which `validity_refusal`'s own text says "produces a result that must be discarded". I place that at or above the software domain's level 'High' (surface: `bench/ordinal_gate.py`); I did not compute a CVSS vector. It is latent today: the record on disk is RED and suite-scope.
+- **BLOCKS** — B20.
+- **WHOSE** — MINE. The fix restores the refusal the non-lane route already gives, so it does not pre-empt the "open decision" on whether a board run releases an experiment.
+- **FIX** — written to `bench/board_budget.py`: `if _lane_ok and record_population is None and _record_scope(_m) != "suite": _lane_ok = False`. The route is skipped and the existing scope conjunct refuses.
+- **FALSIFIER** — `python3 /tmp/fals_scope.py` now prints `launch_precondition -> False | the green record covers 'board', not the full collection…`, exit 0. New test `test_the_lane_route_does_NOT_release_over_a_BOARD_scope_record` in `bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py` passes. With the condition mutated to `if False and …` it gives `1 failed`; restored, `1 passed`.
+- **STANDARD** — `additive-standard` (adds a refusal, removes none) and `simplicity-default` (1 conjunct, reuses `_record_scope`).
+- **REFUTES_ME** — a showing that no code path can write a green record with `population != "suite"` into `resources/suite_record.json`.
+
+### Finding 2
+
+- **FINDING** — `record_lane` has 0 callers and 0 tests that execute it; `test_a_WRITER_exists_for_the_lane_record` (test file line 1203) asserts on `hasattr` and `inspect.getsource` only.
+- **SUBJECT** — `bench/board_budget.py:record_lane`.
+- **STATUS** — OBSERVED. `grep -rln record_lane .` outside `bench/logs/` returns only `bench/board_budget.py` and that test file; `main()` has no subcommand for it.
+- **EVIDENCE** — as above. This contradicts F15 ("every new falsifier and producer is reached by a caller and a test") and is the source-text assertion the brief forbids.
+- **SEVERITY** — NON_CRITICAL. I ran the writer into the reader in a scratch git repository and they agree (`reader -> (True, 'the lane passed at HEAD over 1 file(s)')`), so the function works; the gap is that nothing would notice if it stopped.
+- **BLOCKS** — none.
+- **WHOSE** — MINE.
+- **FIX** — written to the same test file: `test_record_lane_is_EXECUTED_and_its_record_satisfies_the_reader`. It builds a scratch git repository, calls `record_lane`, feeds the result to `lane_record_state(path=out)` with `head=None`, then dirties the tree and asserts the writer stamps `tree_clean: False`. Not done: an operator entry point (a `--record-lane` argument in `main()`); the refusal text now names `record_lane()` but the only way to call it is `python3 -c`.
+- **FALSIFIER** — `python3 -m pytest … -k "lane_route or record_lane or EVERY_test_skipped or WRITER or GREEN_RECORD or green_lane or precondition or start_predicate"` → `10 passed, 151 deselected`. I did not mutate `record_lane` to confirm the test fails.
+- **STANDARD** — `additive-standard`, symmetric half.
+- **REFUTES_ME** — a caller or executing test of `record_lane` outside the 2 files named.
+
+### Finding 3
+
+- **FINDING** — a lane in which every test skipped is recorded and read as a pass, at `bench/board_budget.py:lane_record_state` (the `exit_code` check).
+- **SUBJECT** — `record_lane` / `lane_record_state`.
+- **STATUS** — OBSERVED in the scratch repository.
+- **EVIDENCE** — before the fix: `tests/test_allskip.py {… 'exit_code': 0} | tail: 1 skipped in 0.10s` then `reader -> (True, 'the lane passed at HEAD over 1 file(s)')`.
+- **SEVERITY** — NON_CRITICAL. It needs every lane test to skip; I did not check whether any of the 12 lane files skips on a condition.
+- **BLOCKS** — none.
+- **WHOSE** — MINE.
+- **FIX** — written to `bench/board_budget.py`: `record_lane` stamps `passed`; `lane_record_state` refuses when `passed == 0`. A record with no `passed` key reads as before. It does not catch 1 file of 12 skipping wholly.
+- **FALSIFIER** — after the fix: `reader -> (False, 'the lane record is exit 0 with 0 tests passed, so nothing in the lane actually ran')`. New test `test_a_lane_in_which_EVERY_test_skipped_is_not_a_pass` passes.
+- **STANDARD** — `simplicity-default`.
+- **REFUTES_ME** — pytest returning non-zero for an all-skipped run under this repository's `pytest.ini`.
+
+### Finding 4
+
+- **FINDING** — the 14.9240x correction never reached the live code: `scripts/suite_record.py:1364` printed it in the refusal an operator reads.
+- **SUBJECT** — `scripts/suite_record.py:validity_refusal`.
+- **STATUS** — OBSERVED by `grep -c`.
+- **EVIDENCE** — sites carrying `14.9240`: `board_budget.py` 2, `suite_record.py` 2, the test file 1, `THE_FIX_LIST_LIVE_2026-12-10.md` 2. Sites carrying `12.4367`: 0 in all 3 code files, 1 in the fix list. Reproduced: SymPy `12.436665131275909719`, mpmath `12.43666513127590971902349`; the 10-file figure is `14.92399816`. Both inputs (17172.0 s and 1150.63 s) are taken from the comment, not from a producer.
+- **SEVERITY** — NON_CRITICAL. An overstated cost ratio in advice text; no decision reads it.
+- **BLOCKS** — none.
+- **WHOSE** — MINE.
+- **FIX** — written to `scripts/suite_record.py`: the refusal string now says 12.4367x, names what 14.9240x counts, and names `record_lane()`. The 5 comment sites are unchanged.
+- **FALSIFIER** — `TestTheQuarantineLaneIsHonest` re-run after the edit: 27 passed, 2 failed. The 2 failures (`test_the_head_READING_branch_is_exercised_and_works`, `test_a_lane_record_from_a_DIRTY_tree_is_refused`) both call `git rev-parse HEAD` on the sandbox, which is not a repository; I did not run them before my edits to confirm they failed then too.
+- **STANDARD** — `measured-rate-travels-with-its-script`.
+- **REFUTES_ME** — a recorded cost for the 2 uncosted lane files that moves the ratio.
+
+### Finding 5
+
+- **FINDING** — `floor_fits_machine` cannot protect the founder's reserve, at `scripts/chunked_suite_2026-11-30.py:273`.
+- **SUBJECT** — `GATE_CEILING_FLOOR_MIB`, `gate_ceiling`, `floor_fits_machine`.
+- **STATUS** — OBSERVED by calling the real functions with the module's own measured figures.
+- **EVIDENCE** —
+  ```
+  wired needed to refuse > 5686.9
+  headroom 1136.4: derived 681.8 -> ceiling 2075.0; ceiling exceeds headroom by 938.6
+  headroom 1853.5: derived 1112.1 -> ceiling 2075.0; ceiling exceeds headroom by 221.5
+  z3 quota satisfiable at floor within measured headroom range: unsat
+  ```
+  The guard compares against total RAM (I assumed 8192 MiB) and only fires when wired pages exceed 5686.9 MiB. Across the whole measured headroom range the floor alone exceeds headroom, so the comment "HIS NEED IS STILL PROTECTED" is false by the module's own numbers.
+- **SEVERITY** — NON_CRITICAL for correctness. The consequence is memory pressure on his machine during a commit gate, not a wrong result.
+- **BLOCKS** — none.
+- **WHOSE** — HIS, for the override of his quota: it is his own stated constraint and `max(derived, floor)` waives it. The environment-variable half is not his: lowering `CDSFL_GATE_CEILING_FLOOR` only moves the ceiling back toward his quota, and raising it is the same question as the floor itself.
+- **FIX** — none written; I will not pick his quota for him. The simplest option to put to him is `floor_fits_machine` comparing the floor plus reserve against headroom rather than `hw.memsize`, which would refuse on the pass-12 state the floor was built to let through.
+- **FALSIFIER** — the z3 and function calls above.
+- **STANDARD** — `additive-standard`: F1' removed a protection (his quota binding) without a committed measurement that the replacement dominates on a named property.
+- **REFUTES_ME** — a measurement that a board peaking at 2075 MiB with 1136.4 MiB of headroom leaves a 174.1 MiB video tab responsive.
+
+---
+
+## WHERE I DISAGREE
+
+- **With the comment at `launch_precondition`'s lane route**, that a lane pass "answers the SCOPE and STALENESS conjuncts". It answers them for 12 files. For staleness I left it alone, because a stale suite-scope record still means every file ran green once; for scope it was wrong (finding 1).
+- **With the brief's routing question on the floor.** It asks whether an environment variable lowering the floor is the founder's concern. The direction that hurts him is the floor itself, not the variable.
+- **With "your job is to find the ones they missed" as the measure of this round.** The first independent stage was meant to cover the 25 verdicts; I spent the budget on the gate and returned nothing on the 13 rulings.
+
+## STRONGEST_DISAGREEMENT_WITH_THIS_BRIEF
+
+The brief tells seats to call `check()`, `development_standard.check()` and reproduce figures, and dispatches them into a tree that is not a git repository. `check()` refuses, `development_standard.check()` returns 21 git-tracking findings, and 2 existing lane tests cannot run. Its "expected to say" lines for those 2 instruments are therefore unanswerable by any blind seat, and a seat that reports "the board is at its ceiling" from this sandbox did not observe it.
+
+## PASSES_RUN
+
+3. Pass 1 ran the instruments and found finding 1 and finding 2. Pass 2 round-tripped `record_lane` and found finding 3. Pass 3 found the stale figure and the floor result, both NON_CRITICAL. I stopped on budget, not on 2 quiet passes; W1 to W5, B186, B224, gamma and the other named producers are unexamined.
+
+TRIAGE | lane route releases a launch over a board-scope record | severity=CRITICAL | escalate=NONE | why=633 of 1016 test files in no record yet launch_precondition returned True; fixed and mutation-checked
+TRIAGE | record_lane has no caller and no executing test | severity=NON_CRITICAL | escalate=NONE | why=writer works by round-trip but only a source-text assertion guarded it; executing test added
+TRIAGE | all-skipped lane recorded as a pass | severity=NON_CRITICAL | escalate=NONE | why=pytest exits 0 on skips and the reader accepted it; passed count now stamped and checked
+TRIAGE | 14.9240x survives in live refusal text | severity=NON_CRITICAL | escalate=NONE | why=corrected figure reached 0 of 3 code files; operator-facing string fixed, comments not
+TRIAGE | ceiling floor exceeds measured headroom and its guard is near-vacuous | severity=NON_CRITICAL | escalate=SPEC_OR_PERFORMANCE | why=floor overrides the founder's own memory quota across the whole measured range, z3 unsat
+TRIAGE | the 13 rulings and W1-W5 unexamined by this seat | severity=NON_CRITICAL | escalate=NONE | why=no command was run against any of the 13, so the blind stage for them is still open
+```
+
+Both replies are reproduced above in full, 10,191 and 12,802 characters, from
+`bench/logs/batch_the_25_and_the_gate_2026-12-11_blind/cc2.json` and `.../fable.json`,
+field `response`.
+
+## REQUIRED SECTION 2 — THE DISAGREEMENTS TO RECONCILE
+
+1. **COUNT AND SEVERITY DO NOT AGREE.** `cc2` reports 3 above-threshold defects, all
+   in the gate fixes, all fixed in its sandbox. `fable` reports 1 CRITICAL and 3
+   NON_CRITICAL in fixes 7d and F1', writing fixes for 3 of them. Reconcile: are
+   these the same defects under different labels, or different defects? Produce the
+   union and the intersection by FILE AND LINE, not by description.
+2. **BOTH SEATS RAN AGAINST A SANDBOX THAT IS NOT A GIT REPOSITORY.** Both report
+   `board_budget.check()` refusing with "git could not be reached". So neither seat
+   exercised the instrument it was asked to exercise. State plainly what that
+   invalidates in each of your own blind findings, and which findings survive it.
+3. **NEITHER SEAT EXAMINED W1 TO W5 OR THE 13 RULINGS.** `cc2`: *"I did not re-check
+   any of your 13 rulings or W1-W5."* `fable`: *"The 13 rulings I did not falsify or
+   confirm."* That half of the blind brief went unanswered by both. Say whether it
+   can be answered at all from a sandbox with no git, and if not, say so rather than
+   attempting it.
+4. **`launch_precondition()` REFUSED IN BOTH SANDBOXES**, naming a RED full-collection
+   record, exit code 1, 18 failed, at `7e1cbb0b`. That refusal is the gate working.
+   Confirm or refute that it is working for the RIGHT reason — that the record is
+   genuinely red — rather than because the sandbox cannot see the tree.
+
+## REQUIRED SECTION 3 — WHERE THE FIX MUST BE DELIVERED
+
+**Write every fix INTO the sandbox repository tree at its real path, as a file.** An
+edited module, a new guard under `bench/tests/`, a new producer under `scripts/`. A
+fix described in prose is not delivered, and a fix written to scratch space is
+destroyed when the sandbox is torn down: rounds 5 and 6 of 2026-09-10 returned 0
+source files for exactly that reason while both seats reported working code.
+
+**Each fix carries a runnable falsifier you EXECUTED**, with the exact command and
+the pasted output. A fix without one is a hypothesis, not a fix.
+
+**Run NAMED FILES ONLY.** Do not run the board, the full suite, or any hook. The
+machine is memory-bound at 1 heavy process.
+
+## REQUIRED SECTION 4 — What each seat owes
+
+- The union and intersection of the 2 blind finding sets, by file and line.
+- A verdict on each of the other seat's findings: CONFIRMED, REFUTED, or
+  CANNOT-DECIDE-FROM-THIS-SANDBOX, with the reason.
+- What the absent git repository invalidates, stated per finding.
+- On composability, as the founder defines it: a composed repair may be recommended
+  ONLY with a committed measurement showing it dominates either part alone on a
+  NAMED property. Reporting that 2 repairs do not conflict is the weak form his
+  definition excludes by name and will be recorded as not having answered.
+- On the additive standard, both directions: if you propose removing anything, name
+  the property and take the measurement.
+
+## REQUIRED SECTION 5 — What would refute you
+
+Name the file, the command and the result that would change your verdict. A verdict
+with no stated refutation condition is an opinion, not a finding.
+
+## REQUIRED SECTION 6 — Output shape
+
+- `verdict` — a table, 1 row per finding from EITHER seat, with your verdict.
+- `union_and_intersection` — by file and line.
+- `sandbox_validity` — what the absent git repository invalidates, per finding.
+- `falsifier` and `falsifier_result` — executed, output pasted rather than summarised.
+- `reasoning` — premises first.
+- `disagreement` — the strongest disagreement with this brief's framing, including
+  with its claim that the `_joint`-named round is not a joint round. A concurring
+  answer carries no information; there are no votes in this project.
+- `plain_english` — 1 paragraph the founder can act on. He is not a developer.
+- `passes_run` — how many passes, and what the last one added.
+
+## REQUIRED SECTION 7 — Termination
+
+Stop at diminishing returns: when a further pass produces no finding whose absence
+could cause a real-world failure, an invalid release, or a wrong number reaching the
+founder. State how many passes were run. Do not pad below that threshold.

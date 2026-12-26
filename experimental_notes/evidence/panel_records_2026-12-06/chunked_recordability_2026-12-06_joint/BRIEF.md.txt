@@ -1,0 +1,188 @@
+# JOINT ROUND: EACH SEAT NOW SEES THE OTHER. 3 CRITICAL FALSE GREENS WERE CONFIRMED, ALL 3 ARE FIXED, AND YOU DISAGREED ABOUT ONE OF THE FIXES
+
+
+## ARTEFACT STAMPS AT DISPATCH
+
+Each seat's copy is a photograph taken when its sandbox was staged. These
+are the sha256 digests and modification times of every artefact this brief
+names, AS DISPATCHED. If an artefact has changed since, a seat's reading of
+it was correct against the state below and must not be read as an error
+against a later state. Recompute with `sha256sum <path>` to compare.
+
+| artefact | sha256 (first 16) | bytes | modified (UTC) |
+|---|---|---|---|
+| `scripts/can_a_resumed_suite_be_recorded_2026-12-06.py` | `9c1b60a7b253cf19` | 4062 | 2026-12-06T17:08:06+00:00 |
+| `scripts/the_two_row_selectors_disagree_2026-12-06.py` | `4c1034121fb8e44f` | 6563 | 2026-12-06T17:08:06+00:00 |
+| `scripts/is_the_population_length_prefix_reachable_2026-12-06.py` | `8bf8039bb2cdb3d9` | 4572 | 2026-12-06T17:07:31+00:00 |
+| `bench/logs_quarantine/sim45_memory_20260830T153011Z/runner_state.json` | `64af7007fc01418f` | 320520 | 2026-09-01T12:24:12+00:00 |
+| `bench/star_topology_2026-10-06.py` | `a3a1ee013c80dd23` | 14691 | 2026-10-28T22:13:46+00:00 |
+
+## THE REVISION BOUNDARY
+
+HEAD is `7642735c Adopt the joint round's fix set: 7 B20 blockers closed, measured not judged`; the working tree carries 15 modified or untracked paths.
+Everything here is WORKING-TREE state. The 3 producers named are UNTRACKED, so
+they do not exist at HEAD and every figure attributed to them is a figure of the
+TREE. Your blind replies were given against an EARLIER tree state: the fixes
+below were adopted AFTER you wrote, so where your reading and the current code
+differ, your reading was correct against what you were shown.
+
+## DECLARED FIGURES, RE-EXECUTED BY THE VALIDATOR
+
+<!-- figure: chunks holding a runtime-deriving guard | scripts/can_a_resumed_suite_be_recorded_2026-12-06.py | 0.881657 -->
+<!-- figure: gap-empty states where the 2 row selectors disagree | scripts/the_two_row_selectors_disagree_2026-12-06.py | 0.628858 -->
+<!-- figure: newline-delimiter collisions over legal paths | scripts/is_the_population_length_prefix_reachable_2026-12-06.py | collisions=24 -->
+
+## THE 3 FORMAL STANDARDS THIS ROUND IS JUDGED AGAINST
+
+- **ADDITIVE.** Work adds to reliability, functionality, accuracy and
+  robustness. A feature is never disabled or removed; removal only where a
+  COMMITTED MEASUREMENT shows the replacement dominates on a NAMED property.
+  Symmetrically, an addition nothing reaches is not additive either.
+- **SIMPLEST SUFFICIENT.** The smallest change addressing the root cause AND the
+  downstream consequences traced in FOLLOW.
+- **COMPOSABILITY.** Compose 2 fixes ONLY on a demonstrated advantage over each
+  fix ALONE, where the demonstration is a MEASUREMENT and not a judgement. Where
+  a single fix performs as well, the SINGLE FIX IS PREFERRED. Saying 2 repairs do
+  not conflict is NOT this standard.
+
+## WHEN TO STOP
+
+Stop at diminishing returns: when a further pass produces no new above-threshold
+finding. A finding is above threshold if missing it could let a partly verified
+harness be recorded as a verified one. Do not nitpick and do not police style.
+
+## HOW A FIX MUST BE DELIVERED
+
+- **TESTED, BY EXECUTION.** Any fix you propose comes with a RUNNABLE FALSIFIER
+  THAT YOU HAVE EXECUTED and its actual output pasted in.
+- **DELIVERED AS A FILE.** Write it INTO your sandbox repository tree at the real
+  path. A fix left in prose or scratch space is destroyed at teardown.
+- Do not invoke the project's test runner; the heavy-work budget is 1 and is
+  spoken for. Small standalone python, z3 and sympy are encouraged.
+
+## WHAT cc2 FOUND, IN ITS OWN WORDS
+
+> The hole is in what the digest can see. `SOURCE_EXCLUDE` drops all of `bench/logs/`. But `.gitignore` deliberately leaves `bench/logs/**/*report*.json`, `runner_state.json` and `*.PROVENANCE.jsonl` visible, and guards walk exactly those files. For example, `test_a_declared_mode_is_reconciled_2026-10-18.py:399` runs `rglob("*_report.json")` over `bench/logs` and asserts on every report.
+
+Sequence: leg 1 runs that guard green. A panel round then writes a new `*_report.json` (a round like this one does exactly that). 
+
+**ADOPTED, AFTER REPRODUCING IT.** A probe confirmed git reports the file and the
+digest moved on neither its creation nor an edit. `bench/logs/` is now absent
+from the suite's `SOURCE_EXCLUDE`. It costs nothing measurable: git reports 0
+dirty paths under `bench/logs` against 6536 tracked files there. cc2 declined to
+deliver this because 2 guards pinned it; both were amended, and the
+tuple-equality assertion was replaced by a RELATIONSHIP -- the suite may exclude
+only a SUBSET of what the panel excludes, so it can see more and never less.
+
+## WHAT fable FOUND, IN ITS OWN WORDS
+
+> **F1. pytest's exit code is printed and never read.** `attempt()` derives a chunk's outcome from the summary line alone. pytest exits 2 with a green summary when a session ends early (`pytest.exit()` in a test, SIGINT to the child), and the later tests never run.
+
+I executed the real `main()` and the real `record()` in a scratch git repository: 2 files, chunk size 1. File 1 holds a passing test, then a test that calls `pytest.exit`, then `assert False`.
+
+```
+chunk   1/2      0.5s  ...  rc=2  1 passed in 0.20s
+chunk   2/2      0.5s  ...  rc=0  1 passed in
+
+**ADOPTED, BUT NOT AS PROPOSED.** fable's predicate was `rc != 0 and red == 0`.
+Enumerated over pytest's 6 documented exit codes against red counts 0, 1 and 7,
+that disagrees with the truth on **10 of 18** pairs, every one UNDER-refusing: a
+session interrupted AFTER a failure has red > 0, so that form calls the outcome
+KNOWN although the tests after the interrupt never ran. The adopted form is: a
+known verdict is rc 0 with no reds, or rc 1 with at least 1 red, and nothing
+else. It disagrees on 0 of 18. Checked in the other direction too: an ordinary
+red chunk stays a KNOWN red and still records as red with exit code 1.
+
+## WHERE YOU DISAGREED, AND NEITHER OF YOU SAW THE OTHER
+
+cc2 said:
+
+> ## Q2. Digesting the memory folder: CONFIRMED as the right trade
+
+Refusing the stitch when a memory file changes is the safe direction. A narrower scope, such as hashing file names only, would be blind to guards that read file contents. The objection is consistency: the same reasoning has to apply to `bench/logs` (above). It probably also applies to `bench/tickets/` (2 test files mention it) and `experimental_notes/seat_eviden
+
+fable said:
+
+> **Q2.** The direction is right. The cost is a refusal whenever any memory file is written during a multi-hour sweep, which pushes back toward the restart he forbade. Digesting only what the guards consume would be narrower, but I did not establish what the 9 test files that reference the folder read, so I will not claim it is sufficient.
+
+Two residual Q1 risks, not demonstrated
+
+## THE GATE'S REQUIRED EXPOSURE: EACH PARENT REPLY, QUOTED AT ITS OWN SAMPLED OFFSETS
+`bench/star_topology_2026-10-06.py:quotes_other_rounds` samples each
+landed reply at 25, 50 and 75 per cent and requires the 240 characters
+from one of those offsets to appear here verbatim. The quotations above
+were chosen for RELEVANCE and therefore missed every sampled offset, so
+the gate refused a brief that already carried 400 verbatim characters of
+each reply. Both forms are kept: these spans are mid-sentence by
+construction and are reproduced unedited.
+
+**cc2, at 50 per cent of its reply:**
+```
+ing: a guard reads an input the digest cannot see. My guess is that gitignored inputs such as `targets/exp*.md` or `bench/results/` are read by guards, but I have not verified that [SPECULATIVE].
+
+The rest are safe to park:
+- `'Timeout'` pr
+```
+
+**cc2, at 25 per cent of its reply:**
+```
+ is not a walk.
+
+**Falsifier**, now at `scripts/the_suite_digest_is_blind_to_walked_logs_2026-12-06.py`. It imports the real `suite_record`, builds a scratch git repository with the real `.gitignore`, and writes a report there. It ran with 
+```
+
+**fable, at 50 per cent of its reply:**
+```
+n 3 real chunks (about 70 s) and one earlier stray chunk in the live repository. Nothing was written to the live record or ledger: `record()` refused and the log directory was scratch. That breached your one-heavy-process budget briefly.
+
+N
+```
+
+**fable, at 25 per cent of its reply:**
+```
+CHUNK_LOGDIR"])/"suite_chunked_v2.log", None, None)
+assert not (rec["exit_code"] == 0 and rec["failed"] == 0), "FALSIFIED: green record, red test never executed"
+```
+
+## Other findings
+
+**F2. A chunk does not run under the recorded command'
+```
+
+## THE 5 QUESTIONS
+
+**J1. DOES EITHER OF YOU REFUTE THE OTHER'S CONFIRMED FINDING?** You each found
+a CRITICAL false green the other did not examine. Attack the other's, and attack
+the fix adopted for it.
+
+**J2. SETTLE Q2, OR SAY WHY IT CANNOT BE SETTLED.** cc2 CONFIRMED digesting the
+out-of-tree memory folder as the right trade; fable returned UNDECIDED, having
+measured neither the refusal rate nor what the 9 referencing test files read.
+The cost is real: writing a memory file during a sweep of several hours now
+refuses the stitch. What measurement would decide it?
+
+**J3. DID I GET EITHER ADOPTION WRONG?** I went beyond both proposals: a
+stricter exit-code predicate than fable's, and removing `bench/logs/` from the
+SUITE's exclusion only, not the panel's. Both are live-gate changes.
+
+**J4. fable SAID 37 OF 37 MUTATIONS WAS NOT EVIDENCE OF COVERAGE**, because a
+mutation harness mutates lines that EXIST and both critical findings were ABSENT
+lines. The harness now holds 46 of 46. Does cc2 agree, and what follows for how
+this project should verify a mechanism at all?
+
+**J5. WHAT IS STILL WRONG THAT NEITHER OF YOU FOUND?** 3 of this work's own
+tests could not detect what they were named for. Find the next one.
+
+## WHAT WOULD FALSIFY THE BATCH
+
+A reachable sequence after which the runner emits `CDSFL_PARTIAL_RUN=0` and a
+summary-shaped tail while some chunk of its population has no known outcome at
+the current source state; or a declared count or duration that misdescribes what
+happened; or a named test that cannot fail.
+
+## OUTPUT CONTRACT
+
+1. VERDICT per question: CONFIRMED / REFUTED / UNDECIDED, with the reasoning.
+2. Your STRONGEST falsification attempt and whether it succeeded.
+3. Any finding with a TRIAGE line: `TRIAGE | <title> | severity=... | escalate=... | why=...`
+4. Disagreement with the other seat is KEPT, not smoothed. Say so plainly.

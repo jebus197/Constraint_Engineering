@@ -225,6 +225,10 @@ class TestOneCanonicalPaidHostList:
     def test_the_sim_harness_imports_it_rather_than_copying(self):
         src = (pathlib.Path(__file__).resolve().parents[1]
                / "tools" / "run_simulated_experiment.py").read_text(encoding="utf-8")
-        assert "from live_dispatch_policy import PAID_HOSTS" in src, (
+        #: since 2026-12-23 it takes the whole block, not only the list, from the module
+        #: that owns both, so that the child process making a call can take it too
+        from live_dispatch_policy import PAID_HOSTS
+        assert "from live_dispatch_policy import install_paid_tripwire" in src
+        assert not [h for h in PAID_HOSTS if h in src], (
             "the simulated-run tripwire is maintaining its own paid-host list again"
         )

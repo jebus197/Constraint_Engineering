@@ -1,0 +1,1471 @@
+diff --git a/bench/hil_review_trigger.py b/bench/hil_review_trigger.py
+index 80f16ec4..50dbb6e4 100644
+--- a/bench/hil_review_trigger.py
++++ b/bench/hil_review_trigger.py
+@@ -34,7 +34,10 @@ THE TWO CLAUSES, each a distinct way a run becomes unlikely to converge:
+       improvement unable to close the remaining gap in the rounds or wall clock
+       that remain. This is his phrase "unlikely to converge UNDER THE GIVEN
+       CONDITIONS AND WITH THE AVAILABLE RESOURCES" read literally: convergence and
+-      resources are one joint judgement, not two separate alarms.
++      resources are one joint judgement, not two separate alarms. A run in which
++      nothing critical was found has no curve, and its 0.0 is no lack of progress:
++      it is not stalled (2026-12-24; what that changes, over every course of 6
++      rounds: experimental_notes/evidence/archive_counts_2026-12-24/every_course.py).
+ 
+   MECHANICALLY_BROKEN -- the run's findings are dominated by mechanical faults
+       rather than substantive ones. More rounds cannot help a run whose output is
+@@ -114,6 +117,12 @@ class RunEvidence:
+     total_findings: int = 0
+     elapsed_s: float = 0.0
+     wall_clock_cap_s: float = 0.0
++    #: Both stop gates agreed in this round and no phase is left, so the run ends by itself.
++    converged: bool = False
++    #: The gamma gate has nothing against the run: its side is met, or nothing critical was ever
++    #: found and only quiet rounds are missing. `gamma_critical` is 0.0 then too: while no
++    #: critical finding has settled there is no curve, and that 0.0 is not a slope.
++    gamma_side_met: bool = False
+ 
+     def round_fraction(self) -> float:
+         if self.max_rounds <= 0:
+@@ -269,6 +278,8 @@ def assess(evidence: RunEvidence, thresholds: Thresholds | None = None) -> Verdi
+         "gamma_critical_threshold": evidence.gamma_critical_threshold,
+         "mechanical_faults": evidence.mechanical_faults,
+         "total_findings": evidence.total_findings,
++        "converged": evidence.converged,
++        "gamma_side_met": evidence.gamma_side_met,
+     }
+     clock = evidence.clock_fraction()
+     if clock is not None:
+@@ -276,8 +287,20 @@ def assess(evidence: RunEvidence, thresholds: Thresholds | None = None) -> Verdi
+     rate = _progress_per_round(evidence.gamma_critical_history, th.window)
+     measured["gamma_critical_progress_per_round"] = None if rate is None else round(rate, 6)
+ 
++    # ── A converged run ends by itself ────────────────────────────────────────
++    # The runner asks before it acts on convergence. Until 2026-12-24 a run of 6 rounds in which
++    # nothing critical was found was called stalled in the very round in which both stop gates
++    # agreed, again in every round after it, and was closed as INCOMPLETE.
++    if evidence.converged:
++        return Verdict(
++            False, None,
++            reasons=("both stop gates agreed in this round, so the run ends by itself and a "
++                     "pause could only interrupt it",),
++            measured=measured, caveat=caveat,
++        )
++
+     # ── MECHANICALLY_BROKEN ───────────────────────────────────────────────────
+-    # Checked FIRST and without the earliest-round guard: a run that is mostly
++    # Checked before the stall and without the earliest-round guard: a run that is mostly
+     # malfunction is broken from its first rounds, and waiting for round 3 to say
+     # so spends paid dispatch on a run already known to be producing noise.
+     if evidence.total_findings >= th.mechanical_min_findings:
+@@ -321,6 +344,11 @@ def assess(evidence: RunEvidence, thresholds: Thresholds | None = None) -> Verdi
+             f"the convergence measure {evidence.gamma_critical:.4f} already meets its threshold "
+             f"{evidence.gamma_critical_threshold:.4f}, so the run is converging, not stalling"
+         )
++    elif evidence.gamma_side_met:
++        failed.append(
++            f"the gamma gate has nothing against this run (its side is met, or nothing critical "
++            f"was ever found), so the {evidence.gamma_critical:.4f} is not read as a stall"
++        )
+     if rate is None:
+         failed.append(
+             "fewer than 2 rounds of convergence history, so the rate of progress is "
+diff --git a/bench/reference_runner_v3.py b/bench/reference_runner_v3.py
+index 7a8b5fb0..24c54e76 100644
+--- a/bench/reference_runner_v3.py
++++ b/bench/reference_runner_v3.py
+@@ -182,7 +182,7 @@ except ImportError:                                                # pragma: no
+ 
+ 
+ def _hil_evidence(cfg, round_idx, gamma_critical, gamma_critical_history,
+-                  registry, experiment_start):
++                  registry, experiment_start, *, converged, gamma_side_met):
+     """Assemble the B27 evidence for a candidate human-review stop.
+ 
+     ONE builder for BOTH call sites. Duplicating it let the monolithic and
+@@ -201,6 +201,8 @@ def _hil_evidence(cfg, round_idx, gamma_critical, gamma_critical_history,
+         total_findings=len(getattr(registry, "entries", ()) or ()),
+         elapsed_s=max(0.0, time.monotonic() - experiment_start),
+         wall_clock_cap_s=float(getattr(cfg, "wall_clock_cap_s", 0) or 0),
++        converged=bool(converged),
++        gamma_side_met=bool(gamma_side_met),
+     )
+ 
+ 
+@@ -1736,6 +1738,10 @@ def live_seat_count(round_idx: int, counts_per_model: dict | None) -> int:
+     A seat with no entry for the round, or a `None` at that position, did not
+     answer. 0 is returned rather than guessed at, and `required_quiet_run`
+     treats 0 as the STRICTEST case.
++
++    ★ PASS ONLY THE SEATS THAT ANSWERED (2026-12-24). The round loop writes a 0
++    for a seat that said nothing, since the readers of the series want whole
++    numbers, so given the whole mapping this counts every known seat.
+     """
+     if not isinstance(counts_per_model, dict) or round_idx < 0:
+         return 0
+@@ -20822,8 +20828,8 @@ def run_experiment(
+         if wall_elapsed > cfg.wall_clock_cap_s:
+             _log(f"\nWALL CLOCK CAP reached ({wall_elapsed:.0f}s). Stopping.")
+             # Named since 2026-12-24 (seat `cc2`): only that line said so, the report gave no
+-            # reason. Not saved for a carry-on, since each leg has a clock of its own.
+-            brain.state.stop_reason = result["convergence_reason"] = (
++            # reason. Not in `convergence_reason`: 3 launchers take any reason there for a verdict.
++            brain.state.stop_reason = (
+                 f"WALL_CLOCK_CAP: {wall_elapsed:.0f} s had passed, of {cfg.wall_clock_cap_s} s "
+                 f"allowed, before round {round_idx} could start")
+             break
+@@ -22460,15 +22466,15 @@ def run_experiment(
+                  f"({_q_locked} ladder-exhausted, {_q_deferred} never assessed "
+                  f"— no runnable falsifier) — excluded from the A4 blocker; "
+                  f"HALT ALARM if > {cfg.max_irreducible_queue}")
++        #: ★ B77: the MEASURED live-seat count reaches the gate: the seats that ANSWERED in
++        #: this round. Until 2026-12-24 it was every known seat, whether it had answered or
++        #: not, so a panel that had lost seats converged on the short window of a full one.
++        _n_live_now = live_seat_count(round_idx, {
++            _m: _c for _m, _c in raw_counts_per_model.items() if _m in responses}) or None
+         if getattr(cfg, "hardened_gate_enabled", HARDENED_GATE_DEFAULT):
+             # F4/F6/conjunction hardened gate: settled-registry γ,
+             # critical/structural conjunction, all-novelty γ as
+             # diagnostic only. Legacy γ-alt is bypassed entirely.
+-            #: ★ B77: the MEASURED live-seat count reaches the gate. 0 seats
+-            #: recorded for this round means `live_seat_count` found none, and
+-            #: `required_quiet_run` treats a measured 0 as the strictest case --
+-            #: distinct from `None`, which means no counter was supplied.
+-            _n_live_now = live_seat_count(round_idx, raw_counts_per_model) or None
+             gamma_alt_converged, gamma_alt_reason, _hg_telem = (
+                 _check_hardened_convergence(round_idx, registry, cfg,
+                                             n_live=_n_live_now)
+@@ -22492,6 +22498,10 @@ def run_experiment(
+             # standing requirement that a researcher be able to retrace what
+             # happened. The round record is the place a researcher looks.
+             _hardened_gate_telem_for_record = dict(_hg_telem)
++            # For the pause rule: nothing critical was ever found, so there is no curve to be
++            # low, and only quiet rounds are missing, as when a depleted panel owes more of them.
++            _gamma_side_met = (gamma_alt_converged
++                               or _hg_telem.get("mode") == "vacuous_curve_window_unmet")
+         else:
+             # Critical-quiescence path enforces review-clean (not
+             # contested, not churning) directly so it does not converge
+@@ -22499,7 +22509,7 @@ def run_experiment(
+             gamma_alt_converged, gamma_alt_reason = (
+                 _check_gamma_alt_convergence(
+                     round_idx, gamma, novel_critical_history, cfg,
+-                    n_live=(live_seat_count(round_idx, raw_counts_per_model) or None),
++                    n_live=_n_live_now,
+                     unresolved_critical=_unresolved_crit,
+                     contested=registry.contested_count(round_idx, subcritical_exclusion=bool(getattr(cfg, 'falsifier_gate_enabled', False))),
+                     rho_churn=rho_churn,
+@@ -22510,6 +22520,7 @@ def run_experiment(
+                     total_findings=len(registry.entries),
+                 )
+             )
++            _gamma_side_met = gamma_alt_converged
+             # CAPTURED FOR THE PRE-VERDICT SWEEP SHADOW, which replays this gate
+             # against the SWEPT ledger after the sweep has run. Capturing beats
+             # re-deriving these at sweep time: they are round-local, and a shadow
+@@ -22525,8 +22536,8 @@ def run_experiment(
+                 gamma_critical=gamma_critical,
+                 # ★ n_live ADDED 2026-11-13. The shadow below replayed this
+                 # gate WITHOUT it, so it used the unscaled quiet window while
+-                # the live call 20 lines above passes
+-                # `live_seat_count(round_idx, raw_counts_per_model) or None`.
++                # the live call above passes `_n_live_now`, the seats that
++                # answered.
+                 # On a DEGRADED roster the 2 windows differ -- B77's own
+                 # figures give 18 quiet rounds against 3 at 1 live seat of 6 --
+                 # so `verdict_would_differ` could report a disagreement caused
+@@ -22534,7 +22545,7 @@ def run_experiment(
+                 # the one thing this shadow exists to measure. Captured rather
+                 # than re-derived, for the reason this block already states: a
+                 # shadow that guessed at them would measure a gate nobody ran.
+-                n_live=(live_seat_count(round_idx, raw_counts_per_model) or None),
++                n_live=_n_live_now,
+             )
+         # ★ B76, 2026-11-08 on his ruling: BOTH gates must agree. This was an
+         # OR, under which either gate alone terminated the run and the state
+@@ -22896,7 +22907,8 @@ def run_experiment(
+             # all in `bench/hil_review_trigger.py`. It reads `gamma_critical`.
+             _hil_verdict = _hil_trigger.assess(_hil_evidence(
+                 cfg, round_idx, gamma_critical, gamma_critical_history,
+-                registry, experiment_start))
++                registry, experiment_start,
++                converged=converged, gamma_side_met=_gamma_side_met))
+             result.update(_hil_verdict.as_report_fields())
+             # Saved again with the verdict. A run that pauses in its last round is closed from
+             # this state, and until 2026-12-24 that gave it the verdict of the round before.
+@@ -22963,7 +22975,10 @@ def run_experiment(
+                 if cfg.hil_review:
+                     _hil_verdict = _hil_trigger.assess(_hil_evidence(
+                         cfg, round_idx, gamma_critical, gamma_critical_history,
+-                        registry, experiment_start))
++                        registry, experiment_start,
++                        # a phase that converged is not yet a run that converged
++                        converged=converged and burst_state["integration_started"],
++                        gamma_side_met=_gamma_side_met))
+                     result.update(_hil_verdict.as_report_fields())
+                     if not _hil_verdict.should_pause:
+                         _log(f"\n  ─── HIL review gate CONSULTED at phase "
+@@ -23139,6 +23154,14 @@ def run_experiment(
+                     result["convergence_reason"] = "EXTENSION_STALLED"
+                     break
+ 
++    # ★ ALL ROUNDS PLAYED IS A REASON (2026-12-24). Such a run said it had stopped "by a path that
++    # names no reason", as if nobody knew. An exit nobody named in an earlier round still says so.
++    if (len(result["rounds"]) >= effective_max and "converged_at" not in result
++            and not result.get("halted")):
++        brain.state.stop_reason = (
++            f"ROUNDS_USED_UP: all {effective_max} rounds allowed were played and the 2 stop gates "
++            f"never agreed")
++
+     # ★ THE VERDICT IS SAVED BEFORE THE CLOSE (2026-12-24). The close asks every seat again and
+     # takes minutes. A run that had converged and was cut off in it played another round when it
+     # was carried on or, after its last round, ended without a word about having converged.
+@@ -23216,7 +23239,7 @@ def run_experiment(
+         # record why" cannot be mistaken for a reason. Naming this branch would
+         # have made the 2 indistinguishable, which is the defect the sentinel
+         # exists to prevent. The round-cap case is reported in words by the
+-        # exhaustion advisory below, which is where it belonged.
++        # exhaustion advisory below, and named above by a test of its own (2026-12-24).
+         brain.state.stop_reason = _fallback.strip() or (
+             "UNRECORDED_STOP (the round loop exited by a path that names no "
+             "reason; see the run log)")
+diff --git a/bench/runner_core.py b/bench/runner_core.py
+index dabe6c43..d5b2b7db 100644
+--- a/bench/runner_core.py
++++ b/bench/runner_core.py
+@@ -1237,6 +1237,17 @@ def _parse_findings_core(model_id: str, round_idx: int, response: str, *,
+                 if re.match(r'\s*(?:CONFIRM|CHALLENGE|EXTEND|MERGE|REOPEN)\s+C\d{4}',
+                             _title):
+                     continue
++                # A WITHDRAWAL IS NO FINDING (seat `fable`, 2026-12-24). The stand-in
++                # seats head one with their own full name, `### Codex-SIM_F201 (C0022)
++                # — WITHDRAWN`, and since that name is a heading here it was read as
++                # a finding: 3 of the 145 names the archive gained, each registered a
++                # 2nd time beside the finding it withdrew, 1 with the words and the
++                # falsifier of the `CONFIRM C0009` section below it. It still ends the
++                # finding above it; it only mints nothing.
++                if re.match(r'\s*(?:\(?C\d{4}\)?\s*)?[\u2014\u2013\u2192:\-]*\s*WITHDRAWN\b',
++                            _title):
++                    _log(f"  not read as a finding [{model_id}]: {_fid}, headed WITHDRAWN")
++                    continue
+                 # PER-HEADING CONTENT TEST (CC2, panel round 2, 2026-09-01).
+                 # The reply-level review guard was the wrong instrument at the
+                 # wrong granularity: measured over 5,698 archived replies it was
+@@ -1881,8 +1892,13 @@ def _apply_field_envelopes(
+         # The OVERLAY path above is deliberately not gated: matching an existing
+         # finding creates no id, so a seat writing a prefixed alias such as
+         # `Fable-SIM_F609` can still enrich a finding that already exists.
+-        if not _structurally_valid_fid(
+-                _strip_redundant_vendor_prefix(owner, model_id)):
++        # The seat's own name is taken off only in front of a finding number (seat
++        # `fable`, 2026-12-24). Taken off any owner, `id=CC2-SIM-CONVERGE`, a seat's
++        # declaration that the review has CONVERGED, became the finding `CONVERGE`:
++        # registered OPEN and counted as new in the round the seat said nothing was.
++        _bare = _strip_redundant_vendor_prefix(owner, model_id)
++        if not (_structurally_valid_fid(owner) or (
++                _structurally_valid_fid(_bare) and re.search(r"F\d{2,4}\b", _bare))):
+             _say_dropped(owner, model_id)
+             continue
+         fid = _compose_finding_id(owner, model_id)
+diff --git a/bench/tests/test_a_broken_stream_is_not_a_reply_2026-10-02.py b/bench/tests/test_a_broken_stream_is_not_a_reply_2026-10-02.py
+index df719c49..ddfc1f66 100644
+--- a/bench/tests/test_a_broken_stream_is_not_a_reply_2026-10-02.py
++++ b/bench/tests/test_a_broken_stream_is_not_a_reply_2026-10-02.py
+@@ -94,7 +94,7 @@ def shim(monkeypatch):
+     return S
+ 
+ 
+-def _fake_run(sequence):
++def _fake_run(sequence, code_of_the_first=0):
+     """subprocess.run that returns each queued stdout in turn."""
+     calls = {"n": 0}
+ 
+@@ -102,7 +102,8 @@ def _fake_run(sequence):
+         i = calls["n"]
+         calls["n"] += 1
+         out = sequence[min(i, len(sequence) - 1)]
+-        return subprocess.CompletedProcess(args=["claude"], returncode=0,
++        return subprocess.CompletedProcess(args=["claude"],
++                                           returncode=0 if i else code_of_the_first,
+                                            stdout=out, stderr="")
+     return run, calls
+ 
+@@ -112,9 +113,11 @@ class TestTheSimulatedShimRetries:
+     def _mc(self):
+         return types.SimpleNamespace(label="CC2", api="sim")
+ 
+-    def test_a_stall_then_a_good_reply_returns_the_good_reply(self, shim, monkeypatch):
++    @pytest.mark.parametrize("exit_code", [0, 1])
++    def test_a_stall_then_a_good_reply_returns_the_good_reply(self, shim, monkeypatch, exit_code):
++        """With exit code 1 too: any other text printed beside one is a failure, not a retry."""
+         good = "Finding 1: a real finding with substance." * 5
+-        run, calls = _fake_run([REAL_STALL, good])
++        run, calls = _fake_run([REAL_STALL, good], exit_code)
+         monkeypatch.setattr(shim.subprocess, "run", run)
+         dispatch = shim.make_shim(model="opus", timeout=60)
+         text, _el = dispatch(self._mc(), "prompt", "")
+diff --git a/bench/tests/test_a_simulated_run_can_be_resumed_2026-11-08.py b/bench/tests/test_a_simulated_run_can_be_resumed_2026-11-08.py
+index 2d47245c..813bc20f 100644
+--- a/bench/tests/test_a_simulated_run_can_be_resumed_2026-11-08.py
++++ b/bench/tests/test_a_simulated_run_can_be_resumed_2026-11-08.py
+@@ -814,6 +814,8 @@ class TestTheSupervisorWaitsForTheWatchAndPassesTheCodeOn:
+ #: or the alarm has halted the run in round 1; `swept` ends it when the sweep is over and saved.
+ #: `clock` has no time left once round 0 is over. Every leg but `through`, `agree`, `cut0`,
+ #: `close`, `halt` and `clock` carries on what is there.
++#: The 4 ways in ASKED are not steered at all: up to 6 rounds with the settings proposed for the
++#: orchestrator run, over the real route of the stand-in seats, with CLAUDE as the Claude program.
+ PLAYS = r'''
+ import collections, inspect, os, pathlib, re, sys, time
+ REPO, RUN, HOW = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2]), sys.argv[3]
+@@ -832,7 +834,8 @@ IA.run_immune_pipeline = lambda new_findings, **k: IA.ImmuneResponse(
+ R._build_discrimination_overlay = lambda *a, **k: None
+ R.FINGERPRINT_DIR = pathlib.Path(f"{RUN}_fingerprints")
+ SEATS, TARGET = ["CC2-SIM", "Codex-SIM"], "bench/dm/_types.py"
+-ROUNDS = 1 if HOW == "agree" else 3
++ASKED = HOW in ("fewer", "none", "again", "steady")
++ROUNDS = 1 if HOW == "agree" else 6 if ASKED else 3
+ now, asked = {}, collections.Counter()
+ 
+ def answer(mc, prompt, system, *a, **k):
+@@ -863,6 +866,7 @@ def knowing_the_round(name):
+     real = getattr(R, name)
+     def dispatch(*a, **k):
+         now.update(inspect.signature(real).bind(*a, **k).arguments)
++        os.environ.update(PLAYED_HOW=HOW, PLAYED_ROUND=str(now["round_idx"]))
+         return real(*a, **k)
+     setattr(R, name, dispatch)
+ 
+@@ -870,6 +874,10 @@ knowing_the_round("_dispatch_round_star")
+ knowing_the_round("_dispatch_round_relay")
+ R.dispatch_to_model = answer
+ R._multiturn_fallback = lambda mc, prompt, *a, **k: answer(mc, prompt, "")
++if ASKED:
++    sys.path.insert(0, str(REPO / "bench/tools"))
++    import sim_dispatch_shim
++    sim_dispatch_shim.install(timeout=60, seat_models={s: str(n) for n, s in enumerate(SEATS)})
+ saves = R.InsectBrain.persist
+ def persist(self, round_idx, *a, **k):
+     saves(self, round_idx, *a, **k)
+@@ -904,19 +912,45 @@ models = [R.ModelConfig(label=s, model_id=s, api="sim", role=role, timeout=60, m
+           for s, role in zip(SEATS, ("player_manager", "participant"))]
+ settings = R.RunnerConfig(
+         experiment_name="played", models=SEATS, test_article=TARGET, domain="software",
+-        max_rounds=ROUNDS, extension_cap=ROUNDS, earliest_stop_round=9, pattern="four_layer",
++        max_rounds=ROUNDS, extension_cap=ROUNDS, earliest_stop_round=2 if ASKED else 9,
++        consecutive_rounds_required=3, pattern="four_layer",
+         hil_review=True, hil_interaction={"purpose_of_the_experiment": "p"},
+         burst_mode="off", routing_enabled=False, apply_fixes_back_enabled=False,
+         falsifier_gate_enabled=True, sk_enabled=True, hardened_gate_enabled=True,
+         location_keyed_convergence=True, severity_calibration_enabled=True,
+         merge_arbitration_enabled=True, stall_gamma_terminate=1.01, stall_gamma_advisory=1.01,
+         immune_memory_path=f"{RUN}_memory.json",
+-        resume=HOW not in ("through", "agree", "cut0", "close", "halt", "clock"))
++        resume=HOW not in ("through", "agree", "cut0", "close", "halt", "clock", "fewer", "none",
++                           "steady"))
+ R.run_experiment(
+     R.ExperimentConfig(models=models, logs_dir=str(RUN), budget_limit=0.0, cdsfl_system_prompt=""),
+     core.read_text(), settings)
+ '''
+ 
++#: Stands in for the Claude program. Each seat finds something small in rounds 0 and 1 and nothing
++#: after that, but the allowance of both (`none`), or of the 2nd only (`fewer`), is used up after
++#: round 1: the notice then stands where an answer would, with exit code 1 or 0 (and has more than
++#: the 50 characters below which the runner drops an answer by itself). In `steady` the 1st finds
++#: something critical in every round, and its test shows that it is real.
++CLAUDE = r'''
++import os, sys
++seat, rnd = int(sys.argv[sys.argv.index("--model") + 1]), int(os.environ["PLAYED_ROUND"])
++how = os.environ["PLAYED_HOW"]
++if rnd > 1 and (how == "none" or how == "fewer" and seat):
++    print("You've hit your session limit \u00b7 resets 3am (Europe/London)")
++    raise SystemExit(1 - seat)
++for c in range(1, 2 * rnd + 1):
++    print(f"CONFIRM C{c:04d} | read again")
++if (seat == 0) if how == "steady" else rnd < 2:
++    severity, shows = (0.9, "FALSIFIED") if how == "steady" else (0.3, "NOT FALSIFIED")
++    n = 2 * rnd + seat
++    print(f"FINDING_ID: F{n}\nFLAW_CLASS: 1\nSEVERITY: {severity}\nTARGET_FILE: bench/dm/_types.py\n"
++          f"DESCRIPTION: definition {n} promises what it does not hold, number {n * 7919 % 101}\n"
++          f"PROPOSED_FIX: say what definition {n} holds\nFALSIFIER:\n```python\nprint('{shows}')\n```")
++else:
++    print("NO FINDINGS: the target was read from its first line to its last, and nothing is new.")
++'''
++
+ #: What the round loop changes and a resume does not take up from the saved state, and why.
+ NOT_TAKEN_UP = {
+     **dict.fromkeys(("base_prompt", "full_code", "cfg", "overrides"),
+@@ -1014,6 +1048,84 @@ def played(tmp_path_factory):
+                                  cut_late=cut_late)
+ 
+ 
++@pytest.fixture(scope="module")
++def asked(tmp_path_factory):
++    """4 legs that nobody steers: see CLAUDE."""
++    tmp = tmp_path_factory.mktemp("asked")
++    (tmp / "driver.py").write_text(PLAYS)
++    (tmp / "bin").mkdir()
++    (tmp / "bin" / "claude").write_text(f"#!{sys.executable}\n{CLAUDE}")
++    (tmp / "bin" / "claude").chmod(0o755)
++    path = {**os.environ, "PATH": f"{tmp / 'bin'}{os.pathsep}{os.environ['PATH']}"}
++
++    def play(name, how):
++        return subprocess.Popen(
++            [sys.executable, "-B", str(tmp / "driver.py"), str(REPO), str(tmp / name), how],
++            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=path)
++
++    def ends(run, code):
++        said = run.communicate(timeout=300)[0]
++        assert run.returncode == code, said[-3000:]
++        return said
++
++    def report(name):
++        return json.loads((tmp / name / "played_report.json").read_text())
++
++    fewer = play("fewer", "fewer")
++    ends(play("none", "none"), 0)
++    cut_short = report("none"), json.loads((tmp / "none" / "completion_signal.json").read_text())
++    again = play("none", "again")
++    ends(fewer, 0)
++    steady = play("steady", "steady")
++    ends(again, 0)
++    ends(steady, 42)
++    return types.SimpleNamespace(
++        cut_short=cut_short, again=report("none"), fewer=report("fewer"),
++        steady=json.loads((tmp / "steady" / "played_hil_r03.json").read_text()))
++
++
++class TestWhatARunSaysOfItsEnd:
++    """5 ends of a run, 4 of them with nothing planted. Until 2026-12-24 every pause and every
++    verdict played here was planted, so no test saw that 4 of these ends were told wrongly."""
++
++    def test_a_used_up_allowance_is_no_convergence(self, asked):
++        """The notice was taken for an answer that found nothing: CONVERGED at round 4."""
++        report, signal = asked.cut_short
++        assert (signal["status"], signal["reason"]) == ("INCOMPLETE", "all_models_failed"), signal
++        assert [len(r["models_responded"]) for r in report["rounds"]] == [2, 2], report["rounds"]
++
++    def test_a_quiet_run_ends_by_itself(self, asked):
++        """Carried on once the seats answer again. In rounds 3 and 4 the pause rule was told of a
++        gamma of 0.0 where there is no curve, and paused the run as stalled, twice."""
++        report = asked.again
++        assert (report["converged_at"], len(report["rounds"]), report["carried_on_at"]) == (4, 5, [2])
++        assert report["hil_paused_at"]["rounds"] == [], report["hil_paused_at"]
++        # And the rule is told of the verdict, so that no other clause pauses a converged run.
++        assert report["hil_measured"]["converged"] is True, report["hil_measured"]
++
++    def test_a_seat_that_falls_silent_is_not_counted(self, asked):
++        """B77: with 1 of 2 seats left the quiet window is 6 rounds, not 3. Every seat was counted,
++        so it stayed 3. And while only quiet rounds are missing the run is not stalled either."""
++        report = asked.fewer
++        gate = [r["hardened_gate_telemetry"] for r in report["rounds"]]
++        assert [(g["n_live"], g.get("roster")) for g in gate] == [(2, None)] * 2 + [(1, "DEGRADED")] * 4
++        assert report["converged_at"] == 5, report["converged_at"]
++        assert "roster DEGRADED: 1 of 2 seats answered" in report["convergence_reason"]
++        assert report["hil_paused_at"]["rounds"] == [], report["hil_paused_at"]
++
++    def test_a_run_that_keeps_finding_critical_faults_is_paused(self, asked):
++        """The other side of the 2 above, and the only pause here that nobody planted."""
++        assert asked.steady["hil_clause"] == "STALLED_AND_OUT_OF_ROOM", asked.steady["hil_clause"]
++
++    def test_a_run_that_has_played_all_its_rounds_says_so(self, played):
++        """It gave as its reason that the loop had ended "by a path that names no reason"."""
++        report, signal = (played.record("whole", f) for f in ("played_report.json",
++                                                              "completion_signal.json"))
++        assert report["stop_reason"].startswith("ROUNDS_USED_UP: all 3 rounds"), report["stop_reason"]
++        assert (signal["status"], signal["reason"]) == ("INCOMPLETE", report["stop_reason"])
++        assert not report.get("convergence_reason"), report["convergence_reason"]
++
++
+ class TestACarriedOnRunIsTheSameRun:
+     """Until 2026-12-23 a run stopped in mid-round went on 1 round further with the registry of
+     1 round before, so that round's findings were gone without a word; and any carried-on run
+@@ -1102,7 +1214,7 @@ class TestACarriedOnRunIsTheSameRun:
+         report = played.record("clocked", "played_report.json")
+         assert len(report["rounds"]) == 1
+         assert report["stop_reason"].startswith("WALL_CLOCK_CAP: "), report["stop_reason"]
+-        assert report["convergence_reason"] == report["stop_reason"]
++        assert not report.get("convergence_reason"), "3 launchers take any text there for a verdict"
+         signal = played.record("clocked", "completion_signal.json")
+         assert (signal["status"], signal["reason"]) == ("INCOMPLETE", report["stop_reason"])
+ 
+diff --git a/bench/tests/test_cy_is_mechanical_2026-12-01.py b/bench/tests/test_cy_is_mechanical_2026-12-01.py
+index 95053e7a..c97181ea 100644
+--- a/bench/tests/test_cy_is_mechanical_2026-12-01.py
++++ b/bench/tests/test_cy_is_mechanical_2026-12-01.py
+@@ -651,7 +651,12 @@ class TestARunThatStoppedIsNotLeftBehind:
+         def row(body, kill=None):
+             sh = tmp_path / "gate.sh"
+             sh.write_text(start + "trap _cdsfl_on_exit EXIT\n" + body)
+-            p = subprocess.Popen(["/bin/sh", str(sh)], cwd=tmp_path, start_new_session=True)
++            # Started with SIGHUP and SIGINT at their defaults (late panel round, 2026-12-24): a
++            # board started by `nohup` or as a background job hands both down IGNORED, a shell
++            # may not trap a signal ignored on entry, and 2 of the 3 cases went red, hook unchanged.
++            p = subprocess.Popen(["/bin/sh", str(sh)], cwd=tmp_path, start_new_session=True,
++                                 preexec_fn=lambda: [signal.signal(s, signal.SIG_DFL)
++                                                     for s in (signal.SIGHUP, signal.SIGINT)])
+             if kill:
+                 time.sleep(0.4)
+                 os.kill(p.pid, getattr(signal, kill))
+diff --git a/bench/tests/test_the_actuator_holds_its_contract_2026-11-03.py b/bench/tests/test_the_actuator_holds_its_contract_2026-11-03.py
+index 57bd4d00..07f8b929 100644
+--- a/bench/tests/test_the_actuator_holds_its_contract_2026-11-03.py
++++ b/bench/tests/test_the_actuator_holds_its_contract_2026-11-03.py
+@@ -121,6 +121,14 @@ class TestG4AnythingUnrecognisedHolds:
+                                  detail="status='INCOMPLETE' reason='HALTED_IRREDUCIBLE_QUEUE_ALARM'"))
+         assert r["decision"] == "HOLD", r
+         assert "BAD" in r["reason"] and "agrees" not in r["reason"], r["reason"]
++        # Nor a disagreement: a run that used its last round exits 0 and is BAD too (seat
++        # `fable`, 2026-12-24), and that was half of what this row was written for.
++        assert "disagree" not in r["reason"] and "not a convergence" in r["reason"], r["reason"]
++        # A clean exit with no end signal at all IS one, and is still called so.
++        r2 = A.classify(0, _pulse(pid=DEAD_PID, ended=True, verdict="NO_SIGNAL",
++                                  detail="the run recorded no verdict at all"))
++        assert r2["decision"] == "HOLD" and "disagree" in r2["reason"], r2
++        assert "not by itself a fault" not in r2["reason"], r2["reason"]
+         assert r["evidence"]["pulse_verdict"] == "BAD"
+         assert A.classify(0, _pulse(pid=DEAD_PID, ended=True, verdict="CLEAN"))["decision"] == "DONE"
+ 
+diff --git a/bench/tests/test_the_review_stop_fires_on_evidence_2026-10-17.py b/bench/tests/test_the_review_stop_fires_on_evidence_2026-10-17.py
+index 4eea626f..04eecadb 100644
+--- a/bench/tests/test_the_review_stop_fires_on_evidence_2026-10-17.py
++++ b/bench/tests/test_the_review_stop_fires_on_evidence_2026-10-17.py
+@@ -25,6 +25,7 @@ from __future__ import annotations
+ import ast
+ import importlib.util
+ import sys
++from dataclasses import replace
+ from pathlib import Path
+ 
+ import pytest
+@@ -120,11 +121,29 @@ def test_faults_in_the_registry_a_run_keeps_are_counted():
+     import bench.reference_runner_v3 as runner
+     registry = runner.FindingRegistry()
+     registry.entries = {f"C{n:04d}": {"mechanical_fault": n < 7} for n in range(10)}
+-    evidence = runner._hil_evidence(runner.RunnerConfig(), 2, 0.0, [], registry, 0.0)
++    evidence = runner._hil_evidence(runner.RunnerConfig(), 2, 0.0, [], registry, 0.0,
++                                    converged=False, gamma_side_met=False)
+     assert (evidence.mechanical_faults, evidence.total_findings) == (7, 10)
+     assert assess(evidence).clause == "MECHANICALLY_BROKEN"
+ 
+ 
++def test_a_run_without_a_critical_finding_is_not_stalled():
++    """Its 0.0 is no slope, because there is no curve. Until 2026-12-24 a run of 6 rounds that
++    found nothing critical was paused as stalled in the round in which both stop gates agreed, in
++    every round after it, and was closed as INCOMPLETE."""
++    quiet = dict(round_idx=3, max_rounds=6, gamma_critical=0.0, gamma_critical_threshold=0.41,
++                 gamma_critical_history=(0.0, 0.0, 0.0, 0.0), total_findings=10)
++    # While a critical finding waits for its verdict, the gate is not met and the pause stays.
++    assert assess(RunEvidence(**quiet)).clause == "STALLED_AND_OUT_OF_ROOM"
++    left_alone = assess(RunEvidence(**quiet, gamma_side_met=True))
++    assert left_alone.should_pause is False
++    assert any("not read as a stall" in r for r in left_alone.reasons), left_alone.reasons
++    # Mostly malfunction is a pause of its own, unless the run ends by itself in this round.
++    broken = RunEvidence(**quiet, gamma_side_met=True, mechanical_faults=7)
++    assert assess(broken).clause == "MECHANICALLY_BROKEN"
++    assert assess(replace(broken, converged=True)).should_pause is False
++
++
+ def test_before_the_earliest_round_nothing_fires():
+     v = assess(RunEvidence(
+         round_idx=1, max_rounds=21, gamma_critical=0.0,
+@@ -255,6 +274,12 @@ def test_both_call_sites_exist_and_consult_the_predicate():
+         f"these cfg.hil_review blocks do not consult the evidence predicate, so "
+         f"they still fire on the flag alone: lines {ungated}"
+     )
++    # Only 1 of the 2 is reached by a run that a test plays, so what both hand over is read here.
++    told = [{k.arg: ast.unparse(k.value) for k in n.keywords} for n in ast.walk(tree)
++            if isinstance(n, ast.Call) and ast.unparse(n.func) == "_hil_evidence"]
++    assert len(told) == 2 and all(
++        t["converged"].startswith("converged") and t["gamma_side_met"] == "_gamma_side_met"
++        for t in told), told
+ 
+ 
+ def test_no_halt_is_reachable_without_the_verdict_being_checked():
+diff --git a/bench/tests/test_the_runner_applies_a_substance_test_2026-10-11.py b/bench/tests/test_the_runner_applies_a_substance_test_2026-10-11.py
+index ca0b1a79..b945b152 100644
+--- a/bench/tests/test_the_runner_applies_a_substance_test_2026-10-11.py
++++ b/bench/tests/test_the_runner_applies_a_substance_test_2026-10-11.py
+@@ -179,6 +179,24 @@ class TestTheSimulationSeamCarriesItToo:
+         finally:
+             S.subprocess.run = real
+ 
++    def test_a_notice_with_an_error_code_is_no_reply(self):
++        """The Claude program prints its notices where an answer stands and ends with 1. Only an
++        EMPTY output counted as a failure until 2026-12-24, so on every path that does not ask
++        for substance, the question for a runnable test among them, a used-up allowance was a
++        seat that had answered. The 2nd route asks for substance as the 1st does."""
++        notice = "You've hit your limit \u00b7 resets 3am"
++        S, shim, Result = self._shim_with_reply(notice)
++        real = S.subprocess.run
++        try:
++            S.subprocess.run = lambda *a, **k: Result()
++            with pytest.raises(RuntimeError, match="answered without answering"):
++                S.make_multiturn_shim(shim)(_MC(), "p", "c", "code", 1, "pattern", None)
++            Result.returncode = 1
++            with pytest.raises(RuntimeError, match=r"exit code 1\): You've hit your limit"):
++                shim(_MC(), "p", "c")
++        finally:
++            S.subprocess.run = real
++
+     def test_a_substantive_reply_is_not_rejected(self):
+         S, shim, Result = self._shim_with_reply(
+             "FINDING_ID: F001\nSEVERITY: 0.8\nDESCRIPTION: " + "a real finding " * 20)
+diff --git a/bench/tests/test_the_severity_predictions_can_fail_2026-11-02.py b/bench/tests/test_the_severity_predictions_can_fail_2026-11-02.py
+index a0e061ed..62f3305c 100644
+--- a/bench/tests/test_the_severity_predictions_can_fail_2026-11-02.py
++++ b/bench/tests/test_the_severity_predictions_can_fail_2026-11-02.py
+@@ -11,7 +11,7 @@ are reachable on real data.
+ AND IT PINS THAT P4 USES THE LIVE PREDICATE. A first version tested
+ `not entry["verdicts"]` as a stand-in for `severity_is_proven`, which is a
+ DIFFERENT CLAIM from the one the pre-registration commits to -- the live function
+-at `bench/reference_runner_v3.py:11295` checks that the model's stated R_k
++at `bench/reference_runner_v3.py:11301` checks that the model's stated R_k
+ reproduces from its own stated inputs. The proxy and the real predicate disagree
+ on this very archive: 8 entries against 10. Scoring a proxy would have scored a
+ different prediction than the one fixed before the run, which destroys the only
+diff --git a/bench/tests/test_the_vendor_prefix_is_stripped_going_forward_2026-10-16.py b/bench/tests/test_the_vendor_prefix_is_stripped_going_forward_2026-10-16.py
+index 1a23741b..c5c244af 100644
+--- a/bench/tests/test_the_vendor_prefix_is_stripped_going_forward_2026-10-16.py
++++ b/bench/tests/test_the_vendor_prefix_is_stripped_going_forward_2026-10-16.py
+@@ -351,6 +351,48 @@ def test_the_heading_site_takes_the_seats_own_name_off_and_no_other():
+         assert read(other) == [], other
+ 
+ 
++def _named(seat, reply):
++    return [(f.finding_id, f.description) for f in runner_core.parse_findings(seat, 5, reply)
++            if not f.finding_id.endswith("_UNSTRUCTURED")]
++
++
++def test_a_withdrawal_headed_with_the_seats_own_name_is_no_finding(capsys):
++    """Read as a finding once the seat's own full name was a heading (2026-12-24): 3 of the 145
++    names the archived stand-in answers gained, each registered a 2nd time beside the finding
++    its seat had withdrawn, 1 of them with the words and the falsifier of the section below it
++    (seat `fable`, panel round joint_the_late_repairs_2026-12-24,
++    qa_what_the_runner_does_with_a_withdrawal.py). The forms are those of the archived answers.
++    A finding beside them is still read, so the answer cannot come from a reader that returns
++    nothing."""
++    real = ("### Codex-SIM_F203 \u2014 a real one\n\nSEVERITY: 0.6\n"
++            "FIND: the layer scan reads a file it never closes\n\n")
++    withdrawn = ("### Codex-SIM_F201 (C0022) \u2014 **WITHDRAWN**\n\nI cannot supply the 5 gates.\n\n"
++                 "### Codex-SIM_F202 \u2014 WITHDRAWN\n\nFlagged NEAR-DUPLICATE, and I agree.\n\n"
++                 "### **CONFIRM C0009** \u2014 with a receipt\n\n"
++                 "FIND: `engine.py:493` is unguarded, as C0009 says.\n")
++    assert _named("Codex-SIM", withdrawn) == []
++    said = capsys.readouterr().err                  # so that none is passed over in silence
++    assert "F201, headed WITHDRAWN" in said and "F202, headed WITHDRAWN" in said, said
++    assert _named("Codex-SIM", real + withdrawn) == [
++        ("Codex-SIM_F203", "the layer scan reads a file it never closes")]
++
++
++def test_the_seats_name_is_taken_off_an_envelope_only_before_a_finding_number():
++    """`id=CC2-SIM-CONVERGE`, a seat's declaration that the review has converged, became the
++    finding `CONVERGE` once the seat's own name was taken off before the check on the name
++    (2026-12-24): registered OPEN and counted as new in the round the seat said nothing was
++    (1 archived answer; seat `fable`, the same round). A finding under the seat's full name
++    is still made."""
++    def envelope(owner, words):
++        return (f"{field_envelope.FIELD_BEGIN_PREFIX} field=DESCRIPTION id={owner}>>>\n{words}\n"
++                f"{field_envelope.FIELD_END_TOKEN}\n")
++    said = "CONFIRM C0006 | reproduced\n\n" + envelope(
++        "CC2-SIM-CONVERGE", "CONVERGED. Justification: both defects are confirmed by tool.")
++    assert _named("CC2-SIM", said) == []
++    assert [name for name, _ in _named(
++        "CC2-SIM", said + envelope("CC2-SIM_F004", "a planted defect"))] == ["CC2-SIM_F004"]
++
++
+ def test_the_envelope_mint_path_strips_the_vendor_too():
+     """The field-envelope path mints findings from a model-written owner id.
+ 
+diff --git a/bench/tools/cy_actuator_2026-11-03.py b/bench/tools/cy_actuator_2026-11-03.py
+index 6a0332bc..89754497 100755
+--- a/bench/tools/cy_actuator_2026-11-03.py
++++ b/bench/tools/cy_actuator_2026-11-03.py
+@@ -123,19 +123,19 @@ GUARANTEES = {
+ # green -- a citation that resolves is not the same as a citation that is
+ # right.
+ CITATIONS = {
+-    "A2.default":      ("bench/reference_runner_v3.py", 2457,
++    "A2.default":      ("bench/reference_runner_v3.py", 2463,
+                         "hil_review: bool = False"),
+-    "A2.gate.round":   ("bench/reference_runner_v3.py", 22893,
++    "A2.gate.round":   ("bench/reference_runner_v3.py", 22904,
+                         "if cfg.hil_review and not"),
+-    "A2.pause.round":  ("bench/reference_runner_v3.py", 22911,
++    "A2.pause.round":  ("bench/reference_runner_v3.py", 22923,
+                         "if _hil_verdict.should_pause:"),
+-    "A2.exit.round":   ("bench/reference_runner_v3.py", 22923,
++    "A2.exit.round":   ("bench/reference_runner_v3.py", 22935,
+                         "sys.exit(42)"),
+-    "A2.gate.phase":   ("bench/reference_runner_v3.py", 22963,
++    "A2.gate.phase":   ("bench/reference_runner_v3.py", 22975,
+                         "if cfg.hil_review:"),
+-    "A2.pause.phase":  ("bench/reference_runner_v3.py", 22968,
++    "A2.pause.phase":  ("bench/reference_runner_v3.py", 22983,
+                         "if not _hil_verdict.should_pause:"),
+-    "A2.exit.phase":   ("bench/reference_runner_v3.py", 22995,
++    "A2.exit.phase":   ("bench/reference_runner_v3.py", 23010,
+                         "sys.exit(42)"),
+     "A3.property":     ("bench/launch_exp39.py", 85,
+                         "def hil_paused"),
+@@ -250,13 +250,23 @@ def classify(exit_code, pulse: dict, now: float | None = None) -> dict:
+         # agrees" while the watch had recorded BAD: the latest archived run on
+         # bench/dm/_memory.py ended so. A verdict the watch recorded and that is not CLEAN is
+         # the same disagreement as the one above, and it holds for the same reason.
++        # The REASON no longer calls it a disagreement (seat `fable`, 2026-12-24): a run that
++        # used its last round, or its time, exits 0 and is recorded BAD as well, 10 of the 25
++        # archived stand-in ends, and "the two disagree" told the reader of a fault there.
++        # Any other verdict (NO_SIGNAL, UNREADABLE) is still called a disagreement, because a
++        # run that ends by itself records how it ended.
+         if pulse and pulse.get("verdict") and pulse.get("verdict") != "CLEAN":
+-            return {"decision": "HOLD",
+-                    "reason": (f"the run exited cleanly but its watch recorded the end as "
+-                               f"{pulse.get('verdict')} ({str(pulse.get('detail') or '')[:160]}), "
+-                               f"so the two disagree; a run that stopped without "
+-                               f"converging is the human's to read"),
+-                    "evidence": ev}
++            said = (f"the run exited cleanly and its watch recorded the end as "
++                    f"{pulse.get('verdict')} ({str(pulse.get('detail') or '')[:160]}), ")
++            if pulse.get("verdict") == "BAD":
++                said += (f"which is not a convergence. A run that used its last round, "
++                         f"ran out of time or was halted by the alarm ends this way too, "
++                         f"so this is not by itself a fault; an end that is not a "
++                         f"convergence is the human's to read")
++            else:
++                said += ("so the two disagree: a run that ends by itself records how it "
++                         "ended; this is the human's to read")
++            return {"decision": "HOLD", "reason": said, "evidence": ev}
+         return {"decision": "DONE",
+                 "reason": ("the run completed and its watch agrees" if pulse else
+                            "the run completed; NO watch pulse exists, so the "
+diff --git a/bench/tools/run_simulated_experiment.py b/bench/tools/run_simulated_experiment.py
+index 1d2d0642..6ee668fb 100644
+--- a/bench/tools/run_simulated_experiment.py
++++ b/bench/tools/run_simulated_experiment.py
+@@ -1326,7 +1326,7 @@ def main() -> int:
+     print(f"    runner_version : {result.get('runner_version')}", flush=True)
+     print(f"    rounds run     : {len(gh)}", flush=True)
+     print(f"    converged_at   : {result.get('converged_at')}", flush=True)
+-    print(f"    reason         : {(result.get('convergence_reason') or '(none)')[:120]}", flush=True)
++    print(f"    reason         : {(result.get('stop_reason') or result.get('convergence_reason') or '(none)')[:120]}", flush=True)
+     print(f"    findings       : {len((result.get('registry') or {}).get('entries', {}))}", flush=True)
+     print(f"    wall           : {el/60:.1f} min", flush=True)
+     print(f"    report         : {out}", flush=True)
+diff --git a/bench/tools/sim_dispatch_shim.py b/bench/tools/sim_dispatch_shim.py
+index 55b60c07..027be460 100644
+--- a/bench/tools/sim_dispatch_shim.py
++++ b/bench/tools/sim_dispatch_shim.py
+@@ -317,12 +317,18 @@ def make_shim(model: str = "opus", timeout: int = 900,
+                 env=seat_environment(),
+             )
+             text = (r.stdout or "").strip()
+-            if r.returncode != 0 and not text:
++            # ANY EXIT CODE BUT 0 IS A FAILURE, WHATEVER WAS PRINTED (2026-12-24). The Claude
++            # program prints its own notices where an answer would stand, "You've hit your
++            # limit" among them, and ends with 1. Until then only an EMPTY output counted as a
++            # failure, so such a notice was a seat that had read the target and found nothing.
++            # A stream that broke is left to `_dispatch`, which asks again.
++            if r.returncode != 0 and not stalled_mid_stream(text):
++                said = " ".join((text or r.stderr or "").split())[:200]
+                 _record(label, time.monotonic() - t0, 0, budget,
+-                        f"rc={r.returncode}")
++                        f"rc={r.returncode} {said[:80]}".strip())
+                 raise RuntimeError(
+                     f"{label} dispatch process exited without result "
+-                    f"(exit code {r.returncode})")
++                    f"(exit code {r.returncode}): {said or 'it said nothing'}")
+         except subprocess.TimeoutExpired:
+             # RAISE, DO NOT RETURN A SENTINEL (Fable, second-pass review
+             # 2026-08-30). THE ERROR CONTRACT IS PART OF THE SEAM.
+@@ -466,7 +472,11 @@ def make_multiturn_shim(dispatch):
+     def _mt(mc, prompt, cdsfl_text, full_code, round_idx, pattern_text,
+             logs_dir, enable_tools: bool = True):
+         composed = f"{full_code}\n\n{pattern_text}\n\n{prompt}"
+-        return dispatch(mc, composed, cdsfl_text, enable_tools=enable_tools)
++        # HELD TO THE SUBSTANCE TEST OF THE FIRST ROUTE (2026-12-24). His ruling of 2026-10-07 is
++        # about every reply, and 437 of the 602 archived stand-in answers came this way, where no
++        # test was made: a notice the first route had just refused was accepted here.
++        return dispatch(mc, composed, cdsfl_text, enable_tools=enable_tools,
++                        require_substance=True)
+     return _mt
+ 
+ 
+diff --git a/experimental_notes/data/b20_settings_proposal_memory.json b/experimental_notes/data/b20_settings_proposal_memory.json
+index 2ea16229..cbedea1c 100644
+--- a/experimental_notes/data/b20_settings_proposal_memory.json
++++ b/experimental_notes/data/b20_settings_proposal_memory.json
+@@ -1,5 +1,5 @@
+ {
+-  "_status": "A PROPOSAL, 2026-12-24, made from the 2 reviewers' own, which are kept below experimental_notes/seat_evidence/. NOTHING IS CHOSEN: the target is agreed with the founder first. To use it, copy it to experimental_notes/data/b20_run_settings.json, the only file the start script reads.",
++  "_status": "A PROPOSAL, 2026-12-24, made from the 2 reviewers' own, which are kept below experimental_notes/seat_evidence/. NOTHING IS CHOSEN: the target is agreed with the founder first. To use it, copy it to experimental_notes/data/b20_run_settings.json, the only file the start script reads, and commit the copy: the start script refuses to start while any file is uncommitted.",
+   "_why_this_target_first": "8 earlier stand-in runs on this file exist to compare with: 6 converged, after 4 to 7 rounds, and 2 were halted by the alarm. It has 489 lines, bench/runner_core.py 2140.",
+   "test_article": "bench/dm/_memory.py",
+   "context_files": [],
+@@ -33,9 +33,9 @@
+     "purpose_of_the_experiment": "To see whether a second program can watch a run, notice when it stops for a person, and write down what it would do next and why, without doing it.",
+     "same_register_he_uses_now": "Plain English, the way George and the assistant talk now, with no unexplained shorthand."
+   },
+-  "_rounds": "6, and no more (extension_cap 6). The reviewers gave both 4 and 6. Replayed over 20 earlier stand-in runs, a pause comes in 2 of 20 either way; with 6 it leaves rounds to carry on into, and 14 of 20 runs end by a verdict of their own, against 8 of 20 with 4.",
+-  "_time_limit": "10800 s. It is read only when a round starts: the 6th round would have started in all 8 earlier runs that had one, and a leg then takes about 4.2 hours at the longest, inside the 9 hours of the outer watch. The clock starts again in every carried-on leg.",
++  "_rounds": "6, and no more (extension_cap 6). The reviewers gave both 4 and 6. Of the 25 earlier stand-in runs, cut to 6 rounds, 14 converge, 5 are halted by the alarm and 6 use up their rounds; cut to 4 it is 8, 5 and 12 (experimental_notes/evidence/archive_counts_2026-12-24/, part ends). None of them would have paused for a stall, with 4 rounds or with 6. After a pause, 6 leaves rounds to carry on into.",
++  "_time_limit": "10800 s. It is read only when a round starts: the 6th round would have started in all 8 earlier runs that had one. A leg then takes about 4.2 hours at the longest seen: the limit and the slowest earlier round, 4327 s. A seat may take 5400 s over 1 call, so the limit, 1 more round and the close can come to about 6 hours, and to more if a round asks a seat twice. The outer watch allows 9 hours. The clock starts again in every carried-on leg.",
+   "_splitting": "burst_mode auto, by the founder's ruling of 2026-10-06. Asked today, the planner splits neither target. Both reviewers would write off, because a split run that is carried on has never been tried.",
+   "_gate": "gamma_alt_threshold and gamma_alt_earliest_round are not set, so the runner's own apply: 0.41, by the founder's ruling of 2026-10-27, and round 3.",
+-  "_what_counts_as_success": "The run ends by itself or pauses for a person, its report holds every round and is sealed, and the watching program's log says what happened. 3 ends are possible. (1) A verdict of its own, or the last round. (2) A pause: the watching program logs RESUME and does nothing, and a person carries the run on. (3) A halt by the alarm for critical findings that no test can judge, which it logs as HOLD. If nothing paused, the report says so in hil_paused_at, and the run is then no test of the pause."
++  "_what_counts_as_success": "The run ends or pauses by itself, its report holds every round and is sealed, and the report and the watching program's log name the same end. These ends are possible. (1) It converges: logged as DONE. (2) It pauses for a person: logged as RESUME, nothing more is done, and a person carries it on by starting it again with the name of its folder. (3) It ends without converging: ROUNDS_USED_UP, WALL_CLOCK_CAP, or HALTED_IRREDUCIBLE_QUEUE_ALARM when more than 2 critical findings have no test that can judge them. (4) all_models_failed: no seat answered, as when the allowance is used up; it can be carried on like a paused run. Ends 3 and 4 are logged as HOLD with the reason beside it, which is no fault by itself. If only some seats fall silent the run goes on, and needs more quiet rounds to converge. The reason for the end and the list of pauses (stop_reason, hil_paused_at) are not covered by the seal. If nothing paused, the run is no test of the pause."
+ }
+diff --git a/experimental_notes/data/b20_settings_proposal_runner_core.json b/experimental_notes/data/b20_settings_proposal_runner_core.json
+index b3305b5a..d7791470 100644
+--- a/experimental_notes/data/b20_settings_proposal_runner_core.json
++++ b/experimental_notes/data/b20_settings_proposal_runner_core.json
+@@ -1,5 +1,5 @@
+ {
+-  "_status": "A PROPOSAL, 2026-12-24, made from the 2 reviewers' own, which are kept below experimental_notes/seat_evidence/. NOTHING IS CHOSEN: the target is agreed with the founder first. To use it, copy it to experimental_notes/data/b20_run_settings.json, the only file the start script reads.",
++  "_status": "A PROPOSAL, 2026-12-24, made from the 2 reviewers' own, which are kept below experimental_notes/seat_evidence/. NOTHING IS CHOSEN: the target is agreed with the founder first. To use it, copy it to experimental_notes/data/b20_run_settings.json, the only file the start script reads, and commit the copy: the start script refuses to start while any file is uncommitted.",
+   "_why_this_target_second": "No earlier stand-in run on this file exists to compare with, and it is 4 times as long as bench/dm/_memory.py. The check on a repair noticed 8 of 14 small faults here and 11 of 14 there, a difference that 14 faults cannot settle (Fisher's exact test, p = 0.42).",
+   "test_article": "bench/runner_core.py",
+   "context_files": [
+@@ -34,9 +34,9 @@
+     "purpose_of_the_experiment": "To see whether a second program can watch a run, notice when it stops for a person, and write down what it would do next and why, without doing it.",
+     "same_register_he_uses_now": "Plain English, the way George and the assistant talk now, with no unexplained shorthand."
+   },
+-  "_rounds": "6, and no more (extension_cap 6). The reviewers gave both 4 and 6. Replayed over 20 earlier stand-in runs, a pause comes in 2 of 20 either way; with 6 it leaves rounds to carry on into, and 14 of 20 runs end by a verdict of their own, against 8 of 20 with 4.",
+-  "_time_limit": "10800 s. It is read only when a round starts: the 6th round would have started in all 8 earlier runs that had one, and a leg then takes about 4.2 hours at the longest, inside the 9 hours of the outer watch. The clock starts again in every carried-on leg.",
++  "_rounds": "6, and no more (extension_cap 6). The reviewers gave both 4 and 6. Of the 25 earlier stand-in runs, cut to 6 rounds, 14 converge, 5 are halted by the alarm and 6 use up their rounds; cut to 4 it is 8, 5 and 12 (experimental_notes/evidence/archive_counts_2026-12-24/, part ends). None of them would have paused for a stall, with 4 rounds or with 6. After a pause, 6 leaves rounds to carry on into.",
++  "_time_limit": "10800 s. It is read only when a round starts: the 6th round would have started in all 8 earlier runs that had one. A leg then takes about 4.2 hours at the longest seen: the limit and the slowest earlier round, 4327 s. A seat may take 5400 s over 1 call, so the limit, 1 more round and the close can come to about 6 hours, and to more if a round asks a seat twice. The outer watch allows 9 hours. The clock starts again in every carried-on leg.",
+   "_splitting": "burst_mode auto, by the founder's ruling of 2026-10-06. Asked today, the planner splits neither target. Both reviewers would write off, because a split run that is carried on has never been tried.",
+   "_gate": "gamma_alt_threshold and gamma_alt_earliest_round are not set, so the runner's own apply: 0.41, by the founder's ruling of 2026-10-27, and round 3.",
+-  "_what_counts_as_success": "The run ends by itself or pauses for a person, its report holds every round and is sealed, and the watching program's log says what happened. 3 ends are possible. (1) A verdict of its own, or the last round. (2) A pause: the watching program logs RESUME and does nothing, and a person carries the run on. (3) A halt by the alarm for critical findings that no test can judge, which it logs as HOLD. If nothing paused, the report says so in hil_paused_at, and the run is then no test of the pause."
++  "_what_counts_as_success": "The run ends or pauses by itself, its report holds every round and is sealed, and the report and the watching program's log name the same end. These ends are possible. (1) It converges: logged as DONE. (2) It pauses for a person: logged as RESUME, nothing more is done, and a person carries it on by starting it again with the name of its folder. (3) It ends without converging: ROUNDS_USED_UP, WALL_CLOCK_CAP, or HALTED_IRREDUCIBLE_QUEUE_ALARM when more than 2 critical findings have no test that can judge them. (4) all_models_failed: no seat answered, as when the allowance is used up; it can be carried on like a paused run. Ends 3 and 4 are logged as HOLD with the reason beside it, which is no fault by itself. If only some seats fall silent the run goes on, and needs more quiet rounds to converge. The reason for the end and the list of pauses (stop_reason, hil_paused_at) are not covered by the seal. If nothing paused, the run is no test of the pause."
+ }
+diff --git a/experimental_notes/data/deliberate_breaks_2026-12-23.json b/experimental_notes/data/deliberate_breaks_2026-12-23.json
+index 23397f1b..c711cd1d 100644
+--- a/experimental_notes/data/deliberate_breaks_2026-12-23.json
++++ b/experimental_notes/data/deliberate_breaks_2026-12-23.json
+@@ -1648,6 +1648,20 @@
+         "\"verdict\": verdict.clause,",
+         "\"verdict\": getattr(verdict, \"action\", None) or str(verdict),",
+         "test_a_complete_record_is_complete"
++      ],
++      [
++        "bench/hil_review_trigger.py",
++        "a run that converged can be paused",
++        "    if evidence.converged:\n",
++        "    if False:\n",
++        "test_a_run_without_a_critical_finding_is_not_stalled"
++      ],
++      [
++        "bench/hil_review_trigger.py",
++        "a run without a critical finding is called stalled",
++        "    elif evidence.gamma_side_met:\n",
++        "    elif False:\n",
++        "test_a_run_without_a_critical_finding_is_not_stalled"
+       ]
+     ]
+   },
+@@ -3259,7 +3273,8 @@
+   },
+   "a run cut off late in its close is the same run": {
+     "tests": [
+-      "bench/tests/test_a_simulated_run_can_be_resumed_2026-11-08.py::TestACarriedOnRunIsTheSameRun"
++      "bench/tests/test_a_simulated_run_can_be_resumed_2026-11-08.py::TestACarriedOnRunIsTheSameRun",
++      "bench/tests/test_a_simulated_run_can_be_resumed_2026-11-08.py::TestWhatARunSaysOfItsEnd::test_a_run_that_has_played_all_its_rounds_says_so"
+     ],
+     "cases": [
+       [
+@@ -3293,9 +3308,23 @@
+       [
+         "bench/reference_runner_v3.py",
+         "a run whose time was up gives no reason",
+-        "            brain.state.stop_reason = result[\"convergence_reason\"] = (\n",
+-        "            _unused = (\n",
++        "            brain.state.stop_reason = (\n                f\"WALL_CLOCK_CAP:",
++        "            _unused = (\n                f\"WALL_CLOCK_CAP:",
+         "test_a_run_whose_time_is_up_says_so"
++      ],
++      [
++        "bench/reference_runner_v3.py",
++        "a run whose time was up gives its reason as a verdict",
++        "            brain.state.stop_reason = (\n                f\"WALL_CLOCK_CAP:",
++        "            brain.state.stop_reason = result[\"convergence_reason\"] = (\n                f\"WALL_CLOCK_CAP:",
++        "test_a_run_whose_time_is_up_says_so"
++      ],
++      [
++        "bench/reference_runner_v3.py",
++        "a run that used up its rounds names no reason",
++        "    if (len(result[\"rounds\"]) >= effective_max and \"converged_at\" not in result\n",
++        "    if (False and \"converged_at\" not in result\n",
++        "test_a_run_that_has_played_all_its_rounds_says_so"
+       ]
+     ]
+   },
+@@ -3343,8 +3372,8 @@
+       [
+         "bench/runner_core.py",
+         "its own name costs it the finding, when a field names its owner",
+-        "        if not _structurally_valid_fid(\n                _strip_redundant_vendor_prefix(owner, model_id)):\n",
+-        "        if not _structurally_valid_fid(owner):\n",
++        "        _bare = _strip_redundant_vendor_prefix(owner, model_id)\n",
++        "        _bare = owner\n",
+         "test_"
+       ],
+       [
+@@ -3388,6 +3417,27 @@
+         "    if re.search(r\"F\\d{2,4}\\b\", fid):\n",
+         "    if False:\n",
+         "test_"
++      ],
++      [
++        "bench/runner_core.py",
++        "a withdrawal under the seat's own name is a finding again",
++        "                    _log(f\"  not read as a finding [{model_id}]: {_fid}, headed WITHDRAWN\")\n                    continue\n",
++        "                    pass\n",
++        "test_a_withdrawal_headed_with_the_seats_own_name_is_no_finding"
++      ],
++      [
++        "bench/runner_core.py",
++        "a withdrawal is passed over in silence",
++        "                    _log(f\"  not read as a finding [{model_id}]: {_fid}, headed WITHDRAWN\")\n",
++        "",
++        "test_a_withdrawal_headed_with_the_seats_own_name_is_no_finding"
++      ],
++      [
++        "bench/runner_core.py",
++        "the seat's name is taken off any owner of a field",
++        " and re.search(r\"F\\d{2,4}\\b\", _bare))):\n",
++        ")):\n",
++        "test_the_seats_name_is_taken_off_an_envelope_only_before_a_finding_number"
+       ]
+     ]
+   },
+@@ -3430,6 +3480,20 @@
+         "        if pulse and pulse.get(\"verdict\") and pulse.get(\"verdict\") != \"CLEAN\":\n",
+         "        if pulse and pulse.get(\"verdict\"):\n",
+         "test_a_clean_exit_the_watch_calls_bad_holds_and_says_so"
++      ],
++      [
++        "bench/tools/cy_actuator_2026-11-03.py",
++        "a run that used its last round is called a disagreement",
++        "f\"which is not a convergence. A run that used its last round, \"",
++        "f\"so the two disagree. A run that used its last round, \"",
++        "test_a_clean_exit_the_watch_calls_bad_holds_and_says_so"
++      ],
++      [
++        "bench/tools/cy_actuator_2026-11-03.py",
++        "a clean exit with no end signal is called no fault",
++        "            if pulse.get(\"verdict\") == \"BAD\":\n",
++        "            if True:\n",
++        "test_a_clean_exit_the_watch_calls_bad_holds_and_says_so"
+       ]
+     ]
+   },
+@@ -3544,5 +3608,85 @@
+         "test_an_authored_statement_beats"
+       ]
+     ]
++  },
++  "what a run says of its end, by playing it": {
++    "tests": [
++      "bench/tests/test_a_simulated_run_can_be_resumed_2026-11-08.py::TestWhatARunSaysOfItsEnd",
++      "-k",
++      "not all_its_rounds"
++    ],
++    "cases": [
++      [
++        "bench/tools/sim_dispatch_shim.py",
++        "a notice counts as an answer on the backup route",
++        "enable_tools=enable_tools,\n                        require_substance=True)\n    return _mt",
++        "enable_tools=enable_tools)\n    return _mt",
++        "test_a_used_up_allowance_is_no_convergence"
++      ],
++      [
++        "bench/reference_runner_v3.py",
++        "a seat that said nothing is counted as present",
++        "for _m, _c in raw_counts_per_model.items() if _m in responses}) or None\n",
++        "for _m, _c in raw_counts_per_model.items()}) or None\n",
++        "test_a_seat_that_falls_silent_is_not_counted"
++      ],
++      [
++        "bench/reference_runner_v3.py",
++        "a panel that lost a seat is called stalled",
++        "            _gamma_side_met = (gamma_alt_converged\n                               or _hg_telem.get(\"mode\") == \"vacuous_curve_window_unmet\")\n",
++        "            _gamma_side_met = gamma_alt_converged\n",
++        "test_a_seat_that_falls_silent_is_not_counted"
++      ],
++      [
++        "bench/reference_runner_v3.py",
++        "the pause rule is not told that gamma has nothing against the run",
++        "                converged=converged, gamma_side_met=_gamma_side_met))\n",
++        "                converged=converged, gamma_side_met=False))\n",
++        "test_a_quiet_run_ends_by_itself"
++      ],
++      [
++        "bench/reference_runner_v3.py",
++        "the pause rule is not told that the run converged",
++        "                converged=converged, gamma_side_met=_gamma_side_met))\n",
++        "                converged=False, gamma_side_met=_gamma_side_met))\n",
++        "test_a_quiet_run_ends_by_itself"
++      ],
++      [
++        "bench/reference_runner_v3.py",
++        "no run is ever called stalled",
++        "                converged=converged, gamma_side_met=_gamma_side_met))\n",
++        "                converged=converged, gamma_side_met=True))\n",
++        "test_a_run_that_keeps_finding_critical_faults_is_paused"
++      ]
++    ]
++  },
++  "a notice is no answer": {
++    "tests": [
++      "bench/tests/test_the_runner_applies_a_substance_test_2026-10-11.py",
++      "bench/tests/test_a_broken_stream_is_not_a_reply_2026-10-02.py"
++    ],
++    "cases": [
++      [
++        "bench/tools/sim_dispatch_shim.py",
++        "an error code beside some words is an answer",
++        "            if r.returncode != 0 and not stalled_mid_stream(text):\n",
++        "            if r.returncode != 0 and not text:\n",
++        "test_a_notice_with_an_error_code_is_no_reply"
++      ],
++      [
++        "bench/tools/sim_dispatch_shim.py",
++        "a broken stream with an error code is not asked again",
++        "            if r.returncode != 0 and not stalled_mid_stream(text):\n",
++        "            if r.returncode != 0:\n",
++        "test_"
++      ],
++      [
++        "bench/tools/sim_dispatch_shim.py",
++        "the backup route takes any words for an answer",
++        "enable_tools=enable_tools,\n                        require_substance=True)\n    return _mt",
++        "enable_tools=enable_tools)\n    return _mt",
++        "test_a_notice_with_an_error_code_is_no_reply"
++      ]
++    ]
+   }
+ }
+diff --git a/experimental_notes/evidence/archive_counts_2026-12-24/archive_counts.py b/experimental_notes/evidence/archive_counts_2026-12-24/archive_counts.py
+index 631e99c1..9b152df3 100644
+--- a/experimental_notes/evidence/archive_counts_2026-12-24/archive_counts.py
++++ b/experimental_notes/evidence/archive_counts_2026-12-24/archive_counts.py
+@@ -1,12 +1,18 @@
+ # MATERIAL-IMPACT: DIRECTED
+-"""3 counts over the records of earlier runs, for the repairs made on 2026-12-24.
++"""6 counts over the records of earlier runs, for the repairs made on 2026-12-24.
+ 
+-usage: archive_counts.py {reader,seal,rounds}      from the project folder
++usage: archive_counts.py {reader,seal,rounds,ends,routes,silent}      from the project folder
+ 
+ reader   every archived answer read twice: with the reader of findings as it was committed
+          before the repair (91debdb8), and with the one that stands in the project now
+ seal     which runs since 2026-09-07 have a sealed record: reviews of programs against texts
+ rounds   how long earlier runs took and how they ended, for the choice of rounds and time limit
++ends     how every run with stand-in reviewers ended, how it would have ended with 4 and with 6
++         rounds, and whether the pause rule for a stall (bench/hil_review_trigger.py) would have
++         paused it
++routes   by which of the runner's 2 routes the answers came, and how many of them the check for an
++         empty or evasive answer (verdict_is_substantive) refuses today
++silent   how often a reviewer was asked in a round and gave no answer
+ 
+ The records lie in bench/logs, which is not in the repository, so a copy from GitHub counts
+ nothing. Every interval is worked out by SciPy and by statsmodels, and the 2 must agree.
+@@ -155,10 +161,91 @@ def rounds() -> None:
+         print(f"cut to 6 rounds, with {extra} s added to each: would lose a round to a limit of 10800 s:", interval(late, len(rows)))
+ 
+ 
++def ends() -> None:
++    """Runs are told apart by the times of their rounds: 2 runs can have the same curve."""
++    sys.path.insert(0, str(ROOT / "bench"))
++    import hil_review_trigger as trigger
++    seen = {}
++    for p, d in reports():
++        rows = [r for r in (d.get("rounds") if isinstance(d.get("rounds"), list) else []) if isinstance(r, dict)]
++        if rows and any(str(m).endswith("-SIM") for m in d.get("models") or []):
++            took = tuple(round(r.get("elapsed_s") or 0) for r in rows)
++            curve = [r.get("gamma_critical", r.get("gamma_alt")) for r in rows]
++            seen.setdefault((took, d.get("start_time")), (p.parent.name, curve, d.get("converged_at") is not None, bool(d.get("halted"))))
++    runs = sorted(seen.values())
++    print(f"{len(runs)} runs with stand-in reviewers, each counted once")
++    print("  did not converge, as they really ended", interval(sum(not v for _n, _c, v, _h in runs), len(runs)))
++    print("no curve on record, so the pause rule cannot be asked:", [n for n, c, _v, _h in runs if None in c] or "none")
++    for limit in (4, 6):
++        end = collections.Counter()
++        paused = []
++        for name, curve, converged, halted in runs:
++            by_itself = len(curve) <= limit and (converged or halted)
++            end["out of rounds" if not by_itself else "converged" if converged else "halted by the alarm"] += 1
++            for i in range(min(len(curve), limit) - by_itself):     # the round that ends a run is not asked
++                if None not in curve and trigger.assess(trigger.RunEvidence(
++                        round_idx=i, max_rounds=limit, gamma_critical=curve[i], gamma_critical_threshold=0.41,
++                        gamma_critical_history=tuple(curve[:i + 1]))).should_pause:
++                    paused.append(f"{name[:40]} in round {i + 1}")
++                    break
++        print(f"with {limit} rounds:")
++        for what in ("converged", "halted by the alarm", "out of rounds"):
++            print(f"  {what:20s}", interval(end[what], len(runs)))
++        print("  ended by itself     ", interval(len(runs) - end["out of rounds"], len(runs)))
++        print("  halted, or out of rounds", interval(len(runs) - end["converged"], len(runs)))
++        print("  never paused for a stall", interval(len(runs) - len(paused), len(runs)), "| paused:", paused)
++
++
++def routes() -> None:
++    """The backup route asks again, in several turns, and marks its answers as `decomposed`."""
++    sys.path[:0] = [str(ROOT), str(ROOT / "bench")]
++    from experiment_11_orchestrator import verdict_is_substantive
++    n, unread = collections.Counter(), 0
++    for f in sorted(LOGS.glob("*/r[0-9]*_*.json")):
++        try:
++            j = json.loads(f.read_text(encoding="utf-8"))
++        except ValueError:
++            unread += 1
++            continue
++        if not isinstance(j, dict) or not isinstance(j.get("response"), str):
++            continue
++        who = "stand-in" if str(j.get("model_label", "")).endswith("-SIM") else "real"
++        again = j.get("decomposed") or (j.get("metadata") or {}).get("decomposed")
++        kind = who, "backup route" if again else "first route"
++        n[kind] += 1
++        if verdict_is_substantive(j["response"]):               # it gives the reason for refusing
++            n[(*kind, "refused")] += 1
++            n[(*kind, "refused, not empty")] += bool(j["response"].strip())
++    print(f"files that are no JSON, left out: {unread}")
++    for who in ("stand-in", "real"):
++        every = n[who, "first route"] + n[who, "backup route"]
++        print(f"{who}: came by the backup route  {interval(n[who, 'backup route'], every)}")
++        for route in ("first route", "backup route"):
++            print(f"{who}, {route}: refused  {interval(n[who, route, 'refused'], n[who, route])}, "
++                  f"{n[who, route, 'refused, not empty']} of them not empty")
++
++
++def silent() -> None:
++    """A run is told apart by the times of its rounds, as in `ends`."""
++    seen = {}
++    for p, d in reports():
++        rows = [r for r in (d.get("rounds") if isinstance(d.get("rounds"), list) else []) if isinstance(r, dict)]
++        asked = d.get("models")
++        if rows and isinstance(asked, list) and all(isinstance(r.get("models_responded"), list) for r in rows):
++            took = tuple(round(r.get("elapsed_s") or 0) for r in rows)
++            seen.setdefault((took, d.get("start_time")),
++                            ([str(m) for m in asked], [len(set(asked) - set(r["models_responded"])) for r in rows]))
++    for who in ("stand-in", "real"):
++        runs = [(m, gone) for m, gone in seen.values() if any(x.endswith("-SIM") for x in m) == (who == "stand-in")]
++        print(f"{who}: a reviewer asked in a round gave no answer",
++              interval(sum(sum(g) for _m, g in runs), sum(len(m) * len(g) for m, g in runs)))
++        print(f"{who}: runs in which that happened", interval(sum(any(g) for _m, g in runs), len(runs)))
++
++
+ if __name__ == "__main__":
+     if sys.argv[1:2] == ["--read"]:
+         read_part(pathlib.Path(sys.argv[2]), pathlib.Path(sys.argv[3]), int(sys.argv[4]), int(sys.argv[5]))
+         raise SystemExit(0)
+     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+-    ap.add_argument("what", choices=["reader", "seal", "rounds"])
++    ap.add_argument("what", choices=["reader", "seal", "rounds", "ends", "routes", "silent"])
+     globals()[ap.parse_args().what]()
+diff --git a/experimental_notes/evidence/archive_counts_2026-12-24/every_course.py b/experimental_notes/evidence/archive_counts_2026-12-24/every_course.py
+new file mode 100644
+index 00000000..20d9dc4c
+--- /dev/null
++++ b/experimental_notes/evidence/archive_counts_2026-12-24/every_course.py
+@@ -0,0 +1,92 @@
++# MATERIAL-IMPACT: DIRECTED
++"""Does the pause rule stop a run that would have converged by itself? Every course a run can take.
++
++usage: every_course.py [--rounds N]      from the project folder; no model, no network, about 2 s
++
++A course says how many critical findings settle in each round: 0, 1 or 2, so with 6 rounds there are
++729. For each, the real stop gate for gamma (`_check_hardened_convergence`) and the real pause rule
++(`bench/hil_review_trigger.py:assess`) are asked after every round, as a run with 6 seats and 0.41
++asks them. The state gate, which must agree before a run converges, is left out: so a pause counted
++here as needless may be 1 the run could not have avoided anyway.
++
++`before` is the rule as it was until 2026-12-24, when it was not told that a run without a critical
++finding has no curve and read its 0.0 as "no progress".
++"""
++import argparse
++import collections
++import contextlib
++import io
++import itertools
++import os
++import pathlib
++import sys
++
++ROOT = pathlib.Path(__file__).resolve().parents[3]
++
++
++class Settled:
++    """A registry in which nothing waits for a verdict."""
++    entries = {"C0001": {}}
++
++    def unverified_critical_count(self, *_a, **_k):
++        return 0
++
++    def contested_count(self, *_a, **_k):
++        return 0
++
++
++def main() -> int:
++    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
++    ap.add_argument("--rounds", type=int, default=6)
++    n = ap.parse_args().rounds
++    for k in [k for k in os.environ if k.endswith(("_API_KEY", "_TOKEN"))]:
++        del os.environ[k]
++    sys.path[:0] = [str(ROOT), str(ROOT / "bench")]
++    from scipy.stats import binomtest
++    from statsmodels.stats.proportion import proportion_confint
++    import reference_runner_v3 as runner
++    trigger = runner._hil_trigger
++    cfg = runner.RunnerConfig(models=list("abcdef"), max_rounds=n, extension_cap=n, earliest_stop_round=2,
++                              consecutive_rounds_required=3, hardened_gate_enabled=True)
++    course = ()
++    runner._settled_novelty_series = lambda _r, i, *_a, **_k: ([1] * (i + 1), list(course[:i + 1]))
++    seen = {"before": collections.Counter(), "now": collections.Counter()}
++    needless = {"before": [], "now": []}
++    for course in itertools.product((0, 1, 2), repeat=n):
++        gammas, closes, paused = [], None, {}
++        for i in range(n):
++            gammas.append(runner._estimate_gamma(list(course[:i + 1])))
++            with contextlib.redirect_stderr(io.StringIO()):         # it logs a projection each time
++                met, _why, state = runner._check_hardened_convergence(i, Settled(), cfg, n_live=6)
++            if met and closes is None:
++                closes = i
++            for rule in seen:
++                told = rule == "now" and (met or state.get("mode") == "vacuous_curve_window_unmet")
++                if rule not in paused and trigger.assess(trigger.RunEvidence(
++                        round_idx=i, max_rounds=n, gamma_critical=gammas[i],
++                        gamma_critical_threshold=cfg.gamma_alt_threshold,
++                        gamma_critical_history=tuple(gammas), gamma_side_met=told)).should_pause:
++                    paused[rule] = i
++        for rule in seen:
++            at = paused.get(rule)
++            seen[rule][("gamma closes" if closes is not None else "gamma never closes",
++                        "never paused" if at is None else "paused")] += 1
++            if at is not None and closes is not None and at <= closes:
++                needless[rule].append(f"{course} paused after round {at + 1}, gamma closes in round {closes + 1}")
++    for rule in seen:
++        print(f"{rule}: {3 ** n} courses of {n} rounds, threshold {cfg.gamma_alt_threshold}")
++        for (end, did), k in sorted(seen[rule].items()):
++            print(f"  {k:4d}  {end}, {did}")
++        every = sum(k for (end, _d), k in seen[rule].items() if end == "gamma closes")
++        k = len(needless[rule])
++        w, v = binomtest(k, every).proportion_ci(method="wilson"), proportion_confint(k, every, method="wilson")
++        assert max(abs(w.low - v[0]), abs(w.high - v[1])) < 1e-9
++        print(f"  paused before, or in, the round in which gamma closes: {k} of the {every} that close "
++              f"= {k / every:.4f}, Wilson [{w.low:.4f}, {w.high:.4f}]")
++        for line in needless[rule]:
++            print("     ", line)
++    return 0
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())
+diff --git a/experimental_notes/evidence/archive_counts_2026-12-24/result.txt b/experimental_notes/evidence/archive_counts_2026-12-24/result.txt
+index 8e182bd9..4ae963c3 100644
+--- a/experimental_notes/evidence/archive_counts_2026-12-24/result.txt
++++ b/experimental_notes/evidence/archive_counts_2026-12-24/result.txt
+@@ -1,4 +1,4 @@
+-Made by archive_counts.py on 2026-12-24, 20:22 to 20:25 GMT, over the records in bench/logs of that hour.
++Made by archive_counts.py on 2026-12-24, 21:48 GMT, over the records in bench/logs of that hour.
+ 
+ == reader
+   3135  real: answers
+@@ -9,14 +9,14 @@ Made by archive_counts.py on 2026-12-24, 20:22 to 20:25 GMT, over the records in
+     27  real: names that are new
+      8  real: same name, now with other content
+    602  stand-in: answers
+-    81  stand-in: answers with a new name
++    78  stand-in: answers with a new name
+    913  stand-in: findings before
+-  1056  stand-in: findings now
++  1052  stand-in: findings now
+      2  stand-in: names that are gone
+-   145  stand-in: names that are new
++   141  stand-in: names that are new
+     27  stand-in: same name, now with other content
+-stand-in: answers that gained a finding 81 of 602 = 0.1346, Wilson [0.1096, 0.1641], Clopper-Pearson [0.1083, 0.1644]
+-stand-in: runs that gained a finding    24 of 30 = 0.8000, Wilson [0.6269, 0.9049], Clopper-Pearson [0.6143, 0.9229]
++stand-in: answers that gained a finding 78 of 602 = 0.1296, Wilson [0.1051, 0.1588], Clopper-Pearson [0.1038, 0.1591]
++stand-in: runs that gained a finding    23 of 30 = 0.7667, Wilson [0.5907, 0.8821], Clopper-Pearson [0.5772, 0.9007]
+ real: answers that gained a finding 14 of 3135 = 0.0045, Wilson [0.0027, 0.0075], Clopper-Pearson [0.0024, 0.0075]
+ real: runs that gained a finding    11 of 65 = 0.1692, Wilson [0.0972, 0.2782], Clopper-Pearson [0.0876, 0.2827]
+ 
+@@ -73,3 +73,64 @@ converged within 6 rounds: 14 of 22 = 0.6364, Wilson [0.4295, 0.8027], Clopper-P
+ converged within 8 rounds: 15 of 22 = 0.6818, Wilson [0.4732, 0.8364], Clopper-Pearson [0.4513, 0.8614]
+ cut to 6 rounds, with 0 s added to each: would lose a round to a limit of 10800 s: 0 of 22 = 0.0000, Wilson [0.0000, 0.1487], Clopper-Pearson [0.0000, 0.1544]
+ cut to 6 rounds, with 300 s added to each: would lose a round to a limit of 10800 s: 0 of 22 = 0.0000, Wilson [0.0000, 0.1487], Clopper-Pearson [0.0000, 0.1544]
++
++== ends
++25 runs with stand-in reviewers, each counted once
++  did not converge, as they really ended 10 of 25 = 0.4000, Wilson [0.2340, 0.5926], Clopper-Pearson [0.2113, 0.6133]
++no curve on record, so the pause rule cannot be asked: none
++with 4 rounds:
++  converged            8 of 25 = 0.3200, Wilson [0.1721, 0.5159], Clopper-Pearson [0.1495, 0.5350]
++  halted by the alarm  5 of 25 = 0.2000, Wilson [0.0886, 0.3913], Clopper-Pearson [0.0683, 0.4070]
++  out of rounds        12 of 25 = 0.4800, Wilson [0.3003, 0.6650], Clopper-Pearson [0.2780, 0.6869]
++  ended by itself      13 of 25 = 0.5200, Wilson [0.3350, 0.6997], Clopper-Pearson [0.3131, 0.7220]
++  halted, or out of rounds 17 of 25 = 0.6800, Wilson [0.4841, 0.8279], Clopper-Pearson [0.4650, 0.8505]
++  never paused for a stall 25 of 25 = 1.0000, Wilson [0.8668, 1.0000], Clopper-Pearson [0.8628, 1.0000] | paused: []
++with 6 rounds:
++  converged            14 of 25 = 0.5600, Wilson [0.3707, 0.7333], Clopper-Pearson [0.3493, 0.7560]
++  halted by the alarm  5 of 25 = 0.2000, Wilson [0.0886, 0.3913], Clopper-Pearson [0.0683, 0.4070]
++  out of rounds        6 of 25 = 0.2400, Wilson [0.1150, 0.4343], Clopper-Pearson [0.0936, 0.4513]
++  ended by itself      19 of 25 = 0.7600, Wilson [0.5657, 0.8850], Clopper-Pearson [0.5487, 0.9064]
++  halted, or out of rounds 11 of 25 = 0.4400, Wilson [0.2667, 0.6293], Clopper-Pearson [0.2440, 0.6507]
++  never paused for a stall 25 of 25 = 1.0000, Wilson [0.8668, 1.0000], Clopper-Pearson [0.8628, 1.0000] | paused: []
++
++== routes
++files that are no JSON, left out: 0
++stand-in: came by the backup route  437 of 602 = 0.7259, Wilson [0.6889, 0.7600], Clopper-Pearson [0.6884, 0.7612]
++stand-in, first route: refused  5 of 165 = 0.0303, Wilson [0.0130, 0.0690], Clopper-Pearson [0.0099, 0.0693], 5 of them not empty
++stand-in, backup route: refused  1 of 437 = 0.0023, Wilson [0.0004, 0.0128], Clopper-Pearson [0.0001, 0.0127], 1 of them not empty
++real: came by the backup route  1610 of 3135 = 0.5136, Wilson [0.4961, 0.5310], Clopper-Pearson [0.4959, 0.5312]
++real, first route: refused  21 of 1525 = 0.0138, Wilson [0.0090, 0.0210], Clopper-Pearson [0.0085, 0.0210], 17 of them not empty
++real, backup route: refused  25 of 1610 = 0.0155, Wilson [0.0105, 0.0228], Clopper-Pearson [0.0101, 0.0228], 5 of them not empty
++
++== silent
++stand-in: a reviewer asked in a round gave no answer 0 of 590 = 0.0000, Wilson [0.0000, 0.0065], Clopper-Pearson [0.0000, 0.0062]
++stand-in: runs in which that happened 0 of 25 = 0.0000, Wilson [0.0000, 0.1332], Clopper-Pearson [0.0000, 0.1372]
++real: a reviewer asked in a round gave no answer 111 of 1950 = 0.0569, Wilson [0.0475, 0.0681], Clopper-Pearson [0.0471, 0.0681]
++real: runs in which that happened 15 of 40 = 0.3750, Wilson [0.2422, 0.5297], Clopper-Pearson [0.2273, 0.5420]
++
++== every course of 6 rounds (every_course.py)
++before: 729 courses of 6 rounds, threshold 0.41
++    38  gamma closes, never paused
++    16  gamma closes, paused
++    98  gamma never closes, never paused
++   577  gamma never closes, paused
++  paused before, or in, the round in which gamma closes: 11 of the 54 that close = 0.2037, Wilson [0.1177, 0.3290]
++      (0, 0, 0, 0, 0, 0) paused after round 4, gamma closes in round 4
++      (0, 0, 0, 0, 0, 1) paused after round 4, gamma closes in round 4
++      (0, 0, 0, 0, 0, 2) paused after round 4, gamma closes in round 4
++      (0, 0, 0, 0, 1, 0) paused after round 4, gamma closes in round 4
++      (0, 0, 0, 0, 1, 1) paused after round 4, gamma closes in round 4
++      (0, 0, 0, 0, 1, 2) paused after round 4, gamma closes in round 4
++      (0, 0, 0, 0, 2, 0) paused after round 4, gamma closes in round 4
++      (0, 0, 0, 0, 2, 1) paused after round 4, gamma closes in round 4
++      (0, 0, 0, 0, 2, 2) paused after round 4, gamma closes in round 4
++      (0, 1, 1, 0, 0, 0) paused after round 4, gamma closes in round 6
++      (0, 2, 2, 0, 0, 0) paused after round 4, gamma closes in round 6
++now: 729 courses of 6 rounds, threshold 0.41
++    39  gamma closes, never paused
++    15  gamma closes, paused
++    98  gamma never closes, never paused
++   577  gamma never closes, paused
++  paused before, or in, the round in which gamma closes: 2 of the 54 that close = 0.0370, Wilson [0.0102, 0.1254]
++      (0, 1, 1, 0, 0, 0) paused after round 4, gamma closes in round 6
++      (0, 2, 2, 0, 0, 0) paused after round 4, gamma closes in round 6
+diff --git a/scripts/exhausted_marking_age_lock_2026-10-03.py b/scripts/exhausted_marking_age_lock_2026-10-03.py
+index 45e7182a..34fe8dc9 100644
+--- a/scripts/exhausted_marking_age_lock_2026-10-03.py
++++ b/scripts/exhausted_marking_age_lock_2026-10-03.py
+@@ -1,7 +1,7 @@
+ #!/usr/bin/env python3
+ """Why the EXHAUSTED release valve cannot fire in an 8-round run.
+ 
+-The valve in `_update_finding_statuses` (bench/reference_runner_v3.py:5971-3938)
++The valve in `_update_finding_statuses` (bench/reference_runner_v3.py:5977-3938)
+ frees a stuck critical finding from the A4 blocker when THREE locks all open:
+ 
+     status in EXHAUSTED_ELIGIBLE_STATUSES  and  severity >= 0.7
+diff --git a/scripts/falsifier_untoolable_is_stale_error_2026-09-22.py b/scripts/falsifier_untoolable_is_stale_error_2026-09-22.py
+index d8b9fb37..3038e862 100644
+--- a/scripts/falsifier_untoolable_is_stale_error_2026-09-22.py
++++ b/scripts/falsifier_untoolable_is_stale_error_2026-09-22.py
+@@ -28,7 +28,7 @@ WHAT THIS DEMONSTRATES, in four parts, each against the REAL module:
+      ladder's field contradict each other, and the ladder's is the tool verdict.
+ 
+   C. CONSEQUENCE, and this is what puts the finding above threshold.
+-     `_rejection_lines` (bench/reference_runner_v3.py:18975) branches on exactly
++     `_rejection_lines` (bench/reference_runner_v3.py:18981) branches on exactly
+      this field to build the corrective instruction shipped to every seat in the
+      next round's registry digest (rendered at :2749 and :2789). On ERROR it says
+      "your test did not run to a verdict ... Re-write it so it runs". On
+diff --git a/scripts/preflight_health_check_2026-10-06.py b/scripts/preflight_health_check_2026-10-06.py
+index 13605359..4c106f52 100644
+--- a/scripts/preflight_health_check_2026-10-06.py
++++ b/scripts/preflight_health_check_2026-10-06.py
+@@ -388,7 +388,7 @@ def check_every_seat_is_fully_registered(seats, expect_uniform=False,
+     #: wrong.
+     # ★ A SILENT DEFAULT INSIDE THE SILENT-DEFAULT DETECTOR, found 2026-11-02.
+     # This read `base = getattr(rc, "base_model_label", lambda s: s)`.
+-    # `base_model_label` is defined in `bench/reference_runner_v3.py:788` and NOT
++    # `base_model_label` is defined in `bench/reference_runner_v3.py:790` and NOT
+     # in `runner_core`, so the getattr ALWAYS took its default -- the identity
+     # function -- and no seat label was ever resolved. The visible cost: all 6
+     # simulated seats were reported absent from all 4 tables, when
+diff --git a/scripts/routing_severity_gate_2026-10-03.py b/scripts/routing_severity_gate_2026-10-03.py
+index 7c31f1b9..5ff9ce43 100644
+--- a/scripts/routing_severity_gate_2026-10-03.py
++++ b/scripts/routing_severity_gate_2026-10-03.py
+@@ -1,7 +1,7 @@
+ #!/usr/bin/env python3
+ """Does routing serve only criticals while A4 counts every severity?
+ 
+-`_apply_routing` (bench/reference_runner_v3.py:8920) skips any entry below
++`_apply_routing` (bench/reference_runner_v3.py:8926) skips any entry below
+ CRITICAL_SEVERITY_THRESHOLD. `unverified_critical_count` (:2747) has had NO
+ severity gate since founder ruling 23 (2026-09-06). If both hold, a finding
+ below 0.7 can never be served a falsifier, can never be released by the
+diff --git a/scripts/score_the_severity_predictions_2026-11-02.py b/scripts/score_the_severity_predictions_2026-11-02.py
+index 93a1d653..dded7f06 100644
+--- a/scripts/score_the_severity_predictions_2026-11-02.py
++++ b/scripts/score_the_severity_predictions_2026-11-02.py
+@@ -141,7 +141,7 @@ def main() -> int:
+     # ★ THE PREDICATE IS THE LIVE ONE, NOT A PROXY FOR IT. A first version tested
+     # `not (e.get("verdicts") or [])` as a stand-in for `severity_is_proven`, and
+     # those are DIFFERENT CLAIMS: the pre-registration's falsifier names
+-    # `severity_is_proven`, which `bench/reference_runner_v3.py:11295` computes by
++    # `severity_is_proven`, which `bench/reference_runner_v3.py:11301` computes by
+     # checking that the model's stated R_k reproduces from its own stated inputs.
+     # Scoring a proxy would have scored a different prediction than the one
+     # committed before the run, which is the whole value of pre-registering.
+diff --git a/scripts/would_the_review_stop_have_fired_2026-10-17.py b/scripts/would_the_review_stop_have_fired_2026-10-17.py
+index a6426d5f..b75f3d9e 100644
+--- a/scripts/would_the_review_stop_have_fired_2026-10-17.py
++++ b/scripts/would_the_review_stop_have_fired_2026-10-17.py
+@@ -101,21 +101,21 @@ def replay(path: Path, th: Thresholds) -> dict:
+         running += int(r.get("findings_count") or 0)
+         cumulative_findings.append(running)
+ 
+-    # ★ A RUN THAT CONVERGED STOPPED THERE, so a later round never happens and
+-    # must not be replayed. Measured 2026-10-17: without this bound the replay
+-    # reported a pause at round 4 on a run that converged at round 3 -- an
+-    # assessment the runner would never have made. That was a defect in this
+-    # instrument, not in the predicate, and it inflated the false-pause count
+-    # from 2 to 3 before it was caught.
++    # ★ A RUN THAT CONVERGED STOPPED THERE, so a later round must not be replayed. The round
++    # in which it converged must be: the runner asks before it acts on convergence. Until
++    # 2026-12-24 this replay left that round out and counted rounds from 1 where the runner
++    # counts from 0, so it could not see that a run with nothing critical was paused in the
++    # round in which it converged.
+     converged_at = d.get("converged_at")
+     last_round = len(hist)
+-    if isinstance(converged_at, int) and converged_at >= 1:
+-        last_round = min(last_round, converged_at)
++    if isinstance(converged_at, int):
++        last_round = min(last_round, converged_at + 1)
+ 
+     first_pause = None
+     for i in range(last_round):
++        gate = (rounds[i].get("hardened_gate_telemetry") if i < len(rounds) else None) or {}
+         ev = RunEvidence(
+-            round_idx=i + 1,
++            round_idx=i,
+             max_rounds=int(maxr),
+             gamma_critical=float(hist[i]),
+             gamma_critical_threshold=float(thr),
+@@ -123,10 +123,12 @@ def replay(path: Path, th: Thresholds) -> dict:
+             gamma_critical_history=tuple(float(x) for x in hist[: i + 1]),
+             mechanical_faults=mech[i] if i < len(mech) else 0,
+             total_findings=cumulative_findings[i] if i < len(cumulative_findings) else 0,
++            converged=i == converged_at,
++            gamma_side_met=gate.get("mode") == "vacuous_curve_converged",
+         )
+         v = assess(ev, th)
+         if v.should_pause:
+-            first_pause = (i + 1, v.clause, v.reasons)
++            first_pause = (i, v.clause, v.reasons)
+             break
+ 
+     return {

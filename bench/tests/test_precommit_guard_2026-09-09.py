@@ -87,9 +87,32 @@ def _scratch(tmp_path: Path, guard_body: str, omit: list[str] | None = None) -> 
     return root
 
 
-def _commit(root: Path, extra=()):
+#: A COMMIT THAT RUNS THE REAL HOOK MUST OUTLAST THE REAL BOARD -- 2026-10-28.
+#:
+#: This was 180 s. In a clone with `core.hooksPath` set, `git commit` runs the
+#: repository's own pre-commit hook, and that hook runs the GUARDS board --
+#: MEASURED at 334.54 s median on this machine by
+#: `scripts/precommit_gate_cost_2026-09-10.py`, over 70 files and 1,442 tests.
+#: So the bound was roughly half the work it triggers, and
+#: `test_a_commit_is_refused_in_a_clone_of_this_actual_repository` died with
+#: `subprocess.TimeoutExpired` after 180 s instead of observing the refusal it
+#: exists to observe. Caught by the full-suite baseline of 2026-10-28.
+#:
+#: IT IS NOT A DEADLOCK, which matters because B37 is about one. The refusal this
+#: test wants arrives AFTER the board in the hook's order, so any refusal in that
+#: stage costs the full board time by construction.
+#:
+#: THE BOUND IS DERIVED, NOT PICKED: 900 s is the measured 334.54 s with room
+#: for a loaded machine, and it stays a BOUND -- a hang still fails rather than
+#: hanging, which is the property B37's repair rests on.
+_REAL_BOARD_SECONDS = 334.54          # measured, see the producer named above
+_COMMIT_TIMEOUT = 900                 # ~2.7x the measured board
+
+
+def _commit(root: Path, extra=(), timeout: float = _COMMIT_TIMEOUT):
     return subprocess.run(["git", "commit", *extra, "-m", "attempt"],
-                          cwd=root, capture_output=True, text=True, timeout=180)
+                          cwd=root, capture_output=True, text=True,
+                          timeout=timeout)
 
 
 # --- The two directions that matter. -----------------------------------------
@@ -261,10 +284,38 @@ def test_the_live_repository_is_actually_wired():
                 "cdsfl.onboarded carries no stamp. A fresh clone IS unguarded until "
                 "onboarding runs; that is expected, not a defect. Fix it with: "
                 "python3 scripts/cdsfl_onboard.py")
-    assert got == "hooks", (
-        f"core.hooksPath is {got!r}, so commits here are unguarded -- and this "
-        f"clone HAS been onboarded, so the guard was removed after setup rather "
-        f"than never installed")
+    # JUDGED BY RESOLUTION, NOT BY SPELLING, 2026-10-01.
+    #
+    # This asserted the literal string "hooks" and went red on a clone where the
+    # guard was fully wired -- `core.hooksPath` held the ABSOLUTE
+    # `<repo>/hooks`, `hooks/pre-commit` was present and executable, and the
+    # gate had refused work repeatedly that same day. The test was reading a
+    # config string and reporting on a behaviour, which is the split
+    # `execute-do-not-grep` names: two correct descriptions that disagree.
+    #
+    # git resolves a relative `core.hooksPath` against the TOP LEVEL, not the
+    # current directory: measured on git 2.50.1 by committing from a
+    # subdirectory of a throwaway repo under each spelling, and the hook ran
+    # both times. So neither spelling is safer and neither is repaired -- the
+    # only defect was comparing the STRING.
+    #
+    # Both spellings are accepted and the question asked instead is the one that
+    # matters: does the configured path resolve to the versioned hooks
+    # directory, and is there an executable pre-commit in it. A clone with
+    # hooksPath pointing somewhere else, or with the hook missing or
+    # non-executable, is still RED.
+    configured = Path(got)
+    resolved = configured if configured.is_absolute() else REPO / configured
+    assert resolved.resolve() == (REPO / "hooks").resolve(), (
+        f"core.hooksPath is {got!r}, which resolves to {resolved.resolve()} and "
+        f"not to {(REPO / 'hooks').resolve()}, so commits here run some other "
+        f"hook set or none -- and this clone HAS been onboarded, so the guard "
+        f"was repointed after setup rather than never installed")
+    pre = REPO / "hooks" / "pre-commit"
+    assert pre.is_file(), f"{pre} is missing, so commits here are unguarded"
+    assert os.access(pre, os.X_OK), (
+        f"{pre} exists but is not executable, so git skips it silently -- "
+        f"unguarded with every appearance of being guarded")
 
 
 # --- The versioned hooks must not rot away from the ones that actually run. ---
@@ -308,6 +359,7 @@ def test_the_versioned_hook_matches_the_one_that_actually_runs(name):
     )
 
 
+@pytest.mark.timeout(1200)   # the real board is ~334.54 s; see _COMMIT_TIMEOUT
 def test_a_commit_is_refused_in_a_clone_of_this_actual_repository(tmp_path):
     """FOUND ON THE THIRD FFAFP PASS, 2026-09-09.
 

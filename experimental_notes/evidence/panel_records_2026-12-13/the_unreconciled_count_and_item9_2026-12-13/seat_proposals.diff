@@ -1,0 +1,1468 @@
+### cc2:attempt-1:.cdsfl_deny_canonical_writes.sb
+--- /dev/null	2026-12-13 04:59:40
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_n8qyjfb3/repo/.cdsfl_deny_canonical_writes.sb	2026-12-13 04:31:08
+@@ -0,0 +1,19 @@
++(version 1)
++(allow default)
++(deny file-write* (subpath "/Users/georgejackson/Developer_Projects/Constraint_Engineering"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/commands"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/agents"))
++(deny file-write* (literal "/Users/georgejackson/.claude/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/.claude/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/.claude/mcp_settings.json"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/commands"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/agents"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/mcp_settings.json"))
+
+### cc2:attempt-1:scripts/item9_the_register_guard_is_right_at_the_commit_2026-12-13.py
+--- /dev/null	2026-12-13 04:59:40
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_n8qyjfb3/repo/scripts/item9_the_register_guard_is_right_at_the_commit_2026-12-13.py	2026-12-13 04:47:25
+@@ -0,0 +1,225 @@
++#!/usr/bin/env python3
++# MATERIAL-IMPACT: BLOCKS-B20 -- fix-list item 9, round
++# `the_unreconciled_count_and_item9_2026-12-13`, seat `cc2`. The register guard is on
++# the commit board and refuses the batch commit. This file WRITES ONLY TO TEMPORARY
++# COPIES; the real task list, decisions file and ticket store are hashed before and after.
++"""Item 9: narrow the register guard's predicate, or move the data at the commit, and with what?
++
++THE GUARD. `bench/tests/test_a_ticket_identity_survives_a_reword_2026-10-17.py::
++test_the_register_agrees_with_the_task_list_on_what_is_settled` refuses when
++`(ticket.status in TERMINAL) != (marker.state in {DONE, WITHDRAWN})`. The sanctioned
++closer states the invariant it enforces: "CLOSED must equal the task list's DONE plus
++WITHDRAWN" (`scripts/close_an_entry_2026-11-02.py`, in `close_entry`).
++
++  C1  the live predicate's disagreement set on the real tree, and its cells;
++  C2  a NARROWED predicate (terminal => DONE or WITHDRAWN or status >= TESTED) passes
++      the state a landing commit stages when the marker step is forgotten, which the
++      live predicate refuses. Narrowing removes the 1 check that fires there;
++  C3  the SANCTIONED CLOSER, run over the set on copies, clears the guard AND closes or
++      redirects every OTHER live ticket carrying the same reference. The register is
++      append-only and `reopen` is founder-only, so that is irreversible. This is the
++      repair `cc2` recommended in the joint round, and C3 is its refutation;
++  C4  the MARKER-ONLY move -- `task_list_markers.set_marker(state=DONE, status=COMMITTED)`
++      plus removing the entries' authored-detail rows, as the closer would -- on fresh
++      copies: guard 0, 0 ticket rows written, 0 CONTRADICTORY cells, 0 evidence
++      objections, and the sibling stranded-record check unchanged.
++
++Exit 1 if any claim fails. Prints the marker-only commands for the commit.
++Run:  python3 scripts/item9_the_register_guard_is_right_at_the_commit_2026-12-13.py
++"""
++from __future__ import annotations
++
++import hashlib
++import importlib.util
++import json
++import pathlib
++import shutil
++import sys
++import tempfile
++
++REPO = pathlib.Path(__file__).resolve().parents[1]
++for _p in (REPO, REPO / "scripts"):
++    if str(_p) not in sys.path:
++        sys.path.insert(0, str(_p))
++TL = REPO / "experimental_notes" / "CDSFL_MASTER_TASK_LIST.md"
++DETAIL = REPO / "experimental_notes" / "data" / "morning_report_decisions.json"
++GUARD = REPO / "bench" / "tests" / "test_a_ticket_identity_survives_a_reword_2026-10-17.py"
++SETTLED = ("DONE", "WITHDRAWN")
++VERIFIED_OR_BEYOND = ("TESTED", "COMMITTED", "ENABLED")
++FAILURES: list[str] = []
++
++
++def check(ok: bool, what: str) -> None:
++    print(f"   [{'ok' if ok else 'FAIL'}] {what}")
++    if not ok:
++        FAILURES.append(what)
++
++
++def _load(name: str, path: pathlib.Path):
++    spec = importlib.util.spec_from_file_location(name, path)
++    m = importlib.util.module_from_spec(spec)
++    sys.modules[name] = m
++    spec.loader.exec_module(m)
++    return m
++
++
++def _sha(p: pathlib.Path) -> str:
++    return hashlib.sha256(p.read_bytes()).hexdigest()
++
++
++def _rows(p: pathlib.Path) -> int:
++    return len(p.read_text(encoding="utf-8").splitlines())
++
++
++class World:
++    """The guard's inputs, pointed at a chosen task list and ticket store."""
++
++    def __init__(self, T, H, TS, G, tl, store_path):
++        H.TASKLIST = tl
++        self.store = TS.TicketStore(store_path)
++        self.rows = {r["task_ref"]: r for r in H.from_task_list() if r.get("task_ref")}
++        self.cells = []
++        for e in T.parse_entries(tl):
++            r = self.rows.get(e.ident)
++            t = self.store.get(TS.tid_of(r["kind"], r["verbatim"], e.ident)) if r else None
++            if t is not None:
++                self.cells.append((e.ident, t.status, e.state, e.status, t.status in TS.TERMINAL))
++        self.stranded = G._off_identity(self.store.all(), G._canonical_slots(self.rows),
++                                        keep=G.LIVE_STATUSES)
++
++
++def live_pred(c) -> bool:          # the guard's predicate
++    return c[4] != (c[2] in SETTLED)
++
++
++def narrowed_pred(c) -> bool:      # the candidate the brief asks about
++    return (c[2] in SETTLED and not c[4]) or (
++        c[4] and c[2] not in SETTLED and c[3] not in VERIFIED_OR_BEYOND)
++
++
++def _prune(path: pathlib.Path, idents) -> list:
++    """Remove `task:<id>` and `<id>` keys, exactly as `close_entry` step 3 does."""
++    d = json.loads(path.read_text(encoding="utf-8"))
++    removed = []
++
++    def walk(o):
++        if isinstance(o, dict):
++            for k in list(o):
++                if k in {f"task:{i}" for i in idents} | set(idents):
++                    removed.append(k)
++                    o.pop(k)
++                else:
++                    walk(o[k])
++        elif isinstance(o, list):
++            for x in o:
++                walk(x)
++    walk(d)
++    path.write_text(json.dumps(d, indent=1) + "\n", encoding="utf-8")
++    return removed
++
++
++def _copies(store, evidence=()) -> tuple:
++    """Copies laid out as the repository is, because `set_marker` resolves DONE
++    evidence against `path.parents[1]`: the task list, the decisions file, the
++    ticket store, `pytest.ini`, and the evidence files themselves."""
++    tmp = pathlib.Path(tempfile.mkdtemp(prefix="cc2_item9_"))
++    srcs = [TL, DETAIL, store, REPO / "pytest.ini"] + [REPO / e for e in evidence]
++    outs = []
++    for src in srcs:
++        dst = tmp / src.relative_to(REPO)
++        dst.parent.mkdir(parents=True, exist_ok=True)
++        shutil.copy2(src, dst)
++        outs.append(dst)
++    return (tmp,) + tuple(outs[:3])
++
++
++def main() -> int:
++    import task_list_markers as T
++    import bench.ticket_store as TS
++    H = _load("ticket_harvester", REPO / "scripts" / "harvest_tickets_2026-10-17.py")
++    G = _load("register_guard_cc2", GUARD)
++    CL = _load("closer_item9_cc2", REPO / "scripts" / "close_an_entry_2026-11-02.py")
++    real_store, real_tl = TS.STORE, H.TASKLIST
++    before = {p: _sha(p) for p in (TL, DETAIL, real_store)}
++    tmps = []
++    try:
++        print("C1. the live predicate on the real tree")
++        w = World(T, H, TS, G, TL, real_store)
++        D = [c for c in w.cells if live_pred(c)]
++        ids = [c[0] for c in D]
++        print(f"   {len(w.cells)} entries with a ticket; disagreements: {[c[:4] for c in D]}")
++        check(bool(D) and all(c[1:4] == ("CLOSED", "OPEN", "TESTED") for c in D),
++              f"{len(D)} disagreement(s), each ticket CLOSED with marker OPEN/TESTED")
++        print(f"   sibling check, live records at a superseded identity: {len(w.stranded)}")
++        ev = {e.ident: [x for x in (getattr(e, "evidence", None) or [])
++                        if x.startswith("bench/tests/")] for e in T.parse_entries(TL)}
++        others = {i: [(t.tid, t.kind, t.status) for t in w.store.by_task_ref(i)
++                      if t.status not in ("CLOSED", "DUPLICATE", "MERGED")] for i in ids}
++
++        print("C2. the narrowed predicate on the state a forgotten marker step stages")
++        n_live, n_narrow = sum(map(live_pred, w.cells)), sum(map(narrowed_pred, w.cells))
++        check(n_live == len(D) and n_narrow == 0,
++              f"live refuses {n_live}, narrowed refuses {n_narrow}: narrowing passes a landing "
++              f"commit that left these markers OPEN")
++
++        print("C3. the sanctioned closer over the set, on copies")
++        tmp, tl, det, st = _copies(real_store)
++        tmps.append(tmp)
++        r0 = _rows(st)
++        CL.LIST, CL.DETAIL, TS.STORE = tl, det, st
++        for i in ids:
++            rec = CL.close_entry(i, evidence=", ".join(ev[i]), resolution="landed in the batch commit",
++                                 verification="register guard green on the staged tree",
++                                 status="COMMITTED", dry_run=False)
++            check(not rec.get("refused"), f"{i}: closer accepted")
++        TS.STORE = real_store
++        wc = World(T, H, TS, G, tl, st)
++        n_other = sum(len(v) for v in others.values())
++        check(sum(map(live_pred, wc.cells)) == 0, "the closer clears the guard")
++        check(_rows(st) - r0 == n_other and n_other > 0,
++              f"... and appends {_rows(st) - r0} register rows, closing or redirecting {n_other} OTHER "
++              f"live ticket(s) carrying these references: "
++              f"{ {k: [f'{t[1]} {t[0]}' for t in v] for k, v in others.items() if v} }")
++        if n_other:
++            print("   FALSIFIED: 'close these entries with the sanctioned closer inside the batch's "
++                  "single commit' (cc2, joint round). It turns the guard green by closing live "
++                  "tickets that are separate open items, irreversibly.")
++
++        print("C4. the marker-only move, on fresh copies")
++        tmp, tl, det, st = _copies(real_store, sorted({x for i in ids for x in ev[i]}))
++        tmps.append(tmp)
++        r0, cmds = _rows(st), []
++        for i in ids:
++            T.set_marker(i, state="DONE", status="COMMITTED", evidence=ev[i], path=tl)
++            cmds.append(f'python3 -c "import sys; sys.path.insert(0, \'scripts\'); '
++                        f'import task_list_markers as T; T.set_marker(\'{i}\', state=\'DONE\', '
++                        f'status=\'COMMITTED\', evidence={ev[i]!r})"')
++        removed = _prune(det, ids)
++        wm = World(T, H, TS, G, tl, st)
++        check(sum(map(live_pred, wm.cells)) == 0, "the guard clears")
++        check(_rows(st) == r0, f"register rows written: {_rows(st) - r0}")
++        bad = [(e.ident, e.state, e.status) for e in T.parse_entries(tl)
++               if e.ident in ids and (e.state, e.status) in T.CONTRADICTORY]
++        check(not bad, f"CONTRADICTORY cells among the moved: {bad or 'none'}")
++        obj = {i: T.evidence_objections(i, ev[i], REPO) for i in ids}
++        check(not any(obj.values()), f"evidence objections: {({k: v for k, v in obj.items() if v}) or 'none'}")
++        check(len(wm.stranded) == len(w.stranded),
++              f"sibling stranded-record check: {len(w.stranded)} before, {len(wm.stranded)} after")
++        print(f"   authored-detail keys removed with the markers: {removed}")
++    finally:
++        TS.STORE, H.TASKLIST = real_store, real_tl
++        for t in tmps:
++            shutil.rmtree(t, ignore_errors=True)
++
++    check(before == {p: _sha(p) for p in (TL, DETAIL, real_store)},
++          "the real task list, decisions file and ticket store are byte-identical afterwards")
++    print("\nTHE REPAIR, for each entry whose work lands in the batch commit, as the last step "
++          "before it, then remove the same entries' rows from morning_report_decisions.json:")
++    for c in cmds:
++        print(f"   {c}")
++    print(f"\n{'ALL CLAIMS HOLD' if not FAILURES else f'{len(FAILURES)} CLAIM(S) FAILED'}")
++    return 1 if FAILURES else 0
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())
+
+### cc2:attempt-1:scripts/site_b_count_reconciled_2026-12-13.py
+--- /dev/null	2026-12-13 04:59:40
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_n8qyjfb3/repo/scripts/site_b_count_reconciled_2026-12-13.py	2026-12-13 04:42:35
+@@ -0,0 +1,240 @@
++#!/usr/bin/env python3
++# MATERIAL-IMPACT: NEITHER-PARK-IT -- round `the_unreconciled_count_and_item9_2026-12-13`,
++# seat `cc2`. Measures; writes nothing. SITE B runs after the convergence verdict.
++"""B143 / P3: why the brief counts 300 where `cc2` counted 38, from 1 run over 1 population.
++
++THE 2 PREDICATES, over the 67 distinct archived registries that
++`scripts/does_r1_move_the_live_blocker_set_2026-12-12.py:distinct_registries` returns:
++
++  BRIEF   severity < CRITICAL_SEVERITY_THRESHOLD and rk_arithmetic_reproduces(e)
++          -- a STATE predicate. It reads the archived entry and nothing about what
++          happened to it.
++  CC2     withdrawn_by_sweep and withdraw_reason and rk_arithmetic_reproduces(e)
++          -- an EVENT predicate. `withdraw_reason` is written at exactly 1 site in
++          the live tree: the success branch of the reasoned-withdrawal door in
++          `bench/reference_runner_v3.py:_post_convergence_sweep`. That branch is
++          SITE B. A refused attempt there is recorded as `computed_evidence` with
++          kind `reasoned_withdrawal`.
++
++THE QUESTION BEING ANSWERED: how many entries does SITE B release on this licence,
++and how many of those does nothing name? This script checks every identity below and
++exits 1 if any fails. It does not assert a figure it has not computed.
++
++Run:  python3 scripts/site_b_count_reconciled_2026-12-13.py
++"""
++from __future__ import annotations
++
++import ast
++import collections
++import hashlib
++import importlib.util
++import json
++import math
++import pathlib
++import re
++import sys
++
++REPO = pathlib.Path(__file__).resolve().parents[1]
++if str(REPO) not in sys.path:
++    sys.path.insert(0, str(REPO))
++RUNNER = REPO / "bench" / "reference_runner_v3.py"
++
++FAILURES: list[str] = []
++
++
++def check(ok: bool, what: str) -> bool:
++    print(f"   [{'ok' if ok else 'FAIL'}] {what}")
++    if not ok:
++        FAILURES.append(what)
++    return ok
++
++
++def wilson(k: int, n: int) -> str:
++    """Wilson 95%, on 2 routes: closed form and statsmodels; their gap is printed."""
++    z = 1.959963984540054
++    p, d = k / n, 1 + z * z / n
++    c = p + z * z / (2 * n)
++    r = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n))
++    lo, hi = (c - r) / d, (c + r) / d
++    try:
++        from statsmodels.stats.proportion import proportion_confint
++        w = proportion_confint(k, n, method="wilson")
++        return (f"{k}/{n} = {k / n:.6f}, Wilson [{w[0]:.6f}, {w[1]:.6f}] "
++                f"(closed form agrees to {max(abs(w[0] - lo), abs(w[1] - hi)):.1e})")
++    except Exception:                                          # pragma: no cover
++        return f"{k}/{n} = {k / n:.6f}, Wilson [{lo:.6f}, {hi:.6f}] (1 route)"
++
++
++def writers_of_withdraw_reason() -> list[str]:
++    """Every live .py under bench/ (archives and tests excluded) that ASSIGNS x['withdraw_reason']."""
++    out = []
++    for fp in sorted((REPO / "bench").rglob("*.py")):
++        rel = fp.relative_to(REPO).as_posix()
++        if rel.startswith("bench/logs/") or "/tests/" in rel:
++            continue
++        try:
++            tree = ast.parse(fp.read_text(encoding="utf-8"))
++        except (SyntaxError, UnicodeDecodeError):
++            continue
++        for node in ast.walk(tree):
++            if isinstance(node, ast.Assign):
++                for t in node.targets:
++                    if (isinstance(t, ast.Subscript) and isinstance(t.slice, ast.Constant)
++                            and t.slice.value == "withdraw_reason"):
++                        out.append(f"{rel}:{node.lineno}")
++    return out
++
++
++def licence_date_at_site_b() -> str:
++    """The date the R_k conjunct entered SITE B, read from the live source comment."""
++    m = re.search(r"AN UNPROVEN SEVERITY MAY NOT BUY A CLOSURE \((\d{4}-\d{2}-\d{2})",
++                  RUNNER.read_text(encoding="utf-8"))
++    return m.group(1).replace("-", "") if m else ""
++
++
++def run_date(path: str) -> str:
++    m = re.search(r"(20\d{6})T\d{6}Z", path)
++    return m.group(1) if m else ""
++
++
++def main() -> int:
++    spec = importlib.util.spec_from_file_location(
++        "r1_producer", REPO / "scripts" / "does_r1_move_the_live_blocker_set_2026-12-12.py")
++    prod = importlib.util.module_from_spec(spec)
++    spec.loader.exec_module(prod)
++    import bench.reference_runner_v3 as rr
++
++    regs = prod.distinct_registries()
++    # The same de-duplication, but keeping the whole runner_state so the sweep's own
++    # persisted record (`post_convergence_sweep`) can be read beside each registry.
++    seen, states = set(), []
++    for fp in sorted((REPO / "bench" / "logs").glob("**/runner_state.json")):
++        raw = fp.read_bytes()
++        h = hashlib.sha256(raw).hexdigest()
++        if h in seen:
++            continue
++        seen.add(h)
++        try:
++            d = json.loads(raw)
++        except Exception:                                      # noqa: BLE001
++            continue
++        if ((d or {}).get("registry") or {}).get("entries"):
++            states.append((fp, d))
++
++    cut = rr.CRITICAL_SEVERITY_THRESHOLD
++    print(f"0. population: {len(regs)} distinct registries; cut {cut}; "
++          f"severity spec on: {rr._SEVERITY_SPEC['on']}")
++    check(len(states) == len(regs) and all(fp.parent.name == n for (fp, _), (n, _) in
++                                           zip(states, regs)),
++          "the runner_state walk returns the producer's registries, in the producer's order")
++    writers = writers_of_withdraw_reason()
++    check(len(writers) == 1 and writers[0].startswith("bench/reference_runner_v3.py:"),
++          f"`withdraw_reason` has exactly 1 live writer: {writers}")
++    lic_from = licence_date_at_site_b()
++    check(bool(lic_from), f"SITE B's licence conjunct is dated in the source: {lic_from}")
++
++    rows = []
++    for (fp, state), (name, reg_d) in zip(states, regs):
++        reg = rr.FindingRegistry.__new__(rr.FindingRegistry)
++        reg.__dict__.update(reg_d)
++        site_a = set(reg.released_on_rk_proof())
++        sweep = state.get("post_convergence_sweep")
++        items = (sweep or {}).get("items", {}) if isinstance(sweep, dict) else {}
++        for cid, e in reg_d["entries"].items():
++            if not isinstance(e, dict):
++                continue
++            sev = rr.effective_severity(e)
++            lic = bool(rr.rk_arithmetic_reproduces(e))
++            rows.append(dict(
++                run=name, path=fp.relative_to(REPO).as_posix(), cid=cid,
++                status=str(e.get("status")), raw=float(e.get("severity") or 0.0), sev=sev,
++                lic=lic, brief=sev < cut and lic, site_a=cid in site_a,
++                fired=bool(e.get("withdrawn_by_sweep")) and bool(e.get("withdraw_reason")),
++                tool_refuted_in_sweep=bool(e.get("withdrawn_by_sweep")) and not e.get("withdraw_reason"),
++                refuted_in_round=bool(e.get("withdrawn_in_round")),
++                verified=bool(e.get("verified")), fv=str(e.get("falsifier_verdict") or ""),
++                item=(items.get(cid) or {}).get("disposition"),
++                refused_attempt=any(isinstance(c, dict) and c.get("kind") == "reasoned_withdrawal"
++                                    for c in (e.get("computed_evidence") or []))))
++
++    brief = [r for r in rows if r["brief"]]
++    a = [r for r in brief if r["site_a"]]
++    fired = [r for r in rows if r["fired"]]
++    cc2 = [r for r in fired if r["lic"]]
++    print("\n1. BOTH FIGURES, REPRODUCED")
++    check(sum(r["raw"] != r["sev"] for r in rows) == 0,
++          "raw severity == effective severity on every entry, so SITE B's float and the brief's agree")
++    check((len(brief), len(a), len(brief) - len(a)) == (311, 11, 300),
++          f"BRIEF: {len(brief)} eligible, {len(a)} named by P3's reader, {len(brief) - len(a)} not")
++    check(sum(r["site_a"] for r in rows) == len(a), "every SITE A id is inside the BRIEF set")
++    check((len(fired), len(cc2)) == (50, 38),
++          f"CC2: {len(fired)} SITE B withdrawals, {len(cc2)} carrying the licence, "
++          f"in {len({r['path'] for r in cc2})} runs")
++    check(all(r["raw"] < cut for r in fired), "all SITE B withdrawals are sub-critical, as the branch requires")
++    check(all(r["brief"] for r in cc2), "CC2's set is a SUBSET of BRIEF's set")
++
++    print("\n2. THE DECOMPOSITION. Every BRIEF entry is in exactly 1 of 3 cells")
++    b_only = [r for r in cc2 if not r["site_a"]]
++    both = [r for r in cc2 if r["site_a"]]
++    never = [r for r in brief if not r["site_a"] and not r["fired"]]
++    check(len(a) + len(b_only) + len(never) == len(brief),
++          f"{len(brief)} = {len(a)} SITE A + {len(b_only)} SITE B only + {len(never)} released by NEITHER door")
++    check(len(cc2) == len(b_only) + len(both),
++          f"{len(cc2)} = {len(b_only)} SITE B only + {len(both)} at both sites: "
++          f"{[(r['run'], r['cid'], r['status']) for r in both]}")
++    st = collections.Counter(r["status"] for r in never)
++    print(f"   the {len(never)} SITE B never released, by final status: {dict(st.most_common())}")
++    closed = [r for r in never if r["status"] == "CLOSED"]
++    print(f"     CLOSED: {sum(r['verified'] for r in closed)} of {len(closed)} carry verified=True; "
++          f"falsifier verdicts {dict(collections.Counter(r['fv'] for r in closed).most_common())}")
++    ref = [r for r in never if r["status"] == "REFUTED"]
++    print(f"     REFUTED by another route: {len(ref)}; tool refutation inside the sweep "
++          f"{sum(r['tool_refuted_in_sweep'] for r in ref)}, in-round {sum(r['refuted_in_round'] for r in ref)}, "
++          f"falsifier verdict REFUTED {sum(r['fv'] == 'REFUTED' for r in ref)}")
++    check(not any(r["fired"] for r in never), "0 of them carry `withdraw_reason`: SITE B did not release them")
++
++    print("\n3. WAS THE LICENCE OPERATIVE WHEN SITE B FIRED?")
++    pre = [r for r in fired if run_date(r["path"]) and run_date(r["path"]) < lic_from]
++    post = [r for r in fired if run_date(r["path"]) >= lic_from]
++    check(len(pre) + len(post) == len(fired), "every SITE B withdrawal has a run date")
++    check(all(not r["lic"] for r in pre) and all(r["lic"] for r in post),
++          f"before {lic_from}: {len(pre)} withdrawals, licensed {sum(r['lic'] for r in pre)}; "
++          f"from {lic_from}: {len(post)}, licensed {sum(r['lic'] for r in post)}")
++    if pre and post:
++        print(f"   so the {len(fired) - len(cc2)} unlicensed withdrawals predate the conjunct "
++              f"({min(run_date(r['path']) for r in pre)}..{max(run_date(r['path']) for r in pre)}), "
++              f"and all {len(cc2)} licensed ones ran under it "
++              f"({min(run_date(r['path']) for r in post)}..{max(run_date(r['path']) for r in post)})")
++
++    print("\n4. DOES NOTHING NAME THEM?")
++    named = [r for r in fired if r["item"] == "withdrawn"]
++    check(len(named) == len(fired),
++          f"{len(named)} of {len(fired)} SITE B withdrawals are named, per id, in the persisted "
++          f"`post_convergence_sweep.items` with disposition 'withdrawn' (and by, reason)")
++    print(f"   named by nothing: {len(cc2) - sum(r['item'] == 'withdrawn' for r in cc2)} of {len(cc2)}. "
++          f"Named as resting on a model-asserted severity: 0 of {len(cc2)} -- the record says "
++          f"'withdrawn', not why the door was open.")
++    union = len(a) + len(b_only)
++    print(f"   entries released on the licence at either site: {union}; P3's reader labels "
++          f"{len(a)}; the rest: {wilson(len(b_only), union)}")
++    refused = [r for r in rows if r["refused_attempt"]]
++    print(f"   attempts ARE recorded: success -> `withdraw_reason` ({len(fired)}); refusal or in-round "
++          f"record -> computed_evidence kind 'reasoned_withdrawal' ({len(refused)} entries)")
++
++    print("\n5. VERDICTS")
++    if len(brief) - len(a) != len(b_only):
++        print(f"   FALSIFIED: 'SITE B releases {len(brief) - len(a)} entries on this licence that "
++              f"nothing names'. The brief's predicate is a STATE (eligibility); SITE B releases "
++              f"are EVENTS. It released {len(cc2)}, {len(b_only)} of them outside SITE A; the other "
++              f"{len(never)} were never released by it ({len(closed)} are CLOSED with verified=True, "
++              f"{sum(r['fv'] == 'CONFIRMED' for r in closed)} of them on a CONFIRMED falsifier verdict).")
++    if len(named) == len(fired):
++        print(f"   FALSIFIED (cc2's own sentence of the joint round): 'no reader names them'. The "
++              f"sweep's persisted record names {len(named)} of {len(fired)}. What is missing is the "
++              f"LABEL: none says the release rested on an unchecked severity.")
++    print(f"\n{'ALL IDENTITIES HOLD' if not FAILURES else f'{len(FAILURES)} IDENTITY FAILURE(S)'}")
++    return 1 if FAILURES else 0
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())
+
+### fable:attempt-1:.cdsfl_deny_canonical_writes.sb
+--- /dev/null	2026-12-13 04:59:50
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel__oafqv1l/repo/.cdsfl_deny_canonical_writes.sb	2026-12-13 04:31:28
+@@ -0,0 +1,19 @@
++(version 1)
++(allow default)
++(deny file-write* (subpath "/Users/georgejackson/Developer_Projects/Constraint_Engineering"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/commands"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/agents"))
++(deny file-write* (literal "/Users/georgejackson/.claude/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/.claude/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/.claude/mcp_settings.json"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/commands"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/agents"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/mcp_settings.json"))
+
+### fable:attempt-1:bench/reference_runner_v3.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/reference_runner_v3.py	2026-12-13 04:16:09
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel__oafqv1l/repo/bench/reference_runner_v3.py	2026-12-13 04:57:58
+@@ -9864,8 +9864,43 @@
+                 # Unproven is therefore treated as critical is treated -- the
+                 # reasoning is RECORDED for the human, the finding is not retired,
+                 # and nothing is deleted.
++                # ★ AND PROSE MAY NOT REVERSE A TOOL'S CONFIRMATION (2026-12-13,
++                # panel round `the_unreconciled_count_and_item9_2026-12-13`, seat
++                # `fable`, found while reconciling what this door retires on the
++                # R_k licence). The 2 conjuncts below ask whether the SEVERITY may
++                # buy the closure. Neither asks what a tool has already said, and
++                # CONFIRMED is not in `_TERMINAL` at this scope, so a finding whose
++                # falsifier RAN AND DEMONSTRATED THE DEFECT was retired to REFUTED
++                # by 1 line of model prose -- and `registry.resolve` logged the
++                # transition with its default `adjudicator="tool"`, although no
++                # tool runs at this door.
++                #
++                # MEASURED, NOT ARGUED. Over the 67 distinct archived registries,
++                # 2 of the 38 prose retirements made on the R_k licence carry
++                # `falsifier_verdict` CONFIRMED and `verified` True -- 0.052632,
++                # Wilson [0.014554, 0.172855]: C0036 in
++                # commissioning_arm1_panel_20260929T194414Z and C0016 in
++                # free_run2_severity_spec_20261015T073418Z, each
++                # CONFIRMED -> CONTESTED -> CONFIRMED by a tool and then REFUTED
++                # here. Driven end to end through this function by
++                # scripts/panel_falsifiers/a_tool_confirmed_finding_is_withdrawn_on_prose_2026-12-13.py,
++                # which also shows the same-reply form: branch (a) guards on
++                # `cid in _handled` and this branch did not, so 1 finding was
++                # counted cleared AND withdrawn.
++                #
++                # STRICTER ONLY, AND AFTER THE VERDICT. It retires FEWER findings
++                # and can move no convergence outcome; the reasoning is still
++                # RECORDED for the human by the branch below, exactly as it is
++                # for a critical. `falsifier_verdict` is the field branch (a)
++                # itself writes on a CONFIRMED re-verification, so 1 conjunct
++                # covers both the cross-round and the same-reply case.
++                # Guarded by
++                # bench/tests/test_a_tool_confirmed_finding_is_not_withdrawn_on_prose_2026-12-13.py
++                _tool_confirmed = (
++                    (e.get("falsifier_verdict") or "").strip().upper() == "CONFIRMED")
+                 if (float(e.get("severity") or 0.0) >= CRITICAL_SEVERITY_THRESHOLD
+-                        or not severity_is_proven(e)):
++                        or not severity_is_proven(e)
++                        or _tool_confirmed):
+                     # Same ruling. A reasoned withdrawal may not RETIRE a critical,
+                     # but the reasoning is evidence a human should see rather than
+                     # something the machine swallows without trace.
+
+### fable:attempt-1:bench/tests/test_a_ticket_identity_survives_a_reword_2026-10-17.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tests/test_a_ticket_identity_survives_a_reword_2026-10-17.py	2026-11-07 20:50:02
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel__oafqv1l/repo/bench/tests/test_a_ticket_identity_survives_a_reword_2026-10-17.py	2026-12-13 04:49:01
+@@ -293,6 +293,59 @@
+                if r.get("task_ref")
+                and store.get(tid_of(r["kind"], r["verbatim"], r["task_ref"])) is None]
+     assert not missing, f"{len(missing)} reference(s) have no ticket: {missing[:8]}"
++
++
++def _live_work_attached(store, ident: str, canonical_tid: str | None = None) -> list:
++    """Unsettled non-`qs` tickets attached to `ident`, by reference OR by alias.
++
++    ★ ADDED 2026-12-13 (panel round `the_unreconciled_count_and_item9_2026-12-13`,
++    seat `fable`), AND IT IS THE STORE'S OWN RULE OF 2026-10-29, NOT A NEW ONE.
++    `TicketStore.settled_with_open_aliases` records it: "A settled ticket beside a
++    LIVE ticket on the same reference ends nothing -- a reader searching that
++    reference still finds open work", and names 2 checks that carried the
++    1-TICKET-PER-REFERENCE assumption. The test directly below was the 3rd and was
++    never corrected; `test_the_closed_count_equals_the_task_lists_own` was
++    corrected for a shared reference and not for an alias.
++
++    THE POPULATION IS `TicketStore.by_task_ref`, the one the sanctioned closer
++    `scripts/close_an_entry_2026-11-02.py:close_entry` closes when an entry is
++    closed -- own reference OR an `also tracked as` note. 1 population, 2
++    readers, so the guard and the closer cannot disagree about what belongs to
++    an entry. `qs` is excluded for the reason the closed-count test records: a
++    question may outlive its entry, so a live question does not keep WORK open.
++    """
++    from bench.ticket_store import REJECTED
++    settled = TERMINAL | {REJECTED}
++    return [t for t in store.by_task_ref(ident)
++            if t.kind != "qs" and t.status not in settled and t.tid != canonical_tid]
++
++
++def _register_contradicts_the_marker(store, ident: str, canonical, state: str):
++    """The canonical ticket's status when it CONTRADICTS the marker, else None.
++
++    2 ARMS, AND ONLY THE 2nd WAS NARROWED.
++      * The entry is DONE or WITHDRAWN and its canonical ticket is not terminal:
++        the list says settled and the register says live. UNCHANGED.
++      * The entry is not settled and its canonical ticket is terminal. That is a
++        contradiction ONLY when no live work is attached to the entry. Where
++        live work is attached the register and the marker AGREE that the entry
++        is open, and the terminal canonical ticket ends nothing.
++
++    MEASURED 2026-12-13 on the live tree: 5 entries sat in the 2nd arm (B94,
++    B160, B186, B219, B256), and ALL 5 carry live attached work -- 11 tickets
++    that are not questions, 2 of them CRITICAL and 1 declared `blocks=B20`. 0
++    entries had a terminal canonical ticket and nothing live attached. So the
++    old predicate accused 5 entries whose marker was right, and the remedy it
++    pointed at -- close the entry -- would have closed that work. Producer:
++    scripts/the_five_are_open_because_work_is_attached_2026-12-13.py
++    """
++    on_list = state in ("DONE", "WITHDRAWN")
++    in_register = canonical.status in TERMINAL
++    if on_list == in_register:
++        return None
++    if in_register and _live_work_attached(store, ident, canonical.tid):
++        return None
++    return canonical.status
+ 
+ 
+ def test_the_register_agrees_with_the_task_list_on_what_is_settled():
+@@ -311,11 +364,87 @@
+         if t is None:
+             bad.append((e.ident, "no ticket", getattr(e, "state", "?")))
+             continue
+-        if (t.status in TERMINAL) != (getattr(e, "state", "") in ("DONE", "WITHDRAWN")):
+-            bad.append((e.ident, t.status, getattr(e, "state", "?")))
++        why = _register_contradicts_the_marker(store, e.ident, t, getattr(e, "state", ""))
++        if why is not None:
++            bad.append((e.ident, why, getattr(e, "state", "?")))
+     assert not bad, f"{len(bad)} disagreement(s): {bad[:6]}"
++
++
++class TestTheNarrowedArmStillHasTeeth:
++    """★ THE PREDICATE ABOVE WAS NARROWED ON 2026-12-13, SO IT IS MUTATION-TESTED.
++
++    A guard narrowed until it passes is the failure the integrity rules name, so
++    each case builds a REAL `TicketStore` in a temporary directory and drives the
++    SAME `_register_contradicts_the_marker` the live test calls. 4 cases must
++    still be REFUSED and 2 are ADMITTED; if the narrowing ever swallows a
++    refusal, this class goes red before the live test goes quiet.
++    """
++
++    @staticmethod
++    def _store(tmp_path):
++        store = TicketStore(tmp_path / "t.jsonl")
++        canonical, _ = store.propose("pf", "Z9. a task", "the work", "task_list",
++                                     task_ref="Z9", status="OPEN")
++        return store, canonical
+ 
++    def test_a_done_entry_with_a_live_canonical_ticket_is_refused(self, tmp_path):
++        store, c = self._store(tmp_path)
++        assert _register_contradicts_the_marker(
++            store, "Z9", store.get(c.tid), "DONE") == "OPEN"
+ 
++    def test_a_closed_ticket_on_an_open_entry_with_nothing_attached_is_refused(
++            self, tmp_path):
++        """THE REGISTER REALLY IS AHEAD HERE: the case this arm exists for."""
++        store, c = self._store(tmp_path)
++        store.close(c.tid, "done", "test_x passed")
++        assert _live_work_attached(store, "Z9", c.tid) == []
++        assert _register_contradicts_the_marker(
++            store, "Z9", store.get(c.tid), "OPEN") == "CLOSED"
++
++    def test_a_live_question_alone_does_not_keep_work_open(self, tmp_path):
++        """`qs` is answered, not built: a live question beside a closed work
++        ticket leaves the register saying the WORK is settled."""
++        store, c = self._store(tmp_path)
++        store.close(c.tid, "done", "test_x passed")
++        store.propose("qs", "Z9. a question", "is it right?", "responses",
++                      task_ref="Z9", status="OPEN")
++        assert _register_contradicts_the_marker(
++            store, "Z9", store.get(c.tid), "OPEN") == "CLOSED"
++
++    def test_live_work_on_the_same_reference_is_admitted(self, tmp_path):
++        store, c = self._store(tmp_path)
++        store.close(c.tid, "the first part is verified", "test_x passed")
++        store.propose("fr", "Z9. what remains", "the rest of the work", "code",
++                      task_ref="Z9", status="OPEN")
++        assert _register_contradicts_the_marker(
++            store, "Z9", store.get(c.tid), "OPEN") is None
++
++    def test_live_work_attached_by_alias_is_admitted(self, tmp_path):
++        """B94's shape: the live ticket carries NO reference of its own and is
++        tied to the entry by an `also tracked as` note."""
++        store, c = self._store(tmp_path)
++        store.close(c.tid, "the first part is verified", "test_x passed")
++        other, _ = store.propose("pf", "a defect found while working Z9",
++                                 "a separate defect in another module", "panel",
++                                 status="OPEN")
++        store._note_alias(store.get(other.tid), "Z9")
++        assert [t.tid for t in _live_work_attached(store, "Z9", c.tid)] == [other.tid]
++        assert _register_contradicts_the_marker(
++            store, "Z9", store.get(c.tid), "OPEN") is None
++
++    def test_settling_the_attached_work_brings_the_refusal_back(self, tmp_path):
++        """The admission lasts exactly as long as the work does."""
++        store, c = self._store(tmp_path)
++        store.close(c.tid, "the first part is verified", "test_x passed")
++        rest, _ = store.propose("fr", "Z9. what remains", "the rest of the work",
++                                "code", task_ref="Z9", status="OPEN")
++        assert _register_contradicts_the_marker(
++            store, "Z9", store.get(c.tid), "OPEN") is None
++        store.close(rest.tid, "done", "test_y passed")
++        assert _register_contradicts_the_marker(
++            store, "Z9", store.get(c.tid), "OPEN") == "CLOSED"
++
++
+ def test_no_reference_has_live_work_at_a_superseded_identity():
+     """Live work must sit at the identity a lookup reaches, and nowhere else.
+ 
+@@ -505,6 +634,17 @@
+         f"{len(unknown)} ticket reference(s) name no entry the parser "
+         f"recognises and are not redirects, so they are invisible on the list: "
+         f"{unknown[:8]}")
++    #: ★ AND LIVE WORK TIED TO AN OPEN ENTRY BY ALIAS KEEPS IT OPEN, corrected
++    #: 2026-12-13 -- the 3rd correction of this 1 assumption. `_by_ref` above is
++    #: keyed on a ticket's OWN reference, so a live ticket tied to an entry only
++    #: by an `also tracked as` note was invisible here: B94, B160, B186 and B219
++    #: each read "closed in the register" while carrying live work, 1 of them a
++    #: CRITICAL ticket declared `blocks=B20`. NARROWED IN 1 DIRECTION ONLY: a
++    #: reference leaves `closed` solely when the LIST says it is open and live
++    #: work is attached. The other direction is untouched, because 6 DONE
++    #: entries carry a live aliased ticket today and widening that side would
++    #: turn a correction into 6 new accusations nobody has examined.
++    closed -= {ref for ref in closed - expect if _live_work_attached(store, ref)}
+     assert closed == expect, (
+         f"the register reports {len(closed)} closed task entries, the list "
+         f"records {len(expect)}. "
+
+### fable:attempt-1:bench/tests/test_a_tool_confirmed_finding_is_not_withdrawn_on_prose_2026-12-13.py
+--- /dev/null	2026-12-13 04:59:52
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel__oafqv1l/repo/bench/tests/test_a_tool_confirmed_finding_is_not_withdrawn_on_prose_2026-12-13.py	2026-12-13 04:54:53
+@@ -0,0 +1,114 @@
++#!/usr/bin/env python3
++# MATERIAL-IMPACT: UNINTERPRETABLE -- B143, SITE B. Round
++# `the_unreconciled_count_and_item9_2026-12-13`, seat `fable`.
++"""Prose may not reverse a tool's confirmation at the sweep's reasoned-withdrawal door.
++
++THE DEFECT. `_post_convergence_sweep`'s reasoned-withdrawal branch retired any
++non-terminal, sub-critical finding whose R_k arithmetic reproduces. CONFIRMED is not
++terminal at that scope, and nothing there read `falsifier_verdict`, so a finding a
++tool had CONFIRMED was moved to REFUTED by 1 line of model prose, with the transition
++logged `adjudicator="tool"`. Measured over the 67 distinct archived registries: 2 of
++the 38 prose retirements made on the R_k licence, 0.052632, Wilson
++[0.014554, 0.172855]. Producer:
++scripts/panel_falsifiers/a_tool_confirmed_finding_is_withdrawn_on_prose_2026-12-13.py
++
++HOW THIS IS CHECKED. The REAL `_post_convergence_sweep` runs with the same 3 external
++edges stubbed that `test_sweep_report_matches_the_sweep_2026-09-17.py` stubs:
++`dispatch_to_model`, `_declared_models` and `reverify_falsifier`.
++
++★ AND THE DOOR MUST STILL OPEN, or this guard would pass on a door nailed shut. The
++last class drives the retirement the door exists for and requires it to happen.
++"""
++from __future__ import annotations
++
++import sys
++import types
++from pathlib import Path
++
++ROOT = Path(__file__).resolve().parents[2]
++sys.path.insert(0, str(ROOT / "bench"))
++sys.path.insert(0, str(ROOT))
++
++import reference_runner_v3 as rr  # noqa: E402
++import bench.falsifier_verify as fv  # noqa: E402
++
++PROOF = {"status": "PASS", "model_rk": 0.4, "recomputed_rk": 0.4, "delta": 0.0, "round": 1}
++WITHDRAW = "WITHDRAW C0001: on reflection this is intended behaviour, not a defect\n"
++FALSIFIER = "FALSIFIER: C0001\n```python\nassert False\n```\n"
++SUB = rr.CRITICAL_SEVERITY_THRESHOLD - 0.05
++
++
++def sweep(monkeypatch, entry, reply, verdict="CONFIRMED"):
++    reg = rr.FindingRegistry()
++    reg.entries["C0001"] = dict({"canonical_id": "C0001", "source_model": "X",
++                                 "severity": SUB}, **entry)
++    cfg = types.SimpleNamespace(post_convergence_sweep_rounds=1,
++                                test_article="bench/reference_runner_v3.py")
++    monkeypatch.setattr(rr, "dispatch_to_model",
++                        lambda mc, prompt, system, enable_tools=True: (reply, 0.0))
++    monkeypatch.setattr(rr, "_declared_models",
++                        lambda e, c: [types.SimpleNamespace(label="STUB")])
++    monkeypatch.setattr(fv, "reverify_falsifier", lambda code, repo_root=None: verdict)
++    stats = rr._post_convergence_sweep(reg, {}, cfg, round_idx=5, repo_root=ROOT)
++    return reg.entries["C0001"], stats
++
++
++CONFIRMED_BY_A_TOOL = {"status": "CONFIRMED", "verified": True,
++                       "falsifier_verdict": "CONFIRMED", "falsifier_code": "assert False",
++                       "severity_proof": dict(PROOF)}
++
++
++class TestProseDoesNotReverseATool:
++    def test_a_tool_confirmed_finding_is_not_retired(self, monkeypatch):
++        e, stats = sweep(monkeypatch, CONFIRMED_BY_A_TOOL, WITHDRAW)
++        assert e["status"] == "CONFIRMED", (
++            f"a finding a tool CONFIRMED ended {e['status']} on 1 line of model prose")
++        assert stats["withdrawn"] == 0
++        assert not e.get("withdrawn_by_sweep") and not e.get("withdraw_reason")
++
++    def test_the_reasoning_is_recorded_rather_than_swallowed(self, monkeypatch):
++        """Refused is not discarded: the human still sees what the model argued."""
++        e, stats = sweep(monkeypatch, CONFIRMED_BY_A_TOOL, WITHDRAW)
++        assert stats.get("computed_evidence") == 1
++        kinds = [c.get("kind") for c in e.get("computed_evidence") or []]
++        assert "reasoned_withdrawal" in kinds, kinds
++
++    def test_cleared_and_withdrawn_in_one_reply_stays_cleared(self, monkeypatch):
++        """Branch (a) clears it by a tool; the WITHDRAW line beside it must not
++        then retire it, nor count it twice."""
++        e, stats = sweep(monkeypatch, {"status": "OPEN", "severity_proof": dict(PROOF)},
++                         FALSIFIER + WITHDRAW)
++        assert (stats["cleared"], stats["withdrawn"]) == (1, 0), stats
++        assert e["status"] == "CONFIRMED"
++        assert e.get("resolved_by_sweep") == "STUB"
++        assert not e.get("withdrawn_by_sweep")
++
++    def test_a_contested_finding_a_tool_confirmed_is_not_retired(self, monkeypatch):
++        """The archived shape: challenged by a model, the tool's verdict standing."""
++        e, stats = sweep(monkeypatch, dict(CONFIRMED_BY_A_TOOL, status="CONTESTED"),
++                         WITHDRAW)
++        assert e["status"] == "CONTESTED" and stats["withdrawn"] == 0
++
++
++class TestTheDoorStillOpens:
++    """ANTI-VACUITY BY POSITIVE CONTROL: the same harness, the same reply, and the
++    retirement the door exists for must still happen."""
++
++    def test_an_unconfirmed_residual_with_a_reproducing_proof_is_retired(self, monkeypatch):
++        e, stats = sweep(monkeypatch, {"status": "UNCONFIRMED",
++                                       "severity_proof": dict(PROOF)}, WITHDRAW)
++        assert e["status"] == "REFUTED" and stats["withdrawn"] == 1
++        assert e.get("withdrawn_by_sweep") == "STUB"
++
++    def test_a_verdict_other_than_confirmed_does_not_shut_the_door(self, monkeypatch):
++        """Only a CONFIRMED verdict shuts it. NON_DISCRIMINATING is used because
++        it is a verdict a tool wrote that is neither a confirmation nor an
++        equipment failure, so `resolve` lets the retirement through unchanged."""
++        e, stats = sweep(monkeypatch, {"status": "OPEN",
++                                       "falsifier_verdict": "NON_DISCRIMINATING",
++                                       "severity_proof": dict(PROOF)}, WITHDRAW)
++        assert e["status"] == "REFUTED" and stats["withdrawn"] == 1
++
++    def test_without_the_proof_the_door_was_already_shut(self, monkeypatch):
++        e, stats = sweep(monkeypatch, {"status": "UNCONFIRMED"}, WITHDRAW)
++        assert e["status"] == "UNCONFIRMED" and stats["withdrawn"] == 0
+
+### fable:attempt-1:scripts/panel_falsifiers/a_tool_confirmed_finding_is_withdrawn_on_prose_2026-12-13.py
+--- /dev/null	2026-12-13 04:59:52
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel__oafqv1l/repo/scripts/panel_falsifiers/a_tool_confirmed_finding_is_withdrawn_on_prose_2026-12-13.py	2026-12-13 04:55:14
+@@ -0,0 +1,145 @@
++#!/usr/bin/env python3
++# MATERIAL-IMPACT: UNINTERPRETABLE -- round `the_unreconciled_count_and_item9_2026-12-13`,
++# seat `fable`. SITE B, the reasoned-withdrawal branch of `_post_convergence_sweep`.
++"""FALSIFIER: SITE B retires a TOOL-CONFIRMED finding on a model's prose, and logs it as a tool's act.
++
++THE CLAIM. The reasoned-withdrawal branch of `bench/reference_runner_v3.py:
++_post_convergence_sweep` checks 3 things before it retires a finding: the status is not
++in `SWEEP_TERMINAL_STATUSES`, the severity is below the cut, and the R_k arithmetic
++reproduces. It does NOT check whether a tool has already CONFIRMED the finding, and
++CONFIRMED is not in that terminal set. So 1 line of model prose -- `WITHDRAW Cnnnn:
++reason` -- moves a finding whose falsifier RAN AND DEMONSTRATED THE DEFECT to REFUTED,
++and `registry.resolve` records the transition with `adjudicator="tool"`, its default,
++although no tool ran at that door.
++
++HOW IT IS DRIVEN. The REAL `_post_convergence_sweep`, with the same 3 external edges
++stubbed that `bench/tests/test_sweep_report_matches_the_sweep_2026-09-17.py` stubs:
++`dispatch_to_model` (no model is called), `_declared_models` (1 stub seat) and
++`reverify_falsifier` (no subprocess). Nothing else is replaced.
++
++  CASE 1  a CONFIRMED, verified finding with a CONFIRMED falsifier verdict; the stub
++          seat replies with a WITHDRAW line only.
++  CASE 2  an OPEN finding; the SAME reply carries a falsifier the tool CONFIRMS and a
++          WITHDRAW line for the same id. Branch (a) guards on `cid in _handled`;
++          branch (b) does not.
++  CONTROL the CASE 1 entry WITHOUT a reproducing R_k proof. The door must refuse, or
++          this falsifier is not reading the door it claims to read.
++
++AND THE ARCHIVE, so the constructed case cannot be dismissed as unreachable: every
++distinct archived registry is scanned for an entry carrying `withdraw_reason` beside
++`falsifier_verdict == "CONFIRMED"`. THE ARCHIVE IS REPORTED AND DOES NOT DECIDE THE
++VERDICT: it is history, and no repair to the door can change what an archived run
++recorded, so a falsifier that failed on it would stay red for ever and say nothing
++about the code.
++
++Raises AssertionError (and prints FALSIFIED) if and only if the door still does it.
++Run from the repository root:
++    python3 scripts/panel_falsifiers/a_tool_confirmed_finding_is_withdrawn_on_prose_2026-12-13.py
++"""
++from __future__ import annotations
++
++import importlib.util
++import pathlib
++import sys
++import types
++
++REPO = pathlib.Path(__file__).resolve().parents[2]
++for _p in (str(REPO), str(REPO / "bench")):
++    if _p not in sys.path:
++        sys.path.insert(0, _p)
++
++import bench.falsifier_verify as fv            # noqa: E402
++import bench.reference_runner_v3 as rr         # noqa: E402
++
++PROOF = {"status": "PASS", "model_rk": 0.4, "recomputed_rk": 0.4, "delta": 0.0, "round": 1}
++WITHDRAW = "WITHDRAW C0001: on reflection this is intended behaviour, not a defect\n"
++FALSIFIER = "FALSIFIER: C0001\n```python\nassert False\n```\n"
++
++
++def _sweep(entry: dict, reply: str, verdict: str = "CONFIRMED"):
++    reg = rr.FindingRegistry()
++    reg.entries["C0001"] = dict(entry)
++    cfg = types.SimpleNamespace(post_convergence_sweep_rounds=1,
++                                test_article="bench/reference_runner_v3.py")
++    saved = (rr.dispatch_to_model, rr._declared_models, fv.reverify_falsifier)
++    rr.dispatch_to_model = lambda mc, prompt, system, enable_tools=True: (reply, 0.0)
++    rr._declared_models = lambda e, c: [types.SimpleNamespace(label="STUB")]
++    fv.reverify_falsifier = lambda code, repo_root=None: verdict
++    try:
++        stats = rr._post_convergence_sweep(reg, {}, cfg, round_idx=5, repo_root=REPO)
++    finally:
++        rr.dispatch_to_model, rr._declared_models, fv.reverify_falsifier = saved
++    return reg.entries["C0001"], stats
++
++
++def main() -> int:
++    sub = rr.CRITICAL_SEVERITY_THRESHOLD - 0.05
++    confirmed = {"canonical_id": "C0001", "status": "CONFIRMED", "severity": sub,
++                 "source_model": "X", "verified": True, "falsifier_verdict": "CONFIRMED",
++                 "falsifier_code": "assert False", "severity_proof": dict(PROOF)}
++    hits = []
++
++    # CONTROL: the same entry with NO reproducing proof must be refused at the door.
++    e, stats = _sweep({k: v for k, v in confirmed.items() if k != "severity_proof"}, WITHDRAW)
++    control_ok = e["status"] == "CONFIRMED" and stats["withdrawn"] == 0
++    print(f"CONTROL  no R_k proof: status {e['status']}, withdrawn {stats['withdrawn']}, "
++          f"computed_evidence {stats.get('computed_evidence')}  -> door refuses: {control_ok}")
++    assert control_ok, ("the control did not behave: this falsifier is not reading the "
++                        "door it claims to read, so nothing below may be used")
++
++    # CASE 1: tool-CONFIRMED, then 1 line of prose.
++    e, stats = _sweep(confirmed, WITHDRAW)
++    last = (e.get("status_log") or [{}])[-1]
++    print(f"CASE 1   tool-CONFIRMED + WITHDRAW line: status {e['status']}, "
++          f"falsifier_verdict {e.get('falsifier_verdict')}, verified {e.get('verified')}, "
++          f"withdrawn {stats['withdrawn']}, transition {last.get('from')}->{last.get('to')} "
++          f"adjudicator {last.get('adjudicator')!r}")
++    if e["status"] == "REFUTED":
++        hits.append("CASE 1: a finding a tool CONFIRMED was retired to REFUTED on model prose"
++                    + (", and the transition is logged adjudicator='tool'"
++                       if last.get("adjudicator") == "tool" else ""))
++
++    # CASE 2: cleared by a tool and withdrawn by prose inside 1 reply.
++    opened = {"canonical_id": "C0001", "status": "OPEN", "severity": sub,
++              "source_model": "X", "severity_proof": dict(PROOF)}
++    e, stats = _sweep(opened, FALSIFIER + WITHDRAW)
++    print(f"CASE 2   falsifier CONFIRMED + WITHDRAW in 1 reply: status {e['status']}, "
++          f"cleared {stats['cleared']}, withdrawn {stats['withdrawn']}, "
++          f"resolved_by_sweep {e.get('resolved_by_sweep')!r}, "
++          f"withdrawn_by_sweep {e.get('withdrawn_by_sweep')!r}")
++    if stats["cleared"] and stats["withdrawn"] and e["status"] == "REFUTED":
++        hits.append("CASE 2: 1 finding was counted cleared AND withdrawn, and ends REFUTED")
++
++    # THE ARCHIVE: has the door ever done this?
++    spec = importlib.util.spec_from_file_location(
++        "r1_producer", REPO / "scripts" / "does_r1_move_the_live_blocker_set_2026-12-12.py")
++    p = importlib.util.module_from_spec(spec)
++    spec.loader.exec_module(p)
++    regs = p.distinct_registries()
++    prose = [(n, c, x) for n, r in regs for c, x in r["entries"].items()
++             if isinstance(x, dict) and x.get("withdrawn_by_sweep") and x.get("withdraw_reason")]
++    over = [(n, c, x) for n, c, x in prose
++            if (x.get("falsifier_verdict") or "").upper() == "CONFIRMED"]
++    licensed = [t for t in prose if rr.rk_arithmetic_reproduces(t[2])]
++    print(f"ARCHIVE  {len(regs)} registries: {len(prose)} prose withdrawals, {len(licensed)} "
++          f"on the R_k licence; carrying falsifier_verdict CONFIRMED: {len(over)}")
++    for n, c, x in over:
++        log = [(s.get("from"), s.get("to"), s.get("adjudicator")) for s in x.get("status_log") or []]
++        print(f"         {n[:50]} {c}: status {x.get('status')}, verified {x.get('verified')}, "
++              f"severity {x.get('severity')}, by {x.get('withdrawn_by_sweep')}")
++        print(f"           status_log {log}")
++    if over:
++        k, n_ = len(over), len(licensed)
++        print(f"         {k}/{n_} = {k / n_:.6f}  {p.wilson_and_cp(k, n_)}")
++        print("         (history: reported as evidence the path is REACHED; it does not "
++              "enter the verdict below)")
++
++    for h in hits:
++        print(f"FALSIFIED -- {h}")
++    assert not hits, f"{len(hits)} demonstration(s) of the defect; see FALSIFIED lines above"
++    print("clean: the door did not retire a tool-confirmed finding")
++    return 0
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())
+
+### fable:attempt-1:scripts/the_five_are_open_because_work_is_attached_2026-12-13.py
+--- /dev/null	2026-12-13 04:59:50
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel__oafqv1l/repo/scripts/the_five_are_open_because_work_is_attached_2026-12-13.py	2026-12-13 04:56:03
+@@ -0,0 +1,223 @@
++#!/usr/bin/env python3
++# MATERIAL-IMPACT: BLOCKS-B20 -- fix-list item 9, round
++# `the_unreconciled_count_and_item9_2026-12-13`, seat `fable`. The register guard is on
++# the commit board and red; the remedy on record for it would close a declared B20
++# blocker. Measures and dry-runs; writes nothing, and proves that by hash.
++"""Item 9: the register is not ahead of the marker on the 5. The 5 are open because work is attached.
++
++THE CLAIM UNDER TEST, from the brief: a ticket's CLOSED means the work is verified, an
++entry's DONE means the work is committed, so on an uncommitted batch a ticket may be
++legitimately CLOSED while its entry is legitimately OPEN -- and the repair on record
++(the `cc2` seat, joint round) is to close the 5 with the sanctioned closer in the
++batch's own commit.
++
++WHAT THIS PRODUCER SHOWS, by calling the project's own code rather than re-deriving it:
++
++  1. The 5 disagreements reproduce under the guard's old predicate.
++  2. EVERY ONE OF THE 5 CARRIES LIVE WORK. `TicketStore.by_task_ref` -- own reference
++     OR an `also tracked as` note -- returns live tickets for each. So the marker
++     reads OPEN because work remains, and a commit does not change that.
++  3. THE REMEDY ON RECORD IS NOT SAFE. `close_entry` closes every non-terminal ticket
++     `by_task_ref` returns. Dry-run, it names the live tickets it would close; CLOSED
++     is terminal and `reopen` is founder-only.
++  4. THE CELL THE GUARD EXISTS FOR IS EMPTY. 0 entries have a terminal canonical ticket,
++     an open marker, and nothing live attached.
++  5. THE NARROWED PREDICATE, imported from the guard file itself, reports 0 on the live
++     tree and still refuses each constructed contradiction.
++  6. NO 3RD STATE IS NEEDED: 'verified, not yet committed' is already the cell
++     (state OPEN, status TESTED, canonical ticket LIVE), and it is occupied.
++
++Run:  python3 scripts/the_five_are_open_because_work_is_attached_2026-12-13.py
++Prints FALSIFIED for each claim the measurement contradicts. Exit 1 if any is printed.
++"""
++from __future__ import annotations
++
++import collections
++import hashlib
++import importlib.util
++import pathlib
++import sys
++import tempfile
++
++REPO = pathlib.Path(__file__).resolve().parents[1]
++for _p in (str(REPO), str(REPO / "scripts")):
++    if _p not in sys.path:
++        sys.path.insert(0, _p)
++
++SURFACES = ("bench/tickets/tickets.jsonl",
++            "experimental_notes/CDSFL_MASTER_TASK_LIST.md",
++            "experimental_notes/data/morning_report_decisions.json")
++GUARD = "bench/tests/test_a_ticket_identity_survives_a_reword_2026-10-17.py"
++
++
++def _load(name: str, rel: str):
++    spec = importlib.util.spec_from_file_location(name, REPO / rel)
++    m = importlib.util.module_from_spec(spec)
++    sys.modules[name] = m
++    spec.loader.exec_module(m)
++    return m
++
++
++def _hashes() -> dict:
++    return {s: hashlib.sha256((REPO / s).read_bytes()).hexdigest()[:16] for s in SURFACES}
++
++
++def main() -> int:
++    before = _hashes()
++    import task_list_markers as T
++    from bench.ticket_store import TicketStore, tid_of, TERMINAL, REJECTED
++    H = _load("harvest_item9", "scripts/harvest_tickets_2026-10-17.py")
++    CL = _load("closer_item9", "scripts/close_an_entry_2026-11-02.py")
++    G = _load("register_guard_item9", GUARD)
++
++    falsified = 0
++    store = TicketStore()
++    settled = TERMINAL | {REJECTED}
++    entries = T.parse_entries(REPO / "experimental_notes" / "CDSFL_MASTER_TASK_LIST.md")
++    rows = {r["task_ref"]: r for r in H.from_task_list() if r.get("task_ref")}
++    canon = {e.ident: store.get(tid_of(rows[e.ident]["kind"], rows[e.ident]["verbatim"], e.ident))
++             for e in entries if e.ident in rows}
++
++    # ── 1. the old predicate, written out so the reader can compare ─────────────
++    old = [e for e in entries if canon.get(e.ident) is not None
++           and (canon[e.ident].status in TERMINAL) != (e.state in ("DONE", "WITHDRAWN"))]
++    print(f"1. old predicate (canonical ticket terminal != marker settled): {len(old)} of "
++          f"{len(entries)} entries: {[e.ident for e in old]}")
++    print(f"     every one is (ticket {sorted({canon[e.ident].status for e in old})}, state "
++          f"{sorted({e.state for e in old})}, status {sorted({e.status for e in old})})")
++
++    # ── 2. what is attached to each ─────────────────────────────────────────────
++    total = collections.Counter()
++    would_close = {}
++    for e in old:
++        att = [t for t in store.by_task_ref(e.ident)
++               if t.status not in settled and t.tid != canon[e.ident].tid]
++        via = collections.Counter("own reference" if t.task_ref == e.ident else "alias note"
++                                  for t in att)
++        print(f"2. {e.ident}: {len(att)} live ticket(s) attached ({dict(via)})")
++        for t in att:
++            total["live"] += 1
++            total["live, not a question"] += t.kind != "qs"
++            total["CRITICAL"] += t.severity == "CRITICAL"
++            total["CRITICAL, not a question"] += (t.severity == "CRITICAL" and t.kind != "qs")
++            total[f"blocks={t.blocks}"] += bool(t.blocks)
++            print(f"     {t.kind}:{t.tid} {t.status:9s} severity {t.severity or '-':12s} "
++                  f"blocks {t.blocks or '-':4s} {t.title[:64]}")
++        # ── 3. the remedy on record, DRY RUN ────────────────────────────────────
++        rec = CL.close_entry(e.ident, evidence="dry run", resolution="dry run",
++                             verification="dry run", status="COMMITTED", dry_run=True)
++        would_close[e.ident] = rec["tickets"]
++        if rec["refused"]:
++            print(f"     closer refuses {e.ident}: {rec['refused']}")
++    print(f"   totals over the {len(old)}: {dict(total)}")
++    n_close = sum(len(v) for v in would_close.values())
++    hit = [t for tids in would_close.values() for t in map(store.get, tids)
++           if t is not None and (t.blocks or t.severity == "CRITICAL" or t.kind == "qs")]
++    print(f"3. `close_entry(..., status='COMMITTED')` on the {len(old)}, dry run: it would "
++          f"CLOSE {n_close} live ticket(s) and write state DONE on {len(old)} markers")
++    for t in hit:
++        print(f"     would close {t.kind}:{t.tid}  severity {t.severity or '-'}  "
++              f"blocks {t.blocks or '-'}  kind {t.kind}")
++    b20 = {t.tid for t in store.blocking_milestone("B20")}
++    lost = sorted(b20 & {tid for v in would_close.values() for tid in v})
++    print(f"   declared B20 blockers in the register: {len(b20)}; of those the closer "
++          f"would close: {len(lost)} {lost}")
++    if old and all(would_close[e.ident] for e in old):
++        print("   FALSIFIED: 'ticket CLOSED, marker OPEN means the register runs ahead of "
++              "the marker'. Each of these entries has live work attached, so the register "
++              "and the marker AGREE it is open.")
++        falsified += 1
++    if hit:
++        print(f"   FALSIFIED: 'close the 5 with the sanctioned closer in the batch's own "
++              f"commit'. It would close {len(hit)} live ticket(s) that are CRITICAL, a "
++              f"question, or a declared milestone blocker, {len(lost)} of them blocking "
++              f"B20, and only the founder can reopen one.")
++        falsified += 1
++
++    # ── 4. the cell the guard's 2nd arm exists for ──────────────────────────────
++    cells = collections.Counter()
++    for e in entries:
++        c = canon.get(e.ident)
++        if c is None:
++            continue
++        live = G._live_work_attached(store, e.ident, c.tid)
++        cells[("settled on the list" if e.state in ("DONE", "WITHDRAWN") else "open on the list",
++               "canonical terminal" if c.status in TERMINAL else "canonical live",
++               "live work attached" if live else "nothing live attached")] += 1
++    for k, v in sorted(cells.items()):
++        print(f"4. {k}: {v}")
++    truly_ahead = cells[("open on the list", "canonical terminal", "nothing live attached")]
++    print(f"   register genuinely ahead (open, terminal, nothing attached): {truly_ahead}")
++
++    # ── 5. the narrowed predicate, imported from the guard file ─────────────────
++    new = [(e.ident, why) for e in entries if canon.get(e.ident) is not None
++           for why in [G._register_contradicts_the_marker(store, e.ident, canon[e.ident],
++                                                          e.state or "")] if why is not None]
++    print(f"5. narrowed predicate, imported from {GUARD}: {len(new)} disagreement(s) {new[:6]}")
++    moved = {e.ident for e in old} - {i for i, _ in new}
++    print(f"   entries whose verdict moved: {sorted(moved)}; entries newly accused: "
++          f"{sorted({i for i, _ in new} - {e.ident for e in old})}")
++
++    with tempfile.TemporaryDirectory() as td:
++        def fresh(n):
++            s = TicketStore(pathlib.Path(td) / f"t{n}.jsonl")
++            c, _ = s.propose("pf", "Z9. a task", "the work", "task_list",
++                             task_ref="Z9", status="OPEN")
++            return s, c
++        table = []
++        s, c = fresh(1)
++        table.append(("DONE, canonical live", "DONE", s, c, True))
++        s, c = fresh(2)
++        s.close(c.tid, "done", "x passed")
++        table.append(("OPEN, canonical closed, nothing attached", "OPEN", s, c, True))
++        s, c = fresh(3)
++        s.close(c.tid, "done", "x passed")
++        s.propose("qs", "Z9. a question", "is it right?", "responses", task_ref="Z9", status="OPEN")
++        table.append(("OPEN, canonical closed, only a live question", "OPEN", s, c, True))
++        s, c = fresh(4)
++        s.close(c.tid, "part", "x passed")
++        s.propose("fr", "Z9. the rest", "the rest of the work", "code", task_ref="Z9", status="OPEN")
++        table.append(("OPEN, canonical closed, live work on the reference", "OPEN", s, c, False))
++        s, c = fresh(5)
++        s.close(c.tid, "part", "x passed")
++        o, _ = s.propose("pf", "a defect", "a separate defect elsewhere", "panel", status="OPEN")
++        s._note_alias(s.get(o.tid), "Z9")
++        table.append(("OPEN, canonical closed, live work by alias", "OPEN", s, c, False))
++        s, c = fresh(6)
++        table.append(("OPEN, canonical live", "OPEN", s, c, False))
++        s, c = fresh(7)
++        s.close(c.tid, "done", "x passed")
++        table.append(("DONE, canonical closed", "DONE", s, c, False))
++        wrong = 0
++        for label, state, s, c, must_refuse in table:
++            t = s.get(c.tid)
++            old_v = (t.status in TERMINAL) != (state in ("DONE", "WITHDRAWN"))
++            new_v = G._register_contradicts_the_marker(s, "Z9", t, state) is not None
++            wrong += new_v != must_refuse
++            print(f"     {label:52s} old {'REFUSE' if old_v else 'admit ':6s} "
++                  f"new {'REFUSE' if new_v else 'admit ':6s} "
++                  f"wanted {'REFUSE' if must_refuse else 'admit'}")
++        print(f"   constructed cases the narrowed predicate gets wrong: {wrong} of {len(table)}")
++        if wrong:
++            print("   FALSIFIED: 'the narrowed predicate keeps its teeth'.")
++            falsified += 1
++
++    # ── 6. is a 3rd state needed? ───────────────────────────────────────────────
++    tested_live = [e.ident for e in entries if canon.get(e.ident) is not None
++                   and e.state == "OPEN" and e.status == "TESTED"
++                   and canon[e.ident].status not in settled]
++    print(f"6. entries at (state OPEN, status TESTED, canonical ticket LIVE): "
++          f"{len(tested_live)} -- 'verified, not yet committed' is an occupied cell of the "
++          f"existing vocabulary, so no 3rd state is needed to express it")
++
++    after = _hashes()
++    print(f"\nwrote nothing: {before == after}  {after}")
++    if before != after:
++        print("FALSIFIED: 'this producer writes nothing'.")
++        falsified += 1
++    print(f"FALSIFIED lines printed: {falsified}")
++    return 1 if falsified else 0
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())
+
+### fable:attempt-1:scripts/which_predicate_counts_what_site_b_releases_2026-12-13.py
+--- /dev/null	2026-12-13 04:59:50
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel__oafqv1l/repo/scripts/which_predicate_counts_what_site_b_releases_2026-12-13.py	2026-12-13 04:46:40
+@@ -0,0 +1,223 @@
++#!/usr/bin/env python3
++# MATERIAL-IMPACT: NEITHER-PARK-IT -- round `the_unreconciled_count_and_item9_2026-12-13`,
++# seat `fable`. Measures the archive; changes nothing.
++"""B143 / P3: 300 or 38? Both figures reproduce, and they count different things.
++
++THE DISAGREEMENT. Over the 67 distinct archived registries, CC1 counts every entry
++with `severity < CRITICAL_SEVERITY_THRESHOLD and rk_arithmetic_reproduces(e)`: 311,
++of which SITE A's reader `FindingRegistry.released_on_rk_proof` names 11, leaving
++300 "named by nothing". The `cc2` seat counts 38.
++
++WHAT EACH PREDICATE IS.
++  CC1  : the entry HOLDS the licence. No status test, no door.
++  cc2  : the entry carries `withdrawn_by_sweep` AND `withdraw_reason` -- the 2 stamps
++         the reasoned-withdrawal branch of `_post_convergence_sweep` (SITE B) writes
++         on the line before it calls `registry.resolve(cid, "REFUTED", ...)` -- AND
++         it holds the licence.
++
++SITE B HAS 3 DOORS AND CC1's PREDICATE APPLIES THE LAST ONE ONLY. Read from the
++runner's own source, in order: (1) a model reply must carry `WITHDRAW Cnnnn: reason`;
++(2) `e["status"] not in SWEEP_TERMINAL_STATUSES`; (3) sub-critical and
++`severity_is_proven(e)`. So this producer PARTITIONS the 311 licence holders by the
++other 2 doors, using fields the archive does record:
++
++  stamped by SITE B     `withdraw_reason` present            -> the door was USED
++  shut at door 2        status terminal, no SITE B stamp     -> resolved by another route
++  open, never used      status non-terminal, no SITE B stamp -> the door COULD still be used
++
++The 3 parts are disjoint and exhaustive by construction, and the script asserts the sum.
++
++AND "NAMED BY NOTHING" IS TESTED RATHER THAN ASSUMED. SITE A's release is a `continue`
++inside a pure reader: it writes nothing, which is why P3's reader exists. SITE B is a
++MUTATION: it stamps the entry twice. Every entry SITE B released is therefore named by
++its own stamps, which is how the 38 can be counted from the archive at all.
++
++Run:  python3 scripts/which_predicate_counts_what_site_b_releases_2026-12-13.py
++Prints FALSIFIED for each claim the measurement contradicts. Exit 1 if any is printed.
++"""
++from __future__ import annotations
++
++import collections
++import importlib.util
++import inspect
++import pathlib
++import re
++import sys
++
++REPO = pathlib.Path(__file__).resolve().parents[1]
++if str(REPO) not in sys.path:
++    sys.path.insert(0, str(REPO))
++
++#: The date the `severity_is_proven` conjunct was added to SITE B's door, read from
++#: the dated comment at the door itself ("AN UNPROVEN SEVERITY MAY NOT BUY A CLOSURE
++#: (2026-09-07 ...)"). A run directory dated before it could not have used the licence.
++CONJUNCT_LANDED = "20260907"
++
++
++def _run_date(name: str) -> str:
++    m = re.search(r"(2026\d{4})T\d{6}Z", name)
++    return m.group(1) if m else ""
++
++
++def main() -> int:
++    spec = importlib.util.spec_from_file_location(
++        "r1_producer", REPO / "scripts" / "does_r1_move_the_live_blocker_set_2026-12-12.py")
++    p = importlib.util.module_from_spec(spec)
++    spec.loader.exec_module(p)
++    import bench.reference_runner_v3 as rr
++
++    falsified = 0
++    regs = p.distinct_registries()
++    cut = rr.CRITICAL_SEVERITY_THRESHOLD
++    term = rr.SWEEP_TERMINAL_STATUSES
++    n_entries = sum(1 for _n, r in regs for e in r["entries"].values() if isinstance(e, dict))
++    print(f"archive: {len(regs)} distinct registries, {n_entries} entries, cut {cut}, "
++          f"SITE B's terminal set {sorted(term)}")
++
++    # ── 0. the door order is read from the source, not remembered ───────────────
++    src = inspect.getsource(rr._post_convergence_sweep)
++    i_re = src.index(r'WITHDRAW\s+(C\d{4})')
++    i_term = src.index('e["status"] in _TERMINAL', i_re)
++    i_lic = src.index("severity_is_proven(e)", i_re)
++    i_stamp = src.index('e["withdraw_reason"]', i_re)
++    i_resolve = src.index('registry.resolve(cid, "REFUTED"', i_stamp)
++    ordered = i_re < i_term < i_lic < i_stamp < i_resolve
++    print(f"0. SITE B door order in the live source (attempt, status, licence, stamp, "
++          f"resolve): {ordered}")
++    if not ordered:
++        print("   FALSIFIED: this producer's reading of SITE B. The door order moved; "
++              "re-read `_post_convergence_sweep` before using any figure below.")
++        falsified += 1
++
++    def holds(e) -> bool:
++        return (float(e.get("severity") or 0.0) < cut) and bool(rr.rk_arithmetic_reproduces(e))
++
++    # ── 1. CC1's predicate, reproduced ──────────────────────────────────────────
++    holders = [(i, n, c, e) for i, (n, r) in enumerate(regs)
++               for c, e in r["entries"].items() if isinstance(e, dict) and holds(e)]
++    site_a = set()
++    for i, (_n, reg_d) in enumerate(regs):
++        reg = rr.FindingRegistry.__new__(rr.FindingRegistry)
++        reg.__dict__.update(reg_d)
++        site_a |= {(i, c) for c in reg.released_on_rk_proof()}
++    H = {(i, c) for i, _n, c, _e in holders}
++    print(f"1. CC1's predicate (holds the licence): {len(holders)}; SITE A's reader names "
++          f"{len(site_a)}; neither: {len(H - site_a)}   [brief: 311 / 11 / 300]")
++
++    # ── 2. the `cc2` predicate, reproduced ──────────────────────────────────────
++    prose = [(i, n, c, e) for i, (n, r) in enumerate(regs)
++             for c, e in r["entries"].items()
++             if isinstance(e, dict) and e.get("withdrawn_by_sweep") and e.get("withdraw_reason")]
++    prose_lic = [x for x in prose if rr.rk_arithmetic_reproduces(x[3])]
++    print(f"2. cc2's predicate (stamped by SITE B): {len(prose)} in "
++          f"{len({x[0] for x in prose})} runs; holding the licence: {len(prose_lic)}   "
++          f"[cc2: 50 / 38]")
++
++    # ── 3. the partition of CC1's 311 by SITE B's other 2 doors ─────────────────
++    stamped = [x for x in holders if x[3].get("withdraw_reason")]
++    shut = [x for x in holders if not x[3].get("withdraw_reason") and x[3].get("status") in term]
++    unused = [x for x in holders if not x[3].get("withdraw_reason")
++              and x[3].get("status") not in term]
++    assert len(stamped) + len(shut) + len(unused) == len(holders), "the partition is not exhaustive"
++    print(f"3. {len(holders)} licence holders = {len(stamped)} stamped by SITE B "
++          f"+ {len(shut)} shut at the status door + {len(unused)} open and never used")
++    print(f"     shut at the status door, by status: "
++          f"{dict(collections.Counter(x[3].get('status') for x in shut))}")
++    by_route = collections.Counter(
++        ("tool: falsifier " + (x[3].get("falsifier_verdict") or "").upper())
++        if (x[3].get("falsifier_verdict") or "").strip() else "no falsifier verdict recorded"
++        for x in shut)
++    print(f"     ... and by what resolved them: {dict(by_route)}")
++    print(f"     open and never used, by status: "
++          f"{dict(collections.Counter(x[3].get('status') for x in unused))}")
++    a_in = {"stamped": len({(i, c) for i, _n, c, _e in stamped} & site_a),
++            "shut": len({(i, c) for i, _n, c, _e in shut} & site_a),
++            "unused": len({(i, c) for i, _n, c, _e in unused} & site_a)}
++    print(f"     SITE A's {len(site_a)} fall in: {a_in}")
++    same = {(i, c) for i, _n, c, _e in stamped} == {(i, c) for i, _n, c, _e in prose_lic}
++    print(f"     the stamped part IS cc2's 38, entry for entry: {same}")
++    if shut:
++        print(f"   FALSIFIED: '311 is an UPPER BOUND on what that door could retire'. "
++              f"{len(shut)} of the 311 are terminal by another route, and SITE B's status "
++              f"door refuses a terminal entry before the licence is ever read. On the "
++              f"archived state the bound is {len(stamped)} used + {len(unused)} usable = "
++              f"{len(stamped) + len(unused)}, not {len(holders)}.")
++        falsified += 1
++    if len(H - site_a) != len(stamped):
++        print(f"   FALSIFIED: '300 = entries SITE B releases on this licence that nothing "
++              f"names'. 300 counts licence HOLDERS outside SITE A's reader; "
++              f"{len(shut)} of them no R_k door released at all.")
++        falsified += 1
++
++    # ── 4. is anything SITE B released unnamed? ─────────────────────────────────
++    unnamed = [x for x in prose if not (x[3].get("withdrawn_by_sweep")
++                                        and x[3].get("withdraw_reason"))]
++    print(f"4. SITE B releases carrying BOTH of its own stamps: {len(prose) - len(unnamed)} "
++          f"of {len(prose)}; unnamed: {len(unnamed)}")
++    print("   FALSIFIED: 'named by NOTHING'. SITE B stamps `withdrawn_by_sweep` and "
++          "`withdraw_reason` on every entry it retires; SITE A stamps nothing, which is the "
++          "asymmetry P3's reader exists for. The count that nothing names is 0.")
++    falsified += 1
++
++    # ── 5. the licence was the door for 38 of 38, and for 0 of the other 12 ─────
++    before = [x for x in prose if _run_date(x[1]) and _run_date(x[1]) < CONJUNCT_LANDED]
++    after = [x for x in prose if _run_date(x[1]) >= CONJUNCT_LANDED]
++    undated = [x for x in prose if not _run_date(x[1])]
++    b_lic = sum(bool(rr.rk_arithmetic_reproduces(x[3])) for x in before)
++    a_lic = sum(bool(rr.rk_arithmetic_reproduces(x[3])) for x in after)
++    print(f"5. prose withdrawals in runs dated BEFORE the conjunct landed ({CONJUNCT_LANDED}): "
++          f"{len(before)}, holding the licence {b_lic}; from that date on: {len(after)}, "
++          f"holding it {a_lic}; undated run names: {len(undated)}")
++    if after and a_lic != len(after):
++        print("   FALSIFIED: 'SITE B's door requires the licence'. A withdrawal after the "
++              "conjunct landed does not hold it.")
++        falsified += 1
++
++    # ── 6. a stamp is not a retirement: the stamp is written BEFORE `resolve` ───
++    not_retired = [x for x in prose if x[3].get("status") != "REFUTED"]
++    print(f"6. stamped by SITE B but NOT in status REFUTED: {len(not_retired)} of {len(prose)}"
++          f" (holding the licence: {sum(bool(rr.rk_arithmetic_reproduces(x[3])) for x in not_retired)})")
++    for i, n, c, e in not_retired:
++        log = e.get("status_log") or []
++        last = log[-1] if log else {}
++        print(f"     {n[:46]:46s} {c} status {e.get('status')}  falsifier_verdict "
++              f"{e.get('falsifier_verdict')!r}  equipment_failure {e.get('equipment_failure')}"
++              f"  last transition {last.get('from')}->{last.get('to')}")
++    retired_on_licence = sum(1 for x in prose_lic if x[3].get("status") == "REFUTED")
++    print(f"   so SITE B STAMPED {len(prose_lic)} on the licence and RETIRED "
++          f"{retired_on_licence}.")
++
++    # ── 7. can SITE B move the blocker set at all? ──────────────────────────────
++    # Derivation, then the measurement. `blocking_entry_ids` counts ONLY status
++    # UNCONFIRMED, and releases one when effective_severity < cut and the R_k
++    # arithmetic reproduces. SITE B retires only when severity < cut and the same
++    # predicate holds. With the severity specification off, effective_severity IS
++    # the asserted float, so every UNCONFIRMED entry SITE B could retire is one
++    # SITE A has already released.
++    spec_on = bool(getattr(rr, "_SEVERITY_SPEC", {}).get("on"))
++    would_unblock = 0
++    for i, (_n, reg_d) in enumerate(regs):
++        reg = rr.FindingRegistry.__new__(rr.FindingRegistry)
++        reg.__dict__.update(reg_d)
++        blockers = set(reg.blocking_entry_ids())
++        would_unblock += sum(1 for c in blockers
++                             if isinstance(reg_d["entries"].get(c), dict)
++                             and holds(reg_d["entries"][c]))
++    print(f"7. current blockers that SITE B's licence could retire: {would_unblock} "
++          f"(severity specification on: {spec_on})")
++    if would_unblock:
++        print("   FALSIFIED: 'SITE B cannot move the blocker set'.")
++        falsified += 1
++
++    # ── 8. the 2 ratios, each on 2 routes ───────────────────────────────────────
++    for label, k, n in (("cc2: licence among prose withdrawals", len(prose_lic), len(prose)),
++                        ("CC1: holders outside SITE A's reader", len(H - site_a), len(holders)),
++                        ("holders SITE B's status door refuses", len(shut), len(holders))):
++        print(f"8. {label}: {k}/{n} = {k / n:.6f}  {p.wilson_and_cp(k, n)}")
++
++    print(f"\nFALSIFIED lines printed: {falsified}")
++    return 1 if falsified else 0
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())

@@ -38,15 +38,17 @@ import argparse
 import difflib
 import json
 import os
+import importlib.util
 import re
+import signal
 import statistics
 import subprocess
 import sys
 import textwrap
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
-from typing import Any, Callable, Optional
+from typing import Any, Callable, Iterable, Optional
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -607,24 +609,352 @@ def _co_author_trailer() -> Optional[str]:
     return None
 
 
-def _git(
+#: A line that looks like a git trailer: `Token: value`, token being letters,
+#: digits and hyphens. RFC-ish rather than exact, which is all this needs.
+_TRAILER_LINE = re.compile(r"^[A-Za-z][A-Za-z0-9-]*:\s")
+
+
+def _append_co_author(message: str, trailer: str) -> str:
+    """`message` with `trailer` appended, unless its trailer block already has it.
+
+    ★ WHY THIS EXISTS, with a live instance. The call site below appended the
+    trailer unconditionally. The harness's own attribution rule tells the
+    author to END a commit message with `Co-Authored-By: ...`, so following
+    that rule and committing through `sv` produced the trailer TWICE. Commit
+    `4a802768` of 2026-11-14 carries 2 identical trailers, which is how this
+    was found rather than supposed.
+
+    ★ AND WHY IT COMPARES THE TRAILER BLOCK AND NOT THE WHOLE MESSAGE. A
+    substring test (`trailer in message`) is defeated in the direction that
+    SUPPRESSES a real trailer: a commit message whose BODY quotes
+    `Co-Authored-By:` -- for example one describing this very defect -- would
+    match, and the commit would then carry no attribution at all. Losing an
+    attribution is worse than duplicating one, so the test is scoped to the
+    message's LAST paragraph, and only when every non-empty line in that
+    paragraph is trailer-shaped. A prose paragraph that merely mentions a
+    trailer is not a trailer block and does not suppress anything.
+    """
+    body = (message or "").rstrip()
+    if not trailer:
+        return body
+    para = body.rsplit("\n\n", 1)[-1] if "\n\n" in body else body
+    lines = [ln.strip() for ln in para.splitlines() if ln.strip()]
+    is_trailer_block = bool(lines) and all(_TRAILER_LINE.match(ln) for ln in lines)
+    if is_trailer_block and trailer.strip() in lines:
+        return body
+    return f"{body}\n\n{trailer}"
+
+
+#: Seconds `sv` will wait for a `git commit`, which runs the pre-commit hook.
+#: FLOOR, not the whole story -- `commit_timeout()` sizes it against the hook's
+#: own recorded duration.
+COMMIT_TIMEOUT_FLOOR = 300
+#: How much headroom over the hook's measured duration. 4x covers a loaded
+#: machine: the 2026-10-17 measurement was 143 s on an idle run of 1,001 tests
+#: and the same set has been seen at over 200 s while a panel was dispatching.
+COMMIT_TIMEOUT_HEADROOM = 4
+#: Where `hooks/pre-commit` records how long it took. Scratch, not committed.
+#: ★ IT RECORDS EVERY RUN, INCLUDING AN EARLY REFUSAL, which is the defect
+#: `recorded_hook_seconds` below exists to correct -- see its docstring.
+HOOK_SECONDS_FILE = ".cdsfl_tmp/precommit_seconds"
+#: The same hook APPENDS every run here, so unlike the single number above this
+#: is a history and a short refusal cannot hide a long board. Built for B81 on
+#: 2026-11-08; nothing read it to size this timeout until 2026-11-10.
+HOOK_LEDGER_FILE = ".cdsfl_tmp/precommit_durations.jsonl"
+#: How many trailing ledger rows the timeout is sized from. Bounded so a board
+#: set that has since been split does not keep an old worst case alive forever.
+COMMIT_TIMEOUT_LEDGER_ROWS = 10
+
+
+def recorded_hook_seconds(root: Path | None = None) -> tuple[int, str]:
+    """The hook duration to size the commit timeout from, and its provenance.
+
+    ★ THE DEFECT THIS CORRECTS, AND IT IS THE ROOT CAUSE OF THE 2026-11-10
+    FAILURE RATHER THAN A TIDY-UP. `hooks/pre-commit` writes
+    `.cdsfl_tmp/precommit_seconds` from its EXIT trap on EVERY run, so an
+    EARLY REFUSAL overwrites the number with the cost of refusing rather than
+    the cost of a board. The ledger shows exactly that on the night in
+    question: a note-lint refusal at 06:44:12Z recorded **66** seconds, while
+    the completed boards around it ran 1,635, 1,853, 1,925 and 2,023 seconds.
+    `max(300, 4 x 66) = 300`, the floor -- so `sv --commit` then waited 300 s
+    for a board that needed 1,769, timed out, and (before the group reap added
+    the same day) left that board running orphaned on his machine.
+
+    SO THE SIGNAL WAS NOT A MEASUREMENT. A 66 there is a 66 OF a refusal, not
+    of a board, and this project has already written that rule down: the
+    ledger's own producer NAMES AND EXCLUDES a 12 s run at exit 1 because
+    *an infrastructure refusal is not an observation of what a board costs*.
+    The exclusion existed in the ANALYSIS and had never reached the CONSUMER.
+
+    THE RULE, AND IT NEEDS NO THRESHOLD TO TUNE. Take the MAXIMUM over the
+    last `COMMIT_TIMEOUT_LEDGER_ROWS` ledger rows. A refusal exits EARLIER
+    than a completed board by construction, so it can never be the maximum
+    unless every recent row is a refusal -- in which case the floor applies
+    and the behaviour is exactly what it was. No duration threshold, no exit
+    code to interpret, nothing to go stale.
+
+    NEVER WORSE THAN WHAT IT REPLACES. The scratch number is still read and
+    the larger of the 2 wins, so a fresh checkout with no ledger behaves as
+    before and a ledger that is unreadable costs nothing.
+
+    THE TRADE-OFF IS RECORDED RATHER THAN RESOLVED. Sizing from a recent
+    maximum and then multiplying by `COMMIT_TIMEOUT_HEADROOM` is generous:
+    against a 2,023 s row it waits about 8,000 s, where the old formula
+    against a 745 s run waited 2,980. That lengthens how long a GENUINE hang
+    goes undetected, and shortening the headroom would be removing margin,
+    which `additive-standard` requires a measurement for. The failure being
+    traded away is certain and recurring; the one being lengthened is rare and
+    observed by a human monitoring the run, so correctness wins here and the
+    headroom is left alone.
+    """
+    base = Path(root) if root else repo_root()
+    scratch = 0
+    try:
+        scratch = int((base / HOOK_SECONDS_FILE).read_text().strip())
+    except (OSError, ValueError):
+        scratch = 0
+    scratch = max(0, scratch)
+
+    ledger_max = 0
+    try:
+        rows = (base / HOOK_LEDGER_FILE).read_text().splitlines()
+    except OSError:
+        rows = []
+    for line in rows[-COMMIT_TIMEOUT_LEDGER_ROWS:]:
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            secs = int(json.loads(line).get("seconds", 0))
+        except (ValueError, TypeError, AttributeError):
+            continue             # a half-written row costs a row, not a commit
+        ledger_max = max(ledger_max, secs)
+
+    if ledger_max >= max(scratch, 1):
+        return ledger_max, f"ledger max over {COMMIT_TIMEOUT_LEDGER_ROWS} rows"
+    if scratch > 0:
+        return scratch, "last recorded run"
+    return 0, "no record"
+
+
+def commit_timeout(root: Path | None = None) -> int:
+    """How long to wait for a commit, DERIVED from the hook's own duration.
+
+    THE DEFECT THIS REPLACES. `sv` committed with a fixed 60-second timeout. On
+    2026-10-17 the set of tests `hooks/pre-commit` runs had grown to 1,001,
+    taking 143
+    seconds, so every `sv --commit` died with `subprocess.TimeoutExpired` and
+    state could not be saved at all. The failure read as a git problem rather
+    than as a guard set that had outgrown its waiter.
+
+    A LARGER TYPED NUMBER WOULD ONLY MOVE THE DATE OF THE NEXT FAILURE, which is
+    the objection he raised on 2026-10-13 and 2026-10-14 to a cap with no
+    measurement behind it. So the hook records its own elapsed seconds and this
+    reads them. With no record -- a fresh checkout, or a commit made with
+    `--no-verify` -- the floor applies.
+    """
+    recorded, _why = recorded_hook_seconds(root)
+    if recorded <= 0:
+        return COMMIT_TIMEOUT_FLOOR
+    return max(COMMIT_TIMEOUT_FLOOR, COMMIT_TIMEOUT_HEADROOM * recorded)
+
+
+#: Seconds given to an abandoned process group between SIGTERM and SIGKILL, and
+#: again after the SIGKILL. The grace exists so `hooks/pre-commit`'s EXIT trap
+#: and pytest's own teardown get a chance to run rather than leaving half-written
+#: artefacts under `.cdsfl_tmp`; it is short because nothing waits on it.
+GIT_REAP_GRACE_SECONDS = 2.0
+
+
+def _reap_process_group(
+    proc: "subprocess.Popen[str]",
+    grace: float = GIT_REAP_GRACE_SECONDS,
+) -> list[int]:
+    """SIGTERM then SIGKILL the process group a timed-out child leads.
+
+    Returns the signal numbers actually delivered, so a caller and a test can
+    see what was done rather than inferring it.
+
+    ★ B81 HALF 2, the half that needed no ruling to be a defect. `subprocess`
+    kills only the DIRECT child on a timeout. `sv` runs `git commit`, `git`
+    runs `hooks/pre-commit`, and the hook runs a pytest board, so on
+    2026-11-10 at 06:42 and again at 06:46 the 300 s timeout killed `git` and
+    left a 1,791 s board running ORPHANED, reparented to pid 1, burning a core
+    it could never produce a commit with -- and then competing with the retry
+    for this machine's 8 cores. His machine is a fixed resource of 8 cores and
+    8 GiB (ruling, 2026-10-11), so a timeout that abandons its own work
+    running is a leak against that resource.
+
+    MEASURED, NOT READ (`scripts/the_commit_timeout_left_the_board_running_2026-11-10.py`):
+    today's `proc.kill()` leaves the grandchild alive, `start_new_session=True`
+    ALONE also leaves it alive -- which is the discrimination control, because
+    it shows the session is not the fix -- and only the group kill reaps it.
+
+    ★ IT REFUSES TO SIGNAL THIS PROCESS'S OWN GROUP. If `start_new_session`
+    were ever absent or ineffective, the child would share `sv`'s group and a
+    `killpg` would take `sv`, its parent shell and any sibling work with it.
+    That refusal is why the group is created deliberately rather than assumed.
+    """
+    sent: list[int] = []
+    try:
+        pgid = os.getpgid(proc.pid)
+    except OSError:                      # already reaped, or no such process
+        pgid = None
+    if pgid is not None and pgid != os.getpgid(0):
+        for sig in (signal.SIGTERM, signal.SIGKILL):
+            try:
+                os.killpg(pgid, sig)
+            except OSError:              # group already gone
+                break
+            sent.append(int(sig))
+            try:
+                proc.wait(timeout=grace)
+                break
+            except subprocess.TimeoutExpired:
+                continue
+    # The direct child last, unconditionally, so this is never WORSE than the
+    # behaviour it replaces even when the group route did nothing.
+    try:
+        proc.kill()
+    except OSError:
+        pass
+    try:
+        proc.wait(timeout=grace)
+    except subprocess.TimeoutExpired:
+        pass
+    return sent
+
+
+
+def _git_streamed(
     *args: str,
     root: Path | None = None,
     timeout: int = 30,
     check: bool = True,
 ) -> str:
-    """Run a git command. Raises RuntimeError on failure if check=True."""
-    result = subprocess.run(
+    """`_git` with the child's output echoed line by line as it arrives.
+
+    Separate function rather than a branch tangled through `_git`, so the
+    non-streaming path a reader is checking stays exactly the 20 lines it was.
+    Returns the SAME value `_git` returns -- the accumulated text, stripped --
+    so a caller swapping `stream=True` in loses nothing.
+
+    `stderr=STDOUT` because a board interleaves both and a watcher wants them in
+    the order they happened, not in 2 separate blocks after the fact.
+    """
+    import time as _time
+    proc = subprocess.Popen(
         ["git", *args],
         cwd=root or repo_root(),
-        capture_output=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
         text=True,
-        timeout=timeout,
+        bufsize=1,
+        start_new_session=True,
     )
-    if check and result.returncode != 0:
-        stderr = result.stderr.strip()
-        raise RuntimeError(f"git {args[0]} failed (rc={result.returncode}): {stderr}")
-    return result.stdout.strip()
+    deadline = _time.monotonic() + timeout
+    lines: list[str] = []
+    try:
+        assert proc.stdout is not None
+        for line in proc.stdout:
+            lines.append(line)
+            sys.stdout.write(line)
+            sys.stdout.flush()
+            if _time.monotonic() > deadline:
+                raise subprocess.TimeoutExpired(["git", *args], timeout)
+        proc.wait(timeout=max(1.0, deadline - _time.monotonic()))
+    except subprocess.TimeoutExpired:
+        sent = _reap_process_group(proc)
+        names = ", ".join(signal.Signals(s).name for s in sent) or "none"
+        print(
+            f"  git {args[0]}: timed out after {timeout}s — reaped the whole "
+            f"process group (signals sent: {names}), so no board is left "
+            f"running orphaned.",
+            file=sys.stderr,
+            flush=True,
+        )
+        raise subprocess.TimeoutExpired(["git", *args], timeout) from None
+    finally:
+        if proc.stdout is not None:
+            proc.stdout.close()
+    out = "".join(lines)
+    if check and proc.returncode != 0:
+        raise RuntimeError(
+            f"git {args[0]} failed (rc={proc.returncode}): {out.strip()[-800:]}")
+    return out.strip()
+
+
+def _git(
+    *args: str,
+    root: Path | None = None,
+    timeout: int = 30,
+    check: bool = True,
+    stream: bool = False,
+) -> str:
+    """Run a git command. Raises RuntimeError on failure if check=True.
+
+    On a timeout the WHOLE process group is reaped and `TimeoutExpired` is
+    re-raised unchanged, so every existing caller keeps the contract it had.
+
+    `start_new_session=True` detaches the child from this terminal. Checked
+    before adopting it rather than after: `commit.gpgsign` is unset, so no
+    pinentry prompt exists, and the remote is HTTPS behind the `osxkeychain`
+    credential helper, which answers without a tty. Where a credential ever
+    did need one, the call would FAIL LOUDLY instead of hanging on a prompt
+    nobody can see, which is the better of the 2 failures.
+
+    ★ `stream=True` MAKES THE CHILD WATCHABLE WHILE IT RUNS. ENTRY B195.
+    His standing directive is to keep a terminal showing the full current tail
+    of any running process. For the commit board -- the longest-running thing in
+    this project -- that was UNSATISFIABLE, and the cause is 2 lines here:
+    `communicate()` owns both pipes and returns only at exit, so not 1 byte of a
+    board is observable until the board is over. Measured 2026-11-14 by driving
+    both arms of `scripts/the_board_is_unwatchable_2026-11-14.py` against a
+    child printing 10 lines over 3 s: today's mechanism showed **0 of 10** lines
+    before exit across 11 watcher wake-ups; a line-buffered reader showed
+    **10 of 10**, the first at 0.02 s, with the full text still recoverable.
+
+    ★ WHY A PARAMETER AND NOT A CHANGE TO `_git` ITSELF. There are 24 call
+    sites. 23 of them -- branch reads, status probes, rev-list counts -- want
+    the captured string and would be harmed by 30 minutes of streamed output.
+    The default is False, so **0 of those 23 change behaviour**, which is the
+    measurement the additive standard asks of this repair.
+
+    ★ WHAT MUST SURVIVE, AND DOES. The timeout-and-reap block below is
+    load-bearing: it reaps the whole process group and SAYS what it abandoned,
+    which is the `a swallowed exception is not a record` repair. The streaming
+    path enforces the same deadline across its read loop and calls the same
+    reaper, rather than inheriting `communicate`'s.
+    """
+    if stream:
+        return _git_streamed(*args, root=root, timeout=timeout, check=check)
+    proc = subprocess.Popen(
+        ["git", *args],
+        cwd=root or repo_root(),
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        start_new_session=True,
+    )
+    try:
+        out, err = proc.communicate(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        sent = _reap_process_group(proc)
+        # A SWALLOWED REAP IS NOT A RECORD. Say what was abandoned and what was
+        # done about it, on stderr, before the exception leaves this frame.
+        names = ", ".join(signal.Signals(s).name for s in sent) or "none"
+        print(
+            f"  git {args[0]}: timed out after {timeout}s — reaped the whole "
+            f"process group (signals sent: {names}), so no board is left "
+            f"running orphaned.",
+            file=sys.stderr,
+            flush=True,
+        )
+        raise subprocess.TimeoutExpired(["git", *args], timeout) from None
+    if check and proc.returncode != 0:
+        stderr = (err or "").strip()
+        raise RuntimeError(f"git {args[0]} failed (rc={proc.returncode}): {stderr}")
+    return (out or "").strip()
 
 
 # ── Operational-tracker mirror parity (REPAIR S5) ─────────────────────────
@@ -1002,13 +1332,27 @@ def _commit_and_push(
         full_msg = message
         print("  NOTE: no AI co-author trailer — sv was not run from a Claude Code session.")
     else:
-        full_msg = f"{message}\n\n{trailer}"
+        full_msg = _append_co_author(message, trailer)
         print(f"  {trailer}")
         if not (os.environ.get("CDSFL_SV_CO_AUTHOR", "").strip()
                 or os.environ.get("ANTHROPIC_MODEL", "").strip()):
             print("         (no model version recorded — this environment exposes "
                   "none; set ANTHROPIC_MODEL or CDSFL_SV_CO_AUTHOR)")
-    _git("commit", "-m", full_msg, root=root, timeout=60)
+    #: ★ THE 1 CALL SITE THAT STREAMS, AND THE ONLY ONE. ENTRY B195.
+    #: `git commit` runs the pre-commit hook, so the board's whole output
+    #: arrives through this child -- about 29 minutes of it, and until now not 1
+    #: byte was observable until it ended. His standing directive is to keep a
+    #: terminal showing the full current tail of any running process, and this
+    #: is the call that made that unsatisfiable.
+    #:
+    #: THE OTHER 23 `_git` CALLS ARE UNTOUCHED: `stream` defaults to False, and
+    #: `bench/tests/test_the_commit_board_can_be_watched_2026-11-17.py` holds
+    #: that default executably rather than in prose. Both arms were driven
+    #: against real git and return the SAME string, and the timeout-and-reap
+    #: block bites on both. 5 of 5 mutations turn that guard red
+    #: (`scripts/the_watchable_board_mutations_2026-11-17.py`).
+    _git("commit", "-m", full_msg, root=root, timeout=commit_timeout(root),
+         stream=True)
 
     new_hash = _git("log", "--oneline", "-1", root=root)
     print(f"  Committed: {new_hash} ({n_files} files)")
@@ -1068,7 +1412,21 @@ def _run_postcondition_gate(root, *, push: bool) -> int:
     print()
     results = sv_postconditions.check_all(root, pushed=push)
     print(sv_postconditions.report(results))
-    return 1 if any(r.failed for r in results) else 0
+    failed = [getattr(r, "name", repr(r)) for r in results if r.failed]
+    #: ★ OPTION 1 OF B29, on his ruling of 2026-10-29. The outcome is RECORDED
+    #: here rather than inferred later by `_check_memory_updated`, which is the
+    #: whole substance of the option: it replaces an inference with a committed
+    #: fact. Recorded on success as well as on failure, because a record that
+    #: only ever says "failed" cannot distinguish a clean save from an
+    #: unrecorded one.
+    sha = _git("rev-parse", "HEAD", root=root, check=False).strip()
+    if sha:
+        where = record_sv_completion(root, sha, clean=not failed, failed=failed)
+        if where is not None:
+            print(f"  sv completion recorded: {sha[:7]} "
+                  f"{'clean' if not failed else 'FAILED ' + ', '.join(failed)}"
+                  f" -> {where.relative_to(root)}")
+    return 1 if failed else 0
 
 
 def _print_final_state(root, push: bool) -> None:
@@ -1383,7 +1741,38 @@ _MEMORY_INDEX_LIMIT_CHARS = 25_000
 # agrees with the loader only while the index stays free of astral characters
 # (an emoji in a memory title would silently break the equivalence).
 _MEMORY_INDEX_LIMIT_LINES = 200
-_MEMORY_INDEX_REFUSE_FRACTION = 0.95
+#: The shape both index-writing mechanisms use for their timestamped backup.
+#: Declared once so the ORPHAN SCAN can recognise one. Until 2026-10-29 it could
+#: not: `on_disk` subtracted only `MEMORY.md`, so each backup was reported as a
+#: memory that "appears nowhere in the index" -- 3 of the 12 orphans on that date
+#: were backups, and `group_dated_index_entries` adds another on every run that
+#: merges, so the report would have degraded steadily as the mechanism worked.
+#: A backup is a copy of the index, not a memory, and cannot be pointed at.
+_MEMORY_BACKUP_PREFIX = "MEMORY.backup-"
+
+#: ★ RAISED 0.95 -> 0.98 ON HIS RULING OF 2026-11-08, decision 28 option 1:
+#: *"Raise the character limit and leave each retirement judgement to you as it
+#: arises."* It buys 750 characters, about 2 index entries at the measured
+#: median.
+#:
+#: AND THE LIMIT HE NAMED IS NOT THE ONE THAT MOVED, WHICH HE NEEDS TO KNOW.
+#: The entry told him the limit is "a loader budget rather than a physical
+#: constraint". `_MEMORY_INDEX_LIMIT_CHARS` is neither ours nor a preference:
+#: it is read out of the installed binary that enforces it, and re-extracted
+#: 2026-11-08 from v2.1.220 at `/opt/homebrew/lib/node_modules/@anthropic-ai/
+#: claude-code/bin/claude.exe` it is STILL `PRe=25000`, with `fie=200` and the
+#: enforcing function `Rtr` both unchanged. Raising OUR constant above the
+#: loader's would not enlarge the index; it would let the loader TRUNCATE it
+#: silently, which is the failure the constant exists to prevent. So the only
+#: limit that is ours is this reserve, and that is what the ruling moved.
+#:
+#: THE RESERVE IS ONLY SAFE TO SHRINK BECAUSE THE RUNWAY REPORT IS NOW HONEST.
+#: `headroom` measured against the LOADER's limit while the save refuses at this
+#: fraction of it, so every runway figure overstated by exactly the reserve --
+#: 1,326 characters and room for 11 entries reported where 76 characters and 0
+#: remained. Shrinking the reserve without fixing that would have made a thin
+#: margin invisible as well as thin. The 2 changes are deliberately in 1 commit.
+_MEMORY_INDEX_REFUSE_FRACTION = 0.98
 _MEMORY_ENTRY_ONE_LINE_CHARS = 150
 
 # Canonical Open Brain install. Named explicitly because a stale fork of the
@@ -1407,6 +1796,138 @@ _FLAG_OVERWRITE_DESKTOP = "--overwrite-newer-desktop-tracker"
 # itself important. Entry counts, the median, headroom-in-entries and the
 # over-long report were all computed off the smaller set.
 _MEMORY_ENTRY_RE = re.compile(r"^\s*[-*]\s+\*{0,2}\[([^\]]+)\]\(([^)]+)\)")
+
+# THE BLIND SPOT RECURRED IN A SECOND FORM, 2026-10-01. The 2026-09-01 repair
+# above taught the audit about `- **[Title](file.md)**`, and a GROUPED line --
+# `- **1 Oct 2026** — [A](a.md) gloss; [B](b.md) gloss` -- still matched
+# nothing, because `.match()` requires the link to follow the bullet directly.
+# Measured on the live index: 22 of 161 pointers invisible (13.6646%, Wilson
+# [9.2001%, 19.8226%]), across 5 lines. THREE holes, not the one visible
+# symptom:
+#
+#   1. Those 22 .md files were reported as ORPHANS -- "name appears in the
+#      index text, but not as an entry" -- which is the warning the founder
+#      asked about. Cosmetic.
+#   2. `audit.broken` could not see them, so a grouped line could point at a
+#      DELETED memory file and this audit would say nothing. Not cosmetic.
+#   3. `audit.over_long` could not see them either, so a grouped line could
+#      carry unbounded prose and evade the rule that REFUSES the save.
+#
+# THE UNIT IS THE POINTER, NOT THE LINE, and that choice is what makes the fix
+# non-harmful rather than blocking. All 5 grouped lines run 159 to 655
+# characters, so charging the whole line to each pointer would put 5 of 5 over
+# the 150-character rule and refuse EVERY future save -- forcing the lines
+# apart at a cost in lines the index does not have. Charging each pointer its
+# own span gives 22 of 22 under the limit, longest 137. That is also the more
+# faithful reading of the rule's own stated purpose below: what is limited is
+# how much prose a POINTER carries, since detail belongs in the file it points
+# at. A bloated pointer on a grouped line still fails, which is what keeps this
+# a guard rather than an exemption.
+_MEMORY_BULLET_RE = re.compile(r"^\s*[-*]\s+")
+_MEMORY_LINK_RE = re.compile(r"\[([^\]]+)\]\(([^)]+)\)")
+
+
+#: ★ AN INTERIOR BOLD SUB-HEADING IS SHARED TEXT, AND CHARGING IT TO THE POINTER
+#: IN FRONT OF IT IS THE SAME ERROR `_memory_index_group_preamble` BELOW ALREADY
+#: RECORDS -- "charging shared text to one pointer makes the longest pointer an
+#: artefact of where it sits in the line." That fix covered a heading at the
+#: START of a line. The Feedback grouper also merges groups so that a heading
+#: lands in the MIDDLE, and that case was never covered.
+#:
+#: MEASURED 2026-11-12, on the save this closed. The entry "3 failed predicates
+#: means STOP" was charged 186 characters, of which its own link and hook are
+#: 143 and the remaining 43 are `· **MY INSTRUMENTS ARE THE WEAK POINT.** ·`, a
+#: heading shared by the 38 pointers that follow it. 15 other entries on that
+#: line were genuinely over and were shortened; this 1 was an artefact, and the
+#: only way to shorten it enough would have been to DELETE its hook, losing
+#: information to satisfy a measure that was wrong.
+#:
+#: SPLITTING THE LINE DOES NOT WORK AND THAT WAS TRIED FIRST. The grouper owns
+#: the line: it re-merges separate lines that share a heading, so a split is
+#: undone on the next save. Proven by running the grouper on a copy of the
+#: index, which reported 0 merges only because the split had ALREADY been undone.
+#:
+#: THE HEADING IS NOT CHARGED TO NOBODY, which the docstring below names as the
+#: other error: `_memory_index_interior_headings` returns each one and the audit
+#: holds it to the same limit in its own right.
+#: ★ NO UPPER BOUND, and the first version had one. `{4,120}` let a heading
+#: LONGER than the limit escape the pattern entirely, so it was measured by
+#: nothing -- the exact opposite error the preamble note names. Caught by
+#: `test_an_over_long_interior_heading_IS_caught`, which is why that test
+#: exists. `[^*\n]` cannot cross another `**`, so the bound bought nothing.
+_MEMORY_INTERIOR_HEADING = re.compile(r"\*\*[^*\n]{4,}\*\*")
+_MEMORY_INTERIOR_HEADING_TAIL = re.compile(
+    r"(?:\s*·)?\s*\*\*[^*\n]{4,}\*\*\s*(?:·\s*)?$")
+
+
+def _memory_index_interior_headings(line: str) -> list[tuple[str, int]]:
+    """Bold sub-headings that sit INSIDE a merged line, with their own lengths.
+
+    The first heading on a bulleted line is the line's own preamble and is
+    measured by `_memory_index_group_preamble`; only the later ones are returned
+    here, so no heading is measured twice and none is measured by nothing.
+    """
+    if not _MEMORY_BULLET_RE.match(line):
+        return []
+    first_link = _MEMORY_LINK_RE.search(line)
+    if first_link is None:
+        return []
+    out: list[tuple[str, int]] = []
+    for m in _MEMORY_INTERIOR_HEADING.finditer(line):
+        if m.start() < first_link.start():
+            continue                 # the line's own preamble, measured there
+        out.append((m.group(0).strip("* "), len(m.group(0))))
+    return out
+
+
+def _memory_index_pointers(line: str) -> list[tuple[str, str, int]]:
+    """Every pointer on one index line, with the length the one-line rule charges.
+
+    A single pointer opening its own line is charged the whole line, exactly as
+    before this function existed, so no previously-seen entry changes length.
+    """
+    if not _MEMORY_BULLET_RE.match(line):
+        return []
+    links = list(_MEMORY_LINK_RE.finditer(line))
+    if not links:
+        return []
+    if len(links) == 1 and _MEMORY_ENTRY_RE.match(line):
+        m = links[0]
+        return [(m.group(1), m.group(2), len(line))]
+    bounds = [m.start() for m in links] + [len(line)]
+    out: list[tuple[str, str, int]] = []
+    for i, m in enumerate(links):
+        seg = line[bounds[i]:bounds[i + 1]].rstrip(" ;,")
+        #: Shared heading text belongs to no single pointer. See the note above.
+        seg = _MEMORY_INTERIOR_HEADING_TAIL.sub("", seg).rstrip(" ;,·").rstrip()
+        out.append((m.group(1), m.group(2), len(seg)))
+    return out
+
+
+def _memory_index_group_preamble(line: str) -> tuple[str, int] | None:
+    """The shared preamble of a grouped line -- `- **Late Aug 2026 sessions** - `.
+
+    MEASURED AS ITS OWN ITEM, and the first version of this fix got it wrong.
+    That version charged the whole preamble to the FIRST pointer, which put
+    `31st` at 156 characters -- 125 of its own prose plus 31 of a date heading
+    shared by 4 pointers -- and so would have refused the save over text that
+    pointer does not own. Charging shared text to one pointer makes the longest
+    pointer an artefact of where it sits in the line.
+
+    Charging it to NOBODY is the other error: a line could then grow an
+    unbounded preamble measured by nothing, which is the hole this fix exists
+    to close. So the preamble is held to the same limit in its own right.
+    """
+    if not _MEMORY_BULLET_RE.match(line):
+        return None
+    links = list(_MEMORY_LINK_RE.finditer(line))
+    if len(links) < 2 and (not links or _MEMORY_ENTRY_RE.match(line)):
+        return None
+    if not links:
+        return None
+    pre = line[:links[0].start()].rstrip(" -—:;,")
+    label = pre.lstrip("-*# ").strip("* ")
+    return (label or "(unlabelled group)", len(pre))
 
 
 @dataclass
@@ -1441,25 +1962,342 @@ class _MemoryIndexAudit:
     orphans_unmentioned: list[str] = field(default_factory=list)
     orphans_mentioned: list[str] = field(default_factory=list)
     over_long: list[tuple[int, str]] = field(default_factory=list)
+    # Kept SEPARATE from over_long on purpose. A preamble is not an entry, and
+    # folding it in would make "N of M entries exceed" count a non-entry in its
+    # numerator against a denominator that excludes it -- a corrupted
+    # denominator, which is this project's single most repeated defect.
+    over_long_preambles: list[tuple[int, str]] = field(default_factory=list)
     median_entry: int = 0
 
     @property
+    def refuse_chars(self) -> int:
+        """The character count at which THIS TOOL refuses, not the loader's cut."""
+        return int(_MEMORY_INDEX_LIMIT_CHARS * _MEMORY_INDEX_REFUSE_FRACTION)
+
+    @property
+    def refuse_lines(self) -> int:
+        return int(_MEMORY_INDEX_LIMIT_LINES * _MEMORY_INDEX_REFUSE_FRACTION)
+
+    @property
     def headroom(self) -> int:
-        return _MEMORY_INDEX_LIMIT_CHARS - self.chars
+        """★ MEASURED AGAINST THIS TOOL'S OWN REFUSAL, fixed 2026-11-08.
+
+        It returned `_MEMORY_INDEX_LIMIT_CHARS - chars`, the distance to the
+        point at which the LOADER truncates, while `_check_memory_index_size`
+        refuses at a FRACTION of that. So every runway figure overstated by
+        exactly the reserve, and `entries_left` inherited it through its own
+        character branch. With the index at 23,674 this reported 1,326
+        characters and room for 11 more entries where 76 characters and 0
+        entries remained before its own refusal -- the overstatement being
+        1,250 of 25,000 and 10 of 200, the signature of the cause rather than a
+        coincidence. The instrument built to warn about the limit was the thing
+        hiding it.
+        """
+        return self.refuse_chars - self.chars
 
     @property
     def lines_headroom(self) -> int:
-        return _MEMORY_INDEX_LIMIT_LINES - self.lines
+        """Against this tool's own refusal, for the reason given on `headroom`."""
+        return self.refuse_lines - self.lines
 
     @property
     def entries_left(self) -> int:
-        """How many more entries fit, at the current median entry size.
+        """How many more entries fit, bounded by WHICHEVER budget binds first.
 
         Each entry costs its own line plus the newline that terminates it.
+
+        THE `+ 1` CHARGES THAT NEWLINE AGAINST THE CHARACTER BUDGET AND, UNTIL
+        2026-10-29, AGAINST NOTHING ELSE -- so this returned the chars-only
+        answer while the loader truncates on EITHER condition. Measured that
+        day on the live index: 34 reported against a true 11, and 1 entry
+        before `_check_memory_index_size` refuses a save. The docstring above
+        already said an entry costs a LINE; the arithmetic never did.
+
+        Which budget binds is not fixed, so neither bound may be dropped. The
+        2 cross where the median entry reaches headroom/lines_headroom - 1
+        chars (SymPy: 3548/11 = 322.5 on the 2026-10-29 index). The character
+        budget bound in 3 of 5 archived index snapshots and the LINE budget in
+        2, the crossover arriving during October as entries were compressed to
+        one-liners. z3 proves `min` cannot overrun either budget: asserting
+        either overrun is `unsat`.
+
+        Producer: scripts/the_line_budget_is_the_binding_one_2026-10-29.py
         """
         if self.median_entry <= 0:
             return -1  # unknown: nothing parsed to take a median of
-        return max(0, self.headroom) // (self.median_entry + 1)
+        by_chars = max(0, self.headroom) // (self.median_entry + 1)
+        by_lines = max(0, self.lines_headroom)
+        return min(by_chars, by_lines)
+
+
+#: Entry lines in `Project State` carry a bold date; the index ALREADY groups
+#: several pointers onto one such line (12 Oct and 11 Oct PM both do), using
+#: "; " between them. This pattern reads that shape.
+_MEMORY_DATED_ENTRY = re.compile(r'^- \*\*(\d{1,2} \w+(?: [AP]M)?)\*\* — (.*)$')
+
+#: Only this section is grouped. See the docstring for why the others are not.
+_MEMORY_GROUPABLE_SECTION = "Project State"
+
+
+def group_dated_index_entries(mem_dir: Path, dry_run: bool = False) -> dict:
+    """Merge same-date `Project State` lines onto 1 line. Loses no pointer.
+
+    WHY THIS EXISTS, AND WHY IT IS NOT THE TRIM AGAIN. The loader truncates the
+    index on characters OR lines, and on 2026-10-29 the LINE budget was the
+    binding one with **1 line** left before `_check_memory_index_size` refuses.
+    `archive_stale_memory_entries` could free nothing -- its dry run reported
+    "nothing older than 30 days in Project State" -- because the month had been
+    productive and every ageable entry was recent. So the save was about to be
+    refused for a condition the existing mechanism could not clear, which is the
+    shape this file's own comment names at commit f269453.
+
+    AND THE PRESSURE IS NOT SELF-CORRECTING, MEASURED. The trim reaches only
+    dated `Project State` entries: **116 of 149 entry-lines, 77.8523%, can never
+    be moved by it**, the largest block being `Feedback` at 78 lines, which is
+    standing guidance and ages by design never.
+
+    SO WHY ONLY `Project State`? Because grouping must follow a SEMANTIC key, not
+    proximity. A date is a key the index already groups on, and merging 2 lines
+    that share one preserves each pointer's own note verbatim. `Feedback` has no
+    such key -- 0 of its 78 lines carry a date -- so compacting it would mean
+    merging by position, which is the mechanical-transformation failure the
+    record names: a regex cannot produce a composition that needs judgement.
+    `Feedback`'s monotonic growth is therefore raised for a ruling, not quietly
+    regexed away.
+
+    WHAT IT BUYS, AND WHY IT KEEPS BUYING IT. On the 2026-10-29 index: lines
+    **189 -> 174**, chars **21,441 -> 21,231**, refuse headroom **1 -> 16 lines**,
+    pointers **185 -> 185** with 0 lost and 0 over-long entries or preambles
+    created. It also stops the growth at source: a session's new entries carry
+    today's date, so they merge into today's line and cost 0 further lines.
+
+    Section-aware on purpose. A global merge would move an entry across a section
+    boundary if 2 sections shared a date. 0 of 18 dates do so today, so the 2
+    forms agree on this file -- but that is a property of today's file, not of
+    the mechanism.
+
+    NOTHING IS DELETED and nothing is reworded. A timestamped backup is written
+    before any change, exactly as the trim does.
+
+    Returns a report dict; ``dry_run=True`` computes it and writes nothing.
+    """
+    index = mem_dir / _MEMORY_INDEX_NAME
+    report = {"ok": False, "merged": 0, "freed_lines": 0, "freed_chars": 0,
+              "backup": None, "reason": "", "dates": []}
+    if not index.is_file():
+        report["reason"] = f"no index at {index}"
+        return report
+    try:
+        text = index.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as err:
+        report["reason"] = f"index unreadable — {type(err).__name__}: {err}"
+        return report
+
+    out: list[str] = []
+    first_line_of: dict[str, int] = {}
+    section: str | None = None
+    merged = 0
+    for line in text.split("\n"):
+        if line.startswith("## "):
+            section = line[3:].strip()
+            # REDUNDANT TODAY AND KEPT DELIBERATELY, which is stated here so it
+            # is not read as doing work it is not. The section guard below skips
+            # every line outside `_MEMORY_GROUPABLE_SECTION`, so nothing can
+            # survive to merge across a boundary and deleting this reset turns
+            # no test red -- measured as mutation 6 of 6 on 2026-10-29. It is
+            # retained because it becomes load-bearing the moment more than 1
+            # section is groupable, and 1 line of defence is cheaper than the
+            # defect it would then prevent. An unreached line with an honest
+            # comment is not the same fault as one whose comment overstates it.
+            first_line_of = {}
+        match = _MEMORY_DATED_ENTRY.match(line)
+        if match is None or section != _MEMORY_GROUPABLE_SECTION:
+            out.append(line)
+            continue
+        date, rest = match.group(1), match.group(2)
+        if date in first_line_of:
+            out[first_line_of[date]] = out[first_line_of[date]].rstrip() + "; " + rest
+            merged += 1
+            report["dates"].append(date)
+        else:
+            first_line_of[date] = len(out)
+            out.append(line)
+
+    if merged == 0:
+        report["ok"] = True
+        report["reason"] = (f"no two {_MEMORY_GROUPABLE_SECTION} entries share a date")
+        return report
+
+    new_text = "\n".join(out)
+    report["merged"] = merged
+    report["freed_lines"] = text.strip().count("\n") - new_text.strip().count("\n")
+    report["freed_chars"] = len(text) - len(new_text)
+
+    # EVERY POINTER MUST SURVIVE. Checked with the audit's own parser, not a
+    # private regex, and checked BEFORE the write so a merge that would lose one
+    # is refused rather than reported.
+    def _pointers(t: str) -> list[str]:
+        return sorted(tgt for ln in t.splitlines()
+                      for _ti, tgt, _n in _memory_index_pointers(ln))
+    if _pointers(text) != _pointers(new_text):
+        report["reason"] = ("REFUSED: grouping would change the pointer set; "
+                            "the index is unchanged")
+        return report
+
+    if dry_run:
+        report["ok"] = True
+        return report
+    try:
+        stamp = datetime.now().strftime("%Y%m%dT%H%M%S")
+        backup = mem_dir / f"{_MEMORY_BACKUP_PREFIX}{stamp}.md"
+        backup.write_text(text, encoding="utf-8")
+        index.write_text(new_text, encoding="utf-8")
+    except OSError as err:
+        report["reason"] = f"write failed — {type(err).__name__}: {err}"
+        return report
+    report["ok"] = True
+    report["backup"] = backup.name
+    return report
+
+
+#: The section whose bullets are merged under their own bold sub-headings.
+#: Chosen because `Feedback` is the block the trim can never reach -- standing
+#: guidance ages by design never -- and it was 78 of the 149 entry-lines.
+_MEMORY_HEADED_SECTION = "Feedback (applies to all work)"
+
+#: A bold sub-heading on its own line: `**EVIDENCE DISCIPLINE — ...**`. This is
+#: the SEMANTIC KEY the grouping follows, which is the whole reason this is not
+#: the merge-by-position that `group_dated_index_entries` refuses to do for this
+#: section. The headings are already in the file and already express the
+#: composition; nothing is invented.
+_MEMORY_BOLD_HEADING = re.compile(r"^\*\*(.+?)\*\*\s*$")
+
+#: The separator the index ALREADY uses between pointers on a shared line, e.g.
+#: `[Read the clock](...) never TYPE a timestamp · [Proactive QC](...)`. Reusing
+#: it rather than introducing a second convention.
+_MEMORY_POINTER_JOIN = " · "
+
+
+def group_feedback_index_entries(mem_dir: Path, dry_run: bool = False) -> dict:
+    """Merge the `Feedback` bullets under the bold sub-headings they already sit beneath.
+
+    HIS RULING, 2026-10-29, annotation 7 of
+    `Responses/Decisions_Awaiting_You_2026-10-29.txt`: *"Group them as you
+    suggest. fr"*, against the recommendation to *"Group the Feedback entries
+    under the bold sub headings the index already carries in places, joined by
+    the middle dot separator it already applies elsewhere."*
+
+    WHY THIS IS NOT THE MERGE-BY-POSITION THAT `group_dated_index_entries`
+    REFUSES. That function's own docstring states the reason it leaves `Feedback`
+    alone: grouping must follow a semantic key, and 0 of the section's 78 lines
+    carry a date. **The key it does carry is the bold sub-heading**, and there
+    are 8 of them plus an unheaded leading block. A heading is a composition the
+    founder's own index already asserts, so merging the bullets beneath one does
+    not invent a grouping -- it collapses a grouping that is already written
+    down. Position is used only WITHIN a heading, where the order is the index's
+    own and is preserved exactly.
+
+    WHAT IT BUYS. On the 2026-10-29 index, 78 bullets under 9 groups become 9
+    lines, freeing 69 and taking the refuse headroom from 25 lines to 94.
+
+    NOTHING IS DELETED, nothing is reworded, and no pointer may be lost: the
+    pointer set is compared with the audit's own parser BEFORE the write, and a
+    merge that would change it is refused with the index untouched. A timestamped
+    backup is written first, exactly as the trim and the dated grouper do.
+
+    Returns a report dict; ``dry_run=True`` computes it and writes nothing.
+    """
+    index = mem_dir / _MEMORY_INDEX_NAME
+    report = {"ok": False, "merged": 0, "freed_lines": 0, "freed_chars": 0,
+              "backup": None, "reason": "", "groups": []}
+    if not index.is_file():
+        report["reason"] = f"no index at {index}"
+        return report
+    try:
+        text = index.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as err:
+        report["reason"] = f"index unreadable — {type(err).__name__}: {err}"
+        return report
+
+    out: list[str] = []
+    section: str | None = None
+    heading: str = ""
+    first_line_of: dict[str, int] = {}
+    merged = 0
+    for line in text.split("\n"):
+        if line.startswith("## "):
+            section = line[3:].strip()
+            # A HEADING DOES NOT CROSS A SECTION BOUNDARY. Unlike the dated
+            # grouper's equivalent reset this one is reachable: the bold-heading
+            # convention appears in more than one section of the index, so
+            # without this a `Feedback` heading could claim a bullet from the
+            # section that follows it.
+            heading = ""
+            first_line_of = {}
+            out.append(line)
+            continue
+        if section != _MEMORY_HEADED_SECTION:
+            out.append(line)
+            continue
+        head_match = _MEMORY_BOLD_HEADING.match(line.strip())
+        if head_match is not None:
+            heading = head_match.group(1).strip()
+            out.append(line)
+            continue
+        if not _MEMORY_BULLET_RE.match(line):
+            out.append(line)
+            continue
+        key = heading or "(unheaded leading block)"
+        if key in first_line_of:
+            rest = line.lstrip()[2:].strip()
+            if not rest:
+                out.append(line)
+                continue
+            out[first_line_of[key]] = (
+                out[first_line_of[key]].rstrip() + _MEMORY_POINTER_JOIN + rest)
+            merged += 1
+            report["groups"].append(key)
+        else:
+            first_line_of[key] = len(out)
+            out.append(line)
+
+    if merged == 0:
+        report["ok"] = True
+        report["reason"] = (
+            f"no two {_MEMORY_HEADED_SECTION} bullets share a bold sub-heading")
+        return report
+
+    new_text = "\n".join(out)
+    report["merged"] = merged
+    report["freed_lines"] = text.strip().count("\n") - new_text.strip().count("\n")
+    report["freed_chars"] = len(text) - len(new_text)
+
+    def _pointers(t: str) -> list[str]:
+        return sorted(tgt for ln in t.splitlines()
+                      for _ti, tgt, _n in _memory_index_pointers(ln))
+    before, after = _pointers(text), _pointers(new_text)
+    if before != after:
+        lost = sorted(set(before) - set(after))
+        report["reason"] = (
+            f"REFUSED: grouping would change the pointer set "
+            f"({len(before)} -> {len(after)}); the index is unchanged. "
+            f"missing: {lost[:5]}")
+        return report
+
+    if dry_run:
+        report["ok"] = True
+        return report
+    try:
+        stamp = datetime.now().strftime("%Y%m%dT%H%M%S")
+        backup = mem_dir / f"{_MEMORY_BACKUP_PREFIX}{stamp}.md"
+        backup.write_text(text, encoding="utf-8")
+        index.write_text(new_text, encoding="utf-8")
+    except OSError as err:
+        report["reason"] = f"write failed — {type(err).__name__}: {err}"
+        return report
+    report["ok"] = True
+    report["backup"] = backup.name
+    return report
 
 
 def _audit_memory_index(mem_dir: Path) -> _MemoryIndexAudit:
@@ -1490,18 +2328,48 @@ def _audit_memory_index(mem_dir: Path) -> _MemoryIndexAudit:
     # Parse per line. A multiline regex would let ``\s`` swallow newlines and
     # silently mis-measure entry lengths.
     for line in text.splitlines():
-        m = _MEMORY_ENTRY_RE.match(line)
-        if m:
-            audit.entries.append((m.group(1), m.group(2), len(line)))
+        audit.entries.extend(_memory_index_pointers(line))
+        pre = _memory_index_group_preamble(line)
+        if pre is not None and pre[1] > _MEMORY_ENTRY_ONE_LINE_CHARS:
+            audit.over_long_preambles.append((pre[1], pre[0]))
+        #: ★ AND THE INTERIOR HEADINGS, held to the same limit so that removing
+        #: them from a pointer's charge does not leave them measured by nothing.
+        for label, n in _memory_index_interior_headings(line):
+            if n > _MEMORY_ENTRY_ONE_LINE_CHARS:
+                audit.over_long_preambles.append((n, label))
+    audit.over_long_preambles.sort(reverse=True)
 
     targets = {t for _title, t, _n in audit.entries if t.endswith(".md")}
+    # THE ARCHIVE'S POINTERS COUNT AS POINTERS (2026-10-04). `archive_stale_memory_entries`
+    # moves aged session entries into MEMORY_ARCHIVE.md, and without this the 18 it
+    # moved on its first run were all reported as "name appears nowhere in the index"
+    # — a false orphan each, growing by every future archive pass. The file is still
+    # pointed at, just from the sibling the index itself links to. Reading the archive
+    # here keeps the orphan check honest: a genuinely unreferenced memory still shows.
+    # GENERALISED 2026-11-21 from the archive alone to every sibling the index
+    # links to, because `relieve_memory_index_pressure` added a second one and a
+    # special case written twice is a special case that drifts.
+    for _sib_name in _MEMORY_POINTER_SIBLINGS:
+        _sib = mem_dir / _sib_name
+        if not _sib.is_file():
+            continue
+        try:
+            for _ln in _sib.read_text(encoding="utf-8",
+                                      errors="replace").splitlines():
+                for _t, _tgt, _n in _memory_index_pointers(_ln):
+                    if _tgt.endswith(".md"):
+                        targets.add(_tgt)
+        except OSError:
+            pass          # an unreadable sibling must not break the audit
     audit.broken = sorted(t for t in targets if not (mem_dir / t).is_file())
 
     # glob() returns [] on a permission denial instead of raising, which
     # would report every indexed file as missing. Enumerate explicitly.
     try:
         on_disk = {p.name for p in _memory_files(mem_dir)
-                   if p.name.endswith(".md")} - {_MEMORY_INDEX_NAME}
+                   if p.name.endswith(".md")
+                   and not p.name.startswith(_MEMORY_BACKUP_PREFIX)
+                   } - {_MEMORY_INDEX_NAME}
     except MemoryUnreadable as exc:
         audit.error = str(exc)
         return audit
@@ -1631,7 +2499,18 @@ def _update_memory_exclusions_ledger(
     if _MEMORY_INDEX_NAME not in on_disk:
         return False
 
-    individual = [name for name in on_disk if name != _MEMORY_INDEX_NAME]
+    #: ★ AN INDEX BACKUP IS NOT A MEMORY ENTRY, excluded 2026-10-29. Both the
+    #: trim and `group_feedback_index_entries` write a timestamped snapshot of
+    #: the index before changing it, so counting those as individual memory
+    #: files made the accounting drift upward by 1 per run and
+    #: `test_the_accounting_matches_the_directory` fail on every future save.
+    #: It DID fail, caused by this session's own grouping run, and the FOLLOW
+    #: trace for that edit is what found it. The orphan scan in
+    #: `_audit_memory_index` already excludes the same prefix for the same
+    #: reason, so this is 1 rule applied in both places rather than a new one.
+    individual = [name for name in on_disk
+                  if name != _MEMORY_INDEX_NAME
+                  and not name.startswith(_MEMORY_BACKUP_PREFIX)]
     handoffs = {name for name in individual if name.startswith("handoff_")}
     mirrored = set(individual) - excluded - unclassified - handoffs
 
@@ -1643,28 +2522,31 @@ def _update_memory_exclusions_ledger(
         "total": len(individual),
     }
 
-    stamp = counted_at or datetime.now().astimezone().strftime("%Y-%m-%d %H:%M %Z")
-    updated = re.sub(
-        r"## Accounting \(counted [^)]+\)",
-        f"## Accounting (counted {stamp})",
-        text,
-        count=1,
-    )
     updated = re.sub(
         r"The directory holds \*\*\d+ files\*\*, of which one is `MEMORY\.md` itself\s*\n"
         r"\(the index\), leaving \*\*\d+ individual memory files\*\*\.",
         (
-            f"The directory holds **{len(on_disk)} files**, of which one is `MEMORY.md` itself\n"
+            f"The directory holds **{len(on_disk) - len([n for n in on_disk if n.startswith(_MEMORY_BACKUP_PREFIX)])} files**, of which one is `MEMORY.md` itself\n"
             f"(the index), leaving **{len(individual)} individual memory files**."
         ),
-        updated,
+        text,
         count=1,
     )
     for label, count in counts.items():
         updated = _replace_memory_ledger_count_row(updated, label, count)
 
-    if updated == text:
+    #: ★ THE SAME FIGURES KEEP THEIR DATE, 2026-12-24. The time of the recount was
+    #: written first, so the file differed after every commit although no figure had.
+    #: A heading that holds no date is still given 1.
+    if updated == text and re.search(r"\(counted \d{4}-\d\d-\d\d", text):
         return False
+    stamp = counted_at or datetime.now().astimezone().strftime("%Y-%m-%d %H:%M %Z")
+    updated = re.sub(
+        r"## Accounting \(counted [^)]+\)",
+        f"## Accounting (counted {stamp})",
+        updated,
+        count=1,
+    )
     if not dry_run:
         ledger.write_text(updated, encoding="utf-8")
     return True
@@ -1706,8 +2588,11 @@ def _print_memory_index_report(audit: _MemoryIndexAudit) -> None:
         for name in audit.orphans_mentioned:
             print(f"      {name} — name appears in the index text, but not as an entry")
 
+    for n, label in audit.over_long_preambles:
+        print(f"      GROUP PREAMBLE over the one-line rule: {n} chars — {label[:52]}")
     if not audit.over_long:
-        print(f"    One-line rule: all entries are within {_MEMORY_ENTRY_ONE_LINE_CHARS} chars.")
+        print(f"    One-line rule: all {len(audit.entries)} pointers are within "
+              f"{_MEMORY_ENTRY_ONE_LINE_CHARS} chars.")
     else:
         shown = audit.over_long[:5]
         print(
@@ -1722,6 +2607,621 @@ def _print_memory_index_report(audit: _MemoryIndexAudit) -> None:
                 f"      … and {len(audit.over_long) - len(shown)} more, not shown "
                 f"(capped at {len(shown)})"
             )
+
+
+_MEMORY_ARCHIVE_NAME = "MEMORY_ARCHIVE.md"
+
+#: ★ THE OVERFLOW COMPANION, AND IT IS DELIBERATELY NOT THE ARCHIVE.
+#: `MEMORY_ARCHIVE.md` holds entries that aged out of `Project State`, which is
+#: history: a session summary from September is no longer true of today. A
+#: STANDING LESSON does not become false by being pushed out of the loaded
+#: window, so filing one under a heading that says "archive" would misdescribe
+#: it to the next reader. This file's own heading says the opposite -- read it
+#: in full on recovery -- and `rs` does.
+_MEMORY_OVERFLOW_NAME = "MEMORY_FEEDBACK_OVERFLOW.md"
+
+#: Siblings whose pointers COUNT as index pointers for the orphan scan. The
+#: archive earned this on 2026-10-04, when the first 18 entries it moved were
+#: each reported as a false orphan. The overflow companion has the identical
+#: property, so the special case became a list rather than being written twice.
+_MEMORY_POINTER_SIBLINGS = (_MEMORY_ARCHIVE_NAME, _MEMORY_OVERFLOW_NAME)
+
+#: ★ THE RESERVE THE PRESSURE RELIEF AIMS AT, BELOW THE REFUSAL.
+#: Measured 2026-11-21 by `scripts/the_index_can_never_stop_filling_2026-11-21.py`:
+#: the index gains 5.6190 memory files/day over the trailing 21 days at 113.5988
+#: characters a pointer, so 638.3173 characters a day. 1,500 characters is 2.35
+#: days of that growth -- wide enough that an ordinary `sv` does not immediately
+#: re-trigger the relief it just ran, narrow enough that the index still uses
+#: nearly all of what the loader will actually read.
+_MEMORY_RELIEF_RESERVE_CHARS = 1_500
+
+#: ★ WHY A CAP AND NOT A BIGGER TRIM. z3, same producer: with the index growing
+#: at a positive rate, `exists R . forall t >= 0 . total - R + rate*t <= refuse`
+#: is UNSAT for every finite R -- freeing the ENTIRE index buys 38.38 days. So
+#: no one-off relief can satisfy "it should never become full"; only a standing
+#: bound can, and `forall t` drops out of the cap formulation entirely (SAT).
+#: His instruction of 2026-11-21: *"sv should be trimming itself automatically
+#: so it never becomes full."*
+#:
+#: EVICTION ORDER IS SALIENCE FIRST, THEN AGE -- and the composition is what
+#: earns its place under `composability-requires-a-measurement`, measured on a
+#: named property (days a 3-star lesson stays in the loaded window):
+#:   age alone      15.31 days   -- evicts 3-star pointers from the first pass
+#:   salience alone  8.25 days   -- then runs out of evictable mass entirely
+#:   salience+age   19.43 days   <- dominates both, 1.2696x and 2.3545x
+#: SymPy: C - A = low/(2*rate), positive whenever any low-salience mass exists,
+#: so the composition dominates age alone unconditionally rather than on this
+#: index's particular numbers.
+
+
+#: The recent window the index keeps in full. The founder's description of what
+#: MEMORY.md is for, verbatim 2026-10-03: "a resource that keeps all the most
+#: recent and critical project information over a number of days, then trims out
+#: any old/stale stuff before this period after a sv/commit ... its purpose is to
+#: give you a clearer take on ongoing events than your summary often does."
+#:
+#: 30 DAYS IS CHOSEN FROM MEASUREMENT, NOT TASTE. Measured on the live index,
+#: 2026-10-03: the Project State section held 44 non-blank lines, 33 of them
+#: carrying a date in a pointer filename, ages 0 to 118 days, median 38. Window
+#: sweep -- 14d and 21d both archive 19 lines and free 4,367 chars; 30d archives
+#: 18 and frees 3,234; 45d frees 1,810; 60d frees 999. 30d was taken over the
+#: tighter windows for a reason of SUBSTANCE: the 2026-09-06 entries are 27 days
+#: old and carry founder ruling 23, which is under active discussion, so a 21-day
+#: window would archive live material to save 1,133 chars. Size is not the only
+#: variable.
+_MEMORY_WINDOW_DAYS = 30
+
+#: Only this section ages. Standing rules do not become stale by the calendar:
+#: "Feedback (applies to all work)" is 73 lines and 9,066 characters of rules that
+#: apply to every future turn, and archiving `feedback_no_model_voting` because it
+#: is old would be a defect, not housekeeping. The dated session log is what grows
+#: without bound, and it is what the founder described trimming.
+_MEMORY_AGEING_SECTIONS = ("Project State",)
+
+_MEMORY_PTR_RE = re.compile(r"\]\(([^)]+\.md)\)")
+_MEMORY_DATE_IN_NAME_RE = re.compile(r"(20\d\d)-(\d\d)-(\d\d)")
+
+
+def _memory_line_newest_date(line: str):
+    """The newest date recoverable from this line's pointer FILENAMES, or None.
+
+    The filename is used rather than the prose because it is machine-written and
+    uniform, while the prose dates in this index appear as "30 Sep / 1 Oct 2026",
+    "3 Oct" and "2026-09-30" in the same file. Measured 2026-10-03: 68 pointers
+    carry a date in the filename and 106 do not.
+
+    None means NO EVIDENCE OF AGE, and such a line is never archived. Guessing an
+    age from position in the file would archive standing material on a hunch.
+    """
+    best = None
+    for name in _MEMORY_PTR_RE.findall(line):
+        m = _MEMORY_DATE_IN_NAME_RE.search(name)
+        if not m:
+            continue
+        try:
+            d = date(int(m.group(1)), int(m.group(2)), int(m.group(3)))
+        except ValueError:
+            continue          # 2026-13-45 in a filename is not a date
+        if best is None or d > best:
+            best = d
+    return best
+
+
+def archive_stale_memory_entries(mem_dir: Path, today=None,
+                                 window_days: int = _MEMORY_WINDOW_DAYS,
+                                 dry_run: bool = False,
+                                 dormant_sections: tuple = ()) -> dict:
+    """Move aged session entries out of the index into MEMORY_ARCHIVE.md.
+
+    THIS IS THE FIRST FUNCTION IN THIS FILE THAT WRITES UNDER `mem_dir`, and the
+    restraint is deliberate: `_audit_memory_index` carries "READS ONLY -- never
+    writes under mem_dir" and keeps it. Until 2026-10-03 nothing trimmed the index
+    at all. `_check_memory_index_size` could REFUSE a save, and the trim was then
+    done by hand -- 2026-07-03 (26.3K to 17.6K) and 2026-08-06 under ruling 7
+    (24,268 to 21,456 chars). 58 days then passed with no trim, 2026-10-01 bought
+    headroom by GROUPING entries instead, and the index reached 23,255 chars
+    against a 23,750 refuse line: 495 chars and 5 lines of runway. A manual step
+    with no mechanism rots, which is the pattern this project has named repeatedly.
+
+    NOTHING IS DELETED. Lines are appended to a sibling file inside the same
+    memory folder, under a dated heading, so every pointer they carry still
+    resolves and the loader can still be pointed at them. A timestamped backup of
+    the index is written before any change.
+
+    Returns a report dict; `dry_run=True` computes it and writes nothing.
+
+    DORMANT SECTIONS, added 2026-11-06. Ageing is BY DATE and scoped to
+    `_MEMORY_AGEING_SECTIONS`, which is `('Project State',)` alone. That
+    leaves whole sections no mechanism can reach: on 2026-11-06 the index
+    stood 47 characters over the 23,750 refuse line while `Session Handoffs`
+    (March 2026, marked "read only if relevant") and `Metis` (a separate,
+    blocked project) sat undated and so un-ageable, and a dry run at every
+    window from 30 days down to 7 moved 0. Tightening the window to 5 days
+    DID fire -- by proposing to archive the 2 FRESHEST session entries, which
+    is the opposite of the point. Grouping cannot help either: it joins lines
+    and ADDS separators, so it buys line headroom and costs characters.
+
+    A section named here empties wholesale and its heading goes with it, since
+    a heading left standing over nothing reads as a section whose entries were
+    lost. Undated entries sort after dated ones. Nothing is deleted; both
+    routes write the same backup and append to the same archive file.
+    """
+    today = today or date.today()
+    index = mem_dir / _MEMORY_INDEX_NAME
+    report = {"ok": False, "moved": 0, "freed_chars": 0, "kept_undated": 0,
+              "archive": None, "backup": None, "reason": "", "moved_titles": []}
+    if not index.is_file():
+        report["reason"] = f"no index at {index}"
+        return report
+
+    try:
+        text = index.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as err:
+        report["reason"] = f"index unreadable — {type(err).__name__}: {err}"
+        return report
+
+    lines = text.splitlines()
+    cutoff = today - timedelta(days=window_days)
+    section = None
+    keep, moved = [], []
+    #: `head_at` remembers where a dormant section's heading was written, so
+    #: the heading can be withdrawn if every bullet beneath it moved out.
+    head_at, dormant_kept = None, 0
+    for line in lines:
+        if line.startswith("## "):
+            if head_at is not None and dormant_kept == 0:
+                del keep[head_at:]
+            section = line[3:].strip()
+            head_at = len(keep) if section in dormant_sections else None
+            dormant_kept = 0
+            keep.append(line)
+            continue
+        if section in dormant_sections:
+            if _MEMORY_BULLET_RE.match(line):
+                moved.append((None, line))
+            else:
+                keep.append(line)
+                if line.strip():
+                    dormant_kept += 1
+            continue
+        ageing = section in _MEMORY_AGEING_SECTIONS
+        if not ageing or not _MEMORY_BULLET_RE.match(line):
+            keep.append(line)
+            continue
+        when = _memory_line_newest_date(line)
+        if when is None:
+            report["kept_undated"] += 1
+            keep.append(line)
+            continue
+        if when < cutoff:
+            moved.append((when, line))
+        else:
+            keep.append(line)
+
+    if head_at is not None and dormant_kept == 0:
+        del keep[head_at:]
+
+    def _order(item):
+        when, line = item
+        return (when is None, when or date.min, line)
+
+    report["moved"] = len(moved)
+    report["freed_chars"] = sum(len(l) + 1 for _w, l in moved)
+    report["moved_titles"] = [
+        (w.isoformat() if w is not None else "undated",
+         (_MEMORY_LINK_RE.search(l).group(1)
+          if _MEMORY_LINK_RE.search(l) else l[:40]))
+        for w, l in sorted(moved, key=_order)]
+    if not moved:
+        report["ok"] = True
+        scoped = ", ".join(_MEMORY_AGEING_SECTIONS)
+        if dormant_sections:
+            scoped += f"; and no bullets in {', '.join(dormant_sections)}"
+        report["reason"] = (f"nothing older than {window_days} days in "
+                            f"{scoped}")
+        return report
+    if dry_run:
+        report["ok"] = True
+        report["reason"] = "dry run — nothing written"
+        return report
+
+    archive = mem_dir / _MEMORY_ARCHIVE_NAME
+    stamp = datetime.now().astimezone().isoformat(timespec="seconds")
+    what = f"entries older than {window_days} days"
+    if dormant_sections:
+        what += f", and the dormant section(s) {', '.join(dormant_sections)}"
+    header = (f"\n## Archived {today.isoformat()} — {what}\n\n"
+              f"Moved out of {_MEMORY_INDEX_NAME} by `archive_stale_memory_entries`"
+              f" at {stamp}. Nothing was deleted; every pointer below still "
+              f"resolves in this folder.\n\n")
+    body = "\n".join(l for _w, l in sorted(moved, key=_order)) + "\n"
+    try:
+        backup = index.with_suffix(
+            f".backup-{datetime.now().strftime('%Y%m%dT%H%M%S')}.md")
+        backup.write_text(text, encoding="utf-8")
+        report["backup"] = str(backup)
+        if archive.is_file():
+            archive.write_text(archive.read_text(encoding="utf-8") + header + body,
+                               encoding="utf-8")
+        else:
+            archive.write_text(
+                f"# CDSFL Persistent Memory — ARCHIVE\n\n"
+                f"Entries aged out of {_MEMORY_INDEX_NAME} by `sv`. This file is "
+                f"NOT loaded automatically; it exists so the index can stay inside "
+                f"the loader's limits without anything being lost. Every pointer "
+                f"here resolves in this same folder.\n"
+                + header + body, encoding="utf-8")
+        report["archive"] = str(archive)
+        # leave ONE pointer so a reader of the index knows the archive exists
+        marker = f"- Older entries: [{_MEMORY_ARCHIVE_NAME}]({_MEMORY_ARCHIVE_NAME})"
+        out = "\n".join(keep)
+        if _MEMORY_ARCHIVE_NAME not in out:
+            out = out.replace("## Project State",
+                              f"## Project State\n{marker}", 1)
+        index.write_text(out.rstrip() + "\n", encoding="utf-8")
+    except OSError as err:
+        report["reason"] = f"write failed — {type(err).__name__}: {err}"
+        return report
+
+    report["ok"] = True
+    report["reason"] = f"moved {len(moved)} entry/entries — {what}"
+    return report
+
+
+def _memory_unit_salience(unit: str) -> int:
+    """How many ★ the unit's own link titles carry. -1 means it carries no link.
+
+    The star is the index's own salience marker and it is already written down,
+    so reading it invents no ranking. A unit with no link is prose -- a bold
+    sub-heading sharing a line with pointers -- and is never a candidate for
+    eviction, which is what -1 encodes.
+    """
+    links = list(_MEMORY_LINK_RE.finditer(unit))
+    if not links:
+        return -1
+    return max(m.group(1).count("\u2605") for m in links)
+
+
+def _memory_unit_newest_date(unit: str):
+    """The newest date in the unit's link TARGETS, or None when it has none.
+
+    Scoped to targets, not to the whole unit, for the same reason
+    `_memory_line_newest_date` is: a date inside a hook ("measured 2026-11-04")
+    describes the finding, not the file, and ageing on it would move an entry
+    because of a sentence rather than because of its own vintage.
+    """
+    best = None
+    for m in _MEMORY_LINK_RE.finditer(unit):
+        d = _MEMORY_DATE_IN_NAME_RE.search(m.group(2))
+        if not d:
+            continue
+        try:
+            when = date(int(d.group(1)), int(d.group(2)), int(d.group(3)))
+        except ValueError:
+            continue
+        if best is None or when > best:
+            best = when
+    return best
+
+
+def _memory_split_units(line: str) -> tuple[str, list[str]]:
+    """A grouped index line as (bullet prefix, units), split on the join string.
+
+    `group_feedback_index_entries` packs many pointers onto one line joined by
+    `_MEMORY_POINTER_JOIN`, so the unit of eviction is a SEGMENT OF A LINE and
+    not a line. Splitting on the same constant the grouper joins with is what
+    keeps the two from disagreeing.
+    """
+    m = _MEMORY_BULLET_RE.match(line)
+    prefix = m.group(0) if m else ""
+    body = line[len(prefix):]
+    return prefix, body.split(_MEMORY_POINTER_JOIN)
+
+
+def _memory_render_units(prefix: str, units: list[str]) -> str:
+    return prefix + _MEMORY_POINTER_JOIN.join(units)
+
+
+def relieve_memory_index_pressure(mem_dir: Path, today=None,
+                                  reserve_chars: int = _MEMORY_RELIEF_RESERVE_CHARS,
+                                  dry_run: bool = False) -> dict:
+    """Hold the index under its own refusal line by moving the least load-bearing
+    `Feedback` pointers to `MEMORY_FEEDBACK_OVERFLOW.md`. Nothing is deleted.
+
+    ★ THIS IS THE FOURTH RELIEF AND THE FIRST ONE THAT CAN REACH THE SECTION THE
+    PRESSURE IS ACTUALLY IN. The founder's instruction of 2026-11-21: *"sv should
+    be trimming itself automatically so it never becomes full. That was always the
+    intent."* The trim HAS been automatic since 2026-10-03 and his memory of that
+    is correct -- what was wrong is its SCOPE. Measured the same day: ageing is
+    confined to `_MEMORY_AGEING_SECTIONS`, which reaches 1,566 of 24,486
+    characters (0.063955, Wilson [0.060958, 0.067088]), while `Feedback` holds
+    19,850 (0.810667, Wilson [0.805712, 0.815526]) and is excluded BY DESIGN and
+    for a good reason -- a standing rule does not go stale by the calendar, and
+    `test_standing_feedback_is_NEVER_moved_however_old` pins that. So all 3 earlier
+    reliefs freed 0 characters on that date while the index sat 14 characters from
+    refusing a save.
+
+    ★ THE FIRST INTERVAL ABOVE READ [0.060936, 0.067066] UNTIL 2026-11-21 AND
+    BELONGED TO A DIFFERENT MEASUREMENT. The repository-wide count/interval
+    consistency guard dated 2026-09-07 refused the commit over it, reporting 1
+    disagreement across 3,945 files scanned. Searched rather than guessed: the
+    stated interval is the exact Wilson interval for 1,565 of 24,479, so a
+    count taken at one moment was printed beside an interval computed 1
+    character and 7 characters earlier. Both figures were real; the PAIR was
+    not, which is why that guard's message says to correct BOTH rather than
+    either. The `Feedback` interval in the same sentence was exact all along,
+    so one computation here was stale and its neighbour was not -- which is
+    the reason to recompute a pair rather than eyeball it. Recomputed on 2
+    routes agreeing to 6.939e-18: statsmodels `proportion_confint` and a
+    hand-rolled mpmath Wilson taking its quantile from `erfinv` at 40 digits.
+
+    WHY A BOUND RATHER THAN A LARGER TRIM, and this is the part that makes the
+    mechanism answer his instruction instead of postponing it. z3, in
+    `scripts/the_index_can_never_stop_filling_2026-11-21.py`: no finite one-off
+    relief satisfies "never full" under positive growth -- emptying the whole
+    index buys 38.38 days at the measured 638.3173 characters/day. The same query
+    in cap form is SAT and `forall t` drops out of it. So this function is not a
+    bigger trim; it is a standing ceiling that re-asserts itself on every `sv`.
+
+    WHAT IS GIVEN UP, STATED PLAINLY BECAUSE IT IS REAL. An evicted pointer is
+    still reachable -- it is in the companion, the companion is linked from the
+    index, `rs` reads it and the orphan scan counts its pointers -- but it is no
+    longer in the window the loader injects on an ordinary turn. With unbounded
+    lesson growth and a bounded window that loss is arithmetic, not a design
+    choice: something must leave each time something arrives.
+
+    EVICTION ORDER: lowest salience first, oldest first within a salience tier.
+    The ★ count is the index's own marker, so the ranking is read rather than
+    invented, and no 3-star pointer moves while any lower-starred one remains.
+    The order's dominance over each half alone is measured in the constants block
+    above under `composability-requires-a-measurement`.
+
+    Returns a report dict; ``dry_run=True`` computes it and writes nothing.
+    """
+    today = today or date.today()
+    index = mem_dir / _MEMORY_INDEX_NAME
+    report = {"ok": False, "moved": 0, "freed_chars": 0, "target": 0,
+              "before": 0, "after": 0, "overflow": None, "backup": None,
+              "reason": "", "moved_titles": [], "kept_top_tier": 0}
+    if not index.is_file():
+        report["reason"] = f"no index at {index}"
+        return report
+    try:
+        text = index.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as err:
+        report["reason"] = f"index unreadable — {type(err).__name__}: {err}"
+        return report
+
+    refuse = int(_MEMORY_INDEX_LIMIT_CHARS * _MEMORY_INDEX_REFUSE_FRACTION)
+    target = refuse - reserve_chars
+    report["target"] = target
+    report["before"] = len(text)
+    if len(text) <= target:
+        report["ok"] = True
+        report["after"] = len(text)
+        report["reason"] = (f"index is {target - len(text):,} chars inside its "
+                            f"{target:,}-char target; nothing moved")
+        return report
+
+    overflow = mem_dir / _MEMORY_OVERFLOW_NAME
+    try:
+        old_overflow = (overflow.read_text(encoding="utf-8")
+                        if overflow.is_file() else "")
+    except (OSError, UnicodeDecodeError) as err:
+        report["reason"] = f"overflow unreadable — {type(err).__name__}: {err}"
+        return report
+
+    #: Parse once into records so selection and rendering cannot disagree about
+    #: what a unit is. kind: "line" (verbatim), "units" (an evictable bullet),
+    #: "heading" (a bold sub-heading that may be withdrawn if it empties).
+    records: list[dict] = []
+    section: str | None = None
+    for line in text.split("\n"):
+        if line.startswith("## "):
+            section = line[3:].strip()
+            records.append({"kind": "line", "text": line, "section": section})
+            continue
+        if section != _MEMORY_HEADED_SECTION:
+            records.append({"kind": "line", "text": line, "section": section})
+            continue
+        if _MEMORY_BOLD_HEADING.match(line.strip()) is not None:
+            records.append({"kind": "heading", "text": line, "section": section})
+            continue
+        if not _MEMORY_BULLET_RE.match(line) or not _MEMORY_LINK_RE.search(line):
+            records.append({"kind": "line", "text": line, "section": section})
+            continue
+        prefix, units = _memory_split_units(line)
+        records.append({"kind": "units", "prefix": prefix,
+                        "units": [{"text": u, "moved": False} for u in units],
+                        "section": section})
+
+    #: THE COMPANION'S OWN POINTER GOES IN FIRST, so its cost is inside the
+    #: measurement rather than added after the target was already met.
+    if _MEMORY_OVERFLOW_NAME not in text:
+        for i, rec in enumerate(records):
+            if rec["kind"] == "line" and rec["text"].startswith(
+                    f"## {_MEMORY_HEADED_SECTION}"):
+                records.insert(i + 1, {
+                    "kind": "line", "section": _MEMORY_HEADED_SECTION,
+                    "text": (f"- Lessons past the loaded window, every one still "
+                             f"binding: [{_MEMORY_OVERFLOW_NAME}]"
+                             f"({_MEMORY_OVERFLOW_NAME}) — READ IN FULL ON `rs`.")})
+                break
+
+    candidates: list[tuple[int, date, int, int, int]] = []
+    for ri, rec in enumerate(records):
+        if rec["kind"] != "units":
+            continue
+        for ui, unit in enumerate(rec["units"]):
+            sal = _memory_unit_salience(unit["text"])
+            if sal < 0:
+                continue          # prose on a shared line is never evictable
+            when = _memory_unit_newest_date(unit["text"])
+            #: ★ AN UNDATED POINTER SORTS LAST WITHIN ITS TIER, NOT FIRST, and
+            #: the first version of this used `date.min` and so evicted undated
+            #: pointers FIRST. That inverted a rule this file already states:
+            #: `_memory_line_newest_date` records that None means NO EVIDENCE OF
+            #: AGE and such a line is never archived, because "guessing an age
+            #: from position in the file would archive standing material on a
+            #: hunch". Sorting undated to `date.min` is exactly that guess.
+            #:
+            #: IT MATTERS BECAUSE THE STAR AND THE DATE ARE THE SAME VARIABLE ON
+            #: THIS INDEX, measured 2026-11-21: 98 of 102 three-star pointers are
+            #: dated and 65 of 66 unstarred ones are undated, phi = 0.928321,
+            #: Fisher exact p = 2.750833e-40, odds ratio 833. The star convention
+            #: began partway through the index's life and was never applied
+            #: backwards, so an UNSTARRED pointer is usually an OLD and
+            #: FOUNDATIONAL one -- `Tool constraint box`, `2 tools per claim`,
+            #: `Falsification gate`, `Read the clock` -- and not a minor one.
+            #:
+            #: THIS DOES NOT SOLVE THAT CONFOUND and must not be described as
+            #: solving it. With only 99 characters of DATED unstarred mass against
+            #: 1,486 that had to be freed, the undated pointers still move today;
+            #: protecting them absolutely would force 3-star evictions instead,
+            #: which is strictly worse. What this ordering fixes is the
+            #: DIRECTION, so that every dated pointer in a tier leaves before any
+            #: undated one in the same tier. Whether those foundational lessons
+            #: should carry stars is a judgement about which lessons matter, and
+            #: it is the founder's, not this function's.
+            #: ★ THE REAL DATE TRAVELS BESIDE THE SORT KEY, never instead of
+            #: it. The first version carried only the key and recovered the
+            #: undated case by comparing against the sentinel, so changing
+            #: the sentinel from `date.min` to `date.max` silently made every
+            #: undated pointer report as "9999-12-31" in the line the founder
+            #: reads. A sentinel is a sorting device and is not the value.
+            candidates.append((sal, when or date.max, ri, ui, when))
+    candidates.sort(key=lambda c: (c[0], c[1], c[2], c[3]))
+
+    def _render() -> str:
+        out: list[str] = []
+        for rec in records:
+            if rec["kind"] in ("line", "heading"):
+                out.append(rec["text"])
+                continue
+            kept = [u["text"] for u in rec["units"] if not u["moved"]]
+            if not kept:
+                continue          # the whole line emptied: drop it
+            out.append(_memory_render_units(rec["prefix"], kept))
+        #: A HEADING LEFT STANDING OVER NOTHING READS AS ENTRIES LOST, which is
+        #: the same reasoning `archive_stale_memory_entries` applies to a dormant
+        #: section's heading. Withdraw it only when nothing with a pointer
+        #: survives beneath it before the next heading or section.
+        pruned: list[str] = []
+        for i, line in enumerate(out):
+            if (_MEMORY_BOLD_HEADING.match(line.strip()) is not None
+                    and not line.startswith("## ")):
+                has_child = False
+                for nxt in out[i + 1:]:
+                    if (nxt.startswith("## ")
+                            or _MEMORY_BOLD_HEADING.match(nxt.strip()) is not None):
+                        break
+                    if _MEMORY_LINK_RE.search(nxt):
+                        has_child = True
+                        break
+                if not has_child:
+                    continue
+            pruned.append(line)
+        return "\n".join(pruned)
+
+    moved: list[tuple[int, date | None, str]] = []
+    for sal, _key, ri, ui, real_when in candidates:
+        if len(_render()) <= target:
+            break
+        records[ri]["units"][ui]["moved"] = True
+        moved.append((sal, real_when, records[ri]["units"][ui]["text"]))
+
+    new_text = _render().rstrip() + "\n"
+    report["after"] = len(new_text)
+    report["moved"] = len(moved)
+    report["freed_chars"] = len(text) - len(new_text)
+    report["kept_top_tier"] = sum(
+        1 for ri, rec in enumerate(records) if rec["kind"] == "units"
+        for u in rec["units"]
+        if not u["moved"] and _memory_unit_salience(u["text"]) >= 3)
+    report["moved_titles"] = [
+        (("undated" if w is None else w.isoformat()),
+         f"{s}-star",
+         (_MEMORY_LINK_RE.search(t).group(1) if _MEMORY_LINK_RE.search(t)
+          else t[:40]))
+        for s, w, t in moved]
+
+    if not moved:
+        report["reason"] = (
+            f"index is {len(text) - target:,} chars over its {target:,}-char "
+            f"target and NOTHING in {_MEMORY_HEADED_SECTION} could be moved — "
+            f"0 evictable pointers found")
+        return report
+
+    #: ★ NO POINTER MAY BE LOST, checked with the audit's OWN parser across the
+    #: index AND the companion together, because a pointer that left one and
+    #: arrived in the other has not been lost. The grouper compares the index
+    #: alone, which is right for a merge and would be wrong here.
+    def _pointers(*texts: str) -> list[str]:
+        #: ★ THE SIBLING FILES THEMSELVES ARE EXCLUDED, and the first version of
+        #: this check did not exclude them and REFUSED ITS OWN FIRST RUN: adding
+        #: the companion's navigation pointer to the index takes the set from
+        #: 201 to 202, which a set comparison reads as a change. A pointer TO a
+        #: sibling is navigation, not a lesson, so it is not part of the set
+        #: being conserved. The refusal was the right failure mode -- it left
+        #: the index untouched -- and it is what found this.
+        return sorted(tgt for t in texts for ln in t.splitlines()
+                      for _ti, tgt, _n in _memory_index_pointers(ln)
+                      if tgt not in _MEMORY_POINTER_SIBLINGS)
+
+    body = "\n".join(
+        ("- " + t.lstrip() if not _MEMORY_BULLET_RE.match(t) else t)
+        for _s, _w, t in moved) + "\n"
+    before_set, after_set = _pointers(text, old_overflow), _pointers(new_text, old_overflow, body)
+    if before_set != after_set:
+        lost = sorted(set(before_set) - set(after_set))
+        gained = sorted(set(after_set) - set(before_set))
+        report["reason"] = (
+            f"REFUSED: relief would change the pointer set "
+            f"({len(before_set)} -> {len(after_set)}); the index is unchanged. "
+            f"missing: {lost[:5]} unexpected: {gained[:5]}")
+        return report
+
+    if dry_run:
+        report["ok"] = True
+        report["reason"] = "dry run — nothing written"
+        return report
+
+    stamp = datetime.now().astimezone().isoformat(timespec="seconds")
+    header = (f"\n## Moved out of the loaded window {today.isoformat()}\n\n"
+              f"{len(moved)} pointer(s) moved by `relieve_memory_index_pressure` "
+              f"at {stamp} to hold {_MEMORY_INDEX_NAME} under its "
+              f"{target:,}-character target. Lowest salience first, oldest first "
+              f"within a tier. **Every lesson below is still in force** — it is "
+              f"out of the auto-loaded window, not withdrawn.\n\n")
+    try:
+        backup = mem_dir / f"{_MEMORY_BACKUP_PREFIX}{datetime.now().strftime('%Y%m%dT%H%M%S')}.md"
+        backup.write_text(text, encoding="utf-8")
+        report["backup"] = backup.name
+        if old_overflow:
+            overflow.write_text(old_overflow + header + body, encoding="utf-8")
+        else:
+            overflow.write_text(
+                f"# CDSFL Persistent Memory — FEEDBACK PAST THE LOADED WINDOW\n\n"
+                f"Standing lessons moved out of {_MEMORY_INDEX_NAME} so the index "
+                f"stays inside the loader's limits. **Nothing here is retired.** "
+                f"The loader injects only {_MEMORY_INDEX_LIMIT_CHARS:,} characters "
+                f"of the index, and past that it silently drops the NEWEST "
+                f"entries — the ones a recovering session needs most — so the "
+                f"index is held below that by moving the least load-bearing "
+                f"pointers here. **READ THIS FILE IN FULL ON `rs`.** Every "
+                f"pointer below resolves in this same folder.\n"
+                + header + body, encoding="utf-8")
+        report["overflow"] = overflow.name
+        index.write_text(new_text, encoding="utf-8")
+    except OSError as err:
+        report["reason"] = f"write failed — {type(err).__name__}: {err}"
+        return report
+
+    report["ok"] = True
+    report["reason"] = (f"moved {len(moved)} pointer(s) to {_MEMORY_OVERFLOW_NAME}; "
+                        f"{len(text):,} -> {len(new_text):,} chars against a "
+                        f"{target:,} target")
+    return report
 
 
 def _check_memory_index_size(audit: _MemoryIndexAudit) -> _Check:
@@ -1768,8 +3268,12 @@ def _check_memory_index_size(audit: _MemoryIndexAudit) -> _Check:
     # the excess was 5,801 characters -- a quarter of the whole index. Refusing
     # here is what makes terseness structural rather than dependent on the
     # founder having the energy to insist on it.
-    if audit.over_long:
-        worst = audit.over_long[0]
+    if audit.over_long or audit.over_long_preambles:
+        worst = (audit.over_long or audit.over_long_preambles)[0]
+        if audit.over_long_preambles and (
+                not audit.over_long or audit.over_long_preambles[0][0] > worst[0]):
+            worst = (audit.over_long_preambles[0][0],
+                     f"group preamble: {audit.over_long_preambles[0][1]}")
         return _Check(
             name="memory-index-entries-are-one-line", passed=False,
             why=("an index entry is a POINTER, not the memory. Detail belongs "
@@ -1779,8 +3283,10 @@ def _check_memory_index_size(audit: _MemoryIndexAudit) -> _Check:
                  "opening the file."),
             expected=f"every entry within {_MEMORY_ENTRY_ONE_LINE_CHARS} characters",
             observed=(f"{len(audit.over_long)} entr"
-                      f"{'y is' if len(audit.over_long) == 1 else 'ies are'} over: "
-                      f"longest {worst[0]} chars — {worst[1][:60]}"),
+                      f"{'y is' if len(audit.over_long) == 1 else 'ies are'} over"
+                      + (f" and {len(audit.over_long_preambles)} group preamble(s)"
+                         if audit.over_long_preambles else "")
+                      + f": longest {worst[0]} chars — {worst[1][:60]}"),
             look_at=str(audit.path),
         )
     line_threshold = int(_MEMORY_INDEX_LIMIT_LINES * _MEMORY_INDEX_REFUSE_FRACTION)
@@ -1813,12 +3319,105 @@ def _check_memory_index_size(audit: _MemoryIndexAudit) -> _Check:
     )
 
 
-def _previous_sv_commit(root: Path) -> Optional[tuple[str, str, datetime]]:
+#: WHERE sv RECORDS WHETHER ITS OWN POSTCONDITIONS PASSED. Append-only, one
+#: JSON object per line, written AFTER the commit it describes -- so it is
+#: necessarily not inside that commit and is carried by the next save.
+_SV_COMPLETIONS_REL = "bench/tickets/sv_completions.jsonl"
+
+
+def _sv_completions_path(root: Path) -> Path:
+    return root / _SV_COMPLETIONS_REL
+
+
+def record_sv_completion(root: Path, sha: str, clean: bool,
+                         failed: Iterable[str] = ()) -> Path | None:
+    """Record, as a committed FACT, whether this save finished cleanly.
+
+    HIS RULING, 2026-10-29, annotation 4 of
+    `Responses/Decisions_Awaiting_You_2026-10-29.txt`: *"Build and implement
+    option 1. fr"*. Option 1 as he was given it, from
+    `experimental_notes/data/morning_report_decisions.json` key `task:B29`:
+    *"Have the save record whether its own conditions passed, and have the
+    memory check skip back to the last save that finished cleanly"*.
+
+    WHY A RECORD AND NOT AN INFERENCE. `_check_memory_updated` asks whether this
+    session's memory is newer than the previous save. For the FIRST save of a
+    session that is sound. For a FOLLOW-UP it is wrong, because the save it
+    measures against is the very save whose memory it is asking to see again --
+    so the gate refuses a save for lacking memory that exists. Measured: 14 of
+    89 consecutive sv pairs are follow-ups inside 15 minutes, 15.7303%, Wilson
+    [9.6078%, 24.6888%], and 7 of those 14 name a postcondition in their own
+    subject. Producers: `scripts/how_often_is_a_second_sv_refused_2026-10-17.py`
+    and `scripts/do_options_three_and_one_compose_2026-10-29.py`.
+
+    NEVER RAISES. A save that has already committed must not be turned into a
+    failure by its own bookkeeping, so every error path returns None.
+    """
+    try:
+        path = _sv_completions_path(root)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        row = {
+            "sha": str(sha)[:40],
+            "clean": bool(clean),
+            "failed": sorted(str(f) for f in failed),
+            "recorded": datetime.now(timezone.utc).astimezone().isoformat(),
+        }
+        with path.open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps(row, sort_keys=True) + "\n")
+        return path
+    except (OSError, TypeError, ValueError):
+        return None
+
+
+def unclean_sv_commits(root: Path) -> set[str]:
+    """Short shas of saves RECORDED as having failed their own postconditions.
+
+    ABSENCE IS NOT UNCLEANLINESS, and that asymmetry is deliberate. The record
+    began on 2026-10-29, so every save before it has none; treating a missing
+    record as unclean would walk the baseline back over the whole history on the
+    first run. Only an explicit ``clean: false`` causes a skip, which means the
+    check can never become WEAKER than it was before this existed -- it can only
+    become better informed.
+
+    A later record for the same sha supersedes an earlier one, so a save that
+    failed and was then verified clean stops being skipped.
+    """
+    path = _sv_completions_path(root)
+    if not path.is_file():
+        return set()
+    state: dict[str, bool] = {}
+    try:
+        text = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return set()
+    for line in text.splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            row = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        sha = str(row.get("sha", ""))[:7]
+        if sha:
+            state[sha] = bool(row.get("clean", True))
+    return {sha for sha, clean in state.items() if not clean}
+
+
+def _previous_sv_commit(root: Path,
+                        require_clean: bool = False
+                        ) -> Optional[tuple[str, str, datetime]]:
     """Return (short sha, subject, commit time) of the most recent sv commit.
 
     ``--grep`` matches anywhere in the message, so the subject is re-checked
     here: a body line beginning "sv:" must not be mistaken for an sv commit.
+
+    ``require_clean`` skips any save RECORDED as having failed its own
+    postconditions, which is option 1 of entry B29 on his ruling of 2026-10-29.
+    A save with no record at all is NOT skipped, so the resolved baseline is
+    identical to the pre-2026-10-29 behaviour wherever no failure was recorded.
     """
+    skip = unclean_sv_commits(root) if require_clean else set()
     out = _git(
         "log", "--grep=^sv:", "--format=%H%x1f%cI%x1f%s", "-n", "50",
         root=root, check=False,
@@ -1829,6 +3428,8 @@ def _previous_sv_commit(root: Path) -> Optional[tuple[str, str, datetime]]:
             continue
         sha, iso, subject = parts
         if not subject.startswith("sv:"):
+            continue
+        if sha[:7] in skip:
             continue
         try:
             when = datetime.fromisoformat(iso)
@@ -1862,7 +3463,7 @@ def _check_memory_updated(root: Path, mem_dir: Optional[Path] = None) -> _Check:
         )
 
     try:
-        prev = _previous_sv_commit(root)
+        prev = _previous_sv_commit(root, require_clean=True)
     except (RuntimeError, OSError, subprocess.SubprocessError) as err:
         return _Check(
             name, False, why=why,
@@ -1893,6 +3494,26 @@ def _check_memory_updated(root: Path, mem_dir: Optional[Path] = None) -> _Check:
 
     ref = f"{sha} \"{subject[:60]}\" at {when:%Y-%m-%d %H:%M:%S %z}"
     expected = f"at least one *.md under {mem} modified after {ref}"
+    #: ★ REPORT THE RESOLUTION, NOT THE RECORD SET. The first version of these
+    #: 4 lines read the unclean set and announced a skip whenever it was
+    #: non-empty -- so it would have claimed a skip that had not happened, and
+    #: mutation 4 of 6 proved it: disabling `require_clean` in the resolver left
+    #: this message asserting the skip and all 10 tests green. A producer and a
+    #: consumer that each describe themselves correctly and disagree with each
+    #: other is the defect shape this project has measured most often, and it
+    #: had reproduced inside the repair for it.
+    try:
+        _unconstrained = _previous_sv_commit(root)
+    except (RuntimeError, OSError, subprocess.SubprocessError):
+        _unconstrained = None
+    if _unconstrained is not None and _unconstrained[0] != sha:
+        _passed_over = unclean_sv_commits(root)
+        expected += (
+            f" — the baseline SKIPPED BACK from {_unconstrained[0]}, which is "
+            f"recorded as having failed its own postconditions "
+            f"({', '.join(sorted(_passed_over))}), because the memory a "
+            f"follow-up save is asked to produce again is the memory written "
+            f"for the save it is repairing")
 
     if newest is None:
         return _Check(
@@ -2406,6 +4027,138 @@ def _print_save_alert(
     err.flush()
 
 
+def _recovery_guard_module(root: Path):
+    """The A23 guard, imported BY PATH so its parser and ceiling are not copied.
+
+    THE DEPENDENCY DIRECTION IS DELIBERATE AND IS THE LESSER OF 2 EVILS. Reaching
+    into a test module from production code is ordinarily backwards. The
+    alternative here is a SECOND parser for the SESSION STATE block and a SECOND
+    copy of `MAX_COMMITS_BEHIND`, and this project's record is explicit about
+    which of those 2 costs more: a producer and a consumer that each describe
+    themselves correctly and disagree with each other is the shape
+    `execute-do-not-grep` was written for, and 4 defects have been found that way.
+    `sv_postconditions` already treats this exact file as a known path, so this
+    adds no new coupling -- it uses the coupling that is already there.
+
+    Returns None if the file is absent, which is a real case: a `git archive`
+    export carries no `bench/tests`.
+    """
+    path = root / "bench" / "tests" / "test_recovery_session_state_is_current_2026-09-11.py"
+    if not path.is_file():
+        return None
+    spec = importlib.util.spec_from_file_location("_a23_guard", path)
+    mod = importlib.util.module_from_spec(spec)
+    try:
+        spec.loader.exec_module(mod)
+    except Exception:                                      # noqa: BLE001
+        return None
+    return mod
+
+
+def _check_recovery_currency(root: Path, *, commits_this_save_will_add: int = 1,
+                             recovery: Optional[Path] = None) -> _Check:
+    """(e) The newest SESSION STATE block will still be current AFTER this save.
+
+    HIS RULING, 2026-10-19, on entry B29: *"Verdict: Option 3."* Option 3 as he
+    was given it reads *"Run the staleness check BEFORE invoking the save rather
+    than after it refuses. Costs under a third of a second and turns 2 saves
+    into 1."*
+
+    WHAT IT PREVENTS, MEASURED. The A23 currency condition is checked AFTER the
+    commit, by `sv_postconditions.recovery_block_passes_its_own_guard`. When it
+    fails, the commit is already in the object store, so the remedy is to write
+    the block and save again -- and `memory-updated` then refuses that second
+    save, because its baseline is the save whose memory it is being asked to
+    produce again. 7 of the 14 sub-15-minute follow-up saves in this repository's
+    history name exactly this condition. Producer:
+    `scripts/do_options_three_and_one_compose_2026-10-29.py`.
+
+    THE MARGIN IS THE WHOLE POINT AND IS WHY THIS IS NOT JUST THE POSTCONDITION
+    MOVED EARLIER. Pre-commit, HEAD is `commits_this_save_will_add` commits
+    behind where it will be when the postcondition runs. A block sitting at
+    exactly the ceiling therefore PASSES here and FAILS there -- which is the
+    defect B29 describes, displaced by 1 commit rather than repaired. So the
+    predicate is `behind + commits_this_save_will_add <= ceiling`, not
+    `behind <= ceiling`.
+
+    IT REPORTS RATHER THAN REFUSES WHERE IT CANNOT ANSWER. No guard file, no
+    git, no resolvable sha: each is stated as not-performed, which is not the
+    same as passing, and matches how `_check_memory_updated` treats the same
+    situation.
+
+    `recovery` POINTS THE BORROWED PARSER AT A DIFFERENT FILE, which is what
+    makes this testable. The guard reads a module-global path derived from its
+    own location, so without this the check could only ever be exercised against
+    the live `resources/RECOVERY.md` -- and a check that can only be run against
+    live state is a check whose branches no test reaches. `importlib` hands back
+    a FRESH module object per call, so setting the global here cannot leak into
+    the guard's own run under pytest.
+    """
+    name = "recovery-currency"
+    why = (
+        "the A23 currency condition is verified AFTER the commit, so a stale "
+        "block costs a second save -- and the memory baseline then refuses that "
+        "second save for lacking memory that already exists. Checking it here "
+        "turns 2 saves into 1, which is his ruling of 2026-10-19 on entry B29."
+    )
+    guard = _recovery_guard_module(root)
+    if guard is None or not hasattr(guard, "_newest_block"):
+        return _Check(
+            name, True, why=why,
+            expected="the A23 guard file, to borrow its parser and its ceiling",
+            observed="not importable in this clone — not performed, and not "
+                     "treated as a refusal, because a git-archive export "
+                     "legitimately carries no bench/tests",
+            look_at="bench/tests/test_recovery_session_state_is_current_2026-09-11.py",
+        )
+    if recovery is not None:
+        guard.RECOVERY = recovery
+    ceiling = int(getattr(guard, "MAX_COMMITS_BEHIND", 60))
+    try:
+        _when, body = guard._newest_block()
+    except (AssertionError, OSError) as err:
+        return _Check(
+            name, False, why=why,
+            expected="a SESSION STATE block in resources/RECOVERY.md",
+            observed=f"could not read one — {type(err).__name__}: {err}",
+            look_at="resources/RECOVERY.md",
+        )
+    shas = re.findall(r"`([0-9a-f]{7,40})`", body)
+    best = None
+    for sha in shas[:4]:
+        r = subprocess.run(["git", "rev-list", "--count", f"{sha}..HEAD"],
+                           cwd=root, capture_output=True, text=True, timeout=30)
+        if r.returncode == 0 and r.stdout.strip().isdigit():
+            n = int(r.stdout.strip())
+            best = n if best is None else min(best, n)
+    if best is None:
+        return _Check(
+            name, True, why=why,
+            expected="at least 1 commit named in the newest block to resolve here",
+            observed=(f"the newest block names no commit at all — not "
+                      f"performed, so not a refusal"
+                      if not shas else
+                      f"none of the commits it names ({shas[:4]}) resolves in "
+                      f"this clone — not performed, so not a refusal"),
+            look_at="resources/RECOVERY.md",
+        )
+    after = best + commits_this_save_will_add
+    ok = after <= ceiling
+    return _Check(
+        name, ok, why=why,
+        expected=f"the newest SESSION STATE at most {ceiling} commits behind HEAD "
+                 f"AFTER this save adds {commits_this_save_will_add}, i.e. at most "
+                 f"{ceiling - commits_this_save_will_add} behind now",
+        observed=f"{best} behind now, {after} after this save"
+                 + ("" if ok else
+                    f" — over the ceiling of {ceiling}. Write a new SESSION STATE "
+                    f"block in resources/RECOVERY.md FIRST, then run sv once. "
+                    f"That is his Option 3 and it is why this check is here "
+                    f"rather than after the commit."),
+        look_at="resources/RECOVERY.md",
+    )
+
+
 def _preflight_completeness(
     root: Path,
     *,
@@ -2427,7 +4180,96 @@ def _preflight_completeness(
     print()
     print("Save-completeness pre-flight (founder rulings 3, 4 and 7, 2026-08-05):")
 
-    audit = _audit_memory_index(_MEMORY_DIR if mem_dir is None else mem_dir)
+    # AGE THE INDEX OUT BEFORE MEASURING IT, so a save is never refused for a
+    # condition this mechanism can clear by itself (2026-10-03, founder
+    # instruction: "Make it mechanical so it functions in the originally
+    # envisaged way after a sv and/or a commit is run").
+    #
+    # IT RUNS BEFORE THE AUDIT DELIBERATELY. `_check_memory_index_size` is the one
+    # check that can refuse, and refusing while holding the means to fix the cause
+    # is the shape this project's own record names: commit f269453, 2026-09-20,
+    # "sv measured, printed, and exited 0 anyway. 7 of its last 13 repairs are that
+    # one shape." Measuring harder was never the missing half.
+    #
+    # It honours `apply`: with apply=False the whole pass is read-only, so this
+    # computes its report and writes nothing, exactly like the tracker case.
+    _mem_dir = _MEMORY_DIR if mem_dir is None else mem_dir
+    _arch = archive_stale_memory_entries(_mem_dir, dry_run=not apply)
+    if _arch.get("moved"):
+        _verb = "would move" if not apply else "moved"
+        print(f"  memory index: {_verb} {_arch['moved']} entry/entries older than "
+              f"{_MEMORY_WINDOW_DAYS} days, freeing {_arch['freed_chars']:,} chars"
+              f" ({_arch['kept_undated']} undated entry/entries kept — an undated "
+              f"pointer carries no evidence of age)")
+
+    # THE SECOND RELIEF, AND IT ATTACKS THE OTHER BUDGET. The trim above frees
+    # CHARACTERS by ageing entries out. On 2026-10-29 the binding budget was
+    # LINES, the trim could free none of them -- "nothing older than 30 days in
+    # Project State" -- and 1 line remained before the audit refuses the save.
+    # Grouping same-date Project State entries frees lines and moves no pointer.
+    # Ordered AFTER the trim so an entry about to be archived is not first merged
+    # onto a shared line; both key on the date, so a merged line ages as one.
+    _grp = group_dated_index_entries(_mem_dir, dry_run=not apply)
+    if _grp.get("merged"):
+        _gverb = "would merge" if not apply else "merged"
+        print(f"  memory index: {_gverb} {_grp['merged']} same-date "
+              f"{_MEMORY_GROUPABLE_SECTION} entry/entries onto shared lines, "
+              f"freeing {_grp['freed_lines']} line(s) and "
+              f"{_grp['freed_chars']:,} chars — 0 pointers moved")
+    elif not _grp.get("ok"):
+        print(f"  memory index: grouping did not run — {_grp['reason']}")
+        if _arch.get("archive"):
+            print(f"                -> {_arch['archive']}")
+        if _arch.get("backup"):
+            print(f"                backup: {_arch['backup']}")
+    elif not _arch.get("ok"):
+        print(f"  memory index: archive step did not run — {_arch.get('reason')}")
+
+    # THE THIRD RELIEF, ON HIS RULING OF 2026-10-29: *"Group them as you
+    # suggest. fr"*. The 2 above cannot reach `Feedback`, which was 78 of the
+    # 149 entry-lines and ages by design never, so the line budget would have
+    # gone on binding however often the other 2 ran. This keys on the bold
+    # sub-headings the index already carries, so it collapses a grouping the
+    # founder's own index asserts rather than inventing one. Ordered LAST
+    # because it touches a section neither of the other 2 reads, so no ordering
+    # dependency exists between them -- stated rather than assumed.
+    _fgrp = group_feedback_index_entries(_mem_dir, dry_run=not apply)
+    if _fgrp.get("merged"):
+        _fverb = "would merge" if not apply else "merged"
+        print(f"  memory index: {_fverb} {_fgrp['merged']} {_MEMORY_HEADED_SECTION} "
+              f"bullet(s) under their own bold sub-headings, freeing "
+              f"{_fgrp['freed_lines']} line(s) and {_fgrp['freed_chars']:,} chars "
+              f"— 0 pointers moved")
+    elif not _fgrp.get("ok"):
+        print(f"  memory index: Feedback grouping did not run — {_fgrp['reason']}")
+
+    # ★ THE FOURTH RELIEF, AND THE FIRST THAT CAN REACH THE SECTION THE PRESSURE
+    # IS IN — his instruction of 2026-11-21: *"sv should be trimming itself
+    # automatically so it never becomes full. That was always the intent."*
+    #
+    # The 3 above are automatic and have been since 2026-10-03, so his memory of
+    # the design is right; their SCOPE was the defect. On 2026-11-21 all 3 freed
+    # 0 characters while the index sat 14 characters from refusing a save, because
+    # ageing reaches 1,566 of 24,486 characters and `Feedback` holds 19,850 of
+    # them and is excluded by design. Ordered LAST so it only ever moves what the
+    # 3 cheaper, loss-free reliefs could not free by ageing or grouping.
+    _rel = relieve_memory_index_pressure(_mem_dir, dry_run=not apply)
+    if _rel.get("moved"):
+        _rverb = "would move" if not apply else "moved"
+        print(f"  memory index: {_rverb} {_rel['moved']} lowest-salience "
+              f"{_MEMORY_HEADED_SECTION} pointer(s) to {_MEMORY_OVERFLOW_NAME}, "
+              f"{_rel['before']:,} -> {_rel['after']:,} chars against a "
+              f"{_rel['target']:,} target — 0 pointers lost, "
+              f"{_rel['kept_top_tier']} 3-star pointer(s) kept in the window")
+        for _when, _tier, _title in _rel["moved_titles"][:6]:
+            print(f"                - {_tier} {_when}  {_title}")
+        if len(_rel["moved_titles"]) > 6:
+            print(f"                ... and {len(_rel['moved_titles']) - 6} more; "
+                  f"the full list is in {_MEMORY_OVERFLOW_NAME}")
+    elif not _rel.get("ok"):
+        print(f"  memory index: pressure relief did not run — {_rel['reason']}")
+
+    audit = _audit_memory_index(_mem_dir)
 
     checks = [
         _check_memory_updated(root, mem_dir=mem_dir),
@@ -2437,6 +4279,7 @@ def _preflight_completeness(
             allow_overwrite=allow_overwrite_desktop,
         ),
         _check_memory_index_size(audit),
+        _check_recovery_currency(root),
     ]
 
     _print_memory_index_report(audit)
@@ -2547,6 +4390,16 @@ def main() -> None:
     #    sv commit, so its git block must label itself as a pre-commit snapshot.
     will_commit = args.commit and not args.dry_run
     state_content = generate_current_state(gs, tests, exp, root, will_commit=will_commit)
+    if not will_commit:
+        #    Without a commit the label above would be untrue, but the file needs one: a
+        #    later commit takes it along, and its "Last commit" is then the one before.
+        #    Until 2026-12-24 it had none, and a board test refused the next commit.
+        state_content = state_content.replace(
+            "## Git\n",
+            "## Git\n\n"
+            "> **NOT CURRENT TRUTH ONCE ANYTHING IS COMMITTED.** This file was written\n"
+            f"> without a commit of its own, after `{gs['last_hash']}`, the \"Last commit\"\n"
+            "> below, and it still describes that one when a later commit carries it.\n", 1)
     state_path = root / "docs" / "CURRENT_STATE.md"
 
     if args.dry_run:

@@ -175,6 +175,23 @@ model's estimates are inconsistent and must be revised.
 
 where w_k is the consequence weight for flaw class k.
 
+**Scale note, added 2026-11-04 from the panel joint round: what R_n returns,
+and what it may not be compared to.** The w_k are NOT required to sum to 1.
+Nothing in this file or in `docs/MATHEMATICAL_APPENDIX.md` states any
+normalisation; the producer named below recounts both on every run, rather
+than carrying a figure here that this note's own wording would change. So
+R_n is an expected-loss SCALE with range [0, Σ_k w_k], not a probability,
+and it can exceed 1 — witness w = (3, 4) with R_k = (1/2, 1/2), giving R_n =
+7/2. Proved rather than asserted: z3 returns `sat` for R_n > 1 under
+non-convex weights, `unsat` under convex ones, and `sat` for R_n tripping
+0.5 while EVERY per-class R_k passes 0.5. R_n is the appendix §4 quantity
+L_n = Σ_k s_k · R_{n,k} in the special case s_k = w_k.
+
+**So: the §3 CORROBORATION gate reads the PER-CLASS R_k, which is a
+probability bounded in [0, 1] as stated above, and is right to. Never carry
+R_n into that gate or compare it to a probability threshold such as 0.5.**
+Producer: `scripts/the_weighted_risk_is_not_a_probability_2026-11-04.py`.
+
 ---
 
 ## 4. The Break-Even Threshold (S* and the Valley of Bad Fixes)
@@ -604,6 +621,32 @@ parse), not from self-assessed confidence. A claim of d = 0.9 based on
 "I am certain" is not admissible. d = 0.9 derived from "9 of 10 relevant
 tests caught the flaw class" is admissible. Formally: d_i = f(T_i) where
 T_i is the result of executing a defined verification tool.
+
+**confidence in Sev(f) — THE SAME RULE, STATED EXPLICITLY. Added 2026-11-08
+on the founder's ruling (B87).**
+`docs/MATHEMATICAL_APPENDIX.md` section 7.7 defines severity as
+`Sev(f) = W(class) . confidence . V(verification)`. That `confidence` factor
+is governed by `d_tool` above and by nothing else: it must be a FUNCTION OF
+TOOL OUTPUT, in the same sense and with the same worked examples. A
+confidence derived from tool receipts is ADMISSIBLE — "9 of 10 relevant
+tests caught the flaw class" gives an admissible 0.9 for severity exactly as
+it does for d. A confidence that is a model's own estimate of its own
+certainty remains INADMISSIBLE, and "I am certain" is still not a number.
+
+This clause ADDS a permission and removes none. It was written because the
+severity specification asks for a factor that no gate named, so the factor
+was recorded on 0 of 3,311 archived findings — Wilson 95%
+[0.000000, 0.001159] — and the shadow had to substitute the asserted
+severity for `W . confidence` because that was the only admissible route in
+existence. Stating the rule gives the factor a lawful source; it does not
+license self-assessment by the back door.
+
+NOTE FOR ANYONE COMPARING RUNS ACROSS THIS DATE: this file is part of the
+composed directive text every seat receives, so it is an experimental
+independent variable. A run before this clause and a run after it were given
+different instructions. The change can only ADMIT data that was previously
+refused, so it cannot invalidate an earlier finding, but it is not a no-op
+and runs either side of it are not interchangeable.
 
 **σ_measured — fix efficacy measured, not assumed.**
 When the three-phase extension uses fix efficacy σ (equivalently, the

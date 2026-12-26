@@ -1,0 +1,80 @@
+### cc2:attempt-1:.cdsfl_deny_canonical_writes.sb
+--- /dev/null	2026-11-24 23:19:17
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_fiqe35r7/repo/.cdsfl_deny_canonical_writes.sb	2026-11-24 23:16:37
+@@ -0,0 +1,19 @@
++(version 1)
++(allow default)
++(deny file-write* (subpath "/Users/georgejackson/Developer_Projects/Constraint_Engineering"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/commands"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/agents"))
++(deny file-write* (literal "/Users/georgejackson/.claude/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/.claude/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/.claude/mcp_settings.json"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/commands"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/agents"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/mcp_settings.json"))
+
+### cc2:attempt-1:bench/experiment_11_orchestrator.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/experiment_11_orchestrator.py	2026-11-24 23:15:30
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_fiqe35r7/repo/bench/experiment_11_orchestrator.py	2026-11-24 23:18:33
+@@ -2641,7 +2641,28 @@
+     "CONFIDENCE", "STRONGEST_OBJECTION", "RESPONSE",
+ ]
+ 
++#: ★ ADDED 2026-11-24, RECORDED ONLY -- IT DECIDES NOTHING. The deciding gate
++#: below tests bare substring membership of 6 field names, and 4 of them are
++#: ordinary English words, so measured that day it PASSES the compliance prompt
++#: pasted back (6/6), a bare acknowledgment naming 4 fields (4/6) and prose with
++#: no structure at all (4/6). Tightening it before a shakedown would be judged
++#: against critic-authored probes, not real seat replies. So this second count is
++#: LOGGED beside the deciding one, and the shakedown's genuine replies become the
++#: corpus against which a tightened gate can be MEASURED before it is adopted.
++#: A field counts here only as a LINE LABEL: optional markdown/bullet decoration,
++#: the field name, optional closing decoration, then a colon.
++_FIELD_LINE_RE = _re.compile(
++    r"^[\s>*#_\-`|]*(" + "|".join(STRUCTURED_FIELDS) + r")[\s*_`|]*:",
++    _re.MULTILINE,
++)
+ 
++
++def structured_field_line_labels(response: str) -> list[str]:
++    """Return the distinct STRUCTURED_FIELDS used as line labels in `response`."""
++    seen = {m.group(1) for m in _FIELD_LINE_RE.finditer(response.upper())}
++    return [f for f in STRUCTURED_FIELDS if f in seen]
++
++
+ def run_preflight(config: ExperimentConfig) -> dict[str, dict[str, Any]]:
+     """Run identity and compliance checks on all models. Returns results dict."""
+     results: dict[str, dict[str, Any]] = {}
+@@ -2686,6 +2707,10 @@
+                 response_upper = compliance_response.upper()
+ 
+                 found_fields = [f for f in STRUCTURED_FIELDS if f in response_upper]
++                result["compliance_fields_substring"] = found_fields
++                result["compliance_fields_line_labelled"] = (
++                    structured_field_line_labels(compliance_response)
++                )
+                 if len(found_fields) >= 4:  # require at least 4 of 6 fields
+                     result["compliance_pass"] = True
+                     _log(f"  Compliance: PASS ({len(found_fields)}/6 fields)")
+@@ -2700,7 +2725,11 @@
+             config.logs_dir, "preflight", model.label,
+             IDENTITY_PROMPT, result.get("identity_response", "ERROR"),
+             metadata={"identity_pass": result["identity_pass"],
+-                      "compliance_pass": result["compliance_pass"]},
++                      "compliance_pass": result["compliance_pass"],
++                      "compliance_fields_substring":
++                          result.get("compliance_fields_substring"),
++                      "compliance_fields_line_labelled":
++                          result.get("compliance_fields_line_labelled")},
+         )
+ 
+     return results

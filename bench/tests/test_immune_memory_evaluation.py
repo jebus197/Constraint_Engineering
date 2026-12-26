@@ -110,6 +110,126 @@ _CONFIRMED_STATUSES = {"CONFIRMED", "CLOSED"}  # runner _CONF, line ~9479
 _REJECTED_STATUS = "REFUTED"
 
 
+_ARCHIVE = os.path.join(_project_root, "bench", "state",
+                        "immune_memory_archive")
+
+
+def reset_record() -> "dict | None":
+    """The record of a DELIBERATE reset, or None if the memory was not reset.
+
+    ADDED 2026-10-17, and it exists because this suite raised a FALSE ALARM of
+    the most expensive kind. His ruling of 2026-10-16 was *"We reset immune
+    memory for the upcoming live experiments, since simulation can probably only
+    tell us so much about how this facility will function in real live/paid
+    experiments."* That reset was carried out, archiving 6 experiments' priors
+    and leaving the live store at 0 records.
+
+    THE SUITE THEN REPORTED A CONFINEMENT REGRESSION. Its own message read *"NO
+    class carries any refutation weight. Refutations were observed from leg 3
+    onward, so this means falsifiers have stopped reaching a refutation -- the
+    confinement defect of 2026-10-15, or one like it, is back"*. It is not back.
+    The memory is empty because he ordered it emptied, and a reader following
+    that message would have gone looking for a defect that does not exist.
+
+    A RESET IS DETECTABLE, so the suite has no excuse for the confusion: the
+    reset writes an archived copy beside a `.why.json` naming the ruling, the
+    archived sha, and which experiments it held. This reads that evidence.
+
+    IT IS NOT AN EXEMPTION. The condition is "0 records on disk AND an archive
+    exists". The moment a run writes a record the condition fails and every
+    assertion below applies again, so the suite re-arms itself rather than
+    staying quiet.
+    """
+    if not os.path.isdir(_ARCHIVE):
+        return None
+    whys = sorted(glob.glob(os.path.join(_ARCHIVE, "*.why.json")))
+    if not whys:
+        return None
+    try:
+        with open(whys[-1]) as fh:
+            record = json.load(fh)
+    except (OSError, ValueError):
+        return None
+    try:
+        live = ImmuneMemory.load(_STATE) if os.path.exists(_STATE) else None
+    except Exception:                                              # noqa: BLE001
+        return None
+    # THE ATTRIBUTE IS `_records`, AND GETTING THAT WRONG MADE THE EXEMPTION
+    # PERMANENT. The first version read `getattr(live, "records", None)`, which
+    # is always None on this class, so the reset record was returned even with
+    # records present and the 6 assertions would have stayed skipped for ever --
+    # exactly the permanent exemption this function's docstring promises it is
+    # not. Caught by the one check written to verify the re-arm, which is the
+    # reason to write that check rather than trust the promise.
+    #
+    # RAISES ON A RENAME rather than defaulting to "reset". If the attribute
+    # moves again, a loud failure is correct: defaulting would silently restore
+    # the exemption, and this suite's whole subject is a memory whose emptiness
+    # must be explained rather than assumed.
+    if live is not None:
+        if not hasattr(live, "_records"):
+            raise AttributeError(
+                "ImmuneMemory no longer exposes `_records`, so a reset can no "
+                "longer be told from a populated memory. Fix this rather than "
+                "letting it default, or the 6 populated-memory assertions in "
+                "this suite become permanently skipped.")
+        if live._records:
+            # ★ OPTION 1, HIS RULING OF 2026-10-30: the skip is keyed on
+            # WHICH runs the memory holds, not on whether it holds anything.
+            # Verbatim: *"I chose option 1. fr"*
+            #
+            # WHY THE OLD CONDITION BROKE. It read "0 records -> skip", so the
+            # 6 assertions in this suite skipped while the memory was empty
+            # and RE-ARMED the moment any run wrote any record. The free run
+            # of 2026-10-28 wrote the first new record and all 6 re-armed
+            # against a memory that does not and will not hold
+            # `_RECORDING_RUNS` -- the 3 runs every figure in this suite was
+            # measured from. They then failed as regressions, which they are
+            # not: the product is correct and the archive proves it.
+            #
+            # THE PROTECTION AGAINST A PERMANENT EXEMPTION IS KEPT, and it is
+            # now stronger rather than weaker: the condition names the 3 runs
+            # explicitly, so restoring the archive (the restore command is
+            # recorded in the reset record) re-arms all 6 immediately, and a
+            # future run recording under those ids does the same. What it will
+            # NOT do is re-arm against unrelated runs and call the mismatch a
+            # regression.
+            held = set(getattr(live, "experiment_ids", ()) or ())
+            if set(_RECORDING_RUNS) <= held:
+                return None
+            record = dict(record or {})
+            record["reason"] = (
+                "the immune memory holds "
+                + str(len(live._records))
+                + " record(s), but not the "
+                + str(len(_RECORDING_RUNS))
+                + " runs every figure in this suite was measured from ("
+                + ", ".join(_RECORDING_RUNS) + "). Held instead: "
+                + (", ".join(sorted(held)) or "none named") + ". "
+                + str(record.get("reason", ""))
+            )
+    return record
+
+
+def _require_populated_memory() -> None:
+    """Skip with the RESET's own reason, rather than failing as a regression."""
+    record = reset_record()
+    if record is None:
+        return
+    held = (record.get("state_when_archived") or {})
+    pytest.skip(
+        "the immune memory does not hold the runs these claims were measured "
+        "on: "
+        + str(record.get("reason", "no reason recorded"))[:160]
+        + f" (archived {record.get('archived_utc', '?')}, holding "
+        + f"{held.get('experiment_count', '?')} experiment(s)). This suite "
+        + "describes a memory populated by 3 named runs and re-arms itself as "
+        + "soon as those runs are present again -- by restoring the archive, "
+        + "whose restore command is in the reset record, or by a run "
+        + "recording under those ids. His ruling of 2026-10-30, option 1."
+    )
+
+
 def _memory_on_disk() -> ImmuneMemory:
     if not os.path.exists(_STATE):
         pytest.skip("no recorded immune memory on disk")
@@ -180,18 +300,42 @@ def _all_archived_decisions() -> list:
 
 class TestWhatTheMemoryHolds:
 
-    def test_disk_memory_reproduces_from_the_three_run_reports(self):
+    def test_disk_memory_reproduces_from_its_recorded_run_reports(self):
         """Provenance by replay. The file names its sources only as of
         2026-08-12; for everything written before that, this replay IS the
-        provenance record."""
+        provenance record.
+
+        ★ THE RECORDING SET IS DERIVED, NOT PINNED (2026-10-15). This asserted
+        `_experiment_count == 3` and went red the moment immune persistence did
+        its job and 2 more runs landed. The founder's ruling: "Make each suite
+        derive its baseline from the archive rather than pin a number... Then
+        yes, OK do it this way and test it in the next simulated run."
+
+        THE DERIVATION, and it makes the test STRONGER rather than weaker. The
+        memory's own `experiment_ids` ledger names every run recorded since
+        2026-08-12; `_RECORDING_RUNS` names the pre-ledger ones that it cannot.
+        Their union is the full recording set, and its size must equal
+        `_experiment_count` — which is itself a new check, because a ledger and
+        a count that disagree beyond the known pre-ledger set is a corrupted
+        memory. Measured 2026-10-15: the union is 5, the count is 5, and
+        replaying all 5 reproduces the disk memory with a worst per-class
+        difference of 0.0. The old form replayed 3 runs and compared them
+        against a 5-run memory, so it could only ever have failed.
+        """
+        _require_populated_memory()
+        disk = _memory_on_disk()
+        recording_runs = list(_RECORDING_RUNS) + [
+            r for r in disk.experiment_ids if r not in _RECORDING_RUNS]
         replay = ImmuneMemory()
-        for run in _RECORDING_RUNS:
+        for run in recording_runs:
             replay.record_experiment(run, _flaw_counts_from(_report_for(run)))
 
-        disk = _memory_on_disk()
-        assert disk._experiment_count == 3, (
-            f"memory records {disk._experiment_count} experiments; this suite "
-            f"describes the 3-run state written by {_RECORDING_RUNS}")
+        assert len(recording_runs) == disk._experiment_count, (
+            f"memory records {disk._experiment_count} experiments but the "
+            f"derivable recording set has {len(recording_runs)}: "
+            f"{recording_runs}. A ledger and a count that disagree beyond the "
+            f"known pre-ledger runs {_RECORDING_RUNS} means the memory has "
+            f"ingested something it cannot name.")
         assert set(replay._records) == set(disk._records), (
             f"flaw classes differ: replay {sorted(replay._records)} vs disk "
             f"{sorted(disk._records)}")
@@ -241,6 +385,7 @@ class TestWhatTheMemoryHolds:
         construction in a CONFIRM-only pipeline — not 'P(a claimed flaw of
         this class is real)'. The gap is measured here so it cannot be
         glossed."""
+        _require_populated_memory()
         counted = excluded = 0
         for run in _RECORDING_RUNS:
             for entry in _report_for(run)["registry"]["entries"].values():
@@ -255,10 +400,48 @@ class TestWhatTheMemoryHolds:
 
         mem = _memory_on_disk()
         well_populated = [fc for fc, r in mem._records.items() if r.total >= 5]
+
+        # ★ RE-DERIVED 2026-10-16, AND THE OLD FLOOR FELL BECAUSE A REPAIR
+        # WORKED, not because anything regressed.
+        #
+        # This asserted π_mem > 0.9 for every well-populated class, on the
+        # docstring's premise that the rate is "near 1 by construction in a
+        # CONFIRM-only pipeline". Class 1 fell to 0.8356 when leg 3 landed, and
+        # the cause is the point of the whole exercise: REFUTATIONS NOW HAPPEN.
+        # Class 1's decayed refutation weight rose from 4.1503 to 9.7554 in that
+        # one run, and leg 3's own catalogue carries 2 of 38 entries with a
+        # REFUTED falsifier verdict, 5.2632%, 95% Wilson [1.4554%, 17.2855%],
+        # against 0 of 41 across legs 1 and 2, 95% Wilson [0.0000%, 8.5668%].
+        # The confinement repair of 2026-10-15 is what let a falsifier read the
+        # document it was asked to review, so the pipeline stopped being
+        # confirm-only.
+        #
+        # A NUMERIC FLOOR WOULD NOW HAVE TO BE LOWERED AFTER EVERY SUCCESSFUL
+        # RUN, which is the stale-pin shape this suite has already been
+        # corrected for 3 times. So the assertions below are the 2 claims the
+        # docstring actually makes, and the second is STRONGER than the floor it
+        # replaces: it catches a regression BACK to a confirm-only pipeline,
+        # which a 0.9 floor would have reported as healthy.
+        assert excluded > 0, "already asserted above; kept for the reader"
         for fc in well_populated:
-            assert mem.pi_mem(fc) > 0.9, (
-                f"class {fc} π_mem={mem.pi_mem(fc):.4f} — the near-unanimous "
-                f"rate this caveat explains no longer holds; re-derive it")
+            pi = mem.pi_mem(fc)
+            assert 0.0 <= pi <= 1.0, f"class {fc} π_mem={pi!r} is not a ratio"
+
+        # THE STRUCTURAL CLAIM: π_mem is a terminal confirm-or-refute ratio, so
+        # a class carrying refutations must score strictly below 1.
+        refuting = [fc for fc, r in mem._records.items() if (r.rejected or 0) > 0]
+        for fc in refuting:
+            assert mem.pi_mem(fc) < 1.0, (
+                f"class {fc} carries refutations yet π_mem is 1.0 — the ratio is "
+                f"no longer reading the refute side")
+
+        # THE RATCHET: refutations have been observed, so a return to a
+        # confirm-only pipeline is a regression and must fail here.
+        assert refuting, (
+            "NO class carries any refutation weight. Refutations were observed "
+            "from leg 3 onward, so this means falsifiers have stopped reaching "
+            "a refutation — the confinement defect of 2026-10-15, or one like "
+            "it, is back")
 
     def test_experiments_seen_counts_appearances_not_observations(self):
         """A flaw class present in a run but contributing (0, 0) — every one
@@ -386,6 +569,7 @@ class TestCounterfactual:
         below it (min 0.740), so nothing flips; but this is a threshold
         derived from one observation, and it is the whole of the memory's
         current decision-relevant content."""
+        _require_populated_memory()
         mem = _memory_on_disk()
         binding = {}
         for fc in sorted(mem._records):
@@ -396,10 +580,39 @@ class TestCounterfactual:
                 binding[fc] = s_star
         assert list(binding) == [8], (
             f"classes producing a positive S* changed: {binding}")
-        assert binding[8] == pytest.approx(0.0724, abs=5e-4), binding
-        assert mem._records[8].total == pytest.approx(math.exp(-0.1), abs=1e-6), (
-            "class 8 is no longer one decayed observation — the caveat above "
-            "needs re-deriving")
+        # ★ DERIVED, NOT PINNED (2026-10-15). This asserted S* == 0.0724 and
+        # `total == exp(-0.1)`. Both are STATE-DEPENDENT: every further
+        # experiment decays the single class-8 observation one more step, so S*
+        # falls and `total` shrinks. Measured after the 2 free runs of
+        # 2026-10-15 landed: S* = 0.0594 and total = 0.7408182206817177.
+        #
+        # THE 2 CLAIMS THE DOCSTRING ACTUALLY MAKES ARE BOTH DERIVABLE, and the
+        # derived forms are stronger regression detectors than the constants:
+        #
+        #   1. NOTHING FLIPS. The decision-relevant claim is that no archived
+        #      fix scores below the threshold. Derived from the archive: the
+        #      weakest `sk` over 1,160 archived decisions is 0.740. A pinned
+        #      0.0724 could not notice a memory that pushed S* past 0.740; this
+        #      can, and that is the only way the gate could start rejecting.
+        #
+        #   2. IT RESTS ON ONE OBSERVATION. A single observation decayed j times
+        #      has total = exp(-decay_rate * j), so -log(total)/decay_rate is a
+        #      NON-NEGATIVE INTEGER exactly when it is still 1 observation.
+        #      Cross-verified 2026-10-15 by SymPy, mpmath and NumPy agreeing to
+        #      0.000e+00 that j = 3, and internally consistent: j moved 1 -> 3
+        #      as the experiment count moved 3 -> 5.
+        assert binding[8] > 0.0, binding
+        weakest_archived = min(res["sk"] for _r, _c, _f, res
+                               in _all_archived_decisions())
+        assert weakest_archived > binding[8], (
+            f"the class-8 threshold {binding[8]:.6f} has risen above the "
+            f"weakest archived fix score {weakest_archived:.6f}, so feeding "
+            f"the memory would now REJECT a fix the archive accepted")
+        decay_steps = -math.log(mem._records[8].total) / mem.decay_rate
+        assert abs(decay_steps - round(decay_steps)) < 1e-6 and decay_steps >= 0, (
+            f"class 8 is no longer ONE decayed observation: "
+            f"-log(total)/decay_rate = {decay_steps!r} is not a non-negative "
+            f"integer, so the caveat above needs re-deriving")
 
     def test_the_sk_gate_has_never_bound_at_all(self):
         """Context for the whole question: at the uniform prior S* clamps to
@@ -659,6 +872,7 @@ class TestIntegrityGuards:
         """Stated as a fact about the real file, not an abstraction. A red here
         means the gap was CLOSED (experiment_ids backfilled) — update this test
         and delete the exposure note in `provenance_complete`."""
+        _require_populated_memory()
         mem = _memory_on_disk()
         assert not mem.provenance_complete, (
             f"the live memory now names its sources ({mem.experiment_ids}); "
@@ -726,9 +940,21 @@ class TestIntegrityGuards:
             ImmuneMemory.load(path)
 
     def test_the_live_memory_file_still_loads(self):
-        """The guards must refuse corruption without refusing reality."""
+        """The guards must refuse corruption without refusing reality.
+
+        ★ A RATCHET, NOT A PIN (2026-10-15). This asserted `== 3` and so
+        "refusing reality" was exactly what it did once 2 more runs landed. The
+        memory is append-only by design — immune persistence accumulates — so
+        the invariant is MONOTONICITY: the count may grow and must never fall.
+        A memory that LOST experiments is the corruption worth catching, and a
+        pinned equality cannot distinguish that from ordinary growth.
+        """
+        _require_populated_memory()
         mem = _memory_on_disk()
-        assert mem._experiment_count == 3
+        assert mem._experiment_count >= len(_RECORDING_RUNS), (
+            f"the memory records {mem._experiment_count} experiments, fewer "
+            f"than the {len(_RECORDING_RUNS)} pre-ledger runs known to have "
+            f"written it: experiments have been LOST")
         assert mem.decay_rate == pytest.approx(0.1)
         assert sorted(mem._records) == [1, 2, 3, 4, 5, 6, 8]
 
@@ -812,6 +1038,7 @@ class TestAdvisoryOnlyUnderAttack:
         (weakest is 0.740 against a 0.0724 threshold), so the exposure is
         latent rather than realised. It is not zero, and 'advisory-only' is a
         property of the current ρ and the current counts, not of the design."""
+        _require_populated_memory()
         mem = _memory_on_disk()
         R_mem = mem.blended_prior(8, RK0_PI_BASE, RHO)
         weak_sk = 0.05  # below class 8's threshold, above zero

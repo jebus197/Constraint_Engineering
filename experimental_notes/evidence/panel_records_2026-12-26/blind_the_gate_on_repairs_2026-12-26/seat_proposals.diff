@@ -1,0 +1,2588 @@
+### cc2:attempt-1:.cdsfl_deny_canonical_writes.sb
+--- /dev/null	2026-12-26 07:09:51
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_c9_50_bq/repo/.cdsfl_deny_canonical_writes.sb	2026-12-26 06:39:31
+@@ -0,0 +1,19 @@
++(version 1)
++(allow default)
++(deny file-write* (subpath "/Users/georgejackson/Developer_Projects/Constraint_Engineering"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/commands"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/agents"))
++(deny file-write* (literal "/Users/georgejackson/.claude/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/.claude/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/.claude/mcp_settings.json"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/commands"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/agents"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/mcp_settings.json"))
+
+### cc2:attempt-1:bench/tests/test_a_models_word_does_not_close_a_finding_2026-11-03.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tests/test_a_models_word_does_not_close_a_finding_2026-11-03.py	2026-12-26 06:16:23
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_c9_50_bq/repo/bench/tests/test_a_models_word_does_not_close_a_finding_2026-11-03.py	2026-12-26 06:51:08
+@@ -166,7 +166,8 @@
+         """The comment's 34 of 412 are the runs begun before the repair of 3 November
+         2026 (commit a0eb9d00). A run begun since may add closures, and not 1 of them
+         without proof. Until 26 December both were counted together, so the first run
+-        after the repair turned this red with 45 closures, every one of them proven."""
++        after the repair turned this red with 45 closures, every one of them backed by a CONFIRMED test. 2 of
++        those tests, C0007 and C0008, can only say yes (`pf:97547ecf3edd`): CONFIRMED is what is counted here."""
+         if not LOGS.is_dir():
+             pytest.skip("the log archive is not present here")
+         before, since = [0, 0], [0, 0]                  # [without proof, all]
+
+### cc2:attempt-1:experimental_notes/The_Orchestrator_Run_Analysis_2026-12-26.md
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/experimental_notes/The_Orchestrator_Run_Analysis_2026-12-26.md	2026-12-26 06:36:32
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_c9_50_bq/repo/experimental_notes/The_Orchestrator_Run_Analysis_2026-12-26.md	2026-12-26 06:52:10
+@@ -161,19 +161,19 @@
+ - **52 of 52 tests fire again on the reviewed file, but 3 of them could not have done otherwise** (`pf:97547ecf3edd`, a
+   test that can only say yes). C0007, C0008 and C0011 assert something and then print the word for proven in any case,
+   and the checker takes a failed assertion for proof as well. With their fault repaired by hand all 3 still say proven,
+-  while another test of the same fault falls silent. The 3 findings do not hang on this: both readers had checked them
+-  in another way, 1 is real and 2 are arguable. In the archive 102 of 1,138 tests are built so, 0.090, Wilson [0.074,
+-  0.108]; what they confirmed still needs a test that can fail.
++  while another test of the same fault falls silent. Both readers had checked the 3 another way: 1 real, 2 arguable.
++  In the archive at least 116 of 1,138 are built so, 14 inside a block or a function: they prove nothing yet.
+ - **CLOSED does not mean repaired.** On the file with the run's own repairs in it, 39 of 50 tests fall silent, 6 still
+   fire and 5 give no verdict. At least 1 falls silent for the wrong reason: the state of the drift detector is now
+   saved, and still never read back (`pf:278116565878`).
+-- **The gate on repairs refused a repair for the first time in this project, and half of it was missing.** 1 of 45
+-  decisions, against 0 of 1,989 in 34 earlier runs, Wilson [0, 0.002]. The harness had kept 1 of 2 parts for C0051;
+-  together they cure, as the orchestrator saw. All 3 repairs found not to cure are such parts. C0051 was closed anyway.
+-- **An untried repair has full marks at that gate** (`pf:7eea9948805b`). 36 of the 45 were judged so, 0.800, Wilson
+-  [0.662, 0.891], and each lowered the remaining risk. Tried later, 31 cured, 2 did not and 3 gave no verdict. A full
+-  score means only that the file can still be read and compiled: the project's tests were run for 0 of the 44
+-  (`pf:dc23f200aa49`). In September 18 of 18 repairs known not to cure had passed.
++- **The gate on repairs refused a repair by its threshold for the first time, and half of it was missing.** 1 of 45
++  such decisions, against 0 of 1,989 in 34 earlier runs; its 319 refusals before were of repairs that did not apply or
++  parse (307) or added lint to a text (12). The harness had kept 1 of 2 parts for C0051. Both silence its test only by
++  a false alarm in 101 of 101 runs without drift, so the refusal was right. All 3 not cured are such parts. C0051 closed anyway.
++- **An untried repair has full marks at that gate** (`pf:7eea9948805b`). 36 of the 45 were judged so, and each lowered
++  the remaining risk. Tried later, 31 cured, 2 did not and 3 gave no verdict. A full score means only that the file
++  still parses and compiles and 2 linters see nothing new: the project's tests ran for 0 of the 44 (`pf:dc23f200aa49`).
++  And a repair known not to cure passes as the first of its class, 0.6 against 0.505: in September 18 of 18 did.
+ 
+ Against the 8 earlier runs on this file, by a list of known faults that was sealed before the start:
+ 
+@@ -266,7 +266,7 @@
+    a repair asked for again is not stored). 5 of the 6 faults still in the corrected file go back to this. To be tried
+    with the 1st, which rests on the stored repairs: 38 of 52 cure their own test, and 19 of 42 links stay open.
+ 7. **A test that can only say yes counts as proof** (`pf:97547ecf3edd`). It should be sent back, like a broken one.
+-8. **An untried repair has full marks** (`pf:7eea9948805b`). For text files that is forbidden already.
++8. **An untried or failed repair can pass** (`pf:7eea9948805b`). Only a cure may lower the risk; text files hold untried ones.
+ 9. **The run does not wait for the orchestrator** (`pf:98dc075490e4`). It should wait once, when both stop rules agree.
+ 10. **Its brief** (`pf:b35ede781613`, which misled it) should carry the 2 sentences above and the answer limit.
+ 
+
+### cc2:attempt-1:experimental_notes/seat_evidence/blind_the_gate_on_repairs_2026-12-26/_memory_c0051_both_parts.py
+--- /dev/null	2026-12-26 07:09:52
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_c9_50_bq/repo/experimental_notes/seat_evidence/blind_the_gate_on_repairs_2026-12-26/_memory_c0051_both_parts.py	2026-12-26 06:52:13
+@@ -0,0 +1,496 @@
++"""CDSFL Dynamic Management — Persistent Immune Memory (Phase 4).
++
++Cross-experiment memory that learns per-flaw-class confirmation rates and
++blends them into the base prior for R_k(0). Advisory-only: memory informs
++but never overrides pipeline verdicts.
++
++Key properties:
++- Per-flaw-class (confirmed, rejected) counts with exponential decay
++- Beta-Binomial smoothed pi_mem for each flaw class
++- Blended prior: pi = (1 - rho) * pi_base + rho * pi_mem
++- CUSUM drift detection: flags when incoming flaw rates diverge from memory
++- JSON persistence with file-hash grounding for invalidation
++- Advisory-only: memory cannot override pipeline verdicts
++
++Created: 12 April 2026 (Phase 4 — Persistent Memory).
++
++OPERATIONAL STATE (measured 2026-08-12, stated here because the key
++properties above read as implemented facts and three of them are not):
++
++* RECORDING is live. Eleven shipped configs set ``immune_memory_enabled``;
++  the memory on disk was written by exactly three completed runs (Exp 47,
++  48, 49) and reproduces byte-for-byte from their reports.
++* CONSUMPTION is off. ``immune_memory_consume_rk0`` is set by no config, so
++  ``blended_prior`` has never seeded R_k(0) in any run.
++* DRIFT DETECTION is UNREACHED. ``update_drift`` has no caller outside the
++  test suite, so it has never fired because it has never run. Replayed over
++  the three recorded runs it would not have fired either: peak CUSUM+ 0.560,
++  trough CUSUM− −0.500, against a threshold of 2.0.
++* HASH GROUNDING is UNUSED. Nothing calls ``compute_source_hash`` and no
++  caller passes ``expected_hash``; the memory on disk carries
++  ``source_hash: null``. The invalidation path below is therefore a
++  capability, not an active guard — and until 2026-08-12 a null stored hash
++  was silently treated as a match, so arming it would not have caught this
++  file. See ``load``.
++"""
++
++from __future__ import annotations
++
++import hashlib
++import json
++import logging
++import math
++from dataclasses import dataclass, field
++from pathlib import Path
++from typing import Dict, List, Optional, Tuple
++
++logger = logging.getLogger("cdsfl.memory")
++
++
++class MemoryIntegrityError(ValueError):
++    """The memory was asked to accept something that would corrupt its counts.
++
++    Deliberately a ``ValueError``. These are invalid-value conditions, and the
++    Exp 45 panel's own falsifier for the ``decay_rate`` defect below is written
++    as ``except (ValueError, TypeError): return`` — the shape a repair was
++    expected to take. Raising outside that family would leave a correct fix
++    looking like a broken falsifier.
++
++    Raised rather than absorbed. Both production call sites (the recording and
++    consumption blocks in ``reference_runner_v3``) already wrap this module in
++    ``try/except`` that writes the failure into the run report AND logs it, so
++    refusing leaves a trace on two channels and never kills a run — while
++    accepting would leave a memory nobody can audit and no later reader could
++    tell from a sound one.
++    """
++
++
++def _check_count(value: float, what: str) -> float:
++    """A count must be a real, finite, non-negative number. Nothing else."""
++    try:
++        v = float(value)
++    except (TypeError, ValueError) as exc:
++        raise MemoryIntegrityError(f"{what}: not a number ({value!r})") from exc
++    if not math.isfinite(v):
++        raise MemoryIntegrityError(f"{what}: not finite ({v!r})")
++    if v < 0.0:
++        raise MemoryIntegrityError(f"{what}: negative ({v!r})")
++    return v
++
++
++@dataclass
++class FlawClassRecord:
++    """Per-flaw-class memory record.
++
++    Tracks confirmed/rejected counts across experiments with exponential
++    decay so recent experiments weigh more than distant ones.
++    """
++
++    flaw_class: int
++    confirmed: float = 0.0  # decayed confirmed count
++    rejected: float = 0.0  # decayed rejected count
++    experiments_seen: int = 0  # number of experiments contributing
++
++    @property
++    def total(self) -> float:
++        return self.confirmed + self.rejected
++
++    def to_dict(self) -> dict:
++        return {
++            "flaw_class": self.flaw_class,
++            "confirmed": self.confirmed,
++            "rejected": self.rejected,
++            "experiments_seen": self.experiments_seen,
++        }
++
++    @classmethod
++    def from_dict(cls, d: dict) -> FlawClassRecord:
++        return cls(
++            flaw_class=d["flaw_class"],
++            confirmed=d.get("confirmed", 0.0),
++            rejected=d.get("rejected", 0.0),
++            experiments_seen=d.get("experiments_seen", 0),
++        )
++
++
++@dataclass
++class DriftState:
++    """CUSUM drift detector state for one flaw class."""
++
++    cusum_pos: float = 0.0
++    cusum_neg: float = 0.0
++    drift_detected: bool = False
++
++
++class ImmuneMemory:
++    """Persistent cross-experiment immune memory.
++
++    Stores per-flaw-class confirmation rates from prior experiments and
++    provides a blended prior for R_k(0) initialisation. Advisory-only:
++    the blended prior is a suggestion, not a mandate.
++
++    Example::
++
++        mem = ImmuneMemory(decay_rate=0.1, drift_threshold=2.0)
++        mem.record_experiment(exp_id="exp37", flaw_counts={
++            0: (10, 2),  # flaw_class 0: 10 confirmed, 2 rejected
++            1: (5, 8),   # flaw_class 1: 5 confirmed, 8 rejected
++        })
++        pi = mem.blended_prior(flaw_class=0, pi_base=0.5, rho=0.2)
++    """
++
++    # Beta-Binomial smoothing pseudocounts (Jeffreys prior)
++    ALPHA_0: float = 0.5
++    BETA_0: float = 0.5
++
++    def __init__(
++        self,
++        decay_rate: float = 0.1,
++        drift_threshold: float = 2.0,
++        source_hash: Optional[str] = None,
++    ) -> None:
++        # DECAY MUST DECAY (Exp 45 finding C0031, CONFIRMED 2026-07-27, still
++        # live when measured 2026-08-12). `record_experiment` multiplies every
++        # existing count by `math.exp(-self.decay_rate)`. A negative decay_rate
++        # makes that factor GREATER THAN 1, so the step named "decay" amplifies
++        # the memory on every run — counts and π_mem climbing toward certainty
++        # with no new evidence, and nothing in the pipeline able to tell. The
++        # rate is read straight out of the persisted JSON by `load`, so the
++        # memory file is a live route to it, not a theoretical one.
++        self.decay_rate = _check_count(decay_rate, "decay_rate")
++        self.drift_threshold = drift_threshold
++        self.source_hash = source_hash  # hash of source files for invalidation
++        self._records: Dict[int, FlawClassRecord] = {}
++        self._drift: Dict[int, DriftState] = {}
++        self._experiment_count: int = 0
++        # Which experiments produced these counts. Persisted, so the file
++        # carries its own provenance and a re-ingestion can be refused across
++        # the load → record → save cycle the runner actually uses.
++        self._experiment_ids: List[str] = []
++
++    @property
++    def experiment_ids(self) -> Tuple[str, ...]:
++        """The experiments already folded into these counts, in ingest order."""
++        return tuple(self._experiment_ids)
++
++    @property
++    def provenance_complete(self) -> bool:
++        """True when every counted experiment is NAMED in this memory.
++
++        THE DUPLICATE GUARD IS ONLY AS GOOD AS THIS (added 2026-08-12 by
++        adversarial verification of the guard immediately above). The guard
++        refuses an ``exp_id`` it has seen; a memory written before the ledger
++        existed carries ``experiment_count`` but NO ``experiment_ids``, so it
++        cannot recognise a single one of its own sources and re-ingesting any
++        of them is accepted in silence — the exact defect the guard was added
++        to close. Measured on the live file that day: ``experiment_count = 3``,
++        ``experiment_ids = ()``; re-recording Exp 47 lifted flaw class 1's
++        confirmed count from 56.90 to 92.49 with no error raised.
++
++        A guard that is inert on the only file that exists, and says nothing
++        about it, is a guard reporting success it has not achieved. This
++        property makes the state answerable, and ``load`` announces it.
++        Backfilling ``experiment_ids`` into a legacy file closes the gap.
++        """
++        return len(self._experiment_ids) == self._experiment_count
++
++    def record_experiment(
++        self,
++        exp_id: str,
++        flaw_counts: Dict[int, Tuple[int, int]],
++        allow_reingest: bool = False,
++    ) -> None:
++        """Ingest results from a completed experiment.
++
++        Args:
++            exp_id: Experiment identifier. Recorded, not merely logged — it is
++                the file's only provenance and the key the duplicate guard uses.
++            flaw_counts: {flaw_class: (confirmed_count, rejected_count)}.
++            allow_reingest: Deliberate override for a genuine repeat replicate
++                that reuses an experiment name. Off by default.
++
++        Raises:
++            MemoryIntegrityError: on an unnamed experiment, a count that is not
++                a finite non-negative number, or a re-ingestion of an ``exp_id``
++                already folded in.
++
++        THE DEFECT THIS GUARD CLOSES (found 2026-08-12). The runner records at
++        run end whenever ``immune_memory_enabled`` is set, and the cycle is
++        load → record → save against one shared file. A resumed run, or any
++        re-run of the same config, therefore added its whole registry a SECOND
++        time on top of the first, silently: no error, no report field, no
++        difference a later reader could detect. The counts are this component's
++        entire epistemic content, so a silent doubling is unrecoverable — the
++        only reason the current file's provenance could be established at all
++        was that the three source run reports happened to survive on disk.
++        """
++        if not exp_id or not str(exp_id).strip():
++            raise MemoryIntegrityError(
++                "record_experiment requires a non-empty exp_id: an unlabelled "
++                "contribution cannot be audited or de-duplicated afterwards")
++        exp_id = str(exp_id)
++        if exp_id in self._experiment_ids and not allow_reingest:
++            raise MemoryIntegrityError(
++                f"experiment {exp_id!r} is already recorded in this memory "
++                f"(ingested: {self._experiment_ids}). Re-ingesting would "
++                f"double-count its findings and silently shift every prior "
++                f"derived from them. Pass allow_reingest=True only if this is "
++                f"a genuine repeat replicate that reuses the name.")
++
++        validated: Dict[int, Tuple[float, float]] = {}
++        for fc, pair in flaw_counts.items():
++            try:
++                confirmed, rejected = pair
++            except (TypeError, ValueError) as exc:
++                raise MemoryIntegrityError(
++                    f"flaw class {fc}: expected (confirmed, rejected), got "
++                    f"{pair!r}") from exc
++            validated[int(fc)] = (
++                _check_count(confirmed, f"flaw class {fc} confirmed"),
++                _check_count(rejected, f"flaw class {fc} rejected"),
++            )
++        flaw_counts = validated  # type: ignore[assignment]
++
++        # Apply decay to all existing records before adding new data
++        decay_factor = math.exp(-self.decay_rate)
++        for rec in self._records.values():
++            rec.confirmed *= decay_factor
++            rec.rejected *= decay_factor
++
++        # Add new observations
++        for fc, (confirmed, rejected) in flaw_counts.items():
++            if fc not in self._records:
++                self._records[fc] = FlawClassRecord(flaw_class=fc)
++            rec = self._records[fc]
++            rec.confirmed += confirmed
++            rec.rejected += rejected
++            rec.experiments_seen += 1
++
++        self._experiment_count += 1
++        self._experiment_ids.append(exp_id)
++        logger.info(
++            "Recorded experiment %s (total: %d experiments, %d flaw classes)",
++            exp_id, self._experiment_count, len(self._records),
++        )
++
++    def pi_mem(self, flaw_class: int) -> float:
++        """Beta-Binomial smoothed confirmation rate for a flaw class.
++
++        pi_mem = (confirmed + alpha_0) / (confirmed + rejected + alpha_0 + beta_0)
++
++        Returns value in (0, 1) — never exactly 0 or 1 due to pseudocounts.
++        """
++        rec = self._records.get(flaw_class)
++        if rec is None:
++            # No data: return uninformative prior
++            return self.ALPHA_0 / (self.ALPHA_0 + self.BETA_0)
++
++        return (rec.confirmed + self.ALPHA_0) / (
++            rec.confirmed + rec.rejected + self.ALPHA_0 + self.BETA_0
++        )
++
++    def blended_prior(
++        self,
++        flaw_class: int,
++        pi_base: float,
++        rho: float,
++    ) -> float:
++        """Compute blended prior: pi = (1 - rho) * pi_base + rho * pi_mem.
++
++        Advisory-only: this value SUGGESTS a prior, it does not override
++        the pipeline's own verdict computation.
++
++        Args:
++            flaw_class: The flaw class to compute prior for.
++            pi_base: Base prior (from domain config or uniform).
++            rho: Blending weight in [0, 1]. 0 = ignore memory entirely.
++
++        Returns:
++            Blended prior in [0, 1].
++        """
++        pm = self.pi_mem(flaw_class)
++        return (1.0 - rho) * pi_base + rho * pm
++
++    def update_drift(
++        self,
++        flaw_class: int,
++        observed_rate: float,
++        n_obs: Optional[float] = None,
++    ) -> bool:
++        """CUSUM drift detection for a flaw class.
++
++        Compares observed confirmation rate against memory prediction.
++        Returns True if drift is detected (incoming data diverges from
++        memory enough to warrant caution).
++
++        Uses two-sided CUSUM: detects both upward and downward shifts.
++        """
++        expected = self.pi_mem(flaw_class)
++        residual = observed_rate - expected
++        if n_obs is not None:
++            n = _check_count(n_obs, "n_obs")
++            if n == 0.0:
++                raise MemoryIntegrityError("n_obs: a rate needs a denominator")
++            # Standardise: a rate from n trials has sd sqrt(pi(1-pi)/n).
++            residual /= math.sqrt(expected * (1.0 - expected) / n)
++
++        if flaw_class not in self._drift:
++            self._drift[flaw_class] = DriftState()
++        ds = self._drift[flaw_class]
++
++        # Two-sided CUSUM
++        ds.cusum_pos = max(0.0, ds.cusum_pos + residual)
++        ds.cusum_neg = min(0.0, ds.cusum_neg + residual)
++
++        ds.drift_detected = (
++            ds.cusum_pos > self.drift_threshold
++            or abs(ds.cusum_neg) > self.drift_threshold
++        )
++
++        if ds.drift_detected:
++            logger.warning(
++                "Drift detected for flaw_class %d: CUSUM+ = %.3f, CUSUM- = %.3f "
++                "(threshold: %.3f). Memory predictions may be stale.",
++                flaw_class, ds.cusum_pos, ds.cusum_neg, self.drift_threshold,
++            )
++
++        return ds.drift_detected
++
++    def is_drifting(self, flaw_class: int) -> bool:
++        """Check if a flaw class has active drift detection."""
++        ds = self._drift.get(flaw_class)
++        return ds.drift_detected if ds else False
++
++    def reset_drift(self, flaw_class: int) -> None:
++        """Reset drift detector for a flaw class."""
++        self._drift.pop(flaw_class, None)
++
++    # --- Persistence ---
++
++    @staticmethod
++    def compute_source_hash(file_paths: List[str]) -> str:
++        """Compute SHA-256 hash of source files for invalidation.
++
++        If source code changes significantly, memory built on old code
++        may no longer be valid. The hash allows detection of this.
++        """
++        h = hashlib.sha256()
++        for path in sorted(file_paths):
++            try:
++                with open(path, "rb") as f:
++                    h.update(f.read())
++            except (OSError, IOError):
++                h.update(path.encode("utf-8"))
++        return h.hexdigest()
++
++    def save(self, path: str) -> None:
++        """Save memory state to JSON file."""
++        data = {
++            "version": 1,
++            "experiment_count": self._experiment_count,
++            "decay_rate": self.decay_rate,
++            "drift_threshold": self.drift_threshold,
++            "source_hash": self.source_hash,
++            # Provenance. Without this the file is a set of numbers with no
++            # statement of where they came from — the state it was in until
++            # 2026-08-12, when establishing it took a replay of three run
++            # reports that could as easily have been deleted.
++            "experiment_ids": list(self._experiment_ids),
++            "records": {
++                str(fc): rec.to_dict() for fc, rec in self._records.items()
++            },
++        }
++        Path(path).parent.mkdir(parents=True, exist_ok=True)
++        with open(path, "w") as f:
++            json.dump(data, f, indent=2)
++        logger.info("Saved immune memory to %s", path)
++
++    @classmethod
++    def load(
++        cls,
++        path: str,
++        expected_hash: Optional[str] = None,
++    ) -> ImmuneMemory:
++        """Load memory state from JSON file.
++
++        Args:
++            path: Path to JSON file.
++            expected_hash: If provided, invalidate memory if source hash
++                          doesn't match (code has changed).
++
++        Returns:
++            Loaded ImmuneMemory instance. If file doesn't exist or hash
++            mismatches, returns a fresh (empty) instance.
++
++        Raises:
++            MemoryIntegrityError: if the file parses but carries a count that
++                is not a finite non-negative number. Such a file yields a
++                π_mem outside [0, 1] and so a blended prior outside [0, 1],
++                breaking the bound this class documents; a missing file and a
++                corrupt one are different situations and only the first is
++                safe to treat as "start fresh".
++        """
++        p = Path(path)
++        if not p.exists():
++            logger.info("No memory file at %s, starting fresh", path)
++            return cls()
++
++        try:
++            with open(path) as f:
++                data = json.load(f)
++        except (json.JSONDecodeError, OSError) as exc:
++            logger.warning("Failed to load memory from %s: %s", path, exc)
++            return cls()
++
++        stored_hash = data.get("source_hash")
++        # UNGROUNDED is not GROUNDED-AND-MATCHING (fixed 2026-08-12). The
++        # original condition required BOTH hashes to be truthy, so a file with
++        # `source_hash: null` — which is what every memory written to date
++        # carries, because nothing calls compute_source_hash — passed the
++        # invalidation check silently. A caller that armed this guard would
++        # have got a clean load and no warning on exactly the file the guard
++        # exists to catch. Unknown provenance now invalidates.
++        if expected_hash and stored_hash != expected_hash:
++            logger.warning(
++                "Source hash %s (stored: %s, current: %s). "
++                "Memory invalidated — starting fresh.",
++                "missing" if not stored_hash else "mismatch",
++                (stored_hash or "<none>")[:12], expected_hash[:12],
++            )
++            return cls(
++                decay_rate=data.get("decay_rate", 0.1),
++                drift_threshold=data.get("drift_threshold", 2.0),
++                source_hash=expected_hash,
++            )
++
++        mem = cls(
++            decay_rate=data.get("decay_rate", 0.1),
++            drift_threshold=data.get("drift_threshold", 2.0),
++            source_hash=stored_hash,
++        )
++        mem._experiment_count = data.get("experiment_count", 0)
++        mem._experiment_ids = [str(x) for x in data.get("experiment_ids", [])]
++        for fc_str, rec_dict in data.get("records", {}).items():
++            rec = FlawClassRecord.from_dict(rec_dict)
++            _check_count(rec.confirmed, f"{path}: flaw class {rec.flaw_class} confirmed")
++            _check_count(rec.rejected, f"{path}: flaw class {rec.flaw_class} rejected")
++            mem._records[rec.flaw_class] = rec
++
++        logger.info(
++            "Loaded immune memory from %s (%d experiments, %d flaw classes)",
++            path, mem._experiment_count, len(mem._records),
++        )
++        if not mem.provenance_complete:
++            # Loud, on the same channel the recording block already logs to.
++            # Not fatal: refusing the load would disable recording outright for
++            # every run against a legacy file, which is a larger harm than the
++            # one being reported. See `provenance_complete`.
++            logger.warning(
++                "Immune memory at %s names %d of its %d experiments "
++                "(experiment_ids=%s). The duplicate-ingestion guard CANNOT "
++                "refuse a re-run of an unnamed one, so those counts can still "
++                "be silently doubled. Backfill experiment_ids to close this.",
++                path, len(mem._experiment_ids), mem._experiment_count,
++                list(mem._experiment_ids),
++            )
++        return mem
+
+### cc2:attempt-1:experimental_notes/seat_evidence/blind_the_gate_on_repairs_2026-12-26/c0051_together.py
+--- /dev/null	2026-12-26 07:09:52
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_c9_50_bq/repo/experimental_notes/seat_evidence/blind_the_gate_on_repairs_2026-12-26/c0051_together.py	2026-12-26 06:44:15
+@@ -0,0 +1,26 @@
++"""Does the whole repair of C0051 (both parts) cure its fault, or only silence its test?
++
++    python3 -B c0051_together.py            from the repository root; writes 1 scratch copy beside itself
++
++Runs C0051's own stored test on (a) the reviewed file and (b) the copy its reviewer wrote with both parts, and measures
++under the same null the share of runs with a false alarm within 300 steps, for n = 1 and n = 200. Changes nothing else.
++"""
++import json, pathlib, subprocess, sys
++ROOT = pathlib.Path.cwd()
++HERE = ROOT / "experimental_notes/seat_evidence/blind_the_gate_on_repairs_2026-12-26"
++x = json.loads((ROOT / "bench/logs/orchestrator_sim_20261225T234012Z/b20_memory_report.json").read_text())["registry"]["entries"]["C0051"]
++given = ROOT / "bench/dm/_memory.py"
++whole = HERE / "_memory_c0051_both_parts.py"
++whole.write_text(x["corrected_copy"])
++probe = x["falsifier_code"].replace("small, large = median_null_run_length(1), median_null_run_length(200)", """small, large = median_null_run_length(1), median_null_run_length(200)
++def alarmed(n, reps=101, cap=300):
++    rng = random.Random(20261226); k = 0
++    for _ in range(reps):
++        m = M.ImmuneMemory(drift_threshold=2.0)
++        k += any((m.update_drift(7, sum(rng.random() < 0.5 for _ in range(n)) / n, n_obs=n) if takes_n
++                  else m.update_drift(7, sum(rng.random() < 0.5 for _ in range(n)) / n)) for _ in range(cap))
++    return k
++print("null runs with a false alarm within 300 steps, of 101: n=1 ->", alarmed(1), "| n=200 ->", alarmed(200))""")
++for name, path in (("the reviewed file", given), ("both parts of C0051's repair", whole)):
++    r = subprocess.run([sys.executable, "-B", "-c", probe, str(path)], capture_output=True, text=True, timeout=600)
++    print(f"{name}:", r.stdout.strip().replace("\n", " || "), r.stderr.strip()[-200:])
+
+### cc2:attempt-1:experimental_notes/seat_evidence/blind_the_gate_on_repairs_2026-12-26/check_my_sentences.py
+--- /dev/null	2026-12-26 07:09:52
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_c9_50_bq/repo/experimental_notes/seat_evidence/blind_the_gate_on_repairs_2026-12-26/check_my_sentences.py	2026-12-26 06:50:50
+@@ -0,0 +1,19 @@
++"""Falsifier for this seat's 3 corrected passages: each figure in them is recomputed by the seat's scripts, and the
++check fails (AssertionError) if the analysis says anything else. Run from the repository root."""
++import pathlib, re, subprocess, sys
++D = "experimental_notes/seat_evidence/blind_the_gate_on_repairs_2026-12-26/"
++run = lambda s: subprocess.run([sys.executable, "-B", D + s], capture_output=True, text=True, timeout=900).stdout
++note = re.sub(r"\s+", " ", pathlib.Path("experimental_notes/The_Orchestrator_Run_Analysis_2026-12-26.md").read_text())
++a = run("earlier_refusals.py"); m = re.search(r"(\d+) REJECTED decisions in (\d+) earlier runs, (\d+) of them with A = 0", a)
++total, a0 = int(m[1]), int(m[3])
++assert f"its {total} refusals before were of repairs that did not apply or parse ({a0}) or added lint to a text ({total - a0})" in note
++b = run("c0051_together.py")
++assert "reviewed file: null runs with a false alarm within 300 steps, of 101: n=1 -> 101 | n=200 -> 0" in b
++assert "repair: null runs with a false alarm within 300 steps, of 101: n=1 -> 101 | n=200 -> 101" in b
++assert "a false alarm in 101 of 101 runs without drift, so the refusal was right" in note and "together they cure" not in note
++c = run("only_yes_bounds.py"); k = int(re.search(r"counted by the analysis's rule (\d+)", c)[1]); w = int(re.search(r"every non-raising path: (\d+)", c)[1])
++assert f"at least {k + w} of 1,138 are built so, {w} inside a block or a function" in note, (k, w)
++g = pathlib.Path("experimental_notes/evidence/the_orchestrator_run_2026-12-26/gate_on_repairs.txt").read_text()
++assert "threshold 0.5049: a repair that does not cure (0.6) passes" in g and "did not cure: 18 |" in g and "passed: 18" in g
++assert "passes as the first of its class, 0.6 against 0.505: in September 18 of 18 did" in note
++print("all corrected figures recomputed and found in the note:", total, a0, total - a0, "| 101 of 101 vs 0 | at least", k + w)
+
+### cc2:attempt-1:experimental_notes/seat_evidence/blind_the_gate_on_repairs_2026-12-26/earlier_refusals.py
+--- /dev/null	2026-12-26 07:09:52
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_c9_50_bq/repo/experimental_notes/seat_evidence/blind_the_gate_on_repairs_2026-12-26/earlier_refusals.py	2026-12-26 06:46:07
+@@ -0,0 +1,80 @@
++"""Were there refusals of the gate on repairs before the orchestrator run?
++
++    python3 -B earlier_refusals.py            from the repository root; changes nothing
++
++Walks every *_report.json in bench/logs (depth 1, as gate_on_repairs.py does) and every dict that carries a `tristate`,
++WHEREVER it sits (registry included), and every console/run log line `S_k [Cnnnn]: REJECTED`.
++"""
++import collections, json, pathlib, re
++ROOT = pathlib.Path.cwd(); LOGS = ROOT / "bench/logs"; NAME = "orchestrator_sim_20261225T234012Z"
++
++
++def walk(o, path=()):
++    if isinstance(o, dict):
++        if "tristate" in o:
++            yield path, o
++        for k, v in o.items():
++            yield from walk(v, path + (k,))
++    elif isinstance(o, list):
++        for i, v in enumerate(o):
++            yield from walk(v, path + (i,))
++
++
++per_run = collections.OrderedDict()
++for rep in sorted(LOGS.glob("*/*_report.json")):
++    if "harvest" in str(rep) or rep.parent.name == NAME:
++        continue
++    try:
++        d = json.loads(rep.read_text(errors="replace"))
++    except ValueError:
++        continue
++    rej = [(p, o) for p, o in walk(d) if o.get("tristate") == "REJECTED"]
++    if rej:
++        per_run[rep.parent.name] = rej
++print("reports (not the orchestrator run) with a REJECTED tristate anywhere:", len(per_run))
++for name, rej in per_run.items():
++    where = collections.Counter("registry" if "registry" in p else "rounds" if "rounds" in p else str(p[:1]) for p, _ in rej)
++    pt = collections.Counter(repr(o.get("passes_threshold", "absent")) for _, o in rej)
++    sk = sorted({round(o.get("sk", -1), 3) for _, o in rej if isinstance(o.get("sk"), (int, float))})
++    star = sorted({round(o.get("s_star_effective", o.get("s_star", -1)) or -1, 3) for _, o in rej})
++    print(f"  {name}: {len(rej)} REJECTED | where {dict(where)} | passes_threshold {dict(pt)} | sk {sk[:6]} | S* {star[:4]}")
++lines = collections.Counter()
++for f in LOGS.rglob("*.log"):
++    if NAME in str(f) or "harvest" in str(f):
++        continue
++    try:
++        n = len(re.findall(r"S_k \[C\d+\]: REJECTED", f.read_text(errors="replace")))
++    except OSError:
++        continue
++    if n:
++        lines[str(f.relative_to(ROOT))] = n
++print("log files (not the orchestrator run) with `S_k [Cnnnn]: REJECTED` lines:", dict(lines))
++
++# The same walk as gate_on_repairs.py (its decisions(), rounds only, runs that stand twice left out), but keeping the
++# decisions it drops because they carry no `passes_threshold`.
++import hashlib, sys
++sys.path.insert(0, str(ROOT / "experimental_notes/evidence/the_orchestrator_run_2026-12-26"))
++import contextlib, io
++with contextlib.redirect_stdout(io.StringIO()):
++    import gate_on_repairs as G
++seen, runs, allrej, a0 = set(), 0, 0, 0
++for rep in sorted(LOGS.glob("*/*_report.json")):
++    if "harvest" in str(rep) or rep.parent.name == NAME:
++        continue
++    try:
++        d = json.loads(rep.read_text(errors="replace"))
++    except ValueError:
++        continue
++    if not isinstance(d, dict):
++        continue
++    source = d["rounds"] if isinstance(d.get("rounds"), (list, dict)) else d
++    found = list(G.decisions(source))
++    key = hashlib.sha256(json.dumps(found, sort_keys=True, default=str).encode()).hexdigest()
++    if not found or key in seen:
++        continue
++    seen.add(key)
++    rej = [x for _, x in found if x.get("tristate") == "REJECTED"]
++    if rej:
++        runs += 1; allrej += len(rej); a0 += sum(float(x.get("A") or 0) == 0 for x in rej)
++print(f"by gate_on_repairs.py's own walk, keeping what it drops: {allrej} REJECTED decisions in {runs} earlier runs,"
++      f" {a0} of them with A = 0 (the repair did not apply or did not parse)")
+
+### cc2:attempt-1:experimental_notes/seat_evidence/blind_the_gate_on_repairs_2026-12-26/edit_analysis.py
+--- /dev/null	2026-12-26 07:09:52
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_c9_50_bq/repo/experimental_notes/seat_evidence/blind_the_gate_on_repairs_2026-12-26/edit_analysis.py	2026-12-26 06:50:31
+@@ -0,0 +1,42 @@
++"""Puts this seat's corrected sentences into the analysis; the note keeps exactly 300 lines.
++    python3 -B edit_analysis.py            from the repository root
++"""
++import pathlib
++P = pathlib.Path("experimental_notes/The_Orchestrator_Run_Analysis_2026-12-26.md")
++t = P.read_text(); width = max(map(len, t.splitlines()))
++PAIRS = [
++("""  while another test of the same fault falls silent. The 3 findings do not hang on this: both readers had checked them
++  in another way, 1 is real and 2 are arguable. In the archive 102 of 1,138 tests are built so, 0.090, Wilson [0.074,
++  0.108]; what they confirmed still needs a test that can fail.
++""",
++"""  while another test of the same fault falls silent. Both readers had checked the 3 another way: 1 real, 2 arguable.
++  In the archive at least 116 of 1,138 are built so, 14 inside a block or a function: they prove nothing yet.
++"""),
++("""- **The gate on repairs refused a repair for the first time in this project, and half of it was missing.** 1 of 45
++  decisions, against 0 of 1,989 in 34 earlier runs, Wilson [0, 0.002]. The harness had kept 1 of 2 parts for C0051;
++  together they cure, as the orchestrator saw. All 3 repairs found not to cure are such parts. C0051 was closed anyway.
++""",
++"""- **The gate on repairs refused a repair by its threshold for the first time, and half of it was missing.** 1 of 45
++  such decisions, against 0 of 1,989 in 34 earlier runs; its 319 refusals before were of repairs that did not apply or
++  parse (307) or added lint to a text (12). The harness had kept 1 of 2 parts for C0051. Both silence its test only by
++  a false alarm in 101 of 101 runs without drift, so the refusal was right. All 3 not cured are such parts; C0051 closed.
++"""),
++("""- **An untried repair has full marks at that gate** (`pf:7eea9948805b`). 36 of the 45 were judged so, 0.800, Wilson
++  [0.662, 0.891], and each lowered the remaining risk. Tried later, 31 cured, 2 did not and 3 gave no verdict. A full
++  score means only that the file can still be read and compiled: the project's tests were run for 0 of the 44
++  (`pf:dc23f200aa49`). In September 18 of 18 repairs known not to cure had passed.
++""",
++"""- **An untried repair has full marks at that gate** (`pf:7eea9948805b`). 36 of the 45 were judged so, and each lowered
++  the remaining risk. Tried later, 31 cured, 2 did not and 3 gave no verdict. A full score means only that the file
++  still parses and compiles and 2 linters see nothing new: the project's tests ran for 0 of the 44 (`pf:dc23f200aa49`).
++  And a repair known not to cure passes as the first of its class, 0.6 against 0.505: in September 18 of 18 did.
++"""),
++]
++for old, new in PAIRS:
++    assert t.count(old) == 1, old[:60]
++    t = t.replace(old, new)
++lines = t.splitlines()
++assert len(lines) == 300, len(lines)
++assert max(map(len, lines)) <= width, (max(map(len, lines)), width)
++P.write_text(t)
++print("written:", len(lines), "lines, widest", max(map(len, lines)), "of the", width, "the note had")
+
+### cc2:attempt-1:experimental_notes/seat_evidence/blind_the_gate_on_repairs_2026-12-26/faults_put_back.py
+--- /dev/null	2026-12-26 07:09:52
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_c9_50_bq/repo/experimental_notes/seat_evidence/blind_the_gate_on_repairs_2026-12-26/faults_put_back.py	2026-12-26 06:48:23
+@@ -0,0 +1,98 @@
++"""Do the 3 repaired tests still catch what they were written for? Each is imported and called by hand (no pytest).
++
++    python3 -B faults_put_back.py            from the repository root; writes only to a temporary folder
++
++For each test: (1) called on the real archive / store as it stands; (2) called with its fault put back.
++"""
++import dataclasses, importlib.util, json, pathlib, sys, tempfile, traceback
++ROOT = pathlib.Path.cwd(); sys.path.insert(0, str(ROOT)); TESTS = ROOT / "bench/tests"
++LOGS = ROOT / "bench/logs"; ORCH = "orchestrator_sim_20261225T234012Z"
++
++
++def load(name):
++    spec = importlib.util.spec_from_file_location(name.replace("-", "_").removesuffix(".py"), TESTS / name)
++    m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m); return m
++
++
++def call(label, f, *a):
++    try:
++        f(*a); print(f"   {label}: PASSES")
++    except AssertionError as e:
++        print(f"   {label}: FAILS -> {str(e).splitlines()[0][:150]}")
++    except Exception as e:  # a skip or a broken call is shown as what it is
++        print(f"   {label}: {type(e).__name__} {str(e)[:150]}")
++
++
++tmp = pathlib.Path(tempfile.mkdtemp(prefix="seat_faults_"))
++
++# ---------------------------------------------------------------- 1. a declared mode is reconciled
++print("1. test_no_archived_report_yields_a_disagreement")
++M1 = load("test_a_declared_mode_is_reconciled_2026-10-18.py")
++call("on the real archive", M1.test_no_archived_report_yields_a_disagreement)
++fake = tmp / "t1"; (fake / "bench/logs").mkdir(parents=True)
++for run in M1.KNOWN_ARCHIVE_DISAGREEMENTS:
++    for rep in (LOGS / run).rglob("*_report.json"):
++        dst = fake / "bench/logs" / run / rep.relative_to(LOGS / run); dst.parent.mkdir(parents=True, exist_ok=True)
++        dst.symlink_to(rep)
++real_repo = M1.REPO; M1.REPO = fake
++call("only the known runs", M1.test_no_archived_report_yields_a_disagreement)
++again = fake / "bench/logs/orchestrator_sim_20270101T000000Z"; again.mkdir()
++(again / "b20_memory_report.json").symlink_to(LOGS / ORCH / "b20_memory_report.json")
++call("FAULT BACK: the same disagreement in a NEW run", M1.test_no_archived_report_yields_a_disagreement)
++M1.REPO = real_repo
++
++# ---------------------------------------------------------------- 2. a model's word does not close a finding
++print("2. test_the_unbacked_closure_count_is_still_what_the_comment_says")
++M2 = load("test_a_models_word_does_not_close_a_finding_2026-11-03.py")
++T2 = M2.TestTheArchiveFigureIsRecomputed()
++call("on the real archive", T2.test_the_unbacked_closure_count_is_still_what_the_comment_says)
++fake2 = tmp / "t2"; fake2.mkdir()
++for rep in LOGS.glob("*/*_report.json"):
++    (fake2 / rep.parent.name).mkdir(exist_ok=True); (fake2 / rep.parent.name / rep.name).symlink_to(rep)
++real_logs = M2.LOGS; M2.LOGS = fake2
++call("the same archive through symlinks", T2.test_the_unbacked_closure_count_is_still_what_the_comment_says)
++
++
++def new_run(name, start, verdict):
++    d = fake2 / name; d.mkdir()
++    entry = {"status": "CLOSED", "status_mechanism": "verified_flag", "falsifier_verdict": verdict}
++    rep = {"start_time": start, "registry": {"entries": {"C0001": entry}}}
++    st = json.loads((LOGS / ORCH / "b20_memory_report.json").read_text())["registry"]["entries"]
++    # copy the field names the test reads from a real closure, so the fake is read as the test reads a real one
++    real = next(e for e in st.values() if e.get("status_mechanism") == "verified_flag")
++    entry.update({k: real[k] for k in real if k not in entry and k not in ("falsifier_verdict", "bugzilla_verified")})
++    (d / "x_report.json").write_text(json.dumps(rep)); return d
++
++
++import shutil  # noqa: E402
++d = new_run("fault_since_20270101T000000Z", "2027-01-01T00:00:00Z", "REFUTED")
++call("FAULT BACK: a new run closes 1 finding on a model's word", T2.test_the_unbacked_closure_count_is_still_what_the_comment_says)
++shutil.rmtree(d)
++d = new_run("fault_epoch_start", 1798761600.0, "REFUTED")
++call("FAULT BACK, start_time as epoch seconds", T2.test_the_unbacked_closure_count_is_still_what_the_comment_says)
++shutil.rmtree(d)
++d = new_run("proven_since_20270101T000000Z", "2027-01-01T00:00:00Z", "CONFIRMED")
++call("no fault: a new run closes 1 finding with proof", T2.test_the_unbacked_closure_count_is_still_what_the_comment_says)
++shutil.rmtree(d); M2.LOGS = real_logs
++
++# ---------------------------------------------------------------- 3. unreachable blockers are counted, not dropped
++print("3. test_unreachable_blockers_are_counted_not_dropped")
++M3 = load("test_the_on_path_partition_binds_2026-11-29.py")
++T3 = M3.TestTheDisagreementIsReportedNotHidden()
++
++
++def fixtures(k):
++    p = tmp / f"t3_{k}"; p.mkdir()
++    (p / "MINI_TASK_LIST.md").write_text(M3.MINI, encoding="utf-8")
++    return p / "MINI_TASK_LIST.md", M3.TicketStore(p / "tickets.jsonl")
++
++
++call("real survey, made-up store", T3.test_unreachable_blockers_are_counted_not_dropped, *fixtures("a"))
++real_survey = M3.on_path.survey
++M3.on_path.survey = lambda *a, **k: dataclasses.replace(real_survey(*a, **k), unreachable=())
++call("FAULT BACK: survey drops the blockers that name no entry", T3.test_unreachable_blockers_are_counted_not_dropped, *fixtures("b"))
++M3.on_path.survey = lambda *a, **k: dataclasses.replace(
++    real_survey(*a, **k), unreachable=tuple(u.split(":")[1] for u in real_survey(*a, **k).unreachable))
++call("FAULT BACK: survey counts them but loses the kind prefix", T3.test_unreachable_blockers_are_counted_not_dropped, *fixtures("c"))
++M3.on_path.survey = real_survey
++print("   the live store now holds unreachable blockers:", real_survey().unreachable)
+
+### cc2:attempt-1:experimental_notes/seat_evidence/blind_the_gate_on_repairs_2026-12-26/only_yes_bounds.py
+--- /dev/null	2026-12-26 07:09:52
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_c9_50_bq/repo/experimental_notes/seat_evidence/blind_the_gate_on_repairs_2026-12-26/only_yes_bounds.py	2026-12-26 06:42:50
+@@ -0,0 +1,115 @@
++"""Does the static rule of tests_that_can_only_confirm.py count exactly the tests that cannot say no?
++
++    python3 -B only_yes_bounds.py            from the repository root
++
++It imports the analysis's own rule (only_confirms) and the checker's own reader (_read_verdict), and looks for
++  A. tests the rule COUNTS that CAN say no: the FALSIFIED print goes somewhere the checker does not read (a `file=`
++     keyword), so on a clean exit the checker says REFUTED;
++  B. tests the rule does NOT count that CANNOT say no: a FALSIFIED print reached on every path that does not raise --
++     in a `with` block, under `if __name__ == "__main__"`, or in a top-level function called at top level with no
++     `return` before the print -- with no exit, no other raise and no NOT FALSIFIED text.
++It changes nothing.
++"""
++import ast
++import collections
++import contextlib
++import io
++import json
++import pathlib
++import re
++import sys
++
++ROOT = pathlib.Path.cwd()
++sys.path.insert(0, str(ROOT))
++sys.path.insert(0, str(ROOT / "experimental_notes/evidence/the_orchestrator_run_2026-12-26"))
++sys.argv = [sys.argv[0]]
++with contextlib.redirect_stdout(io.StringIO()):
++    import tests_that_can_only_confirm as T  # noqa: E402  (its parts 1 and 3 run silently; no COPY given)
++from bench.falsifier_verify import _read_verdict  # noqa: E402
++
++NAME = "orchestrator_sim_20261225T234012Z"
++
++
++def is_call_stmt(st, funcs):
++    return (isinstance(st, ast.Expr) and isinstance(st.value, ast.Call)
++            and getattr(st.value.func, "id", "") in funcs)
++
++
++def straight(body, funcs, depth=0):
++    """Statements run on every path through `body` that does not raise: into `with`, the main guard, and the body of
++    a top-level function called as a bare statement, up to the first statement holding a `return`."""
++    for st in body:
++        yield st
++        if isinstance(st, ast.With):
++            yield from straight(st.body, funcs, depth)
++        elif (isinstance(st, ast.If) and isinstance(st.test, ast.Compare)
++              and getattr(st.test.left, "id", "") == "__name__" and not st.orelse):
++            yield from straight(st.body, funcs, depth)
++        elif is_call_stmt(st, funcs) and depth < 3:
++            for inner in straight(funcs[st.value.func.id].body, funcs, depth + 1):
++                if any(isinstance(n, ast.Return) for n in ast.walk(inner)):
++                    break
++                yield inner
++
++
++def cannot_say_no(code):
++    """True when a FALSIFIED print to stdout is reached on every non-raising path, by the wider reading above."""
++    if re.search(r"NOT[\s_-]?FALSIFIED", code, re.I):
++        return False
++    try:
++        tree = ast.parse(code)
++    except (SyntaxError, ValueError):
++        return False
++    for n in ast.walk(tree):
++        if isinstance(n, ast.Raise) and "AssertionError" not in ast.unparse(n):
++            return False
++        if isinstance(n, ast.Call) and (getattr(n.func, "id", "") in ("exit", "quit")
++                                        or getattr(n.func, "attr", "") in ("exit", "_exit")):
++            return False
++    funcs = {f.name: f for f in tree.body if isinstance(f, ast.FunctionDef)}
++    return any(T.says_word(st) and not any(k.arg == "file" for k in st.value.keywords)
++               for st in straight(tree.body, funcs))
++
++
++def file_word(code):
++    """The rule counts it, but its top-level FALSIFIED print carries a file= keyword."""
++    tree = ast.parse(code)
++    return [ast.unparse(n) for n in tree.body if T.says_word(n) and any(k.arg == "file" for k in n.value.keywords)]
++
++
++seen, counted, wider, file_hits, total = set(), [], [], [], 0
++for rep in sorted((ROOT / "bench/logs").glob("*/*_report.json")):
++    if "harvest" in str(rep):
++        continue
++    try:
++        d = json.loads(rep.read_text(errors="replace"))
++    except ValueError:
++        continue
++    reg = ((d.get("registry") or {}).get("entries") if isinstance(d, dict) else None) or {}
++    for i, x in reg.items() if isinstance(reg, dict) else []:
++        if not isinstance(x, dict) or not (x.get("falsifier_code") or "").strip():
++            continue
++        key = (x["falsifier_code"], x.get("description"))
++        if key in seen:
++            continue
++        seen.add(key); total += 1
++        code = x["falsifier_code"]
++        if T.only_confirms(code):
++            counted.append((rep.parent.name, i))
++            s = file_word(code)
++            if s:
++                file_hits.append((rep.parent.name, i, s, x.get("falsifier_verdict")))
++        elif cannot_say_no(code):
++            wider.append((rep.parent.name, i, x.get("falsifier_verdict")))
++
++print("total tests", total, "| counted by the analysis's rule", len(counted))
++print("A. counted, but the FALSIFIED print carries file=:", len(file_hits))
++for h in file_hits[:5]:
++    print("   ", h[0], h[1], h[2][0][:110], "| stored verdict", h[3])
++print("   the checker when the word goes to stderr and the exit is clean:", _read_verdict("", "FALSIFIED: x\n", 0))
++print("B. not counted, but a FALSIFIED print is reached on every non-raising path:", len(wider))
++print("   by run:", dict(collections.Counter(r for r, _, _ in wider).most_common()))
++print("   stored verdicts:", dict(collections.Counter(str(v) for *_, v in wider)))
++print("   in the orchestrator run:", [i for r, i, _ in wider if r == NAME])
++for r, i, _ in wider[:6]:
++    print("   e.g.", r, i)
+
+### cc2:attempt-1:experimental_notes/seat_evidence/blind_the_gate_on_repairs_2026-12-26/rule_for_repair_8.py
+--- /dev/null	2026-12-26 07:09:52
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_c9_50_bq/repo/experimental_notes/seat_evidence/blind_the_gate_on_repairs_2026-12-26/rule_for_repair_8.py	2026-12-26 06:52:10
+@@ -0,0 +1,15 @@
++"""The rule proposed for repair 8, tried on the stored decisions: only a repair whose own trial cured (e1 = 1) may
++lower the remaining risk; untried (e1 None) -> held, R unmoved, as for text files; tried and not cured (e1 = 0) ->
++refused. Uses gate_on_repairs.py's own walk and risk model. Run from the repository root; changes nothing."""
++import collections, contextlib, io, json, pathlib, sys
++sys.path.insert(0, "experimental_notes/evidence/the_orchestrator_run_2026-12-26")
++with contextlib.redirect_stdout(io.StringIO()):
++    import gate_on_repairs as G
++def rule(x):
++    e1 = G.effect(x)
++    return "held" if e1 is None else "refused" if e1 == 0 else ("passes" if x["passes_threshold"] else "refused")
++print("this run, 45 decisions:", dict(collections.Counter(rule(x) for _, _, x in G.judged)),
++      "| as stored:", dict(collections.Counter("passes" if x["passes_threshold"] else "refused" for _, _, x in G.judged)))
++print("September, 592 decisions:", dict(collections.Counter(rule(x) for x in G.late)),
++      "| as stored:", dict(collections.Counter("passes" if x["passes_threshold"] else "refused" for x in G.late)))
++print("the model on a failed repair, first of its class: R 0.5 ->", round(G.risk_after(0.5, 0.6), 4), "(lowered)")
+
+### fable:attempt-1:.cdsfl_deny_canonical_writes.sb
+--- /dev/null	2026-12-26 07:10:02
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_5violo8u/repo/.cdsfl_deny_canonical_writes.sb	2026-12-26 06:39:51
+@@ -0,0 +1,19 @@
++(version 1)
++(allow default)
++(deny file-write* (subpath "/Users/georgejackson/Developer_Projects/Constraint_Engineering"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/commands"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/agents"))
++(deny file-write* (literal "/Users/georgejackson/.claude/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/.claude/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/.claude/mcp_settings.json"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/commands"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/agents"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/mcp_settings.json"))
+
+### fable:attempt-1:bench/tests/test_a_declared_mode_is_reconciled_2026-10-18.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tests/test_a_declared_mode_is_reconciled_2026-10-18.py	2026-12-26 06:16:23
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_5violo8u/repo/bench/tests/test_a_declared_mode_is_reconciled_2026-10-18.py	2026-12-26 07:04:04
+@@ -402,12 +402,42 @@
+ }
+ 
+ 
+-def test_no_archived_report_yields_a_disagreement():
+-    """Every comparison that CAN be made agrees, except those recorded above
+-    with their reason. A failure here is either a real defect in a run or a
+-    detector of mine that is wrong; both need looking at."""
+-    found = []
+-    for p in sorted((REPO / "bench" / "logs").rglob("*_report.json")):
++#: THE DESIGNED RELATION AS A RULE, 2026-12-26 (the fable seat, round
++#: `blind_the_gate_on_repairs_2026-12-26`). The register above was given the same
++#: row 3 times, and 3 of the 3 runs since 2026-11-02 that carry `mode_effects`
++#: produce it, Wilson [0.438503, 1], so a row per run turns this test red at every
++#: run with both rules declared. The rule below reads, FROM EACH REPORT'S OWN
++#: FIGURES and never from its name, exactly what the 3 rows were written from, and
++#: adds the 1 condition under which no row can be owed: the 2 series are EQUAL, so
++#: the end of the run cannot hang on which rule fed the gate. A run whose series
++#: DIFFER is evidence on entry B76 and still fails until somebody has read it;
++#: that is why the 2 rows of 2026-11-02 stay rows.
++_STOOD_BY = "location_keyed_convergence DECLARED_NOT_OPERATING"
++
++
++def _the_finer_rule_fed_every_round(report: dict) -> bool:
++    """True when the hierarchical rule fed the count side in EVERY round, the
++    location-keyed rule it refines never fed it and never failed, and both
++    series read the same."""
++    eff = report.get("mode_effects")
++    eff = eff if isinstance(eff, dict) else {}
++    fine = eff.get("hierarchical_novelty_convergence")
++    coarse = eff.get("location_keyed_convergence")
++    a = report.get("hierarchical_crit_series")
++    b = report.get("location_crit_series")
++    if not (isinstance(fine, dict) and isinstance(coarse, dict)
++            and isinstance(a, list) and a and a == b):
++        return False
++    return (fine.get("substituted") == list(range(len(a)))
++            and fine.get("fell_back") == []
++            and coarse.get("substituted") == []
++            and coarse.get("fell_back") == [])
++
++
++def _archive_disagreements(logs: Path) -> tuple[list[str], list[str]]:
++    """(every disagreement under `logs`, those neither registered nor designed)."""
++    found, designed = [], set()
++    for p in sorted(logs.rglob("*_report.json")):
+         if "sandbox_harvest" in str(p):
+             continue
+         try:
+@@ -416,10 +446,77 @@
+             continue
+         if isinstance(d, dict):
+             for f in disagreements(reconcile(d)):
+-                found.append(f"{p.parent.name}: {f.mode} {f.verdict}")
++                line = f"{p.parent.name}: {f.mode} {f.verdict}"
++                found.append(line)
++                if (f"{f.mode} {f.verdict}" == _STOOD_BY
++                        and _the_finer_rule_fed_every_round(d)):
++                    designed.add(line)
+     unexplained = [x for x in found
+                    if KNOWN_ARCHIVE_DISAGREEMENTS.get(x.split(":")[0].strip())
+-                   != x.split(":", 1)[1].strip()]
++                   != x.split(":", 1)[1].strip() and x not in designed]
++    return found, unexplained
++
++
++def _made_up_report(**changed) -> dict:
++    """The smallest report that shows the designed relation; `changed` breaks it."""
++    d = {"_declared_config": {"location_keyed_convergence": True,
++                              "hierarchical_novelty_convergence": True},
++         "mode_effects": {
++             "hierarchical_novelty_convergence":
++                 {"substituted": [0, 1, 2, 3], "fell_back": []},
++             "location_keyed_convergence": {"substituted": [], "fell_back": []}},
++         "hierarchical_crit_series": [2, 0, 0, 0],
++         "location_crit_series": [2, 0, 0, 0]}
++    for key, value in changed.items():
++        if key in d["mode_effects"]:
++            d["mode_effects"][key] = value
++        else:
++            d[key] = value
++    return d
++
++
++def test_the_designed_relation_is_read_from_each_report_not_from_its_name(tmp_path):
++    """A next run with the designed relation owes no row, and every way of NOT
++    being that relation still fails under a name the register has never seen."""
++    def unexplained(name, report):
++        folder = tmp_path / name / "bench" / "logs" / "a_run_nobody_registered"
++        folder.mkdir(parents=True)
++        (folder / "x_report.json").write_text(json.dumps(report))
++        return _archive_disagreements(tmp_path / name / "bench" / "logs")
++
++    found, left = unexplained("designed", _made_up_report())
++    assert found == [f"a_run_nobody_registered: {_STOOD_BY}"], (
++        "the made-up report no longer shows the relation at all, so nothing "
++        f"below tests the rule: {found}")
++    assert left == [], left
++    broken = {
++        "the series differ, which is evidence on B76":
++            _made_up_report(location_crit_series=[2, 1, 0, 0]),
++        "the location-keyed rule was asked for and failed in round 2":
++            _made_up_report(location_keyed_convergence={
++                "substituted": [], "fell_back": [2]}),
++        "the finer rule fed 3 of the 4 rounds":
++            _made_up_report(hierarchical_novelty_convergence={
++                "substituted": [0, 1, 2], "fell_back": []}),
++        "the finer rule fell back once":
++            _made_up_report(hierarchical_novelty_convergence={
++                "substituted": [0, 1, 2, 3], "fell_back": [3]}),
++        "neither rule fed the gate":
++            _made_up_report(hierarchical_novelty_convergence={
++                "substituted": [], "fell_back": []}),
++    }
++    for n, (why, report) in enumerate(broken.items()):
++        _found, left = unexplained(f"broken{n}", report)
++        assert f"a_run_nobody_registered: {_STOOD_BY}" in left, (
++            f"{why}, and the rule let it through: {left}")
++
++
++def test_no_archived_report_yields_a_disagreement():
++    """Every comparison that CAN be made agrees, except those recorded above
++    with their reason and those that show the designed relation in their own
++    figures. A failure here is either a real defect in a run or a detector of
++    mine that is wrong; both need looking at."""
++    found, unexplained = _archive_disagreements(REPO / "bench" / "logs")
+     assert unexplained == [], (
+         f"unexplained mode disagreements in the archive: {unexplained}")
+     # ANTI-ROT: an exemption for a run that no longer disagrees is an exemption
+
+### fable:attempt-1:experimental_notes/The_Orchestrator_Run_Analysis_2026-12-26.md
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/experimental_notes/The_Orchestrator_Run_Analysis_2026-12-26.md	2026-12-26 06:36:32
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_5violo8u/repo/experimental_notes/The_Orchestrator_Run_Analysis_2026-12-26.md	2026-12-26 07:01:53
+@@ -27,8 +27,8 @@
+    would have stopped the run for this, had it read the reviewers' answers whole.
+ 5. **The review itself is good.** Its 50 findings are 20 separate faults, 14 of them real, the 2nd best of 9 runs on
+    this file. But 8 of 21 known real faults were not reported: that no new ones came does not make the file clean.
+-6. **Nothing found here stands in the way of the merge**, and the panel saw no reason against it either. 8 repairs
+-   should come before the next experiment whose result counts, and 2 more before the next with an orchestrator.
++6. **Nothing found here stands in the way of the merge**, but `main` takes over 1 red test file (`pf:5f31a349111a`).
++   8 repairs should come before the next experiment whose result counts, 2 more before the next with an orchestrator.
+ 
+ ## What was tested, and who played whom
+ 
+@@ -158,18 +158,18 @@
+   sorted them independently: the same verdict on 52 of 52, the same fault on 50; for the other 2 a test decided.
+ - **14 of the 20 are real, 6 are arguable.** The heaviest: a damaged memory file is taken for a fresh start, so that
+   everything learned is gone with no more than a line in the log (severity 0.75).
+-- **52 of 52 tests fire again on the reviewed file, but 3 of them could not have done otherwise** (`pf:97547ecf3edd`, a
+-  test that can only say yes). C0007, C0008 and C0011 assert something and then print the word for proven in any case,
+-  and the checker takes a failed assertion for proof as well. With their fault repaired by hand all 3 still say proven,
+-  while another test of the same fault falls silent. The 3 findings do not hang on this: both readers had checked them
+-  in another way, 1 is real and 2 are arguable. In the archive 102 of 1,138 tests are built so, 0.090, Wilson [0.074,
+-  0.108]; what they confirmed still needs a test that can fail.
++- **52 of 52 tests fire again on the reviewed file, but 3 of them cannot say that a fault is gone** (`pf:97547ecf3edd`,
++  a test that can only say yes). C0007, C0008 and C0011 assert something, then print the word for proven in any case,
++  and the checker takes a failed assertion for proof as well. Repaired by hand, C0008 and C0011 still say proven where
++  another test of their fault falls silent; C0007 does so after 1 repair and gives no verdict after the run's own. The
++  findings stand: both readers checked them in another way, 1 is real and 2 are arguable. In the archive at least 110
++  of 1,138 tests are built so, 0.097, Wilson [0.081, 0.115]; what they confirmed still needs a test that can fail.
+ - **CLOSED does not mean repaired.** On the file with the run's own repairs in it, 39 of 50 tests fall silent, 6 still
+   fire and 5 give no verdict. At least 1 falls silent for the wrong reason: the state of the drift detector is now
+   saved, and still never read back (`pf:278116565878`).
+-- **The gate on repairs refused a repair for the first time in this project, and half of it was missing.** 1 of 45
+-  decisions, against 0 of 1,989 in 34 earlier runs, Wilson [0, 0.002]. The harness had kept 1 of 2 parts for C0051;
+-  together they cure, as the orchestrator saw. All 3 repairs found not to cure are such parts. C0051 was closed anyway.
++- **The gate on repairs refused a repair by its score for the first time, and half of it was missing.** 1 of 45,
++  against 0 of 1,989 in 34 earlier runs, 1,397 of them at a threshold of 0; before any score it had refused 319. The
++  harness kept 1 of 2 parts for C0051; together they cure. All 3 found not to cure are such parts. C0051 closed anyway.
+ - **An untried repair has full marks at that gate** (`pf:7eea9948805b`). 36 of the 45 were judged so, 0.800, Wilson
+   [0.662, 0.891], and each lowered the remaining risk. Tried later, 31 cured, 2 did not and 3 gave no verdict. A full
+   score means only that the file can still be read and compiled: the project's tests were run for 0 of the 44
+@@ -266,7 +266,7 @@
+    a repair asked for again is not stored). 5 of the 6 faults still in the corrected file go back to this. To be tried
+    with the 1st, which rests on the stored repairs: 38 of 52 cure their own test, and 19 of 42 links stay open.
+ 7. **A test that can only say yes counts as proof** (`pf:97547ecf3edd`). It should be sent back, like a broken one.
+-8. **An untried repair has full marks** (`pf:7eea9948805b`). For text files that is forbidden already.
++8. **An untried repair has full marks** (`pf:7eea9948805b`). Hold the risk, as for text files; trials need 6 and 7.
+ 9. **The run does not wait for the orchestrator** (`pf:98dc075490e4`). It should wait once, when both stop rules agree.
+ 10. **Its brief** (`pf:b35ede781613`, which misled it) should carry the 2 sentences above and the answer limit.
+ 
+
+### fable:attempt-1:experimental_notes/seat_evidence/blind_the_gate_on_repairs_2026-12-26/apply_the_rule_to_the_mode_test.py
+--- /dev/null	2026-12-26 07:10:03
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_5violo8u/repo/experimental_notes/seat_evidence/blind_the_gate_on_repairs_2026-12-26/apply_the_rule_to_the_mode_test.py	2026-12-26 07:04:04
+@@ -0,0 +1,148 @@
++"""Puts the designed relation into bench/tests/test_a_declared_mode_is_reconciled_2026-10-18.py as a rule (once; a 2nd call changes nothing).
++usage: apply_the_rule_to_the_mode_test.py TREE"""
++import pathlib, sys
++p = pathlib.Path(sys.argv[1]) / "bench/tests/test_a_declared_mode_is_reconciled_2026-10-18.py"; t = p.read_text()
++OLD = '''def test_no_archived_report_yields_a_disagreement():
++    """Every comparison that CAN be made agrees, except those recorded above
++    with their reason. A failure here is either a real defect in a run or a
++    detector of mine that is wrong; both need looking at."""
++    found = []
++    for p in sorted((REPO / "bench" / "logs").rglob("*_report.json")):
++        if "sandbox_harvest" in str(p):
++            continue
++        try:
++            d = json.loads(p.read_text(errors="ignore"))
++        except Exception:                                          # noqa: BLE001
++            continue
++        if isinstance(d, dict):
++            for f in disagreements(reconcile(d)):
++                found.append(f"{p.parent.name}: {f.mode} {f.verdict}")
++    unexplained = [x for x in found
++                   if KNOWN_ARCHIVE_DISAGREEMENTS.get(x.split(":")[0].strip())
++                   != x.split(":", 1)[1].strip()]
++    assert unexplained == [], (
++        f"unexplained mode disagreements in the archive: {unexplained}")
++'''
++NEW = '''#: THE DESIGNED RELATION AS A RULE, 2026-12-26 (the fable seat, round
++#: `blind_the_gate_on_repairs_2026-12-26`). The register above was given the same
++#: row 3 times, and 3 of the 3 runs since 2026-11-02 that carry `mode_effects`
++#: produce it, Wilson [0.438503, 1], so a row per run turns this test red at every
++#: run with both rules declared. The rule below reads, FROM EACH REPORT'S OWN
++#: FIGURES and never from its name, exactly what the 3 rows were written from, and
++#: adds the 1 condition under which no row can be owed: the 2 series are EQUAL, so
++#: the end of the run cannot hang on which rule fed the gate. A run whose series
++#: DIFFER is evidence on entry B76 and still fails until somebody has read it;
++#: that is why the 2 rows of 2026-11-02 stay rows.
++_STOOD_BY = "location_keyed_convergence DECLARED_NOT_OPERATING"
++
++
++def _the_finer_rule_fed_every_round(report: dict) -> bool:
++    """True when the hierarchical rule fed the count side in EVERY round, the
++    location-keyed rule it refines never fed it and never failed, and both
++    series read the same."""
++    eff = report.get("mode_effects")
++    eff = eff if isinstance(eff, dict) else {}
++    fine = eff.get("hierarchical_novelty_convergence")
++    coarse = eff.get("location_keyed_convergence")
++    a = report.get("hierarchical_crit_series")
++    b = report.get("location_crit_series")
++    if not (isinstance(fine, dict) and isinstance(coarse, dict)
++            and isinstance(a, list) and a and a == b):
++        return False
++    return (fine.get("substituted") == list(range(len(a)))
++            and fine.get("fell_back") == []
++            and coarse.get("substituted") == []
++            and coarse.get("fell_back") == [])
++
++
++def _archive_disagreements(logs: Path) -> tuple[list[str], list[str]]:
++    """(every disagreement under `logs`, those neither registered nor designed)."""
++    found, designed = [], set()
++    for p in sorted(logs.rglob("*_report.json")):
++        if "sandbox_harvest" in str(p):
++            continue
++        try:
++            d = json.loads(p.read_text(errors="ignore"))
++        except Exception:                                          # noqa: BLE001
++            continue
++        if isinstance(d, dict):
++            for f in disagreements(reconcile(d)):
++                line = f"{p.parent.name}: {f.mode} {f.verdict}"
++                found.append(line)
++                if (f"{f.mode} {f.verdict}" == _STOOD_BY
++                        and _the_finer_rule_fed_every_round(d)):
++                    designed.add(line)
++    unexplained = [x for x in found
++                   if KNOWN_ARCHIVE_DISAGREEMENTS.get(x.split(":")[0].strip())
++                   != x.split(":", 1)[1].strip() and x not in designed]
++    return found, unexplained
++
++
++def _made_up_report(**changed) -> dict:
++    """The smallest report that shows the designed relation; `changed` breaks it."""
++    d = {"_declared_config": {"location_keyed_convergence": True,
++                              "hierarchical_novelty_convergence": True},
++         "mode_effects": {
++             "hierarchical_novelty_convergence":
++                 {"substituted": [0, 1, 2, 3], "fell_back": []},
++             "location_keyed_convergence": {"substituted": [], "fell_back": []}},
++         "hierarchical_crit_series": [2, 0, 0, 0],
++         "location_crit_series": [2, 0, 0, 0]}
++    for key, value in changed.items():
++        if key in d["mode_effects"]:
++            d["mode_effects"][key] = value
++        else:
++            d[key] = value
++    return d
++
++
++def test_the_designed_relation_is_read_from_each_report_not_from_its_name(tmp_path):
++    """A next run with the designed relation owes no row, and every way of NOT
++    being that relation still fails under a name the register has never seen."""
++    def unexplained(name, report):
++        folder = tmp_path / name / "bench" / "logs" / "a_run_nobody_registered"
++        folder.mkdir(parents=True)
++        (folder / "x_report.json").write_text(json.dumps(report))
++        return _archive_disagreements(tmp_path / name / "bench" / "logs")
++
++    found, left = unexplained("designed", _made_up_report())
++    assert found == [f"a_run_nobody_registered: {_STOOD_BY}"], (
++        "the made-up report no longer shows the relation at all, so nothing "
++        f"below tests the rule: {found}")
++    assert left == [], left
++    broken = {
++        "the series differ, which is evidence on B76":
++            _made_up_report(location_crit_series=[2, 1, 0, 0]),
++        "the location-keyed rule was asked for and failed in round 2":
++            _made_up_report(location_keyed_convergence={
++                "substituted": [], "fell_back": [2]}),
++        "the finer rule fed 3 of the 4 rounds":
++            _made_up_report(hierarchical_novelty_convergence={
++                "substituted": [0, 1, 2], "fell_back": []}),
++        "the finer rule fell back once":
++            _made_up_report(hierarchical_novelty_convergence={
++                "substituted": [0, 1, 2, 3], "fell_back": [3]}),
++        "neither rule fed the gate":
++            _made_up_report(hierarchical_novelty_convergence={
++                "substituted": [], "fell_back": []}),
++    }
++    for n, (why, report) in enumerate(broken.items()):
++        _found, left = unexplained(f"broken{n}", report)
++        assert f"a_run_nobody_registered: {_STOOD_BY}" in left, (
++            f"{why}, and the rule let it through: {left}")
++
++
++def test_no_archived_report_yields_a_disagreement():
++    """Every comparison that CAN be made agrees, except those recorded above
++    with their reason and those that show the designed relation in their own
++    figures. A failure here is either a real defect in a run or a detector of
++    mine that is wrong; both need looking at."""
++    found, unexplained = _archive_disagreements(REPO / "bench" / "logs")
++    assert unexplained == [], (
++        f"unexplained mode disagreements in the archive: {unexplained}")
++'''
++if NEW in t:
++    print("already applied")
++else:
++    assert t.count(OLD) == 1, t.count(OLD)
++    p.write_text(t.replace(OLD, NEW)); print("applied to", p)
+
+### fable:attempt-1:experimental_notes/seat_evidence/blind_the_gate_on_repairs_2026-12-26/c0007_other_repair.py
+--- /dev/null	2026-12-26 07:10:03
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_5violo8u/repo/experimental_notes/seat_evidence/blind_the_gate_on_repairs_2026-12-26/c0007_other_repair.py	2026-12-26 06:44:44
+@@ -0,0 +1,34 @@
++"""C0007's test on 3 repairs of its fault: the hand repair of tests_that_can_only_confirm.py (a silent default), a repair that
++refuses the value as the file's own _check_count does for decay_rate, and the repair the run itself stored for C0007.
++usage: c0007_other_repair.py COPY      (COPY = a copy of the project outside the repository tree; its file is put back)"""
++import json, os, pathlib, subprocess, sys
++HERE = pathlib.Path(__file__).resolve().parent
++NAME = "orchestrator_sim_20261225T234012Z"
++ROOT = next(p for p in HERE.parents if (p / "bench/logs" / NAME).is_dir())
++COPY = pathlib.Path(sys.argv[1]).resolve()
++sys.argv = [sys.argv[0], str(ROOT / "bench/logs" / NAME), str(COPY)]
++sys.path.insert(0, str(HERE))
++from recheck_findings import ALONE, TARGET, fv, here  # noqa: E402
++sys.path[:0] = [str(COPY / "bench"), str(COPY)]
++from endocrine import _apply_fix_to_source  # noqa: E402
++E = json.loads((ROOT / "bench/logs" / NAME / "b20_memory_report.json").read_text())["registry"]["entries"]
++file = COPY / TARGET; given = file.read_text()
++OLD = "self.drift_threshold = drift_threshold"
++assert given.count(OLD) == 1
++silent = given.replace(OLD, OLD + " if drift_threshold > 0 else 2.0")
++refuse = given.replace(OLD, "if not (isinstance(drift_threshold, (int, float)) and drift_threshold == drift_threshold and 0 < drift_threshold < float('inf')):\n"
++                            "            raise ValueError(f'drift_threshold must be a finite positive number, got {drift_threshold!r}')\n        " + OLD)
++stored = _apply_fix_to_source(given, E["C0007"]["proposed_fix"])
++print("the stored repair of C0007:\n" + E["C0007"]["proposed_fix"][:700])
++try:
++    for name, text in (("as given", given), ("hand repair, silent default", silent), ("hand repair, refuses the value", refuse), ("the run's stored repair", stored)):
++        assert text is not None and (name == "as given" or text != given), name
++        file.write_text(text); (ALONE / "_memory.py").write_text(text); code = here(E["C0007"]["falsifier_code"])
++        r = subprocess.run([sys.executable, "-B", "-c", code], capture_output=True, text=True, cwd=ALONE, timeout=300, env={**os.environ, "PYTHONPATH": str(COPY)})
++        last = ((r.stderr.strip() if r.returncode else r.stdout.strip()).splitlines() or ["(nothing)"])[-1]
++        print(f"C0007 on the file {name}: ends with {last[:100]!r} | checker: {fv.reverify_falsifier(code, repo_root=str(COPY), cwd=str(COPY))}")
++finally:
++    file.write_text(given); (ALONE / "_memory.py").write_text(given)
++print("the file of the copy is as it was:", file.read_text() == given)
++for c in ("C0004", "C0005"):
++    print("=====", c, "\n" + E[c]["falsifier_code"])
+
+### fable:attempt-1:experimental_notes/seat_evidence/blind_the_gate_on_repairs_2026-12-26/call_every_plain_function.py
+--- /dev/null	2026-12-26 07:10:03
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_5violo8u/repo/experimental_notes/seat_evidence/blind_the_gate_on_repairs_2026-12-26/call_every_plain_function.py	2026-12-26 06:53:04
+@@ -0,0 +1,27 @@
++"""Every test function of the 3 repaired files that needs no fixture, called directly (no pytest run). usage: ... TREE"""
++import importlib.util, inspect, pathlib, sys
++TREE = pathlib.Path(sys.argv[1]).resolve(); sys.path.insert(0, str(TREE)); sys.dont_write_bytecode = True
++import pytest  # noqa: E402
++import collections
++tally = collections.Counter()
++for name in ("test_the_on_path_partition_binds_2026-11-29.py", "test_a_models_word_does_not_close_a_finding_2026-11-03.py",
++             "test_a_declared_mode_is_reconciled_2026-10-18.py"):
++    spec = importlib.util.spec_from_file_location(name.replace("-", "_").replace(".py", ""), TREE / "bench/tests" / name)
++    m = importlib.util.module_from_spec(spec); sys.modules[spec.name] = m; spec.loader.exec_module(m)
++    todo = [(n, f) for n, f in vars(m).items() if n.startswith("test_") and inspect.isfunction(f)]
++    for cn, c in vars(m).items():
++        if cn.startswith("Test") and inspect.isclass(c):
++            todo += [(f"{cn}.{n}", getattr(c(), n)) for n in vars(c) if n.startswith("test_")]
++    for n, f in todo:
++        params = [p for p in inspect.signature(f).parameters if p != "self"]
++        if params or getattr(f, "pytestmark", None):
++            tally["not called (fixture or parametrised)"] += 1; continue
++        try:
++            f(); tally["PASS"] += 1
++        except AssertionError as e:
++            tally["FAIL"] += 1; print(f"FAIL {name[:40]} {n}: {(str(e).splitlines() or [''])[0][:200]}")
++        except pytest.skip.Exception as e:
++            tally["SKIP"] += 1
++        except Exception as e:  # noqa: BLE001
++            tally["ERROR"] += 1; print(f"ERROR {name[:40]} {n}: {type(e).__name__}: {str(e)[:160]}")
++print(dict(tally))
+
+### fable:attempt-1:experimental_notes/seat_evidence/blind_the_gate_on_repairs_2026-12-26/call_the_3_tests.py
+--- /dev/null	2026-12-26 07:10:03
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_5violo8u/repo/experimental_notes/seat_evidence/blind_the_gate_on_repairs_2026-12-26/call_the_3_tests.py	2026-12-26 06:50:00
+@@ -0,0 +1,42 @@
++"""The 3 repaired test functions, called directly (no pytest run), on a project tree given as argument.
++usage: call_the_3_tests.py TREE [which]     which = on_path | word | mode | all (default)
++Prints PASS, FAIL (the assertion's first line) or SKIP for each. It writes only into a temporary folder."""
++import importlib.util, pathlib, sys, tempfile, traceback
++TREE = pathlib.Path(sys.argv[1]).resolve(); which = sys.argv[2] if len(sys.argv) > 2 else "all"
++sys.path.insert(0, str(TREE)); sys.dont_write_bytecode = True
++import pytest  # noqa: E402  (only for its skip exception; no test run is started)
++
++
++def load(name):
++    spec = importlib.util.spec_from_file_location(name.replace("-", "_").replace(".py", ""), TREE / "bench/tests" / name)
++    mod = importlib.util.module_from_spec(spec); sys.modules[spec.name] = mod; spec.loader.exec_module(mod)
++    return mod
++
++
++def call(label, fn, *a):
++    try:
++        fn(*a); print(f"PASS  {label}")
++    except AssertionError as e:
++        print(f"FAIL  {label}: {(str(e).splitlines() or [traceback.format_exc().splitlines()[-2].strip()])[0][:230]}")
++    except pytest.skip.Exception as e:
++        print(f"SKIP  {label}: {e}")
++    except Exception as e:  # noqa: BLE001
++        print(f"ERROR {label}: {type(e).__name__}: {str(e)[:200]}")
++
++
++if which in ("on_path", "all"):
++    m = load("test_the_on_path_partition_binds_2026-11-29.py")
++    with tempfile.TemporaryDirectory() as t:
++        t = pathlib.Path(t); lst = t / "MINI_TASK_LIST.md"; lst.write_text(m.MINI, encoding="utf-8")
++        call("on_path: test_unreachable_blockers_are_counted_not_dropped (made-up store)",
++             m.TestTheDisagreementIsReportedNotHidden().test_unreachable_blockers_are_counted_not_dropped, lst, m.TicketStore(t / "tickets.jsonl"))
++    s = m.on_path.survey()
++    print(f"      the live store today: blocking tickets {len(s.tickets)}, unreachable {len(s.unreachable)} -> the old form "
++          f"`assert s.unreachable` on the live store would {'pass' if s.unreachable else 'FAIL'}")
++if which in ("word", "all"):
++    m = load("test_a_models_word_does_not_close_a_finding_2026-11-03.py")
++    call("word: test_the_unbacked_closure_count_is_still_what_the_comment_says (the archive)",
++         m.TestTheArchiveFigureIsRecomputed().test_the_unbacked_closure_count_is_still_what_the_comment_says)
++if which in ("mode", "all"):
++    m = load("test_a_declared_mode_is_reconciled_2026-10-18.py")
++    call("mode: test_no_archived_report_yields_a_disagreement (the archive)", m.test_no_archived_report_yields_a_disagreement)
+
+### fable:attempt-1:experimental_notes/seat_evidence/blind_the_gate_on_repairs_2026-12-26/earlier_refusals.py
+--- /dev/null	2026-12-26 07:10:03
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_5violo8u/repo/experimental_notes/seat_evidence/blind_the_gate_on_repairs_2026-12-26/earlier_refusals.py	2026-12-26 06:46:59
+@@ -0,0 +1,64 @@
++"""Attack on "the gate on repairs refused a repair for the first time in this project" and "0 of 1,989 in 34 earlier runs".
++Route 1: every decision of the gate in every archived report, WITH those that carry no threshold (gate_on_repairs.py drops them).
++Route 2: the lines "S_k [C....]: REJECTED" of every console.log. The functions that read the reports are taken from
++gate_on_repairs.py by its syntax tree. It changes nothing."""
++import ast, collections, hashlib, json, pathlib, re
++HERE = pathlib.Path(__file__).resolve().parent
++NAME = "orchestrator_sim_20261225T234012Z"
++ROOT = next(p for p in HERE.parents if (p / "bench/logs" / NAME).is_dir())
++LOGS = ROOT / "bench/logs"
++SRC = (ROOT / "experimental_notes/evidence/the_orchestrator_run_2026-12-26/gate_on_repairs.py").read_text()
++ns = {}
++for node in ast.parse(SRC).body:
++    if isinstance(node, ast.FunctionDef) and node.name in ("decisions", "effect"):
++        exec(compile(ast.Module([node], []), "evidence", "exec"), ns)
++decisions = ns["decisions"]
++
++
++def why(x):
++    if "passes_threshold" in x:
++        return "judged by its score: " + ("passed" if x["passes_threshold"] else "REFUSED")
++    g = x.get("gate_details") or {}
++    one = (g.get("_prose_one_sided") or {}).get("outcome") if isinstance(g, dict) else None
++    err = g.get("error") if isinstance(g, dict) else None
++    return f"no threshold, tristate {x.get('tristate')}" + (f", could not be put in ({err})" if err else "") + (f", text file rule {one}" if one else "")
++
++
++seen, rows, runs = set(), collections.Counter(), collections.defaultdict(collections.Counter)
++for rep in sorted(LOGS.glob("*/*_report.json")):
++    if "harvest" in str(rep):
++        continue
++    try:
++        d = json.loads(rep.read_text(errors="replace"))
++    except ValueError:
++        continue
++    if not isinstance(d, dict):
++        continue
++    source = d["rounds"] if isinstance(d.get("rounds"), (list, dict)) else d
++    allof = list(decisions(source))
++    if not allof:
++        continue
++    key = hashlib.sha256(json.dumps(allof, sort_keys=True, default=str).encode()).hexdigest()
++    if key in seen:
++        continue
++    seen.add(key)
++    side = "THIS RUN" if rep.parent.name == NAME else "earlier"
++    for _, x in allof:
++        rows[(side, why(x))] += 1; runs[(side, why(x))][rep.parent.name] += 1
++print("ROUTE 1, the reports: every decision of the gate, a run that stands there twice counted once")
++for (side, w), n in sorted(rows.items()):
++    print(f"   {side:8s} {n:5d}  {w}  | in {len(runs[(side, w)])} runs")
++earlier_refused = sum(n for (s, w), n in rows.items() if s == "earlier" and ("REJECTED" in w or "REFUSED" in w))
++earlier_all = sum(n for (s, w), n in rows.items() if s == "earlier")
++print(f"   earlier decisions of every kind {earlier_all}, of them refused {earlier_refused}")
++print("ROUTE 2, the console logs: lines 'S_k [C....]: REJECTED', 1 log per run folder")
++lines = collections.Counter(); folders = collections.defaultdict(set)
++for log in sorted(LOGS.glob("*/console.log")):
++    for m in re.finditer(r"S_k \[C\d+\]: REJECTED ([^\n]{0,60})", log.read_text(errors="replace")):
++        t = m.group(1)
++        k = ("its score below the threshold" if "Valley" in t else "could not be put in: " + re.search(r"'error': '(\w+)'", t).group(1)
++             if "'error'" in t else "other (text file rule and the like)")
++        side = "THIS RUN" if log.parent.name == NAME else "earlier"
++        lines[(side, k)] += 1; folders[(side, k)].add(log.parent.name)
++for (side, k), n in sorted(lines.items()):
++    print(f"   {side:8s} {n:5d}  {k}  | in {len(folders[(side, k)])} run folders, first {sorted(folders[(side, k)])[0][:60]}")
+
+### fable:attempt-1:experimental_notes/seat_evidence/blind_the_gate_on_repairs_2026-12-26/form_attack.py
+--- /dev/null	2026-12-26 07:10:03
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_5violo8u/repo/experimental_notes/seat_evidence/blind_the_gate_on_repairs_2026-12-26/form_attack.py	2026-12-26 06:45:31
+@@ -0,0 +1,103 @@
++"""Attack on "102 of 1,138 tests are built so": tests of the archive that the form does NOT count and that cannot say no either.
++The form's own functions are taken from the evidence script by its syntax tree (not retyped). It changes nothing.
++usage: form_attack.py [--show N]"""
++import ast, collections, json, pathlib, re, sys
++HERE = pathlib.Path(__file__).resolve().parent
++NAME = "orchestrator_sim_20261225T234012Z"
++ROOT = next(p for p in HERE.parents if (p / "bench/logs" / NAME).is_dir())
++sys.path.insert(0, str(ROOT))
++from bench.falsifier_verify import _only_availability, _read_verdict  # noqa: E402
++SRC = (ROOT / "experimental_notes/evidence/the_orchestrator_run_2026-12-26/tests_that_can_only_confirm.py").read_text()
++ns = {"ast": ast, "re": re, "_only_availability": _only_availability}
++for node in ast.parse(SRC).body:
++    if (isinstance(node, ast.FunctionDef) and node.name in ("says_word", "only_confirms")) or \
++       (isinstance(node, ast.Assign) and getattr(node.targets[0], "id", "") in ("WORD", "SURROUNDINGS", "ABSENT")):
++        exec(compile(ast.Module([node], []), "evidence", "exec"), ns)
++says_word, only_confirms, WORD = ns["says_word"], ns["only_confirms"], ns["WORD"]
++
++
++def ends_early(tree):
++    """Anything that can end the test before its last line with no verdict or with the verdict no: the form's own 2 rules."""
++    for n in ast.walk(tree):
++        if isinstance(n, ast.Raise) and "AssertionError" not in ast.unparse(n):
++            return True
++        if isinstance(n, ast.Call) and (getattr(n.func, "id", "") in ("exit", "quit") or getattr(n.func, "attr", "") in ("exit", "_exit")):
++            return True
++    return False
++
++
++def prints_word(node):
++    return any(isinstance(n, ast.Call) and getattr(n.func, "id", "") == "print" and
++               any(isinstance(c, ast.Constant) and isinstance(c.value, str) and WORD.search(c.value) for c in ast.walk(n))
++               for n in ast.walk(node))
++
++
++def asserts(node):
++    return any(isinstance(n, ast.Assert) or (isinstance(n, ast.Raise) and "AssertionError" in ast.unparse(n)) for n in ast.walk(node))
++
++
++def kind(code):
++    """Why a test that the form does not count cannot say no either, or None."""
++    if only_confirms(code):
++        return "COUNTED"
++    try:
++        tree = ast.parse(code)
++    except (SyntaxError, ValueError):
++        return None
++    if re.search(r"NOT[\s_-]?FALSIFIED", code, re.I) or ends_early(tree):
++        return None                                  # the form's own exclusions are kept: such a test may have a way to say no
++    if any(says_word(n) for n in tree.body):
++        return "A: the word is printed at the outer level under no condition, and no assertion stands before it"
++    for n in ast.walk(tree):
++        if isinstance(n, ast.If) and n.orelse:
++            a, b = ast.Module(n.body, []), ast.Module(n.orelse, [])
++            if (prints_word(a) and asserts(b) and not prints_word(b)) or (prints_word(b) and asserts(a) and not prints_word(a)):
++                if n in tree.body:
++                    return "B: an if at the outer level: 1 branch prints the word, the other fails an assertion"
++    return None
++
++
++seen, total, out = set(), 0, collections.defaultdict(list)
++for rep in sorted((ROOT / "bench/logs").glob("*/*_report.json")):
++    if "harvest" in str(rep):
++        continue
++    try:
++        d = json.loads(rep.read_text(errors="replace"))
++    except ValueError:
++        continue
++    register = ((d.get("registry") or {}).get("entries") if isinstance(d, dict) else None) or {}
++    for i, x in register.items() if isinstance(register, dict) else []:
++        if not isinstance(x, dict) or not (x.get("falsifier_code") or "").strip():
++            continue
++        key = (x["falsifier_code"], x.get("description"))
++        if key in seen:
++            continue
++        seen.add(key); total += 1
++        k = kind(x["falsifier_code"])
++        if k:
++            out[k[:1]].append((rep.parent.name, i, x, k))
++print("tests in the archive, the same finding with the same test once:", total)
++for k, v in sorted(out.items()):
++    print(f"{k}: {len(v)} | {v[0][3]} | verdicts {dict(collections.Counter(str(x.get('falsifier_verdict')) for _, _, x, _ in v))}"
++          f" | in the orchestrator run: {[i for r, i, _, _ in v if r == NAME]}")
++show = int(sys.argv[sys.argv.index("--show") + 1]) if "--show" in sys.argv else 0
++for k in ("A", "B"):
++    for r, i, x, _ in out.get(k, [])[:show]:
++        print(f"\n===== {k} {r} {i} verdict {x.get('falsifier_verdict')} severity {x.get('severity')}\n{x['falsifier_code'][:1500]}")
++
++if "--run" in sys.argv:                                # each uncounted test once more, on a copy of the project as it is today
++    import os, subprocess
++    COPY = pathlib.Path(sys.argv[sys.argv.index("--run") + 1]).resolve()
++    P = "/Users/georgejackson/Developer_Projects/Constraint_Engineering"
++    os.environ["CDSFL_SHADOW_LOG_DIR"] = str(COPY / "scratch")
++    from bench import falsifier_verify as fv
++    print("\nthe checker's reader on the 2 ends of form B: word printed ->", _read_verdict("FALSIFIED\n", "", 0),
++          "| 'AssertionError: Bug not present' ->", _read_verdict("", "Traceback\nAssertionError: Bug not present", 1))
++    for k in ("A", "B"):
++        for r, i, x, _ in out.get(k, []):
++            code = x["falsifier_code"].replace(P, str(COPY))
++            p = subprocess.run([sys.executable, "-B", "-c", code], capture_output=True, text=True, cwd=COPY, timeout=120,
++                               env={**os.environ, "PYTHONPATH": str(COPY)})
++            last = ((p.stderr.strip() if p.returncode else p.stdout.strip()).splitlines() or ["(nothing)"])[-1]
++            print(f"{k} {r[:44]:44s} {i} then {x.get('falsifier_verdict'):9s} | today it ends with {last[:80]!r} | checker:",
++                  fv.reverify_falsifier(code, repo_root=str(COPY), cwd=str(COPY)))
+
+### fable:attempt-1:experimental_notes/seat_evidence/blind_the_gate_on_repairs_2026-12-26/out_c0007_other_repair.txt
+--- /dev/null	2026-12-26 07:10:03
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_5violo8u/repo/experimental_notes/seat_evidence/blind_the_gate_on_repairs_2026-12-26/out_c0007_other_repair.txt	2026-12-26 06:44:45
+@@ -0,0 +1,34 @@
++the stored repair of C0007:
++<<<< SEARCH /Users/georgejackson/CDSFL_review_targets/orchestrator_sim_20261225T234012Z/_memory.py
++self.drift_threshold = drift_threshold
++==== REPLACE
++dt = _check_count(drift_threshold, "drift_threshold")
++        if dt <= 0.0:
++            raise MemoryIntegrityError(
++                f"drift_threshold must be positive, got {dt!r}")
++        self.drift_threshold = dt
++>>>>
++C0007 on the file as given: ends with 'AssertionError: defect absent' | checker: CONFIRMED
++C0007 on the file hand repair, silent default: ends with 'FALSIFIED' | checker: CONFIRMED
++C0007 on the file hand repair, refuses the value: ends with 'ValueError: drift_threshold must be a finite positive number, got -1.0' | checker: ERROR
++C0007 on the file the run's stored repair: ends with '_memory.MemoryIntegrityError: drift_threshold: negative (-1.0)' | checker: ERROR
++the file of the copy is as it was: True
++===== C0004 
++import importlib.util, sys, math
++spec = importlib.util.spec_from_file_location("_memory","/Users/georgejackson/CDSFL_review_targets/orchestrator_sim_20261225T234012Z/_memory.py")
++m = importlib.util.module_from_spec(spec); sys.modules["_memory"]=m; spec.loader.exec_module(m)
++decay_rejected=False
++try: m.ImmuneMemory(decay_rate=-1.0)
++except m.MemoryIntegrityError: decay_rejected=True
++nan_accepted=math.isnan(m.ImmuneMemory(drift_threshold=float("nan")).drift_threshold)
++tripped_nan=m.ImmuneMemory(drift_threshold=float("nan")).update_drift(0,1e9)
++tripped_neg=m.ImmuneMemory(drift_threshold=-1.0).update_drift(0,0.5001)
++if decay_rejected and nan_accepted and tripped_neg and not tripped_nan:
++    print("FALSIFIED")
++===== C0005 
++import importlib.util, sys
++spec = importlib.util.spec_from_file_location("_memory","/Users/georgejackson/CDSFL_review_targets/orchestrator_sim_20261225T234012Z/_memory.py")
++m = importlib.util.module_from_spec(spec); sys.modules["_memory"]=m; spec.loader.exec_module(m)
++mem=m.ImmuneMemory()
++rs=[mem.blended_prior(0,0.5,1.5),mem.blended_prior(0,2.0,0.0),mem.blended_prior(0,-1.0,0.0)]
++if any(not 0.0<=r<=1.0 for r in rs): print("FALSIFIED")
+
+### fable:attempt-1:experimental_notes/seat_evidence/blind_the_gate_on_repairs_2026-12-26/out_call_every_plain_function.txt
+--- /dev/null	2026-12-26 07:10:03
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_5violo8u/repo/experimental_notes/seat_evidence/blind_the_gate_on_repairs_2026-12-26/out_call_every_plain_function.txt	2026-12-26 06:54:25
+@@ -0,0 +1,2 @@
++{'PASS': 38, 'not called (fixture or parametrised)': 19}
++python3 -B call_every_plain_function.py $R  60.28s user 16.88s system 95% cpu 1:20.79 total
+
+### fable:attempt-1:experimental_notes/seat_evidence/blind_the_gate_on_repairs_2026-12-26/out_call_every_plain_function_after_my_change.txt
+--- /dev/null	2026-12-26 07:10:03
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_5violo8u/repo/experimental_notes/seat_evidence/blind_the_gate_on_repairs_2026-12-26/out_call_every_plain_function_after_my_change.txt	2026-12-26 07:05:57
+@@ -0,0 +1 @@
++{'PASS': 38, 'not called (fixture or parametrised)': 20}
+
+### fable:attempt-1:experimental_notes/seat_evidence/blind_the_gate_on_repairs_2026-12-26/out_call_the_3_tests_as_delivered.txt
+--- /dev/null	2026-12-26 07:10:03
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_5violo8u/repo/experimental_notes/seat_evidence/blind_the_gate_on_repairs_2026-12-26/out_call_the_3_tests_as_delivered.txt	2026-12-26 06:50:10
+@@ -0,0 +1,5 @@
++PASS  on_path: test_unreachable_blockers_are_counted_not_dropped (made-up store)
++      the live store today: blocking tickets 0, unreachable 0 -> the old form `assert s.unreachable` on the live store would FAIL
++PASS  word: test_the_unbacked_closure_count_is_still_what_the_comment_says (the archive)
++PASS  mode: test_no_archived_report_yields_a_disagreement (the archive)
++python3 -B call_the_3_tests.py $R all  6.78s user 2.24s system 92% cpu 9.749 total
+
+### fable:attempt-1:experimental_notes/seat_evidence/blind_the_gate_on_repairs_2026-12-26/out_earlier_refusals.txt
+--- /dev/null	2026-12-26 07:10:03
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_5violo8u/repo/experimental_notes/seat_evidence/blind_the_gate_on_repairs_2026-12-26/out_earlier_refusals.txt	2026-12-26 06:46:59
+@@ -0,0 +1,19 @@
++ROUTE 1, the reports: every decision of the gate, a run that stands there twice counted once
++   THIS RUN     1  judged by its score: REFUSED  | in 1 runs
++   THIS RUN    44  judged by its score: passed  | in 1 runs
++   THIS RUN     2  no threshold, tristate ESCALATE  | in 1 runs
++   earlier   1989  judged by its score: passed  | in 34 runs
++   earlier    895  no threshold, tristate ESCALATE, could not be put in (no SEARCH/REPLACE blocks found)  | in 10 runs
++   earlier     13  no threshold, tristate NO_SCORE  | in 3 runs
++   earlier    201  no threshold, tristate NO_SCORE, text file rule NO_SCORE  | in 9 runs
++   earlier     11  no threshold, tristate REJECTED  | in 2 runs
++   earlier     57  no threshold, tristate REJECTED, could not be put in (no_blocks_for_target)  | in 6 runs
++   earlier      9  no threshold, tristate REJECTED, could not be put in (search_ambiguous)  | in 1 runs
++   earlier    230  no threshold, tristate REJECTED, could not be put in (search_not_found)  | in 21 runs
++   earlier     12  no threshold, tristate REJECTED, text file rule REJECTED  | in 4 runs
++   earlier decisions of every kind 3417, of them refused 319
++ROUTE 2, the console logs: lines 'S_k [C....]: REJECTED', 1 log per run folder
++   THIS RUN     1  its score below the threshold  | in 1 run folders, first orchestrator_sim_20261225T234012Z
++   earlier      3  could not be put in: no_blocks_for_target  | in 2 run folders, first study_run1_2026-10-03_20261003T083519Z
++   earlier     73  could not be put in: search_not_found  | in 7 run folders, first free_run1_directive_whole_20261015T061123Z_20261015T061124Z
++   earlier      9  other (text file rule and the like)  | in 3 run folders, first study_run1_2026-10-03_20261003T083519Z
+
+### fable:attempt-1:experimental_notes/seat_evidence/blind_the_gate_on_repairs_2026-12-26/out_form_attack.txt
+--- /dev/null	2026-12-26 07:10:03
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_5violo8u/repo/experimental_notes/seat_evidence/blind_the_gate_on_repairs_2026-12-26/out_form_attack.txt	2026-12-26 06:45:34
+@@ -0,0 +1,15 @@
++tests in the archive, the same finding with the same test once: 1138
++A: 2 | A: the word is printed at the outer level under no condition, and no assertion stands before it | verdicts {'CONFIRMED': 2} | in the orchestrator run: []
++B: 7 | B: an if at the outer level: 1 branch prints the word, the other fails an assertion | verdicts {'ERROR': 1, 'CONFIRMED': 6} | in the orchestrator run: []
++C: 102 | COUNTED | verdicts {'CONFIRMED': 101, 'ERROR': 1} | in the orchestrator run: ['C0007', 'C0008', 'C0011']
++
++the checker's reader on the 2 ends of form B: word printed -> CONFIRMED | 'AssertionError: Bug not present' -> CONFIRMED
++A exp43_macrophage_locationkey_live_20260719T0 C0023 then CONFIRMED | today it ends with 'AssertionError: Unexpected exception: AssertionError: Defect fixed: observe() di' | checker: CONFIRMED
++A exp44_evidence_locationkey_live_20260727T002 C0029 then CONFIRMED | today it ends with 'FALSIFIED: load_json is missing' | checker: CONFIRMED
++B commissioning_arm3_contrast_20260922T025824Z C0015 then ERROR     | today it ends with 'FALSIFIED' | checker: CONFIRMED
++B exp42_composer_confirm_20260606T184941Z      C0021 then CONFIRMED | today it ends with 'FALSIFIED' | checker: CONFIRMED
++B exp42_composer_confirm_20260606T184941Z      C0022 then CONFIRMED | today it ends with 'FALSIFIED' | checker: CONFIRMED
++B exp42_composer_confirm_20260606T184941Z      C0023 then CONFIRMED | today it ends with 'AssertionError: Bug not present' | checker: CONFIRMED
++B exp42_composer_takeupslack_20260607T154745Z  C0028 then CONFIRMED | today it ends with 'AssertionError: Finding refuted: conflicting HARD directive was preserved or no ' | checker: CONFIRMED
++B exp43_macrophage_locationkey_live_20260719T0 C0045 then CONFIRMED | today it ends with 'AssertionError: Defect not present – anomaly unexpectedly raised' | checker: CONFIRMED
++B exp44_evidence_locationkey_live_20260727T002 C0080 then CONFIRMED | today it ends with 'FALSIFIED' | checker: CONFIRMED
+
+### fable:attempt-1:experimental_notes/seat_evidence/blind_the_gate_on_repairs_2026-12-26/out_put_the_faults_back.txt
+--- /dev/null	2026-12-26 07:10:03
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_5violo8u/repo/experimental_notes/seat_evidence/blind_the_gate_on_repairs_2026-12-26/out_put_the_faults_back.txt	2026-12-26 06:52:39
+@@ -0,0 +1,26 @@
++1. test_unreachable_blockers_are_counted_not_dropped, with on_path.survey changed in the copy
++   live store as it is today (no blocker)                | survey unchanged                                               -> new form PASS | old form, on the copy's live store: FAIL
++   live store as it is today (no blocker)                | survey blockers without an entry are dropped                   -> new form FAIL | old form, on the copy's live store: FAIL
++   live store as it is today (no blocker)                | survey every blocker is called unreachable                     -> new form FAIL | old form, on the copy's live store: FAIL
++   live store as it is today (no blocker)                | survey dropped only when the live store is read (store=None)   -> new form PASS | old form, on the copy's live store: FAIL
++      added to the COPY store: 807509876225
++   live store with 1 blocker of B20 that names no entry  | survey unchanged                                               -> new form PASS | old form, on the copy's live store: PASS
++   live store with 1 blocker of B20 that names no entry  | survey blockers without an entry are dropped                   -> new form FAIL | old form, on the copy's live store: FAIL
++   live store with 1 blocker of B20 that names no entry  | survey every blocker is called unreachable                     -> new form FAIL | old form, on the copy's live store: PASS
++   live store with 1 blocker of B20 that names no entry  | survey dropped only when the live store is read (store=None)   -> new form PASS | old form, on the copy's live store: FAIL
++   the copy's on_path.py and ticket store are as they were: True
++2. test_the_unbacked_closure_count_is_still_what_the_comment_says, on the archive plus 1 made-up run
++   nothing added                                                                            | new form PASS                                                         | old form FAIL: the archive now shows 34 of 457 unbacked closures, not 34 of 412
++   a run begun 27 December, 1 closure without proof                                         | new form FAIL: 1 of 46 closures in the runs begun since the repair ha | old form FAIL: the archive now shows 35 of 458 unbacked closures, not 34 of 412
++   a run that does not say when it began, 1 without proof                                   | new form FAIL: 1 of 46 closures in the runs begun since the repair ha | old form FAIL: the archive now shows 35 of 458 unbacked closures, not 34 of 412
++   a run begun 27 December, start_time as seconds since 1970, 1 without proof               | new form FAIL: the runs before the repair now show 35 of 413 unbacked | old form FAIL: the archive now shows 35 of 458 unbacked closures, not 34 of 412
++   a run dated 1 October, 1 closure without proof                                           | new form FAIL: the runs before the repair now show 35 of 413 unbacked | old form FAIL: the archive now shows 35 of 458 unbacked closures, not 34 of 412
++   a run begun 27 December, 2 closures with proof                                           | new form PASS                                                         | old form FAIL: the archive now shows 34 of 459 unbacked closures, not 34 of 412
++   a run begun 27 December, 1 closure without proof by another route than verified_flag     | new form PASS                                                         | old form FAIL: the archive now shows 34 of 457 unbacked closures, not 34 of 412
++3. test_no_archived_report_yields_a_disagreement, on the 4 archived reports that disagree plus 1 made-up report
++   nothing added                                                  -> PASS
++   the same report under the name of a next run                   -> FAIL: unexplained mode disagreements in the archive: ['made_up_next_run_20270105T000000Z: location_keyed_convergence DECLARED_NOT_OPERATING']
++   a next run, the finer rule fed no round (both rules stood by)  -> FAIL: unexplained mode disagreements in the archive: ['made_up_next_run_20270105T000000Z: location_keyed_convergence DECLARED_NOT_OPERATING', 'made_up_next_
++   THIS run's name, but the finer rule fed no round               -> FAIL: unexplained mode disagreements in the archive: ['orchestrator_sim_20261225T234012Z: hierarchical_novelty_convergence DECLARED_NOT_OPERATING']
++   the real archive, the new row taken out                        -> FAIL: unexplained mode disagreements in the archive: ['orchestrator_sim_20261225T234012Z: location_keyed_convergence DECLARED_NOT_OPERATING']
++python3 -B put_the_faults_back.py /private/tmp/fable_gate_copy  40.44s user 5.50s system 97% cpu 47.102 total
+
+### fable:attempt-1:experimental_notes/seat_evidence/blind_the_gate_on_repairs_2026-12-26/out_sentences_before_and_after.txt
+--- /dev/null	2026-12-26 07:10:03
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_5violo8u/repo/experimental_notes/seat_evidence/blind_the_gate_on_repairs_2026-12-26/out_sentences_before_and_after.txt	2026-12-26 07:02:15
+@@ -0,0 +1,10 @@
++== the analysis as dispatched
++measured: C0007's test on the run's stored repair -> ERROR | tests of the form 102, of 2 more forms that confirm on both sides 8 | earlier decisions 3417, refused 319 | red functions in the 4th file 1
++FALSIFIED: '3 of them could not have done otherwise': C0007's test gives no verdict on the run's own stored repair
++FALSIFIED: '102 of 1,138 tests are built so': 8 more are, by 2 other forms
++FALSIFIED: 'refused a repair for the first time in this project': 319 of 3417 earlier decisions were refusals
++FALSIFIED: the note does not say that 1 test file stays red (pf:5f31a349111a)
++sentences contradicted: 4
++== the analysis as corrected in this copy
++measured: C0007's test on the run's stored repair -> ERROR | tests of the form 102, of 2 more forms that confirm on both sides 8 | earlier decisions 3417, refused 319 | red functions in the 4th file 1
++sentences contradicted: 0
+
+### fable:attempt-1:experimental_notes/seat_evidence/blind_the_gate_on_repairs_2026-12-26/out_tests_that_can_only_confirm.txt
+--- /dev/null	2026-12-26 07:10:03
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_5violo8u/repo/experimental_notes/seat_evidence/blind_the_gate_on_repairs_2026-12-26/out_tests_that_can_only_confirm.txt	2026-12-26 06:43:37
+@@ -0,0 +1,16 @@
++<unknown>:4: SyntaxWarning: invalid escape sequence '\s'
++1. THE CHECKER'S READER: the word is printed -> CONFIRMED | the assertion fails with the message 'defect absent' -> CONFIRMED
++2. THE ORCHESTRATOR RUN: such tests by their form: {'C0007': ["'defect absent'"], 'C0008': ["'no false alarm -> defect absent'"], 'C0011': ['']}
++   settled by a test that can also say no: 47 of 50 = 0.940, Wilson [0.838, 0.979]
++   C0007 on the file as given: the test ends with 'AssertionError: defect absent' | the harness's checker says CONFIRMED
++   C0007 on the file repaired: the threshold is checked: the test ends with 'FALSIFIED' | the harness's checker says CONFIRMED
++   C0008 on the file as given: the test ends with 'FALSIFIED' | the harness's checker says CONFIRMED
++   C0008 on the file repaired: the sums have a slack of 0.1: the test ends with 'AssertionError: no false alarm -> defect absent' | the harness's checker says CONFIRMED
++   C0011 on the file as given: the test ends with 'FALSIFIED 200' | the harness's checker says CONFIRMED
++   C0011 on the file repaired: the sums have a slack of 0.1: the test ends with 'AssertionError' | the harness's checker says CONFIRMED
++   C0016 on the file as given: the test ends with 'AssertionError: FALSIFIED: with NO drift present the detector declared drift in 1288/2000 ' | the harness's checker says CONFIRMED
++   C0016 on the file repaired: the same slack; a test that can say no, for comparison: the test ends with 'in-control false alarms within 200 updates: 0/2000' | the harness's checker says REFUTED
++   the file of the copy is as it was: True
++3. EVERY ARCHIVED RUN, the same finding with the same test once: 102 of 1138 = 0.090, Wilson [0.074, 0.108] in 13 runs
++   the verdicts of these tests: {'CONFIRMED': 101, 'ERROR': 1} | of severity 0.7 and more: 76 | with an assertion whose message says that the fault is absent: 33
++   by run: {'exp42_composer_takeupslack_20260607T154745Z': 20, 'exp42_composer_20260606T202037Z': 19, 'exp42_composer_locationkey_live_20260609T183659Z': 17, 'exp47_divergence_locationkey_live_20260728T230026Z': 15, 'exp44_evidence_locationkey_live_20260727T002705Z': 11, 'exp42_composer_confirm_20260606T184941Z': 7, 'sim45_postfix_20260901T231824Z_20260901T231826Z': 4, 'orchestrator_sim_20261225T234012Z': 3, 'exp49_engineering_exam_live_20260729T062320Z': 2, 'exp43_macrophage_locationkey_live_20260719T014326Z': 1, 'exp46_stage6_locationkey_live_20260728T103151Z': 1, 'sim45_memory_20260901T003906Z': 1, 'sim45_memory_20260901T040540Z': 1}
+
+### fable:attempt-1:experimental_notes/seat_evidence/blind_the_gate_on_repairs_2026-12-26/out_the_2_new_repairs.txt
+--- /dev/null	2026-12-26 07:10:03
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_5violo8u/repo/experimental_notes/seat_evidence/blind_the_gate_on_repairs_2026-12-26/out_the_2_new_repairs.txt	2026-12-26 06:58:12
+@@ -0,0 +1,34 @@
++1. THE REPLAY AGAINST THE RUN: largest difference of the risk before a decision 0.00e+00, the same 45 verdicts: True
++2. THE 45 DECISIONS UNDER 4 RULES
++   as run                                           {'passed': 44, 'REFUSED': 1} | refused ['C0051'] | escalated []
++                                                    risk at the end by class {1: 0.367, 2: 0.152, 4: 0.194, 5: 0.1, 6: 0.104} | the risk was moved by an untried repair: 36
++                                                    C0008: class 5, risk before 0.2633, threshold 0.7353, score 1.0 -> passed
++                                                    C0029: class 4, risk before 0.2633, threshold 0.7353, score 1.0 -> passed
++                                                    C0051: class 5, risk before 0.1000, threshold 1.0000, score 0.6 -> REFUSED
++   HOLD                                             {'passed': 8, 'NO SCORE': 36, 'REFUSED': 1} | refused ['C0051'] | escalated []
++                                                    risk at the end by class {1: 0.367, 2: 0.367, 4: 0.5, 5: 0.152, 6: 0.263} | the risk was moved by an untried repair: 0
++                                                    C0008: class 5, risk before 0.3667, threshold 0.6201, score None -> NO SCORE
++                                                    C0029: class 4, risk before 0.5000, threshold 0.5049, score None -> NO SCORE
++                                                    C0051: class 5, risk before 0.1521, threshold 0.9002, score 0.6 -> REFUSED
++   TRY FIRST                                        {'passed': 39, 'ESCALATE': 3, 'REFUSED': 3} | refused ['C0008', 'C0029', 'C0051'] | escalated ['C0007', 'C0027', 'C0030']
++                                                    risk at the end by class {1: 0.367, 2: 0.152, 4: 0.263, 5: 0.1, 6: 0.104} | the risk was moved by an untried repair: 0
++                                                    C0008: class 5, risk before 0.3667, threshold 0.6201, score 0.6 -> REFUSED
++                                                    C0029: class 4, risk before 0.2633, threshold 0.7353, score 0.6 -> REFUSED
++                                                    C0051: class 5, risk before 0.1000, threshold 1.0000, score 0.6 -> REFUSED
++   TRY FIRST, whole repairs (after the 6th repair)  {'passed': 41, 'ESCALATE': 3, 'REFUSED': 1} | refused ['C0008'] | escalated ['C0007', 'C0027', 'C0030']
++                                                    risk at the end by class {1: 0.367, 2: 0.152, 4: 0.194, 5: 0.1, 6: 0.104} | the risk was moved by an untried repair: 0
++                                                    C0008: class 5, risk before 0.3667, threshold 0.6201, score 0.6 -> REFUSED
++                                                    C0029: class 4, risk before 0.2633, threshold 0.7353, score 1.0 -> passed
++                                                    C0051: class 5, risk before 0.1000, threshold 1.0000, score 1.0 -> passed
++3. THE FIXED POINT: repairs of 1 class, each with the full score 1.0, one after the other
++   decision   1: risk before 0.5, threshold 0.5049311709704235, a full score passes; 0.99 passes
++   decision   2: risk before 0.3666666666666667, threshold 0.620059422386197, a full score passes; 0.99 passes
++   decision   5: risk before 0.1520528336261306, threshold 0.9001991316326696, a full score passes; 0.99 passes
++   decision  10: risk before 0.10222574151951805, threshold 0.995334108313615, a full score passes; 0.99 is refused
++   decision  20: risk before 0.10000363925361616, threshold 0.9999923384668563, a full score passes; 0.99 is refused
++   decision  29: risk before 0.10000001127798903, threshold 0.9999999762568663, a full score passes; 0.99 is refused
++   decision  40: risk before 0.10000000000968158, threshold 0.9999999999796185, a full score passes; 0.99 is refused
++   decision  50: risk before 0.10000000000001588, threshold 0.9999999999999659, a full score passes; 0.99 is refused
++   decision  55: risk before 0.10000000000000073, threshold 0.9999999999999986, a full score passes; 0.99 is refused
++   decision  60: risk before 0.10000000000000012, threshold 0.9999999999999992, a full score passes; 0.99 is refused
++   the first decision of a class at which a repair with the full score is refused: None | the risk ends at 0.10000000000000009
+
+### fable:attempt-1:experimental_notes/seat_evidence/blind_the_gate_on_repairs_2026-12-26/out_the_file_that_stays_red.txt
+--- /dev/null	2026-12-26 07:10:03
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_5violo8u/repo/experimental_notes/seat_evidence/blind_the_gate_on_repairs_2026-12-26/out_the_file_that_stays_red.txt	2026-12-26 06:55:56
+@@ -0,0 +1,12 @@
++SKIP test_stated_count_equals_the_measured_archive git cannot list the archive here, so the tracked corpus cannot be identified; measuring on-disk would compare 2 different populations
++FAIL test_the_on_disk_figure_is_also_stated_and_also_correct | the docstring's on-disk count 5086 no longer matches this machine's archive
++SKIP test_the_two_corpora_actually_differ_here git cannot list the archive here
++PASS test_stated_interval_belongs_to_the_stated_count
++PASS test_the_scanner_cannot_catch_this_and_admits_it
++PASS test_the_repo_carries_no_count_interval_disagreement
++red: 1 of 6 | the analysis names pf:5f31a349111a: False | it speaks of a red test: False
++Traceback (most recent call last):
++  File "/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_5violo8u/repo/experimental_notes/seat_evidence/blind_the_gate_on_repairs_2026-12-26/the_file_that_stays_red.py", line 25, in <module>
++    assert red == 0 or "5f31a349111a" in note, "FALSIFIED: a test file is red on this tree and the analysis does not say so"
++           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
++AssertionError: FALSIFIED: a test file is red on this tree and the analysis does not say so
+
+### fable:attempt-1:experimental_notes/seat_evidence/blind_the_gate_on_repairs_2026-12-26/out_the_file_that_stays_red_after_the_correction.txt
+--- /dev/null	2026-12-26 07:10:03
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_5violo8u/repo/experimental_notes/seat_evidence/blind_the_gate_on_repairs_2026-12-26/out_the_file_that_stays_red_after_the_correction.txt	2026-12-26 07:08:21
+@@ -0,0 +1,7 @@
++SKIP test_stated_count_equals_the_measured_archive git cannot list the archive here, so the tracked corpus cannot be identified; measuring on-disk would compare 2 different populations
++FAIL test_the_on_disk_figure_is_also_stated_and_also_correct | the docstring's on-disk count 5086 no longer matches this machine's archive
++SKIP test_the_two_corpora_actually_differ_here git cannot list the archive here
++PASS test_stated_interval_belongs_to_the_stated_count
++PASS test_the_scanner_cannot_catch_this_and_admits_it
++PASS test_the_repo_carries_no_count_interval_disagreement
++red: 1 of 6 | the analysis names pf:5f31a349111a: True | it speaks of a red test: True
+
+### fable:attempt-1:experimental_notes/seat_evidence/blind_the_gate_on_repairs_2026-12-26/out_the_mode_rule.txt
+--- /dev/null	2026-12-26 07:10:03
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_5violo8u/repo/experimental_notes/seat_evidence/blind_the_gate_on_repairs_2026-12-26/out_the_mode_rule.txt	2026-12-26 07:04:05
+@@ -0,0 +1,13 @@
++1. AS DELIVERED
++   the archive test: PASS
++   the new test on made-up reports: PASS
++   the rule on the orchestrator run's own report: True | on the 3 other registered runs: [False, False, False]
++2. THE RULE BROKEN ON PURPOSE (the new test must fail both times)
++   a rule that excuses everything: FAIL: the series differ, which is evidence on B76, and the rule let it through: []
++   a rule that excuses nothing:    FAIL: ['a_run_nobody_registered: location_keyed_convergence DECLARED_NOT_OPERATING'] | the archive test, which then rests on the 4 rows: PASS
++3. A NEXT RUN, in a made-up archive beside the 4 registered reports
++   the same relation as this run (equal series)     -> PASS
++   the same, but the 2 series differ in round 1     -> FAIL: unexplained mode disagreements in the archive: ['made_up_next_run_20270105T000000Z: location_keyed_convergence DECLARED_NOT_OPERATING']
++   the location-keyed rule failed in round 3        -> FAIL: unexplained mode disagreements in the archive: ['made_up_next_run_20270105T000000Z: location_keyed_convergence DECLARED_NOT_OPERATING']
++   the finer rule fed no round                      -> FAIL: unexplained mode disagreements in the archive: ['made_up_next_run_20270105T000000Z: location_keyed_convergence DECLARED_NOT_OPERATING', 'made_up_next_run_20270105T000000Z
++4. THE REAL ARCHIVE WITH THE ROW OF 26 DECEMBER TAKEN OUT: PASS (the rule alone carries this run)
+
+### fable:attempt-1:experimental_notes/seat_evidence/blind_the_gate_on_repairs_2026-12-26/out_whole_repairs.txt
+--- /dev/null	2026-12-26 07:10:03
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_5violo8u/repo/experimental_notes/seat_evidence/blind_the_gate_on_repairs_2026-12-26/out_whole_repairs.txt	2026-12-26 06:45:49
+@@ -0,0 +1,13 @@
++C0008 (CC2-SIM): parts written 3, stored 1. Its own test (CONFIRMED = the fault is there):
++   on the file as given: CONFIRMED (FALSIFIED)
++   with the stored part: CONFIRMED (FALSIFIED)
++   with all parts: CONFIRMED (AssertionError: no false alarm -> defect absent)
++C0029 (ChatGPT-SIM): parts written 2, stored 1. Its own test (CONFIRMED = the fault is there):
++   on the file as given: CONFIRMED (AssertionError: CUSUM drift state lost across save->load: pre is_drift)
++   with the stored part: CONFIRMED (AssertionError: CUSUM drift state lost across save->load: pre is_drift)
++   with all parts: REFUTED (clean: detector state survived persistence)
++C0051 (Fable-SIM): parts written 2, stored 1. Its own test (CONFIRMED = the fault is there):
++   on the file as given: CONFIRMED (FALSIFIED: false-alarm rate is set by per-experiment n, which the dete)
++   with the stored part: CONFIRMED (FALSIFIED: false-alarm rate is set by per-experiment n, which the dete)
++   with all parts: REFUTED (median null run length: n=1 -> 5 | n=200 -> 4 (cap 300))
++the file is as it was: True
+
+### fable:attempt-1:experimental_notes/seat_evidence/blind_the_gate_on_repairs_2026-12-26/put_the_faults_back.py
+--- /dev/null	2026-12-26 07:10:03
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_5violo8u/repo/experimental_notes/seat_evidence/blind_the_gate_on_repairs_2026-12-26/put_the_faults_back.py	2026-12-26 06:51:52
+@@ -0,0 +1,150 @@
++"""Each of the 3 repaired tests against the fault it was written for, and against inputs made to slip past its new form.
++usage: put_the_faults_back.py COPY      COPY = a copy of the project outside the repository tree (its on_path.py and its
++ticket store are changed and put back). The repository itself and the run's folder are only read. No pytest run is started."""
++import copy, importlib.util, json, os, pathlib, shutil, subprocess, sys, tempfile
++HERE = pathlib.Path(__file__).resolve().parent
++NAME = "orchestrator_sim_20261225T234012Z"
++ROOT = next(p for p in HERE.parents if (p / "bench/logs" / NAME).is_dir())
++COPY = pathlib.Path(sys.argv[1]).resolve()
++assert ROOT not in COPY.parents and COPY != ROOT
++sys.path.insert(0, str(ROOT)); sys.dont_write_bytecode = True
++import pytest  # noqa: E402
++
++
++def load(name, tree=ROOT):
++    spec = importlib.util.spec_from_file_location(name.replace("-", "_").replace(".py", ""), tree / "bench/tests" / name)
++    mod = importlib.util.module_from_spec(spec); sys.modules[spec.name] = mod; spec.loader.exec_module(mod)
++    return mod
++
++
++def outcome(fn, *a):
++    try:
++        fn(*a); return "PASS"
++    except AssertionError as e:
++        return "FAIL: " + (str(e).splitlines() or ["(no message)"])[0][:150]
++    except pytest.skip.Exception as e:
++        return f"SKIP: {e}"
++
++
++# ------------------------------------------------------------------------------------------------ 1. the on-path test
++print("1. test_unreachable_blockers_are_counted_not_dropped, with on_path.survey changed in the copy")
++src = COPY / "bench/on_path.py"; was = src.read_text()
++OLD = '    unreachable = tuple(sorted(\n        f"{t.kind}:{t.tid}" for t in blocking if not t.task_ref))\n'
++assert was.count(OLD) == 1
++FAULTS = {"unchanged": OLD,
++          "blockers without an entry are dropped": "    unreachable = ()\n",
++          "every blocker is called unreachable": OLD.replace(" if not t.task_ref", ""),
++          "dropped only when the live store is read (store=None)": OLD.rstrip("\n") + "\n    unreachable = unreachable if store is not None else ()\n"}
++PROBE = r'''
++import importlib.util, pathlib, sys, tempfile
++sys.path.insert(0, sys.argv[1]); sys.dont_write_bytecode = True
++spec = importlib.util.spec_from_file_location("t", pathlib.Path(sys.argv[1]) / "bench/tests/test_the_on_path_partition_binds_2026-11-29.py")
++m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
++def run(fn, *a):
++    try: fn(*a); return "PASS"
++    except AssertionError as e: return "FAIL"
++with tempfile.TemporaryDirectory() as t:
++    t = pathlib.Path(t); lst = t / "MINI.md"; lst.write_text(m.MINI, encoding="utf-8")
++    new = run(m.TestTheDisagreementIsReportedNotHidden().test_unreachable_blockers_are_counted_not_dropped, lst, m.TicketStore(t / "tickets.jsonl"))
++def old_form():                                   # the form before 26 December, from the diff of the brief
++    s = m.on_path.survey(); assert s.unreachable; assert all(":" in u for u in s.unreachable)
++print("new form", new, "| old form, on the copy's live store:", run(old_form))
++'''
++tickets = COPY / "bench/tickets"; kept = pathlib.Path(tempfile.mkdtemp()) / "tickets"; shutil.copytree(tickets, kept)
++try:
++    for live in ("as it is today (no blocker)", "with 1 blocker of B20 that names no entry"):
++        if live.startswith("with"):
++            r = subprocess.run([sys.executable, "-B", "-c", "import sys; sys.path.insert(0, sys.argv[1]); from bench.ticket_store import TicketStore; s = TicketStore();"
++                                " t, _ = s.propose('pf', 'seat probe: a blocker that names no entry', 'seat probe: a blocker that names no entry stops the run', 'test');"
++                                " s.set_blocks(t.tid, 'B20', 'seat probe: it stops the run outright'); print('      added to the COPY store:', t.tid)", str(COPY)], capture_output=True, text=True, cwd=COPY)
++            print(r.stdout.rstrip() or r.stderr[-300:])
++        for name, new in FAULTS.items():
++            src.write_text(was.replace(OLD, new))
++            r = subprocess.run([sys.executable, "-B", "-c", PROBE, str(COPY)], capture_output=True, text=True, cwd=COPY)
++            print(f"   live store {live:42s} | survey {name:55s} -> {(r.stdout.strip() or r.stderr.strip()[-200:])}")
++finally:
++    src.write_text(was); shutil.rmtree(tickets); shutil.copytree(kept, tickets)
++print("   the copy's on_path.py and ticket store are as they were:", src.read_text() == was)
++
++# ------------------------------------------------------------------------------------------------ 2. the closure test
++print("2. test_the_unbacked_closure_count_is_still_what_the_comment_says, on the archive plus 1 made-up run")
++m = load("test_a_models_word_does_not_close_a_finding_2026-11-03.py")
++REAL = m.LOGS
++
++
++def old_word():                                   # the form before 26 December, from the diff of the brief
++    total = unbacked = 0
++    for rep in sorted(m.LOGS.glob("*/*_report.json")):
++        if "sandbox_harvest" in str(rep):
++            continue
++        try:
++            d = json.loads(rep.read_text(errors="replace"))
++        except Exception:  # noqa: BLE001
++            continue
++        ents = ((d.get("registry") or {}).get("entries")) or {}
++        if not isinstance(ents, dict):
++            continue
++        for e in ents.values():
++            if isinstance(e, dict) and e.get("status") == "CLOSED" and e.get("status_mechanism") == "verified_flag":
++                total += 1
++                unbacked += not (e.get("falsifier_verdict") == "CONFIRMED" or e.get("bugzilla_verified"))
++    assert (unbacked, total) == (34, 412), f"the archive now shows {unbacked} of {total} unbacked closures, not 34 of 412"
++
++
++def entry(proof, mechanism="verified_flag"):
++    return {"status": "CLOSED", "status_mechanism": mechanism, "falsifier_verdict": "CONFIRMED" if proof else "REFUTED"}
++
++
++CASES = {"nothing added": None,
++         "a run begun 27 December, 1 closure without proof": {"start_time": "2026-12-27T10:00:00+00:00", "registry": {"entries": {"C1": entry(False)}}},
++         "a run that does not say when it began, 1 without proof": {"registry": {"entries": {"C1": entry(False)}}},
++         "a run begun 27 December, start_time as seconds since 1970, 1 without proof": {"start_time": 1798365600.0, "registry": {"entries": {"C1": entry(False)}}},
++         "a run dated 1 October, 1 closure without proof": {"start_time": "2026-10-01T10:00:00+00:00", "registry": {"entries": {"C1": entry(False)}}},
++         "a run begun 27 December, 2 closures with proof": {"start_time": "2026-12-27T10:00:00+00:00", "registry": {"entries": {"C1": entry(True), "C2": entry(True)}}},
++         "a run begun 27 December, 1 closure without proof by another route than verified_flag": {"start_time": "2026-12-27T10:00:00+00:00", "registry": {"entries": {"C1": entry(False, "")}}}}
++T = m.TestTheArchiveFigureIsRecomputed()
++for name, made in CASES.items():
++    with tempfile.TemporaryDirectory() as t:
++        t = pathlib.Path(t)
++        for f in REAL.iterdir():
++            if f.is_dir():
++                os.symlink(f, t / f.name)
++        if made:
++            (t / "made_up_run").mkdir(); (t / "made_up_run" / "x_report.json").write_text(json.dumps(made))
++        m.LOGS = t
++        print(f"   {name:88s} | new form {outcome(T.test_the_unbacked_closure_count_is_still_what_the_comment_says)[:60]:60s} | old form {outcome(old_word)[:70]}")
++m.LOGS = REAL
++
++# --------------------------------------------------------------------------------------------------- 3. the mode test
++print("3. test_no_archived_report_yields_a_disagreement, on the 4 archived reports that disagree plus 1 made-up report")
++m = load("test_a_declared_mode_is_reconciled_2026-10-18.py")
++REAL_REPO, KNOWN = m.REPO, dict(m.KNOWN_ARCHIVE_DISAGREEMENTS)
++reports = {r: next((ROOT / "bench/logs" / r).glob("*_report.json")) for r in KNOWN}
++this = json.loads(reports[NAME].read_text())
++
++
++def changed(**effects):
++    d = copy.deepcopy(this); d["mode_effects"].update(effects); return d
++
++
++MADE = {"nothing added": None,
++        "the same report under the name of a next run": ("made_up_next_run_20270105T000000Z", this),
++        "a next run, the finer rule fed no round (both rules stood by)": ("made_up_next_run_20270105T000000Z", changed(hierarchical_novelty_convergence={"substituted": [], "fell_back": []})),
++        "THIS run's name, but the finer rule fed no round": (NAME + "_", None)}
++for name, made in MADE.items():
++    with tempfile.TemporaryDirectory() as t:
++        t = pathlib.Path(t)
++        for r, p in reports.items():
++            (t / "bench/logs" / r).mkdir(parents=True)
++            if name.startswith("THIS") and r == NAME:
++                (t / "bench/logs" / r / p.name).write_text(json.dumps(changed(hierarchical_novelty_convergence={"substituted": [], "fell_back": []})))
++            else:
++                os.symlink(p, t / "bench/logs" / r / p.name)
++        if made and made[1] is not None:
++            (t / "bench/logs" / made[0]).mkdir(); (t / "bench/logs" / made[0] / "x_report.json").write_text(json.dumps(made[1]))
++        m.REPO = t
++        print(f"   {name:62s} -> {outcome(m.test_no_archived_report_yields_a_disagreement)[:200]}")
++m.REPO = REAL_REPO
++m.KNOWN_ARCHIVE_DISAGREEMENTS = {k: v for k, v in KNOWN.items() if k != NAME}
++print(f"   the real archive, the new row taken out {'':22s} -> {outcome(m.test_no_archived_report_yields_a_disagreement)[:200]}")
++m.KNOWN_ARCHIVE_DISAGREEMENTS = KNOWN
+
+### fable:attempt-1:experimental_notes/seat_evidence/blind_the_gate_on_repairs_2026-12-26/recheck_findings.py
+--- /dev/null	2026-12-26 07:10:03
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_5violo8u/repo/experimental_notes/seat_evidence/blind_the_gate_on_repairs_2026-12-26/recheck_findings.py	2026-12-26 06:43:24
+@@ -0,0 +1,70 @@
++"""After a run: every finding of its register, its stored test run once more on the file as it was given to the reviewers.
++
++usage: recheck_findings.py RUN_FOLDER COPY [--json OUT]     COPY = a copy of the project; nothing is run in the project itself
++
++For each entry of the register: what the run said about it (status, who settled it), what the test says now, the function of the
++file it speaks of, and which entries of the 8 earlier runs on the same file speak of the same function. The gate's own checker runs
++the test (bench.falsifier_verify.reverify_falsifier), so CONFIRMED here means the same as in the run."""
++import ast, collections, json, os, pathlib, re, sys, time
++os.environ["CDSFL_SHADOW_LOG_DIR"] = "/private/tmp/fable_gate_copy/scratch"
++RUN, COPY = pathlib.Path(sys.argv[1]).resolve(), pathlib.Path(sys.argv[2]).resolve()
++P = pathlib.Path("/Users/georgejackson/Developer_Projects/Constraint_Engineering")
++assert COPY != P and P not in COPY.parents, "never in the project itself"
++sys.path[:0] = [str(COPY), str(COPY / "bench")]
++from bench import falsifier_verify as fv
++TARGET = "bench/dm/_memory.py"
++text = (COPY / TARGET).read_text()
++ALONE = pathlib.Path("/private/tmp/fable_gate_copy/scratch/target_folder")       # a folder that holds the file alone, as the run's own working folder does
++ALONE.mkdir(exist_ok=True); (ALONE / "_memory.py").write_text(text)
++spans = []
++for node in ast.walk(ast.parse(text)):
++    if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
++        spans.append((node.lineno, node.end_lineno, node.name))
++names = sorted({n for _, _, n in spans} , key=len, reverse=True)
++
++
++def where(words):
++    """The functions of the file a text names, by name or by line number."""
++    out = [n for n in names if re.search(rf"\b{re.escape(n)}\b", words)]
++    for a in re.findall(r"(?:_memory\.py:|\blines?\s+|\bL)(\d{1,3})\b", words):
++        out += [n for s, e, n in spans if s <= int(a) <= e]
++    return list(dict.fromkeys(out))
++
++
++def here(code):
++    code = re.sub(r"/Users/georgejackson/CDSFL_review_targets/[\w.-]+/(?:bench__dm__)?_memory\.py", str(COPY / TARGET), code)
++    code = re.sub(r"/Users/georgejackson/CDSFL_review_targets/[\w.-]+", str(ALONE), code)     # a test that names only the folder and imports _memory from it
++    code = re.sub(r"/(?:private/)?var/folders/[\w/]+/T/cdsfl_sim\.[\w.-]+(?=/)", str(COPY), code)
++    return code.replace(str(P), str(COPY))
++
++
++def entries(folder):
++    f = sorted(folder.glob("*_report.json")); d = json.loads(f[0].read_text()) if f else {}
++    e = (d.get("registry") or {}).get("entries") or {}
++    if not e and (folder / "runner_state.json").is_file():
++        r = json.loads((folder / "runner_state.json").read_text()).get("registry") or {}; e = r.get("entries", r)
++    return list(e.values()) if isinstance(e, dict) else list(e)
++
++
++if __name__ == "__main__":
++    t0 = time.monotonic(); rows = []
++    for e in entries(RUN):
++        code = e.get("falsifier_code") or ""
++        now = fv.reverify_falsifier(here(code), repo_root=str(COPY), cwd=str(COPY)) if code.strip() else "NO TEST"
++        rows.append({"id": e.get("canonical_id"), "by": e.get("source_model"), "severity": e.get("severity"), "status": e.get("status"), "settled_by": e.get("status_adjudicator"),
++                     "said_then": e.get("falsifier_verdict"), "says_now": now, "functions": where((e.get("description") or "") + "\n" + str(e.get("source_ref") or "")),
++                     "claim": " ".join(str(e.get("description") or "").split())[:400]})
++    earlier = collections.defaultdict(list)
++    for f in sorted((P / "bench/logs").glob("sim45_*")):
++        if f.resolve() == RUN or not list(f.glob("*_report.json")): continue
++        for e in entries(f):
++            if e.get("status") in ("REFUTED", "WITHHELD"): continue
++            for n in where((e.get("description") or "")): earlier[n].append(f"{f.name[6:28]}:{e.get('canonical_id')}")
++    for r in rows: r["earlier_same_function"] = sum(len(earlier[n]) for n in r["functions"])
++    print(f"{RUN.name}: {len(rows)} entries, {time.monotonic() - t0:.0f} s")
++    print("said then / says now:", dict(collections.Counter((str(r["said_then"]), r["says_now"]) for r in rows).most_common()))
++    print("status / says now:", dict(collections.Counter((str(r["status"]), r["says_now"]) for r in rows).most_common()))
++    print("by function:", dict(collections.Counter(n for r in rows for n in r["functions"][:1]).most_common()))
++    if "--json" in sys.argv: pathlib.Path(sys.argv[sys.argv.index("--json") + 1]).write_text(json.dumps(rows, indent=1))
++    else:
++        for r in rows: print(f"{r['id']} {r['severity']} {r['status']:12s} {r['says_now']:10s} {','.join(r['functions'][:3])[:60]:60s} {r['claim'][:150]}")
+
+### fable:attempt-1:experimental_notes/seat_evidence/blind_the_gate_on_repairs_2026-12-26/sentences_before_and_after.py
+--- /dev/null	2026-12-26 07:10:03
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_5violo8u/repo/experimental_notes/seat_evidence/blind_the_gate_on_repairs_2026-12-26/sentences_before_and_after.py	2026-12-26 07:01:53
+@@ -0,0 +1,33 @@
++"""The 4 sentences of the analysis that this seat corrected, each against what is measured.
++usage: sentences_before_and_after.py NOTE COPY      NOTE = the analysis to judge; COPY = a copy of the project outside the tree.
++It prints FALSIFIED for every sentence of NOTE that the measurement contradicts, and ends cleanly when there is none."""
++import pathlib, re, subprocess, sys
++HERE = pathlib.Path(__file__).resolve().parent
++ROOT = next(p for p in HERE.parents if (p / "bench/logs/orchestrator_sim_20261225T234012Z").is_dir())
++note, COPY = pathlib.Path(sys.argv[1]).read_text(), sys.argv[2]
++
++
++def out(script, *a):
++    r = subprocess.run([sys.executable, "-B", str(HERE / script), *a], capture_output=True, text=True, timeout=900)
++    return r.stdout + r.stderr
++
++
++c7 = re.search(r"C0007 on the file the run's stored repair: .* checker: (\w+)", out("c0007_other_repair.py", COPY)).group(1)
++forms = dict(re.findall(r"^([ABC]): (\d+) \|", out("form_attack.py"), re.M))
++more = int(forms["B"]) + 1                              # form B, and of form A the 1 that confirms on both sides (exp43 C0023)
++every, refused = map(int, re.search(r"earlier decisions of every kind (\d+), of them refused (\d+)", out("earlier_refusals.py")).groups())
++red = int(re.search(r"red: (\d+) of", out("the_file_that_stays_red.py", str(ROOT))).group(1))
++print(f"measured: C0007's test on the run's stored repair -> {c7} | tests of the form {forms['C']}, of 2 more forms that confirm on both sides {more}"
++      f" | earlier decisions {every}, refused {refused} | red functions in the 4th file {red}")
++bad = []
++if "could not have done otherwise" in note and c7 != "CONFIRMED":
++    bad.append("'3 of them could not have done otherwise': C0007's test gives no verdict on the run's own stored repair")
++if re.search(r"(?<!at least )102\s+of\s+1,138 tests are built so", note) and more:
++    bad.append(f"'102 of 1,138 tests are built so': {more} more are, by 2 other forms")
++if "refused a repair for the first time in this project" in note and refused:
++    bad.append(f"'refused a repair for the first time in this project': {refused} of {every} earlier decisions were refusals")
++if red and "5f31a349111a" not in note:
++    bad.append("the note does not say that 1 test file stays red (pf:5f31a349111a)")
++for b in bad:
++    print("FALSIFIED:", b)
++print("sentences contradicted:", len(bad))
+
+### fable:attempt-1:experimental_notes/seat_evidence/blind_the_gate_on_repairs_2026-12-26/tests_that_can_only_confirm.py
+--- /dev/null	2026-12-26 07:10:03
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_5violo8u/repo/experimental_notes/seat_evidence/blind_the_gate_on_repairs_2026-12-26/tests_that_can_only_confirm.py	2026-12-26 06:43:24
+@@ -0,0 +1,140 @@
++"""Tests that can only say that the fault is there.
++
++    python3 -B tests_that_can_only_confirm.py [COPY]      from any folder; it finds the project above itself
++
++The checker of the harness (bench/falsifier_verify.py, _read_verdict) counts a finding as proven when its test prints
++FALSIFIED or when an assertion fails. A test that asserts something first and then prints FALSIFIED under no condition is
++read as proof either way: when the assertion holds the word is printed, and when it does not hold that counts as well.
++Part 1 shows this on the checker's own reader. Part 2, with COPY = a copy of the project, runs such tests of the
++orchestrator run on the reviewed file as it was given and on the same file with their fault repaired by hand. Part 3
++counts them by their form in every archived run. The project itself is not changed.
++The form: FALSIFIED is printed at the outer level, under no condition; an assertion stands before it that the checker
++does not take for a check of the surroundings; nothing in the test ends it early, says NOT FALSIFIED, or raises another
++error by itself, so that no path of it can say that the fault is absent. This is on the safe side: a test with such a
++path is left out even if the path is never taken.
++"""
++import ast
++import collections
++import json
++import os
++import pathlib
++import re
++import subprocess
++import sys
++
++import mpmath as mp
++from scipy.stats import binomtest
++
++sys.dont_write_bytecode = True
++HERE = pathlib.Path(__file__).resolve().parent
++NAME = "orchestrator_sim_20261225T234012Z"
++ROOT = next((p for p in [HERE, *HERE.parents] if (p / "bench/logs" / NAME).is_dir()), pathlib.Path.cwd())
++sys.path.insert(0, str(ROOT))
++from bench.falsifier_verify import _only_availability, _read_verdict  # noqa: E402
++
++WORD = re.compile(r"(?<![A-Z_])FALSIFIED\b")
++SURROUNDINGS = re.compile(r"\b(setup|precondition|guard)\b", re.I)
++ABSENT = re.compile(r"absent|not present|not demonstrated|not reproduc|no defect|fixed", re.I)
++
++
++def says_word(node):
++    """A print of the word at the outer level, with nothing inside it that chooses between 2 texts."""
++    if not (isinstance(node, ast.Expr) and isinstance(node.value, ast.Call) and getattr(node.value.func, "id", "") == "print"):
++        return False
++    inside = list(ast.walk(node.value))
++    if any(isinstance(n, (ast.IfExp, ast.BoolOp, ast.Subscript)) for n in inside):
++        return False
++    return any(isinstance(n, ast.Constant) and isinstance(n.value, str) and WORD.search(n.value) for n in inside)
++
++
++def only_confirms(code):
++    """The messages of the assertions that count as proof when they fail, or None if the test has a way to say no."""
++    if re.search(r"NOT[\s_-]?FALSIFIED", code, re.I):
++        return None
++    try:
++        tree = ast.parse(code)
++    except (SyntaxError, ValueError):
++        return None
++    last = [n.lineno for n in tree.body if says_word(n)]
++    if not last:
++        return None
++    for n in ast.walk(tree):
++        if isinstance(n, ast.Raise) and "AssertionError" not in ast.unparse(n):
++            return None
++        if isinstance(n, ast.Call) and (getattr(n.func, "id", "") in ("exit", "quit") or getattr(n.func, "attr", "") in ("exit", "_exit")):
++            return None
++    out = [ast.unparse(n.msg) if n.msg else "" for n in ast.walk(tree) if isinstance(n, ast.Assert) and n.lineno < max(last)
++           and not _only_availability(n.test) and not SURROUNDINGS.search(ast.unparse(n.msg) if n.msg else "")]
++    return out or None
++
++
++def share(k, n):
++    """k of n with its Wilson interval at 95 per cent; SciPy and mpmath."""
++    a = binomtest(k, n).proportion_ci(method="wilson"); z = mp.sqrt(2) * mp.erfinv(mp.mpf("0.95")); p = mp.mpf(k) / n
++    m = (p + z**2 / (2 * n)) / (1 + z**2 / n); h = z / (1 + z**2 / n) * mp.sqrt(p * (1 - p) / n + z**2 / (4 * n**2))
++    assert abs(a.low - float(m - h)) < 1e-9 and abs(a.high - float(m + h)) < 1e-9
++    return f"{k} of {n} = {k / n:.3f}, Wilson [{a.low:.3f}, {a.high:.3f}]"
++
++
++print("1. THE CHECKER'S READER: the word is printed ->", _read_verdict("FALSIFIED\n", "", 0),
++      "| the assertion fails with the message 'defect absent' ->", _read_verdict("", "AssertionError: defect absent", 1))
++entries = json.loads((ROOT / "bench/logs" / NAME / "b20_memory_report.json").read_text())["registry"]["entries"]
++found = {i: only_confirms(x.get("falsifier_code") or "") for i, x in entries.items()}
++found = {i: m for i, m in found.items() if m}
++print("2. THE ORCHESTRATOR RUN: such tests by their form:", {i: m for i, m in sorted(found.items())})
++settled = [i for i, x in entries.items() if i not in ("C0048", "C0049")]                     # the 2 declarations are no findings
++print("   settled by a test that can also say no:", share(len(settled) - len(found), len(settled)))
++if len(sys.argv) > 1:
++    copy = pathlib.Path(sys.argv[1]).resolve()
++    sys.path.insert(0, str(HERE))
++    sys.argv = [sys.argv[0], str(ROOT / "bench/logs" / NAME), str(copy)]
++    from recheck_findings import ALONE, TARGET, fv, here  # noqa: E402
++
++    file = copy / TARGET; given = file.read_text()
++
++    def change(text, *pairs):
++        for old, new in pairs:
++            assert text.count(old) == 1, (text.count(old), old)
++            text = text.replace(old, new)
++        return text
++
++    checked = change(given, ("self.drift_threshold = drift_threshold", "self.drift_threshold = drift_threshold if drift_threshold > 0 else 2.0"))
++    slack = change(given, ("ds.cusum_pos + residual)", "ds.cusum_pos + residual - 0.1)"), ("ds.cusum_neg + residual)", "ds.cusum_neg + residual + 0.1)"))
++    REPAIRED = {"C0007": ("the threshold is checked", checked), "C0008": ("the sums have a slack of 0.1", slack),
++                "C0011": ("the sums have a slack of 0.1", slack), "C0016": ("the same slack; a test that can say no, for comparison", slack)}
++    try:
++        for i, (what, repaired) in REPAIRED.items():
++            for name, text in (("as given", given), ("repaired: " + what, repaired)):
++                file.write_text(text); (ALONE / "_memory.py").write_text(text); code = here(entries[i]["falsifier_code"])
++                r = subprocess.run([sys.executable, "-B", "-c", code], capture_output=True, text=True, cwd=ALONE, timeout=300,
++                                   env={**os.environ, "PYTHONPATH": str(copy)})
++                last = ((r.stderr.strip() if r.returncode else r.stdout.strip()).splitlines() or ["(nothing)"])[-1]
++                print(f"   {i} on the file {name}: the test ends with {last[:90]!r} | the harness's checker says",
++                      fv.reverify_falsifier(code, repo_root=str(copy), cwd=str(copy)))
++    finally:
++        file.write_text(given); (ALONE / "_memory.py").write_text(given)
++    print("   the file of the copy is as it was:", file.read_text() == given)
++
++seen, total, hits, runs = set(), 0, [], collections.Counter()
++for rep in sorted((ROOT / "bench/logs").glob("*/*_report.json")):
++    if "harvest" in str(rep):
++        continue
++    try:
++        d = json.loads(rep.read_text(errors="replace"))
++    except ValueError:
++        continue
++    register = ((d.get("registry") or {}).get("entries") if isinstance(d, dict) else None) or {}
++    for i, x in register.items() if isinstance(register, dict) else []:
++        if not isinstance(x, dict) or not (x.get("falsifier_code") or "").strip():
++            continue
++        key = (x["falsifier_code"], x.get("description"))
++        if key in seen:
++            continue
++        seen.add(key); total += 1; m = only_confirms(x["falsifier_code"])
++        if m:
++            hits.append((rep.parent.name, i, x, m)); runs[rep.parent.name] += 1
++print("3. EVERY ARCHIVED RUN, the same finding with the same test once:", share(len(hits), total), "in", len(runs), "runs")
++print("   the verdicts of these tests:", dict(collections.Counter(str(x.get("falsifier_verdict")) for _, _, x, _ in hits)),
++      "| of severity 0.7 and more:", sum(float(x.get("severity") or 0) >= 0.7 for _, _, x, _ in hits),
++      "| with an assertion whose message says that the fault is absent:", sum(any(ABSENT.search(t) for t in m) for *_, m in hits))
++print("   by run:", dict(runs.most_common()))
+
+### fable:attempt-1:experimental_notes/seat_evidence/blind_the_gate_on_repairs_2026-12-26/the_2_new_repairs.py
+--- /dev/null	2026-12-26 07:10:03
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_5violo8u/repo/experimental_notes/seat_evidence/blind_the_gate_on_repairs_2026-12-26/the_2_new_repairs.py	2026-12-26 06:58:12
+@@ -0,0 +1,79 @@
++"""The 8th repair (an untried repair has full marks), tried on the run's own 45 decisions with the harness's own functions.
++usage: the_2_new_repairs.py COPY      COPY = a copy of the project outside the repository tree; nothing is written.
++1. The replay is first checked against the run: it must give back the recorded risk before each of the 45 decisions.
++2. Then 4 rules: as run | HOLD (an untried repair gets no score, the risk stays) | TRY FIRST (every repair is tried before it is
++   judged, score 0.6 when it does not cure, as C0051 was scored) | TRY FIRST after the 6th repair (whole repairs, see whole_repairs.txt).
++3. The fixed point of the risk: how far a class can go before even a full score is refused."""
++import collections, json, os, pathlib, sys
++HERE = pathlib.Path(__file__).resolve().parent
++NAME = "orchestrator_sim_20261225T234012Z"
++ROOT = next(p for p in HERE.parents if (p / "bench/logs" / NAME).is_dir())
++COPY = pathlib.Path(sys.argv[1]).resolve()
++os.environ.setdefault("CDSFL_SHADOW_LOG_DIR", str(COPY / "scratch"))
++sys.path[:0] = [str(COPY / "bench"), str(COPY)]; sys.dont_write_bytecode = True
++import reference_runner_v3 as rr  # noqa: E402
++Q, NB, NF = 0.5, 0.05, 0.2
++report = json.loads((ROOT / "bench/logs" / NAME / "b20_memory_report.json").read_text())
++E = report["registry"]["entries"]
++run = []
++for i, r in enumerate(report["rounds"]):
++    for c, x in ((r.get("sk_pipeline") or {}).get("results") or {}).items():
++        run.append((i, c, x))
++judged = [(i, c, x) for i, c, x in run if "passes_threshold" in x]
++assert len(run) == 47 and len(judged) == 45
++CURES, NOT, BROKEN = "FIX_CURES_ITS_OWN_FALSIFIER", "FIX_DOES_NOT_CURE_ITS_OWN_FALSIFIER", "INDETERMINATE_PROBE_BROKEN_AFTER_BASELINE"
++WHOLE = {"C0029": CURES, "C0051": CURES, "C0008": NOT}     # whole_repairs.txt: C0029 and C0051 go quiet; C0008's test can only say yes
++
++
++def replay(rule):
++    risk = collections.defaultdict(lambda: 0.5); out = []
++    for i, c, x in judged:
++        k = E[c]["flaw_class"]; r = risk[k]
++        tried_then = ((x.get("gate_details") or {}).get("e1_efficacy") or {}).get("score") is not None
++        later = (E[c].get("fix_efficacy") or {}).get("outcome")
++        if rule == "as run":
++            sk = x["sk"]
++        elif rule == "HOLD":
++            sk = x["sk"] if tried_then else None
++        else:
++            o = WHOLE.get(c, later) if rule.startswith("TRY FIRST, whole") else later
++            o = {1.0: CURES, 0.0: NOT}.get(((x.get("gate_details") or {}).get("e1_efficacy") or {}).get("score"), o) if c not in WHOLE or rule == "TRY FIRST" else o
++            sk = 1.0 if o == CURES else 0.6 if o == NOT else "escalate" if o == BROKEN else None
++        if sk is None:
++            out.append((c, k, r, "NO SCORE", None)); continue
++        if sk == "escalate":
++            out.append((c, k, r, "ESCALATE", None)); continue
++        ok, eff = rr.check_sk_threshold_corrected(sk, NB, NF, Q, r)
++        out.append((c, k, r, "passed" if ok else "REFUSED", sk))
++        if ok:
++            risk[k] = rr.compute_rk(r, Q, sk, NB, NF)
++    return out, dict(risk)
++
++
++base, _ = replay("as run")
++worst = max(abs(r - x["gate_inputs"]["R_old"]) for (_, _, r, _, _), (_, _, x) in zip(base, judged))
++same = all((v == "passed") == x["passes_threshold"] for (_, _, _, v, _), (_, _, x) in zip(base, judged))
++print(f"1. THE REPLAY AGAINST THE RUN: largest difference of the risk before a decision {worst:.2e}, the same 45 verdicts: {same}")
++assert worst < 1e-9 and same
++print("2. THE 45 DECISIONS UNDER 4 RULES")
++for rule in ("as run", "HOLD", "TRY FIRST", "TRY FIRST, whole repairs (after the 6th repair)"):
++    out, risk = replay(rule)
++    n = collections.Counter(v for _, _, _, v, _ in out)
++    print(f"   {rule:48s} {dict(n)} | refused {[c for c, _, _, v, _ in out if v == 'REFUSED']} | escalated {[c for c, _, _, v, _ in out if v == 'ESCALATE']}")
++    print(f"   {'':48s} risk at the end by class {({k: round(v, 3) for k, v in sorted(risk.items())})} | the risk was moved by an untried repair:",
++          sum(1 for (c, _, _, v, _), (_, _, x) in zip(out, judged) if v == "passed" and rule == "as run"
++              and ((x.get("gate_details") or {}).get("e1_efficacy") or {}).get("score") is None))
++    for c, k, r, v, sk in out:
++        if c in ("C0008", "C0029", "C0051"):
++            print(f"   {'':48s} {c}: class {k}, risk before {r:.4f}, threshold {rr.check_sk_threshold_corrected(1.0, NB, NF, Q, r)[1]:.4f}, score {sk} -> {v}")
++print("3. THE FIXED POINT: repairs of 1 class, each with the full score 1.0, one after the other")
++r, first = 0.5, None
++for n in range(1, 201):
++    ok, eff = rr.check_sk_threshold_corrected(1.0, NB, NF, Q, r)
++    if n in (1, 2, 5, 10, 20, 29, 40, 50, 55, 60) or (not ok and first is None):
++        print(f"   decision {n:3d}: risk before {r!r}, threshold {eff!r}, a full score {'passes' if ok else 'IS REFUSED'}; 0.99 {'passes' if rr.check_sk_threshold_corrected(0.99, NB, NF, Q, r)[0] else 'is refused'}")
++    if not ok and first is None:
++        first = n
++    if ok:
++        r = rr.compute_rk(r, Q, 1.0, NB, NF)
++print(f"   the first decision of a class at which a repair with the full score is refused: {first} | the risk ends at {r!r}")
+
+### fable:attempt-1:experimental_notes/seat_evidence/blind_the_gate_on_repairs_2026-12-26/the_file_that_stays_red.py
+--- /dev/null	2026-12-26 07:10:03
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_5violo8u/repo/experimental_notes/seat_evidence/blind_the_gate_on_repairs_2026-12-26/the_file_that_stays_red.py	2026-12-26 06:55:45
+@@ -0,0 +1,25 @@
++"""Ticket pf:5f31a349111a says that 1 test file stays red on every tree that holds the run. Its functions are called directly here
++(no pytest run), and the analysis is searched for the ticket. usage: the_file_that_stays_red.py TREE"""
++import importlib.util, inspect, pathlib, sys
++TREE = pathlib.Path(sys.argv[1]).resolve(); sys.path.insert(0, str(TREE)); sys.dont_write_bytecode = True
++import pytest  # noqa: E402
++name = "test_stated_gate_count_matches_measurement_2026-09-07.py"
++spec = importlib.util.spec_from_file_location("stated", TREE / "bench/tests" / name)
++m = importlib.util.module_from_spec(spec); sys.modules["stated"] = m; spec.loader.exec_module(m)
++todo = [(n, f) for n, f in vars(m).items() if n.startswith("test_") and inspect.isfunction(f)]
++for cn, c in vars(m).items():
++    if cn.startswith("Test") and inspect.isclass(c):
++        todo += [(f"{cn}.{n}", getattr(c(), n)) for n in vars(c) if n.startswith("test_")]
++red = 0
++for n, f in todo:
++    if [p for p in inspect.signature(f).parameters if p != "self"]:
++        print("not called (fixture):", n); continue
++    try:
++        f(); print("PASS", n)
++    except AssertionError as e:
++        red += 1; print("FAIL", n, "|", " ".join(str(e).split())[:260])
++    except pytest.skip.Exception as e:
++        print("SKIP", n, e)
++note = (TREE / "experimental_notes/The_Orchestrator_Run_Analysis_2026-12-26.md").read_text()
++print(f"red: {red} of {len(todo)} | the analysis names pf:5f31a349111a: {'5f31a349111a' in note} | it speaks of a red test: {'red' in note.lower().split()}")
++assert red == 0 or "5f31a349111a" in note, "FALSIFIED: a test file is red on this tree and the analysis does not say so"
+
+### fable:attempt-1:experimental_notes/seat_evidence/blind_the_gate_on_repairs_2026-12-26/the_mode_rule.py
+--- /dev/null	2026-12-26 07:10:03
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_5violo8u/repo/experimental_notes/seat_evidence/blind_the_gate_on_repairs_2026-12-26/the_mode_rule.py	2026-12-26 07:03:48
+@@ -0,0 +1,60 @@
++"""The rule this seat put into bench/tests/test_a_declared_mode_is_reconciled_2026-10-18.py, against its own faults.
++usage: the_mode_rule.py TREE      Functions are called directly; no pytest run is started. It writes into temporary folders only."""
++import copy, importlib.util, json, os, pathlib, sys, tempfile
++TREE = pathlib.Path(sys.argv[1]).resolve(); sys.path.insert(0, str(TREE)); sys.dont_write_bytecode = True
++NAME = "orchestrator_sim_20261225T234012Z"
++spec = importlib.util.spec_from_file_location("mode_test", TREE / "bench/tests/test_a_declared_mode_is_reconciled_2026-10-18.py")
++m = importlib.util.module_from_spec(spec); sys.modules["mode_test"] = m; spec.loader.exec_module(m)
++
++
++def outcome(fn, *a):
++    try:
++        fn(*a); return "PASS"
++    except AssertionError as e:
++        return "FAIL: " + " ".join(str(e).split())[:170]
++
++
++def new_test():
++    with tempfile.TemporaryDirectory() as t:
++        return outcome(m.test_the_designed_relation_is_read_from_each_report_not_from_its_name, pathlib.Path(t))
++
++
++rule, known = m._the_finer_rule_fed_every_round, dict(m.KNOWN_ARCHIVE_DISAGREEMENTS)
++print("1. AS DELIVERED")
++print("   the archive test:", outcome(m.test_no_archived_report_yields_a_disagreement))
++print("   the new test on made-up reports:", new_test())
++this = json.loads(next((TREE / "bench/logs" / NAME).glob("*_report.json")).read_text())
++print("   the rule on the orchestrator run's own report:", rule(this), "| on the 3 other registered runs:",
++      [rule(json.loads(next((TREE / "bench/logs" / r).glob("*_report.json")).read_text())) for r in known if r != NAME])
++print("2. THE RULE BROKEN ON PURPOSE (the new test must fail both times)")
++m._the_finer_rule_fed_every_round = lambda d: True
++print("   a rule that excuses everything:", new_test())
++m._the_finer_rule_fed_every_round = lambda d: False
++print("   a rule that excuses nothing:   ", new_test(), "| the archive test, which then rests on the 4 rows:", outcome(m.test_no_archived_report_yields_a_disagreement))
++m._the_finer_rule_fed_every_round = rule
++print("3. A NEXT RUN, in a made-up archive beside the 4 registered reports")
++reports = {r: next((TREE / "bench/logs" / r).glob("*_report.json")) for r in known}
++
++
++def changed(**effects):
++    d = copy.deepcopy(this); d["mode_effects"].update({k: v for k, v in effects.items() if k in d["mode_effects"]})
++    d.update({k: v for k, v in effects.items() if k not in d["mode_effects"]}); return d
++
++
++MADE = {"the same relation as this run (equal series)": this,
++        "the same, but the 2 series differ in round 1": changed(location_crit_series=[2, 1, 0, 0, 0, 0]),
++        "the location-keyed rule failed in round 3": changed(location_keyed_convergence={"substituted": [], "fell_back": [3]}),
++        "the finer rule fed no round": changed(hierarchical_novelty_convergence={"substituted": [], "fell_back": []})}
++real = m.REPO
++for name, made in MADE.items():
++    with tempfile.TemporaryDirectory() as t:
++        t = pathlib.Path(t)
++        for r, p in reports.items():
++            (t / "bench/logs" / r).mkdir(parents=True); os.symlink(p, t / "bench/logs" / r / p.name)
++        (t / "bench/logs/made_up_next_run_20270105T000000Z").mkdir(); (t / "bench/logs/made_up_next_run_20270105T000000Z/x_report.json").write_text(json.dumps(made))
++        m.REPO = t
++        print(f"   {name:48s} -> {outcome(m.test_no_archived_report_yields_a_disagreement)}")
++m.REPO = real
++m.KNOWN_ARCHIVE_DISAGREEMENTS = {k: v for k, v in known.items() if k != NAME}
++print("4. THE REAL ARCHIVE WITH THE ROW OF 26 DECEMBER TAKEN OUT:", outcome(m.test_no_archived_report_yields_a_disagreement), "(the rule alone carries this run)")
++m.KNOWN_ARCHIVE_DISAGREEMENTS = known
+
+### fable:attempt-1:experimental_notes/seat_evidence/blind_the_gate_on_repairs_2026-12-26/whole_repairs.py
+--- /dev/null	2026-12-26 07:10:03
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_5violo8u/repo/experimental_notes/seat_evidence/blind_the_gate_on_repairs_2026-12-26/whole_repairs.py	2026-12-26 06:43:24
+@@ -0,0 +1,46 @@
++"""The 3 repairs of the run that were found not to cure: what the reviewer wrote, against the 1 part that the harness kept.
++
++usage: whole_repairs.py RUN_FOLDER COPY      (as pairs.py; COPY = a copy of the project, nothing is run in the project or in the run)
++For each: the parts of the repair in the reviewer's own answer, the 1 that is stored, and the finding's own test on the file as given,
++on the file with the stored part (put in by the harness's own function), and on the file with all parts put in one after the other.
++The gate's own checker runs the test; behind its verdict stands the last line that the test itself wrote."""
++import json, os, pathlib, re, subprocess, sys
++os.environ["CDSFL_SHADOW_LOG_DIR"] = os.environ.get("CDSFL_SHADOW_LOG_DIR") or "/private/tmp"
++RUN, COPY = pathlib.Path(sys.argv[1]).resolve(), pathlib.Path(sys.argv[2]).resolve()
++sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
++from recheck_findings import ALONE, TARGET, entries, fv, here  # noqa: E402
++sys.path[:0] = [str(COPY / "bench"), str(COPY)]
++from endocrine import _apply_fix_to_source  # noqa: E402
++PART = re.compile(r"<{4,}[^\n]*\n(.*?)\n={4,}[^\n]*\n(.*?)\n?>{4,}[^\n]*", re.S)
++ANSWERS = {"C0008": ("r0_cc2-sim_20261225T234610Z.json", [1, 2, 3]),            # the places of its parts among all parts of the answer,
++           "C0029": ("r1_chatgpt-sim_20261226T000438Z.json", [0, 1]),           # read off the answer: between its own head and the next one
++           "C0051": ("r5_fable-sim_20261226T005912Z.json", [0, 1])}
++file = COPY / TARGET; given = file.read_text(); e = {x["canonical_id"]: x for x in entries(RUN)}
++
++
++def says(i, text):
++    file.write_text(text); (ALONE / "_memory.py").write_text(text); code = here(e[i]["falsifier_code"])
++    r = subprocess.run([sys.executable, "-B", "-c", code], capture_output=True, text=True, cwd=ALONE, timeout=300, env={**os.environ, "PYTHONPATH": str(COPY)})
++    last = ((r.stderr.strip() if r.returncode else r.stdout.strip()).splitlines() or ["(nothing)"])[-1]
++    return f"{fv.reverify_falsifier(code, repo_root=str(COPY), cwd=str(COPY))} ({last[:70]})"
++
++
++def put_in(text, parts):
++    for old, new in parts:
++        assert text.count(old) == 1, (text.count(old), old[:80])
++        text = text.replace(old, new)
++    return text
++
++
++try:
++    for i, (name, places) in ANSWERS.items():
++        written = [PART.findall(json.loads((RUN / name).read_text())["response"])[n] for n in places]
++        stored = PART.findall(e[i]["proposed_fix"])
++        assert len(stored) == 1 and stored[0][0].strip() == written[0][0].strip(), i
++        print(f"{i} ({e[i]['source_model']}): parts written {len(written)}, stored {len(stored)}. Its own test (CONFIRMED = the fault is there):")
++        print("   on the file as given:", says(i, given))
++        print("   with the stored part:", says(i, _apply_fix_to_source(given, e[i]["proposed_fix"])))
++        print("   with all parts:", says(i, put_in(given, written)))
++finally:
++    file.write_text(given); (ALONE / "_memory.py").write_text(given)
++print("the file is as it was:", file.read_text() == given)

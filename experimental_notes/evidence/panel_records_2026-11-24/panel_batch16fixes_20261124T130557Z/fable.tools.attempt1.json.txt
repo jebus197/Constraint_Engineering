@@ -1,0 +1,347 @@
+{
+  "model": "fable",
+  "elapsed_s": 816.3,
+  "tool_calls": 66,
+  "calls": [
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"pwd && git rev-parse HEAD 2>/dev/null && git status --short 2>/dev/null | head -30\", \"description\": \"Show repo location, HEAD, and staged changes\"}",
+      "t_offset_s": 5.522
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"ls -la && git status 2>&1 | head -5\", \"description\": \"List repo root and check git state\"}",
+      "t_offset_s": 7.628
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sha256sum .cdsfl_tmp/precommit_durations.jsonl scripts/what_a_cheap_preflight_is_worth_2026-11-17.py bench/tests/test_the_nineteen_producers_run_2026-11-17.py scripts/build_decisions_file_2026-11-07.py bench/tests/test_a_failed_load_leaves_no_shell_2026-11-24.py scripts/record_the_failing_set_2026-11-22.py scripts/collapse_the_duplicated_amendments_2026-11-24.py 2>&1\", \"description\": ",
+      "t_offset_s": 12.85
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 scripts/what_a_cheap_preflight_is_worth_2026-11-17.py 2>&1\", \"description\": \"Run the repaired pre-flight producer\"}",
+      "t_offset_s": 13.729
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 scripts/record_the_failing_set_2026-11-22.py --help 2>&1\", \"description\": \"Show record_the_failing_set help\"}",
+      "t_offset_s": 14.428
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 -m pytest -q -p no:cacheprovider bench/tests/test_a_failed_load_leaves_no_shell_2026-11-24.py 2>&1 | tail -5\", \"description\": \"Run new failed-load guard test\"}",
+      "t_offset_s": 20.131
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 -m pytest -q -p no:cacheprovider bench/tests/test_the_nineteen_producers_run_2026-11-17.py 2>&1 | tail -5\", \"description\": \"Run rewritten nineteen-producers guard\"}",
+      "t_offset_s": 21.527
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_az3d0jpd/repo/scripts/what_a_cheap_preflight_is_worth_2026-11-17.py\"}",
+      "t_offset_s": 69.843
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_az3d0jpd/repo/bench/tests/test_the_nineteen_producers_run_2026-11-17.py\"}",
+      "t_offset_s": 72.72
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"_load\\\\|sys.modules\\\\|task_list_markers\\\\|entry_states\\\" scripts/build_decisions_file_2026-11-07.py | head -40\", \"description\": \"Locate _load and sys.modules handling in build_decisions_file\"}",
+      "t_offset_s": 75.665
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n '50,100p' scripts/build_decisions_file_2026-11-07.py; echo ===; sed -n '740,770p' scripts/build_decisions_file_2026-11-07.py\", \"description\": \"Read _load and entry_states\"}",
+      "t_offset_s": 77.613
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_az3d0jpd/repo/scripts/build_decisions_file_2026-11-07.py\", \"offset\": 740, \"limit\": 30}",
+      "t_offset_s": 81.456
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_az3d0jpd/repo/bench/tests/test_a_failed_load_leaves_no_shell_2026-11-24.py\"}",
+      "t_offset_s": 83.523
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n '615,645p' scripts/build_decisions_file_2026-11-07.py\", \"description\": \"Read _load call sites around line 624\"}",
+      "t_offset_s": 93.369
+    },
+    {
+      "name": "Grep",
+      "input_preview": "{\"pattern\": \"gamma\", \"path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_az3d0jpd/repo/docs/GLOSSARY.md\", \"output_mode\": \"content\", \"-i\": true, \"head_limit\": 20}",
+      "t_offset_s": 95.165
+    },
+    {
+      "name": "Grep",
+      "input_preview": "{\"pattern\": \"B218|per-guard\", \"path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_az3d0jpd/repo/scripts\", \"output_mode\": \"files_with_matches\", \"head_limit\": 15}",
+      "t_offset_s": 96.562
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 scripts/why_is_the_board_getting_slower_2026-11-23.py 2>&1 | head -60\", \"description\": \"Run the per-guard trend producer (target 4/5)\"}",
+      "t_offset_s": 98.961
+    },
+    {
+      "name": "Grep",
+      "input_preview": "{\"pattern\": \"consecutive|per_guard|per-guard|CONTAMIN|contamin|flagged\", \"path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_az3d0jpd/repo/scripts/what_the_boards_own_table_says_2026-11-23.py\", \"output_mode\": \"content\", \"-n\": true, \"head_limit\": 30}",
+      "t_offset_s": 106.009
+    },
+    {
+      "name": "Grep",
+      "input_preview": "{\"pattern\": \"2 consecutive|two consecutive|consecutive fast\", \"path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_az3d0jpd/repo\", \"output_mode\": \"files_with_matches\", \"-i\": true, \"head_limit\": 10}",
+      "t_offset_s": 107.654
+    },
+    {
+      "name": "Grep",
+      "input_preview": "{\"pattern\": \"consecutive fast|two consecutive|2 CONSECUTIVE|B218\", \"path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_az3d0jpd/repo/bench/tests\", \"output_mode\": \"files_with_matches\", \"-i\": true, \"head_limit\": 10}",
+      "t_offset_s": 112.039
+    },
+    {
+      "name": "Grep",
+      "input_preview": "{\"pattern\": \"B218\", \"path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_az3d0jpd/repo/experimental_notes/CDSFL_MASTER_TASK_LIST.md\", \"output_mode\": \"content\", \"-n\": true, \"head_limit\": 10}",
+      "t_offset_s": 113.481
+    },
+    {
+      "name": "Grep",
+      "input_preview": "{\"pattern\": \"B218|consecutive|flagged\", \"path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_az3d0jpd/repo/bench/tests/test_todays_producers_run_2026-11-22.py\", \"output_mode\": \"content\", \"-n\": true, \"head_limit\": 25}",
+      "t_offset_s": 116.417
+    },
+    {
+      "name": "Grep",
+      "input_preview": "{\"pattern\": \"fast board|fast_board|FAST|competing pytest\", \"path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_az3d0jpd/repo/bench/tests\", \"output_mode\": \"files_with_matches\", \"glob\": \"*2026-11-2*.py\", \"head_limit\": 10}",
+      "t_offset_s": 120.798
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"ls scripts/*2026-11-23* scripts/*2026-11-24* bench/tests/*2026-11-23* bench/tests/*2026-11-24* 2>/dev/null\", \"description\": \"List artefacts dated Nov 23-24\"}",
+      "t_offset_s": 122.078
+    },
+    {
+      "name": "Grep",
+      "input_preview": "{\"pattern\": \"fast|flag|guards|contamin|consecutive|kendall|spearman|per_guard\", \"path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_az3d0jpd/repo/scripts/why_is_the_board_getting_slower_2026-11-23.py\", \"output_mode\": \"content\", \"-n\": true, \"-i\": true, \"head_limit\": 40}",
+      "t_offset_s": 127.952
+    },
+    {
+      "name": "Grep",
+      "input_preview": "{\"pattern\": \"pre-register|preregister|two consecutive fast|2 consecutive fast|fast boards\", \"path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_az3d0jpd/repo\", \"output_mode\": \"content\", \"-i\": true, \"-n\": true, \"glob\": \"*.py\", \"head_limit\": 20}",
+      "t_offset_s": 132.52
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 2483p experimental_notes/CDSFL_MASTER_TASK_LIST.md | head -c 4000\", \"description\": \"Read B218 entry text\"}",
+      "t_offset_s": 136.569
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"head -3 .cdsfl_tmp/precommit_durations.jsonl; echo ---; tail -4 .cdsfl_tmp/precommit_durations.jsonl; echo ---; grep -c guards .cdsfl_tmp/precommit_durations.jsonl; grep -n contamin .cdsfl_tmp/precommit_durations.jsonl | head -3; wc -l .cdsfl_tmp/precommit_durations.jsonl\", \"description\": \"Inspect durations ledger structure, guards field, flagged row\"}",
+      "t_offset_s": 141.499
+    },
+    {
+      "name": "Grep",
+      "input_preview": "{\"pattern\": \"precommit_durations\", \"path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_az3d0jpd/repo\", \"output_mode\": \"files_with_matches\", \"glob\": \"*.py\", \"head_limit\": 20}",
+      "t_offset_s": 147.522
+    },
+    {
+      "name": "Grep",
+      "input_preview": "{\"pattern\": \"flag|contamin|consecutive\", \"path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_az3d0jpd/repo/experimental_notes/seat_evidence/panel_joint_b12_boardpolicy_20261123T201748Z/fable/scripts/the_growth_is_per_guard_not_more_guards_2026-11-23.py\", \"output_mode\": \"content\", \"-n\": true, \"-i\": true, \"head_limit\": 20}",
+      "t_offset_s": 153.797
+    },
+    {
+      "name": "Grep",
+      "input_preview": "{\"pattern\": \"competing pytest|inflat|flagged row|flag that row|FLAGGED\", \"path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_az3d0jpd/repo\", \"output_mode\": \"files_with_matches\", \"-i\": true, \"head_limit\": 15}",
+      "t_offset_s": 155.606
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -o \\\"consecutive[^.]*\\\" experimental_notes/CDSFL_MASTER_TASK_LIST.md | sort -u | head; grep -no \\\"B218[^|]*\\\" resources/RECOVERY.md | head -5; grep -n \\\"CONSECUTIVE\\\\|consecutive\\\" resources/RECOVERY.md | head -5\", \"description\": \"Find 2-consecutive-fast criterion in notes\"}",
+      "t_offset_s": 161.836
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 2483p experimental_notes/CDSFL_MASTER_TASK_LIST.md | cut -c 4000-12000\", \"description\": \"Read rest of B218 entry\"}",
+      "t_offset_s": 165.236
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 2483p experimental_notes/CDSFL_MASTER_TASK_LIST.md | cut -c 12000-22000\", \"description\": \"Read remainder of B218 entry\"}",
+      "t_offset_s": 167.249
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -c \\\"\\\" experimental_notes/CDSFL_MASTER_TASK_LIST.md; grep -on \\\"competing pytest\\\\|CONSECUTIVE FAST\\\\|consecutive fast\\\\|2 consecutive\\\\|two CONSECUTIVE\\\" experimental_notes/CDSFL_MASTER_TASK_LIST.md | head; grep -on \\\"B25[0-9][^ ]*\\\" experimental_notes/CDSFL_MASTER_TASK_LIST.md | tail -20\", \"description\": \"Search task list for target 4/5 vocabulary\"}",
+      "t_offset_s": 171.723
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 2564p experimental_notes/CDSFL_MASTER_TASK_LIST.md | head -c 9000\", \"description\": \"Read line 2564 with 2-consecutive criterion\"}",
+      "t_offset_s": 174.001
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 836p experimental_notes/CDSFL_MASTER_TASK_LIST.md | grep -o \\\".\\\\{300\\\\}2 consecutive.\\\\{600\\\\}\\\"; sed -n 1523p experimental_notes/CDSFL_MASTER_TASK_LIST.md | grep -o \\\".\\\\{300\\\\}2 consecutive.\\\\{600\\\\}\\\"\", \"description\": \"Read 2-consecutive contexts\"}",
+      "t_offset_s": 180.415
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 836p experimental_notes/CDSFL_MASTER_TASK_LIST.md | grep -oE \\\".{200}2 consecutive.{500}\\\"; echo =SEP=; sed -n 1523p experimental_notes/CDSFL_MASTER_TASK_LIST.md | grep -oE \\\".{200}2 consecutive.{500}\\\"\", \"description\": \"Read 2-consecutive contexts (ERE)\"}",
+      "t_offset_s": 183.079
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 836p experimental_notes/CDSFL_MASTER_TASK_LIST.md | grep -oE \\\".{199}2 consecutive.{250}\\\"\", \"description\": \"Context around 2-consecutive, line 836\"}",
+      "t_offset_s": 185.635
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 1523p experimental_notes/CDSFL_MASTER_TASK_LIST.md | grep -oE \\\".{199}2 consecutive.{250}\\\"\", \"description\": \"Context around 2-consecutive, line 1523\"}",
+      "t_offset_s": 186.309
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 2531p experimental_notes/CDSFL_MASTER_TASK_LIST.md | head -c 6000\", \"description\": \"Read line 2531 (B218 mention)\"}",
+      "t_offset_s": 190.104
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -on \\\"competing\\\" experimental_notes/CDSFL_MASTER_TASK_LIST.md | head -5; grep -on \\\"11:52\\\\|3262\\\\|attempt 4\\\" experimental_notes/CDSFL_MASTER_TASK_LIST.md | head -10; grep -rn \\\"3262\\\\|contaminat\\\" scripts/why_is_the_board_getting_slower_2026-11-23.py | head\", \"description\": \"Search for contamination flag references\"}",
+      "t_offset_s": 197.658
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 1064p experimental_notes/CDSFL_MASTER_TASK_LIST.md | head -c 8000\", \"description\": \"Read line 1064 (attempt 4, B255)\"}",
+      "t_offset_s": 199.664
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -on \\\"B2[45][0-9]\\\\. [A-Z][^*]*\\\" experimental_notes/CDSFL_MASTER_TASK_LIST.md | head -30\", \"description\": \"List recent B24x/B25x entry titles\"}",
+      "t_offset_s": 203.394
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 1067p experimental_notes/CDSFL_MASTER_TASK_LIST.md | head -c 7000\", \"description\": \"Read B250 entry (target 2)\"}",
+      "t_offset_s": 205.373
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -on \\\"B25[0-9]\\\\. [A-Z][^*]*\\\" experimental_notes/CDSFL_MASTER_TASK_LIST.md | head; grep -on \\\"task: B25[0-9]\\\" experimental_notes/CDSFL_MASTER_TASK_LIST.md | head\", \"description\": \"List B25x entries and markers\"}",
+      "t_offset_s": 209.284
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_az3d0jpd/repo/scripts/why_is_the_board_getting_slower_2026-11-23.py\"}",
+      "t_offset_s": 216.717
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -on \\\"pre-registered[^.]*fast[^.]*\\\\|fast[^.]*pre-registered[^.]*\\\\|9\\\\.2 s\\\\|per-guard[^.]*fast[^.]*\\\" resources/RECOVERY.md experimental_notes/Morning_Report_2026-11-24_GENERATED.md experimental_notes/data/morning_report_decisions.json 2>/dev/null | head -10; grep -rn \\\"CONSECUTIVE\\\" resources/RECOVERY.md | head -5\", \"description\": \"Hunt pre-registered fast figure\"}",
+      "t_offset_s": 238.804
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"find scripts bench/tests -newermt \\\"2026-11-24 00:00\\\" -name \\\"*.py\\\" 2>/dev/null | head -30; grep -rln \\\"would refute\\\\|REFUTE\\\" scripts/why_is_the_board_getting_slower_2026-11-23.py\", \"description\": \"Files modified today\"}",
+      "t_offset_s": 243.736
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 2552p experimental_notes/CDSFL_MASTER_TASK_LIST.md | grep -oE \\\"(ladder|board|catch|found)[^*]{0,160}\\\" | grep -iE \\\"catch|found [0-9]|[0-9] of [0-9]\\\" | head -8; ls scripts/the_preflight_viability_mutations_2026-11-24.py scripts/the_failed_load_mutations_2026-11-24.py 2>&1\", \"description\": \"Check B241 catch-rate and mutation scripts existence\"}",
+      "t_offset_s": 291.276
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"find . -name \\\"*preflight*mutation*\\\" -o -name \\\"*failed_load*mutation*\\\" 2>/dev/null | grep -v harvest | head; grep -rn \\\"3 of 5\\\\|B251\\\" scripts/*.py bench/tests/*.py 2>/dev/null | grep -v harvest | head\", \"description\": \"Search for mutation scripts and B251 catch-rate source\"}",
+      "t_offset_s": 296.274
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat > /tmp/t2_success_poison.py <<'EOF'\\n\\\"\\\"\\\"FALSIFIER: a SUCCESSFUL _load of a root-specific file still poisons the\\nglobal name `task_list_markers`. The staged repair cleans up only on FAILURE.\\\"\\\"\\\"\\nimport importlib.util, pathlib, sys, tempfile\\nROOT = pathlib.Path.cwd()\\nsys.path.insert(0, str(ROOT / \\\"scripts\\\"))\\nimport task_list_markers as real\\nassert hasattr(real, \\\"parse_",
+      "t_offset_s": 314.575
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat > /tmp/t145_analysis.py <<'EOF'\\nimport json, pathlib, numpy as np\\nfrom scipy import stats as st\\nfrom statsmodels.stats.proportion import proportion_confint\\nL = pathlib.Path(\\\".cdsfl_tmp/precommit_durations.jsonl\\\")\\nrows=[json.loads(l) for l in L.read_text().splitlines() if l.strip()]\\ndet=[r for r in rows if isinstance(r.get(\\\"seconds\\\"),(int,float)) and r[\\\"seconds\\\"]>=120]\\",
+      "t_offset_s": 336.554
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"import task_list_markers\\\\|__name__\\\\|sys.modules\\\" scripts/task_list_markers.py | head; head -20 scripts/task_list_markers.py\", \"description\": \"Check task_list_markers for name self-dependence\"}",
+      "t_offset_s": 389.705
+    },
+    {
+      "name": "Edit",
+      "input_preview": "{\"replace_all\": false, \"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_az3d0jpd/repo/scripts/build_decisions_file_2026-11-07.py\", \"old_string\": \"    try:\\n        tlm = _load(root / \\\"scripts\\\" / \\\"task_list_markers.py\\\", \\\"task_list_markers\\\")\\n        return {e.ident: (e.state, e.status) for e in tlm.parse_entries()}\\n    except Exception:\\n        return {}\", ",
+      "t_offset_s": 400.764
+    },
+    {
+      "name": "Edit",
+      "input_preview": "{\"replace_all\": false, \"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_az3d0jpd/repo/scripts/build_decisions_file_2026-11-07.py\", \"old_string\": \"    try:\\n        tlm = _load(root / \\\"scripts\\\" / \\\"task_list_markers.py\\\", \\\"task_list_markers\\\")\\n        return {e.ident: (e.state, e.status) for e in tlm.parse_entries()}\\n    except Exception:\\n        return {}\", ",
+      "t_offset_s": 407.385
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'EOF'\\nimport pathlib\\np = pathlib.Path(\\\"scripts/build_decisions_file_2026-11-07.py\\\")\\ns = p.read_text(encoding=\\\"utf-8\\\")\\nold = '''    try:\\n        tlm = _load(root / \\\"scripts\\\" / \\\"task_list_markers.py\\\", \\\"task_list_markers\\\")\\n        return {e.ident: (e.state, e.status) for e in tlm.parse_entries()}\\n    except Exception:\\n        return {}'''\\nnew = '''    #: \\u",
+      "t_offset_s": 416.342
+    },
+    {
+      "name": "Write",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_az3d0jpd/repo/bench/tests/test_a_successful_load_cannot_shadow_the_real_name_2026-11-24.py\", \"content\": \"\\\"\\\"\\\"A SUCCESSFUL load of a root-specific file must not occupy the global name.\\n\\nCompanion to `test_a_failed_load_leaves_no_shell_2026-11-24.py`, and the half it\\ndoes not cover. The restore-on-failure repair",
+      "t_offset_s": 439.033
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat > bench/tests/test_a_successful_load_cannot_shadow_the_real_name_2026-11-24.py <<'PYEOF'\\n\\\"\\\"\\\"A SUCCESSFUL load of a root-specific file must not occupy the global name.\\n\\nCompanion to `test_a_failed_load_leaves_no_shell_2026-11-24.py`, and the half it\\ndoes not cover. The restore-on-failure repair to\\n`scripts/build_decisions_file_2026-11-07.py:_load` cleans `sys.modules` when\\",
+      "t_offset_s": 456.905
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"which wolframscript >/dev/null 2>&1 && wolframscript -code 'mean = 2137.75; rate = 60/121.; {1044.15/(mean*rate), 122.64/(mean*rate), N[{(3/5 + 1.959963985^2/10 - 1.959963985*Sqrt[(3/5*2/5 + 1.959963985^2/20)/5])/(1 + 1.959963985^2/5), (3/5 + 1.959963985^2/10 + 1.959963985*Sqrt[(3/5*2/5 + 1.959963985^2/20)/5])/(1 + 1.959963985^2/5)}, 6]}' || echo WOLFRAM-ABSENT\", \"description\": \"Wolfr",
+      "t_offset_s": 469.832
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat > scripts/the_per_guard_trend_survives_exclusion_2026-11-24.py <<'PYEOF'\\n#!/usr/bin/env python3\\n\\\"\\\"\\\"Does B218's per-guard growth survive EXCLUDING the contaminated boards?\\n\\nWHY THIS EXISTS. Entry B218 claims the board's per-guard cost grows. Board\\nattempt 4 of batch 16 (ledger row 2026-11-24T11:52:24Z) ran with competing\\npytest processes alongside it, which lengthens that ",
+      "t_offset_s": 514.462
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 -m pytest -q -p no:cacheprovider bench/tests/test_his_copy_carries_the_entrys_status_2026-11-21.py 2>&1 | tail -2\", \"description\": \"Re-run the guard that passes tmp_path into entry_states\"}",
+      "t_offset_s": 523.487
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cp scripts/what_a_cheap_preflight_is_worth_2026-11-17.py /tmp/preflight_backup.py\\ncat > scripts/what_a_cheap_preflight_is_worth_2026-11-17.py <<'PYEOF'\\n#!/usr/bin/env python3\\n\\\"\\\"\\\"MUTANT: computes NOTHING, prints the headings the guard asserts.\\\"\\\"\\\"\\nprint(\\\"What a cheap pre-flight is worth, and why the wide one does not pay.\\\")\\nprint(\\\"break-even 9.999999\\\")\\nprint(\\\"   REACHAB",
+      "t_offset_s": 596.968
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat > bench/tests/test_the_preflight_output_matches_its_own_arithmetic_2026-11-24.py <<'PYEOF'\\n\\\"\\\"\\\"The pre-flight producer's PRINTED figures must equal its own arithmetic.\\n\\nWHY. `TestThePreflightArithmeticHolds` asserts the producer's output strings\\nfrom a subprocess. Demonstrated on 2026-11-24, free panel round\\n`panel_batch16fixes`: a mutant that computes NOTHING and prints th",
+      "t_offset_s": 627.163
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"ls .cdsfl_tmp/ | head -25; find . -name \\\"failing_set*\\\" -not -path \\\"*harvest*\\\" 2>/dev/null | head -5\", \"description\": \"Look for failing-set manifests\"}",
+      "t_offset_s": 660.79
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 -c \\\"\\nimport json\\nd=json.load(open('.cdsfl_tmp/board_failing_set_2026-11-22.json'))\\nprint({k:d[k] for k in d if k!='failed' and k!='errored'})\\nprint('failed:', d.get('failed'))\\n\\\" 2>&1 | head -10; grep -c \\\"FAILED\\\" .cdsfl_tmp/board_durations_20261124T115224Z.log 2>/dev/null; grep -o \\\"FAILED [^ ]*\\\" .cdsfl_tmp/board_durations_20261124T115224Z.log 2>/dev/null | sort -u | ",
+      "t_offset_s": 664.9
+    }
+  ],
+  "attempts": 1,
+  "per_attempt": [
+    {
+      "attempt": 1,
+      "elapsed_s": 816.3,
+      "tool_calls": 66,
+      "cwd": "/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_az3d0jpd/repo",
+      "write_confinement": "sandbox-exec: writes to the canonical tree denied"
+    }
+  ]
+}

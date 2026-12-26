@@ -40,6 +40,7 @@ from typing import Any, Dict, List, Optional, Set, Tuple
 from bench.dm._types import Finding
 from bench.dm._convergence import _finding_similarity
 from bench.live_dispatch_policy import live_dispatch_allowed
+from bench import falsifier_pairing as _fpair
 
 try:  # pragma: no cover - the fallback only fires on a bare-path import
     from bench.bugzilla_loop import is_python_target
@@ -145,6 +146,30 @@ CLAUDE_CLI: Optional[str] = _find_claude_cli()
 _PYTHON_TOOLS_CACHE = PYTHON_TOOLS if PYTHON_TOOLS != sys.executable else None
 _CLAUDE_CLI_CACHE = CLAUDE_CLI
 
+_UNIVERSAL = Path(__file__).parent / "directives" / "universal"
+
+
+def _ask_claude(prompt: str, timeout: float, *options: str) -> "sp.CompletedProcess":
+    """1 question of a cell to the Claude program, under the full CDSFL text and no other.
+
+    HIS INSTRUCTION, 2026-12-25, verbatim: "our orchestrator in this experiment is to run
+    exclusively under the full CDSFL system prompt, and not anything else. (As should the
+    simulated subagents for this experiment.)" Until then the 4 callers started the program
+    bare, so it came up with the operator's own instruction files and hooks, which his ruling of
+    2026-08-31 keeps from every seat, and with whatever keys the run held.
+    """
+    from bench.experiment_11_orchestrator import seat_environment
+    system = "\n\n".join((_UNIVERSAL / name).read_text(encoding="utf-8")
+                         for name in ("cdsfl_core_formal.md", "cdsfl_operational.md"))
+    # Bug#4 fix: serialise claude CLI calls to prevent contention
+    with _CLAUDE_CLI_LOCK:
+        return sp.run(
+            [_get_claude_cli(), "-p", "--system-prompt", system, "--setting-sources", "",
+             "--no-session-persistence", *options],
+            input=prompt, capture_output=True, text=True, timeout=timeout,
+            env={**seat_environment(), "CLAUDE_CODE_DISABLE_ATTACHMENTS": "1",
+                 "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1"})
+
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Tool manifest (Tranche C)
@@ -169,7 +194,8 @@ def _load_tool_manifest() -> Dict[str, Dict[str, Any]]:
     Returns the ``tools`` sub-dict of tool_manifest.toml, keyed by tool name.
     Each value is a dict with fields described in the manifest header:
     description, verifier, needs_file, claim_types, domain_hints, cost_class,
-    install_check, package_hint, delegate (optional).
+    install_check, package_hint, independence_class, delegate (optional),
+    secondary_only (optional).
 
     Entries whose ``verifier`` name does not resolve to a module-level
     function in this file are dropped with a stderr warning on first load.
@@ -835,18 +861,13 @@ def cytotoxic_t_cell(
     t0 = time.monotonic()
 
     try:
-        cmd = [
-            _get_claude_cli(), "-p", prompt,
-            "--allowedTools", "Read,Grep,Glob",
-            "--max-turns", "4",
-        ]
+        options = ["--tools", "Read,Grep,Glob", "--allowedTools", "Read,Grep,Glob",
+                   "--max-turns", "4"]
         # Enforce output schema if available
         if _CT_SCHEMA_PATH.exists():
-            cmd.extend(["--output-format", "json"])
+            options.extend(["--output-format", "json"])
 
-        # Bug#4 fix: serialise claude CLI calls to prevent contention
-        with _CLAUDE_CLI_LOCK:
-            result = sp.run(cmd, capture_output=True, text=True, timeout=timeout)
+        result = _ask_claude(prompt, timeout, *options)
         elapsed = time.monotonic() - t0
         output = result.stdout.strip()
 
@@ -1084,6 +1105,214 @@ else:
             confidence=0.3, evidence=f"SymPy: {output}", tool_used="sympy",
             elapsed_s=elapsed,
         )
+
+
+#: Wolfram Language functions a model-supplied claim may NOT reach. The claim
+#: text originates in a model's finding, so it is untrusted input to a kernel
+#: that can read, write, fetch and spawn. `_verify_sympy` has carried an
+#: equivalent blocklist since MF-40 and this is the same posture, not a new one.
+#: A blocked claim returns UNCERTAIN, which is the safe direction: it costs a
+#: corroboration rather than granting a capability.
+_WOLFRAM_BLOCKLIST = re.compile(
+    r"\b("
+    r"Run|RunProcess|StartProcess|ProcessObject|SystemOpen|Install|LinkLaunch"
+    r"|Import|Export|Put|PutAppend|Get|Needs|BeginPackage"
+    r"|OpenRead|OpenWrite|OpenAppend|Close|ReadString|WriteString|ReadList"
+    r"|DeleteFile|CopyFile|RenameFile|CreateFile|CreateDirectory"
+    r"|DeleteDirectory|SetDirectory|ResetDirectory|FileNames|FindFile"
+    r"|URLFetch|URLRead|URLExecute|URLDownload|URLSubmit|CloudDeploy|CloudPut"
+    r"|SendMail|DatabaseLink|JavaNew|ExternalEvaluate|ExternalFunction"
+    r"|LibraryFunctionLoad|ToExpression|MakeExpression|Symbol|Names"
+    r"|Environment|SetEnvironment|Encode|Uncompress"
+    r")\b"
+)
+
+#: `=` means assignment in Wolfram Language and equality in the claim strings
+#: this harness carries ("2 + 2 = 4"). Rewriting it to `==` is therefore
+#: REQUIRED for correctness and not a convenience: `FullSimplify[2 + 2 = 4]`
+#: would attempt to assign to a number and return an error, which classify()
+#: would then correctly call NOT EVIDENCE -- a silent loss of every claim.
+_WOLFRAM_BARE_EQ = re.compile(r"(?<![=<>!~])=(?!=)")
+
+
+#: A CALL WOLFRAM WOULD MISREAD IS REFUSED, NOT GUESSED.
+#: Wolfram Language applies functions with SQUARE brackets, so `sin(x)` parses
+#: as `sin*x` -- a symbol times x, not the sine of x. That usually leaves the
+#: expression unevaluated and therefore UNCERTAIN, which is safe, but "usually"
+#: is not a property to rest a falsifier on: a mistranslation that happened to
+#: reduce to True or False would hand back a WRONG corroboration, which is
+#: strictly worse than none.
+#:
+#: SO THE GUARD IS AN ALLOW-LIST, NOT A LOWERCASE TEST. The first version
+#: refused only lowercase calls, which let `Eq(Integral(x, (x,0,1)), 1)`
+#: through -- `Integral` is capitalised and is NOT a Wolfram function (it is
+#: `Integrate`), so it would have been read as a product. Every call must now
+#: name a function in `_SYMPY_TO_WOLFRAM` or the translation is abandoned.
+_ANY_CALL = re.compile(r"\b([A-Za-z][A-Za-z0-9_]*)\s*\(")
+
+#: SymPy name -> Wolfram name, each pair verifiable by hand and by the guard
+#: file. Deliberately short: a name not here costs a corroboration, which is
+#: the safe direction. `log` is natural in both. Multi-argument forms such as
+#: `atan2` are omitted because their argument ORDER differs between the 2
+#: systems, which is exactly the silent-wrong-answer class.
+_SYMPY_TO_WOLFRAM = {
+    "sin": "Sin", "cos": "Cos", "tan": "Tan",
+    "asin": "ArcSin", "acos": "ArcCos", "atan": "ArcTan",
+    "sinh": "Sinh", "cosh": "Cosh", "tanh": "Tanh",
+    "exp": "Exp", "log": "Log", "sqrt": "Sqrt",
+    "factorial": "Factorial", "binomial": "Binomial",
+    "floor": "Floor", "ceiling": "Ceiling",
+    "Abs": "Abs", "Max": "Max", "Min": "Min",
+}
+
+#: Constants, which are not calls and so need their own pass.
+_SYMPY_CONST_TO_WOLFRAM = {"pi": "Pi", "oo": "Infinity"}
+
+
+def _sympy_claim_to_wolfram(claim: str) -> "str | None":
+    """Translate a SymPy-form claim to Wolfram Language, or None if unsafe.
+
+    FOUND BY A FAILING TEST, 2026-10-31, and it would have made the whole
+    secondary pass inert. `_specialist_b_cell_dispatch` hands the SAME
+    `extracted_claim` to the primary and the secondary. A claim SymPy can
+    actually decide is in `Eq(...)` form -- measured the same day, all 3
+    examples in the seat-facing `sympy_verify` description (`x + 0 = x`,
+    `2 + 2 = 4`, `sin(x)^2 + cos(x)^2 = 1`) return UNVERIFIABLE because
+    `parse_expr` rejects a bare `=`. Handing `Eq(2+2, 4)` to the kernel
+    returned `ToExpression::sntx`, so every Wolfram secondary on a
+    SymPy-decidable claim would have reported NOT EVIDENCE: wired, and useless.
+
+    Only unambiguous rewrites are made:
+      * `Eq(a, b)` -> `(a) == (b)`, split on the comma at depth 1
+      * `**` -> `^`
+      * a bare `=` -> `==` (assignment in WL, equality in these claims)
+    Anything still carrying a Python-style call is refused.
+    """
+    text = claim.strip()
+    if text.startswith("Eq(") and text.endswith(")"):
+        inner = text[3:-1]
+        depth = 0
+        split_at = -1
+        for i, ch in enumerate(inner):
+            if ch in "([{":
+                depth += 1
+            elif ch in ")]}":
+                depth -= 1
+            elif ch == "," and depth == 0:
+                split_at = i
+                break
+        if split_at == -1:
+            return None
+        lhs, rhs = inner[:split_at].strip(), inner[split_at + 1:].strip()
+        if not lhs or not rhs:
+            return None
+        text = f"({lhs}) == ({rhs})"
+    text = text.replace("**", "^")
+    text = _WOLFRAM_BARE_EQ.sub("==", text)
+    # Translate every allow-listed call to Wolfram's bracket form. Done before
+    # the refusal check so a translated call is no longer a bare `name(`.
+    for py, wl in _SYMPY_TO_WOLFRAM.items():
+        text = re.sub(rf"\b{re.escape(py)}\s*\(", f"{wl}[", text)
+    for py, wl in _SYMPY_CONST_TO_WOLFRAM.items():
+        text = re.sub(rf"\b{re.escape(py)}\b", wl, text)
+    if _ANY_CALL.search(text):
+        return None
+    # Close the brackets the translation opened: every `Name[` consumed a `(`,
+    # so the matching `)` must become `]`. Walked rather than replaced, because
+    # a blind swap would corrupt grouping parentheses.
+    out, stack = [], []
+    for ch in text:
+        if ch == "[":
+            stack.append("[")
+            out.append(ch)
+        elif ch == "(":
+            stack.append("(")
+            out.append(ch)
+        elif ch == ")":
+            if not stack:
+                return None
+            out.append("]" if stack.pop() == "[" else ")")
+        else:
+            out.append(ch)
+    if stack:
+        return None
+    return "".join(out)
+
+
+def _verify_wolfram(claim: str) -> CellVerdict:
+    """SECONDARY falsifier: evaluate `claim` on the local Wolfram Engine.
+
+    FOUNDER'S RULING, 2026-09-28, which this function implements rather than
+    interprets: *"Wolfram (when available) however should remain the secondary
+    falsifier ran against any output produced from the installed Open Source
+    tools and should never be considered the primary falsifier route."* The
+    manifest entry therefore carries `secondary_only = true`, and the primary
+    dispatch loop skips it; only `falsifier_pairing.select_secondary` may pick
+    it.
+
+    WHY IT EXISTS AT ALL. Measured 2026-10-31
+    (`scripts/the_secondary_falsifier_rule_2026-10-31.py`): a `statistical`
+    claim had NO independent secondary anywhere in the manifest, because
+    `statsmodels`, `scipy`, `uncertainty_propagation` and `ml_claim` are all
+    class `numeric` and the first 2 share the identical verifier
+    `_verify_statistical`. Wolfram is class `reference` -- an independent
+    curated source rather than another evaluation of the author's own
+    expression -- so it is the route that closes that gap.
+
+    EVERY FAILURE PATH RETURNS UNCERTAIN, NEVER A BLOCKER, which is property 2
+    of the Wolfram standard: a missing or busy kernel is reported and worked
+    around. A failed call is NOT a result (2026-08-02), so `classify`'s own
+    evidence flag decides, and a non-evidence result can never confirm or
+    reject. Attribution travels with any value that reaches a record, as
+    Wolfram's terms require.
+    """
+    from bench import wolfram_standard as _ws
+
+    t0 = time.monotonic()
+
+    def _unc(msg: str, conf: float = 0.0) -> CellVerdict:
+        return CellVerdict(
+            cell_type=CellType.B_CELL, finding_id="", verdict="UNCERTAIN",
+            confidence=conf, evidence=f"Wolfram: {msg}", tool_used="wolfram",
+            elapsed_s=time.monotonic() - t0,
+        )
+
+    if _ws.policy() == "deny":
+        return _unc("excluded by the `deny` policy; the open-source tools stand")
+    if not _ws.real_wolframscript():
+        return _unc("wolframscript is not installed; nobody is compelled to "
+                    "install it, so the primary tools stand alone")
+    if _WOLFRAM_BLOCKLIST.search(claim):
+        return _unc("BLOCKED: claim reaches a disallowed Wolfram function")
+
+    expr = _sympy_claim_to_wolfram(claim)
+    if expr is None:
+        return _unc("claim carries Python-style syntax with no SAFE Wolfram "
+                    "translation; refused rather than guessed, because a "
+                    "mistranslation could return a wrong boolean")
+    # One call, whole computation: the kernel is stateless between calls under
+    # the serial gate and definitions do not survive.
+    code = f"FullSimplify[{expr}]"
+    r = _ws.run_local(code, timeout=60, lock_wait=90.0)
+
+    if not r.get("evidence"):
+        return _unc(f"NOT EVIDENCE ({r.get('reason')}); the open-source tools stand")
+
+    out = (r.get("stdout") or "").strip()
+    attrib = r.get("attribution") or ""
+    if out == "True":
+        return CellVerdict(
+            cell_type=CellType.B_CELL, finding_id="", verdict="CONFIRMED",
+            confidence=0.95, evidence=f"Wolfram: FullSimplify -> True. {attrib}",
+            tool_used="wolfram", elapsed_s=time.monotonic() - t0,
+        )
+    if out == "False":
+        return CellVerdict(
+            cell_type=CellType.B_CELL, finding_id="", verdict="REJECTED",
+            confidence=0.95, evidence=f"Wolfram: FullSimplify -> False. {attrib}",
+            tool_used="wolfram", elapsed_s=time.monotonic() - t0,
+        )
+    return _unc(f"did not reduce to a boolean: {out[:200]}. {attrib}", conf=0.3)
 
 
 def _verify_z3(claim: str) -> CellVerdict:
@@ -2946,13 +3175,23 @@ def _specialist_b_cell_dispatch(
     ``test_runner``) are skipped here because other cells handle them.
 
     Semantics:
-      * first definitive verdict wins (break on non-UNCERTAIN)
+      * PRIMARY: first definitive verdict wins (break on non-UNCERTAIN)
       * UNCERTAIN verdicts fall through to the next tool
       * unknown / delegated / missing-verifier tools are skipped silently
+      * a tool the manifest marks ``secondary_only`` is NEVER the primary --
+        the founder's ruling of 2026-09-28 for Wolfram, generalised
       * if all tools return UNCERTAIN, the last UNCERTAIN verdict is kept
       * a Python-only file tool aimed at a non-Python target is BYPASSED and
         reported as a NOT_APPLICABLE verdict (A6); it never runs, never
         breaks the loop, and contributes no weight to any consensus
+      * SECONDARY (added 2026-10-31): after a DEFINITIVE primary, one
+        INDEPENDENT tool is consulted where the manifest offers it, and the
+        verdict's evidence records either the agreement or the reason the
+        primary stands alone. The secondary NEVER overrides the primary; a
+        disagreement is recorded as a disagreement. A paid route is never
+        selected without ``allow_paid``. ``CDSFL_FALSIFIER_SECONDARY=0``
+        skips the run and still writes the note, so a skipped pairing can
+        never read as a corroborated one. See ``bench/falsifier_pairing.py``.
 
     Phase B4: runs in shadow mode — specialist verdicts are returned to the
     caller but the reference runner does not fold them into ``all_verdicts``.
@@ -3000,17 +3239,43 @@ def _specialist_b_cell_dispatch(
         # A6: bypassed Python-only tools, reported rather than swallowed.
         not_applicable: List[CellVerdict] = []
 
-        for tool_name in specialist_tools:
+        def _invoke(tool_name: str):
+            """Run one manifest tool, or say why it was not run.
+
+            Extracted 2026-10-31 so the PRIMARY loop and the SECONDARY pass
+            share one invocation path. Duplicating the `needs_file` branch
+            would have been 2 code paths that can disagree about whether a
+            prose target is dispatchable, which is the A6 defect again.
+
+            Returns `(status, verdict)` with status one of:
+              * `"skipped"`  -- unknown, delegated, or no resolvable verifier.
+                The caller must leave its running verdict ALONE.
+              * `"bypassed"` -- A6: a Python-only file tool aimed at a
+                non-Python target. `verdict` is the NOT_APPLICABLE record.
+              * `"ran"`      -- the verifier was called; `verdict` is whatever
+                it returned, which may be None.
+
+            THE 3 STATES ARE LOAD-BEARING AND THE FIRST VERSION HAD 2.
+            Returning a bare `(None, None)` for a skip let the caller write
+            `v = None` and so DISCARD the verdict of the tool that had already
+            looked. Caught by `test_a_substantive_verdict_still_comes_first`
+            in `bench/tests/test_prose_target_tool_bypass.py`: with tools
+            `["sympy", "type_checker"]` on a prose target, SymPy's UNCERTAIN
+            verdict was destroyed when `type_checker` was bypassed, so
+            `verdicts[0]` became the bypass record -- exactly the displacement
+            that test exists to forbid. The original loop never assigned to
+            `v` on a skip or a bypass, and this restores that.
+            """
             entry = manifest.get(tool_name)
             if entry is None or entry.get("delegate"):
                 # Unknown tool, or delegated to another cell (ast_analysis →
                 # B-Cell v2, test_runner → CT cell). Skip silently.
-                continue
+                return "skipped", None
             verifier_fn = getattr(module, entry["verifier"], None)
             if verifier_fn is None:
                 # Validator should have dropped this at load time; belt and
                 # braces in case the manifest is hot-reloaded in future.
-                continue
+                return "skipped", None
 
             if entry.get("needs_file"):
                 # A6 (panel-converged, 2026-08-01). mypy/ruff/bandit/dis/
@@ -3025,21 +3290,85 @@ def _specialist_b_cell_dispatch(
                 # which is the truthful reading of "no target was supplied".
                 # Only a real target of the wrong type is bypassed here.
                 if target_file and not is_python_target(target_file):
-                    not_applicable.append(
-                        _not_applicable_verdict(
-                            _PYTHON_ONLY_FILE_TOOLS.get(tool_name, tool_name),
-                            target_file,
-                            finding_id=fid,
-                        )
+                    return "bypassed", _not_applicable_verdict(
+                        _PYTHON_ONLY_FILE_TOOLS.get(tool_name, tool_name),
+                        target_file,
+                        finding_id=fid,
                     )
-                    continue
-                v = verifier_fn(tf.extracted_claim, target_file)
-            else:
-                v = verifier_fn(tf.extracted_claim)
+                return "ran", verifier_fn(tf.extracted_claim, target_file)
+            return "ran", verifier_fn(tf.extracted_claim)
 
+        # ── PRIMARY ──────────────────────────────────────────────────────
+        # `primary_candidates` drops the tools the manifest marks
+        # `secondary_only`, implementing the founder's ruling of 2026-09-28
+        # that Wolfram "should never be considered the primary falsifier
+        # route". Order is preserved, so which tool decides a claim is
+        # unchanged for every claim type -- verified by execution, not
+        # assumed: the primary is still sympy / sympy / statsmodels /
+        # type_checker / lint_check across the 5 claim types.
+        primary_name: Optional[str] = None
+        for tool_name in _fpair.primary_candidates(specialist_tools, manifest):
+            status, got = _invoke(tool_name)
+            if status == "bypassed":
+                not_applicable.append(got)
+                continue
+            if status == "skipped":
+                continue
+            v = got
             if v is not None and v.verdict != "UNCERTAIN":
                 v.evidence += f" [specialist:{tool_name}]"
+                primary_name = tool_name
                 break  # First definitive result wins
+
+        # ── SECONDARY ────────────────────────────────────────────────────
+        # THE FOUNDER'S RULE, 2026-10-31: use an independent secondary where
+        # one is available, and where none is, use the primary alone AND SAY
+        # SO. The saying-so is the operative half: an unmarked single-tool
+        # verdict is indistinguishable from a corroborated one.
+        #
+        # IT NEVER OVERRIDES THE PRIMARY. A disagreeing secondary is recorded
+        # as a disagreement and the verdict is left as the primary gave it.
+        # Changing a verdict is a behavioural change to a live experimental
+        # apparatus and is the founder's call, not a side effect of wiring a
+        # rule.
+        #
+        # MEASURED COST, 2026-10-31, so a future reader does not rediscover
+        # it: `_verify_wolfram` runs 4.656 s mean over 5 calls against
+        # `_verify_sympy` at 0.991 s, a ratio of 4.70. The pass therefore
+        # adds roughly 1 primary-call-equivalent per DEFINITIVE verdict, and
+        # nothing at all on an UNCERTAIN one. `CDSFL_FALSIFIER_SECONDARY=0`
+        # switches the run off; the note is still written when it does, so
+        # the record never silently reads as corroborated.
+        if v is not None and primary_name is not None:
+            sec, reason, detail = _fpair.select_secondary(
+                primary_name, specialist_tools, manifest,
+                allow_paid=False,  # a paid route needs his express authorisation
+            )
+            if sec is None:
+                v.evidence += " " + _fpair.pairing_note(
+                    primary_name, None, reason, detail)
+            elif os.environ.get("CDSFL_FALSIFIER_SECONDARY", "1") == "0":
+                v.evidence += " " + _fpair.pairing_note(
+                    primary_name, sec, reason, detail + "; skipped by "
+                    "CDSFL_FALSIFIER_SECONDARY=0", agrees=None)
+            else:
+                try:
+                    _st, sv = _invoke(sec)
+                    if _st != "ran":
+                        sv = None
+                except Exception as exc:  # noqa: BLE001
+                    # A failed call is NOT a result (2026-08-02). Equipment
+                    # failure is recorded as such and never as agreement.
+                    sv = None
+                    detail += f"; secondary raised {type(exc).__name__}"
+                if sv is None or sv.verdict == "UNCERTAIN":
+                    v.evidence += " " + _fpair.pairing_note(
+                        primary_name, sec, reason, detail, agrees=None)
+                else:
+                    agrees = sv.verdict == v.verdict
+                    v.evidence += " " + _fpair.pairing_note(
+                        primary_name, sec, reason,
+                        f"{detail}; secondary said {sv.verdict}", agrees=agrees)
 
         if v is not None:
             v.finding_id = fid
@@ -3487,6 +3816,36 @@ def skin_barrier_check(
 
         # Check first citation (most findings cite one location)
         cited_file_raw, cited_line_raw = citations[0]
+
+        # STRIP THE MARKDOWN THE MODEL WROTE AROUND THE PATH (2026-10-03).
+        #
+        # THE DEFECT, OBSERVED LIVE. The citation pattern above captures
+        # `(\S+\.\w+)`, and `\S` is any NON-WHITESPACE character -- so a model
+        # that writes a path the way models write paths, in backticks, has the
+        # backtick captured INTO the path. Resolution then fails at all 3 steps:
+        # the exact match misses, `os.path.basename` cannot strip a backtick so
+        # the basename match misses, and no source path ENDS WITH a
+        # backtick-prefixed name so the suffix match misses.
+        #
+        # MEASURED in study run 1 of 2026-10-03, over its first 2 rounds: 16
+        # findings blocked, every one of them for "Cited file not found", and 12
+        # of the 16 cited THE RUN'S OWN TARGET,
+        # `bench/BUILD_BOT_TEST_BENCH_FIX_SPEC.md`, by its bare basename in
+        # backticks. The run was stopped on that evidence: a barrier that
+        # discards findings for how they quoted a path starves the finding
+        # supply, which is the thing the programme of study exists to measure.
+        #
+        # WHY A DIRECTORY-QUALIFIED CITATION SURVIVED and a bare one did not:
+        # with a directory present, `os.path.basename` removes the backtick
+        # along with the directory, so `` `bench/evaluate.py `` resolves while
+        # `` `evaluate.py `` does not. The inconsistency is what made the
+        # pattern look harmless for so long.
+        #
+        # THIS DOES NOT WIDEN WHAT COUNTS AS A SOURCE. Resolution stays confined
+        # to `source_set` and `source_basenames` -- the E31-16 rule that a
+        # citation check must not become a file-existence oracle -- and the
+        # `_ambiguous_basenames` guard is untouched. Only the quoting is removed.
+        cited_file_raw = (cited_file_raw or "").strip("`'\"()[]{}<>,;* \t")
         cited_line = int(cited_line_raw) if isinstance(cited_line_raw, str) else cited_line_raw
 
         # Resolve the file path
@@ -3501,8 +3860,28 @@ def skin_barrier_check(
             elif (os.path.basename(cited_file_raw) in source_basenames
                   and os.path.basename(cited_file_raw) not in _ambiguous_basenames):
                 cited_file = source_basenames[os.path.basename(cited_file_raw)]
-            # Try partial path match
-            else:
+            # Try partial path match -- BUT NEVER FOR AN AMBIGUOUS BARE NAME.
+            #
+            # THE BUG#69 GUARD WAS DEFEATED BY THE BRANCH BELOW IT (found
+            # 2026-10-03 by the test written for the quoting fix). When a
+            # basename is ambiguous the `elif` above is skipped, and this
+            # `endswith` loop then matches the FIRST source path ending in that
+            # name -- so `engine.py`, with 2 files of that name in the source
+            # set, resolved to whichever came first in iteration order. The
+            # guard refused to guess and the fallback guessed anyway.
+            #
+            # A citation credited to an arbitrary file of the right name is
+            # worse than a refused citation: the finding passes carrying a
+            # location that may belong to a different file, and the line-range
+            # check below then validates it against the wrong source.
+            #
+            # The suffix match is KEPT, because it does real work on a path that
+            # carries a directory -- matching `bench/evaluate.py` against a
+            # longer absolute path. It is only refused for a BARE name whose
+            # basename is ambiguous, which is the one case where it cannot
+            # distinguish the candidates.
+            elif (os.sep in cited_file_raw or "/" in cited_file_raw
+                  or os.path.basename(cited_file_raw) not in _ambiguous_basenames):
                 for sp_path in source_paths:
                     if str(sp_path).endswith(cited_file_raw):
                         cited_file = str(sp_path)
@@ -3739,17 +4118,12 @@ def cytotoxic_t_cell_v2(
     t0 = time.monotonic()
 
     try:
-        cmd = [
-            _get_claude_cli(), "-p", prompt,
-            "--allowedTools", "Read,Grep,Glob",
-            "--max-turns", "6",
-        ]
+        options = ["--tools", "Read,Grep,Glob", "--allowedTools", "Read,Grep,Glob",
+                   "--max-turns", "6"]
         if _CT_SCHEMA_PATH.exists():
-            cmd.extend(["--output-format", "json"])
+            options.extend(["--output-format", "json"])
 
-        # Bug#4 fix: serialise claude CLI calls to prevent contention
-        with _CLAUDE_CLI_LOCK:
-            result = sp.run(cmd, capture_output=True, text=True, timeout=timeout)
+        result = _ask_claude(prompt, timeout, *options)
         elapsed = time.monotonic() - t0
         output = result.stdout.strip()
 
@@ -4915,6 +5289,8 @@ return values, incorrect state transitions, or logic errors.
 - UNCATEGORISED: the finding does not clearly fit any of the above."""
 
 _CLASSIFIER_MODEL = "haiku"  # Claude CLI model alias — Max plan
+_CLASSIFIER_OPTIONS = ("--model", _CLASSIFIER_MODEL, "--tools", "", "--output-format", "text",
+                       "--max-turns", "1")
 
 
 def typed_llm_classifier(
@@ -4972,17 +5348,7 @@ def typed_llm_classifier(
                 f"{_ACTIVE_CLASSIFIER_PROMPT}\n\n"
                 f"Finding description:\n{f.description[:500]}"
             )
-            cmd = [
-                _get_claude_cli(), "-p", prompt,
-                "--model", _CLASSIFIER_MODEL,
-                "--output-format", "text",
-                "--max-turns", "1",
-            ]
-
-            with _CLAUDE_CLI_LOCK:
-                result = sp.run(
-                    cmd, capture_output=True, text=True, timeout=45,
-                )
+            result = _ask_claude(prompt, 45, *_CLASSIFIER_OPTIONS)
             elapsed = time.monotonic() - t0
             response = result.stdout.strip()
 
@@ -5003,9 +5369,47 @@ def typed_llm_classifier(
             # In software domain, LLM is primary (regex ~15% agreement).
             # In non-software domains, LLM overrides only when confident
             # and MATHEMATICAL guard is retained for safety.
+            # ★ MOVED ABOVE `math_guard` ON 2026-10-16. The narrowing below
+            # references `_code_types`, and this assignment used to sit 23
+            # lines LOWER -- a forward reference that COMPILES CLEANLY and
+            # raises NameError only when the branch executes. Caught by
+            # running the tests rather than by reading the diff; the same
+            # shape as the `copy.deepcopy` slip recorded on 2026-10-15.
+            _code_types = (ClaimType.CODE_BEHAVIORAL, ClaimType.CODE_STRUCTURAL)
+
+            # ★ NARROWED ON HIS RULING, 2026-10-16: "Verdict, yes, fix it."
+            #
+            # THE DEFECT. This blocked ANY move away from a regex `mathematical`
+            # label outside the software domain, at ANY confidence, INCLUDING the
+            # move to a CODE type. But only the CT cell can ground a claim
+            # against the target source, so a code type is the one destination
+            # that CAN check such a claim. The single most valuable move this
+            # classifier makes -- spotting that something filed as mathematics is
+            # really a code defect, which is the Exp 38 rescue the module's own
+            # comment names as its reason for existing -- was therefore
+            # reachable in the software domain ONLY.
+            #
+            # MEASURED over 220 archived classifier logs: of 539 mathematical-
+            # guard block lines, 408 had a CODE destination, 75.6957%, 95% Wilson
+            # [71.9011%, 79.1267%] over the archive as it stood before leg 3, and
+            # 71.3322% [67.5644%, 74.8254%] after it, across 327 distinct
+            # (run, finding, move) occasions and 32 runs. 5 of those fired inside
+            # leg 3 itself, at confidences 0.65 to 0.92, on a target that is
+            # prose carrying real Python.
+            #
+            # WHY THE NARROWING IS THE SAME PRINCIPLE, NOT AN EXCEPTION TO IT.
+            # Both guards exist to stop a claim being moved to a verifier that
+            # CANNOT ground it. Moving mathematical -> logical or -> statistical
+            # is still refused here, because z3 and statsmodels cannot ground a
+            # claim the regex read as mathematical without a confidence test.
+            # Moving mathematical -> CODE is permitted because the CT cell can.
+            # The confidence threshold still applies to it.
+            #
+            # Producer: scripts/the_code_path_guard_is_off_in_non_software_2026-10-15.py
             math_guard = (
                 regex_tf.claim_type == ClaimType.MATHEMATICAL
                 and not llm_primary
+                and llm_type not in _code_types
             )
             # Code-path guard (2026-05-29): in the software domain the review
             # target IS code, and ONLY the CT (code-verifier) cell structurally
@@ -5025,10 +5429,34 @@ def typed_llm_classifier(
             # keeping a stray non-code claim on the CT path costs an UNCERTAIN
             # (-> HIL); demoting a true code claim off it causes false
             # convergence. (llm_primary is True iff the domain is software.)
-            _code_types = (ClaimType.CODE_BEHAVIORAL, ClaimType.CODE_STRUCTURAL)
+            # ★ DOMAIN-INDEPENDENT SINCE 2026-10-15, AND THE RATIONALE ABOVE
+            # IS WHY. Every argument in the comment above — that only the CT
+            # cell can ground a claim against the target source, that the
+            # abstract verifiers return "cannot ground claim in source AST" ->
+            # UNCERTAIN, and that demoting a true code claim off the CT path
+            # causes false convergence — is an argument about CLAIM TYPE. None
+            # of it is an argument about the domain label. The guard was
+            # nevertheless wired to `llm_primary`, so outside the software
+            # domain a code claim had no protection at all.
+            #
+            # MEASURED, not inferred, over 220 archived classifier logs and
+            # 2,273 override lines: 10 DISTINCT findings of 333 distinct
+            # SEMI-ACTIVE overrides were code -> non-code demotions let through
+            # unguarded, 3.0030%, 95% Wilson [1.6392%, 5.4387%]. 8 of the 10
+            # come from exp38 — the live experiment this guard's own comment
+            # cites as its motivation — 1 from a simulated study run and 1 from
+            # a commissioning fixture. The identical move was refused 128 times
+            # in the software domain, where the guard did fire.
+            #
+            # THE ASYMMETRY IS PRESERVED, because it is the point: this blocks
+            # only code -> non-code. The Exp 38 RESCUE direction, non-code ->
+            # code, is untouched and still overrides freely. `math_guard` is
+            # also untouched: it requires regex == MATHEMATICAL and this
+            # requires regex in the code types, so the 2 guards are disjoint by
+            # construction and cannot contend.
+            # Producer: scripts/the_code_path_guard_is_off_in_non_software_2026-10-15.py
             code_path_protected = (
-                llm_primary
-                and regex_tf.claim_type in _code_types
+                regex_tf.claim_type in _code_types
                 and llm_type not in _code_types
                 # UNCATEGORISED never overrides anyway (handled separately), so
                 # the guard only fires for a genuine demotion to a specific
@@ -5051,6 +5479,12 @@ def typed_llm_classifier(
                     disagrees
                     and llm_confidence >= override_threshold
                     and not math_guard
+                    # The code-path guard now binds here too (2026-10-15).
+                    # Without this clause the guard would compute and log but
+                    # decide nothing outside software — an addition nothing
+                    # reaches, which is the failure mode this project keeps
+                    # finding.
+                    and not code_path_protected
                     and llm_type != ClaimType.UNCATEGORISED
                 )
 
@@ -5206,8 +5640,7 @@ def _active_llm_classify(
     Returns (claim_type, confidence) or (None, 0.0) on failure.
     Fail-open: caller keeps existing classification on None.
     """
-    cli = _get_claude_cli()
-    if not cli:
+    if not _get_claude_cli():
         return None, 0.0
 
     _CATEGORY_MAP = {
@@ -5223,16 +5656,8 @@ def _active_llm_classify(
         f"{_ACTIVE_CLASSIFIER_PROMPT}\n\n"
         f"Finding description:\n{finding.description[:500]}"
     )
-    cmd = [
-        cli, "-p", prompt,
-        "--model", _CLASSIFIER_MODEL,
-        "--output-format", "text",
-        "--max-turns", "1",
-    ]
-
     try:
-        with _CLAUDE_CLI_LOCK:
-            result = sp.run(cmd, capture_output=True, text=True, timeout=timeout)
+        result = _ask_claude(prompt, timeout, *_CLASSIFIER_OPTIONS)
         lines = [l.strip() for l in result.stdout.strip().split("\n") if l.strip()]
         if not lines:
             return None, 0.0

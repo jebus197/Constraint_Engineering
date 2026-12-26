@@ -326,9 +326,44 @@ def _run_main(monkeypatch, capsys, tmp_path: Path, *, gs=None, exp=None) -> str:
     monkeypatch.setattr(cdsfl_recover, "git_state", lambda: gs or _GIT_OK)
     monkeypatch.setattr(cdsfl_recover, "latest_experiment", lambda: exp)
     monkeypatch.setattr(cdsfl_recover, "test_count", lambda: None)
+    # ★ THE RESPONSES LABEL IS STUBBED, AND THAT IS WHY THE FULL SUITE CAN
+    # COMPLETE AGAIN. Measured 2026-11-29: `_responses_label()` subprocesses
+    # `read_founder_responses_2026-10-11.py --json` over the founder's Responses
+    # folder -- 365 files, 33.93 MiB -- at **65.87 s per call**. This helper is
+    # invoked 17 times across this file, 5 of them inside
+    # `test_the_stated_count_is_the_real_number_of_uncommitted_files` alone, so
+    # that 1 test cost 329.35 s against the suite's 300 s global cap and
+    # pytest-timeout ABORTED THE WHOLE SESSION -- which prints no FAILED summary,
+    # so the run looks like it finished. The full suite died at 55 minutes on
+    # 2026-11-29 for exactly this reason.
+    #
+    # STUBBED RATHER THAN CAPPED, because 0 assertions in this file mention the
+    # label: the subject here is the uncommitted-file COUNT. Raising a cap would
+    # license about 1,120 s = 18.7 min of suite time spent on something no test
+    # checks. It joins `test_count` and `git_state` above, which are stubbed for
+    # the same reason. `test_the_responses_label_still_measures` below exercises
+    # the real call once, so the coverage is kept at 1x rather than 17x.
+    monkeypatch.setattr(cdsfl_recover, "_responses_label",
+                        lambda: "THE FOUNDER'S ANNOTATED RESPONSES — stubbed in tests")
     monkeypatch.setattr(sys, "argv", ["cdsfl_recover.py"])
     cdsfl_recover.main()
     return capsys.readouterr().out
+
+
+def test_the_responses_label_still_measures() -> None:
+    """COVERAGE KEPT AT 1x. `_run_main` stubs `_responses_label` because it costs
+    65.87 s per call and 17 calls aborted the suite. That stub would otherwise
+    leave the function untested, so this exercises the REAL one exactly once.
+
+    It asserts the SHAPE, not the counts: the counts move whenever he annotates
+    another file, and pinning them here would make this test a treadmill.
+    """
+    label = cdsfl_recover._responses_label()
+    assert isinstance(label, str) and label, "the label must be a non-empty string"
+    assert "RESPONSES" in label.upper(), f"the label no longer names its subject: {label[:80]!r}"
+    assert "grep" in label or "not present on this machine" in label, (
+        f"the label must carry its own read instruction, or a reader will reach "
+        f"for grep on binary files: {label[:120]!r}")
 
 
 def test_main_output_starts_with_first_read_then_live_git_then_snapshot(

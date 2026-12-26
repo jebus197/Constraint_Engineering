@@ -1,0 +1,851 @@
+[
+ {
+  "id": "C0001",
+  "by": "Gemini-SIM",
+  "severity": 0.45,
+  "status": "CLOSED",
+  "settled_by": "tool",
+  "said_then": "CONFIRMED",
+  "says_now": "CONFIRMED",
+  "functions": [
+   "record_experiment",
+   "_check_count",
+   "pi_mem",
+   "load"
+  ],
+  "claim": "In `ImmuneMemory.load`, the record loop calls `_check_count(rec.confirmed, ...)` and `_check_count(rec.rejected, ...)` but throws away the return values. The validator converts with `float(value)`, so a JSON count stored as a string (`\"confirmed\": \"5\"`) passes the check and is kept as the raw `str`. Tool output from the original file: `F001 loaded type: <class 'str'>`. After that, `pi_mem(1)` rais",
+  "earlier_same_function": 517
+ },
+ {
+  "id": "C0002",
+  "by": "Gemini-SIM",
+  "severity": 0.4,
+  "status": "CLOSED",
+  "settled_by": "tool",
+  "said_then": "CONFIRMED",
+  "says_now": "CONFIRMED",
+  "functions": [
+   "blended_prior"
+  ],
+  "claim": "`blended_prior` documents `rho` in [0, 1] and \"Returns: Blended prior in [0, 1]\" but never checks `rho` or `pi_base`. Tool output after recording `{0: (10, 0)}`: `blended_prior(0, pi_base=0.5, rho=3.0)` returns `1.8636`. Also `pi_base=1.7, rho=0` returns `1.7`, and `pi_base=nan` returns `nan`.",
+  "earlier_same_function": 46
+ },
+ {
+  "id": "C0003",
+  "by": "Gemini-SIM",
+  "severity": 0.3,
+  "status": "CLOSED",
+  "settled_by": "tool",
+  "said_then": "CONFIRMED",
+  "says_now": "CONFIRMED",
+  "functions": [
+   "record_experiment"
+  ],
+  "claim": "`record_experiment` normalises the keys with `validated[int(fc)] = ...`. If two input keys map to the same int (for example `1` and `\"1\"`), the later one silently overwrites the earlier one. Tool output: submitting `{1: (5, 0), \"1\": (3, 0)}` records `confirmed = 3.0`, but 8 counts were submitted.",
+  "earlier_same_function": 148
+ },
+ {
+  "id": "C0004",
+  "by": "Codex-SIM",
+  "severity": 0.5,
+  "status": "CLOSED",
+  "settled_by": "tool",
+  "said_then": "CONFIRMED",
+  "says_now": "CONFIRMED",
+  "functions": [
+   "_check_count",
+   "__init__",
+   "load"
+  ],
+  "claim": "`ImmuneMemory.__init__` validates `decay_rate` through `_check_count` (rejecting negative/NaN/inf \u2014 the Exp 45 C0031 hardening) but assigns `self.drift_threshold = drift_threshold` raw, with no validation. `load` reads the threshold straight from JSON (`drift_threshold=data.get(\"drift_threshold\", 2.0)`), so a corrupt or hand-edited memory file is a live route to an invalid threshold \u2014 the identica",
+  "earlier_same_function": 303
+ },
+ {
+  "id": "C0005",
+  "by": "Codex-SIM",
+  "severity": 0.4,
+  "status": "CLOSED",
+  "settled_by": "tool",
+  "said_then": "CONFIRMED",
+  "says_now": "CONFIRMED",
+  "functions": [
+   "blended_prior"
+  ],
+  "claim": "`blended_prior` documents \"Returns: Blended prior in [0, 1]\" but neither validates nor clamps `rho` and `pi_base`. The identity `(1-rho)*pi_base + rho*pm` only lands in [0,1] when both inputs are in [0,1]. Falsifier output: `rho=1.5 \u2192 0.5` (edge-escaping weight), `pi_base=2.0 \u2192 2.0`, `pi_base=-1.0 \u2192 -1.0` \u2014 all violate the documented range.",
+  "earlier_same_function": 46
+ },
+ {
+  "id": "C0006",
+  "by": "Codex-SIM",
+  "severity": 0.35,
+  "status": "CLOSED",
+  "settled_by": "tool",
+  "said_then": "CONFIRMED",
+  "says_now": "CONFIRMED",
+  "functions": [
+   "from_dict",
+   "load"
+  ],
+  "claim": "`load`'s docstring states a corrupt file either starts fresh (JSON/OS errors) or raises `MemoryIntegrityError` (bad counts). But a `records` entry missing the `flaw_class` key hits `FlawClassRecord.from_dict`'s `flaw_class=d[\"flaw_class\"]`, which raises a bare `KeyError` \u2014 outside the `except (json.JSONDecodeError, OSError)` wrapper and not a `MemoryIntegrityError`. Falsifier output: `load raised:",
+  "earlier_same_function": 193
+ },
+ {
+  "id": "C0007",
+  "by": "CC2-SIM",
+  "severity": 0.35,
+  "status": "CLOSED",
+  "settled_by": "tool",
+  "said_then": "CONFIRMED",
+  "says_now": "CONFIRMED",
+  "functions": [
+   "_check_count",
+   "update_drift",
+   "is_drifting",
+   "__init__",
+   "pi_mem",
+   "load"
+  ],
+  "claim": "FIND: `ImmuneMemory.__init__` validates `decay_rate` through `_check_count` (rejecting negative / non-finite) but assigns `drift_threshold` raw: `self.drift_threshold = drift_threshold`. `load()` passes `data.get(\"drift_threshold\", 2.0)` straight from JSON into this. Evidence (executed against the real module): - `ImmuneMemory(drift_threshold=-1.0)` is accepted; `update_drift(0, pi_mem(0))` with r",
+  "earlier_same_function": 511
+ },
+ {
+  "id": "C0008",
+  "by": "CC2-SIM",
+  "severity": 0.4,
+  "status": "CLOSED",
+  "settled_by": "tool",
+  "said_then": "CONFIRMED",
+  "says_now": "CONFIRMED",
+  "functions": [
+   "update_drift",
+   "is_drifting",
+   "pi_mem"
+  ],
+  "claim": "FIND: `update_drift` implements a tabular CUSUM with NO reference value / slack `k`: ``` ds.cusum_pos = max(0.0, ds.cusum_pos + residual) ds.cusum_neg = min(0.0, ds.cusum_neg + residual) ``` A correct tabular CUSUM is `C+ = max(0, C+ + (residual \u2212 k))`, where k (typically half the shift to detect) creates a dead-band so the accumulator stays pinned at 0 under pure noise. Without k the positive acc",
+  "earlier_same_function": 208
+ },
+ {
+  "id": "C0009",
+  "by": "ChatGPT-SIM",
+  "severity": 0.6,
+  "status": "CLOSED",
+  "settled_by": "tool",
+  "said_then": "CONFIRMED",
+  "says_now": "CONFIRMED",
+  "functions": [
+   "from_dict",
+   "save",
+   "load"
+  ],
+  "claim": "FIND: `ImmuneMemory.load()` violates its own documented exception contract on a JSON-valid but structurally-malformed records entry. The records loop at the end of `load` does: for fc_str, rec_dict in data.get(\"records\", {}).items(): rec = FlawClassRecord.from_dict(rec_dict) ... `FlawClassRecord.from_dict` accesses `d[\"flaw_class\"]` directly (no `.get`), so a record dict missing that key raises `K",
+  "earlier_same_function": 242
+ },
+ {
+  "id": "C0010",
+  "by": "ChatGPT-SIM",
+  "severity": 0.3,
+  "status": "CLOSED",
+  "settled_by": "tool",
+  "said_then": "CONFIRMED",
+  "says_now": "CONFIRMED",
+  "functions": [
+   "_check_count",
+   "update_drift",
+   "is_drifting",
+   "__init__",
+   "load"
+  ],
+  "claim": "FIND: `drift_threshold` is accepted into `ImmuneMemory.__init__` with no validation, unlike `decay_rate` which is routed through `_check_count`. `self.drift_threshold = drift_threshold` stores NaN, negative, or infinite values verbatim. Because `load` reads `drift_threshold` straight from persisted JSON (`data.get(\"drift_threshold\", 2.0)`), the memory file is a live route to a poisoned threshold. ",
+  "earlier_same_function": 391
+ },
+ {
+  "id": "C0011",
+  "by": "ChatGPT-SIM",
+  "severity": 0.35,
+  "status": "CLOSED",
+  "settled_by": "tool",
+  "said_then": "CONFIRMED",
+  "says_now": "CONFIRMED",
+  "functions": [
+   "update_drift",
+   "is_drifting"
+  ],
+  "claim": "FIND: `update_drift` labels itself a \"two-sided CUSUM\" but omits the reference/slack value k. A tabular CUSUM is C+ = max(0, C+ + (x \u2212 \u03bc0 \u2212 k)) and C\u2212 = min(0, C\u2212 + (x \u2212 \u03bc0 + k)); the slack k (typically half the shift to detect) is what gives the chart a controlled in-control ARL and a deadband against noise. Here the update is `cusum_pos = max(0, cusum_pos + residual)` with residual = observed \u2212 ",
+  "earlier_same_function": 88
+ },
+ {
+  "id": "C0012",
+  "by": "Fable-SIM",
+  "severity": 0.7,
+  "status": "CLOSED",
+  "settled_by": "tool",
+  "said_then": "CONFIRMED",
+  "says_now": "CONFIRMED",
+  "functions": [
+   "provenance_complete",
+   "experiment_ids",
+   "pi_mem",
+   "load"
+  ],
+  "claim": "In `ImmuneMemory.load`, the `except (json.JSONDecodeError, OSError)` branch logs a warning and returns `cls()`, a fresh empty memory. The same method's docstring says \"a missing file and a corrupt one are different situations and only the first is safe to treat as 'start fresh'\". The code does the opposite for the commonest corruption, a truncated file. A file that parses to a non-object (`[1,2]`)",
+  "earlier_same_function": 314
+ },
+ {
+  "id": "C0013",
+  "by": "Fable-SIM",
+  "severity": 0.5,
+  "status": "CLOSED",
+  "settled_by": "tool",
+  "said_then": "CONFIRMED",
+  "says_now": "CONFIRMED",
+  "functions": [
+   "save"
+  ],
+  "claim": "`ImmuneMemory.save` opens the destination with `open(path, \"w\")`, which truncates it, and then streams `json.dump` into it. Any failure or kill between the open and the end of the dump leaves a truncated file where a valid one stood.",
+  "earlier_same_function": 49
+ },
+ {
+  "id": "C0014",
+  "by": "Fable-SIM",
+  "severity": 0.45,
+  "status": "CLOSED",
+  "settled_by": "tool",
+  "said_then": "CONFIRMED",
+  "says_now": "CONFIRMED",
+  "functions": [
+   "record_experiment",
+   "_check_count",
+   "pi_mem",
+   "load"
+  ],
+  "claim": "In the records loop of `ImmuneMemory.load`, `_check_count(rec.confirmed, \u2026)` is called and its return value discarded. `_check_count` validates `float(value)`, so `\"confirmed\": \"5\"` passes, but the record keeps the string. `flaw_class` is never normalised either, so `\"flaw_class\": \"1\"` is stored under the key `'1'`. Evidence from the run: - String count: the load succeeds, then `pi_mem(1)` raises ",
+  "earlier_same_function": 517
+ },
+ {
+  "id": "C0015",
+  "by": "Fable-SIM",
+  "severity": 0.35,
+  "status": "CLOSED",
+  "settled_by": "tool",
+  "said_then": "CONFIRMED",
+  "says_now": "CONFIRMED",
+  "functions": [
+   "record_experiment"
+  ],
+  "claim": "In the validation loop of `record_experiment`, `validated[int(fc)] = \u2026` is a plain assignment. Two keys that coerce to the same integer overwrite each other, so one experiment's counts for that class are dropped without error. Measured: `{1: (10, 0), \"1\": (0, 3)}` leaves class 1 at `(0.0, 3.0)`, and adding `1.9: (7, 7)` leaves `(7.0, 7.0)`. A non-integral float is silently truncated to a different",
+  "earlier_same_function": 148
+ },
+ {
+  "id": "C0016",
+  "by": "Fable-SIM",
+  "severity": 0.4,
+  "status": "CLOSED",
+  "settled_by": "tool",
+  "said_then": "CONFIRMED",
+  "says_now": "CONFIRMED",
+  "functions": [
+   "update_drift"
+  ],
+  "claim": "`update_drift` accumulates the raw residual, `cusum_pos = max(0, cusum_pos + residual)`, with no reference value (allowance) subtracted. With zero drift, each side is a reflected zero-mean random walk, which crosses any finite threshold given enough updates. The detector's false-alarm probability therefore tends to 1 as updates accumulate, and the fixed 2.0 threshold corresponds to no stated level",
+  "earlier_same_function": 71
+ },
+ {
+  "id": "C0017",
+  "by": "DeepSeek-SIM",
+  "severity": 0.75,
+  "status": "CLOSED",
+  "settled_by": "tool",
+  "said_then": "CONFIRMED",
+  "says_now": "CONFIRMED",
+  "functions": [
+   "provenance_complete",
+   "record_experiment",
+   "experiment_ids",
+   "pi_mem",
+   "save",
+   "load"
+  ],
+  "claim": "FIND: `ImmuneMemory.load` treats an existing but unparseable memory file as \"start fresh\". The `except (json.JSONDecodeError, OSError)` branch logs a warning and returns `cls()`. The same method's docstring says the opposite: \"a missing file and a corrupt one are different situations and only the first is safe to treat as 'start fresh'\". Count-level corruption is refused; whole-file corruption is ",
+  "earlier_same_function": 511
+ },
+ {
+  "id": "C0018",
+  "by": "DeepSeek-SIM",
+  "severity": 0.5,
+  "status": "CLOSED",
+  "settled_by": "tool",
+  "said_then": "CONFIRMED",
+  "says_now": "CONFIRMED",
+  "functions": [
+   "provenance_complete",
+   "record_experiment",
+   "experiment_ids",
+   "_check_count",
+   "pi_mem",
+   "save",
+   "load"
+  ],
+  "claim": "FIND: In the record loop of `ImmuneMemory.load`, `_check_count` is called on `rec.confirmed` and `rec.rejected` and its coerced return value is thrown away. The record's key, `rec.flaw_class`, is not validated at all. So `load` validates one value and stores another. Evidence, from a file edited to hold `\"flaw_class\": \"1\"` and `\"confirmed\": \"50\"`: - `load` succeeds (`float(\"50\")` passes the check)",
+  "earlier_same_function": 610
+ },
+ {
+  "id": "C0019",
+  "by": "Gemini-SIM",
+  "severity": 0.4,
+  "status": "CLOSED",
+  "settled_by": "tool",
+  "said_then": "CONFIRMED",
+  "says_now": "CONFIRMED",
+  "functions": [
+   "update_drift",
+   "is_drifting"
+  ],
+  "claim": "FIND: `update_drift` never checks `observed_rate`. When it is NaN, `ds.cusum_pos + residual` is NaN, and `max(0.0, nan)` returns `0.0`. Python's `max` keeps the first argument because `nan > 0.0` is False. `min(0.0, nan)` likewise returns `0.0`. So one NaN observation sets both accumulators back to zero without raising or logging anything. Tool evidence: after three observations of 0.95, CUSUM+ wa",
+  "earlier_same_function": 88
+ },
+ {
+  "id": "C0020",
+  "by": "Gemini-SIM",
+  "severity": 0.45,
+  "status": "CLOSED",
+  "settled_by": "tool",
+  "said_then": "CONFIRMED",
+  "says_now": "CONFIRMED",
+  "functions": [
+   "provenance_complete",
+   "record_experiment",
+   "experiment_ids",
+   "pi_mem",
+   "save",
+   "load"
+  ],
+  "claim": "FIND: `load` assigns `mem._experiment_count = data.get(\"experiment_count\", 0)` and `mem._experiment_ids = [str(x) for x in data.get(\"experiment_ids\", [])]` without checking either type. All of the following were measured: (a) `experiment_ids: \"exp47\"` with `experiment_count: 5` is iterated character by character, giving ids `('e','x','p','4','7')`. `provenance_complete` then reports True, so the p",
+  "earlier_same_function": 511
+ },
+ {
+  "id": "C0021",
+  "by": "Fable-SIM",
+  "severity": 0.4,
+  "status": "CLOSED",
+  "settled_by": "tool",
+  "said_then": "CONFIRMED",
+  "says_now": "CONFIRMED",
+  "functions": [
+   "pi_mem",
+   "load"
+  ],
+  "claim": "In the records loop of `ImmuneMemory.load`, the JSON key `fc_str` is never used, and the record is filed under `rec.flaw_class` exactly as it came from the file, with no type or consistency check. Two silent failures follow, both executed: - (a) A record with `\"flaw_class\": \"1\"` (a string) is stored under key `'1'`. `pi_mem(1)` then misses it and returns the no-data value 0.5 despite 50 confirmati",
+  "earlier_same_function": 270
+ },
+ {
+  "id": "C0022",
+  "by": "Fable-SIM",
+  "severity": 0.45,
+  "status": "CLOSED",
+  "settled_by": "tool",
+  "said_then": "CONFIRMED",
+  "says_now": "CONFIRMED",
+  "functions": [
+   "provenance_complete",
+   "record_experiment",
+   "experiment_ids",
+   "load"
+  ],
+  "claim": "`load` assigns `experiment_count` and `experiment_ids` from the file with no validation. Two executed consequences: - (a) Non-atomic record. With `\"experiment_count\": \"1\"`, `load` succeeds. `record_experiment(\"exp48\", \u2026)` then decays and adds the counts, and only afterwards hits `self._experiment_count += 1`, which raises `TypeError`. The counts have moved (10.0 \u2192 19.05) but `exp48` is not in the ",
+  "earlier_same_function": 342
+ },
+ {
+  "id": "C0023",
+  "by": "Fable-SIM",
+  "severity": 0.3,
+  "status": "CLOSED",
+  "settled_by": "tool",
+  "said_then": "CONFIRMED",
+  "says_now": "CONFIRMED",
+  "functions": [
+   "update_drift"
+  ],
+  "claim": "`update_drift` never validates `observed_rate`. Two executed consequences: - NaN erases evidence. After three updates accumulate `cusum_pos = 1.5`, one `update_drift(1, nan)` sets it to 0.0 and returns `False`. The cause is that `max(0.0, nan)` and `min(0.0, nan)` both return 0.0 in Python. A 0/0 rate from an experiment with no findings in a class is the natural source of that NaN. - Out-of-range ",
+  "earlier_same_function": 71
+ },
+ {
+  "id": "C0024",
+  "by": "DeepSeek-SIM",
+  "severity": 0.4,
+  "status": "CLOSED",
+  "settled_by": "tool",
+  "said_then": "CONFIRMED",
+  "says_now": "CONFIRMED",
+  "functions": [
+   "provenance_complete",
+   "record_experiment",
+   "experiment_ids",
+   "blended_prior",
+   "update_drift",
+   "from_dict",
+   "pi_mem",
+   "save",
+   "load"
+  ],
+  "claim": "FIND: In `ImmuneMemory.load` (line 470, `mem._records[rec.flaw_class] = rec`), a record is keyed by whatever `flaw_class` the inner dict carries. It is never checked to be an int, and never checked against the JSON key (`fc_str` is read and unused). Tool output for a file whose record is `\"1\": {\"flaw_class\": \"1\", \"confirmed\": 20, \"rejected\": 0}`: - the load succeeds with no warning, and `_records`",
+  "earlier_same_function": 671
+ },
+ {
+  "id": "C0025",
+  "by": "DeepSeek-SIM",
+  "severity": 0.3,
+  "status": "CLOSED",
+  "settled_by": "tool",
+  "said_then": "CONFIRMED",
+  "says_now": "CONFIRMED",
+  "functions": [
+   "provenance_complete",
+   "record_experiment",
+   "save",
+   "load"
+  ],
+  "claim": "FIND: In `ImmuneMemory.load` (line 464, `mem._experiment_count = data.get(\"experiment_count\", 0)`), the count is stored raw. Probes showed `\"1\"`, `2.5`, `-3`, `True` and `null` all load without an exception. `record_experiment` then mutates before it fails: it applies the decay and adds the new counts, and only afterwards executes `self._experiment_count += 1`. With `experiment_count: \"1\"`, tool o",
+  "earlier_same_function": 357
+ },
+ {
+  "id": "C0026",
+  "by": "Codex-SIM",
+  "severity": 0.4,
+  "status": "CLOSED",
+  "settled_by": "tool",
+  "said_then": "CONFIRMED",
+  "says_now": "CONFIRMED",
+  "functions": [
+   "experiment_ids",
+   "is_drifting",
+   "save",
+   "load"
+  ],
+  "claim": "`ImmuneMemory.save` persists `version, experiment_count, decay_rate, drift_threshold, source_hash, experiment_ids, records` \u2014 but NOT `self._drift`. `load` never restores it. Executed proof: a memory driven to `is_drifting(1) == True` (cusum_pos 0.962) saves, reloads, and comes back with `_drift == {}` and `is_drifting(1) == False`. The CUSUM accumulators reset to zero on every load.",
+  "earlier_same_function": 250
+ },
+ {
+  "id": "C0027",
+  "by": "Codex-SIM",
+  "severity": 0.35,
+  "status": "CLOSED",
+  "settled_by": "tool",
+  "said_then": "CONFIRMED",
+  "says_now": "CONFIRMED",
+  "functions": [
+   "compute_source_hash"
+  ],
+  "claim": "`compute_source_hash` catches `(OSError, IOError)` on an unreadable/missing file and does `h.update(path.encode(\"utf-8\"))` \u2014 folding the PATH STRING into the digest instead of the file content. Executed proof: `compute_source_hash([missing])` equals `sha256(missing_path_bytes)` exactly (both `3144799adb1e\u2026`). The resulting hex is returned as a normal grounding hash with no signal that content was ",
+  "earlier_same_function": 16
+ },
+ {
+  "id": "C0028",
+  "by": "CC2-SIM",
+  "severity": 0.5,
+  "status": "CLOSED",
+  "settled_by": "tool",
+  "said_then": "CONFIRMED",
+  "says_now": "CONFIRMED",
+  "functions": [
+   "record_experiment",
+   "_check_count",
+   "from_dict",
+   "to_dict",
+   "pi_mem",
+   "save",
+   "load"
+  ],
+  "claim": "FIND: `ImmuneMemory.load` keys its in-memory record dict by the UNTRUSTED inner `flaw_class` field of each record, not by the JSON record key: for fc_str, rec_dict in data.get(\"records\", {}).items(): rec = FlawClassRecord.from_dict(rec_dict) _check_count(...); _check_count(...) mem._records[rec.flaw_class] = rec # <-- rec.flaw_class, not fc_str Two consequences, both silent and both producing wron",
+  "earlier_same_function": 610
+ },
+ {
+  "id": "C0029",
+  "by": "ChatGPT-SIM",
+  "severity": 0.45,
+  "status": "CLOSED",
+  "settled_by": "tool",
+  "said_then": "CONFIRMED",
+  "says_now": "CONFIRMED",
+  "functions": [
+   "experiment_ids",
+   "update_drift",
+   "is_drifting",
+   "save",
+   "load"
+  ],
+  "claim": "FIND: `ImmuneMemory.save()` serialises `version, experiment_count, decay_rate, drift_threshold, source_hash, experiment_ids, records` \u2014 but NOT `self._drift`. `load()` has no counterpart restore. The CUSUM accumulators (`cusum_pos`, `cusum_neg`, `drift_detected`) are therefore lost on every save\u2192load cycle. Evidence (executed against the real module): a flaw class driven to `is_drifting == True` w",
+  "earlier_same_function": 321
+ },
+ {
+  "id": "C0030",
+  "by": "ChatGPT-SIM",
+  "severity": 0.4,
+  "status": "CLOSED",
+  "settled_by": "tool",
+  "said_then": "CONFIRMED",
+  "says_now": "CONFIRMED",
+  "functions": [
+   "compute_source_hash"
+  ],
+  "claim": "FIND: `compute_source_hash` catches a read error and silently folds the file PATH string into the digest instead: `except (OSError, IOError): h.update(path.encode(\"utf-8\"))`. The method's own docstring claims it computes a content hash for invalidation. Evidence (executed): two files with byte-identical content but different paths, both made unreadable, produce DIFFERENT hashes (9491f7\u2026 vs 680362\u2026",
+  "earlier_same_function": 16
+ },
+ {
+  "id": "C0031",
+  "by": "Gemini-SIM",
+  "severity": 0.3,
+  "status": "CLOSED",
+  "settled_by": "tool",
+  "said_then": "CONFIRMED",
+  "says_now": "CONFIRMED",
+  "functions": [
+   "compute_source_hash"
+  ],
+  "claim": "FIND: In `compute_source_hash`, the success branch of the loop (`with open(path, \"rb\") as f: h.update(f.read())`) feeds each file's bytes into one SHA-256 with no length prefix or separator, and without the path. The digest therefore depends only on the concatenation of the sorted files' contents. Any change that just moves bytes across a file boundary leaves the hash unchanged. Executed evidence:",
+  "earlier_same_function": 16
+ },
+ {
+  "id": "C0032",
+  "by": "Fable-SIM",
+  "severity": 0.4,
+  "status": "CLOSED",
+  "settled_by": "tool",
+  "said_then": "CONFIRMED",
+  "says_now": "CONFIRMED",
+  "functions": [
+   "record_experiment",
+   "from_dict",
+   "pi_mem",
+   "load"
+  ],
+  "claim": "`ImmuneMemory.load` validates `confirmed` and `rejected` but never `experiments_seen`. `FlawClassRecord.from_dict` (line 112) passes it through raw, so a file with `\"experiments_seen\": \"1\"`, `null` or `[1]` loads cleanly with no warning. The first `record_experiment` call then fails at `rec.experiments_seen += 1` (line 267) with a bare `TypeError`. By that point the decay loop has already scaled e",
+  "earlier_same_function": 461
+ },
+ {
+  "id": "C0033",
+  "by": "Fable-SIM",
+  "severity": 0.3,
+  "status": "CLOSED",
+  "settled_by": "tool",
+  "said_then": "CONFIRMED",
+  "says_now": "CONFIRMED",
+  "functions": [
+   "compute_source_hash"
+  ],
+  "claim": "`compute_source_hash` (the `for path in sorted(file_paths)` loop) feeds each file's bytes into one SHA-256 with nothing marking where one file ends and the next begins. The digest therefore covers only the concatenated bytes, so source trees that differ in how those bytes are split across files hash the same. Executed: three different trees all return the digest beginning `8353afe579a1`: - `a.py =",
+  "earlier_same_function": 16
+ },
+ {
+  "id": "C0034",
+  "by": "ChatGPT-SIM",
+  "severity": 0.3,
+  "status": "CLOSED",
+  "settled_by": "tool",
+  "said_then": "CONFIRMED",
+  "says_now": "CONFIRMED",
+  "functions": [
+   "compute_source_hash",
+   "load"
+  ],
+  "claim": "FIND: `compute_source_hash` (the success path) concatenates each file's raw bytes into one SHA-256 stream with NO delimiter, length prefix, or path framing: for path in sorted(file_paths): with open(path, \"rb\") as f: h.update(f.read()) Because file boundaries carry no framing, two DISTINCT source-code states hash identically whenever content shifts across a file boundary. Demonstrated on the real ",
+  "earlier_same_function": 166
+ },
+ {
+  "id": "C0035",
+  "by": "DeepSeek-SIM",
+  "severity": 0.5,
+  "status": "CLOSED",
+  "settled_by": "tool",
+  "said_then": "CONFIRMED",
+  "says_now": "CONFIRMED",
+  "functions": [
+   "provenance_complete",
+   "record_experiment",
+   "experiment_ids",
+   "blended_prior",
+   "from_dict",
+   "pi_mem",
+   "save",
+   "load"
+  ],
+  "claim": "FIND: `load` never validates `experiments_seen`, and `record_experiment` mutates counts before the step that can fail on it, so a failed ingest leaves the memory changed with no `exp_id` recorded. - Location 1: `FlawClassRecord.from_dict` (line 112) passes `experiments_seen` through raw, and the `load` record loop checks only `confirmed` and `rejected`. - Location 2: `record_experiment` decays eve",
+  "earlier_same_function": 600
+ },
+ {
+  "id": "C0036",
+  "by": "DeepSeek-SIM",
+  "severity": 0.4,
+  "status": "CLOSED",
+  "settled_by": "tool",
+  "said_then": "CONFIRMED",
+  "says_now": "CONFIRMED",
+  "functions": [
+   "provenance_complete",
+   "record_experiment",
+   "blended_prior",
+   "pi_mem"
+  ],
+  "claim": "FIND: The duplicate-ingestion guard in `record_experiment` strips whitespace to test for emptiness (line 227, `str(exp_id).strip()`) but stores and compares the unstripped string (`exp_id = str(exp_id)`, then `exp_id in self._experiment_ids`). The same experiment name with stray whitespace therefore passes the guard. Executed evidence, with `decay_rate=0` and `\"exp47\"` recorded once as class 1 (10",
+  "earlier_same_function": 324
+ },
+ {
+  "id": "C0037",
+  "by": "DeepSeek-SIM",
+  "severity": 0.4,
+  "status": "CLOSED",
+  "settled_by": "tool",
+  "said_then": "CONFIRMED",
+  "says_now": "CONFIRMED",
+  "functions": [
+   "blended_prior",
+   "pi_mem",
+   "total"
+  ],
+  "claim": "FIND: `blended_prior` (line 312) gives the memory the full weight `rho` however much evidence the memory holds, including none. For a flaw class the memory has never seen, `pi_mem` returns the bare Jeffreys mean 0.5, and the blend drags the domain prior toward 0.5 by a fraction `rho` on zero observations. Executed evidence on a fresh `ImmuneMemory()`: - `blended_prior(7, pi_base=0.1, rho=0.5)` ret",
+  "earlier_same_function": 177
+ },
+ {
+  "id": "C0038",
+  "by": "DeepSeek-SIM",
+  "severity": 0.3,
+  "status": "CLOSED",
+  "settled_by": "tool",
+  "said_then": "CONFIRMED",
+  "says_now": "CONFIRMED",
+  "functions": [
+   "compute_source_hash",
+   "load"
+  ],
+  "claim": "FIND: `compute_source_hash` (line 374, `h.update(f.read())`) feeds the raw bytes of each file into one SHA-256 with no boundary between files. The digest is therefore of the concatenation, and source changes that preserve the concatenation are invisible. Executed evidence: - `a.py` = `def f(): pass\\ndef g(): pass\\n` and `b.py` = `X = 1\\n`. Moving `g` from the end of `a.py` to the top of `b.py` cha",
+  "earlier_same_function": 166
+ },
+ {
+  "id": "C0039",
+  "by": "Codex-SIM",
+  "severity": 0.45,
+  "status": "CLOSED",
+  "settled_by": "tool",
+  "said_then": "CONFIRMED",
+  "says_now": "CONFIRMED",
+  "functions": [
+   "from_dict",
+   "load"
+  ],
+  "claim": "FIND: In `ImmuneMemory.load`, the records loop does `rec = FlawClassRecord.from_dict(rec_dict)`. `FlawClassRecord.from_dict` reads `flaw_class=d[\"flaw_class\"]` (subscript, no `.get`). When a record *value* is a dict missing the `\"flaw_class\"` key, `d[\"flaw_class\"]` raises `KeyError`. When a record value is not a dict at all (e.g. `records = {\"0\": [5.0, 1.0]}`), `d[\"flaw_class\"]` raises `TypeError:",
+  "earlier_same_function": 193
+ },
+ {
+  "id": "C0040",
+  "by": "Codex-SIM",
+  "severity": 0.4,
+  "status": "CLOSED",
+  "settled_by": "tool",
+  "said_then": "CONFIRMED",
+  "says_now": "CONFIRMED",
+  "functions": [
+   "record_experiment",
+   "blended_prior",
+   "_check_count",
+   "pi_mem",
+   "load"
+  ],
+  "claim": "FIND: In `ImmuneMemory.load`, the records loop calls `_check_count(rec.confirmed, \u2026)` and `_check_count(rec.rejected, \u2026)` but DISCARDS the return value. `_check_count` validates AND coerces (`v = float(value); ... ; return v`), but `load` keeps `rec.confirmed`/`rec.rejected` as the original object. A JSON numeric *string* such as `\"5.0\"` passes `_check_count` (because `float(\"5.0\")` is finite and ",
+  "earlier_same_function": 563
+ },
+ {
+  "id": "C0041",
+  "by": "CC2-SIM",
+  "severity": 0.42,
+  "status": "CLOSED",
+  "settled_by": "tool",
+  "said_then": "CONFIRMED",
+  "says_now": "CONFIRMED",
+  "functions": [
+   "compute_source_hash"
+  ],
+  "claim": "FIND: `ImmuneMemory.compute_source_hash` (the happy path) does `h.update(f.read())` for each file in `sorted(file_paths)` with NO separator and NO per-file length/path framing. SHA-256 is fed the bare concatenation of all file bytes. Therefore any two *different* source-file sets whose concatenations are byte-identical produce the SAME digest. Executed evidence (falsifier below, run via Bash): fil",
+  "earlier_same_function": 16
+ },
+ {
+  "id": "C0042",
+  "by": "CC2-SIM",
+  "severity": 0.4,
+  "status": "CLOSED",
+  "settled_by": "tool",
+  "said_then": "CONFIRMED",
+  "says_now": "CONFIRMED",
+  "functions": [
+   "_check_count",
+   "from_dict",
+   "load"
+  ],
+  "claim": "FIND: `FlawClassRecord.from_dict` does `flaw_class=d[\"flaw_class\"]` \u2014 a subscript with no default and no validation. In `ImmuneMemory.load`, the records loop calls `FlawClassRecord.from_dict(rec_dict)` on each stored record. A record dict that is missing the inner \"flaw_class\" field (but whose confirmed/rejected are finite and non-negative, so `_check_count` is never reached) raises `KeyError: 'fl",
+  "earlier_same_function": 292
+ },
+ {
+  "id": "C0043",
+  "by": "DeepSeek-SIM",
+  "severity": 0.4,
+  "status": "CLOSED",
+  "settled_by": "tool",
+  "said_then": "CONFIRMED",
+  "says_now": "CONFIRMED",
+  "functions": [
+   "record_experiment"
+  ],
+  "claim": "In `record_experiment`, emptiness is tested on `str(exp_id).strip()`, but the id is stored and compared unstripped (`exp_id = str(exp_id)`). So `\"exp47 \"`, `\" exp47\"`, `\"exp47\\n\"` and `\"\\texp47\"` all pass the duplicate guard after `\"exp47\"` is recorded. Executed: 4 of 4 variants double-counted, with confirmed going from 10.0 to 20.0 at `decay_rate=0`.",
+  "earlier_same_function": 148
+ },
+ {
+  "id": "C0044",
+  "by": "DeepSeek-SIM",
+  "severity": 0.3,
+  "status": "CLOSED",
+  "settled_by": "tool",
+  "said_then": "CONFIRMED",
+  "says_now": "CONFIRMED",
+  "functions": [
+   "record_experiment",
+   "pi_mem"
+  ],
+  "claim": "`record_experiment` normalises flaw-class keys with `int(fc)`, so `{\"1\": (99, 1)}` is stored under int `1`. `pi_mem` looks up `self._records.get(flaw_class)` with the raw argument. Executed: after that record, `pi_mem(1)` returns 0.98515 but `pi_mem(\"1\")` returns 0.5, the no-data prior, with no error.",
+  "earlier_same_function": 268
+ },
+ {
+  "id": "C0045",
+  "by": "DeepSeek-SIM",
+  "severity": 0.4,
+  "status": "CLOSED",
+  "settled_by": "tool",
+  "said_then": "CONFIRMED",
+  "says_now": "CONFIRMED",
+  "functions": [
+   "record_experiment"
+  ],
+  "claim": "In `record_experiment`, the empty-id check uses `str(exp_id).strip()`, but the id is stored and compared as `str(exp_id)`, unstripped. So `\"exp47\"`, `\" exp47\"` and `\"exp47\\n\"` count as three different experiments. Executed: after recording `exp47` once with `{1: (10, 2)}` at `decay_rate=0.0`, both whitespace variants were accepted, the confirmed count went from 10.0 to 30.0, and the ledger read `(",
+  "earlier_same_function": 148
+ },
+ {
+  "id": "C0046",
+  "by": "CC2-SIM",
+  "severity": 0.35,
+  "status": "CLOSED",
+  "settled_by": "tool",
+  "said_then": "CONFIRMED",
+  "says_now": "CONFIRMED",
+  "functions": [
+   "_check_count",
+   "from_dict",
+   "pi_mem",
+   "load"
+  ],
+  "claim": "FIND: In `ImmuneMemory.load`, the record loop calls `_check_count(rec.confirmed, ...)` and `_check_count(rec.rejected, ...)` but DISCARDS their return values: rec = FlawClassRecord.from_dict(rec_dict) _check_count(rec.confirmed, f\"{path}: flaw class {rec.flaw_class} confirmed\") _check_count(rec.rejected, f\"{path}: flaw class {rec.flaw_class} rejected\") mem._records[rec.flaw_class] = rec `_check_co",
+  "earlier_same_function": 412
+ },
+ {
+  "id": "C0047",
+  "by": "ChatGPT-SIM",
+  "severity": 0.42,
+  "status": "CLOSED",
+  "settled_by": "tool",
+  "said_then": "CONFIRMED",
+  "says_now": "CONFIRMED",
+  "functions": [
+   "record_experiment",
+   "_check_count",
+   "from_dict",
+   "__init__",
+   "pi_mem",
+   "load"
+  ],
+  "claim": "In `ImmuneMemory.load`, the records loop calls `_check_count` as a bare statement and discards its return value: rec = FlawClassRecord.from_dict(rec_dict) _check_count(rec.confirmed, ...) # return thrown away _check_count(rec.rejected, ...) # return thrown away mem._records[rec.flaw_class] = rec `_check_count` is a *coercing* validator \u2014 it does `v = float(value)` and returns `v`. Every other call",
+  "earlier_same_function": 614
+ },
+ {
+  "id": "C0048",
+  "by": "Codex-SIM",
+  "severity": 0.5,
+  "status": "CLOSED",
+  "settled_by": "tool",
+  "said_then": "CONFIRMED",
+  "says_now": "CONFIRMED",
+  "functions": [
+   "provenance_complete",
+   "record_experiment",
+   "is_drifting",
+   "reset_drift",
+   "pi_mem",
+   "load"
+  ],
+  "claim": "CONVERGENCE DECLARATION (CC2-SIM, Round 5). Justification: Applied \u00a73 P-Pass and \u00a76 extended falsification to _memory.py. All HARD-constraint-bearing surfaces named by the registry (count validation in load/record_experiment, decay sign, int(fc) key collision, rho/pi_mem bounds, load exception contract, source-hash concatenation ambiguity, provenance ledger, CUSUM slack) are already CONFIRMED or C",
+  "earlier_same_function": 455
+ },
+ {
+  "id": "C0049",
+  "by": "CC2-SIM",
+  "severity": 0.5,
+  "status": "CLOSED",
+  "settled_by": "tool",
+  "said_then": "CONFIRMED",
+  "says_now": "CONFIRMED",
+  "functions": [
+   "blended_prior",
+   "_check_count",
+   "update_drift",
+   "reset_drift",
+   "pi_mem",
+   "load"
+  ],
+  "claim": "CONVERGENCE DECLARED for this reviewer, with evidence. \u00a76 termination criteria assessed against the live artifact: 1. All HARD assumptions tested and sound: the count-integrity invariant (`_check_count` on all ingest/load paths), the decay-must-decay invariant (negative `decay_rate`), the [0,1] prior bound (`pi_mem`/`blended_prior`), the load exception contract (non-dict JSON), CUSUM slack, and th",
+  "earlier_same_function": 496
+ },
+ {
+  "id": "C0050",
+  "by": "ChatGPT-SIM",
+  "severity": 0.35,
+  "status": "CLOSED",
+  "settled_by": "tool",
+  "said_then": "CONFIRMED",
+  "says_now": "CONFIRMED",
+  "functions": [
+   "experiment_ids",
+   "update_drift",
+   "save",
+   "load"
+  ],
+  "claim": "FIND: `ImmuneMemory.save` serialises `version, experiment_count, decay_rate, drift_threshold, source_hash, experiment_ids, records` but NEVER the CUSUM drift state (`self._drift`, a `Dict[int, DriftState]`). `load` correspondingly reconstructs no drift state. Evidence (executed, above): after accumulating `cusum_pos=1.8231` across ten `update_drift` calls, the persisted JSON keys are exactly `['de",
+  "earlier_same_function": 304
+ },
+ {
+  "id": "C0051",
+  "by": "Fable-SIM",
+  "severity": 0.35,
+  "status": "CLOSED",
+  "settled_by": "tool",
+  "said_then": "CONFIRMED",
+  "says_now": "CONFIRMED",
+  "functions": [
+   "update_drift",
+   "pi_mem"
+  ],
+  "claim": "`update_drift(flaw_class, observed_rate)` accumulates the raw residual `observed_rate \u2212 pi_mem` and compares it to a fixed `drift_threshold`. A rate from n findings has standard deviation sqrt(\u03c0(1\u2212\u03c0)/n), but n never enters the function. The false-alarm behaviour is therefore set by how many findings each experiment contained, not by any drift. Measured under the null (true rate 0.5, equal to `pi_m",
+  "earlier_same_function": 191
+ },
+ {
+  "id": "C0052",
+  "by": "Fable-SIM",
+  "severity": 0.3,
+  "status": "CLOSED",
+  "settled_by": "tool",
+  "said_then": "CONFIRMED",
+  "says_now": "CONFIRMED",
+  "functions": [
+   "record_experiment",
+   "blended_prior",
+   "pi_mem",
+   "load"
+  ],
+  "claim": "`record_experiment` stores under `int(fc)`, so it deliberately accepts `\"1\"`. `pi_mem` does `self._records.get(flaw_class)` with the raw key. The same key the writer accepted therefore reads back as \"no data\" and returns the uninformative 0.5, with no error. Measured: after `record_experiment(\"e1\", {\"1\": (99, 1)})`, `blended_prior(\"1\", 0.5, 1.0)` returns 0.5 while `blended_prior(1, 0.5, 1.0)` retu",
+  "earlier_same_function": 464
+ }
+]

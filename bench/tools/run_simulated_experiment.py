@@ -21,8 +21,10 @@ from __future__ import annotations
 
 import argparse
 import os
+import dataclasses
 import json
 import pathlib
+import shlex
 import shutil
 import subprocess
 import sys
@@ -36,6 +38,21 @@ for p in (str(REPO), str(REPO / "bench")):
         sys.path.insert(0, p)
 
 import reference_runner_v3 as R                       # noqa: E402
+
+#: The dataclass defaults this launcher wants to pass EXPLICITLY, captured at import
+#: time rather than read off `R.RunnerConfig` at the call.
+#:
+#: WHY AT IMPORT. `burst_mode` is passed explicitly so the preflight POST can see the
+#: facility as deliberately set rather than silently defaulted. Reading it as
+#: `R.RunnerConfig.burst_mode` inside `main()` broke
+#: `test_the_simulated_launcher_sets_both_lists`, which runs this launcher in a fresh
+#: subprocess with BOTH config constructors REPLACED by interceptors in order to
+#: compare the 2 model lists they receive -- so by the time `main()` ran,
+#: `R.RunnerConfig` was a function and had no attributes at all
+#: ("AttributeError: 'function' object has no attribute 'burst_mode'"). Captured here,
+#: the value is read before any caller can intercept the class, and the launcher stops
+#: depending on the class still being a class when it builds its config.
+_RUNNER_DEFAULT_BURST_MODE = R.RunnerConfig.burst_mode
 from bench.tools import sim_dispatch_shim as SHIM     # noqa: E402
 
 #: Named with the mandatory ``-SIM`` suffix AT SOURCE (founder ruling
@@ -45,6 +62,64 @@ from bench.tools import sim_dispatch_shim as SHIM     # noqa: E402
 #: dropped; a correct name at source does not.
 VENDORS = [f"{v}-SIM" for v in
            ("CC2", "DeepSeek", "ChatGPT", "Gemini", "Codex", "Fable")]
+
+
+#: ★ LIFTED TO MODULE LEVEL 2026-11-08, SO A SECOND CALLER CAN USE THE SAME ONE.
+#: B20's measured blocker: no invocation of this harness was both SIMULATED and
+#: RESUMABLE. The actuator resumes by re-invoking its launch command with
+#: `--resume`; `bench/reference_runner_v3.py` declares that flag on its `run`
+#: subcommand and `bench/launch_exp39.py` forwards it, but this file declared it
+#: 0 times and could not, because the protection that stops a simulated run
+#: billing anything was this `getaddrinfo` patch nested inside `main()` -- and an
+#: in-process network block cannot survive the subprocess boundary a resume
+#: requires. So the resumable path dispatched for real and cost money, which he
+#: has refused, and the free path could not be resumed. 0 of 352 archived runs
+#: declare the arm, and it was a missing seam rather than his deferral.
+#:
+#: 1 INSTALLER WITH 2 CALLERS, NOT 2 INSTALLERS, under `simplicity-default`: a
+#: billing guard that exists twice can be repaired once. The host list was
+#: already centralised -- the comment below has said ONE canonical copy since it
+#: was written -- so only the 6-line installer was local, and that is what moved.
+def install_paid_tripwire():
+    """Refuse a paid host at the transport layer. Returns the original resolver.
+
+    PAID-DISPATCH TRIPWIRE (CC2, panel review 2026-08-30, ranked 7th). If the
+    shim ever fails to install, or a path is added that bypasses the seam, the
+    run would dispatch to REAL models and bill for it. The whole point of a
+    simulated run is that it cannot, so the refusal is at the transport layer
+    rather than trusting the seam.
+
+    IDEMPOTENT ON PURPOSE. A resumable wrapper installs this and then calls the
+    runner's own `main()`, which may reach code that installs it again; patching
+    a patched resolver would chain them and make the error message name the
+    wrong layer.
+
+    ★ A NESTED INSTALL RETURNS THE PATCH, NOT THE ORIGINAL -- CHANGED 2026-11-22,
+    AND THE REASON IS A BILLING HOLE RATHER THAN TIDINESS. This returned the
+    ORIGINAL on an already-installed call, so 2 nested frames each doing
+    `orig = install(); try: ... finally: getaddrinfo = orig` had the INNER
+    `finally` write the real resolver back while the OUTER frame was still
+    running. Every paid dispatch after that point would have billed, on a run
+    the founder has refused to pay for.
+
+    Returning the PATCH makes the inner restore a NO-OP -- it writes back the
+    patch that is already installed -- while the outermost caller still holds
+    the genuine original and still uninstalls correctly on exit. No depth
+    counter is needed: the returned value IS the token, and restoring it is
+    always the right action for whichever frame holds it.
+
+    LATENT, NOT LIVE, AND SAID SO PLAINLY: the actuator drives the wrapper as a
+    separate process, so 2 frames cannot coexist today. 2 routes agreed the
+    PROTOCOL admits the hole -- exhaustive enumeration to length 6 finds 43
+    witnesses, shortest `install, install, restore, dispatch`, and a solver
+    returns satisfiable -- while the call graph does not reach it. Producer:
+    `scripts/is_the_tripwire_hole_reachable_2026-11-22.py`.
+    """
+    # THE BODY MOVED 2026-12-23 to the module that owns `PAID_HOSTS`, so the CHILD
+    # process that makes each call can install the same block without importing this
+    # launcher. The hole that made the move necessary is recorded there.
+    from live_dispatch_policy import install_paid_tripwire as _install
+    return _install()
 
 
 class SeatSelectionError(ValueError):
@@ -102,6 +177,40 @@ def resolve_seats(seats_arg: str | None, models_count: int) -> list[str]:
     return chosen
 
 
+#: ★ THE PROSE TARGET THAT COMMISSIONS A19, NAMED HERE RATHER THAN REMEMBERED.
+#:
+#: `sk_score_prose_listings=True` is set below and is INERT on the default
+#: target, which is a Python file. The comment there has said so since
+#: 2026-09-21, and saying so is not the same as supplying the target: the
+#: operator still had to know which file to pass, and the programme of study
+#: records arm 4 as blocked on exactly that choice.
+#:
+#: 3 CANDIDATES WERE MEASURED ON 2026-10-14 AND 1 WAS REFUTED.
+#:   PAPER.md -- the founder's own suggestion. REFUTED: 11 fenced blocks, **0**
+#:     containing Python. They hold directive text, shorthand and mathematical
+#:     notation. `_gateable_source` returns None, "target carries no code", and
+#:     S_k reaches NO_SCORE. Tagging those fences `python` would be false.
+#:   bench/BUILD_BOT_TEST_BENCH_FIX_SPEC.md -- arm 4's EXISTING target, and it
+#:     WORKS: the live extractor sees 2 listings, both parse, and 2 archived
+#:     arm-4 runs produced findings against it. Retained as the commissioning
+#:     arm's target; nothing here changes it.
+#:   targets/prose_with_computable_listings.md -- purpose-built for the
+#:     SIMULATED run and used below. It carries 2 defective listings whose
+#:     defects were verified with 2 independent tools BEFORE being planted (a
+#:     variance dividing by n while claiming unbiasedness, SymPy bias
+#:     -sigma2/n cross-checked by a 200,000-draw NumPy simulation; and a Wilson
+#:     centre using z**2/n instead of z**2/(2n), statsmodels and mpmath agreeing
+#:     the upper bound is 0.31949990 against the listing's 0.36331070) PLUS one
+#:     claim carrying NO listing. That last part is the point: A19 is about the
+#:     DISCRIMINATION between a reducible hunk and an unscoreable one, so a
+#:     target with only reducible content cannot commission it.
+#:
+#: Guarded by `bench/tests/test_the_prose_target_is_fit_for_arm4_2026-10-14.py`,
+#: which asserts the defects are still real -- so a silent repair of the target
+#: turns the suite red rather than yielding a clean convergence that measured
+#: nothing.
+PROSE_TARGET = "bench/cdsfl_registry/targets/prose_with_computable_listings.md"
+
 def build_parser() -> argparse.ArgumentParser:
     """The argument surface, separated from main() so a test can EXECUTE it.
 
@@ -113,7 +222,10 @@ def build_parser() -> argparse.ArgumentParser:
     """
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--target", default="bench/dm/_memory.py")
+    ap.add_argument("--target", default="bench/dm/_memory.py",
+                    help="repo-relative file under review. A .py target leaves "
+                         "sk_score_prose_listings INERT; pass PROSE_TARGET "
+                         f"({PROSE_TARGET}) to commission A19.")
     # 7, NOT 4 (2026-08-30). `verification_min_round` is 6, so at 4 rounds the
     # verification stage returned {"skipped": True, "reason": "round N < 6"} in
     # EVERY round of the v3.1 run and `verified` was False on all 19 entries.
@@ -186,16 +298,121 @@ def build_parser() -> argparse.ArgumentParser:
     # retry-on-timeout, not a bigger number: `ModelConfig.max_retries` exists and
     # `reference_runner_v3.py` reads it nowhere.
     ap.add_argument("--timeout", type=int, default=3600)
-    ap.add_argument("--test-cmd", dest="test_cmd",
-                    default=("python3 -m pytest bench/tests/test_immune_memory_consumption.py "
-                             "bench/tests/test_immune_memory_evaluation.py -q"),
-                    help="command S_k runs for its e2_regression gate")
+    #: ★ THE DEFAULT IS NOW None, ON HIS B88 RULING OF 2026-11-11: *"Make the
+    #: launcher refuse to substitute a default suite for a target whose run
+    #: named no suite at all."* He accepted option 1 of 4, over running a
+    #: discrimination control inside the gate (option 2, a 3rd suite run per
+    #: candidate, measured at 209 s added per run on his machine) and over
+    #: doing both (option 3, refused for want of the measurement his
+    #: composability standard requires).
+    #:
+    #: WHAT THE OLD DEFAULT DID, measured and already recorded at
+    #: `reference_runner_v3.py:15908`: a run that omitted this flag silently
+    #: inherited the IMMUNE-MEMORY suite, which is tied to `bench/dm/_memory.py`
+    #: and unrelated to any other target. On a prose target the gate then RAN
+    #: AND COULD NOT SEE ITS SUBJECT -- the document with real bytes and with
+    #: its bytes destroyed both returned 0.9454545454545454 -- so `e2_regression`
+    #: reported a constant while appearing to measure something.
+    #:
+    #: THE arm4 HALF WAS ALREADY REPAIRED AND THAT IS WHY THIS IS NARROW.
+    #: `scripts/falsify_e2_inherits_default_2026-09-30.py` runs GREEN today:
+    #: `Arm.argv()` now emits `--test-cmd ''` explicitly, so `None` propagates
+    #: as a disable for the commissioning arms. It never touched the argparse
+    #: default, so every OTHER launch that omits the flag still inherited the
+    #: suite. That is the residue this closes.
+    #:
+    #: NOTHING IS REMOVED: the suite is still available to any run that NAMES
+    #: it, which is the additive form -- an absent suite now EXCLUDES the gate
+    #: rather than FAKING it, and `_apply_back_gate` already refuses with
+    #: "no test_cmd configured (cannot gate)" when none is set.
+    #: ★ THE help STRING CARRIES NO PARENTHESES AND IS NOT WRAPPED IN ONE, AND
+    #: THAT IS LOAD-BEARING RATHER THAN STYLE. `scripts/falsify_e2_inherits_
+    #: default_2026-09-30.py` is RESCUED SEAT EVIDENCE whose header asserts its
+    #: body is byte-identical to what the seat wrote, so it may not be edited.
+    #: It reads this default by SLICING THIS SOURCE TEXT -- from the
+    #: `add_argument` call to the first `)` after the help string -- and a
+    #: parenthesised help made that slice end early, raising SyntaxError inside
+    #: a committed instrument. Keep this on one logical string with no `)` in it.
+    ap.add_argument("--test-cmd", dest="test_cmd", default=None,
+                    help="command S_k runs for its e2_regression gate. "
+                         "NO DEFAULT: a run naming no suite has the gate "
+                         "EXCLUDED, never a substituted one. Name a suite "
+                         "explicitly to enable it.")
     ap.add_argument("--name", default="sim45_memory")
     # THE STAND-IN MODEL IS NOW SELECTABLE. `--models` is a COUNT, not a name, and
     # there was no way to choose the model at all: it was a Python default in two
     # function signatures and a bare literal in a third file.
     ap.add_argument("--model", default="opus",
                     help="stand-in model for the simulated seats (default: opus)")
+    # MIXED-CAPABILITY BENCH (founder ruling 2026-10-05). "ladder" selects
+    # SHIM.DEFAULT_LADDER; "uniform" keeps one model for every seat, which is the
+    # behaviour every run before this date had.
+    #
+    # ★ THIS COMMENT SAID "uniform (the default)" UNTIL 2026-10-18, which was
+    # wrong from 2026-10-07 onwards: the argument below has `default="ladder"`
+    # since commit e228a214. The help text was corrected on 2026-10-15 and this
+    # comment was missed, so the file disagreed with itself for 11 days. The
+    # default is LADDER.
+    ap.add_argument("--routing-max-rungs", type=int, default=None,
+                    help="how many ladder rungs routing may try per unresolved "
+                         "critical. Default: the RunnerConfig default (parity with "
+                         "the real configs, none of which pins it). Raising it is "
+                         "a SIMULATION-ONLY divergence and is recorded as an ask: "
+                         "rungs beyond the 2nd are dispatched only when every "
+                         "earlier rung has failed, so a deeper budget buys a "
+                         "cross-model climb on a small fraction of findings.")
+    # CDSFL POST, wired 2026-10-06 on the founder's BIOS analogy. Verbatim: *"on a
+    # bios screen when 'booting up' it prints a simple message against each check,
+    # which is just 'pass or fail'. If a test passes then the next check fails, the
+    # system is halted, giving the user an opportunity to investigate."*
+    #
+    # It runs AFTER the roster resolves -- so it checks the panel actually being
+    # dispatched, not a default -- and BEFORE any dispatch, so a halt costs nothing.
+    ap.add_argument("--ignore-post", action="store_true",
+                    help="proceed even if the preflight POST halts (the BIOS "
+                         "F1-to-continue). The failure is still printed and is "
+                         "recorded in the run's console log.")
+    ap.add_argument("--hil-review", action="store_true",
+                    help=("arm the runner's human-review stop, which is opt-in "
+                          "and defaults to off. Without this a simulated run "
+                          "CANNOT pause: measured 2026-11-03, the gate was "
+                          "consulted 0 times across 324 archived run logs and "
+                          "0 of 78 runs ever recorded a pause, because this "
+                          "runner had no way to ask for it. Needed before any "
+                          "actuator that acts on a paused run can be tested "
+                          "where fixes are meant to be tested first."))
+    ap.add_argument("--logs-dir", default=None,
+                    help="repo-relative run folder to use instead of a new "
+                         "<name>_<time> one. The supervisor has to know it before "
+                         "the run starts, and a resume goes back to it.")
+    ap.add_argument("--resume", action="store_true",
+                    help="carry on from the checkpoint in --logs-dir. The "
+                         "supervisor adds this when it drives a resume.")
+    ap.add_argument("--settings", default=None,
+                    help="runner settings as JSON text, used in place of this "
+                         "launcher's own. `test_article` is the target and "
+                         "`models` the seats. An unknown name refuses the run.")
+    ap.add_argument("--expect-uniform-ladder", action="store_true",
+                    help="this run deliberately uses --seat-models uniform as a "
+                         "control arm, so POST reports the non-climbing ladder as "
+                         "PASS instead of halting.")
+    # DEFAULT CHANGED uniform -> ladder, 2026-10-07, ON THE FOUNDER'S RULING. His
+    # words: "The simulated runs can involve a mix of models from Anthropic ... why
+    # should the schema, or capability fingerprints, or the ladder care about model
+    # names at all?" Under `uniform` every seat was answered by ONE model, which is
+    # cause 2 of 2 in the project record for the inert ladder and was never fixed at
+    # the launcher. With `ladder` the 6 seats resolve to 4 distinct models, each
+    # probed before it was wired. `uniform` remains available as a deliberate
+    # control arm and nothing is removed.
+    ap.add_argument("--seat-models", choices=("uniform", "ladder"),
+                    default="ladder",
+                    help="ladder (THE DEFAULT since commit e228a214, "
+                         "2026-10-07) = the per-seat capability ladder in "
+                         "sim_dispatch_shim.DEFAULT_LADDER; uniform = one model "
+                         "for all seats. The default was `uniform` until "
+                         "2026-10-07 and this help text still said so until "
+                         "2026-10-15, so a reader asking --help was told the "
+                         "wrong default for 8 days.")
     # SEVERITY CALIBRATION, wired 2026-09-07. Measured the same day: the harness
     # built RunnerConfig with 24 keyword arguments and this was not among them, so
     # it took its default of False and `_apply_severity_calibration` returned 0
@@ -221,6 +438,34 @@ def build_parser() -> argparse.ArgumentParser:
     # deliberate simulation-only divergence, not a parity break.
     ap.add_argument("--no-severity-calibration", action="store_true",
                     help="run WITHOUT the severity-calibration sweep (default: on)")
+    # ★ THE SECTION 7.7 SEVERITY SPECIFICATION, PROMOTED FROM SHADOW TO DECIDING
+    # (2026-10-15). The founder's objection, 2026-10-14: *"why run them in
+    # shadow in a simulated run, when the purpose of a simulated run is to test
+    # how they will behave in a real experiment and to fix any
+    # deficiencies/issues you encounter so that we don't run into those same
+    # issues in a paid run, and risk pointlessly burning money we don't have?"*
+    #
+    # IT IS A FLAG AND NOT A DEFAULT BECAUSE THE 2 FREE RUNS SPLIT ON IT. Run 1
+    # measures the directive repair alone; run 2 adds this. Enabling both in one
+    # run would make neither attributable, which is the same error the programme
+    # already rejects for per-fix attribution.
+    #
+    # MEASURED AS REACHED BEFORE IT WAS BUILT, over 2,994 archived entries in 59
+    # runs: 7 A4 releases change. Producer:
+    # `scripts/would_the_severity_promotion_reach_anything_2026-10-15.py`.
+    #: ★ THE OPT-IN HAD NO PRODUCER UNTIL 2026-11-26. See
+    #: `RunnerConfig.domain_cut_enforced`: the field was read by getattr and
+    #: recorded in the run artefact, but nothing outside a test double could
+    #: set it, so the switch could not be thrown. Found by the free `cc2`
+    #: seat in the joint panel round and confirmed by execution.
+    ap.add_argument("--domain-cut-enforced", action="store_true",
+                    help="gate CRITICAL at the run domain's own declared "
+                         "cut instead of the default-domain cut (default: "
+                         "the domain cut is resolved and recorded only)")
+    ap.add_argument("--severity-spec", action="store_true",
+                    help="make the appendix section 7.7 severity specification "
+                         "DECIDE the A4 door instead of merely being recorded "
+                         "(default: recorded only)")
     # MERGE ARBITRATION HAD NO SWITCH, and the pre-registered arm design needs it
     # off. `merge_arbitration_enabled=True` was a bare literal in the config
     # below, while `CDSFL_Programme_of_Study_2026-09-17.txt` specifies the 3 arms
@@ -244,8 +489,236 @@ def build_parser() -> argparse.ArgumentParser:
     return ap
 
 
+#: THE WATCH STARTS WITH THE RUN AND DIES WITH IT. Founder, 2026-10-02:
+#: *"The cy monitor should run automatically when a run starts and end when the
+#: run ends."*
+#:
+#: WHY IT LIVES HERE AND NOT IN A LAUNCHER. The watchdog needs 3 things and the
+#: runner is the only process that knows all 3 at once: its own pid, the
+#: TIMESTAMPED outcome directory it names itself, and a console log that grows.
+#: Arming it by hand from outside got the outcome directory wrong on
+#: 2026-10-02 (commit 058dfae, "the watchdog looked for the run's verdict in the
+#: wrong directory") and again in its twin `_round_count` (cd0b5f3), because the
+#: artefacts live in the run's own directory and the console log is wherever the
+#: operator happened to redirect it. Spawned from here, all 3 are correct by
+#: construction and cannot drift.
+#:
+#: IT ALSO ENDS ITSELF. `cy_watchdog` exits on PROCESS GONE when this pid dies,
+#: so nothing has to remember to stop it -- which is the other half of the
+#: founder's sentence.
+#:
+#: FAIL-OPEN, DELIBERATELY. A monitoring process must never be able to stop an
+#: experiment. Every failure path here returns quietly and the run proceeds
+#: unwatched, which is worse than watched and far better than halted. Set
+#: CDSFL_NO_CY_WATCHDOG=1 to suppress it.
+def _start_cy_watchdog(outcome_dir, console_log):
+    """Spawn the cy watchdog against THIS run. Returns the Popen or None."""
+    if os.environ.get("CDSFL_NO_CY_WATCHDOG", "").strip():
+        return None
+    script = REPO / "scripts" / "cy_watchdog_2026-10-02.py"
+    if not script.is_file():
+        return None
+    try:
+        proc = subprocess.Popen(
+            [sys.executable, str(script),
+             "--log", str(console_log),
+             "--pid", str(os.getpid()),
+             "--outcome-dir", str(outcome_dir),
+             "--interval", "60", "--stall-seconds", "1200",
+             "--heartbeat-minutes", "25", "--max-hours", "12",
+             #: 3 eighths of the machine: 3,072 MiB on 8 GiB. No command of a seat
+             #: needs that, and macOS began ending his programs at 4,503.
+             "--max-process-mib", str(
+                 os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES") * 3 // 8 >> 20)],
+            stdout=open(outcome_dir / "cy_watchdog.log", "a"),
+            stderr=subprocess.STDOUT,
+            start_new_session=True)
+    except (OSError, ValueError):
+        return None
+    print(f"    cy watchdog armed (pid {proc.pid}) -> "
+          f"{outcome_dir.name}/cy_watchdog.log", flush=True)
+    return proc
+
+
+class _Tee:
+    """Mirror a stream into a file so the watchdog has a log that grows.
+
+    The sandboxed launcher does not redirect anything -- it runs the runner in
+    the foreground and leaves stdout to the operator -- so before this there was
+    no console log unless someone made one by hand. The watchdog's stall
+    detector reads byte growth, so without a log a stall is undetectable.
+    Writes are best-effort: a failed mirror must never break the run's own
+    output.
+    """
+
+    def __init__(self, stream, path):
+        self._stream = stream
+        try:
+            self._fh = open(path, "a", buffering=1, encoding="utf-8",
+                            errors="replace")
+        except OSError:
+            self._fh = None
+
+    def write(self, data):
+        n = self._stream.write(data)
+        if self._fh is not None:
+            try:
+                self._fh.write(data)
+            except (OSError, ValueError):
+                self._fh = None
+        return n
+
+    def flush(self):
+        self._stream.flush()
+        if self._fh is not None:
+            try:
+                self._fh.flush()
+            except (OSError, ValueError):
+                self._fh = None
+
+    def __getattr__(self, name):
+        return getattr(self._stream, name)
+
+
+def _run_post(seats, args) -> int:
+    """Run the preflight POST against the roster this run will actually dispatch.
+
+    Imported by path rather than as a module, because `scripts/` is not a package
+    and the check is deliberately runnable on its own as the operator's BIOS screen.
+
+    A POST that cannot be LOADED is a failure, not a pass. The previous version of
+    the check mapped its own exceptions to a 3rd state that did not set the exit
+    code, so a broken check booted; the same trap would be re-set here by swallowing
+    an ImportError and continuing.
+    """
+    import importlib.util
+    path = REPO / "scripts" / "preflight_health_check_2026-10-06.py"
+    try:
+        spec = importlib.util.spec_from_file_location("cdsfl_post", path)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+    except Exception as exc:  # noqa: BLE001
+        print(f"    POST could not be loaded from {path}: "
+              f"{type(exc).__name__}: {exc}", flush=True)
+        print("    A health check that cannot run has not passed.", flush=True)
+        return 2
+    # PASS THE RESOLVED VALUE, never let POST re-derive it. POST falls back to
+    # reading this file's declared default, which is wrong the moment a caller
+    # overrides it on the command line.
+    argv = [f"--seats={','.join(seats)}",
+            f"--seat-models={args.seat_models}"]
+    if getattr(args, "expect_uniform_ladder", False):
+        argv.append("--expect-uniform-ladder")
+    return mod.main(argv)
+
+
+
+#: Field-name substrings whose VALUE is never written to a report. Unchanged by
+#: task B31: the allow-list below exempts named fields, it does not shrink this.
+CREDENTIAL_NAME_PARTS = ("key", "token", "secret", "password", "passwd",
+                         "credential", "api", "env_file", "scoring_env")
+
+#: EXACT field names that contain one of those substrings and hold no secret.
+#: EXACT, NEVER A SUBSTRING, and that is the safety property: a future field
+#: named `location_keyed_convergence_api_key` is not in this set and stays
+#: withheld.
+#:
+#: MEASURED BEFORE THE CHANGE, which is what sizes this at 1 rather than
+#: guessing. Of `RunnerConfig`'s 100 fields exactly 1 collides with
+#: `CREDENTIAL_NAME_PARTS`, and it is not a secret: `location_keyed_convergence`
+#: is withheld because the substring "key" appears in "keyed". So the mechanism's
+#: precision on this config was 0 true positives against 1 false one, and 5 of 5
+#: archived reports carrying a declared config withhold exactly that field.
+#: Producer: `scripts/does_the_redactor_withhold_config_2026-10-18.py`.
+NEVER_SECRET_FIELDS = frozenset({"location_keyed_convergence"})
+
+
+def _scalar(v):
+    """A report-safe rendering of one config value."""
+    if isinstance(v, (str, int, float, bool, type(None))):
+        return v
+    if isinstance(v, (list, tuple)):
+        return [x if isinstance(x, (str, int, float, bool, type(None)))
+                else type(x).__name__ for x in v]
+    return f"<{type(v).__name__}>"
+
+
+def redacted_declared_config(cfg) -> dict:
+    """The config a run was ACTUALLY constructed with, credentials withheld.
+
+    EXTRACTED FROM `main` ON 2026-10-29 SO IT CAN BE EXECUTED BY A TEST. It was
+    20 lines inline inside a several-hundred-line function, so the only guard
+    available was a source-text scan -- the shape `execute-do-not-grep` names.
+
+    A withheld value is REPLACED BY A MARKER rather than omitted, so a reader can
+    tell a withheld field from an absent one.
+
+    AND THE MARKER IS WHY B31 MATTERED MORE THAN A COSMETIC MISFIRE:
+    `bool("<withheld: ...>")` is True, so a reader checking a declared mode got a
+    WRONG answer rather than no answer. Entry B28 compares each declared mode
+    against whether it actually operated, and for `location_keyed_convergence`
+    that comparison could not be made at all -- in leg 3 the report records the
+    mode as gating while its declared value is unreadable.
+    """
+    out = {}
+    for f in dataclasses.fields(cfg):
+        v = getattr(cfg, f.name, None)
+        if f.name in NEVER_SECRET_FIELDS:
+            out[f.name] = _scalar(v)
+        elif any(h in f.name.lower() for h in CREDENTIAL_NAME_PARTS):
+            out[f.name] = "<withheld: name matches a credential pattern>"
+        else:
+            out[f.name] = _scalar(v)
+    return out
+
+
+#: What the runner gives this command per finding, in `_run_effect_regression` and in
+#: `attempt_close`.
+REPAIR_CHECK_LIMIT_S = 120
+
+
+def repair_check_fails_already(test_cmd: str | None) -> str:
+    """Which tests of the check on a repair fail with no repair made, or "" when it passes."""
+    if not test_cmd:
+        return ""
+    try:
+        r = subprocess.run(
+            shlex.split(test_cmd), cwd=REPO, capture_output=True, text=True,
+            timeout=REPAIR_CHECK_LIMIT_S,
+            env={**R._seat_environment(), "PYTHONDONTWRITEBYTECODE": "1"})
+    except subprocess.TimeoutExpired:
+        return f"it takes longer than the {REPAIR_CHECK_LIMIT_S} s the runner gives it"
+    except OSError as e:
+        return str(e)
+    if r.returncode == 0:
+        return ""
+    said = r.stdout + r.stderr
+    return ", ".join(sorted(R.failing_nodeids(said))) or f"exit {r.returncode}: {said[-300:]}"
+
+
 def main() -> int:
     args = build_parser().parse_args()
+
+    # SETTINGS GIVEN BY THE CALLER, 2026-12-23. B20's recorded bounds (4 rounds, a
+    # 1800 s cap) had no way into this launcher, so a run would have used exp45's.
+    settings = json.loads(args.settings) if args.settings else {}
+    unknown = settings and sorted(
+        set(settings) - {f.name for f in dataclasses.fields(R.RunnerConfig)})
+    if unknown:
+        print(f"    FATAL: --settings names what the runner does not have: {unknown}",
+              flush=True)
+        return 2
+    args.target = settings.get("test_article", args.target)
+    args.name = settings.get("experiment_name", args.name)
+    args.rounds = settings.get("max_rounds", args.rounds)
+    if settings.get("models"):
+        args.seats = ",".join(settings["models"])
+    # A repair check that can never finish refuses every repair, and the run then reads
+    # as one that found nothing worth keeping. The gate says so in mid-run; say it now.
+    fits, why = R.apply_back_command_fits_timeout(settings.get("test_cmd", args.test_cmd))
+    if not fits:
+        print(f"    FATAL: {why}", flush=True)
+        return 2
 
     if os.path.isabs(args.target):
         # `REPO / <absolute>` lets the absolute path WIN, which would then reach
@@ -259,9 +732,39 @@ def main() -> int:
         print(f"target not found: {target}", file=sys.stderr)
         return 2
 
+    # MAY AN EXPERIMENT START ON THIS HARNESS? Asked before anything is left on disk,
+    # because the folder of a refused start reads afterwards as a run that happened.
+    # `launcher_core` has a function for this and is NOT imported: importing it loads
+    # the paid keys into a process that must not hold them.
+    sys.path.append(str(REPO / "scripts"))
+    import suite_record
+    refusal = suite_record.validity_refusal()
+    if refusal:
+        print(f"    FATAL: {refusal}", file=sys.stderr, flush=True)
+        return 1
+
+    # A CHECK THAT FAILS BEFORE ANY REPAIR IS HELD AGAINST EVERY REPAIR, 2026-12-24. The
+    # copy a run works in has no archive, and in it 3 and 4 tests of 2 of the 4 settings
+    # proposed for the orchestrator run fail. So the command is run once, here.
+    failing = repair_check_fails_already(settings.get("test_cmd", args.test_cmd))
+    if failing:
+        print(f"    FATAL: the check on a repair fails before any repair: {failing}",
+              flush=True)
+        return 2
+
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    logs = REPO / "bench" / "logs" / f"{args.name}_{stamp}"
+    logs = REPO / (args.logs_dir or f"bench/logs/{args.name}_{stamp}")
+    if args.resume and not (logs / "checkpoint.json").is_file():
+        print(f"    FATAL: --resume, and there is no checkpoint.json in {logs}",
+              flush=True)
+        return 2
     logs.mkdir(parents=True, exist_ok=True)
+
+    # The console log and the watch, both by construction. See _start_cy_watchdog.
+    _console = logs / "console.log"
+    sys.stdout = _Tee(sys.stdout, _console)
+    sys.stderr = _Tee(sys.stderr, _console)
+    _start_cy_watchdog(logs, _console)
 
     # SEPARATION BY CONSTRUCTION, 2026-08-31.
     #
@@ -328,8 +831,9 @@ def main() -> int:
         print(f"    FATAL: {exc}", flush=True)
         return 2
 
+
     models = [R.ModelConfig(label=v, model_id="sim", api="sim",
-                            role="player_manager" if i == 0 else "player",
+                            role="player_manager" if i == 0 else "participant",
                             system_prompt_path=str(cdsfl_path),
                             timeout=args.timeout, max_retries=1)
               for i, v in enumerate(seats)]
@@ -354,7 +858,69 @@ def main() -> int:
         domain=args.domain,
         max_rounds=args.rounds,
         falsifier_gate_enabled=True,
+        # OPT-IN AND OFF BY DEFAULT, so an existing simulated run is
+        # unchanged. The runner's own default is False at
+        # reference_runner_v3.py:2308; this only makes it ASKABLE.
+        hil_review=bool(getattr(args, 'hil_review', False)),
+        resume=args.resume,
         routing_enabled=True,
+        # THE RUNG BUDGET IS OPT-IN AND DEFAULTS TO PARITY. REVERTED 2026-10-05.
+        #
+        # This was briefly set to an unconditional 4, to make the simulated
+        # capability ladder span more than one model: with the default budget of 2,
+        # every source seat's first 2 rungs come from {Codex-SIM, CC2-SIM,
+        # ChatGPT-SIM} and a faithful seat map puts all 3 on the same model, so
+        # 0 of 6 source seats got a climb between different models.
+        #
+        # THE cc2 SEAT FALSIFIED THAT REPAIR, and it was right on two counts.
+        #
+        # 1. PARITY. 0 of 288 config-shaped files pin `routing_max_rungs`; the
+        #    dataclass default is 2. Rungs 3 and 4 would be reachable ONLY in
+        #    simulation — and the literal sat directly beneath the block headed
+        #    "PARITY WITH THE REAL exp45 CONFIG ... Every value below differed, and
+        #    each difference let the simulation behave in a way the run it is
+        #    compared against structurally could not." It was a new instance of
+        #    the class that block exists to remove.
+        #
+        # 2. THE PROPERTY WAS MEASURED ON A PREFIX THAT IS NOT DISPATCHED.
+        #    `resolve_via_routing` stops at the first CONFIRMED. Verified by
+        #    execution: a run confirming at rung 1 dispatches ['A'] and nothing
+        #    else; only an all-rungs-fail run dispatches 4. So rung 3 executes only
+        #    when rungs 1 AND 2 have both failed — the seat priced it at 2.7542%
+        #    first-pass and 0.7857% on the residual rates Exp 42 validated.
+        #
+        #    The seat's own words, and they are fair: CC1 "used exactly this
+        #    execution semantics to falsify the fable seat and did not apply it to
+        #    its own repair." The 6-of-6 figure counted prefixes, not dispatches.
+        #
+        # WHAT IS KEPT. The seat derived exhaustively that over all 64 two-model
+        # seat maps, 0 reach 6-of-6 mixed at budget 2 and the ceiling is 5 of 6, so
+        # a deeper budget IS genuinely required for that property. It is therefore
+        # offered rather than imposed: `--routing-max-rungs` records the ask, and
+        # the default is the dataclass default, which is parity.
+        #
+        # The `DeepSeek-SIM -> fable` correction in the seat map STANDS: DeepSeek
+        # ranks last in DEFAULT_FALSIFIER_STRENGTH on a measured 28% confirm rate,
+        # so the strong model was the unfaithful assignment.
+        # EXHAUST THE LADDER IN SIMULATION. Founder ruling 2026-10-06: *"I don't
+        # think there should be a cap at all ... the problem should run until it is
+        # either resolved, or the ladder is exhausted. (No more models to try.)"*
+        #
+        # 0 means exhaust. It is set HERE and not in the dataclass default, which
+        # stays at 2, because that default governs the 49 real configs — none of
+        # which pins the value — and his own methodology is that the simulated runs
+        # exist "so that functionality can be exercised cheaply before money is
+        # spent on the full paid panel". So the behaviour he ruled is measured here
+        # first and promoted on evidence.
+        #
+        # The cost is bounded by the thing that made the old cap nearly free:
+        # `resolve_via_routing` stops at the first CONFIRMED, so a deeper budget
+        # spends a dispatch only on a finding every earlier rung already failed.
+        # Verified by execution: with 5 rungs and a rung-1 CONFIRMED, exhaustion
+        # dispatches exactly 1.
+        routing_max_rungs=(args.routing_max_rungs
+                           if args.routing_max_rungs is not None
+                           else 0),
         sk_enabled=True,
         location_keyed_convergence=True,
         # PARITY WITH THE REAL exp45 CONFIG (bench/exp45_configs/
@@ -375,7 +941,41 @@ def main() -> int:
         pattern="four_layer",
         consecutive_rounds_required=3,
         max_contested_rounds=3,
-        burst_mode="off",
+        # ── FOUNDER RULINGS, 2026-10-06. FOUR FACILITIES TURNED ON. ──────────
+        #
+        # BURST / ITC. His words: *"It shouldn't be off as far as I am concerned.
+        # The ITC machinery is one of the more effective methods of finding and
+        # resolving problems we uncovered."* It was set to "off" here against a
+        # dataclass default of "auto", under the 2026-08-30 parity work, and the
+        # reason was never restated in terms of what it cost. Burst is driven by
+        # the capability fingerprints, so switching it off also switched off one of
+        # the mixed-capability facilities the simulated runs exist to rehearse.
+        # Returned to the default rather than pinned, so parity is the behaviour.
+        burst_mode=_RUNNER_DEFAULT_BURST_MODE,
+        # IMMUNE MEMORY. *"Then this also should be fixed going forward."* Armed in
+        # 13 of 49 real configs and never once in simulation. The RECORDING half is
+        # what goes on here. `immune_memory_consume_rk0` stays off for the reason
+        # already on the record: the memory is a single persistent file, so
+        # consumption couples runs and would destroy the 2x2 factorial's
+        # independence. That reasoning never covered recording.
+        immune_memory_enabled=True,
+        # HARDENED GATE. *"Then this should also be on, by default in all our
+        # runners."* Armed in 4 of 49 real configs, absent from this runner, and
+        # mentioned nowhere in it.
+        hardened_gate_enabled=True,
+        # FOLD FIXES FORWARD. *"I already ruled on this in another context in the
+        # live runners. Fold fixes forward is a useful facility, so we don't lose
+        # fixes suggested by the models, providing it never touches the live tree
+        # and we can still review those fixes (and change and revert them as
+        # needed) in the subsequent simulated and real experimental runners."*
+        #
+        # THE LIVE-TREE CONDITION IS SATISFIED BY CONSTRUCTION, NOT BY PROMISE, and
+        # that is checked rather than asserted: `apply_fixes_back` writes to the
+        # run's own sandbox copy of the target, never to the repository working
+        # tree, and `bench/tests/test_fold_fixes_forward_never_touches_the_live_tree_2026-10-06.py`
+        # holds it by executing a round and comparing the tracked tree before and
+        # after.
+        apply_fixes_back_enabled=True,
         gamma_telemetry_only_until=20,
         stall_gamma_terminate=1.01,
         stall_gamma_advisory=1.01,
@@ -429,6 +1029,12 @@ def main() -> int:
         # The half of the overnight severity work a simulated run could not reach.
         severity_calibration_enabled=not args.no_severity_calibration,
         latent_tagger_enabled=not args.no_severity_calibration,
+        # See `--severity-spec` above and `RunnerConfig.severity_spec_enabled`.
+        severity_spec_enabled=bool(getattr(args, "severity_spec", False)),
+        # See `--domain-cut-enforced` above and
+        # `RunnerConfig.domain_cut_enforced`. Without this line the flag
+        # would parse and change nothing, which is the same defect again.
+        domain_cut_enforced=bool(getattr(args, "domain_cut_enforced", False)),
         # ── COMMISSIONED 2026-09-21 ON THE FOUNDER'S INSTRUCTION ───────────
         # He ruled: "enable it all now and test it in the next simulated run
         # and add them all to the programme of study". These 2 are the only
@@ -458,7 +1064,18 @@ def main() -> int:
         # "enabled" while proving nothing, which is the precise difference
         # between a flag being set and a capability being exercised.
         sk_score_prose_listings=True,
+        # fix_efficacy_mode: ask at closure time whether each fix cures the
+        # defect its own finding claims. RECORD ONLY -- it changes no decision
+        # here. 126 of 246 conclusively probed fixes in the archive do not cure
+        # their own falsifier (51.2195%, Wilson [45.0027%, 57.3989%]) and every
+        # one closed regardless, so this run is the measurement that decides
+        # whether the veto is safe to turn on.
+        fix_efficacy_mode="record",
     )
+    # `models` is left out: the seats were resolved above, to stand-ins labelled -SIM.
+    for name, value in settings.items():
+        if name != "models":
+            setattr(cfg, name, value)
 
     print(f"=== SIMULATED EXPERIMENT (runner {R.RUNNER_VERSION}) ===", flush=True)
     print(f"    target  {args.target}  ({target.stat().st_size:,} bytes)", flush=True)
@@ -473,20 +1090,17 @@ def main() -> int:
     # seam, this run would dispatch to REAL models and bill for it. The whole
     # point of a simulated run is that it cannot. So the harness refuses at the
     # transport layer rather than trusting the seam.
-    import socket as _sock
-    from live_dispatch_policy import PAID_HOSTS as _PAID   # ONE canonical copy
-    _orig_gai = _sock.getaddrinfo
-
-    def _no_paid(host, port, *a, **kw):
-        h = str(host).lower().rstrip(".")
-        if any(h == d or h.endswith("." + d) for d in _PAID):
-            raise RuntimeError(
-                f"SIMULATED RUN ATTEMPTED A PAID DISPATCH to {h}. The seam has "
-                f"a hole. Refusing rather than billing.")
-        return _orig_gai(host, port, *a, **kw)
-
-    _sock.getaddrinfo = _no_paid
-    original = SHIM.install(model=args.model, timeout=args.timeout)
+    install_paid_tripwire()
+    # Nor may it hold a key: with a proxy set, the block above is never asked, and 1 of
+    # the checks calls its vendor whenever that vendor's key is there (2026-12-23).
+    from experiment_11_orchestrator import _SECRET_NAME
+    for name in filter(_SECRET_NAME.search, list(os.environ)):
+        del os.environ[name]
+    _seat_map = SHIM.DEFAULT_LADDER if args.seat_models == "ladder" else None
+    if _seat_map:
+        print(f"    seats   MIXED LADDER {_seat_map}", flush=True)
+    original = SHIM.install(model=args.model, timeout=args.timeout,
+                            seat_models=_seat_map)
     t0 = time.monotonic()
     # SEATS GET A DISPOSABLE WORKTREE, NOT THE LIVE REPO (2026-09-08).
     #
@@ -544,6 +1158,11 @@ def main() -> int:
     # founder ruling and is NOT taken unilaterally here. What this does buy: the
     # panel gets a real sandbox, relative writes land in it, and the log line stops
     # claiming a confinement that was never applied.
+    #
+    # CORRECTED 2026-12-25. What the log confirmed was that the folder had been SET. The
+    # stand-ins' route never read it and started each of them in this tree, so those 2 writes
+    # say nothing about absolute paths. `sim_dispatch_shim` now starts them in the copy made
+    # below, and the kernel refuses them every write into it, this tree and the copy under review.
     _wt_parent = pathlib.Path(tempfile.mkdtemp(prefix="cdsfl_sim_panel_"))
     _wt = _wt_parent / "repo"
     _rc = subprocess.run(["git", "worktree", "add", "--detach", str(_wt), "HEAD"],
@@ -610,6 +1229,28 @@ def main() -> int:
         print(f"    panel confined to a disposable worktree: {_wt}", flush=True)
     cfg.panel_cwd = str(_wt)
 
+    # ───────────────── CDSFL POST ─────────────────
+    # An addition nothing reaches is not additive, so the check is CALLED rather
+    # than left as a script an operator may remember to run.
+    #
+    # IT GATES THE DISPATCH, NOT THE CONFIG BUILD, and the first placement got that
+    # wrong. Called immediately after the roster resolved, it returned before the
+    # launcher had built its `RunnerConfig` -- which broke
+    # `test_the_simulated_launcher_sets_both_lists`, a guard that drives this
+    # launcher precisely to compare the 2 model lists it builds and needs it to get
+    # that far. POST's purpose is to stop a RUN from dispatching against a facility
+    # that is inert, not to stop the launcher from assembling its own state, and a
+    # gate placed earlier than its purpose requires takes legitimate callers with
+    # it. Here it is the last thing before `run_experiment`, so nothing is
+    # dispatched on a RED board and everything upstream still runs.
+    _post_rc = _run_post(seats, args)
+    if _post_rc != 0:
+        if not args.ignore_post:
+            return _post_rc
+        print("    POST FAILED and --ignore-post was given: proceeding anyway.",
+              flush=True)
+        print("    The failure above is part of this run's record.", flush=True)
+
     try:
         # THE CORE DIRECTIVE, NOT "" (Fable, second-pass review 2026-08-30).
         # `system_prompt_path` is read ZERO times in reference_runner_v3 and
@@ -637,9 +1278,11 @@ def main() -> int:
         # the path to a model.
         try:
             from bench import panel_sandbox as _PS
-            _kept = _PS.harvest(_wt, REPO, logs / "panel_worktree_harvest")
+            # A resumed leg has its own folder, or it overwrites the first leg's diff.
+            _into = logs / ("panel_worktree_harvest" + (f"_{stamp}" if args.resume else ""))
+            _kept = _PS.harvest(_wt, REPO, _into)
             print(f"    panel worktree harvested: {_kept['changed']} changed file(s), "
-                  f"{_kept['bytes']} byte(s) -> {logs / 'panel_worktree_harvest'}",
+                  f"{_kept['bytes']} byte(s) -> {_into}",
                   flush=True)
         except Exception as _h:                                  # noqa: BLE001
             print(f"    WARNING: the panel worktree could not be harvested "
@@ -650,6 +1293,31 @@ def main() -> int:
                            cwd=str(REPO), capture_output=True)
             shutil.rmtree(_wt_parent, ignore_errors=True)
     el = time.monotonic() - t0
+
+    # MEASUREMENT 10 HAD NO SCRIPT BECAUSE IT HAD NO DATA (2026-10-03).
+    #
+    # The programme of study's measurement 10 asks whether what the launcher
+    # DECLARES matches what actually FIRES. It had no committed script, and the
+    # reason is upstream of the script: nothing recorded the declaration. The
+    # report carried the runner's results and not one field of the config that
+    # produced them, so "declared" existed only in this file's source and in
+    # whatever argv a human happened to keep. The comparison was unanswerable
+    # from the archive for every run ever made.
+    #
+    # Recorded here as a flat dict of the config the runner was ACTUALLY
+    # constructed with -- not a restatement of the flags, which is the same
+    # mistake one level up. `scripts/declared_vs_observed_2026-10-03.py`
+    # consumes it.
+    #
+    # NOTHING CREDENTIAL-SHAPED IS WRITTEN. Field names are filtered, and the
+    # value of any field whose name names a key, token, secret, password or
+    # environment file is replaced with a marker rather than omitted, so a
+    # reader can tell a withheld field from an absent one.
+    try:
+        result["_declared_config"] = redacted_declared_config(cfg)
+        result["_declared_argv"] = list(sys.argv[1:])
+    except Exception as _dc:                                   # noqa: BLE001
+        result["_declared_config_error"] = f"{type(_dc).__name__}: {_dc}"
 
     result["_simulated"] = True
     result["_sim_label_map"] = SHIM.LABEL_MAP
@@ -663,7 +1331,7 @@ def main() -> int:
     print(f"    runner_version : {result.get('runner_version')}", flush=True)
     print(f"    rounds run     : {len(gh)}", flush=True)
     print(f"    converged_at   : {result.get('converged_at')}", flush=True)
-    print(f"    reason         : {(result.get('convergence_reason') or '(none)')[:120]}", flush=True)
+    print(f"    reason         : {(result.get('stop_reason') or result.get('convergence_reason') or '(none)')[:120]}", flush=True)
     print(f"    findings       : {len((result.get('registry') or {}).get('entries', {}))}", flush=True)
     print(f"    wall           : {el/60:.1f} min", flush=True)
     print(f"    report         : {out}", flush=True)

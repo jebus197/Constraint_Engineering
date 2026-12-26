@@ -61,11 +61,31 @@ LOGS = REPO / "bench" / "logs"
 
 
 def critical_threshold() -> float:
-    """Read from the runner. A threshold typed here is a second rule."""
-    src = (REPO / "bench" / "reference_runner_v3.py").read_text(encoding="utf-8")
-    m = re.search(r"^CRITICAL_SEVERITY_THRESHOLD\s*=\s*([\d.]+)", src, re.M)
-    assert m, "the runner no longer defines CRITICAL_SEVERITY_THRESHOLD"
-    return float(m.group(1))
+    r"""The runner's live cut, IMPORTED rather than read out of its source text.
+
+    ★ CORRECTED 2026-11-26. It regex-matched `^CRITICAL_SEVERITY_THRESHOLD\s*=\s*
+    ([\d.]+)` against the runner's source, which worked only while the value was
+    a typed literal. On 2026-11-26 it became `_derive_critical_cut()`, so the
+    pattern matched nothing and this helper raised -- taking out the whole
+    `test_a7_predicate_family_is_quoted_2026-09-17.py` module through its
+    fixture, in a file whose name mentions neither severity nor the runner.
+
+    That is `execute-do-not-grep` in both directions at once: a source-text
+    reader cannot follow a value when it stops being spelled, and it punishes
+    exactly the repair that made the number carry its provenance. Importing the
+    module reads whatever the runner actually decides with, literal or derived,
+    and will keep working when the cut becomes domain-resolved per finding.
+    """
+    import importlib
+    import sys as _sys
+    if str(REPO) not in _sys.path:
+        _sys.path.insert(0, str(REPO))
+    runner = importlib.import_module("bench.reference_runner_v3")
+    thr = getattr(runner, "CRITICAL_SEVERITY_THRESHOLD", None)
+    assert isinstance(thr, (int, float)), (
+        "bench.reference_runner_v3 no longer exposes a numeric "
+        f"CRITICAL_SEVERITY_THRESHOLD (got {thr!r})")
+    return float(thr)
 
 
 #: Each named escalation path, and the field or reason-text that identifies it.
@@ -131,11 +151,57 @@ def uncovered_escalation_sites() -> list[tuple[int, str]]:
     return out
 
 
-def registry_entries():
-    """Every registry entry in the archive, deduplicated per run by id."""
+#: THE POPULATION THIS CLAIM IS ABOUT, dated so it cannot drift.
+#:
+#: A7's predicate family is {20, 22, N}, and the unfiltered member N is a count
+#: over a GROWING archive: it read 32 until the commissioning arms of
+#: 2026-09-21/22 were archived, 34 until the arms of 2026-09-29/30 were, and 35
+#: after. The 2 severity-filtered members have never moved. So the entry's
+#: heading needed a hand edit every time an experiment ran, which is the
+#: hand-maintained drift the founder ruled against on 2026-10-02: "Do it."
+#:
+#: Scoping to runs archived before 2026-09-17 reproduces {20, 22, 32}, the
+#: family recorded in that date's withdrawal, which is what makes the dated
+#: figure quotable. Same fix, same reason, as `falsifier_coverage_2026-09-22.py`
+#: and `e1_population_recount_falsifier_2026-09-22.py`: a dated claim needs a
+#: dated denominator. A figure over the WHOLE archive is a different and
+#: legitimate question, asked with --whole-archive and labelled as such, never
+#: by silently re-scoping this one.
+CLAIM_SCOPE_BEFORE = "20260917"
+
+#: Set by main() when --whole-archive is passed. Module-level because
+#: `registry_entries` is a generator reached from 3 call sites.
+_SCOPE = {"whole_archive": False}
+
+
+def _run_dirs():
+    """Run directories in the claim's population. Resolved ONCE, 2 rules.
+
+    SYMLINKS ARE SKIPPED. `bench/logs` carries 2 of them --
+    `exp36_evidence_latest` and `experiment_18` -- and `Path.is_dir()` FOLLOWS a
+    symlink, so a walker reads the same run under 2 names. Measured 2026-10-02:
+    1 duplicate over `*/runner_state.json` (56 against 55 resolved) and 380 over
+    the per-seat `r*_*.json` files, because the target of the first link holds
+    377 of them. Which figure a counter inflates therefore depends entirely on
+    its glob, which is why the skip belongs here rather than in each counter.
+
+    A RUN WITH NO TIMESTAMP IN ITS NAME IS INCLUDED, and that is a decision
+    rather than an oversight: the unstamped directories predate the naming
+    convention, so they are older than any cutoff this scope would apply.
+    """
     for run in sorted(LOGS.iterdir()):
-        if not run.is_dir():
+        if run.is_symlink() or not run.is_dir():
             continue
+        if not _SCOPE["whole_archive"]:
+            stamp = re.search(r"(\d{8})T\d{6}Z", run.name)
+            if stamp and stamp.group(1) >= CLAIM_SCOPE_BEFORE:
+                continue
+        yield run
+
+
+def registry_entries():
+    """Every registry entry in the claim's population, deduped per run by id."""
+    for run in _run_dirs():
         seen = {}
         for f in sorted(run.glob("*_report.json")):
             try:
@@ -166,6 +232,22 @@ def escalated_without_a_falsifier(thr: float):
 
 
 def main() -> int:
+    import argparse
+    ap = argparse.ArgumentParser(
+        description=(__doc__ or "").strip().split("\n")[0] or None)
+    ap.add_argument("--whole-archive", action="store_true",
+                    help="count over EVERY archived run instead of the claim's "
+                         "dated population. A different question: the figure "
+                         "moves whenever an experiment runs.")
+    _args = ap.parse_args()
+    _SCOPE["whole_archive"] = bool(_args.whole_archive)
+    if _SCOPE["whole_archive"]:
+        print("SCOPE: THE WHOLE ARCHIVE. This figure MOVES when runs are "
+              "added and is not the dated family A7 quotes.\n")
+    else:
+        print(f"SCOPE: runs archived before {CLAIM_SCOPE_BEFORE}, which is the "
+              f"population A7's family is a claim about. Symlinked run "
+              f"directories are skipped.\n")
     thr = critical_threshold()
     rows = escalated_without_a_falsifier(thr)
     print(f"critical severity threshold, read from the runner: {thr}")
@@ -238,6 +320,12 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    from _cli_help import answer_help   # scripts/ is sys.path[0] when run directly
-    answer_help(__doc__, __file__)
+    # NO `answer_help` HERE, and the comment this replaces said why it had to
+    # go without noticing: "`--help` is still answered by the helper, before
+    # argparse sees anything." That is the defect.
+    # `test_no_script_uses_both` states it plainly -- the helper answers
+    # `--help` first, so argparse's flag list never reaches the reader, and
+    # `--whole-archive` was undocumented to anyone who asked. argparse already
+    # does the job, and `parse_args()` is the FIRST statement in `main()`, so
+    # `--help` still exits before any archive is read and still costs nothing.
     raise SystemExit(main())

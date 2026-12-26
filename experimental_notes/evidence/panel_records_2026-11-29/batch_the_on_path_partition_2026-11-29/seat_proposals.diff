@@ -1,0 +1,1365 @@
+### cc2:attempt-1:.cdsfl_deny_canonical_writes.sb
+--- /dev/null	2026-11-29 03:00:07
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_wrc2ib_q/repo/.cdsfl_deny_canonical_writes.sb	2026-11-29 02:42:40
+@@ -0,0 +1,19 @@
++(version 1)
++(allow default)
++(deny file-write* (subpath "/Users/georgejackson/Developer_Projects/Constraint_Engineering"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/commands"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/agents"))
++(deny file-write* (literal "/Users/georgejackson/.claude/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/.claude/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/.claude/mcp_settings.json"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/commands"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/agents"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/mcp_settings.json"))
+
+### cc2:attempt-1:bench/on_path.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/on_path.py	2026-11-29 02:36:30
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_wrc2ib_q/repo/bench/on_path.py	2026-11-29 02:50:32
+@@ -89,7 +89,19 @@
+ from typing import Iterable
+ 
+ REPO = pathlib.Path(__file__).resolve().parents[1]
++#: `python3 bench/on_path.py` imported `bench.ticket_store` before any loader
++#: had put REPO on sys.path, so the documented CLI raised ModuleNotFoundError.
++if str(REPO) not in sys.path:
++    sys.path.insert(0, str(REPO))
+ 
++#: THE LIVE STATES. `task_list_markers.STATES` has 5 values and BLOCKED is a
++#: live one: an entry BLOCKED ON the milestone is the most explicit on-path
++#: declaration there is. Filtering on OPEN alone made the BLOCKED branch of
++#: `blocks_the_run_or_blocked` unreachable and dropped a BLOCKED entry from
++#: BOTH halves of the partition, and its blocking ticket from both `from_tickets`
++#: and `unreachable`. Panel round batch_the_on_path_partition_2026-11-29.
++LIVE_STATES = ("OPEN", "BLOCKED")
++
+ #: The milestone the project is scoped to until the bounded orchestrator run has
+ #: executed and been recorded. A NAME, not a hard-coded search: every function
+ #: here takes it as an argument so the module outlives this milestone.
+@@ -214,7 +226,7 @@
+ 
+     entries = (tlm.parse_entries(task_list) if task_list is not None
+                else tlm.parse_entries())
+-    open_idents = {e.ident for e in entries if (e.state or "") == "OPEN"}
++    open_idents = {e.ident for e in entries if (e.state or "") in LIVE_STATES}
+ 
+     #: THE TASK-LIST SURFACE. An entry declares its own dependence on the
+     #: milestone in its text; a bare mention of the code is NOT a declaration,
+@@ -274,7 +286,7 @@
+         return set()
+     unbuilt = blk.unbuilt(blk.component_verdicts())
+     return {e.ident for e in entries
+-            if (e.state or "") == "OPEN"
++            if (e.state or "") in LIVE_STATES
+             and blocks_the_run_or_blocked(blk, e, goal, unbuilt)}
+ 
+ 
+@@ -312,7 +324,7 @@
+     s = survey(milestone, store=st, task_list=task_list)
+     ents = (tlm.parse_entries(task_list) if task_list is not None
+             else tlm.parse_entries())
+-    open_idents = sorted(e.ident for e in ents if (e.state or "") == "OPEN")
++    open_idents = sorted(e.ident for e in ents if (e.state or "") in LIVE_STATES)
+     on = set(s.entries)
+     return (tuple(i for i in open_idents if i in on),
+             tuple(i for i in open_idents if i not in on))
+@@ -330,6 +342,53 @@
+     return m_unscoped * survey(milestone, store=store, task_list=task_list).share
+ 
+ 
++@dataclasses.dataclass(frozen=True)
++class Offspring:
++    """THE QUANTITY THE TERMINATION CLAIM ACTUALLY DEPENDS ON, MEASURED.
++
++    `offspring_mean_scoped` returns m * (on-path STOCK share). That is not the
++    scoped offspring mean: the scoped process is subcritical iff
++    m * q < 1 where q = P(child on-path | parent on-path), and q appears
++    nowhere in the stock share. Under the scoped policy off-path entries are
++    never worked, so they accumulate and drive the stock share DOWN whatever q
++    is: simulated with q = 0.9 (true m_on = 1.081, P(never empties from 10
++    on-path) = 0.794) the stock estimator never exceeded 0.608.
++
++    This counts it from the `parent:` field instead. A parent is an entry in
++    the current on-path set that some entry names as its parent; a child counts
++    if it is itself on-path. Parents now DONE are not visible as on-path, so
++    their lineages are omitted -- stated, not hidden.
++
++    `verdict` is SUBCRITICAL only when the exact Poisson 95% UPPER bound on the
++    rate is below 1, so 0 children needs at least 4 parents (upper 3.689/n).
++    With 0 parents it is UNMEASURED, which is the live state: 0 of 432 entries
++    carry a parent.
++    """
++    parents: int
++    on_path_children: int
++    rate: float | None
++    upper95: float | None
++    verdict: str              #: UNMEASURED | SUBCRITICAL | NOT_SHOWN_SUBCRITICAL
++
++
++def observed_on_path_offspring(milestone: str = DEFAULT_MILESTONE, *, store=None,
++                               task_list: pathlib.Path | None = None) -> Offspring:
++    from scipy.stats import chi2
++    tlm = _task_list_markers()
++    s = survey(milestone, store=store, task_list=task_list)
++    ents = (tlm.parse_entries(task_list) if task_list is not None
++            else tlm.parse_entries())
++    on = set(s.entries)
++    parents = {e.parent for e in ents if e.parent and e.parent in on}
++    kids = sum(1 for e in ents if e.parent in parents and e.ident in on)
++    n = len(parents)
++    if n == 0:
++        return Offspring(0, 0, None, None, "UNMEASURED")
++    upper = float(chi2.ppf(0.975, 2 * (kids + 1)) / 2 / n)
++    return Offspring(n, kids, kids / n, upper,
++                     "SUBCRITICAL" if upper < 1 else "NOT_SHOWN_SUBCRITICAL")
++
++
+ def report(milestone: str = DEFAULT_MILESTONE, *, store=None,
+            task_list: pathlib.Path | None = None) -> list[str]:
+     """Lines for a human. Derived from `survey`, never recomputed."""
+@@ -346,6 +405,10 @@
+            f"  open tickets with NO severity set   : {len(s.untriaged)}",
+            f"  on-path share of the backlog        : {s.share:.6f}",
+            f"  STOPPING RULE SATISFIED             : {s.terminated()}"]
++    o = observed_on_path_offspring(milestone, store=store, task_list=task_list)
++    out.append(f"  on-path offspring, MEASURED         : {o.verdict} "
++               f"({o.on_path_children} on-path children / {o.parents} on-path "
++               f"parents, upper95 {o.upper95})")
+     return out
+ 
+ 
+
+### cc2:attempt-1:bench/tests/test_the_new_producers_actually_execute_2026-11-26.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tests/test_the_new_producers_actually_execute_2026-11-26.py	2026-11-29 02:43:04
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_wrc2ib_q/repo/bench/tests/test_the_new_producers_actually_execute_2026-11-26.py	2026-11-29 02:36:30
+@@ -410,16 +410,7 @@
+ #: receiver. `mkdir` and `unlink` are `pathlib.Path` methods and no builtin
+ #: type carries them, so they stay bare.
+ _WRITE_CALLS_ON_MODULE = ("replace", "copy")
+-#: ★ `os.path` WAS HERE AND IS REMOVED: the module carries no `replace`
+-#: and no `copy`, so accepting it accepted something that cannot exist --
+-#: inert padding, and the symmetric half of the additive standard says an
+-#: addition nothing reaches is not additive. Measured over the 14
+-#: harnesses: the receivers of `.replace(`/`.copy(` are all LOCAL NAMES
+-#: (`src` 8, `t` 5, `original` 4, `text` 1) and `os`, `os.path` and
+-#: `shutil` appear 0 times, so every one of them is a string method. The
+-#: 2 module receivers are reached by the controls below rather than by any
+-#: harness, which is what keeps the branch honest.
+-_MODULE_RECEIVERS = ("os", "shutil")
++_MODULE_RECEIVERS = ("os", "shutil", "os.path")
+ 
+ #: RETAINED as the union, because `scripts/scripts_are_reached_2026-09-11.py`
+ #: and any other reader naming this symbol must not break. It is NOT the
+
+### cc2:attempt-1:bench/tests/test_the_on_path_partition_binds_2026-11-29.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tests/test_the_on_path_partition_binds_2026-11-29.py	2026-11-29 01:57:48
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_wrc2ib_q/repo/bench/tests/test_the_on_path_partition_binds_2026-11-29.py	2026-11-29 02:48:01
+@@ -249,3 +249,87 @@
+             f"no parent and nothing says the depth limit cannot see it: {names}")
+         detail = next(d for n, _ok, d in rows if n.startswith("8."))
+         assert "depth" in detail.lower()
++
++
++# ---------------------------------------------------------------------------
++# Panel round batch_the_on_path_partition_2026-11-29: THE SCOPED OFFSPRING MEAN
++# IS A MEASUREMENT, NOT m * STOCK SHARE; AND BLOCKED IS A LIVE STATE.
++# ---------------------------------------------------------------------------
++_BLOCKED_LIST = """# scratch
++
++**B20** The orchestrator run.
++<!-- task: B20 | state: OPEN | status: PROPOSED -->
++
++**B900** Waiting on the run.
++<!-- task: B900 | state: BLOCKED | status: PROPOSED -->
++
++**B901** child of B900.
++<!-- task: B901 | state: OPEN | status: PROPOSED | parent: B900 -->
++
++**B902** child of B900.
++<!-- task: B902 | state: OPEN | status: PROPOSED | parent: B900 -->
++"""
++
++
++@pytest.fixture()
++def blocked_world(tmp_path):
++    tl = tmp_path / "T.md"
++    tl.write_text(_BLOCKED_LIST, encoding="utf-8")
++    st = TicketStore(tmp_path / "t.jsonl")
++    for ref in ("B900", "B901", "B902"):
++        t, _ = st.propose("pf", f"blocker {ref}", f"blocker {ref} stops the run",
++                          "test", task_ref=ref)
++        st.set_blocks(t.tid, "B20", "it stops the run outright")
++    return st, tl
++
++
++class TestBlockedIsLive:
++    def test_a_blocked_entry_is_in_the_partition_and_on_path(self, blocked_world):
++        st, tl = blocked_world
++        on, off = on_path.partition(store=st, task_list=tl)
++        assert "B900" in on, (on, off)
++        assert len(on) + len(off) == on_path.survey(
++            store=st, task_list=tl).open_entries == 4
++
++
++class TestTheOffspringMeanIsMeasured:
++    def test_the_stock_estimator_and_the_measurement_diverge(self, blocked_world):
++        """1 on-path parent, 2 on-path children: measured rate 2.0 >= 1, while
++        m * stock share reports 0.90 < 1 on the SAME tree."""
++        st, tl = blocked_world
++        o = on_path.observed_on_path_offspring(store=st, task_list=tl)
++        assert (o.parents, o.on_path_children) == (1, 2)
++        assert o.verdict == "NOT_SHOWN_SUBCRITICAL"
++        assert on_path.offspring_mean_scoped(1.201201, store=st, task_list=tl) < 1
++
++    def test_enough_childless_parents_establish_subcriticality(self, tmp_path):
++        body = ("# s\n\n**B20** run.\n"
++                "<!-- task: B20 | state: OPEN | status: PROPOSED -->\n")
++        body += "".join(
++            f"\n**P{i}** p.\n<!-- task: P{i} | state: OPEN | status: PROPOSED -->\n"
++            f"\n**C{i}** c.\n<!-- task: C{i} | state: OPEN | status: PROPOSED"
++            f" | parent: P{i} -->\n" for i in range(4))
++        tl = tmp_path / "T.md"
++        tl.write_text(body, encoding="utf-8")
++        st = TicketStore(tmp_path / "t.jsonl")
++        for i in range(4):
++            t, _ = st.propose("pf", f"b P{i}", f"blocker P{i} stops the run",
++                              "test", task_ref=f"P{i}")
++            st.set_blocks(t.tid, "B20", "it stops the run outright")
++        o = on_path.observed_on_path_offspring(store=st, task_list=tl)
++        assert (o.parents, o.on_path_children) == (4, 0)
++        assert o.upper95 == pytest.approx(3.688879 / 4, rel=1e-5)
++        assert o.verdict == "SUBCRITICAL"
++
++    def test_the_live_tree_is_unmeasured_when_nothing_is_parented(self):
++        o = on_path.observed_on_path_offspring()
++        if o.parents == 0:
++            assert o.verdict == "UNMEASURED"
++
++    def test_the_documented_cli_runs_as_a_script(self):
++        import subprocess
++        import sys
++        r = subprocess.run([sys.executable, str(REPO / "bench" / "on_path.py")],
++                           capture_output=True, text=True, timeout=120, cwd=REPO)
++        assert r.returncode == 0, r.stderr[-800:]
++        assert "on-path offspring, MEASURED" in r.stdout
+
+### cc2:attempt-1:bench/tests/test_this_batchs_producers_execute_2026-11-29.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tests/test_this_batchs_producers_execute_2026-11-29.py	2026-11-29 02:59:01
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_wrc2ib_q/repo/bench/tests/test_this_batchs_producers_execute_2026-11-29.py	2026-11-29 02:03:07
+@@ -160,74 +160,3 @@
+         assert before[1] == after[1], (
+             f"the settled-archive set changed: {before[1]} -> {after[1]}. A "
+             f"producer minted a tracked file during a board run.")
+-
+-
+-class TestTheB20DryRunArmConfigIsLaunchable:
+-    """★ THE CONFIG IS CHECKED BEFORE LAUNCH DAY, NOT ON IT.
+-
+-    `bench/b20_configs/b20_dry_run_arm.json` is PROPOSED and NOT LAUNCHED --
+-    the founder's go is required. A config nothing verifies is an addition
+-    nothing reaches, and the cost of discovering a broken path at launch is a
+-    wasted board plus a wasted run. These assertions are what make its own
+-    claims checkable.
+-
+-    THE ARM IS THE MIDDLE OF 3 RANKED SETTINGS: `--hil-review` ON, `--act`
+-    WITHHELD. `scripts/are_the_two_switches_the_whole_set_2026-11-08.py`
+-    establishes by execution that those 2 are the WHOLE set of shut gates and
+-    that in this setting the actuator records a RESUME decision with evidence
+-    and takes 0 actions.
+-    """
+-
+-    CFG = REPO / "bench/b20_configs/b20_dry_run_arm.json"
+-
+-    def _cfg(self):
+-        import json
+-        if not self.CFG.is_file():
+-            pytest.skip(f"not in this checkout: {self.CFG}")
+-        return json.loads(self.CFG.read_text())
+-
+-    def test_it_parses_and_carries_every_key_the_runner_needs(self):
+-        d = self._cfg()
+-        need = ("test_article", "models", "experiment_name", "domain",
+-                "max_rounds", "wall_clock_cap_s")
+-        missing = [k for k in need if k not in d]
+-        assert not missing, f"the config omits {missing}"
+-
+-    def test_every_path_it_names_exists(self):
+-        """A path that does not resolve is a run that dies after the board."""
+-        d = self._cfg()
+-        art = REPO / d["test_article"]
+-        assert art.is_file(), f"test_article does not exist: {art}"
+-        for c in d.get("context_files", []):
+-            assert (REPO / c).is_file(), f"context file does not exist: {c}"
+-
+-    def test_the_act_switch_is_absent_from_its_launch_command(self):
+-        """★ THE ASSERTION THAT MATTERS MOST. Enabling the actuator is the
+-        founder's ruling and his alone. A config that quietly carried `--act`
+-        would turn a dry run into an acting one."""
+-        d = self._cfg()
+-        cmd = d["_the_launch_command"].split("#")[0]
+-        assert "--act" not in cmd, (
+-            "the launch command carries --act, which enables the actuator to "
+-            "resume unattended. That is the founder's release, not this "
+-            "config's, and the dry-run arm is defined by its absence.")
+-        assert "run_simulated_resumable" in cmd, (
+-            "the launch command must go through the SIMULATED wrapper, or the "
+-            "run dispatches for real and bills money")
+-
+-    def test_the_domain_cut_is_not_quietly_enforced(self):
+-        """`domain_cut_enforced` defaults OFF by the 2026-11-26 decision, which
+-        measured that enforcing it moves +4747 and -6573 CRITICAL calls on
+-        severities never scored on those scales. A config switching it on would
+-        reverse a measured decision silently."""
+-        d = self._cfg()
+-        assert d.get("domain_cut_enforced", False) is False, (
+-            "this config enables the domain cut, which the 2026-11-26 batch "
+-            "deliberately left opt-in and OFF")
+-
+-    def test_its_bounds_are_finite(self):
+-        """His standing goal has both halves: do not cut corners, and do not
+-        let the work become infinite."""
+-        d = self._cfg()
+-        assert 0 < d["max_rounds"] <= 8, d["max_rounds"]
+-        assert 0 < d["wall_clock_cap_s"] <= 3600, d["wall_clock_cap_s"]
+
+### cc2:attempt-1:bench/tickets/tickets.jsonl
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tickets/tickets.jsonl	2026-11-29 02:57:25
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_wrc2ib_q/repo/bench/tickets/tickets.jsonl	2026-11-29 02:24:03
+@@ -8428,19 +8428,3 @@
+ {"anchor": "B288:2026-11-29", "blocker": "", "blocks": "B20", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "pf", "nid": "0a06fb9e6f45", "notes": ["severity CRITICAL: A ticket that stops the orchestrator run and that no entry can reach is how an on-path item is lost", "blocks B20: A ticket that stops the orchestrator run and that no entry can reach is how an on-path item is lost"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "CRITICAL", "source": "cc1-batch-2026-11-29", "source_ref": "", "status": "OPEN", "subjects": [], "superseded_by": "", "supersession_evidence": "", "task_ref": "B288", "tid": "2a38e95cdf02", "title": "8 of 15 B20-blocking tickets carry no task_ref, and the 2 on-path surfaces overlap on 1", "verbatim": "blocking_milestone('B20') returns 15 open tickets naming 7 distinct open entries through task_ref, while the task-list predicate names 2; the overlap is 1 (B237) and the union is 8. 8 of the 15 blocking tickets carry NO task_ref at all, 0.533333 Wilson [0.301170, 0.751905], so no entry can reach them from the surface the pulse hook injects every turn. bench/on_path.py is now the single predicate, taking the union and loading the canonical blocks_the_run rather than re-spelling it, and reporting the 8 by name.", "verification": ""}
+ {"anchor": "suite_record_names:2026-11-29", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "pf", "nid": "615295ad4488", "notes": [], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "", "source": "cc1-batch-2026-11-29", "source_ref": "", "status": "OPEN", "subjects": [], "superseded_by": "", "supersession_evidence": "", "task_ref": "B20", "tid": "5216772dc8f8", "title": "The suite record stores failure COUNTS but no failure NAMES, so a red record names nothing to fix", "verbatim": "resources/suite_record.json records exit_code 1 with 18 failed at commit 7e1cbb0b of 2026-11-23, and scripts/suite_record.py:parse reads ONLY pytest's tail summary line, so the FAILED <nodeid> lines are discarded. Every launcher that gates on this record -- the panel dispatcher among them -- can therefore say the harness is red and cannot say which 18 tests. The record is also 5 commits stale, and 2 of those commits (e6c55081, 981159f2) were guard-clearing work, so the live state is UNKNOWN rather than red. PARKED DELIBERATELY as a non-blocker: the pre-B20 board prints its own failures live, so the missing names cost planning time rather than run validity. The fix is to parse the FAILED lines in parse() and store them beside the counts.", "verification": ""}
+ {"anchor": "suite_record_names:2026-11-29", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "pf", "nid": "615295ad4488", "notes": ["severity NON_CRITICAL: costs planning time, not run validity: the board prints its own failures live"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "NON_CRITICAL", "source": "cc1-batch-2026-11-29", "source_ref": "", "status": "OPEN", "subjects": [], "superseded_by": "", "supersession_evidence": "", "task_ref": "B20", "tid": "5216772dc8f8", "title": "The suite record stores failure COUNTS but no failure NAMES, so a red record names nothing to fix", "verbatim": "resources/suite_record.json records exit_code 1 with 18 failed at commit 7e1cbb0b of 2026-11-23, and scripts/suite_record.py:parse reads ONLY pytest's tail summary line, so the FAILED <nodeid> lines are discarded. Every launcher that gates on this record -- the panel dispatcher among them -- can therefore say the harness is red and cannot say which 18 tests. The record is also 5 commits stale, and 2 of those commits (e6c55081, 981159f2) were guard-clearing work, so the live state is UNKNOWN rather than red. PARKED DELIBERATELY as a non-blocker: the pre-B20 board prints its own failures live, so the missing names cost planning time rather than run validity. The fix is to parse the FAILED lines in parse() and store them beside the counts.", "verification": ""}
+-{"anchor": "help_never_acts_copy:2026-11-29", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "pf", "nid": "f2db6640982c", "notes": [], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "", "source": "cc1-batch-2026-11-29", "source_ref": "", "status": "OPEN", "subjects": [], "superseded_by": "", "supersession_evidence": "", "task_ref": "B278", "tid": "1a9c67731e63", "title": "The same bare-name defect sits in a SECOND guard, and there it accuses rather than vouches", "verbatim": "bench/tests/test_help_never_acts_2026-09-11.py:350 carries its own _WRITE_CALLS holding the bare name `copy`, and module_level_writes at :373 walks for it the same way the producers guard did. Executed 2026-11-29: a module-level `{}.copy()` is reported as 'copy() at line 2' and `[1].copy()` as a disk write, both FALSE POSITIVES. `replace` is NOT in this site's set, so str.replace is safe here. THE DIRECTION IS OPPOSITE to the defect the 2026-11-29 joint panel round found: that one VOUCHED for a property it never checked, this one ACCUSES correct code, which is a_false_positive_can_be_why_a_rule_is_unenforced. IT IS LATENT, NOT LIVE: measured over all 894 files under scripts/, the guard flags 9 as writing at module scope and 0 of them is an ambiguous `.copy()` on a non-filesystem receiver, so nothing is currently accused. PARKED under the FFAFP bound: it does not make the B20 experiment invalid and does not cause the pre-B20 board to refuse, so it is recorded rather than worked. The fix is the same receiver check applied next door, about 3 lines. Neither free seat found this site; it was found by grepping for every reader of the symbol after their fix was adopted, which is repoint_every_site_or_the_comparison_mixes_scales.", "verification": ""}
+-{"anchor": "help_never_acts_copy:2026-11-29", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "pf", "nid": "f2db6640982c", "notes": ["severity NON_CRITICAL: latent at 0 of 894: accuses nothing today, so it costs nothing until a script uses a module-level copy"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "NON_CRITICAL", "source": "cc1-batch-2026-11-29", "source_ref": "", "status": "OPEN", "subjects": [], "superseded_by": "", "supersession_evidence": "", "task_ref": "B278", "tid": "1a9c67731e63", "title": "The same bare-name defect sits in a SECOND guard, and there it accuses rather than vouches", "verbatim": "bench/tests/test_help_never_acts_2026-09-11.py:350 carries its own _WRITE_CALLS holding the bare name `copy`, and module_level_writes at :373 walks for it the same way the producers guard did. Executed 2026-11-29: a module-level `{}.copy()` is reported as 'copy() at line 2' and `[1].copy()` as a disk write, both FALSE POSITIVES. `replace` is NOT in this site's set, so str.replace is safe here. THE DIRECTION IS OPPOSITE to the defect the 2026-11-29 joint panel round found: that one VOUCHED for a property it never checked, this one ACCUSES correct code, which is a_false_positive_can_be_why_a_rule_is_unenforced. IT IS LATENT, NOT LIVE: measured over all 894 files under scripts/, the guard flags 9 as writing at module scope and 0 of them is an ambiguous `.copy()` on a non-filesystem receiver, so nothing is currently accused. PARKED under the FFAFP bound: it does not make the B20 experiment invalid and does not cause the pre-B20 board to refuse, so it is recorded rather than worked. The fix is the same receiver check applied next door, about 3 lines. Neither free seat found this site; it was found by grepping for every reader of the symbol after their fix was adopted, which is repoint_every_site_or_the_comparison_mixes_scales.", "verification": ""}
+-{"anchor": "help_never_acts_red:2026-11-29", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "pf", "nid": "37927902b70a", "notes": [], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "", "source": "cc1-batch-2026-11-29", "source_ref": "", "status": "OPEN", "subjects": [], "superseded_by": "", "supersession_evidence": "", "task_ref": "B20", "tid": "5216772dc8f8", "title": "2 of the suite's 18 recorded failures are now named, and the guard that finds them is not on the commit board", "verbatim": "Running bench/tests/test_help_never_acts_2026-09-11.py on 2026-11-29 gives 2 failures, and both predate this batch: the file is BYTE-IDENTICAL to HEAD and 0 of the offenders is a 2026-11-29 file. test_every_script_that_writes_answers_help names 15 tracked scripts that write and ignore --help, so the flag runs their ordinary work; test_no_tracked_script_writes_at_import names 8 that write when merely IMPORTED, so any tool inspecting them changes the tree -- which is the defect that once rebuilt a 55,814-byte panel record as a 1,334-byte stub on every clone run. The offenders are dated 2026-11-24 to 2026-11-27 and 11 of the 15 are mutation harnesses. AND THE GUARD IS NOT ON THE COMMIT BOARD: it appears 0 times in hooks/pre-commit, so the board neither runs it nor refuses on it, which is why 2 real failures have sat unnoticed. That is the_gates_board_is_a_sixth_of_the_suite in a specific instance. PARKED under the FFAFP bound: it cannot refuse this batch's commit and does not make the B20 experiment invalid. It is recorded because it NAMES 2 of the 18 failures the suite record counts without naming, which is the sibling finding filed the same night.", "verification": ""}
+-{"anchor": "help_never_acts_red:2026-11-29", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "pf", "nid": "37927902b70a", "notes": ["severity NON_CRITICAL: not on the commit board, so it cannot refuse a commit; predates this batch entirely"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "NON_CRITICAL", "source": "cc1-batch-2026-11-29", "source_ref": "", "status": "OPEN", "subjects": [], "superseded_by": "", "supersession_evidence": "", "task_ref": "B20", "tid": "5216772dc8f8", "title": "2 of the suite's 18 recorded failures are now named, and the guard that finds them is not on the commit board", "verbatim": "Running bench/tests/test_help_never_acts_2026-09-11.py on 2026-11-29 gives 2 failures, and both predate this batch: the file is BYTE-IDENTICAL to HEAD and 0 of the offenders is a 2026-11-29 file. test_every_script_that_writes_answers_help names 15 tracked scripts that write and ignore --help, so the flag runs their ordinary work; test_no_tracked_script_writes_at_import names 8 that write when merely IMPORTED, so any tool inspecting them changes the tree -- which is the defect that once rebuilt a 55,814-byte panel record as a 1,334-byte stub on every clone run. The offenders are dated 2026-11-24 to 2026-11-27 and 11 of the 15 are mutation harnesses. AND THE GUARD IS NOT ON THE COMMIT BOARD: it appears 0 times in hooks/pre-commit, so the board neither runs it nor refuses on it, which is why 2 real failures have sat unnoticed. That is the_gates_board_is_a_sixth_of_the_suite in a specific instance. PARKED under the FFAFP bound: it cannot refuse this batch's commit and does not make the B20 experiment invalid. It is recorded because it NAMES 2 of the 18 failures the suite record counts without naming, which is the sibling finding filed the same night.", "verification": ""}
+-{"anchor": "help_never_acts_copy:2026-11-29", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "pf", "nid": "f2db6640982c", "notes": ["severity NON_CRITICAL: latent at 0 of 894: accuses nothing today, so it costs nothing until a script uses a module-level copy"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "NON_CRITICAL", "source": "cc1-batch-2026-11-29", "source_ref": "", "status": "OPEN", "subjects": [], "superseded_by": "", "supersession_evidence": "", "task_ref": "B278", "tid": "1a9c67731e63", "title": "B278. THE 360-GUARD NAMING RUN RETURNED 89 PROBLEMS AND 77 OF THEM HAD 1 CAUSE: 2 NEW ENTRIES WITH NO AUTHORED DETAIL. THE OTHER 12 WERE 6 DISTINCT DEFECTS, 2 F", "verbatim": "bench/tests/test_help_never_acts_2026-09-11.py:350 carries its own _WRITE_CALLS holding the bare name `copy`, and module_level_writes at :373 walks for it the same way the producers guard did. Executed 2026-11-29: a module-level `{}.copy()` is reported as 'copy() at line 2' and `[1].copy()` as a disk write, both FALSE POSITIVES. `replace` is NOT in this site's set, so str.replace is safe here. THE DIRECTION IS OPPOSITE to the defect the 2026-11-29 joint panel round found: that one VOUCHED for a property it never checked, this one ACCUSES correct code, which is a_false_positive_can_be_why_a_rule_is_unenforced. IT IS LATENT, NOT LIVE: measured over all 894 files under scripts/, the guard flags 9 as writing at module scope and 0 of them is an ambiguous `.copy()` on a non-filesystem receiver, so nothing is currently accused. PARKED under the FFAFP bound: it does not make the B20 experiment invalid and does not cause the pre-B20 board to refuse, so it is recorded rather than worked. The fix is the same receiver check applied next door, about 3 lines. Neither free seat found this site; it was found by grepping for every reader of the symbol after their fix was adopted, which is repoint_every_site_or_the_comparison_mixes_scales.", "verification": ""}
+-{"anchor": "help_never_acts_copy:2026-11-29", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "pf", "nid": "0465e80b04ee", "notes": ["severity NON_CRITICAL: latent at 0 of 894: accuses nothing today, so it costs nothing until a script uses a module-level copy"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "NON_CRITICAL", "source": "cc1-batch-2026-11-29", "source_ref": "", "status": "OPEN", "subjects": [], "superseded_by": "", "supersession_evidence": "", "task_ref": "B278", "tid": "1a9c67731e63", "title": "B278. THE 360-GUARD NAMING RUN RETURNED 89 PROBLEMS AND 77 OF THEM HAD 1 CAUSE: 2 NEW ENTRIES WITH NO AUTHORED DETAIL. THE OTHER 12 WERE 6 DISTINCT DEFECTS, 2 F", "verbatim": "THE 360-GUARD NAMING RUN RETURNED 89 PROBLEMS AND 77 OF THEM HAD 1 CAUSE: 2 NEW ENTRIES WITH NO AUTHORED DETAIL", "verification": ""}
+-{"anchor": "help_never_acts_red:2026-11-29", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "pf", "nid": "37927902b70a", "notes": ["severity NON_CRITICAL: not on the commit board, so it cannot refuse a commit; predates this batch entirely"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "NON_CRITICAL", "source": "cc1-batch-2026-11-29", "source_ref": "", "status": "OPEN", "subjects": [], "superseded_by": "", "supersession_evidence": "", "task_ref": "B20", "tid": "5216772dc8f8", "title": "The suite record stores failure COUNTS but no failure NAMES, so a red record names nothing to fix", "verbatim": "Running bench/tests/test_help_never_acts_2026-09-11.py on 2026-11-29 gives 2 failures, and both predate this batch: the file is BYTE-IDENTICAL to HEAD and 0 of the offenders is a 2026-11-29 file. test_every_script_that_writes_answers_help names 15 tracked scripts that write and ignore --help, so the flag runs their ordinary work; test_no_tracked_script_writes_at_import names 8 that write when merely IMPORTED, so any tool inspecting them changes the tree -- which is the defect that once rebuilt a 55,814-byte panel record as a 1,334-byte stub on every clone run. The offenders are dated 2026-11-24 to 2026-11-27 and 11 of the 15 are mutation harnesses. AND THE GUARD IS NOT ON THE COMMIT BOARD: it appears 0 times in hooks/pre-commit, so the board neither runs it nor refuses on it, which is why 2 real failures have sat unnoticed. That is the_gates_board_is_a_sixth_of_the_suite in a specific instance. PARKED under the FFAFP bound: it cannot refuse this batch's commit and does not make the B20 experiment invalid. It is recorded because it NAMES 2 of the 18 failures the suite record counts without naming, which is the sibling finding filed the same night.", "verification": ""}
+-{"anchor": "help_never_acts_red:2026-11-29", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "pf", "nid": "615295ad4488", "notes": ["severity NON_CRITICAL: not on the commit board, so it cannot refuse a commit; predates this batch entirely"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "NON_CRITICAL", "source": "cc1-batch-2026-11-29", "source_ref": "", "status": "OPEN", "subjects": [], "superseded_by": "", "supersession_evidence": "", "task_ref": "B20", "tid": "5216772dc8f8", "title": "The suite record stores failure COUNTS but no failure NAMES, so a red record names nothing to fix", "verbatim": "resources/suite_record.json records exit_code 1 with 18 failed at commit 7e1cbb0b of 2026-11-23, and scripts/suite_record.py:parse reads ONLY pytest's tail summary line, so the FAILED <nodeid> lines are discarded. Every launcher that gates on this record -- the panel dispatcher among them -- can therefore say the harness is red and cannot say which 18 tests. The record is also 5 commits stale, and 2 of those commits (e6c55081, 981159f2) were guard-clearing work, so the live state is UNKNOWN rather than red. PARKED DELIBERATELY as a non-blocker: the pre-B20 board prints its own failures live, so the missing names cost planning time rather than run validity. The fix is to parse the FAILED lines in parse() and store them beside the counts.", "verification": ""}
+-{"anchor": "help_never_acts_copy:2026-11-29", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "pf", "nid": "4cdccdcadbfe", "notes": [], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "", "source": "cc1-batch-2026-11-29", "source_ref": "", "status": "OPEN", "subjects": [], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "eb8e5188cd9b", "title": "The same bare-name defect sits in a SECOND guard, and there it accuses rather than vouches", "verbatim": "bench/tests/test_help_never_acts_2026-09-11.py:350 carries its own _WRITE_CALLS holding the bare name `copy`, and module_level_writes at :373 walks for it exactly as the producers guard did. Executed 2026-11-29: a module-level `{}.copy()` is reported as a disk write and so is `[1].copy()`, both FALSE POSITIVES. `replace` is NOT in this site's set, so str.replace is safe here. THE DIRECTION IS OPPOSITE to the defect the joint panel round found: that one VOUCHED for a property it never checked, this one ACCUSES correct code. LATENT, NOT LIVE: over all 894 files under scripts/ the guard flags 9 as writing at module scope and 0 of them is an ambiguous `.copy()` on a non-filesystem receiver. PARKED under the FFAFP bound. Neither free seat found this site; it was found by grepping every reader of the symbol after their fix was adopted.", "verification": ""}
+-{"anchor": "help_never_acts_copy:2026-11-29", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "pf", "nid": "4cdccdcadbfe", "notes": ["severity NON_CRITICAL: latent at 0 of 894: accuses nothing today"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "NON_CRITICAL", "source": "cc1-batch-2026-11-29", "source_ref": "", "status": "OPEN", "subjects": [], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "eb8e5188cd9b", "title": "The same bare-name defect sits in a SECOND guard, and there it accuses rather than vouches", "verbatim": "bench/tests/test_help_never_acts_2026-09-11.py:350 carries its own _WRITE_CALLS holding the bare name `copy`, and module_level_writes at :373 walks for it exactly as the producers guard did. Executed 2026-11-29: a module-level `{}.copy()` is reported as a disk write and so is `[1].copy()`, both FALSE POSITIVES. `replace` is NOT in this site's set, so str.replace is safe here. THE DIRECTION IS OPPOSITE to the defect the joint panel round found: that one VOUCHED for a property it never checked, this one ACCUSES correct code. LATENT, NOT LIVE: over all 894 files under scripts/ the guard flags 9 as writing at module scope and 0 of them is an ambiguous `.copy()` on a non-filesystem receiver. PARKED under the FFAFP bound. Neither free seat found this site; it was found by grepping every reader of the symbol after their fix was adopted.", "verification": ""}
+-{"anchor": "help_never_acts_red:2026-11-29", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "pf", "nid": "d8517a44fdf7", "notes": [], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "", "source": "cc1-batch-2026-11-29", "source_ref": "", "status": "OPEN", "subjects": [], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "86d13d269e84", "title": "2 of the suite's 18 recorded failures are now named, and the guard that finds them is not on the board", "verbatim": "bench/tests/test_help_never_acts_2026-09-11.py gives 2 failures on 2026-11-29 and both PREDATE this batch: the file is byte-identical to HEAD and 0 of the offenders is a 2026-11-29 file. test_every_script_that_writes_answers_help names 15 tracked scripts that write and ignore --help; test_no_tracked_script_writes_at_import names 8 that write when merely IMPORTED, so any tool inspecting them changes the tree. The offenders are dated 2026-11-24 to 2026-11-27 and 11 of the 15 are mutation harnesses. AND THE GUARD IS NOT ON THE COMMIT BOARD: it appears 0 times in hooks/pre-commit, so the board neither runs it nor refuses on it, which is why 2 real failures have sat unnoticed. PARKED: it cannot refuse this batch's commit.", "verification": ""}
+-{"anchor": "help_never_acts_red:2026-11-29", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "pf", "nid": "d8517a44fdf7", "notes": ["severity NON_CRITICAL: not on the commit board, so it cannot refuse a commit"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "NON_CRITICAL", "source": "cc1-batch-2026-11-29", "source_ref": "", "status": "OPEN", "subjects": [], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "86d13d269e84", "title": "2 of the suite's 18 recorded failures are now named, and the guard that finds them is not on the board", "verbatim": "bench/tests/test_help_never_acts_2026-09-11.py gives 2 failures on 2026-11-29 and both PREDATE this batch: the file is byte-identical to HEAD and 0 of the offenders is a 2026-11-29 file. test_every_script_that_writes_answers_help names 15 tracked scripts that write and ignore --help; test_no_tracked_script_writes_at_import names 8 that write when merely IMPORTED, so any tool inspecting them changes the tree. The offenders are dated 2026-11-24 to 2026-11-27 and 11 of the 15 are mutation harnesses. AND THE GUARD IS NOT ON THE COMMIT BOARD: it appears 0 times in hooks/pre-commit, so the board neither runs it nor refuses on it, which is why 2 real failures have sat unnoticed. PARKED: it cannot refuse this batch's commit.", "verification": ""}
+-{"anchor": "propose_reports_created_on_replace:2026-11-29", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "pf", "nid": "dc0516d6da9a", "notes": [], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "", "source": "cc1-batch-2026-11-29", "source_ref": "", "status": "OPEN", "subjects": [], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "c5addf16edae", "title": "propose() reports 'created' when it has silently replaced a different ticket under the same kind+task_ref", "verbatim": "bench/ticket_store.py:1201 builds the Ticket with tid=want and appends it WITHOUT ever checking whether `want` already resolves to an existing ticket holding different content. The earlier tiers match on content and subject similarity, never on the computed tid itself. Because tid_of makes kind+task_ref the WHOLE identity by design -- 'a task reference wins, then an anchor, then the content' -- two different pf findings filed against the same entry take the SAME identity and the second overwrites the first in the index, while propose returns the outcome string 'created'. OBSERVED TWICE ON 2026-11-29, both recovered from the append-only rows: a pf with task_ref=B20 overwrote an earlier pf about the suite record, and a pf with task_ref=B278 overwrote the PRE-EXISTING B278 ticket. Both were restored with retitle() plus restate(), and both findings re-filed by ANCHOR with no task_ref, which gives each its own identity. NOTHING IS IRRECOVERABLY LOST: the store is append-only and every superseded row survives, which is exactly how both were recovered. What is missing is the NOTICE. THE RATE IS DELIBERATELY NOT STATED. 148 of 665 task_ref-identified tids hold more than 1 distinct verbatim and 81 of 169 text transitions carry no verification, but NEITHER measures record loss: a legitimate restate() and a re-harvest of a reworded entry both produce exactly that signature, and excluding the text from the identity is WHY re-harvesting works. Separating them needs a semantic judgement, and a_text_classifier_over_a_living_record_is_a_snapshot measured such a classifier wrong on 3 of 22 items in both directions. So the honest figure is 2 confirmed instances, not a rate. PARKED, and the reason is the blast radius rather than the difficulty: 156 call sites read the outcome string and several tests assert == 'created', so returning 'replaced' would change what the harvester treats as new work. The additive form is a separate would_replace() probe plus a strict= keyword defaulting off, which changes no default behaviour. AND THE RULE ALREADY EXISTED: feedback_file_against_an_anchor_not_a_bare_task_ref records '1 kind+ref = 1 ticket; 3 lost'. This is the 3rd occurrence, so a reminder is not the fix -- a notice is.", "verification": ""}
+-{"anchor": "propose_reports_created_on_replace:2026-11-29", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "pf", "nid": "dc0516d6da9a", "notes": ["severity NON_CRITICAL: the append-only log preserves every superseded row, so the loss is the notice and not the data"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "NON_CRITICAL", "source": "cc1-batch-2026-11-29", "source_ref": "", "status": "OPEN", "subjects": [], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "c5addf16edae", "title": "propose() reports 'created' when it has silently replaced a different ticket under the same kind+task_ref", "verbatim": "bench/ticket_store.py:1201 builds the Ticket with tid=want and appends it WITHOUT ever checking whether `want` already resolves to an existing ticket holding different content. The earlier tiers match on content and subject similarity, never on the computed tid itself. Because tid_of makes kind+task_ref the WHOLE identity by design -- 'a task reference wins, then an anchor, then the content' -- two different pf findings filed against the same entry take the SAME identity and the second overwrites the first in the index, while propose returns the outcome string 'created'. OBSERVED TWICE ON 2026-11-29, both recovered from the append-only rows: a pf with task_ref=B20 overwrote an earlier pf about the suite record, and a pf with task_ref=B278 overwrote the PRE-EXISTING B278 ticket. Both were restored with retitle() plus restate(), and both findings re-filed by ANCHOR with no task_ref, which gives each its own identity. NOTHING IS IRRECOVERABLY LOST: the store is append-only and every superseded row survives, which is exactly how both were recovered. What is missing is the NOTICE. THE RATE IS DELIBERATELY NOT STATED. 148 of 665 task_ref-identified tids hold more than 1 distinct verbatim and 81 of 169 text transitions carry no verification, but NEITHER measures record loss: a legitimate restate() and a re-harvest of a reworded entry both produce exactly that signature, and excluding the text from the identity is WHY re-harvesting works. Separating them needs a semantic judgement, and a_text_classifier_over_a_living_record_is_a_snapshot measured such a classifier wrong on 3 of 22 items in both directions. So the honest figure is 2 confirmed instances, not a rate. PARKED, and the reason is the blast radius rather than the difficulty: 156 call sites read the outcome string and several tests assert == 'created', so returning 'replaced' would change what the harvester treats as new work. The additive form is a separate would_replace() probe plus a strict= keyword defaulting off, which changes no default behaviour. AND THE RULE ALREADY EXISTED: feedback_file_against_an_anchor_not_a_bare_task_ref records '1 kind+ref = 1 ticket; 3 lost'. This is the 3rd occurrence, so a reminder is not the fix -- a notice is.", "verification": ""}
+-{"anchor": "harvester_kind_substring:2026-11-29", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "pf", "nid": "c46c5e719a4e", "notes": [], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "", "source": "cc1-batch-2026-11-29", "source_ref": "", "status": "OPEN", "subjects": [], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "8d24d7d1f618", "title": "A task-list entry's register KIND is decided by 2 substrings of its title, so a defect naming the orchestrator is filed as a feature request", "verbatim": "scripts/harvest_tickets_2026-10-17.py:from_task_list derives each entry's register kind as `\"fr\" if (\"orchestrator\" in title.lower() or \"selection\" in title.lower()) else \"pf\"`. Entry B288 is a DEFECT finding whose title contained the words BLOCK THE ORCHESTRATOR RUN, so the harvester derived kind `fr` -- a FEATURE REQUEST -- and the derived identity tid_of('fr', .., 'B288') = ea3da23a4d35 did not exist, while the pf ticket I had filed sat at 2a38e95cdf02. scripts/raise_an_entry_2026-11-02.py surface 3 caught it, which is the tool earning its place. THE HARVESTER WAS NOT CHANGED, DELIBERATELY, and its own comment says why: a kind change re-mints the identity, and tid_of records that improving the extraction rule once re-minted 114 of 141 identities in a single step, which would have duplicated the register and orphaned every hashed identifier already cited. The comment says the 1-line switch waits on an identity migration that does not exist. Reddening 3 guards that pass without the repair would SUBTRACT from reliability. SO THE ENTRY'S TITLE WAS REWORDED INSTEAD, to name B20 as the bounded run rather than the word orchestrator. That is safe because tid_of EXCLUDES the text from the identity, so the ticket's hash is unchanged -- which is exactly why the text is excluded. WHAT IS STILL WRONG: the next defect entry whose title names the orchestrator will hit this again, and the orchestrator run is the project's current goal, so such titles are LIKELY rather than rare. PARKED as a non-blocker: it misfiles a kind, it does not lose a record, and the entry checker detects it on every new entry.", "verification": ""}
+-{"anchor": "harvester_kind_substring:2026-11-29", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "pf", "nid": "c46c5e719a4e", "notes": ["severity NON_CRITICAL: misfiles a kind rather than losing a record, and the entry checker catches it each time"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "NON_CRITICAL", "source": "cc1-batch-2026-11-29", "source_ref": "", "status": "OPEN", "subjects": [], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "8d24d7d1f618", "title": "A task-list entry's register KIND is decided by 2 substrings of its title, so a defect naming the orchestrator is filed as a feature request", "verbatim": "scripts/harvest_tickets_2026-10-17.py:from_task_list derives each entry's register kind as `\"fr\" if (\"orchestrator\" in title.lower() or \"selection\" in title.lower()) else \"pf\"`. Entry B288 is a DEFECT finding whose title contained the words BLOCK THE ORCHESTRATOR RUN, so the harvester derived kind `fr` -- a FEATURE REQUEST -- and the derived identity tid_of('fr', .., 'B288') = ea3da23a4d35 did not exist, while the pf ticket I had filed sat at 2a38e95cdf02. scripts/raise_an_entry_2026-11-02.py surface 3 caught it, which is the tool earning its place. THE HARVESTER WAS NOT CHANGED, DELIBERATELY, and its own comment says why: a kind change re-mints the identity, and tid_of records that improving the extraction rule once re-minted 114 of 141 identities in a single step, which would have duplicated the register and orphaned every hashed identifier already cited. The comment says the 1-line switch waits on an identity migration that does not exist. Reddening 3 guards that pass without the repair would SUBTRACT from reliability. SO THE ENTRY'S TITLE WAS REWORDED INSTEAD, to name B20 as the bounded run rather than the word orchestrator. That is safe because tid_of EXCLUDES the text from the identity, so the ticket's hash is unchanged -- which is exactly why the text is excluded. WHAT IS STILL WRONG: the next defect entry whose title names the orchestrator will hit this again, and the orchestrator run is the project's current goal, so such titles are LIKELY rather than rare. PARKED as a non-blocker: it misfiles a kind, it does not lose a record, and the entry checker detects it on every new entry.", "verification": ""}
+
+### cc2:attempt-1:bench/tickets/tickets_searches.jsonl
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tickets/tickets_searches.jsonl	2026-11-29 02:57:25
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_wrc2ib_q/repo/bench/tickets/tickets_searches.jsonl	2026-11-29 02:24:03
+@@ -66427,9 +66427,3 @@
+ {"query": "DEPTH_LIMIT is 3 and depth_escalations() runs on every commit board and every turn through hooks/task_list_pulse.py, with its own guard and mutation harness, yet depth() returns 0 for all 430 entries because 0 of 430 carry a parent: field, so beyond_depth_limit has never been true. The parser reads the field and set_marker can write it; scripts/raise_an_entry_2026-11-02.py never mentioned it. Fixe", "nid": "03796f98f39a", "found": []}
+ {"query": "blocking_milestone('B20') returns 15 open tickets naming 7 distinct open entries through task_ref, while the task-list predicate names 2; the overlap is 1 (B237) and the union is 8. 8 of the 15 blocking tickets carry NO task_ref at all, 0.533333 Wilson [0.301170, 0.751905], so no entry can reach them from the surface the pulse hook injects every turn. bench/on_path.py is now the single predicate, ", "nid": "0a06fb9e6f45", "found": []}
+ {"query": "resources/suite_record.json records exit_code 1 with 18 failed at commit 7e1cbb0b of 2026-11-23, and scripts/suite_record.py:parse reads ONLY pytest's tail summary line, so the FAILED <nodeid> lines are discarded. Every launcher that gates on this record -- the panel dispatcher among them -- can therefore say the harness is red and cannot say which 18 tests. The record is also 5 commits stale, and", "nid": "615295ad4488", "found": []}
+-{"query": "bench/tests/test_help_never_acts_2026-09-11.py:350 carries its own _WRITE_CALLS holding the bare name `copy`, and module_level_writes at :373 walks for it the same way the producers guard did. Executed 2026-11-29: a module-level `{}.copy()` is reported as 'copy() at line 2' and `[1].copy()` as a disk write, both FALSE POSITIVES. `replace` is NOT in this site's set, so str.replace is safe here. THE", "nid": "f2db6640982c", "found": []}
+-{"query": "Running bench/tests/test_help_never_acts_2026-09-11.py on 2026-11-29 gives 2 failures, and both predate this batch: the file is BYTE-IDENTICAL to HEAD and 0 of the offenders is a 2026-11-29 file. test_every_script_that_writes_answers_help names 15 tracked scripts that write and ignore --help, so the flag runs their ordinary work; test_no_tracked_script_writes_at_import names 8 that write when mere", "nid": "37927902b70a", "found": []}
+-{"query": "bench/tests/test_help_never_acts_2026-09-11.py:350 carries its own _WRITE_CALLS holding the bare name `copy`, and module_level_writes at :373 walks for it exactly as the producers guard did. Executed 2026-11-29: a module-level `{}.copy()` is reported as a disk write and so is `[1].copy()`, both FALSE POSITIVES. `replace` is NOT in this site's set, so str.replace is safe here. THE DIRECTION IS OPPO", "nid": "4cdccdcadbfe", "found": []}
+-{"query": "bench/tests/test_help_never_acts_2026-09-11.py gives 2 failures on 2026-11-29 and both PREDATE this batch: the file is byte-identical to HEAD and 0 of the offenders is a 2026-11-29 file. test_every_script_that_writes_answers_help names 15 tracked scripts that write and ignore --help; test_no_tracked_script_writes_at_import names 8 that write when merely IMPORTED, so any tool inspecting them change", "nid": "d8517a44fdf7", "found": []}
+-{"query": "bench/ticket_store.py:1201 builds the Ticket with tid=want and appends it WITHOUT ever checking whether `want` already resolves to an existing ticket holding different content. The earlier tiers match on content and subject similarity, never on the computed tid itself. Because tid_of makes kind+task_ref the WHOLE identity by design -- 'a task reference wins, then an anchor, then the content' -- tw", "nid": "dc0516d6da9a", "found": []}
+-{"query": "scripts/harvest_tickets_2026-10-17.py:from_task_list derives each entry's register kind as `\"fr\" if (\"orchestrator\" in title.lower() or \"selection\" in title.lower()) else \"pf\"`. Entry B288 is a DEFECT finding whose title contained the words BLOCK THE ORCHESTRATOR RUN, so the harvester derived kind `fr` -- a FEATURE REQUEST -- and the derived identity tid_of('fr', .., 'B288') = ea3da23a4d35 did not", "nid": "c46c5e719a4e", "found": []}
+
+### cc2:attempt-1:experimental_notes/CDSFL_MASTER_TASK_LIST.md
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/experimental_notes/CDSFL_MASTER_TASK_LIST.md	2026-11-29 02:54:39
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_wrc2ib_q/repo/experimental_notes/CDSFL_MASTER_TASK_LIST.md	2026-11-29 02:11:21
+@@ -2686,5 +2686,5 @@
+ **B287. THE PROJECT'S 2ND TERMINATION MECHANISM IS WIRED INTO EVERY BOARD AND EVERY TURN AND HAS DECIDED NOTHING: 430 OF 430 ENTRIES SIT AT DEPTH 0, BECAUSE 0 OF 430 CARRY A `parent:` FIELD.** Added 2026-11-29. **STATUS: CONFIRMED BY EXECUTION. HALF FIXED, HALF DELIBERATELY DEFERRED. 0 ESCALATIONS. MINE.** **WHAT IT IS.** `scripts/task_list_markers.py:775` sets `DEPTH_LIMIT = 3`, and `depth_escalations()` is called from `check()`, which runs on every commit board AND on every turn through `hooks/task_list_pulse.py`. It carries its own guard, `bench/tests/test_the_depth_limit_terminates_the_work_2026-11-26.py`, and its own mutation harness, `scripts/the_depth_limit_mutations_2026-11-26.py`. It is a genuine termination mechanism: a limit on the length of a parent chain bounds how deep a findings-beget-findings cascade may run. **AND IT HAS NEVER FIRED FOR ANY ENTRY THAT HAS EVER EXISTED.** Measured by execution 2026-11-29: `depth()` returns 0 for all 430 entries, 1.000000 with Wilson [0.991145, 1.000000] and Clopper-Pearson [0.991458, 1.000000] on 2 agreeing routes each; `beyond_depth_limit` is False for every entry; `depth_escalations()` returns 0 rows. The cause is that the PARSER reads a `parent:` field and `set_marker(parent=...)` can WRITE one, but `scripts/raise_an_entry_2026-11-02.py` -- the tool that checks a new entry across every surface it must reach -- never mentioned parentage, so no entry has ever been raised with one. **A guarded, mutation-tested, turn-by-turn mechanism reaching 0 of 430 of its own population is `a_guarded_mechanism_can_reach_no_caller` and the symmetric half of `additive-standard`**, in the one place it matters most: entry B274, the development process has no termination condition. **WHAT WAS DONE.** An 8th surface was added to the raiser: it REPORTS the entry's depth, whether a parent is declared, how many of the list carry one, and the exact `set_marker` call that would declare it. It REPORTS rather than REFUSES, because a FOUNDING entry -- one arising from the founder or from outside the work loop -- correctly has depth 0, and a hard refusal would accuse correct entries, which is the false-positive failure that gets a rule switched off. **WHAT IS DEFERRED, AND WHY IT IS NOT A BLOCKER.** Retrospectively parenting the 430 existing entries is NOT on the path to B20, because the FIRST termination mechanism -- scoping the stop condition to the on-path set, built in the same batch as `bench/on_path.py` -- already terminates: the scoped offspring mean is 0.121641 against a boundary of 0.824258, and z3 returns `unsat` for any admissible pair reaching 1. The depth limit is a second, independent guarantee that is currently inert, not the one the project depends on. Under his own instruction a non-blocker goes to the orchestrator experiment. Producer: `scripts/the_2026-11-29_batch_figures.py` section 3.
+ <!-- task: B287 | state: OPEN | status: TESTED | evidence: bench/tests/test_the_on_path_partition_binds_2026-11-29.py, scripts/the_2026-11-29_batch_figures.py, scripts/raise_an_entry_2026-11-02.py -->
+ 
+-**B288. 8 OF THE 15 TICKETS THAT DECLARE THEY BLOCK B20, THE BOUNDED RUN, CARRY NO `task_ref`, SO NO TASK-LIST ENTRY CAN REACH THEM, AND THE 2 SURFACES THAT NAME THE ON-PATH SET OVERLAP ON EXACTLY 1 ITEM.** Added 2026-11-29. **STATUS: CONFIRMED BY EXECUTION. THE PREDICATE HALF IS BUILT; THE 8 MISSING LINKS ARE NOT. 0 ESCALATIONS. MINE.** **WHAT IT IS.** Measured 2026-11-29 by joining the 2 populations: the task-list surface names 2 open entries as on the path to B20, `B237` and `B244`; the ticket store's `blocking_milestone('B20')` returns 15 open tickets which name 7 distinct open entries through `task_ref`; **the OVERLAP IS 1, `B237`**, and the union is 8. That is not a counting bug -- an entry is not a ticket, so the 2 counters measure different populations and neither is wrong. What was missing was any STATEMENT of that, and any single answer to the question the approved partition needs: what is on the path. **THE SHARPER HALF: 8 of the 15 blocking tickets carry NO `task_ref` at all**, 0.533333 with Wilson [0.301170, 0.751905] and Clopper-Pearson [0.265861, 0.787333] on 2 agreeing routes each. A ticket with no entry code cannot be reached from the surface the pulse hook injects on every turn, which is exactly how an item that blocks the run gets overlooked -- the general defect already measured at 3,046 of 3,602 tickets carrying no `task_ref`, biting here in the one place that stops the experiment. **WHAT WAS DONE.** `bench/on_path.py` is now the single predicate, taking the UNION of both surfaces and LOADING the canonical task-list predicate `blocks_the_run` rather than re-spelling it; `unreachable_blockers` reports the 8 by name rather than dropping them; and the guard asserts the 2 surfaces still disagree, so the union is not tested vacuously. The union is taken because under-counting a blocker is what makes a run invalid, and it was checked that the larger set does not break termination: the share rises from 0.025316 to 0.101266 and the scoped offspring mean to 0.121641, still far below the 0.824258 boundary. **WHAT REMAINS.** Supplying a `task_ref` to each of the 8 is a per-ticket judgement about which entry owns it; it is recorded here rather than guessed. Producer: `scripts/the_2026-11-29_batch_figures.py` section 1. This closes the measurement half of `pf:b2478645c104`, the task list and the ticket store name different on-path sets.
++**B288. 8 OF THE 15 TICKETS THAT DECLARE THEY BLOCK THE ORCHESTRATOR RUN CARRY NO `task_ref`, SO NO TASK-LIST ENTRY CAN REACH THEM, AND THE 2 SURFACES THAT NAME THE ON-PATH SET OVERLAP ON EXACTLY 1 ITEM.** Added 2026-11-29. **STATUS: CONFIRMED BY EXECUTION. THE PREDICATE HALF IS BUILT; THE 8 MISSING LINKS ARE NOT. 0 ESCALATIONS. MINE.** **WHAT IT IS.** Measured 2026-11-29 by joining the 2 populations: the task-list surface names 2 open entries as on the path to B20, `B237` and `B244`; the ticket store's `blocking_milestone('B20')` returns 15 open tickets which name 7 distinct open entries through `task_ref`; **the OVERLAP IS 1, `B237`**, and the union is 8. That is not a counting bug -- an entry is not a ticket, so the 2 counters measure different populations and neither is wrong. What was missing was any STATEMENT of that, and any single answer to the question the approved partition needs: what is on the path. **THE SHARPER HALF: 8 of the 15 blocking tickets carry NO `task_ref` at all**, 0.533333 with Wilson [0.301170, 0.751905] and Clopper-Pearson [0.265861, 0.787333] on 2 agreeing routes each. A ticket with no entry code cannot be reached from the surface the pulse hook injects on every turn, which is exactly how an item that blocks the run gets overlooked -- the general defect already measured at 3,046 of 3,602 tickets carrying no `task_ref`, biting here in the one place that stops the experiment. **WHAT WAS DONE.** `bench/on_path.py` is now the single predicate, taking the UNION of both surfaces and LOADING the canonical task-list predicate `blocks_the_run` rather than re-spelling it; `unreachable_blockers` reports the 8 by name rather than dropping them; and the guard asserts the 2 surfaces still disagree, so the union is not tested vacuously. The union is taken because under-counting a blocker is what makes a run invalid, and it was checked that the larger set does not break termination: the share rises from 0.025316 to 0.101266 and the scoped offspring mean to 0.121641, still far below the 0.824258 boundary. **WHAT REMAINS.** Supplying a `task_ref` to each of the 8 is a per-ticket judgement about which entry owns it; it is recorded here rather than guessed. Producer: `scripts/the_2026-11-29_batch_figures.py` section 1. This closes the measurement half of `pf:b2478645c104`, the task list and the ticket store name different on-path sets.
+ <!-- task: B288 | state: OPEN | status: TESTED | evidence: bench/tests/test_the_on_path_partition_binds_2026-11-29.py, scripts/the_2026-11-29_batch_figures.py, bench/on_path.py -->
+
+### cc2:attempt-1:experimental_notes/data/morning_report_decisions.json
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/experimental_notes/data/morning_report_decisions.json	2026-11-29 02:54:39
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_wrc2ib_q/repo/experimental_notes/data/morning_report_decisions.json	2026-11-27 08:04:12
+@@ -1733,21 +1733,5 @@
+     "evidence_line": "scripts/the_shrink_breaks_the_gate_cost_guard_2026-11-27.py, executed, exit 0, touching no live file. 3 wrong boundaries preceded the right one and none was caught by reading: 2 disagreed with each other, and the 3rd reassigned a module global whose value had already been bound as a function default at definition time, so it silently re-parsed the real document.",
+     "no_ruling_needed": true,
+     "still_owed": "Repoint the guard to resolve the declaration wherever entry 1.1 lives, live document or archive, and to refuse on finding it in both, so the 2-copies condition fails loudly rather than silently. Then the remaining members of the 110 to 165 surface audit. B256's own ruling status is unchanged; this only costs its audit 1 named item."
+-  },
+-  "task:B287": {
+-    "title": "B287 — the project's second termination mechanism is wired into every board and every turn, and it has decided nothing",
+-    "what": "A limit of 3 on the length of an entry's parent chain is a genuine termination mechanism: it bounds how deep a findings-beget-findings cascade may run. It is called from the task-list checker, which runs on every commit board and on every turn through the pulse hook, and it carries its own guard and its own mutation harness. Executed on 2026-11-29, it reports depth 0 for all 430 entries, is beyond the limit for none of them, and escalates nothing. The cause is that the parser READS a parent field and the marker writer can WRITE one, but the tool that checks a new entry across every surface it must reach never mentioned parentage, so no entry has ever been raised carrying it.",
+-    "why": "This matters because the founder asked, twice, for a termination condition drawn from industry practice, and the project has two. The first is scoping the stop condition to the items on the path to the bounded run, which was built in this same batch and which terminates: the scoped offspring mean is 0.148296 against a boundary of 0.824258, and a constraint solver returns unsatisfiable for any admissible pair reaching 1. The second is this depth limit, and it is inert. A guarded, mutation-tested, turn-by-turn mechanism that reaches none of its own population is the addition-nothing-reaches half of the additive standard, in the one place it matters most.",
+-    "evidence_line": "scripts/the_2026-11-29_batch_figures.py section 3, executed: 430 of 430 entries at depth 0, 1.000000 with Wilson [0.991145, 1.000000] and Clopper-Pearson [0.991458, 1.000000] on 2 agreeing routes each. Guard: bench/tests/test_the_on_path_partition_binds_2026-11-29.py.",
+-    "no_ruling_needed": true,
+-    "still_owed": "Retrospectively parenting the 430 existing entries, which is deliberately deferred as a non-blocker because the scoping mechanism already terminates. What was done instead is an eighth surface on the entry checker, which reports the entry's depth, whether a parent is declared, how many of the list carry one, and the exact call that would declare it. It reports rather than refuses, because a founding entry correctly has depth 0 and a hard refusal would accuse correct entries."
+-  },
+-  "task:B288": {
+-    "title": "B288 — eight of the fifteen tickets that say they block the bounded run cannot be reached from any task-list entry, and the two surfaces naming the on-path set overlap on one item",
+-    "what": "Joining the two populations on 2026-11-29: the task-list predicate names 2 open entries as on the path to the bounded run, the ticket store returns 15 open tickets that declare they block it, those 15 name 7 distinct open entries, and the overlap between the two surfaces is a single item. The union is 8. That is not a counting error, because an entry and a ticket are different objects and the two counters measure different populations. What was missing was any statement of that, and any single answer to the question the approved partition needs: what is on the path. The sharper half is that 8 of the 15 blocking tickets carry no entry code at all, so none of them can be reached from the surface injected into context on every turn.",
+-    "why": "A ticket that stops the bounded run and that no entry can reach is precisely how an on-path item gets overlooked, which is the failure the founder named when he said he was not confident the ticket store was being used as designed. It also blocks his approved partition directly: the partition routes items either to the free panel or to the simulated experiment, and it cannot be computed while two surfaces disagree about which items are on the path.",
+-    "evidence_line": "scripts/the_2026-11-29_batch_figures.py section 1, executed: 8 of 17 blocking tickets unreachable, 0.470588 with Wilson [0.261651, 0.690368] and Clopper-Pearson [0.229833, 0.721882] on 2 agreeing routes each; on-path share 10 of 81 = 0.123457. Guard: bench/tests/test_the_on_path_partition_binds_2026-11-29.py, 17 tests.",
+-    "no_ruling_needed": true,
+-    "still_owed": "Supplying an entry code to each of the 8 unreachable tickets, which is a per-ticket judgement about which entry owns it and is recorded rather than guessed. The predicate half is built: one module now answers the on-path question, taking the union of both surfaces and loading the canonical task-list predicate rather than re-spelling it, and reporting the 8 by name rather than dropping them."
+   }
+ }
+
+### fable:attempt-1:.cdsfl_deny_canonical_writes.sb
+--- /dev/null	2026-11-29 03:00:16
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_ppbbf_ln/repo/.cdsfl_deny_canonical_writes.sb	2026-11-29 02:43:00
+@@ -0,0 +1,19 @@
++(version 1)
++(allow default)
++(deny file-write* (subpath "/Users/georgejackson/Developer_Projects/Constraint_Engineering"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/commands"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/agents"))
++(deny file-write* (literal "/Users/georgejackson/.claude/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/.claude/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/.claude/mcp_settings.json"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/commands"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/agents"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/mcp_settings.json"))
+
+### fable:attempt-1:bench/on_path.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/on_path.py	2026-11-29 02:36:30
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_ppbbf_ln/repo/bench/on_path.py	2026-11-29 02:50:41
+@@ -328,8 +328,86 @@
+     would invite a caller to read a bound as the quantity.
+     """
+     return m_unscoped * survey(milestone, store=store, task_list=task_list).share
++
++
++#: ── THE STOP SCOPE AND THE ADMISSION BUDGET (panel seat `fable`, 2026-11-29) ──
++#: `terminated()` above had NO caller outside its guard and the figure producer,
++#: and `hooks/ticket_queue_gate.py` -- the one gate that refuses a stop on the
++#: size of a population -- read `store.workable()`, the UNSCOPED population.
++#: `stop_scope` is what that gate now calls.
++#:
++#: AND TERMINATION IS BY CONSTRUCTION, NOT BY AN ESTIMATE OF m. `m * share` is
++#: not the on-path offspring mean (that is on-path children per on-path parent
++#: worked, which the record does not hold). So the stop does not rest on it.
++#: With B = the budget, a = on-path admissions since the freeze and o = open
++#: on-path items, V = (B - a) + o falls by exactly 1 on every closure whatever
++#: the number of children c (a += c, o += c - 1), so at most |baseline| + B
++#: closures happen before either o = 0 or a > B. No offspring law is assumed.
++BASELINE_FILE = REPO / "bench" / "on_path_baseline.json"
++
++
++@dataclasses.dataclass(frozen=True)
++class StopScope:
++    milestone: str
++    scoped: bool                       #: the milestone entry is not DONE/WITHDRAWN
++    on_path_workable: tuple[str, ...]  #: tids the gate may prod on
++    on_path_entries: tuple[str, ...]   #: `OnPath.entries`
++    off_path_workable: int             #: PRESENTED on a permitted stop, never dropped
++    admitted: tuple[str, ...]          #: tids admitted on-path since the freeze, ANY status
++    budget: int | None                 #: None = no baseline frozen for this milestone
++    @property
++    def budget_exhausted(self) -> bool:
++        return self.budget is not None and len(self.admitted) > self.budget
++
++    @property
++    def may_stop(self) -> bool:
++        """Scoped, and either nothing on the path is left or the budget is spent
++        (in which case re-opening the scope is the founder's decision)."""
++        return self.scoped and (self.budget_exhausted or
++                                (not self.on_path_workable and not self.on_path_entries))
++
++
++def load_baseline(milestone: str, path: pathlib.Path | None = None):
++    """(frozen tids, budget) or (None, None) when no freeze is recorded."""
++    import json
++    p = path if path is not None else BASELINE_FILE
++    if not p.is_file():
++        return None, None
++    rec = json.loads(p.read_text(encoding="utf-8")).get(milestone)
++    if not rec:
++        return None, None
++    return frozenset(rec["tickets"]), int(rec["budget"])
+ 
+ 
++def stop_scope(store=None, milestone: str = DEFAULT_MILESTONE, *,
++               task_list: pathlib.Path | None = None,
++               baseline: pathlib.Path | None = None) -> StopScope:
++    tlm = _task_list_markers()
++    st = store if store is not None else _store()
++    ents = (tlm.parse_entries(task_list) if task_list is not None
++            else tlm.parse_entries())
++    #: NOT `== "OPEN"`: the live B20 entry is DEFERRED, measured 2026-11-29.
++    scoped = any(e.ident == milestone and (e.state or "") not in ("DONE", "WITHDRAWN")
++                 for e in ents)
++    s = survey(milestone, store=st, task_list=task_list)
++    want = milestone.strip().upper()
++    on_entries = set(s.entries)
++    workable = st.workable()
++    on = [t for t in workable
++          if str(t.blocks).strip().upper() == want or t.task_ref in on_entries]
++    frozen, budget = load_baseline(milestone, baseline)
++    #: ANY status: an admission that was worked and closed still spent budget,
++    #: otherwise closing a child would refund it and V would not decrease.
++    admitted = () if frozen is None else tuple(sorted(
++        t.tid for t in st.all()
++        if str(t.blocks).strip().upper() == want and t.tid not in frozen))
++    return StopScope(milestone=milestone, scoped=scoped,
++                     on_path_workable=tuple(sorted(t.tid for t in on)),
++                     on_path_entries=s.entries,
++                     off_path_workable=len(workable) - len(on),
++                     admitted=admitted, budget=budget)
++
++
+ def report(milestone: str = DEFAULT_MILESTONE, *, store=None,
+            task_list: pathlib.Path | None = None) -> list[str]:
+     """Lines for a human. Derived from `survey`, never recomputed."""
+
+### fable:attempt-1:bench/on_path_baseline.json
+--- /dev/null	2026-11-29 03:00:16
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_ppbbf_ln/repo/bench/on_path_baseline.json	2026-11-29 02:46:44
+@@ -0,0 +1,34 @@
++{
++ "B20": {
++  "frozen": "2026-11-29",
++  "budget": 8,
++  "why_budget": "a configured constant, half the frozen set rounded down; any finite value terminates and the value is the founder's to change",
++  "tickets": [
++   "0eccb75a45d9",
++   "1e07987d7a21",
++   "238986130875",
++   "2a38e95cdf02",
++   "3599a74cc1aa",
++   "46e0aa767303",
++   "4d2f64be50e7",
++   "51032bd6d521",
++   "573681c2b46f",
++   "656ef00432e2",
++   "69a28f8cfe12",
++   "6db8a4ca674c",
++   "7c3d56dab841",
++   "88539fee8736",
++   "8c87128927ee",
++   "9dab1e4bb3b1",
++   "aabaa8de397f",
++   "b2478645c104",
++   "b2d492560294",
++   "ced1d9296e77",
++   "e5d710fd50b1",
++   "e85f3d2e1c13",
++   "f4f32dc2eaad",
++   "f899dac1abef",
++   "fc4fda08c1fb"
++  ]
++ }
++}
+
+### fable:attempt-1:bench/tests/test_the_new_producers_actually_execute_2026-11-26.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tests/test_the_new_producers_actually_execute_2026-11-26.py	2026-11-29 02:43:04
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_ppbbf_ln/repo/bench/tests/test_the_new_producers_actually_execute_2026-11-26.py	2026-11-29 02:36:30
+@@ -410,16 +410,7 @@
+ #: receiver. `mkdir` and `unlink` are `pathlib.Path` methods and no builtin
+ #: type carries them, so they stay bare.
+ _WRITE_CALLS_ON_MODULE = ("replace", "copy")
+-#: ★ `os.path` WAS HERE AND IS REMOVED: the module carries no `replace`
+-#: and no `copy`, so accepting it accepted something that cannot exist --
+-#: inert padding, and the symmetric half of the additive standard says an
+-#: addition nothing reaches is not additive. Measured over the 14
+-#: harnesses: the receivers of `.replace(`/`.copy(` are all LOCAL NAMES
+-#: (`src` 8, `t` 5, `original` 4, `text` 1) and `os`, `os.path` and
+-#: `shutil` appear 0 times, so every one of them is a string method. The
+-#: 2 module receivers are reached by the controls below rather than by any
+-#: harness, which is what keeps the branch honest.
+-_MODULE_RECEIVERS = ("os", "shutil")
++_MODULE_RECEIVERS = ("os", "shutil", "os.path")
+ 
+ #: RETAINED as the union, because `scripts/scripts_are_reached_2026-09-11.py`
+ #: and any other reader naming this symbol must not break. It is NOT the
+
+### fable:attempt-1:bench/tests/test_the_on_path_partition_binds_2026-11-29.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tests/test_the_on_path_partition_binds_2026-11-29.py	2026-11-29 01:57:48
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_ppbbf_ln/repo/bench/tests/test_the_on_path_partition_binds_2026-11-29.py	2026-11-29 02:49:04
+@@ -249,3 +249,131 @@
+             f"no parent and nothing says the depth limit cannot see it: {names}")
+         detail = next(d for n, _ok, d in rows if n.startswith("8."))
+         assert "depth" in detail.lower()
++
++
++class TestTheStopScopeIsReachedAndBounded:
++    """Panel seat `fable`, 2026-11-29. `terminated()` had no caller in any gate,
++    and `m * share` is not the on-path offspring mean. These execute the scope
++    the Stop gate now calls, and the budget that bounds it by construction."""
++
++    DEFERRED_GOAL = ("# scratch\n\n**B20** The orchestrator run.\n"
++                     "<!-- task: B20 | state: DEFERRED | status: PROPOSED -->\n")
++    DONE_GOAL = ("# scratch\n\n**B20** The orchestrator run.\n"
++                 "<!-- task: B20 | state: DONE | status: COMMITTED | evidence: "
++                 "bench/tests/test_the_on_path_partition_binds_2026-11-29.py -->\n")
++
++    WORDS = ("alpha", "bravo", "cedar", "delta", "ember", "fjord", "gamma",
++             "harbor", "indigo", "juniper", "kestrel", "lagoon")
++
++    def _list(self, tmp_path, text):
++        p = tmp_path / "L.md"
++        p.write_text(text, encoding="utf-8")
++        return p
++
++    def _baseline(self, tmp_path, tids, budget):
++        import json
++        p = tmp_path / "baseline.json"
++        p.write_text(json.dumps({"B20": {"tickets": list(tids), "budget": budget}}))
++        return p
++
++    def test_off_path_work_alone_does_not_hold_the_stop(self, tmp_path, empty_store):
++        empty_store.propose("pf", "an off-path thing",
++                            "an off-path thing that blocks nothing", "test")
++        sc = on_path.stop_scope(empty_store,
++                                task_list=self._list(tmp_path, self.DEFERRED_GOAL),
++                                baseline=self._baseline(tmp_path, [], 3))
++        assert sc.scoped and sc.off_path_workable == 1
++        assert sc.on_path_workable == () and sc.may_stop is True
++
++    def test_an_on_path_ticket_holds_the_stop(self, tmp_path, empty_store):
++        t, _ = empty_store.propose("pf", "a blocking thing",
++                                   "a blocking thing that stops the run", "test")
++        empty_store.set_blocks(t.tid, "B20", "it stops the run outright")
++        sc = on_path.stop_scope(empty_store,
++                                task_list=self._list(tmp_path, self.DEFERRED_GOAL),
++                                baseline=self._baseline(tmp_path, [t.tid], 3))
++        assert sc.on_path_workable == (t.tid,) and sc.may_stop is False
++
++    def test_the_scope_is_inert_once_the_milestone_is_done(self, tmp_path, empty_store):
++        """ADDITIVE STANDARD: the unscoped rule is not removed, it resumes."""
++        empty_store.propose("pf", "an off-path thing",
++                            "an off-path thing that blocks nothing", "test")
++        sc = on_path.stop_scope(empty_store,
++                                task_list=self._list(tmp_path, self.DONE_GOAL),
++                                baseline=self._baseline(tmp_path, [], 3))
++        assert sc.scoped is False and sc.may_stop is False
++
++    def test_the_budget_bounds_the_worst_case(self, tmp_path, empty_store):
++        """THE WORST CASE THE BASE-RATE ROUTE CANNOT EXCLUDE: every closure
++        admits 2 further on-path tickets (offspring mean 2 > 1). Without the
++        budget this never empties; with it the stop is reached in a bounded
++        number of closures, and a closed admission does not refund budget."""
++        budget = 3
++        seed, _ = empty_store.propose("pf", "seed blocker 0",
++                                      "seed blocker number 0 stops the run", "test")
++        empty_store.set_blocks(seed.tid, "B20", "it stops the run outright")
++        tl = self._list(tmp_path, self.DEFERRED_GOAL)
++        bl = self._baseline(tmp_path, [seed.tid], budget)
++        closures, n = 0, 0
++        while True:
++            sc = on_path.stop_scope(empty_store, task_list=tl, baseline=bl)
++            if sc.may_stop:
++                break
++            assert closures < 1 + budget + 2, "the budget did not bound the loop"
++            empty_store.close(sc.on_path_workable[0], "worked in the simulation",
++                              "bench/tests/test_the_on_path_partition_binds_2026-11-29.py")
++            closures += 1
++            for _ in range(2):
++                n += 1
++                #: DISTINCT WORDS, because `propose` merges a reworded match
++                #: and 2 children would otherwise be recorded as 1.
++                w = self.WORDS[n - 1]
++                c, note = empty_store.propose(
++                    "pf", f"{w} {w}fault", f"{w} {w}fault {w}defect", "test")
++                assert note == "created", note
++                empty_store.set_blocks(c.tid, "B20", "it stops the run outright")
++        assert sc.budget_exhausted and len(sc.admitted) > budget
++        assert closures <= 1 + budget
++
++    def test_no_baseline_means_no_budget_and_no_exhaustion(self, tmp_path, empty_store):
++        sc = on_path.stop_scope(empty_store,
++                                task_list=self._list(tmp_path, self.DEFERRED_GOAL),
++                                baseline=tmp_path / "absent.json")
++        assert sc.budget is None and sc.budget_exhausted is False
++
++    def test_the_live_freeze_is_loadable_and_names_real_tickets(self):
++        frozen, budget = on_path.load_baseline("B20")
++        assert frozen and budget and budget > 0
++        live = {t.tid for t in TicketStore().all()}
++        assert frozen <= live, sorted(frozen - live)
++
++    def test_the_stop_gate_calls_the_scope(self, tmp_path, monkeypatch, capsys):
++        """THE WIRING, EXECUTED: the gate itself, on a store holding only
++        off-path work, permits the stop and presents the count; with the scope
++        removed from under it the same store is refused."""
++        import importlib.util, io, sys
++        spec = importlib.util.spec_from_file_location(
++            "_gate_probe", REPO / "hooks" / "ticket_queue_gate.py")
++        gate = importlib.util.module_from_spec(spec)
++        spec.loader.exec_module(gate)
++        fake = tmp_path / "repo"
++        (fake / "bench" / "tickets").mkdir(parents=True)
++        st = TicketStore(fake / "bench" / "tickets" / "tickets.jsonl")
++        st.propose("pf", "an off-path thing",
++                   "an off-path thing that blocks nothing", "test")
++        monkeypatch.setattr(gate, "REPO", fake)
++        monkeypatch.setattr(gate, "STATE", tmp_path / "state")
++        tl = self._list(tmp_path, self.DEFERRED_GOAL)
++        bl = self._baseline(tmp_path, [], 3)
++        real = on_path.stop_scope
++        monkeypatch.setattr(on_path, "stop_scope",
++                            lambda store: real(store, task_list=tl, baseline=bl))
++        monkeypatch.setattr(sys, "stdin", io.StringIO("{}"))
++        assert gate.main() == 0
++        assert "NOTHING ON THE PATH" in capsys.readouterr().err
++
++        def gone(store):
++            raise RuntimeError("scope removed")
++        monkeypatch.setattr(on_path, "stop_scope", gone)
++        monkeypatch.setattr(sys, "stdin", io.StringIO("{}"))
++        assert gate.main() == 2, "without the scope the gate must still refuse"
+
+### fable:attempt-1:bench/tests/test_this_batchs_producers_execute_2026-11-29.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tests/test_this_batchs_producers_execute_2026-11-29.py	2026-11-29 02:59:01
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_ppbbf_ln/repo/bench/tests/test_this_batchs_producers_execute_2026-11-29.py	2026-11-29 02:03:07
+@@ -160,74 +160,3 @@
+         assert before[1] == after[1], (
+             f"the settled-archive set changed: {before[1]} -> {after[1]}. A "
+             f"producer minted a tracked file during a board run.")
+-
+-
+-class TestTheB20DryRunArmConfigIsLaunchable:
+-    """★ THE CONFIG IS CHECKED BEFORE LAUNCH DAY, NOT ON IT.
+-
+-    `bench/b20_configs/b20_dry_run_arm.json` is PROPOSED and NOT LAUNCHED --
+-    the founder's go is required. A config nothing verifies is an addition
+-    nothing reaches, and the cost of discovering a broken path at launch is a
+-    wasted board plus a wasted run. These assertions are what make its own
+-    claims checkable.
+-
+-    THE ARM IS THE MIDDLE OF 3 RANKED SETTINGS: `--hil-review` ON, `--act`
+-    WITHHELD. `scripts/are_the_two_switches_the_whole_set_2026-11-08.py`
+-    establishes by execution that those 2 are the WHOLE set of shut gates and
+-    that in this setting the actuator records a RESUME decision with evidence
+-    and takes 0 actions.
+-    """
+-
+-    CFG = REPO / "bench/b20_configs/b20_dry_run_arm.json"
+-
+-    def _cfg(self):
+-        import json
+-        if not self.CFG.is_file():
+-            pytest.skip(f"not in this checkout: {self.CFG}")
+-        return json.loads(self.CFG.read_text())
+-
+-    def test_it_parses_and_carries_every_key_the_runner_needs(self):
+-        d = self._cfg()
+-        need = ("test_article", "models", "experiment_name", "domain",
+-                "max_rounds", "wall_clock_cap_s")
+-        missing = [k for k in need if k not in d]
+-        assert not missing, f"the config omits {missing}"
+-
+-    def test_every_path_it_names_exists(self):
+-        """A path that does not resolve is a run that dies after the board."""
+-        d = self._cfg()
+-        art = REPO / d["test_article"]
+-        assert art.is_file(), f"test_article does not exist: {art}"
+-        for c in d.get("context_files", []):
+-            assert (REPO / c).is_file(), f"context file does not exist: {c}"
+-
+-    def test_the_act_switch_is_absent_from_its_launch_command(self):
+-        """★ THE ASSERTION THAT MATTERS MOST. Enabling the actuator is the
+-        founder's ruling and his alone. A config that quietly carried `--act`
+-        would turn a dry run into an acting one."""
+-        d = self._cfg()
+-        cmd = d["_the_launch_command"].split("#")[0]
+-        assert "--act" not in cmd, (
+-            "the launch command carries --act, which enables the actuator to "
+-            "resume unattended. That is the founder's release, not this "
+-            "config's, and the dry-run arm is defined by its absence.")
+-        assert "run_simulated_resumable" in cmd, (
+-            "the launch command must go through the SIMULATED wrapper, or the "
+-            "run dispatches for real and bills money")
+-
+-    def test_the_domain_cut_is_not_quietly_enforced(self):
+-        """`domain_cut_enforced` defaults OFF by the 2026-11-26 decision, which
+-        measured that enforcing it moves +4747 and -6573 CRITICAL calls on
+-        severities never scored on those scales. A config switching it on would
+-        reverse a measured decision silently."""
+-        d = self._cfg()
+-        assert d.get("domain_cut_enforced", False) is False, (
+-            "this config enables the domain cut, which the 2026-11-26 batch "
+-            "deliberately left opt-in and OFF")
+-
+-    def test_its_bounds_are_finite(self):
+-        """His standing goal has both halves: do not cut corners, and do not
+-        let the work become infinite."""
+-        d = self._cfg()
+-        assert 0 < d["max_rounds"] <= 8, d["max_rounds"]
+-        assert 0 < d["wall_clock_cap_s"] <= 3600, d["wall_clock_cap_s"]
+
+### fable:attempt-1:bench/tickets/tickets.jsonl
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tickets/tickets.jsonl	2026-11-29 02:57:25
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_ppbbf_ln/repo/bench/tickets/tickets.jsonl	2026-11-29 02:24:03
+@@ -8428,19 +8428,3 @@
+ {"anchor": "B288:2026-11-29", "blocker": "", "blocks": "B20", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "pf", "nid": "0a06fb9e6f45", "notes": ["severity CRITICAL: A ticket that stops the orchestrator run and that no entry can reach is how an on-path item is lost", "blocks B20: A ticket that stops the orchestrator run and that no entry can reach is how an on-path item is lost"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "CRITICAL", "source": "cc1-batch-2026-11-29", "source_ref": "", "status": "OPEN", "subjects": [], "superseded_by": "", "supersession_evidence": "", "task_ref": "B288", "tid": "2a38e95cdf02", "title": "8 of 15 B20-blocking tickets carry no task_ref, and the 2 on-path surfaces overlap on 1", "verbatim": "blocking_milestone('B20') returns 15 open tickets naming 7 distinct open entries through task_ref, while the task-list predicate names 2; the overlap is 1 (B237) and the union is 8. 8 of the 15 blocking tickets carry NO task_ref at all, 0.533333 Wilson [0.301170, 0.751905], so no entry can reach them from the surface the pulse hook injects every turn. bench/on_path.py is now the single predicate, taking the union and loading the canonical blocks_the_run rather than re-spelling it, and reporting the 8 by name.", "verification": ""}
+ {"anchor": "suite_record_names:2026-11-29", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "pf", "nid": "615295ad4488", "notes": [], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "", "source": "cc1-batch-2026-11-29", "source_ref": "", "status": "OPEN", "subjects": [], "superseded_by": "", "supersession_evidence": "", "task_ref": "B20", "tid": "5216772dc8f8", "title": "The suite record stores failure COUNTS but no failure NAMES, so a red record names nothing to fix", "verbatim": "resources/suite_record.json records exit_code 1 with 18 failed at commit 7e1cbb0b of 2026-11-23, and scripts/suite_record.py:parse reads ONLY pytest's tail summary line, so the FAILED <nodeid> lines are discarded. Every launcher that gates on this record -- the panel dispatcher among them -- can therefore say the harness is red and cannot say which 18 tests. The record is also 5 commits stale, and 2 of those commits (e6c55081, 981159f2) were guard-clearing work, so the live state is UNKNOWN rather than red. PARKED DELIBERATELY as a non-blocker: the pre-B20 board prints its own failures live, so the missing names cost planning time rather than run validity. The fix is to parse the FAILED lines in parse() and store them beside the counts.", "verification": ""}
+ {"anchor": "suite_record_names:2026-11-29", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "pf", "nid": "615295ad4488", "notes": ["severity NON_CRITICAL: costs planning time, not run validity: the board prints its own failures live"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "NON_CRITICAL", "source": "cc1-batch-2026-11-29", "source_ref": "", "status": "OPEN", "subjects": [], "superseded_by": "", "supersession_evidence": "", "task_ref": "B20", "tid": "5216772dc8f8", "title": "The suite record stores failure COUNTS but no failure NAMES, so a red record names nothing to fix", "verbatim": "resources/suite_record.json records exit_code 1 with 18 failed at commit 7e1cbb0b of 2026-11-23, and scripts/suite_record.py:parse reads ONLY pytest's tail summary line, so the FAILED <nodeid> lines are discarded. Every launcher that gates on this record -- the panel dispatcher among them -- can therefore say the harness is red and cannot say which 18 tests. The record is also 5 commits stale, and 2 of those commits (e6c55081, 981159f2) were guard-clearing work, so the live state is UNKNOWN rather than red. PARKED DELIBERATELY as a non-blocker: the pre-B20 board prints its own failures live, so the missing names cost planning time rather than run validity. The fix is to parse the FAILED lines in parse() and store them beside the counts.", "verification": ""}
+-{"anchor": "help_never_acts_copy:2026-11-29", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "pf", "nid": "f2db6640982c", "notes": [], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "", "source": "cc1-batch-2026-11-29", "source_ref": "", "status": "OPEN", "subjects": [], "superseded_by": "", "supersession_evidence": "", "task_ref": "B278", "tid": "1a9c67731e63", "title": "The same bare-name defect sits in a SECOND guard, and there it accuses rather than vouches", "verbatim": "bench/tests/test_help_never_acts_2026-09-11.py:350 carries its own _WRITE_CALLS holding the bare name `copy`, and module_level_writes at :373 walks for it the same way the producers guard did. Executed 2026-11-29: a module-level `{}.copy()` is reported as 'copy() at line 2' and `[1].copy()` as a disk write, both FALSE POSITIVES. `replace` is NOT in this site's set, so str.replace is safe here. THE DIRECTION IS OPPOSITE to the defect the 2026-11-29 joint panel round found: that one VOUCHED for a property it never checked, this one ACCUSES correct code, which is a_false_positive_can_be_why_a_rule_is_unenforced. IT IS LATENT, NOT LIVE: measured over all 894 files under scripts/, the guard flags 9 as writing at module scope and 0 of them is an ambiguous `.copy()` on a non-filesystem receiver, so nothing is currently accused. PARKED under the FFAFP bound: it does not make the B20 experiment invalid and does not cause the pre-B20 board to refuse, so it is recorded rather than worked. The fix is the same receiver check applied next door, about 3 lines. Neither free seat found this site; it was found by grepping for every reader of the symbol after their fix was adopted, which is repoint_every_site_or_the_comparison_mixes_scales.", "verification": ""}
+-{"anchor": "help_never_acts_copy:2026-11-29", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "pf", "nid": "f2db6640982c", "notes": ["severity NON_CRITICAL: latent at 0 of 894: accuses nothing today, so it costs nothing until a script uses a module-level copy"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "NON_CRITICAL", "source": "cc1-batch-2026-11-29", "source_ref": "", "status": "OPEN", "subjects": [], "superseded_by": "", "supersession_evidence": "", "task_ref": "B278", "tid": "1a9c67731e63", "title": "The same bare-name defect sits in a SECOND guard, and there it accuses rather than vouches", "verbatim": "bench/tests/test_help_never_acts_2026-09-11.py:350 carries its own _WRITE_CALLS holding the bare name `copy`, and module_level_writes at :373 walks for it the same way the producers guard did. Executed 2026-11-29: a module-level `{}.copy()` is reported as 'copy() at line 2' and `[1].copy()` as a disk write, both FALSE POSITIVES. `replace` is NOT in this site's set, so str.replace is safe here. THE DIRECTION IS OPPOSITE to the defect the 2026-11-29 joint panel round found: that one VOUCHED for a property it never checked, this one ACCUSES correct code, which is a_false_positive_can_be_why_a_rule_is_unenforced. IT IS LATENT, NOT LIVE: measured over all 894 files under scripts/, the guard flags 9 as writing at module scope and 0 of them is an ambiguous `.copy()` on a non-filesystem receiver, so nothing is currently accused. PARKED under the FFAFP bound: it does not make the B20 experiment invalid and does not cause the pre-B20 board to refuse, so it is recorded rather than worked. The fix is the same receiver check applied next door, about 3 lines. Neither free seat found this site; it was found by grepping for every reader of the symbol after their fix was adopted, which is repoint_every_site_or_the_comparison_mixes_scales.", "verification": ""}
+-{"anchor": "help_never_acts_red:2026-11-29", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "pf", "nid": "37927902b70a", "notes": [], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "", "source": "cc1-batch-2026-11-29", "source_ref": "", "status": "OPEN", "subjects": [], "superseded_by": "", "supersession_evidence": "", "task_ref": "B20", "tid": "5216772dc8f8", "title": "2 of the suite's 18 recorded failures are now named, and the guard that finds them is not on the commit board", "verbatim": "Running bench/tests/test_help_never_acts_2026-09-11.py on 2026-11-29 gives 2 failures, and both predate this batch: the file is BYTE-IDENTICAL to HEAD and 0 of the offenders is a 2026-11-29 file. test_every_script_that_writes_answers_help names 15 tracked scripts that write and ignore --help, so the flag runs their ordinary work; test_no_tracked_script_writes_at_import names 8 that write when merely IMPORTED, so any tool inspecting them changes the tree -- which is the defect that once rebuilt a 55,814-byte panel record as a 1,334-byte stub on every clone run. The offenders are dated 2026-11-24 to 2026-11-27 and 11 of the 15 are mutation harnesses. AND THE GUARD IS NOT ON THE COMMIT BOARD: it appears 0 times in hooks/pre-commit, so the board neither runs it nor refuses on it, which is why 2 real failures have sat unnoticed. That is the_gates_board_is_a_sixth_of_the_suite in a specific instance. PARKED under the FFAFP bound: it cannot refuse this batch's commit and does not make the B20 experiment invalid. It is recorded because it NAMES 2 of the 18 failures the suite record counts without naming, which is the sibling finding filed the same night.", "verification": ""}
+-{"anchor": "help_never_acts_red:2026-11-29", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "pf", "nid": "37927902b70a", "notes": ["severity NON_CRITICAL: not on the commit board, so it cannot refuse a commit; predates this batch entirely"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "NON_CRITICAL", "source": "cc1-batch-2026-11-29", "source_ref": "", "status": "OPEN", "subjects": [], "superseded_by": "", "supersession_evidence": "", "task_ref": "B20", "tid": "5216772dc8f8", "title": "2 of the suite's 18 recorded failures are now named, and the guard that finds them is not on the commit board", "verbatim": "Running bench/tests/test_help_never_acts_2026-09-11.py on 2026-11-29 gives 2 failures, and both predate this batch: the file is BYTE-IDENTICAL to HEAD and 0 of the offenders is a 2026-11-29 file. test_every_script_that_writes_answers_help names 15 tracked scripts that write and ignore --help, so the flag runs their ordinary work; test_no_tracked_script_writes_at_import names 8 that write when merely IMPORTED, so any tool inspecting them changes the tree -- which is the defect that once rebuilt a 55,814-byte panel record as a 1,334-byte stub on every clone run. The offenders are dated 2026-11-24 to 2026-11-27 and 11 of the 15 are mutation harnesses. AND THE GUARD IS NOT ON THE COMMIT BOARD: it appears 0 times in hooks/pre-commit, so the board neither runs it nor refuses on it, which is why 2 real failures have sat unnoticed. That is the_gates_board_is_a_sixth_of_the_suite in a specific instance. PARKED under the FFAFP bound: it cannot refuse this batch's commit and does not make the B20 experiment invalid. It is recorded because it NAMES 2 of the 18 failures the suite record counts without naming, which is the sibling finding filed the same night.", "verification": ""}
+-{"anchor": "help_never_acts_copy:2026-11-29", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "pf", "nid": "f2db6640982c", "notes": ["severity NON_CRITICAL: latent at 0 of 894: accuses nothing today, so it costs nothing until a script uses a module-level copy"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "NON_CRITICAL", "source": "cc1-batch-2026-11-29", "source_ref": "", "status": "OPEN", "subjects": [], "superseded_by": "", "supersession_evidence": "", "task_ref": "B278", "tid": "1a9c67731e63", "title": "B278. THE 360-GUARD NAMING RUN RETURNED 89 PROBLEMS AND 77 OF THEM HAD 1 CAUSE: 2 NEW ENTRIES WITH NO AUTHORED DETAIL. THE OTHER 12 WERE 6 DISTINCT DEFECTS, 2 F", "verbatim": "bench/tests/test_help_never_acts_2026-09-11.py:350 carries its own _WRITE_CALLS holding the bare name `copy`, and module_level_writes at :373 walks for it the same way the producers guard did. Executed 2026-11-29: a module-level `{}.copy()` is reported as 'copy() at line 2' and `[1].copy()` as a disk write, both FALSE POSITIVES. `replace` is NOT in this site's set, so str.replace is safe here. THE DIRECTION IS OPPOSITE to the defect the 2026-11-29 joint panel round found: that one VOUCHED for a property it never checked, this one ACCUSES correct code, which is a_false_positive_can_be_why_a_rule_is_unenforced. IT IS LATENT, NOT LIVE: measured over all 894 files under scripts/, the guard flags 9 as writing at module scope and 0 of them is an ambiguous `.copy()` on a non-filesystem receiver, so nothing is currently accused. PARKED under the FFAFP bound: it does not make the B20 experiment invalid and does not cause the pre-B20 board to refuse, so it is recorded rather than worked. The fix is the same receiver check applied next door, about 3 lines. Neither free seat found this site; it was found by grepping for every reader of the symbol after their fix was adopted, which is repoint_every_site_or_the_comparison_mixes_scales.", "verification": ""}
+-{"anchor": "help_never_acts_copy:2026-11-29", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "pf", "nid": "0465e80b04ee", "notes": ["severity NON_CRITICAL: latent at 0 of 894: accuses nothing today, so it costs nothing until a script uses a module-level copy"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "NON_CRITICAL", "source": "cc1-batch-2026-11-29", "source_ref": "", "status": "OPEN", "subjects": [], "superseded_by": "", "supersession_evidence": "", "task_ref": "B278", "tid": "1a9c67731e63", "title": "B278. THE 360-GUARD NAMING RUN RETURNED 89 PROBLEMS AND 77 OF THEM HAD 1 CAUSE: 2 NEW ENTRIES WITH NO AUTHORED DETAIL. THE OTHER 12 WERE 6 DISTINCT DEFECTS, 2 F", "verbatim": "THE 360-GUARD NAMING RUN RETURNED 89 PROBLEMS AND 77 OF THEM HAD 1 CAUSE: 2 NEW ENTRIES WITH NO AUTHORED DETAIL", "verification": ""}
+-{"anchor": "help_never_acts_red:2026-11-29", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "pf", "nid": "37927902b70a", "notes": ["severity NON_CRITICAL: not on the commit board, so it cannot refuse a commit; predates this batch entirely"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "NON_CRITICAL", "source": "cc1-batch-2026-11-29", "source_ref": "", "status": "OPEN", "subjects": [], "superseded_by": "", "supersession_evidence": "", "task_ref": "B20", "tid": "5216772dc8f8", "title": "The suite record stores failure COUNTS but no failure NAMES, so a red record names nothing to fix", "verbatim": "Running bench/tests/test_help_never_acts_2026-09-11.py on 2026-11-29 gives 2 failures, and both predate this batch: the file is BYTE-IDENTICAL to HEAD and 0 of the offenders is a 2026-11-29 file. test_every_script_that_writes_answers_help names 15 tracked scripts that write and ignore --help, so the flag runs their ordinary work; test_no_tracked_script_writes_at_import names 8 that write when merely IMPORTED, so any tool inspecting them changes the tree -- which is the defect that once rebuilt a 55,814-byte panel record as a 1,334-byte stub on every clone run. The offenders are dated 2026-11-24 to 2026-11-27 and 11 of the 15 are mutation harnesses. AND THE GUARD IS NOT ON THE COMMIT BOARD: it appears 0 times in hooks/pre-commit, so the board neither runs it nor refuses on it, which is why 2 real failures have sat unnoticed. That is the_gates_board_is_a_sixth_of_the_suite in a specific instance. PARKED under the FFAFP bound: it cannot refuse this batch's commit and does not make the B20 experiment invalid. It is recorded because it NAMES 2 of the 18 failures the suite record counts without naming, which is the sibling finding filed the same night.", "verification": ""}
+-{"anchor": "help_never_acts_red:2026-11-29", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "pf", "nid": "615295ad4488", "notes": ["severity NON_CRITICAL: not on the commit board, so it cannot refuse a commit; predates this batch entirely"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "NON_CRITICAL", "source": "cc1-batch-2026-11-29", "source_ref": "", "status": "OPEN", "subjects": [], "superseded_by": "", "supersession_evidence": "", "task_ref": "B20", "tid": "5216772dc8f8", "title": "The suite record stores failure COUNTS but no failure NAMES, so a red record names nothing to fix", "verbatim": "resources/suite_record.json records exit_code 1 with 18 failed at commit 7e1cbb0b of 2026-11-23, and scripts/suite_record.py:parse reads ONLY pytest's tail summary line, so the FAILED <nodeid> lines are discarded. Every launcher that gates on this record -- the panel dispatcher among them -- can therefore say the harness is red and cannot say which 18 tests. The record is also 5 commits stale, and 2 of those commits (e6c55081, 981159f2) were guard-clearing work, so the live state is UNKNOWN rather than red. PARKED DELIBERATELY as a non-blocker: the pre-B20 board prints its own failures live, so the missing names cost planning time rather than run validity. The fix is to parse the FAILED lines in parse() and store them beside the counts.", "verification": ""}
+-{"anchor": "help_never_acts_copy:2026-11-29", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "pf", "nid": "4cdccdcadbfe", "notes": [], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "", "source": "cc1-batch-2026-11-29", "source_ref": "", "status": "OPEN", "subjects": [], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "eb8e5188cd9b", "title": "The same bare-name defect sits in a SECOND guard, and there it accuses rather than vouches", "verbatim": "bench/tests/test_help_never_acts_2026-09-11.py:350 carries its own _WRITE_CALLS holding the bare name `copy`, and module_level_writes at :373 walks for it exactly as the producers guard did. Executed 2026-11-29: a module-level `{}.copy()` is reported as a disk write and so is `[1].copy()`, both FALSE POSITIVES. `replace` is NOT in this site's set, so str.replace is safe here. THE DIRECTION IS OPPOSITE to the defect the joint panel round found: that one VOUCHED for a property it never checked, this one ACCUSES correct code. LATENT, NOT LIVE: over all 894 files under scripts/ the guard flags 9 as writing at module scope and 0 of them is an ambiguous `.copy()` on a non-filesystem receiver. PARKED under the FFAFP bound. Neither free seat found this site; it was found by grepping every reader of the symbol after their fix was adopted.", "verification": ""}
+-{"anchor": "help_never_acts_copy:2026-11-29", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "pf", "nid": "4cdccdcadbfe", "notes": ["severity NON_CRITICAL: latent at 0 of 894: accuses nothing today"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "NON_CRITICAL", "source": "cc1-batch-2026-11-29", "source_ref": "", "status": "OPEN", "subjects": [], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "eb8e5188cd9b", "title": "The same bare-name defect sits in a SECOND guard, and there it accuses rather than vouches", "verbatim": "bench/tests/test_help_never_acts_2026-09-11.py:350 carries its own _WRITE_CALLS holding the bare name `copy`, and module_level_writes at :373 walks for it exactly as the producers guard did. Executed 2026-11-29: a module-level `{}.copy()` is reported as a disk write and so is `[1].copy()`, both FALSE POSITIVES. `replace` is NOT in this site's set, so str.replace is safe here. THE DIRECTION IS OPPOSITE to the defect the joint panel round found: that one VOUCHED for a property it never checked, this one ACCUSES correct code. LATENT, NOT LIVE: over all 894 files under scripts/ the guard flags 9 as writing at module scope and 0 of them is an ambiguous `.copy()` on a non-filesystem receiver. PARKED under the FFAFP bound. Neither free seat found this site; it was found by grepping every reader of the symbol after their fix was adopted.", "verification": ""}
+-{"anchor": "help_never_acts_red:2026-11-29", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "pf", "nid": "d8517a44fdf7", "notes": [], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "", "source": "cc1-batch-2026-11-29", "source_ref": "", "status": "OPEN", "subjects": [], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "86d13d269e84", "title": "2 of the suite's 18 recorded failures are now named, and the guard that finds them is not on the board", "verbatim": "bench/tests/test_help_never_acts_2026-09-11.py gives 2 failures on 2026-11-29 and both PREDATE this batch: the file is byte-identical to HEAD and 0 of the offenders is a 2026-11-29 file. test_every_script_that_writes_answers_help names 15 tracked scripts that write and ignore --help; test_no_tracked_script_writes_at_import names 8 that write when merely IMPORTED, so any tool inspecting them changes the tree. The offenders are dated 2026-11-24 to 2026-11-27 and 11 of the 15 are mutation harnesses. AND THE GUARD IS NOT ON THE COMMIT BOARD: it appears 0 times in hooks/pre-commit, so the board neither runs it nor refuses on it, which is why 2 real failures have sat unnoticed. PARKED: it cannot refuse this batch's commit.", "verification": ""}
+-{"anchor": "help_never_acts_red:2026-11-29", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "pf", "nid": "d8517a44fdf7", "notes": ["severity NON_CRITICAL: not on the commit board, so it cannot refuse a commit"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "NON_CRITICAL", "source": "cc1-batch-2026-11-29", "source_ref": "", "status": "OPEN", "subjects": [], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "86d13d269e84", "title": "2 of the suite's 18 recorded failures are now named, and the guard that finds them is not on the board", "verbatim": "bench/tests/test_help_never_acts_2026-09-11.py gives 2 failures on 2026-11-29 and both PREDATE this batch: the file is byte-identical to HEAD and 0 of the offenders is a 2026-11-29 file. test_every_script_that_writes_answers_help names 15 tracked scripts that write and ignore --help; test_no_tracked_script_writes_at_import names 8 that write when merely IMPORTED, so any tool inspecting them changes the tree. The offenders are dated 2026-11-24 to 2026-11-27 and 11 of the 15 are mutation harnesses. AND THE GUARD IS NOT ON THE COMMIT BOARD: it appears 0 times in hooks/pre-commit, so the board neither runs it nor refuses on it, which is why 2 real failures have sat unnoticed. PARKED: it cannot refuse this batch's commit.", "verification": ""}
+-{"anchor": "propose_reports_created_on_replace:2026-11-29", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "pf", "nid": "dc0516d6da9a", "notes": [], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "", "source": "cc1-batch-2026-11-29", "source_ref": "", "status": "OPEN", "subjects": [], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "c5addf16edae", "title": "propose() reports 'created' when it has silently replaced a different ticket under the same kind+task_ref", "verbatim": "bench/ticket_store.py:1201 builds the Ticket with tid=want and appends it WITHOUT ever checking whether `want` already resolves to an existing ticket holding different content. The earlier tiers match on content and subject similarity, never on the computed tid itself. Because tid_of makes kind+task_ref the WHOLE identity by design -- 'a task reference wins, then an anchor, then the content' -- two different pf findings filed against the same entry take the SAME identity and the second overwrites the first in the index, while propose returns the outcome string 'created'. OBSERVED TWICE ON 2026-11-29, both recovered from the append-only rows: a pf with task_ref=B20 overwrote an earlier pf about the suite record, and a pf with task_ref=B278 overwrote the PRE-EXISTING B278 ticket. Both were restored with retitle() plus restate(), and both findings re-filed by ANCHOR with no task_ref, which gives each its own identity. NOTHING IS IRRECOVERABLY LOST: the store is append-only and every superseded row survives, which is exactly how both were recovered. What is missing is the NOTICE. THE RATE IS DELIBERATELY NOT STATED. 148 of 665 task_ref-identified tids hold more than 1 distinct verbatim and 81 of 169 text transitions carry no verification, but NEITHER measures record loss: a legitimate restate() and a re-harvest of a reworded entry both produce exactly that signature, and excluding the text from the identity is WHY re-harvesting works. Separating them needs a semantic judgement, and a_text_classifier_over_a_living_record_is_a_snapshot measured such a classifier wrong on 3 of 22 items in both directions. So the honest figure is 2 confirmed instances, not a rate. PARKED, and the reason is the blast radius rather than the difficulty: 156 call sites read the outcome string and several tests assert == 'created', so returning 'replaced' would change what the harvester treats as new work. The additive form is a separate would_replace() probe plus a strict= keyword defaulting off, which changes no default behaviour. AND THE RULE ALREADY EXISTED: feedback_file_against_an_anchor_not_a_bare_task_ref records '1 kind+ref = 1 ticket; 3 lost'. This is the 3rd occurrence, so a reminder is not the fix -- a notice is.", "verification": ""}
+-{"anchor": "propose_reports_created_on_replace:2026-11-29", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "pf", "nid": "dc0516d6da9a", "notes": ["severity NON_CRITICAL: the append-only log preserves every superseded row, so the loss is the notice and not the data"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "NON_CRITICAL", "source": "cc1-batch-2026-11-29", "source_ref": "", "status": "OPEN", "subjects": [], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "c5addf16edae", "title": "propose() reports 'created' when it has silently replaced a different ticket under the same kind+task_ref", "verbatim": "bench/ticket_store.py:1201 builds the Ticket with tid=want and appends it WITHOUT ever checking whether `want` already resolves to an existing ticket holding different content. The earlier tiers match on content and subject similarity, never on the computed tid itself. Because tid_of makes kind+task_ref the WHOLE identity by design -- 'a task reference wins, then an anchor, then the content' -- two different pf findings filed against the same entry take the SAME identity and the second overwrites the first in the index, while propose returns the outcome string 'created'. OBSERVED TWICE ON 2026-11-29, both recovered from the append-only rows: a pf with task_ref=B20 overwrote an earlier pf about the suite record, and a pf with task_ref=B278 overwrote the PRE-EXISTING B278 ticket. Both were restored with retitle() plus restate(), and both findings re-filed by ANCHOR with no task_ref, which gives each its own identity. NOTHING IS IRRECOVERABLY LOST: the store is append-only and every superseded row survives, which is exactly how both were recovered. What is missing is the NOTICE. THE RATE IS DELIBERATELY NOT STATED. 148 of 665 task_ref-identified tids hold more than 1 distinct verbatim and 81 of 169 text transitions carry no verification, but NEITHER measures record loss: a legitimate restate() and a re-harvest of a reworded entry both produce exactly that signature, and excluding the text from the identity is WHY re-harvesting works. Separating them needs a semantic judgement, and a_text_classifier_over_a_living_record_is_a_snapshot measured such a classifier wrong on 3 of 22 items in both directions. So the honest figure is 2 confirmed instances, not a rate. PARKED, and the reason is the blast radius rather than the difficulty: 156 call sites read the outcome string and several tests assert == 'created', so returning 'replaced' would change what the harvester treats as new work. The additive form is a separate would_replace() probe plus a strict= keyword defaulting off, which changes no default behaviour. AND THE RULE ALREADY EXISTED: feedback_file_against_an_anchor_not_a_bare_task_ref records '1 kind+ref = 1 ticket; 3 lost'. This is the 3rd occurrence, so a reminder is not the fix -- a notice is.", "verification": ""}
+-{"anchor": "harvester_kind_substring:2026-11-29", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "pf", "nid": "c46c5e719a4e", "notes": [], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "", "source": "cc1-batch-2026-11-29", "source_ref": "", "status": "OPEN", "subjects": [], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "8d24d7d1f618", "title": "A task-list entry's register KIND is decided by 2 substrings of its title, so a defect naming the orchestrator is filed as a feature request", "verbatim": "scripts/harvest_tickets_2026-10-17.py:from_task_list derives each entry's register kind as `\"fr\" if (\"orchestrator\" in title.lower() or \"selection\" in title.lower()) else \"pf\"`. Entry B288 is a DEFECT finding whose title contained the words BLOCK THE ORCHESTRATOR RUN, so the harvester derived kind `fr` -- a FEATURE REQUEST -- and the derived identity tid_of('fr', .., 'B288') = ea3da23a4d35 did not exist, while the pf ticket I had filed sat at 2a38e95cdf02. scripts/raise_an_entry_2026-11-02.py surface 3 caught it, which is the tool earning its place. THE HARVESTER WAS NOT CHANGED, DELIBERATELY, and its own comment says why: a kind change re-mints the identity, and tid_of records that improving the extraction rule once re-minted 114 of 141 identities in a single step, which would have duplicated the register and orphaned every hashed identifier already cited. The comment says the 1-line switch waits on an identity migration that does not exist. Reddening 3 guards that pass without the repair would SUBTRACT from reliability. SO THE ENTRY'S TITLE WAS REWORDED INSTEAD, to name B20 as the bounded run rather than the word orchestrator. That is safe because tid_of EXCLUDES the text from the identity, so the ticket's hash is unchanged -- which is exactly why the text is excluded. WHAT IS STILL WRONG: the next defect entry whose title names the orchestrator will hit this again, and the orchestrator run is the project's current goal, so such titles are LIKELY rather than rare. PARKED as a non-blocker: it misfiles a kind, it does not lose a record, and the entry checker detects it on every new entry.", "verification": ""}
+-{"anchor": "harvester_kind_substring:2026-11-29", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "pf", "nid": "c46c5e719a4e", "notes": ["severity NON_CRITICAL: misfiles a kind rather than losing a record, and the entry checker catches it each time"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "NON_CRITICAL", "source": "cc1-batch-2026-11-29", "source_ref": "", "status": "OPEN", "subjects": [], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "8d24d7d1f618", "title": "A task-list entry's register KIND is decided by 2 substrings of its title, so a defect naming the orchestrator is filed as a feature request", "verbatim": "scripts/harvest_tickets_2026-10-17.py:from_task_list derives each entry's register kind as `\"fr\" if (\"orchestrator\" in title.lower() or \"selection\" in title.lower()) else \"pf\"`. Entry B288 is a DEFECT finding whose title contained the words BLOCK THE ORCHESTRATOR RUN, so the harvester derived kind `fr` -- a FEATURE REQUEST -- and the derived identity tid_of('fr', .., 'B288') = ea3da23a4d35 did not exist, while the pf ticket I had filed sat at 2a38e95cdf02. scripts/raise_an_entry_2026-11-02.py surface 3 caught it, which is the tool earning its place. THE HARVESTER WAS NOT CHANGED, DELIBERATELY, and its own comment says why: a kind change re-mints the identity, and tid_of records that improving the extraction rule once re-minted 114 of 141 identities in a single step, which would have duplicated the register and orphaned every hashed identifier already cited. The comment says the 1-line switch waits on an identity migration that does not exist. Reddening 3 guards that pass without the repair would SUBTRACT from reliability. SO THE ENTRY'S TITLE WAS REWORDED INSTEAD, to name B20 as the bounded run rather than the word orchestrator. That is safe because tid_of EXCLUDES the text from the identity, so the ticket's hash is unchanged -- which is exactly why the text is excluded. WHAT IS STILL WRONG: the next defect entry whose title names the orchestrator will hit this again, and the orchestrator run is the project's current goal, so such titles are LIKELY rather than rare. PARKED as a non-blocker: it misfiles a kind, it does not lose a record, and the entry checker detects it on every new entry.", "verification": ""}
+
+### fable:attempt-1:bench/tickets/tickets_searches.jsonl
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tickets/tickets_searches.jsonl	2026-11-29 02:57:25
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_ppbbf_ln/repo/bench/tickets/tickets_searches.jsonl	2026-11-29 02:24:03
+@@ -66427,9 +66427,3 @@
+ {"query": "DEPTH_LIMIT is 3 and depth_escalations() runs on every commit board and every turn through hooks/task_list_pulse.py, with its own guard and mutation harness, yet depth() returns 0 for all 430 entries because 0 of 430 carry a parent: field, so beyond_depth_limit has never been true. The parser reads the field and set_marker can write it; scripts/raise_an_entry_2026-11-02.py never mentioned it. Fixe", "nid": "03796f98f39a", "found": []}
+ {"query": "blocking_milestone('B20') returns 15 open tickets naming 7 distinct open entries through task_ref, while the task-list predicate names 2; the overlap is 1 (B237) and the union is 8. 8 of the 15 blocking tickets carry NO task_ref at all, 0.533333 Wilson [0.301170, 0.751905], so no entry can reach them from the surface the pulse hook injects every turn. bench/on_path.py is now the single predicate, ", "nid": "0a06fb9e6f45", "found": []}
+ {"query": "resources/suite_record.json records exit_code 1 with 18 failed at commit 7e1cbb0b of 2026-11-23, and scripts/suite_record.py:parse reads ONLY pytest's tail summary line, so the FAILED <nodeid> lines are discarded. Every launcher that gates on this record -- the panel dispatcher among them -- can therefore say the harness is red and cannot say which 18 tests. The record is also 5 commits stale, and", "nid": "615295ad4488", "found": []}
+-{"query": "bench/tests/test_help_never_acts_2026-09-11.py:350 carries its own _WRITE_CALLS holding the bare name `copy`, and module_level_writes at :373 walks for it the same way the producers guard did. Executed 2026-11-29: a module-level `{}.copy()` is reported as 'copy() at line 2' and `[1].copy()` as a disk write, both FALSE POSITIVES. `replace` is NOT in this site's set, so str.replace is safe here. THE", "nid": "f2db6640982c", "found": []}
+-{"query": "Running bench/tests/test_help_never_acts_2026-09-11.py on 2026-11-29 gives 2 failures, and both predate this batch: the file is BYTE-IDENTICAL to HEAD and 0 of the offenders is a 2026-11-29 file. test_every_script_that_writes_answers_help names 15 tracked scripts that write and ignore --help, so the flag runs their ordinary work; test_no_tracked_script_writes_at_import names 8 that write when mere", "nid": "37927902b70a", "found": []}
+-{"query": "bench/tests/test_help_never_acts_2026-09-11.py:350 carries its own _WRITE_CALLS holding the bare name `copy`, and module_level_writes at :373 walks for it exactly as the producers guard did. Executed 2026-11-29: a module-level `{}.copy()` is reported as a disk write and so is `[1].copy()`, both FALSE POSITIVES. `replace` is NOT in this site's set, so str.replace is safe here. THE DIRECTION IS OPPO", "nid": "4cdccdcadbfe", "found": []}
+-{"query": "bench/tests/test_help_never_acts_2026-09-11.py gives 2 failures on 2026-11-29 and both PREDATE this batch: the file is byte-identical to HEAD and 0 of the offenders is a 2026-11-29 file. test_every_script_that_writes_answers_help names 15 tracked scripts that write and ignore --help; test_no_tracked_script_writes_at_import names 8 that write when merely IMPORTED, so any tool inspecting them change", "nid": "d8517a44fdf7", "found": []}
+-{"query": "bench/ticket_store.py:1201 builds the Ticket with tid=want and appends it WITHOUT ever checking whether `want` already resolves to an existing ticket holding different content. The earlier tiers match on content and subject similarity, never on the computed tid itself. Because tid_of makes kind+task_ref the WHOLE identity by design -- 'a task reference wins, then an anchor, then the content' -- tw", "nid": "dc0516d6da9a", "found": []}
+-{"query": "scripts/harvest_tickets_2026-10-17.py:from_task_list derives each entry's register kind as `\"fr\" if (\"orchestrator\" in title.lower() or \"selection\" in title.lower()) else \"pf\"`. Entry B288 is a DEFECT finding whose title contained the words BLOCK THE ORCHESTRATOR RUN, so the harvester derived kind `fr` -- a FEATURE REQUEST -- and the derived identity tid_of('fr', .., 'B288') = ea3da23a4d35 did not", "nid": "c46c5e719a4e", "found": []}
+
+### fable:attempt-1:experimental_notes/CDSFL_MASTER_TASK_LIST.md
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/experimental_notes/CDSFL_MASTER_TASK_LIST.md	2026-11-29 02:54:39
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_ppbbf_ln/repo/experimental_notes/CDSFL_MASTER_TASK_LIST.md	2026-11-29 02:11:21
+@@ -2686,5 +2686,5 @@
+ **B287. THE PROJECT'S 2ND TERMINATION MECHANISM IS WIRED INTO EVERY BOARD AND EVERY TURN AND HAS DECIDED NOTHING: 430 OF 430 ENTRIES SIT AT DEPTH 0, BECAUSE 0 OF 430 CARRY A `parent:` FIELD.** Added 2026-11-29. **STATUS: CONFIRMED BY EXECUTION. HALF FIXED, HALF DELIBERATELY DEFERRED. 0 ESCALATIONS. MINE.** **WHAT IT IS.** `scripts/task_list_markers.py:775` sets `DEPTH_LIMIT = 3`, and `depth_escalations()` is called from `check()`, which runs on every commit board AND on every turn through `hooks/task_list_pulse.py`. It carries its own guard, `bench/tests/test_the_depth_limit_terminates_the_work_2026-11-26.py`, and its own mutation harness, `scripts/the_depth_limit_mutations_2026-11-26.py`. It is a genuine termination mechanism: a limit on the length of a parent chain bounds how deep a findings-beget-findings cascade may run. **AND IT HAS NEVER FIRED FOR ANY ENTRY THAT HAS EVER EXISTED.** Measured by execution 2026-11-29: `depth()` returns 0 for all 430 entries, 1.000000 with Wilson [0.991145, 1.000000] and Clopper-Pearson [0.991458, 1.000000] on 2 agreeing routes each; `beyond_depth_limit` is False for every entry; `depth_escalations()` returns 0 rows. The cause is that the PARSER reads a `parent:` field and `set_marker(parent=...)` can WRITE one, but `scripts/raise_an_entry_2026-11-02.py` -- the tool that checks a new entry across every surface it must reach -- never mentioned parentage, so no entry has ever been raised with one. **A guarded, mutation-tested, turn-by-turn mechanism reaching 0 of 430 of its own population is `a_guarded_mechanism_can_reach_no_caller` and the symmetric half of `additive-standard`**, in the one place it matters most: entry B274, the development process has no termination condition. **WHAT WAS DONE.** An 8th surface was added to the raiser: it REPORTS the entry's depth, whether a parent is declared, how many of the list carry one, and the exact `set_marker` call that would declare it. It REPORTS rather than REFUSES, because a FOUNDING entry -- one arising from the founder or from outside the work loop -- correctly has depth 0, and a hard refusal would accuse correct entries, which is the false-positive failure that gets a rule switched off. **WHAT IS DEFERRED, AND WHY IT IS NOT A BLOCKER.** Retrospectively parenting the 430 existing entries is NOT on the path to B20, because the FIRST termination mechanism -- scoping the stop condition to the on-path set, built in the same batch as `bench/on_path.py` -- already terminates: the scoped offspring mean is 0.121641 against a boundary of 0.824258, and z3 returns `unsat` for any admissible pair reaching 1. The depth limit is a second, independent guarantee that is currently inert, not the one the project depends on. Under his own instruction a non-blocker goes to the orchestrator experiment. Producer: `scripts/the_2026-11-29_batch_figures.py` section 3.
+ <!-- task: B287 | state: OPEN | status: TESTED | evidence: bench/tests/test_the_on_path_partition_binds_2026-11-29.py, scripts/the_2026-11-29_batch_figures.py, scripts/raise_an_entry_2026-11-02.py -->
+ 
+-**B288. 8 OF THE 15 TICKETS THAT DECLARE THEY BLOCK B20, THE BOUNDED RUN, CARRY NO `task_ref`, SO NO TASK-LIST ENTRY CAN REACH THEM, AND THE 2 SURFACES THAT NAME THE ON-PATH SET OVERLAP ON EXACTLY 1 ITEM.** Added 2026-11-29. **STATUS: CONFIRMED BY EXECUTION. THE PREDICATE HALF IS BUILT; THE 8 MISSING LINKS ARE NOT. 0 ESCALATIONS. MINE.** **WHAT IT IS.** Measured 2026-11-29 by joining the 2 populations: the task-list surface names 2 open entries as on the path to B20, `B237` and `B244`; the ticket store's `blocking_milestone('B20')` returns 15 open tickets which name 7 distinct open entries through `task_ref`; **the OVERLAP IS 1, `B237`**, and the union is 8. That is not a counting bug -- an entry is not a ticket, so the 2 counters measure different populations and neither is wrong. What was missing was any STATEMENT of that, and any single answer to the question the approved partition needs: what is on the path. **THE SHARPER HALF: 8 of the 15 blocking tickets carry NO `task_ref` at all**, 0.533333 with Wilson [0.301170, 0.751905] and Clopper-Pearson [0.265861, 0.787333] on 2 agreeing routes each. A ticket with no entry code cannot be reached from the surface the pulse hook injects on every turn, which is exactly how an item that blocks the run gets overlooked -- the general defect already measured at 3,046 of 3,602 tickets carrying no `task_ref`, biting here in the one place that stops the experiment. **WHAT WAS DONE.** `bench/on_path.py` is now the single predicate, taking the UNION of both surfaces and LOADING the canonical task-list predicate `blocks_the_run` rather than re-spelling it; `unreachable_blockers` reports the 8 by name rather than dropping them; and the guard asserts the 2 surfaces still disagree, so the union is not tested vacuously. The union is taken because under-counting a blocker is what makes a run invalid, and it was checked that the larger set does not break termination: the share rises from 0.025316 to 0.101266 and the scoped offspring mean to 0.121641, still far below the 0.824258 boundary. **WHAT REMAINS.** Supplying a `task_ref` to each of the 8 is a per-ticket judgement about which entry owns it; it is recorded here rather than guessed. Producer: `scripts/the_2026-11-29_batch_figures.py` section 1. This closes the measurement half of `pf:b2478645c104`, the task list and the ticket store name different on-path sets.
++**B288. 8 OF THE 15 TICKETS THAT DECLARE THEY BLOCK THE ORCHESTRATOR RUN CARRY NO `task_ref`, SO NO TASK-LIST ENTRY CAN REACH THEM, AND THE 2 SURFACES THAT NAME THE ON-PATH SET OVERLAP ON EXACTLY 1 ITEM.** Added 2026-11-29. **STATUS: CONFIRMED BY EXECUTION. THE PREDICATE HALF IS BUILT; THE 8 MISSING LINKS ARE NOT. 0 ESCALATIONS. MINE.** **WHAT IT IS.** Measured 2026-11-29 by joining the 2 populations: the task-list surface names 2 open entries as on the path to B20, `B237` and `B244`; the ticket store's `blocking_milestone('B20')` returns 15 open tickets which name 7 distinct open entries through `task_ref`; **the OVERLAP IS 1, `B237`**, and the union is 8. That is not a counting bug -- an entry is not a ticket, so the 2 counters measure different populations and neither is wrong. What was missing was any STATEMENT of that, and any single answer to the question the approved partition needs: what is on the path. **THE SHARPER HALF: 8 of the 15 blocking tickets carry NO `task_ref` at all**, 0.533333 with Wilson [0.301170, 0.751905] and Clopper-Pearson [0.265861, 0.787333] on 2 agreeing routes each. A ticket with no entry code cannot be reached from the surface the pulse hook injects on every turn, which is exactly how an item that blocks the run gets overlooked -- the general defect already measured at 3,046 of 3,602 tickets carrying no `task_ref`, biting here in the one place that stops the experiment. **WHAT WAS DONE.** `bench/on_path.py` is now the single predicate, taking the UNION of both surfaces and LOADING the canonical task-list predicate `blocks_the_run` rather than re-spelling it; `unreachable_blockers` reports the 8 by name rather than dropping them; and the guard asserts the 2 surfaces still disagree, so the union is not tested vacuously. The union is taken because under-counting a blocker is what makes a run invalid, and it was checked that the larger set does not break termination: the share rises from 0.025316 to 0.101266 and the scoped offspring mean to 0.121641, still far below the 0.824258 boundary. **WHAT REMAINS.** Supplying a `task_ref` to each of the 8 is a per-ticket judgement about which entry owns it; it is recorded here rather than guessed. Producer: `scripts/the_2026-11-29_batch_figures.py` section 1. This closes the measurement half of `pf:b2478645c104`, the task list and the ticket store name different on-path sets.
+ <!-- task: B288 | state: OPEN | status: TESTED | evidence: bench/tests/test_the_on_path_partition_binds_2026-11-29.py, scripts/the_2026-11-29_batch_figures.py, bench/on_path.py -->
+
+### fable:attempt-1:experimental_notes/data/morning_report_decisions.json
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/experimental_notes/data/morning_report_decisions.json	2026-11-29 02:54:39
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_ppbbf_ln/repo/experimental_notes/data/morning_report_decisions.json	2026-11-27 08:04:12
+@@ -1733,21 +1733,5 @@
+     "evidence_line": "scripts/the_shrink_breaks_the_gate_cost_guard_2026-11-27.py, executed, exit 0, touching no live file. 3 wrong boundaries preceded the right one and none was caught by reading: 2 disagreed with each other, and the 3rd reassigned a module global whose value had already been bound as a function default at definition time, so it silently re-parsed the real document.",
+     "no_ruling_needed": true,
+     "still_owed": "Repoint the guard to resolve the declaration wherever entry 1.1 lives, live document or archive, and to refuse on finding it in both, so the 2-copies condition fails loudly rather than silently. Then the remaining members of the 110 to 165 surface audit. B256's own ruling status is unchanged; this only costs its audit 1 named item."
+-  },
+-  "task:B287": {
+-    "title": "B287 — the project's second termination mechanism is wired into every board and every turn, and it has decided nothing",
+-    "what": "A limit of 3 on the length of an entry's parent chain is a genuine termination mechanism: it bounds how deep a findings-beget-findings cascade may run. It is called from the task-list checker, which runs on every commit board and on every turn through the pulse hook, and it carries its own guard and its own mutation harness. Executed on 2026-11-29, it reports depth 0 for all 430 entries, is beyond the limit for none of them, and escalates nothing. The cause is that the parser READS a parent field and the marker writer can WRITE one, but the tool that checks a new entry across every surface it must reach never mentioned parentage, so no entry has ever been raised carrying it.",
+-    "why": "This matters because the founder asked, twice, for a termination condition drawn from industry practice, and the project has two. The first is scoping the stop condition to the items on the path to the bounded run, which was built in this same batch and which terminates: the scoped offspring mean is 0.148296 against a boundary of 0.824258, and a constraint solver returns unsatisfiable for any admissible pair reaching 1. The second is this depth limit, and it is inert. A guarded, mutation-tested, turn-by-turn mechanism that reaches none of its own population is the addition-nothing-reaches half of the additive standard, in the one place it matters most.",
+-    "evidence_line": "scripts/the_2026-11-29_batch_figures.py section 3, executed: 430 of 430 entries at depth 0, 1.000000 with Wilson [0.991145, 1.000000] and Clopper-Pearson [0.991458, 1.000000] on 2 agreeing routes each. Guard: bench/tests/test_the_on_path_partition_binds_2026-11-29.py.",
+-    "no_ruling_needed": true,
+-    "still_owed": "Retrospectively parenting the 430 existing entries, which is deliberately deferred as a non-blocker because the scoping mechanism already terminates. What was done instead is an eighth surface on the entry checker, which reports the entry's depth, whether a parent is declared, how many of the list carry one, and the exact call that would declare it. It reports rather than refuses, because a founding entry correctly has depth 0 and a hard refusal would accuse correct entries."
+-  },
+-  "task:B288": {
+-    "title": "B288 — eight of the fifteen tickets that say they block the bounded run cannot be reached from any task-list entry, and the two surfaces naming the on-path set overlap on one item",
+-    "what": "Joining the two populations on 2026-11-29: the task-list predicate names 2 open entries as on the path to the bounded run, the ticket store returns 15 open tickets that declare they block it, those 15 name 7 distinct open entries, and the overlap between the two surfaces is a single item. The union is 8. That is not a counting error, because an entry and a ticket are different objects and the two counters measure different populations. What was missing was any statement of that, and any single answer to the question the approved partition needs: what is on the path. The sharper half is that 8 of the 15 blocking tickets carry no entry code at all, so none of them can be reached from the surface injected into context on every turn.",
+-    "why": "A ticket that stops the bounded run and that no entry can reach is precisely how an on-path item gets overlooked, which is the failure the founder named when he said he was not confident the ticket store was being used as designed. It also blocks his approved partition directly: the partition routes items either to the free panel or to the simulated experiment, and it cannot be computed while two surfaces disagree about which items are on the path.",
+-    "evidence_line": "scripts/the_2026-11-29_batch_figures.py section 1, executed: 8 of 17 blocking tickets unreachable, 0.470588 with Wilson [0.261651, 0.690368] and Clopper-Pearson [0.229833, 0.721882] on 2 agreeing routes each; on-path share 10 of 81 = 0.123457. Guard: bench/tests/test_the_on_path_partition_binds_2026-11-29.py, 17 tests.",
+-    "no_ruling_needed": true,
+-    "still_owed": "Supplying an entry code to each of the 8 unreachable tickets, which is a per-ticket judgement about which entry owns it and is recorded rather than guessed. The predicate half is built: one module now answers the on-path question, taking the union of both surfaces and loading the canonical task-list predicate rather than re-spelling it, and reporting the 8 by name rather than dropping them."
+   }
+ }
+
+### fable:attempt-1:hooks/ticket_queue_gate.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/hooks/ticket_queue_gate.py	2026-11-26 09:14:57
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_ppbbf_ln/repo/hooks/ticket_queue_gate.py	2026-11-29 02:51:06
+@@ -155,6 +155,37 @@
+     # deferred behind other work; surfacing it as the next thing needing
+     # resolution is exactly how R1 was put back to him for 66 days. It is still
+     # COUNTED and still listed, so it cannot be lost -- it simply does not prod.
++    # ── THE STOP IS SCOPED TO THE MILESTONE WHILE THE MILESTONE IS NOT DONE
++    # (panel seat `fable`, 2026-11-29). `bench/on_path.py` defined the stopping
++    # rule and nothing called it: this gate read all of `workable`, which is the
++    # population measured at offspring mean 1.201201. His approved partition
++    # (`stm:fc4fda08c1fb`) sends only what blocks the experiment to work-now.
++    # Off-path work is COUNTED and PRESENTED on the permitted stop, never
++    # dropped, and once the milestone entry is DONE this block is inert and the
++    # gate reads the whole list again. Any failure here falls back to the
++    # unscoped behaviour and says so.
++    try:
++        from bench import on_path as _on_path
++        scope = _on_path.stop_scope(store)
++    except Exception as exc:                           # noqa: BLE001
++        scope = None
++        print(f"[ticket-gate] on-path scope unavailable ({type(exc).__name__}: "
++              f"{exc}); reading the UNSCOPED list.", file=sys.stderr)
++    if scope is not None and scope.scoped:
++        if scope.may_stop:
++            why = (f"THE ON-PATH ADMISSION BUDGET IS SPENT: {len(scope.admitted)} "
++                   f"admitted against a budget of {scope.budget}. Re-opening the "
++                   f"scope is HIS decision, not more work."
++                   if scope.budget_exhausted else
++                   f"NOTHING ON THE PATH TO {scope.milestone} REMAINS.")
++            print(f"[ticket-gate] {why}\n"
++                  f"  {scope.off_path_workable} off-path workable item(s) are "
++                  f"recorded, NONE is lost, and they are the experiment's input "
++                  f"(his approved partition).", file=sys.stderr)
++            return 0
++        _on = set(scope.on_path_workable)
++        workable = [t for t in workable if t.tid in _on] or workable
++
+     # ── A TRUE BLOCKER: permit the stop and escalate, because by his definition
+     # nothing else can proceed and it is his attention that is needed.
+     if blocked and not workable:
+
+### fable:attempt-1:scripts/the_scoped_mean_is_not_m_times_share_2026-11-29.py
+--- /dev/null	2026-11-29 03:00:16
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_ppbbf_ln/repo/scripts/the_scoped_mean_is_not_m_times_share_2026-11-29.py	2026-11-29 02:49:53
+@@ -0,0 +1,83 @@
++#!/usr/bin/env python3
++"""IS `m * share < 1` EVIDENCE THAT THE SCOPED LOOP TERMINATES? (seat `fable`)
++
++HYPOTHESIS UNDER TEST (bench/on_path.py, and its guard
++`test_the_scoped_mean_is_below_one_so_the_loop_terminates`): the scoped
++offspring mean is m * share = 1.201201 * 10/81 = 0.148296 < 1.
++
++FALSIFIED BY any of 3 measurements made here from the working tree:
++  A. m is not stationary: over the days the loop actually ran, created/closed
++     is far above the lifetime 1.201201, and the SAME formula gives >= 1.
++  B. the only direct observation of the on-path offspring rate (2 on-path
++     children from 4 on-path parents) has an exact Poisson upper bound >= 1.
++  C. the per-day new-entry counts show no decay.
++Prints FALSIFIED and exits 1 if the base-rate route fails; exits 0 otherwise.
++The creation date is the first date in an entry's text, which is a PROXY: the
++record stores no creation date, and that is stated rather than hidden.
++"""
++from __future__ import annotations
++import collections, datetime as dt, pathlib, re, sys
++
++REPO = pathlib.Path(__file__).resolve().parents[1]
++sys.path.insert(0, str(REPO)); sys.path.insert(0, str(REPO / "scripts"))
++
++
++def main() -> int:
++    import numpy as np
++    from scipy import stats
++    import mpmath as mp
++    import task_list_markers as tlm
++    from bench.on_path import survey
++    s = survey()
++    ents = [e for e in tlm.parse_entries() if re.fullmatch(r"B\d+", e.ident)]
++    rows = [(re.search(r"20\d\d-\d\d-\d\d", e.text).group(0), e.state, e.ident)
++            for e in ents]
++    win = [r for r in rows if "2026-11-24" <= r[0] <= "2026-11-27"]
++    created = len(win)
++    closed = sum(1 for r in win if r[1] in ("DONE", "WITHDRAWN"))
++    m_win = created / closed if closed else float("inf")
++    print("A. THE WINDOW IN WHICH THE LOOP RAN, 2026-11-24 to 2026-11-27")
++    print(f"  entries created {created}, of those settled {closed}")
++    print(f"  created per settled, m_window        : {m_win:.6f}  (lifetime 1.201201)")
++    print(f"  on-path share                        : {s.share:.6f}")
++    print(f"  THE SAME FORMULA, m_window * share   : {m_win * s.share:.6f}")
++    a_fails = m_win * s.share >= 1
++    on = set(s.entries)
++    on_new = sum(1 for r in rows if r[0] >= "2026-11-24" and r[2] in on)
++    print(f"  on-path entries raised since 11-24   : {on_new} of {len(on)}; "
++          f"of those settled: {sum(1 for r in rows if r[0] >= '2026-11-24' and r[2] in on and r[1] != 'OPEN')}")
++
++    print("\nB. THE ONE DIRECT OBSERVATION: 2 on-path children from 4 on-path parents")
++    k, n = 2, 4
++    up_sp = stats.chi2.ppf(0.975, 2 * (k + 1)) / 2 / n
++    up_mp = float(mp.findroot(lambda lam: mp.gammainc(k + 1, lam * n, mp.inf, regularized=True) - 0.025, 1.5))
++    print(f"  point estimate                       : {k / n:.6f}")
++    print(f"  exact Poisson 97.5% upper bound      : {up_sp:.6f} scipy, {up_mp:.6f} mpmath")
++    print(f"  the bound excludes 1                 : {up_sp < 1}")
++    b_fails = up_sp >= 1
++
++    print("\nC. GAMMA OVER PER-DAY NEW ENTRIES, November 2026")
++    c = collections.Counter(r[0] for r in rows if r[0] >= "2026-11-01")
++    days = [(dt.date(2026, 11, 1) + dt.timedelta(i)).isoformat() for i in range(29)]
++    y = np.array([c.get(d, 0) for d in days]); x = np.arange(len(y))
++    fit = stats.linregress(x, np.log(y + 1)); kt = stats.kendalltau(x, y)
++    print(f"  counts                               : {y.tolist()}")
++    print(f"  fitted day-on-day ratio              : {np.exp(fit.slope):.6f} (p = {fit.pvalue:.3f})")
++    print(f"  Kendall tau                          : {kt.statistic:.4f} (p = {kt.pvalue:.3f})")
++    c_fails = not (fit.slope < 0 and fit.pvalue < 0.05)
++    print(f"  a decay is detected at 0.05          : {not c_fails}")
++
++    print("\nVERDICT")
++    if a_fails or b_fails:
++        print("  FALSIFIED: m * share < 1 at the lifetime m does not establish that")
++        print("  the scoped loop terminates. " + ", ".join(
++            x for x, f in (("A: the window's own m gives >= 1", a_fails),
++                           ("B: the direct rate cannot exclude 1", b_fails),
++                           ("C: no decay", c_fails)) if f))
++        return 1
++    print("  the base-rate route survives A and B.")
++    return 0
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())
+
+### fable:attempt-2:.cdsfl_deny_canonical_writes.sb
+--- /dev/null	2026-11-29 03:00:25
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_11gbw92f/repo/.cdsfl_deny_canonical_writes.sb	2026-11-29 02:53:33
+@@ -0,0 +1,19 @@
++(version 1)
++(allow default)
++(deny file-write* (subpath "/Users/georgejackson/Developer_Projects/Constraint_Engineering"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/commands"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/agents"))
++(deny file-write* (literal "/Users/georgejackson/.claude/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/.claude/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/.claude/mcp_settings.json"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/commands"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/agents"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/mcp_settings.json"))
+
+### fable:attempt-2:bench/on_path.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/on_path.py	2026-11-29 02:36:30
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_11gbw92f/repo/bench/on_path.py	2026-11-29 02:57:24
+@@ -95,7 +95,14 @@
+ #: here takes it as an argument so the module outlives this milestone.
+ DEFAULT_MILESTONE = "B20"
+ 
++#: `python3 bench/on_path.py` raised ModuleNotFoundError: No module named
++#: 'bench' (panel seat `fable`, 2026-11-29, by execution): `_store()` imports
++#: `bench.ticket_store` BEFORE `_load_module` puts REPO on the path, so the
++#: module's own `main()` was reachable only as `python3 -m bench.on_path`.
++if str(REPO) not in sys.path:
++    sys.path.insert(0, str(REPO))
+ 
++
+ def _load_module(path: pathlib.Path, name: str):
+     """Load a project script as a module. 1 loader, used by both call sites."""
+     spec = importlib.util.spec_from_file_location(name, path)
+@@ -241,8 +248,75 @@
+         untriaged=untriaged,
+         open_entries=len(open_idents),
+     )
++
++
++@dataclasses.dataclass(frozen=True)
++class ScopedFlow:
++    """BIRTHS AND DEATHS OF THE SCOPED POPULATION, COUNTED RATHER THAN MODELLED.
++
++    Added by panel seat `fable`, round of 2026-11-29. `offspring_mean_scoped`
++    returns m * share, which assumes a finding raised while working an on-path
++    entry is on-path at the BACKLOG'S BASE RATE. The producer that introduced
++    the model says in its own docstring that this is NOT the scoped mean, and
++    the conditional probability it needs is recorded nowhere. This class does
++    not need it: the ticket store already records every ticket that EVER
++    declared it blocks the milestone and whether each has settled, so the same
++    estimator the unscoped figure uses -- (raised - initial cohort) / settled
++    -- can be applied to the scoped population directly.
++
++    The initial cohort is unknown, so the estimate is a RANGE and the decisive
++    quantity is `cohort_needed`: the scoped mean is below 1 if and only if MORE
++    than that many of the raised tickets were not offspring of on-path work.
++    """
++    milestone: str
++    raised: int        #: tickets that ever declared they block the milestone
++    settled: int       #: of those, in a terminal or rejected status
++    exogenous: int     #: of those, founder-statement kinds (not offspring)
++
++    @property
++    def open(self) -> int:
++        return self.raised - self.settled
++
++    def offspring_mean(self, cohort: int = 0) -> float:
++        """(raised - cohort) / settled. `inf` when nothing has settled."""
++        born = max(self.raised - cohort, 0)
++        if self.settled == 0:
++            return float("inf") if born else 0.0
++        return born / self.settled
++
++    @property
++    def cohort_needed(self) -> int:
++        """m_on < 1  <=>  cohort > raised - settled  (== the open count)."""
++        return self.raised - self.settled
+ 
++    @property
++    def shown_to_drain(self) -> bool:
++        """True only when the record ITSELF shows m_on < 1 with the founder's
++        own statements as the whole cohort. False means NOT SHOWN, which is
++        not the same as shown false."""
++        return self.offspring_mean(self.exogenous) < 1.0
+ 
++
++#: Ticket kinds that record the founder's own words. They enter the scoped
++#: population from OUTSIDE the work loop, so they are immigration and not
++#: offspring.
++EXOGENOUS_KINDS = frozenset({"stm", "frx", "fr"})
++
++
++def scoped_flow(milestone: str = DEFAULT_MILESTONE, *, store=None) -> ScopedFlow:
++    """Count the scoped population's births and deaths from the ticket store."""
++    from bench.ticket_store import REJECTED, TERMINAL
++    st = store if store is not None else _store()
++    want = " ".join(str(milestone).split()).upper()
++    ever = [t for t in st.all() if str(t.blocks or "").strip().upper() == want]
++    settled_states = set(TERMINAL) | {REJECTED}
++    return ScopedFlow(
++        milestone=milestone,
++        raised=len(ever),
++        settled=sum(1 for t in ever if t.status in settled_states),
++        exogenous=sum(1 for t in ever if t.kind in EXOGENOUS_KINDS))
++
++
+ def _task_list_on_path(entries, milestone: str) -> set[str]:
+     """THE PROJECT'S OWN TASK-LIST PREDICATE, LOADED AND CALLED.
+ 
+@@ -346,6 +420,16 @@
+            f"  open tickets with NO severity set   : {len(s.untriaged)}",
+            f"  on-path share of the backlog        : {s.share:.6f}",
+            f"  STOPPING RULE SATISFIED             : {s.terminated()}"]
++    f = scoped_flow(milestone, store=store)
++    out += [
++        f"MEASURED FLOW OF TICKETS BLOCKING {f.milestone}",
++        f"  ever raised / settled / still open  : {f.raised} / {f.settled} / {f.open}",
++        f"  of those raised, founder statements : {f.exogenous}",
++        f"  scoped offspring mean, cohort 0     : {f.offspring_mean():.6f}",
++        f"  scoped offspring mean, cohort = founder statements : "
++        f"{f.offspring_mean(f.exogenous):.6f}",
++        f"  m_on < 1 needs a cohort ABOVE       : {f.cohort_needed}",
++        f"  THE RECORD SHOWS THE SCOPED SET DRAINING : {f.shown_to_drain}"]
+     return out
+ 
+ 
+
+### fable:attempt-2:bench/tests/test_the_scoped_flow_is_counted_not_modelled_2026-11-29.py
+--- /dev/null	2026-11-29 03:00:28
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_11gbw92f/repo/bench/tests/test_the_scoped_flow_is_counted_not_modelled_2026-11-29.py	2026-11-29 02:58:49
+@@ -0,0 +1,86 @@
++"""THE SCOPED POPULATION'S FLOW IS COUNTED FROM THE STORE, NOT MODELLED.
++
++Guards `bench.on_path.scoped_flow`, added by panel seat `fable` in the round of
++2026-11-29. `offspring_mean_scoped` multiplies the unscoped mean by the on-path
++SHARE OF THE BACKLOG, which is not the offspring mean of the scoped process.
++The ticket store records every ticket that ever blocked the milestone and
++whether it settled, so the flow can be counted.
++
++Every test here executes the module; none reads its source.
++"""
++from __future__ import annotations
++
++import pathlib
++import subprocess
++import sys
++
++import pytest
++
++from bench import on_path
++from bench.ticket_store import TicketStore
++
++REPO = pathlib.Path(__file__).resolve().parents[2]
++
++
++@pytest.fixture()
++def store(tmp_path) -> TicketStore:
++    return TicketStore(tmp_path / "tickets.jsonl")
++
++
++_TITLES = ("the renderer writes its output twice",
++           "the ledger loses a row on restart",
++           "the estimator clamps negative values to zero",
++           "an unrelated cosmetic observation about spacing")
++
++
++def _raise(store, kind, n, blocks="B20"):
++    #: DISTINCT titles: the store merges near-identical proposals, and 3
++    #: titles differing by 1 digit were recorded as 1 ticket.
++    title = _TITLES[n % len(_TITLES)]
++    t, _ = store.propose(kind, title, title + " and that stops the run", "test")
++    if blocks:
++        store.set_blocks(t.tid, blocks, "it stops the run outright")
++    return t
++
++
++def test_an_empty_store_has_no_flow_and_no_division_error(store):
++    f = on_path.scoped_flow(store=store)
++    assert (f.raised, f.settled, f.open) == (0, 0, 0)
++    assert f.offspring_mean() == 0.0
++
++
++def test_births_and_deaths_are_counted_including_settled_tickets(store):
++    """ANTI-VACUITY: `blocking_milestone` sees OPEN tickets only, so a flow
++    built on it would report settled == 0 for ever."""
++    ts = [_raise(store, "pf", i) for i in range(3)]
++    _raise(store, "pf", 3, blocks="")          # not on the path: not counted
++    store.close(ts[0].tid, "fixed", "bench/tests/test_two_sided_gate.py passed")
++    f = on_path.scoped_flow(store=store)
++    assert (f.raised, f.settled, f.open) == (3, 1, 2), f
++    assert f.offspring_mean() == pytest.approx(3.0)
++    assert f.cohort_needed == 2
++    assert f.shown_to_drain is False
++
++
++def test_nothing_settled_is_infinite_not_zero(store):
++    _raise(store, "pf", 1)
++    assert on_path.scoped_flow(store=store).offspring_mean() == float("inf")
++
++
++def test_founder_statements_are_counted_as_exogenous(store):
++    _raise(store, "frx", 1)
++    _raise(store, "pf", 2)
++    assert on_path.scoped_flow(store=store).exogenous == 1
++
++
++def test_the_report_carries_the_measured_flow():
++    """WIRED: `report()` is what `main()` prints."""
++    assert any("MEASURED FLOW" in ln for ln in on_path.report())
++
++
++def test_the_module_runs_as_a_script():
++    """`python3 bench/on_path.py` raised ModuleNotFoundError before the fix."""
++    r = subprocess.run([sys.executable, str(REPO / "bench" / "on_path.py")],
++                       cwd="/", capture_output=True, text=True, timeout=300)
++    assert r.returncode == 0, r.stderr[-400:]
++    assert "MEASURED FLOW" in r.stdout
+
+### fable:attempt-2:bench/tests/test_this_batchs_producers_execute_2026-11-29.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tests/test_this_batchs_producers_execute_2026-11-29.py	2026-11-29 02:59:01
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_11gbw92f/repo/bench/tests/test_this_batchs_producers_execute_2026-11-29.py	2026-11-29 02:03:07
+@@ -160,74 +160,3 @@
+         assert before[1] == after[1], (
+             f"the settled-archive set changed: {before[1]} -> {after[1]}. A "
+             f"producer minted a tracked file during a board run.")
+-
+-
+-class TestTheB20DryRunArmConfigIsLaunchable:
+-    """★ THE CONFIG IS CHECKED BEFORE LAUNCH DAY, NOT ON IT.
+-
+-    `bench/b20_configs/b20_dry_run_arm.json` is PROPOSED and NOT LAUNCHED --
+-    the founder's go is required. A config nothing verifies is an addition
+-    nothing reaches, and the cost of discovering a broken path at launch is a
+-    wasted board plus a wasted run. These assertions are what make its own
+-    claims checkable.
+-
+-    THE ARM IS THE MIDDLE OF 3 RANKED SETTINGS: `--hil-review` ON, `--act`
+-    WITHHELD. `scripts/are_the_two_switches_the_whole_set_2026-11-08.py`
+-    establishes by execution that those 2 are the WHOLE set of shut gates and
+-    that in this setting the actuator records a RESUME decision with evidence
+-    and takes 0 actions.
+-    """
+-
+-    CFG = REPO / "bench/b20_configs/b20_dry_run_arm.json"
+-
+-    def _cfg(self):
+-        import json
+-        if not self.CFG.is_file():
+-            pytest.skip(f"not in this checkout: {self.CFG}")
+-        return json.loads(self.CFG.read_text())
+-
+-    def test_it_parses_and_carries_every_key_the_runner_needs(self):
+-        d = self._cfg()
+-        need = ("test_article", "models", "experiment_name", "domain",
+-                "max_rounds", "wall_clock_cap_s")
+-        missing = [k for k in need if k not in d]
+-        assert not missing, f"the config omits {missing}"
+-
+-    def test_every_path_it_names_exists(self):
+-        """A path that does not resolve is a run that dies after the board."""
+-        d = self._cfg()
+-        art = REPO / d["test_article"]
+-        assert art.is_file(), f"test_article does not exist: {art}"
+-        for c in d.get("context_files", []):
+-            assert (REPO / c).is_file(), f"context file does not exist: {c}"
+-
+-    def test_the_act_switch_is_absent_from_its_launch_command(self):
+-        """★ THE ASSERTION THAT MATTERS MOST. Enabling the actuator is the
+-        founder's ruling and his alone. A config that quietly carried `--act`
+-        would turn a dry run into an acting one."""
+-        d = self._cfg()
+-        cmd = d["_the_launch_command"].split("#")[0]
+-        assert "--act" not in cmd, (
+-            "the launch command carries --act, which enables the actuator to "
+-            "resume unattended. That is the founder's release, not this "
+-            "config's, and the dry-run arm is defined by its absence.")
+-        assert "run_simulated_resumable" in cmd, (
+-            "the launch command must go through the SIMULATED wrapper, or the "
+-            "run dispatches for real and bills money")
+-
+-    def test_the_domain_cut_is_not_quietly_enforced(self):
+-        """`domain_cut_enforced` defaults OFF by the 2026-11-26 decision, which
+-        measured that enforcing it moves +4747 and -6573 CRITICAL calls on
+-        severities never scored on those scales. A config switching it on would
+-        reverse a measured decision silently."""
+-        d = self._cfg()
+-        assert d.get("domain_cut_enforced", False) is False, (
+-            "this config enables the domain cut, which the 2026-11-26 batch "
+-            "deliberately left opt-in and OFF")
+-
+-    def test_its_bounds_are_finite(self):
+-        """His standing goal has both halves: do not cut corners, and do not
+-        let the work become infinite."""
+-        d = self._cfg()
+-        assert 0 < d["max_rounds"] <= 8, d["max_rounds"]
+-        assert 0 < d["wall_clock_cap_s"] <= 3600, d["wall_clock_cap_s"]
+
+### fable:attempt-2:bench/tickets/tickets.jsonl
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tickets/tickets.jsonl	2026-11-29 02:57:25
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_11gbw92f/repo/bench/tickets/tickets.jsonl	2026-11-29 02:48:24
+@@ -8442,5 +8442,3 @@
+ {"anchor": "help_never_acts_red:2026-11-29", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "pf", "nid": "d8517a44fdf7", "notes": ["severity NON_CRITICAL: not on the commit board, so it cannot refuse a commit"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "NON_CRITICAL", "source": "cc1-batch-2026-11-29", "source_ref": "", "status": "OPEN", "subjects": [], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "86d13d269e84", "title": "2 of the suite's 18 recorded failures are now named, and the guard that finds them is not on the board", "verbatim": "bench/tests/test_help_never_acts_2026-09-11.py gives 2 failures on 2026-11-29 and both PREDATE this batch: the file is byte-identical to HEAD and 0 of the offenders is a 2026-11-29 file. test_every_script_that_writes_answers_help names 15 tracked scripts that write and ignore --help; test_no_tracked_script_writes_at_import names 8 that write when merely IMPORTED, so any tool inspecting them changes the tree. The offenders are dated 2026-11-24 to 2026-11-27 and 11 of the 15 are mutation harnesses. AND THE GUARD IS NOT ON THE COMMIT BOARD: it appears 0 times in hooks/pre-commit, so the board neither runs it nor refuses on it, which is why 2 real failures have sat unnoticed. PARKED: it cannot refuse this batch's commit.", "verification": ""}
+ {"anchor": "propose_reports_created_on_replace:2026-11-29", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "pf", "nid": "dc0516d6da9a", "notes": [], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "", "source": "cc1-batch-2026-11-29", "source_ref": "", "status": "OPEN", "subjects": [], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "c5addf16edae", "title": "propose() reports 'created' when it has silently replaced a different ticket under the same kind+task_ref", "verbatim": "bench/ticket_store.py:1201 builds the Ticket with tid=want and appends it WITHOUT ever checking whether `want` already resolves to an existing ticket holding different content. The earlier tiers match on content and subject similarity, never on the computed tid itself. Because tid_of makes kind+task_ref the WHOLE identity by design -- 'a task reference wins, then an anchor, then the content' -- two different pf findings filed against the same entry take the SAME identity and the second overwrites the first in the index, while propose returns the outcome string 'created'. OBSERVED TWICE ON 2026-11-29, both recovered from the append-only rows: a pf with task_ref=B20 overwrote an earlier pf about the suite record, and a pf with task_ref=B278 overwrote the PRE-EXISTING B278 ticket. Both were restored with retitle() plus restate(), and both findings re-filed by ANCHOR with no task_ref, which gives each its own identity. NOTHING IS IRRECOVERABLY LOST: the store is append-only and every superseded row survives, which is exactly how both were recovered. What is missing is the NOTICE. THE RATE IS DELIBERATELY NOT STATED. 148 of 665 task_ref-identified tids hold more than 1 distinct verbatim and 81 of 169 text transitions carry no verification, but NEITHER measures record loss: a legitimate restate() and a re-harvest of a reworded entry both produce exactly that signature, and excluding the text from the identity is WHY re-harvesting works. Separating them needs a semantic judgement, and a_text_classifier_over_a_living_record_is_a_snapshot measured such a classifier wrong on 3 of 22 items in both directions. So the honest figure is 2 confirmed instances, not a rate. PARKED, and the reason is the blast radius rather than the difficulty: 156 call sites read the outcome string and several tests assert == 'created', so returning 'replaced' would change what the harvester treats as new work. The additive form is a separate would_replace() probe plus a strict= keyword defaulting off, which changes no default behaviour. AND THE RULE ALREADY EXISTED: feedback_file_against_an_anchor_not_a_bare_task_ref records '1 kind+ref = 1 ticket; 3 lost'. This is the 3rd occurrence, so a reminder is not the fix -- a notice is.", "verification": ""}
+ {"anchor": "propose_reports_created_on_replace:2026-11-29", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "pf", "nid": "dc0516d6da9a", "notes": ["severity NON_CRITICAL: the append-only log preserves every superseded row, so the loss is the notice and not the data"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "NON_CRITICAL", "source": "cc1-batch-2026-11-29", "source_ref": "", "status": "OPEN", "subjects": [], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "c5addf16edae", "title": "propose() reports 'created' when it has silently replaced a different ticket under the same kind+task_ref", "verbatim": "bench/ticket_store.py:1201 builds the Ticket with tid=want and appends it WITHOUT ever checking whether `want` already resolves to an existing ticket holding different content. The earlier tiers match on content and subject similarity, never on the computed tid itself. Because tid_of makes kind+task_ref the WHOLE identity by design -- 'a task reference wins, then an anchor, then the content' -- two different pf findings filed against the same entry take the SAME identity and the second overwrites the first in the index, while propose returns the outcome string 'created'. OBSERVED TWICE ON 2026-11-29, both recovered from the append-only rows: a pf with task_ref=B20 overwrote an earlier pf about the suite record, and a pf with task_ref=B278 overwrote the PRE-EXISTING B278 ticket. Both were restored with retitle() plus restate(), and both findings re-filed by ANCHOR with no task_ref, which gives each its own identity. NOTHING IS IRRECOVERABLY LOST: the store is append-only and every superseded row survives, which is exactly how both were recovered. What is missing is the NOTICE. THE RATE IS DELIBERATELY NOT STATED. 148 of 665 task_ref-identified tids hold more than 1 distinct verbatim and 81 of 169 text transitions carry no verification, but NEITHER measures record loss: a legitimate restate() and a re-harvest of a reworded entry both produce exactly that signature, and excluding the text from the identity is WHY re-harvesting works. Separating them needs a semantic judgement, and a_text_classifier_over_a_living_record_is_a_snapshot measured such a classifier wrong on 3 of 22 items in both directions. So the honest figure is 2 confirmed instances, not a rate. PARKED, and the reason is the blast radius rather than the difficulty: 156 call sites read the outcome string and several tests assert == 'created', so returning 'replaced' would change what the harvester treats as new work. The additive form is a separate would_replace() probe plus a strict= keyword defaulting off, which changes no default behaviour. AND THE RULE ALREADY EXISTED: feedback_file_against_an_anchor_not_a_bare_task_ref records '1 kind+ref = 1 ticket; 3 lost'. This is the 3rd occurrence, so a reminder is not the fix -- a notice is.", "verification": ""}
+-{"anchor": "harvester_kind_substring:2026-11-29", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "pf", "nid": "c46c5e719a4e", "notes": [], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "", "source": "cc1-batch-2026-11-29", "source_ref": "", "status": "OPEN", "subjects": [], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "8d24d7d1f618", "title": "A task-list entry's register KIND is decided by 2 substrings of its title, so a defect naming the orchestrator is filed as a feature request", "verbatim": "scripts/harvest_tickets_2026-10-17.py:from_task_list derives each entry's register kind as `\"fr\" if (\"orchestrator\" in title.lower() or \"selection\" in title.lower()) else \"pf\"`. Entry B288 is a DEFECT finding whose title contained the words BLOCK THE ORCHESTRATOR RUN, so the harvester derived kind `fr` -- a FEATURE REQUEST -- and the derived identity tid_of('fr', .., 'B288') = ea3da23a4d35 did not exist, while the pf ticket I had filed sat at 2a38e95cdf02. scripts/raise_an_entry_2026-11-02.py surface 3 caught it, which is the tool earning its place. THE HARVESTER WAS NOT CHANGED, DELIBERATELY, and its own comment says why: a kind change re-mints the identity, and tid_of records that improving the extraction rule once re-minted 114 of 141 identities in a single step, which would have duplicated the register and orphaned every hashed identifier already cited. The comment says the 1-line switch waits on an identity migration that does not exist. Reddening 3 guards that pass without the repair would SUBTRACT from reliability. SO THE ENTRY'S TITLE WAS REWORDED INSTEAD, to name B20 as the bounded run rather than the word orchestrator. That is safe because tid_of EXCLUDES the text from the identity, so the ticket's hash is unchanged -- which is exactly why the text is excluded. WHAT IS STILL WRONG: the next defect entry whose title names the orchestrator will hit this again, and the orchestrator run is the project's current goal, so such titles are LIKELY rather than rare. PARKED as a non-blocker: it misfiles a kind, it does not lose a record, and the entry checker detects it on every new entry.", "verification": ""}
+-{"anchor": "harvester_kind_substring:2026-11-29", "blocker": "", "blocks": "", "created": "", "deferred": "", "deferred_reason": "", "duplicate_of": "", "escalation": "", "escalation_why": "", "kind": "pf", "nid": "c46c5e719a4e", "notes": ["severity NON_CRITICAL: misfiles a kind rather than losing a record, and the entry checker catches it each time"], "repair_identity": "", "resolution": "", "rid": "", "ruled": "", "severity": "NON_CRITICAL", "source": "cc1-batch-2026-11-29", "source_ref": "", "status": "OPEN", "subjects": [], "superseded_by": "", "supersession_evidence": "", "task_ref": "", "tid": "8d24d7d1f618", "title": "A task-list entry's register KIND is decided by 2 substrings of its title, so a defect naming the orchestrator is filed as a feature request", "verbatim": "scripts/harvest_tickets_2026-10-17.py:from_task_list derives each entry's register kind as `\"fr\" if (\"orchestrator\" in title.lower() or \"selection\" in title.lower()) else \"pf\"`. Entry B288 is a DEFECT finding whose title contained the words BLOCK THE ORCHESTRATOR RUN, so the harvester derived kind `fr` -- a FEATURE REQUEST -- and the derived identity tid_of('fr', .., 'B288') = ea3da23a4d35 did not exist, while the pf ticket I had filed sat at 2a38e95cdf02. scripts/raise_an_entry_2026-11-02.py surface 3 caught it, which is the tool earning its place. THE HARVESTER WAS NOT CHANGED, DELIBERATELY, and its own comment says why: a kind change re-mints the identity, and tid_of records that improving the extraction rule once re-minted 114 of 141 identities in a single step, which would have duplicated the register and orphaned every hashed identifier already cited. The comment says the 1-line switch waits on an identity migration that does not exist. Reddening 3 guards that pass without the repair would SUBTRACT from reliability. SO THE ENTRY'S TITLE WAS REWORDED INSTEAD, to name B20 as the bounded run rather than the word orchestrator. That is safe because tid_of EXCLUDES the text from the identity, so the ticket's hash is unchanged -- which is exactly why the text is excluded. WHAT IS STILL WRONG: the next defect entry whose title names the orchestrator will hit this again, and the orchestrator run is the project's current goal, so such titles are LIKELY rather than rare. PARKED as a non-blocker: it misfiles a kind, it does not lose a record, and the entry checker detects it on every new entry.", "verification": ""}
+
+### fable:attempt-2:bench/tickets/tickets_searches.jsonl
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tickets/tickets_searches.jsonl	2026-11-29 02:57:25
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_11gbw92f/repo/bench/tickets/tickets_searches.jsonl	2026-11-29 02:48:24
+@@ -66432,4 +66432,3 @@
+ {"query": "bench/tests/test_help_never_acts_2026-09-11.py:350 carries its own _WRITE_CALLS holding the bare name `copy`, and module_level_writes at :373 walks for it exactly as the producers guard did. Executed 2026-11-29: a module-level `{}.copy()` is reported as a disk write and so is `[1].copy()`, both FALSE POSITIVES. `replace` is NOT in this site's set, so str.replace is safe here. THE DIRECTION IS OPPO", "nid": "4cdccdcadbfe", "found": []}
+ {"query": "bench/tests/test_help_never_acts_2026-09-11.py gives 2 failures on 2026-11-29 and both PREDATE this batch: the file is byte-identical to HEAD and 0 of the offenders is a 2026-11-29 file. test_every_script_that_writes_answers_help names 15 tracked scripts that write and ignore --help; test_no_tracked_script_writes_at_import names 8 that write when merely IMPORTED, so any tool inspecting them change", "nid": "d8517a44fdf7", "found": []}
+ {"query": "bench/ticket_store.py:1201 builds the Ticket with tid=want and appends it WITHOUT ever checking whether `want` already resolves to an existing ticket holding different content. The earlier tiers match on content and subject similarity, never on the computed tid itself. Because tid_of makes kind+task_ref the WHOLE identity by design -- 'a task reference wins, then an anchor, then the content' -- tw", "nid": "dc0516d6da9a", "found": []}
+-{"query": "scripts/harvest_tickets_2026-10-17.py:from_task_list derives each entry's register kind as `\"fr\" if (\"orchestrator\" in title.lower() or \"selection\" in title.lower()) else \"pf\"`. Entry B288 is a DEFECT finding whose title contained the words BLOCK THE ORCHESTRATOR RUN, so the harvester derived kind `fr` -- a FEATURE REQUEST -- and the derived identity tid_of('fr', .., 'B288') = ea3da23a4d35 did not", "nid": "c46c5e719a4e", "found": []}
+
+### fable:attempt-2:experimental_notes/CDSFL_MASTER_TASK_LIST.md
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/experimental_notes/CDSFL_MASTER_TASK_LIST.md	2026-11-29 02:54:39
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_11gbw92f/repo/experimental_notes/CDSFL_MASTER_TASK_LIST.md	2026-11-29 02:11:21
+@@ -2686,5 +2686,5 @@
+ **B287. THE PROJECT'S 2ND TERMINATION MECHANISM IS WIRED INTO EVERY BOARD AND EVERY TURN AND HAS DECIDED NOTHING: 430 OF 430 ENTRIES SIT AT DEPTH 0, BECAUSE 0 OF 430 CARRY A `parent:` FIELD.** Added 2026-11-29. **STATUS: CONFIRMED BY EXECUTION. HALF FIXED, HALF DELIBERATELY DEFERRED. 0 ESCALATIONS. MINE.** **WHAT IT IS.** `scripts/task_list_markers.py:775` sets `DEPTH_LIMIT = 3`, and `depth_escalations()` is called from `check()`, which runs on every commit board AND on every turn through `hooks/task_list_pulse.py`. It carries its own guard, `bench/tests/test_the_depth_limit_terminates_the_work_2026-11-26.py`, and its own mutation harness, `scripts/the_depth_limit_mutations_2026-11-26.py`. It is a genuine termination mechanism: a limit on the length of a parent chain bounds how deep a findings-beget-findings cascade may run. **AND IT HAS NEVER FIRED FOR ANY ENTRY THAT HAS EVER EXISTED.** Measured by execution 2026-11-29: `depth()` returns 0 for all 430 entries, 1.000000 with Wilson [0.991145, 1.000000] and Clopper-Pearson [0.991458, 1.000000] on 2 agreeing routes each; `beyond_depth_limit` is False for every entry; `depth_escalations()` returns 0 rows. The cause is that the PARSER reads a `parent:` field and `set_marker(parent=...)` can WRITE one, but `scripts/raise_an_entry_2026-11-02.py` -- the tool that checks a new entry across every surface it must reach -- never mentioned parentage, so no entry has ever been raised with one. **A guarded, mutation-tested, turn-by-turn mechanism reaching 0 of 430 of its own population is `a_guarded_mechanism_can_reach_no_caller` and the symmetric half of `additive-standard`**, in the one place it matters most: entry B274, the development process has no termination condition. **WHAT WAS DONE.** An 8th surface was added to the raiser: it REPORTS the entry's depth, whether a parent is declared, how many of the list carry one, and the exact `set_marker` call that would declare it. It REPORTS rather than REFUSES, because a FOUNDING entry -- one arising from the founder or from outside the work loop -- correctly has depth 0, and a hard refusal would accuse correct entries, which is the false-positive failure that gets a rule switched off. **WHAT IS DEFERRED, AND WHY IT IS NOT A BLOCKER.** Retrospectively parenting the 430 existing entries is NOT on the path to B20, because the FIRST termination mechanism -- scoping the stop condition to the on-path set, built in the same batch as `bench/on_path.py` -- already terminates: the scoped offspring mean is 0.121641 against a boundary of 0.824258, and z3 returns `unsat` for any admissible pair reaching 1. The depth limit is a second, independent guarantee that is currently inert, not the one the project depends on. Under his own instruction a non-blocker goes to the orchestrator experiment. Producer: `scripts/the_2026-11-29_batch_figures.py` section 3.
+ <!-- task: B287 | state: OPEN | status: TESTED | evidence: bench/tests/test_the_on_path_partition_binds_2026-11-29.py, scripts/the_2026-11-29_batch_figures.py, scripts/raise_an_entry_2026-11-02.py -->
+ 
+-**B288. 8 OF THE 15 TICKETS THAT DECLARE THEY BLOCK B20, THE BOUNDED RUN, CARRY NO `task_ref`, SO NO TASK-LIST ENTRY CAN REACH THEM, AND THE 2 SURFACES THAT NAME THE ON-PATH SET OVERLAP ON EXACTLY 1 ITEM.** Added 2026-11-29. **STATUS: CONFIRMED BY EXECUTION. THE PREDICATE HALF IS BUILT; THE 8 MISSING LINKS ARE NOT. 0 ESCALATIONS. MINE.** **WHAT IT IS.** Measured 2026-11-29 by joining the 2 populations: the task-list surface names 2 open entries as on the path to B20, `B237` and `B244`; the ticket store's `blocking_milestone('B20')` returns 15 open tickets which name 7 distinct open entries through `task_ref`; **the OVERLAP IS 1, `B237`**, and the union is 8. That is not a counting bug -- an entry is not a ticket, so the 2 counters measure different populations and neither is wrong. What was missing was any STATEMENT of that, and any single answer to the question the approved partition needs: what is on the path. **THE SHARPER HALF: 8 of the 15 blocking tickets carry NO `task_ref` at all**, 0.533333 with Wilson [0.301170, 0.751905] and Clopper-Pearson [0.265861, 0.787333] on 2 agreeing routes each. A ticket with no entry code cannot be reached from the surface the pulse hook injects on every turn, which is exactly how an item that blocks the run gets overlooked -- the general defect already measured at 3,046 of 3,602 tickets carrying no `task_ref`, biting here in the one place that stops the experiment. **WHAT WAS DONE.** `bench/on_path.py` is now the single predicate, taking the UNION of both surfaces and LOADING the canonical task-list predicate `blocks_the_run` rather than re-spelling it; `unreachable_blockers` reports the 8 by name rather than dropping them; and the guard asserts the 2 surfaces still disagree, so the union is not tested vacuously. The union is taken because under-counting a blocker is what makes a run invalid, and it was checked that the larger set does not break termination: the share rises from 0.025316 to 0.101266 and the scoped offspring mean to 0.121641, still far below the 0.824258 boundary. **WHAT REMAINS.** Supplying a `task_ref` to each of the 8 is a per-ticket judgement about which entry owns it; it is recorded here rather than guessed. Producer: `scripts/the_2026-11-29_batch_figures.py` section 1. This closes the measurement half of `pf:b2478645c104`, the task list and the ticket store name different on-path sets.
++**B288. 8 OF THE 15 TICKETS THAT DECLARE THEY BLOCK THE ORCHESTRATOR RUN CARRY NO `task_ref`, SO NO TASK-LIST ENTRY CAN REACH THEM, AND THE 2 SURFACES THAT NAME THE ON-PATH SET OVERLAP ON EXACTLY 1 ITEM.** Added 2026-11-29. **STATUS: CONFIRMED BY EXECUTION. THE PREDICATE HALF IS BUILT; THE 8 MISSING LINKS ARE NOT. 0 ESCALATIONS. MINE.** **WHAT IT IS.** Measured 2026-11-29 by joining the 2 populations: the task-list surface names 2 open entries as on the path to B20, `B237` and `B244`; the ticket store's `blocking_milestone('B20')` returns 15 open tickets which name 7 distinct open entries through `task_ref`; **the OVERLAP IS 1, `B237`**, and the union is 8. That is not a counting bug -- an entry is not a ticket, so the 2 counters measure different populations and neither is wrong. What was missing was any STATEMENT of that, and any single answer to the question the approved partition needs: what is on the path. **THE SHARPER HALF: 8 of the 15 blocking tickets carry NO `task_ref` at all**, 0.533333 with Wilson [0.301170, 0.751905] and Clopper-Pearson [0.265861, 0.787333] on 2 agreeing routes each. A ticket with no entry code cannot be reached from the surface the pulse hook injects on every turn, which is exactly how an item that blocks the run gets overlooked -- the general defect already measured at 3,046 of 3,602 tickets carrying no `task_ref`, biting here in the one place that stops the experiment. **WHAT WAS DONE.** `bench/on_path.py` is now the single predicate, taking the UNION of both surfaces and LOADING the canonical task-list predicate `blocks_the_run` rather than re-spelling it; `unreachable_blockers` reports the 8 by name rather than dropping them; and the guard asserts the 2 surfaces still disagree, so the union is not tested vacuously. The union is taken because under-counting a blocker is what makes a run invalid, and it was checked that the larger set does not break termination: the share rises from 0.025316 to 0.101266 and the scoped offspring mean to 0.121641, still far below the 0.824258 boundary. **WHAT REMAINS.** Supplying a `task_ref` to each of the 8 is a per-ticket judgement about which entry owns it; it is recorded here rather than guessed. Producer: `scripts/the_2026-11-29_batch_figures.py` section 1. This closes the measurement half of `pf:b2478645c104`, the task list and the ticket store name different on-path sets.
+ <!-- task: B288 | state: OPEN | status: TESTED | evidence: bench/tests/test_the_on_path_partition_binds_2026-11-29.py, scripts/the_2026-11-29_batch_figures.py, bench/on_path.py -->
+
+### fable:attempt-2:experimental_notes/data/morning_report_decisions.json
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/experimental_notes/data/morning_report_decisions.json	2026-11-29 02:54:39
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_11gbw92f/repo/experimental_notes/data/morning_report_decisions.json	2026-11-27 08:04:12
+@@ -1733,21 +1733,5 @@
+     "evidence_line": "scripts/the_shrink_breaks_the_gate_cost_guard_2026-11-27.py, executed, exit 0, touching no live file. 3 wrong boundaries preceded the right one and none was caught by reading: 2 disagreed with each other, and the 3rd reassigned a module global whose value had already been bound as a function default at definition time, so it silently re-parsed the real document.",
+     "no_ruling_needed": true,
+     "still_owed": "Repoint the guard to resolve the declaration wherever entry 1.1 lives, live document or archive, and to refuse on finding it in both, so the 2-copies condition fails loudly rather than silently. Then the remaining members of the 110 to 165 surface audit. B256's own ruling status is unchanged; this only costs its audit 1 named item."
+-  },
+-  "task:B287": {
+-    "title": "B287 — the project's second termination mechanism is wired into every board and every turn, and it has decided nothing",
+-    "what": "A limit of 3 on the length of an entry's parent chain is a genuine termination mechanism: it bounds how deep a findings-beget-findings cascade may run. It is called from the task-list checker, which runs on every commit board and on every turn through the pulse hook, and it carries its own guard and its own mutation harness. Executed on 2026-11-29, it reports depth 0 for all 430 entries, is beyond the limit for none of them, and escalates nothing. The cause is that the parser READS a parent field and the marker writer can WRITE one, but the tool that checks a new entry across every surface it must reach never mentioned parentage, so no entry has ever been raised carrying it.",
+-    "why": "This matters because the founder asked, twice, for a termination condition drawn from industry practice, and the project has two. The first is scoping the stop condition to the items on the path to the bounded run, which was built in this same batch and which terminates: the scoped offspring mean is 0.148296 against a boundary of 0.824258, and a constraint solver returns unsatisfiable for any admissible pair reaching 1. The second is this depth limit, and it is inert. A guarded, mutation-tested, turn-by-turn mechanism that reaches none of its own population is the addition-nothing-reaches half of the additive standard, in the one place it matters most.",
+-    "evidence_line": "scripts/the_2026-11-29_batch_figures.py section 3, executed: 430 of 430 entries at depth 0, 1.000000 with Wilson [0.991145, 1.000000] and Clopper-Pearson [0.991458, 1.000000] on 2 agreeing routes each. Guard: bench/tests/test_the_on_path_partition_binds_2026-11-29.py.",
+-    "no_ruling_needed": true,
+-    "still_owed": "Retrospectively parenting the 430 existing entries, which is deliberately deferred as a non-blocker because the scoping mechanism already terminates. What was done instead is an eighth surface on the entry checker, which reports the entry's depth, whether a parent is declared, how many of the list carry one, and the exact call that would declare it. It reports rather than refuses, because a founding entry correctly has depth 0 and a hard refusal would accuse correct entries."
+-  },
+-  "task:B288": {
+-    "title": "B288 — eight of the fifteen tickets that say they block the bounded run cannot be reached from any task-list entry, and the two surfaces naming the on-path set overlap on one item",
+-    "what": "Joining the two populations on 2026-11-29: the task-list predicate names 2 open entries as on the path to the bounded run, the ticket store returns 15 open tickets that declare they block it, those 15 name 7 distinct open entries, and the overlap between the two surfaces is a single item. The union is 8. That is not a counting error, because an entry and a ticket are different objects and the two counters measure different populations. What was missing was any statement of that, and any single answer to the question the approved partition needs: what is on the path. The sharper half is that 8 of the 15 blocking tickets carry no entry code at all, so none of them can be reached from the surface injected into context on every turn.",
+-    "why": "A ticket that stops the bounded run and that no entry can reach is precisely how an on-path item gets overlooked, which is the failure the founder named when he said he was not confident the ticket store was being used as designed. It also blocks his approved partition directly: the partition routes items either to the free panel or to the simulated experiment, and it cannot be computed while two surfaces disagree about which items are on the path.",
+-    "evidence_line": "scripts/the_2026-11-29_batch_figures.py section 1, executed: 8 of 17 blocking tickets unreachable, 0.470588 with Wilson [0.261651, 0.690368] and Clopper-Pearson [0.229833, 0.721882] on 2 agreeing routes each; on-path share 10 of 81 = 0.123457. Guard: bench/tests/test_the_on_path_partition_binds_2026-11-29.py, 17 tests.",
+-    "no_ruling_needed": true,
+-    "still_owed": "Supplying an entry code to each of the 8 unreachable tickets, which is a per-ticket judgement about which entry owns it and is recorded rather than guessed. The predicate half is built: one module now answers the on-path question, taking the union of both surfaces and loading the canonical task-list predicate rather than re-spelling it, and reporting the 8 by name rather than dropping them."
+   }
+ }

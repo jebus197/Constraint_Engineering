@@ -1,0 +1,167 @@
+# PANEL BRIEF — the 2026-11-26 batch, BEFORE it is committed
+
+**0 PAID SEATS.** `cc2` and `fable` only, both free on the Max subscription.
+
+This is a BLIND round. Answer without seeing the other seat.
+
+**Your task is to find what is WRONG with this batch, not to confirm what is
+right.** It is 46 uncommitted paths implementing 4 rulings the founder gave
+today. He has instructed that it go to a free panel before it lands.
+
+
+## ARTEFACT STAMPS AT DISPATCH
+
+Each seat's copy is a photograph taken when its sandbox was staged. These
+are the sha256 digests and modification times of every artefact this brief
+names, AS DISPATCHED. If an artefact has changed since, a seat's reading of
+it was correct against the state below and must not be read as an error
+against a later state. Recompute with `sha256sum <path>` to compare.
+
+| artefact | sha256 (first 16) | bytes | modified (UTC) |
+|---|---|---|---|
+| `bench/ordinal_gate.py` | `983dff2089285802` | 8670 | 2026-11-26T03:51:10+00:00 |
+| `scripts/what_depth_limit_does_his_own_band_imply_2026-11-26.py` | `8c2aa00111dccb5c` | 7045 | 2026-11-26T03:39:35+00:00 |
+| `scripts/what_the_domain_cut_changes_on_the_archive_2026-11-26.py` | `b812bc9975df4bcf` | 5922 | 2026-11-26T03:53:50+00:00 |
+| `scripts/audit_the_task_list_readers_2026-11-26.py` | `7ecab3d8d7e02fae` | 6954 | 2026-11-26T03:55:51+00:00 |
+
+## REQUIRED SECTION 1 — What the batch does
+
+Four rulings, each with its measurement already taken. **Your job is to break
+them.**
+
+**1. THE ATTRIBUTION CONVENTION (note standard v2.0, Rule 35).** In a delivered
+spoken file, the orchestrator model's prose opens with an asterisk and a space;
+the founder's inserted comments open with a hash. Opt-in per file via an
+`ATTRIBUTION` heading. The linter exempts its bullet-marker pattern ONLY in a
+declaring file, and a new rule reports any unmarked prose paragraph there.
+
+**2. THE BARE-DATE WINDOW BOUND.** `git log --since=<date>` with no time means
+"since that date AT THE CURRENT TIME OF DAY". 10 sites across 8 files now route
+through `cdsfl_utils.git_window_bound`, which normalises a bare date to local
+midnight with an explicit offset and leaves an explicit time untouched. The
+ratchet requires a git date flag to be BUILT BY THE HELPER, not merely not be a
+bare literal.
+
+**3. THE DEPTH LIMIT AND PARENTAGE FIELD.** The task-list marker carries an
+optional `parent:`; `depth()` walks the chain; `check()` reports any entry past
+`DEPTH_LIMIT = 3` as an ESCALATION. `set_marker` refuses a self-parent and a
+dangling parent; `depth()` raises on a cycle rather than hanging.
+
+**4. THE CRITICAL CUT IS THE DOMAIN'S.** The frozen 0.7 is gone from all 7 live
+severity sites. `bench/ordinal_gate.py:critical_cut(domain)` derives the cut from
+the domain vocabulary's own declaration, by 2 routes: a numeric lower bound where
+the scale's levels list declares one, else the ordinal position in that list.
+A domain with no scale returns `None`, NOT `False`.
+
+## REQUIRED SECTION 2 — The evidence, each figure with its producer
+
+- The depth limit is 3, the largest whose expected total on-path work stays inside
+  the founder's stated 12-to-20 band. Producer:
+  `scripts/what_depth_limit_does_his_own_band_imply_2026-11-26.py`.
+- The derived cut for `software` is 0.70, IDENTICAL to the literal it replaces,
+  because CVSS v4.0 High begins at exactly 7.0 on a scale topping out at 10.
+  Producer: `bench/ordinal_gate.py`.
+- Across 7,465 archived severities, 0 decisions move in the default domain.
+  Producer: `scripts/what_the_domain_cut_changes_on_the_archive_2026-11-26.py`.
+- 174 live files read the master task list; 144 of them touch its PROSE BODY.
+  Producer: `scripts/audit_the_task_list_readers_2026-11-26.py`.
+- Guards: 11 tests on the depth limit with 10 of 10 mutations red; 19 on the cut
+  with 9 of 9 red; 15 on the attribution convention with 7 of 7 red; 13 on the
+  window bound with 8 of 8 red. 1,533 tests pass across every guard that reads the
+  severity cut.
+
+## DECLARED FIGURES — re-executed by the validator, not typed
+
+<!-- figure: depth_limit_expected_total | scripts/what_depth_limit_does_his_own_band_imply_2026-11-26.py | 5.377280 -->
+<!-- figure: offspring_mean | scripts/what_depth_limit_does_his_own_band_imply_2026-11-26.py | 1.201201 -->
+
+Every other number is stated with its producer named in the sentence. Re-run them
+rather than trusting this prose.
+
+## REQUIRED SECTION 3 — The 5 things most likely to be wrong
+
+I believe these are the weakest points. Test them rather than accepting them.
+
+**W1. The cut for `software` is unchanged at 0.70, and I am claiming that makes
+the change safe.** That could be the flattering reading of a change that does
+nothing. Does the replacement buy anything measurable at all in the domain the
+orchestrator run actually uses?
+
+**W2. 0 of 377 archived findings carry a scale name; all severities are bare
+floats.** So applying a DOMAIN's cut to a finding assumes that finding was scored
+on that domain's scale. Is the per-domain cut therefore a category error dressed
+as a repair?
+
+**W3. The depth limit is derived from a band the founder described the work with,
+not from a measurement of the work.** Is 3 defensible, or is the derivation
+circular? The on-path count it divides into is LIVE and was 2 of 67 an hour
+before it was 2 of 68.
+
+**W4. `DEPTH_LIMIT` is reported by `check()` and refuses nothing.** Is a reported
+limit a limit? The founder's own rule is that an addition nothing reaches is not
+additive.
+
+**W5. The attribution convention puts a markdown-like symbol into files the
+founder listens to.** The local speech engine does not utter it, measured; Firefox
+Read Aloud is untested. Is per-file opt-in sufficient protection, or does the
+convention belong somewhere a reader never sees?
+
+## REQUIRED SECTION 4 — What to run
+
+The tree is uncommitted. `git status --porcelain` shows 46
+paths. Run the 4 guards and the 4 producers named above; they are all in the tree.
+
+## REQUIRED SECTION 5 — Constraints
+
+Every figure you state must come from code you ran, and you must name the
+command. Cross-verify each computational claim on 2 independent tools. Any
+proportion carries a confidence interval. Wolfram Language is on your PATH through
+a serial gate and is the SECOND falsifier, never the primary.
+
+## REQUIRED SECTION 6 — OUTPUT: what to return, field by field
+
+1. **DELIVERY STATUS.** State FIRST whether any write was refused.
+2. **A VERDICT ON EACH OF W1 to W5**: one of CONFIRMED (the weakness is real),
+   REFUTED (it is not), or UNDECIDABLE, with the command that settled it.
+3. **ANY DEFECT I HAVE NOT NAMED**, which is the most valuable thing you can
+   return.
+4. **Disagreement with the brief's own framing** — say where this brief is
+   arguing for its own conclusion rather than measuring.
+5. **YOUR STRONGEST SELF-FALSIFICATION** on whatever you propose, with its
+   command.
+6. **EVERY FIGURE** with its command and the 2 tools it was checked on.
+
+## REQUIRED SECTION 7 — Self-falsification of this brief
+
+The brief's own weakest claim is W1's converse: that because 0 archived decisions
+move, the change is safe. **0 movement is equally consistent with the change being
+a no-op.** The distinguishing evidence would be a domain where the cut DOES move
+decisions and a run in that domain that behaves differently — and no such run
+exists. So the safety claim is bounded to "it does not break what exists", which
+is weaker than "it is an improvement".
+
+## REQUIRED SECTION 8 — Scope, delivery, composability and when to stop
+
+**DELIVER EVERY FIX AS A FILE, written INTO the sandbox repository tree at its
+real path.** A fix left in prose or in scratch space is destroyed when the sandbox
+is torn down and is not delivered. That is measured, not cautionary: 2 earlier
+rounds returned 0 source files because both seats wrote into scratch space.
+
+**AND DELIVER A RUNNABLE FALSIFIER FOR EACH FIX, which you have EXECUTED**, with
+its output quoted. A fix you have not tried to break is a hypothesis. Name the
+instrument it uses: the severity cut, the two-sided gate, gamma, or a Wilson
+interval on any proportion you report.
+
+**COMPOSABILITY, in the founder's own sense and not the weak one.** Where you
+propose 2 fixes, compose them ONLY on a demonstrated advantage over each fix
+alone, where the demonstration is a MEASUREMENT and not a judgement; and prefer
+the single fix wherever it performs as well. Saying that 2 repairs do not
+interfere is NOT composability and will be rejected.
+
+**TERMINATION: stop at diminishing returns.** Run passes until a further pass
+produces no new above-threshold finding, then stop and say which pass was the last
+to find anything. Do not pad. 2 passes finding nothing new is the criterion.
+
+Do not edit the live tree outside the sandbox. Proposed edits are collected as a
+diff and TESTED before any of them is adopted: a panel proposal is a hypothesis,
+not a fix.

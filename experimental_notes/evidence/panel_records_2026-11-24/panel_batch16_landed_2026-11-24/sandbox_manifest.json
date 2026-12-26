@@ -1,0 +1,118 @@
+{
+  "reap_requested": false,
+  "kept": [
+    "/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_0zydy2od/repo",
+    "/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_5k11b_55/repo"
+  ],
+  "harvest_bytes": 58170340,
+  "per_attempt": [
+    {
+      "sandbox": "/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_0zydy2od/repo",
+      "dest": "/Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/logs/panel_batch16_landed_2026-11-24/sandbox_harvest/cc2/attempt-1",
+      "changed": 9,
+      "changed_including_excluded": 9,
+      "skipped_own_log_output": 0,
+      "files_taken": [
+        ".cdsfl_deny_canonical_writes.sb",
+        "bench/experiment_11_orchestrator.py",
+        "bench/tests/test_the_preflight_gates_measure_what_they_name_2026-11-24.py",
+        "bench/tickets/tickets.jsonl",
+        "bench/tickets/tickets_searches.jsonl",
+        "experimental_notes/CDSFL_MASTER_TASK_LIST.md",
+        "scripts/are_the_boards_actually_independent_2026-11-24.py",
+        "scripts/do_the_preflight_gates_measure_what_they_name_2026-11-24.py",
+        "scripts/preflight_health_check_2026-10-06.py"
+      ],
+      "bytes": 29176966,
+      "failed": [],
+      "seat_evidence_preserved": {
+        "preserved": [
+          {
+            "rel": "bench/tests/test_the_preflight_gates_measure_what_they_name_2026-11-24.py",
+            "sha256": "07d0b5aefb0184e9960c9d057bf0f633daa15adf34057160ba273c4868068f8c",
+            "path": "experimental_notes/seat_evidence/panel_batch16_landed_2026-11-24/cc2/bench/tests/test_the_preflight_gates_measure_what_they_name_2026-11-24.py"
+          },
+          {
+            "rel": "scripts/are_the_boards_actually_independent_2026-11-24.py",
+            "sha256": "e5a6f546dd0ea6ceb36150d740b87cceff6e411f9b3efa379224cdee81ab7719",
+            "path": "experimental_notes/seat_evidence/panel_batch16_landed_2026-11-24/cc2/scripts/are_the_boards_actually_independent_2026-11-24.py"
+          },
+          {
+            "rel": "scripts/do_the_preflight_gates_measure_what_they_name_2026-11-24.py",
+            "sha256": "22a3c465d47265eadd306285b6932a45c2b93077d64dc6aa44f3ed0e616a8bd2",
+            "path": "experimental_notes/seat_evidence/panel_batch16_landed_2026-11-24/cc2/scripts/do_the_preflight_gates_measure_what_they_name_2026-11-24.py"
+          }
+        ],
+        "already_tracked": [
+          "bench/experiment_11_orchestrator.py",
+          "experimental_notes/CDSFL_MASTER_TASK_LIST.md",
+          "scripts/preflight_health_check_2026-10-06.py"
+        ],
+        "skipped": [
+          ".cdsfl_deny_canonical_writes.sb",
+          "bench/tickets/tickets.jsonl",
+          "bench/tickets/tickets_searches.jsonl"
+        ],
+        "failed": [],
+        "dir": "experimental_notes/seat_evidence/panel_batch16_landed_2026-11-24/cc2",
+        "round": "panel_batch16_landed_2026-11-24",
+        "seat": "cc2"
+      },
+      "harvested": true,
+      "reaped": false,
+      "exists": true,
+      "seat": "cc2",
+      "attempt": 1
+    },
+    {
+      "sandbox": "/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_5k11b_55/repo",
+      "dest": "/Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/logs/panel_batch16_landed_2026-11-24/sandbox_harvest/fable/attempt-1",
+      "changed": 7,
+      "changed_including_excluded": 7,
+      "skipped_own_log_output": 0,
+      "files_taken": [
+        ".cdsfl_deny_canonical_writes.sb",
+        "bench/tickets/tickets.jsonl",
+        "bench/tickets/tickets_searches.jsonl",
+        "experimental_notes/CDSFL_MASTER_TASK_LIST.md",
+        "scripts/does_the_fable_identity_entry_catch_a_substitute_2026-11-24.py",
+        "scripts/the_compliance_gate_passes_its_own_prompt_2026-11-24.py",
+        "scripts/what_it_costs_to_land_one_batch_2026-11-24.py"
+      ],
+      "bytes": 28993374,
+      "failed": [],
+      "seat_evidence_preserved": {
+        "preserved": [
+          {
+            "rel": "scripts/does_the_fable_identity_entry_catch_a_substitute_2026-11-24.py",
+            "sha256": "e9b38c23a222c465c31fe59698398e319ae9665b9a0adc5ce2da18d03b3f5914",
+            "path": "experimental_notes/seat_evidence/panel_batch16_landed_2026-11-24/fable/scripts/does_the_fable_identity_entry_catch_a_substitute_2026-11-24.py"
+          },
+          {
+            "rel": "scripts/the_compliance_gate_passes_its_own_prompt_2026-11-24.py",
+            "sha256": "97c8ff9a6746a65378f8e1490ba5cc569c2054088aa251dfe35000cf589a5f08",
+            "path": "experimental_notes/seat_evidence/panel_batch16_landed_2026-11-24/fable/scripts/the_compliance_gate_passes_its_own_prompt_2026-11-24.py"
+          }
+        ],
+        "already_tracked": [
+          "experimental_notes/CDSFL_MASTER_TASK_LIST.md",
+          "scripts/what_it_costs_to_land_one_batch_2026-11-24.py"
+        ],
+        "skipped": [
+          ".cdsfl_deny_canonical_writes.sb",
+          "bench/tickets/tickets.jsonl",
+          "bench/tickets/tickets_searches.jsonl"
+        ],
+        "failed": [],
+        "dir": "experimental_notes/seat_evidence/panel_batch16_landed_2026-11-24/fable",
+        "round": "panel_batch16_landed_2026-11-24",
+        "seat": "fable"
+      },
+      "harvested": true,
+      "reaped": false,
+      "exists": true,
+      "seat": "fable",
+      "attempt": 1
+    }
+  ]
+}

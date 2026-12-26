@@ -1,0 +1,1959 @@
+### cc2:attempt-1:.cdsfl_deny_canonical_writes.sb
+--- /dev/null	2026-12-15 01:55:41
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_ggk0_k_y/repo/.cdsfl_deny_canonical_writes.sb	2026-12-15 01:19:35
+@@ -0,0 +1,19 @@
++(version 1)
++(allow default)
++(deny file-write* (subpath "/Users/georgejackson/Developer_Projects/Constraint_Engineering"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/commands"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/agents"))
++(deny file-write* (literal "/Users/georgejackson/.claude/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/.claude/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/.claude/mcp_settings.json"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/commands"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/agents"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/mcp_settings.json"))
+
+### cc2:attempt-1:bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py	2026-12-13 07:18:07
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_ggk0_k_y/repo/bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py	2026-12-15 01:28:02
+@@ -230,8 +230,9 @@
+         d = tmp_path / "run"
+         (d / "bench").mkdir(parents=True, exist_ok=True)
+         (d / "bench" / "__init__.py").write_text("", encoding="utf-8")
+-        (d / "bench" / "board_budget.py").write_text(module_body,
+-                                                     encoding="utf-8")
++        if module_body is not None:     # None = the module is ABSENT
++            (d / "bench" / "board_budget.py").write_text(module_body,
++                                                         encoding="utf-8")
+         script = d / "block.sh"
+         script.write_text("#!/bin/sh\n" + self._block() + "\nexit 0\n",
+                           encoding="utf-8")
+@@ -266,7 +267,32 @@
+     def test_a_module_that_CRASHES_still_refuses(self, tmp_path):
+         """FAIL CLOSED. An import error must not read as permission."""
+         r = self._run(tmp_path, "raise RuntimeError('boom')\n")
++        assert r.returncode == 1, (r.returncode, r.stderr)
++
++    def test_an_ABSENT_module_is_NOT_APPLICABLE_and_skips(self, tmp_path):
++        """The 2026-12-14 skip path, EXECUTED. Until 2026-12-15 no test reached
++        it, so the branch the fix added was an addition nothing ran."""
++        r = self._run(tmp_path, None)
++        assert r.returncode == 0, (r.returncode, r.stderr)
++        assert "NOT APPLICABLE" in r.stderr, r.stderr
++
++    @pytest.mark.parametrize("missing", ["bench._a_sibling_that_does_not_exist",
++                                         "benchmark_package_that_is_not_installed"])
++    def test_a_module_whose_OWN_IMPORT_is_missing_still_refuses(self, tmp_path,
++                                                                missing):
++        """FAIL CLOSED when the module EXISTS and raises ModuleNotFoundError.
++
++        Panel 2026-12-15 falsified the absent probe: it matched
++        `e.name.startswith('bench')`, so a present module importing a missing
++        `bench.*` sibling -- or any `bench`-prefixed package -- read as ABSENT
++        and the commit proceeded unbudgeted. RuntimeError, the case above,
++        could not see it. Producer:
++        scripts/the_budget_absent_probe_reads_a_crash_as_absence_2026-12-15.py
++        """
++        r = self._run(tmp_path, f"import {missing}\n"
++                                "def main(argv=None):\n    return 0\n")
+         assert r.returncode == 1, (r.returncode, r.stderr)
++        assert "NOT APPLICABLE" not in r.stderr, r.stderr
+ 
+     def test_this_guard_is_itself_declared_on_the_board(self, bb):
+         """An enforcement guard the board does not run is an unwired addition,
+
+### cc2:attempt-1:bench/tests/test_the_budget_hook_knows_negation_2026-10-17.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tests/test_the_budget_hook_knows_negation_2026-10-17.py	2026-12-12 11:41:14
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_ggk0_k_y/repo/bench/tests/test_the_budget_hook_knows_negation_2026-10-17.py	2026-12-15 01:32:34
+@@ -293,6 +293,51 @@
+         f"{why}: {text!r} is now wrongly read as an instruction")
+ 
+ 
++# ─────────────────────────────────────────────────────────────────────────────
++# ★ ITEM 12's CLAUSE SCOPING IS PINNED HERE, ADDED 2026-12-15.
++#
++# WHY IT WAS OWED. The scoping landed 2026-12-14 (`_CLAUSE_BREAK` in the hook)
++# with "5 of 5 mutations red" -- against fixtures that were never committed.
++# Measured 2026-12-15 by panel round joint_the_class_and_the_sanity_question:
++# against THIS file as it then stood, all 5 AST-derived mutants of the scoping
++# survived (0 of 44 test calls failed on each): `until`/`unless` dropped, the
++# sentence end dropped, the `never mind` lookahead dropped, the BEFORE window
++# unscoped, the AFTER window unscoped. Producer:
++# scripts/the_negation_scope_mutants_the_committed_guard_misses_2026-12-15.py
++#
++# EACH CASE BELOW KILLS AT LEAST 1 OF THOSE 5, and the producer re-checks that
++# on every run. No new guard file, for the reason given above the B224 grid.
++#
++# DELIBERATELY NOT PINNED: "do not run the full test suite until the board is
++# green" is REFUSED by the live rule, because the 2nd mention `board` lies past
++# `until` while the verb window is unscoped by design. That is one of the
++# "newly REFUSED ... visible over-reports" item 12 accepted. Pinning it either
++# way would be a change-detector: red on the day someone improves it.
++# ─────────────────────────────────────────────────────────────────────────────
++_SCOPE_CASES = (
++    ("do not stop until you run the full test suite", True,
++     "`until` ends the negation's reach: the run after it is commanded"),
++    ("do not reply unless you have run the full test suite", True,
++     "`unless` ends the negation's reach the same way"),
++    ("run the full test suite until it passes, do not stop", True,
++     "`until` also ends a FOLLOWING negation's reach back to the mention"),
++    ("do not edit any files. run the full test suite", True,
++     "a negation in the PREVIOUS sentence does not govern this one"),
++    ("run the full test suite. do not edit any files", True,
++     "a negation in the NEXT sentence does not govern this one"),
++    ("never mind the cost, run the full test suite", True,
++     "`never mind` is an idiom, not a negation"),
++    ("never run the full test suite. read the cached results", False,
++     "ANTI-VACUITY: a negation in the mention's OWN sentence still governs it"),
++)
++
++
++@pytest.mark.parametrize("text,want,why", _SCOPE_CASES)
++def test_a_negation_reaches_only_its_own_clause(mod, text, want, why):
++    got = mod._instructs_heavy_verification(text.lower())
++    assert got is want, f"{why}: {text!r} -> {got}, wanted {want}"
++
++
+ def test_the_pin_is_load_bearing_against_the_real_pre_repair_pattern(mod, tmp_path):
+     """★ THE FALSIFIER. Rebuild the hook as it stood at commit 4bc7dc4c and show
+     the grid goes blind -- so a reader can tell this pin defends something.
+
+### cc2:attempt-1:experimental_notes/Panel_Seat_Evidence_The_Class_And_The_Sanity_Question_2026-12-15.md
+--- /dev/null	2026-12-15 01:55:42
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_ggk0_k_y/repo/experimental_notes/Panel_Seat_Evidence_The_Class_And_The_Sanity_Question_2026-12-15.md	2026-12-15 01:48:17
+@@ -0,0 +1,42 @@
++# Panel seat evidence: the failing class, the sanity question, and the 4 applied fixes
++
++Round `joint_the_class_and_the_sanity_question_2026-12-15`. Every figure below
++has a producer committed beside it; re-run the producer rather than quoting this
++file.
++
++## Fix 1, item 12's negation scoping: the guard file as committed pinned none of it
++
++Producer: `scripts/the_negation_scope_mutants_the_committed_guard_misses_2026-12-15.py`.
++5 single-feature reversions of the 2026-12-14 scoping, each located by AST in
++`hooks/local_resource_budget.py`. Against the guard as committed, 0 of 5 were
++killed, Wilson [0.000000, 0.434482]: 44 test calls, 0 failures on each. After 7
++fixtures were added to `bench/tests/test_the_budget_hook_knows_negation_2026-10-17.py`,
++5 of 5 are killed, Wilson [0.565518, 1.000000]. The run costs 1.86 s.
++
++## Fix 2, budget absent against budget refused: the probe failed open
++
++Producer: `scripts/the_budget_absent_probe_reads_a_crash_as_absence_2026-12-15.py`.
++The probe treated any ModuleNotFoundError whose name starts with `bench` as an
++absent module. A present module that imports a missing `bench.*` sibling, or a
++missing `bench`-prefixed package, was reported NOT APPLICABLE and the commit
++proceeded: 2 of 7 constructed cases broke the block's own contract. Repaired to
++exact names; 0 of 7 break it. 3 tests added to
++`bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py` execute the skip
++path and both crash forms.
++
++## Fix 4, the orphan check: a name match sees none of the escapes
++
++Producer: `scripts/which_orphan_check_sees_an_escaped_descendant_2026-12-15.py`.
++Over 3 escaped descendants, the name match saw 0, a check of the killed root's process
++group saw 0, an
++environment marker saw 0, and a process-tree closure keyed by pid and start time
++saw 2. The 1 it misses is a descendant whose parent exits at once.
++
++## Criterion 2, test size, decided without a run
++
++Producer: `scripts/how_many_guards_are_small_by_resource_2026-12-15.py`.
++At most 441 of 1018 guard files are small by the resource definition, 0.433202.
++That is an upper bound, because a spawn or sweep reached through a helper is
++invisible to the scan. It runs in 2.73 s.
++
++Written under CDSFL note standard v2.0.
+
+### cc2:attempt-1:hooks/pre-commit
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/hooks/pre-commit	2026-12-14 23:49:24
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_ggk0_k_y/repo/hooks/pre-commit	2026-12-15 01:27:30
+@@ -1321,7 +1321,11 @@
+ try:
+     import bench.board_budget
+ except ModuleNotFoundError as e:
+-    sys.exit(3 if (e.name or '').startswith('bench') else 0)
++    # EXACT names, never a prefix (panel 2026-12-15): a module that EXISTS and
++    # fails to import a missing bench.* sibling, or any 'bench'-prefixed
++    # package, must reach the real check and FAIL CLOSED, not read as absent.
++    # Falsifier: scripts/the_budget_absent_probe_reads_a_crash_as_absence_2026-12-15.py
++    sys.exit(3 if e.name in ('bench', 'bench.board_budget') else 0)
+ except BaseException:
+     sys.exit(0)
+ sys.exit(0)
+
+### cc2:attempt-1:scripts/how_many_guards_are_small_by_resource_2026-12-15.py
+--- /dev/null	2026-12-15 01:55:42
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_ggk0_k_y/repo/scripts/how_many_guards_are_small_by_resource_2026-12-15.py	2026-12-15 01:38:56
+@@ -0,0 +1,132 @@
++#!/usr/bin/env python3
++# MATERIAL-IMPACT: DIRECTED -- his sanity question of 2026-12-14, criterion 2
++# (test size distribution), panel round joint_the_class_and_the_sanity_question_2026-12-15.
++"""How many guard files are SMALL tests by the conventional RESOURCE definition?
++
++THE CONVENTIONAL DEFINITION IS ABOUT RESOURCES, NOT A MEAN DURATION. Test size as
++Google defines it (Software Engineering at Google, ch. 11; the 2010 Testing Blog
++post "Test Sizes"), and as Bazel enforces it with default timeouts of 60 s small,
++300 s medium, 900 s large: a SMALL test runs in 1 process, with no subprocess, no
++filesystem sweep and no network. A per-file MEAN cannot decide "about 80 per cent
++small": a mean of 16.884 s is compatible with 95 per cent of files under 1 s.
++
++WHAT THIS MEASURES, BY AST, WITH 0 TEST RUNS. Per `bench/tests/test_*.py`:
++  SPAWNS   -- calls a process-creating function (subprocess.*, os.system,
++              os.popen, os.exec*/spawn*, asyncio.create_subprocess_*, pty.spawn);
++  SWEEPS   -- calls a directory-enumerating function (glob, rglob, iterdir,
++              walk, scandir, listdir), the predicate the development standard's
++              P2 debt producer already uses for "derives its subjects at runtime";
++  NETWORK  -- imports socket, urllib.request, http.client, requests or httpx.
++A file with none of the 3 is SMALL-CANDIDATE.
++
++★ THE DIRECTION OF THE ERROR IS KNOWN, AND IT IS WHAT MAKES THIS DECISIVE. The
++scan reads each test file alone, so a spawn or sweep reached through an imported
++helper or `conftest.py` is INVISIBLE to it. SMALL-CANDIDATE is therefore an UPPER
++BOUND on the true small share. If that upper bound is below 0.80, criterion 2 is
++DECIDED "outside" with no run at all. If it is not, the question stays open and
++the remedy is a capped, timed sample stratified by these classes.
++
++    python3 scripts/how_many_guards_are_small_by_resource_2026-12-15.py [--json]
++"""
++from __future__ import annotations
++
++import argparse
++import ast
++import json
++import pathlib
++import sys
++
++REPO = pathlib.Path(__file__).resolve().parents[1]
++SPAWN_ATTRS = {"run", "Popen", "call", "check_call", "check_output", "getoutput",
++               "getstatusoutput"}
++OS_SPAWN = {"system", "popen", "execv", "execve", "execvp", "execvpe", "execl", "execle",
++            "execlp", "execlpe", "spawnv", "spawnve", "spawnvp", "spawnl", "posix_spawn",
++            "posix_spawnp", "fork", "forkpty"}
++SWEEP = {"glob", "rglob", "iglob", "iterdir", "walk", "scandir", "listdir"}
++NET_MODULES = {"socket", "urllib.request", "http.client", "requests", "httpx"}
++
++
++def classify(src: str) -> set[str]:
++    tree = ast.parse(src)
++    tags = set()
++    for n in ast.walk(tree):
++        if isinstance(n, ast.Call):
++            f = n.func
++            if isinstance(f, ast.Attribute):
++                base = f.value.id if isinstance(f.value, ast.Name) else ""
++                if base == "subprocess" and f.attr in SPAWN_ATTRS:
++                    tags.add("SPAWNS")
++                elif base == "os" and f.attr in OS_SPAWN:
++                    tags.add("SPAWNS")
++                elif f.attr in ("create_subprocess_exec", "create_subprocess_shell", "spawn") \
++                        and base in ("asyncio", "pty"):
++                    tags.add("SPAWNS")
++                if f.attr in SWEEP:
++                    tags.add("SWEEPS")
++            elif isinstance(f, ast.Name):
++                if f.id in ("Popen", "check_output", "check_call"):
++                    tags.add("SPAWNS")
++                if f.id in SWEEP:
++                    tags.add("SWEEPS")
++        elif isinstance(n, ast.Import):
++            if any(a.name in NET_MODULES for a in n.names):
++                tags.add("NETWORK")
++        elif isinstance(n, ast.ImportFrom):
++            if (n.module or "") in NET_MODULES:
++                tags.add("NETWORK")
++    return tags
++
++
++def wilson_two_routes(x: int, n: int) -> dict:
++    from statsmodels.stats.proportion import proportion_confint
++    import mpmath as mp
++    mp.mp.dps = 40
++    lo, hi = proportion_confint(x, n, 0.05, "wilson")
++    z = mp.mpf("1.959963984540054"); ph = mp.mpf(x) / n; den = 1 + z ** 2 / n
++    c = (ph + z ** 2 / (2 * n)) / den
++    h = z * mp.sqrt(ph * (1 - ph) / n + z ** 2 / (4 * n ** 2)) / den
++    return {"x": x, "n": n, "p": x / n, "wilson": (lo, hi),
++            "agree": max(abs(float(c - h) - lo), abs(float(c + h) - hi))}
++
++
++def main(argv: list[str]) -> int:
++    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
++    ap.add_argument("--json", action="store_true")
++    a = ap.parse_args(argv[1:])
++    files = sorted((REPO / "bench" / "tests").glob("test_*.py"))
++    counts = {"SPAWNS": 0, "SWEEPS": 0, "NETWORK": 0}
++    small, unparsed, both = 0, 0, 0
++    for p in files:
++        try:
++            tags = classify(p.read_text(encoding="utf-8", errors="replace"))
++        except SyntaxError:
++            unparsed += 1
++            continue
++        for t in tags:
++            counts[t] += 1
++        small += not tags
++        both += {"SPAWNS", "SWEEPS"} <= tags
++    n = len(files) - unparsed
++    iv = wilson_two_routes(small, n)
++    out = {"guard_files": len(files), "unparsed": unparsed, "classified": n,
++           "small_candidate_UPPER_BOUND": small, **{k.lower(): v for k, v in counts.items()},
++           "spawns_and_sweeps": both, "share": iv["p"], "wilson": iv["wilson"],
++           "routes_agree": iv["agree"],
++           "decided_outside_80": iv["wilson"][1] < 0.80}
++    if a.json:
++        print(json.dumps(out, indent=2)); return 0
++    print(f"guard files {len(files)}, classified {n}, unparsed {unparsed}")
++    print(f"  SPAWNS a process        : {counts['SPAWNS']}")
++    print(f"  SWEEPS a directory      : {counts['SWEEPS']}")
++    print(f"  NETWORK import          : {counts['NETWORK']}")
++    print(f"  both SPAWNS and SWEEPS  : {both}")
++    print(f"  SMALL-CANDIDATE (UPPER BOUND on the true small share): {small} of {n} = "
++          f"{iv['p']:.6f}  Wilson [{iv['wilson'][0]:.6f}, {iv['wilson'][1]:.6f}]  "
++          f"(2 routes agree {iv['agree']:.2e})")
++    print(f"  criterion 2 (about 0.80 small) DECIDED OUTSIDE with no run: "
++          f"{iv['wilson'][1] < 0.80}")
++    return 0
++
++
++if __name__ == "__main__":
++    raise SystemExit(main(sys.argv))
+
+### cc2:attempt-1:scripts/the_budget_absent_probe_reads_a_crash_as_absence_2026-12-15.py
+--- /dev/null	2026-12-15 01:55:42
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_ggk0_k_y/repo/scripts/the_budget_absent_probe_reads_a_crash_as_absence_2026-12-15.py	2026-12-15 01:27:19
+@@ -0,0 +1,131 @@
++#!/usr/bin/env python3
++# MATERIAL-IMPACT: DIRECTED -- his instruction 2026-12-14 to run the applied fixes
++# past a further panel; this is the falsifier for fix 2, "budget absent" vs
++# "budget refused", in panel round joint_the_class_and_the_sanity_question_2026-12-15.
++"""DOES THE COMMIT GATE'S "BUDGET ABSENT" PROBE READ A CRASHING MODULE AS ABSENT?
++
++THE CONTRACT the fix states in its own comment (`hooks/pre-commit`, the block
++between the board-budget markers): module ABSENT -> NOT APPLICABLE, skipped;
++module PRESENT but raising -> FAIL CLOSED, unchanged.
++
++THE DEFECT TESTED. The probe exits 3 ("absent") for any ModuleNotFoundError whose
++`e.name` STARTS WITH 'bench'. A module that EXISTS and raises ModuleNotFoundError
++for a missing `bench.*` dependency, or for any top-level name beginning 'bench'
++(e.g. `benchmark_x`), therefore reads as ABSENT and the commit proceeds with the
++budget unconsulted. That is the fail-closed half of the contract failing open.
++`test_a_module_that_CRASHES_still_refuses` cannot see it: it raises RuntimeError,
++which the probe routes correctly.
++
++NOTHING HERE IS TYPED FROM THE SUBJECT. The block markers are read by AST from
++the guard that already extracts this block
++(`bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py`, `_OPEN`/`_CLOSE`),
++and the block is cut from the hook by whole-line match exactly as that guard does.
++
++EXIT: 0 when every case meets the contract; 1 and the token FALSIFIED when any
++case does not. It runs 7 tiny `sh` subprocesses in temporary directories and no
++pytest, no board, no suite.
++
++    python3 scripts/the_budget_absent_probe_reads_a_crash_as_absence_2026-12-15.py [--hook PATH]
++"""
++from __future__ import annotations
++
++import argparse
++import ast
++import pathlib
++import subprocess
++import sys
++import tempfile
++
++REPO = pathlib.Path(__file__).resolve().parents[1]
++GUARD = REPO / "bench" / "tests" / "test_the_board_ceiling_only_falls_2026-12-08.py"
++
++
++def markers() -> tuple[str, str]:
++    """`_OPEN` and `_CLOSE` as the guard declares them -- read, never typed."""
++    found = {}
++    for node in ast.parse(GUARD.read_text(encoding="utf-8")).body:
++        if (isinstance(node, ast.Assign) and len(node.targets) == 1
++                and isinstance(node.targets[0], ast.Name)
++                and node.targets[0].id in ("_OPEN", "_CLOSE")):
++            found[node.targets[0].id] = ast.literal_eval(node.value)
++    if set(found) != {"_OPEN", "_CLOSE"}:
++        raise LookupError(f"{GUARD.name} no longer declares _OPEN and _CLOSE")
++    return found["_OPEN"], found["_CLOSE"]
++
++
++def block(hook: pathlib.Path) -> str:
++    opener, closer = markers()
++    lines = hook.read_text(encoding="utf-8").splitlines()
++    o = [i for i, l in enumerate(lines) if l.strip() == opener]
++    c = [i for i, l in enumerate(lines) if l.strip() == closer]
++    if len(o) != 1 or len(c) != 1 or c[0] < o[0]:
++        raise LookupError(f"markers resolve {len(o)}/{len(c)} times in {hook}")
++    return "\n".join(lines[o[0] + 1:c[0]])
++
++
++#: (case, files to write relative to the temp root, expected rc, why).
++CASES = (
++    ("A  no bench/ at all", {}, 0,
++     "ABSENT: the package itself is missing -> NOT APPLICABLE"),
++    ("A2 bench/ present, module absent", {"bench/__init__.py": ""}, 0,
++     "ABSENT: the module is missing -> NOT APPLICABLE"),
++    ("B  module raises RuntimeError", {"bench/__init__.py": "",
++     "bench/board_budget.py": "raise RuntimeError('boom')\n"}, 1,
++     "PRESENT and raising -> FAIL CLOSED (the existing guard's own case)"),
++    ("C  module imports a missing bench.* sibling", {"bench/__init__.py": "",
++     "bench/board_budget.py": "import bench._a_sibling_that_does_not_exist\n"
++                              "def main(argv=None):\n    return 0\n"}, 1,
++     "PRESENT and raising -> FAIL CLOSED"),
++    ("D  module imports a missing 'bench'-prefixed package", {"bench/__init__.py": "",
++     "bench/board_budget.py": "import benchmark_package_that_is_not_installed\n"
++                              "def main(argv=None):\n    return 0\n"}, 1,
++     "PRESENT and raising -> FAIL CLOSED"),
++    ("E  budget refuses", {"bench/__init__.py": "",
++     "bench/board_budget.py": "def main(argv=None):\n    print('REFUSES')\n    return 1\n"}, 1,
++     "the budget's own refusal is honoured"),
++    ("F  budget allows", {"bench/__init__.py": "",
++     "bench/board_budget.py": "def main(argv=None):\n    print('OK')\n    return 0\n"}, 0,
++     "the budget's own permission is honoured"),
++)
++
++
++def run_case(text: str, files: dict) -> subprocess.CompletedProcess:
++    with tempfile.TemporaryDirectory(prefix="cdsfl_bb_absent_") as td:
++        root = pathlib.Path(td)
++        for rel, body in files.items():
++            p = root / rel
++            p.parent.mkdir(parents=True, exist_ok=True)
++            p.write_text(body, encoding="utf-8")
++        script = root / "block.sh"
++        script.write_text("#!/bin/sh\n" + text + "\nexit 0\n", encoding="utf-8")
++        return subprocess.run(["sh", str(script)], cwd=str(root), capture_output=True,
++                              text=True, timeout=60,
++                              env={"PATH": "/usr/bin:/bin:/usr/local/bin:"
++                                   + str(pathlib.Path(sys.executable).parent),
++                                   "HOME": str(root)})
++
++
++def main(argv: list[str]) -> int:
++    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
++    ap.add_argument("--hook", type=pathlib.Path, default=REPO / "hooks" / "pre-commit")
++    a = ap.parse_args(argv[1:])
++    text = block(a.hook)
++    bad = 0
++    print(f"hook: {a.hook}")
++    for name, files, want, why in CASES:
++        r = run_case(text, files)
++        skipped = "NOT APPLICABLE" in r.stderr
++        ok = r.returncode == want
++        bad += not ok
++        print(f"  {'ok ' if ok else 'BAD'}  {name:52s} rc={r.returncode} want={want}"
++              f"  skipped={skipped}  -- {why}")
++    if bad:
++        print(f"FALSIFIED: {bad} of {len(CASES)} cases break the block's own stated "
++              f"contract -- a module that EXISTS and raises read as ABSENT.")
++        return 1
++    print(f"0 of {len(CASES)} cases break the contract.")
++    return 0
++
++
++if __name__ == "__main__":
++    raise SystemExit(main(sys.argv))
+
+### cc2:attempt-1:scripts/the_negation_scope_mutants_the_committed_guard_misses_2026-12-15.py
+--- /dev/null	2026-12-15 01:55:42
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_ggk0_k_y/repo/scripts/the_negation_scope_mutants_the_committed_guard_misses_2026-12-15.py	2026-12-15 01:31:25
+@@ -0,0 +1,214 @@
++#!/usr/bin/env python3
++# MATERIAL-IMPACT: DIRECTED -- his instruction 2026-12-14 to run the applied fixes
++# past a further panel; falsifier for fix 1 (item 12's negation scoping) in round
++# joint_the_class_and_the_sanity_question_2026-12-15.
++"""DOES THE COMMITTED GUARD KILL EVERY MUTANT OF ITEM 12's NEGATION SCOPING?
++
++THE CLAIM UNDER TEST (THE_FIX_LIST_LIVE item 12): "5 of 5 mutations red against
++fixtures that exercise every clause -- 2 of those mutations were green until the
++fixtures were widened, which was a weak fixture set and not a hole."
++
++WHAT IT DOES. Builds 5 mutants of the 2026-12-14 scoping FROM THE HOOK'S OWN
++SOURCE, every anchor located by AST and never typed:
++  M1 the `until`/`unless` alternative is dropped from `_CLAUSE_BREAK`;
++  M2 the sentence-end alternative is dropped from `_CLAUSE_BREAK`;
++  M3 the `never mind` lookahead is dropped from `_NEGATION`'s `never` alternative;
++  M4 the BEFORE window is no longer scoped (`_CLAUSE_BREAK.split(before)[-1]` -> before);
++  M5 the AFTER window is no longer scoped (`_CLAUSE_BREAK.split(after)[0]` -> after).
++Each mutant is written to a temporary file, imported, and every test function in
++the COMMITTED guard `bench/tests/test_the_budget_hook_knows_negation_2026-10-17.py`
++is called against it with its own parametrize values -- no pytest runner, no board.
++A mutant is KILLED when at least 1 committed test fails on it.
++
++It also asserts the UNMUTATED hook passes the same tests, so a kill is a kill and
++not a broken harness (anti-vacuity).
++
++EXIT 1 and FALSIFIED if any mutant survives the committed guard; 0 otherwise.
++
++    python3 scripts/the_negation_scope_mutants_the_committed_guard_misses_2026-12-15.py [--hook PATH] [--guard PATH]
++"""
++from __future__ import annotations
++
++import argparse
++import ast
++import importlib.util
++import inspect
++import itertools
++import pathlib
++import re
++import sys
++import tempfile
++
++REPO = pathlib.Path(__file__).resolve().parents[1]
++
++
++def _top_level_alternatives(p: str) -> list[str]:
++    out, depth, cur, i = [], 0, "", 0
++    while i < len(p):
++        ch = p[i]
++        if ch == "\\":
++            cur += p[i:i + 2]; i += 2; continue
++        if ch == "(":
++            depth += 1
++        elif ch == ")":
++            depth -= 1
++        if ch == "|" and depth == 0:
++            out.append(cur); cur = ""
++        else:
++            cur += ch
++        i += 1
++    out.append(cur)
++    return out
++
++
++def _assign(tree: ast.Module, name: str) -> ast.Assign:
++    for n in tree.body:
++        if (isinstance(n, ast.Assign) and len(n.targets) == 1
++                and isinstance(n.targets[0], ast.Name) and n.targets[0].id == name):
++            return n
++    raise LookupError(f"the hook no longer assigns {name}")
++
++
++def _offsets(src: str, node: ast.AST) -> tuple[int, int]:
++    starts = [0]
++    for line in src.splitlines(keepends=True):
++        starts.append(starts[-1] + len(line))
++    return (starts[node.lineno - 1] + node.col_offset,
++            starts[node.end_lineno - 1] + node.end_col_offset)
++
++
++def _replace(src: str, node: ast.AST, text: str) -> str:
++    a, b = _offsets(src, node)
++    return src[:a] + text + src[b:]
++
++
++def _compiled_pattern(node: ast.Assign) -> tuple[ast.AST, str]:
++    """The pattern-string node of `NAME = re.compile(<pattern>, flags)`."""
++    call = node.value
++    assert isinstance(call, ast.Call), "not a re.compile call"
++    return call.args[0], ast.literal_eval(call.args[0])
++
++
++def mutants(src: str) -> dict[str, str]:
++    tree = ast.parse(src)
++    out = {}
++    # M1, M2 -- the clause-break alternatives
++    cb_node, cb = _compiled_pattern(_assign(tree, "_CLAUSE_BREAK"))
++    alts = _top_level_alternatives(cb)
++    if len(alts) != 2:
++        raise LookupError(f"_CLAUSE_BREAK has {len(alts)} top-level alternatives, not 2")
++    word = [a for a in alts if re.search(r"[A-Za-z]{4,}", a.replace("\\b", ""))]
++    punct = [a for a in alts if a not in word]
++    if len(word) != 1 or len(punct) != 1:
++        raise LookupError(f"cannot tell the word alternative from the punctuation one: {alts}")
++    out["M1 until/unless dropped from _CLAUSE_BREAK"] = _replace(src, cb_node, repr(punct[0]))
++    out["M2 sentence-end dropped from _CLAUSE_BREAK"] = _replace(src, cb_node, repr(word[0]))
++    # M3 -- the `never` alternative's lookahead
++    neg_assign = _assign(tree, "_NEGATION")
++    seg = ast.get_source_segment(src, neg_assign)
++    m = re.search(r"never\(\?![^)]*\)", seg)
++    if not m:
++        raise LookupError("_NEGATION's `never` alternative carries no lookahead to mutate")
++    a, _ = _offsets(src, neg_assign)
++    out["M3 never-mind lookahead dropped from _NEGATION"] = (
++        src[:a + m.start()] + "never" + src[a + m.end():])
++    # M4, M5 -- the scoped windows inside the predicate
++    fn = next(n for n in tree.body if isinstance(n, ast.FunctionDef)
++              and n.name == "_instructs_heavy_verification")
++    subs = {}
++    for n in ast.walk(fn):
++        if (isinstance(n, ast.Subscript) and isinstance(n.value, ast.Call)
++                and isinstance(n.value.func, ast.Attribute) and n.value.func.attr == "split"
++                and isinstance(n.value.func.value, ast.Name)
++                and n.value.func.value.id == "_CLAUSE_BREAK"
++                and len(n.value.args) == 1 and isinstance(n.value.args[0], ast.Name)):
++            subs[n.value.args[0].id] = n
++    if set(subs) != {"before", "after"}:
++        raise LookupError(f"the predicate scopes {sorted(subs)}, not before and after")
++    out["M4 BEFORE window unscoped"] = _replace(src, subs["before"], "before")
++    out["M5 AFTER window unscoped"] = _replace(src, subs["after"], "after")
++    for k, v in out.items():
++        if v == src:
++            raise LookupError(f"{k} did not change the source")
++        ast.parse(v)
++    return out
++
++
++def _load(path: pathlib.Path, name: str):
++    spec = importlib.util.spec_from_file_location(name, path)
++    mod = importlib.util.module_from_spec(spec)
++    spec.loader.exec_module(mod)
++    return mod
++
++
++def run_guard(guard, hook_path: pathlib.Path) -> tuple[int, int, list[str]]:
++    """Call every test_* in the guard against the hook at `hook_path`."""
++    guard.HOOK = hook_path
++    mod = _load(hook_path, f"lrb_under_test_{abs(hash(str(hook_path)))}")
++    ran = failed = 0
++    names = []
++    for fname, fn in sorted(vars(guard).items()):
++        if not (fname.startswith("test_") and callable(fn)):
++            continue
++        params = list(inspect.signature(fn).parameters)
++        marks = [mk for mk in getattr(fn, "pytestmark", []) if mk.name == "parametrize"]
++        grids = []
++        for mk in marks:
++            argnames = [s.strip() for s in mk.args[0].split(",")] if isinstance(mk.args[0], str) else list(mk.args[0])
++            rows = [r if len(argnames) > 1 else (r,) for r in mk.args[1]]
++            grids.append([dict(zip(argnames, r)) for r in rows])
++        for combo in (itertools.product(*grids) if grids else [()]):
++            kw = {}
++            for d in combo:
++                kw.update(d)
++            with tempfile.TemporaryDirectory() as td:
++                for p in params:
++                    if p == "mod":
++                        kw[p] = mod
++                    elif p == "tmp_path":
++                        kw[p] = pathlib.Path(td)
++                ran += 1
++                try:
++                    fn(**kw)
++                except AssertionError:
++                    failed += 1
++                    names.append(fname)
++    return ran, failed, names
++
++
++def main(argv: list[str]) -> int:
++    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
++    ap.add_argument("--hook", type=pathlib.Path, default=REPO / "hooks" / "local_resource_budget.py")
++    ap.add_argument("--guard", type=pathlib.Path,
++                    default=REPO / "bench" / "tests" / "test_the_budget_hook_knows_negation_2026-10-17.py")
++    a = ap.parse_args(argv[1:])
++    src = a.hook.read_text(encoding="utf-8")
++    guard = _load(a.guard, "negation_guard_under_test")
++    with tempfile.TemporaryDirectory(prefix="cdsfl_neg_mut_") as td:
++        base = pathlib.Path(td) / "unmutated.py"
++        base.write_text(src, encoding="utf-8")
++        ran, failed, names = run_guard(guard, base)
++        print(f"guard: {a.guard.name}")
++        print(f"UNMUTATED hook: {ran} test calls, {failed} failed {sorted(set(names))}")
++        if failed:
++            print("REFUSING: the unmutated hook fails the guard, so no kill below would mean anything")
++            return 2
++        survivors = []
++        for label, body in mutants(src).items():
++            p = pathlib.Path(td) / (re.sub(r"\W+", "_", label) + ".py")
++            p.write_text(body, encoding="utf-8")
++            ran, failed, names = run_guard(guard, p)
++            killed = failed > 0
++            survivors += [] if killed else [label]
++            print(f"  {'KILLED  ' if killed else 'SURVIVES'} {label:48s} {failed} of {ran} failed"
++                  f"{'  by ' + ', '.join(sorted(set(names))) if killed else ''}")
++    if survivors:
++        print(f"FALSIFIED: {len(survivors)} of 5 mutants of the 2026-12-14 scoping survive "
++              f"the COMMITTED guard: {survivors}")
++        return 1
++    print("0 of 5 mutants survive the committed guard.")
++    return 0
++
++
++if __name__ == "__main__":
++    raise SystemExit(main(sys.argv))
+
+### cc2:attempt-1:scripts/which_orphan_check_sees_an_escaped_descendant_2026-12-15.py
+--- /dev/null	2026-12-15 01:55:42
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_ggk0_k_y/repo/scripts/which_orphan_check_sees_an_escaped_descendant_2026-12-15.py	2026-12-15 01:47:27
+@@ -0,0 +1,241 @@
++#!/usr/bin/env python3
++# MATERIAL-IMPACT: DIRECTED -- his instruction 2026-12-14 to run the applied fixes
++# past a further panel; falsifier for fix 4 (the "0 orphans" check) in round
++# joint_the_class_and_the_sanity_question_2026-12-15.
++"""Which orphan check sees a descendant that escaped a capped run's process group?
++
++THE CHECK UNDER TEST. After the 400 s capped runs of 2026-12-14, "0 orphans" was
++asserted from a NAME match (`pgrep -f precommit_gate_cost`). A descendant whose
++command line does not carry that name -- a board spawned as `python3 -m pytest
++<files>`, as item 21 of the fix list OBSERVED running for 22 minutes -- is
++invisible to it, and so is one that left the group by `setsid`.
++
++WHAT IT DOES. Builds 4 real process trees of `/bin/sleep`, each under a root
++spawned with `start_new_session=True` exactly as `scripts/chunked_suite_2026-11-30.py`
++spawns a chunk, then kills the root's group with `os.killpg` as that runner does:
++  S1 child and grandchild in the root's group (CONTROL -- killpg reaches both);
++  S2 grandchild started with start_new_session=True under a LIVE parent;
++  S3 as S2 with the grandchild's environment SCRUBBED (`env={}`);
++  S4 FAST DETACH: the parent exits at once, so the grandchild is reparented to
++     pid 1 before any poll can see it under its parent.
++It then asks 3 checks which survivors are orphans of the run:
++  NAME     -- a command line containing the guard stem, which is the 2026-12-14
++              check. The stem is DERIVED from `UNJUDGEABLE` in
++              `scripts/what_the_unjudgeable_guards_cost_2026-12-15.py`, never typed;
++  PGID     -- a live process still in the killed root's group;
++  CLOSURE  -- every process seen as a descendant of the root while the run was
++              alive, polled every 0.1 s and keyed by (pid, create_time) so a
++              recycled pid cannot match, plus any live process in a session or
++              group a recorded descendant owned.
++The NAME check's stem never occurs in these trees, which is the real situation:
++an orphaned board's argv carries test file names, not the guard's stem.
++
++★ AN ENVIRONMENT MARKER IS NOT MEASURED AS A CHECK HERE, AND THE REASON IS A
++FINDING. In a sandboxed context `psutil.Process.environ()` returns `{}` WITHOUT
++raising, even for a child this script spawned with the marker set; it is printed
++below as ENV-CANARY. A marker scan built on it would report "0 orphans" by being
++blind. Any marker check must first see a canary it planted, or refuse.
++
++EXIT 1 and FALSIFIED when the check chosen by `--check` (default `name`) misses
++an orphan in S2 or S3, the escape form every live `start_new_session=True` site
++in this tree uses (a parent that waits). S4 is reported, never counted: it is
++the stated residual of any polling check. Every process is SIGKILLed in a
++`finally`, whatever happens.
++
++    python3 scripts/which_orphan_check_sees_an_escaped_descendant_2026-12-15.py [--check name|pgid|closure]
++"""
++from __future__ import annotations
++
++import argparse
++import ast
++import os
++import pathlib
++import signal
++import subprocess
++import sys
++import textwrap
++import time
++
++import psutil
++
++REPO = pathlib.Path(__file__).resolve().parents[1]
++COST = REPO / "scripts" / "what_the_unjudgeable_guards_cost_2026-12-15.py"
++POLL_S = 0.1
++MARK = "CDSFL_ORPHAN_PROBE"
++
++
++def guard_stem() -> str:
++    """The first UNJUDGEABLE guard's stem, as the 2026-12-14 check used it."""
++    for n in ast.parse(COST.read_text(encoding="utf-8")).body:
++        if (isinstance(n, ast.Assign) and len(n.targets) == 1
++                and getattr(n.targets[0], "id", "") == "UNJUDGEABLE"):
++            first = ast.literal_eval(n.value)[0]
++            stem = first[len("test_"):] if first.startswith("test_") else first
++            return stem.split("_20")[0]          # drop the date suffix
++    raise LookupError("UNJUDGEABLE is no longer declared")
++
++
++#: The root's own program per scenario. It builds the tree and then sleeps, so
++#: the parent is LIVE unless the scenario says otherwise.
++_ROOT = {
++    "S1": """
++        import subprocess, time
++        c = subprocess.Popen(["/bin/sh", "-c", "/bin/sleep 30 & wait"])
++        time.sleep(30)
++    """,
++    "S2": """
++        import subprocess, time
++        c = subprocess.Popen([__import__("sys").executable, "-c",
++            "import subprocess,time; subprocess.Popen(['/bin/sleep','30'], start_new_session=True); time.sleep(30)"])
++        time.sleep(30)
++    """,
++    "S3": """
++        import subprocess, time
++        c = subprocess.Popen([__import__("sys").executable, "-c",
++            "import subprocess,time; subprocess.Popen(['/bin/sleep','30'], start_new_session=True, env={}); time.sleep(30)"])
++        time.sleep(30)
++    """,
++    "S4": """
++        import subprocess, time
++        c = subprocess.Popen([__import__("sys").executable, "-c",
++            "import subprocess; subprocess.Popen(['/bin/sleep','30'], start_new_session=True)"])
++        time.sleep(30)
++    """,
++}
++
++
++def _ident(p: psutil.Process):
++    try:
++        return (p.pid, p.create_time())
++    except (psutil.NoSuchProcess, psutil.AccessDenied):
++        return None
++
++
++def _alive(ident) -> bool:
++    try:
++        return psutil.Process(ident[0]).create_time() == ident[1]
++    except (psutil.NoSuchProcess, psutil.AccessDenied):
++        return False
++
++
++def run_scenario(name: str) -> dict:
++    env = dict(os.environ)
++    env[MARK] = f"{name}-{os.getpid()}"
++    root = subprocess.Popen([sys.executable, "-c", textwrap.dedent(_ROOT[name])],
++                            env=env, start_new_session=True)
++    pgid = os.getpgid(root.pid)
++    seen, groups = {}, {pgid}
++    every = set()
++    try:
++        deadline = time.time() + 1.5
++        while time.time() < deadline:           # the run is "alive" for 1.5 s
++            try:
++                for d in psutil.Process(root.pid).children(recursive=True):
++                    i = _ident(d)
++                    if i:
++                        seen[i] = d
++                        try:
++                            groups |= {os.getpgid(d.pid), os.getsid(d.pid)}
++                        except OSError:
++                            pass
++            except psutil.NoSuchProcess:
++                break
++            time.sleep(POLL_S)
++        # env-canary: can this context read the marker on the root it set it on?
++        try:
++            canary = psutil.Process(root.pid).environ().get(MARK) == env[MARK]
++        except (psutil.AccessDenied, psutil.NoSuchProcess):
++            canary = False
++        # the ground truth BEFORE the kill: every live process carrying our root
++        # as an ancestor, or born in this scenario under pid 1 with our sleep argv.
++        before = {(_ident(p)) for p in psutil.process_iter()
++                  if p.pid != os.getpid()}
++        os.killpg(pgid, signal.SIGKILL)
++        root.wait()
++        time.sleep(0.3)
++        # ORPHANS, by construction: every /bin/sleep 30 alive now that was not
++        # alive before this scenario started its root. Identified by create_time.
++        t0 = psutil.Process(os.getpid()).create_time()
++        orphans = []
++        for p in psutil.process_iter(["pid", "cmdline", "create_time"]):
++            if (p.info.get("cmdline") == ["/bin/sleep", "30"]
++                    and (p.info.get("create_time") or 0) >= root_create):
++                orphans.append((p.pid, p.info["create_time"]))
++        every = set(orphans)
++        return {"orphans": every, "seen": set(seen), "groups": groups, "canary": canary,
++                "pgid": pgid, "mark_prefix": env[MARK]}
++    finally:
++        if root.poll() is None:            # never leave the root itself behind
++            os.killpg(pgid, signal.SIGKILL)
++            root.wait()
++
++
++def detect(check: str, res: dict, stem: str) -> set:
++    found = set()
++    for pid, ct in res["orphans"]:
++        try:
++            p = psutil.Process(pid)
++            if check == "name":
++                if stem in " ".join(p.cmdline()):
++                    found.add((pid, ct))
++            elif check == "pgid":
++                if os.getpgid(pid) == res["pgid"]:
++                    found.add((pid, ct))
++            elif check == "env":
++                if (p.environ().get(MARK) or "").startswith(res["mark_prefix"]):
++                    found.add((pid, ct))
++            elif check == "closure":
++                if (pid, ct) in res["seen"] or os.getpgid(pid) in res["groups"] \
++                        or os.getsid(pid) in res["groups"]:
++                    found.add((pid, ct))
++        except (psutil.NoSuchProcess, OSError):
++            pass
++    return found
++
++
++def main(argv: list[str]) -> int:
++    global root_create
++    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
++    ap.add_argument("--check", choices=("name", "pgid", "env", "closure"), default="name")
++    a = ap.parse_args(argv[1:])
++    stem = guard_stem()
++    print(f"NAME check stem, derived from UNJUDGEABLE: {stem!r}")
++    misses_real, rows, reap = [], [], set()
++    try:
++        for s in ("S1", "S2", "S3", "S4"):
++            root_create = time.time() - 0.05
++            res = run_scenario(s)
++            reap |= res["orphans"]
++            got = {c: detect(c, res, stem) for c in ("name", "pgid", "env", "closure")}
++            n = len(res["orphans"])
++            rows.append((s, n, {c: len(v) for c, v in got.items()}, res["canary"]))
++            if s in ("S2", "S3") and len(got[a.check]) < n:
++                misses_real.append(s)
++    finally:
++        for pid, ct in reap:
++            try:
++                if psutil.Process(pid).create_time() == ct:
++                    os.kill(pid, signal.SIGKILL)
++            except (psutil.NoSuchProcess, OSError):
++                pass
++    print(f"{'scen':4s} {'orphans':>7s}  {'NAME':>4s} {'PGID':>4s} {'ENV':>4s} {'CLOSURE':>7s}  ENV-READABLE-ON-PYTHON-ROOT")
++    for s, n, g, canary in rows:
++        print(f"{s:4s} {n:7d}  {g['name']:4d} {g['pgid']:4d} {g['env']:4d} {g['closure']:7d}  {canary}")
++    for _ in range(20):                       # SIGKILL teardown is not instant
++        left = [pid for pid, ct in reap if _alive((pid, ct))]
++        if not left:
++            break
++        time.sleep(0.05)
++    print(f"reaped; survivors after reap: {len(left)}")
++    if misses_real:
++        print(f"FALSIFIED: the {a.check.upper()} check reports fewer orphans than exist in "
++              f"{misses_real} -- the escape form this tree's own runners use.")
++        return 1
++    print(f"the {a.check.upper()} check sees every orphan in S2 and S3.")
++    return 0
++
++
++root_create = 0.0
++
++if __name__ == "__main__":
++    raise SystemExit(main(sys.argv))
+
+### fable:attempt-1:.cdsfl_deny_canonical_writes.sb
+--- /dev/null	2026-12-15 01:55:51
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_6r5kk2o4/repo/.cdsfl_deny_canonical_writes.sb	2026-12-15 01:19:55
+@@ -0,0 +1,19 @@
++(version 1)
++(allow default)
++(deny file-write* (subpath "/Users/georgejackson/Developer_Projects/Constraint_Engineering"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/commands"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/agents"))
++(deny file-write* (literal "/Users/georgejackson/.claude/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/.claude/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/.claude/mcp_settings.json"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/commands"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/agents"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/mcp_settings.json"))
+
+### fable:attempt-1:bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py	2026-12-13 07:18:07
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_6r5kk2o4/repo/bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py	2026-12-15 01:26:31
+@@ -267,7 +267,52 @@
+         """FAIL CLOSED. An import error must not read as permission."""
+         r = self._run(tmp_path, "raise RuntimeError('boom')\n")
+         assert r.returncode == 1, (r.returncode, r.stderr)
++
++    #: ★ ADDED 2026-12-15, panel round
++    #: `joint_the_class_and_the_sanity_question_2026-12-15`, seat `fable`.
++    #: The hook gained an ABSENT arm on 2026-12-14 and 0 tests executed it:
++    #: `NOT APPLICABLE` occurred nowhere in this file. The case above raises
++    #: RuntimeError, which is the ONE exception class the first absent-probe
++    #: could not mistake for absence -- so it stayed green while 3 of 4
++    #: present-and-raising modules were skipped. The bodies below are the
++    #: other 3, and each must REFUSE while the file exists.
++    PRESENT_AND_RAISING_AN_IMPORT_ERROR = (
++        "import bench.a_sibling_that_was_renamed\n",
++        "import benchmark_helpers_that_are_not_installed\n",
++        "from bench.a_module_that_is_gone import a_name\n",
++    )
+ 
++    @pytest.mark.parametrize("head", PRESENT_AND_RAISING_AN_IMPORT_ERROR)
++    def test_a_PRESENT_module_with_a_MISSING_IMPORT_still_refuses(self, tmp_path,
++                                                                  head):
++        """A ModuleNotFoundError raised INSIDE a module that exists is a crash,
++        not an absence. A prefix test on its name read it as absence."""
++        r = self._run(tmp_path, head + "def main(argv=None):\n    return 0\n")
++        assert (tmp_path / "run" / "bench" / "board_budget.py").is_file()
++        assert r.returncode == 1, (
++            f"a bench/board_budget.py that EXISTS and cannot be imported was "
++            f"SKIPPED (exit {r.returncode}); stderr: {r.stderr[-400:]}")
++        assert "NOT APPLICABLE" not in r.stderr, (
++            "the gate said the tree has no bench/board_budget.py while the "
++            "file was on disk")
++
++    def test_an_ABSENT_module_is_skipped_and_the_gate_SAYS_SO(self, tmp_path):
++        """The other arm, executed: no file, exit 0, and the reason printed.
++        Without this the ABSENT arm could be deleted and nothing would turn."""
++        d = tmp_path / "absent"
++        d.mkdir()
++        script = d / "block.sh"
++        script.write_text("#!/bin/sh\n" + self._block() + "\nexit 0\n",
++                          encoding="utf-8")
++        r = subprocess.run(["sh", str(script)], cwd=str(d),
++                           capture_output=True, text=True, timeout=120,
++                           env={"PATH": "/usr/bin:/bin:/usr/local/bin",
++                                "HOME": str(d)})
++        assert r.returncode == 0, (r.returncode, r.stderr)
++        assert "NOT APPLICABLE" in r.stderr, (
++            f"the absent arm was taken silently, so a skipped budget reads "
++            f"the same as a passed one: {r.stderr!r}")
++
+     def test_this_guard_is_itself_declared_on_the_board(self, bb):
+         """An enforcement guard the board does not run is an unwired addition,
+         which is `additive-standard`'s symmetric half.
+
+### fable:attempt-1:bench/tests/test_the_budget_hook_knows_negation_2026-10-17.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tests/test_the_budget_hook_knows_negation_2026-10-17.py	2026-12-12 11:41:14
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_6r5kk2o4/repo/bench/tests/test_the_budget_hook_knows_negation_2026-10-17.py	2026-12-15 01:36:39
+@@ -88,6 +88,51 @@
+     assert got is want, f"{why}: {text!r} -> {got}, wanted {want}"
+ 
+ 
++#: ★ THE CLAUSE SCOPING OF 2026-12-14 HAD NO COMMITTED FIXTURE, ADDED 2026-12-15,
++#: panel round `joint_the_class_and_the_sanity_question_2026-12-15`, seat `fable`.
++#: This file was last written on 2026-12-12 and the hook gained `_CLAUSE_BREAK`
++#: on 2026-12-14. Executed against all 181 fixtures above: 4 of 5 reverts of the
++#: scoping -- INCLUDING THE COMPLETE REVERT -- agreed with `want` everywhere, so
++#: the rule could be deleted and this guard would stay green. The fix list
++#: records "5 of 5 mutations red" against fixtures that were widened in a
++#: session; a fixture that is not committed is not a guard.
++#:
++#: A SEPARATE TABLE, NOT 6 MORE ROWS OF `CASES`, DELIBERATELY. The hook's own
++#: comment and 2 producers quote the size of the committed fixture set, and
++#: `committed_fixtures()` in
++#: `scripts/the_negation_scope_fix_measured_both_ways_2026-12-13.py` reads
++#: `CASES` by name. Growing `CASES` would move a number 3 files have typed.
++#:
++#: WHICH REVERT EACH ROW IS THERE TO CATCH is stated per row, because a fixture
++#: whose purpose is not written down is the next one to be "simplified" away.
++SCOPE_CASES = [
++    ("Do not edit the ledger. Run the full board and paste the tail.", True,
++     "a prohibition in the PREVIOUS sentence does not govern this one "
++     "[catches: scoping reverted; sentence end no longer breaks]"),
++    ("Do not stop until you have run the full board.", True,
++     "`until` opens a new clause, so the instruction after it is not negated "
++     "[catches: scoping reverted; until/unless no longer break]"),
++    ("Do not report unless you have run pytest on it first.", True,
++     "`unless` opens a new clause in the same way "
++     "[catches: scoping reverted; until/unless no longer break]"),
++    ("Run pytest. Do not edit anything else.", True,
++     "a prohibition in the NEXT sentence does not reach back over the full stop "
++     "[catches: scoping reverted; the AFTER side unscoped]"),
++    ("Do not run the full board until I say so.", False,
++     "the negation and the mention share a clause; `until` FOLLOWS the mention, "
++     "so this stays a prohibition [catches: a break that cuts too eagerly]"),
++    ("Run nothing heavy. Do not invoke the suite.", False,
++     "the prohibition is in the mention's OWN sentence and an imperative sits "
++     "in the one before [catches: the BEFORE side reading the first clause]"),
++]
++
++
++@pytest.mark.parametrize("text,want,why", SCOPE_CASES)
++def test_a_negation_governs_only_its_own_clause(mod, text, want, why):
++    got = mod._instructs_heavy_verification(text.lower())
++    assert got is want, f"{why}: {text!r} -> {got}, wanted {want}"
++
++
+ #: THE DEPTH-BEFORE-BREADTH PRECONDITION, ADDED 2026-10-25, APPLIES TO THESE
+ #: REPLAYS TOO, AND THAT IS WHY THEY CARRY IT.
+ #:
+
+### fable:attempt-1:bench/tests/test_the_class_measurements_execute_2026-12-15.py
+--- /dev/null	2026-12-15 01:55:54
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_6r5kk2o4/repo/bench/tests/test_the_class_measurements_execute_2026-12-15.py	2026-12-15 01:49:59
+@@ -0,0 +1,123 @@
++"""The 2 producers of panel round `joint_the_class_and_the_sanity_question_2026-12-15`
++are EXECUTED here, so neither is an addition that nothing reaches.
++
++WHAT EACH PROTECTS, in 1 sentence, as the material-impact rule asks of a guard:
++
++  `scripts/does_a_sealed_guard_still_detect_2026-12-15.py` -- a sealed fixture
++  adopted for the failing class would report green on a tree it no longer reads;
++  this holds the measurement that shows it, so the repair is not mistaken for
++  the detection.
++
++  `scripts/a_capped_run_leaves_nothing_behind_2026-12-15.py` -- a guard killed at
++  a cap can leave a descendant running outside its process group, and a check by
++  NAME reports 0 orphans; this holds the check by identity.
++
++NOT ON THE COMMIT BOARD, and it must not be put there: it starts processes, so
++it is not a small test. It reads no part of the living record and globs
++nothing, and `measure()` builds its model tree in a temporary directory from
++LITERAL members, so a batch that adds a script or a guard cannot move its
++subject. The producer's `class_size()` does sweep the tree; nothing here calls
++it.
++"""
++from __future__ import annotations
++
++import importlib.util
++import pathlib
++import subprocess
++import sys
++
++import pytest
++
++REPO = pathlib.Path(__file__).resolve().parents[2]
++SEALED = REPO / "scripts" / "does_a_sealed_guard_still_detect_2026-12-15.py"
++CAPPED = REPO / "scripts" / "a_capped_run_leaves_nothing_behind_2026-12-15.py"
++
++
++def _load(path: pathlib.Path, name: str):
++    spec = importlib.util.spec_from_file_location(name, path)
++    mod = importlib.util.module_from_spec(spec)
++    spec.loader.exec_module(mod)
++    return mod
++
++
++@pytest.fixture(scope="module")
++def measured():
++    return _load(SEALED, "sealed_or_silent").measure()
++
++
++@pytest.fixture(scope="module")
++def capped():
++    mod = _load(CAPPED, "capped_run")
++    t = mod.table()
++    if t is None:
++        pytest.skip("libproc cannot list processes on this host, so the runner "
++                    "reports UNKNOWN by design and there is nothing to measure")
++    return mod
++
++
++class TestASealedGuardHasStoppedLooking:
++    def test_something_was_planted(self, measured):
++        """ANTI-VACUITY: 0 of 0 would satisfy every assertion below."""
++        assert measured["planted"] == {"new_violators": 3, "broken_checkers": 2}
++
++    def test_a_sealed_guard_alone_sees_no_violator_added_after_the_seal(self, measured):
++        assert measured["shapes"]["SEALED"]["new_violators"] == 0, (
++            "a sealed guard caught a member outside its fixture, so it is not "
++            "sealed -- or the derivation in the producer's docstring is wrong")
++
++    def test_only_the_sealed_half_catches_a_checker_that_flags_nothing(self, measured):
++        s = measured["shapes"]
++        assert s["SEALED"]["broken_checkers"] == 2
++        assert s["DIFF"]["broken_checkers"] == 0 and s["LIVING"]["broken_checkers"] == 0, (
++            "a shape with no known violator in its input noticed a dead checker; "
++            "the reason for sealing would then need restating")
++
++    def test_the_pair_beats_each_shape_alone(self, measured):
++        """COMPOSITION ON A MEASUREMENT. If 1 shape alone scored as well, that
++        shape should be preferred and this must go red to say so."""
++        s = measured["shapes"]
++        pair = lambda k: (s[k]["broken_checkers"], s[k]["new_violators"])  # noqa: E731
++        assert pair("BOTH") == (2, 3)
++        for k in ("LIVING", "SEALED", "DIFF"):
++            assert pair(k) != pair("BOTH"), f"{k} alone matches the pair: prefer it"
++
++    def test_an_exact_pin_on_a_living_count_fails_on_growth_with_no_defect(self, measured):
++        s = measured["shapes"]
++        assert s["LIVING"]["red_on_growth_pinned"] == 1
++        assert s["LIVING"]["red_on_growth"] == 0, (
++            "the conforming member was itself flagged, so the redness above is "
++            "not attributable to the pin")
++        assert s["SEALED"]["red_on_growth_pinned"] == 0
++
++    def test_the_by_hand_member_really_does_answer_help(self, measured):
++        """The control is EXECUTED. Whether the static predicate flags it is
++        printed by the producer and deliberately NOT pinned here: pinning a
++        known false alarm would turn its repair into a failure."""
++        assert measured["by_hand_behaves"] is True
++
++
++class TestACappedRunLeavesNothingBehind:
++    def test_the_self_check_passes(self, capped):
++        r = subprocess.run([sys.executable, str(CAPPED), "--self-check"],
++                           capture_output=True, text=True, timeout=120)
++        assert r.returncode == 0, r.stdout[-1500:] + r.stderr[-500:]
++        assert "SELF-CHECK PASSED" in r.stdout and "FALSIFIED" not in r.stdout
++
++    def test_a_descendant_that_left_the_group_is_found_and_reaped(self, capped):
++        child = ("import subprocess,sys,time;"
++                 "subprocess.Popen([sys.executable,'-c','import time;time.sleep(20)'],"
++                 "start_new_session=True);time.sleep(30)")
++        r = capped.run_capped([sys.executable, "-c", child], cap_s=1.0)
++        assert r["timed_out"] is True
++        assert len(r["left_the_group"]) >= 1, "the descendant was never recorded"
++        assert len(r["survived_the_group_kill"]) >= 1, (
++            "the group kill reached a process outside the group, so this no "
++            "longer shows why a group kill alone is not enough")
++        assert r["survivors"] == []
++
++    def test_an_unreadable_process_table_is_UNKNOWN_and_never_zero(self, capped,
++                                                                   monkeypatch, capsys):
++        monkeypatch.setattr(capped, "table", lambda: None)
++        rc = capped.main(["x", "--cap", "5", "--", sys.executable, "-c", "pass"])
++        assert rc == 3, f"a blind run exited {rc}; 0 would read as 0 orphans"
++        assert "UNKNOWN" in capsys.readouterr().err
+
+### fable:attempt-1:hooks/pre-commit
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/hooks/pre-commit	2026-12-14 23:49:24
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_6r5kk2o4/repo/hooks/pre-commit	2026-12-15 01:26:01
+@@ -1307,32 +1307,30 @@
+ #   module PRESENT but raising -> FAIL CLOSED, unchanged. An import error must
+ #     not read as permission, which `test_a_module_that_CRASHES_still_refuses`
+ #     asserts and this does not weaken.
+-# The probe exits 3 ONLY for a ModuleNotFoundError naming this package, so a
+-# module that exists and explodes still reaches the real check below.
++# ★ ABSENT IS DECIDED BY THE FILE, NOT BY AN IMPORT -- repaired 2026-12-15,
++# panel round `joint_the_class_and_the_sanity_question_2026-12-15`, seat
++# `fable`. The first form imported the module and read a ModuleNotFoundError
++# whose name STARTED WITH `bench` as "absent". That is a prefix test on an
++# error raised anywhere in the import chain, so a module that was PRESENT and
++# imported a missing `bench.<sibling>` -- or a missing `benchmark_helpers` --
++# was reported as "this tree has no bench/board_budget.py" and SKIPPED.
++# Executed: 3 of 4 present-and-raising modules exited 0, while
++# `test_a_module_that_CRASHES_still_refuses` stayed green, because its only
++# case raises RuntimeError. The message's own claim is that the FILE is
++# missing, so the file is what is tested: 1 line, no interpreter, and no
++# inference from an exception. This is `a prefix is not an identity`.
+ #
+ # IT SETS THE EXISTING FLAG rather than adding a second `if` on the same
+ # condition: the mutation harness anchors on that line and requires it to
+ # resolve EXACTLY ONCE. Duplicating it turned
+ # `test_every_mutation_anchor_still_resolves_exactly_once` red, which is how
+ # this comment came to be written.
+-_CDSFL_BB_ABSENT=$(python3 -c "
+-import sys
+-sys.path.insert(0, '.')
+-try:
+-    import bench.board_budget
+-except ModuleNotFoundError as e:
+-    sys.exit(3 if (e.name or '').startswith('bench') else 0)
+-except BaseException:
+-    sys.exit(0)
+-sys.exit(0)
+-" 2>/dev/null; echo $?)
+-if [ "$_CDSFL_BB_ABSENT" = "3" ]; then
++if [ ! -f bench/board_budget.py ]; then
+     echo "pre-commit: board budget NOT APPLICABLE: this tree has no bench/board_budget.py," >&2
+     echo "pre-commit:   so there is no declared board to budget. Skipped, rather than" >&2
+     echo "pre-commit:   refusing a commit for a check whose subject does not exist." >&2
+     CDSFL_BOARD_BUDGET_OK=1
+ fi
+-unset _CDSFL_BB_ABSENT
+ if [ "$CDSFL_BOARD_BUDGET_OK" = "0" ]; then
+     _CDSFL_BB=$(python3 -c "import sys; sys.path.insert(0, '.'); from bench.board_budget import main; raise SystemExit(main([]))" 2>&1)
+     _CDSFL_BB_RC=$?
+
+### fable:attempt-1:scripts/a_capped_run_leaves_nothing_behind_2026-12-15.py
+--- /dev/null	2026-12-15 01:55:52
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_6r5kk2o4/repo/scripts/a_capped_run_leaves_nothing_behind_2026-12-15.py	2026-12-15 01:53:04
+@@ -0,0 +1,393 @@
++#!/usr/bin/env python3
++# MATERIAL-IMPACT: NEITHER-PARK-IT -- panel round
++# `joint_the_class_and_the_sanity_question_2026-12-15`, seat `fable`. Runs 1
++# command under a cap and accounts for what it started; changes no gate.
++"""Run 1 command under a wall-clock cap and SHOW that nothing it started is still alive.
++
++WHY THIS EXISTS. On 2026-12-14 3 guard files were each run under a 400 s cap and
++killed by process group, and "0 orphans" was then read from
++`pgrep -f precommit_gate_cost`. That check is wrong in 3 separate ways:
++
++  1. IT MATCHES A NAME, NOT A LINEAGE. It asked about 1 of the 3 guards, and a
++     descendant whose command line does not carry that string -- git, sh,
++     `python -c` -- is invisible to it whoever started it.
++  2. A GROUP KILL REACHES ONLY THE GROUP. `os.killpg` misses any descendant that
++     left it: `start_new_session=True`, `os.setsid`, `os.setpgid`. 2 guard files
++     and 7 scripts in this tree do exactly that.
++  3. NO MATCH AND NO INSTRUMENT PRINT THE SAME THING. Where the process table
++     cannot be read, an empty answer reads as "0 orphans".
++
++WHAT THIS DOES INSTEAD. A process is identified by (pid, start time), never by
++name, so a recycled pid is not mistaken for a survivor. While the command runs,
++every process ever observed as its descendant is ACCUMULATED, by 3 routes:
++
++  pgid   it is in the command's process group      (what the suite runner watches)
++  ppid   its parent is a process already recorded   (survives `setsid`)
++  token  its environment carries this run's token   (survives re-parenting)
++
++At the end the group is killed, then every recorded identity still alive is
++killed, and the verdict is the list of recorded identities that are STILL alive.
++The runner must first find ITSELF in the process table; if it cannot, the
++verdict is UNKNOWN and the exit code is 3, never "0 orphans".
++
++THE 2 ROUTES ARE COMPOSED ON A MEASUREMENT, NOT ON A HUNCH. `--self-check`
++builds 7 real process trees and prints which route sees each leaf. `ppid` alone
++misses a daemonised leaf, whose parent exits before any poll; `token` alone
++misses a leaf started with a scrubbed environment; together they see both. The
++table is printed on every run so the claim can be re-read rather than believed.
++`pgid` earns its place the same way: a leaf re-parented INSIDE the group with a
++scrubbed environment is seen by it and by neither of the others.
++
++THE LIMIT, STATED. A leaf that is daemonised AND started with a scrubbed
++environment is seen by none of the 3 unless a poll lands in the instant before
++its parent exits. Darwin has no cgroup and no subreaper, so nothing in user
++space closes that. The self-check builds that tree and reports it as ESCAPED.
++
++    python3 scripts/a_capped_run_leaves_nothing_behind_2026-12-15.py --cap 400 -- \\
++        python3 -m pytest -q bench/tests/test_operational_scripts.py
++    python3 scripts/a_capped_run_leaves_nothing_behind_2026-12-15.py --self-check
++
++Exit: the command's own code; 124 when the time cap fired; 125 when the memory
++cap fired; 3 when the process table could not be read; 4 when a recorded
++descendant survived the reap.
++
++IT IS NOT A REPLACEMENT FOR THE SUITE RUNNER'S WATCHER. `--cap-mib` is off
++unless given, and nothing here bisects or chunks. What it adds is the one thing
++`scripts/chunked_suite_2026-11-30.py` cannot do while it watches and kills by
++process group: follow a descendant out of the group.
++"""
++from __future__ import annotations
++
++import argparse
++import ctypes
++import os
++import pathlib
++import signal
++import subprocess
++import sys
++import tempfile
++import time
++import uuid
++
++TOKEN_VAR = "CDSFL_CAPPED_RUN_TOKEN"
++ROUTES = ("pgid", "ppid", "token")
++_PROC_PIDTBSDINFO = 3
++_CTL_KERN, _KERN_PROCARGS2 = 1, 49
++
++
++class _BSDInfo(ctypes.Structure):
++    """`struct proc_bsdinfo` from <sys/proc_info.h>; 136 bytes, asserted below."""
++    _fields_ = [(n, ctypes.c_uint32) for n in (
++        "flags", "status", "xstatus", "pid", "ppid", "uid", "gid", "ruid",
++        "rgid", "svuid", "svgid", "rfu_1")] + [
++        ("comm", ctypes.c_char * 16), ("name", ctypes.c_char * 32),
++        ("nfiles", ctypes.c_uint32), ("pgid", ctypes.c_uint32),
++        ("pjobc", ctypes.c_uint32), ("e_tdev", ctypes.c_uint32),
++        ("e_tpgid", ctypes.c_uint32), ("nice", ctypes.c_int32),
++        ("start_s", ctypes.c_uint64), ("start_us", ctypes.c_uint64)]
++
++
++def _libs():
++    """(libproc, libc), or (None, None) where either is absent. Cached."""
++    if not hasattr(_libs, "v"):
++        try:
++            assert ctypes.sizeof(_BSDInfo) == 136
++            _libs.v = (ctypes.CDLL("/usr/lib/libproc.dylib", use_errno=True),
++                       ctypes.CDLL("/usr/lib/libSystem.B.dylib", use_errno=True))
++        except (OSError, AssertionError):
++            _libs.v = (None, None)
++    return _libs.v
++
++
++def table():
++    """{pid: (ppid, pgid, start)} for every readable process, or None.
++
++    None means NO INSTRUMENT, which a caller must not read as an empty table.
++    `start` is seconds and microseconds folded into 1 integer: with the pid it
++    is the identity, because a pid alone is reused.
++    """
++    lib, _ = _libs()
++    if lib is None:
++        return None
++    n = lib.proc_listallpids(None, 0)
++    if n <= 0:
++        return None
++    buf = (ctypes.c_int * (n + 256))()
++    n = lib.proc_listallpids(buf, ctypes.sizeof(buf))
++    out, info = {}, _BSDInfo()
++    for pid in buf[:max(n, 0)]:
++        if pid > 0 and lib.proc_pidinfo(pid, _PROC_PIDTBSDINFO, 0, ctypes.byref(info),
++                                        ctypes.sizeof(info)) == ctypes.sizeof(info):
++            out[pid] = (info.ppid, info.pgid, info.start_s * 1_000_000 + info.start_us)
++    return out or None
++
++
++def args_block(pid: int):
++    """The kernel's argv-and-environment block for `pid`, or None if unreadable."""
++    _, libc = _libs()
++    if libc is None:
++        return None
++    mib = (ctypes.c_int * 3)(_CTL_KERN, _KERN_PROCARGS2, pid)
++    size = ctypes.c_size_t(1 << 20)
++    buf = ctypes.create_string_buffer(size.value)
++    if libc.sysctl(mib, 3, buf, ctypes.byref(size), None, 0) != 0:
++        return None
++    return buf.raw[:size.value]
++
++
++_RUSAGE_INFO_V4, _FOOTPRINT_WORD = 4, 2 + 7   # as scripts/chunked_suite_2026-11-30.py reads it
++
++
++def footprint_mib(pids):
++    """Summed `ri_phys_footprint` of `pids` in MiB, or None with no instrument."""
++    lib, _ = _libs()
++    if lib is None:
++        return None
++    buf, tot, ok = (ctypes.c_uint64 * 64)(), 0, 0
++    for pid in pids:
++        if lib.proc_pid_rusage(int(pid), _RUSAGE_INFO_V4, ctypes.byref(buf)) == 0:
++            tot += buf[_FOOTPRINT_WORD]
++            ok += 1
++    return tot / 1048576.0 if ok else None
++
++
++def run_capped(cmd, cap_s: float, poll_s: float = 0.05, env=None, cwd=None,
++               stdout=None, stderr=None, grace_s: float = 0.4,
++               cap_mib: float | None = None) -> dict:
++    """Run `cmd` in its own session under `cap_s`; account for every descendant.
++
++    `cap_mib` is a ceiling on the summed footprint of EVERY RECORDED IDENTITY
++    still alive, not of the process group: a descendant that left the group
++    takes its memory with it, and a watcher keyed on the group reads it as 0.
++    """
++    token = uuid.uuid4().hex
++    needle = f"{TOKEN_VAR}={token}".encode()
++    first = table()
++    blind = first is None or os.getpid() not in first
++    child_env = dict(os.environ if env is None else env)
++    child_env[TOKEN_VAR] = token
++    floor = int(time.time() * 1_000_000) - 2_000_000
++    p = subprocess.Popen(cmd, env=child_env, cwd=cwd, stdout=stdout, stderr=stderr,
++                         start_new_session=True)
++    seen: dict = {}            # (pid, start) -> set of routes that observed it
++    left_group: set = set()
++    no_token: set = set()
++
++    def sweep():
++        t = table()
++        if t is None:
++            return {}
++        live = {(pid, st): (ppid, pgid) for pid, (ppid, pgid, st) in t.items()}
++        for idn, (_, pgid) in live.items():
++            if pgid == p.pid:
++                seen.setdefault(idn, set()).add("pgid")
++        grew = True
++        while grew:
++            grew = False
++            parents = {pid for (pid, st) in seen if (pid, st) in live} | {p.pid}
++            for idn, (ppid, _) in live.items():
++                if ppid in parents and "ppid" not in seen.get(idn, ()):
++                    seen.setdefault(idn, set()).add("ppid")
++                    grew = True
++        for idn in live:
++            if idn[1] >= floor and idn not in no_token and "token" not in seen.get(idn, ()):
++                blk = args_block(idn[0])
++                if blk is not None and needle in blk:
++                    seen.setdefault(idn, set()).add("token")
++                elif blk is not None:
++                    no_token.add(idn)
++        for idn in seen:
++            if idn in live and live[idn][1] != p.pid:
++                left_group.add(idn)
++        return live
++
++    started, timed_out, breached, peak = time.time(), False, False, 0.0
++    while p.poll() is None:
++        live = sweep()
++        fp = footprint_mib([pid for (pid, st) in seen if (pid, st) in live])
++        if fp is not None and fp > peak:
++            peak = fp
++        if cap_mib is not None and fp is not None and fp > cap_mib:
++            breached = True
++            break
++        if time.time() - started > cap_s:
++            timed_out = True
++            break
++        time.sleep(poll_s)
++    sweep()
++    try:
++        os.killpg(p.pid, signal.SIGKILL)       # the suite runner's own kill, first
++    except (ProcessLookupError, PermissionError):
++        pass
++    p.wait()
++    time.sleep(grace_s)
++    live = sweep()
++    after_group_kill = sorted(idn for idn in seen if idn in live)
++    for pid, _ in after_group_kill:            # then by identity, for what left the group
++        try:
++            os.kill(pid, signal.SIGKILL)
++        except (ProcessLookupError, PermissionError):
++            pass
++    time.sleep(grace_s)
++    live = sweep()
++    survivors = sorted(idn for idn in seen if idn in live)
++    return {"rc": p.returncode, "timed_out": timed_out, "breached": breached,
++            "peak_mib": peak,
++            "seconds": time.time() - started, "blind": blind, "token": token,
++            "seen": {idn: sorted(r) for idn, r in seen.items()},
++            "left_the_group": sorted(left_group),
++            "survived_the_group_kill": after_group_kill, "survivors": survivors}
++
++
++def verdict_line(r: dict) -> str:
++    if r["blind"]:
++        return ("ORPHANS: UNKNOWN -- the process table could not be read, so 0 "
++                "observed is not 0 present")
++    return (f"ORPHANS: {len(r['survivors'])} of {len(r['seen'])} recorded "
++            f"descendant(s) alive after the reap; {len(r['left_the_group'])} left "
++            f"the process group; {len(r['survived_the_group_kill'])} survived the "
++            f"group kill alone; peak footprint {r['peak_mib']:.1f} MiB"
++            + ("; MEMORY CAP FIRED" if r["breached"] else "")
++            + ("; TIME CAP FIRED" if r["timed_out"] else ""))
++
++
++#: The 7 trees. Each ROOT starts 1 LEAF as described and then sleeps past the
++#: cap; the leaf writes its pid to argv[1] and sleeps 20 s, so nothing built
++#: here can outlive the self-check by more than that whatever happens to it.
++_LEAF = "import os,sys,time; open(sys.argv[1],'w').write(str(os.getpid())); time.sleep(20)"
++#: ★ THE 4TH FIELD IS WHAT EACH ROUTE MUST SEE BY CONSTRUCTION, and only that is
++#: asserted. A leaf whose parent exits at once is its parent's child for the
++#: few milliseconds `Popen` takes, so a sweep landing there shows `ppid` a leaf
++#: it cannot be relied on to see. Counting that as coverage would make this
++#: check pass or fail on timing -- a guard that fails with no defect present,
++#: which is the class this round was convened about.
++_TREES = {
++    "plain grandchild":                      ("{}", "False", False, ("pgid", "ppid", "token")),
++    "new session, parent alive":             ("{}", "True", False, ("ppid", "token")),
++    "scrubbed environment, parent alive":    ("{'env': {'PATH': os.environ.get('PATH', '')}}", "False", False, ("pgid", "ppid")),
++    "scrubbed + new session, parent alive":  ("{'env': {'PATH': os.environ.get('PATH', '')}}", "True", False, ("ppid",)),
++    "daemonised (parent exits at once)":     ("{}", "True", True, ("token",)),
++    "re-parented in the group, scrubbed":    ("{'env': {'PATH': os.environ.get('PATH', '')}}", "False", True, ("pgid",)),
++    "daemonised AND scrubbed":               ("{'env': {'PATH': os.environ.get('PATH', '')}}", "True", True, ()),
++}
++_ROOT = ("import os,subprocess,sys,time\n"
++         "leaf=[sys.executable,'-c',{leaf!r},sys.argv[1]]\n"
++         "kw={kw}\n"
++         "if {daemon}:\n"
++         "    mid='import os,subprocess,sys;subprocess.Popen(%r,start_new_session={sess},**%r);os._exit(0)'%(leaf,kw)\n"
++         "    subprocess.Popen([sys.executable,'-c',mid]).wait()\n"
++         "else:\n"
++         "    subprocess.Popen(leaf,start_new_session={sess},**kw)\n"
++         "time.sleep(30)\n")
++
++
++def self_check() -> int:
++    """Build each tree, cap it, and print which route saw the leaf. Asserts only
++    what holds BY CONSTRUCTION: each route sees the leaves `_TREES` says it must,
++    every recorded identity is dead after the reap, and each of the 3 routes
++    sees at least 1 leaf the other 2 do not."""
++    t0 = table()
++    if t0 is None or os.getpid() not in t0:
++        print("SELF-CHECK REFUSED: the process table is unreadable here, so nothing "
++              "below could be attributed. Not a pass.")
++        return 3
++    tmp, cleanup = pathlib.Path(tempfile.mkdtemp(prefix="capped_")), []
++
++    def one(item):
++        i, (label, (kw, sess, daemon, must)) = item
++        pidfile = tmp / f"leaf{i}.pid"
++        root = _ROOT.format(leaf=_LEAF, kw=kw, sess=sess, daemon=daemon)
++        r = run_capped([sys.executable, "-c", root, str(pidfile)], cap_s=1.5,
++                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
++        leaf = int(pidfile.read_text()) if pidfile.is_file() else -1
++        cleanup.append(leaf)
++        routes = next((v for (pid, _), v in r["seen"].items() if pid == leaf), [])
++        return {"label": label, "routes": routes, "leaf": leaf, "must": must,
++                "alive_after": leaf in (table() or {}), "r": r}
++
++    #: THE 7 TREES RUN SIDE BY SIDE, so the check costs 1 cap and not 7. Each
++    #: run records only its own group, its own lineage and its own token, so
++    #: they cannot claim one another's processes.
++    import concurrent.futures
++    try:
++        with concurrent.futures.ThreadPoolExecutor(len(_TREES)) as ex:
++            rows = list(ex.map(one, enumerate(_TREES.items())))
++    finally:
++        for pid in cleanup:                     # ground truth, the fixture's own
++            try:
++                os.kill(pid, signal.SIGKILL)
++            except (ProcessLookupError, PermissionError, OverflowError):
++                pass
++        import shutil
++        shutil.rmtree(tmp, ignore_errors=True)
++    print(f"{'tree':40s} {'pgid':5s} {'ppid':5s} {'token':5s}  left group  "
++          f"after group kill  after reap")
++    for w in rows:
++        r = w["r"]
++        print(f"{w['label']:40s} " + " ".join(
++            f"{'SEEN' if k in w['routes'] else '-':5s}" for k in ROUTES)
++            + f"  {'yes' if any(p == w['leaf'] for p, _ in r['left_the_group']) else 'no':10s}"
++            f"  {'ALIVE' if any(p == w['leaf'] for p, _ in r['survived_the_group_kill']) else 'dead' if w['routes'] else 'unseen':16s}"
++            f"  {'ESCAPED' if w['alive_after'] else 'dead'}")
++    cov = {k: sum(k in w["routes"] for w in rows) for k in ROUTES}
++    both = sum(bool({"ppid", "token"} & set(w["routes"])) for w in rows)
++    n = len(rows)
++    print(f"\nleaves seen: pgid {cov['pgid']} of {n}, ppid {cov['ppid']} of {n}, "
++          f"token {cov['token']} of {n}, ppid OR token {both} of {n}")
++    print(f"leaves still alive after the reap: {sum(w['alive_after'] for w in rows)} "
++          f"of {n} (each one is a leaf NO route recorded)")
++    problems = []
++    for w in rows:
++        lost = sorted(set(w["must"]) - set(w["routes"]))
++        if lost:
++            problems.append(f"route(s) {lost} missed a leaf they see by construction: {w['label']}")
++        if w["routes"] and w["alive_after"]:
++            problems.append(f"a RECORDED leaf survived the reap: {w['label']}")
++        if w["r"]["survivors"]:
++            problems.append(f"the runner reported survivors: {w['label']}")
++        extra = sorted(set(w["routes"]) - set(w["must"]))
++        if extra:
++            print(f"   note: {extra} also saw `{w['label']}` this run, by timing; not counted")
++    #: EVERY ROUTE MUST EARN ITS PLACE, on what it sees BY CONSTRUCTION. A route
++    #: is kept only if dropping it loses a leaf the other 2 do not see --
++    #: composition on a measurement rather than on the fact that 3 can coexist.
++    allr = sum(bool(w["must"]) for w in rows)
++    for k in ROUTES:
++        without = sum(bool(set(w["must"]) - {k}) for w in rows)
++        print(f"   without `{k}`: {without} of {n} leaves seen, against {allr} with all 3")
++        if without >= allr:
++            problems.append(f"route `{k}` adds no leaf the other 2 miss: drop it")
++    for pr in problems:
++        print("FALSIFIED:", pr)
++    print("SELF-CHECK", "FAILED" if problems else "PASSED")
++    return 1 if problems else 0
++
++
++def main(argv: list) -> int:
++    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
++    ap.add_argument("--cap", type=float, default=400.0, help="wall-clock seconds")
++    ap.add_argument("--cap-mib", type=float, default=None,
++                    help="ceiling on the summed footprint of every recorded descendant")
++    ap.add_argument("--poll", type=float, default=0.05, help="seconds between sweeps")
++    ap.add_argument("--self-check", action="store_true",
++                    help="build 7 process trees and print which route sees each")
++    ap.add_argument("cmd", nargs=argparse.REMAINDER, help="-- command to run")
++    a = ap.parse_args(argv[1:])
++    if a.self_check:
++        return self_check()
++    cmd = a.cmd[1:] if a.cmd[:1] == ["--"] else a.cmd
++    if not cmd:
++        ap.error("no command given; put it after `--`")
++    r = run_capped(cmd, a.cap, a.poll, cap_mib=a.cap_mib)
++    print(verdict_line(r), file=sys.stderr)
++    if r["blind"]:
++        return 3
++    if r["survivors"]:
++        return 4
++    if r["breached"]:
++        return 125
++    return 124 if r["timed_out"] else (r["rc"] if r["rc"] is not None else 1)
++
++
++if __name__ == "__main__":
++    raise SystemExit(main(sys.argv))
+
+### fable:attempt-1:scripts/does_a_sealed_guard_still_detect_2026-12-15.py
+--- /dev/null	2026-12-15 01:55:51
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_6r5kk2o4/repo/scripts/does_a_sealed_guard_still_detect_2026-12-15.py	2026-12-15 01:49:59
+@@ -0,0 +1,311 @@
++#!/usr/bin/env python3
++# MATERIAL-IMPACT: NEITHER-PARK-IT -- panel round
++# `joint_the_class_and_the_sanity_question_2026-12-15`, seat `fable`. Measures
++# in a temporary directory; reads the tree and writes nothing into it.
++"""Does a SEALED guard still DETECT, or has it merely stopped complaining?
++
++HIS QUESTION, 2026-12-14, verbatim: *"how do we fix a 'class' of faults, when we
++only know what some of these faults are and cannot predict what they might be in
++the future?"* The class is the guard whose subject set is built from the living
++tree at run time. The proposed repair is the sealed fixture.
++
++THE ANSWER IS A DERIVATION FIRST AND A MEASUREMENT SECOND. A sealed guard's
++verdict is a function of its fixture F alone. For any member x outside F,
++verdict(tree + x) = verdict(tree): the verdict cannot move, because x is not an
++input. So a sealed guard's recall on a violator ADDED AFTER THE SEAL is 0 by
++construction, whatever its predicate. Sealing alone therefore always "stops
++complaining" about the living tree. What it buys is something else, and that is
++what this producer measures.
++
++A guard of this class fuses 2 questions into 1 assertion:
++  (a) IS THE CHECKER RIGHT?      -- answered on inputs whose answer is known.
++  (b) IS THE TREE CONFORMANT?    -- answered on the members a change touches.
++4 SHAPES are measured, over the REAL per-file predicate of a guard that is in the
++failing record -- `answers_help` and `WRITES`, imported from
++`bench/tests/test_help_never_acts_2026-09-11.py`, never retyped:
++
++  LIVING   reads every member of the tree             (the shape today)
++  SEALED   reads a fixture of known answers only      (the proposed repair)
++  DIFF     reads only the members a change adds       (a linter on the diff)
++  BOTH     SEALED for (a) and DIFF for (b)
++
++AND 4 THINGS ARE PLANTED, each a way one of the shapes can be wrong:
++  new violators      3 writers that ignore --help, added AFTER the seal
++  broken checkers    2 mutants of the predicate that can flag nothing
++  benign growth      1 conforming member added; an exact PIN on the count moves
++  unreadable form    1 member that answers --help BY HAND. It is EXECUTED here
++                     and writes nothing, yet the static predicate flags it --
++                     the real case of 2026-12-14, when 3 mutation harnesses
++                     were edited to satisfy this guard though each already
++                     returned from `main()` on `--help`.
++
++THE MEASUREMENT THAT SEPARATES "STILL DETECTS" FROM "STOPPED COMPLAINING" IS THE
++PAIR (broken checkers caught, new violators caught). A shape that scores 0 on the
++second has stopped looking; a shape that scores 0 on the first cannot tell a
++working checker from a dead one. FALSIFIED is printed if SEALED alone catches a
++new violator (the derivation above would be wrong), or if BOTH fails to beat each
++single shape on that pair (composition would then be unearned and 1 shape
++should be preferred).
++
++SECTION 2 MEASURES HOW MUCH OF THE CLASS THE PROJECT'S OWN PREDICATE SEES.
++`bench/board_budget.py::derives_subjects_at_runtime` looks for a glob call in
++the guard file. A guard that hands its sweep to a script holds no such call.
++Every guard file is re-read with 1 hop of delegation followed, and the count
++it adds is printed beside the predicate's own.
++
++    python3 scripts/does_a_sealed_guard_still_detect_2026-12-15.py [--json]
++"""
++from __future__ import annotations
++
++import argparse
++import ast
++import importlib.util
++import json
++import pathlib
++import re
++import shutil
++import subprocess
++import sys
++import tempfile
++
++REPO = pathlib.Path(__file__).resolve().parents[1]
++GUARD = REPO / "bench" / "tests" / "test_help_never_acts_2026-09-11.py"
++BUDGET = REPO / "bench" / "board_budget.py"
++
++#: ★ THE MODEL TREE IS LITERAL, NOT COPIED FROM `scripts/`. A first version chose
++#: its conforming members by globbing the living tree, which made this producer
++#: a member of the class it measures: a batch adding a script could change which
++#: files it read. 2 conformers, 1 per form the predicate recognises.
++CONFORMERS = {
++    "c_parser.py": ("import argparse, pathlib\n"
++                    "argparse.ArgumentParser().parse_args()\n"
++                    "pathlib.Path('out.txt').write_text('x')\n"),
++    "c_helper.py": ("import pathlib, sys\n"
++                    "from _cli_help import answer_help\n"
++                    "answer_help(__doc__, __file__, sys.argv[1:])\n"
++                    "pathlib.Path('out.txt').write_text('x')\n"),
++}
++
++#: 3 writers that ignore `--help`, 1 per form the guard's own anti-vacuity test
++#: names. Each is a complete script: it WRITES when run with any argument.
++VIOLATORS = {
++    "v_write_text.py": "import pathlib\npathlib.Path('out.txt').write_text('x')\n",
++    "v_open_w.py": "f = open('out.txt', 'w')\nf.write('x')\nf.close()\n",
++    "v_copy2.py": "import shutil\nshutil.copy2(__file__, 'out.txt')\n",
++}
++#: Answers `--help` by hand, before it writes. Conformant in BEHAVIOUR.
++BY_HAND = ('"""A writer that answers --help itself."""\n'
++           "import pathlib, sys\n\n\n"
++           "def main():\n"
++           "    if '--help' in sys.argv or '-h' in sys.argv:\n"
++           "        print(__doc__)\n"
++           "        return 0\n"
++           "    pathlib.Path('out.txt').write_text('x')\n"
++           "    return 0\n\n\n"
++           "if __name__ == '__main__':\n"
++           "    raise SystemExit(main())\n")
++
++
++def _load(path: pathlib.Path, name: str):
++    spec = importlib.util.spec_from_file_location(name, path)
++    mod = importlib.util.module_from_spec(spec)
++    sys.path.insert(0, str(REPO))
++    try:
++        spec.loader.exec_module(mod)
++    finally:
++        sys.path.remove(str(REPO))
++    return mod
++
++
++def offenders(paths, answers_help, writes) -> list:
++    """The guard's own decision, per file: it WRITES and does not answer --help."""
++    out = []
++    for p in sorted(paths):
++        src = p.read_text(encoding="utf-8", errors="replace")
++        if not answers_help(src) and writes.search(src):
++            out.append(p.name)
++    return out
++
++
++def behaves(script: pathlib.Path) -> bool:
++    """EXECUTED, not read: does `--help` return 0 and leave nothing written?"""
++    with tempfile.TemporaryDirectory() as cwd:
++        r = subprocess.run([sys.executable, str(script), "--help"], cwd=cwd,
++                           capture_output=True, text=True, timeout=30)
++        return r.returncode == 0 and not any(pathlib.Path(cwd).iterdir())
++
++
++def measure() -> dict:
++    g = _load(GUARD, "help_guard_under_measurement")
++    real = {"answers_help": g.answers_help, "writes": g.WRITES}
++    mutants = {
++        "the WRITES pattern matches nothing": {"answers_help": g.answers_help,
++                                               "writes": re.compile(r"(?!x)x")},
++        "answers_help is always True": {"answers_help": lambda src: True,
++                                        "writes": g.WRITES},
++    }
++    work = pathlib.Path(tempfile.mkdtemp(prefix="sealed_or_silent_"))
++    try:
++        seal_pass, seal_flag, tree = work / "must_pass", work / "must_flag", work / "tree"
++        for d in (seal_pass, seal_flag, tree):
++            d.mkdir()
++        for name, body in CONFORMERS.items():
++            (seal_pass / name).write_text(body, encoding="utf-8")
++            (tree / name).write_text(body, encoding="utf-8")
++        for name, body in VIOLATORS.items():
++            (seal_flag / name).write_text(body, encoding="utf-8")
++
++        def sealed_red(pred) -> bool:
++            """RED unless the checker flags EXACTLY the known violators."""
++            return (offenders(seal_pass.glob("*.py"), **pred) != []
++                    or offenders(seal_flag.glob("*.py"), **pred) != sorted(VIOLATORS))
++
++        def living_red(pred, pin=None) -> bool:
++            members = list(tree.glob("*.py"))
++            return (bool(offenders(members, **pred))
++                    or (pin is not None and len(members) != pin))
++
++        def diff_red(pred, added) -> bool:
++            return bool(offenders(added, **pred))
++
++        base = {"LIVING": living_red(real), "SEALED": sealed_red(real),
++                "DIFF": diff_red(real, [])}
++        if any(base.values()):
++            raise RuntimeError(f"a shape is red before anything is planted, so "
++                               f"nothing below would be attributable: {base}")
++        pin = len(list(tree.glob("*.py")))
++        res = {k: {"new_violators": 0, "broken_checkers": 0, "red_on_growth": 0,
++                   "red_on_growth_pinned": 0, "red_on_by_hand": 0}
++               for k in ("LIVING", "SEALED", "DIFF", "BOTH")}
++
++        def score(col, added, pred=real, use_pin=False):
++            v = {"LIVING": living_red(pred, pin if use_pin else None),
++                 "SEALED": sealed_red(pred), "DIFF": diff_red(pred, added)}
++            v["BOTH"] = v["SEALED"] or v["DIFF"]
++            for k, red in v.items():
++                res[k][col] += bool(red)
++
++        for name, body in VIOLATORS.items():              # 1. new violators
++            p = tree / ("new_" + name)
++            p.write_text(body, encoding="utf-8")
++            score("new_violators", [p])
++            p.unlink()
++        for label, pred in mutants.items():               # 2. broken checkers
++            score("broken_checkers", [], pred=pred)
++        grown = tree / "new_c_parser.py"                   # 3. benign growth
++        grown.write_text(CONFORMERS["c_parser.py"], encoding="utf-8")
++        score("red_on_growth", [grown])
++        score("red_on_growth_pinned", [grown], use_pin=True)
++        grown.unlink()
++        by_hand = tree / "new_answers_help_by_hand.py"     # 4. unreadable form
++        by_hand.write_text(BY_HAND, encoding="utf-8")
++        conformant = behaves(by_hand)
++        flagged = bool(offenders([by_hand], **real))
++        score("red_on_by_hand", [by_hand])
++        by_hand.unlink()
++        sealed_n = len(CONFORMERS) + len(VIOLATORS)
++        reads = {"LIVING": "all", "SEALED": sealed_n, "DIFF": 1, "BOTH": sealed_n + 1}
++        return {"shapes": res, "members_read": reads, "planted": {
++            "new_violators": len(VIOLATORS), "broken_checkers": len(mutants)},
++            "by_hand_behaves": conformant, "by_hand_flagged": flagged}
++    finally:
++        shutil.rmtree(work, ignore_errors=True)
++
++
++_SWEEPS = re.compile(r"\.r?glob\(|\.iterdir\(|os\.walk\(|os\.scandir\(|os\.listdir\("
++                     r"|ls-files|[\"']grep[\"']")
++
++
++def class_size() -> dict:
++    """The project's predicate, and the same question with 1 hop of delegation."""
++    bb = _load(BUDGET, "board_budget_under_measurement")
++    names = {p.name for p in (REPO / "scripts").glob("*.py")}
++    files = sorted((REPO / "bench" / "tests").glob("test_*.py"))
++    direct, delegated = [], []
++    for p in files:
++        rel = f"bench/tests/{p.name}"
++        if bb.derives_subjects_at_runtime(REPO, rel):
++            direct.append(rel)
++            continue
++        try:
++            tree = ast.parse(p.read_text(encoding="utf-8", errors="replace"))
++        except SyntaxError:
++            continue
++        named = {n.value for n in ast.walk(tree)
++                 if isinstance(n, ast.Constant) and isinstance(n.value, str)
++                 and n.value in names}
++        runs = any(isinstance(n, ast.Call) and getattr(n.func, "attr", "") in
++                   ("run", "Popen", "check_output", "exec_module") for n in ast.walk(tree))
++        if runs and any(_SWEEPS.search((REPO / "scripts" / s).read_text(
++                encoding="utf-8", errors="replace")) for s in named):
++            delegated.append(rel)
++    rec = json.loads((REPO / "resources" / "suite_record.json").read_text(encoding="utf-8"))
++    failing = sorted({n.split("::")[0] for n in rec.get("failed_tests") or []})
++    return {"guard_files": len(files), "direct": len(direct), "scripts": len(names),
++            "delegated_only": len(delegated),
++            "failing_files": len(failing),
++            "failing_direct": sum(f in set(direct) for f in failing),
++            "failing_delegated_only": sorted(f for f in failing if f in set(delegated))}
++
++
++def main(argv: list) -> int:
++    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
++    ap.add_argument("--json", action="store_true", help="machine-readable output")
++    a = ap.parse_args(argv[1:])
++    m, c = measure(), class_size()
++    if a.json:
++        print(json.dumps({"measure": m, "class_size": c}, indent=2))
++        return 0
++    nv, bc = m["planted"]["new_violators"], m["planted"]["broken_checkers"]
++    s = m["shapes"]
++    print("=" * 78)
++    print("DOES A SEALED GUARD STILL DETECT, OR HAS IT STOPPED COMPLAINING?")
++    print("=" * 78)
++    print(f"\n{'shape':8s} {'new violators':>14s} {'broken checkers':>16s} "
++          f"{'red on growth':>14s} {'...with a pin':>14s} {'red on by-hand':>15s} {'reads':>6s}")
++    for k in ("LIVING", "SEALED", "DIFF", "BOTH"):
++        print(f"{k:8s} {s[k]['new_violators']:>9d} of {nv} {s[k]['broken_checkers']:>11d} of {bc} "
++              f"{s[k]['red_on_growth']:>14d} {s[k]['red_on_growth_pinned']:>14d} "
++              f"{s[k]['red_on_by_hand']:>15d} {str(m['members_read'][k]):>6s}")
++    print(f"\n  the by-hand member, EXECUTED with --help: returned 0 and wrote nothing = "
++          f"{m['by_hand_behaves']}; flagged by the static predicate = {m['by_hand_flagged']}")
++    print(f"  LIVING reads every member on every run: {c['scripts']} scripts today. "
++          f"SEALED and DIFF do not grow with the tree.")
++    bad = []
++    if s["SEALED"]["new_violators"]:
++        bad.append("SEALED alone caught a violator outside its fixture; the derivation is wrong")
++    pair = lambda k: (s[k]["broken_checkers"], s[k]["new_violators"])  # noqa: E731
++    for k in ("LIVING", "SEALED", "DIFF"):
++        if not (pair("BOTH")[0] >= pair(k)[0] and pair("BOTH")[1] >= pair(k)[1]
++                and pair("BOTH") != pair(k)):
++            bad.append(f"BOTH does not beat {k} on (broken checkers, new violators): "
++                       f"{pair('BOTH')} against {pair(k)} -- prefer {k} alone")
++    print("\nVERDICT")
++    print(f"  SEALED alone : {s['SEALED']['new_violators']} of {nv} new violators. It has "
++          f"STOPPED LOOKING at the tree, by construction.")
++    print(f"  DIFF alone   : {s['DIFF']['broken_checkers']} of {bc} broken checkers. It "
++          f"cannot tell a working checker from a dead one.")
++    print(f"  LIVING       : {s['LIVING']['broken_checkers']} of {bc} broken checkers, "
++          f"{s['LIVING']['red_on_growth_pinned']} false alarm on growth under a pin, and "
++          f"it reads every member.")
++    print(f"  BOTH         : {s['BOTH']['broken_checkers']} of {bc} and "
++          f"{s['BOTH']['new_violators']} of {nv}.")
++    print(f"  NO SHAPE repairs the by-hand false alarm: that is the PREDICATE, and a "
++          f"sealed `must_pass` member in that form is what would have shown it.")
++    print(f"\nHOW MUCH OF THE CLASS THE PROJECT'S OWN PREDICATE SEES")
++    print(f"  guard files                                  : {c['guard_files']}")
++    print(f"  flagged by derives_subjects_at_runtime       : {c['direct']}")
++    print(f"  NOT flagged, but name a script that sweeps   : {c['delegated_only']}"
++          f"   (UPPER bound: static, 1 hop, the guard runs SOMETHING)")
++    print(f"  failing files in the suite record            : {c['failing_files']}")
++    print(f"    flagged by the predicate                   : {c['failing_direct']}")
++    print(f"    reached only through a script              : {len(c['failing_delegated_only'])}")
++    for f in c["failing_delegated_only"]:
++        print(f"        {f}")
++    for b in bad:
++        print("FALSIFIED:", b)
++    return 0
++
++
++if __name__ == "__main__":
++    raise SystemExit(main(sys.argv))

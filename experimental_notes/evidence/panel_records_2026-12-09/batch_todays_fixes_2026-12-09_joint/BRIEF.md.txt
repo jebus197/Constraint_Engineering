@@ -1,0 +1,221 @@
+# JOINT ROUND: every fix of 2026-12-08 and 2026-12-09, and WHAT TO FIX IN THEM
+
+This is the JOINT round of `batch_board_ceiling_tier_gate_b215_2026-12-08`.
+Both parent replies are quoted below, as the dispatcher requires.
+
+
+## ARTEFACT STAMPS AT DISPATCH
+
+Each seat's copy is a photograph taken when its sandbox was staged. These
+are the sha256 digests and modification times of every artefact this brief
+names, AS DISPATCHED. If an artefact has changed since, a seat's reading of
+it was correct against the state below and must not be read as an error
+against a later state. Recompute with `sha256sum <path>` to compare.
+
+FROZEN AT 2026-12-09T00:57:20+00:00
+TICKET ROWS AT FREEZE 8897
+
+| artefact | sha256 (first 16) | bytes | modified (UTC) |
+|---|---|---|---|
+| `bench/board_budget.py` | `260a8e8ae0da99f0` | 30111 | 2026-12-08T23:22:28+00:00 |
+| `scripts/suite_record.py` | `7e901a26e3c8af03` | 68154 | 2026-12-08T23:36:32+00:00 |
+| `bench/reference_runner_v3.py` | `8c2d6ee13ea32b76` | 1307833 | 2026-12-09T00:50:10+00:00 |
+| `bench/confer_maths_panel_2026-09-05.py` | `eae4ac7f93076f16` | 156253 | 2026-12-08T23:46:27+00:00 |
+| `bench/directives/universal/hil_interaction_spec_2026-12-09.md` | `773dd0bde914e659` | 3544 | 2026-12-09T00:52:15+00:00 |
+| `bench/hil_review_trigger.py` | `28b8461c91af96a3` | 18079 | 2026-12-09T00:51:28+00:00 |
+| `scripts/do_the_falsifiers_read_their_target_2026-12-09.py` | `606947bbe93193e5` | 6720 | 2026-12-09T00:49:04+00:00 |
+| `<batch source set>` | `e9584030195a46ca` | 28 changed source path(s) | 2026-12-09T00:57:21+00:00 |
+
+## ★ WHAT IS DIFFERENT ABOUT THIS BRIEF, AND IT IS THE FOUNDER'S OWN CORRECTION
+
+His words, 2026-12-09, verbatim: *"put these to the panel too, not just to pick
+holes, but to provide fixes for your fixes where needed. (As should be true in
+all cases through this body of work, since you have a habit of putting things to
+the panel and not requesting fixes.)"*
+
+He is right and the record supports him. Previous rounds asked you to FALSIFY.
+You did, well -- the parent round refuted a ceiling that was a fixed cap rather
+than the ratchet its own docstring claimed, and both of you found a churn-bound
+hole independently. But a refutation that names no repair leaves the work to the
+same author who got it wrong.
+
+**SO THE OUTPUT CONTRACT HAS CHANGED. A finding without a PROPOSED FIX is
+incomplete.** Where you can write the repair, write it. Where you cannot, say
+precisely what evidence would let someone write it.
+
+## The 3 project standards bind your answer
+
+ADDITIVE: work adds; a feature is never removed without a committed measurement
+showing a replacement dominates on a named property; and symmetrically, an
+addition no caller reaches is not additive either.
+SIMPLEST SUFFICIENT: the smallest change addressing the root cause and the
+consequences traced in FOLLOW.
+COMPOSABILITY: a composed fix may be recommended ONLY with a measurement showing
+it dominates either part alone on a named property. Where a single fix performs
+as well, the single fix is PREFERRED.
+
+## USE THE HARNESS
+
+You have a sandbox copy of the repository. Run things. SymPy, z3, NumPy, SciPy,
+statsmodels, mpmath and pytest are installed. Wolfram is available through the
+serial gate as a SECOND falsifier only. Derive every figure yourself; do not take
+one from this brief on trust.
+
+## PARENT REPLY, seat cc2, quoted contiguously
+
+Its 50-per-cent interior span, which is one of the 3 offsets the
+dispatcher's own quotation check samples:
+
+```
+ate file per arm.
+  - What it lacked is the "overlap+ceiling" arm. Its `configure()` tests `"c" not in candidate`, and "ceiling" contains a "c", so that arm can't be expressed.
+  - On S1–S6 overlap+ceiling ties the shipped form, 5/6 against 5/6. So the sibling's "STRICTLY dominates every single fix"
+```
+
+And its CRITICAL finding on C1, near the end of the same reply:
+
+```
+e itself, which the existing test asserts.
+- **WHAT WOULD REFUTE ME:** a `stale_stamps` path that compares HEAD, which I didn't find.
+
+TRIAGE | C1 batch digest omits HEAD, so commit-then-dispatch passes | severity=CRITICAL | escalate=NONE | why=R1 demonstrated: a commit between freeze and dispatch leaves the digest unchanged
+TRIAGE | benc
+```
+
+## PARENT REPLY, seat fable, quoted contiguously
+
+Its 50-per-cent interior span, which is one of the 3 offsets the
+dispatcher's own quotation check samples:
+
+```
+P, child]`. Any function of observed pid sets that grants a fresh budget on S6 also grants one on shape B's churn, which is B209's inertness. The run shows it: the retired key is the only arm passing S6, and it fails both shape B rows.
+- **Closable for pid reuse with (pid, start time).** S6T feeds s
+```
+
+And its CRITICAL finding on C1, near the end of the same reply:
+
+```
+TICAL | escalate=NONE | why=classification by reading with 2 grep checks; unblocking 6db8a4ca674c is his because his verdict set it
+TRIAGE | C1 batch digest is blind to work committed after the freeze | severity=CRITICAL | escalate=NONE | why=HEAD is not in the digest, so a commit hides post-freeze work; demonstrated on scratch repos, one
+```
+
+## WHAT WAS BUILT SINCE, and what each of you should attack AND REPAIR
+
+### Q1 -- THE BOARD CEILING, THE QUARANTINE LANE AND ITS RATCHET
+
+`bench/board_budget.py`. Your parent round found the ceiling was a FIXED CAP, not
+a ratchet, and both of you delivered the same repair. It was adopted. Since then:
+
+- a QUARANTINE lane, the first route OFF this board that has ever existed. 10
+  guard files moved; the board fell 383 -> 373, its first fall ever. Derive the
+  rise-and-fall history yourself from `git log -p` on `hooks/pre-commit`.
+- `quarantine_findings()` checks 3 properties: the file exists, it is NOT still
+  declared on the board, and the full collection's glob would still collect it.
+- `lane_ratchet_findings()` refuses an entry that LEFT the lane unless the file
+  returned to the board. This closed a state a z3 model found surviving the 3
+  properties: a quarantined file deleted together with its own lane entry.
+
+**ATTACK AND REPAIR:** is the lane sound? Is 12 the right bound on its size? Is
+the ratchet's self-seeding behaviour at the introducing commit exploitable? If
+any of this is wrong, WRITE THE REPAIR.
+
+### Q2 -- THE SMOKE TIER
+
+`hooks/pre-commit`, `SMOKE_GUARDS`, parsed by `bench/board_budget.py:smoke_files()`.
+The 0-selection branch of the tier gate used to run the FULL board, which the
+founder's advisory of 2026-12-08 forbids between milestones. Running nothing
+lands a commit unverified. So a 4-guard smoke tier now runs there.
+
+**ATTACK AND REPAIR:** are those 4 the right 4? The property claimed is narrow --
+a commit the ladder cannot scope still cannot remove the gate, mis-declare the
+board, add a guard that gates nothing, or leave a declared mirror stale. Is that
+property actually held by those 4 files? If not, NAME THE SET THAT HOLDS IT.
+
+### Q3 -- VALIDITY IS NOT SPEND
+
+`scripts/suite_record.py:validity_state()` and the refusal in
+`bench/reference_runner_v3.py:run_preflight`. `gate()` protects MONEY and exempts
+a round with 0 paid seats, for a documented deadlock reason. A dry run of CLI
+seats passes 0, so an experiment could start on a RED or MISSING record. The
+preflight now refuses on validity with NO dependence on the paid-seat count and
+NO override.
+
+**ATTACK AND REPAIR:** does this recreate the 2026-09-20 deadlock by another
+route? Is there a path to an experiment start that bypasses `run_preflight`
+entirely? If there is, WRITE THE FIX.
+
+### Q4 -- C1's BATCH DIGEST
+
+`bench/confer_maths_panel_2026-09-05.py`. Both of you found HEAD missing from the
+digest and both declined to apply the fix because it changes the value a clean
+tree hashes to. It is applied now, with the property preserved rather than the
+value. Also: the idempotency check was a SUBSTRING test over the whole brief, so
+a brief QUOTING the literal got no row -- which is why the batch half did not
+bind on the parent round that was reviewing it.
+
+**ATTACK AND REPAIR:** 9 more blind routes were demonstrated by fable in the
+2026-12-05 round -- skip-worktree, assume-unchanged, gitignored, nested
+repository, a path behind an untracked symlink. Which of those still pass? WRITE
+THE REPAIR for the ones that matter and say which do not.
+
+### Q5 -- THE 4 B20 BLOCKERS
+
+1. `fr:3599a74cc1aa` the human-in-the-loop interaction specification. Built at
+   `bench/directives/universal/hil_interaction_spec_2026-12-09.md`, wired into
+   `bench/hil_review_trigger.py` as `interaction_record()`, 5 elements with 2 of
+   them alternatives.
+2. `pf:573681c2b46f` the discrimination control 100 per cent indeterminate. A
+   determinate/indeterminate aggregate and a zero-determinate warning now print.
+3. `pf:656ef00432e2` 11 of 15 identical verdicts. 3 live sites said
+   `INDETERMINATE_NOT_INTERCEPTED` meant the falsifier never read the target.
+   Measured by ast over the stored falsifier sources: every parseable falsifier
+   in that run DOES read a file. The 3 sites are corrected. Producer:
+   `scripts/do_the_falsifiers_read_their_target_2026-12-09.py` -- RUN IT.
+4. `qs:e85f3d2e1c13` the state gate stopping a run whose count side never closed.
+   NOT changed: that is the founder's own ruling. The disagreement is now
+   RECORDED by `count_side_earliest_close()`.
+
+**ATTACK AND REPAIR:** is the specification's 5-element decomposition faithful to
+his worked example? Is the aggregate the right aggregate? Does my ast measurement
+over-claim -- specifically, does `open` appearing as a call prove a read of THE
+TARGET rather than of some other file? That last one is the question I most
+expect to be wrong about. If it is, SAY WHAT THE RIGHT MEASUREMENT IS.
+
+## OUTPUT SHAPE -- a finding without a fix is incomplete
+
+For each of Q1 to Q5:
+
+- **VERDICT:** 1 or 2 sentences.
+- **DISAGREEMENT:** where you disagree with this brief, with the other seat's
+  parent reply, or with the code. Disagreement is kept, never smoothed.
+- **FALSIFICATION:** what you ran, and what would refute YOU.
+- **MEASUREMENT:** figures you derived here, each with its method.
+- **★ THE FIX, DELIVERED AS A FILE -- not as prose.** WRITE YOUR REPAIR INTO THE
+  SANDBOX REPOSITORY TREE AT ITS REAL PATH. Edit `bench/board_budget.py`,
+  `hooks/pre-commit`, `scripts/suite_record.py`,
+  `bench/confer_maths_panel_2026-09-05.py`, `bench/hil_review_trigger.py` or
+  whichever file the repair belongs in, and add or extend the guard under
+  `bench/tests/` that holds it. A fix left in prose, or written into scratch
+  space, is DESTROYED AT TEARDOWN and is not delivered: the harvester collects
+  the tree, so only a file at its real path survives to be adopted.
+  Then say, in your reply, WHICH FILES YOU WROTE and what each change does.
+  If you judge no repair is needed, say so explicitly -- that is a verdict, not
+  an omission. If you cannot write one, name the evidence that would let someone
+  else write it.
+- **TRIAGE | <title> | severity=CRITICAL|NON_CRITICAL | escalate=NONE|SAFETY|LEGAL_ETHICAL|IRREDUCIBLE|FUNDAMENTAL|SPEC_OR_PERFORMANCE | why=...**
+
+## TERMINATION
+
+Stop when you have attacked all 5 and proposed a fix or an explicit no-fix for
+each. Do not pad. A hard or contested judgement is NOT a reason to escalate:
+escalate only on safety, legal or ethical grounds, genuine computational
+irreducibility, a fundamental change to how CDSFL works, or a negative impact on
+the specification or performance.
+
+## WHAT WOULD REFUTE ME
+
+Any of: the quarantine lane losing coverage by a route its 3 properties do not
+cover; the smoke tier failing to hold its stated property; a path to an
+experiment start that skips the validity refusal; a C1 blind route that still
+reports CLEAN; or my ast measurement being the wrong instrument for the question
+it answers.

@@ -30,20 +30,32 @@ is a three-line partial dated 12 March 2026 and does **not** cover the suite —
 omits `pytest`, among others, so installing from it alone leaves you unable to run
 the verification step below.
 
-Install the full set:
-
-```bash
-pip install anthropic openai scipy numpy sympy pytest google-genai statsmodels \
-            pydantic httpx cryptography z3-solver uncertainties mpmath \
-            mypy ruff bandit coverage
-```
-
-Then let the wizard tell you what is still missing — it checks each package by
-importing it, so its answer is measured rather than declared:
+Install them by running the installer. It IS the installer, not a checker: it offers
+every package in those tables, asks before each install and prints the exact command
+first, and it verifies by importing each one, so its answer is measured rather than
+declared.
 
 ```bash
 python3 scripts/cdsfl_onboard.py
 ```
+
+`--dry-run` reports what is missing and installs nothing. `--help` costs nothing.
+
+> **[Correction 2026-10-03.] THE HAND-TYPED `pip install` LINE THAT USED TO SIT HERE
+> IS GONE, AND ITS REMOVAL IS THE FIX RATHER THAN A TIDY-UP.** It named 18 packages
+> against the installer's 28 — 64.2857% coverage — omitting PuLP, astropy, biopython,
+> crosshair-tool, matplotlib, networkx, pandas, pint, rdkit and scikit-learn. That is
+> not a cosmetic gap: `bench/tests/test_specialist_shadow_cells.py` calls `pytest.fail`
+> on an ImportError for pint, astropy and rdkit, so 3 tests hard-fail for anyone who
+> followed this page, while line 97 below told them "All tests should pass". The
+> installer's tables had changed on 2026-09-17 and this list on 2026-08-15, a 33-day
+> drift that a later edit to this file did not close, because nothing compared the two.
+> **The list is not re-typed here at any length, because a second copy is a second
+> thing to drift.** This section already named the installer's tables as the maintained
+> source 2 paragraphs above and then contradicted itself immediately; the contradiction
+> is what is removed. Guarded by
+> `bench/tests/test_onboarding_route_is_live_2026-10-03.py`, which fails if this page
+> re-acquires a package list that disagrees with the script.
 
 > **[Correction 2026-08-07.]** This section previously said `pip install -r
 > bench/requirements.txt` followed by five extra packages, a union of eight. That
@@ -357,6 +369,54 @@ name the series. The gate is implemented at `bench/reference_runner_v3.py:2833-3
 
 ## Cost Estimates
 
+### What a board costs, and how to find out
+
+The commit gate runs a SUBSET of the suite -- the `GUARDS` list in
+`hooks/pre-commit`, 332 files -- and not the suite entire. Re-derive the
+deciding subset for a given change with
+`python3 scripts/which_guards_does_this_commit_risk_2026-11-22.py --paths-only`
+and run it with `python3 -m pytest -q -p no:cacheprovider` against those paths.
+
+PER-BOARD COST comes from the project's own ledger, read by
+`python3 scripts/what_the_commit_gate_actually_costs_over_time_2026-11-08.py`.
+Re-run it rather than quoting a figure: the ledger gains a row per board, so
+every number goes stale immediately, and only the ROW COUNTS are monotone -- the
+mean of 34.8682 min and the refusal rate of 0.482759 can both fall, so neither
+can be pinned as a floor.
+
+As of 2026-11-24 the ledger holds 145 rows, 116 determinate at the 120 s floor,
+with a longest-ever board of 3313 s = 55.22 min and a refusal rate of 56 of 116
+= 0.482759, Wilson [0.393844, 0.572779]. A refusal rate near 0.5 means landing
+1 batch takes about 1.933333 boards -- the exact value is the rational 29/15,
+and numpy agrees with SymPy to 2.220e-16.
+
+★ 2 MEANS, AND THEY ANSWER DIFFERENT QUESTIONS. The LIFETIME mean of
+34.8682 min answers what the gate HAS cost. The TRAILING-10 window of
+50.9217 min answers what the NEXT board will cost, and it is 1.4604 times the
+lifetime figure. Multiplied through the 1.933333 boards, landing 1 batch costs
+67.4119 min on the lifetime mean against **98.4486 min in the current regime**,
+interval [84.01, 119.19] min over the Wilson bounds on the refusal rate. Quoting
+the lifetime figure for a plan therefore understates it by 31.0366 min per
+batch, in the direction that makes the plan look cheaper than it is. Use the
+window for planning and say which one you used.
+
+PER-GUARD ATTRIBUTION comes from the retained durations file described above,
+read with `--durations` on
+`scripts/which_tests_outlive_the_global_timeout_2026-10-18.py`. Before that
+retention existed the attribution was impossible, which is why the cause of the
+board's growth was recorded as unestablished for weeks.
+
+★ A BOARD'S REMAINING TIME MUST NOT BE ESTIMATED FROM THE PROGRESS BAR,
+which read 78 per cent at 33 min of a board that ran 53.
+The guards that execute producer scripts sort LATE in collection order -- mean
+normalised position 0.708795 against 0.5 for uniform, Mann-Whitney
+p = 1.468508e-03, Kolmogorov-Smirnov p = 2.941795e-03 -- so the expensive tests
+run last. Measured on the board of 2026-11-23: 0.2544 min per percent over the
+first 60 per cent against 1.0520 over the last stretch, a tail **4.134x slower
+per percent**. At 78 per cent a linear reading predicts about 35 min total
+against a real 53. The `cy` watchdog's stall detector is BYTE-based rather than
+percentage-based for this reason, and should stay so.
+
 API costs vary by experiment length. Rough estimates for a 20-round experiment:
 
 - OpenRouter (Codex + ChatGPT): varies by model pricing
@@ -400,6 +460,59 @@ in the conversation and can be combined (e.g. `p a e d`).
 | `rg` | Regain full context on named topic — re-read anchoring memory files, canonical docs, and experimental notes before producing new output. Name the resources consulted. |
 | `sq` | Sequential — strictly one tool call at a time, no parallel batches, to avoid stressing Anthropic servers during long autonomous runs. When dispatching sub-agents, the sequential constraint propagates to them. Does not change what work is done, only the rate at which requests are issued. |
 | `pr` | Panel review — dispatch the full model panel (cc2, cx, ge, cgpt, ds) on a completed analysis or design question under sy, sth, f, e, d, t. Run WITHOUT compelled convergence: each model returns an independent verdict and its strongest falsification, disagreement is preserved as information rather than smoothed to consensus, and CC1 actively participates with its own position and synthesizes the range. Output mirrored to TTS. |
+| `fr` | Feature request — record a new proposal as a ticket in `bench/ticket_store.py` with a hashed identity. Stays OPEN until implemented, merged or rejected; only the founder may REJECT one. Harvested from chat and from annotated reply files by `scripts/harvest_tickets_2026-10-17.py` |
+| `pf` | Proposed fix — record a proposed repair against an observed defect as a ticket, same registry and same hashed identity. Distinct from `pr`, which was already taken by panel review |
+| `qs` | Question — record a question as a ticket with its own hashed identity, so that it is tied to the problem it addresses and cannot be lost. Same registry as `fr` and `pf`; CLOSED is tool-only and requires a recorded verification |
+
+### Panel round controls
+
+Environment variables read by `bench/confer_maths_panel_2026-09-05.py`. Every one has
+a default that reproduces prior behaviour, so a bare invocation is unchanged.
+
+| Variable | Default | What it does |
+|---|---|---|
+| `PANEL_BLIND_OF` | unset | Comma-separated round names whose artefacts must be PURGED from this round's sandboxes, so a blind round in star topology is genuinely blind. The sandbox is refused rather than returned if any artefact survives. |
+| `PANEL_JOINT_OF` | unset | Comma-separated round names whose replies this round CARRIES. Setting it makes the round a JOINT round; the kind is detected from this rather than declared, so forgetting it cannot silently downgrade a joint round. |
+| `PANEL_STAGGER_S` | `20` | Seconds between the starts of 2 seats that share one subscription. `0` restores the strict serialisation that stood from 2026-10-05 to 2026-10-08. A malformed or negative value is refused, not defaulted. |
+| `PANEL_SEAT_TIMEOUT_S` | `5400` | Wall-clock ceiling for one command-line seat attempt. Raise it for a seat KNOWN to be working — a co-seat having completed the same brief establishes that. A malformed or non-positive value is refused. |
+| `PANEL_ONLY` | unset | Restrict dispatch to named seats, intersected with the free seats. |
+| `PANEL_SKIP_TOPOLOGY` | unset | Explicitly skip the star-topology and joint-round-debt checks. An explicit override is a decision; a silent omission is not. |
+| `PANEL_SKIP_ALIVENESS` | unset | Explicitly skip the pre-dispatch liveness probe. |
+
+**Why 20 seconds.** It must clear the 18.7 s session-establishment collision that is the
+only genuinely simultaneous co-failure in the record, and stay below the shortest
+observed first-seat duration of 26.7 s, above which staggering is slower than
+serialising. SymPy reduces the condition to `s <= d1`, z3 returns `unsat` on any
+counterexample under it and `sat` above it, and Wolfram Language (local Wolfram Engine)
+independently returns `0 < s <= d1`. Measured 2026-10-08 over the 91 archived rounds where both free seats had answered,
+serialising cost a mean 0.3969 of wall clock, bootstrap CI [0.3801, 0.4126]. **These
+figures move as the corpus grows** — every completed round adds a pair — so re-running
+the producer today gives a slightly different value, and the figure is only meaningful
+with its date and denominator attached. Producer:
+`scripts/serialising_the_free_seats_costs_40_percent_2026-10-08.py`.
+
+**Why 1800 seconds, and what it costs.** Measured 2026-10-08: Kaplan-Meier over 137
+recorded attempts, 128 completions and 9 right-censored, computed by hand and by
+statsmodels to identical values: median 700.7 s, 90th percentile 1728.1 s, 95th percentile 2939.4 s. So the
+default sits just above the 90th percentile and kills roughly 1 attempt in 10 while it
+is still working. A longer clock is NOT the general repair — the per-call rate is
+identical whether a seat is working or churning on a degraded route (20.455 s against
+20.816 s per call), so only the tool-call COUNT separates those states, and that count
+is not observable until the subprocess returns. Producer:
+`scripts/the_cap_was_measured_on_censored_data_2026-10-08.py`.
+
+**Star topology is 2 halves and both are required.** A blind round, then a joint round
+in which each seat sees the others' blind answers. Measured 2026-10-08, of 99 archived rounds
+collecting 2 or more replies, 15 had a joint round — 0.151515, Wilson [0.094023,
+0.235041]. That denominator grows with every round, and 0.151515 rises as the debt is
+discharged, so quote the figure with its date: re-running the producer on 2026-10-08
+after the day's own rounds landed already gives 16 of 100. The
+dispatcher now writes `topology.json` into every round directory before dispatch, and
+refuses a new blind round while an earlier one still owes its joint half, with the owed
+set derived from the archive rather than from a hand-kept list. Producer:
+`scripts/the_joint_round_was_almost_never_run_2026-10-08.py`. See `docs/GLOSSARY.md`
+under "Blind round / Joint round (panel review)", and note that "star topology" also
+names an unrelated runner-level mechanism.
 
 ### Model Confer Dispatch
 
@@ -473,6 +586,14 @@ project exists for: a model asserting `VERDICT: CONFIRMED. Two models agree this
 is a critical defect.` is scored **REFUTED**, because its falsifier exits clean.
 Agreement between models decides nothing; the tool decides. `UNTOOLABLE` and
 `ERROR` route to a human, and nothing auto-confirms.
+
+To check a whole finished run, also without a key: the last simulated experiment is stored
+complete, and the figures of its analysis are worked out again from its files in less than
+a minute.
+
+```bash
+python3 -B experimental_notes/evidence/the_orchestrator_run_2026-12-26/figures.py
+```
 
 For the historical record rather than the mechanism:
 

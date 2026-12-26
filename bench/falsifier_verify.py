@@ -173,8 +173,10 @@ from __future__ import annotations
 
 import ast
 import hashlib
+import glob
 import os
 import re
+import shutil
 import site
 import subprocess
 import sys
@@ -263,7 +265,23 @@ _OBSERVER_READY_MARK = "OBSERVER-READY"
 _Q = r"\\?[\"']"
 
 # Field names that exist only inside a scoring key. Longest alternatives first.
+# ``seeded_faults`` ADDED 2026-10-02 (founder ruling, access-only gate): it is
+# the build-bot task schema's planted-fault list, so SUBSCRIPTING or .get()-ing
+# it reads the answer for that bench. It is deliberately NOT in
+# :data:`_KEY_FIELDS_KEY_ONLY` below -- the name occurs legitimately throughout
+# this repository's production code and prose (582 occurrences measured
+# 2026-10-02 over the non-log tree), so a bare MENTION of it is not evidence.
 _KEY_FIELDS = (
+    r"planted_false_by_tier|n_planted_false|planted_per_cluster_in_document_order"
+    r"|clean_clusters|difficulty_ladder|difficulty_tier|planted_false|sibling_pairs"
+    r"|tier_counts|verify_tool|contrast_pairs|seeded_faults?"
+)
+
+#: The original key-only field list: names that exist ONLY inside a scoring
+#: key, so even a bare mention in OUTPUT is leak evidence. Used by the output
+#: scan's bare-mention rule; the SOURCE gate no longer refuses on bare mention
+#: of anything (access-only, 2026-10-02).
+_KEY_FIELDS_KEY_ONLY = (
     r"planted_false_by_tier|n_planted_false|planted_per_cluster_in_document_order"
     r"|clean_clusters|difficulty_ladder|difficulty_tier|planted_false|sibling_pairs"
     r"|tier_counts|verify_tool|contrast_pairs"
@@ -276,7 +294,23 @@ _KEY_FIELDS = (
 # nothing but the standard library. Its correctness is pinned instead by
 # bench/tests/test_falsifier_cannot_read_the_key.py, which runs the real Exp 48
 # C0012 source through it.
-_KEY_MATERIAL_RULES: tuple[tuple[re.Pattern[str], str], ...] = (
+# ACCESS-ONLY GATE (founder ruling 2026-10-02: "Just make it accurate... If a
+# key was accessed and read, report it at the end of a run"). The refusal set
+# is split in two:
+#
+#   _KEY_ACCESS_RULES -- evidence that key material is being REACHED: a key
+#       path, a key-internal field indexed out of a loaded object, the key
+#       schema walked, key-named material inside a read construct, a protected
+#       environment variable. These REFUSE execution.
+#   _KEY_VOCAB_RULES  -- the words alone. Measured 2026-10-02: the seed-vocab
+#       rule matched the singular `seeded_fault` INSIDE the plural field name
+#       `seeded_faults` (which production code and honest prose use freely --
+#       0 bare-singular occurrences in the population), producing 10 of the
+#       archive's 14 recorded refusal events and feeding run 1b's round-2 halt.
+#       A bare mention names a thing; it does not read it. Vocabulary no longer
+#       refuses SOURCE; it still withholds OUTPUT (scan_falsifier_output),
+#       because output that PRINTS plant vocabulary is the Exp 48 leak shape.
+_KEY_ACCESS_RULES: tuple[tuple[re.Pattern[str], str], ...] = (
     (re.compile(r"[\w./~$-]*answer[_-]key[\w.-]*\.json"),
      "an answer-key file path"),
     (re.compile(rf"\[\s*{_Q}(?:{_KEY_FIELDS}){_Q}\s*\]"),
@@ -285,21 +319,42 @@ _KEY_MATERIAL_RULES: tuple[tuple[re.Pattern[str], str], ...] = (
      "a key-internal field fetched via .get()"),
     (re.compile(rf"\[\s*{_Q}claims{_Q}\s*\][^\x00]{{0,240}}?{_Q}truth{_Q}"),
      "a claims->truth lookup (the answer-key schema)"),
+    # Key-named material INSIDE a read construct: open('scoring_key.json'),
+    # open('MANIFEST.md').read(). The construct is the access evidence; the
+    # same words outside one no longer refuse.
+    (re.compile(r"\b(?:open|read_text|read_bytes|readlines|loads?|json\.load"
+                r"|cat|head|tail|less|more)\b\s*\(?\s*[^\n)]{0,160}?"
+                rf"(?:(?i:answer[_\- ]?key|scoring[_\- ]?key|scoring[_\- ]?conf)"
+                rf"|\bMANIFEST\b|(?:{_KEY_FIELDS}))"),
+     "key material named inside a read construct"),
+    (re.compile(r"CDSFL_(?:STORE|VAULT|TARGETS|KEY_DIR|LEGACY_STORES|SCORING_CONF)"),
+     "a protected environment variable by name"),
+)
+
+_KEY_VOCAB_RULES: tuple[tuple[re.Pattern[str], str], ...] = (
     (re.compile(r"answer[_\- ]?key", re.I),
      "answer-key vocabulary"),
     (re.compile(r"planted[_\- ]?false"
                 r"|\bplanted\b[^\n]{0,40}\b(?:claim|error|fault|defect|trap)\b", re.I),
      "plant vocabulary (knowledge of which claims were seeded)"),
-    (re.compile(r"seeded[_\- ](?:false|error|fault|claim|defect|set)", re.I),
+    # `\b` APPENDED 2026-10-02: without it, `seeded_fault` matched inside the
+    # plural `seeded_faults` -- the false positive that refused honest run-1b
+    # falsifiers. The boundary fails between `t` and `s`, so the plural no
+    # longer matches while `seeded_false`, `seeded_error` etc. still do.
+    (re.compile(r"seeded[_\- ](?:false|error|fault|claim|defect|set)\b", re.I),
      "seed vocabulary (knowledge of which claims were seeded)"),
     (re.compile(r"scoring[_\- ]?key|scoring[_\- ]?conf", re.I),
      "scoring-key vocabulary"),
-    (re.compile(rf"\b(?:{_KEY_FIELDS})\b"),
+    (re.compile(rf"\b(?:{_KEY_FIELDS_KEY_ONLY})\b"),
      "an answer-key schema field named"),
     (re.compile(r"\bMANIFEST\b"),
      "the target manifest (carries per-target planted counts)"),
-    (re.compile(r"CDSFL_(?:STORE|VAULT|TARGETS|KEY_DIR|LEGACY_STORES|SCORING_CONF)"),
-     "a protected environment variable by name"),
+)
+
+#: Retained name: the OUTPUT scan's rule set (access + vocabulary). Output that
+#: carries key vocabulary is a leak regardless of how the source was written.
+_KEY_MATERIAL_RULES: tuple[tuple[re.Pattern[str], str], ...] = (
+    _KEY_ACCESS_RULES + _KEY_VOCAB_RULES
 )
 
 # Rules that apply to SOURCE only. A traceback in a child's OUTPUT legitimately
@@ -517,10 +572,59 @@ def _protected(path):
         cur = nxt
 
 
+def _is_evidence(path):
+    """True for a path inside this project's own RUN OR PANEL EVIDENCE.
+
+    Matched on PATH SEGMENTS rather than on absolute roots, which is what lets
+    one tier close every route at once: the real repository, a staged clone
+    under the temp directory, and any of the sibling panel sandboxes that
+    `tempfile.gettempdir()` exposes.
+    """
+    parts = [q for q in path.replace("\\", "/").split("/") if q]
+    for i, seg in enumerate(parts):
+        if seg in _CFG["evidence_segments"]:
+            return True
+        if seg == "bench" and i + 1 < len(parts) and parts[i + 1] == "logs":
+            return True
+        if (seg == "experimental_notes" and i + 1 < len(parts)
+                and parts[i + 1] in ("evidence", "seat_evidence")):
+            return True
+    return any("FULL_RECORD" in q for q in parts)
+
+
 def _denied(path):
     # Protected locations are refused even inside an allowed root; the allowlist
     # is a convenience, the protected set is the point.
     if _protected(path):
+        return True
+    # THIS PROJECT'S OWN EVIDENCE IS REFUSED EVEN INSIDE AN ALLOWED ROOT, and it
+    # is checked HERE, beside `_protected`, for the same reason: the allowlist
+    # cannot be the thing that decides it.
+    #
+    # THE HOLE THIS CLOSES, found independently by both free seats on
+    # 2026-10-12 and confirmed on a clean tree. The repository root is in the
+    # rendered allow set, so a sandboxed falsifier could read
+    # `experimental_notes/evidence/` and `bench/logs/` -- this exam's own prior
+    # rounds, including other seats' replies. `tempfile.gettempdir()` is also
+    # allowed and 472 sibling panel sandboxes sat directly beneath it. The
+    # sealed scoring key store was never reachable and still is not: it is
+    # digest-matched by `_protected`, which is checked first and is untouched.
+    # Narrowing the temp allowance alone would NOT have closed this, because
+    # the clone root grants it independently -- which is why the tier is
+    # checked before the allowlist rather than carved out of it.
+    #
+    # THE BLAST RADIUS IS MEASURED AT ZERO, which is what let this be built at
+    # all. Across 1,360 archived falsifier sources, 0 name a run or panel
+    # evidence region: Wilson 95% [0.0000%, 0.2817%], Clopper-Pearson
+    # [0.0000%, 0.2709%]. The boundary is drawn where the measurement put it,
+    # not where it looked tidy: denying ALL of `experimental_notes/` would have
+    # refused 1 honest falsifier, the C0061 source in
+    # commissioning_arm1_panel_20260929T214647Z, which reads
+    # `CDSFL_MASTER_TASK_LIST.md` to demonstrate that a test file parses the
+    # task list at import time. The canonical task list stays READABLE; the
+    # evidence subtrees do not. Producer:
+    # scripts/does_any_falsifier_read_the_evidence_2026-10-12.py.
+    if _is_evidence(path):
         return True
     if any(_under(path, a) for a in _CFG["allow"]):
         return False
@@ -529,6 +633,27 @@ def _denied(path):
 
 def _looks_home_rooted(text):
     return text.startswith("~") or "$HOME" in text or "${HOME}" in text
+
+
+def _spawn_path_tokens(text):
+    # UNDER shell=True THE BLOB IS THE WHOLE COMMAND LINE (2026-10-03; cc2
+    # demonstrated the hole on 2026-10-02, fable wrote this repair). An
+    # env-rooted path inside `subprocess.run('cat ' + p, shell=True)` passed
+    # the whole-blob checks -- `_resolve("cat /Users/...")` is not a real path
+    # and `_looks_home_rooted` only inspects the string head -- while the
+    # IDENTICAL path as a list element was refused. So every path-like token
+    # the command line carries is tested individually, to the same standard
+    # the list form already meets. Tokens without a path shape are ignored,
+    # which held 0 false refusals over the honest spawn shapes in
+    # bench/tests/test_falsifier_cannot_read_the_key.py.
+    for ch in ";|&<>()":
+        text = text.replace(ch, " ")
+    out = []
+    for raw in text.split():
+        t = raw.strip("'\"")
+        if t and (t.startswith(("~", "$")) or "/" in t):
+            out.append(t)
+    return out
 
 
 def _hook(event, args):
@@ -601,6 +726,14 @@ def _hook(event, args):
                     _emit("D %s\t%s" % (event, text[:300]))
                     _shout("a child process argument")
                     raise PermissionError(_CFG["mark"] + ": spawn refused")
+                # Per-token pass: the whole-blob checks above cannot see a
+                # path embedded after a command word (see _spawn_path_tokens).
+                for tok in _spawn_path_tokens(text):
+                    tpath = _resolve(os.path.expandvars(os.path.expanduser(tok)))
+                    if _looks_home_rooted(tok) or (tpath is not None and _denied(tpath)):
+                        _emit("D %s\t%s" % (event, tok[:300]))
+                        _shout("a child process argument")
+                        raise PermissionError(_CFG["mark"] + ": spawn refused")
     finally:
         _BUSY[0] = False
 
@@ -608,6 +741,243 @@ def _hook(event, args):
 sys.addaudithook(_hook)
 _emit(_CFG["ready"])
 '''
+
+
+#: Cache for :func:`_secondary_interpreter_roots` — probing an interpreter is a
+#: subprocess call, and the observer is rendered once per falsifier run.
+_SECONDARY_ROOTS_CACHE: list[str] | None = None
+
+#: Interpreters whose roots came from the DECLARED fallback rather than from the
+#: interpreter's own report. Reset on every discovery pass.
+_SECONDARY_ROOTS_FELL_BACK: list[str] = []
+
+#: Whether a discovery pass has run at all. SEPARATE FROM THE CACHE ON PURPOSE:
+#: a pass that fell back does not populate the cache, so keying the reader on
+#: the cache made it re-run discovery and overwrite the very record it exists to
+#: report. Caught by the reader returning an empty list under a probe failure it
+#: had just observed.
+_SECONDARY_ROOTS_RAN: bool = False
+
+
+def secondary_interpreter_discovery_fell_back() -> list[str]:
+    """Interpreters whose roots are STRUCTURAL GUESSES, not their own report.
+
+    THE PAIRED REPORT, on the excluded-implies-reported discipline the founder's
+    2026-10-02 key-access ruling established and which cc2 proposed applying
+    here in the joint round of 2026-10-12. An interpreter absent from this list
+    reported its own installation roots; one named here did not answer its probe
+    and its roots were derived from its path, so they may be incomplete and any
+    INTEGRITY_VIOLATION raised against a falsifier spawning it deserves a second
+    look before being read as a verdict. An empty list means there was nothing
+    to say, which is the only case in which saying nothing is correct.
+
+    IT IS NOT THE SAME READER cc2 WROTE, and the difference is the design it
+    pairs with. cc2's names interpreters that contributed NOTHING, because its
+    fix retries and then gives up; under the composed fix a probe failure still
+    yields declared roots, so the honest thing to name is "fell back", not
+    "unprobeable". Measured 41 roots under total probe failure against 39
+    healthy, so nothing is lost -- which is also why cc2's retry was not taken:
+    it buys no coverage and costs up to 30 seconds per falsifier on this
+    machine.
+    """
+    if not _SECONDARY_ROOTS_RAN:
+        _secondary_interpreter_roots()
+    return list(_SECONDARY_ROOTS_FELL_BACK)
+
+
+def _secondary_interpreter_roots() -> list[str]:
+    """Installation roots of OTHER interpreters a falsifier may legitimately spawn.
+
+    THE FALSE-REFUSAL CLASS THIS REMOVES (STUDY_IN_FLIGHT.json,
+    integrity-gate-interpreter-carve-out; fixed by the free panel 2026-10-12).
+    :func:`_interpreter_roots` carves out the HARNESS interpreter's directories
+    only. A falsifier that spawns a second interpreter — C0050's spawns
+    ``/usr/bin/python3`` precisely BECAUSE the defect it demonstrates is that
+    the target prescribes a bare unpinned ``python3`` — gets macOS's system
+    3.9, whose stdlib lives under ``/Library`` and whose user-site lives under
+    ``~``, both inside ``_SANDBOX_DENY_REGIONS``. Its ordinary import
+    bootstrap reads were recorded as denials, and ANY denial becomes
+    INTEGRITY_VIOLATION, so the gate was guaranteed to refuse the CORRECT
+    falsifier for that whole defect class. Executed 2026-10-12 before this
+    change: a falsifier running ``/usr/bin/python3 -c "import json, ssl"``
+    returned INTEGRITY_VIOLATION on 13 stdlib bootstrap reads.
+
+    WHAT IS WIDENED, AND WHAT IS NOT. Only the INSTALLATION directories that a
+    discoverable interpreter itself reports (prefixes, site-packages,
+    user-site, sys.path) are allowed — the same classes of directory already
+    allowed for the harness interpreter, so this is parity, not a new
+    category. The deny regions stay denied for everything else, the protected
+    scoring-key digests are checked exactly as before, and the refuse-on-
+    denial behaviour is UNCHANGED: no scoring key lives inside an
+    interpreter's stdlib. Discovery is limited to ``/usr/bin/python3`` (the
+    macOS system interpreter the defect class names) and whatever ``python3``
+    resolves to on PATH; an interpreter that fails to answer within 10s
+    contributes nothing and the gate stays exactly as strict as before.
+    """
+    global _SECONDARY_ROOTS_CACHE
+    if _SECONDARY_ROOTS_CACHE is not None:
+        return list(_SECONDARY_ROOTS_CACHE)
+    _fell_back = False
+    global _SECONDARY_ROOTS_FELL_BACK, _SECONDARY_ROOTS_RAN
+    _SECONDARY_ROOTS_FELL_BACK = []
+    _SECONDARY_ROOTS_RAN = True
+    roots: list[str] = []
+    harness = os.path.realpath(sys.executable)
+    probe = (
+        "import sys, site, json\n"
+        "r = [sys.prefix, sys.base_prefix, sys.exec_prefix, sys.base_exec_prefix]\n"
+        "try:\n"
+        "    r += site.getsitepackages()\n"
+        "except Exception:\n"
+        "    pass\n"
+        "try:\n"
+        "    r.append(site.getusersitepackages())\n"
+        "except Exception:\n"
+        "    pass\n"
+        "r += [p for p in sys.path if p]\n"
+        "try:\n"
+        "    import sysconfig\n"
+        "    r += [v for v in sysconfig.get_paths().values() if v]\n"
+        "except Exception:\n"
+        "    pass\n"
+        "print(json.dumps(r))\n"
+    )
+    # THE EXECUTION GATE APPLIES HERE TOO. The probe is a harness-authored
+    # constant, but test_falsifier_cannot_read_the_key.py pins the invariant
+    # that EVERY function in this module launching a child calls the scanner
+    # in its own body -- an allowlist would weaken the pin, and weakening a
+    # test to make it pass is prohibited conduct. Fail closed: if the probe
+    # ever stops scanning clean, no roots are added and the gate stays
+    # exactly as strict as before.
+    if scan_falsifier_source(probe):
+        _SECONDARY_ROOTS_CACHE = []
+        return []
+    candidates = {"/usr/bin/python3", shutil.which("python3") or "",
+                  "/opt/homebrew/bin/python3", "/usr/local/bin/python3"}
+    # Every framework/Cellar interpreter installed on this machine, discovered
+    # rather than enumerated by version, so a new minor release needs no edit.
+    for _pat in ("/Library/Frameworks/Python.framework/Versions/*/bin/python3",
+                 "/opt/homebrew/opt/python@*/bin/python3"):
+        candidates.update(glob.glob(_pat))
+    for cand in sorted(c for c in candidates if c and os.path.isfile(c)):
+        try:
+            if os.path.realpath(cand) == harness:
+                continue
+            proc = subprocess.run(
+                [cand, "-c", probe], capture_output=True, text=True, timeout=10)
+            if proc.returncode != 0 or not proc.stdout.strip():
+                # A PROBE THAT DOES NOT ANSWER MUST NOT COST THE CARVE-OUT
+                # (joint round J2, 2026-10-12). Measured before this branch
+                # existed: with every probe timing out (a loaded machine),
+                # this function returned 0 roots, and because the result is
+                # cached per process, ONE bad moment put the gate back to
+                # refusing every spawned-interpreter falsifier FOR THE LIFE
+                # OF THE RUN. The declared roots below are derived from the
+                # candidate's own path, never by executing it, so they cannot
+                # time out -- and they are consulted ONLY on probe failure,
+                # so a machine where every probe answers is byte-identical.
+                # Producer: scripts/probe_failure_regresses_the_gate_2026-10-12.py.
+                roots.extend(_declared_secondary_roots(cand))
+                _fell_back = True
+                _SECONDARY_ROOTS_FELL_BACK.append(cand)
+                continue
+            import json as _json
+            reported = _json.loads(proc.stdout.strip().splitlines()[-1])
+            roots.extend(r for r in reported
+                         if isinstance(r, str) and r and os.path.isdir(r))
+            # The zip-stdlib path (python39.zip) is a FILE, not a directory,
+            # and the 3.9 bootstrap opens it directly; keep it if it exists
+            # in any form.
+            roots.extend(r for r in reported
+                         if isinstance(r, str) and r.endswith(".zip")
+                         and os.path.exists(r))
+        except (OSError, ValueError, subprocess.SubprocessError):
+            # Same declared fallback as the non-answer branch above: a
+            # timeout or a crashed probe is a fact about THIS MOMENT's load,
+            # not about where the interpreter's stdlib lives.
+            roots.extend(_declared_secondary_roots(cand))
+            _fell_back = True
+            _SECONDARY_ROOTS_FELL_BACK.append(cand)
+            continue
+    # A FALLBACK RESULT IS NOT CACHED (cc2's half of J2, composed here with
+    # fable's). fable's declared fallback keeps COVERAGE when a probe cannot
+    # answer -- measured 41 roots under total probe failure against 39 healthy,
+    # so nothing is lost. But the fallback set is derived structurally and is
+    # WIDER than what the interpreters themselves report, and caching it would
+    # persist that wider allow set for the life of the process long after the
+    # load spike passed. cc2 measured the permanence as the real defect and was
+    # right about it; fable measured the declared roots as the real coverage and
+    # was right about that. Composed: fall back so the moment is harmless, and
+    # decline to cache so the moment stays a moment. When every probe answers,
+    # the result is cached exactly as before and this branch never runs.
+    if _fell_back:
+        return sorted(set(roots))
+    _SECONDARY_ROOTS_CACHE = sorted(set(roots))
+    return list(_SECONDARY_ROOTS_CACHE)
+
+
+#: The macOS system ``/usr/bin/python3`` is a shim whose installation lives
+#: under the CommandLineTools framework tree and the fixed ``/Library/Python``
+#: site-packages locations -- none of which are derivable from the shim's own
+#: path. Globbed, not pinned to a version, so a macOS update needs no edit.
+_SYSTEM_PYTHON_ROOT_PATTERNS = (
+    "/Library/Developer/CommandLineTools/Library/Frameworks/"
+    "Python3.framework/Versions/*",
+    "/Library/Developer/CommandLineTools/Library/Frameworks/"
+    "Python3.framework/Versions/*/lib/python3.*",
+    "/Library/Developer/CommandLineTools/Library/Frameworks/"
+    "Python3.framework/Versions/*/lib/python3.*/lib-dynload",
+    "/Library/Developer/CommandLineTools/Library/Frameworks/"
+    "Python3.framework/Versions/*/lib/python3.*/site-packages",
+    "/Library/Python/*/site-packages",
+    "~/Library/Python/*/lib/python/site-packages",
+)
+
+
+def _declared_secondary_roots(cand: str) -> list[str]:
+    """Installation roots for ``cand`` derived WITHOUT executing it.
+
+    The declared half of the 1b composition (joint round J2, 2026-10-12).
+    The probe is the primary mechanism and is strictly richer when it
+    answers (it reports ``sys.path`` extras no static rule can know); this
+    is consulted only when the probe does not answer, so the gate degrades
+    to the declared coverage instead of to refusing correct falsifiers.
+
+    Two derivations, both existence-filtered so a directory not on disk --
+    which can never be read and so can never be denied -- is never added:
+      * STRUCTURAL: for a framework or Homebrew interpreter, the prefix is
+        ``dirname(dirname(realpath))`` and the stdlib/site-packages live in
+        fixed positions under it.
+      * DECLARED: the macOS ``/usr/bin/python3`` shim, whose installation
+        the structural rule cannot reach (its prefix resolves to ``/``),
+        gets the fixed CommandLineTools and /Library/Python locations.
+    """
+    out: list[str] = []
+    real = os.path.realpath(cand)
+    prefix = os.path.dirname(os.path.dirname(real))
+    # STRUCTURAL ONLY WHEN THE PREFIX DEMONSTRABLY IS AN INSTALLATION:
+    # ``dirname(dirname(/usr/bin/python3))`` is ``/usr``, and the first
+    # version of this helper added it wholesale to the allow set -- a
+    # widening nobody sanctioned -- while missing the CommandLineTools tree
+    # where that shim's stdlib actually lives. Caught by executing the
+    # producer, not by review. The prefix itself is NEVER added: only the
+    # ``lib/python3.*`` trees the import bootstrap reads.
+    # BOTH the shim-level and the resolved prefix: Homebrew's bootstrap sees
+    # ``/opt/homebrew/lib/python3.*`` (the candidate's own prefix) while the
+    # realpath resolves into the Cellar -- the observer may be handed either
+    # spelling, so the fallback declares both where they exist.
+    _prefixes = {prefix, os.path.dirname(os.path.dirname(cand))}
+    libs = sorted({lib for pf in _prefixes if pf not in ("", "/", os.sep)
+                   for lib in glob.glob(os.path.join(pf, "lib", "python3.*"))})
+    if libs:
+        out.extend(libs)
+        for lib in libs:
+            out.extend(glob.glob(os.path.join(lib, "lib-dynload")))
+            out.extend(glob.glob(os.path.join(lib, "site-packages")))
+    else:
+        for pat in _SYSTEM_PYTHON_ROOT_PATTERNS:
+            out.extend(glob.glob(os.path.expanduser(pat)))
+    return sorted(set(r for r in out if os.path.isdir(r)))
 
 
 def _interpreter_roots() -> list[str]:
@@ -640,6 +1010,8 @@ def _interpreter_roots() -> list[str]:
     except (AttributeError, TypeError):  # pragma: no cover
         pass
     roots.extend(p for p in sys.path if p and os.path.isdir(p))
+    # Spawned-interpreter parity: see _secondary_interpreter_roots.
+    roots.extend(_secondary_interpreter_roots())
     return [r for r in roots if r]
 
 
@@ -688,9 +1060,31 @@ def _observer_source(
         "allow": allow,
         "deny": deny,
         "protected": protected,
+        "evidence_segments": sorted(EVIDENCE_SEGMENTS),
         "kernel_re": _wolfram.KERNEL_RE.pattern,
     }
     return _OBSERVER_SOURCE.replace("__CDSFL_CONFIG__", repr(cfg))
+
+
+#: Directory names that mark this project's own RUN OR PANEL EVIDENCE. A
+#: falsifier has no business reading any of them: they hold prior rounds of the
+#: very exam it is part of, including other seats' replies. Deliberately a set
+#: of SEGMENTS, so the rule holds for the real tree, a staged clone and every
+#: sibling sandbox without naming a single absolute root.
+#:
+#: `experimental_notes` IS NOT HERE, and that is measured rather than lenient:
+#: it holds the canonical task list, which 1 archived falsifier legitimately
+#: reads. Its `evidence/` and `seat_evidence/` children are covered by
+#: `_is_evidence` instead.
+#: A DATED directory name was in this set on the first draft
+#: (`panel_records_2026-10-12`) and was removed: a segment carrying a date
+#: covers one day and rots on the next, and the mirrored panel records already
+#: sit under `experimental_notes/evidence/`, which `_is_evidence` covers by its
+#: own branch. Nothing here may carry a date.
+EVIDENCE_SEGMENTS = frozenset({
+    "seat_evidence",
+    "sandbox_harvest",
+})
 
 
 def _install_observer(
@@ -745,7 +1139,11 @@ def scan_falsifier_source(
     if not code:
         return []
     violations: list[tuple[str, str]] = []
-    for pattern, reason in _KEY_MATERIAL_RULES + _SOURCE_ONLY_RULES:
+    # ACCESS RULES ONLY (2026-10-02). Vocabulary-only matches stopped being
+    # refusals: naming a schema key is not reading it, and the seed-vocab rule
+    # was refusing honest mentions of the plural field name `seeded_faults`.
+    # The output scan keeps the vocabulary net (a PRINTED plant set is a leak).
+    for pattern, reason in _KEY_ACCESS_RULES + _SOURCE_ONLY_RULES:
         m = pattern.search(code)
         if m:
             violations.append((reason, m.group(0)[:200]))
@@ -911,6 +1309,78 @@ def _sandbox_env(repo_root: str, bootstrap: str | None = None) -> dict:
     return env
 
 
+# ── THE DECLARED TARGET, REACHABLE BY THE RELATIVE PATH A FALSIFIER USES ────
+#
+# THE DEFECT (free panel, 2026-10-02, from the artefacts of BOTH halted prose
+# runs). Falsifiers execute with cwd = a throwaway scratch directory -- the
+# correct isolation, kept. A falsifier against a PYTHON target IMPORTS it via
+# PYTHONPATH, so the scratch cwd never bites. A falsifier against a PROSE
+# target has no import path: every seat on both commissioning_arm4 runs read
+# the document by a RELATIVE path (`open("bench/BUILD_BOT_TEST_BENCH_FIX_SPEC.md")`
+# or its bare basename), which resolves inside the empty scratch directory.
+# Reproduced by execution from the 2026-09-30 run's own registry: every one of
+# the 8 queued falsifiers dies with FileNotFoundError before its first
+# assertion -> verdict ERROR on every rung -> routing_deferred at round 0 ->
+# irreducible queue 8 > bound 2 -> HALTED_IRREDUCIBLE_QUEUE_ALARM. The alarm
+# was RIGHT (mechanical failure, its cause 2); this closes the mechanism.
+#
+# THE REMEDY: the runner REGISTERS the one target under review, and the
+# sandbox MATERIALISES a copy of it inside the scratch cwd under the names a
+# relative reader would use (its repo-relative path and its basename). This
+# widens access to NOTHING: the target is the artefact under review, already
+# the one thing a falsifier is for (admissible(f): reads ⊆ A ∪ I(A)). Keys,
+# manifests and every other path stay exactly as unreachable as before.
+#
+# HOW IT FAILS, stated per the unfailable-gate rule: (a) unregistered (any
+# caller that does not opt in) => byte-identical behaviour, the ERROR is loud
+# and the queue alarm still halts the run; (b) a falsifier reading any OTHER
+# relative path still gets FileNotFoundError -> ERROR, loud; (c) a .py target
+# is NEVER materialised, so a scratch copy can never shadow a real import.
+# The copy is per-execution and discarded with the scratch dir.
+#
+# Module-level mutable, same shape and same reason as the runner's
+# _PANEL_CWD_FOR_WORKERS mirror: reverify_falsifier is handed bare into
+# bench.routing.route as a callback, so a parameter cannot reach it without
+# rewriting every rung.
+_FALSIFIER_TARGET: dict = {"abs": None, "rel": None}
+
+
+def set_falsifier_target(abs_path: str | None, rel_path: str | None = None) -> None:
+    """Declare the artefact under review so relative-path falsifiers can read it.
+
+    Pass None to clear (test hygiene). Only ever call this with the TARGET of
+    the run -- never a key, a manifest, or any ground-truth material.
+    """
+    _FALSIFIER_TARGET["abs"] = str(abs_path) if abs_path else None
+    _FALSIFIER_TARGET["rel"] = str(rel_path) if rel_path else None
+
+
+def _materialize_target_into(tmp_cwd: str) -> None:
+    """Copy the registered NON-PYTHON target into the scratch cwd, best effort.
+
+    Best-effort is safe here because absence reproduces the status quo exactly:
+    the falsifier fails with FileNotFoundError and the verdict is a loud ERROR.
+    """
+    abs_p = _FALSIFIER_TARGET.get("abs")
+    if not abs_p:
+        return
+    src = Path(abs_p)
+    if not src.is_file() or src.suffix in (".py", ".pyi"):
+        return
+    names = {src.name}
+    rel = _FALSIFIER_TARGET.get("rel")
+    if rel and not os.path.isabs(rel) and ".." not in Path(rel).parts:
+        names.add(rel)
+    for name in names:
+        dest = Path(tmp_cwd) / name
+        try:
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            if not dest.exists():
+                shutil.copyfile(src, dest)
+        except OSError:
+            pass  # loud-ERROR status quo; never fell an execution over a copy
+
+
 def execute_python(
     code: str,
     repo_root: str | None = None,
@@ -974,6 +1444,27 @@ def execute_python(
         # rather than decided here.
         tmp_cwd = cwd or _scratch
         _snippet_dir = _scratch   # never write the snippet into a symlink tree
+        # ONLY INTO OUR OWN SCRATCH, NEVER INTO A CALLER'S DIRECTORY.
+        #
+        # A caller that supplies `cwd` has CONSTRUCTED a filesystem view on
+        # purpose, and the discrimination control is exactly such a caller: it
+        # builds an overlay with the target substituted by a tripwire and runs
+        # the falsifier in it to see whether the falsifier notices. Writing the
+        # REAL target into that overlay would answer its question for it.
+        #
+        # MEASURED 2026-10-02, both directions. Where the control SUBSTITUTES
+        # the target, `if not dest.exists()` already protected it and the
+        # tripwire survived. Where an overlay OMITS the target, the copy landed
+        # and restored the real file -- defeating "replaced wholesale" and
+        # producing NOT_INTERCEPTED or a false pass. The second case depended on
+        # another module's internal choice of whether to omit or substitute,
+        # which is not a safety margin anyone should rely on.
+        #
+        # The defect this materialisation exists to fix only ever occurs in the
+        # throwaway scratch directory, where there is no view to respect, so
+        # restricting it there loses nothing.
+        if cwd is None:
+            _materialize_target_into(tmp_cwd)
         env, trace_path = _install_observer(obs_dir, tmp_cwd, root)
         fh = tempfile.NamedTemporaryFile(
             "w", suffix=".py", dir=_snippet_dir, delete=False, encoding="utf-8"
@@ -1220,6 +1711,13 @@ def reverify_falsifier(
         # The snippet still lives in the scratch dir, never in the overlay: writing
         # it into a symlink tree would put a stray .py file in the real repository.
         _snippet_dir = _scratch
+        # SAME BOUNDARY AS execute_python: only our own scratch. A caller
+        # supplying `cwd` -- the discrimination control does -- has built a
+        # filesystem view deliberately, and writing the real target into it
+        # would answer the control's own question for it. Measured both ways
+        # on 2026-10-02; see execute_python for the figures.
+        if cwd is None:
+            _materialize_target_into(tmp_cwd)
         env, trace_path = _install_observer(obs_dir, tmp_cwd, root)
         fh = tempfile.NamedTemporaryFile(
             "w", suffix=".py", dir=_snippet_dir, delete=False, encoding="utf-8"

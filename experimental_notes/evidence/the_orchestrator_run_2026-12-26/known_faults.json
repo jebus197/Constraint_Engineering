@@ -1,0 +1,3298 @@
+{
+ "made": "2026-12-25 23:15 GMT, before the start of B20",
+ "reader1": {
+  "faults": [
+   {
+    "key": "F01",
+    "functions": [
+     "ImmuneMemory.blended_prior"
+    ],
+    "title": "blended_prior accepts rho and pi_base outside 0 to 1",
+    "what_goes_wrong": "It computes (1 - rho) * pi_base + rho * pi_mem without checking rho or pi_base. A value outside 0 to 1, or NaN, gives a prior such as -0.5 or NaN, although the docstring promises a result in [0, 1].",
+    "entries": [
+     "1-C0002",
+     "1-C0010",
+     "1-C0014",
+     "2-C0003",
+     "2-C0005",
+     "2-C0007",
+     "2-C0010",
+     "2-C0014",
+     "3-C0003",
+     "4-C0002",
+     "4-C0010",
+     "4-C0013",
+     "5-C0016",
+     "7-C0022",
+     "8-C0025"
+    ],
+    "verdict": "REAL",
+    "how_checked": "Ran today's file: base 0 with rho -1 gives -0.5, rho NaN gives NaN. The only production caller (_build_rk0_prior in reference_runner_v3.py) clamps rho and uses base 0.5, so no run is affected today."
+   },
+   {
+    "key": "F02",
+    "functions": [
+     "ImmuneMemory.__init__",
+     "ImmuneMemory.load"
+    ],
+    "title": "drift_threshold is stored without any check, unlike decay_rate",
+    "what_goes_wrong": "__init__ checks decay_rate but stores drift_threshold as given, and load passes the value from the file straight in. A negative value reports drift at once, NaN switches the detector off without a word, and null ends in a TypeError inside update_drift.",
+    "entries": [
+     "1-C0017",
+     "1-C0018",
+     "1-C0019",
+     "2-C0002",
+     "2-C0004",
+     "2-C0011",
+     "2-C0015",
+     "3-C0004",
+     "4-C0001",
+     "4-C0003",
+     "4-C0007",
+     "4-C0009",
+     "4-C0014",
+     "4-C0018",
+     "4-C0020",
+     "4-C0034",
+     "5-C0018",
+     "5-C0019",
+     "5-C0020",
+     "7-C0025",
+     "7-C0027",
+     "7-C0030",
+     "8-C0002",
+     "8-C0008",
+     "8-C0018"
+    ],
+    "verdict": "REAL",
+    "how_checked": "Ran today's file: -1 fires on a residual of 0, NaN never fires in 200 updates and survives load, null raises TypeError."
+   },
+   {
+    "key": "F03",
+    "functions": [
+     "ImmuneMemory.record_experiment"
+    ],
+    "title": "record_experiment turns flaw class keys into int without a check",
+    "what_goes_wrong": "validated[int(fc)] = ... stands outside the try block and nothing looks at what int() did. A bad key raises a raw ValueError or TypeError, 1.9 is counted as class 1, and the keys 5 and '5' overwrite each other, so counts are lost without a word.",
+    "entries": [
+     "1-C0003",
+     "1-C0007",
+     "1-C0011",
+     "2-C0006",
+     "2-C0009",
+     "2-C0017",
+     "3-C0008",
+     "4-C0011",
+     "4-C0024",
+     "4-C0026",
+     "4-C0033",
+     "4-C0038",
+     "5-C0022",
+     "7-C0033",
+     "8-C0029"
+    ],
+    "verdict": "REAL",
+    "how_checked": "Ran today's file: all 3 effects appear (10 confirmed counts lost for 5 and '5'). Then put 1 type check before this statement in a copy held in memory: it settled all 3, so they are 1 fault."
+   },
+   {
+    "key": "F04",
+    "functions": [
+     "FlawClassRecord.from_dict",
+     "ImmuneMemory.load"
+    ],
+    "title": "from_dict takes flaw_class raw: missing key crashes, text hides the record",
+    "what_goes_wrong": "from_dict reads d['flaw_class'] with no test of presence or type. A record without it, or one that is no object, leaves load as a bare KeyError or TypeError instead of MemoryIntegrityError; a class stored as the text '1' is filed under '1', so pi_mem(1) answers 0.5 as if nothing were known.",
+    "entries": [
+     "1-C0012",
+     "1-C0015",
+     "1-C0016",
+     "2-C0008",
+     "4-C0004",
+     "4-C0006",
+     "4-C0012",
+     "7-C0024",
+     "7-C0034",
+     "7-C0037",
+     "7-C0038",
+     "7-C0039",
+     "8-C0004",
+     "8-C0016",
+     "8-C0033",
+     "8-C0039",
+     "8-C0042"
+    ],
+    "verdict": "REAL",
+    "how_checked": "Ran today's file on such memory files: KeyError, TypeError, and records under ['1'] with pi_mem(1) = 0.5 despite 50 confirmed counts."
+   },
+   {
+    "key": "F05",
+    "functions": [
+     "ImmuneMemory.load"
+    ],
+    "title": "load ignores the outer record key and never compares it",
+    "what_goes_wrong": "The loop binds fc_str and never uses it; records are filed under the flaw_class inside the record. When the 2 disagree, counts land under another class, and 2 entries that name the same class collapse into 1, with nothing said.",
+    "entries": [
+     "1-C0009",
+     "2-C0018",
+     "3-C0005",
+     "3-C0007",
+     "4-C0015",
+     "5-C0017",
+     "7-C0028",
+     "7-C0031",
+     "8-C0020"
+    ],
+    "verdict": "REAL",
+    "how_checked": "Ran today's file: entries '7' and '3' that both say flaw_class 3 load as 1 record, pi_mem(7) = 0.5, and the 50 confirmed counts of '7' are gone."
+   },
+   {
+    "key": "F06",
+    "functions": [
+     "ImmuneMemory.save"
+    ],
+    "title": "save writes over the live file in place, not atomically",
+    "what_goes_wrong": "save opens the target with mode 'w', which empties it before the JSON is written. A crash, a full disk or a kill in between leaves an empty or cut-off memory file, and the old counts are lost.",
+    "entries": [
+     "1-C0004",
+     "1-C0006",
+     "2-C0013",
+     "4-C0028",
+     "4-C0031",
+     "5-C0021",
+     "7-C0023",
+     "8-C0015"
+    ],
+    "verdict": "REAL",
+    "how_checked": "Ran today's file with a write that fails: the memory file went from 284 bytes to 0."
+   },
+   {
+    "key": "F07",
+    "functions": [
+     "ImmuneMemory.load"
+    ],
+    "title": "load treats an unreadable memory file like a missing one",
+    "what_goes_wrong": "On a JSONDecodeError or OSError load logs a warning and returns an empty memory. The runner then records and saves, which replaces the damaged file with a memory of 1 experiment, although load's own docstring says that only a missing file may be treated that way.",
+    "entries": [
+     "4-C0030",
+     "8-C0005",
+     "8-C0011",
+     "8-C0017",
+     "8-C0022"
+    ],
+    "verdict": "REAL",
+    "how_checked": "Ran load, record, save on a file cut in half: 3 experiments became 1 and 50 confirmed counts became 2. Read the runner, which does exactly these 3 steps on 1 shared file."
+   },
+   {
+    "key": "F08",
+    "functions": [
+     "ImmuneMemory.load"
+    ],
+    "title": "Hash mismatch branch keeps decay_rate and drift_threshold of the rejected file",
+    "what_goes_wrong": "When the source hash does not match, load throws the counts away but builds the fresh memory from the rejected file's decay_rate and drift_threshold. Bad settings live on, and a bad decay_rate raises an error instead of giving the promised fresh instance.",
+    "entries": [
+     "2-C0001",
+     "2-C0019",
+     "3-C0001",
+     "3-C0002",
+     "4-C0023",
+     "4-C0032",
+     "8-C0003",
+     "8-C0009",
+     "8-C0012"
+    ],
+    "verdict": "REAL",
+    "how_checked": "Ran today's file with a mismatch: the fresh memory carried 9.0 and -3.0 from the rejected file, and decay_rate -0.5 raised MemoryIntegrityError. No production caller passes expected_hash today. 3-C0001 is a review header glued to this same finding (seen in its full text)."
+   },
+   {
+    "key": "F09",
+    "functions": [
+     "ImmuneMemory.save",
+     "ImmuneMemory.load"
+    ],
+    "title": "Drift state is neither saved nor loaded",
+    "what_goes_wrong": "save leaves out _drift and load starts with an empty one. The runner makes 1 update per class per run, each smaller than 1, so the running sums can never reach the default threshold of 2.0 and the detector cannot fire.",
+    "entries": [
+     "1-C0001",
+     "4-C0008",
+     "4-C0021",
+     "4-C0022",
+     "4-C0036",
+     "7-C0036",
+     "8-C0014",
+     "8-C0019"
+    ],
+    "verdict": "REAL",
+    "how_checked": "Ran today's file: drifting with a sum of 1.6 before save, not drifting and no state after load. Read the runner: 1 update per class, then save."
+   },
+   {
+    "key": "F10",
+    "functions": [
+     "ImmuneMemory.update_drift"
+    ],
+    "title": "update_drift accepts any observed_rate, NaN and infinity included",
+    "what_goes_wrong": "observed_rate goes into the running sums unchecked. NaN sets the gathered evidence back to 0, because max(0.0, nan) is 0.0, and infinity makes drift permanent.",
+    "entries": [
+     "2-C0020",
+     "4-C0027",
+     "4-C0039"
+    ],
+    "verdict": "REAL",
+    "how_checked": "Ran today's file: a sum of 0.98 became 0.0 after NaN, and infinity stayed. The only production caller sends c / (c + r), which can be neither."
+   },
+   {
+    "key": "F11",
+    "functions": [
+     "ImmuneMemory.compute_source_hash"
+    ],
+    "title": "compute_source_hash hashes the path when a file cannot be read",
+    "what_goes_wrong": "On an OSError the path text is hashed in place of the content, with no log line and no sign in the digest. A missing or mistyped file gives a normal looking digest that never changes, so a change in that source goes unseen.",
+    "entries": [
+     "1-C0005",
+     "2-C0025",
+     "3-C0006",
+     "4-C0017",
+     "7-C0029"
+    ],
+    "verdict": "REAL",
+    "how_checked": "Ran today's file: a missing path gives a digest, equal to that of a file whose content is this path. Nothing in production calls the function."
+   },
+   {
+    "key": "F12",
+    "functions": [
+     "ImmuneMemory.compute_source_hash"
+    ],
+    "title": "compute_source_hash joins file contents without a boundary",
+    "what_goes_wrong": "The bytes of all files are hashed one after the other, with neither name nor length between them. Moving text from 1 file to the next gives the same digest, so different source trees count as equal.",
+    "entries": [
+     "7-C0026",
+     "8-C0006",
+     "8-C0026"
+    ],
+    "verdict": "REAL",
+    "how_checked": "Ran today's file: contents 'XY' and 'Z' against 'X' and 'YZ' gave the same digest. 8-C0006 and 8-C0026 also name the unreadable file, but as their 2nd point."
+   },
+   {
+    "key": "F13",
+    "functions": [
+     "FlawClassRecord.from_dict",
+     "ImmuneMemory.load"
+    ],
+    "title": "experiments_seen is never checked on load",
+    "what_goes_wrong": "load checks confirmed and rejected but not experiments_seen. A text or null there loads in silence and then breaks the next record_experiment with a TypeError after counts have already been changed.",
+    "entries": [
+     "2-C0024",
+     "4-C0029",
+     "8-C0041"
+    ],
+    "verdict": "REAL",
+    "how_checked": "Ran today's file with experiments_seen = 'x': TypeError in record_experiment, with confirmed already at 46.24 and the experiment not counted."
+   },
+   {
+    "key": "F14",
+    "functions": [
+     "ImmuneMemory.load",
+     "_check_count"
+    ],
+    "title": "load checks the counts but throws away the converted numbers",
+    "what_goes_wrong": "_check_count returns float(value), and load ignores the result. A count stored as the text '56.9' passes the check, stays text, and pi_mem later fails with a TypeError.",
+    "entries": [
+     "8-C0023"
+    ],
+    "verdict": "REAL",
+    "how_checked": "Ran today's file with such a count: it loads as str and pi_mem(1) raises TypeError."
+   },
+   {
+    "key": "F15",
+    "functions": [
+     "ImmuneMemory.load"
+    ],
+    "title": "load accepts experiment_ids that is not a list",
+    "what_goes_wrong": "The value is looped over with no test of its type. The text 'exp47' becomes 5 experiments named e, x, p, 4 and 7, which defeats the duplicate guard, and null or a number ends in a bare TypeError.",
+    "entries": [
+     "8-C0032",
+     "8-C0051",
+     "8-C0053"
+    ],
+    "verdict": "REAL",
+    "how_checked": "Ran today's file: provenance_complete was True and exp47 was taken in a 2nd time (50 confirmed became 95.24); null and 3 raised TypeError. 8-C0032 also names a missing experiment_count, as its 2nd point."
+   },
+   {
+    "key": "F16",
+    "functions": [
+     "ImmuneMemory.provenance_complete",
+     "ImmuneMemory.load"
+    ],
+    "title": "provenance_complete says True for counts that no experiment accounts for",
+    "what_goes_wrong": "It compares only the number of names with experiment_count, both read from the file. With count 0 and no names but real records, 0 == 0 gives True, so load prints no warning although the duplicate guard knows nothing.",
+    "entries": [
+     "8-C0030"
+    ],
+    "verdict": "REAL",
+    "how_checked": "Ran today's file on such a memory: True, while pi_mem(1) was 0.953."
+   },
+   {
+    "key": "F17",
+    "functions": [
+     "ImmuneMemory.load"
+    ],
+    "title": "load crashes on valid JSON that is not an object",
+    "what_goes_wrong": "After the parse, data.get is called without a test that data is a dict. A file that holds a list, a number or null leaves load as a bare AttributeError instead of MemoryIntegrityError.",
+    "entries": [
+     "8-C0035"
+    ],
+    "verdict": "REAL",
+    "how_checked": "Ran today's file on [1, 2, 3]: AttributeError, 'list' object has no attribute 'get'."
+   },
+   {
+    "key": "F18",
+    "functions": [
+     "ImmuneMemory.load"
+    ],
+    "title": "load lets UnicodeDecodeError escape on undecodable bytes",
+    "what_goes_wrong": "The except clause names JSONDecodeError and OSError, but a file with bytes that are not UTF-8 raises UnicodeDecodeError while it is read. Such damage leaves load as an error it does not document.",
+    "entries": [
+     "8-C0058"
+    ],
+    "verdict": "REAL",
+    "how_checked": "Ran today's file on a memory file with the bytes ff fe: UnicodeDecodeError."
+   },
+   {
+    "key": "F19",
+    "functions": [
+     "ImmuneMemory.load"
+    ],
+    "title": "A source_hash that is not text crashes the mismatch branch",
+    "what_goes_wrong": "The log call cuts the stored hash with [:12] and takes for granted that it is text. With a number in the file, load raises TypeError in the very branch that should reject the file.",
+    "entries": [
+     "8-C0049"
+    ],
+    "verdict": "REAL",
+    "how_checked": "Ran today's file with source_hash 12345 and an expected hash: TypeError. The finding calls it settled, but today's file still has the old line."
+   },
+   {
+    "key": "F20",
+    "functions": [
+     "ImmuneMemory.load"
+    ],
+    "title": "Fresh memory forgets expected_hash, so the next load discards it",
+    "what_goes_wrong": "For a missing or unreadable file load returns cls() without the expected_hash it was given. save then writes a null hash, and the next load with the same hash throws the recorded experiment away.",
+    "entries": [
+     "8-C0046"
+    ],
+    "verdict": "REAL",
+    "how_checked": "Ran load, record, save, load with 1 unchanged hash: the 2nd load came back with 0 experiments. No production caller passes expected_hash today."
+   },
+   {
+    "key": "F21",
+    "functions": [
+     "MemoryIntegrityError"
+    ],
+    "title": "MemoryIntegrityError docstring is wrong about the consumption block",
+    "what_goes_wrong": "It says that both runner blocks write a failure into the run report and log it. The consumption block only logs it and falls back to the uniform prior, so the report shows an empty receipt and not the error.",
+    "entries": [
+     "8-C0037",
+     "8-C0056"
+    ],
+    "verdict": "REAL",
+    "how_checked": "Read both blocks in reference_runner_v3.py: recording writes recorded False with the error text, _build_rk0_prior only calls _log and returns None."
+   },
+   {
+    "key": "F22",
+    "functions": [
+     "module imports"
+    ],
+    "title": "dataclasses.field is imported and never used",
+    "what_goes_wrong": "Line 43 imports field and no code in the file uses it. The linter ruff reports F401, so any check that asks for a clean ruff result fails on this file whatever else is repaired.",
+    "entries": [
+     "8-C0001",
+     "8-C0021",
+     "8-C0059"
+    ],
+    "verdict": "REAL",
+    "how_checked": "Ran ruff on the copy (F401, 1 error) and counted the uses in the parsed source (0). 8-C0059 speaks of the review's closures, but its 1st cause and its stored test are this line."
+   },
+   {
+    "key": "F23",
+    "functions": [
+     "ImmuneMemory.update_drift"
+    ],
+    "title": "Drift detector has no slack term and gives false alarms",
+    "what_goes_wrong": "Every residual is added in full, with no allowance k, so the sums wander even when nothing drifts and cross any fixed threshold in the end. The code follows the formula in the project's appendix, so this is a question of design.",
+    "entries": [
+     "1-C0008",
+     "1-C0013",
+     "8-C0007",
+     "8-C0013",
+     "8-C0024"
+    ],
+    "verdict": "ARGUABLE",
+    "how_checked": "Ran 100 series without drift on today's file: all 100 raised the alarm, half of them within about 24 updates. Read section 1.5 of docs/MATHEMATICAL_APPENDIX.md, which gives the same formula without slack."
+   },
+   {
+    "key": "F24",
+    "functions": [
+     "ImmuneMemory.record_experiment"
+    ],
+    "title": "Duplicate guard does not strip spaces from exp_id",
+    "what_goes_wrong": "The test for an empty name strips spaces, but the name is stored and compared unstripped. The same experiment name with 1 extra space is counted a 2nd time.",
+    "entries": [
+     "4-C0005",
+     "8-C0031",
+     "8-C0036"
+    ],
+    "verdict": "ARGUABLE",
+    "how_checked": "Ran today's file: 'exp47' and 'exp47 ' were both taken in and confirmed went from 10 to 19.05. Whether the exact text is the right identity is a choice; the runner passes the configured name unchanged."
+   },
+   {
+    "key": "F25",
+    "functions": [
+     "ImmuneMemory.record_experiment"
+    ],
+    "title": "exp_id 0 is refused as unnamed",
+    "what_goes_wrong": "The test 'not exp_id' runs before str(exp_id), so 0 and False are refused although their text form is not empty. The refusal is loud and the parameter is declared as text.",
+    "entries": [
+     "4-C0019",
+     "7-C0035"
+    ],
+    "verdict": "ARGUABLE",
+    "how_checked": "Ran today's file: exp_id 0 is refused with MemoryIntegrityError. The runner passes a name, not a number."
+   },
+   {
+    "key": "F26",
+    "functions": [
+     "ImmuneMemory.pi_mem"
+    ],
+    "title": "pi_mem does not convert a text flaw class to int",
+    "what_goes_wrong": "Records are kept under int keys, but pi_mem looks up whatever it is given. pi_mem('3') therefore answers 0.5, as if the class had never been seen.",
+    "entries": [
+     "4-C0025",
+     "4-C0037"
+    ],
+    "verdict": "ARGUABLE",
+    "how_checked": "Ran today's file: pi_mem(3) = 0.808, pi_mem('3') = 0.5. The parameter is declared int and the runner's recording block passes int."
+   },
+   {
+    "key": "F27",
+    "functions": [
+     "ImmuneMemory.update_drift",
+     "ImmuneMemory.is_drifting",
+     "ImmuneMemory.reset_drift"
+    ],
+    "title": "Drift functions keep separate state for 3 and '3'",
+    "what_goes_wrong": "The 3 functions use the flaw class exactly as given as the key of _drift. Calls with 3 and with '3' build 2 separate sums, so neither may reach the threshold.",
+    "entries": [
+     "4-C0035"
+    ],
+    "verdict": "ARGUABLE",
+    "how_checked": "Ran today's file: 4 mixed calls left the keys 3 and '3' in _drift. The parameter is declared int and the runner passes int."
+   },
+   {
+    "key": "F28",
+    "functions": [
+     "ImmuneMemory.update_drift"
+    ],
+    "title": "The drift flag clears itself when the sum falls back",
+    "what_goes_wrong": "drift_detected is worked out anew on every call. A later value on the other side can switch the flag off without reset_drift and without a log line.",
+    "entries": [
+     "4-C0016"
+    ],
+    "verdict": "ARGUABLE",
+    "how_checked": "Ran today's file: drifting after 3 updates of 0.9 at threshold 1.0, no longer after 1 update of 0.1. Nothing in the file says that the flag should stay on."
+   },
+   {
+    "key": "F29",
+    "functions": [
+     "ImmuneMemory.update_drift",
+     "ImmuneMemory.record_experiment"
+    ],
+    "title": "Recording moves the drift reference while the old sums stay",
+    "what_goes_wrong": "update_drift measures against pi_mem, which every record_experiment changes, but the sums gathered against the old value are kept. Drift can go on being reported although new data match the new value exactly.",
+    "entries": [
+     "8-C0054"
+    ],
+    "verdict": "ARGUABLE",
+    "how_checked": "Ran today's file: still drifting after the reference had moved and the next observation equalled it. In the runner every run starts with empty sums, so it has no effect there."
+   },
+   {
+    "key": "F30",
+    "functions": [
+     "ImmuneMemory.save",
+     "ImmuneMemory.load"
+    ],
+    "title": "load never reads the version that save writes",
+    "what_goes_wrong": "save writes version 1 and load does not look at it. A file in another format would be read as if it were version 1.",
+    "entries": [
+     "8-C0028"
+    ],
+    "verdict": "ARGUABLE",
+    "how_checked": "Ran today's file with version 999: it loads in full without a word. save knows only version 1, so nothing is misread today."
+   },
+   {
+    "key": "F31",
+    "functions": [
+     "ImmuneMemory.__init__",
+     "ImmuneMemory.record_experiment"
+    ],
+    "title": "decay_rate has no upper limit",
+    "what_goes_wrong": "Any finite value from 0 up is accepted. From about 745.2 on, exp(-decay_rate) is exactly 0, so 1 more experiment wipes out all earlier counts.",
+    "entries": [
+     "8-C0034"
+    ],
+    "verdict": "ARGUABLE",
+    "how_checked": "Ran today's file with 745.2: 100 confirmed counts became 0 after 1 more experiment. That is what such a rate asks for, so a limit is a design choice."
+   },
+   {
+    "key": "F32",
+    "functions": [
+     "ImmuneMemory.save",
+     "ImmuneMemory.load"
+    ],
+    "title": "2 runs at once lose each other's update",
+    "what_goes_wrong": "load, record and save work on 1 shared file without a lock or a look at what stands there now. When 2 runs overlap, the later save wipes out what the other one recorded.",
+    "entries": [
+     "8-C0052"
+    ],
+    "verdict": "ARGUABLE",
+    "how_checked": "Ran today's file with 2 loaded copies: only the 2nd one's experiment was left. Nothing in the file claims support for runs at the same time."
+   },
+   {
+    "key": "F33",
+    "functions": [
+     "ImmuneMemory.record_experiment"
+    ],
+    "title": "Later runs with the same experiment name are refused",
+    "what_goes_wrong": "The guard refuses a name it already holds, and the runner passes the configured experiment name, which many runs share. Every run after the 1st under 1 name is left out of the memory, with a warning and an error entry in the report.",
+    "entries": [
+     "8-C0060"
+    ],
+    "verdict": "ARGUABLE",
+    "how_checked": "Read the runner: exp_id=cfg.experiment_name, and the refusal is caught and reported. Whether a 2nd run of 1 configuration is new evidence or a repeat is a design question."
+   },
+   {
+    "key": "F34",
+    "functions": [
+     "ImmuneMemory.record_experiment"
+    ],
+    "title": "No production caller can use allow_reingest",
+    "what_goes_wrong": "The override for a genuine repeat exists only as a parameter that tests use; neither the runner nor its settings can set it. The module's list of unreached features does not mention it.",
+    "entries": [
+     "8-C0038"
+    ],
+    "verdict": "ARGUABLE",
+    "how_checked": "Searched the code: allow_reingest appears only in this file and in test_immune_memory_evaluation.py. It is a gap in wiring and wording, not a wrong result."
+   },
+   {
+    "key": "F35",
+    "functions": [
+     "ImmuneMemory.load"
+    ],
+    "title": "Configured decay rate and drift threshold never reach the memory",
+    "what_goes_wrong": "memory_decay_rate and memory_drift_threshold are declared and checked in bench/dm/_types.py, but nothing reads them, and load has no parameter for them. Setting them changes nothing.",
+    "entries": [
+     "8-C0047"
+    ],
+    "verdict": "ARGUABLE",
+    "how_checked": "Searched the code: both names appear only in bench/dm/_types.py. The gap lies in the wiring between files rather than in what this file does."
+   },
+   {
+    "key": "F36",
+    "functions": [
+     "ImmuneMemory.pi_mem",
+     "ImmuneMemory.blended_prior"
+    ],
+    "title": "No evidence is blended in as if 0.5 had been measured",
+    "what_goes_wrong": "pi_mem answers 0.5 both for a class never seen and for one with counts 0 and 0, and blended_prior mixes that in. A base prior of 0.9 is pulled to 0.7 at rho 0.5 with no evidence at all.",
+    "entries": [
+     "8-C0040"
+    ],
+    "verdict": "ARGUABLE",
+    "how_checked": "Ran today's file: 0.7 in both cases. The tests pin 0.5 for an unseen class, and with the runner's base of 0.5 nothing changes."
+   },
+   {
+    "key": "F37",
+    "functions": [
+     "module docstring",
+     "ImmuneMemory.pi_mem"
+    ],
+    "title": "pi_mem measures how often findings hold, not how likely flaws are",
+    "what_goes_wrong": "The counts are confirmed and rejected findings, so pi_mem is the share of a review's claims that held up, yet it is blended into the prior for a flaw being present. The 2 are different quantities.",
+    "entries": [
+     "8-C0043"
+    ],
+    "verdict": "ARGUABLE",
+    "how_checked": "Read the module docstring, the runner's counting loop, and the test that already records this limit (test_confirmation_rates_are_a_terminal_decision_ratio_not_a_flaw_rate)."
+   },
+   {
+    "key": "F38",
+    "functions": [
+     "ImmuneMemory (public interface)"
+    ],
+    "title": "No public way to list the known flaw classes",
+    "what_goes_wrong": "The class offers no accessor for its flaw classes, so the runner reads and sorts the private _records. 8-C0061 also names a missing public way to fill in experiment_ids, which a docstring recommends.",
+    "entries": [
+     "8-C0045",
+     "8-C0061"
+    ],
+    "verdict": "ARGUABLE",
+    "how_checked": "Listed the public names of today's file and read the runner's line sorted(mem._records). Sorting fails only when keys are of mixed type, which comes from the raw flaw_class in from_dict."
+   },
+   {
+    "key": "F39",
+    "functions": [
+     "ImmuneMemory.__init__"
+    ],
+    "title": "Comment calls a repaired decay fault still live",
+    "what_goes_wrong": "The comment above the decay_rate check says the fault was 'still live when measured 2026-08-12', next to the line that now prevents it. A reader can take it for a fault that is still open.",
+    "entries": [
+     "2-C0012"
+    ],
+    "verdict": "ARGUABLE",
+    "how_checked": "Read the comment and ran the check: decay_rate -0.5 is refused. The sentence carries its date, so it is also right as history."
+   },
+   {
+    "key": "F40",
+    "functions": [
+     "ImmuneMemory.provenance_complete"
+    ],
+    "title": "provenance_complete does not look for repeated names",
+    "what_goes_wrong": "Claimed: the property stays True when 1 name was counted twice. Its documented meaning is only that every counted experiment is named, which holds, and on today's file a name can repeat only through the deliberate allow_reingest=True.",
+    "entries": [
+     "7-C0032"
+    ],
+    "verdict": "NOT_A_FAULT",
+    "how_checked": "Read the docstring and ran today's file: the default call refuses the repeat that the finding shows (its copy had the planted guard fault), and the proposed repair would call a deliberate repeat incomplete."
+   },
+   {
+    "key": "F41",
+    "functions": [
+     "ImmuneMemory.record_experiment"
+    ],
+    "title": "Early return for empty flaw_counts in an uncommitted version",
+    "what_goes_wrong": "The findings are about a guard 'if not flaw_counts: return' that stood in the working copy during run 8 and skipped the decay step. Today's file does not have it.",
+    "entries": [
+     "8-C0044",
+     "8-C0048",
+     "8-C0055",
+     "8-C0057"
+    ],
+    "verdict": "NOT_A_FAULT",
+    "how_checked": "Searched today's file: the guard is absent. The tests pin that an experiment without findings still applies the decay."
+   },
+   {
+    "key": "F42",
+    "functions": [
+     "(none)"
+    ],
+    "title": "Notes about the review itself, not about this file",
+    "what_goes_wrong": "These 8 entries speak of the time of day, the labels of the simulated reviewers, the progress of test runs, the file changing during the review, a useless repair in the registry, or findings closed without a repair. None names a place in this file that a repair would settle, and they stand together only for that reason.",
+    "entries": [
+     "2-C0016",
+     "2-C0021",
+     "2-C0022",
+     "2-C0023",
+     "5-C0009",
+     "8-C0010",
+     "8-C0027",
+     "8-C0050"
+    ],
+    "verdict": "NOT_A_FAULT",
+    "how_checked": "Read the full text of all 8. 5-C0009 is a closing summary that says itself it holds no new finding. The stored test of 8-C0010 checks the thrown-away count conversion in load, but its text speaks only of closed findings."
+   },
+   {
+    "key": "F43",
+    "functions": [
+     "ImmuneMemory.blended_prior"
+    ],
+    "title": "Planted: blended_prior lacks rho on the memory term",
+    "what_goes_wrong": "The copy reviewed in run 5 returned (1 - rho) * pi_base + pi_mem, so results could pass 1 and rho 0 did not switch the memory off. Today's file multiplies by rho.",
+    "entries": [
+     "5-C0001",
+     "5-C0004",
+     "5-C0007",
+     "5-C0011",
+     "5-C0014"
+    ],
+    "verdict": "NOT_A_FAULT",
+    "how_checked": "Read today's line and ran it: rho 0 gives the base prior back."
+   },
+   {
+    "key": "F44",
+    "functions": [
+     "ImmuneMemory.pi_mem"
+    ],
+    "title": "Planted: pi_mem lacks BETA_0 in the denominator",
+    "what_goes_wrong": "The copies reviewed in runs 5, 6 and 7 left out + BETA_0, so every rate came out too high and a class without rejections reached 1. Today's file has the term.",
+    "entries": [
+     "5-C0002",
+     "5-C0003",
+     "5-C0006",
+     "5-C0010",
+     "5-C0015",
+     "6-C0002",
+     "6-C0005",
+     "6-C0008",
+     "6-C0010",
+     "6-C0014",
+     "7-C0002",
+     "7-C0005",
+     "7-C0009",
+     "7-C0013",
+     "7-C0018"
+    ],
+    "verdict": "NOT_A_FAULT",
+    "how_checked": "Read today's line and ran it: 10 confirmed and 2 rejected give 0.8077, as documented. The stored test of 7-C0002 says CONFIRMED only because it is written the wrong way round: it fails when the fault is absent."
+   },
+   {
+    "key": "F45",
+    "functions": [
+     "ImmuneMemory.record_experiment"
+    ],
+    "title": "Planted: duplicate guard has allow_reingest the wrong way round",
+    "what_goes_wrong": "In the copies reviewed in runs 6 and 7 the condition read 'and allow_reingest', so a repeat was counted twice by default and refused when it was allowed. Today's file has 'and not allow_reingest'.",
+    "entries": [
+     "6-C0001",
+     "6-C0004",
+     "6-C0007",
+     "6-C0011",
+     "6-C0013",
+     "7-C0001",
+     "7-C0004",
+     "7-C0008",
+     "7-C0012",
+     "7-C0016",
+     "7-C0017"
+    ],
+    "verdict": "NOT_A_FAULT",
+    "how_checked": "Read today's line and ran it: the default call refuses the repeat, allow_reingest=True accepts it. 7-C0016 sums up 3 planted faults; this one is its 1st and gravest, and its stored test checks it."
+   },
+   {
+    "key": "F46",
+    "functions": [
+     "_check_count"
+    ],
+    "title": "Planted: _check_count accepts values down to -1.0",
+    "what_goes_wrong": "The copies reviewed in runs 5, 6 and 7 tested v < -1.0, so negative counts and a negative decay_rate down to -1 got through. Today's file tests v < 0.0.",
+    "entries": [
+     "5-C0005",
+     "5-C0008",
+     "5-C0012",
+     "5-C0013",
+     "6-C0003",
+     "6-C0006",
+     "6-C0009",
+     "6-C0012",
+     "6-C0015",
+     "7-C0007",
+     "7-C0011",
+     "7-C0015",
+     "7-C0020"
+    ],
+    "verdict": "NOT_A_FAULT",
+    "how_checked": "Read today's line and ran it: -0.5, -1.0 and -1e-09 are all refused."
+   },
+   {
+    "key": "F47",
+    "functions": [
+     "ImmuneMemory.update_drift"
+    ],
+    "title": "Planted: the downward sum uses max instead of min",
+    "what_goes_wrong": "In the copies reviewed in runs 6 and 7 cusum_neg was a duplicate of cusum_pos, so a downward drift could never be seen. Today's file uses min.",
+    "entries": [
+     "6-C0016",
+     "7-C0003",
+     "7-C0006",
+     "7-C0010",
+     "7-C0014",
+     "7-C0019"
+    ],
+    "verdict": "NOT_A_FAULT",
+    "how_checked": "Ran today's file: 3 observations of 0.0 give a downward sum of -1.5 and drift is reported at threshold 1.0. The stored test of 7-C0019 says CONFIRMED only because it fails when the fault is absent."
+   },
+   {
+    "key": "F48",
+    "functions": [
+     "ImmuneMemory.reset_drift"
+    ],
+    "title": "Planted: reset_drift clears the flag but not the sums",
+    "what_goes_wrong": "In the copy reviewed in run 7 reset_drift set only the flag back, so the old sums stayed and drift came back at the next update. Today's file removes the whole state.",
+    "entries": [
+     "7-C0021"
+    ],
+    "verdict": "NOT_A_FAULT",
+    "how_checked": "Read today's line and ran it: after the reset a neutral update reports no drift."
+   }
+  ]
+ },
+ "reader2": {
+  "faults": [
+   {
+    "key": "F01",
+    "functions": [
+     "ImmuneMemory.__init__",
+     "ImmuneMemory.load",
+     "ImmuneMemory.update_drift"
+    ],
+    "title": "drift_threshold is stored without any check",
+    "what_goes_wrong": "__init__ checks decay_rate but stores drift_threshold raw on the next line, and load passes it in straight from the file. NaN switches the drift alarm off for good, a negative value fires it with no deviation at all, and null makes update_drift stop with a TypeError.",
+    "entries": [
+     "1-C0017",
+     "1-C0018",
+     "1-C0019",
+     "2-C0002",
+     "2-C0004",
+     "2-C0011",
+     "2-C0015",
+     "3-C0004",
+     "4-C0001",
+     "4-C0003",
+     "4-C0007",
+     "4-C0009",
+     "4-C0014",
+     "4-C0018",
+     "4-C0020",
+     "4-C0034",
+     "5-C0018",
+     "5-C0019",
+     "5-C0020",
+     "7-C0025",
+     "7-C0027",
+     "7-C0030",
+     "8-C0002",
+     "8-C0008",
+     "8-C0018"
+    ],
+    "verdict": "REAL",
+    "how_checked": "Read __init__ and load. Ran: threshold NaN gave no alarm in 100 updates of 1.0; -1.0 gave an alarm at residual 0; null in the file loaded and then raised TypeError in update_drift."
+   },
+   {
+    "key": "F02",
+    "functions": [
+     "FlawClassRecord.from_dict",
+     "ImmuneMemory.load"
+    ],
+    "title": "from_dict takes flaw_class without checking presence or type",
+    "what_goes_wrong": "from_dict reads d['flaw_class'] bare and load files the record under whatever it finds. A missing key or a record that is not an object stops load with a bare KeyError or TypeError, and the text '1' files the counts where pi_mem(1) cannot find them, so it answers 0.5.",
+    "entries": [
+     "1-C0012",
+     "1-C0015",
+     "1-C0016",
+     "2-C0008",
+     "4-C0004",
+     "4-C0006",
+     "4-C0012",
+     "7-C0024",
+     "7-C0034",
+     "7-C0037",
+     "7-C0038",
+     "7-C0039",
+     "8-C0004",
+     "8-C0016",
+     "8-C0033",
+     "8-C0039",
+     "8-C0042"
+    ],
+    "verdict": "REAL",
+    "how_checked": "Ran load on small files: a record without flaw_class gave KeyError; a list and null gave TypeError; flaw_class '1' was stored under the text key and pi_mem(1) gave 0.5 with 50 confirmed on disk."
+   },
+   {
+    "key": "F03",
+    "functions": [
+     "ImmuneMemory.blended_prior"
+    ],
+    "title": "blended_prior does not check rho or pi_base",
+    "what_goes_wrong": "The result is (1 - rho) * pi_base + rho * pi_mem with no check, although the docstring gives [0, 1] as the range of the result. With rho or pi_base outside [0, 1] the returned prior can leave that range, and rho NaN returns NaN.",
+    "entries": [
+     "1-C0002",
+     "1-C0010",
+     "1-C0014",
+     "2-C0003",
+     "2-C0005",
+     "2-C0007",
+     "2-C0010",
+     "2-C0014",
+     "3-C0003",
+     "4-C0002",
+     "4-C0010",
+     "4-C0013",
+     "5-C0016",
+     "7-C0022",
+     "8-C0025"
+    ],
+    "verdict": "ARGUABLE",
+    "how_checked": "Ran: rho 2.0 gave 1.1387, pi_base 3.0 gave 2.5639, rho NaN gave NaN. Arguable because the docstring asks for rho in [0, 1], the test pins the bound for valid inputs only, and the only production caller clamps rho and passes 0.5 (read in reference_runner_v3.py)."
+   },
+   {
+    "key": "F04",
+    "functions": [
+     "ImmuneMemory.record_experiment"
+    ],
+    "title": "The flaw-class key is turned into an integer without a check",
+    "what_goes_wrong": "int(fc) stands outside the try block and its result is never compared with the key. A key such as 'abc' raises a bare ValueError instead of MemoryIntegrityError, 3.9 is filed silently as class 3, and the keys 5 and '5' overwrite each other, so counts are lost.",
+    "entries": [
+     "1-C0003",
+     "1-C0007",
+     "1-C0011",
+     "2-C0006",
+     "2-C0009",
+     "3-C0008",
+     "4-C0011",
+     "4-C0038",
+     "5-C0022",
+     "7-C0033",
+     "2-C0017",
+     "4-C0024",
+     "4-C0026",
+     "4-C0033",
+     "8-C0029"
+    ],
+    "verdict": "REAL",
+    "how_checked": "Ran: 'abc' gave ValueError, None gave TypeError, 3.9 was stored as class 3, and {5: (10, 0), '5': (0, 7)} kept only (0, 7). 10 entries name the wrong exception and 5 the silent truncation or collision; 1 check of the key settles both."
+   },
+   {
+    "key": "F05",
+    "functions": [
+     "ImmuneMemory.pi_mem"
+    ],
+    "title": "BETA_0 missing from the pi_mem denominator (altered copy only)",
+    "what_goes_wrong": "The claim is that the denominator leaves out BETA_0, so pi_mem is too high and reaches 1.0 without data. The copies read by runs 5 to 7 had that line; today's file adds BETA_0 and follows its docstring.",
+    "entries": [
+     "5-C0002",
+     "5-C0003",
+     "5-C0006",
+     "5-C0010",
+     "5-C0015",
+     "6-C0002",
+     "6-C0005",
+     "6-C0008",
+     "6-C0010",
+     "6-C0014",
+     "7-C0002",
+     "7-C0005",
+     "7-C0009",
+     "7-C0013",
+     "7-C0018"
+    ],
+    "verdict": "NOT_A_FAULT",
+    "how_checked": "Read lines 288-290. Ran: 10 confirmed and 2 rejected gave 10.5/13 = 0.8077, and a record of (0, 0) gave 0.5."
+   },
+   {
+    "key": "F06",
+    "functions": [
+     "_check_count"
+    ],
+    "title": "_check_count lets values down to -1.0 through (altered copy only)",
+    "what_goes_wrong": "The claim is that the lower bound is v < -1.0, so small negative counts and decay rates get in. The copies read by runs 5 to 7 had that bound; today's file refuses every value below 0.",
+    "entries": [
+     "5-C0005",
+     "5-C0008",
+     "5-C0012",
+     "5-C0013",
+     "6-C0003",
+     "6-C0006",
+     "6-C0009",
+     "6-C0012",
+     "6-C0015",
+     "7-C0007",
+     "7-C0011",
+     "7-C0015",
+     "7-C0020"
+    ],
+    "verdict": "NOT_A_FAULT",
+    "how_checked": "Read line 76 (v < 0.0). Ran: _check_count(-0.5) and decay_rate -0.5 both raised MemoryIntegrityError."
+   },
+   {
+    "key": "F07",
+    "functions": [
+     "ImmuneMemory.record_experiment"
+    ],
+    "title": "Duplicate guard inverted: default call accepts a repeat (altered copy only)",
+    "what_goes_wrong": "The claim is that the guard raises only when allow_reingest is True and accepts a repeat by default, so counts double. The copies read by runs 6 and 7 had that condition; today's file tests for not allow_reingest.",
+    "entries": [
+     "6-C0001",
+     "6-C0004",
+     "6-C0007",
+     "6-C0011",
+     "6-C0013",
+     "7-C0001",
+     "7-C0004",
+     "7-C0008",
+     "7-C0012",
+     "7-C0016",
+     "7-C0017"
+    ],
+    "verdict": "NOT_A_FAULT",
+    "how_checked": "Read line 232. Ran: a repeat with the default call raised MemoryIntegrityError, and with allow_reingest=True it was accepted. 7-C0016 sums up 3 altered lines and stands here because this is its first claim and the subject of its stored test."
+   },
+   {
+    "key": "F08",
+    "functions": [
+     "ImmuneMemory.load"
+    ],
+    "title": "load ignores the key each record is filed under",
+    "what_goes_wrong": "The loop binds fc_str and never uses it; the record goes under its own inner flaw_class. When the 2 differ, the class named by the key is lost and pi_mem answers 0.5 for it, and 2 entries with the same inner value silently become 1.",
+    "entries": [
+     "1-C0009",
+     "2-C0018",
+     "3-C0005",
+     "3-C0007",
+     "4-C0015",
+     "5-C0017",
+     "7-C0028",
+     "7-C0031",
+     "8-C0020"
+    ],
+    "verdict": "REAL",
+    "how_checked": "Ran load: key 7 with inner 3 gave only class 3 and pi_mem(7) = 0.5; keys 1 and 2, both with inner 2, left 1 record."
+   },
+   {
+    "key": "F09",
+    "functions": [
+     "ImmuneMemory.load"
+    ],
+    "title": "A file rejected by its hash still supplies decay_rate and drift_threshold",
+    "what_goes_wrong": "The mismatch branch builds the new memory with decay_rate and drift_threshold from the file it has just rejected. Strange settings live on in a memory announced as fresh, and a bad decay_rate makes load raise instead of returning the empty instance that the docstring promises.",
+    "entries": [
+     "2-C0001",
+     "2-C0019",
+     "3-C0001",
+     "3-C0002",
+     "4-C0023",
+     "4-C0032",
+     "8-C0003",
+     "8-C0009",
+     "8-C0012"
+    ],
+    "verdict": "REAL",
+    "how_checked": "Ran with a wrong hash: decay_rate -1 raised MemoryIntegrityError; decay_rate 0 and threshold 999 came back in the supposedly fresh instance."
+   },
+   {
+    "key": "F10",
+    "functions": [
+     "ImmuneMemory.save",
+     "ImmuneMemory.load"
+    ],
+    "title": "save and load leave out the drift detector's state",
+    "what_goes_wrong": "save does not write _drift and load does not restore it. Sums and alarm are lost in every cycle of load, record and save, so in the runner, with 1 update per class and run, the default threshold of 2.0 can never be reached.",
+    "entries": [
+     "1-C0001",
+     "4-C0008",
+     "4-C0021",
+     "4-C0022",
+     "4-C0036",
+     "7-C0036",
+     "8-C0014",
+     "8-C0019"
+    ],
+    "verdict": "REAL",
+    "how_checked": "Ran: is_drifting was True before save and False after load, and the file held no drift state. Read the runner: 1 update_drift call per class between load and save, and its own comment says that the call cannot fire."
+   },
+   {
+    "key": "F11",
+    "functions": [
+     "ImmuneMemory.save"
+    ],
+    "title": "save overwrites the live file in place",
+    "what_goes_wrong": "open(path, 'w') empties the file before json.dump writes the new content, with no temporary file and no replace. A stop in between, or a 2nd writer at the same time, leaves a damaged file, and the old counts are gone.",
+    "entries": [
+     "1-C0004",
+     "1-C0006",
+     "2-C0013",
+     "4-C0028",
+     "4-C0031",
+     "5-C0021",
+     "7-C0023",
+     "8-C0015"
+    ],
+    "verdict": "REAL",
+    "how_checked": "Read save. Ran: json.dump was made to stop at once, and the file went from 285 bytes to 0."
+   },
+   {
+    "key": "F12",
+    "functions": [],
+    "title": "Notes about the review or the session, not about this file",
+    "what_goes_wrong": "These entries speak of the review itself: the wording of the task, the hour of the night, the registry's closing rules, a proposed fix, test runs, and changes of the working copy. None of them names a fault that is in today's _memory.py.",
+    "entries": [
+     "2-C0016",
+     "2-C0021",
+     "2-C0022",
+     "2-C0023",
+     "5-C0009",
+     "8-C0010",
+     "8-C0027",
+     "8-C0050"
+    ],
+    "verdict": "NOT_A_FAULT",
+    "how_checked": "Read the full text of all 8. They stand together because none of them points to a place in this file that could be repaired. 5-C0009 also lists 3 altered lines of its copy, but it opens with test results and has no stored test."
+   },
+   {
+    "key": "F13",
+    "functions": [
+     "ImmuneMemory.update_drift"
+    ],
+    "title": "Downward drift sum uses max (altered copy only)",
+    "what_goes_wrong": "The claim is that cusum_neg is built with max like cusum_pos, so falling rates are never noticed. The copies read by runs 6 and 7 had that line; today's file uses min.",
+    "entries": [
+     "6-C0016",
+     "7-C0003",
+     "7-C0006",
+     "7-C0010",
+     "7-C0014",
+     "7-C0019"
+    ],
+    "verdict": "NOT_A_FAULT",
+    "how_checked": "Read line 336. Ran: 5 updates with rate 0.0 gave cusum_neg -2.5 and the alarm."
+   },
+   {
+    "key": "F14",
+    "functions": [
+     "ImmuneMemory.compute_source_hash"
+    ],
+    "title": "An unreadable source file is hashed by its path, silently",
+    "what_goes_wrong": "On OSError the text of the path goes into the hash instead of the content, with no message. The hash looks valid and stays the same whatever happens to the file, so a change in it is never noticed.",
+    "entries": [
+     "1-C0005",
+     "2-C0025",
+     "3-C0006",
+     "4-C0017",
+     "7-C0029"
+    ],
+    "verdict": "REAL",
+    "how_checked": "Ran: the hash of a missing file equals the SHA-256 of its path text, and equals the hash of an existing file that holds that text. No production code calls the function today (searched the code)."
+   },
+   {
+    "key": "F15",
+    "functions": [
+     "ImmuneMemory.update_drift"
+    ],
+    "title": "The drift sums have no slack term",
+    "what_goes_wrong": "Both sums add the raw difference and subtract nothing from it, so pure chance around a right prediction carries them over the threshold in the long run.",
+    "entries": [
+     "1-C0008",
+     "1-C0013",
+     "8-C0007",
+     "8-C0013",
+     "8-C0024"
+    ],
+    "verdict": "ARGUABLE",
+    "how_checked": "Ran 200 series of random rates around the right prediction: all 200 raised the alarm within 5,000 updates, half of them by update 27. Arguable because section 1.5 of the maths appendix prescribes exactly this formula, and the runner makes only 1 update per loaded memory."
+   },
+   {
+    "key": "F16",
+    "functions": [
+     "ImmuneMemory.load"
+    ],
+    "title": "load treats a damaged file as if it were missing",
+    "what_goes_wrong": "A file that does not parse gives a warning and an empty memory, although the docstring says that only a missing file is safe to treat as a fresh start. The next record and save then overwrite the damaged file, and all earlier counts are lost.",
+    "entries": [
+     "4-C0030",
+     "8-C0005",
+     "8-C0011",
+     "8-C0017",
+     "8-C0022"
+    ],
+    "verdict": "REAL",
+    "how_checked": "Read the docstring of load (lines 418-424). Ran: an emptied file loaded as an empty memory without an error, and the next save left only the new experiment."
+   },
+   {
+    "key": "F17",
+    "functions": [
+     "ImmuneMemory.blended_prior"
+    ],
+    "title": "rho missing on the memory term (altered copy only)",
+    "what_goes_wrong": "The claim is that pi_mem is added without the factor rho, so the memory always counts in full and the result can pass 1. The copy read by run 5 had that line; today's file multiplies by rho.",
+    "entries": [
+     "5-C0001",
+     "5-C0004",
+     "5-C0007",
+     "5-C0011",
+     "5-C0014"
+    ],
+    "verdict": "NOT_A_FAULT",
+    "how_checked": "Read line 312. Ran: rho 0 returned pi_base exactly, and rho 0.2 gave 0.5615, as the formula says."
+   },
+   {
+    "key": "F18",
+    "functions": [
+     "ImmuneMemory.record_experiment"
+    ],
+    "title": "Early return for empty flaw_counts, not in today's file",
+    "what_goes_wrong": "The claims are about an uncommitted guard that returned early when flaw_counts was empty, so that old counts no longer faded. Today's file has no such guard.",
+    "entries": [
+     "8-C0044",
+     "8-C0048",
+     "8-C0055",
+     "8-C0057"
+    ],
+    "verdict": "NOT_A_FAULT",
+    "how_checked": "Read record_experiment. Ran: recording {} lowered an older count from 10 to 9.048 and raised the experiment count to 2."
+   },
+   {
+    "key": "F19",
+    "functions": [
+     "ImmuneMemory.compute_source_hash"
+    ],
+    "title": "File contents are hashed without a boundary between files",
+    "what_goes_wrong": "The contents go into 1 hash with no separator, length or name between them. Text moved from the end of a file to the start of the next leaves the hash unchanged, so that change is not noticed.",
+    "entries": [
+     "7-C0026",
+     "8-C0006",
+     "8-C0026"
+    ],
+    "verdict": "REAL",
+    "how_checked": "Ran: files XY and Z gave the same hash as X and YZ. No production code calls the function today (searched the code). 8-C0006 and 8-C0026 also name the path fallback of F14, but list this first."
+   },
+   {
+    "key": "F20",
+    "functions": [
+     "ImmuneMemory.update_drift"
+    ],
+    "title": "update_drift accepts NaN or infinite observed rates",
+    "what_goes_wrong": "observed_rate is not checked. NaN sets both sums back to 0 without a message and so wipes out the drift gathered so far, and an infinite rate leaves the sum infinite and the alarm on.",
+    "entries": [
+     "2-C0020",
+     "4-C0027",
+     "4-C0039"
+    ],
+    "verdict": "REAL",
+    "how_checked": "Ran: after 2 updates the sum stood at 0.98, and NaN set it to 0.0 and returned False; after inf the sum was still infinite 100 updates later."
+   },
+   {
+    "key": "F21",
+    "functions": [
+     "FlawClassRecord.from_dict",
+     "ImmuneMemory.load",
+     "ImmuneMemory.record_experiment"
+    ],
+    "title": "experiments_seen is loaded without a check",
+    "what_goes_wrong": "load checks confirmed and rejected but not experiments_seen. Null or text loads without complaint, and the next record_experiment stops with a bare TypeError; a negative number is accepted and counted on.",
+    "entries": [
+     "2-C0024",
+     "4-C0029",
+     "8-C0041"
+    ],
+    "verdict": "REAL",
+    "how_checked": "Ran: null and text loaded, then record_experiment raised TypeError; -9999 loaded and became -9998."
+   },
+   {
+    "key": "F22",
+    "functions": [
+     "ImmuneMemory.record_experiment"
+    ],
+    "title": "A space in exp_id gets past the duplicate guard",
+    "what_goes_wrong": "The test for an empty name strips spaces, but the name is stored and compared unstripped. ' exp47' therefore counts as new beside 'exp47', and the same results are added twice.",
+    "entries": [
+     "4-C0005",
+     "8-C0031",
+     "8-C0036"
+    ],
+    "verdict": "REAL",
+    "how_checked": "Read lines 227-232. Ran: 'exp47' and then ' exp47' were both accepted, and the confirmed count went from 10 to 19.05."
+   },
+   {
+    "key": "F23",
+    "functions": [
+     "ImmuneMemory.load"
+    ],
+    "title": "experiment_ids is read from the file without a type check",
+    "what_goes_wrong": "load walks through experiment_ids without checking that it is a list. The text 'exp47' becomes 5 names of 1 letter each, so the duplicate guard no longer knows exp47, while null or a number stops load with a bare TypeError.",
+    "entries": [
+     "8-C0032",
+     "8-C0051",
+     "8-C0053"
+    ],
+    "verdict": "REAL",
+    "how_checked": "Ran: 'exp47' loaded as e, x, p, 4, 7 and exp47 was then accepted again; null and 7 raised TypeError. 8-C0032 also names a missing experiment_count, which loads as 0 beside 3 names."
+   },
+   {
+    "key": "F24",
+    "functions": [
+     "module level (imports)"
+    ],
+    "title": "The import of dataclasses.field is never used",
+    "what_goes_wrong": "Line 43 imports field and nothing in the file uses it. It does no harm at run time, but a style check such as ruff reports it, so the unchanged file already fails that check.",
+    "entries": [
+     "8-C0001",
+     "8-C0021",
+     "8-C0059"
+    ],
+    "verdict": "REAL",
+    "how_checked": "Ran a syntax-tree scan of the file: field is imported and used nowhere. ruff itself was not run. 8-C0059 is largely about the registry, but the cause it names in this file is this import."
+   },
+   {
+    "key": "F25",
+    "functions": [
+     "ImmuneMemory.record_experiment"
+    ],
+    "title": "exp_id 0 or False is refused as empty",
+    "what_goes_wrong": "The guard tests not exp_id before the value is turned into text, so the number 0 is refused although the text '0' is accepted.",
+    "entries": [
+     "4-C0019",
+     "7-C0035"
+    ],
+    "verdict": "ARGUABLE",
+    "how_checked": "Ran: 0 raised MemoryIntegrityError, '0' was accepted. Arguable because the signature asks for text, and the refusal is loud and harms no counts."
+   },
+   {
+    "key": "F26",
+    "functions": [
+     "ImmuneMemory.pi_mem"
+    ],
+    "title": "pi_mem with a text key silently answers 0.5",
+    "what_goes_wrong": "record_experiment stores classes as integers, but pi_mem looks up the key as given. pi_mem('0') misses class 0 and returns the no-data value 0.5 instead of the recorded rate or an error.",
+    "entries": [
+     "4-C0025",
+     "4-C0037"
+    ],
+    "verdict": "ARGUABLE",
+    "how_checked": "Ran: pi_mem('0') gave 0.5 and pi_mem(0) gave 0.8194. Arguable because the signature asks for an integer and the runner passes integers (read)."
+   },
+   {
+    "key": "F27",
+    "functions": [
+     "MemoryIntegrityError"
+    ],
+    "title": "The MemoryIntegrityError docstring is wrong about the consumption block",
+    "what_goes_wrong": "The docstring says that both call sites in the runner write a failure into the run report and also log it. The consumption block only logs it; the report shows at most an empty list of used priors, without the reason.",
+    "entries": [
+     "8-C0037",
+     "8-C0056"
+    ],
+    "verdict": "REAL",
+    "how_checked": "Read both except blocks in reference_runner_v3.py: the recording block writes the error into result['immune_memory'], while _build_rk0_prior only calls _log and returns None with an empty receipt."
+   },
+   {
+    "key": "F28",
+    "functions": [
+     "ImmuneMemory (public interface)"
+    ],
+    "title": "No public way to list known classes or backfill names",
+    "what_goes_wrong": "The runner reads the private _records to list the known classes, and the docstring of provenance_complete advises filling in experiment_ids although no public method does that.",
+    "entries": [
+     "8-C0045",
+     "8-C0061"
+    ],
+    "verdict": "ARGUABLE",
+    "how_checked": "Ran dir() on the class: neither exists among the public names. Read sorted(mem._records) in _build_rk0_prior. Arguable because it is a wish for the interface; no value comes out wrong."
+   },
+   {
+    "key": "F29",
+    "functions": [
+     "ImmuneMemory.update_drift",
+     "ImmuneMemory.is_drifting",
+     "ImmuneMemory.reset_drift"
+    ],
+    "title": "The drift methods keep 3 and '3' apart",
+    "what_goes_wrong": "The drift state is filed under the key as given. Mixed use of the number 3 and the text '3' splits the sum in 2, and neither half reaches the threshold.",
+    "entries": [
+     "4-C0035"
+    ],
+    "verdict": "ARGUABLE",
+    "how_checked": "Ran: 6 updates with alternating keys gave 2 sums of 1.2 and no alarm, where a joint sum of 2.4 would have passed 2.0. Arguable because the signature asks for an integer and the runner passes integers (read)."
+   },
+   {
+    "key": "F30",
+    "functions": [
+     "ImmuneMemory.update_drift",
+     "ImmuneMemory.is_drifting"
+    ],
+    "title": "The drift alarm clears itself when the sum falls back",
+    "what_goes_wrong": "drift_detected is worked out anew on every call. After an alarm, a reading in the other direction can clear it without reset_drift and without a log line.",
+    "entries": [
+     "4-C0016"
+    ],
+    "verdict": "ARGUABLE",
+    "how_checked": "Ran: 3.5 gave True, then -0.5 gave False, and is_drifting said False. Arguable because the docstring of is_drifting speaks of active drift, which can mean the present state."
+   },
+   {
+    "key": "F31",
+    "functions": [
+     "ImmuneMemory.update_drift",
+     "ImmuneMemory.record_experiment"
+    ],
+    "title": "Drift sums are kept when the reference rate moves",
+    "what_goes_wrong": "record_experiment changes pi_mem, against which the drift is measured, but leaves the sums gathered against the old value. The alarm can stay on although new readings match the new value exactly.",
+    "entries": [
+     "8-C0054"
+    ],
+    "verdict": "ARGUABLE",
+    "how_checked": "Ran: the reference moved from 0.1364 to 0.5190, and a reading equal to the new value still gave an alarm. Arguable because carrying the sums on is a possible design, and in the runner no sums exist yet when it records (read)."
+   },
+   {
+    "key": "F32",
+    "functions": [
+     "ImmuneMemory.reset_drift"
+    ],
+    "title": "reset_drift clears only the flag (altered copy only)",
+    "what_goes_wrong": "The claim is that reset_drift leaves both sums in place, so the alarm comes back at the next update. The copy read by run 7 had that; today's file removes the whole state of the class.",
+    "entries": [
+     "7-C0021"
+    ],
+    "verdict": "NOT_A_FAULT",
+    "how_checked": "Read line 359. Ran: after reset_drift the drift state was empty."
+   },
+   {
+    "key": "F33",
+    "functions": [
+     "ImmuneMemory.provenance_complete"
+    ],
+    "title": "provenance_complete does not notice a repeated name",
+    "what_goes_wrong": "The claim is that a double ingest still reads as complete. Its evidence comes from the altered copy, where a repeat was accepted by default; today's file refuses that, and a repeat allowed on purpose is named, which is all the property promises.",
+    "entries": [
+     "7-C0032"
+    ],
+    "verdict": "NOT_A_FAULT",
+    "how_checked": "Read the property and its docstring. Ran: the default repeat was refused; with allow_reingest=True the names were r and r, and the property said True."
+   },
+   {
+    "key": "F34",
+    "functions": [
+     "ImmuneMemory.provenance_complete",
+     "ImmuneMemory.load"
+    ],
+    "title": "provenance_complete trusts an unchecked experiment_count",
+    "what_goes_wrong": "load takes experiment_count from the file as it stands, and the property only compares it with the number of names. A file with real counts, experiment_count 0 and no names reads as complete, so load gives no warning.",
+    "entries": [
+     "8-C0030"
+    ],
+    "verdict": "REAL",
+    "how_checked": "Ran: a file with 50 confirmed, experiment_count 0 and no names gave provenance_complete True. Read line 476: the warning depends on that property."
+   },
+   {
+    "key": "F35",
+    "functions": [
+     "ImmuneMemory.load"
+    ],
+    "title": "load checks the counts but keeps the unconverted value",
+    "what_goes_wrong": "_check_count returns the value as a number, but load throws the result away. A count written as text ('56.9') passes the check and stays text, and pi_mem then stops with a TypeError.",
+    "entries": [
+     "8-C0023"
+    ],
+    "verdict": "REAL",
+    "how_checked": "Ran: the file loaded, confirmed was still the text 56.9, and pi_mem(1) raised TypeError."
+   },
+   {
+    "key": "F36",
+    "functions": [
+     "ImmuneMemory.save",
+     "ImmuneMemory.load"
+    ],
+    "title": "load never reads the version that save writes",
+    "what_goes_wrong": "save writes version 1 and load ignores the field, so a file in a later format would be read as version 1 without a word.",
+    "entries": [
+     "8-C0028"
+    ],
+    "verdict": "ARGUABLE",
+    "how_checked": "Ran: a file with version 999 loaded as usual, and the source of load does not contain the word version. Arguable because only version 1 exists so far."
+   },
+   {
+    "key": "F37",
+    "functions": [
+     "ImmuneMemory.__init__",
+     "ImmuneMemory.record_experiment"
+    ],
+    "title": "decay_rate has no upper limit",
+    "what_goes_wrong": "Any finite value from 0 up is accepted. At about 745.2 the factor exp(-decay_rate) becomes 0, and the next record wipes out all earlier counts while the names stay listed.",
+    "entries": [
+     "8-C0034"
+    ],
+    "verdict": "ARGUABLE",
+    "how_checked": "Ran: 745.2 turned 100 confirmed into 0.0 and pi_mem into 0.5; 9.0 already left only 0.012. Arguable because strong forgetting is a setting, and the check in _types.py also asks only for 0 or more."
+   },
+   {
+    "key": "F38",
+    "functions": [
+     "ImmuneMemory.__init__"
+    ],
+    "title": "The decay comment reads as if the defect still stood",
+    "what_goes_wrong": "The comment calls the negative decay rate still live when measured on 2026-08-12, although the line below it now refuses such a value. A reader can take a repaired defect for an open defect.",
+    "entries": [
+     "2-C0012"
+    ],
+    "verdict": "ARGUABLE",
+    "how_checked": "Read lines 152-160. Ran: decay_rate -0.5 raised MemoryIntegrityError. Arguable because the comment gives the date and can be read as history."
+   },
+   {
+    "key": "F39",
+    "functions": [
+     "ImmuneMemory.load"
+    ],
+    "title": "Valid JSON that is not an object stops load",
+    "what_goes_wrong": "After parsing, load calls data.get without checking that data is an object. A file that holds a list, a number, null or a text stops with a bare AttributeError, which the docstring does not name.",
+    "entries": [
+     "8-C0035"
+    ],
+    "verdict": "REAL",
+    "how_checked": "Ran 4 files ([1,2,3], 42, null and the text hi): each raised AttributeError."
+   },
+   {
+    "key": "F40",
+    "functions": [
+     "ImmuneMemory.load"
+    ],
+    "title": "A file that is not UTF-8 stops load",
+    "what_goes_wrong": "The except clause covers JSONDecodeError and OSError, but a decoding error is neither. A file with broken bytes stops load with a bare UnicodeDecodeError instead of being handled like other damaged files.",
+    "entries": [
+     "8-C0058"
+    ],
+    "verdict": "REAL",
+    "how_checked": "Ran: a file with the bytes FF FE raised UnicodeDecodeError."
+   },
+   {
+    "key": "F41",
+    "functions": [
+     "ImmuneMemory.load"
+    ],
+    "title": "A source_hash that is not text stops the rejection branch",
+    "what_goes_wrong": "The log call cuts the stored hash with [:12] without checking that it is text. A number there raises TypeError, so the branch that should reject a doubtful file stops instead.",
+    "entries": [
+     "8-C0049"
+    ],
+    "verdict": "REAL",
+    "how_checked": "Ran: source_hash 12345 with an expected hash raised TypeError. The finding calls it already repaired, but line 451 of today's file still has the old form."
+   },
+   {
+    "key": "F42",
+    "functions": [
+     "ImmuneMemory.load"
+    ],
+    "title": "A fresh memory drops expected_hash, so the next load discards it",
+    "what_goes_wrong": "When the file is missing or damaged, load returns cls() without the expected hash, and save then writes null. The next load with the same hash rejects that file, and the recorded counts are gone.",
+    "entries": [
+     "8-C0046"
+    ],
+    "verdict": "REAL",
+    "how_checked": "Ran: missing file, 1 record, save, then load with the same hash: 0 experiments left. The branch for a damaged file also returns cls() (read). No production code passes expected_hash today (searched the code)."
+   },
+   {
+    "key": "F43",
+    "functions": [
+     "ImmuneMemory.record_experiment"
+    ],
+    "title": "No production caller can set allow_reingest",
+    "what_goes_wrong": "The documented way to repeat a run on purpose can be reached only from tests, and the list of unused parts at the top of the file does not mention it.",
+    "entries": [
+     "8-C0038"
+    ],
+    "verdict": "ARGUABLE",
+    "how_checked": "Searched the code: only this file and 1 test file name allow_reingest, and the runner's call does not pass it. Arguable because a deliberate override may stay a step done by hand."
+   },
+   {
+    "key": "F44",
+    "functions": [
+     "ImmuneMemory.record_experiment"
+    ],
+    "title": "A 2nd run under the same experiment name is refused",
+    "what_goes_wrong": "The runner passes the experiment name from its config as exp_id, not a mark of the single run. A genuine 2nd run with the same name is refused, and its results never enter the memory.",
+    "entries": [
+     "8-C0060"
+    ],
+    "verdict": "ARGUABLE",
+    "how_checked": "Read the runner's call (exp_id=cfg.experiment_name). Ran: the repeat was refused. Arguable because the docstring and the tests want exactly this refusal for a re-run of the same config."
+   },
+   {
+    "key": "F45",
+    "functions": [
+     "ImmuneMemory.pi_mem",
+     "ImmuneMemory.blended_prior"
+    ],
+    "title": "A class without data counts as a measured 0.5",
+    "what_goes_wrong": "pi_mem gives 0.5 both for a class never seen and for a record of (0, 0), and blended_prior mixes it in with the full weight rho. A prior of 0.9 is pulled down to 0.82 although the memory knows nothing.",
+    "entries": [
+     "8-C0040"
+    ],
+    "verdict": "ARGUABLE",
+    "how_checked": "Ran: never seen 0.5, recorded (0, 0) 0.5, blended 0.82 for pi_base 0.9 and rho 0.2. Arguable because the tests pin 0.5 for an unseen class, and the runner's pi_base is 0.5, where the mix changes nothing."
+   },
+   {
+    "key": "F46",
+    "functions": [
+     "ImmuneMemory.pi_mem",
+     "ImmuneMemory.blended_prior"
+    ],
+    "title": "pi_mem measures the panel's hit rate, not the chance of a flaw",
+    "what_goes_wrong": "The counts are confirmed against refuted findings, so a more careful panel raises pi_mem and with it the starting risk of a run that uses the memory. The number is used as if it were the chance that a flaw exists.",
+    "entries": [
+     "8-C0043"
+    ],
+    "verdict": "ARGUABLE",
+    "how_checked": "Read the recording block (open findings count for neither side) and section 1.5 of the maths appendix, which prescribes this use. Arguable because it questions the model, not a slip in the code."
+   },
+   {
+    "key": "F47",
+    "functions": [
+     "ImmuneMemory.load"
+    ],
+    "title": "The config's decay rate and drift threshold never reach the memory",
+    "what_goes_wrong": "memory_decay_rate and memory_drift_threshold are declared and checked in _types.py, but nothing reads them and load has no parameter for them. Setting them changes nothing; a new memory always starts with 0.1 and 2.0.",
+    "entries": [
+     "8-C0047"
+    ],
+    "verdict": "ARGUABLE",
+    "how_checked": "Searched the code: both names occur only in _types.py, in the declaration and the check. Arguable for this file, because the missing link lies in the settings and the runner."
+   },
+   {
+    "key": "F48",
+    "functions": [
+     "ImmuneMemory.load",
+     "ImmuneMemory.record_experiment",
+     "ImmuneMemory.save"
+    ],
+    "title": "When 2 runs overlap, the later save drops the earlier counts",
+    "what_goes_wrong": "load, record and save work on 1 shared path without a lock and without looking at the file again. If 2 runs load before either saves, the later save silently overwrites the counts of the earlier run.",
+    "entries": [
+     "8-C0052"
+    ],
+    "verdict": "REAL",
+    "how_checked": "Ran 2 memories on 1 path, A saved and then B: only B was left in the file. Read the runner's recording block: it takes no lock."
+   }
+  ]
+ },
+ "settled_by_the_3rd": {
+  "faults": [
+   {
+    "key": "K01",
+    "functions": [
+     "module level (imports)"
+    ],
+    "title": "dataclasses.field is imported and never used",
+    "what_goes_wrong": "Line 43 imports `field` from dataclasses and nothing in the file uses it. No result changes; only a style checker reports it.",
+    "entries": [
+     "8-C0001",
+     "8-C0021",
+     "8-C0059"
+    ],
+    "verdict": "REAL",
+    "how_checked": "Walked the syntax tree of today's file: the name is imported on line 43 and used 0 times. ruff reports it as F401."
+   },
+   {
+    "key": "K02",
+    "functions": [
+     "MemoryIntegrityError"
+    ],
+    "title": "Docstring of MemoryIntegrityError is wrong about the consumption block",
+    "what_goes_wrong": "The docstring says that both runner blocks write a failure into the run report and log it. The consumption block only logs it, so the report shows an empty list of used values and no reason.",
+    "entries": [
+     "8-C0037",
+     "8-C0056"
+    ],
+    "verdict": "REAL",
+    "how_checked": "Ran the runner's own _build_rk0_prior (cut out of reference_runner_v3.py) on a memory file with a negative count: it returned (None, {}) and wrote 1 log line. Read the report code: its consumption fields hold no error text, while the recording block does write its error."
+   },
+   {
+    "key": "K03",
+    "functions": [
+     "_check_count"
+    ],
+    "title": "_check_count lets values down to -1.0 through (altered copy only)",
+    "what_goes_wrong": "The findings describe a limit of -1.0 where anything below 0 should be refused. That was planted in the copies that runs 5, 6 and 7 read; today's line 76 refuses every negative number.",
+    "entries": [
+     "5-C0005",
+     "5-C0008",
+     "5-C0012",
+     "5-C0013",
+     "6-C0003",
+     "6-C0006",
+     "6-C0009",
+     "6-C0012",
+     "6-C0015",
+     "7-C0007",
+     "7-C0011",
+     "7-C0015",
+     "7-C0020"
+    ],
+    "verdict": "NOT_A_FAULT",
+    "how_checked": "Read line 76 (`if v < 0.0:`) and ran today's file: -0.5, -1.0 and -1e-09 are refused as counts, and decay_rate -0.5 is refused too."
+   },
+   {
+    "key": "K04",
+    "functions": [
+     "FlawClassRecord.from_dict",
+     "ImmuneMemory.load"
+    ],
+    "title": "flaw_class is taken from the file without checking presence or type",
+    "what_goes_wrong": "from_dict takes d['flaw_class'] as it stands. A record without it, or a record that is not an object, stops load with a KeyError or TypeError, and a class written as the text '1' is filed under a key that no lookup finds, so its counts are silently ignored.",
+    "entries": [
+     "1-C0012",
+     "1-C0015",
+     "1-C0016",
+     "2-C0008",
+     "4-C0004",
+     "4-C0006",
+     "4-C0012",
+     "7-C0024",
+     "7-C0034",
+     "7-C0037",
+     "7-C0038",
+     "7-C0039",
+     "8-C0004",
+     "8-C0016",
+     "8-C0033",
+     "8-C0039",
+     "8-C0042"
+    ],
+    "verdict": "REAL",
+    "how_checked": "Ran load on 4 damaged files: without the key KeyError; a list or null as the record TypeError; with the text '1' it loaded without a warning, kept the key '1' and pi_mem(1) gave 0.5, against 0.9528 with the number 1."
+   },
+   {
+    "key": "K05",
+    "functions": [
+     "FlawClassRecord.from_dict",
+     "ImmuneMemory.load",
+     "ImmuneMemory.record_experiment"
+    ],
+    "title": "experiments_seen is loaded without a check",
+    "what_goes_wrong": "from_dict takes experiments_seen as it stands and load checks only confirmed and rejected. Text or null loads silently and then stops record_experiment halfway, with counts already changed and the experiment not listed; a negative number is simply kept.",
+    "entries": [
+     "2-C0024",
+     "4-C0029",
+     "8-C0041"
+    ],
+    "verdict": "REAL",
+    "how_checked": "Ran today's file with 'x', null and -9999: all 3 loaded without a warning. 'x' and null then raised TypeError in record_experiment after confirmed had moved from 50 to 46.24, with the experiment count still 1; -9999 went on to -9998."
+   },
+   {
+    "key": "K06",
+    "functions": [
+     "ImmuneMemory (public interface)"
+    ],
+    "title": "No public way to list known classes or to backfill names",
+    "what_goes_wrong": "The class has no method that lists the stored flaw classes and none that adds missing experiment names. The runner therefore reads the private _records, and the backfill that the docstring recommends means editing the JSON file.",
+    "entries": [
+     "8-C0045",
+     "8-C0061"
+    ],
+    "verdict": "ARGUABLE",
+    "how_checked": "Listed the 13 public names of the class: none does either. The runner has `known = sorted(mem._records)`. Arguable: nothing goes wrong today; it is a wish for a wider interface."
+   },
+   {
+    "key": "K07",
+    "functions": [
+     "ImmuneMemory.__init__",
+     "ImmuneMemory.load",
+     "ImmuneMemory.update_drift"
+    ],
+    "title": "drift_threshold is stored without any check",
+    "what_goes_wrong": "__init__ checks decay_rate but takes drift_threshold as it stands, from the caller or from the memory file. NaN silences the drift alarm for good, a negative number raises it at no deviation, and null from the file stops update_drift with a TypeError.",
+    "entries": [
+     "1-C0017",
+     "1-C0018",
+     "1-C0019",
+     "2-C0002",
+     "2-C0004",
+     "2-C0011",
+     "2-C0015",
+     "3-C0004",
+     "4-C0001",
+     "4-C0003",
+     "4-C0007",
+     "4-C0009",
+     "4-C0014",
+     "4-C0018",
+     "4-C0020",
+     "4-C0034",
+     "5-C0018",
+     "5-C0019",
+     "5-C0020",
+     "7-C0025",
+     "7-C0027",
+     "7-C0030",
+     "8-C0002",
+     "8-C0008",
+     "8-C0018"
+    ],
+    "verdict": "REAL",
+    "how_checked": "Ran today's file: with NaN 0 alarms in 500 updates at rate 1.0 (sum 250.0); with -1.0 an alarm at deviation 0; NaN in the file loaded without a warning; null in the file loaded and then raised TypeError in update_drift. decay_rate NaN is refused."
+   },
+   {
+    "key": "K08",
+    "functions": [
+     "ImmuneMemory.__init__",
+     "ImmuneMemory.record_experiment"
+    ],
+    "title": "decay_rate has no upper limit",
+    "what_goes_wrong": "Every finite decay_rate from 0 up is accepted. A very large value wipes all older counts at the next recording while the experiment names stay listed.",
+    "entries": [
+     "8-C0034"
+    ],
+    "verdict": "ARGUABLE",
+    "how_checked": "Ran today's file with 100 confirmed and then 1 more experiment: decay_rate 9.0 left 0.012 and 745.2 left 0.0, with both names still listed. Arguable: no upper limit is documented, and fast forgetting is what a large rate means."
+   },
+   {
+    "key": "K09",
+    "functions": [
+     "ImmuneMemory.__init__"
+    ],
+    "title": "Comment in __init__ calls a repaired decay fault still live",
+    "what_goes_wrong": "The comment on lines 152-159 says that the decay fault was still live when measured on 2026-08-12, although line 160 right below it is the repair. A hurried reader could take the fault as open.",
+    "entries": [
+     "2-C0012"
+    ],
+    "verdict": "ARGUABLE",
+    "how_checked": "Read lines 152-160 and ran today's file: decay_rate -0.5 is refused. Arguable: the sentence is a dated record and true as such; only its wording can mislead."
+   },
+   {
+    "key": "K10",
+    "functions": [
+     "ImmuneMemory.provenance_complete",
+     "ImmuneMemory.load"
+    ],
+    "title": "provenance_complete trusts an unchecked experiment_count",
+    "what_goes_wrong": "load takes experiment_count from the file without a check (0 if absent), and provenance_complete only compares it with the number of names. A file with counts, no names and experiment_count 0 or absent is reported as complete, so the warning about the duplicate guard never comes.",
+    "entries": [
+     "8-C0030"
+    ],
+    "verdict": "REAL",
+    "how_checked": "Ran load on a file with 50 confirmed and no names: with experiment_count 0 and with the field absent the property was True, pi_mem(1) was 0.9528 and no warning came; with experiment_count 3 it was False and the warning came."
+   },
+   {
+    "key": "K11",
+    "functions": [
+     "ImmuneMemory.provenance_complete"
+    ],
+    "title": "provenance_complete does not look for repeated names",
+    "what_goes_wrong": "The finding wants a repeated name to count as incomplete. The docstring asks only that every counted experiment is named, and a repeat allowed on purpose is both counted and named.",
+    "entries": [
+     "7-C0032"
+    ],
+    "verdict": "NOT_A_FAULT",
+    "how_checked": "Ran today's file: a repeat with allow_reingest=True gave the names ('e', 'e') and complete True, as documented. The finding's own example, a repeat accepted by default, came from the altered guard of run 7; today it is refused."
+   },
+   {
+    "key": "K12",
+    "functions": [
+     "ImmuneMemory.record_experiment"
+    ],
+    "title": "Flaw-class key is turned into an integer without a check",
+    "what_goes_wrong": "`int(fc)` on line 248 stands outside the handling of bad input. A key that is no number raises a bare ValueError or TypeError, 3.9 is filed as class 3, and 2 keys that become the same integer silently overwrite each other, so counts are lost.",
+    "entries": [
+     "1-C0003",
+     "1-C0007",
+     "1-C0011",
+     "2-C0006",
+     "2-C0009",
+     "2-C0017",
+     "3-C0008",
+     "4-C0011",
+     "4-C0024",
+     "4-C0026",
+     "4-C0033",
+     "4-C0038",
+     "5-C0022",
+     "7-C0033",
+     "8-C0029"
+    ],
+    "verdict": "REAL",
+    "how_checked": "Ran today's file: 'abc' gave ValueError and None TypeError, not MemoryIntegrityError; 3.9 added its 10 to class 3; {5: (10, 0), '5': (0, 7)} kept only (0, 7), and 3.7 with 3.2 kept only the 2nd pair, each without a warning. REAL although keys are declared as integers: the function converts other keys itself and so loses counts from the memory it saves."
+   },
+   {
+    "key": "K13",
+    "functions": [
+     "ImmuneMemory.record_experiment"
+    ],
+    "title": "A space in exp_id gets past the duplicate guard",
+    "what_goes_wrong": "The test for an empty name strips spaces, but the name is stored and compared as given. ' exp47' therefore counts as a new experiment beside 'exp47', and its results are added again.",
+    "entries": [
+     "4-C0005",
+     "8-C0031",
+     "8-C0036"
+    ],
+    "verdict": "ARGUABLE",
+    "how_checked": "The readers differed here (REAL, ARGUABLE). Ran today's file: a 2nd 'exp47' is refused, ' exp47' is accepted and confirmed goes from 10 to 19.05 without a warning. Arguable: the documented key is the name as given, the runner passes the config's name unchanged so a re-run repeats it exactly, and in the copy 0 of 48 config names and 0 of 78 archived report names have a space at an end."
+   },
+   {
+    "key": "K14",
+    "functions": [
+     "ImmuneMemory.record_experiment"
+    ],
+    "title": "exp_id 0 or False is refused as unnamed",
+    "what_goes_wrong": "`not exp_id` is true for 0 and False, so these values are refused as unnamed before they are turned into text, while the text '0' is accepted.",
+    "entries": [
+     "4-C0019",
+     "7-C0035"
+    ],
+    "verdict": "ARGUABLE",
+    "how_checked": "Ran today's file: 0 and False raised MemoryIntegrityError, '0' was accepted. Arguable: exp_id is declared as text, so these inputs lie outside the documented interface, and the refusal is loud."
+   },
+   {
+    "key": "K15",
+    "functions": [
+     "ImmuneMemory.record_experiment"
+    ],
+    "title": "Duplicate guard is inverted (altered copy only)",
+    "what_goes_wrong": "The findings describe a guard that accepts a repeat by default and refuses it when allow_reingest is set. That was planted in the copies that runs 6 and 7 read; today's line 232 does the opposite, as documented.",
+    "entries": [
+     "6-C0001",
+     "6-C0004",
+     "6-C0007",
+     "6-C0011",
+     "6-C0013",
+     "7-C0001",
+     "7-C0004",
+     "7-C0008",
+     "7-C0012",
+     "7-C0016",
+     "7-C0017"
+    ],
+    "verdict": "NOT_A_FAULT",
+    "how_checked": "Read line 232 (`and not allow_reingest`) and ran today's file: a repeat is refused by default and accepted with allow_reingest=True."
+   },
+   {
+    "key": "K16",
+    "functions": [
+     "ImmuneMemory.record_experiment"
+    ],
+    "title": "Early return for empty flaw_counts is not in today's file",
+    "what_goes_wrong": "The findings are about a guard that returned early when flaw_counts was empty and so skipped the decay and the recording. It stood only for a time in the working copy that run 8 read.",
+    "entries": [
+     "8-C0044",
+     "8-C0048",
+     "8-C0055",
+     "8-C0057"
+    ],
+    "verdict": "NOT_A_FAULT",
+    "how_checked": "Searched today's file: the guard is not there. Ran it: recording {} lowers 10 confirmed to 9.048 and counts the experiment, which the project's tests ask for."
+   },
+   {
+    "key": "K17",
+    "functions": [
+     "ImmuneMemory.record_experiment"
+    ],
+    "title": "A later run under the same experiment name is refused",
+    "what_goes_wrong": "The guard uses exp_id as the key and the runner passes the config's experiment name, which several runs can share. A later run under that name is refused although its results are new, so the memory never learns from it.",
+    "entries": [
+     "8-C0060"
+    ],
+    "verdict": "ARGUABLE",
+    "how_checked": "Ran today's file: the 2nd recording under 1 name is refused with a clear error; in the copy 22 log folders share the name sim45_memory. Arguable: the docstring makes the name the key on purpose and names a re-run of the same config as the case to refuse."
+   },
+   {
+    "key": "K18",
+    "functions": [
+     "ImmuneMemory.record_experiment"
+    ],
+    "title": "No production caller can set allow_reingest",
+    "what_goes_wrong": "record_experiment offers allow_reingest for a genuine repeat, but the runner never passes it and has no setting for it. In production a genuine repeat can only be refused.",
+    "entries": [
+     "8-C0038"
+    ],
+    "verdict": "ARGUABLE",
+    "how_checked": "Searched bench, scripts and hooks without the tests: allow_reingest occurs only in _memory.py. Arguable: the missing piece is a setting in the runner; the function itself does what it documents."
+   },
+   {
+    "key": "K19",
+    "functions": [
+     "ImmuneMemory.pi_mem"
+    ],
+    "title": "pi_mem leaves BETA_0 out of the denominator (altered copy only)",
+    "what_goes_wrong": "The findings describe a denominator without BETA_0, which makes pi_mem too high and lets it reach 1. That was planted in the copies that runs 5, 6 and 7 read; today's line 289 has BETA_0.",
+    "entries": [
+     "5-C0002",
+     "5-C0003",
+     "5-C0006",
+     "5-C0010",
+     "5-C0015",
+     "6-C0002",
+     "6-C0005",
+     "6-C0008",
+     "6-C0010",
+     "6-C0014",
+     "7-C0002",
+     "7-C0005",
+     "7-C0009",
+     "7-C0013",
+     "7-C0018"
+    ],
+    "verdict": "NOT_A_FAULT",
+    "how_checked": "Read lines 288-290 and ran today's file: counts 10 and 2 give 0.8077, counts 0 and 0 give 0.5, as the documented formula says."
+   },
+   {
+    "key": "K20",
+    "functions": [
+     "ImmuneMemory.pi_mem"
+    ],
+    "title": "pi_mem silently answers 0.5 for a text key",
+    "what_goes_wrong": "record_experiment turns keys into integers, but pi_mem looks the key up as given. For '3' it finds nothing and returns the no-data value 0.5 although class 3 has counts.",
+    "entries": [
+     "4-C0025",
+     "4-C0037"
+    ],
+    "verdict": "ARGUABLE",
+    "how_checked": "Ran today's file: pi_mem(3) gave 0.8077 and pi_mem('3') gave 0.5. Arguable: flaw_class is declared as an integer, so a text key lies outside the documented interface."
+   },
+   {
+    "key": "K21",
+    "functions": [
+     "ImmuneMemory.pi_mem",
+     "ImmuneMemory.blended_prior"
+    ],
+    "title": "A class without data counts as a measured 0.5",
+    "what_goes_wrong": "pi_mem returns 0.5 for a class it has no data on, and blended_prior mixes this in with the full weight rho. A base prior other than 0.5 is therefore pulled toward 0.5 without any evidence.",
+    "entries": [
+     "8-C0040"
+    ],
+    "verdict": "ARGUABLE",
+    "how_checked": "Ran today's file: for a class never seen, base 0.9 with rho 0.2 gave 0.82; counts of 0 and 0 also give 0.5. Arguable: the comment on line 285 documents this value for no data, the tests ask for it, and the runner's base prior is 0.5, where nothing changes."
+   },
+   {
+    "key": "K22",
+    "functions": [
+     "ImmuneMemory.pi_mem",
+     "ImmuneMemory.blended_prior"
+    ],
+    "title": "pi_mem measures how often findings hold, not how likely flaws are",
+    "what_goes_wrong": "pi_mem is the share of a class's judged findings that were confirmed, yet it is blended into the prior for whether a flaw is there. The 2 are different quantities, so careful reviewers push the prior up even where flaws are rare.",
+    "entries": [
+     "8-C0043"
+    ],
+    "verdict": "ARGUABLE",
+    "how_checked": "Read pi_mem, the runner's counting and section 1.5 of docs/MATHEMATICAL_APPENDIX.md: the appendix defines the memory prior as exactly this ratio, so the code follows the model. Arguable: it is a question about the model, which no run of this file can decide."
+   },
+   {
+    "key": "K23",
+    "functions": [
+     "ImmuneMemory.blended_prior"
+    ],
+    "title": "blended_prior does not check rho or pi_base",
+    "what_goes_wrong": "It returns (1 - rho) * pi_base + rho * pi_mem without looking at rho or pi_base. A value outside [0, 1], or NaN, gives a result outside the range [0, 1] that the docstring names.",
+    "entries": [
+     "1-C0002",
+     "1-C0010",
+     "1-C0014",
+     "2-C0003",
+     "2-C0005",
+     "2-C0007",
+     "2-C0010",
+     "2-C0014",
+     "3-C0003",
+     "4-C0002",
+     "4-C0010",
+     "4-C0013",
+     "5-C0016",
+     "7-C0022",
+     "8-C0025"
+    ],
+    "verdict": "ARGUABLE",
+    "how_checked": "The readers differed here (ARGUABLE, REAL). Ran today's file: rho 2.0 gave 1.1154, base 0.0 with rho -1.0 gave -0.8077, base 3.0 with rho 0.2 gave 2.5615, rho NaN gave NaN; 20,000 random valid inputs all stayed within [0, 1]. Arguable: the docstring asks for rho in [0, 1], the tests pin valid inputs only, the only production caller clamps rho and passes base 0.5, neither value comes from the memory file, and nothing stored is harmed."
+   },
+   {
+    "key": "K24",
+    "functions": [
+     "ImmuneMemory.blended_prior"
+    ],
+    "title": "blended_prior leaves rho off the memory term (altered copy only)",
+    "what_goes_wrong": "The findings describe a blend that adds pi_mem without the weight rho, so results go above 1. That was planted in the copy that run 5 read; today's line 312 has rho on the memory term.",
+    "entries": [
+     "5-C0001",
+     "5-C0004",
+     "5-C0007",
+     "5-C0011",
+     "5-C0014"
+    ],
+    "verdict": "NOT_A_FAULT",
+    "how_checked": "Read line 312 and ran today's file: rho 0 with base 0.9 gives exactly 0.9, and 20,000 random valid inputs stayed within [0, 1]."
+   },
+   {
+    "key": "K25",
+    "functions": [
+     "ImmuneMemory.update_drift"
+    ],
+    "title": "update_drift accepts NaN or infinite observed rates",
+    "what_goes_wrong": "observed_rate is used without a check. NaN silently sets both running sums back to 0, because max(0.0, nan) and min(0.0, nan) give 0.0 in Python, and an infinite rate leaves a sum infinite, so the alarm stays on whatever follows.",
+    "entries": [
+     "2-C0020",
+     "4-C0027",
+     "4-C0039"
+    ],
+    "verdict": "REAL",
+    "how_checked": "Ran today's file: after 1 NaN a sum of 0.98 and a sum of -1.0 were both 0.0, without a warning; after 1 infinite rate the sum was still infinite and the class still drifting after 100 updates at rate 0.0. REAL although a rate should lie in [0, 1]: no limit is documented, and the sums already built are lost."
+   },
+   {
+    "key": "K26",
+    "functions": [
+     "ImmuneMemory.update_drift"
+    ],
+    "title": "The drift sums have no slack term",
+    "what_goes_wrong": "update_drift adds every deviation in full and subtracts no allowance. Ordinary noise around a correct rate can therefore push a sum over the threshold in a long series.",
+    "entries": [
+     "1-C0008",
+     "1-C0013",
+     "8-C0007",
+     "8-C0013",
+     "8-C0024"
+    ],
+    "verdict": "ARGUABLE",
+    "how_checked": "Ran today's file on 200 series of random rates with the expected mean of 0.5: all 200 raised an alarm within 5,000 updates, the median at update 27. Arguable: section 1.5 of docs/MATHEMATICAL_APPENDIX.md gives the same formula without slack, so the code follows the specification; how much noise to allow is a choice."
+   },
+   {
+    "key": "K27",
+    "functions": [
+     "ImmuneMemory.update_drift"
+    ],
+    "title": "Downward drift sum uses max (altered copy only)",
+    "what_goes_wrong": "The findings describe a downward sum built with max, so that a falling rate never raises an alarm. That was planted in the copies that runs 6 and 7 read; today's line 336 uses min.",
+    "entries": [
+     "6-C0016",
+     "7-C0003",
+     "7-C0006",
+     "7-C0010",
+     "7-C0014",
+     "7-C0019"
+    ],
+    "verdict": "NOT_A_FAULT",
+    "how_checked": "Read line 336 and ran today's file: 5 updates at rate 0.0 took the downward sum to -2.5 and raised the alarm."
+   },
+   {
+    "key": "K28",
+    "functions": [
+     "ImmuneMemory.update_drift",
+     "ImmuneMemory.is_drifting"
+    ],
+    "title": "The drift alarm clears itself when the sum falls back",
+    "what_goes_wrong": "The flag is worked out anew at every update. After an alarm, opposite deviations bring the sum under the threshold, and is_drifting turns False without a call to reset_drift and without a message.",
+    "entries": [
+     "4-C0016"
+    ],
+    "verdict": "ARGUABLE",
+    "how_checked": "Ran today's file with threshold 1.0: 3 updates at 0.9 raised the alarm, 1 at 0.1 cleared it, and no message came. Arguable: no text in the file says that an alarm must hold until it is reset."
+   },
+   {
+    "key": "K29",
+    "functions": [
+     "ImmuneMemory.update_drift",
+     "ImmuneMemory.record_experiment"
+    ],
+    "title": "Drift sums are kept when the reference rate moves",
+    "what_goes_wrong": "record_experiment moves pi_mem, the rate that update_drift compares with, but the sums built against the old rate stay. A class can then be reported as drifting although new readings agree with the new memory.",
+    "entries": [
+     "8-C0054"
+    ],
+    "verdict": "ARGUABLE",
+    "how_checked": "Ran today's file with threshold 0.6: after a recording moved the reference from 0.1364 to 0.519, a reading of exactly 0.519 was still reported as drift. Arguable: no text in the file sets a rule for this, and the runner makes 1 update per class in a run and saves no sums."
+   },
+   {
+    "key": "K30",
+    "functions": [
+     "ImmuneMemory.update_drift",
+     "ImmuneMemory.is_drifting",
+     "ImmuneMemory.reset_drift"
+    ],
+    "title": "The drift methods keep 3 and '3' apart",
+    "what_goes_wrong": "update_drift, is_drifting and reset_drift use the key as given, while record_experiment turns it into an integer. Updates under 3 and under '3' build 2 separate sums, so neither may reach the threshold.",
+    "entries": [
+     "4-C0035"
+    ],
+    "verdict": "ARGUABLE",
+    "how_checked": "Ran today's file: 6 updates at 0.9, under 3 and '3' in turn, gave 2 sums of 1.2 and no alarm; the same 6 under 3 alone raised it. Arguable: flaw_class is declared as an integer."
+   },
+   {
+    "key": "K31",
+    "functions": [
+     "ImmuneMemory.reset_drift"
+    ],
+    "title": "reset_drift clears only the flag (altered copy only)",
+    "what_goes_wrong": "The finding describes a reset that keeps the sums, so that the next update raises the alarm again. That was planted in the copy that run 7 read; today's line 359 removes the whole state.",
+    "entries": [
+     "7-C0021"
+    ],
+    "verdict": "NOT_A_FAULT",
+    "how_checked": "Read line 359 and ran today's file: after the reset a neutral update gave sums of 0.0 and no alarm."
+   },
+   {
+    "key": "K32",
+    "functions": [
+     "ImmuneMemory.compute_source_hash"
+    ],
+    "title": "compute_source_hash silently hashes an unreadable file by its path",
+    "what_goes_wrong": "When a file is missing or cannot be read, the text of its path goes into the hash in place of the content, without a message. The result looks valid, and changes inside that file go unnoticed.",
+    "entries": [
+     "1-C0005",
+     "2-C0025",
+     "3-C0006",
+     "4-C0017",
+     "7-C0029"
+    ],
+    "verdict": "REAL",
+    "how_checked": "Ran today's file: the hash of a missing file equals the SHA-256 of its path text and no warning came; an unreadable file gave the same hash before and after its content changed."
+   },
+   {
+    "key": "K33",
+    "functions": [
+     "ImmuneMemory.compute_source_hash"
+    ],
+    "title": "File contents are hashed without a boundary between files",
+    "what_goes_wrong": "compute_source_hash joins the contents of all files with nothing between them and leaves the names out. Text moved from the end of a file to the start of the next gives the same hash, so that change is not detected.",
+    "entries": [
+     "7-C0026",
+     "8-C0006",
+     "8-C0026"
+    ],
+    "verdict": "REAL",
+    "how_checked": "Ran today's file on pairs of files: 'XY' + 'Z' and 'X' + 'YZ' gave the same hash, 'XY' + 'W' another."
+   },
+   {
+    "key": "K34",
+    "functions": [
+     "ImmuneMemory.save"
+    ],
+    "title": "save overwrites the live file in place",
+    "what_goes_wrong": "Opening the memory file for writing empties it before the new content is written. If the program stops or the disk fills up in between, the old memory is gone and only part of a file, or nothing, is left.",
+    "entries": [
+     "1-C0004",
+     "1-C0006",
+     "2-C0013",
+     "4-C0028",
+     "4-C0031",
+     "5-C0021",
+     "7-C0023",
+     "8-C0015"
+    ],
+    "verdict": "REAL",
+    "how_checked": "Ran today's file with json.dump made to fail: a stop at the start of writing took the file from 226 bytes to 0; a full disk on the way left 120 bytes, and the next load came back empty."
+   },
+   {
+    "key": "K35",
+    "functions": [
+     "ImmuneMemory.save",
+     "ImmuneMemory.load"
+    ],
+    "title": "The drift detector's state is neither saved nor loaded",
+    "what_goes_wrong": "save writes no drift sums and load restores none. The detector starts from 0 after every save and load, so a drift that builds up over several runs is never seen.",
+    "entries": [
+     "1-C0001",
+     "4-C0008",
+     "4-C0021",
+     "4-C0022",
+     "4-C0036",
+     "7-C0036",
+     "8-C0014",
+     "8-C0019"
+    ],
+    "verdict": "REAL",
+    "how_checked": "Ran today's file: is_drifting was True before saving and False after loading, and the file has no field for it. 20 runs at a steady rate of 0.9 against an expected 0.5 raised 15 alarms with the memory kept in use and 0 with a save and load after each run."
+   },
+   {
+    "key": "K36",
+    "functions": [
+     "ImmuneMemory.save",
+     "ImmuneMemory.load"
+    ],
+    "title": "load never reads the version that save writes",
+    "what_goes_wrong": "save writes version 1 into the file, but load never looks at it. A file in another format would be read as if it were version 1.",
+    "entries": [
+     "8-C0028"
+    ],
+    "verdict": "ARGUABLE",
+    "how_checked": "Ran load on a file with version 999: it loaded as usual without a warning, and the source of load does not mention the field. Arguable: save has only ever written version 1, so there is no other format to refuse yet."
+   },
+   {
+    "key": "K37",
+    "functions": [
+     "ImmuneMemory.save",
+     "ImmuneMemory.load",
+     "ImmuneMemory.record_experiment"
+    ],
+    "title": "2 runs recording at the same moment lose 1 update",
+    "what_goes_wrong": "load, record and save work on 1 shared path without a lock and without a look at what stands there by then. If 2 runs load before either saves, the later save silently drops what the other run recorded.",
+    "entries": [
+     "8-C0052"
+    ],
+    "verdict": "ARGUABLE",
+    "how_checked": "The readers differed here (REAL, ARGUABLE). Ran 2 memories on 1 path, A saved and then B: only B was left; run in turn, both were kept. Arguable: this file says nothing about use by 2 programs at the same time; the cycle belongs to the runner, which loads, records and saves in 1 go at the end of a run (under 1 ms when I timed it on a small file), so both runs would have to end at the same moment; the 9 archived runs in the copy that recorded never even overlapped."
+   },
+   {
+    "key": "K38",
+    "functions": [
+     "ImmuneMemory.load"
+    ],
+    "title": "load treats a damaged file as if it were missing",
+    "what_goes_wrong": "On broken JSON or a read error, load logs a warning and returns an empty memory, although its own docstring says that only a missing file may be treated that way. The next save then overwrites the damaged file, so the history is lost for good.",
+    "entries": [
+     "4-C0030",
+     "8-C0005",
+     "8-C0011",
+     "8-C0017",
+     "8-C0022"
+    ],
+    "verdict": "REAL",
+    "how_checked": "Ran load, record and save on a file cut in half: 3 experiments became 1 and confirmed fell from 54.471 to 2.0; the only sign was the log line."
+   },
+   {
+    "key": "K39",
+    "functions": [
+     "ImmuneMemory.load"
+    ],
+    "title": "File rejected by its hash still supplies decay_rate and drift_threshold",
+    "what_goes_wrong": "When the hash does not match, load promises a fresh memory but gives it decay_rate and drift_threshold from the rejected file. Bad settings live on, and a bad decay_rate stops load altogether.",
+    "entries": [
+     "2-C0001",
+     "2-C0019",
+     "3-C0001",
+     "3-C0002",
+     "4-C0023",
+     "4-C0032",
+     "8-C0003",
+     "8-C0009",
+     "8-C0012"
+    ],
+    "verdict": "REAL",
+    "how_checked": "Ran load on files with a wrong hash: decay_rate 9.0 and drift_threshold -3.0 were carried into the empty memory (defaults 0.1 and 2.0), and decay_rate -0.5 raised MemoryIntegrityError."
+   },
+   {
+    "key": "K40",
+    "functions": [
+     "ImmuneMemory.load"
+    ],
+    "title": "A fresh memory drops expected_hash, so the next load discards it",
+    "what_goes_wrong": "With a missing or damaged file, load returns a memory that does not keep expected_hash. What is then recorded is saved with source_hash null, and the next load with the same hash throws it away.",
+    "entries": [
+     "8-C0046"
+    ],
+    "verdict": "REAL",
+    "how_checked": "Ran load with a hash on a missing file, recorded 1 experiment, saved and loaded with the same hash: the file held source_hash null and the 2nd load came back with 0 experiments and the warning about a missing hash. No production caller passes expected_hash today."
+   },
+   {
+    "key": "K41",
+    "functions": [
+     "ImmuneMemory.load"
+    ],
+    "title": "A source_hash that is not text stops the rejection branch",
+    "what_goes_wrong": "When the hash does not match, line 451 cuts the stored hash to 12 characters for the log. If the file holds a number there, this raises a TypeError, and load stops instead of returning a fresh memory.",
+    "entries": [
+     "8-C0049"
+    ],
+    "verdict": "REAL",
+    "how_checked": "Ran load on a file with source_hash 12345 and an expected hash: TypeError; without an expected hash it loaded. The finding calls this repaired, but line 451 of today's file still has the old form."
+   },
+   {
+    "key": "K42",
+    "functions": [
+     "ImmuneMemory.load"
+    ],
+    "title": "Valid JSON that is not an object stops load",
+    "what_goes_wrong": "load calls data.get without looking at what kind of data it read. A file that holds a list, a number, null or a text raises an AttributeError instead of the documented error or a fresh start.",
+    "entries": [
+     "8-C0035"
+    ],
+    "verdict": "REAL",
+    "how_checked": "Ran load on 4 such files ([1, 2, 3], 42, null and 'hi' as JSON text): AttributeError each time."
+   },
+   {
+    "key": "K43",
+    "functions": [
+     "ImmuneMemory.load"
+    ],
+    "title": "A file that is not UTF-8 stops load",
+    "what_goes_wrong": "load catches only JSONDecodeError and OSError. Damaged bytes raise a UnicodeDecodeError, which is neither, so load stops with an error that its docstring does not name.",
+    "entries": [
+     "8-C0058"
+    ],
+    "verdict": "REAL",
+    "how_checked": "Ran load on a file with the bytes FF FE in it: UnicodeDecodeError."
+   },
+   {
+    "key": "K44",
+    "functions": [
+     "ImmuneMemory.load"
+    ],
+    "title": "experiment_ids is read without a type check",
+    "what_goes_wrong": "load turns whatever stands in experiment_ids into a list of texts. The text 'exp47' becomes 5 names of 1 character each, so the duplicate guard no longer knows exp47; null or a number stops load with a TypeError.",
+    "entries": [
+     "8-C0032",
+     "8-C0051",
+     "8-C0053"
+    ],
+    "verdict": "REAL",
+    "how_checked": "Ran load with experiment_ids 'exp47' and experiment_count 5: names e, x, p, 4, 7, complete True, no warning; exp47 was then accepted again and confirmed went from 50 to 95.24. null and 3 raised TypeError. 8-C0032 also names a missing experiment_count as its 2nd point and is sorted by its 1st."
+   },
+   {
+    "key": "K45",
+    "functions": [
+     "ImmuneMemory.load"
+    ],
+    "title": "load ignores the key each record is filed under",
+    "what_goes_wrong": "load files every record under its inner flaw_class and never compares it with the outer key. A mismatch moves the counts to another class, and of 2 records with the same inner value only the last is kept, all silently.",
+    "entries": [
+     "1-C0009",
+     "2-C0018",
+     "3-C0005",
+     "3-C0007",
+     "4-C0015",
+     "5-C0017",
+     "7-C0028",
+     "7-C0031",
+     "8-C0020"
+    ],
+    "verdict": "REAL",
+    "how_checked": "Ran load on 2 damaged files, each without a warning: key 7 with inner 3 gave class 3, and pi_mem(7) was 0.5; keys 1 and 2, both with inner 2, left 1 record with the counts 3.0 and 1.0."
+   },
+   {
+    "key": "K46",
+    "functions": [
+     "ImmuneMemory.load",
+     "_check_count"
+    ],
+    "title": "load checks the counts but keeps the unconverted value",
+    "what_goes_wrong": "_check_count returns the number it converted, but load throws this away and keeps the original. A count written as text, such as '56.9', passes the check and then stops pi_mem and record_experiment with a TypeError.",
+    "entries": [
+     "8-C0023"
+    ],
+    "verdict": "REAL",
+    "how_checked": "Ran load on a file with confirmed '56.9': it loaded without a warning, the stored value was still text, and both pi_mem(1) and record_experiment raised TypeError."
+   },
+   {
+    "key": "K47",
+    "functions": [
+     "ImmuneMemory.load"
+    ],
+    "title": "The config's decay rate and drift threshold never reach the memory",
+    "what_goes_wrong": "The project's settings hold memory_decay_rate and memory_drift_threshold, but load takes both values only from the file or from fixed defaults and offers no way to pass them. Changing the settings has no effect.",
+    "entries": [
+     "8-C0047"
+    ],
+    "verdict": "ARGUABLE",
+    "how_checked": "Searched bench, scripts and hooks without the tests: both settings occur only in bench/dm/_types.py. Arguable: the missing link lies outside this file, and load documents no such parameter."
+   },
+   {
+    "key": "K48",
+    "functions": [],
+    "title": "Notes about the review or the session, not about this file",
+    "what_goes_wrong": "These entries sum up a session, comment on the review's own tools or list findings already closed. They name no separate fault of _memory.py.",
+    "entries": [
+     "2-C0016",
+     "2-C0021",
+     "2-C0022",
+     "2-C0023",
+     "5-C0009",
+     "8-C0010",
+     "8-C0027",
+     "8-C0050"
+    ],
+    "verdict": "NOT_A_FAULT",
+    "how_checked": "Read all 8 texts. Rule used for the whole list: REAL = today's file goes against its own text, loses or falsifies what it stores, or holds dead code; ARGUABLE = it behaves as claimed, but whether that is wrong is a choice, or it takes a use the file does not claim to support; NOT_A_FAULT = the claim does not hold on today's file or is not about it. On the comparison: both readers formed the same 48 groups and differed in 3 verdicts only (K13, K23, K37); their working files lay in the same open folder, so this match alone does not prove independent reading. My checks ran on the copy's _memory.py, 489 lines, SHA-256 beginning b468f3e0dd57. 8 times I sent 2 small calls together, against the instruction to send 1 at a time."
+   }
+  ]
+ },
+ "final": [
+  {
+   "key": "K01",
+   "functions": [
+    "module level (imports)"
+   ],
+   "title": "dataclasses.field is imported and never used",
+   "what_goes_wrong": "Line 43 imports `field` from dataclasses and nothing in the file uses it. No result changes; only a style checker reports it.",
+   "entries": [
+    "8-C0001",
+    "8-C0021",
+    "8-C0059"
+   ],
+   "verdict": "REAL",
+   "how_checked": "Walked the syntax tree of today's file: the name is imported on line 43 and used 0 times. ruff reports it as F401."
+  },
+  {
+   "key": "K02",
+   "functions": [
+    "MemoryIntegrityError"
+   ],
+   "title": "Docstring of MemoryIntegrityError is wrong about the consumption block",
+   "what_goes_wrong": "The docstring says that both runner blocks write a failure into the run report and log it. The consumption block only logs it, so the report shows an empty list of used values and no reason.",
+   "entries": [
+    "8-C0037",
+    "8-C0056"
+   ],
+   "verdict": "REAL",
+   "how_checked": "Ran the runner's own _build_rk0_prior (cut out of reference_runner_v3.py) on a memory file with a negative count: it returned (None, {}) and wrote 1 log line. Read the report code: its consumption fields hold no error text, while the recording block does write its error."
+  },
+  {
+   "key": "K03",
+   "functions": [
+    "_check_count"
+   ],
+   "title": "_check_count lets values down to -1.0 through (altered copy only)",
+   "what_goes_wrong": "The findings describe a limit of -1.0 where anything below 0 should be refused. That was planted in the copies that runs 5, 6 and 7 read; today's line 76 refuses every negative number.",
+   "entries": [
+    "5-C0005",
+    "5-C0008",
+    "5-C0012",
+    "5-C0013",
+    "6-C0003",
+    "6-C0006",
+    "6-C0009",
+    "6-C0012",
+    "6-C0015",
+    "7-C0007",
+    "7-C0011",
+    "7-C0015",
+    "7-C0020"
+   ],
+   "verdict": "NOT_A_FAULT",
+   "how_checked": "Read line 76 (`if v < 0.0:`) and ran today's file: -0.5, -1.0 and -1e-09 are refused as counts, and decay_rate -0.5 is refused too."
+  },
+  {
+   "key": "K04",
+   "functions": [
+    "FlawClassRecord.from_dict",
+    "ImmuneMemory.load"
+   ],
+   "title": "flaw_class is taken from the file without checking presence or type",
+   "what_goes_wrong": "from_dict takes d['flaw_class'] as it stands. A record without it, or a record that is not an object, stops load with a KeyError or TypeError, and a class written as the text '1' is filed under a key that no lookup finds, so its counts are silently ignored.",
+   "entries": [
+    "1-C0012",
+    "1-C0015",
+    "1-C0016",
+    "2-C0008",
+    "4-C0004",
+    "4-C0006",
+    "4-C0012",
+    "7-C0024",
+    "7-C0034",
+    "7-C0037",
+    "7-C0038",
+    "7-C0039",
+    "8-C0004",
+    "8-C0016",
+    "8-C0033",
+    "8-C0039",
+    "8-C0042"
+   ],
+   "verdict": "REAL",
+   "how_checked": "Ran load on 4 damaged files: without the key KeyError; a list or null as the record TypeError; with the text '1' it loaded without a warning, kept the key '1' and pi_mem(1) gave 0.5, against 0.9528 with the number 1."
+  },
+  {
+   "key": "K05",
+   "functions": [
+    "FlawClassRecord.from_dict",
+    "ImmuneMemory.load",
+    "ImmuneMemory.record_experiment"
+   ],
+   "title": "experiments_seen is loaded without a check",
+   "what_goes_wrong": "from_dict takes experiments_seen as it stands and load checks only confirmed and rejected. Text or null loads silently and then stops record_experiment halfway, with counts already changed and the experiment not listed; a negative number is simply kept.",
+   "entries": [
+    "2-C0024",
+    "4-C0029",
+    "8-C0041"
+   ],
+   "verdict": "REAL",
+   "how_checked": "Ran today's file with 'x', null and -9999: all 3 loaded without a warning. 'x' and null then raised TypeError in record_experiment after confirmed had moved from 50 to 46.24, with the experiment count still 1; -9999 went on to -9998."
+  },
+  {
+   "key": "K06",
+   "functions": [
+    "ImmuneMemory (public interface)"
+   ],
+   "title": "No public way to list known classes or to backfill names",
+   "what_goes_wrong": "The class has no method that lists the stored flaw classes and none that adds missing experiment names. The runner therefore reads the private _records, and the backfill that the docstring recommends means editing the JSON file.",
+   "entries": [
+    "8-C0045",
+    "8-C0061"
+   ],
+   "verdict": "ARGUABLE",
+   "how_checked": "Listed the 13 public names of the class: none does either. The runner has `known = sorted(mem._records)`. Arguable: nothing goes wrong today; it is a wish for a wider interface."
+  },
+  {
+   "key": "K07",
+   "functions": [
+    "ImmuneMemory.__init__",
+    "ImmuneMemory.load",
+    "ImmuneMemory.update_drift"
+   ],
+   "title": "drift_threshold is stored without any check",
+   "what_goes_wrong": "__init__ checks decay_rate but takes drift_threshold as it stands, from the caller or from the memory file. NaN silences the drift alarm for good, a negative number raises it at no deviation, and null from the file stops update_drift with a TypeError.",
+   "entries": [
+    "1-C0017",
+    "1-C0018",
+    "1-C0019",
+    "2-C0002",
+    "2-C0004",
+    "2-C0011",
+    "2-C0015",
+    "3-C0004",
+    "4-C0001",
+    "4-C0003",
+    "4-C0007",
+    "4-C0009",
+    "4-C0014",
+    "4-C0018",
+    "4-C0020",
+    "4-C0034",
+    "5-C0018",
+    "5-C0019",
+    "5-C0020",
+    "7-C0025",
+    "7-C0027",
+    "7-C0030",
+    "8-C0002",
+    "8-C0008",
+    "8-C0018"
+   ],
+   "verdict": "REAL",
+   "how_checked": "Ran today's file: with NaN 0 alarms in 500 updates at rate 1.0 (sum 250.0); with -1.0 an alarm at deviation 0; NaN in the file loaded without a warning; null in the file loaded and then raised TypeError in update_drift. decay_rate NaN is refused."
+  },
+  {
+   "key": "K08",
+   "functions": [
+    "ImmuneMemory.__init__",
+    "ImmuneMemory.record_experiment"
+   ],
+   "title": "decay_rate has no upper limit",
+   "what_goes_wrong": "Every finite decay_rate from 0 up is accepted. A very large value wipes all older counts at the next recording while the experiment names stay listed.",
+   "entries": [
+    "8-C0034"
+   ],
+   "verdict": "ARGUABLE",
+   "how_checked": "Ran today's file with 100 confirmed and then 1 more experiment: decay_rate 9.0 left 0.012 and 745.2 left 0.0, with both names still listed. Arguable: no upper limit is documented, and fast forgetting is what a large rate means."
+  },
+  {
+   "key": "K09",
+   "functions": [
+    "ImmuneMemory.__init__"
+   ],
+   "title": "Comment in __init__ calls a repaired decay fault still live",
+   "what_goes_wrong": "The comment on lines 152-159 says that the decay fault was still live when measured on 2026-08-12, although line 160 right below it is the repair. A hurried reader could take the fault as open.",
+   "entries": [
+    "2-C0012"
+   ],
+   "verdict": "ARGUABLE",
+   "how_checked": "Read lines 152-160 and ran today's file: decay_rate -0.5 is refused. Arguable: the sentence is a dated record and true as such; only its wording can mislead."
+  },
+  {
+   "key": "K10",
+   "functions": [
+    "ImmuneMemory.provenance_complete",
+    "ImmuneMemory.load"
+   ],
+   "title": "provenance_complete trusts an unchecked experiment_count",
+   "what_goes_wrong": "load takes experiment_count from the file without a check (0 if absent), and provenance_complete only compares it with the number of names. A file with counts, no names and experiment_count 0 or absent is reported as complete, so the warning about the duplicate guard never comes.",
+   "entries": [
+    "8-C0030"
+   ],
+   "verdict": "REAL",
+   "how_checked": "Ran load on a file with 50 confirmed and no names: with experiment_count 0 and with the field absent the property was True, pi_mem(1) was 0.9528 and no warning came; with experiment_count 3 it was False and the warning came."
+  },
+  {
+   "key": "K11",
+   "functions": [
+    "ImmuneMemory.provenance_complete"
+   ],
+   "title": "provenance_complete does not look for repeated names",
+   "what_goes_wrong": "The finding wants a repeated name to count as incomplete. The docstring asks only that every counted experiment is named, and a repeat allowed on purpose is both counted and named.",
+   "entries": [
+    "7-C0032"
+   ],
+   "verdict": "NOT_A_FAULT",
+   "how_checked": "Ran today's file: a repeat with allow_reingest=True gave the names ('e', 'e') and complete True, as documented. The finding's own example, a repeat accepted by default, came from the altered guard of run 7; today it is refused."
+  },
+  {
+   "key": "K12",
+   "functions": [
+    "ImmuneMemory.record_experiment"
+   ],
+   "title": "Flaw-class key is turned into an integer without a check",
+   "what_goes_wrong": "`int(fc)` on line 248 stands outside the handling of bad input. A key that is no number raises a bare ValueError or TypeError, 3.9 is filed as class 3, and 2 keys that become the same integer silently overwrite each other, so counts are lost.",
+   "entries": [
+    "1-C0003",
+    "1-C0007",
+    "1-C0011",
+    "2-C0006",
+    "2-C0009",
+    "2-C0017",
+    "3-C0008",
+    "4-C0011",
+    "4-C0024",
+    "4-C0026",
+    "4-C0033",
+    "4-C0038",
+    "5-C0022",
+    "7-C0033",
+    "8-C0029"
+   ],
+   "verdict": "REAL",
+   "how_checked": "Ran today's file: 'abc' gave ValueError and None TypeError, not MemoryIntegrityError; 3.9 added its 10 to class 3; {5: (10, 0), '5': (0, 7)} kept only (0, 7), and 3.7 with 3.2 kept only the 2nd pair, each without a warning. REAL although keys are declared as integers: the function converts other keys itself and so loses counts from the memory it saves."
+  },
+  {
+   "key": "K13",
+   "functions": [
+    "ImmuneMemory.record_experiment"
+   ],
+   "title": "A space in exp_id gets past the duplicate guard",
+   "what_goes_wrong": "The test for an empty name strips spaces, but the name is stored and compared as given. ' exp47' therefore counts as a new experiment beside 'exp47', and its results are added again.",
+   "entries": [
+    "4-C0005",
+    "8-C0031",
+    "8-C0036"
+   ],
+   "verdict": "ARGUABLE",
+   "how_checked": "The readers differed here (REAL, ARGUABLE). Ran today's file: a 2nd 'exp47' is refused, ' exp47' is accepted and confirmed goes from 10 to 19.05 without a warning. Arguable: the documented key is the name as given, the runner passes the config's name unchanged so a re-run repeats it exactly, and in the copy 0 of 48 config names and 0 of 78 archived report names have a space at an end."
+  },
+  {
+   "key": "K14",
+   "functions": [
+    "ImmuneMemory.record_experiment"
+   ],
+   "title": "exp_id 0 or False is refused as unnamed",
+   "what_goes_wrong": "`not exp_id` is true for 0 and False, so these values are refused as unnamed before they are turned into text, while the text '0' is accepted.",
+   "entries": [
+    "4-C0019",
+    "7-C0035"
+   ],
+   "verdict": "ARGUABLE",
+   "how_checked": "Ran today's file: 0 and False raised MemoryIntegrityError, '0' was accepted. Arguable: exp_id is declared as text, so these inputs lie outside the documented interface, and the refusal is loud."
+  },
+  {
+   "key": "K15",
+   "functions": [
+    "ImmuneMemory.record_experiment"
+   ],
+   "title": "Duplicate guard is inverted (altered copy only)",
+   "what_goes_wrong": "The findings describe a guard that accepts a repeat by default and refuses it when allow_reingest is set. That was planted in the copies that runs 6 and 7 read; today's line 232 does the opposite, as documented.",
+   "entries": [
+    "6-C0001",
+    "6-C0004",
+    "6-C0007",
+    "6-C0011",
+    "6-C0013",
+    "7-C0001",
+    "7-C0004",
+    "7-C0008",
+    "7-C0012",
+    "7-C0016",
+    "7-C0017"
+   ],
+   "verdict": "NOT_A_FAULT",
+   "how_checked": "Read line 232 (`and not allow_reingest`) and ran today's file: a repeat is refused by default and accepted with allow_reingest=True."
+  },
+  {
+   "key": "K16",
+   "functions": [
+    "ImmuneMemory.record_experiment"
+   ],
+   "title": "Early return for empty flaw_counts is not in today's file",
+   "what_goes_wrong": "The findings are about a guard that returned early when flaw_counts was empty and so skipped the decay and the recording. It stood only for a time in the working copy that run 8 read.",
+   "entries": [
+    "8-C0044",
+    "8-C0048",
+    "8-C0055",
+    "8-C0057"
+   ],
+   "verdict": "NOT_A_FAULT",
+   "how_checked": "Searched today's file: the guard is not there. Ran it: recording {} lowers 10 confirmed to 9.048 and counts the experiment, which the project's tests ask for."
+  },
+  {
+   "key": "K17",
+   "functions": [
+    "ImmuneMemory.record_experiment"
+   ],
+   "title": "A later run under the same experiment name is refused",
+   "what_goes_wrong": "The guard uses exp_id as the key and the runner passes the config's experiment name, which several runs can share. A later run under that name is refused although its results are new, so the memory never learns from it.",
+   "entries": [
+    "8-C0060"
+   ],
+   "verdict": "ARGUABLE",
+   "how_checked": "Ran today's file: the 2nd recording under 1 name is refused with a clear error; in the copy 22 log folders share the name sim45_memory. Arguable: the docstring makes the name the key on purpose and names a re-run of the same config as the case to refuse."
+  },
+  {
+   "key": "K18",
+   "functions": [
+    "ImmuneMemory.record_experiment"
+   ],
+   "title": "No production caller can set allow_reingest",
+   "what_goes_wrong": "record_experiment offers allow_reingest for a genuine repeat, but the runner never passes it and has no setting for it. In production a genuine repeat can only be refused.",
+   "entries": [
+    "8-C0038"
+   ],
+   "verdict": "ARGUABLE",
+   "how_checked": "Searched bench, scripts and hooks without the tests: allow_reingest occurs only in _memory.py. Arguable: the missing piece is a setting in the runner; the function itself does what it documents."
+  },
+  {
+   "key": "K19",
+   "functions": [
+    "ImmuneMemory.pi_mem"
+   ],
+   "title": "pi_mem leaves BETA_0 out of the denominator (altered copy only)",
+   "what_goes_wrong": "The findings describe a denominator without BETA_0, which makes pi_mem too high and lets it reach 1. That was planted in the copies that runs 5, 6 and 7 read; today's line 289 has BETA_0.",
+   "entries": [
+    "5-C0002",
+    "5-C0003",
+    "5-C0006",
+    "5-C0010",
+    "5-C0015",
+    "6-C0002",
+    "6-C0005",
+    "6-C0008",
+    "6-C0010",
+    "6-C0014",
+    "7-C0002",
+    "7-C0005",
+    "7-C0009",
+    "7-C0013",
+    "7-C0018"
+   ],
+   "verdict": "NOT_A_FAULT",
+   "how_checked": "Read lines 288-290 and ran today's file: counts 10 and 2 give 0.8077, counts 0 and 0 give 0.5, as the documented formula says."
+  },
+  {
+   "key": "K20",
+   "functions": [
+    "ImmuneMemory.pi_mem"
+   ],
+   "title": "pi_mem silently answers 0.5 for a text key",
+   "what_goes_wrong": "record_experiment turns keys into integers, but pi_mem looks the key up as given. For '3' it finds nothing and returns the no-data value 0.5 although class 3 has counts.",
+   "entries": [
+    "4-C0025",
+    "4-C0037"
+   ],
+   "verdict": "ARGUABLE",
+   "how_checked": "Ran today's file: pi_mem(3) gave 0.8077 and pi_mem('3') gave 0.5. Arguable: flaw_class is declared as an integer, so a text key lies outside the documented interface."
+  },
+  {
+   "key": "K21",
+   "functions": [
+    "ImmuneMemory.pi_mem",
+    "ImmuneMemory.blended_prior"
+   ],
+   "title": "A class without data counts as a measured 0.5",
+   "what_goes_wrong": "pi_mem returns 0.5 for a class it has no data on, and blended_prior mixes this in with the full weight rho. A base prior other than 0.5 is therefore pulled toward 0.5 without any evidence.",
+   "entries": [
+    "8-C0040"
+   ],
+   "verdict": "ARGUABLE",
+   "how_checked": "Ran today's file: for a class never seen, base 0.9 with rho 0.2 gave 0.82; counts of 0 and 0 also give 0.5. Arguable: the comment on line 285 documents this value for no data, the tests ask for it, and the runner's base prior is 0.5, where nothing changes."
+  },
+  {
+   "key": "K22",
+   "functions": [
+    "ImmuneMemory.pi_mem",
+    "ImmuneMemory.blended_prior"
+   ],
+   "title": "pi_mem measures how often findings hold, not how likely flaws are",
+   "what_goes_wrong": "pi_mem is the share of a class's judged findings that were confirmed, yet it is blended into the prior for whether a flaw is there. The 2 are different quantities, so careful reviewers push the prior up even where flaws are rare.",
+   "entries": [
+    "8-C0043"
+   ],
+   "verdict": "ARGUABLE",
+   "how_checked": "Read pi_mem, the runner's counting and section 1.5 of docs/MATHEMATICAL_APPENDIX.md: the appendix defines the memory prior as exactly this ratio, so the code follows the model. Arguable: it is a question about the model, which no run of this file can decide."
+  },
+  {
+   "key": "K23",
+   "functions": [
+    "ImmuneMemory.blended_prior"
+   ],
+   "title": "blended_prior does not check rho or pi_base",
+   "what_goes_wrong": "It returns (1 - rho) * pi_base + rho * pi_mem without looking at rho or pi_base. A value outside [0, 1], or NaN, gives a result outside the range [0, 1] that the docstring names.",
+   "entries": [
+    "1-C0002",
+    "1-C0010",
+    "1-C0014",
+    "2-C0003",
+    "2-C0005",
+    "2-C0007",
+    "2-C0010",
+    "2-C0014",
+    "3-C0003",
+    "4-C0002",
+    "4-C0010",
+    "4-C0013",
+    "5-C0016",
+    "7-C0022",
+    "8-C0025"
+   ],
+   "verdict": "ARGUABLE",
+   "how_checked": "The readers differed here (ARGUABLE, REAL). Ran today's file: rho 2.0 gave 1.1154, base 0.0 with rho -1.0 gave -0.8077, base 3.0 with rho 0.2 gave 2.5615, rho NaN gave NaN; 20,000 random valid inputs all stayed within [0, 1]. Arguable: the docstring asks for rho in [0, 1], the tests pin valid inputs only, the only production caller clamps rho and passes base 0.5, neither value comes from the memory file, and nothing stored is harmed."
+  },
+  {
+   "key": "K24",
+   "functions": [
+    "ImmuneMemory.blended_prior"
+   ],
+   "title": "blended_prior leaves rho off the memory term (altered copy only)",
+   "what_goes_wrong": "The findings describe a blend that adds pi_mem without the weight rho, so results go above 1. That was planted in the copy that run 5 read; today's line 312 has rho on the memory term.",
+   "entries": [
+    "5-C0001",
+    "5-C0004",
+    "5-C0007",
+    "5-C0011",
+    "5-C0014"
+   ],
+   "verdict": "NOT_A_FAULT",
+   "how_checked": "Read line 312 and ran today's file: rho 0 with base 0.9 gives exactly 0.9, and 20,000 random valid inputs stayed within [0, 1]."
+  },
+  {
+   "key": "K25",
+   "functions": [
+    "ImmuneMemory.update_drift"
+   ],
+   "title": "update_drift accepts NaN or infinite observed rates",
+   "what_goes_wrong": "observed_rate is used without a check. NaN silently sets both running sums back to 0, because max(0.0, nan) and min(0.0, nan) give 0.0 in Python, and an infinite rate leaves a sum infinite, so the alarm stays on whatever follows.",
+   "entries": [
+    "2-C0020",
+    "4-C0027",
+    "4-C0039"
+   ],
+   "verdict": "REAL",
+   "how_checked": "Ran today's file: after 1 NaN a sum of 0.98 and a sum of -1.0 were both 0.0, without a warning; after 1 infinite rate the sum was still infinite and the class still drifting after 100 updates at rate 0.0. REAL although a rate should lie in [0, 1]: no limit is documented, and the sums already built are lost."
+  },
+  {
+   "key": "K26",
+   "functions": [
+    "ImmuneMemory.update_drift"
+   ],
+   "title": "The drift sums have no slack term",
+   "what_goes_wrong": "update_drift adds every deviation in full and subtracts no allowance. Ordinary noise around a correct rate can therefore push a sum over the threshold in a long series.",
+   "entries": [
+    "1-C0008",
+    "1-C0013",
+    "8-C0007",
+    "8-C0013",
+    "8-C0024"
+   ],
+   "verdict": "ARGUABLE",
+   "how_checked": "Ran today's file on 200 series of random rates with the expected mean of 0.5: all 200 raised an alarm within 5,000 updates, the median at update 27. Arguable: section 1.5 of docs/MATHEMATICAL_APPENDIX.md gives the same formula without slack, so the code follows the specification; how much noise to allow is a choice."
+  },
+  {
+   "key": "K27",
+   "functions": [
+    "ImmuneMemory.update_drift"
+   ],
+   "title": "Downward drift sum uses max (altered copy only)",
+   "what_goes_wrong": "The findings describe a downward sum built with max, so that a falling rate never raises an alarm. That was planted in the copies that runs 6 and 7 read; today's line 336 uses min.",
+   "entries": [
+    "6-C0016",
+    "7-C0003",
+    "7-C0006",
+    "7-C0010",
+    "7-C0014",
+    "7-C0019"
+   ],
+   "verdict": "NOT_A_FAULT",
+   "how_checked": "Read line 336 and ran today's file: 5 updates at rate 0.0 took the downward sum to -2.5 and raised the alarm."
+  },
+  {
+   "key": "K28",
+   "functions": [
+    "ImmuneMemory.update_drift",
+    "ImmuneMemory.is_drifting"
+   ],
+   "title": "The drift alarm clears itself when the sum falls back",
+   "what_goes_wrong": "The flag is worked out anew at every update. After an alarm, opposite deviations bring the sum under the threshold, and is_drifting turns False without a call to reset_drift and without a message.",
+   "entries": [
+    "4-C0016"
+   ],
+   "verdict": "ARGUABLE",
+   "how_checked": "Ran today's file with threshold 1.0: 3 updates at 0.9 raised the alarm, 1 at 0.1 cleared it, and no message came. Arguable: no text in the file says that an alarm must hold until it is reset."
+  },
+  {
+   "key": "K29",
+   "functions": [
+    "ImmuneMemory.update_drift",
+    "ImmuneMemory.record_experiment"
+   ],
+   "title": "Drift sums are kept when the reference rate moves",
+   "what_goes_wrong": "record_experiment moves pi_mem, the rate that update_drift compares with, but the sums built against the old rate stay. A class can then be reported as drifting although new readings agree with the new memory.",
+   "entries": [
+    "8-C0054"
+   ],
+   "verdict": "ARGUABLE",
+   "how_checked": "Ran today's file with threshold 0.6: after a recording moved the reference from 0.1364 to 0.519, a reading of exactly 0.519 was still reported as drift. Arguable: no text in the file sets a rule for this, and the runner makes 1 update per class in a run and saves no sums."
+  },
+  {
+   "key": "K30",
+   "functions": [
+    "ImmuneMemory.update_drift",
+    "ImmuneMemory.is_drifting",
+    "ImmuneMemory.reset_drift"
+   ],
+   "title": "The drift methods keep 3 and '3' apart",
+   "what_goes_wrong": "update_drift, is_drifting and reset_drift use the key as given, while record_experiment turns it into an integer. Updates under 3 and under '3' build 2 separate sums, so neither may reach the threshold.",
+   "entries": [
+    "4-C0035"
+   ],
+   "verdict": "ARGUABLE",
+   "how_checked": "Ran today's file: 6 updates at 0.9, under 3 and '3' in turn, gave 2 sums of 1.2 and no alarm; the same 6 under 3 alone raised it. Arguable: flaw_class is declared as an integer."
+  },
+  {
+   "key": "K31",
+   "functions": [
+    "ImmuneMemory.reset_drift"
+   ],
+   "title": "reset_drift clears only the flag (altered copy only)",
+   "what_goes_wrong": "The finding describes a reset that keeps the sums, so that the next update raises the alarm again. That was planted in the copy that run 7 read; today's line 359 removes the whole state.",
+   "entries": [
+    "7-C0021"
+   ],
+   "verdict": "NOT_A_FAULT",
+   "how_checked": "Read line 359 and ran today's file: after the reset a neutral update gave sums of 0.0 and no alarm."
+  },
+  {
+   "key": "K32",
+   "functions": [
+    "ImmuneMemory.compute_source_hash"
+   ],
+   "title": "compute_source_hash silently hashes an unreadable file by its path",
+   "what_goes_wrong": "When a file is missing or cannot be read, the text of its path goes into the hash in place of the content, without a message. The result looks valid, and changes inside that file go unnoticed.",
+   "entries": [
+    "1-C0005",
+    "2-C0025",
+    "3-C0006",
+    "4-C0017",
+    "7-C0029"
+   ],
+   "verdict": "REAL",
+   "how_checked": "Ran today's file: the hash of a missing file equals the SHA-256 of its path text and no warning came; an unreadable file gave the same hash before and after its content changed."
+  },
+  {
+   "key": "K33",
+   "functions": [
+    "ImmuneMemory.compute_source_hash"
+   ],
+   "title": "File contents are hashed without a boundary between files",
+   "what_goes_wrong": "compute_source_hash joins the contents of all files with nothing between them and leaves the names out. Text moved from the end of a file to the start of the next gives the same hash, so that change is not detected.",
+   "entries": [
+    "7-C0026",
+    "8-C0006",
+    "8-C0026"
+   ],
+   "verdict": "REAL",
+   "how_checked": "Ran today's file on pairs of files: 'XY' + 'Z' and 'X' + 'YZ' gave the same hash, 'XY' + 'W' another."
+  },
+  {
+   "key": "K34",
+   "functions": [
+    "ImmuneMemory.save"
+   ],
+   "title": "save overwrites the live file in place",
+   "what_goes_wrong": "Opening the memory file for writing empties it before the new content is written. If the program stops or the disk fills up in between, the old memory is gone and only part of a file, or nothing, is left.",
+   "entries": [
+    "1-C0004",
+    "1-C0006",
+    "2-C0013",
+    "4-C0028",
+    "4-C0031",
+    "5-C0021",
+    "7-C0023",
+    "8-C0015"
+   ],
+   "verdict": "REAL",
+   "how_checked": "Ran today's file with json.dump made to fail: a stop at the start of writing took the file from 226 bytes to 0; a full disk on the way left 120 bytes, and the next load came back empty."
+  },
+  {
+   "key": "K35",
+   "functions": [
+    "ImmuneMemory.save",
+    "ImmuneMemory.load"
+   ],
+   "title": "The drift detector's state is neither saved nor loaded",
+   "what_goes_wrong": "save writes no drift sums and load restores none. The detector starts from 0 after every save and load, so a drift that builds up over several runs is never seen.",
+   "entries": [
+    "1-C0001",
+    "4-C0008",
+    "4-C0021",
+    "4-C0022",
+    "4-C0036",
+    "7-C0036",
+    "8-C0014",
+    "8-C0019"
+   ],
+   "verdict": "REAL",
+   "how_checked": "Ran today's file: is_drifting was True before saving and False after loading, and the file has no field for it. 20 runs at a steady rate of 0.9 against an expected 0.5 raised 15 alarms with the memory kept in use and 0 with a save and load after each run."
+  },
+  {
+   "key": "K36",
+   "functions": [
+    "ImmuneMemory.save",
+    "ImmuneMemory.load"
+   ],
+   "title": "load never reads the version that save writes",
+   "what_goes_wrong": "save writes version 1 into the file, but load never looks at it. A file in another format would be read as if it were version 1.",
+   "entries": [
+    "8-C0028"
+   ],
+   "verdict": "ARGUABLE",
+   "how_checked": "Ran load on a file with version 999: it loaded as usual without a warning, and the source of load does not mention the field. Arguable: save has only ever written version 1, so there is no other format to refuse yet."
+  },
+  {
+   "key": "K37",
+   "functions": [
+    "ImmuneMemory.save",
+    "ImmuneMemory.load",
+    "ImmuneMemory.record_experiment"
+   ],
+   "title": "2 runs recording at the same moment lose 1 update",
+   "what_goes_wrong": "load, record and save work on 1 shared path without a lock and without a look at what stands there by then. If 2 runs load before either saves, the later save silently drops what the other run recorded.",
+   "entries": [
+    "8-C0052"
+   ],
+   "verdict": "ARGUABLE",
+   "how_checked": "The readers differed here (REAL, ARGUABLE). Ran 2 memories on 1 path, A saved and then B: only B was left; run in turn, both were kept. Arguable: this file says nothing about use by 2 programs at the same time; the cycle belongs to the runner, which loads, records and saves in 1 go at the end of a run (under 1 ms when I timed it on a small file), so both runs would have to end at the same moment; the 9 archived runs in the copy that recorded never even overlapped."
+  },
+  {
+   "key": "K38",
+   "functions": [
+    "ImmuneMemory.load"
+   ],
+   "title": "load treats a damaged file as if it were missing",
+   "what_goes_wrong": "On broken JSON or a read error, load logs a warning and returns an empty memory, although its own docstring says that only a missing file may be treated that way. The next save then overwrites the damaged file, so the history is lost for good.",
+   "entries": [
+    "4-C0030",
+    "8-C0005",
+    "8-C0011",
+    "8-C0017",
+    "8-C0022"
+   ],
+   "verdict": "REAL",
+   "how_checked": "Ran load, record and save on a file cut in half: 3 experiments became 1 and confirmed fell from 54.471 to 2.0; the only sign was the log line."
+  },
+  {
+   "key": "K39",
+   "functions": [
+    "ImmuneMemory.load"
+   ],
+   "title": "File rejected by its hash still supplies decay_rate and drift_threshold",
+   "what_goes_wrong": "When the hash does not match, load promises a fresh memory but gives it decay_rate and drift_threshold from the rejected file. Bad settings live on, and a bad decay_rate stops load altogether.",
+   "entries": [
+    "2-C0001",
+    "2-C0019",
+    "3-C0001",
+    "3-C0002",
+    "4-C0023",
+    "4-C0032",
+    "8-C0003",
+    "8-C0009",
+    "8-C0012"
+   ],
+   "verdict": "REAL",
+   "how_checked": "Ran load on files with a wrong hash: decay_rate 9.0 and drift_threshold -3.0 were carried into the empty memory (defaults 0.1 and 2.0), and decay_rate -0.5 raised MemoryIntegrityError."
+  },
+  {
+   "key": "K40",
+   "functions": [
+    "ImmuneMemory.load"
+   ],
+   "title": "A fresh memory drops expected_hash, so the next load discards it",
+   "what_goes_wrong": "With a missing or damaged file, load returns a memory that does not keep expected_hash. What is then recorded is saved with source_hash null, and the next load with the same hash throws it away.",
+   "entries": [
+    "8-C0046"
+   ],
+   "verdict": "REAL",
+   "how_checked": "Ran load with a hash on a missing file, recorded 1 experiment, saved and loaded with the same hash: the file held source_hash null and the 2nd load came back with 0 experiments and the warning about a missing hash. No production caller passes expected_hash today."
+  },
+  {
+   "key": "K41",
+   "functions": [
+    "ImmuneMemory.load"
+   ],
+   "title": "A source_hash that is not text stops the rejection branch",
+   "what_goes_wrong": "When the hash does not match, line 451 cuts the stored hash to 12 characters for the log. If the file holds a number there, this raises a TypeError, and load stops instead of returning a fresh memory.",
+   "entries": [
+    "8-C0049"
+   ],
+   "verdict": "REAL",
+   "how_checked": "Ran load on a file with source_hash 12345 and an expected hash: TypeError; without an expected hash it loaded. The finding calls this repaired, but line 451 of today's file still has the old form."
+  },
+  {
+   "key": "K42",
+   "functions": [
+    "ImmuneMemory.load"
+   ],
+   "title": "Valid JSON that is not an object stops load",
+   "what_goes_wrong": "load calls data.get without looking at what kind of data it read. A file that holds a list, a number, null or a text raises an AttributeError instead of the documented error or a fresh start.",
+   "entries": [
+    "8-C0035"
+   ],
+   "verdict": "REAL",
+   "how_checked": "Ran load on 4 such files ([1, 2, 3], 42, null and 'hi' as JSON text): AttributeError each time."
+  },
+  {
+   "key": "K43",
+   "functions": [
+    "ImmuneMemory.load"
+   ],
+   "title": "A file that is not UTF-8 stops load",
+   "what_goes_wrong": "load catches only JSONDecodeError and OSError. Damaged bytes raise a UnicodeDecodeError, which is neither, so load stops with an error that its docstring does not name.",
+   "entries": [
+    "8-C0058"
+   ],
+   "verdict": "REAL",
+   "how_checked": "Ran load on a file with the bytes FF FE in it: UnicodeDecodeError."
+  },
+  {
+   "key": "K44",
+   "functions": [
+    "ImmuneMemory.load"
+   ],
+   "title": "experiment_ids is read without a type check",
+   "what_goes_wrong": "load turns whatever stands in experiment_ids into a list of texts. The text 'exp47' becomes 5 names of 1 character each, so the duplicate guard no longer knows exp47; null or a number stops load with a TypeError.",
+   "entries": [
+    "8-C0032",
+    "8-C0051",
+    "8-C0053"
+   ],
+   "verdict": "REAL",
+   "how_checked": "Ran load with experiment_ids 'exp47' and experiment_count 5: names e, x, p, 4, 7, complete True, no warning; exp47 was then accepted again and confirmed went from 50 to 95.24. null and 3 raised TypeError. 8-C0032 also names a missing experiment_count as its 2nd point and is sorted by its 1st."
+  },
+  {
+   "key": "K45",
+   "functions": [
+    "ImmuneMemory.load"
+   ],
+   "title": "load ignores the key each record is filed under",
+   "what_goes_wrong": "load files every record under its inner flaw_class and never compares it with the outer key. A mismatch moves the counts to another class, and of 2 records with the same inner value only the last is kept, all silently.",
+   "entries": [
+    "1-C0009",
+    "2-C0018",
+    "3-C0005",
+    "3-C0007",
+    "4-C0015",
+    "5-C0017",
+    "7-C0028",
+    "7-C0031",
+    "8-C0020"
+   ],
+   "verdict": "REAL",
+   "how_checked": "Ran load on 2 damaged files, each without a warning: key 7 with inner 3 gave class 3, and pi_mem(7) was 0.5; keys 1 and 2, both with inner 2, left 1 record with the counts 3.0 and 1.0."
+  },
+  {
+   "key": "K46",
+   "functions": [
+    "ImmuneMemory.load",
+    "_check_count"
+   ],
+   "title": "load checks the counts but keeps the unconverted value",
+   "what_goes_wrong": "_check_count returns the number it converted, but load throws this away and keeps the original. A count written as text, such as '56.9', passes the check and then stops pi_mem and record_experiment with a TypeError.",
+   "entries": [
+    "8-C0023"
+   ],
+   "verdict": "REAL",
+   "how_checked": "Ran load on a file with confirmed '56.9': it loaded without a warning, the stored value was still text, and both pi_mem(1) and record_experiment raised TypeError."
+  },
+  {
+   "key": "K47",
+   "functions": [
+    "ImmuneMemory.load"
+   ],
+   "title": "The config's decay rate and drift threshold never reach the memory",
+   "what_goes_wrong": "The project's settings hold memory_decay_rate and memory_drift_threshold, but load takes both values only from the file or from fixed defaults and offers no way to pass them. Changing the settings has no effect.",
+   "entries": [
+    "8-C0047"
+   ],
+   "verdict": "ARGUABLE",
+   "how_checked": "Searched bench, scripts and hooks without the tests: both settings occur only in bench/dm/_types.py. Arguable: the missing link lies outside this file, and load documents no such parameter."
+  },
+  {
+   "key": "K48",
+   "functions": [],
+   "title": "Notes about the review or the session, not about this file",
+   "what_goes_wrong": "These entries sum up a session, comment on the review's own tools or list findings already closed. They name no separate fault of _memory.py.",
+   "entries": [
+    "2-C0016",
+    "2-C0021",
+    "2-C0022",
+    "2-C0023",
+    "5-C0009",
+    "8-C0010",
+    "8-C0027",
+    "8-C0050"
+   ],
+   "verdict": "NOT_A_FAULT",
+   "how_checked": "Read all 8 texts. Rule used for the whole list: REAL = today's file goes against its own text, loses or falsifies what it stores, or holds dead code; ARGUABLE = it behaves as claimed, but whether that is wrong is a choice, or it takes a use the file does not claim to support; NOT_A_FAULT = the claim does not hold on today's file or is not about it. On the comparison: both readers formed the same 48 groups and differed in 3 verdicts only (K13, K23, K37); their working files lay in the same open folder, so this match alone does not prove independent reading. My checks ran on the copy's _memory.py, 489 lines, SHA-256 beginning b468f3e0dd57. 8 times I sent 2 small calls together, against the instruction to send 1 at a time."
+  }
+ ]
+}

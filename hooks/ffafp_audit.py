@@ -317,6 +317,35 @@ _PY_WRITE = re.compile(
 #: be named rather than recording it as unknown.
 _PY_WRITE_PATH = re.compile(r"[\"']([\w./-]+\.[A-Za-z0-9]{1,6})[\"']")
 
+#: ★ THE 2 MUTATION SENTINELS, NAMED ONCE (F10, 2026-12-12). Each means the same
+#: thing: A WRITE HAPPENED AND ITS TARGET CANNOT BE NAMED. They were 4 re-typed
+#: literals across 3 functions, which is how the 2 drifted apart -- `_bases_of`
+#: special-cased 1 of them and `classify_path` gave both the permissive verdict.
+#: `bash_mutations` already declared them equivalent in prose: "falling back to
+#: `<heredoc-write>` exactly as `sed -i` falls back to `<in-place>`".
+SENTINEL_INPLACE = "<in-place>"
+SENTINEL_HEREDOC = "<heredoc-write>"
+MUTATION_SENTINELS = frozenset({SENTINEL_INPLACE, SENTINEL_HEREDOC})
+
+
+def is_mutation_sentinel(path: str) -> bool:
+    """True for a mutation token that stands in for an UNNAMEABLE write target.
+
+    Derived from `MUTATION_SENTINELS` rather than re-typed at each site, so a 3rd
+    sentinel added to `bash_mutations` cannot silently miss a consumer -- which is
+    exactly how F10 arose. The angle-bracket shape is NOT used as the test: a real
+    filename may contain angle brackets, and guessing from shape is how this module
+    got its anchor-string defect.
+    """
+    return (path or "").strip() in MUTATION_SENTINELS
+
+#: Repo root, for resolving a repo-relative path out of a heredoc body. The hook's
+#: cwd is not fixed, so a path is tested against both this and the cwd before being
+#: called a write target (pf:bc80040e3b48).
+_REPO_ROOT = pathlib.Path(
+    os.environ.get("CDSFL_REPO")
+    or pathlib.Path.home() / "Developer_Projects" / "Constraint_Engineering")
+
 _TREE_SCAN = re.compile(
     r"(?<![\w-])(?:grep\s+(?:-\w*[rR]\w*\s|--recursive)|rg\b|find\s+\S|"
     r"git\s+grep|Glob|glob\.)"
@@ -464,6 +493,47 @@ def classify_path(path: str) -> str:
     in both transcripts surveyed, and none of them was a code change.
     """
     p = (path or "").strip().strip("\"'")
+    # ★ A SENTINEL IS "A WRITE HAPPENED, TARGET UNKNOWN" -- AND UNKNOWN MUST NOT
+    # TAKE THE PERMISSIVE BRANCH (F10, 2026-12-12).
+    #
+    # Both sentinels used to fall through to the extension rules and land on
+    # 'other'. `audit()` gates FIND, FOLLOW, FIX and P-PASS behind
+    # `code_touched = "code" in kinds`, so a turn whose only mutation evidence was
+    # a sentinel was demanded exactly 1 of the 5 steps -- ANALYSE -- which the
+    # heredoc body itself satisfies by importing a STEM tool or running a test.
+    #
+    # MEASURED, and the module's own comments asserted the opposite. 64 of 1489
+    # real Bash calls reduce to a sentinel at HEAD -- 0.042982, Wilson
+    # [0.033803, 0.054513] -- and `bash_mutations` says of the
+    # fallback: "an empty mutation list makes `is_work` False, which silences
+    # FIND, FOLLOW, ANALYSE and P-PASS together ... The sentinel keeps `is_work`
+    # True ... so no step is lost." `is_work` was kept; 4 of the 5 steps were lost
+    # anyway, because none of the 4 is gated on `is_work`. Driven end to end: a
+    # heredoc that really wrote `bench/_f10_sentinel_probe.py` -- a path
+    # `classify_path` calls 'code' -- was demanded 1 step instead of 4.
+    # Producer: scripts/the_sentinel_loses_4_of_5_ffafp_steps_2026-12-12.py.
+    # RE-RUN IT BEFORE QUOTING THE 2 CORPUS FIGURES: the transcript corpus grows
+    # with every turn, and they moved from 61 of 1459 to 64 of 1489 within the
+    # hour this repair was made. The step counts and the satisfiability counts
+    # do NOT drift -- they are properties of the code.
+    #
+    # WHY 'code' AND NOT A 3rd VERDICT: the 3 consumers test membership of
+    # ("transient", "unresolved") or of "code", so a new label would have to be
+    # wired into each and would be `other` by default at any site that missed it
+    # -- the same failure, moved. 'code' is the conservative branch of the
+    # existing vocabulary and `p-pass-ambiguity-default` names it: an ambiguous
+    # constraint is HARD by default.
+    #
+    # THE COST IS REAL AND IS NOT HIDDEN: a heredoc writing only a note through a
+    # computed path is now demanded the full cycle. 20 of those 64 real sentinel
+    # calls name no code-shaped path at all, so that is the measured ceiling on
+    # over-accusation. It is accepted because the opposite error is a silent hole
+    # in a safety gate, and because the FOLLOW demand it re-arms is made
+    # SATISFIABLE in the same change -- see `_bases_of`. Neither half works alone:
+    # this one alone creates an unsatisfiable FOLLOW on every sentinel-only turn,
+    # which is the 2026-11-26 loop; that one alone leaves the hole open.
+    if is_mutation_sentinel(p):
+        return "code"
     low = p.lower()
     base = os.path.basename(low)
     if _transient_prefix(low):
@@ -602,6 +672,99 @@ def redirect_verdict(target: str, at: int, bodies) -> str:
     return "write"
 
 
+#: How recently a path must have been written for a heredoc body to be credited
+#: with writing it. Wide on purpose: this hook runs after the command, and a long
+#: command may write early, so a narrow window would discard real writes. A file
+#: older than this that merely appears in the body -- an anchor string, a path
+#: being read -- is not attributed. See the reasoning in `bash_mutations`.
+HEREDOC_WRITE_WINDOW_S = 900.0
+
+
+def heredoc_write_targets(body: str) -> list[str]:
+    """Paths a python heredoc body DEMONSTRABLY writes, by reading its syntax tree.
+
+    ★ WHY THIS EXISTS, AND IT IS STRICTLY BETTER THAN THE 2 THINGS IT SITS
+    BETWEEN. The broad text scan names every path-shaped literal in a body that
+    contains a write, so an ANCHOR STRING gets attributed (the 2026-11-26 loop).
+    An mtime filter removes those, but it also makes a STATIC fixture
+    unattributable, because a string that never ran leaves no fresh file -- which
+    is the cost `test_a_heredoc_write_is_detected_as_work` correctly refused to
+    absorb.
+
+    Reading the tree resolves the commonest real shape the hook's own comment
+    names as the reason the broad scan exists:
+
+        p = Path("bench/openrouter_tools.py"); s = p.read_text()
+        p.write_text(s.replace("a", "b"))
+
+    Here the write's receiver is `p`, bound earlier to a path literal, so the
+    target is KNOWN without guessing and without touching the filesystem. A
+    literal receiver (`Path("x").write_text(...)`) and a direct `open("x", "w")`
+    are resolved the same way.
+
+    IT RETURNS ONLY WHAT IT CAN PROVE. Anything else -- a receiver bound from a
+    variable, a loop, a function argument -- yields nothing here, and the caller
+    falls back to the broad scan plus the freshness filter. So this ADDS
+    precision and removes none: a shape it cannot read is handled exactly as
+    before.
+    """
+    import ast as _ast
+    try:
+        tree = _ast.parse(body)
+    except SyntaxError:
+        return []
+
+    def _lit(node):
+        """The string literal a node denotes, through Path(...) if present."""
+        if isinstance(node, _ast.Constant) and isinstance(node.value, str):
+            return node.value
+        if isinstance(node, _ast.Call):
+            fn = getattr(node.func, "id", "") or getattr(node.func, "attr", "")
+            if fn in ("Path", "PurePath", "PosixPath") and node.args:
+                return _lit(node.args[0])
+        return None
+
+    bound: dict[str, str] = {}
+    for node in _ast.walk(tree):
+        if isinstance(node, _ast.Assign) and len(node.targets) == 1:
+            t = node.targets[0]
+            if isinstance(t, _ast.Name):
+                v = _lit(node.value)
+                if v:
+                    bound[t.id] = v
+
+    out: list[str] = []
+    for node in _ast.walk(tree):
+        if not isinstance(node, _ast.Call):
+            continue
+        attr = getattr(node.func, "attr", "")
+        #: `<recv>.write_text(...)` / `.write_bytes(...)`
+        if attr in ("write_text", "write_bytes"):
+            recv = getattr(node.func, "value", None)
+            got = None
+            if isinstance(recv, _ast.Name):
+                got = bound.get(recv.id)
+            else:
+                got = _lit(recv)
+            if got:
+                out.append(got)
+            continue
+        #: `open("x", "w").write(...)` and `open("x", "w")` in a with-statement
+        if (getattr(node.func, "id", "") == "open" and node.args
+                and len(node.args) >= 2):
+            mode = _lit(node.args[1]) or ""
+            if any(c in mode for c in "wax"):
+                got = _lit(node.args[0])
+                if got:
+                    out.append(got)
+    seen, uniq = set(), []
+    for q in out:
+        if q not in seen:
+            seen.add(q)
+            uniq.append(q)
+    return uniq
+
+
 def bash_mutations(cmd: str):
     """Paths this shell command plausibly WROTE, plus in-place edits.
 
@@ -625,7 +788,7 @@ def bash_mutations(cmd: str):
         # The file argument of `sed -i` is not reliably parseable across its many forms
         # (BSD sed needs an extension argument, GNU sed does not), so the mutation is
         # recorded with an unknown path rather than guessed wrongly.
-        out.append("<in-place>")
+        out.append(SENTINEL_INPLACE)
 
     # A WRITE INSIDE A HEREDOC BODY IS STILL A WRITE (closed 2026-09-20).
     #
@@ -652,8 +815,102 @@ def bash_mutations(cmd: str):
         body = cmd[start:end]
         if not _PY_WRITE.search(body):
             continue
+        #: ★ PROVEN TARGETS FIRST. If the tree says exactly what this body writes,
+        #: that is the answer and neither the broad scan nor the freshness filter
+        #: is consulted -- so a static fixture stays attributable and an anchor
+        #: string still cannot be credited.
+        proven = heredoc_write_targets(body)
+        if proven:
+            #: EXISTENCE STILL APPLIES, FRESHNESS DOES NOT. A proven target needs
+            #: no mtime evidence -- the tree says this body writes it -- but it
+            #: must still be a path that CAN exist, which is the 2026-10-25
+            #: repair (pf:bc80040e3b48) and is why `open("scripts/generated.py",
+            #: "w")` reports the sentinel rather than a file that was never
+            #: created. Caught by `test_a_heredoc_open_for_writing_is_detected`
+            #: when the first version of this resolver skipped the check.
+            _ok = [q for q in proven
+                   if (_REPO_ROOT / q).exists() or pathlib.Path(q).exists()]
+            out.extend(_ok or [SENTINEL_HEREDOC])
+            continue
         named = [p for p in _PY_WRITE_PATH.findall(body) if "/" in p or p.endswith(".py")]
-        out.extend(named or ["<heredoc-write>"])
+        # A PATH-SHAPED STRING IS NOT A WRITE TARGET JUST BECAUSE IT SHARES A BODY
+        # WITH A WRITE CALL (pf:bc80040e3b48, found 2026-10-25).
+        #
+        # `_PY_WRITE_PATH.findall(body)` scans the WHOLE body, so every quoted
+        # path-shaped literal anywhere in a body containing a write was reported as
+        # written. MEASURED: the gate named `/x/Old_2026-09-02.txt` and
+        # `/x/Report_2026-10-19.txt` as changed by a turn; neither has ever existed,
+        # and both are fixture strings in the ANNOTATIONS list of
+        # `bench/tests/test_his_words_may_not_sit_unread_2026-10-25.py`.
+        #
+        # WHY NOT PARSE THE WRITE CALL'S OWN ARGUMENT INSTEAD: because `p.write_text(s)`
+        # with `p` bound earlier carries no path at the call site, which is why the
+        # broad scan exists. Narrowing to the call site would reintroduce the blindness
+        # closed on 2026-09-20 for the commonest real shape.
+        #
+        # SO THE TEST IS EXISTENCE: this hook runs AFTER the command, so a path the
+        # command wrote is on disk by now, and a path that was never a file cannot
+        # have been written to. Resolved against the cwd AND the repo root, because a
+        # body's paths are usually repo-relative while the hook's cwd is not fixed.
+        #
+        # THE FALLBACK IS LOAD-BEARING, NOT TIDINESS. Filtering can empty the list --
+        # a write that failed, or a file written then moved -- and an empty mutation
+        # list makes `is_work` False, which silences FIND, FOLLOW, ANALYSE and P-PASS
+        # together. That is strictly worse than a phantom name, so an emptied list
+        # falls back to the sentinel exactly as `sed -i` does.
+        #
+        # RESIDUAL LIMIT, STATED RATHER THAN HIDDEN: a path that EXISTS but was only
+        # READ inside a write-containing body is still reported. This removes the
+        # impossible names, not every wrong one.
+        # ★ EXISTENCE IS NOT ENOUGH, AND THIS HOOK'S OWN COMMENT SAID SO.
+        # The RESIDUAL LIMIT stated 5 lines above -- "a path that EXISTS but was
+        # only READ inside a write-containing body is still reported" -- fired for
+        # real on 2026-11-26 and cost 4 consecutive refusals in 1 session. The
+        # body edited `hooks/pre-commit` and used
+        # `bench/tests/test_no_memory_is_unreachable_2026-11-24.py` as its ANCHOR
+        # STRING. That file exists, so it passed the existence filter and was
+        # reported as changed; `git` confirms it byte-identical to HEAD.
+        #
+        # WHY IT IS A LOOP AND NOT MERELY NOISE, which is the founder's own point
+        # of 2026-11-26: a FOLLOW can never satisfy this gate for an edit that
+        # NEVER HAPPENED. The demanded trace is unprovidable, the gate refuses up
+        # to 3 times per turn, and the next turn re-reads the same body and
+        # re-attributes the same file. 4 refusals in 1 session, every one of them
+        # about a file nothing had touched.
+        #
+        # THE DISCRIMINATOR IS MTIME, because this hook runs IMMEDIATELY after the
+        # command: a path that command wrote has an mtime of seconds ago, while an
+        # anchor it merely read carries whatever mtime it already had. Existence is
+        # kept as the first filter -- it still removes the impossible names the
+        # 2026-10-25 repair was written for -- and freshness removes the untouched
+        # ones it could not.
+        #
+        # THE WINDOW IS DELIBERATELY WIDE. A command may run for many minutes
+        # before this hook sees it, so a narrow window would discard real writes.
+        # At 900 s a write made early in a 15-minute command is still named, and a
+        # file older than that falls out. THE FALLBACK STAYS LOAD-BEARING: if
+        # filtering empties the list, the sentinel is used exactly as before, so
+        # `is_work` cannot be silenced by this change and no step is lost.
+        present = [q for q in named
+                   if (_REPO_ROOT / q).exists() or pathlib.Path(q).exists()]
+        _now = time.time()
+        _fresh = []
+        for q in present:
+            for _cand in ((_REPO_ROOT / q), pathlib.Path(q)):
+                try:
+                    if _cand.exists() and (_now - _cand.stat().st_mtime) <= HEREDOC_WRITE_WINDOW_S:
+                        _fresh.append(q)
+                        break
+                except OSError:
+                    continue
+        # FALL BACK TO THE SENTINEL, NOT TO `present`. The first version of this
+        # repair wrote `_fresh or present or [sentinel]`, which re-admitted the
+        # very false positive it was written to remove whenever NO path in the
+        # body was fresh -- the commonest case for an anchor-only body. Caught by
+        # its own falsifier before the edit was trusted. The sentinel keeps
+        # `is_work` True, which is the property the fallback exists to protect,
+        # without naming a file nothing touched.
+        out.extend(_fresh or [SENTINEL_HEREDOC])
     return out
 
 
@@ -700,7 +957,7 @@ def _add_read_paths(turn: dict, paths) -> None:
 
 def new_turn(uuid: str = "", ts: str = "", prompt: str = "") -> dict:
     return {"id": uuid, "ts": ts, "prompt": (prompt or "")[:160], "n_tools": 0,
-            "mutations": [], "first_mut": None, "last_mut": None,
+            "mutations": [], "first_mut": None, "last_mut": None, "mut_first": {},
             "stem": [], "test_idx": [], "failable_idx": [],
             "searches": [], "scans": [], "read_paths": []}
 
@@ -717,6 +974,12 @@ def record_tool(turn: dict, name: str, inp: dict) -> None:
             turn["mutations"].append(p)
             turn["first_mut"] = idx if turn["first_mut"] is None else turn["first_mut"]
             turn["last_mut"] = idx
+            # ★ PER-CYCLE ANCHOR, 2026-11-01. BOTH declarations needed it: this
+            # one in `record_tool` and the one in the transcript scanner below.
+            # Patching only the scanner left `mut_first` EMPTY on every live turn,
+            # so the fallback silently restored the turn-global anchor and the
+            # repair reached nothing -- caught by its own guard, not by reading.
+            turn.setdefault("mut_first", {}).setdefault(p, idx)
         return
 
     if name in _READ_TOOLS:
@@ -768,6 +1031,12 @@ def record_tool(turn: dict, name: str, inp: dict) -> None:
                 turn["mutations"].append(p)
                 turn["first_mut"] = idx if turn["first_mut"] is None else turn["first_mut"]
                 turn["last_mut"] = idx
+                # ★ PER-PATH ANCHOR (2026-11-01, his ruling "Anchor it per cycle
+                # as you suggest"). FOLLOW used the turn's FIRST mutation as its
+                # window end, which made every cycle after the first
+                # unsatisfiable by construction. A cycle's anchor is the edit to
+                # ITS OWN subject. `setdefault` keeps the FIRST edit per path.
+                turn.setdefault("mut_first", {}).setdefault(p, idx)
         return
 
 
@@ -789,18 +1058,36 @@ def audit(turn: dict, prior_reads=None) -> dict:
 
     # FOLLOW. Graded, because "searched nothing at all" and "searched, but not for this"
     # are different failures and only the first is unambiguous.
+    def _bases_of(path: str) -> set:
+        """The names a FOLLOW scan could plausibly carry for one changed path.
+
+        A search for the MODULE name is the canonical FOLLOW trace -- "who
+        imports this". The floor of 4 characters stops stems like `run`, `cli`
+        or `x` from matching every unrelated search and making the signal
+        vacuous.
+        """
+        # ★ EVERY SENTINEL, NOT JUST `<in-place>` (F10, 2026-12-12). This read
+        # `path == "<in-place>"`, so `<heredoc-write>` kept the literal token as
+        # its base set and `followed` could only be satisfied by a tree scan whose
+        # text contains `<heredoc-write>` -- unsatisfiable by any genuine FOLLOW.
+        # Measured before the change: `followed` was reachable for `<in-place>` by
+        # 4 of 4 plausible scans and for `<heredoc-write>` by 1 of 4, and that 1
+        # was a grep for the literal token. An empty base set routes `followed` to
+        # the lenient "any tree scan before the edit" branch, which is the
+        # treatment `<in-place>` has always had and which `bash_mutations`
+        # declares the 2 share.
+        if is_mutation_sentinel(path):
+            return set()
+        base = os.path.basename(path)
+        out = {base}
+        stem = os.path.splitext(base)[0]
+        if len(stem) >= 4:
+            out.add(stem)
+        return out
+
     bases = set()
     for m in muts:
-        if m == "<in-place>":
-            continue
-        base = os.path.basename(m)
-        bases.add(base)
-        stem = os.path.splitext(base)[0]
-        # A search for the MODULE name is the canonical FOLLOW trace -- "who imports this".
-        # The floor of 4 characters stops stems like `run`, `cli` or `x` from matching
-        # every unrelated search and making the signal vacuous.
-        if len(stem) >= 4:
-            bases.add(stem)
+        bases |= _bases_of(m)
     searches = turn.get("searches") or []
     before_text = " ".join(t for i, t in searches if first is None or i < first)
     targeted = any(b and b in before_text for b in bases)
@@ -847,9 +1134,37 @@ def audit(turn: dict, prior_reads=None) -> dict:
                                    and any(i < first for i in (turn.get("failable_idx") or [])))
 
     # FOLLOW. A TREE SCAN naming the changed file or its stem, before the edit.
+    #
+    # ★ ANCHORED PER CYCLE, 2026-11-01, ON HIS RULING: *"Anchor it per cycle as
+    # you suggest."* This read `i < first`, where `first` is the turn's FIRST
+    # mutation, so on any turn running more than 1 FFAFP cycle every later cycle
+    # was UNSATISFIABLE BY CONSTRUCTION -- cycle 2's scan necessarily sits after
+    # cycle 1's edit. It refused 4 times in a row on turns that had each done the
+    # tracing it asked for, and twice more in the turn that repaired it. A gate
+    # that cannot be satisfied stops carrying information, because the only way
+    # past it is to ignore it, and then a real refusal is ignored too.
+    #
+    # NOTHING IS RELAXED WITHIN A CYCLE. A scan still has to PRECEDE the edit to
+    # the file it names; what changes is that an earlier file's edit no longer
+    # closes the window on a later file's cycle. A turn that edits code and
+    # scans for none of it still reports FOLLOW missing, which is the property
+    # `test_a_turn_that_scans_for_nothing_still_fails` pins.
     scans = turn.get("scans") or []
-    scan_text = " ".join(t for i, t in scans if first is None or i < first)
-    followed = any(b and b in scan_text for b in bases) if bases else bool(scan_text)
+    mut_first = turn.get("mut_first") or {}
+
+    def _scanned_before_its_own_edit(path: str) -> bool:
+        own = _bases_of(path)
+        if not own:
+            return False
+        anchor = mut_first.get(path, first)       # legacy turns fall back
+        text = " ".join(s for i, s in scans if anchor is None or i < anchor)
+        return any(b and b in text for b in own)
+
+    if bases:
+        followed = any(_scanned_before_its_own_edit(m) for m in muts)
+    else:
+        followed = bool(" ".join(s for i, s in scans
+                                if first is None or i < first))
 
     # FIX. A change was actually made, and it was not confined to the tests.
     # "Only the test changed" is the shape this project guards hardest against:

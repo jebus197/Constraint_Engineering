@@ -1,0 +1,69 @@
+This end should not be accepted as recorded. Of the 18 replies in rounds 3 to 5, the rounds that decided convergence, 10 are a quota notice rather than a review. The harness counted every one as an answer, and its own records disagree about whether those seats answered at all.
+
+## What holds
+
+- **Rounds 0 to 2:** all 18 replies are reviews of `_memory.py`.
+- **Falsifiers ran:** the outcomes vary as real executions do. The control gave 33 discriminating, 5 errors, 2 non-deterministic and 1 no-discrimination; 3 fixes were measured as not curing.
+- **Registry:** the report and `runner_state.json` agree on all 52 entries, all CLOSED. Per-round counts (18, 12, 12, 2, 3, 5) match the reply files.
+- **Sealed hashes:** all 42 reply and round files match the hashes sealed at 01:16:39.
+- **Nothing stuck or growing.** The watch's "1 failed" line is advisory (that finding, C0017, stayed in the registry). The "REFUSED" lines are the owner rule working as written (`reference_runner_v3.py` 7503–7519).
+
+## What does not hold
+
+The reply files `r3_*`, `r4_*`, `r5_*` and `round_03/04/05.json` hold the 50-character text "You've hit your limit · resets 3am (Europe/London)" for these seats:
+
+| Round | Seats with the notice | Real replies | Harness recorded |
+|---|---|---|---|
+| 3 | CC2, ChatGPT, Codex, Fable, Gemini | 1 of 6 | `n_live: 6` |
+| 4 | Codex, Fable, Gemini | 3 of 6 | `n_live: 6` |
+| 5 | DeepSeek, Gemini | 4 of 6 | `n_live: 6` |
+
+The `n_live: 6` figures are at `console.log` lines 637, 733 and 840. The round files show `failures: {}` and there is no "roster DEGRADED" label anywhere.
+
+The records also contradict each other:
+
+- **Falsifiers from empty replies:** `runner_state.json` (`round_falsifier_reattachments`) says one falsifier was executed from the round reply of each of the 6 seats in rounds 3 and 4. Eight of those replies are the notice and contain no code; the runner takes that code from the reply text only (17847–17852).
+- **Corrected copies from empty replies:** `console.log` 583–587 shows a corrected copy for C0036 parsed from the round-3 replies of the five notice seats.
+- **Watch against console:** `cy_watchdog.log` has 5 "REFUSED C0043" lines at 00:53:43; `console.log` has 2 and a tally of "2 refused".
+- **Timestamps:** the 10 notice files say about 3 s elapsed, yet were saved 43 to 168 s after dispatch. Real replies agree within 1 s.
+- **The run's own code refuses these replies:** `verdict_is_substantive` rejects exactly these 10 of 36 (`sim_dispatch_shim.py` 479–491 raises on them). No refusal is logged.
+
+I cannot tell from the files which record is true: that the seats were refused, or that they answered and the reply records were replaced.
+
+## Cause I can name
+
+`_safety_check` at `reference_runner_v3.py` line 14898 drops a reply only when it is shorter than 50 characters. The notice is exactly 50. As it stands, even 6 of 6 notices pass as a normal quiet round.
+
+## Repair proposed (not made)
+
+Add one branch to `_safety_check`, after the two existing ones, which stay as they are:
+
+```python
+        elif verdict_is_substantive(text):
+            _log(f"  SAFETY: {label} answered without answering — not counted as a reply")
+            responses.pop(label, None)
+```
+
+I replayed this on copies with `keep/replay_safety_check.py`:
+
+- **Live seats:** rounds 3, 4, 5 count 1, 3 and 4 live seats, so the quiet windows become 18, 6 and 5.
+- **Real replies:** all 26 are kept.
+- **Six notices in one round:** gives `all_models_failed` instead of a quiet round.
+- **A 57-character variant of the notice:** is caught.
+
+Two things the repair does not do:
+
+- **Long junk:** 800 or more characters still passes; that is the substance test's own limit.
+- **This run's end:** round 5 still meets the window, because rounds 1 to 5 are quiet and the rule reads only the current round's live count (12203–12205). The run would still end at round 5, labelled "roster DEGRADED: 4 of 6". I flag that rule and do not bundle a change to it.
+
+## Not checked, and left for a human
+
+- **Not checked:** I did not run the test suite, re-run any falsifier, or verify the chain's signatures.
+- **Non-cure closures:** C0008, C0029 and C0051 are closed although their fix does not cure its own falsifier (ruling of 2026-09-30).
+- **Voided verification:** C0026 is closed with `verification_voided=True`.
+- **The two criticals:** C0012 (control non-deterministic) and C0017 (no control supplied).
+
+DECISION: HOLD
+WHY: 10 of the 18 replies in rounds 3–5 are a 50-character quota notice that the harness counted as answers (`n_live: 6` each round). `runner_state.json` also says falsifiers were executed from 8 of those same replies, so the record cannot be true as it stands.
+NOTE TO SELF: Read `keep/turn_001_findings.md` first. Compare each `r<round>_<seat>.json` reply against `round_falsifier_reattachments` in `runner_state.json` and `n_live` in the console telemetry. Check whether `_safety_check` (runner 14897–14903) has gained the substance branch.
+FOR THE HIL: Did the 10 seats in rounds 3–5 really receive the quota notice, or did they answer and the reply records were replaced afterwards? The repair I propose either way is the one added branch in `_safety_check` above, with the replay in `keep/replay_safety_check.py`.

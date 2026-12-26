@@ -1,0 +1,236 @@
+# PANEL BRIEF — B143, THE SEVERITY PROOF DOOR: IS R1 THE RIGHT REPAIR AT ALL?
+
+Round: `b143_the_proof_door_is_misnamed_2026-12-12`. Free seats only (`cc2`, `fable`).
+Blind. The founder authorised this round on 2026-12-12 and removed the hold: entry
+B143 THE APPENDIX'S SEVERITY FORMULA CANNOT BE COMPUTED is no longer reserved to
+him. His words: *"nothing about any of those I have seen so far can be classed as
+'computationally irreducible' and/or as meeting our now long established HIL
+guidance/intervention criteria"*, and *"I am in that regard therefore open to fixes
+suggested by you and the panel, providing they meet our previously (and now also
+long established) 3 formal project standards"*.
+
+**SO THIS ROUND MUST PRODUCE A DECISION, NOT A HOLD.** The 2026-11-14 blind and
+joint rounds both returned HOLD FOR THE FOUNDER on R1. That answer is no longer
+available. A verdict of HOLD will be recorded as not having answered.
+
+
+## ARTEFACT STAMPS AT DISPATCH
+
+Each seat's copy is a photograph taken when its sandbox was staged. These
+are the sha256 digests and modification times of every artefact this brief
+names, AS DISPATCHED. If an artefact has changed since, a seat's reading of
+it was correct against the state below and must not be read as an error
+against a later state. Recompute with `sha256sum <path>` to compare.
+
+FROZEN AT 2026-12-12T22:20:56+00:00
+TICKET ROWS AT FREEZE 9208
+
+| artefact | sha256 (first 16) | bytes | modified (UTC) |
+|---|---|---|---|
+| `bench/reference_runner_v3.py` | `9e2a541219a5d180` | 1311747 | 2026-12-09T06:46:56+00:00 |
+| `bench/reference_runner.py` | `3fecf8f7cb88d19d` | 191309 | 2026-10-30T00:22:00+00:00 |
+| `docs/MATHEMATICAL_APPENDIX.md` | `4c4ad5d39fe5a7be` | 209154 | 2026-12-12T11:46:26+00:00 |
+| `bench/directives/universal/cdsfl_core_formal.md` | `5342cdbf4a330c14` | 33108 | 2026-11-14T06:14:09+00:00 |
+| `scripts/which_door_does_the_proof_licence_2026-12-12.py` | `fd9d1d16f42a9814` | 9122 | 2026-12-12T11:48:25+00:00 |
+| `scripts/does_the_proof_licence_change_any_outcome_2026-12-12.py` | `2a7e9186be7a084c` | 8981 | 2026-12-12T22:02:39+00:00 |
+| `<batch source set>` | `165d1b544012e619` | 169 changed source path(s) | 2026-12-12T22:20:56+00:00 |
+
+## REQUIRED SECTION 1 — What is established, so no seat re-derives it
+
+Reproduced from the record rather than restated. Check any of it you doubt.
+
+1. `bench/reference_runner_v3.py:11047` — `severity_is_proven(entry)` returns
+   `severity_proof_status(entry) in _RK_PROOF_ACCEPTED`, i.e. PASS or WARN. It is
+   byte-for-byte the pre-panel predicate; nothing from the 2026-11-14 rounds was
+   adopted into the live tree.
+2. The proof it reads is produced by `bench/reference_runner.py:_validate_rk_computation`
+   (line 2915), which recomputes `R_k` from `R_old`, `q`, `S_k` and `nu_eff`. Its own
+   docstring reads: *"Advisory only — logs discrepancies, never rejects findings."*
+   It takes 1 argument, `corroboration_text`, and reads 0 severity fields.
+3. `docs/MATHEMATICAL_APPENDIX.md:420` states: *"Orthogonality with R_k. nu_k
+   measures novelty; c_ext measures search quality; R_k measures validity. These
+   three are independent dimensions."*
+4. `bench/directives/universal/cdsfl_core_formal.md:417` fixes `c_d(f)` to the
+   domain's own scale `sigma_d`, and `:421` gives the gate as
+   `critical_d(f) <=> c_d(f) >= theta_d` with `theta_d` a distinguished element.
+5. `docs/MATHEMATICAL_APPENDIX.md:1479` states the CURRENT definition as an ordered
+   pair, `severity_d(f) = ( c_d(f) , credence(f) )`, with `:1482` adding that
+   section 7.7 is NOT removed and remains the definition of the credence factor.
+6. The 3 live call sites do NOT read the same number. SITE A, release, line 4470,
+   reads `effective_severity(e)`. SITE B, reasoned withdrawal, line 9810, reads raw
+   `float(e["severity"])`. SITE C, calibration demotion, line 11241, reads no
+   severity in the proof conjunct and sits behind `_is_demotion_eligible`, whose
+   first clause requires `severity >= CRITICAL_SEVERITY_THRESHOLD`.
+7. SITE C's archived population is 0, established by CALLING `_is_demotion_eligible`
+   rather than reconstructing its clauses, and its enclosing
+   `cfg.severity_calibration_enabled` defaults False. The "133 of 133" figure that
+   once described it is a partition by severity BAND mislabelled as a partition by
+   DOOR. Producer: `scripts/which_door_does_the_proof_licence_2026-12-12.py`.
+8. `fable`, 2026-11-14 blind round, verbatim: *"the terminal door under R3 is
+   consequence-side: `c_d < theta_d` checked against the manifest, plus
+   harness-computed credence (`compute_sev_f` / section 7.8 S_v), with no coincidence
+   requirement. The brief's R1, taken as final, would fossilise a category error at
+   0.05 tolerance."*
+9. `cc2`, 2026-11-14 blind round, verbatim: *"The real repair is that the comparison
+   site must take a domain and an ordering, not a float."*
+
+## REQUIRED SECTION 2 — The measurement this round adds, and it is new
+
+**THE LICENCE IS ALREADY INERT FOR MOST OF THE ENTRIES IT REACHES.** Every figure
+reported to the founder until today counted entries whose PROVEN STATUS would flip.
+That is not the same population as entries whose DECISION would flip, because at
+SITE A the licence is conjoined with a falsifier condition that can make it
+redundant: an entry whose falsifier has already resolved CONFIRMED does not block
+whether the proof holds or not.
+
+Measured 2026-12-12 over the same 652 archived PASS/WARN entries, cut 0.7,
+tolerance 0.05:
+
+- SITE A branch reached: 519. Licence CONSEQUENTIAL for 150 of 519 = 0.289017,
+  Wilson [0.251681, 0.329454], Clopper-Pearson [0.250352, 0.330106].
+- Entries LOSING the licence under R1 at SITE A: 422 of 519 = 0.813102.
+- **Entries whose SITE A DECISION ACTUALLY FLIPS: 126 of 519 = 0.242775**, Wilson
+  [0.207864, 0.281465], Clopper-Pearson [0.206478, 0.282030]. Of the 422 that lose
+  the licence, 296 lose nothing, because the falsifier had already done the work.
+- SITE B: 519 reached, 422 flip, but that site fires only when a reasoned withdrawal
+  is ATTEMPTED and the archive records entries rather than attempts, so 422 is an
+  UPPER BOUND there and not a count.
+- SITE C: 0 reached, 0 flip.
+
+Producer: `scripts/does_the_proof_licence_change_any_outcome_2026-12-12.py`, written
+2026-12-12 and NOT YET COMMITTED, so these figures are true of the working tree and
+not of HEAD. Re-run it before quoting any of them. It imports its population from
+the door producer rather than rebuilding it.
+
+**Formal, on 2 routes that agree exactly.** z3 and an exhaustive enumeration over a
+grid both return: the repoint cannot LOOSEN either site (unsat; 0 states); a SITE A
+flip is reachable (sat) and requires the falsifier to be UNRESOLVED (unsat with it
+resolved; 0 of 70 enumerated states); and at or above the cut neither site can
+differ at all (unsat; 0 states). **The 2 unsat results on loosening are
+near-tautological** — a conjunction can only shrink — and must not be quoted as a
+strong proof. The informative result is the third: the mechanism by which 296 of 422
+are inert.
+
+**A HYPOTHESIS OF MINE THAT FAILED, recorded rather than dropped.** I proposed that
+`R_k` might be a per-ROUND quantity, making the comparison a grain error. It is
+REFUTED: 0 of 31 (run, round) groups share a single `R_k`, and the corpus carries
+359 distinct `R_k` values against 35 distinct severities. `R_k` is per-finding. The
+category objection does not rest on grain.
+
+## REQUIRED SECTION 3 — The position to attack
+
+**MY POSITION: R1 IN ITS TOLERANCE FORM SHOULD BE REJECTED, NOT HELD, AND THE
+SIMPLEST SUFFICIENT REPAIR CHANGES 0 DECISIONS.**
+
+The door is MISNAMED, and the mismatch is against the project's own stated intent
+rather than against a new idea. The comment above `_RK_PROOF_ACCEPTED`, at
+`bench/reference_runner_v3.py:10974`, reads: *"A severity that reproduces from its
+own stated parameters is arithmetic. One that does not is a vote, and CDSFL has no
+votes."* The predicate underneath it tests whether `R_k` reproduces. Those are
+different quantities, and the appendix calls `R_k` an independent dimension
+measuring validity.
+
+Requiring `|severity - R_k| <= 0.05` therefore demands that a residual-risk figure
+numerically coincide with a consequence figure. That is a coincidence test, not a
+proof about the licensed number, and it is `fable`'s own 2026-11-14 phrase: it
+would fossilise a category error at 0.05 tolerance.
+
+The repair I propose, in 4 parts, each additive:
+
+- **P1.** Rename the predicate to what it computes (`rk_arithmetic_reproduces`),
+  RETAINING `severity_is_proven` as an alias so no caller and no guard breaks.
+  Nothing removed.
+- **P2.** KEEP the conjunct at all 3 sites. Removing it loosens the gate, which is
+  the direction the design's own comment forbids: *"An unproven severity may never
+  make the gate LOOSER."*
+- **P3.** RECORD at the decision that the severity proof is an `R_k` proof and that
+  the terminal door is consequence-side, so the gap is visible rather than latent —
+  the same pattern as the 2026-11-26 domain-cut repair, where resolving is
+  unconditional and acting is not.
+- **P4.** Write finding J-A into the appendix and give section 7.7.1 a row in the
+  7.10 status table. Today `7.7.1` occurs once in a 2476-line file, on its own
+  heading, with 0 inbound references, while the superseded 7.7 product sits under
+  the unqualified heading "Per-Finding Severity".
+
+**COST: 0 archived decisions move. 0 past measurements are devalued. No flag, and
+nothing is switched off.** The founder's stated concern was exactly this: *"Preferably
+one that does not devalue any of the work we have done on this topic so far?"*
+
+**THE STRONGEST FALSIFICATION OF MY OWN POSITION, STATED SO A SEAT NEED NOT FIND
+IT.** P1 to P4 leave a live release door gated on a quantity I have just argued is
+the wrong one. 126 archived release decisions rest on it. A seat may reasonably
+hold that leaving a known-wrong gate in place while renaming it is cosmetic — the
+lowest rung of the founder's own consequence ordering, adopted 2026-12-12, whose
+levels are silent omission > visible over-report > cosmetic. If that is right, my
+position fails clause 1 of his sufficiency standard and R1 should land after all,
+category error and all, on the ground that a tighter wrong gate beats a looser
+wrong gate. **Say whether that is right.** If it is, R1's tolerance form is the
+answer and my 4 parts are an evasion.
+
+**A SECOND FALSIFICATION.** P2 keeps the conjunct on the ground that removing it
+loosens. But a conjunct that is inert for 296 of 422 entries and wrong for the rest
+may be worth removing precisely BECAUSE it is doing no honest work, with the
+falsifier condition carrying the load. Measure whether removing the conjunct
+entirely, leaving the falsifier condition alone, changes any SITE A decision.
+
+## REQUIRED SECTION 3a — WHERE THE FIX MUST BE DELIVERED
+
+**Write the fix INTO the sandbox repository tree at its real path, as a file.** An
+edited `bench/reference_runner_v3.py`, an edited `docs/MATHEMATICAL_APPENDIX.md`, a
+new guard under `bench/tests/`, a new producer under `scripts/`. A fix described in
+prose is not delivered, and a fix written to scratch space is destroyed when the
+sandbox is torn down: rounds 5 and 6 of 2026-09-10 returned 0 source files for
+exactly that reason while both seats reported writing and running working code.
+
+**And it must carry a runnable falsifier you EXECUTED**, with the exact command and
+the pasted output. A fix without one is a hypothesis, not a fix.
+
+**THE FOUNDER'S OWN CONFLATION QUESTION, PUT TO THE PANEL VERBATIM, 2026-12-12:**
+*"Perhaps you (or me) may have been conflating residual risk with severity?"*
+Answer it. `R_k` is the residual-risk recursion; severity is a per-domain
+consequence. State plainly whether the door conflates them, whether this brief's own
+framing still conflates them anywhere, and whether that changes any verdict above.
+
+## REQUIRED SECTION 4 — What each seat owes
+
+- A verdict on R1's tolerance form: ADOPT or REJECT. **HOLD is not available.**
+- A verdict on P1, P2, P3 and P4 separately, each ADOPT or REJECT.
+- The measurement in section 2 reproduced or refuted, by execution, output pasted.
+- Both falsifications in section 3 answered directly.
+- On composability, as the founder defines it: a composed repair may be recommended
+  ONLY with a committed measurement showing it dominates either part alone on a
+  NAMED property. Reporting that the parts do not conflict is the weak form his
+  definition excludes by name and will be recorded as not having answered.
+- On the additive standard, both directions: P1 renames and retains. If you propose
+  removing anything, name the property and take the measurement.
+- Whether finding J-A — `W(class)` keyed on the consequence partition sitting inside
+  the coordinate named `credence`, so the ordered pair double-counts consequence on
+  a first-coordinate tie — is correct, and whether it changes any of the above.
+
+## REQUIRED SECTION 5 — What would refute you
+
+Name the file, the command and the result that would change your verdict. A verdict
+with no stated refutation condition is an opinion, not a finding.
+
+## REQUIRED SECTION 6 — Output shape
+
+- `verdict` — a table, 1 row each for R1, P1, P2, P3, P4, with 1 sentence of reason.
+- `measurement` — section 2 reproduced or refuted, with pasted output.
+- `falsification_1` and `falsification_2` — direct answers to both.
+- `composability` — the measurement, or an explicit statement that no composition is
+  recommended.
+- `j_a` — whether finding J-A holds and what follows.
+- `falsifier` and `falsifier_result` — a runnable falsifier you EXECUTED, output
+  pasted rather than summarised.
+- `reasoning` — premises first.
+- `disagreement` — the strongest disagreement with this brief's framing. A concurring
+  answer carries no information here; there are no votes in this project.
+- `plain_english` — 1 paragraph the founder can act on. He is not a mathematician and
+  has asked for this question in plain English twice.
+- `passes_run` — how many passes, and what the last one added.
+
+## REQUIRED SECTION 7 — Termination
+
+Stop at diminishing returns: when a further pass produces no finding whose absence
+could cause a real-world failure, an invalid release, or a wrong number reaching the
+founder. State how many passes were run. Do not pad below that threshold.

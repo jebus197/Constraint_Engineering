@@ -31,6 +31,7 @@ BENCH = pathlib.Path(__file__).resolve().parents[1]
 LIVE_SPAWN_SITES = {
     "experiment_11_orchestrator.py": "call_claude_cli — CC2 and Fable in PAID runs",
     "cc2_manager.py": "reached from ouroboros_cell",
+    "immune_agents.py": "the immune stages' own questions, in every run",
     "tools/sim_dispatch_shim.py": "the simulation seam",
     "tools/sim_panel_agents.py": "simulated panellists",
 }

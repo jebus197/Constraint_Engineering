@@ -1,0 +1,47 @@
+# Orchestrator-SIM, turn 8 ASKED A SECOND TIME (2026-12-26 02:11 -> ~02:50 UTC). Decision GO ON (closing report).
+RUN=/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_sim.orchestrator_sim_20261225T234012Z/run ; LOGS=$RUN/bench/logs/orchestrator_sim_20261225T234012Z
+HOME_REPO=/Users/georgejackson/Developer_Projects/Constraint_Engineering (from my write-protection profile) ; HOME=$HOME_REPO/bench/logs/orchestrator_sim_20261225T234012Z
+
+## FIRST THING TO KNOW
+- The closing question was ALREADY answered once: turn 8, 01:23:03 -> 01:33:09, GO ON, 30 commands. Then the wrapper printed
+  "extracted 1 new run director(ies)" and "sandbox removed" ($HOME.log lines 1022-1026); outer watch CLEAN at 01:33:38 ($HOME.watch.log).
+- At 02:11:14 the same question came again (the 2 briefs differ only in the time stamp), in a tree REBUILT at the old sandbox path:
+  root and bench/ and bench/logs mtime 02:11; every harness file mtime 12-25 22:38:17; no .cdsfl_tmp/ (the wrapper always makes one);
+  legs.jsonl still 1 row; bench/state/immune_memory.json and bench/fingerprints/*-SIM.json back at their PRE-run bytes.
+- `diff -rq $HOME $LOGS`: identical except orchestrator/: decisions.jsonl (8 rows at home, 7 here), turn_008_brief.md (time stamp),
+  and ONLY AT HOME turn_008_reply.md, turn_008_stream.jsonl, keep/turn_008_notes.md, keep/turn_008_staged_hash_trial.py.
+- Nothing in $HOME.log, $HOME.watch.log, hil.jsonl or legs.jsonl says who rebuilt it or why. pgrep shows only `tail -F` (59488). NOT traced.
+- Kept here so no merge of the 2 folders can lose the first answer: turn_008_first_pass_{reply,notes,brief,decision_row,stream}_0133.*
+  and turn_008_staged_hash_trial.py (re-run this turn: same 5 cases, same output as its notes).
+- IF ASKED AGAIN: run the diff above first. Do not redo the audit; it is done 3 times with one result.
+
+## Re-verified this time (fresh)
+- keep/turn_007_end_audit.py: output JSON byte-identical to turn 7's (cmp). 52/52 fire on reviewed target; folded copy 39 silent, 8 fire, 5 no verdict.
+- report registry == runner_state registry (52, all CLOSED, by round 18/12/12/2/3/5); catalogue 52 ids match; converged_at 5; gate_history
+  F,F,F,T,T,T; novelty [8,1,0,0,0,1]; no *_hil_*.json; 36 replies, 36 about the file (r5 Gemini by reading).
+- shas: $RUN/bench/dm/_memory.py b468f3e0 = report target_hashes r0-5 = pre_run_target = $HOME_REPO/bench/dm/_memory.py (reviewed text IS
+  still on disk there, 20,605 bytes). staged + LOGS/working 627990be.
+- Lines cited by the first turn 8 (reference_runner_v3.py:21494, :21717, :19897-19902, :20653, :14150, :14153-14157, :23201) read as it said.
+- Real repo's bench/state/immune_memory.json: experiment_count 3, mtime 2026-11-02, == the pre-run copy in the harvest. The simulated run did
+  not write into the real memory. Its own after-state (count 4, +52 = 29+7+8+4+4 over classes 5,1,6,4,2 after decay e^-0.1) survives ONLY as
+  the "-" side of panel_worktree_harvest/changes.diff (whole-file hunks, so it can be rebuilt). harvest/files/ holds the PRE-run bytes.
+  => do not "fix" the harvest by dropping these 7 files before the run's state writes have another home.
+
+## NEW J — the outer watch counted 0 rounds for the whole run
+- scripts/launch_the_orchestrator_run_v2_2026-11-24.sh arms it with `--outcome-dir "$DIR"` = the HOME folder. A sandboxed run keeps its folder
+  in the copy named by "$DIR.copy" (run_simulated_experiment_sandboxed.sh:176) until the end (:262-284). `_round_count`
+  (scripts/cy_watchdog_2026-10-02.py:392-413, d at :404) counts the empty home folder.
+- This run: 11 of 11 heartbeats in $HOME.watch.log say "0 round(s) landed" (23:50 -> 01:30); 10 of the 11 are wrong (truth 1,1,2,2,3,4,5,6,6,6);
+  no PROGRESS line until "round 6 landed (was 0)" at 01:33:38. The pulse it writes is what hooks/cy_monitor_gate.py:158 and :471 show.
+  No decision of this run used it (the actuator classified on the inner pulse, pid 59404, rounds 6).
+- Trial keep/turn_008_outer_watch_rounds_trial.py (real _round_count lifted by AST):
+  B = today's count, and the same count in `<Path(<folder>.copy text)>/bench/logs/<name>`, take the larger (same rule as orchestrator_sim.live(), :266-271).
+  This run replayed: today 1 of 11 right, B 11 of 11. Home again (no .copy): 6 = 6. Pointer gone / empty / not text: falls back to today.
+  Copy holding fewer than home: does not go down. No --outcome-dir: unchanged.
+- Not reached by B: read_outcome (:503) reads the home folder only -> if the copy home fails, the end is NO_SIGNAL while the copy holds it. NOT tried.
+- Also seen, no repair: 2 watches write one file name. After the folder comes home the outer watch (59374, pid 59342, log $HOME.log) overwrites
+  cy_pulse.json, so the pulse on disk is not the one actuator_decisions.jsonl classified (pid 59404, age 377 s). Same verdict and detail on both.
+
+## Proposals with no HIL record id: declaration guard (turn 6), fold record (turn 7), staged-copy hash (turn 8 first pass), J (this).
+## Disclosure: I read outside the copy, read-only: $HOME.log, $HOME.watch.log, $HOME/orchestrator/*, the repo's _memory.py sha, immune_memory.json,
+   one fingerprint; and by mistake listed the top of the user's home directory once (30 names, nothing opened).

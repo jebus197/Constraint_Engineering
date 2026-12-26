@@ -58,8 +58,28 @@ def mod():
 
 class TestTheThresholdIsReadNotTyped:
     def test_it_matches_the_runner(self, mod):
-        src = (ROOT / "bench" / "reference_runner_v3.py").read_text(encoding="utf-8")
-        assert f"CRITICAL_SEVERITY_THRESHOLD = {mod.critical_threshold()}" in src
+        """★ CONVERTED 2026-11-26, AND THE CLASS NAME IS THE ARGUMENT FOR IT.
+
+        This class is called `TestTheThresholdIsReadNotTyped`, and the test
+        asserted that the runner's source contains the literal
+        `CRITICAL_SEVERITY_THRESHOLD = <value>` -- which demands precisely the
+        TYPED form its own name rejects. It passed only because the value WAS
+        typed. On 2026-11-26 it became `_derive_critical_cut()`, so the string
+        vanished and the guard accused the change that satisfied it.
+
+        The property it means to hold is that the producer and the runner agree
+        on 1 number. That is checked by comparing the 2 values, which is also
+        the only form that survives the cut becoming domain-resolved.
+        """
+        import importlib
+
+        runner = importlib.import_module("bench.reference_runner_v3")
+        live = getattr(runner, "CRITICAL_SEVERITY_THRESHOLD", None)
+        assert isinstance(live, (int, float)), (
+            f"the runner no longer exposes a numeric threshold: {live!r}")
+        assert float(mod.critical_threshold()) == float(live), (
+            f"the producer reads {mod.critical_threshold()} where the runner "
+            f"decides at {live}")
 
 
 class TestEveryEscalationSiteLeavesAMarker:

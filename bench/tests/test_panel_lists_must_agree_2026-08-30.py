@@ -78,6 +78,10 @@ def fake_run(*a, **kw):
     cap['runner'] = list(kw['models']); raise _Stop
 m.R.ExperimentConfig = fake_exp
 m.R.RunnerConfig = fake_run
+# Whether an experiment may start is another test's question; here it is answered yes.
+sys.path.insert(0, str(REPO / 'scripts'))
+import suite_record
+suite_record.validity_refusal = lambda: None
 sys.argv = ['x', '--seats', 'Codex,ChatGPT', '--name', '_probe_lists']
 rc = None
 try:

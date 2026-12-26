@@ -287,6 +287,17 @@ class TestS2PreCommitSnapshotLabelling:
         assert "SNAPSHOT TAKEN IMMEDIATELY BEFORE" not in block
         assert "- **Last commit:**" in block
 
+    def test_a_save_without_a_commit_says_which_commit_it_describes(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """The file is committed later all the same, and a board test reads its label."""
+        _run_main(monkeypatch, tmp_path, [])
+        block = _git_section(
+            (tmp_path / "docs" / "CURRENT_STATE.md").read_text(encoding="utf-8"))
+        assert "NOT CURRENT TRUTH" in block
+        assert f"after `{GS['last_hash']}`, the \"Last commit\"" in block
+        assert "IMMEDIATELY BEFORE" not in block
+
     def test_default_is_non_committing(self, tmp_path: Path) -> None:
         assert (
             sv.generate_current_state(GS, 2602, None, tmp_path)

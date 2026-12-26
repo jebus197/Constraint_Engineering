@@ -1,0 +1,144 @@
+# PANEL BRIEF — the splits batch, B220 to B237, 2026-11-24
+
+**FREE SEATS ONLY.** `PANEL_ONLY` is unset deliberately; paid dispatch needs his
+express authorisation and a committed ledger entry, and neither exists for this
+round. cc2 and fable ride the Max subscription, so this round costs nothing.
+
+## ARTEFACT STAMPS AT DISPATCH
+
+- HEAD: `b968c85c`, the batch 14+15 commit, board passed 5599 passed / 21 skipped / 2 xfailed in 3144.30 s.
+- Task list: 2539 lines, 237 entries B1 to B237, 0 gaps, footer once.
+- Gate: 334 distinct guards in `hooks/pre-commit` (332 before this batch).
+- Detail rows: `experimental_notes/data/morning_report_decisions.json`, 40 task rows.
+- Tickets: 17 created this batch, all outcome `created`; 1 closed-withdrawn for B230.
+- All 18 of B220 to B237 reach ALL 7 surfaces of `scripts/raise_an_entry_2026-11-02.py`.
+
+## Why this round exists, stated against my own record
+
+The standing goal requires every batch to go to a free panel and for the panel's
+proposals to be TESTED before adoption. `scripts/was_this_batch_reviewed_2026-11-22.py`
+reports 0 complete rounds since HEAD, so this batch is unreviewed.
+
+6 defects of mine were found and fixed during this batch, and they are the reason
+to doubt the rest of it: a guard count that returned 1 instead of 332 through 4
+attempts because a character class excluded the hyphen; a whole-file whitespace
+normalisation applied to land 1 local edit, which silently changed 61 unrelated
+lines; a figure that answered a different question than the decision consuming it;
+a case normaliser that destroyed the identifier B96; a false alarm on twinless
+spoken files that was my instrument and not the tree; and a Rule 27 violation in
+the commit message now landed, because the checker was never run on it.
+
+## USE THE HARNESS. Answer by RUNNING things.
+
+Every claim below is reproducible with a command. Run it. A reply that reasons
+about the code without executing it is worth less than one that executes and
+disagrees. Do not take my figures on trust — they are the thing under review.
+
+## Q1. I DEFERRED widening Rule 27 to `.py` files. Is deferral right?
+
+`no-word-numbers` names code comments in its own scope, and 5 of 5 `.py` files
+touched this batch violated it. Measured: running `scripts/note_vagueness_lint.py`
+over the 82 `.py` files dated 2026-11-17 onward reports **102 findings across 51
+of them, 0.621951, Wilson [0.513771, 0.719216]**. Across all 1794 `.py` files under
+`bench/tests` and `scripts`, 1597 contain at least 1 spelled number by a raw regex
+(0.8902) — but that raw figure is NOT the gate's output and I wrongly used it at
+first; the linter's exemptions remove 171 of 273 occurrences on the recent set.
+
+B236, landing in this batch, measures the opposite defect: `_PRONOUN_ONE_WITH_MODIFIER`
+wrongly EXEMPTS 8 of 8 constructed sentences where "one" is the number 1, Wilson
+[0.675592, 1.000000], while correctly exempting 3 of 3 real pronominals. So the
+checker UNDER-reports counts, and fixing it RAISES the finding total.
+
+I deferred the scope widening until B236's forward-looking discriminator lands and
+a cleanup pass follows. **Is that the right order, or does the note-lint ratchet
+standing at 23 make the widening urgent enough to do first?** Reproduce with
+`python3 scripts/note_vagueness_lint.py <any .py>`.
+
+## Q2. B230 became a 4th option on B94 instead of its own entry. Right?
+
+B91's buried half asks whether the parser should read `VERIFIED` from a model reply
+at all. B94 is OPEN, is on the surface he reads, and its `still_owed` names the same
+field — but every option B94 offered ASSUMED the claim is kept. I withdrew B230 and
+appended the alternative to B94's detail row as a 4th option, with
+`additive-standard`'s removal clause attached since it is the only option that
+removes a field. **Is a missing option inside an existing decision the right
+resolution, or does a distinct ask deserve a distinct entry?**
+
+## Q3. Amendments are appended INLINE to an entry's own line. Is that correct?
+
+An entry is 1 line followed immediately by its marker, so
+`apply_amendments_2026-11-24.py` appends the amendment to the END of that line
+rather than adding a new one, which would put the marker outside the 3-line window
+every reader uses. But some entries DO sit in multi-line blocks. **Does inline
+appending break any reader, and is there a reader that needs amendments
+paragraph-separated?** 4 amendments landed this way: B180, B197, B202, B20.
+
+## Q4. The whitespace repair restored 61 lines. Can it mis-restore silently?
+
+HEAD's lines were indexed by their whitespace-flattened form; a current line was
+restored only where exactly 1 HEAD line flattened to it. Result: 61 restored, 0
+ambiguous, and afterwards whitespace-only added lines went 61 to 0 while substantive
+added lines stayed at 36. **Is "exactly 1 HEAD line flattens to this" a sound
+restore predicate, or can 2 distinct HEAD lines flatten identically in a file this
+size and silently take the wrong one?** The 0-ambiguous count is my evidence; test it.
+
+## Q5. The ticket kind disagreement — I accepted the harvester's answer.
+
+I derived 13 `qs` and 4 `pf` from each entry's own "NO RULING IS REQUESTED" text.
+`harvest_tickets_2026-10-17.py:from_task_list` derives `pf` for all 17, and surface 3
+of `raise_an_entry` requires a ticket at `tid_of(harvester_kind, harvester_verbatim,
+code)`. The harvester's own comment says wiring the real kind reader is deliberately
+NOT done because identity digests kind, and doing it strands 4 references and reddens
+`test_a_ticket_identity_survives_a_reword_2026-10-17.py` from 0 to 3 failures.
+
+So I let the harvester create the 17 at its identities and left my 13 `qs` rows in
+place. **That leaves 13 entries with 2 tickets each at different identities. Is that
+the duplicate defect the record already names at 95 pairs, and if so what is the
+right repair given `close()` refuses without a verification?**
+
+## Q6. Anything in this batch that should not land?
+
+13 splits, B235, 3 dispositions, the B20 stale-clause amendment, 9 Rule 27 numeral
+fixes, 2 guards added to the gate, 2 new memory files, the orphan fix taking
+registrable index pointers 43 to 47, and 4 over-long index entries shortened.
+Name anything that is wrong, unsupported, or an addition nothing reaches.
+
+## OUTPUT SHAPE
+
+For each question, in this order and with these headings:
+
+**VERDICT.** Your position, stated so it could be wrong.
+
+**COMMAND AND OUTPUT.** The command you ran and the output it gave, pasted. A reply
+that reasons about the code without executing it is worth less than one that
+executes and disagrees.
+
+**TESTED.** A runnable falsifier for your own proposal, which YOU HAVE EXECUTED,
+with its output. If your answer proposes a change, the falsifier is the test that
+goes RED before the change and GREEN after it; run both directions and show both.
+A fix you have not tried to break is a hypothesis, not a fix.
+
+**WHAT WOULD REFUTE ME.** The evidence that would overturn YOUR OWN answer, named
+concretely enough that someone else could go and look for it. Not a hedge — a
+specific observation that would make you wrong.
+
+Then, once, at the end of your reply, under its own heading written exactly as:
+
+- `## Disagreement` — your strongest disagreement with the brief's own framing, and
+  with the other seat's position where you can see it. Disagreement is preserved as
+  information and is NOT to be smoothed toward consensus. If you think a question is
+  malformed, say so here and answer the question you think it should have been.
+  Write the heading with the word FIRST, so the reply detector can read it: a
+  qualifier in front of it is invisible to `carries_disagreement` and the round
+  would be recorded as having lost your disagreement.
+
+**DELIVER EACH FIX AS A FILE, AT ITS REAL PATH.** Where an answer proposes a change,
+write the changed file into your sandbox at the path it would occupy in the
+repository, so the proposal can be diffed and tested rather than paraphrased. A fix
+described in prose is a hypothesis; a file is something that can be run.
+
+## TERMINATION
+
+Stop when every question has a verdict backed by an executed command AND an executed
+falsifier, or when you can show a question cannot be answered from the repository as
+it stands. Say which.
