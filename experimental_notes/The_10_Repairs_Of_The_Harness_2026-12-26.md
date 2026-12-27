@@ -1,6 +1,6 @@
 # The 10 Repairs Of The Harness: What Was Wrong, What Changed, How It Was Checked
 
-27 December 2026, 10:00 GMT
+27 December 2026, 12:17 GMT
 
 The orchestrator run (B20) showed more than 17 faults of the harness, the program that runs the experiments. None of
 them made that run a failure. 10 repairs were chosen from them: 8 that should come before the next experiment whose
@@ -203,8 +203,9 @@ lost is not known; the list names it. No old record was changed.
    by 1 on the final programs: 5,527 tests passed, 23 were skipped and 1 failed. The failed one measures how long the
    search for stray keys through the whole home folder takes, and the safety copies made during this batch slow that
    search: 39 seconds with them, 12 without. No run is refused for it, because the search may take 600 seconds; it
-   stands as a ticket. The other 63 files belong to the board, which runs with the commit. The 13 slow test files are
-   green.
+   stands as a ticket. The other 63 files ran in the board of 370 files: 7,274 tests passed. The board paused once: a
+   program that lists where a finding is marked as verified did not know the new reader's way of writing it. It knows it
+   now and still reports any other source. The 13 slow test files are green.
 
 ## What the free panel said
 

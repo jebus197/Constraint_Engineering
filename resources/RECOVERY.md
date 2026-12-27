@@ -1,6 +1,6 @@
 # Recovery Protocol
 
-Last updated: 26 December 2026 11:47 GMT — state files only; the narrative below is hand-maintained and carries its own dates. This stamp is NOT a content date.
+Last updated: 27 December 2026 12:18 GMT — state files only; the narrative below is hand-maintained and carries its own dates. This stamp is NOT a content date.
 
 How to rebuild full working context from the repository alone after a
 session loss, compaction event, or fresh start with a new model instance.
@@ -27,18 +27,18 @@ session loss, compaction event, or fresh start with a new model instance.
 
 ---
 
-## SESSION STATE — 2026-12-27 09:07 GMT (READ THIS FIRST)
+## SESSION STATE — 2026-12-27 12:17 GMT (READ THIS FIRST)
 
-**THE 10 REPAIRS OF THE HARNESS ARE BUILT AND TESTED, AND THE COMMIT THAT CARRIES THIS BLOCK HOLDS THEM.** Its commit check ran the whole board. The founder approved the batch on 2026-12-26 at 12:51 GMT: *"y, build the 10 repairs as 1 batch and continue as you have suggested."* He gave the word for its end on 2026-12-27 at 08:44 GMT: *"y, run the board and slow tests, the repairs as needed, then commit and push."* The commit before it is `13831b8f`. **IF `git log` SHOWS NO COMMIT WITH THIS BLOCK, THE BATCH STANDS ONLY IN THE WORKING TREE** on top of `13831b8f`: then a lost working tree is a lost batch, and the newest copy outside the project is the newest dated folder in `CDSFL_Safety_Copies`, beside the project folder.
+**THE 10 REPAIRS OF THE HARNESS ARE BUILT, TESTED, COMMITTED AND PUBLISHED: commit `2ff92359`, on `main` and on `sim/shakedown-2026-09-29`.** Its commit check ran the whole board of 370 test files: 7,274 passed, 0 failed, recorded by `scripts/suite_record.py`. The founder approved the batch on 2026-12-26 at 12:51 GMT: *"y, build the 10 repairs as 1 batch and continue as you have suggested."* He gave the word for its end on 2026-12-27 at 08:44 GMT: *"y, run the board and slow tests, the repairs as needed, then commit and push."* The newest copy of everything outside the project is the newest dated folder in `CDSFL_Safety_Copies`, beside the project folder.
 
-Read next: `experimental_notes/The_10_Repairs_Of_The_Harness_2026-12-26.md` (what was wrong, what changed, how it was checked, what the panel said). Its figures come from the programs in `experimental_notes/evidence/the_10_repairs_2026-12-26/`.
+Read next, in this order: `experimental_notes/Where_The_Project_Stands_2026-12-27.md` (the whole state in short: B20, the 10 repairs, what comes next), then `experimental_notes/The_10_Repairs_Of_The_Harness_2026-12-26.md` (what was wrong, what changed, how it was checked, what the panel said). Its figures come from the programs in `experimental_notes/evidence/the_10_repairs_2026-12-26/`.
 
 ### WHAT IS LEFT, IN ORDER
 
 **THE WORK MAY REST UNTIL 2 JANUARY 2027.** The founder said on 2026-12-27 that he may suspend it after this batch. So nothing of the following starts before he says so.
 
 1. **STAGE 0** (ticket `fr:a3882e39c6b1`, the severity protocols of the other domains, bundled with the remaining build-outs of the B-cell stage). By his words of 2026-11-26 it comes *"immediately after this work and a successful completion of the orchestrator experiment"* and before any runway item. **WITH IT, BECAUSE IT TOO MUST COME BEFORE A PAID RUN:** the repair for 57 archived findings that no reader has read, since their reviewers left the field FINDING_ID out (ticket `pf:6b1cff0b7520`, findings that no reader sees; `forms_not_read.py` names each). In 12 of the 16 answers nobody was told.
-2. **The paid experiments.** Nothing paid starts without his express word. Before the 1st of them: look whether the full-text lookup accepts the neutral contact address, which has never been seen. After its 1st round: compare how many findings each reviewer wrote with how many were read.
+2. **The paid experiments.** Nothing paid starts without his express word. Before the 1st of them: look whether the full-text lookup accepts the neutral contact address, which has never been seen. After its 1st round: compare how many findings and verdicts each reviewer wrote with how many were read.
 
 **WHAT DOES NOT BLOCK THE RUNWAY GOES INTO THE TICKET STORE**, his words of 2026-12-27: *"non-blocking issues that do not materially impact our ability to progress on to our remaining runway items, and that specifically do not impact on their interpretability and/or validity belong in the ticket store."* A batch that grows beyond what he approved is told to him while it grows.
 
@@ -58,7 +58,7 @@ His word to go on with step 1, and his word to delete the older safety copies of
 
 ### THE LAST RECORDS
 
-The 13 slow test files were green on the files of this batch before its commit (`resources/lane_record.json`). The full suite was green on 2026-12-25 at 08:29 GMT (21,047 passed, 0 failed, recorded by `scripts/suite_record.py`) on the programs of commit `8e84af8e`, which are older than this batch. `python3 -B scripts/suite_record.py may-start` answers whether a run may start.
+The board and the 13 slow test files are green on the files of commit `2ff92359` (the slow ones: 272 passed, written by `bench/board_budget.py --record-lane` into `resources/lane_record.json`). The full suite was green on 2026-12-25 at 08:29 GMT (21,047 passed, 0 failed, recorded by `scripts/suite_record.py`) on the programs of commit `8e84af8e`, which are older than this batch. `python3 -B scripts/suite_record.py may-start` answered at 12:17 GMT on 2026-12-27 that a run may start; ask it again before any run.
 
 ---
 

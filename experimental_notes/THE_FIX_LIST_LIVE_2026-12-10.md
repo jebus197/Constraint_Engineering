@@ -1701,7 +1701,7 @@ His words: *"y, build the 10 repairs as 1 batch and continue as you have suggest
 
 What was wrong and what changed stands in `experimental_notes/The_10_Repairs_Of_The_Harness_2026-12-26.md`.
 
-### 49. BOARD, SLOW TESTS AND COMMIT — 1 whole board and the 13 slow test files, then the batch is committed
+### ~~49. BOARD, SLOW TESTS AND COMMIT — 1 whole board and the 13 slow test files, then the batch is committed~~ · DONE 2026-12-27 · 272 slow tests and 7,274 tests of the board passed; commit `2ff92359`, pushed to both branches
 
 His words of 2026-12-27, 08:44 GMT: *"y, run the board and slow tests, the repairs as needed, then commit and push."*
 The board is the 370 test files listed in `hooks/pre-commit`, run in chunks; a failing chunk is repaired and

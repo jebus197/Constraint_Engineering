@@ -1,6 +1,6 @@
 # CDSFL Project Onboarding
 
-Last updated: 26 December 2026 11:47 GMT — state files only; the narrative below is hand-maintained and carries its own dates. This stamp is NOT a content date.
+Last updated: 27 December 2026 12:18 GMT — state files only; the narrative below is hand-maintained and carries its own dates. This stamp is NOT a content date.
 
 Read this document first if you are a new model instance, a new developer,
 or a reviewer picking up this project for the first time.
@@ -41,7 +41,7 @@ commands. The documents simply never routed anyone to it.
 
 ## CURRENT STATE — 2026-12-27 09:07 GMT
 
-**THE 10 REPAIRS THAT THE ORCHESTRATOR RUN (B20) CALLED FOR ARE BUILT, TESTED AND COMMITTED; THE COMMIT THAT CARRIES THIS BLOCK HOLDS THEM.** The founder approved them on 2026-12-26. What each was, what changed and how it was checked: `experimental_notes/The_10_Repairs_Of_The_Harness_2026-12-26.md`.
+**THE 10 REPAIRS THAT THE ORCHESTRATOR RUN (B20) CALLED FOR ARE BUILT, TESTED AND COMMITTED; THEY STAND IN COMMIT `2ff92359`.** The founder approved them on 2026-12-26. What each was, what changed and how it was checked: `experimental_notes/The_10_Repairs_Of_The_Harness_2026-12-26.md`.
 
 **WHAT IT MEANS FOR A NEWCOMER.** 5 things that older notes describe work differently now. A finding is confirmed only by its own test or by a person: the vote of another model is kept as support and confirms nothing, and the objections of several refute nothing. A test that can only say yes goes back to its author. A repair moves the remaining risk only when it has silenced its finding's own test. 2 findings that read alike count as 2 faults when their tests show that they are. And the list for a person in a run's report is made from the state at its end, so an empty list now means that nothing waits. And a figure of an older run that rests on what its reviewers wrote is read again from their stored answers, because the reader of those days lost or changed part of them: `bench/directives/universal/archived_run_confounds.json` says what, run by run. What comes next stands in the newest block of `resources/RECOVERY.md`.
 
