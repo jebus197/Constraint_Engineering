@@ -250,9 +250,12 @@ def name_marks_simulated(relative_path: str) -> bool:
 #: was the alternative and was rejected: it would de-select the same artefacts
 #: the guard exists to police, which is the dead-guard outcome this file was
 #: written to prevent after the 2026-08-04 provenance failure.
+#:
+#: `question` ADDED 2026-12-26. Since that day a stored reply keeps the whole question its
+#: reviewer was sent, and a question to a real panel may well speak of simulated labels.
 _QUOTATION_KEYS = ("response", "input_preview", "command", "prompt", "text",
                    "brief", "evidence", "detail", "description", "stdout",
-                   "result", "arguments")
+                   "result", "arguments", "question")
 
 
 def _strip_quoted_prose(data: bytes) -> bytes:
@@ -391,6 +394,18 @@ def _is_kept_stream_of_a_demonstrably_real_round(path: Path) -> bool:
     """
     return (path.name.endswith(".tools.json.partial")
             and _round_is_demonstrably_real(path.parent))
+
+
+def _is_raw_stream_of_the_orchestrator(path: Path) -> bool:
+    """What the Claude program itself writes while the orchestrator of a run thinks.
+
+    THE FALSE POSITIVE, 2026-12-26. `turn_NNN_stream.jsonl` names the model that really
+    answered in every line. That is the evidence behind the word simulated, and nothing is to
+    be taken out of it. What the run writes beside it, `decisions.jsonl` and `began_with.json`
+    among it, names the seat and is scanned.
+    """
+    return (path.parent.name == "orchestrator"
+            and re.fullmatch(r"turn_\d+_stream\.jsonl", path.name) is not None)
 
 
 def _is_harvest_of_a_repository_file(path: Path) -> bool:
@@ -756,6 +771,8 @@ def survey_artefacts() -> Survey:
             return
         if _is_kept_stream_of_a_demonstrably_real_round(path):
             return
+        if _is_raw_stream_of_the_orchestrator(path):
+            return
         if _is_harvest_of_a_repository_file(path):
             return
         if name_marks_simulated(relative) or content_marks_simulated(data):
@@ -1061,6 +1078,18 @@ class TestSimulatedPredicate:
         assert content_marks_simulated(b'{"model_id": "Gemini-SIM"}')
         assert content_marks_simulated(b'produced by simulated_bench.py')
 
+    def test_a_kept_question_about_simulated_labels_is_not_a_declaration(self):
+        """A real reviewer that was asked about them stays a real reviewer."""
+        asked = b'{"metadata": {"question": "Is \\"Gemini-SIM\\" written everywhere?"}%s}'
+        assert not content_marks_simulated(asked % b"")
+        assert content_marks_simulated(asked % b', "model_id": "Gemini-SIM"')
+
+    @pytest.mark.parametrize("where, raw", [
+        ("orchestrator/turn_001_stream.jsonl", True), ("orchestrator/decisions.jsonl", False),
+        ("orchestrator/turn_001_reply.md", False), ("r0_CC2/turn_001_stream.jsonl", False)])
+    def test_only_the_raw_stream_of_the_orchestrator_is_left_out(self, where, raw):
+        assert _is_raw_stream_of_the_orchestrator(LOGS_DIR / "some_sim_run" / where) is raw
+
     def test_prose_mention_is_not_a_simulated_artefact(self):
         """The measured refutation of the obvious predicate — do not relax this.
 
@@ -1088,10 +1117,20 @@ class TestSimulatedPredicate:
 #:
 #: Reproduce with:
 #:   python3 scripts/how_many_identifiers_carry_a_bare_vendor_name_2026-10-16.py
+#:
+#: The 3rd is from the orchestrator run of 25 December 2026: Codex-SIM declared itself done under
+#: the name of another reviewer. Since 26 December such a declaration makes no finding.
 ARCHIVED_BARE_VENDOR_IDS = frozenset({
     "Gemini-SIM_GEMINI_F004",
     "Gemini-SIM_GEMINI_F005",
+    "Codex-SIM_CC2_R5_CONVERGENCE",
 })
+
+#: The 2 records which that run kept of its orchestrator while they still named the model that
+#: played it instead of the seat. The run is sealed, so they stay as they were written.
+ARCHIVED_RECORDS = frozenset(
+    f"bench/logs/orchestrator_sim_20261225T234012Z/orchestrator/{name}"
+    for name in ("began_with.json", "decisions.jsonl"))
 
 
 class TestLiveArtefacts:
@@ -1146,7 +1185,8 @@ class TestLiveArtefacts:
         # Measured by `scripts/how_many_identifiers_carry_a_bare_vendor_name_
         # 2026-10-16.py`: 2 distinct identifiers, 4 recorded findings, 1 run.
         historical = [v for v in violations if v.value in ARCHIVED_BARE_VENDOR_IDS]
-        fresh = [v for v in violations if v.value not in ARCHIVED_BARE_VENDOR_IDS]
+        fresh = [v for v in violations if v.value not in ARCHIVED_BARE_VENDOR_IDS
+                 and v.artefact not in ARCHIVED_RECORDS]
 
         assert not fresh, (
             f"{len(fresh)} NEW bare vendor name(s) in simulated artefacts. Every "
@@ -1188,8 +1228,8 @@ class TestLiveArtefacts:
         found = set()
         for path, relative, data in survey.simulated:
             for v in scan_artefact(path, relative, data, tokens):
-                found.add(v.value)
-        unjustified = sorted(ARCHIVED_BARE_VENDOR_IDS - found)
+                found |= {v.value, v.artefact}
+        unjustified = sorted((ARCHIVED_BARE_VENDOR_IDS | ARCHIVED_RECORDS) - found)
         assert not unjustified, (
             f"{len(unjustified)} pinned identifier(s) do not occur anywhere in "
             f"the archive, so the pin is excusing something that has not "

@@ -47,7 +47,7 @@ R validates, deduplicates, and applies P_i to B.
 
 ## T2. Finding Status Model
 
-**Natural language:**
+**Natural language** (what makes a finding CONFIRMED is SUPERSEDED since 2026-08-22 and kept for the archive: only a test run by the runner, or a person, confirms it; models that agree make it CORROBORATED; `cdsfl_operational.md` 7.1):
 Every finding begins as OPEN. It can transition to CONFIRMED (2+ independent
 models agree), MERGED (subsumed into another finding), or UNCONFIRMED (experiment
 ends without confirmation). A CONFIRMED finding can be reopened to CONTESTED if

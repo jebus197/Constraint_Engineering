@@ -131,6 +131,8 @@ def _mk_registry(flaw_classes):
             "CC2",
         )
         reg.entries[cid]["proposed_fix"] = GOOD_FIX
+        # Only a repair whose own trial cured may move the risk.
+        reg.entries[cid]["fix_efficacy"] = {"outcome": "FIX_CURES_ITS_OWN_FALSIFIER"}
     return reg
 
 

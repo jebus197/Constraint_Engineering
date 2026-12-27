@@ -428,6 +428,10 @@ def step3_c_ext(result: Dict[str, Any], workdir: Path, name: str) -> None:
         print(f"           mean nu_k proxy = {cal.get('mean_nu_k_proxy')}")
         for cid, res in (sk.get("results") or {}).items():
             if "c_ext" not in res:
+                print(f"\n  registry entry {cid}: {res.get('tristate')}, so the retrieval "
+                      "moves no number of it: "
+                      + str(((res.get("gate_details") or {}).get("_untried") or {}).get("detail")
+                            or res.get("rk_note") or "its repair was turned away"))
                 continue
             ce, nk = float(res["c_ext"]), float(res["nu_k"])
             print(f"\n  registry entry {cid}:")

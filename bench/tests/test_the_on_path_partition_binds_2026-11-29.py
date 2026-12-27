@@ -49,6 +49,16 @@ def empty_store(tmp_path) -> TicketStore:
     return TicketStore(tmp_path / "tickets.jsonl")
 
 
+@pytest.fixture()
+def occupied_list(tmp_path) -> pathlib.Path:
+    """2 open entries, and the first of them says that the run still waits for it."""
+    p = tmp_path / "OCCUPIED_TASK_LIST.md"
+    p.write_text(MINI.replace("The orchestrator run.", "The orchestrator run, before its ENABLEMENT.")
+                 + "\n**B7** Some other work.\n<!-- task: B7 | state: OPEN | status: PROPOSED -->\n",
+                 encoding="utf-8")
+    return p
+
+
 class TestThePartitionIsAPartition:
     """The name claims exhaustive and disjoint. That is asserted, not trusted."""
 
@@ -73,10 +83,16 @@ class TestThePartitionIsAPartition:
 class TestTheStoppingRule:
     """Entry B274. The rule is: stop when nothing on the path remains."""
 
-    def test_it_is_false_while_the_live_path_is_occupied(self):
-        assert on_path.survey().terminated() is False, (
-            "the live on-path set is empty, which would mean B20 is ready; if "
-            "that is genuinely true this assertion is the thing to change")
+    def test_it_is_false_while_the_path_is_occupied(self, occupied_list, empty_store):
+        """On a made-up list since 26 December 2026: the live path empties one day."""
+        s = on_path.survey(store=empty_store, task_list=occupied_list)
+        assert s.entries == ("B20",) and s.terminated() is False
+
+    def test_the_live_list_is_still_read(self):
+        """What the older form caught beside it: a live list of which nothing is read looks
+        exactly like a path that is empty, and the rule would say stop."""
+        read = {e.ident for e in on_path._task_list_markers().parse_entries()}
+        assert "B20" in read and len(read) > 100, len(read)
 
     def test_it_is_true_when_both_surfaces_are_empty(self, tmp_path, empty_store):
         done_only = tmp_path / "DONE_ONLY.md"
@@ -158,14 +174,20 @@ class TestTheDisagreementIsReportedNotHidden:
         assert set(s.entries) >= set(s.from_task_list)
         assert set(s.entries) >= set(s.from_tickets)
 
-    def test_the_surfaces_really_do_disagree_right_now(self):
-        """ANTI-VACUITY. If they agreed, every assertion above would pass for
-        the wrong reason and the union would be untested."""
-        s = on_path.survey()
-        assert s.surfaces_agree is False, (
-            "the 2 surfaces now agree, so this guard no longer tests the union; "
-            "that is good news and this assertion is what to change")
-        assert len(s.overlap) < len(s.entries)
+    def test_a_disagreement_of_the_surfaces_is_seen_and_the_union_taken(
+            self, occupied_list, empty_store):
+        """On a made-up list and store since 26 December 2026: the live ones agree as
+        soon as the last entry on the way to the run is closed."""
+        s = on_path.survey(store=empty_store, task_list=occupied_list)
+        assert s.from_task_list == ("B20",) and s.surfaces_agree is False
+        for ident in ("B20", "B7"):
+            t, _ = empty_store.propose("pf", f"it blocks, for {ident}",
+                                       f"a thing that stops the run, for {ident}", "test",
+                                       task_ref=ident)
+            empty_store.set_blocks(t.tid, "B20", "it stops the run outright")
+            s = on_path.survey(store=empty_store, task_list=occupied_list)
+            assert s.surfaces_agree is (ident == "B20")
+        assert s.from_tickets == ("B20", "B7") == s.entries and s.overlap == ("B20",)
 
     def test_unreachable_blockers_are_counted_not_dropped(self, mini_list,
                                                           empty_store):

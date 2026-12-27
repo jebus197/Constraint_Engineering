@@ -1315,6 +1315,39 @@ def _verify_wolfram(claim: str) -> CellVerdict:
     return _unc(f"did not reduce to a boolean: {out[:200]}. {attrib}", conf=0.3)
 
 
+_NUMBER = r"[-+]?\d*\.?\d+(?:[eE][-+]?\d+)?"
+_COMPARISON = re.compile(
+    rf"({_NUMBER})\s*(>=|<=|(?:is\s+)?(?:greater|less) than or equal(?:\s+to)?)"
+    rf"\s*({_NUMBER})", re.IGNORECASE)
+_CALLED_FALSE = re.compile(
+    r"\b(?:false|fail\w*|not|never|violat\w*|wrong|untrue)\b", re.IGNORECASE)
+
+
+def _stated_comparison(claim: str) -> Optional[Tuple[float, str, float]]:
+    """The 1st comparison that the text writes out itself: number, sign, number.
+
+    Until 2026-12-26 the first 2 numbers of the text were compared, wherever
+    they stood. On 2,798 archived findings that reading speaks 69 times, this
+    1 twice (experimental_notes/evidence/the_10_repairs_2026-12-26/comparisons.py).
+    In the orchestrator run '(line 312)' and a mean of 0.5 became '312.0 > 0.5',
+    and the author of a proven finding was asked to recalculate it.
+
+    A number that is part of a name or of a longer expression is not taken
+    (`x3 <= 0.5 x1`), nor is a comparison that the text itself calls false: a
+    finding often quotes exactly the condition that fails.
+    """
+    for m in _COMPARISON.finditer(claim):
+        left, right = claim[:m.start()], claim[m.end():]
+        if (re.search(r"[\w.)\]]$|[-+*/^%=<>]\s*$", left)
+                or re.match(r"[\w.]|\s*[-+*/^%(<>=]", right)
+                or (m[1][0] in "+-" and re.search(r"\w\s*$", left))
+                or _CALLED_FALSE.search(left[-40:] + " " + right[:40])):
+            continue
+        sign = ">=" if m[2] == ">=" or "greater" in m[2].lower() else "<="
+        return float(m[1]), sign, float(m[3])
+    return None
+
+
 def _verify_z3(claim: str) -> CellVerdict:
     """Verify a logical invariant claim via z3-solver.
 
@@ -1327,6 +1360,7 @@ import z3
 import re
 
 claim = {repr(claim)}
+stated = {_stated_comparison(claim)!r}
 
 # Try to extract a simple logical structure:
 # "if X then Y" -> check if NOT(X implies Y) is unsatisfiable
@@ -1339,11 +1373,11 @@ else:
     # Try numeric constraint extraction
     # MF-26 fix: support scientific notation (e.g. 1.5e-3)
     nums = re.findall(r'[-+]?\\d*\\.?\\d+(?:[eE][-+]?\\d+)?', claim)
-    if len(nums) >= 2:
-        a, b = float(nums[0]), float(nums[1])
+    if stated:
+        a, sign, b = stated
         x = z3.Real('x')
         s = z3.Solver()
-        if '>=' in claim or 'greater than or equal' in claim.lower():
+        if sign == '>=':
             s.add(z3.Not(x >= b))
             s.add(x == a)
             result = s.check()
@@ -1351,7 +1385,7 @@ else:
                 print(f"VERIFIED_TRUE: {{a}} >= {{b}}")
             else:
                 print(f"VERIFIED_FALSE: {{a}} < {{b}}")
-        elif '<=' in claim or 'less than or equal' in claim.lower():
+        else:
             s.add(z3.Not(x <= b))
             s.add(x == a)
             result = s.check()
@@ -1359,8 +1393,8 @@ else:
                 print(f"VERIFIED_TRUE: {{a}} <= {{b}}")
             else:
                 print(f"VERIFIED_FALSE: {{a}} > {{b}}")
-        else:
-            print(f"Z3_PARSED: extracted {{len(nums)}} numeric values")
+    elif len(nums) >= 2:
+        print(f"Z3_PARSED: extracted {{len(nums)}} numeric values")
     elif len(nums) == 1:
         # MF-27 fix: handle single-bound comparisons (e.g. "x > 0")
         a = float(nums[0])

@@ -70,8 +70,8 @@ WHAT EACH DOCUMENTED FAULT BECOMES UNDER IT.
     and a scalar payload is stripped of `*`, `_` and backticks before it is read
     (the same normalisation `_parse_flaw_class` already applies).
   * `NOT FALSIFIED` once matched as containing `FALSIFIED`. A verdict payload here
-    is COMPARED, not searched: `NOT FALSIFIED` is not equal to any of the 5
-    keywords, so it is refused with a reason rather than silently inverted.
+    is the keyword alone, or the keyword and the finding's number at its head:
+    `NOT FALSIFIED` is neither, so it cannot be silently inverted.
   * The 12-character anchor minimum is a POLICY on the corrected-copy mechanism,
     not a delimiting failure, and no envelope changes it. Named here so the claim
     "this closes every documented class" is not made: it closes 3 of 4.
@@ -84,6 +84,9 @@ WHAT THIS MODULE DELIBERATELY DOES NOT DO.
     is parsed byte-identically to before -- measured over 326 archived seat
     replies at 326 of 326 identical
     (`scripts/field_envelope_measurement_2026-10-04.py`, section 3).
+    `verdict_lines` below is that existing path for verdicts. It stands here since
+    2026-12-26 because the parser and the run program both ask it, and 2 patterns
+    of their own had drifted apart.
   * It never carries a nonce. The target sentinels do, and a nonce would also shut
     out a model that quotes the output format back at us. Threading one through
     every prompt builder is a change this repair does not need, so the echo hazard
@@ -165,8 +168,37 @@ _FIELD_ALIASES = {
     "EVIDENCE": "VERDICT_EVIDENCE",
 }
 
-#: The five verdict keywords, compared for EQUALITY rather than searched for.
+#: The five verdict keywords.
 VERDICT_KEYWORDS = ("CONFIRM", "CHALLENGE", "EXTEND", "MERGE", "REOPEN")
+
+# A VERDICT WRITTEN AS A LINE (2026-12-26): the keyword and the registry's number at the
+# head of the line, with nothing but marks round them, or the number first. The pattern
+# before listed the marks it had met, so it read `CONFIRM C0012` and passed over
+# `### CONFIRM C0012`, `| CONFIRM | C0012 |` and `C0012: CONFIRM` without a word. With
+# those between field marks (below) 360 verdicts since September 2026 were never read,
+# 46 of them objections or reopenings, and 824 before
+# (experimental_notes/evidence/the_10_repairs_2026-12-26/verdicts_not_read.py).
+#
+# WHAT MAY STAND IN FRONT IS A LIST OF LABELS (panel, 2026-09-01). With any capitalised
+# label allowed, 8 of 12 lines that only teach the form were read as verdicts: FORMAT:,
+# EXAMPLE:, TEMPLATE:. A quotation mark is no mark: behind it stands a quotation.
+_MARK = r"[^A-Za-z0-9\n\"'\u201c\u201d]"
+_ENDS = r"(?![A-Za-z0-9])"
+_HEAD = (rf"^{_MARK}*(?:(?i:VERDICT|FINDING_ID|FINDING|DESCRIPTION|FIND|PROPOSED_FIX"
+         rf"|[FV]?\d{{1,4}}){_MARK}+){{0,4}}")
+_CID = rf"C\d{{4,}}{_ENDS}"
+_AND = r"[ \t*_`(]*(?:,[ \t]*(?:and[ \t])?|/|&|\+|and[ \t])[ \t*_`]*"
+#: Several findings on 1 line are each judged, but only when the list ends where the
+#: statement begins: `EXTEND C0004 / C0017 | ...` and not `EXTEND C0004, C0017 shows ...`.
+_CIDS = rf"({_CID}(?:{_AND}{_CID})+(?=[ \t*_`)]*(?:$|[|<:.(\-\u2014\u2013\u2190]))|{_CID})"
+_SAID = rf"(?:{_MARK}*?[|<:.\-\u2014\u2013\u2190]+[ \t]*(.*))?"
+VERDICT_LINE_RE = re.compile(
+    rf"{_HEAD}({'|'.join(VERDICT_KEYWORDS)}){_ENDS}(?:(?![<\u2190]){_MARK})+{_CIDS}{_SAID}",
+    re.MULTILINE)
+NUMBER_FIRST_RE = re.compile(
+    rf"{_HEAD}(?:(?i:on)[ \t]+)?({_CID})(?:[ \t*_`]*\([^()\n]{{0,60}}\))?"
+    rf"{_MARK}*?[|:\-\u2014\u2013]{_MARK}*(CONFIRM|CHALLENGE|EXTEND|REOPEN){_ENDS}{_SAID}",
+    re.MULTILINE)
 
 #: A payload that is one angle-bracketed token with no newline is the placeholder
 #: convention this project's own prompts use (`<the same id>`, `<0.0 to 1.0>`), so
@@ -367,17 +399,33 @@ def fields_by_owner(text: str) -> Dict[str, Dict[str, str]]:
     return out
 
 
+def verdict_lines(text: str) -> List[Tuple[str, str, str]]:
+    """``[(keyword, canonical_id, what is said)]`` of the verdicts written as lines.
+
+    In the order of the reply. A line that judges several findings gives 1 for each.
+    """
+    found = [(m.start(), m[1], m[2], m[3]) for m in VERDICT_LINE_RE.finditer(text)]
+    found += [(m.start(), m[2], m[1], m[3]) for m in NUMBER_FIRST_RE.finditer(text)]
+    found.sort(key=lambda row: row[0])
+    return [(keyword, cid, re.sub(r"[\s*_|]+$", "", said or "").strip())
+            for _, keyword, cids, said in found for cid in re.findall(r"C\d{4,}", cids)]
+
+
 def envelope_verdicts(text: str) -> List[Tuple[str, str, str]]:
     """``[(keyword, canonical_id, evidence)]`` from VERDICT envelopes only.
 
-    The keyword is COMPARED FOR EQUALITY against the 5 keywords after decoration
-    is stripped, which is what makes `NOT FALSIFIED`-shaped payloads impossible to
-    read as a verdict: the 2026 defect in which a verdict reader matched
-    `NOT FALSIFIED` as *containing* `FALSIFIED` cannot recur through this path.
+    The payload is the keyword alone, COMPARED FOR EQUALITY after decoration is
+    stripped, or a verdict as a line gives it, `CHALLENGE C0012 | ...`. So a payload
+    shaped like `NOT FALSIFIED` cannot be read as a verdict: the 2026 defect in which
+    a verdict reader matched it as *containing* `FALSIFIED` cannot recur through this
+    path.
 
     The target must be a canonical registry id (`C` plus at least 4 digits),
-    because that is what every verdict consumer resolves. A verdict on anything
-    else is not returned.
+    because that is what every verdict consumer resolves. A seat gives it in the
+    payload, in `id=`, or first in the evidence: until 2026-12-26 only an `id=` that
+    was the number and nothing else counted, so `id=C0036_RESOLVE` and `id=F301` with
+    `C0015 rests on ...` as evidence were lost, 99 of 234 verdicts between marks. A
+    verdict that names no such id is not returned, and the parser says so in the log.
     """
     return verdicts_from_fields(fields_by_owner(text))
 
@@ -395,13 +443,17 @@ def verdicts_from_fields(
     """
     out: List[Tuple[str, str, str]] = []
     for owner, fields in by_owner.items():
-        kw = (fields.get("VERDICT") or "").strip().strip(_SCALAR_DECORATION)
-        if kw.upper() not in VERDICT_KEYWORDS:
-            continue
-        if not re.fullmatch(r"C\d{4,}", owner.upper()):
-            continue
+        payload, first, read = fields.get("VERDICT") or "", "", []
         evidence = (fields.get("VERDICT_EVIDENCE") or "").strip()
-        out.append((kw.upper(), owner.upper(), evidence))
+        keyword, named = scalar(payload).upper(), re.search(r"C\d{4,}", owner.upper())
+        if keyword not in VERDICT_KEYWORDS:
+            read = verdict_lines(payload)
+        elif named:
+            read = [(keyword, named[0], "")]
+        elif "DESCRIPTION" not in fields:       # else it is said of the seat's own finding
+            first, _, evidence = evidence.partition("\n")
+            read = verdict_lines(re.sub(rf"^\W*(?:(?i:{keyword})\b)?", f"{keyword} ", first))
+        out += [(kw, cid, f"{said or first}\n{evidence}".strip()) for kw, cid, said in read]
     return out
 
 

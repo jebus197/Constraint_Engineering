@@ -72,9 +72,15 @@ except ImportError:                                                # pragma: no 
     import routing as _cap_identity
 
 from field_envelope import (
+    _FIELD_ALIASES,
+    CANONICAL_FIELDS,
     FIELD_BEGIN_PREFIX,
+    extract_field_envelopes,
     fields_by_owner,
     scalar as _envelope_scalar,
+    NUMBER_FIRST_RE,
+    VERDICT_LINE_RE,
+    verdict_lines,
     verdicts_from_fields,
 )
 
@@ -265,6 +271,24 @@ def _strip_redundant_vendor_prefix(finding_id: str, model_id: str) -> str:
     return finding_id
 
 
+def _plain_name(fid: str) -> str:
+    """The name as 1 plain word: `D-F004` is D_F004, and backticks round it are no part of it.
+
+    43 whole findings in 14 archived replies were dropped for a hyphen or a backtick in their
+    name, 5 of them since September, and only the log said so
+    (experimental_notes/evidence/the_10_repairs_2026-12-26/names_with_a_hyphen.py). Touched is
+    a name that holds a number and has nothing behind it (`CC2-R2-F001 (canonical C0028)` tells
+    of an older finding). It may stand apart from the F, `F-CC1-001`, or need none,
+    `MY-EVID-001`, or have 1 digit, `F-1`. But `V-C0013` tells of C0013, and another seat's
+    full name (`CC2-SIM_F009`) is a quotation. DeepSeek writes a longer hyphen.
+    """
+    bare = re.sub("[\u2010-\u2014]", "-", fid.strip("` []"))
+    if _SIM_SUFFIX in bare or not re.fullmatch(
+            r"[\w-]*F\d{2,4}[\w-]*|(?!.*C\d{4})[\w-]*\d{2,4}[\w-]*|F-?\d", bare):
+        return fid
+    return bare.replace("-", "_")
+
+
 #: ★ ONE COMPOSITION SITE, BECAUSE THERE WERE SIX AND THEY COULD DIVERGE.
 #:
 #: `_structurally_valid_fid`'s own docstring records five model-supplied paths --
@@ -294,7 +318,7 @@ def _compose_finding_id(finding_id: str, model_id: str) -> str:
     is already there. Idempotent: composing a composed identifier returns it
     unchanged.
     """
-    fid = _strip_redundant_vendor_prefix(finding_id, model_id)
+    fid = _plain_name(_strip_redundant_vendor_prefix(finding_id, model_id))
     return fid if fid.startswith(f"{model_id}_") else f"{model_id}_{fid}"
 
 
@@ -501,8 +525,11 @@ def _parse_flaw_class(text: str) -> int:
         return max(1, min(8, int(text)))
     except ValueError:
         pass
-    # Try "5 (correctness)" format — extract leading integer
-    leading_int = re.match(r'(\d+)\s*[\(\[]', text)
+    # A number at the start is the class, whatever follows: `5 (correctness)`, `6 – edge-case`,
+    # or the next field on the same line, `5 · ABSTRACTION_INDEX: 0.35`. The class is what the
+    # remaining risk is kept by, and 51 archived findings that stated theirs got 1 by chance
+    # instead, 43 of them since September (`what_the_reader_lost.py`).
+    leading_int = re.match(r'\W*(\d+)', text)
     if leading_int:
         return max(1, min(8, int(leading_int.group(1))))
     # Text matching — longest match first (CC2 recommendation)
@@ -510,8 +537,10 @@ def _parse_flaw_class(text: str) -> int:
     for map_key in sorted(_FLAW_CLASS_MAP.keys(), key=len, reverse=True):
         if map_key in key:
             return _FLAW_CLASS_MAP[map_key]
-    # Deterministic hash for unknown classes (Gemini recommendation)
-    return (abs(hash(key)) % 8) + 1
+    # An unknown word keeps 1 class, in every process. Until 2026-12-27 it came from `hash()`,
+    # another number in each (seat `fable`; ChatGPT had said so on 13 April, in a reply whose
+    # findings were lost, see `_json_findings`).
+    return sum(key.encode()) % 8 + 1
 
 
 _TARGET_FILE_RE = re.compile(
@@ -607,6 +636,69 @@ def _structurally_valid_fid(fid: str) -> bool:
     return bool(_VALID_FID_STRUCTURE.match(fid))
 
 
+#: Names of variables in the parser's own source (Exp 39): a reviewer that quotes
+#: `findings.append(Finding(finding_id=full_id, ...))` declares no finding `full_id`.
+_CODE_LEAK_VARNAMES = {
+    "full_id", "finding_id", "description", "target_file",
+    "proposed_fix", "model_id", "round_idx", "severity",
+    "flaw_class", "abstraction", "verified", "fid", "raw_fid", "str",
+}
+
+
+def _name_given(rest: str, model_id: str) -> str:
+    """The name that the `rest` of a line `FINDING_ID:` gives, or "" where it is code."""
+    raw = _plain_name(_strip_redundant_vendor_prefix(rest.strip().strip("* "), model_id))
+    # P2 fix (Exp 38): only the F-number, not the text that follows it on the line.
+    number = re.match(r"([A-Z0-9_]*F\d{2,4})", raw)
+    name = number.group(1) if number else raw
+    code = (name.endswith(",") or re.search(r"[()]", name)
+            or name.startswith(("f\"", "f'", "\"", "'"))
+            or name.rstrip(",;)]} ").lower() in _CODE_LEAK_VARNAMES)
+    return "" if code else name
+
+
+_FINDING_ID = (r'\*{0,2}[Ff][Ii][Nn][Dd][Ii][Nn][Gg][\s_-]*'
+               r'[Ii][Dd]\*{0,2}\s*[:=\-]\s*')
+
+
+def _names_in(text: str, model_id: str) -> List[Tuple[int, str, bool]]:
+    """Every `FINDING_ID: name` in `text`: (its place, the name, does it begin a finding).
+
+    A name inside a sentence is a quotation, and begins none (2026-12-26). `C0018 is a
+    malformed entry ("FINDING_ID: F003, sev 0.50" with no description` was filed as a new
+    finding, the next reviewers quoted that 1 in turn, and 12 of the 38 entries of 1 run of
+    October 2026 are nothing else. And `finding_id: ` in the code of a repair cut the finding
+    off there (experimental_notes/evidence/the_10_repairs_2026-12-26/names_in_sentences.py).
+
+    It begins one at the head of its line, and right behind the mark that ends a model's
+    thinking, `｜>` or `</think>`. Behind words, `### Finding 1: FINDING_ID: F001`, it does
+    where a field of a finding follows on the next line, or its words on its own line, unless
+    it is quoted or stands on a line of DESCRIPTION or FIND: no archived reply has that form,
+    and both seats of the joint round showed that every finding of such a reply was lost.
+    `as my round-1 finding (FINDING_ID: F003, SEVERITY: 0.6)` begins none: F003 took the rest
+    of the finding that said so, its repair too (seat `cc2`, 2026-12-27). A line with a field
+    behind a bar, or with nothing but fields behind the name, is a heading all the same,
+    `[NEW] FINDING_ID: F016 | SEVERITY: 0.7`: closing that case had lost it (both seats).
+    """
+    fields = r"(?:SEVERITY|FLAW.CLASS|ABSTRACTION.INDEX|DESCRIPTION|FIND)"
+    number = r"(?:SEVERITY|FLAW.CLASS|ABSTRACTION.INDEX)\W*[:=]"
+    heading = (rf"(?i)\S+(?:\s*[|\u00b7]\s*{number}.*"
+               rf"|(?:\W+{number}\W*[\w.]*\w(?:\s*\([^()\n]*\))?)+[\s|*]*)")
+    found = []
+    for m in re.finditer(rf'{_FINDING_ID}(?=(.*)\s*(.*))', text):
+        if name := _name_given(m.group(1), model_id):
+            before = text[text.rfind("\n", 0, m.start()) + 1:m.start()]
+            begins = (re.fullmatch(r"(?i)(?:.*(?:[|\uff5c]|</\w+)>)?\W*(?:(?:finding\s+)?\d+\W+)?",
+                                   before)
+                      or (re.match(rf"(?i)\W*{fields}\b", m.group(2))
+                          or re.search(r"(?i)\b(?:DESCRIPTION|FIND)\W*[:=]", m.group(1))
+                          or re.fullmatch(heading, m.group(1)))
+                      and not re.search(
+                          r"(?i)(?:[\"'`\u201c]|^\W*(?:DESCRIPTION|FIND)\W*[:=.\u2013\u2014-].*)$", before))
+            found.append((m.start(), name, bool(begins)))
+    return found
+
+
 def _say_dropped(fid: str, model_id: str) -> None:
     """Say that a declared finding was thrown away because of its name.
 
@@ -621,15 +713,155 @@ def _say_dropped(fid: str, model_id: str) -> None:
              f"is not 1 plain word")
 
 
-def _json_or_labelled(from_json: List[Finding], model_id: str, round_idx: int,
-                      reply: str) -> List[Finding]:
+def _json_findings(text: str, model_id: str, round_idx: int) -> Tuple[List[Finding], int]:
+    """The findings that the JSON in `text` holds, and the place where they begin.
+
+    Read are lists of objects and, where there is none, objects of objects (Gemini:
+    {"F001": {...}, "F002": {...}}). Python's own reader finds where a value ends. Until
+    2026-12-27 brackets were counted, those inside a sentence too, and 1 interval such as
+    `[0, 1)` lost every finding of the reply. Of 409 archived replies that hold their findings
+    as JSON 60 gave none, for this or because Python cannot read them (`_json_as_lines`)
+    (experimental_notes/evidence/the_10_repairs_2026-12-26/what_the_reader_lost.py).
+
+    A reply may hold several lists: verdicts and then findings, or 1 list for each grade. The
+    1st one ended the reading, and where that was the verdicts, 3 empty findings were filed and
+    the 3 real ones lost (ChatGPT, 13 April 2026, 0.71 to 0.82; both seats of the closing round
+    named the form). Now every list with words counts, and the 1st list where none has words. A
+    later one adds what it gives a name of its own.
+    """
+    for opening in (r'\[\s*\{', r'\{\s*"[^"]+"\s*:\s*\{'):
+        lists: List[Tuple[int, List[Tuple[Any, Finding]]]] = []
+        end = 0
+        for place in re.finditer(opening, text):
+            if place.start() < end:                 # inside a list that has been read
+                continue
+            try:
+                value, after = json.JSONDecoder(strict=False).raw_decode(text, place.start())
+            except ValueError:
+                continue
+            rows = [{str(k).upper().replace(" ", "_"): v for k, v in row.items()}
+                    for row in (value if isinstance(value, list) else value.values())
+                    if isinstance(row, dict)]
+            # The 2 keys tell findings from other JSON, the steps of a repair for instance.
+            if not any({"FINDING_ID", "SEVERITY"} & set(row) for row in rows):
+                continue
+            end = after
+            found = []
+            for row in rows:
+                if f := _finding_from_json(row, len(found) + 1, model_id, round_idx):
+                    found.append((row.get("FINDING_ID"), f))
+            if found:
+                lists.append((place.start(), found))
+        worded = [(place, found) for place, found in lists
+                  if any(f.description.strip() for _, f in found)] or lists[:1]
+        if worded:
+            findings = [f for _, f in worded[0][1]]
+            for _, found in worded[1:]:
+                had = {f.finding_id for f in findings}
+                findings += [f for name, f in found if name and f.finding_id not in had]
+            return findings, worded[0][0]
+    return [], -1
+
+
+def _finding_from_json(row: dict, place: int, model_id: str,
+                       round_idx: int) -> Optional[Finding]:
+    """The finding that 1 JSON object states, or None.
+
+    An odd value costs its own field and not the finding: until 2026-12-27 a severity
+    written as "high" lost that finding and every one after it.
+    """
+    def number(key: str, default: float) -> float:
+        stated = "" if row.get(key) is None else str(row[key]).strip().lower()
+        found = re.search(r'-?\d*\.?\d+(?:e[-+]?\d+)?', _WORD_SEVERITY.get(stated, stated))
+        return float(found.group()) if found else default
+
+    fid = _sanitize_fstring_id(str(row.get("FINDING_ID") or f"F{place:03d}"), model_id)
+    fid = _plain_name(_strip_redundant_vendor_prefix(fid.strip(), model_id))
+    if "_FOLLOW" in fid.upper():        # a companion of another entry (ChatGPT)
+        return None
+    if not _structurally_valid_fid(fid):
+        _say_dropped(fid, model_id)
+        return None
+    # FIND and FIX are the words the reviewers are asked for. FIND was read since 27 July
+    # 2026, FIX only since 27 December: every JSON finding since May had lost its repair.
+    description = str(row.get("DESCRIPTION") or row.get("FIND") or row.get("FINDING")
+                      or row.get("DESC") or "")
+    description = _without_bold(description)
+    if "VERDICT" in row and not description.strip():
+        _log(f"  no finding [{model_id}]: a verdict written as JSON, {str(row)[:80]}")
+        return None
+    sent = str(row.get("PROPOSED_FIX") or row.get("FIX") or "")
+    repair, repair_file = _repair_to_store(sent, fid, model_id)
+    finding = Finding(
+        finding_id=_compose_finding_id(fid, model_id),
+        model_id=model_id,
+        round_idx=round_idx,
+        flaw_class=_parse_flaw_class(str(row.get("FLAW_CLASS") or 1)),
+        severity=max(0.0, min(1.0, number("SEVERITY", 0.5))),
+        abstraction_index=max(0.0, min(1.0, number("ABSTRACTION_INDEX", 0.5))),
+        description=description,
+        proposed_fix=repair or sent,
+        target_file=_infer_target_file(
+            description, sent, str(row.get("TARGET_FILE") or repair_file)),
+        verified=str(row.get("VERIFIED")).upper() == "TRUE",
+        origin_type="model",
+    )
+    # Its test stands inside a string: `"FALSIFICATION": "FALSIFIER:\n```python..."`. Until
+    # 2026-12-27 none was read; 6 of the 14 JSON findings on record since May brought one.
+    # Its name stands before each field, because the field above may tell of another finding.
+    return _attach_falsifiers([finding], "\n".join(
+        f"FINDING_ID: {fid}\n{key}: {value}" for key, value in row.items()))[0]
+
+
+def _json_as_lines(text: str) -> str:
+    """JSON that Python cannot read as the labelled lines a reviewer is asked for: a list
+    that breaks off in its last finding, `TRUE` in capitals, 1 object by itself. ChatGPT,
+    Codex, Gemini and DeepSeek each sent some, and the whole reply was filed as 1 unreadable
+    block. A backslash that JSON does not know (`\\d` in a pattern) stands for itself.
+
+    A quotation mark that is not escaped is the commonest damage. It ends neither the value nor
+    its line: `"FIND": "it prints "x" and stops"` was stored as `it prints `, and a repair that
+    holds `{"status": "ok", "count": n}` was taken apart (seat `fable`, 2026-12-27).
+    """
+    def line(m: re.Match) -> str:
+        key, value, below = m.group(1).upper().replace(" ", "_"), m.group(2), ""
+        if value.startswith('"'):
+            try:
+                read, end = json.JSONDecoder(strict=False).raw_decode(value)
+                if value[end:].strip(" \t\r,}]"):       # that mark stands inside the value
+                    raise ValueError
+                value = str(read)
+            except ValueError:      # an escape JSON does not know, or it goes on below
+                said = re.sub(r'"[\s,}\]]*$', '', value[1:])
+                below = m.group(3) if said == value[1:] else ""
+                value = re.sub(r'\\(["\\/nt])', lambda c: {"n": "\n", "t": "\t"}.get(
+                    c.group(1), c.group(1)), said)
+        else:
+            value = value.rstrip(" \t\r,{}[]")
+        return f"{key}: {_plain_name(value) if key == 'FINDING_ID' else value}{below}"
+    # 1 key on a line, but none that a value holds between its own marks. Where the marks of a
+    # line do not pair, they do not tell: there only the name of a field begins a line.
+    names = "|".join((*CANONICAL_FIELDS, *_FIELD_ALIASES, "FOLLOW", "TITLE")).replace("_", "[_ ]")
+
+    def keys(row: re.Match) -> str:
+        paired = len(re.findall(r'(?<!\\)"', row.group())) % 2 == 0
+        inside, key = (r'"(?:[^"\\]|\\.)*"', "[A-Za-z_ ]+") if paired else ("$^", names)
+        return re.sub(rf'(?i)(?<=[{{,])[ \t]*(?="(?:{key})"\s*:)|({inside})',
+                      lambda m: m.group(1) or "\n", row.group())
+    text = re.sub(r"(?m)^.+$", keys, text)
+    return re.sub(r'(?m)^[\s{\[,]*"([A-Za-z_ ]+)"\s*:[ \t]*(.*)([\s{}\[\],]*)$', line, text)
+
+
+def _json_or_labelled(from_json: List[Finding], place: int, model_id: str,
+                      round_idx: int, reply: str) -> List[Finding]:
     """The findings a reply declares, when it holds JSON that looks like findings.
 
     2026-12-24: the JSON arms run first and used to win outright, so a reply that
     QUOTED findings as test data (`[{"id": "F002", "severity": 0.8}]`) was read as
     that example, and the findings it declared on labelled lines were lost without
     a word. Whichever holds more findings with words in them is the reply's own
-    list; on a tie it is the JSON, as before.
+    list; on a tie it is the one that begins first, or 1 finding whose test quotes 1
+    row of JSON is replaced by that row (seat `cc2`, 2026-12-27).
     """
     labelled = [f for f in _parse_findings_core(model_id, round_idx, reply,
                                                 json_arms=False)
@@ -637,11 +869,184 @@ def _json_or_labelled(from_json: List[Finding], model_id: str, round_idx: int,
 
     def worded(findings: List[Finding]) -> int:
         return sum(bool((f.description or "").strip()) for f in findings)
-    if worded(labelled) <= worded(from_json):
+    more = worded(labelled) - worded(from_json)
+    if more < 0 or more == 0 and not any(
+            begins and at < place for at, _, begins in _names_in(reply, model_id)):
         return from_json
     _log(f"  reply [{model_id}]: {len(from_json)} finding(s) quoted as JSON set "
          f"aside for the {len(labelled)} it declares on labelled lines")
     return labelled
+
+
+#: 1 block of a repair as a reviewer writes it: its file, the old text, the new.
+#: The new text may be empty: a block that only deletes lines was passed over, and
+#: took the block after it with it, in 18 archived replies.
+#: The opening line ends at its own line end, and SEARCH or OLD on it is a label, not a
+#: file (seat `cc2`, 2026-12-26): a bare `<<<< SEARCH` was stored as a repair of the file
+#: SEARCH that never applied to anything
+#: (experimental_notes/evidence/the_10_repairs_2026-12-26/repairs_read_again.py).
+_REPAIR_BLOCK = re.compile(
+    r'^<{4,}[ \t]*(?:(?:SEARCH|OLD)\b[ \t]*)?([^\n]*?)[ \t]*$'
+    r'\n(.*?)\n^={4,}[^\n]*$\n(.*?)\n?^>{4,}[^\n]*$',
+    re.DOTALL | re.MULTILINE)
+
+#: A fence round the whole old text and the whole new one is no part of the file, or stands
+#: there on both sides of the change: the repair fits without it either way.
+_FENCED_PART = re.compile(r'`{3,}\w*[ \t]*\n(.*?)\n?[ \t]*`{3,}', re.DOTALL)
+
+#: A line that begins something else: another field, a verdict, a heading.
+_NOT_THE_REPAIR = re.compile(
+    r'\W{0,8}(?:FALSIF|CORROB|VERIF|FIND|CORRECTED|ALTERNATIVE|PROPOSED_FIX'
+    r'|CONFIRM|CHALLENGE|EXTEND|MERGE)|\s*#|.*CDSFL_FIELD', re.IGNORECASE)
+
+
+#: The line that sends a repair for a finding of the register, as the request asks
+#: (`bench/dm/_sk_format.py:build_reformat_requests`), or the same as an envelope.
+_SENT_FOR = re.compile(
+    r"^[^\w\n]*(?:CDSFL_FIELD[^\w\n]+field=)?PROPOSED_FIX[^\w\n]+(?:id=)?"
+    r"((?:C\d{4,}[^\w\n]+(?:and[^\w\n]+)?)*C\d{4,})[^\w\n]*$", re.MULTILINE)
+
+_PLAIN_FIX = re.compile(r"^[^\w\n]*(?:PROPOSED_)?FIX\b[^\n]*$", re.MULTILINE)
+
+
+#: A block of a repair as it is written, from its 1st mark to its last. It is looked for only
+#: where a row of `<` begins: 12 rows of 80 in 1 reply took 24 s to read (seat `fable`).
+_BLOCK_AS_WRITTEN = r'(?<!<)<{4,}(?:(?!^<{4,})[\s\S])*?^>{4,}[^\n]*$'
+
+
+def _outside(kept: str, pattern: str, change: Any, reply: str) -> str:
+    """`reply` with `change` made where `pattern` matches, but not in a repair or in `kept`."""
+    return re.sub(rf"(?m)({_BLOCK_AS_WRITTEN}{kept})|{pattern}",
+                  lambda m: m.group(1) or change(m), reply)
+
+
+def _without_bold(text: str) -> str:
+    """`text` without markdown's bold marks. The 2 stars of a power, `n**2` or `x ** 2`, and
+    those in `code` are none: until 2026-12-27 `z**2/(4*n**2)` in the words of a finding was
+    stored as `z2/(4*n2)` (experimental_notes/evidence/the_10_repairs_2026-12-26/
+    what_the_reader_lost.py).
+    """
+    return _outside(r"|`[^`\n]+`|(?<=[\w)\]])\*\*(?=-?[\d(])|(?<=\d)\*\*(?=-?[A-Za-z_])|(?<=[\w)\]] )\*\*(?= [\w(-])",
+                    r"\*{2,}", lambda m: "", text)
+
+
+def _without_marks(reply: str) -> str:
+    """`reply` without markdown's bold marks (CC2 writes **SEVERITY:**) and fence lines
+    (Gemini wraps its answer in ```text), the blocks of a repair left as they were written.
+
+    Until 2026-12-27 `f(**kw)` in a repair became `f(kw)`, and bold words and listings in the
+    old text of a repair lost their marks. The gate on repairs refused 119 archived repairs of
+    reviewed texts because their old text was not in the file; in 118 it had been changed here
+    (experimental_notes/evidence/the_10_repairs_2026-12-26/what_the_reader_lost.py).
+    """
+    reply = _without_bold(reply)
+    for fence in (r'^\s*```\w*\s*\n?', r'^\s*```\s*$'):
+        reply = _outside("", fence, lambda m: "", reply)
+    return reply
+
+
+def _same_repair(between: str) -> bool:
+    """Does the block after these lines belong to what stands before them?"""
+    lines = [ln for ln in between.split("\n")       # a fence, ```python too, is no words
+             if ln.strip(" \t\r`") and not re.match(r"\s*`{3,}", ln)]
+    return len(lines) <= 1 and not any(map(_NOT_THE_REPAIR.match, lines))
+
+
+def repair_of(text: str) -> Tuple[str, str, int, int]:
+    """The repair that begins with the 1st block in `text`: (as it is stored,
+    its file, blocks written, blocks kept).
+
+    A repair may change several places, each in a block of its own. Until
+    2026-12-26 the 1st was stored and no line said that there were more
+    (pf:e6d2c7da85dd, found by the orchestrator of the bounded run). 1,406 of
+    6,607 archived findings with a block wrote several. Since September a repair
+    of which only the 1st block was stored failed its own test in 57 of 82
+    trials, against 31 of 271 for the others; tried again on the files that
+    still stand as they were, 9 of 12 such repairs pass once they are whole
+    (experimental_notes/evidence/the_10_repairs_2026-12-26/repair_blocks.py).
+
+    A later block belongs to the same repair when at most 1 line of words stands
+    between them, and none that begins another field: an ALTERNATIVE, a block
+    that a test quotes and the next finding's stand further off or behind a
+    label. It ends at a block for lines that an earlier one changes, because the
+    steps that apply a repair take all of it or nothing.
+    """
+    # A block may begin on the line of its label, `FIX: <<<< SEARCH a.py`.
+    text = re.sub(r'(?im)^(\W*(?:PROPOSED[\s_-]*)?FIX\b[^\n<`]*)(?=<{4,})', r'\1\n', text, count=1)
+    found = list(_REPAIR_BLOCK.finditer(text))
+    kept: List[Tuple[str, str, str]] = []
+    end = 0
+    for block in found:
+        old, new = (re.sub(r"\A(?:[ \t]*\n)+|\s+\Z", "", part) for part in block.group(2, 3))
+        # The blanks before both 1st lines go; what 1 has more is part of the change.
+        both = os.path.commonprefix([re.match(r"[ \t]*", part).group()
+                                     for part in (old, new or old)])
+        old, new = old.removeprefix(both), new.removeprefix(both)
+        fenced = [_FENCED_PART.fullmatch(part) for part in (old, new)]
+        if all(fenced):
+            old, new = (part.group(1).strip() for part in fenced)
+        if kept and (not _same_repair(text[end:block.start()])
+                     or any(old in o or o in old for _, o, _ in kept)):
+            break
+        kept.append(((block.group(1) or "").strip(), old, new))
+        end = block.end()
+    # Without a file it is for the file under review, and is stored in the same form: the
+    # steps that apply a repair do not read `<<<< OLD`, the form it had until 2026-12-26.
+    return ("\n".join(
+        f"{f'<<<< SEARCH {where}'.rstrip()}\n{old}\n==== REPLACE\n{new}\n>>>>"
+        for where, old, new in kept),
+        next((where for where, _, _ in kept if where), ""), len(found), len(kept))
+
+
+def _repair_to_store(text: str, name: str, model_id: str) -> Tuple[str, str]:
+    """`repair_of(text)` as (what is stored, its file); says so when blocks are left out."""
+    repair, where, written, kept = repair_of(text)
+    if kept < written:
+        _log(f"  repair of {name} [{model_id}]: {written} blocks written, the first {kept} kept")
+    return repair, where
+
+
+def _repair_under(label: re.Match, text: str) -> str:
+    """The repair that begins right below the line `label` of `text`, or ""."""
+    block = _REPAIR_BLOCK.search(text, label.end())
+    if block and _same_repair(text[label.end():block.start()]):
+        return repair_of(text[block.start():])[0]
+    return ""
+
+
+def repair_sent_for(cid: str, reply: str) -> str:
+    """The repair that `reply` sends for the finding `cid` of the register, or ""."""
+    found = (_repair_under(label, reply) for label in _SENT_FOR.finditer(reply)
+             if cid in re.findall(r"C\d+", label.group(1)))
+    return next(filter(None, found), "")
+
+
+def _repair_beside_the_marks(owner: str, reply: str, model_id: str) -> str:
+    """The repair that stands under a plain FIX behind a field mark of `owner`, or "".
+
+    All 12 archived findings that were made of marks and had none for the repair had
+    written it so, and it was lost (pf:104fc2f654a0, found by the orchestrator of the
+    bounded run;
+    experimental_notes/evidence/the_10_repairs_2026-12-26/repairs_beside_marks.py).
+
+    The text behind its last mark runs to the end of the reply, so a FIX counts only until
+    the reply turns to another finding. The repair of the next one, or 1 sent for a finding
+    of the register, was filed under this one as well (both seats, joint round of 2026-12-26).
+    """
+    mine = _plain_name(_strip_redundant_vendor_prefix(owner, model_id)).upper()
+    marks = extract_field_envelopes(reply)[0]
+    ends = [mark.start for mark in marks[1:]] + [len(reply)]
+    for mark, end in zip(marks, ends):
+        text = reply[mark.end:end] if mark.owner == owner else ""
+        turns = [place for place, name, begins in _names_in(text, model_id)
+                 if begins and name.upper() != mine]
+        turns += [line.start() for rule in (_SENT_FOR, VERDICT_LINE_RE, NUMBER_FIRST_RE)
+                  for line in rule.finditer(text)]
+        for label in _PLAIN_FIX.finditer(text, 0, min(turns, default=len(text))):
+            repair = _repair_under(label, text)
+            if repair and not re.search(r"\bC\d{4,}\b", label.group()):
+                return repair
+    return ""
 
 
 def _parse_findings_core(model_id: str, round_idx: int, response: str, *,
@@ -674,12 +1079,7 @@ def _parse_findings_core(model_id: str, round_idx: int, response: str, *,
     _unfenced_src = re.sub(r'\*{2,}', '',
                            re.sub(r'```.*?```', '', response, flags=re.S))
 
-    # Strip markdown bold markers — CC2 uses **SEVERITY:** format
-    response = re.sub(r'\*{2,}', '', response)
-
-    # Strip triple-backtick code fences — Gemini wraps in ```text...```
-    response = re.sub(r'^\s*```\w*\s*\n?', '', response, flags=re.MULTILINE)
-    response = re.sub(r'^\s*```\s*$', '', response, flags=re.MULTILINE)
+    response = _without_marks(response)
 
     # Exp 40 fix 1B.3: DeepSeek often emits findings as markdown H3 headers
     # of the form '### Finding N: Title' followed by FIND/FOLLOW/ANALYSE/FIX
@@ -687,224 +1087,48 @@ def _parse_findings_core(model_id: str, round_idx: int, response: str, *,
     # this by converting the header into synthetic marker lines that the
     # downstream marker-format parser (Format 3 below) recognises. Default
     # severity 0.7 (above CRITICAL threshold so the finding isn't lost to
-    # autoimmune filtering), default flaw_class 1 (generic). Models that
-    # supply explicit markers override these defaults automatically.
+    # autoimmune filtering), default flaw_class 1 (generic).
+    #
+    # Since 2026-12-27 the defaults stand only for what the reviewer did not state: the
+    # first SEVERITY of a finding is the one that is read, so 0.88 under such a heading was
+    # filed as 0.7. And a finding with a name of its own, in the heading or below it,
+    # is filed under that name alone: Gemini and DeepSeek write both, and each such finding
+    # was filed a 2nd time as F001, at 0.7, with nothing but its title
+    # (experimental_notes/evidence/the_10_repairs_2026-12-26/what_the_reader_lost.py).
+    numbered = re.compile(r'^###\s+Finding\s+(\d+)\s*:\s*(.+?)$', re.MULTILINE | re.IGNORECASE)
+    names = [place for place, _, begins in _names_in(response, model_id) if begins]
+    ends = sorted([*names, *(h.start() for h in numbered.finditer(response)), len(response)])
+    titles: Dict[str, str] = {}         # of the findings that say more below their heading
+
     def _deepseek_header_adapter(m: 're.Match') -> str:
-        num = m.group(1)
-        title = m.group(2).strip()
-        return (
-            f"\nFINDING_ID: F{int(num):03d}\n"
-            f"SEVERITY: 0.7\n"
-            f"FLAW_CLASS: 1\n"
-            f"ABSTRACTION_INDEX: 0.6\n"
-            f"DESCRIPTION: {title}\n"
-        )
-    response = re.sub(
-        r'^###\s+Finding\s+(\d+)\s*:\s*(.+?)$',
-        _deepseek_header_adapter,
-        response,
-        flags=re.MULTILINE | re.IGNORECASE,
-    )
+        end = next(end for end in ends if end > m.start())
+        body = response[m.end():end]
+        words = re.search(r"(?im)^\W*(?:DESCRIPTION|FIND)\b\W*\w", body)
+        if end in names and not words and not re.search(
+                r"(?im)^\W*(?:SEVERITY|FLAW.CLASS|ABSTRACTION.INDEX|(?:PROPOSED.)?FIX)\b", body):
+            return m.group()
+        name, title = f"F{int(m.group(1)):03d}", m.group(2).strip()
+        if words:
+            titles[name] = title
 
-    # ── 1. JSON array parser ─────────────────────────────────────────
-    # ChatGPT (GPT-5.4) outputs findings as JSON arrays:
-    #   [{"FINDING_ID": "IM_F001", "SEVERITY": 0.9, ...}, ...]
-    # Must run FIRST — JSON quotes around keys break all regex patterns.
-    # Run 5 lost 29 ChatGPT findings to this bug.
-    # Exp 30 fix: iterate ALL JSON arrays in the response, not just the
-    # first. Models (esp. Codex) emit non-findings arrays before the
-    # findings array (e.g. responses_to_addressed_messages, directed_messages).
-    _FINDINGS_KEYS = {"FINDING_ID", "SEVERITY"}
-    for json_match in (re.finditer(r'\[[\s\n]*\{', response)
-                       if json_arms else ()):
-        start = json_match.start()
-        bracket_depth = 0
-        end = start
-        for i, ch in enumerate(response[start:], start):
-            if ch == '[':
-                bracket_depth += 1
-            elif ch == ']':
-                bracket_depth -= 1
-                if bracket_depth == 0:
-                    end = i + 1
-                    break
-        json_text = response[start:end]
-        try:
-            arr = json.loads(json_text)
-            if isinstance(arr, list) and len(arr) > 0 and isinstance(arr[0], dict):
-                # Validate this is actually a findings array, not embedded JSON
-                # (e.g. remediation actions in PROPOSED_FIX). Require at least
-                # one object to have FINDING_ID or SEVERITY — the two fields
-                # that distinguish findings from arbitrary JSON.
-                has_findings_key = any(
-                    _FINDINGS_KEYS & {k.upper().replace(" ", "_") for k in obj}
-                    for obj in arr if isinstance(obj, dict)
-                )
-                if not has_findings_key:
-                    continue  # Not a findings array — try next JSON array
-                for obj in arr:
-                    if not isinstance(obj, dict):
-                        continue
-                    norm = {k.upper().replace(" ", "_"): v for k, v in obj.items()}
-                    fid = str(norm.get("FINDING_ID", f"F{len(findings)+1:03d}"))
-                    # Exp 39 fix: models sometimes echo the parser's own
-                    # f-string template as a literal FINDING_ID value (e.g.
-                    # 'f"{model_id}_UNSTRUCTURED"'). Detect and resolve these
-                    # to the intended evaluated form.
-                    fid = _sanitize_fstring_id(fid, model_id)
-                    # Skip _FOLLOW companion entries — supplementary
-                    if "_FOLLOW" in fid.upper():
-                        continue
-                    # Exp 40 fix 1a: strip stray whitespace (parity with
-                    # the marker path's .strip()) then reject mangled IDs.
-                    # A model emitting "F001 " with a trailing space is
-                    # producing a legitimate ID with trivial noise — not
-                    # a code-fragment leak — so normalise before the
-                    # structural gate rather than dropping the finding.
-                    fid = _strip_redundant_vendor_prefix(fid.strip(), model_id)
-                    if not _structurally_valid_fid(fid):
-                        _say_dropped(fid, model_id)
-                        continue
-                    severity = float(norm.get("SEVERITY", 0.5))
-                    severity = max(0.0, min(1.0, severity))
-                    flaw_raw = norm.get("FLAW_CLASS", 1)
-                    if isinstance(flaw_raw, str):
-                        try:
-                            flaw_class = max(1, min(8, int(flaw_raw)))
-                        except ValueError:
-                            flaw_class = 1
-                    else:
-                        flaw_class = max(1, min(8, int(flaw_raw)))
-                    abstraction = float(norm.get("ABSTRACTION_INDEX", 0.5))
-                    abstraction = max(0.0, min(1.0, abstraction))
-                    description = str(norm.get("DESCRIPTION")
-                                  or norm.get("FIND")
-                                  or norm.get("FINDING")
-                                  or norm.get("DESC") or "")
-                # Exp 44 C0007-9 fix (2026-07-27): Gemini's JSON findings use
-                # the FFF key FIND, not DESCRIPTION — the old mapping silently
-                # registered empty descriptions (content was present, harvest
-                # incomplete — the recurring Gemini parse-loss class).
-                    proposed_fix = str(norm.get("PROPOSED_FIX", ""))
-                    target_file = _infer_target_file(
-                        description, proposed_fix,
-                        str(norm.get("TARGET_FILE", "")))
-                    verified_raw = norm.get("VERIFIED", False)
-                    if isinstance(verified_raw, str):
-                        verified = verified_raw.upper() == "TRUE"
-                    else:
-                        verified = bool(verified_raw)
-                    # Strips a bare vendor token, then avoids double-prefixing.
-                    full_id = _compose_finding_id(fid, model_id)
-                    findings.append(Finding(
-                        finding_id=full_id,
-                        model_id=model_id,
-                        round_idx=round_idx,
-                        flaw_class=flaw_class,
-                        severity=severity,
-                        abstraction_index=abstraction,
-                        description=description,
-                        proposed_fix=proposed_fix,
-                        target_file=target_file,
-                        verified=verified,
-                        origin_type="model",
-                    ))
-                if findings:
-                    return _json_or_labelled(findings, model_id, round_idx, _reply)
-        except (json.JSONDecodeError, ValueError, TypeError):
-            continue  # Not valid JSON — try next JSON array
+        def stated(label: str, default: str, value: str = r"\d*\.?\d+") -> str:
+            line = re.search(rf"(?im)^\W*{label}\W*[:=\-]\W*({value})", body)
+            return line.group(1) if line else default
+        return (f"\nFINDING_ID: {name}\n"
+                f"SEVERITY: {stated('severity', '0.7')}\n"
+                f"FLAW_CLASS: {stated('flaw.?class', '1', '.+')}\n"
+                f"ABSTRACTION_INDEX: {stated('abstraction.?index', '0.6')}\n"
+                + ("" if words else f"DESCRIPTION: {title}\n"))
+    response = numbered.sub(_deepseek_header_adapter, response)
 
-    # ── 1b. JSON object parser (Gemini format) ────────────────────────
-    # Gemini outputs: {"F001": {"FINDING_ID": "F001", ...}, "F002": {...}}
-    # Outer keys are finding IDs, values are finding dicts.
-    for json_obj_match in (
-            re.finditer(r'\{[\s\n]*"[^"]+"\s*:\s*\{', response)
-            if json_arms else ()):
-        start = json_obj_match.start()
-        brace_depth = 0
-        end = start
-        for i, ch in enumerate(response[start:], start):
-            if ch == '{':
-                brace_depth += 1
-            elif ch == '}':
-                brace_depth -= 1
-                if brace_depth == 0:
-                    end = i + 1
-                    break
-        json_text = response[start:end]
-        try:
-            obj = json.loads(json_text)
-            if not isinstance(obj, dict):
-                continue
-            # Check if values are dicts with finding keys
-            nested_dicts = [v for v in obj.values() if isinstance(v, dict)]
-            if not nested_dicts:
-                continue
-            has_findings_key = any(
-                _FINDINGS_KEYS & {k.upper().replace(" ", "_") for k in d}
-                for d in nested_dicts
-            )
-            if not has_findings_key:
-                continue
-            for entry in nested_dicts:
-                norm = {k.upper().replace(" ", "_"): v for k, v in entry.items()}
-                fid = str(norm.get("FINDING_ID", f"F{len(findings)+1:03d}"))
-                fid = _sanitize_fstring_id(fid, model_id)
-                if "_FOLLOW" in fid.upper():
-                    continue
-                # Exp 40 fix 1a: strip then reject mangled IDs (see
-                # JSON-array path above for rationale).
-                fid = _strip_redundant_vendor_prefix(fid.strip(), model_id)
-                if not _structurally_valid_fid(fid):
-                    _say_dropped(fid, model_id)
-                    continue
-                severity = float(norm.get("SEVERITY", 0.5))
-                severity = max(0.0, min(1.0, severity))
-                flaw_raw = norm.get("FLAW_CLASS", 1)
-                if isinstance(flaw_raw, str):
-                    try:
-                        flaw_class = max(1, min(8, int(flaw_raw)))
-                    except ValueError:
-                        flaw_class = 1
-                else:
-                    flaw_class = max(1, min(8, int(flaw_raw)))
-                abstraction = float(norm.get("ABSTRACTION_INDEX", 0.5))
-                abstraction = max(0.0, min(1.0, abstraction))
-                description = str(norm.get("DESCRIPTION")
-                                  or norm.get("FIND")
-                                  or norm.get("FINDING")
-                                  or norm.get("DESC") or "")
-                # Exp 44 C0007-9 fix (2026-07-27): Gemini's JSON findings use
-                # the FFF key FIND, not DESCRIPTION — the old mapping silently
-                # registered empty descriptions (content was present, harvest
-                # incomplete — the recurring Gemini parse-loss class).
-                proposed_fix = str(norm.get("PROPOSED_FIX", ""))
-                target_file = _infer_target_file(
-                    description, proposed_fix,
-                    str(norm.get("TARGET_FILE", "")))
-                verified_raw = norm.get("VERIFIED", False)
-                if isinstance(verified_raw, str):
-                    verified = verified_raw.upper() == "TRUE"
-                else:
-                    verified = bool(verified_raw)
-                full_id = _compose_finding_id(fid, model_id)
-                findings.append(Finding(
-                    finding_id=full_id,
-                    model_id=model_id,
-                    round_idx=round_idx,
-                    flaw_class=flaw_class,
-                    severity=severity,
-                    abstraction_index=abstraction,
-                    description=description,
-                    proposed_fix=proposed_fix,
-                    target_file=target_file,
-                    verified=verified,
-                    origin_type="model",
-                ))
-            if findings:
-                return _json_or_labelled(findings, model_id, round_idx, _reply)
-        except (json.JSONDecodeError, ValueError, TypeError):
-            continue
+    # ── 1. JSON ──────────────────────────────────────────────────────
+    # Must run FIRST: the quotes around its keys break every other pattern (run 5 lost 29
+    # findings of ChatGPT). Every list is looked at, not only the 1st: Codex writes lists of
+    # messages before its findings (Exp 30).
+    if json_arms:
+        findings, place = _json_findings(_reply, model_id, round_idx)
+        if findings:
+            return _json_or_labelled(findings, place, model_id, round_idx, _reply)
 
     # ── 2. Tuple-format parser ───────────────────────────────────────
     # (F001, 0.9, 5, 0.8, "description", "fix", TRUE)
@@ -958,17 +1182,19 @@ def _parse_findings_core(model_id: str, round_idx: int, response: str, *,
         return findings
 
     # ── 3/4. Marker and bare ID parsers ──────────────────────────────
-    finding_id_pattern = (
-        r'\*{0,2}[Ff][Ii][Nn][Dd][Ii][Nn][Gg][\s_-]*'
-        r'[Ii][Dd]\*{0,2}\s*[:=\-]\s*'
-    )
-
-    blocks = re.split(rf'(?={finding_id_pattern})', response)
+    heads = [h.start() for h in numbered.finditer(response)]     # each ends the finding above
+    for place, name, begins in _names_in(response, model_id):
+        if begins:
+            heads.append(place)
+        elif re.search(r"F\d{2,4}", name):
+            _log(f"  no new finding [{model_id}]: {name} is named inside a line")
+    heads.sort()
+    blocks = [response[a:b] for a, b in zip([0, *heads], [*heads, len(response)])]
 
     # If no FINDING_ID markers, try bare F### format
     matched_primary = [
         b for b in blocks
-        if b.strip() and re.match(finding_id_pattern, b.strip())
+        if b.strip() and re.match(_FINDING_ID, b.strip())
     ]
     use_bare = False
     if len(matched_primary) == 0:
@@ -999,16 +1225,24 @@ def _parse_findings_core(model_id: str, round_idx: int, response: str, *,
             if not bare_match:
                 continue
         else:
-            if not re.match(finding_id_pattern, block):
+            if not re.match(_FINDING_ID, block):
                 continue
             bare_match = None
 
-        fid_match = re.search(rf'{finding_id_pattern}(.+?)(?:\n|$)', block)
+        fid_match = re.search(rf'{_FINDING_ID}(.+?)(?:\n|$)', block)
         if not fid_match and bare_match:
             fid_match = bare_match
+        # A number, and not `[\d.]+`: `SEVERITY: 0.9.` and `severity=...` were no number to
+        # `float`, the error left this function, and the runner threw the whole reply away
+        # and asked again (DeepSeek, 2026-04-03, bench/logs/baseline_confer_run9_20260403).
+        # And the number, or its label, may stand in backticks, as in 16 findings of Codex, or
+        # behind its word, `HIGH (0.75)` (CC2): 0.5 is no answer to that (`what_the_reader_lost.py`).
+        # Only a word of severity: behind any word `severity = min(1.0, s)` in a repair gave 1.0
+        # to a finding that states none (seat `cc2`, 2026-12-27).
         sev_match = re.search(
             r'\*{0,2}[Ss][Ee][Vv][Ee][Rr][Ii][Tt][Yy]\*{0,2}'
-            r'\s*[:=\-]\s*([\d.]+)', block
+            rf'\s*[:=\-][\s*`]*(?:(?:(?i:{"|".join(_WORD_SEVERITY)})[^\w\n]{{0,3}})+(?=\d?\.\d))?'
+            r'(\d*\.?\d+)', block
         )
         fc_match = re.search(
             r'\*{0,2}[Ff][Ll][Aa][Ww][\s_-]*[Cc][Ll][Aa][Ss][Ss]\*{0,2}'
@@ -1016,7 +1250,7 @@ def _parse_findings_core(model_id: str, round_idx: int, response: str, *,
         )
         ai_match = re.search(
             r'\*{0,2}[Aa][Bb][Ss][Tt][Rr][Aa][Cc][Tt][Ii][Oo][Nn][\s_-]*'
-            r'[Ii][Nn][Dd][Ee][Xx]\*{0,2}\s*[:=\-]\s*([\d.]+)', block
+            r'[Ii][Nn][Dd][Ee][Xx]\*{0,2}\s*[:=\-][\s*`]*(\d*\.?\d+)', block
         )
         # DESCRIPTION or FIND (CC2 uses FIND: instead of DESCRIPTION:)
         #
@@ -1089,48 +1323,23 @@ def _parse_findings_core(model_id: str, round_idx: int, response: str, *,
         )
         # Extract PROPOSED_FIX — try chevron format first, then freeform
         # CC2 uses labels: <<<< OLD / ==== NEW / >>>>
-        chevron_match = re.search(
-            r'(?m)^<{4,}\s*(?:SEARCH\s+)?([^\n]*?)\s*$\n(.*?)\n^={4,}[^\n]*$\n(.*?)\n^>{4,}[^\n]*$',
-            block, re.DOTALL | re.MULTILINE
-        )
+        # Up to a repair for a finding that is on record already: that one is
+        # not this finding's (`repair_sent_for` reads it).
+        own = _SENT_FOR.split(block, maxsplit=1)[0]
+        repair, repair_file = _repair_to_store(
+            own, fid_match.group(1) if fid_match else "a finding", model_id)
         # PROPOSED_FIX or FIX (CC2 uses FIX: instead of PROPOSED_FIX:)
         fix_match = re.search(
             r'\*{0,2}(?:[Pp][Rr][Oo][Pp][Oo][Ss][Ee][Dd][\s_-]*)?'
             r'[Ff][Ii][Xx]\*{0,2}\s*[:=\-]\s*(.+?)'
             r'(?=\n\s*(?:\*{0,2}(?:[Vv][Ee][Rr][Ii]|[Ff][Ii][Nn][Dd]|'
             r'[Ff][Aa][Ll][Ss][Ii]|[Cc][Oo][Rr][Rr][Oo])|$))',
-            block, re.DOTALL
+            own, re.DOTALL
         )
 
-        if fid_match:
-            raw_fid = _strip_redundant_vendor_prefix(
-                fid_match.group(1).strip().strip("*"), model_id)
-            # P2 fix (Exp 38): tighten ID extraction — only keep the
-            # F-prefix ID, not trailing description text that leaked in.
-            fid_only = re.match(r'([A-Z0-9_]*F\d{2,4})', raw_fid)
-            finding_id = fid_only.group(1) if fid_only else raw_fid
-        else:
-            finding_id = f"F{len(findings)+1:03d}"
-
-        # Exp 39 fix: guard against source code leaking as finding IDs.
-        # When models output code snippets containing parser source (e.g.
-        # `findings.append(Finding(finding_id=full_id, ...))`) the regex
-        # extracts Python variable names like `full_id,` or `description,`
-        # as literal finding IDs, creating phantom findings (CC2_full_id,).
-        _CODE_LEAK_VARNAMES = {
-            "full_id", "finding_id", "description", "target_file",
-            "proposed_fix", "model_id", "round_idx", "severity",
-            "flaw_class", "abstraction", "verified", "fid", "raw_fid",
-        }
-        _stripped_fid = finding_id.rstrip(",;)]} ")
-        if (
-            finding_id.endswith(",")
-            or _stripped_fid.lower() in _CODE_LEAK_VARNAMES
-            or "(" in finding_id
-            or ")" in finding_id
-            or finding_id.startswith("f\"")
-            or finding_id.startswith("f'")
-        ):
+        finding_id = (_name_given(fid_match.group(1), model_id) if fid_match
+                      else f"F{len(findings)+1:03d}")
+        if not finding_id:
             continue
 
         # Exp 40 fix 1a (post-continuation 15 May 2026): structural
@@ -1147,9 +1356,9 @@ def _parse_findings_core(model_id: str, round_idx: int, response: str, *,
         abstraction = float(ai_match.group(1)) if ai_match else 0.5
         description = (desc_match.group(1).strip() if desc_match
                        else _bounded_description(block))
+        if finding_id in titles:
+            description = f"{titles[finding_id]}\n{description}"
         # Chevron format preferred: captures old→new as structured diff
-        # group(1) = file path hint (from <<<< SEARCH path or <<<< path)
-        # group(2) = old code, group(3) = new code
         # P4: extract TARGET_FILE from block (explicit field or chevron hint)
         tf_match = re.search(
             r'[Tt][Aa][Rr][Gg][Ee][Tt][\s_-]*[Ff][Ii][Ll][Ee]\s*[:=\-]\s*(\S+)',
@@ -1157,17 +1366,11 @@ def _parse_findings_core(model_id: str, round_idx: int, response: str, *,
         )
         explicit_tf = tf_match.group(1).strip() if tf_match else ""
 
-        if chevron_match:
-            file_hint = chevron_match.group(1).strip() if chevron_match.group(1) else ""
-            old_code = chevron_match.group(2).strip()
-            new_code = chevron_match.group(3).strip()
-            if file_hint:
-                proposed_fix = f"<<<< SEARCH {file_hint}\n{old_code}\n==== REPLACE\n{new_code}\n>>>>"
-            else:
-                proposed_fix = f"<<<< OLD\n{old_code}\n==== NEW\n{new_code}\n>>>>"
+        if repair:
+            proposed_fix = repair
             # Chevron file hint is target_file if no explicit field
-            if not explicit_tf and file_hint:
-                explicit_tf = file_hint
+            if not explicit_tf and repair_file:
+                explicit_tf = repair_file
         elif fix_match:
             proposed_fix = fix_match.group(1).strip()
         else:
@@ -1296,14 +1499,27 @@ def _parse_findings_core(model_id: str, round_idx: int, response: str, *,
                             _f = _dc.replace(_f, description=_bounded_description(_t))
                         findings.append(_f)
 
+    # ── 4c. JSON that Python cannot read ─────────────────────────────
+    # Its row begins a line or follows `[` or `:`, with no backtick before it on that line. Code
+    # that builds 1, `rows.append({"finding_id": "F001", "severity": 0.9`, quoted by a reply that
+    # declares no finding, was filed at 0.9 (seat `cc2`, 2026-12-27).
+    if not findings and json_arms and re.search(
+            r'(?im)^(?:[^`\n]*[\[:])?[\s\[,]*\{[^{}]*"finding_id"\s*:[^{}]*,\s*"severity"\s*:', _reply):
+        lines = re.sub(r"(?ms)^FINDING_ID: \w*_FOLLOW.*?(?=^FINDING_ID: |\Z)", "",
+                       _json_as_lines(_reply))             # a companion of another entry (ChatGPT)
+        findings = _attach_falsifiers(
+            [f for f in _parse_findings_core(model_id, round_idx, lines, json_arms=False)
+             if not f.finding_id.endswith("_UNSTRUCTURED")
+             and not f.description.startswith("FINDING_ID:")], lines)  # cut off before its words
+        _log(f"  reply [{model_id}]: JSON that breaks off or holds an error, "
+             f"{len(findings)} finding(s) read line by line")
+
     # ── 5. Fallback ──────────────────────────────────────────────────
-    # Suppress fallback if the response contains verdict lines (CONFIRM/
-    # CHALLENGE/EXTEND/MERGE) — verdict-only responses are valid in
-    # star/blackboard topology adaptive rounds.
-    _has_verdicts = bool(re.search(
-        r'^\s*(?:CONFIRM|CHALLENGE|EXTEND|MERGE)\s+C\d{4}',
-        response, re.MULTILINE,
-    ))
+    # Suppress fallback if the response contains verdict lines — verdict-only
+    # responses are valid in star/blackboard topology adaptive rounds. The same
+    # reader as the run's own, so a reply cannot count as verdicts in 1 place and
+    # as an unread finding in the other.
+    _has_verdicts = bool(verdict_lines(response))
     # FIX 3 (Exp 43 C0040, 2026-07-22): also suppress fallback for
     # registry-referential prose — a round-review/summary that cites
     # canonical registry IDs (C0040-class leak: DeepSeek's "Round 8
@@ -1569,7 +1785,7 @@ def _tests_by_place(ids: List[str], seat: str,
     and without FALSIFIED: the checker could only ever read that as REFUTED.
     """
     def owner(token: str) -> str:
-        token = _strip_redundant_vendor_prefix(token, seat).upper()
+        token = _plain_name(_strip_redundant_vendor_prefix(token, seat)).upper()
         return next((i for i in ids
                      if re.match(re.escape(i) + r"(?![A-Z0-9])", token)), token)
 
@@ -1703,14 +1919,13 @@ def _attach_falsifiers(findings: List[Finding], response: str) -> List[Finding]:
 # look, and helps every model rather than one.
 # Two orderings occur in the wild: `**LABEL:**` (colon inside the emphasis, which
 # is what Kimi K3 produced) and `**LABEL**:` (colon outside). Match either.
-_MD_LABEL = re.compile(r"^[ \t]*\*{1,3}[ \t]*([A-Z][A-Z_]{2,19})[ \t]*:?[ \t]*\*{1,3}[ \t]*:?[ \t]*",
-                       re.MULTILINE)
+_MD_LABEL = r"^[ \t]*\*{1,3}[ \t]*([A-Z][A-Z_]{2,19})[ \t]*:?[ \t]*\*{1,3}[ \t]*:?[ \t]*"
 _WORD_SEVERITY = {
     "critical": "0.9", "severe": "0.9", "high": "0.75", "major": "0.75",
     "medium": "0.5", "moderate": "0.5", "low": "0.25", "minor": "0.2",
     "trivial": "0.1", "informational": "0.1", "info": "0.1", "none": "0.0",
 }
-_SEV_LINE = re.compile(r"(?im)^(\s*SEVERITY\s*:\s*)([A-Za-z]+)\s*$")
+_SEV_LINE = r"^(?i:(\s*SEVERITY\s*:\s*)([A-Za-z]+)\s*)$"
 
 
 def _normalise_field_labels(response: str) -> str:
@@ -1721,10 +1936,12 @@ def _normalise_field_labels(response: str) -> str:
     """
     if not response:
         return response
-    out = _MD_LABEL.sub(lambda m: f"{m.group(1)}: ", response)
-    return _SEV_LINE.sub(
-        lambda m: m.group(1) + _WORD_SEVERITY.get(m.group(2).lower(), m.group(2)),
-        out)
+    # `**WARNING:**` in the old text of a repair stays: without its marks the text was not in
+    # the file any more (seat `cc2`, 2026-12-27). So does what a test in Python holds.
+    python = r"|^[ \t]*```py(?:thon)?\b[\s\S]*?^[ \t]*```"
+    out = _outside(python, _MD_LABEL, lambda m: f"{m.group(2)}: ", response)
+    return _outside(python, _SEV_LINE, lambda m: m.group(2) + _WORD_SEVERITY.get(
+        m.group(3).lower(), m.group(3)), out)
 
 
 #: Registration caps a description at 2,000 characters
@@ -2005,6 +2222,10 @@ def _apply_field_envelopes(
             _log(f"  field envelope: {model_id} {owner} -- payload not readable "
                  f"for {', '.join(rejected)}; the value from the prose parse "
                  f"stands")
+        if "VERDICT" in fields and not verdicts_from_fields({owner: fields}):
+            _log(f"  no verdict read [{model_id}]: {owner} says "
+                 f"{_envelope_scalar(fields['VERDICT'])[:40]!r}, and that is none of "
+                 f"the 5 keywords or names no finding of the registry")
         has_falsif = bool((fields.get("FALSIFICATION") or "").strip())
         has_corrob = bool((fields.get("CORROBORATION") or "").strip())
         key = _norm_fid(owner)
@@ -2040,11 +2261,18 @@ def _apply_field_envelopes(
         # archived. Each is 1 plain word, so each was minted at severity 0.5 and
         # registered OPEN in the round its seat said nothing was new; 2 ended
         # CONFIRMED and 2 CORROBORATED. The name cannot tell them apart from a
-        # finding, so the first word of what is claimed does. It stands the
-        # fallback down like a minted finding: the envelope read something.
-        if re.match(r"\W{0,4}CONVERGED\b", changes["description"]):
-            _log(f"  not read as a finding [{model_id}]: {owner}, a declaration "
-                 f"that begins CONVERGED")
+        # finding, and neither can the first word (2026-12-26): 2 seats of the
+        # orchestrator run wrote CONVERGENCE DECLARATION and CONVERGENCE DECLARED,
+        # which were filed, and a finding that began `CONVERGED flag is set` would
+        # have been thrown away. What the envelope lacks can: a finding says how
+        # grave it is, how to test it or how to repair it, and a declaration none of
+        # the 3. It stands the fallback down like a minted finding: the envelope
+        # read something.
+        if (re.search(r"\bCONVERG", " ".join(changes["description"].split()[:3]), re.I)
+                and "SEVERITY" not in fields and not has_falsif
+                and not (fields.get("PROPOSED_FIX") or "").strip()):
+            _log(f"  not read as a finding [{model_id}]: {owner}, a declaration of "
+                 f"convergence with no severity, test or repair")
             declared += 1
             continue
         # THE SAME STRUCTURAL GATE THE 5 ARMS APPLY, mirrored rather than
@@ -2059,9 +2287,9 @@ def _apply_field_envelopes(
         # `fable`, 2026-12-24). Taken off any owner, `id=CC2-SIM-CONVERGE`, a seat's
         # declaration that the review has CONVERGED, became the finding `CONVERGE`:
         # registered OPEN and counted as new in the round the seat said nothing was.
-        _bare = _strip_redundant_vendor_prefix(owner, model_id)
+        _bare = _plain_name(_strip_redundant_vendor_prefix(owner, model_id))
         if not (_structurally_valid_fid(owner) or (
-                _structurally_valid_fid(_bare) and re.search(r"F\d{2,4}\b", _bare))):
+                _structurally_valid_fid(_bare) and re.search(r"\d{2}|F_\d", _bare))):
             _say_dropped(owner, model_id)
             continue
         fid = _compose_finding_id(owner, model_id)
@@ -2075,6 +2303,8 @@ def _apply_field_envelopes(
         if any(str(getattr(f, "finding_id", "")) == fid for f in out):
             continue
         verified = bool(changes.get("verified", False))
+        if not changes.get("proposed_fix"):
+            changes["proposed_fix"] = _repair_beside_the_marks(owner, response, model_id)
         new = Finding(
             finding_id=fid,
             model_id=model_id,

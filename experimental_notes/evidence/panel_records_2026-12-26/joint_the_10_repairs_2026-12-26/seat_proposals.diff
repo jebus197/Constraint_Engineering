@@ -1,0 +1,2593 @@
+### cc2:attempt-1:.cdsfl_deny_canonical_writes.sb
+--- /dev/null	2026-12-26 23:25:43
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_79nm_h7b/repo/.cdsfl_deny_canonical_writes.sb	2026-12-26 22:43:30
+@@ -0,0 +1,19 @@
++(version 1)
++(allow default)
++(deny file-write* (subpath "/Users/georgejackson/Developer_Projects/Constraint_Engineering"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/commands"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/agents"))
++(deny file-write* (literal "/Users/georgejackson/.claude/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/.claude/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/.claude/mcp_settings.json"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/commands"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/agents"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/mcp_settings.json"))
+
+### cc2:attempt-1:bench/reference_runner_v3.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/reference_runner_v3.py	2026-12-26 21:21:59
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_79nm_h7b/repo/bench/reference_runner_v3.py	2026-12-26 23:09:02
+@@ -18840,6 +18840,15 @@
+         if entry.get("sk_judged") == _judged:
+             continue
+         entry["sk_judged"] = _judged
++        # AN ANSWER STILL TO COME IS NO NEW ANSWER (seat `cc2`, joint round of 2026-12-26). When
++        # its test is replaced, `clear_stale_resolution_stamps` drops the trial, the repair is
++        # judged as held, and that changed the stamp: the new test's trial then gave the same
++        # answer and the same repair lowered the risk of its class a 2nd time. A repair that
++        # was credited with this answer keeps that judgement, as it was, and moves nothing.
++        _before = entry.get("sk_credited") or {}
++        if _before.get("stamp") == _judged:
++            entry["sk_result"] = dict(_before["sk_result"])
++            continue
+ 
+         sk_result = compute_sk(
+             fix_text, source_code, source_path,
+@@ -19119,6 +19128,8 @@
+                         entry.get("flaw_class") or 0)
+                     stats.setdefault("rk0_memory_seeded", 0)
+                     stats["rk0_memory_seeded"] += 1
++                entry["sk_credited"] = {"stamp": _judged,
++                                        "sk_result": dict(entry["sk_result"])}
+                 stats["admissible"] += 1
+                 _log(f"  S_k [{cid}]: ADMISSIBLE sk={sk_result.sk:.3f} "
+                      f"(S*={s_star:.3f}) R: {R_old:.3f} -> {R_new:.3f}"
+
+### cc2:attempt-1:bench/runner_core.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/runner_core.py	2026-12-26 22:40:04
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_79nm_h7b/repo/bench/runner_core.py	2026-12-26 23:07:48
+@@ -76,6 +76,7 @@
+     extract_field_envelopes,
+     fields_by_owner,
+     scalar as _envelope_scalar,
++    VERDICT_LINE_RE,
+     verdict_lines,
+     verdicts_from_fields,
+ )
+@@ -630,6 +631,11 @@
+     "proposed_fix", "model_id", "round_idx", "severity",
+     "flaw_class", "abstraction", "verified", "fid", "raw_fid", "str",
+ }
++
++
++#: A field of a finding at the head of its line: what follows its label is a value, not a name.
++_FIELD_HEAD = (r"(?:SEVERITY|FLAW_CLASS|DESCRIPTION|FIND|FALSIFICATION|CORROBORATION"
++               r"|PROPOSED_FIX|ABSTRACTION\w*|VERIFIED|TARGET_FILE)\b[^\w\n]*[:=]")
+ 
+ 
+ def _name_given(rest: str, model_id: str) -> str:
+@@ -765,6 +771,18 @@
+     found = (_repair_under(label, reply) for label in _SENT_FOR.finditer(reply)
+              if cid in re.findall(r"C\d+", label.group(1)))
+     return next(filter(None, found), "")
++
++
++def _until_another(text: str) -> str:
++    """`text` up to the line where it turns to a finding of the register: a repair sent for one,
++    or a verdict on one (seat `cc2`, joint round of 2026-12-26). Behind the marks of a new
++    finding stood `PROPOSED_FIX: C0012` and its block, the answer to the request for that
++    finding's repair, or a corrected repair under `### CHALLENGE C0012`, and the new finding
++    took it as its own
++    (experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26/b2_a_repair_sent_for_another.py).
++    """
++    turns = [m.start() for rx in (_SENT_FOR, VERDICT_LINE_RE) for m in [rx.search(text)] if m]
++    return text[:min(turns, default=len(text))]
+ 
+ 
+ def _repair_beside_the_marks(owner: str, reply: str) -> str:
+@@ -777,7 +795,8 @@
+     """
+     marks = extract_field_envelopes(reply)[0]
+     ends = [mark.start for mark in marks[1:]] + [len(reply)]
+-    texts = [reply[mark.end:end] for mark, end in zip(marks, ends) if mark.owner == owner]
++    texts = [_until_another(reply[mark.end:end])
++             for mark, end in zip(marks, ends) if mark.owner == owner]
+     found = (_repair_under(label, text) for text in texts
+              for label in _PLAIN_FIX.finditer(text))
+     return next(filter(None, found), "")
+@@ -1111,6 +1130,17 @@
+     heads = [m.start(1) for m in re.finditer(
+         rf'(?m)(?:^|[|\uff5c]>)[^\w\n]*(?:\d+[^\w\n]+)?({finding_id_pattern})(.*)', response)
+         if _name_given(m.group(2), model_id)]
++    # AND BEHIND A HEADING THAT NAMES IT, where the fields of a finding follow on the next line
++    # (seat `cc2`, joint round of 2026-12-26): `### Finding 1 — FINDING_ID: F001`, `**F001** |
++    # FINDING_ID: F001`, `</think>FINDING_ID: F001`. The rule above read 0 of the 2 findings of
++    # such a reply and nothing said so. Only on a line that begins with a mark (#, *, <, |, >),
++    # is no field itself, and has no quotation mark or bracket before the name. 0 of 3,796
++    # stored answers are read otherwise (experimental_notes/seat_evidence/
++    # joint_the_10_repairs_2026-12-26/b1_a_name_after_words.py).
++    heads = sorted({*heads, *(m.start(1) for m in re.finditer(
++        rf'(?m)^(?![^\w\n]*{_FIELD_HEAD})[#*<|>][^"\'\u201c(\n]*?\w[^\w\n]*'
++        rf'({finding_id_pattern})(.*)\n(?=[^\w\n]*(?:SEVERITY|FLAW_CLASS)\b)', response)
++        if _name_given(m.group(2), model_id))})
+     blocks = [response[a:b] for a, b in zip([0, *heads], [*heads, len(response)])]
+ 
+     # If no FINDING_ID markers, try bare F### format
+
+### cc2:attempt-1:bench/tests/test_fix_application_contract.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tests/test_fix_application_contract.py	2026-12-26 22:40:04
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_79nm_h7b/repo/bench/tests/test_fix_application_contract.py	2026-12-26 23:07:16
+@@ -216,7 +216,15 @@
+         """And the repair of the next finding is not taken for it."""
+         assert self._repairs(behind, f"FIX:\n{self.C}") == ["", _emitted("m.py", "c = 3", "c = 30")]
+ 
++    @pytest.mark.parametrize("turn", [
++        "PROPOSED_FIX: C0012\n", "### CHALLENGE C0012 | its repair edits the wrong line\nFIX:\n"])
++    def test_a_repair_sent_for_a_finding_of_the_register_is_not_taken(self, turn):
++        """Seat `cc2`, joint round of 2026-12-26: behind the marks of a new finding, the answer to
++        the request for C0012's repair, or a corrected one under a CHALLENGE of C0012, was stored
++        as the new finding's own repair."""
++        assert self._repairs(f"\n{turn}{self.C}") == [""]
+ 
++
+ class TestAgainstTheRealArchive:
+     """A synthetic round-trip can pass while every real fix still fails — that is
+     exactly what happened. These assert against fixes models actually wrote."""
+
+### cc2:attempt-1:bench/tests/test_rk_carries_forward_across_rounds_2026-10-31.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tests/test_rk_carries_forward_across_rounds_2026-10-31.py	2026-12-26 18:11:43
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_79nm_h7b/repo/bench/tests/test_rk_carries_forward_across_rounds_2026-10-31.py	2026-12-26 22:50:27
+@@ -341,7 +341,34 @@
+         assert risk == [0.5, 0.5, 0.367, 0.367, 0.367, 0.367]
+         assert entry["sk_result"]["tristate"] == "REJECTED"
+ 
++    def test_a_new_test_with_the_same_answer_moves_the_risk_no_further(self):
++        """Seat `cc2`, joint round of 2026-12-26. A new test drops the trial of the repair
++        (`clear_stale_resolution_stamps`), the repair is held for a round, and the new trial
++        gives the same answer: the same repair lowered the risk of its class a 2nd time."""
++        from bench.reference_runner_v3 import clear_stale_resolution_stamps
++        reg, carry = _mk_registry([1], trial=CURED), {}
++        [entry] = reg.entries.values()
++        entry["status"] = "CONFIRMED"
++        judged, risk = [], []
++        for step in ("trial", "new test", "same answer", "other answer"):
++            if step == "new test":
++                clear_stale_resolution_stamps(entry)
++            elif step == "same answer":
++                entry["fix_efficacy"] = {"outcome": CURED}
++            elif step == "other answer":
++                entry["fix_efficacy"] = {"outcome": NOT_CURED}
++            judged.append(_evaluate_sk_for_findings(
++                reg, TARGET_SRC, "toy_target.py", baseline=_BASELINE, round_idx=len(judged),
++                rk_carry=carry)["evaluated"])
++            risk.append(round(carry[1], 3))
++            if step == "same answer":
++                assert entry["sk_result"]["tristate"] == "ADMISSIBLE", (
++                    "the judgement it was credited with is not the one it keeps")
++        assert judged == [1, 1, 0, 1]
++        assert risk == [0.367, 0.367, 0.367, 0.367], "1 repair, 1 answer, 2 credits"
++        assert entry["sk_result"]["tristate"] == "REJECTED"
+ 
++
+ @_needs_pipeline
+ class TestANoScorePassDoesNotResetTheState:
+     """★ THE THIRD MUTATION THAT SURVIVED. Deleting the write-back on the
+
+### cc2:attempt-1:bench/tests/test_the_vendor_prefix_is_stripped_going_forward_2026-10-16.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tests/test_the_vendor_prefix_is_stripped_going_forward_2026-10-16.py	2026-12-26 20:17:16
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_79nm_h7b/repo/bench/tests/test_the_vendor_prefix_is_stripped_going_forward_2026-10-16.py	2026-12-26 23:05:08
+@@ -334,10 +334,26 @@
+     "", "- ", "> ", "### ", "`", "1. ", "2) **", "I am done.<\uff5cend\u2581of\u2581thinking\uff5c>"])
+ def test_a_name_at_the_head_of_its_line_begins_a_finding(lead):
+     reply = "".join(lead + FINDING.format(n, f"{n} is wrong", "a = 2") for n in ("F004", "F005"))
++    assert [(f.finding_id, f.description) for f in runner_core.parse_findings("S", 0, reply)] == [
++        ("S_F004", "F004 is wrong"), ("S_F005", "F005 is wrong")]
++
++
++@pytest.mark.parametrize("lead", ["### Finding {n} \u2014 ", "</think>", "| Finding {n} | "])
++def test_a_name_behind_a_heading_with_its_fields_below_begins_a_finding(lead):
++    """Seat `cc2`, joint round of 2026-12-26: `### Finding 1 — FINDING_ID: F004` above the fields
++    of a finding. The head rule read neither finding of such a reply, and nothing said so."""
++    reply = "".join(lead.format(n=n) + FINDING.format(f"F00{n}", f"F00{n} is wrong", "a = 2")
++                    for n in (4, 5))
+     assert [(f.finding_id, f.description) for f in runner_core.parse_findings("S", 0, reply)] == [
+         ("S_F004", "F004 is wrong"), ("S_F005", "F005 is wrong")]
+ 
+ 
++def test_a_quotation_in_a_heading_begins_no_finding():
++    reply = ('### C0018 is a malformed entry ("FINDING_ID: F003, sev 0.50")\n'
++             + FINDING.format("F004", "a is wrong", "a = 2"))
++    assert [f.finding_id for f in runner_core.parse_findings("S", 0, reply)] == ["S_F004"]
++
++
+ @pytest.mark.parametrize("fmt, name, kept", [
+     *((fmt, name, kept) for fmt in ("envelope", "json_array", "json_object", "marker")
+       for name, kept in (("D-F004", "D_F004"), ("DS-R2-F004", "DS_R2_F004"), ("F016-004", "F016_004"))
+
+### cc2:attempt-1:experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26/a_b_who_takes_the_trials.py
+--- /dev/null	2026-12-26 23:25:44
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_79nm_h7b/repo/experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26/a_b_who_takes_the_trials.py	2026-12-26 23:11:15
+@@ -0,0 +1,33 @@
++"""A(b): which findings take the 10 trials of a round in `_update_finding_statuses` (RR)?
++`fix_efficacy.probe` is replaced by a stub that records whom it was asked for and copies nothing.
++12 REFUTED findings filed first, each with a repair and a test, then 1 CONFIRMED one filed last.
++Prints the order of the trials and whether the proven one was tried in that round."""
++import os, sys, pathlib, types, io, contextlib
++os.environ.setdefault("CDSFL_SHADOW_LOG_DIR", "/tmp/cc2_shadow")
++ROOT = pathlib.Path(__file__).resolve().parents[3]
++sys.path[:0] = [str(ROOT / "bench"), str(ROOT)]
++with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
++    import reference_runner_v3 as R
++    import fix_efficacy
++asked = []
++fix_efficacy.probe = lambda f, rel, repo_root=None, timeout=20: (
++    asked.append(f["proposed_fix"][-5:]) or types.SimpleNamespace(outcome="FIX_CURES_ITS_OWN_FALSIFIER", detail=""))
++reg = R.FindingRegistry()
++for i in range(13):
++    cid = reg.register(R.Finding(finding_id=f"F{i:03d}", model_id="CC2", round_idx=0, flaw_class=1,
++                                 severity=0.5, abstraction_index=0.3, description=f"fault number {i} of a kind {i * 7}",
++                                 verified=False, origin_type="model", proposed_fix=f"<<<< SEARCH m.py\na\n====\nb\n>>>> #{i:03d}"), "CC2")
++    e = reg.entries[cid]
++    e.update(status="REFUTED" if i < 12 else "CONFIRMED", falsifier_code="assert False",
++             falsifier_verdict="REFUTED" if i < 12 else "CONFIRMED", proposed_fix=f"<<<< SEARCH m.py\na\n====\nb\n>>>> #{i:03d}",
++             target_file="bench/reference_runner_v3.py")
++cfg = R.RunnerConfig()
++cfg.test_article = "bench/reference_runner_v3.py"
++with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
++    try:
++        R._update_finding_statuses(reg, 3, cfg=cfg)
++    except Exception as exc:  # the status pass may want more of cfg; the trial loop is what is read
++        print("status pass stopped:", type(exc).__name__, exc, file=sys.__stdout__)
++print("trials in this round, in order:", asked)
++proven = [c for c, e in reg.entries.items() if e.get("falsifier_verdict") == "CONFIRMED"][0]
++print(f"the proven finding {proven} tried this round: {bool(reg.entries[proven].get('fix_efficacy_attempted'))}")
+
+### cc2:attempt-1:experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26/a_c_the_first_10_rows.py
+--- /dev/null	2026-12-26 23:25:44
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_79nm_h7b/repo/experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26/a_c_the_first_10_rows.py	2026-12-26 22:49:40
+@@ -0,0 +1,43 @@
++"""A(c): the list for a person read in both orders; what do the first 10 rows hold?
++
++For every archived run (counted once, by `registers.py` of the evidence folder) the list that
++`findings_for_a_person` gives now (fable's order: gravest first, then the ones a tool handed over)
++is set beside cc2's blind-round order (the ones a tool handed over first, then the gravest).
++Counted: in the first 10 rows, critical rows (severity >= 0.7) and rows a tool handed over; and the
++critical rows and tool-handed rows that fall BELOW row 10. Complete list of runs, so no interval.
++"""
++import contextlib, io, os, pathlib, sys, tempfile, types, collections
++EV = pathlib.Path(__file__).resolve().parents[3] / "experimental_notes/evidence/the_10_repairs_2026-12-26"
++sys.path.insert(0, str(EV))
++from registers import ROOT, registers  # noqa: E402
++sys.path[:0] = [str(ROOT / "bench"), str(ROOT)]
++os.environ["CDSFL_SHADOW_LOG_DIR"] = tempfile.gettempdir()
++with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
++    from bench.reference_runner_v3 import findings_for_a_person
++
++def sev(r):
++    try:
++        return float(r["severity"] or 0)
++    except (TypeError, ValueError):
++        return 0.0
++
++tot = collections.Counter()
++for f, report, entries in registers():
++    rows = findings_for_a_person(types.SimpleNamespace(entries=entries))
++    if len(rows) <= 10:
++        continue
++    tot["runs with more than 10 rows"] += 1
++    tool = lambda r: bool(entries[r["finding"]].get("hil_escalated"))
++    cc2 = sorted(rows, key=lambda r: (not tool(r), -sev(r)))
++    for name, order in (("fable (in force)", rows), ("cc2 (blind)", cc2)):
++        top, rest = order[:10], order[10:]
++        tot[(name, "critical in first 10")] += sum(sev(r) >= 0.7 for r in top)
++        tot[(name, "tool-handed in first 10")] += sum(tool(r) for r in top)
++        tot[(name, "critical below row 10")] += sum(sev(r) >= 0.7 for r in rest)
++        tot[(name, "critical AND tool-handed below row 10")] += sum(sev(r) >= 0.7 and tool(r) for r in rest)
++        tot[(name, "tool-handed below row 10")] += sum(tool(r) for r in rest)
++    tot["critical rows in all"] += sum(sev(r) >= 0.7 for r in rows)
++    tot["tool-handed rows in all"] += sum(tool(r) for r in rows)
++    tot["tool-handed rows below 0.7"] += sum(tool(r) and sev(r) < 0.7 for r in rows)
++for k, v in tot.items():
++    print(f"{v:5d}  {k}")
+
+### cc2:attempt-1:experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26/a_credited_twice_after_a_new_test.py
+--- /dev/null	2026-12-26 23:25:44
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_79nm_h7b/repo/experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26/a_credited_twice_after_a_new_test.py	2026-12-26 22:47:21
+@@ -0,0 +1,55 @@
++"""A(a): is 1 repair credited twice when its finding's test is replaced and the new test gives the same answer?
++
++Drives the production `_evaluate_sk_for_findings` and `clear_stale_resolution_stamps` with the
++fixture of bench/tests/test_rk_carries_forward_across_rounds_2026-10-31.py (imported, not copied).
++Round 0: trial CURED, judged and credited. Round 2: the test is replaced, so the trial's answer is
++dropped (`clear_stale_resolution_stamps`). Round 3: the new test's trial says CURED again.
++The rule in RR says: judged again ONLY when its text or the answer of its trial is another one.
++Prints FALSIFIED if the risk of its class is lowered a 2nd time by the same repair with the same answer.
++"""
++import os
++import sys
++import pathlib
++
++os.environ.setdefault("CDSFL_SHADOW_LOG_DIR", "/tmp/cc2_shadow")
++REPO = pathlib.Path(__file__).resolve().parents[3]
++sys.path[:0] = [str(REPO), str(REPO / "bench"), str(REPO / "bench" / "tests")]
++
++import importlib  # noqa: E402
++
++t = importlib.import_module("test_rk_carries_forward_across_rounds_2026-10-31")
++from bench.reference_runner_v3 import (  # noqa: E402
++    _evaluate_sk_for_findings, clear_stale_resolution_stamps)
++
++reg, carry = t._mk_registry([1], trial=None), {}
++[entry] = reg.entries.values()
++entry["status"] = "CONFIRMED"
++entry["falsifier_verdict"] = "CONFIRMED"
++judged, risk = [], []
++
++
++def play(note):
++    s = _evaluate_sk_for_findings(reg, t.TARGET_SRC, "toy_target.py", baseline=t._BASELINE,
++                                  round_idx=len(judged), rk_carry=carry)
++    judged.append(s["evaluated"])
++    risk.append(round(carry.get(1, 0.5), 4))
++    print(f"round {len(judged) - 1}: {note:<55} evaluated={judged[-1]} "
++          f"tristate={entry['sk_result']['tristate']:<10} R_carry={risk[-1]}")
++
++
++entry["fix_efficacy"] = {"outcome": t.CURED}
++entry["fix_efficacy_attempted"] = True
++play("trial of test 1 says CURED")
++entry["status"] = "CLOSED"
++play("nothing changed")
++clear_stale_resolution_stamps(entry)          # the test is replaced: the trial is dropped
++play("test replaced, trial dropped, new trial not yet made")
++entry["fix_efficacy"] = {"outcome": t.CURED}  # the new test's trial gives the same answer
++entry["fix_efficacy_attempted"] = True
++play("trial of test 2 says CURED, the same answer")
++
++credits = sum(1 for a, b in zip([0.5] + risk, risk) if b < a - 1e-9)
++print(f"credits of 1 repair with 1 answer: {credits}; risk series {risk}")
++if credits > 1:
++    print("FALSIFIED: the same repair with the same answer of its trial lowered the risk of its "
++          "class twice, because the dropped trial (outcome None) changed the stamp in between")
+
+### cc2:attempt-1:experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26/b1_a_name_after_words.py
+--- /dev/null	2026-12-26 23:25:44
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_79nm_h7b/repo/experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26/b1_a_name_after_words.py	2026-12-26 23:02:36
+@@ -0,0 +1,64 @@
++"""B1(a): a bounded widening of where a name begins a finding, measured before it is offered.
++
++NOW: the head rule of `_parse_findings_core` (bench/runner_core.py) as dispatched.
++WIDER: NOW, plus a name that stands after words on its line when (0) the line begins with a
++mark of a heading, of bold, of a tag or of a table (`#`, `*`, `<`, `|`, `>`), (1) that line is not itself a
++field (`DESCRIPTION: FINDING_ID: ...` is a value), (2) no quotation mark or bracket stands before it
++on the line, and (3) the next line is a field of a finding (SEVERITY / FLAW_CLASS). Parts:
++ 1. 4 realistic replies (/tmp/cc2_replies/r1-r3.txt and a quotation that must stay 1 finding).
++ 2. Every stored answer (each once, by `registers.answers`): answers whose findings differ.
++Prints FALSIFIED if NOW loses a finding of part 1 that WIDER reads."""
++import collections, contextlib, io, json, os, pathlib, re, sys, types
++ROOT = pathlib.Path(__file__).resolve().parents[3]
++sys.path[:0] = [str(ROOT / "experimental_notes/evidence/the_10_repairs_2026-12-26"), str(ROOT / "bench"), str(ROOT)]
++os.environ.setdefault("CDSFL_SHADOW_LOG_DIR", "/tmp/cc2_shadow")
++from registers import answers  # noqa: E402
++OLD_HEADS = '''    heads = [m.start(1) for m in re.finditer(
++        rf'(?m)(?:^|[|\\uff5c]>)[^\\w\\n]*(?:\\d+[^\\w\\n]+)?({finding_id_pattern})(.*)', response)
++        if _name_given(m.group(2), model_id)]
++'''
++WIDE_HEADS = OLD_HEADS + '''    heads = sorted({*heads, *(m.start(1) for m in re.finditer(
++        rf'(?m)^(?![^\\w\\n]*{_FIELD_HEAD})[#*<|>][^"\\'\\u201c(\\n]*?\\w[^\\w\\n]*({finding_id_pattern})(.*)'
++        rf'\\n(?=[^\\w\\n]*(?:SEVERITY|FLAW_CLASS)\\b)', response)
++        if _name_given(m.group(2), model_id))})
++'''
++FIELD = "_FIELD_HEAD = r'(?:SEVERITY|FLAW_CLASS|DESCRIPTION|FIND|FALSIFICATION|CORROBORATION|PROPOSED_FIX|ABSTRACTION\\w*|VERIFIED|TARGET_FILE)\\b[^\\w\\n]*[:=]'\n"
++src = (ROOT / "bench/runner_core.py").read_text()
++assert src.count(OLD_HEADS) == 1
++wide = src.replace(OLD_HEADS, WIDE_HEADS).replace("def _name_given(", FIELD + "\n\ndef _name_given(", 1)
++
++def load(name, text):
++    m = types.ModuleType(name); m.__file__ = str(ROOT / "bench/runner_core.py"); sys.modules[name] = m
++    with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
++        exec(compile(text, m.__file__, "exec"), m.__dict__)
++    return m
++NOW, WIDER = load("reader_now", src), load("reader_wide", wide)
++
++def ids(m, seat, reply):
++    with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
++        return [f.finding_id for f in m.parse_findings(seat, 0, reply)]
++
++QUOTE = ("FINDING_ID: F004\nSEVERITY: 0.5\nDESCRIPTION: C0018 is a malformed entry "
++         '("FINDING_ID: F003, sev 0.50" with no description)\nSEVERITY: 0.5\n')
++lost = 0
++for name in ("r1.txt", "r2.txt", "r3.txt", "QUOTE", "NUMBERED", "THINKING"):
++    reply = {"QUOTE": QUOTE, "NUMBERED": "1. FINDING_ID: F004\nSEVERITY: 0.7\nDESCRIPTION: a\n",
++             "THINKING": "I am done.<\uff5cend\u2581of\u2581thinking\uff5c>FINDING_ID: F004\nSEVERITY: 0.7\nDESCRIPTION: a\n"}.get(name)
++    reply = reply or pathlib.Path("/tmp/cc2_replies", name).read_text()
++    a, b = ids(NOW, "CC2", reply), ids(WIDER, "CC2", reply)
++    lost += len(set(b) - set(a))
++    print(f"  {name:<7} now={a}  wider={b}")
++diff, n = collections.Counter(), 0
++for f in answers():
++    d = json.loads(pathlib.Path(f).read_text(errors="replace"))
++    reply, seat = d.get("response") or "", str(d.get("model_label") or "X")
++    if not isinstance(reply, str):
++        continue
++    n += 1
++    a, b = ids(NOW, seat, reply), ids(WIDER, seat, reply)
++    if a != b:
++        diff["answers read differently"] += 1
++        print("  DIFFERS:", pathlib.Path(f).parent.name[:40], a[:6], b[:6])
++print(f"stored answers: {n}; {dict(diff) or 'none read differently'}")
++if lost:
++    print(f"FALSIFIED: the present rule loses {lost} finding(s) of realistic replies that a bounded rule reads")
+
+### cc2:attempt-1:experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26/b1_archive_unchanged.py
+--- /dev/null	2026-12-26 23:25:44
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_79nm_h7b/repo/experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26/b1_archive_unchanged.py	2026-12-26 23:05:24
+@@ -0,0 +1,33 @@
++"""B1: every stored answer (each once, by `registers.answers`) parsed by bench/runner_core.py as it
++stands in this copy and by the same file with the cc2 heading rule taken out again. Prints every
++answer whose findings (name, description, repair) differ, and the count. Complete list: no interval."""
++import contextlib, io, json, os, pathlib, re, sys, types
++ROOT = pathlib.Path(__file__).resolve().parents[3]
++sys.path[:0] = [str(ROOT / "experimental_notes/evidence/the_10_repairs_2026-12-26"), str(ROOT / "bench"), str(ROOT)]
++os.environ.setdefault("CDSFL_SHADOW_LOG_DIR", "/tmp/cc2_shadow")
++from registers import answers  # noqa: E402
++src = (ROOT / "bench/runner_core.py").read_text()
++a = src.index("    # AND BEHIND A HEADING THAT NAMES IT")
++b = src.index("    blocks = [response[a:b] for a, b in zip([0, *heads]")
++without = src[:a] + src[b:]
++def load(name, text):
++    m = types.ModuleType(name); m.__file__ = str(ROOT / "bench/runner_core.py"); sys.modules[name] = m
++    with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
++        exec(compile(text, m.__file__, "exec"), m.__dict__)
++    return m
++NOW, WITHOUT = load("with_heading_rule", src), load("without_heading_rule", without)
++def read(m, seat, reply):
++    with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
++        return [(f.finding_id, f.description, f.proposed_fix) for f in m.parse_findings(seat, 0, reply)]
++n = differ = 0
++for f in answers():
++    d = json.loads(pathlib.Path(f).read_text(errors="replace"))
++    reply, seat = d.get("response") or "", str(d.get("model_label") or "X")
++    if not isinstance(reply, str):
++        continue
++    n += 1
++    x, y = read(NOW, seat, reply), read(WITHOUT, seat, reply)
++    if x != y:
++        differ += 1
++        print("DIFFERS:", f, [i for i, _, _ in x][:6], [i for i, _, _ in y][:6], flush=True)
++print(f"stored answers: {n}; read differently: {differ}", flush=True)
+
+### cc2:attempt-1:experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26/b1_heads_inside_repairs.py
+--- /dev/null	2026-12-26 23:25:44
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_79nm_h7b/repo/experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26/b1_heads_inside_repairs.py	2026-12-26 22:53:21
+@@ -0,0 +1,35 @@
++"""B1: heads that the present rule (`_parse_findings_core`, head of line + `_name_given`) still takes
++INSIDE a repair block, between a `<<<<` line and the next `>>>>` line, over every stored answer (each
++once, by `registers.answers`). Each such head cuts the repair it stands in. Prints counts, the names
++taken and up to 10 examples. Complete list of answers, so no interval."""
++import contextlib, io, json, os, pathlib, re, sys, collections
++ROOT = pathlib.Path(__file__).resolve().parents[3]
++sys.path[:0] = [str(ROOT / "experimental_notes/evidence/the_10_repairs_2026-12-26"), str(ROOT / "bench"), str(ROOT)]
++os.environ.setdefault("CDSFL_SHADOW_LOG_DIR", "/tmp/cc2_shadow")
++from registers import answers  # noqa: E402
++with contextlib.redirect_stdout(io.StringIO()):
++    import runner_core as rc
++PAT = r'\*{0,2}[Ff][Ii][Nn][Dd][Ii][Nn][Gg][\s_-]*[Ii][Dd]\*{0,2}\s*[:=\-]\s*'
++HEAD = re.compile(rf'(?m)(?:^|[|｜]>)[^\w\n]*(?:\d+[^\w\n]+)?({PAT})(.*)')
++SPAN = re.compile(r'(?ms)^<{4,}.*?^>{4,}')
++c, names, ex = collections.Counter(), collections.Counter(), []
++for f in answers():
++    d = json.loads(pathlib.Path(f).read_text(errors="replace"))
++    text, model = d.get("response") or "", str(d.get("model_label") or "X")
++    c["answers"] += 1
++    spans = [(m.start(), m.end()) for m in SPAN.finditer(text)]
++    hit = False
++    for m in HEAD.finditer(text):
++        name = rc._name_given(m.group(2), model)
++        if name and any(a < m.start(1) < b for a, b in spans):
++            c["heads inside a repair block"] += 1
++            names[name[:30]] += 1
++            hit = True
++            if len(ex) < 10:
++                ex.append((pathlib.Path(f).parent.name[:40], m.group(0)[:80]))
++    c["answers with such a head"] += hit
++for k, v in c.items():
++    print(f"{v:6d}  {k}")
++print("names taken:", names.most_common(12))
++for run, line in ex:
++    print(f"  {run:<40} | {line!r}")
+
+### cc2:attempt-1:experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26/b1_labels_after_words.py
+--- /dev/null	2026-12-26 23:25:44
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_79nm_h7b/repo/experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26/b1_labels_after_words.py	2026-12-26 22:52:23
+@@ -0,0 +1,40 @@
++"""B1(a): stored answers in which `FINDING_ID:` stands after words on its line and is followed, within
++6 lines, by labelled lines of a finding (SEVERITY / DESCRIPTION / FLAW_CLASS at a line's head).
++Those are the places the new head-of-line rule passes over while the old split began a finding there.
++Prints counts over every stored answer (each once, by `registers.answers`) and up to 12 examples."""
++import json, pathlib, re, sys, collections
++EV = pathlib.Path(__file__).resolve().parents[3] / "experimental_notes/evidence/the_10_repairs_2026-12-26"
++sys.path.insert(0, str(EV))
++from registers import answers  # noqa: E402
++PAT = r'\*{0,2}[Ff][Ii][Nn][Dd][Ii][Nn][Gg][\s_-]*[Ii][Dd]\*{0,2}\s*[:=\-]\s*'
++HEAD = re.compile(rf'(?m)(?:^|[|｜]>)[^\w\n]*(?:\d+[^\w\n]+)?({PAT})')
++ANY = re.compile(PAT)
++LABELLED = re.compile(r'(?m)^[^\w\n]*(?:SEVERITY|DESCRIPTION|FLAW_CLASS)\b[^\w\n]*[:=]')
++c, ex, dates = collections.Counter(), [], collections.Counter()
++for f in answers():
++    d = json.loads(pathlib.Path(f).read_text(errors="replace"))
++    text = d.get("response") or ""
++    c["answers"] += 1
++    heads = {m.start(1) + len(m.group(1)) - len(m.group(1).lstrip('*')) for m in HEAD.finditer(text)}
++    hit = False
++    for m in ANY.finditer(text):
++        if m.start() + len(m.group(0)) - len(m.group(0).lstrip('*')) in heads:
++            continue
++        line_start = text.rfind("\n", 0, m.start()) + 1
++        rest = text[m.end():m.end() + 30]
++        if not re.match(r'[`*\s]*[\w-]*F\d{2,4}', rest):
++            continue
++        after = "\n".join(text[m.end():].split("\n")[1:7])
++        if LABELLED.search(after):
++            c["label after words, then a finding's labelled lines"] += 1
++            hit = True
++            if len(ex) < 12:
++                ex.append((pathlib.Path(f).parent.name, text[line_start:m.end() + 12].replace("\n", " ")))
++    if hit:
++        c["answers with such a place"] += 1
++        dates[pathlib.Path(f).parent.name[-16:-8]] += 1
++for k, v in c.items():
++    print(f"{v:6d}  {k}")
++print("by date of run (yyyymmdd):", dict(sorted(dates.items())[-12:]))
++for run, line in ex:
++    print(f"  {run[:44]:<44} | {line[:110]}")
+
+### cc2:attempt-1:experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26/b2_a_repair_sent_for_another.py
+--- /dev/null	2026-12-26 23:25:44
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_79nm_h7b/repo/experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26/b2_a_repair_sent_for_another.py	2026-12-26 23:06:07
+@@ -0,0 +1,33 @@
++"""B2(b): does `_repair_beside_the_marks` (bench/runner_core.py) give a new finding made of field
++marks the repair that the same reply sends for ANOTHER finding of the register? 2 realistic forms:
++the answer to the request to send a repair again (`PROPOSED_FIX: C0012`, the form that
++bench/dm/_sk_format.py asks for), and a corrected repair written under a CHALLENGE of C0012.
++Prints FALSIFIED if the new finding F1 is stored with a repair the reply sent for C0012."""
++import contextlib, io, os, pathlib, sys
++ROOT = pathlib.Path(__file__).resolve().parents[3]
++sys.path[:0] = [str(ROOT / "bench"), str(ROOT)]
++os.environ.setdefault("CDSFL_SHADOW_LOG_DIR", "/tmp/cc2_shadow")
++with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
++    import runner_core as rc
++    from field_envelope import FIELD_BEGIN_PREFIX, FIELD_END_TOKEN
++def marked(name, field, words):
++    return f"{FIELD_BEGIN_PREFIX} field={field} id={name}>>>\n{words}\n{FIELD_END_TOKEN}\n"
++F1 = (marked("F1", "DESCRIPTION", "`c` is set to 3 where the spec asks for 30")
++      + marked("F1", "SEVERITY", "0.8"))
++BLOCK = "<<<< SEARCH m.py\nc = 3\n====\nc = 30\n>>>> REPLACE\n"
++bad = 0
++for title, tail in (
++        ("answer to the request for a repair of C0012", f"\nPROPOSED_FIX: C0012\n{BLOCK}"),
++        ("corrected repair under a CHALLENGE of C0012",
++         f"\n### CHALLENGE C0012 | its repair edits the wrong line\nFIX:\n{BLOCK}")):
++    reply = F1 + tail
++    with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
++        found = rc.parse_findings("S", 2, reply)
++    mine = [f for f in found if f.finding_id == "S_F1"]
++    fix = mine[0].proposed_fix if mine else None
++    sent = rc.repair_sent_for("C0012", reply)
++    print(f"{title}: F1 stored with repair: {bool(fix)} | repair_sent_for(C0012): {bool(sent)}")
++    if fix:
++        bad += 1
++if bad:
++    print(f"FALSIFIED: in {bad} of 2 forms the new finding F1 took the repair sent for C0012")
+
+### cc2:attempt-1:experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26/b5_lines_read_as_verdicts.py
+--- /dev/null	2026-12-26 23:25:44
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_79nm_h7b/repo/experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26/b5_lines_read_as_verdicts.py	2026-12-26 22:54:19
+@@ -0,0 +1,40 @@
++"""B5(d): lines that are no verdict, and verdicts that go unread, through the 1 reader
++`verdict_lines` (bench/field_envelope.py) as it is, and the pre-batch reader rebuilt in /tmp/cc2_old
++(`_VERDICT_RE` of RR, copied from since_the_blind_round.diff lines 337-378 into OLD below, used only
++as the reference of what was read before). Prints what each reads from each line."""
++import os, re, sys, pathlib
++ROOT = pathlib.Path(__file__).resolve().parents[3]
++sys.path[:0] = [str(ROOT / "bench"), str(ROOT)]
++os.environ.setdefault("CDSFL_SHADOW_LOG_DIR", "/tmp/cc2_shadow")
++from field_envelope import verdict_lines  # noqa: E402
++OLD = re.compile(
++    r'^[ \t]*' r'(?:>[ \t]*)?' r'(?:[-*][ \t]+|\d+[.)][ \t]+)?'
++    r'(?:(?:VERDICT|FINDING_ID|DESCRIPTION|FIND|PROPOSED_FIX):[ \t]*)?'
++    r'(?:\*{1,2}|_{1,2})?' r'(CONFIRM|CHALLENGE|EXTEND|MERGE|REOPEN)' r'(?:\*{1,2}|_{1,2})?'
++    r'[ \t]+' r'(?:\*{1,2}|_{1,2})?' r'(C\d{4,})' r'(?:\*{1,2}|_{1,2})?'
++    r'(?:[ \t]*(?:\*{1,2}|_{1,2})?[ \t]*[|<:.\-—–←]+[ \t]*(.*))?', re.MULTILINE)
++NOT_VERDICTS = [
++    "| C0012 | CONTESTED | CHALLENGE by Gemini in round 3 |",
++    "| C0012 | CHALLENGE | Gemini, round 3 |",
++    "C0043 (CONTESTED): CHALLENGE raised by DeepSeek in round 2 still stands.",
++    "- C0043 — CHALLENGE from round 2 was answered by its test; nothing to add.",
++    "C0012: CONFIRM was the right call last round, and I have nothing new.",
++    "Example: CHALLENGE C0012 | <your evidence>",
++    "> CHALLENGE C0012 | the earlier seat's words, quoted",
++    "* REOPEN C0031 would need new evidence, and I have none.",
++    "### CHALLENGE C0043",
++    "1. C0007 - CONFIRM (already CLOSED)",
++]
++VERDICTS_IN_PROSE = [
++    "I CHALLENGE C0012: its test reads the wrong file.",
++    "My verdict on C0012 is CHALLENGE: the test reads the wrong file.",
++    "**Verdict:** CHALLENGE **C0012** — the test reads the wrong file.",
++    "CHALLENGE (C0012): the test reads the wrong file.",
++    "CHALLENGE → C0012: the test reads the wrong file.",
++]
++for title, lines in (("NOT A VERDICT", NOT_VERDICTS), ("A VERDICT", VERDICTS_IN_PROSE)):
++    print(f"== {title}")
++    for line in lines:
++        new = [(k, c) for k, c, _ in verdict_lines(line)]
++        old = [(m[1], m[2]) for m in OLD.finditer(line)]
++        print(f"  new={new!s:<26} old={old!s:<26} | {line}")
+
+### cc2:attempt-1:experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26/b5_newly_read_objections.py
+--- /dev/null	2026-12-26 23:25:44
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_79nm_h7b/repo/experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26/b5_newly_read_objections.py	2026-12-26 22:54:43
+@@ -0,0 +1,33 @@
++"""B5(d): every CHALLENGE or REOPEN written as a line that `verdict_lines` reads now and the
++pre-batch line pattern (`OLD` of b5_lines_read_as_verdicts.py) did not, in stored answers of runs
++dated 2026-09-01 or later (each answer once, by `registers.answers`). Envelope verdicts are not
++counted here. Prints each line, so that each can be read by eye, and the count by the line's form."""
++import json, pathlib, re, sys, collections, os
++ROOT = pathlib.Path(__file__).resolve().parents[3]
++HERE = pathlib.Path(__file__).resolve().parent
++sys.path[:0] = [str(ROOT / "experimental_notes/evidence/the_10_repairs_2026-12-26"), str(HERE), str(ROOT / "bench"), str(ROOT)]
++os.environ.setdefault("CDSFL_SHADOW_LOG_DIR", "/tmp/cc2_shadow")
++from registers import answers  # noqa: E402
++from field_envelope import verdict_lines, VERDICT_LINE_RE, _NUMBER_FIRST_RE  # noqa: E402
++import io, contextlib
++with contextlib.redirect_stdout(io.StringIO()):
++    from b5_lines_read_as_verdicts import OLD  # noqa: E402
++c = collections.Counter()
++for f in answers():
++    m = re.search(r"(2026\d{4})T", f)
++    if not m or m.group(1) < "20260901":
++        continue
++    text = json.loads(pathlib.Path(f).read_text(errors="replace")).get("response") or ""
++    old = {(a[1], a[2]) for a in OLD.finditer(text)}
++    for rx, form in ((VERDICT_LINE_RE, "keyword first"), (_NUMBER_FIRST_RE, "number first")):
++        for v in rx.finditer(text):
++            kw, cids = (v[1], v[2]) if form == "keyword first" else (v[2], v[1])
++            if kw not in ("CHALLENGE", "REOPEN"):
++                continue
++            for cid in re.findall(r"C\d{4,}", cids):
++                if (kw, cid) in old:
++                    continue
++                c[form] += 1
++                line = text[text.rfind("\n", 0, v.start()) + 1: text.find("\n", v.start()) if "\n" in text[v.start():] else None]
++                print(f"[{form}] {pathlib.Path(f).parent.name[:34]:<34} | {line.strip()[:150]}")
++print(dict(c))
+
+### cc2:attempt-1:experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26/b7_passes_as_nothing_new.py
+--- /dev/null	2026-12-26 23:25:44
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_79nm_h7b/repo/experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26/b7_passes_as_nothing_new.py	2026-12-26 22:55:19
+@@ -0,0 +1,37 @@
++"""B7(f): stored answers of runs dated 2026-09-01 or later (each once) from which the present parser
++reads 0 findings and 0 verdicts, and which `_itc_detect` now lets pass as "nothing new"
++(`_NOTHING_NEW_RE` matches and `_SEVERITY_LABEL_RE` does not). Prints each with the words that
++matched and the first 300 characters, so that each can be read by eye for a finding nobody read."""
++import contextlib, io, json, os, pathlib, re, sys, collections
++ROOT = pathlib.Path(__file__).resolve().parents[3]
++sys.path[:0] = [str(ROOT / "experimental_notes/evidence/the_10_repairs_2026-12-26"), str(ROOT / "bench"), str(ROOT)]
++os.environ.setdefault("CDSFL_SHADOW_LOG_DIR", "/tmp/cc2_shadow")
++from registers import answers  # noqa: E402
++with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
++    import runner_core as rc
++    from field_envelope import verdict_lines, envelope_verdicts
++    from bench.reference_runner_v3 import _NOTHING_NEW_RE, _SEVERITY_LABEL_RE
++c = collections.Counter()
++for f in answers():
++    m = re.search(r"(2026\d{4})T", f)
++    if not m or m.group(1) < "20260901":
++        continue
++    d = json.loads(pathlib.Path(f).read_text(errors="replace"))
++    text, model = d.get("response") or "", str(d.get("model_label") or "X")
++    if len(text) <= 200:
++        continue
++    with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
++        try:
++            n = len(rc.parse_findings(model, 1, text))
++        except Exception:
++            n = -1
++    v = len(verdict_lines(text)) + len(envelope_verdicts(text))
++    c["answers since September, over 200 chars"] += 1
++    if n == 0 and v == 0:
++        c["0 findings and 0 verdicts read"] += 1
++        hit = _NOTHING_NEW_RE.search(text)
++        if hit and not _SEVERITY_LABEL_RE.search(text):
++            c["... of these, passed as nothing new"] += 1
++            print(f"--- {pathlib.Path(f).parent.name[:40]} {model} | matched {hit.group(0)!r}")
++            print("    " + " ".join(text[:300].split()))
++print(dict(c))
+
+### cc2:attempt-1:experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26/breaks_still_noticed.py
+--- /dev/null	2026-12-26 23:25:44
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_79nm_h7b/repo/experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26/breaks_still_noticed.py	2026-12-26 23:04:03
+@@ -0,0 +1,32 @@
++"""Put back each deliberate break of experimental_notes/data/deliberate_breaks_2026-12-23.json whose
++text stands in a file I changed (argument 1: that file; argument 2: a word its break text must hold),
++call the test the row names with call_tests.py, and put the file back. A break whose test still
++PASSES is no longer noticed: printed as NOT NOTICED. The file is restored byte for byte."""
++import json, pathlib, subprocess, sys, shutil
++REPO = pathlib.Path(__file__).resolve().parents[3]
++target, word = sys.argv[1], sys.argv[2]
++rows = json.loads((REPO / "experimental_notes/data/deliberate_breaks_2026-12-23.json").read_text())
++path = REPO / target
++keep = path.read_bytes()
++done = 0
++try:
++    for group, g in rows.items():
++        for f, what, old, new, test in g["cases"]:
++            if f != target or word not in old:
++                continue
++            text = keep.decode()
++            if text.count(old) < 1:
++                print(f"TEXT GONE   {what}"); continue
++            path.write_text(text.replace(old, new, 1))
++            tfile = next(t for t in g["tests"] if t.endswith(".py") or "::" in t).split("::")[0]
++            r = subprocess.run([sys.executable, str(REPO / "experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26/call_tests.py"), str(REPO / tfile), test],
++                               capture_output=True, text=True, timeout=600)
++            last = [ln for ln in r.stdout.splitlines() if ln.startswith("{")]
++            res = last[-1] if last else r.stderr[-300:]
++            noticed = "'FAIL': 0" not in res
++            print(f"{'noticed    ' if noticed else 'NOT NOTICED'} {what} | {test} | {res}")
++            done += 1
++            path.write_bytes(keep)
++finally:
++    path.write_bytes(keep)
++print(f"{done} break(s) put back; file restored: {path.read_bytes() == keep}")
+
+### cc2:attempt-1:experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26/call_tests.py
+--- /dev/null	2026-12-26 23:25:44
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_79nm_h7b/repo/experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26/call_tests.py	2026-12-26 23:07:46
+@@ -0,0 +1,93 @@
++"""Call test functions of 1 test module by hand (no pytest): `call_tests.py <module path> [name ...]`.
++
++Methods of classes are called on a fresh instance; parametrised ones are called once per value of
++their parametrize mark; a test that needs a fixture other than tmp_path or monkeypatch is reported
++NOT CALLED. Prints PASS/FAIL per function and a total."""
++import importlib.util, inspect, os, sys, pathlib, tempfile, traceback
++os.environ.setdefault("CDSFL_SHADOW_LOG_DIR", "/tmp/cc2_shadow")
++path = pathlib.Path(sys.argv[1]).resolve()
++REPO = path.parents[2]
++sys.path[:0] = [str(REPO), str(REPO / "bench"), str(path.parent)]
++spec = importlib.util.spec_from_file_location(path.stem.replace("-", "_"), path)
++mod = importlib.util.module_from_spec(spec); sys.modules[spec.name] = mod; spec.loader.exec_module(mod)
++want = set(sys.argv[2:])
++import pytest
++_print = print
++def print(*a, **k):
++    k.setdefault("file", sys.__stdout__)
++    _print(*a, **k, flush=True)
++res = {"PASS": 0, "FAIL": 0, "NOT CALLED": 0}
++def calls(fn):
++    marks = getattr(fn, "pytestmark", [])
++    params = [m for m in marks if m.name == "parametrize"]
++    if params:
++        names, values = params[0].args[0], params[0].args[1]
++        names = [n.strip() for n in names.split(",")] if isinstance(names, str) else list(names)
++        for v in values:
++            v = v.values if hasattr(v, "values") else v
++            yield dict(zip(names, v if len(names) > 1 else [v]))
++    else:
++        yield {}
++class MP:
++    def __init__(self): self.undo = []
++    def setattr(self, target, name, value=None, raising=True):
++        if isinstance(target, str):
++            mod_name, attr = target.rsplit(".", 1); value = name; target = importlib.import_module(mod_name); name = attr
++        self.undo.append((target, name, getattr(target, name, None))); setattr(target, name, value)
++    def setenv(self, k, v): self.undo.append((os.environ, k, os.environ.get(k))); os.environ[k] = v
++    def delenv(self, k, raising=True): self.undo.append((os.environ, k, os.environ.get(k))); os.environ.pop(k, None)
++    def done(self):
++        for t, n, v in reversed(self.undo):
++            if t is os.environ:
++                os.environ.pop(n, None) if v is None else os.environ.__setitem__(n, v)
++            else:
++                setattr(t, n, v)
++import io, contextlib, types
++import collections
++CaptureResult = collections.namedtuple('CaptureResult', 'out err')
++class Capsys:
++    """Stand-in for pytest's capsys: what was written to stdout/stderr since the last read."""
++    def __init__(self):
++        self.out, self.err = io.StringIO(), io.StringIO()
++        self._o, self._e = sys.stdout, sys.stderr
++        sys.stdout, sys.stderr = self.out, self.err
++    def readouterr(self):
++        o, e = self.out.getvalue(), self.err.getvalue()
++        self.out.seek(0); self.out.truncate(); self.err.seek(0); self.err.truncate()
++        return CaptureResult(o, e)
++    def done(self):
++        sys.stdout, sys.stderr = self._o, self._e
++items = []
++for name, obj in vars(mod).items():
++    if name.startswith("test") and callable(obj) and not inspect.isclass(obj):
++        items.append((name, None, obj))
++    elif inspect.isclass(obj) and name.startswith("Test"):
++        for m, f in vars(obj).items():
++            if m.startswith("test") and callable(f):
++                items.append((f"{name}.{m}", obj, f))
++for label, cls, fn in items:
++    if want and not any(w in label for w in want):
++        continue
++    for kw in calls(fn):
++        sig = [p for p in inspect.signature(fn).parameters if p != "self" and p not in kw]
++        extra, mp = {}, MP()
++        try:
++            for p in sig:
++                if p == "tmp_path": extra[p] = pathlib.Path(tempfile.mkdtemp(prefix="cc2_"))
++                elif p == "monkeypatch": extra[p] = mp
++                elif p == "capsys": extra[p] = Capsys()
++                else: raise LookupError(p)
++        except LookupError as e:
++            print(f"NOT CALLED  {label} (fixture {e})"); res["NOT CALLED"] += 1; continue
++        try:
++            (fn(cls(), **kw, **extra) if cls else fn(**kw, **extra))
++            print(f"PASS  {label} {kw or ''}"); res["PASS"] += 1
++        except pytest.skip.Exception as e:
++            print(f"NOT CALLED  {label} (skip: {e})"); res["NOT CALLED"] += 1
++        except Exception as e:
++            print(f"FAIL  {label} {kw or ''}: {type(e).__name__}: {str(e)[:300]}"); res["FAIL"] += 1
++        finally:
++            mp.done()
++            if "capsys" in extra:
++                extra["capsys"].done()
++print(res)
+
+### cc2:attempt-1:experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26/parse_old_and_new.py
+--- /dev/null	2026-12-26 23:25:44
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_79nm_h7b/repo/experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26/parse_old_and_new.py	2026-12-26 22:51:29
+@@ -0,0 +1,30 @@
++"""Parse 1 reply with the parser as it is (`new`) and as it was before this batch's last changes
++(`old`, rebuilt by reversing since_the_blind_round.diff into /tmp/cc2_old/bench). Each runs in its
++own process. Usage: parse_old_and_new.py <reply file> [model id]. Prints 1 line per finding."""
++import json, os, subprocess, sys, pathlib
++REPO = pathlib.Path(__file__).resolve().parents[3]
++CHILD = r'''
++import sys, json, os, io, contextlib
++sys.path[:0] = [sys.argv[1], sys.argv[2], sys.argv[3]]
++os.environ.setdefault("CDSFL_SHADOW_LOG_DIR", "/tmp/cc2_shadow")
++log = io.StringIO()
++with contextlib.redirect_stdout(log), contextlib.redirect_stderr(log):
++    import runner_core
++    text = open(sys.argv[4], encoding="utf-8").read()
++    out = runner_core.parse_findings(sys.argv[5], 1, text)
++print(json.dumps([[f.finding_id, (f.description or "")[:60], bool(f.proposed_fix),
++                   (f.proposed_fix or "")[:70]] for f in out]))
++'''
++reply, model = sys.argv[1], (sys.argv[2] if len(sys.argv) > 2 else "CC2")
++for name, first in (("old", "/tmp/cc2_old/bench"), ("new", str(REPO / "bench"))):
++    r = subprocess.run([sys.executable, "-c", CHILD, first, str(REPO / "bench"), str(REPO), reply, model],
++                       capture_output=True, text=True, timeout=120,
++                       env={**os.environ, "CDSFL_SHADOW_LOG_DIR": "/tmp/cc2_shadow"})
++    lines = r.stdout.strip().splitlines()
++    try:
++        rows = json.loads(lines[-1])
++    except Exception:
++        print(name, "ERROR", r.stderr[-800:]); continue
++    print(f"{name}: {len(rows)} finding(s)")
++    for row in rows:
++        print(f"   {row[0]:<22} fix={row[2]!s:<5} | {row[1]!r}")
+
+### cc2:attempt-1:experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26/replace_once.py
+--- /dev/null	2026-12-26 23:25:44
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_79nm_h7b/repo/experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26/replace_once.py	2026-12-26 22:49:56
+@@ -0,0 +1,9 @@
++"""Exact replacement: the old text must stand exactly once (the Edit tool is not granted here)."""
++import sys, pathlib
++def replace_once(path, old, new):
++    p = pathlib.Path(path)
++    s = p.read_text(encoding="utf-8")
++    n = s.count(old)
++    assert n == 1, f"{path}: old text stands {n} times"
++    p.write_text(s.replace(old, new, 1), encoding="utf-8")
++    print(f"replaced 1 place in {path}")
+
+### fable:attempt-1:.cdsfl_deny_canonical_writes.sb
+--- /dev/null	2026-12-26 23:25:54
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_ora0nhao/repo/.cdsfl_deny_canonical_writes.sb	2026-12-26 22:43:50
+@@ -0,0 +1,19 @@
++(version 1)
++(allow default)
++(deny file-write* (subpath "/Users/georgejackson/Developer_Projects/Constraint_Engineering"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/commands"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/agents"))
++(deny file-write* (literal "/Users/georgejackson/.claude/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/.claude/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/.claude/mcp_settings.json"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/commands"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/agents"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/mcp_settings.json"))
+
+### fable:attempt-1:bench/reference_runner_v3.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/reference_runner_v3.py	2026-12-26 21:21:59
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_ora0nhao/repo/bench/reference_runner_v3.py	2026-12-26 23:17:45
+@@ -9553,6 +9553,15 @@
+             # it is false.
+             e["mechanical_fault"] = False
+             registry.resolve(cid, "CONFIRMED", round_idx)
++            # THE CONTROL IS ASKED OF THE NEW TEST HERE (seat `fable`, joint round of
++            # 2026-12-26), because nothing asks it later: the falsifier gate has passed for
++            # this round, the statuses of the next round close the finding first, and the gate
++            # passes a CLOSED finding by. What the control said of the old test is dropped
++            # above, so all 6 findings of the replayed run whose test another writer wrote
++            # ended CLOSED with no word of the control and no row for a person. Presence-gated
++            # as at the gate: without a corrected copy nothing is run.
++            _apply_discrimination_control(
++                cid, e, registry, round_idx, cfg=cfg, repo_root=repo_root)
+             tally["resolved"] += 1
+         elif ((e.get("falsifier_verdict") or "").strip().upper() in EQUIPMENT_FAILURE_VERDICTS
+               or ((e.get("falsifier_verdict") or "").strip().upper() == INTEGRITY_REFUSED_VERDICT
+@@ -19087,6 +19096,16 @@
+                         f"R_new={R_new} != bare R_bare={_R_bare} "
+                         f"(q={q}, R_old={R_old}, sk={sk_result.sk})"
+                     )
++                # 1 CREDIT FOR 1 ANSWER, ALSO ACROSS A NEW TEST (seat `fable`, joint round of
++                # 2026-12-26). `sk_judged` holds the last judgement only. A new test clears the
++                # trial, and where the gate passes once before the new trial is made (always
++                # when routing brings the test, which runs after the round's trials), the held
++                # judgement between the 2 made the same text with the same answer look new: the
++                # risk of its class fell 2 times, 0.5, 0.367, 0.263, for 1 repair.
++                if _judged in entry.get("sk_credited", ()):
++                    R_new = R_old
++                else:
++                    entry.setdefault("sk_credited", []).append(_judged)
+                 entry["sk_result"]["R_old"] = R_old
+                 entry["sk_result"]["R_new"] = R_new
+                 # ONLY WHEN IT IS NOT THE DEFAULT, matching the convention the memory
+
+### fable:attempt-1:bench/runner_core.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/runner_core.py	2026-12-26 22:40:04
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_ora0nhao/repo/bench/runner_core.py	2026-12-26 23:05:40
+@@ -766,7 +766,28 @@
+              if cid in re.findall(r"C\d+", label.group(1)))
+     return next(filter(None, found), "")
+ 
++
++#: A line that begins a finding written without marks.
++_A_FINDING_BEGINS = re.compile(
++    r"^[^\w\n]*(?:\d+[^\w\n]+)?\*{0,2}FINDING[\s_-]*ID\b[^\n]*$", re.IGNORECASE | re.MULTILINE)
++
++
++def _own_text(owner: str, text: str) -> str:
++    """`text` behind a mark of `owner`, as far as another finding begins in it.
+ 
++    Seat `fable`, joint round of 2026-12-26: the text behind the last mark runs to the end of
++    the reply, so a finding made of marks that had no repair took the one of the next finding,
++    where that was written without marks, and both were filed with it. A line FIX that names a
++    finding of the register (`PROPOSED_FIX: C0011`, the form the request for a repair asks
++    for) is said of that finding and is passed over by the caller for the same reason.
++    """
++    mine = owner.strip("` ").upper()
++    for head in _A_FINDING_BEGINS.finditer(text):
++        if mine not in head.group().upper():
++            return text[:head.start()]
++    return text
++
++
+ def _repair_beside_the_marks(owner: str, reply: str) -> str:
+     """The repair that stands under a plain FIX behind a field mark of `owner`, or "".
+ 
+@@ -777,9 +798,11 @@
+     """
+     marks = extract_field_envelopes(reply)[0]
+     ends = [mark.start for mark in marks[1:]] + [len(reply)]
+-    texts = [reply[mark.end:end] for mark, end in zip(marks, ends) if mark.owner == owner]
++    texts = [_own_text(owner, reply[mark.end:end])
++             for mark, end in zip(marks, ends) if mark.owner == owner]
+     found = (_repair_under(label, text) for text in texts
+-             for label in _PLAIN_FIX.finditer(text))
++             for label in _PLAIN_FIX.finditer(text)
++             if not re.search(r"\bC\d{4,}\b", label.group()))
+     return next(filter(None, found), "")
+ 
+ 
+
+### fable:attempt-1:bench/tests/test_disc_failure_routing.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tests/test_disc_failure_routing.py	2026-09-01 13:24:12
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_ora0nhao/repo/bench/tests/test_disc_failure_routing.py	2026-12-26 23:19:10
+@@ -183,6 +183,26 @@
+         e = reg.entries["C0001"]
+         assert "demonstrated by the stronger writer" in e["falsifier_code"]
+         assert NON_DISCRIMINATING_FALSIFIER.strip() not in e["falsifier_code"]
++
++    def test_the_control_is_asked_of_the_test_that_routing_brings(self, mini_repo):
++        """Nothing asks it later: the statuses of the next round close the finding before the
++        gate returns to it, and the gate passes a CLOSED finding by. 6 of 6 such findings of
++        the replayed run ended with no word of the control (joint round of 2026-12-26)."""
++        reg = FindingRegistry()
++        reg.entries["C0001"] = _entry(severity=0.5)
++        cfg = RunnerConfig(test_article=TARGET_REL, falsifier_gate_enabled=True,
++                           routing_enabled=True)
++        apply_falsifier_verdicts(reg, 3, cfg=cfg, repo_root=str(mini_repo))
++        assert reg.entries["C0001"]["discrimination"]["outcome"] == rr.DISC_FAILED
++        with mock.patch.object(rr, "dispatch_to_model",
++                               lambda *a, **k: (STRONG_REPLY, None)):
++            _apply_routing(reg, 3, _exp_config(), cfg=cfg, repo_root=str(mini_repo))
++        e = reg.entries["C0001"]
++        assert e["resolved_by_routing"] == "Codex" and e["status"] == "CONFIRMED"
++        # The test of the stronger writer never reads the target, and that is what is said.
++        assert (e.get("discrimination") or {}).get("outcome") == rr.DISC_NOT_INTERCEPTED
++        assert e["discrimination_indeterminate"] is True
++        assert e["falsifier_verdict"] == "CONFIRMED" and not e["mechanical_fault"]
+ 
+ 
+ # ── The skip condition itself, pinned at the unit level ──────────────────────
+
+### fable:attempt-1:bench/tests/test_fix_application_contract.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tests/test_fix_application_contract.py	2026-12-26 22:40:04
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_ora0nhao/repo/bench/tests/test_fix_application_contract.py	2026-12-26 23:05:40
+@@ -216,7 +216,28 @@
+         """And the repair of the next finding is not taken for it."""
+         assert self._repairs(behind, f"FIX:\n{self.C}") == ["", _emitted("m.py", "c = 3", "c = 30")]
+ 
++    @pytest.mark.parametrize("behind", [
++        "\nFINDING_ID: F2\nSEVERITY: 0.5\nDESCRIPTION: c is wrong\nFIX:\n" + C,
++        "\n### 2. FINDING_ID: F2\nSEVERITY: 0.5\nDESCRIPTION: c is wrong\nPROPOSED_FIX:\n" + C,
++        "\nPROPOSED_FIX: C0011\n" + C,
++        "\nFIX of C0011, quoted for comparison:\n" + C])
++    def test_the_repair_of_another_finding_further_down_is_not_taken(self, behind):
++        """Seat `fable`, joint round of 2026-12-26. The text behind the last mark of a finding
++        runs to the end of the reply: one made of marks, without a repair, was filed with the
++        repair of the next finding where that was written without marks, and with the repair
++        sent for a finding of the register (`PROPOSED_FIX: C0011`, as the request asks)."""
++        out = parse_findings("S", 0, self._marked("F1", "a is wrong") + behind)
++        assert [f.proposed_fix for f in out if f.finding_id == "S_F1"] == [""]
++        assert [f.proposed_fix for f in out if f.finding_id == "S_F2"] in (
++            [], [_emitted("m.py", "c = 3", "c = 30")])
++        if "PROPOSED_FIX: C0011" in behind:
++            assert repair_sent_for("C0011", behind) == _emitted("m.py", "c = 3", "c = 30")
+ 
++    def test_its_own_name_written_again_does_not_cut_its_repair_off(self):
++        [stored] = self._repairs("\nFINDING_ID: F1\nFIX:\n" + self.A)
++        assert stored == _emitted("m.py", "a = 1", "a = 10")
++
++
+ class TestAgainstTheRealArchive:
+     """A synthetic round-trip can pass while every real fix still fails — that is
+     exactly what happened. These assert against fixes models actually wrote."""
+
+### fable:attempt-1:bench/tests/test_rk_carries_forward_across_rounds_2026-10-31.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tests/test_rk_carries_forward_across_rounds_2026-10-31.py	2026-12-26 18:11:43
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_ora0nhao/repo/bench/tests/test_rk_carries_forward_across_rounds_2026-10-31.py	2026-12-26 22:53:38
+@@ -46,7 +46,7 @@
+ 
+ from bench.reference_runner_v3 import (  # noqa: E402
+     Finding, FindingRegistry, RunnerConfig, _capture_baseline,
+-    _evaluate_sk_for_findings, _rejection_lines)
++    _evaluate_sk_for_findings, _rejection_lines, clear_stale_resolution_stamps)
+ 
+ TARGET_SRC = (
+     '"""Toy target module for the S_k pipeline."""\n'
+@@ -341,7 +341,40 @@
+         assert risk == [0.5, 0.5, 0.367, 0.367, 0.367, 0.367]
+         assert entry["sk_result"]["tristate"] == "REJECTED"
+ 
++    @pytest.mark.parametrize("late", [True, False])
++    def test_a_new_test_does_not_bring_the_same_repair_a_2nd_credit(self, late):
++        """Seat `fable`, joint round of 2026-12-26. A new test clears the trial of the repair
++        (`clear_stale_resolution_stamps`). Routing brings such a test after the round's trials,
++        so the gate passes once with no answer before the new trial is made, and that held
++        judgement made the same text with the same answer look new: 0.5, 0.367, 0.263."""
++        reg, carry = _mk_registry([1], trial=None), {}
++        [entry] = reg.entries.values()
++        entry.update(status="CONFIRMED", falsifier_code="old", falsifier_verdict="CONFIRMED")
++        risk = []
+ 
++        def gate():
++            _evaluate_sk_for_findings(reg, TARGET_SRC, "toy_target.py", baseline=_BASELINE,
++                                      round_idx=len(risk), rk_carry=carry)
++            risk.append(round(carry[1], 3))
++
++        gate()
++        entry.update(fix_efficacy={"outcome": CURED}, fix_efficacy_attempted=True)
++        gate()
++        entry["falsifier_code"] = "new"
++        clear_stale_resolution_stamps(entry)
++        if late:
++            gate()
++            assert entry["sk_result"]["tristate"] == "NO_SCORE", "held until the new trial"
++        entry.update(fix_efficacy={"outcome": CURED}, fix_efficacy_attempted=True)
++        gate()
++        assert risk[-1] == 0.367 and set(risk) == {0.5, 0.367}, risk
++        assert entry["sk_result"]["tristate"] == "ADMISSIBLE"
++        # And another answer of the new trial is still judged: the repair is refused.
++        entry.update(fix_efficacy={"outcome": NOT_CURED})
++        gate()
++        assert entry["sk_result"]["tristate"] == "REJECTED" and risk[-1] == 0.367
++
++
+ @_needs_pipeline
+ class TestANoScorePassDoesNotResetTheState:
+     """★ THE THIRD MUTATION THAT SURVIVED. Deleting the write-back on the
+
+### fable:attempt-1:bench/tools/cy_actuator_2026-11-03.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tools/cy_actuator_2026-11-03.py	2026-12-26 21:31:58
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_ora0nhao/repo/bench/tools/cy_actuator_2026-11-03.py	2026-12-26 23:17:45
+@@ -135,17 +135,17 @@
+ CITATIONS = {
+     "A2.default":      ("bench/reference_runner_v3.py", 2554,
+                         "hil_review: bool = False"),
+-    "A2.gate.round":   ("bench/reference_runner_v3.py", 23163,
++    "A2.gate.round":   ("bench/reference_runner_v3.py", 23182,
+                         "if cfg.hil_review and not"),
+-    "A2.pause.round":  ("bench/reference_runner_v3.py", 23182,
++    "A2.pause.round":  ("bench/reference_runner_v3.py", 23201,
+                         "if _hil_verdict.should_pause:"),
+-    "A2.exit.round":   ("bench/reference_runner_v3.py", 23194,
++    "A2.exit.round":   ("bench/reference_runner_v3.py", 23213,
+                         "sys.exit(42)"),
+-    "A2.gate.phase":   ("bench/reference_runner_v3.py", 23234,
++    "A2.gate.phase":   ("bench/reference_runner_v3.py", 23253,
+                         "if cfg.hil_review:"),
+-    "A2.pause.phase":  ("bench/reference_runner_v3.py", 23242,
++    "A2.pause.phase":  ("bench/reference_runner_v3.py", 23261,
+                         "if not _hil_verdict.should_pause:"),
+-    "A2.exit.phase":   ("bench/reference_runner_v3.py", 23269,
++    "A2.exit.phase":   ("bench/reference_runner_v3.py", 23288,
+                         "sys.exit(42)"),
+     "A3.property":     ("bench/launch_exp39.py", 85,
+                         "def hil_paused"),
+
+### fable:attempt-1:experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26/a_c_the_list_in_both_orders.py
+--- /dev/null	2026-12-26 23:25:55
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_ora0nhao/repo/experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26/a_c_the_list_in_both_orders.py	2026-12-26 23:00:27
+@@ -0,0 +1,59 @@
++"""A(c): the list for a person of archived runs, read in both orders, cut after 10 rows.
++
++`fable`: the gravest first, among equals the ones a tool handed over (as RR sorts now).
++`cc2`  : the ones a tool handed over first, among them the gravest.
++For each run with more than 10 rows it prints, for the first 10 rows of each order: how many are
++critical (severity >= 0.7), how many a tool handed over (`hil_escalated`), and how many of the
++run's critical rows and of its handed-over rows fall behind row 10. Then the 2 lists of the run
++named as 1st argument (default: the longest). Each archived run once. Nothing is written.
++"""
++import contextlib
++import io
++import pathlib
++import sys
++import types
++
++REPO = pathlib.Path(__file__).resolve().parents[3]
++sys.path.insert(0, str(REPO / "experimental_notes/evidence/the_10_repairs_2026-12-26"))
++sys.path[:0] = [str(REPO / "bench"), str(REPO)]
++from registers import registers  # noqa: E402
++import reference_runner_v3 as R  # noqa: E402
++
++
++def sev(row):
++    try:
++        return float(row["severity"] or 0)
++    except (TypeError, ValueError):
++        return 0.0
++
++
++rows_of, lost = {}, {"fable": [0, 0], "cc2": [0, 0]}
++runs = differ = top_differs = grave_handed_cut = 0
++for path, report, entries in registers():
++    reg = types.SimpleNamespace(entries=entries)
++    with contextlib.redirect_stderr(io.StringIO()), contextlib.redirect_stdout(io.StringIO()):
++        fable = R.findings_for_a_person(reg)
++    if len(fable) <= 10:
++        continue
++    runs += 1
++    handed = lambda r, entries=entries: bool(entries[r["finding"]].get("hil_escalated"))     # noqa: E731
++    cc2 = sorted(fable, key=lambda r: (not handed(r), -sev(r)))
++    rows_of[path.parent.name] = (fable, cc2, handed)
++    for name, order in (("fable", fable), ("cc2", cc2)):
++        lost[name][0] += sum(sev(r) >= 0.7 for r in order[10:])
++        lost[name][1] += sum(handed(r) for r in order[10:])
++    differ += [x["finding"] for x in fable[:10]] != [x["finding"] for x in cc2[:10]]
++    top_differs += fable[0]["finding"] != cc2[0]["finding"]
++    grave_handed_cut += sum(handed(r) and sev(r) >= 0.7 for r in fable[10:]) > 0
++print(f"{runs} archived runs leave a list of more than 10 rows")
++print(f"  the first 10 rows differ between the 2 orders in {differ} of them, the 1st row in {top_differs}; "
++      f"in {grave_handed_cut} a row that is both critical and handed over stands behind row 10 in fable's order")
++for name, (crit, hand) in lost.items():
++    print(f"  order of {name:5}: behind row 10 stand {crit} critical rows and {hand} rows a tool handed over")
++name = sys.argv[1] if len(sys.argv) > 1 else max(rows_of, key=lambda k: len(rows_of[k][0]))
++fable, cc2, handed = rows_of[name]
++print(f"{name}: {len(fable)} rows, {sum(sev(r) >= 0.7 for r in fable)} critical, {sum(map(handed, fable))} handed over by a tool")
++for label, order in (("fable", fable), ("cc2", cc2)):
++    print(f"  first 10 in the order of {label}:")
++    for r in order[:10]:
++        print(f"    {r['finding']} sev {sev(r):.2f} {r['status']:11} {'TOOL' if handed(r) else '    '} {str(r['message'])[:80]}")
+
+### fable:attempt-1:experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26/a_d_causes_said.py
+--- /dev/null	2026-12-26 23:25:55
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_ora0nhao/repo/experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26/a_d_causes_said.py	2026-12-26 23:02:23
+@@ -0,0 +1,33 @@
++"""A(d): what `_rejection_lines` says for scores that `compute_sk` itself returns, cause by cause.
++Each case is produced by the scorer, not written by hand. Prints the line the author would read.
++Needs CDSFL_SHADOW_LOG_DIR."""
++import contextlib
++import io
++import pathlib
++import sys
++
++REPO = pathlib.Path(__file__).resolve().parents[3]
++sys.path[:0] = [str(REPO / "bench"), str(REPO)]
++import reference_runner_v3 as R  # noqa: E402
++
++SRC = "def f(a, b):\n    return a / b\n\n\ndef g(a):\n    return a\n"
++with contextlib.redirect_stderr(io.StringIO()), contextlib.redirect_stdout(io.StringIO()):
++    base = R._capture_baseline(SRC, source_path="toy.py")
++FIX = "<<<< SEARCH\n    return a / b\n====\n    return a / b if b else 0\n>>>> REPLACE"
++cases = {
++    "tried and cures": dict(fix=FIX, baseline=base, outcome="FIX_CURES_ITS_OWN_FALSIFIER"),
++    "tried, does not cure": dict(fix=FIX, baseline=base, outcome="FIX_DOES_NOT_CURE_ITS_OWN_FALSIFIER"),
++    "untried": dict(fix=FIX, baseline=base, outcome=None),
++    "broke after the baseline": dict(fix=FIX, baseline=base, outcome="INDETERMINATE_PROBE_BROKEN_AFTER_BASELINE"),
++    "no baseline at all, untried": dict(fix=FIX, baseline={}, outcome=None),
++    "no baseline at all, cures": dict(fix=FIX, baseline={}, outcome="FIX_CURES_ITS_OWN_FALSIFIER"),
++    "no block": dict(fix="replace the division by a guarded one", baseline=base, outcome=None),
++    "syntax broken": dict(fix="<<<< SEARCH\n    return a / b\n====\n    return a / (\n>>>> REPLACE", baseline=base, outcome=None),
++}
++for name, c in cases.items():
++    with contextlib.redirect_stderr(io.StringIO()), contextlib.redirect_stdout(io.StringIO()):
++        r = R.compute_sk(c["fix"], SRC, "toy.py", baseline=c["baseline"], fix_efficacy_outcome=c["outcome"])
++    for status in ("CONFIRMED",):
++        lines = R._rejection_lines({"status": status, "falsifier_verdict": "CONFIRMED",
++                                    "sk_result": {"tristate": r.tristate, "gate_details": r.gate_details}})
++        print(f"{name:28} {r.tristate:10} sk={r.sk:.2f} | {(lines or ['(no line)'])[0][:210]}")
+
+### fable:attempt-1:experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26/apply_1_credit_across_a_new_test.py
+--- /dev/null	2026-12-26 23:25:55
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_ora0nhao/repo/experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26/apply_1_credit_across_a_new_test.py	2026-12-26 22:53:22
+@@ -0,0 +1,79 @@
++"""The repair of the double credit, as an exact replacement (the Edit tool is not granted here).
++Each old text must stand exactly once. Run once from the project folder."""
++import pathlib
++
++REPO = pathlib.Path(__file__).resolve().parents[3]
++
++
++def swap(rel, old, new):
++    path = REPO / rel
++    text = path.read_text(encoding="utf-8")
++    assert text.count(old) == 1, (rel, text.count(old), old[:70])
++    path.write_text(text.replace(old, new), encoding="utf-8")
++    print("changed", rel)
++
++
++swap("bench/reference_runner_v3.py",
++     '''                        f"(q={q}, R_old={R_old}, sk={sk_result.sk})"
++                    )
++                entry["sk_result"]["R_old"] = R_old
++                entry["sk_result"]["R_new"] = R_new
++''',
++     '''                        f"(q={q}, R_old={R_old}, sk={sk_result.sk})"
++                    )
++                # 1 CREDIT FOR 1 ANSWER, ALSO ACROSS A NEW TEST (seat `fable`, joint round of
++                # 2026-12-26). `sk_judged` holds the last judgement only. A new test clears the
++                # trial, and where the gate passes once before the new trial is made (always
++                # when routing brings the test, which runs after the round's trials), the held
++                # judgement between the 2 made the same text with the same answer look new: the
++                # risk of its class fell 2 times, 0.5, 0.367, 0.263, for 1 repair.
++                if _judged in entry.get("sk_credited", ()):
++                    R_new = R_old
++                else:
++                    entry.setdefault("sk_credited", []).append(_judged)
++                entry["sk_result"]["R_old"] = R_old
++                entry["sk_result"]["R_new"] = R_new
++''')
++
++swap("bench/tests/test_rk_carries_forward_across_rounds_2026-10-31.py",
++     '''        assert judged == [1, 0, 1, 0, 0, 1]
++        assert risk == [0.5, 0.5, 0.367, 0.367, 0.367, 0.367]
++        assert entry["sk_result"]["tristate"] == "REJECTED"
++''',
++     '''        assert judged == [1, 0, 1, 0, 0, 1]
++        assert risk == [0.5, 0.5, 0.367, 0.367, 0.367, 0.367]
++        assert entry["sk_result"]["tristate"] == "REJECTED"
++
++    @pytest.mark.parametrize("late", [True, False])
++    def test_a_new_test_does_not_bring_the_same_repair_a_2nd_credit(self, late):
++        """Seat `fable`, joint round of 2026-12-26. A new test clears the trial of the repair
++        (`clear_stale_resolution_stamps`). Routing brings such a test after the round's trials,
++        so the gate passes once with no answer before the new trial is made, and that held
++        judgement made the same text with the same answer look new: 0.5, 0.367, 0.263."""
++        reg, carry = _mk_registry([1], trial=None), {}
++        [entry] = reg.entries.values()
++        entry.update(status="CONFIRMED", falsifier_code="old", falsifier_verdict="CONFIRMED")
++        risk = []
++
++        def gate():
++            _evaluate_sk_for_findings(reg, TARGET_SRC, "toy_target.py", baseline=_BASELINE,
++                                      round_idx=len(risk), rk_carry=carry)
++            risk.append(round(carry[1], 3))
++
++        gate()
++        entry.update(fix_efficacy={"outcome": CURED}, fix_efficacy_attempted=True)
++        gate()
++        entry["falsifier_code"] = "new"
++        clear_stale_resolution_stamps(entry)
++        if late:
++            gate()
++            assert entry["sk_result"]["tristate"] == "NO_SCORE", "held until the new trial"
++        entry.update(fix_efficacy={"outcome": CURED}, fix_efficacy_attempted=True)
++        gate()
++        assert risk[-1] == 0.367 and set(risk) == {0.5, 0.367}, risk
++        assert entry["sk_result"]["tristate"] == "ADMISSIBLE"
++        # And another answer of the new trial is still judged: the repair is refused.
++        entry.update(fix_efficacy={"outcome": NOT_CURED})
++        gate()
++        assert entry["sk_result"]["tristate"] == "REJECTED" and risk[-1] == 0.367
++''')
+
+### fable:attempt-1:experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26/apply_a_repair_that_is_anothers.py
+--- /dev/null	2026-12-26 23:25:55
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_ora0nhao/repo/experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26/apply_a_repair_that_is_anothers.py	2026-12-26 23:05:40
+@@ -0,0 +1,90 @@
++"""The repair of `_repair_beside_the_marks` (B2), as an exact replacement (the Edit tool is not
++granted here). Each old text must stand exactly once. Run once from the project folder."""
++import pathlib
++
++REPO = pathlib.Path(__file__).resolve().parents[3]
++
++
++def swap(rel, old, new):
++    path = REPO / rel
++    text = path.read_text(encoding="utf-8")
++    assert text.count(old) == 1, (rel, text.count(old), old[:70])
++    path.write_text(text.replace(old, new), encoding="utf-8")
++    print("changed", rel)
++
++
++swap("bench/runner_core.py",
++     '''    marks = extract_field_envelopes(reply)[0]
++    ends = [mark.start for mark in marks[1:]] + [len(reply)]
++    texts = [reply[mark.end:end] for mark, end in zip(marks, ends) if mark.owner == owner]
++    found = (_repair_under(label, text) for text in texts
++             for label in _PLAIN_FIX.finditer(text))
++    return next(filter(None, found), "")
++''',
++     '''    marks = extract_field_envelopes(reply)[0]
++    ends = [mark.start for mark in marks[1:]] + [len(reply)]
++    texts = [_own_text(owner, reply[mark.end:end])
++             for mark, end in zip(marks, ends) if mark.owner == owner]
++    found = (_repair_under(label, text) for text in texts
++             for label in _PLAIN_FIX.finditer(text)
++             if not re.search(r"\\bC\\d{4,}\\b", label.group()))
++    return next(filter(None, found), "")
++''')
++
++swap("bench/runner_core.py",
++     '''def _repair_beside_the_marks(owner: str, reply: str) -> str:
++''',
++     '''#: A line that begins a finding written without marks.
++_A_FINDING_BEGINS = re.compile(
++    r"^[^\\w\\n]*(?:\\d+[^\\w\\n]+)?\\*{0,2}FINDING[\\s_-]*ID\\b[^\\n]*$", re.IGNORECASE | re.MULTILINE)
++
++
++def _own_text(owner: str, text: str) -> str:
++    """`text` behind a mark of `owner`, as far as another finding begins in it.
++
++    Seat `fable`, joint round of 2026-12-26: the text behind the last mark runs to the end of
++    the reply, so a finding made of marks that had no repair took the one of the next finding,
++    where that was written without marks, and both were filed with it. A line FIX that names a
++    finding of the register (`PROPOSED_FIX: C0011`, the form the request for a repair asks
++    for) is said of that finding and is passed over by the caller for the same reason.
++    """
++    mine = owner.strip("` ").upper()
++    for head in _A_FINDING_BEGINS.finditer(text):
++        if mine not in head.group().upper():
++            return text[:head.start()]
++    return text
++
++
++def _repair_beside_the_marks(owner: str, reply: str) -> str:
++''')
++
++swap("bench/tests/test_fix_application_contract.py",
++     '''    def test_a_block_that_is_not_under_the_label_is_none(self, behind):
++        """And the repair of the next finding is not taken for it."""
++        assert self._repairs(behind, f"FIX:\\n{self.C}") == ["", _emitted("m.py", "c = 3", "c = 30")]
++''',
++     '''    def test_a_block_that_is_not_under_the_label_is_none(self, behind):
++        """And the repair of the next finding is not taken for it."""
++        assert self._repairs(behind, f"FIX:\\n{self.C}") == ["", _emitted("m.py", "c = 3", "c = 30")]
++
++    @pytest.mark.parametrize("behind", [
++        "\\nFINDING_ID: F2\\nSEVERITY: 0.5\\nDESCRIPTION: c is wrong\\nFIX:\\n" + C,
++        "\\n### 2. FINDING_ID: F2\\nSEVERITY: 0.5\\nDESCRIPTION: c is wrong\\nPROPOSED_FIX:\\n" + C,
++        "\\nPROPOSED_FIX: C0011\\n" + C,
++        "\\nFIX of C0011, quoted for comparison:\\n" + C])
++    def test_the_repair_of_another_finding_further_down_is_not_taken(self, behind):
++        """Seat `fable`, joint round of 2026-12-26. The text behind the last mark of a finding
++        runs to the end of the reply: one made of marks, without a repair, was filed with the
++        repair of the next finding where that was written without marks, and with the repair
++        sent for a finding of the register (`PROPOSED_FIX: C0011`, as the request asks)."""
++        out = parse_findings("S", 0, self._marked("F1", "a is wrong") + behind)
++        assert [f.proposed_fix for f in out if f.finding_id == "S_F1"] == [""]
++        assert [f.proposed_fix for f in out if f.finding_id == "S_F2"] in (
++            [], [_emitted("m.py", "c = 3", "c = 30")])
++        if "PROPOSED_FIX: C0011" in behind:
++            assert repair_sent_for("C0011", behind) == _emitted("m.py", "c = 3", "c = 30")
++
++    def test_its_own_name_written_again_does_not_cut_its_repair_off(self):
++        [stored] = self._repairs("\\nFINDING_ID: F1\\nFIX:\\n" + self.A)
++        assert stored == _emitted("m.py", "a = 1", "a = 10")
++''')
+
+### fable:attempt-1:experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26/apply_the_control_is_asked_of_a_routed_test.py
+--- /dev/null	2026-12-26 23:25:55
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_ora0nhao/repo/experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26/apply_the_control_is_asked_of_a_routed_test.py	2026-12-26 23:19:10
+@@ -0,0 +1,67 @@
++"""Exact replacements: the control is asked of the test that routing brings (RR), and its test
++in bench/tests/test_disc_failure_routing.py. Each old text must occur exactly 1 time."""
++import pathlib
++import shutil
++
++REPO = pathlib.Path(__file__).resolve().parents[3]
++SHADOW = pathlib.Path("/tmp/fable_joint_shadow")
++
++
++def swap(rel, old, new, keep):
++    p = REPO / rel
++    t = p.read_text(encoding="utf-8")
++    assert t.count(old) == 1, (rel, t.count(old))
++    if not (SHADOW / keep).exists():
++        shutil.copy(p, SHADOW / keep)
++    p.write_text(t.replace(old, new), encoding="utf-8")
++
++
++swap("bench/reference_runner_v3.py",
++     '''            e["mechanical_fault"] = False
++            registry.resolve(cid, "CONFIRMED", round_idx)
++            tally["resolved"] += 1
++''',
++     '''            e["mechanical_fault"] = False
++            registry.resolve(cid, "CONFIRMED", round_idx)
++            # THE CONTROL IS ASKED OF THE NEW TEST HERE (seat `fable`, joint round of
++            # 2026-12-26), because nothing asks it later: the falsifier gate has passed for
++            # this round, the statuses of the next round close the finding first, and the gate
++            # passes a CLOSED finding by. What the control said of the old test is dropped
++            # above, so all 6 findings of the replayed run whose test another writer wrote
++            # ended CLOSED with no word of the control and no row for a person. Presence-gated
++            # as at the gate: without a corrected copy nothing is run.
++            _apply_discrimination_control(
++                cid, e, registry, round_idx, cfg=cfg, repo_root=repo_root)
++            tally["resolved"] += 1
++''', "reference_runner_v3.before_routing.py")
++
++swap("bench/tests/test_disc_failure_routing.py",
++     '''        e = reg.entries["C0001"]
++        assert "demonstrated by the stronger writer" in e["falsifier_code"]
++        assert NON_DISCRIMINATING_FALSIFIER.strip() not in e["falsifier_code"]
++''',
++     '''        e = reg.entries["C0001"]
++        assert "demonstrated by the stronger writer" in e["falsifier_code"]
++        assert NON_DISCRIMINATING_FALSIFIER.strip() not in e["falsifier_code"]
++
++    def test_the_control_is_asked_of_the_test_that_routing_brings(self, mini_repo):
++        """Nothing asks it later: the statuses of the next round close the finding before the
++        gate returns to it, and the gate passes a CLOSED finding by. 6 of 6 such findings of
++        the replayed run ended with no word of the control (joint round of 2026-12-26)."""
++        reg = FindingRegistry()
++        reg.entries["C0001"] = _entry(severity=0.5)
++        cfg = RunnerConfig(test_article=TARGET_REL, falsifier_gate_enabled=True,
++                           routing_enabled=True)
++        apply_falsifier_verdicts(reg, 3, cfg=cfg, repo_root=str(mini_repo))
++        assert reg.entries["C0001"]["discrimination"]["outcome"] == rr.DISC_FAILED
++        with mock.patch.object(rr, "dispatch_to_model",
++                               lambda *a, **k: (STRONG_REPLY, None)):
++            _apply_routing(reg, 3, _exp_config(), cfg=cfg, repo_root=str(mini_repo))
++        e = reg.entries["C0001"]
++        assert e["resolved_by_routing"] == "Codex" and e["status"] == "CONFIRMED"
++        # The test of the stronger writer never reads the target, and that is what is said.
++        assert (e.get("discrimination") or {}).get("outcome") == rr.DISC_NOT_INTERCEPTED
++        assert e["discrimination_indeterminate"] is True
++        assert e["falsifier_verdict"] == "CONFIRMED" and not e["mechanical_fault"]
++''', "test_disc_failure_routing.before.py")
++print("applied")
+
+### fable:attempt-1:experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26/b_a_b_heads_and_repairs.py
+--- /dev/null	2026-12-26 23:25:55
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_ora0nhao/repo/experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26/b_a_b_heads_and_repairs.py	2026-12-26 23:04:18
+@@ -0,0 +1,61 @@
++"""B(a) and B(b), on made-up but realistic replies, through `parse_findings` itself.
++
++B(a): which line forms begin a finding now, and which join it to the one before.
++B(b): whether a finding made of field marks takes, from under a plain line FIX, a repair that
++      belongs to the NEXT finding (written without marks) or that is a quotation of another's.
++Prints FALSIFIED where a finding gets a repair that is not its own. Needs CDSFL_SHADOW_LOG_DIR."""
++import contextlib
++import io
++import pathlib
++import sys
++
++REPO = pathlib.Path(__file__).resolve().parents[3]
++sys.path[:0] = [str(REPO / "bench"), str(REPO)]
++import runner_core as rc  # noqa: E402
++from field_envelope import FIELD_BEGIN_PREFIX as BEG, FIELD_END_TOKEN as END  # noqa: E402
++
++BODY = "SEVERITY: 0.7\nFLAW_CLASS: 1\nABSTRACTION_INDEX: 0.3\nDESCRIPTION: {} is wrong in its own way, see line {}\n"
++
++
++def parse(reply):
++    with contextlib.redirect_stderr(io.StringIO()), contextlib.redirect_stdout(io.StringIO()):
++        return rc.parse_findings("S", 1, reply)
++
++
++print("B(a): 2 findings written with this head on the 2nd one; how many are read")
++for head in ("FINDING_ID: F002", "### FINDING_ID: F002", "2. FINDING_ID: F002", "(2) FINDING_ID: F002",
++             "**FINDING_ID:** F002", "Finding 2 - FINDING_ID: F002", "DISCOVERY - FINDING_ID: F002",
++             "B. FINDING_ID: F002", "| FINDING_ID | F002 |", "[NEW] FINDING_ID: F002",
++             "R1 FINDING_ID: F002", "FINDING_ID: `F002`", "FINDING_ID: S-F002", "Finding ID: F002"):
++    reply = "FINDING_ID: F001\n" + BODY.format("a", 1) + "\n" + head + "\n" + BODY.format("b", 2)
++    got = parse(reply)
++    print(f"  {head!r:34} -> {[f.finding_id for f in got]}")
++
++A = "<<<< SEARCH m.py\na = 1\n====\na = 10\n>>>> REPLACE\n"
++B = "<<<< SEARCH m.py\nb = 2\n====\nb = 20\n>>>> REPLACE\n"
++
++
++def marked(name, words, field="DESCRIPTION"):
++    return f"{BEG} field={field} id={name}>>>\n{words}\n{END}\n"
++
++
++print("B(b): the repair each finding is filed with")
++cases = {
++    "F1 in marks without a repair, F2 plain with its FIX":
++        marked("F001", "a is wrong") + marked("F001", "0.7", "SEVERITY")
++        + "\nFINDING_ID: F002\n" + BODY.format("b", 2) + "FIX:\n" + B,
++    "F1 in marks, then it quotes the repair of an earlier finding":
++        marked("F001", "a is wrong") + marked("F001", "0.7", "SEVERITY")
++        + "\nFor comparison, the registry's C0011 has this.\nFIX of C0011 (not mine):\n" + B,
++    "F1 in marks with its own FIX below (the case the repair is for)":
++        marked("F001", "a is wrong") + marked("F001", "0.7", "SEVERITY") + "\nFIX:\n" + A,
++}
++for name, reply in cases.items():
++    got = parse(reply)
++    rows = [(f.finding_id, "b = 20" in (f.proposed_fix or ""), "a = 10" in (f.proposed_fix or "")) for f in got]
++    print(f"  {name}:")
++    for fid, has_b, has_a in rows:
++        print(f"     {fid}: repair of b {has_b}, repair of a {has_a}")
++    f1 = [r for r in rows if r[0].endswith("F001")]
++    if f1 and f1[0][1]:
++        print("     FALSIFIED: F001, which names a, is filed with the repair of b")
+
+### fable:attempt-1:experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26/b_b_archive_with_and_without_the_guard.py
+--- /dev/null	2026-12-26 23:25:55
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_ora0nhao/repo/experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26/b_b_archive_with_and_without_the_guard.py	2026-12-26 23:06:11
+@@ -0,0 +1,55 @@
++"""B(b): every archived answer that holds field marks, parsed by `bench/runner_core.py` as it was
++before the guard (the copy in the scratch folder) and as it stands. Counts the findings whose
++stored repair differs, and the findings of 1 answer that are filed with the very same repair.
++Each archived answer once. Nothing is written. Needs CDSFL_SHADOW_LOG_DIR."""
++import collections
++import contextlib
++import io
++import json
++import os
++import pathlib
++import re
++import sys
++import types
++
++REPO = pathlib.Path(__file__).resolve().parents[3]
++sys.path.insert(0, str(REPO / "experimental_notes/evidence/the_10_repairs_2026-12-26"))
++sys.path[:0] = [str(REPO / "bench"), str(REPO)]
++from registers import answers  # noqa: E402
++import runner_core as now  # noqa: E402
++
++before = types.ModuleType("runner_core_before")
++before.__file__ = str(REPO / "bench/runner_core.py")
++exec(compile((pathlib.Path(os.environ["CDSFL_SHADOW_LOG_DIR"]) / "runner_core.before.py").read_text(),
++             before.__file__, "exec"), before.__dict__)
++n = marked = findings = with_beside = 0
++differ, same_in_1 = [], collections.Counter()
++for path in answers():
++    p = pathlib.Path(path)
++    try:
++        d = json.loads(p.read_text(errors="replace"))
++    except (OSError, ValueError):
++        continue
++    reply = d.get("response")
++    if not isinstance(reply, str):
++        continue
++    n += 1
++    if "CDSFL_FIELD" not in reply:
++        continue
++    marked += 1
++    seat = d.get("model_label") or "S"
++    with contextlib.redirect_stderr(io.StringIO()), contextlib.redirect_stdout(io.StringIO()):
++        a = {f.finding_id: f.proposed_fix or "" for f in before.parse_findings(seat, 1, reply)}
++        b = {f.finding_id: f.proposed_fix or "" for f in now.parse_findings(seat, 1, reply)}
++    findings += len(b)
++    for fid in a.keys() | b.keys():
++        if a.get(fid) != b.get(fid):
++            differ.append((p.parent.name[:36], seat, fid, len(a.get(fid) or ""), len(b.get(fid) or "")))
++    for name, got in (("before", a), ("now", b)):
++        fixes = collections.Counter(v for v in got.values() if "<<<<" in v)
++        same_in_1[name] += sum(c - 1 for c in fixes.values() if c > 1)
++print(f"{n} stored answers, {marked} with field marks, {findings} findings read from them")
++print(f"findings whose stored repair differs with the guard: {len(differ)}")
++for row in differ[:20]:
++    print("   ", row)
++print("findings filed with the very same repair as another finding of their answer:", dict(same_in_1))
+
+### fable:attempt-1:experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26/b_b_call_the_tests_of_the_marks.py
+--- /dev/null	2026-12-26 23:25:55
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_ora0nhao/repo/experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26/b_b_call_the_tests_of_the_marks.py	2026-12-26 23:05:56
+@@ -0,0 +1,42 @@
++"""Calls, without pytest, every test of `TestARepairBesideTheFieldMarks` with its parameters, on
++the tree as it stands; with `fault` as 1st argument `bench/runner_core.py` is loaded as it was
++before the guard (the copy kept in the scratch folder) and the new test must then fail.
++Needs CDSFL_SHADOW_LOG_DIR."""
++import importlib.util
++import inspect
++import os
++import pathlib
++import sys
++import types
++
++REPO = pathlib.Path(__file__).resolve().parents[3]
++sys.path.insert(0, str(REPO))
++sys.path.insert(0, str(REPO / "bench"))
++if sys.argv[1:] == ["fault"]:
++    before = pathlib.Path(os.environ["CDSFL_SHADOW_LOG_DIR"]) / "runner_core.before.py"
++    for name in ("bench.runner_core", "runner_core"):
++        mod = types.ModuleType(name)
++        mod.__file__ = str(REPO / "bench/runner_core.py")
++        sys.modules[name] = mod
++    exec(compile(before.read_text(encoding="utf-8"), mod.__file__, "exec"), mod.__dict__)
++    sys.modules["bench.runner_core"] = sys.modules["runner_core"] = mod
++    import bench
++    bench.runner_core = mod
++spec = importlib.util.spec_from_file_location(
++    "t_fix", REPO / "bench/tests/test_fix_application_contract.py")
++t = importlib.util.module_from_spec(spec)
++spec.loader.exec_module(t)
++cls = t.TestARepairBesideTheFieldMarks
++passed = failed = 0
++for name, fn in inspect.getmembers(cls, inspect.isfunction):
++    if not name.startswith("test_"):
++        continue
++    sets = [m.args[1] for m in getattr(fn, "pytestmark", []) if m.name == "parametrize"]
++    for arg in (sets[0] if sets else [None]):
++        try:
++            fn(cls()) if arg is None else fn(cls(), arg)
++            passed += 1
++        except AssertionError as exc:
++            failed += 1
++            print(f"  FAILS: {name}[{str(arg)[:50]!r}]: {str(exc)[:80]!r}")
++print(f"TestARepairBesideTheFieldMarks: {passed} calls pass, {failed} fail")
+
+### fable:attempt-1:experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26/b_c_a_test_that_routing_brings_is_not_controlled.py
+--- /dev/null	2026-12-26 23:25:55
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_ora0nhao/repo/experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26/b_c_a_test_that_routing_brings_is_not_controlled.py	2026-12-26 23:16:15
+@@ -0,0 +1,73 @@
++"""A test that routing brings is not asked of the discrimination control: the close comes
++before the falsifier gate returns to the finding, and the gate passes a CLOSED finding by.
++
++The target, the corrected copy, the 1st test and the reply of the stronger writer are those of
++bench/tests/test_disc_failure_routing.py; no model is asked. The steps of a round are called
++in the order of `run_experiment`: statuses, falsifier gate, routing, contested handling.
++Prints FALSIFIED when the finding ends CLOSED with no word of the control on the entry and no
++row for a person, although the control, asked of that test, does not say DISCRIMINATES.
++"""
++import contextlib
++import io
++import os
++import pathlib
++import sys
++import tempfile
++from unittest import mock
++
++os.environ.setdefault("CDSFL_SHADOW_LOG_DIR", "/tmp/fable_joint_shadow")
++REPO = pathlib.Path(__file__).resolve().parents[3]
++sys.path[:0] = [str(REPO / "bench"), str(REPO)]
++import bench.reference_runner_v3 as R  # noqa: E402
++import bench.tests.test_disc_failure_routing as T  # noqa: E402
++
++
++def dispatch(mc, prompt, system, enable_tools=True):
++    return T.STRONG_REPLY, None
++
++
++def said(e):
++    return (e["status"], e.get("falsifier_verdict"),
++            (e.get("discrimination") or {}).get("outcome"))
++
++
++for blocks in (False, True):
++    root = pathlib.Path(tempfile.mkdtemp(prefix="fable_joint_routed_"))
++    (root / "pkg").mkdir()
++    (root / "pkg" / "__init__.py").write_text("")
++    (root / "pkg" / "spec.py").write_text(T.DEFECTIVE)
++    reg = R.FindingRegistry()
++    cid = reg.register(R.Finding(
++        finding_id="SIM_F001", model_id="SIM", round_idx=0, flaw_class=1, severity=0.5,
++        abstraction_index=0.5, description="the stated clearance is the retracted value"), "SIM")
++    e = reg.entries[cid]
++    e.update(falsifier_code=T.NON_DISCRIMINATING_FALSIFIER, corrected_copy=T.CORRECTED)
++    cfg = R.RunnerConfig(test_article=T.TARGET_REL, falsifier_gate_enabled=True,
++                         routing_enabled=True, discrimination_control_blocks=blocks)
++    print(f"discrimination_control_blocks={blocks}")
++    for rnd in (1, 2, 3):
++        out = io.StringIO()
++        with contextlib.redirect_stderr(out), contextlib.redirect_stdout(out), \
++                mock.patch.object(R, "dispatch_to_model", dispatch):
++            R._update_finding_statuses(reg, rnd, cfg=cfg)
++            a = said(e)
++            R.apply_falsifier_verdicts(reg, rnd, cfg=cfg, repo_root=str(root))
++            b = said(e)
++            R._apply_routing(reg, rnd, T._exp_config(), cfg=cfg, repo_root=str(root))
++            c = said(e) + (e.get("resolved_by_routing"),)
++            reg.auto_resolve_contested(rnd)
++            reg.escalate_stale_contested(rnd, max_contested_rounds=cfg.max_contested_rounds)
++        print(f"  round {rnd}: statuses {a} | gate {b} | routing {c}")
++    with contextlib.redirect_stderr(io.StringIO()), contextlib.redirect_stdout(io.StringIO()):
++        asked_now = R.run_discrimination_control(dict(e), repo_root=str(root),
++                                                 target_rel=T.TARGET_REL)["outcome"]
++    rows = [r for r in R.findings_for_a_person(reg)]
++    print(f"  ends {e['status']}; its test is the one of {e.get('resolved_by_routing')}: "
++          f"{'demonstrated by the stronger writer' in (e.get('falsifier_code') or '')}; "
++          f"the control on the entry: {(e.get('discrimination') or {}).get('outcome')}; "
++          f"mechanical_fault {e.get('mechanical_fault')}; rows for a person: {len(rows)}")
++    print(f"  the control, asked of that test now by this script: {asked_now}")
++    if (e["status"] == "CLOSED" and not e.get("discrimination") and not rows
++            and (asked_now == R.DISC_FAILED or asked_now in R.DISC_INDETERMINATE)):
++        print("  FALSIFIED: the finding is CLOSED on a test of which the control, once asked, "
++              "does not say DISCRIMINATES; it was never asked in the run and no row tells a person")
+
+### fable:attempt-1:experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26/b_c_call_the_tests_of_routing.py
+--- /dev/null	2026-12-26 23:25:55
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_ora0nhao/repo/experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26/b_c_call_the_tests_of_routing.py	2026-12-26 23:18:06
+@@ -0,0 +1,59 @@
++"""Call the tests of TestDiscriminationFailureIsRouted by hand (no pytest), each with a
++miniature repository of its own. With the argument `fault` the control is not asked from
++`_apply_routing` (the tree as it stood before the repair), nothing in a file is changed."""
++import contextlib
++import io
++import os
++import pathlib
++import sys
++import tempfile
++import traceback
++from unittest import mock
++
++os.environ.setdefault("CDSFL_SHADOW_LOG_DIR", "/tmp/fable_joint_shadow")
++REPO = pathlib.Path(__file__).resolve().parents[3]
++sys.path[:0] = [str(REPO / "bench"), str(REPO)]
++import bench.reference_runner_v3 as R  # noqa: E402
++import bench.tests.test_disc_failure_routing as T  # noqa: E402
++
++real = R._apply_discrimination_control
++
++
++def without(*a, **k):
++    if sys._getframe(1).f_code.co_name == "_apply_routing":
++        return R.DISC_ABSENT
++    return real(*a, **k)
++
++
++def mini():
++    root = pathlib.Path(tempfile.mkdtemp(prefix="fable_joint_mini_"))
++    (root / "pkg").mkdir()
++    (root / "pkg" / "__init__.py").write_text("", encoding="utf-8")
++    (root / "pkg" / "spec.py").write_text(T.DEFECTIVE, encoding="utf-8")
++    return root
++
++
++fault = "fault" in sys.argv
++ok = bad = 0
++inst = T.TestDiscriminationFailureIsRouted()
++for name in sorted(n for n in dir(inst) if n.startswith("test_")):
++    fn = getattr(inst, name)
++    rows = [()]
++    for m in getattr(fn, "pytestmark", []):
++        if m.name == "parametrize":
++            rows = [tuple(r) for r in m.args[1]]
++    for row in rows:
++        out = io.StringIO()
++        try:
++            with contextlib.redirect_stderr(out), contextlib.redirect_stdout(out), \
++                    mock.patch.object(R, "_apply_discrimination_control",
++                                      without if fault else real):
++                fn(mini(), *row)
++            ok += 1
++            print(f"  pass  {name} {[str(x)[-22:] for x in row]}")
++        except Exception:  # noqa: BLE001
++            bad += 1
++            print(f"  FAILS {name} {[str(x)[-22:] for x in row]}: "
++                  f"{traceback.format_exc().strip().splitlines()[-1][:150]}")
++print(f"{'the control not asked from routing' if fault else 'the tree as it stands'}: "
++      f"{ok} pass, {bad} fail")
+
+### fable:attempt-1:experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26/b_d_lines_read_as_verdicts.py
+--- /dev/null	2026-12-26 23:25:55
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_ora0nhao/repo/experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26/b_d_lines_read_as_verdicts.py	2026-12-26 22:52:19
+@@ -0,0 +1,60 @@
++"""B(d): lines of the archive that the present reader takes for a verdict, sorted by what stands
++right behind the verdict on the same line. Counts each archived run once (registers.py).
++
++What it counts: (1) verdicts read from the NUMBER-FIRST form (`C0012: CHALLENGE`), which is new;
++(2) of all verdict lines, those whose own next words take the verdict back or deny it
++(`withdrawn`, `not`, `no longer`, `resolved`, `was`, `would`, `if`), so the line is a statement
++ABOUT a verdict and none itself. Prints samples. Nothing is written.
++"""
++import collections
++import json
++import pathlib
++import re
++import sys
++
++HERE = pathlib.Path(__file__).resolve()
++REPO = HERE.parents[3]
++sys.path.insert(0, str(REPO / "experimental_notes/evidence/the_10_repairs_2026-12-26"))
++sys.path[:0] = [str(REPO / "bench"), str(REPO)]
++from registers import answers  # noqa: E402
++import field_envelope as fe  # noqa: E402
++
++DENIES = re.compile(r"\s*[*_`]*\s*(?:is\s+|was\s+|are\s+)?(withdrawn|not\b|no longer|resolved|"
++                    r"answered|rejected|declined|unwarranted|unnecessary|would\b|if\b|only\b|"
++                    r"cannot|n't|settled|dropped|retracted|refused|was\b|is\b)", re.I)
++n_answers, kinds, denied, samples = 0, collections.Counter(), collections.Counter(), []
++for path in answers():
++    try:
++        reply = json.loads(pathlib.Path(path).read_text(errors="replace")).get("response")
++    except (OSError, ValueError):
++        continue
++    if not isinstance(reply, str):
++        continue
++    n_answers += 1
++    since = (re.search(r"20\d{6}", pathlib.Path(path).name) or ["0"])[0] >= "20260901"
++    for form, pattern, kw in (("keyword first", fe.VERDICT_LINE_RE, 1),
++                              ("number first", fe._NUMBER_FIRST_RE, 2)):
++        for m in pattern.finditer(reply):
++            word = m[kw]
++            kinds[form, since] += 1
++            line_end = reply.find("\n", m.start())
++            line = reply[m.start():line_end if line_end >= 0 else len(reply)]
++            rest = reply[(m.end(kw) if form == "number first" else m.end(2)):
++                         line_end if line_end >= 0 else len(reply)]
++            if m[3] is None and DENIES.match(rest):
++                denied[form, word, since] += 1
++                if len(samples) < 400:
++                    samples.append((form, word, since, pathlib.Path(path).parent.name,
++                                    line.strip()[:150]))
++print(f"{n_answers} stored answers")
++for (form, since), n in sorted(kinds.items()):
++    print(f"  verdict lines, {form}, {'since' if since else 'before'} September: {n}")
++print("lines whose own next words deny or take back the verdict they are read as:")
++for (form, word, since), n in sorted(denied.items()):
++    print(f"  {form:14} {word:9} {'since' if since else 'before'} September: {n}")
++shown = collections.Counter()
++for form, word, since, run, line in samples:
++    if word in ("CHALLENGE", "REOPEN") or form == "number first":
++        if shown[form, word] < 6:
++            shown[form, word] += 1
++            print(f"    [{form} | {word} | {run}] {line}")
+
+### fable:attempt-1:experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26/b_d_number_first_lines.py
+--- /dev/null	2026-12-26 23:25:55
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_ora0nhao/repo/experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26/b_d_number_first_lines.py	2026-12-26 22:52:34
+@@ -0,0 +1,33 @@
++"""B(d): every archived line read by the NUMBER-FIRST form, and every table row read as a verdict,
++printed whole so that each can be read by eye. Nothing is written."""
++import json
++import pathlib
++import re
++import sys
++
++REPO = pathlib.Path(__file__).resolve().parents[3]
++sys.path.insert(0, str(REPO / "experimental_notes/evidence/the_10_repairs_2026-12-26"))
++sys.path[:0] = [str(REPO / "bench"), str(REPO)]
++from registers import answers  # noqa: E402
++import field_envelope as fe  # noqa: E402
++
++seen = set()
++for path in answers():
++    try:
++        d = json.loads(pathlib.Path(path).read_text(errors="replace"))
++    except (OSError, ValueError):
++        continue
++    reply = d.get("response")
++    if not isinstance(reply, str):
++        continue
++    run = pathlib.Path(path).parent.name[:38]
++    for form, pattern in (("N", fe._NUMBER_FIRST_RE), ("K", fe.VERDICT_LINE_RE)):
++        for m in pattern.finditer(reply):
++            end = reply.find("\n", m.start())
++            line = reply[m.start():end if end >= 0 else len(reply)].strip()
++            if form == "N" or line.startswith("|"):
++                key = re.sub(r"C\d{4,}", "C#", line[:60])
++                if key in seen:
++                    continue
++                seen.add(key)
++                print(f"{form} {run:38} {line[:170]}")
+
+### fable:attempt-1:experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26/b_d_verdicts_still_unread.py
+--- /dev/null	2026-12-26 23:25:55
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_ora0nhao/repo/experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26/b_d_verdicts_still_unread.py	2026-12-26 22:57:20
+@@ -0,0 +1,58 @@
++"""B(d), 2nd half: verdicts in archived answers that the present reader still passes over.
++
++What it counts, each archived answer once: (1) verdicts written as a JSON object,
++`"type": "CHALLENGE", "canonical_id": "C0034"` in either order of the 2 keys, whose (word, number)
++the present reader does not return; (2) lines with a verdict word and a registry number on them,
++at the head of a line behind `Verdict:`-like words in lower or mixed case (`Challenge C0012`,
++`Verdict: challenge C0012`), that the reader does not return. By month. Nothing is written.
++"""
++import collections
++import contextlib
++import io
++import json
++import pathlib
++import re
++import sys
++
++REPO = pathlib.Path(__file__).resolve().parents[3]
++sys.path.insert(0, str(REPO / "experimental_notes/evidence/the_10_repairs_2026-12-26"))
++sys.path[:0] = [str(REPO / "bench"), str(REPO)]
++from registers import answers  # noqa: E402
++import reference_runner_v3 as R  # noqa: E402
++
++WORDS = "CONFIRM|CHALLENGE|EXTEND|MERGE|REOPEN"
++AS_JSON = re.compile(
++    rf'"(?:type|verdict)"\s*:\s*"({WORDS})"[^{{}}]{{0,200}}?"(?:canonical_id|id|target|finding)"\s*:\s*"(C\d{{4,}})"'
++    rf'|"(?:canonical_id|id|target|finding)"\s*:\s*"(C\d{{4,}})"[^{{}}]{{0,200}}?"(?:type|verdict)"\s*:\s*"({WORDS})"')
++MIXED = re.compile(rf"(?mi)^[^\w\n]*(?:verdict[^\w\n]+)?({WORDS})(?:ed|s|ing)?[^\w\n]+(C\d{{4,}})\b")
++json_unread, mixed_unread, samples = collections.Counter(), collections.Counter(), []
++for path in answers():
++    p = pathlib.Path(path)
++    try:
++        reply = json.loads(p.read_text(errors="replace")).get("response")
++    except (OSError, ValueError):
++        continue
++    if not isinstance(reply, str):
++        continue
++    month = (re.search(r"20\d{4}", p.name) or ["?"])[0]
++    with contextlib.redirect_stderr(io.StringIO()), contextlib.redirect_stdout(io.StringIO()):
++        read = {(w, c) for w, c, _ in R._parse_verdicts(reply, "X", 0)}
++    for m in AS_JSON.finditer(reply):
++        pair = (m[1] or m[4], m[2] or m[3])
++        if pair not in read:
++            json_unread[month, pair[0]] += 1
++    for m in MIXED.finditer(reply):
++        pair = (m[1].upper(), m[2])
++        if pair not in read and m[1] != m[1].upper():
++            mixed_unread[month, pair[0]] += 1
++            if len(samples) < 12 and month >= "202609":
++                end = reply.find("\n", m.start())
++                samples.append((p.parent.name[:36], reply[m.start():end][:120].strip()))
++print("written as JSON and not read, by month and word:")
++for k, v in sorted(json_unread.items()):
++    print("  ", k, v)
++print("word in lower or mixed case at the head of a line, not read, by month and word:")
++for k, v in sorted(mixed_unread.items()):
++    print("  ", k, v)
++for s in samples:
++    print("    ", s)
+
+### fable:attempt-1:experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26/b_e_one_objection_to_a_proven_finding.py
+--- /dev/null	2026-12-26 23:25:55
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_ora0nhao/repo/experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26/b_e_one_objection_to_a_proven_finding.py	2026-12-26 22:57:59
+@@ -0,0 +1,41 @@
++"""B(d) and B(e): what 1 CHALLENGE costs a finding that its own test has proven, round by round.
++
++Plays the 3 steps of a round that move a status (`_update_finding_statuses`,
++`auto_resolve_contested`, `escalate_stale_contested`) on a register of 1 finding, severity 0.9 or
++0.5, CONFIRMED by its own test, with 1 CHALLENGE of 1 model in round 2 and no word after it.
++Prints the status, the count of open criticals that the state gate reads, the blocking ids, and
++whether the finding is on the list for a person. No model is asked, nothing is tried
++(no repair on the entry). Needs CDSFL_SHADOW_LOG_DIR.
++"""
++import contextlib
++import io
++import pathlib
++import sys
++
++REPO = pathlib.Path(__file__).resolve().parents[3]
++sys.path[:0] = [str(REPO / "bench"), str(REPO)]
++import reference_runner_v3 as R  # noqa: E402
++
++for severity in (0.9, 0.5):
++    reg = R.FindingRegistry()
++    cid = reg.register(R.Finding(
++        finding_id="S_F001", model_id="S", round_idx=0, flaw_class=1, severity=severity,
++        abstraction_index=0.5, description="a is wrong and its own test shows it"), "S")
++    e = reg.entries[cid]
++    e.update(falsifier_code="assert f() == 2", falsifier_verdict="CONFIRMED", verified=True)
++    reg.resolve(cid, "CONFIRMED", 1, adjudicator="tool")
++    print(f"severity {severity}: round 1 {e['status']}")
++    reg.add_verdict(cid, "Gemini", "CHALLENGE", 2, evidence="C0001: CHALLENGE (a line read as one)")
++    for rnd in range(2, 10):
++        with contextlib.redirect_stderr(io.StringIO()), contextlib.redirect_stdout(io.StringIO()):
++            R._update_finding_statuses(reg, rnd)
++            reg.auto_resolve_contested(rnd)
++            reg.escalate_stale_contested(rnd, max_contested_rounds=5)
++        listed = [r["finding"] for r in R.findings_for_a_person(reg)]
++        print(f"  round {rnd}: {e['status']:11} open criticals {reg.open_crit_high_count()} "
++              f"blocking {reg.blocking_entry_ids(rnd)} for a person {listed} "
++              f"test {e.get('falsifier_verdict')}")
++    print(f"  ends {e['status']}, adjudicator {e.get('status_adjudicator')}, "
++          f"reason {e.get('hil_reason')!r}")
++    print(f"  counted as new by the settled series: "
++          f"{e['status'] not in R._NON_NOVEL_TERMINAL_STATUSES}")
+
+### fable:attempt-1:experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26/b_e_with_the_gate.py
+--- /dev/null	2026-12-26 23:25:55
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_ora0nhao/repo/experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26/b_e_with_the_gate.py	2026-12-26 23:16:15
+@@ -0,0 +1,48 @@
++"""B(e), the whole round: the same finding as in b_e_one_objection_to_a_proven_finding.py, but with
++the step that follows in a run, `apply_falsifier_verdicts` (RR calls it right after the 3 others),
++switched on and off. Its test is a real one that can say no and is run by the runner in a small
++root of its own. Prints the status after each round and whether the finding ever closes.
++Needs CDSFL_SHADOW_LOG_DIR."""
++import contextlib
++import io
++import pathlib
++import sys
++import tempfile
++import types
++
++REPO = pathlib.Path(__file__).resolve().parents[3]
++sys.path[:0] = [str(REPO / "bench"), str(REPO)]
++import reference_runner_v3 as R  # noqa: E402
++
++root = pathlib.Path(tempfile.mkdtemp(prefix="fable_joint_root_"))
++(root / "m.py").write_text("def f():\n    return 1\n")
++TEST = ("import sys\nsys.path.insert(0, '.')\nimport m\n"
++        "if m.f() != 2:\n    print('FALSIFIED: f gives', m.f())\n")
++for gate, severity in ((False, 0.9), (True, 0.9), (True, 0.5)):
++    reg = R.FindingRegistry()
++    cid = reg.register(R.Finding(
++        finding_id="S_F001", model_id="S", round_idx=0, flaw_class=1, severity=severity,
++        abstraction_index=0.5, description="f gives 1 where 2 is promised"), "S")
++    e = reg.entries[cid]
++    e.update(falsifier_code=TEST, falsifier_verdict="CONFIRMED", verified=True)
++    reg.resolve(cid, "CONFIRMED", 1, adjudicator="tool")
++    reg.add_verdict(cid, "Gemini", "CHALLENGE", 2, evidence="a line read as an objection")
++    cfg = types.SimpleNamespace(falsifier_gate_enabled=gate, discrimination_control_blocks=False,
++                                test_article="m.py", exhausted_round_threshold=0, max_rounds=21,
++                                max_contested_rounds=5, models=["S", "Gemini"], test_cmd=None)
++    seen = []
++    for rnd in range(2, 10):
++        out = io.StringIO()
++        with contextlib.redirect_stderr(out), contextlib.redirect_stdout(out):
++            R._update_finding_statuses(reg, rnd, cfg=cfg)
++            mid = e["status"]
++            if gate:    # the order of `run_experiment`: statuses, falsifier gate, contested handling
++                R.apply_falsifier_verdicts(reg, rnd, cfg=cfg, repo_root=str(root))
++            reg.auto_resolve_contested(rnd)
++            reg.escalate_stale_contested(rnd, max_contested_rounds=5)
++        seen.append(f"{mid[:4]}>{e['status'][:6]}/{reg.contested_count(rnd, subcritical_exclusion=gate)}")
++    print(f"falsifier gate {'on ' if gate else 'off'}: rounds 2..9 (after the statuses > at the "
++          f"end of the round / contested, as the state gate counts it): {' '.join(seen)}")
++    print(f"   severity {severity}: ends {e['status']}; open criticals {reg.open_crit_high_count()}; "
++          f"ever CLOSED: {any(h.get('to') == 'CLOSED' or h.get('status') == 'CLOSED' for h in e.get('status_log', []) or [])}; "
++          f"test {e['falsifier_verdict']}; on the list for a person: {bool(R.findings_for_a_person(reg))}")
+
+### fable:attempt-1:experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26/b_f_nothing_new_with_a_finding.py
+--- /dev/null	2026-12-26 23:25:55
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_ora0nhao/repo/experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26/b_f_nothing_new_with_a_finding.py	2026-12-26 22:54:36
+@@ -0,0 +1,60 @@
++"""B(f): archived answers that the present reader takes as "it found nothing new" (no finding and
++no verdict read, the words of `_NOTHING_NEW_RE` present, no severity under its label) and that
++nevertheless carry the signs of a finding: a repair block, a test, FLAW_CLASS, FIND:, or the word
++severity in a form the label pattern does not take (a table cell, a dash, brackets).
++
++Counts each archived answer once. Prints each such answer's run, seat, the words that were taken
++for "nothing new" and the signs. Nothing is written. Needs CDSFL_SHADOW_LOG_DIR.
++"""
++import collections
++import contextlib
++import io
++import json
++import pathlib
++import re
++import sys
++
++REPO = pathlib.Path(__file__).resolve().parents[3]
++sys.path.insert(0, str(REPO / "experimental_notes/evidence/the_10_repairs_2026-12-26"))
++sys.path[:0] = [str(REPO / "bench"), str(REPO)]
++from registers import answers  # noqa: E402
++import reference_runner_v3 as R  # noqa: E402
++import runner_core  # noqa: E402
++
++SIGNS = {"repair block": re.compile(r"^<{4,}", re.M), "a test": re.compile(r"FALSIFIER|^\s*assert ", re.M),
++         "FLAW_CLASS": re.compile(r"FLAW_CLASS", re.I), "FIND:": re.compile(r"^\W*FIND\b", re.M),
++         "severity, other form": re.compile(r"\bsev(?:erity)?\b[^\n:=]{0,12}\d\.\d", re.I)}
++n = taken = 0
++with_signs, since_count = [], collections.Counter()
++for path in answers():
++    p = pathlib.Path(path)
++    try:
++        d = json.loads(p.read_text(errors="replace"))
++    except (OSError, ValueError):
++        continue
++    reply = d.get("response")
++    name = re.fullmatch(r"r(\d+)_(.+)_\d{8}T\d{6}Z?\.json", p.name)
++    if not isinstance(reply, str) or not name:
++        continue
++    n += 1
++    seat, rnd = d.get("model_label") or name[2], int(name[1])
++    with contextlib.redirect_stderr(io.StringIO()), contextlib.redirect_stdout(io.StringIO()):
++        found = runner_core.parse_findings(seat, rnd, reply)
++        verdicts = R._parse_verdicts(reply, seat, rnd)
++    if found or verdicts or len(reply) < 200:
++        continue
++    words = R._NOTHING_NEW_RE.search(reply)
++    if not words or R._SEVERITY_LABEL_RE.search(reply):
++        continue
++    taken += 1
++    since = (re.search(r"20\d{6}", p.name) or ["0"])[0] >= "20260901"
++    since_count[since] += 1
++    signs = [k for k, rx in SIGNS.items() if rx.search(reply)]
++    if signs:
++        ctx = reply[max(0, words.start() - 60):words.end() + 40].replace("\n", " ")
++        with_signs.append((p.parent.name[:40], seat, rnd, len(reply), signs, ctx))
++print(f"{n} stored answers; {taken} are taken as 'nothing new' with no finding and no verdict read "
++      f"({since_count[True]} since September, {since_count[False]} before)")
++print(f"of them {len(with_signs)} carry signs of a finding:")
++for row in with_signs[:40]:
++    print("  ", row[:5], "|", row[5][:150])
+
+### fable:attempt-1:experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26/call_tests_by_hand.py
+--- /dev/null	2026-12-26 23:25:55
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_ora0nhao/repo/experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26/call_tests_by_hand.py	2026-12-26 23:20:21
+@@ -0,0 +1,110 @@
++"""Calls the test functions of the named test files WITHOUT pytest (the rules of this round forbid
++it): module functions and methods of Test classes, each `parametrize` row as 1 call, with
++stand-ins for the fixtures `tmp_path` (a fresh scratch folder), `capsys` (reads what was
++printed) and `monkeypatch` (pytest's own class, undone after the call); a fixture that the
++test file itself defines over these is called as a function. A test that needs any other fixture is counted as NOT CALLED and named.
++usage: call_tests_by_hand.py <test file> [...]      Needs CDSFL_SHADOW_LOG_DIR."""
++import contextlib
++import importlib.util
++import inspect
++import io
++import itertools
++import pathlib
++
++import pytest
++import sys
++import tempfile
++import types
++
++REPO = pathlib.Path(__file__).resolve().parents[3]
++sys.path.insert(0, str(REPO))
++sys.path.insert(0, str(REPO / "bench"))
++
++
++class Capsys:
++    def __init__(self):
++        self.out, self.err = io.StringIO(), io.StringIO()
++
++    def readouterr(self):
++        got = types.SimpleNamespace(out=self.out.getvalue(), err=self.err.getvalue())
++        self.out.seek(0), self.out.truncate(), self.err.seek(0), self.err.truncate()
++        return type("R", (tuple,), {"out": got.out, "err": got.err})((got.out, got.err))
++
++
++STAND_INS = ("tmp_path", "capsys", "monkeypatch")
++
++
++def underlying(obj):
++    """The function behind a fixture of the test file, or None."""
++    for attr in ("__wrapped__", "_fixture_function"):
++        if callable(getattr(obj, attr, None)):
++            return getattr(obj, attr)
++    return getattr(getattr(obj, "__pytest_wrapped__", None), "obj", None)
++
++
++def rows(fn):
++    """Each parametrize row as a dict of arguments."""
++    sets = []
++    for mark in getattr(fn, "pytestmark", []):
++        if mark.name != "parametrize":
++            continue
++        names = [n.strip() for n in mark.args[0].split(",")] if isinstance(mark.args[0], str) else list(mark.args[0])
++        vals = []
++        for v in mark.args[1]:
++            v = getattr(v, "values", v)
++            vals.append(dict(zip(names, v if len(names) > 1 else [v[0] if isinstance(v, tuple) and hasattr(mark.args[1][0], "values") else v])))
++        sets.append(vals)
++    return [dict(itertools.chain.from_iterable(d.items() for d in combo)) for combo in itertools.product(*sets)] or [{}]
++
++
++total = collections = None
++for name in sys.argv[1:]:
++    spec = importlib.util.spec_from_file_location("t_" + pathlib.Path(name).stem[:24].replace("-", "_"), REPO / name)
++    t = importlib.util.module_from_spec(spec)
++    with contextlib.redirect_stderr(io.StringIO()), contextlib.redirect_stdout(io.StringIO()):
++        spec.loader.exec_module(t)
++    tests = [(n, f, None) for n, f in vars(t).items() if n.startswith("test_") and inspect.isfunction(f)]
++    for cn, cls in vars(t).items():
++        if cn.startswith("Test") and inspect.isclass(cls):
++            tests += [(f"{cn}.{n}", f, cls) for n, f in vars(cls).items() if n.startswith("test_") and inspect.isfunction(f)]
++    passed = failed = 0
++    skipped = []
++    for label, fn, cls in tests:
++        if any(m.name == "skip" or (m.name == "skipif" and bool(m.args[0]))
++               for m in getattr(fn, "pytestmark", []) + list(getattr(cls, "pytestmark", []) or [])):
++            skipped.append(label + " (marked skip/skipif)")
++            continue
++        params = [p for p in inspect.signature(fn).parameters if p != "self"]
++        for row in rows(fn):
++            need = [p for p in params if p not in row]
++            own = {p for p in need if p not in STAND_INS and underlying(fn.__globals__.get(p))
++                   and set(inspect.signature(underlying(fn.__globals__[p])).parameters)
++                   <= set(STAND_INS)}
++            if set(need) - set(STAND_INS) - own:
++                skipped.append(f"{label} (needs {sorted(set(need) - set(STAND_INS) - own)})")
++                break
++            cap = Capsys()
++            kw = dict(row)
++            mp = pytest.MonkeyPatch()
++            given = {"tmp_path": pathlib.Path(tempfile.mkdtemp(prefix="fable_joint_")),
++                     "capsys": cap, "monkeypatch": mp}
++            try:
++                with contextlib.redirect_stderr(cap.err), contextlib.redirect_stdout(cap.out):
++                    for q in need:
++                        if q in own:    # a fixture of the test file itself: its function is called
++                            f = underlying(fn.__globals__[q])
++                            got = f(**{r: given[r] for r in inspect.signature(f).parameters})
++                            kw[q] = next(got) if inspect.isgenerator(got) else got
++                        else:
++                            kw[q] = given[q]
++                    try:
++                        fn(cls(), **kw) if cls else fn(**kw)
++                    finally:
++                        mp.undo()
++                passed += 1
++            except BaseException as exc:                       # noqa: BLE001
++                failed += 1
++                print(f"   FAILS {label} {str(row)[:60]}: {type(exc).__name__}: {str(exc)[:110]!r}")
++    print(f"{pathlib.Path(name).name}: {passed} calls pass, {failed} fail, {len(skipped)} tests not called")
++    for s in skipped[:12]:
++        print("     not called:", s)
+
+### fable:attempt-1:experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26/e_fault_back.py
+--- /dev/null	2026-12-26 23:25:55
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_ora0nhao/repo/experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26/e_fault_back.py	2026-12-26 22:49:44
+@@ -0,0 +1,146 @@
++"""Question E: put 1 fault back into a module IN MEMORY (no file is changed) and call the test
++functions that are there for it. Says for each call whether the test NOTICES the fault.
++
++usage: e_fault_back.py <case>      (cases below; needs CDSFL_SHADOW_LOG_DIR)
++A test that PASSES WITH THE FAULT IN is printed as `FALSIFIED: ...`.
++"""
++import importlib.util
++import pathlib
++import sys
++import types
++
++REPO = pathlib.Path(__file__).resolve().parents[3]
++sys.path.insert(0, str(REPO))
++sys.path.insert(0, str(REPO / "bench"))
++RR = REPO / "bench/reference_runner_v3.py"
++
++
++def faulty_rr(pairs):
++    """RR with each (repaired, fault) text swapped, registered under both of its names."""
++    src = RR.read_text(encoding="utf-8")
++    for good, bad in pairs:
++        assert src.count(good) == 1, (src.count(good), good[:60])
++        src = src.replace(good, bad)
++    mod = types.ModuleType("bench.reference_runner_v3")
++    mod.__file__ = str(RR)
++    sys.modules["bench.reference_runner_v3"] = sys.modules["reference_runner_v3"] = mod
++    import bench
++    bench.reference_runner_v3 = mod
++    exec(compile(src, str(RR), "exec"), mod.__dict__)
++    return mod
++
++
++def test_module(name):
++    spec = importlib.util.spec_from_file_location("t_" + name[:20].replace("-", "_"),
++                                                  REPO / "bench/tests" / name)
++    mod = importlib.util.module_from_spec(spec)
++    spec.loader.exec_module(mod)
++    return mod
++
++
++def call(label, fn, *a, **k):
++    try:
++        fn(*a, **k)
++    except AssertionError as exc:
++        print(f"  notices the fault : {label}  ({str(exc)[:70]!r})")
++        return True
++    except Exception as exc:                                    # noqa: BLE001
++        print(f"  notices the fault : {label}  ({type(exc).__name__}: {str(exc)[:60]})")
++        return True
++    print(f"  FALSIFIED: passes with the fault in: {label}")
++    return False
++
++
++case = sys.argv[1]
++if case == "control":
++    # B3: the control's verdict on a test that is gone is NOT dropped any more
++    faulty_rr([('''    for mark in ("fix_efficacy", "fix_efficacy_attempted",
++                 "discrimination", "discrimination_indeterminate"):''',
++                '''    for mark in ("fix_efficacy", "fix_efficacy_attempted"):''')])
++    t = test_module("test_a4_scope_guards_2026-10-03.py")
++    cls = [v for v in vars(t).values() if isinstance(v, type)
++           and hasattr(v, "test_the_control_says_nothing_of_a_test_that_is_gone")][0]
++    call("test_the_control_says_nothing_of_a_test_that_is_gone",
++         cls().test_the_control_says_nothing_of_a_test_that_is_gone)
++elif case == "trial_kept":
++    # the old trial is kept when the test is replaced
++    faulty_rr([('''    for mark in ("fix_efficacy", "fix_efficacy_attempted",
++                 "discrimination", "discrimination_indeterminate"):''',
++                '''    for mark in ("discrimination", "discrimination_indeterminate"):''')])
++    t = test_module("test_a4_scope_guards_2026-10-03.py")
++    cls = [v for v in vars(t).values() if isinstance(v, type)
++           and hasattr(v, "test_a_repair_is_tried_again_once_its_finding_has_a_new_test")][0]
++    call("test_a_repair_is_tried_again_once_its_finding_has_a_new_test",
++         cls().test_a_repair_is_tried_again_once_its_finding_has_a_new_test)
++elif case in ("itc_nothing_new", "itc_severity", "itc_row"):
++    pairs = {
++        "itc_nothing_new": [('''        if (_NOTHING_NEW_RE.search(response_text)
++                and not _SEVERITY_LABEL_RE.search(response_text)):
++            return None''', '''        if False:
++            return None''')],
++        "itc_severity": [('''        if (_NOTHING_NEW_RE.search(response_text)
++                and not _SEVERITY_LABEL_RE.search(response_text)):''',
++                          '''        if (_NOTHING_NEW_RE.search(response_text)):''')],
++        "itc_row": [('''        if not entry.get("classification") or (
++                count and entry["round"] != history[-1]["round"] - count):
++            break
++        count += 1''', '''        if entry.get("classification"):
++            count += 1
++        else:
++            break''')],
++    }[case]
++    faulty_rr(pairs)
++    t = test_module("test_itc_gamma_gate.py")
++    c = t.TestAnAnswerIsNoFailure()
++    fixtures = [n for n, v in vars(t).items() if getattr(v, "_pytestfixturefunction", None)
++                or "fixture" in type(v).__name__.lower()]
++    print("  fixtures of the module:", fixtures)
++    if case == "itc_nothing_new":
++        for said in ("No new findings this round.", "**NO NEW DISCOVERY FINDINGS**",
++                     "Nothing novel is left.", "No genuinely novel material defect remains.",
++                     "declare(CONVERGED, justification, evidence)", "## Convergence declaration",
++                     "I declare convergence.", "I have no novel findings this round."):
++            call(f"test_nothing_new_is_an_answer[{said}]", c.test_nothing_new_is_an_answer, said)
++    elif case == "itc_severity":
++        P = c.PROSE
++        for reply in (P, P + "No new problem appears.\n**F001 — SEVERITY: 0.95 — FLAW_CLASS: 1**",
++                      P + "Nothing further.\n{\"SEVERITY\": 0.83, \"DESCRIPTION\": \"a fault\"}",
++                      "The background search has completed; it does not concern the review. " * 5):
++            call(f"test_a_reply_that_holds...[{reply[-40:]!r}]",
++                 c.test_a_reply_that_holds_no_answer_or_an_unread_finding_is_a_failure, reply)
++    else:
++        call("test_only_rounds_that_follow_each_other_are_a_row",
++             c.test_only_rounds_that_follow_each_other_are_a_row)
++elif case in ("rk_closed", "rk_each_round"):
++    pairs = {
++        "rk_closed": [('''        if entry["status"] not in ("OPEN", "CONFIRMED", "CONTESTED", "CLOSED"):
++            continue
++        fix_text = entry.get("proposed_fix", "")''',
++                       '''        if entry["status"] not in ("OPEN", "CONFIRMED", "CONTESTED"):
++            continue
++        fix_text = entry.get("proposed_fix", "")''')],
++        "rk_each_round": [('''        if entry.get("sk_judged") == _judged:
++            continue''', '''        if False:
++            continue''')],
++    }[case]
++    faulty_rr(pairs)
++    t = test_module("test_rk_carries_forward_across_rounds_2026-10-31.py")
++    cls = [v for v in vars(t).values() if isinstance(v, type)
++           and hasattr(v, "test_1_repair_moves_the_risk_1_time_and_not_once_a_round")][0]
++    call("test_1_repair_moves_the_risk_1_time_and_not_once_a_round",
++         cls().test_1_repair_moves_the_risk_1_time_and_not_once_a_round)
++elif case == "none":
++    faulty_rr([])
++    for name, meth in (("test_a4_scope_guards_2026-10-03.py",
++                        "test_the_control_says_nothing_of_a_test_that_is_gone"),
++                       ("test_rk_carries_forward_across_rounds_2026-10-31.py",
++                        "test_1_repair_moves_the_risk_1_time_and_not_once_a_round"),
++                       ("test_itc_gamma_gate.py",
++                        "test_only_rounds_that_follow_each_other_are_a_row")):
++        t = test_module(name)
++        cls = [v for v in vars(t).values() if isinstance(v, type) and hasattr(v, meth)][0]
++        try:
++            getattr(cls(), meth)()
++            print(f"  without a fault it passes: {meth}")
++        except Exception as exc:                                # noqa: BLE001
++            print(f"  WITHOUT A FAULT IT FAILS: {meth}: {type(exc).__name__}: {str(exc)[:200]}")
+
+### fable:attempt-1:experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26/f_a_new_test_and_a_late_trial_credit_twice.py
+--- /dev/null	2026-12-26 23:25:55
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_ora0nhao/repo/experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26/f_a_new_test_and_a_late_trial_credit_twice.py	2026-12-26 22:46:43
+@@ -0,0 +1,71 @@
++"""F(a) and A(a): 1 repair, the same text and the same answer of its trial, lowers the risk of its
++class 2 times when a new test clears the trial and the new trial comes a pass later.
++
++What it counts: how many times `_evaluate_sk_for_findings` lowers `rk_carry` for 1 unchanged repair
++whose trial answers CURES before and after its finding's test is replaced.
++
++The 2 orders of a round are both played:
++  LATE    - the trial of the new test is not made before the next pass of the gate on repairs (the
++            limit of 10 a round, or a test replaced by routing AFTER the round's trials);
++  AT ONCE - the trial is made before the next pass.
++The rule of the batch (RR, "1 REPAIR IS 1 CYCLE OF THE RISK MODEL") says: judged once, and again
++only when its text or the answer of its trial is another one. So both orders must give 1 credit.
++
++Prints FALSIFIED when the 2 orders give different risks; exits cleanly when they agree.
++Needs CDSFL_SHADOW_LOG_DIR set to a scratch folder.
++"""
++import importlib.util
++import pathlib
++import sys
++
++REPO = pathlib.Path(__file__).resolve().parents[3]
++sys.path.insert(0, str(REPO))
++sys.path.insert(0, str(REPO / "bench"))
++
++spec = importlib.util.spec_from_file_location(
++    "t_rk", REPO / "bench/tests/test_rk_carries_forward_across_rounds_2026-10-31.py")
++t = importlib.util.module_from_spec(spec)
++spec.loader.exec_module(t)
++import bench.reference_runner_v3 as R  # noqa: E402
++
++CURED = t.CURED
++
++
++def play(late: bool):
++    reg, carry = t._mk_registry([1], trial=None), {}
++    [entry] = reg.entries.values()
++    entry.update(status="CONFIRMED", falsifier_code="old", falsifier_verdict="CONFIRMED")
++    risk, n = [], 0
++
++    def gate():
++        nonlocal n
++        R._evaluate_sk_for_findings(reg, t.TARGET_SRC, "toy_target.py", baseline=t._BASELINE,
++                                    round_idx=n, rk_carry=carry)
++        n += 1
++        risk.append(round(carry[1], 3))
++
++    gate()                                              # untried: held
++    entry["fix_efficacy"] = {"outcome": CURED}
++    entry["fix_efficacy_attempted"] = True
++    gate()                                              # tried, cures: the 1 credit
++    entry.update(falsifier_code="new")                  # another writer's test replaces the old one
++    R.clear_stale_resolution_stamps(entry)
++    assert "fix_efficacy" not in entry
++    if late:
++        gate()                                          # the gate passes before the new trial
++    entry["fix_efficacy"] = {"outcome": CURED}          # the new trial: the same answer
++    entry["fix_efficacy_attempted"] = True
++    gate()
++    gate()
++    return risk
++
++
++late, at_once = play(True), play(False)
++print("trial of the new test a pass late:", late)
++print("trial of the new test at once    :", at_once)
++credits = lambda r: len(set(r)) - 1                     # noqa: E731
++print(f"credits for 1 unchanged repair: late {credits(late)}, at once {credits(at_once)}")
++if late[-1] != at_once[-1]:
++    print("FALSIFIED: the same repair with the same answer is credited "
++          f"{credits(late)} times when its new trial comes a pass late, and "
++          f"{credits(at_once)} time when it comes at once")
+
+### fable:attempt-1:experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26/f_call_the_tests_of_the_credit.py
+--- /dev/null	2026-12-26 23:25:55
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_ora0nhao/repo/experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26/f_call_the_tests_of_the_credit.py	2026-12-26 22:53:38
+@@ -0,0 +1,49 @@
++"""Calls, without pytest, every test function of the class that holds the new test of the single
++credit, on the tree as it stands; with `fault` as 1st argument the repair is taken out in memory
++first and the new test must then fail. Needs CDSFL_SHADOW_LOG_DIR."""
++import importlib.util
++import inspect
++import pathlib
++import sys
++import types
++
++REPO = pathlib.Path(__file__).resolve().parents[3]
++sys.path.insert(0, str(REPO))
++sys.path.insert(0, str(REPO / "bench"))
++RR = REPO / "bench/reference_runner_v3.py"
++if sys.argv[1:] == ["fault"]:
++    src = RR.read_text(encoding="utf-8")
++    good = '''                if _judged in entry.get("sk_credited", ()):
++                    R_new = R_old
++                else:
++                    entry.setdefault("sk_credited", []).append(_judged)
++'''
++    assert src.count(good) == 1
++    mod = types.ModuleType("bench.reference_runner_v3")
++    mod.__file__ = str(RR)
++    sys.modules["bench.reference_runner_v3"] = sys.modules["reference_runner_v3"] = mod
++    exec(compile(src.replace(good, ""), str(RR), "exec"), mod.__dict__)
++spec = importlib.util.spec_from_file_location(
++    "t_rk", REPO / "bench/tests/test_rk_carries_forward_across_rounds_2026-10-31.py")
++t = importlib.util.module_from_spec(spec)
++spec.loader.exec_module(t)
++cls = [v for v in vars(t).values() if isinstance(v, type)
++       and hasattr(v, "test_a_new_test_does_not_bring_the_same_repair_a_2nd_credit")][0]
++passed = failed = 0
++for name, fn in inspect.getmembers(cls(), inspect.ismethod):
++    if not name.startswith("test_"):
++        continue
++    params = [p for p in inspect.signature(fn).parameters]
++    calls = [(True,), (False,)] if params == ["late"] else [()] if not params else None
++    if calls is None:
++        print(f"  not called (needs {params}): {name}")
++        continue
++    for args in calls:
++        try:
++            fn(*args)
++            passed += 1
++            print(f"  passes: {name}{list(args) or ''}")
++        except AssertionError as exc:
++            failed += 1
++            print(f"  FAILS : {name}{list(args) or ''}: {str(exc)[:90]}")
++print(f"{cls.__name__}: {passed} pass, {failed} fail")
+
+### fable:attempt-1:experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26/f_citations_and_breaks.py
+--- /dev/null	2026-12-26 23:25:55
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_ora0nhao/repo/experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26/f_citations_and_breaks.py	2026-12-26 22:54:02
+@@ -0,0 +1,42 @@
++"""After a change of RR: (1) re-resolve the line numbers that `CITATIONS` of the actuator holds
++for RR (with `--write` they are corrected in the file, else only reported); (2) say for every row
++of the deliberate breaks that names a file given here whether its text still stands exactly once.
++"""
++import json
++import pathlib
++import re
++import sys
++
++REPO = pathlib.Path(__file__).resolve().parents[3]
++act = REPO / "bench/tools/cy_actuator_2026-11-03.py"
++text = act.read_text(encoding="utf-8")
++lines = {}
++off = 0
++for m in re.finditer(r'\("(bench/[\w./-]+)", (\d+),\s*\n?\s*"((?:[^"\\]|\\.)*)"\)', text):
++    rel, n, sub = m[1], int(m[2]), m[3].encode().decode("unicode_escape")
++    src = lines.setdefault(rel, (REPO / rel).read_text(encoding="utf-8").split("\n"))
++    ok = 0 < n <= len(src) and sub in src[n - 1]
++    if not ok:
++        off += 1
++        near = [i + 1 for i, ln in enumerate(src) if sub in ln]
++        best = min(near, key=lambda i: abs(i - n)) if near else None
++        print(f"  citation off: {rel}:{n} {sub!r} -> {best}")
++        if "--write" in sys.argv and best:
++            text = text.replace(f'("{rel}", {n},', f'("{rel}", {best},')
++if "--write" in sys.argv and off:
++    act.write_text(text, encoding="utf-8")
++    print("  written")
++print(f"citations off: {off}")
++
++breaks = json.loads((REPO / "experimental_notes/data/deliberate_breaks_2026-12-23.json").read_text())
++files = [a for a in sys.argv[1:] if not a.startswith("--")]
++rows = bad = 0
++for group, g in breaks.items():
++    for case in g.get("cases", []):
++        if case[0] in files:
++            rows += 1
++            n = (REPO / case[0]).read_text(encoding="utf-8").count(case[2])
++            if n != 1:
++                bad += 1
++                print(f"  break row does not find its text once ({n}): {group} / {case[1]}")
++print(f"break rows on {files}: {rows}, not found once: {bad}")

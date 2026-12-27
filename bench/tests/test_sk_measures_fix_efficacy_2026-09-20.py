@@ -206,6 +206,21 @@ def test_a_rejection_names_the_gate_that_failed_and_why(baseline):
     )
 
 
+@pytest.mark.parametrize("where, old, says", [
+    ("", "    return a // b", "does not stand in the file"),
+    ("", "a", "more than once"),
+    (" bench/another_file.py", "    return a / b", "names the file under review")],
+    ids=["absent", "twice", "another_file"])
+def test_a_repair_that_could_not_be_put_in_says_why(baseline, where, old, says):
+    """Both ends executed: what the scorer writes is what the author reads (2026-12-26)."""
+    r = R.compute_sk(f"<<<< SEARCH{where}\n{old}\n====\n    return 0\n>>>> REPLACE",
+                     SOURCE, TARGET, baseline=baseline)
+    assert r.tristate == R.SK_REJECTED
+    [line] = R._rejection_lines(
+        {"sk_result": {"tristate": r.tristate, "gate_details": r.gate_details}})
+    assert says in line, line
+
+
 def test_a_probe_verdict_alone_can_carry_a_terminal_status_and_that_is_deliberate():
     """A BEHAVIOUR CHANGE, PINNED SO IT IS A DECISION RATHER THAN AN ACCIDENT.
 
@@ -282,6 +297,10 @@ class TestBreakingTheProbeMustNotPay:
         )
         assert r.sk == 0.0
         assert r.gate_details["e1_efficacy"]["score"] is None
+        # And its author reads that, and not that there was no baseline (2026-12-26).
+        [line] = R._rejection_lines(
+            {"sk_result": {"tristate": r.tristate, "gate_details": r.gate_details}})
+        assert "broke its own falsifier" in line, line
 
     def test_crashing_the_probe_no_longer_outscores_failing_it(self, baseline):
         """The gradient itself, measured the way it was found."""

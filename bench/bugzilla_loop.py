@@ -223,7 +223,8 @@ class CloseAttempt:
 #   ==== REPLACE
 #   {new_code}
 #   >>>>
-# and:
+# where a repair that names no file has nothing after SEARCH. Until 2026-12-26
+# such a one was stored as:
 #   <<<< OLD
 #   {old_code}
 #   ==== NEW
@@ -234,7 +235,9 @@ class CloseAttempt:
 # return success=False so callers can choose to skip or apply heuristics.
 
 _BLOCK_PATTERN_SEARCH = re.compile(
-    r"<<<<\s*SEARCH\s*(?P<hint>[^\n]*)\n"
+    # `[ \t]*` and not `\s*`: a block without a file has nothing after SEARCH, and `\s*` went on
+    # to the next line and took the 1st old line for the file.
+    r"<<<<[ \t]*SEARCH\b[ \t]*(?P<hint>[^\n]*)\n"
     r"(?P<old>.*?)\n"
     r"====\s*REPLACE\s*\n"
     r"(?P<new>.*?)\n?"
@@ -763,9 +766,19 @@ def attempt_close(
             reason=f"extract failed: {extract.reason}",
         )
 
-    sandbox, apply_reason = apply_fix_to_sandbox(
-        target_path, extract.old_code, extract.new_code
-    )
+    old_code, new_code = extract.old_code, extract.new_code
+    from reference_runner_v3 import apply_fix_blocks, parse_search_replace_blocks
+    blocks = parse_search_replace_blocks(proposed_fix)
+    if len(blocks) > 1 and target_path.exists():
+        # A repair of several places is judged whole, or half of it would be
+        # what the checks pass (2026-12-26): the whole file, before and after.
+        old_code = target_path.read_text(encoding="utf-8")
+        new_code, _, why = apply_fix_blocks(old_code, blocks, str(target_path))
+        if new_code is None:
+            return CloseAttempt(finding_id=fid, closed=False, extract=extract,
+                                reason=f"sandbox apply failed: {why}")
+
+    sandbox, apply_reason = apply_fix_to_sandbox(target_path, old_code, new_code)
     if sandbox is None:
         return CloseAttempt(
             finding_id=fid,

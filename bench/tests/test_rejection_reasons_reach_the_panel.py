@@ -23,6 +23,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
+import pytest  # noqa: E402
+
 from bench.reference_runner_v3 import (  # noqa: E402
     SK_ESCALATE,
     SK_NO_SCORE,
@@ -73,6 +75,30 @@ class TestASilentRejectionIsNoLongerSilent:
             "a rejection recorded on the entry but absent from the round "
             "prompt is exactly the status quo this item exists to end")
 
+    @pytest.mark.parametrize("details, says", [
+        ({"error": "search_not_found"}, "does not stand in the file"),
+        ({"error": "search_ambiguous"}, "more than once"),
+        ({"error": "no_blocks_for_target"}, "names the file under review"),
+        ({"error": "a_cause_of_next_year"}, "a_cause_of_next_year"),
+        ({"_prose_one_sided": {"detail": "2 new defects in a listing"}}, "2 new defects"),
+        ({"g1_ast": {"score": 1}}, "its own risk outweighs what it repairs")])
+    def test_the_author_reads_which_cause_it_was(self, details, says):
+        """Of 216 archived refusals 194 said "hard gate returned 0" of a repair that could not
+        be put into the file at all: untrue, and of no use to its author (2026-12-26)."""
+        [line] = _rejection_lines({"sk_result": {"tristate": SK_REJECTED, "gate_details": details}})
+        assert says in line and "hard gate returned 0" not in line, line
+        assert line.endswith("The fix was NOT applied and did not close this finding.")
+
+    def test_a_closed_finding_stays_closed_when_its_repair_is_refused(self):
+        [line] = _rejection_lines({"status": "CLOSED", "sk_result": {
+            "tristate": SK_REJECTED, "gate_details": {"e1_efficacy": {"score": 0.0}}}})
+        assert "stays closed" in line and "did not close" not in line, line
+
+    def test_a_proven_finding_is_not_asked_for_the_test_it_has(self):
+        """119 archived ones were, on texts, where a repair has no score."""
+        assert _rejection_lines({"falsifier_verdict": "CONFIRMED",
+                                 "sk_result": {"tristate": SK_NO_SCORE}}) == []
+
     def test_no_score_tells_the_panel_what_to_do_instead(self):
         out = _rejection_lines({"sk_result": {"tristate": SK_NO_SCORE}})
         assert "runnable falsifier" in out[0], (
@@ -83,6 +109,16 @@ class TestASilentRejectionIsNoLongerSilent:
         out = _rejection_lines({"sk_result": {"tristate": SK_ESCALATE}})
         assert "NOT SCORED" in out[0] and "REJECTED" not in out[0], (
             "a fix nobody could score is not a fix that failed")
+
+    @pytest.mark.parametrize("details, says", [
+        ({"error": "no SEARCH/REPLACE blocks found"}, "no SEARCH/REPLACE blocks found"),
+        ({"e1_efficacy": {"score": None, "detail": "the fix broke its own falsifier"},
+          "e3_ruff": {"score": 1.0}}, "broke its own falsifier")])
+    def test_a_repair_without_a_score_says_why(self, details, says):
+        """All 125 archived ones read "no baseline, no test command", which was the cause of
+        none of them (2026-12-26)."""
+        [line] = _rejection_lines({"sk_result": {"tristate": SK_ESCALATE, "gate_details": details}})
+        assert says in line and "no baseline" not in line, line
 
 
 class TestFalsifierFailuresAreAlsoReported:

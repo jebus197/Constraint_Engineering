@@ -358,22 +358,26 @@ Findings progress through an explicit finite-state machine. Treat findings
 as bug tickets:
 
   OPEN — newly discovered, awaiting verification
-  OPEN -> CONFIRMED — at least two independent verifications agree
-  CONFIRMED + verified fix -> CLOSED — terminal, challenge-resistant
+  OPEN -> CONFIRMED — a runnable test, run by the runner, shows the fault
+                      (agreeing verdicts are recorded and confirm nothing)
+  CONFIRMED -> CLOSED — settled: nobody challenges it (it does not say that
+                        the fault is repaired)
   CONFIRMED + late challenge -> CONTESTED -> CONFIRMED (if resolved)
   CLOSED -> REOPENED — only via explicit REOPEN verdict with new evidence
   DUPLICATE -> MERGED into the canonical entry
 
-When you submit a CONFIRMED finding with a parseable SEARCH/REPLACE block
-in its proposed_fix, the runner applies the fix to a sandbox copy of the
-target file and runs ruff + mypy + bandit + the experiment's test suite.
-If verification passes cleanly, the finding transitions to CLOSED and
-leaves the active discovery pool.
+A CONFIRMED finding transitions to CLOSED in the next round unless somebody
+challenges it, and leaves the active discovery pool. What settles it is its
+own test. The file under review stays as it is during the run, so CLOSED does
+not say that the fault is repaired.
 
-This is the loop closure that makes the panel actually saturate. Without
-verified fixes transitioning to CLOSED, the panel rediscovers the same
-findings indefinitely. With them, the active pool drains as each
-finding is verified and closed.
+This is what lets the panel saturate. Without findings that settle, the panel
+rediscovers the same ones indefinitely. With them, the active pool drains.
+
+Your proposed_fix is tried by itself. The runner applies its SEARCH/REPLACE
+blocks to a sandbox copy of the target file: your own test must fall silent
+there, and ruff, bandit and the experiment's test suite must find nothing new.
+The result is recorded with the finding for the people who repair the file.
 
 Operational consequence for you, the model:
 
@@ -381,11 +385,10 @@ Operational consequence for you, the model:
    registry are SETTLED. Do not re-describe them. Do not CHALLENGE them
    without specific new evidence not already in the record.
 
-2. Findings shown as CLOSED have been programmatically verified — their
-   fix has been applied to the target file in a sandbox and the
-   verification pipeline has confirmed correctness. To REOPEN a CLOSED
-   finding you must produce evidence beyond what the verification
-   pipeline checks.
+2. Findings shown as CLOSED have been programmatically verified — a
+   runnable test, run by the runner, shows the fault. To REOPEN a CLOSED
+   finding you must produce evidence that this test does not already
+   answer.
 
 3. Findings shown as MERGED carry a pointer to a canonical entry. NOTHING
    IS FOLDED: no severity, no verdicts and no evidence transfer to that
@@ -394,10 +397,11 @@ Operational consequence for you, the model:
    verdicts. Note also that as of 2026-08-19 NO code path writes MERGED:
    a merge now requires a tool verdict, and that tool is not yet wired.
 
-4. The clearest path to convergence is producing well-formed
-   SEARCH/REPLACE fixes for CONFIRMED findings so they can close. A
-   correct fix takes a finding out of circulation; a description without
-   a fix leaves it in the active pool forever.
+4. The clearest path to convergence is a runnable test for each finding,
+   so that it can settle; a description without a test stays in the active
+   pool. A well-formed SEARCH/REPLACE fix does not settle a finding. It is
+   what the people who repair the file work from, so propose the one that
+   makes your own test fall silent.
 
 ---
 

@@ -230,6 +230,36 @@ def test_the_request_names_the_finding_and_both_numbers():
     assert "0.2300" in out and "1.0000" in out
     assert "0.7700" in out, "the model should see the size of the discrepancy"
     assert "withdraw" in out.lower(), "withdrawal must be offered as legitimate"
+    assert "unless its own test has\nconfirmed it" in out, "and never for a proven finding"
+
+
+def test_a_wrong_sum_is_settled_by_its_own_test_alone():
+    """The request said that such a finding cannot be closed; 5 of the orchestrator run were (2026-12-26)."""
+    assert "Until the arithmetic reproduces, only its own test can settle it." in build_proof_requests(
+        [("C0007", "FAIL", 0.23, 1.0)])
+    reg = R.FindingRegistry()
+    for i in range(3):
+        reg.register(R.Finding(finding_id=f"F{i}", model_id="CC2-SIM", round_idx=0, flaw_class=1, severity=0.4,
+                               abstraction_index=0.5, description=f"fault number {i}"), "CC2-SIM")
+    wrong, tested, right = reg.entries.values()
+    for e in reg.entries.values():
+        e.update(status="UNCONFIRMED", severity_proof={"status": "FAIL"}, falsifier_code="assert 1",
+                 falsifier_verdict="ERROR")
+    right["severity_proof"] = {"status": "PASS"}
+    tested["falsifier_verdict"] = "CONFIRMED"
+    assert reg.blocking_entry_ids(1) == [wrong["canonical_id"]]
+
+
+def test_the_example_every_reviewer_is_shown_is_right():
+    """It showed 0.32 for 8 months where the model gives 0.51, a sum that this check calls wrong."""
+    status, stated, computed = R._validate_rk_computation(R.RK_EXAMPLE)
+    assert (status, stated) == ("PASS", 0.453) and computed == pytest.approx(0.453, abs=5e-4)
+    q = 0.80 * 0.70 * 0.60
+    found = 0.50 * (1 - q) / (1 - q * 0.50)
+    base = 0.75 * found + 0.25 * 0.50
+    for name, value in (("q", q), ("R_det", found), ("R_base", base), ("R_k", base * 0.95 + 0.05)):
+        [line] = [ln for ln in R.RK_EXAMPLE.splitlines() if ln.strip().startswith(name + " =")]
+        assert float(line.rsplit("=", 1)[1]) == pytest.approx(value, abs=5e-4), line
 
 
 def test_no_requests_produces_no_section():

@@ -266,6 +266,41 @@ class TestAttemptClose:
         assert attempt.verification is None  # never ran
 
 
+class TestARepairOfSeveralPlacesIsJudgedWhole:
+    """The step took the 1st block of a repair and closed the finding on that."""
+
+    def _close(self, tmp_path, second):
+        target = tmp_path / "target.py"
+        target.write_text("def add(a, b):\n    return a + b + 1\n\n\ndef two():\n    return 3\n")
+        return bugzilla_loop.attempt_close({"finding_id": "F", "proposed_fix": (
+            "<<<< SEARCH target.py\nreturn a + b + 1\n==== REPLACE\nreturn a + b\n>>>>\n"
+            f"<<<< SEARCH target.py\n{second}\n>>>>")}, target)
+
+    def test_both_places_are_changed_before_it_is_checked(self, tmp_path):
+        attempt = self._close(tmp_path, "return 3\n==== REPLACE\nreturn 2")
+        assert attempt.closed, attempt.reason
+
+    def test_a_fault_in_the_2nd_place_is_seen(self, tmp_path):
+        attempt = self._close(tmp_path, "return 3\n==== REPLACE\nreturn no_such_name")
+        assert not attempt.closed
+        assert any("no_such_name" in f for f in attempt.verification.failures), attempt.reason
+
+    def test_the_1st_old_line_is_not_taken_for_the_file(self, tmp_path):
+        """A repair that names no file is stored with nothing behind SEARCH since 2026-12-26,
+        and this step's own pattern went on to the next line for the name."""
+        target = tmp_path / "target.py"
+        target.write_text("def one(x):\n    return x + 1\n")
+        attempt = bugzilla_loop.attempt_close({"finding_id": "F", "proposed_fix": (
+            "<<<< SEARCH\ndef one(x):\n    return x + 1\n==== REPLACE\n"
+            "def one(x):\n    return x\n>>>>")}, target)
+        assert attempt.closed, attempt.reason
+
+    def test_a_2nd_place_that_is_not_there_refuses_the_repair(self, tmp_path):
+        attempt = self._close(tmp_path, "return 4\n==== REPLACE\nreturn 2")
+        assert not attempt.closed and "sandbox apply failed" in attempt.reason
+        assert attempt.verification is None
+
+
 class TestAFaultTheTargetAlreadyHad:
     """The check refuses what a fix ADDED, never what was there before it. 2026-12-23.
 

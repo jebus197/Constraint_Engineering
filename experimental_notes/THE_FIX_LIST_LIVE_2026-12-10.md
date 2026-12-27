@@ -1686,9 +1686,30 @@ records stand in `resources/lane_record.json` and in the record that `scripts/su
 
 The run is `bench/logs/orchestrator_sim_20261225T234012Z`, the analysis
 `experimental_notes/The_Orchestrator_Run_Analysis_2026-12-26.md`. The 10 repairs that it names are
-open tickets and not items of this list: they are a new batch, and he has not agreed to it yet.
+open tickets and not items of this list; he agreed to them as a new batch on 2026-12-26 (item 48).
 
 ### ~~47. MERGE TO `main` — the whole branch, after the analysis~~ · DONE 2026-12-26 · commit `b769ac2b`, pushed; no conflict, and the merged files are exactly those of the branch
 
 It followed the analysis, as he had ordered. 4 test files are red on `main` until the next batch, only
 because the run now stands in the archive; `resources/RECOVERY.md` names them and says why they wait.
+
+## HIS ORDER OF 2026-12-26, 12:51 GMT
+
+His words: *"y, build the 10 repairs as 1 batch and continue as you have suggested."*
+
+### ~~48. THE 10 REPAIRS OF THE HARNESS — with the 4 red test files and the smaller things beside them~~ · DONE 2026-12-27 · all built, each tried on the archive first and taken out again on purpose (280 deliberate faults, all caught), read by the free panel in 4 rounds
+
+What was wrong and what changed stands in `experimental_notes/The_10_Repairs_Of_The_Harness_2026-12-26.md`.
+
+### 49. BOARD, SLOW TESTS AND COMMIT — 1 whole board and the 13 slow test files, then the batch is committed
+
+His words of 2026-12-27, 08:44 GMT: *"y, run the board and slow tests, the repairs as needed, then commit and push."*
+The board is the 370 test files listed in `hooks/pre-commit`, run in chunks; a failing chunk is repaired and
+the run goes on from it.
+
+### 50. STAGE 0 — the severity rules of the other domains, with the remaining work on the B-cell stage
+
+His words of 2026-11-26: *"This comes immediately after this work and a successful completion of the
+orchestrator experiment."* So it stands before every paid experiment (ticket `fr:a3882e39c6b1`, the
+severity protocols of the other domains). The repair for 57 archived findings that no reader sees goes
+with it (ticket `pf:6b1cff0b7520`).

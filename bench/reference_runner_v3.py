@@ -132,6 +132,7 @@ from __future__ import annotations
 
 import argparse
 import ast
+import hashlib
 import json
 import math
 import os
@@ -261,6 +262,73 @@ def _keep_only_judged_rounds(brain, ckpt_data: Dict[str, Any]) -> int:
     return judged
 
 
+def _words_of_the_orchestrator(words: Path) -> list:
+    """The decisions that can be read from its record.
+
+    A line cut off by a writer that died is no decision, nor is what was appended to it. Read
+    without this care, 1 such line ended the run before its close and its report, and again
+    each time it was carried on (seat `cc2`, blind round of 2026-12-26).
+    """
+    try:
+        lines = words.read_text(encoding="utf-8", errors="replace").split("\n")[:-1]
+    except OSError:
+        return []
+    rows = []
+    for line in lines:
+        try:
+            row = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(row, dict) and "happened" in row and "decision" in row:
+            rows.append(row)
+    return rows
+
+
+def wait_for_the_orchestrator(folder, round_idx: int, at_most_s: float = 4200,
+                              look_s: float = 5) -> None:
+    """Hold the close back until the orchestrator, where one watches, has judged the last round.
+
+    `pf:98dc075490e4`, 2026-12-26: in the bounded orchestrator run its word on the last round
+    came 18.6 minutes after the rounds were over, so HOLD could refuse the result and no longer
+    prevent the close. Its loop (`conduct` in `bench/tools/cy_actuator_2026-11-03.py`) started
+    this very process, wrote its number into `run.pid`, and ends it on HOLD, at the checkpoint
+    that has just been saved. A run carried on after that finds a later word than the HOLD. The
+    limit is 2 turns of the orchestrator at their own limit of 30 minutes, and some room.
+
+    THE WORD WAITED FOR IS ON THE LAST ROUND THAT HAS ITS FILE (seat `fable`, same round). The
+    orchestrator is told of a round by `round_NN.json` and by nothing else. `round_idx` stands 1
+    past the last round played when all rounds are used up below the extension cap (the defaults,
+    21 and 24) or the clock stops the run, and a round whose reviewers all failed has no file. On
+    such a round nobody could ever speak, and the close waited its whole limit.
+    """
+    home, began, told = Path(folder) / "orchestrator", time.monotonic(), -1
+    try:
+        if (home / "run.pid").read_text(encoding="utf-8").split()[0] != str(os.getpid()):
+            return
+    except (OSError, IndexError):
+        return
+    while round_idx >= 0 and not (Path(folder) / f"round_{round_idx:02d}.json").exists():
+        round_idx -= 1
+    if round_idx < 0:
+        return                                  # no round was judged: nobody can speak on it
+    rows: list = []
+    while (waited := time.monotonic() - began) < at_most_s:
+        rows = _words_of_the_orchestrator(home / "decisions.jsonl")
+        if (any(f"round_{round_idx:02d}.json" in r["happened"] for r in rows)
+                and rows[-1]["decision"] != "HOLD"):
+            return
+        if waited // 300 > told:                # a silent log would alarm the watch
+            told = waited // 300
+            _log(f"  before the close: waiting for the orchestrator's word on round {round_idx}, "
+                 f"{waited / 60:.0f} of at most {at_most_s / 60:.0f} minutes")
+        time.sleep(look_s)
+    _log("  before the close: " + (
+        f"the orchestrator's last word is HOLD and nothing has ended the run in "
+        f"{at_most_s / 60:.0f} minutes, so the run goes on against it"
+        if rows and rows[-1]["decision"] == "HOLD" else
+        "the orchestrator has said nothing in that time, so the run goes on"))
+
+
 def _hil_count_mechanical(registry) -> int:
     """How many registry entries carry a mechanical-fault stamp.
 
@@ -350,6 +418,7 @@ from field_envelope import (
     envelope_verdicts,
     fields_by_owner,
     verdict_envelope_instructions,
+    verdict_lines,
 )
 from runner_core import (
     falsifier_intake_telemetry,
@@ -446,6 +515,7 @@ from bench.dm._round_context import (
 from bench.dm._sk_format import (
     check_sk_format_admissible,
     build_reformat_requests as build_sk_reformat_requests,
+    says_there_is_no_fix,
 )
 # Founder ruling 2026-09-06: severity must be a calculation, not a vote. The
 # next-round request that makes the prompt's "will be rejected" promise true.
@@ -775,8 +845,12 @@ def clear_stale_resolution_stamps(entry: dict) -> list:
     # `integrity_refused_criticals` report a tested, confirmed critical as
     # untested -- an overstatement in the record that exists to prevent
     # silence. ADDITIVE: it only ever makes a stamp true.
+    # `escalated` / `equipment_failure` JOIN THE LIST (2026-12-26): 2 findings of
+    # the orchestrator run (C0036, C0043) closed on their second test with the
+    # reason of the first, "the instrument never ran", still standing.
     for flag in ("mechanical_fault", "irreducible_escalation", "hil_escalated",
-                 "integrity_refused", "integrity_unobserved"):
+                 "integrity_refused", "integrity_unobserved", "escalated",
+                 "equipment_failure"):
         if entry.get(flag):
             entry[flag] = False
             cleared.append(flag)
@@ -784,6 +858,17 @@ def clear_stale_resolution_stamps(entry: dict) -> list:
         entry.pop("hil_reason", None)
         entry.setdefault("stamp_retractions", []).append(
             {"cleared": cleared, "reason": "replacement falsifier verified"})
+    # THE TRIAL OF ITS REPAIR WAS MADE WITH THE TEST THAT IS GONE, so it is made again with
+    # the new one (2026-12-26). 106 of 602 archived findings that were proven at the end kept
+    # the answer of an earlier, broken test, "it does not show the fault"; 77 of them had been
+    # sent back for a new test. Since pf:7eea9948805b such a repair would be held for good
+    # (experimental_notes/evidence/the_10_repairs_2026-12-26/trials_and_closures.py).
+    # THE CONTROL SPOKE ABOUT THAT TEST TOO. 28 archived findings stand CLOSED on a new test
+    # while the registry text went on saying MECHANICAL FAULT, and not closed, of them
+    # (pf:49c6f42e596a, same program). What it said stays in `computed_evidence`.
+    for mark in ("fix_efficacy", "fix_efficacy_attempted",
+                 "discrimination", "discrimination_indeterminate"):
+        entry.pop(mark, None)
     return cleared
 
 
@@ -844,8 +929,14 @@ BUGZILLA_PER_ROUND_LIMIT = 5
 
 #: Fix-efficacy probes per round. The probe costs one overlay build plus up to
 #: three falsifier runs; measured at 0.255 s per probe over 313 archived
-#: findings, so five is about 1.3 s per round.
-FIX_EFFICACY_PER_ROUND_LIMIT = 5
+#: findings, so five was about 1.3 s per round.
+#:
+#: RAISED FROM 5 TO 10 (2026-12-26, pf:43e87097b795, seat `fable`), and the cost is that of a
+#: run now: there a trial copies the project and takes 5 to 17 s (median 12.5 s over the 28 in
+#: the rounds of the orchestrator run of 2026-12-25, by its own log), so 10 take 2 to 3 minutes.
+#: That run filed up to 16 repairs a round and tried 20 of its 48 only in the close, too late
+#: for the gate on repairs, which holds what is untried. At 10 none would have waited for it.
+FIX_EFFICACY_PER_ROUND_LIMIT = 10
 
 # Operational directive — R_k(i) self-assessment equation and working protocol.
 # Appended AFTER composer phenotype transforms to bypass char caps. Models MUST
@@ -2887,12 +2978,17 @@ FINDING_STATUS_VOCABULARY: Dict[str, Dict[str, Any]] = {
         "live": False,
     },
     "CLOSED": {
-        "meaning": ("A proposed fix was applied to a scratch copy and the "
-                    "falsifier stopped firing."),
+        #: Until 2026-12-26 this said that a repair had been applied and the test had then
+        #: stopped firing. That holds for 264 of 1,356 archived closures; 170 have no repair at
+        #: all (experimental_notes/evidence/the_10_repairs_2026-12-26/trials_and_closures.py).
+        "meaning": ("Settled: a test run by the runner shows the fault, and no "
+                    "objection is open. It does NOT say that the fault is "
+                    "repaired; whether the proposed repair cures it is recorded "
+                    "beside it, as fix_efficacy."),
         "who_may_assert": ("tool",),
         "in_from": ("CONFIRMED", "CORROBORATED"),
         "out_to": ("REOPENED",),
-        "evidence_required": "pre/post falsifier verdicts + diff + target hash",
+        "evidence_required": "a falsifier that fired + no unresolved challenge",
         "terminal": True,
         "live": False,
     },
@@ -3797,7 +3893,9 @@ class FindingRegistry:
             # are deliberately left alone, since those are separate decisions
             # about what to SHOW, not about what to KEEP.
             "description": finding.description[:2000],
-            "proposed_fix": finding.proposed_fix[:5000] if finding.proposed_fix else "",
+            # RAISED 5000 -> 20000 on 2026-12-26, when the whole repair began to be
+            # kept: a cut goes through its last block, which is then passed over.
+            "proposed_fix": finding.proposed_fix[:20000] if finding.proposed_fix else "",
             # "tools decide" gate: the model-attached runnable falsifier + the
             # runner's independent re-run verdict (see apply_falsifier_verdicts).
             "falsifier_code": getattr(finding, "falsifier_code", ""),
@@ -3929,8 +4027,16 @@ class FindingRegistry:
             entry["verified"] = False
             entry["escalated"] = True
             entry["equipment_failure"] = True
+            # A test that can only say yes DID run (seat `fable`, 2026-12-26). Its author is
+            # told so, and the person who reads the list at the end was told that it never ran.
+            from bench.falsifier_verify import cannot_say_no
+            _only_yes = (cannot_say_no(entry.get("falsifier_code") or "")
+                         if entry.get("falsifier_verdict") == "ERROR" else "")
             entry.setdefault(
                 "hil_reason",
+                f"falsifier ERROR: the test ran and was sent back, because {_only_yes}. It "
+                f"shows nothing, so {status!r} would record a result nothing produced — "
+                f"UNRESOLVED (HIL + re-routing)" if _only_yes else
                 f"falsifier {entry.get('falsifier_verdict')}: the instrument "
                 f"never ran, so {status!r} would record a result nothing "
                 f"produced — equipment failure is UNRESOLVED (HIL + re-routing)")
@@ -4889,6 +4995,10 @@ class FindingRegistry:
         full_detail = [e for e in self.entries.values() if e["status"] in full_detail_statuses]
         unresolved = [e for e in self.entries.values()
                       if e["status"] in unresolved_statuses]
+        # Which of them hold the run open is asked of the gate's own rule. Until
+        # 2026-12-26 the text said it of all of them, also of those the gate had let
+        # go, and 6 reviewers worked on 2 such findings for 2 rounds (`pf:698bbf1e45ca`).
+        holding = set(self.blocking_entry_ids(round_idx))
         compact = [e for e in self.entries.values() if e["status"] in compact_statuses]
         hidden_count = sum(1 for e in self.entries.values() if e["status"] in hidden_statuses)
 
@@ -4901,15 +5011,17 @@ class FindingRegistry:
             1 for e in self.entries.values()
             if e.get("status") == "CLOSED"
         )
-        bugzilla_verified_count = sum(
+        cured_count = sum(
             1 for e in self.entries.values()
-            if e.get("bugzilla_verified")
+            if e.get("status") == "CLOSED" and (e.get("fix_efficacy") or {}).get(
+                "outcome") == _FIX_CURES_OUTCOME
         )
         lines = [
             f"=== FINDING REGISTRY (Round {round_idx}) ===",
             "State machine (Bugzilla paradigm):",
-            "  OPEN -> CONFIRMED (>=2 independent verifications)",
-            "  CONFIRMED + verified fix -> CLOSED (terminal, challenge-resistant)",
+            "  OPEN -> CONFIRMED (a runnable test, run by the runner, shows the fault;",
+            "                     agreeing verdicts are recorded and confirm nothing)",
+            "  CONFIRMED, not challenged -> CLOSED (settled; it does not mean repaired)",
             "  CONFIRMED + late challenge -> CONTESTED",
             "  CLOSED -> REOPENED (only with new evidence via REOPEN verdict)",
             "  DUPLICATE -> MERGED into the canonical entry",
@@ -4923,9 +5035,10 @@ class FindingRegistry:
             # would reasonably conclude a proposed fix was the route to closure.
             # It is not. On a prose target the route is a runnable falsifier.
             *([
-                "This target is a PROSE DOCUMENT, not Python source. A proposed",
-                "fix is NOT tool-verified here: ruff/mypy/bandit/pytest have no",
-                "purchase on prose, so a fix alone cannot close a finding. A",
+                "This target is a PROSE DOCUMENT, not Python source. ruff, mypy,",
+                "bandit and pytest have no purchase on prose. A proposed fix is",
+                "tried with its finding's own test, in a copy of the document,",
+                "and that alone cannot close a finding. A",
                 "finding settles when it carries a RUNNABLE FALSIFIER that the",
                 "runner re-runs itself and confirms — a test that opens this",
                 "document by path and asserts on its text, or on a value",
@@ -4933,11 +5046,13 @@ class FindingRegistry:
                 "Propose fixes as usual; they are recorded for the human. But",
                 "the falsifier is what settles the finding.",
             ] if self.target_kind == TARGET_KIND_PROSE else [
-                "When a CONFIRMED finding carries a parseable proposed_fix in",
-                "SEARCH/REPLACE format, the runner applies it to a sandbox copy",
-                "of the target file and runs ruff + mypy + bandit + the",
-                "experiment's test suite. On clean pass, the finding transitions",
-                "to CLOSED and is removed from the active discovery pool.",
+                "A CONFIRMED finding transitions to CLOSED in the next round unless",
+                "somebody challenges it: its own test settles it, and no repair is",
+                "needed for that. The file under review stays as it is during the",
+                "run, so CLOSED does not say that the fault is repaired. A repair in",
+                "SEARCH/REPLACE format is tried by itself, in a copy of the file: the",
+                "finding's own test must fall silent there, and ruff, bandit and the",
+                "experiment's test suite must find nothing new.",
             ]),
             "Findings already CLOSED below: do not re-describe them.",
             "",
@@ -4948,10 +5063,11 @@ class FindingRegistry:
             # the counts would conclude 1 finding had vanished. The 4 buckets
             # plus any status outside the partition now reconcile to Total, and
             # `test_the_summary_counts_reconcile` holds that by execution.
-            f"Active: {len(full_detail)} | UNRESOLVED (blocking): {len(unresolved)}"
+            f"Active: {len(full_detail)} | UNRESOLVED: {len(unresolved)}"
+            f" ({len(holding)} blocking)"
             f" | Settled: {len(compact)} | Hidden: {hidden_count}",
             f"Open CRIT/HIGH: {self.open_crit_high_count()} | "
-            f"CLOSED: {closed_count} ({bugzilla_verified_count} via programmatic fix-verification)",
+            f"CLOSED: {closed_count} ({cured_count} with a repair that cures its own test)",
             "",
         ]
         # Cap full-detail entries by severity to bound context growth.
@@ -5023,13 +5139,15 @@ class FindingRegistry:
         if unresolved:
             lines.append(
                 f"--- UNRESOLVED ({len(unresolved)}) "
-                f"(THESE HOLD CONVERGENCE OPEN — ACT ON THEM) ---")
+                + (f"({len(holding)} HOLD CONVERGENCE OPEN — ACT ON THEM) ---"
+                   if holding else "(NONE HOLDS CONVERGENCE OPEN) ---"))
             lines.append(
                 "These findings are NOT settled. Each was filed, was not "
-                "independently confirmed, and carries no runnable demonstration, "
-                "so the convergence fail-safe counts every one of them as a "
-                "blocker. They are the findings standing between this run and "
-                "its conclusion."
+                "independently confirmed, and carries no runnable demonstration. "
+                + ("The convergence fail-safe counts those marked HOLDS THE RUN "
+                   "OPEN as blockers: they stand between this run and its "
+                   "conclusion." if holding else
+                   "None of them keeps this run from ending.")
             )
             lines.append(
                 "To resolve one, attach a RUNNABLE falsifier addressed by its id:"
@@ -5045,10 +5163,13 @@ class FindingRegistry:
                 "Reasoned prose alone (WITHDRAW <ID>: reason) is RECORDED but "
                 "resolves nothing — only executed evidence clears a blocker."
             )
-            for e in sorted(unresolved, key=lambda x: -x["severity"])[:self.MAX_FULL_DETAIL_OPEN]:
+            for e in sorted(unresolved, key=lambda x: (x["canonical_id"] not in holding,
+                                                       -x["severity"])
+                            )[:self.MAX_FULL_DETAIL_OPEN]:
                 lines.append(
                     f"  {e['canonical_id']} (sev {e['severity']:.2f}) "
-                    f"[{e['source_model']}] {e['description'][:120]}"
+                    + ("HOLDS THE RUN OPEN " if e["canonical_id"] in holding else "")
+                    + f"[{e['source_model']}] {e['description'][:120]}"
                 )
                 for _line in _rejection_lines(e):
                     lines.append(f"    {_line}")
@@ -5062,8 +5183,10 @@ class FindingRegistry:
             lines.append(f"--- SETTLED ({len(compact)}) (do not re-describe) ---")
             lines.append(
                 "These findings are confirmed, closed, or merged. "
-                "Do not CHALLENGE or re-describe them. "
-                "To reopen, issue REOPEN <ID> with specific new evidence."
+                "Do not re-describe them. Do not CHALLENGE a CONFIRMED one "
+                "without specific new evidence that is not in the record. A "
+                "CHALLENGE does not move a CLOSED one: issue REOPEN <ID> with "
+                "such evidence."
             )
             for e in sorted(compact, key=lambda x: x["canonical_id"]):
                 tag = e["status"]
@@ -5160,13 +5283,13 @@ class FindingRegistry:
             # 2026-09-01: the lookup lowercased the label but returned the
             # identity string verbatim, so two configs writing "OpenRouter" and
             # "openrouter" for the same route would resolve one seat to two
-            # identities -- over-separating, which is the direction that makes
-            # auto-refutation EASIER and deletes findings.
+            # identities -- over-separating, which is the direction that counts
+            # 1 model's objection twice.
             return exact.strip().lower()
         # Case-insensitive second pass. Seat labels are hand-written in configs
         # and read back out of archived JSON, and a MISSED alias resolves two
-        # seats of one model to two models -- it over-counts dissent, which is
-        # the direction that deletes findings. Built per call rather than cached
+        # seats of one model to two models -- it over-counts dissent. Built per
+        # call rather than cached
         # because the map is set once per run and read a handful of times.
         lowered = {str(k).strip().lower(): str(v).strip().lower()
                    for k, v in self.model_identity.items()}
@@ -5208,10 +5331,21 @@ class FindingRegistry:
             confirms = self.distinct_models(
                 [v for v in recent_verdicts if v.get("verdict") == "CONFIRM"])
             if challenges >= 3 and confirms == 0:
-                # F6 fix: use resolve() instead of direct mutation.
-                self.resolve(fid, "REFUTED", current_round)
-                _log(f"  Auto-refuted {fid}: {challenges} DISTINCT models challenged, "
-                     f"0 defences in last 3 rounds")
+                # 3 MODELS ARE 3 MODELS' WORDS (2026-12-26). This wrote REFUTED in the
+                # name of a tool, though none had run: 2 findings of April 2026 ended so
+                # (experimental_notes/evidence/the_10_repairs_2026-12-26/
+                # verdicts_not_read.py). The finding stays CONTESTED, the objections stand
+                # on its record, and `escalate_stale_contested` hands it to a person. A
+                # finding whose test is broken is handed over now, as in
+                # `_verification_step`.
+                broken = entry.get("falsifier_verdict") in EQUIPMENT_FAILURE_VERDICTS
+                self.resolve(
+                    fid, "REFUTED", current_round,
+                    adjudicator="tool" if broken else "model",
+                    evidence=f"{challenges} different models object and none defends it",
+                    mechanism="model_challenge_quorum")
+                _log(f"  {fid}: {challenges} DISTINCT models object, 0 defences in the last "
+                     f"3 rounds; no test refuted it, so it is {entry['status']}")
 
     def to_dict(self) -> dict:
         return {
@@ -5233,92 +5367,27 @@ class FindingRegistry:
 # Verdict parser
 # ─────────────────────────────────────────────────────────────────────────────
 
-_VERDICT_RE = re.compile(
-    # F13 fix: C\d{4,} supports IDs beyond 9999
-    # F19 fix: bare | inside character class (no backslash needed)
-    # 1D.6 fix: broadened Gemini format coverage. Original missed
-    # bold-wrapped keyword alone (**CONFIRM**), bullet+bold combinations,
-    # numbered-list prefixes (1. / 1)), blockquote prefixes (>), and
-    # colon/period separators after the canonical ID.
-    r'^[ \t]*'                                  # line start + indent
-    r'(?:>[ \t]*)?'                             # optional blockquote
-    r'(?:[-*][ \t]+|\d+[.)][ \t]+)?'            # optional bullet or numbered-list prefix
-    # A VERDICT STATED INSIDE A FIELD, added 2026-09-01. Gemini and others write
-    # the verdict as the DESCRIPTION of a marker-format finding:
-    #     FINDING_ID: F001
-    #     DESCRIPTION: CONFIRM C0125
-    #     FIND: ...
-    # The keyword is then not at line start, so this pattern missed it entirely,
-    # while parse_findings SEPARATELY discards the block because its description
-    # is a verdict (runner_core.py, "P3 fix (Exp 38)"). Both paths dropped the
-    # same content and the model's contribution vanished. Measured across the
-    # archive: 734 verdicts recovered by this one alternative, 10.8% of all
-    # verdicts ever issued (Wilson [10.07%, 11.55%]) -- Gemini 368, Codex 177,
-    # ChatGPT 154, DeepSeek 29, CC2 6. Not one model's habit.
-    # WHITELIST, NOT A CLASS (CC2, panel review 2026-09-01). The permissive
-    # form [A-Z][A-Z_ ]{2,20}: promoted 8 of 12 adversarial constructions --
-    # FORMAT:, EXAMPLE:, TEMPLATE:, OUTPUT:, STATUS:, IF TRUE:, NOT A VERDICT:,
-    # > INSTRUCTION: -- which is precisely what a schema-echoing model emits,
-    # and the directives teach the schema. Only these five labels are observed
-    # across all 734 recovered verdicts: VERDICT 444, FIND 135, DESCRIPTION 134,
-    # FINDING_ID 19, PROPOSED_FIX 2.
-    r'(?:(?:VERDICT|FINDING_ID|DESCRIPTION|FIND|PROPOSED_FIX):[ \t]*)?'
-    r'(?:\*{1,2}|_{1,2})?'                      # optional bold/italic opener
-    r'(CONFIRM|CHALLENGE|EXTEND|MERGE|REOPEN)'
-    r'(?:\*{1,2}|_{1,2})?'                      # optional bold/italic closer on keyword
-    r'[ \t]+'
-    r'(?:\*{1,2}|_{1,2})?'                      # optional bold opener on canonical ID
-    r'(C\d{4,})'
-    r'(?:\*{1,2}|_{1,2})?'                      # optional bold closer on canonical ID
-    # Optional description separator + description.
-    # Separators now include `:` and `.` (Gemini uses both), in addition to
-    # `|`, `<`, `-`, em-dash, en-dash, left-arrow.
-    r'(?:[ \t]*(?:\*{1,2}|_{1,2})?[ \t]*[|<:.\-\u2014\u2013\u2190]+[ \t]*(.*))?',
-    re.MULTILINE,
-)
-
-
-_VERDICT_TRAILING_FORMAT = re.compile(r'[\s*_]+$')
-
-
 def _parse_verdicts(
     response_text: str, model_id: str, round_idx: int,
 ) -> List[Tuple[str, str, str]]:
     # ONE REPLY, ONE VERDICT PER (TYPE, TARGET) -- CC2, panel review 2026-09-01.
     #
-    # THE DEFECT THIS CLOSES IS PRE-EXISTING AND IT DELETES FINDINGS BY VOTE.
-    # `add_verdict` appends unconditionally and `auto_resolve_contested` counts
-    # verdict ROWS, not distinct models: `challenges >= 3 and confirms == 0`
-    # auto-refutes. Reproduced against live code: one model, in one reply,
-    # restating a single CHALLENGE three times produced 3 rows from 1 distinct
-    # model and auto-refuted a severity-0.9 finding. Measured at real HEAD:
-    # three plain repeated lines already do this; the field-label alternative
-    # above widened it from 0 to 3 on labelled repeats.
-    #
-    # In a framework whose founding principle is TOOLS DECIDE, NOT VOTES, a
-    # model that can delete a finding by repeating itself is the defect the
-    # project exists to prevent. Deduping here keeps the longest evidence and
-    # leaves the tally to distinct models, where it belongs.
+    # `add_verdict` appends unconditionally, and `auto_resolve_contested` counted
+    # verdict ROWS then: 1 model that restated a single CHALLENGE 3 times in 1
+    # reply refuted a severity-0.9 finding. It counts distinct models since, and
+    # since 2026-12-26 it refutes nothing. Deduping here keeps the longest
+    # evidence and leaves the tally to distinct models, where it belongs.
     best: dict = {}
     order: List[Tuple[str, str]] = []
 
     # ── ENVELOPE VERDICTS FIRST, AND THEY ARE NOT OVERWRITTEN (2026-10-04) ──
     #
-    # `_VERDICT_RE` has to decide, from free prose, whether a capitalised word is
-    # a verdict. It has been widened 4 times to keep up -- blockquote prefixes,
-    # bullet and numbered-list prefixes, bold wrapping, a whitelist of 5 field
-    # labels chosen because the permissive `[A-Z][A-Z_ ]{2,20}:` form promoted 8
-    # of 12 adversarial constructions. Every one of those widenings was necessary
-    # and every one made the pattern a better GUESSER rather than a reader.
+    # `verdict_lines` has to decide, from free prose, whether a capitalised word is
+    # a verdict. `envelope_verdicts` is told: the seat put it between marks. Both
+    # stand in `bench/field_envelope.py`, with what they take and what they leave.
     #
-    # `envelope_verdicts` does not guess. The keyword is the whole payload and it
-    # is COMPARED FOR EQUALITY against the 5 keywords, which is what makes the
-    # `NOT FALSIFIED`-read-as-`FALSIFIED` class impossible through this path: a
-    # payload of `NOT CONFIRM` equals nothing and is simply not a verdict.
-    #
-    # ADDITIVE IN BOTH DIRECTIONS. The regex loop below is unchanged and runs on
-    # every reply, so a seat that writes plain `CONFIRM C0001` is read exactly as
-    # before. A verdict whose envelope ALSO carried evidence is SEALED -- the
+    # ADDITIVE IN BOTH DIRECTIONS. The loop over the lines runs on every reply. A
+    # verdict whose envelope ALSO carried evidence is SEALED -- the
     # loop may not replace that evidence even with a longer string -- because
     # "keep the longest" is a tie-break between 2 guesses and there is no tie
     # when one side was declared unambiguously.
@@ -5340,12 +5409,8 @@ def _parse_verdicts(
         if _ev:
             _sealed.add(key)
 
-    for m in _VERDICT_RE.finditer(response_text):
-        description = (m.group(3) or "").strip()
-        # Strip trailing markdown format chars (** / __) when the whole
-        # verdict line was bold-wrapped.
-        description = _VERDICT_TRAILING_FORMAT.sub("", description).strip()
-        key = (m.group(1), m.group(2))
+    for _kw, _cid, description in verdict_lines(response_text):
+        key = (_kw, _cid)
         if key not in best:
             best[key] = description
             order.append(key)
@@ -5817,6 +5882,61 @@ except ImportError:  # pragma: no cover
         _FIX_CONCLUSIVE = ("FIX_CURES_ITS_OWN_FALSIFIER",
                            "FIX_DOES_NOT_CURE_ITS_OWN_FALSIFIER")
         _FIX_CURES_OUTCOME = "FIX_CURES_ITS_OWN_FALSIFIER"
+
+
+def findings_for_a_person(registry) -> List[Dict[str, Any]]:
+    """The findings that wait for a person when a run ends, each with its reason.
+
+    Read from the STATE AT THE END. Until 2026-12-26 the log said `flagged for a
+    human` and the report's `hil_flags` held only the reviewers' own troubles, so
+    the 7 marks of the orchestrator run reached nobody (`pf:d5775a536ed9`). The
+    marks alone do not do either: a finding that no tool ever settled carries none.
+
+    A PROVEN ONE WAITS TOO WHERE NO TOOL SAW ITS TEST FALL SILENT ON A REPAIRED FILE (seat
+    `fable`, joint round of 2026-12-26). The control on a corrected copy and the trial of the
+    repair both ask for that, and the yes of either is enough. The control never looks at a
+    test that another writer brought, nor at a finding without a corrected copy, and such a
+    finding was closed without a word: 4 in the replayed orchestrator run
+    (experimental_notes/evidence/the_10_repairs_2026-12-26/for_a_person.py).
+
+    THE GRAVEST STANDS FIRST (seat `fable`, 2026-12-26), and among equals the ones a tool
+    handed over. In the order of filing the gravest stood first in 19 of the 51 archived runs
+    that left such a list, and at place 69 of 124 at worst
+    (experimental_notes/evidence/the_10_repairs_2026-12-26/trials_and_closures.py).
+    THE CRITICAL ONES COME BEFORE THE OTHERS, AND IN EACH GRADE THE UNDECIDED BEFORE THE PROVEN
+    (both seats, 2026-12-27). All sorted together, 18 critical undecided rows stood below the 10th
+    in 7 archived runs; with every proven row last, 41 critical proven ones in 15 (`for_a_person.py`).
+    """
+    def grave(row) -> float:
+        try:
+            return float(row["severity"] or 0)
+        except (TypeError, ValueError):
+            return 0.0
+
+    waiting, proven = [], []
+    for cid, entry in registry.entries.items():
+        status = entry.get("status")
+        if status in ("MERGED", "DUPLICATE"):
+            continue        # it lives on in another entry, which is read itself
+        verdict, reason, rows = entry.get("falsifier_verdict"), entry.get("hil_reason"), waiting
+        marked = entry.get("hil_escalated") or (
+            entry.get("escalated") and verdict != "CONFIRMED")
+        if not marked and status in TERMINAL_STATUSES:
+            trial = entry.get("fix_efficacy") or {}
+            if (verdict != "CONFIRMED" or trial.get("outcome") == _FIX_CURES_OUTCOME
+                    or (entry.get("discrimination") or {}).get("outcome") == DISC_PASSED):
+                continue
+            reason = ("its test shows the fault, and no tool has seen that test fall silent on "
+                      f"a repaired file: {trial.get('detail') or 'no repair of it was tried'}")
+            rows = proven
+        rows.append({
+            "finding": cid, "status": status, "severity": entry.get("severity"),
+            "falsifier_verdict": verdict, "message": reason
+            or f"it ended {status}, and its own test said {verdict or 'nothing'}"})
+    for rows in (waiting, proven):          # stable, so equals keep the order of filing
+        rows.sort(key=lambda row: (
+            -grave(row), not registry.entries[row["finding"]].get("hil_escalated")))
+    return sorted(waiting + proven, key=lambda row: grave(row) < CRITICAL_SEVERITY_THRESHOLD)
 
 
 def export_finding_catalogue(
@@ -6331,78 +6451,15 @@ def _update_finding_statuses(registry: FindingRegistry, round_idx: int,
                         f"{type(_bz_exc).__name__}: {str(_bz_exc)[:160]}"
                     )
 
-            # ── FIX-EFFICACY PROBE ─────────────────────────────────────────
-            # Does this finding's fix cure the defect its OWN falsifier
-            # demonstrates? Nothing else asks that. `run_verification` next door
-            # runs ruff, mypy, bandit and the experiment's generic test_cmd --
-            # "did this fix break anything" -- and never "does this fix cure the
-            # defect this finding claims". Measured 2026-08-30 over 313 archived
-            # findings: 126 of 246 verdicts are that the fix does NOT cure it.
-            #
-            # CONTRIBUTORY, NEVER A VETO, per the rho ruling of 2026-08-29. It
-            # writes ONE key and no status. `_evaluate_gate_conditions` and
-            # `_check_gamma_alt_convergence` must never mention it, and a test
-            # reads their source and fails if either does.
-            #
-            # The four INDETERMINATE outcomes are recorded and NEVER shown to a
-            # model: "the instrument could not look" is a statement about the
-            # apparatus, and telling a model that invites it to rewrite a fix
-            # nothing found fault with.
-        # MOVED OUT of the `status in (CONFIRMED, CORROBORATED) and not verified`
-        # branch on 2026-08-30. The simulated run caught it: the falsifier gate
-        # sets `verified` True on CONFIRMED findings, so `not verified` was false
-        # and the probe was SKIPPED for exactly the findings most likely to carry
-        # a fix. Wired but unreachable -- which is the class this bench exists to
-        # find, and it found it on its first pass over the new code.
-        #
-        # The question "does this fix cure the defect its own falsifier
-        # demonstrates" is worth asking of ANY finding carrying both, whatever
-        # its status. Guarded now only by having both, and by the per-round cap.
-        # ADMITTED ON `proposed_fix` ALONE (2026-08-30). Gating on
-        # `falsifier_code` too made the probe silently unreachable: measured on
-        # the v3.1 run, 19 of 19 entries carried a fix and 0 carried a
-        # falsifier, so the probe reached nothing AND left no trace of why.
-        # "Wired" and "unreachable" have to look different in the artefact.
-        _fe_decision = fix_efficacy_decision(entry, _fix_efficacy_this_call)
-        if _fe_decision != "SKIP":
-            if _fe_decision == "NO_FALSIFIER":
-                # Free: no probe runs, so this must NOT consume the per-round
-                # cap, and must NOT set `attempted` -- a falsifier arriving in a
-                # later round has to still be probeable.
-                try:
-                    from fix_efficacy import NO_FALSIFIER as _fe_nf
-                except Exception:                         # noqa: BLE001
-                    _fe_nf = "NOT_PROBED_NO_FALSIFIER"
-                entry["fix_efficacy"] = {
-                    "outcome": _fe_nf,
-                    "detail": ("finding carries a proposed fix but no falsifier, "
-                               "so there is nothing to run the fix against"),
-                }
-            else:
-                entry["fix_efficacy_attempted"] = True
-                _fix_efficacy_this_call += 1
-                try:
-                    _fe_target = (entry.get("target_file")
-                                  or (cfg.test_article if cfg else None))
-                    if _fe_target:
-                        from fix_efficacy import probe as _fe_probe
-                        _fe_rel = str(_fe_target)
-                        if _fe_rel.startswith(str(REPO_ROOT)):
-                            _fe_rel = str(Path(_fe_rel).relative_to(REPO_ROOT))
-                        if (REPO_ROOT / _fe_rel).is_file():
-                            _fe = _fe_probe(
-                                {"falsifier_code": entry.get("falsifier_code") or "",
-                                 "proposed_fix": entry.get("proposed_fix") or ""},
-                                _fe_rel, repo_root=REPO_ROOT, timeout=20)
-                            entry["fix_efficacy"] = {
-                                "outcome": _fe.outcome, "detail": _fe.detail[:300]}
-                            _log(f"  fix-efficacy {canonical_id}: {_fe.outcome}")
-                except Exception as _fe_exc:                  # noqa: BLE001
-                    _log(f"  fix-efficacy probe error for {canonical_id}: "
-                         f"{type(_fe_exc).__name__}: {str(_fe_exc)[:160]}")
-
+        # THE CHECKS ON A REPAIR DO NOT PROVE ITS FINDING (both seats of the free panel,
+        # 2026-12-26). The close-the-loop shows that the repaired file is clean, not that the
+        # fault is there. So it closes only what a run test has CONFIRMED. On a CORROBORATED
+        # finding, a model's word, it was the way left for a vote to end as CLOSED: 94 of 1,356
+        # archived closures stand so, none since July. Such a finding closes when its own test
+        # confirms it (experimental_notes/evidence/the_10_repairs_2026-12-26/trials_and_closures.py).
         _exec_backed = (entry.get("falsifier_verdict") == "CONFIRMED"
-                        or bool(entry.get("bugzilla_verified")))
+                        or (bool(entry.get("bugzilla_verified"))
+                            and entry["status"] == "CONFIRMED"))
         if (entry["status"] in ("CONFIRMED", "CORROBORATED")
                 and entry.get("verified")
                 and _exec_backed):
@@ -6467,12 +6524,13 @@ def _update_finding_statuses(registry: FindingRegistry, round_idx: int,
                 canonical_id, "CLOSED", round_idx, adjudicator="tool",
                 evidence=("bugzilla close-the-loop verified"
                           if entry.get("bugzilla_verified")
-                          else "verified fix, no unresolved challenges"),
+                          else "its own test shows the fault, no unresolved challenges"),
                 mechanism=("bugzilla_close_loop"
                            if entry.get("bugzilla_verified")
                            else "verified_flag"),
             )
-            _log(f"  CLOSED {canonical_id}: verified fix, no unresolved challenges")
+            _log(f"  CLOSED {canonical_id}: its own test shows the fault, "
+                 f"no unresolved challenges")
             continue
 
         if entry["status"] == "CONTESTED" and not unresolved_challenges:
@@ -6528,6 +6586,77 @@ def _update_finding_statuses(registry: FindingRegistry, round_idx: int,
                         f"({independent_count}/{required} independent)"
                     ),
                 )
+
+    # ── FIX-EFFICACY PROBE ─────────────────────────────────────────
+    # Does this finding's fix cure the defect its OWN falsifier demonstrates?
+    # Nothing else asks that. `run_verification` above runs ruff, mypy, bandit
+    # and the experiment's generic test_cmd -- "did this fix break anything" --
+    # and never "does this fix cure the defect this finding claims". Measured
+    # 2026-08-30 over 313 archived findings: 126 of 246 verdicts are that the
+    # fix does NOT cure it.
+    #
+    # CONTRIBUTORY, NEVER A VETO, per the rho ruling of 2026-08-29. It writes
+    # ONE key and no status. `_evaluate_gate_conditions` and
+    # `_check_gamma_alt_convergence` must never mention it, and a test reads
+    # their source and fails if either does.
+    #
+    # The four INDETERMINATE outcomes are recorded and NEVER shown to a model:
+    # "the instrument could not look" is a statement about the apparatus, and
+    # telling a model that invites it to rewrite a fix nothing found fault with.
+    #
+    # ASKED OF ANY FINDING WHATEVER ITS STATUS, in a loop of its own since
+    # 2026-12-26. On 2026-08-30 it left the branch for unverified findings,
+    # which skipped exactly the findings most likely to carry a fix. It then
+    # stood in the pass above, before the closing, and a finding that closed
+    # while the round's trials were used up, or was contested, was passed over
+    # until the close, too late for the gate on repairs. Oldest first; a MERGED
+    # one lives on in another entry, and the close tries what is left.
+    #
+    # ADMITTED ON `proposed_fix` ALONE (2026-08-30). Gating on `falsifier_code`
+    # too made the probe silently unreachable: measured on the v3.1 run, 19 of
+    # 19 entries carried a fix and 0 carried a falsifier, so the probe reached
+    # nothing AND left no trace of why. "Wired" and "unreachable" have to look
+    # different in the artefact.
+    for canonical_id, entry in list(registry.entries.items()):
+        if entry["status"] == "MERGED":
+            continue
+        _fe_decision = fix_efficacy_decision(entry, _fix_efficacy_this_call)
+        if _fe_decision != "SKIP":
+            if _fe_decision == "NO_FALSIFIER":
+                # Free: no probe runs, so this must NOT consume the per-round
+                # cap, and must NOT set `attempted` -- a falsifier arriving in a
+                # later round has to still be probeable.
+                try:
+                    from fix_efficacy import NO_FALSIFIER as _fe_nf
+                except Exception:                         # noqa: BLE001
+                    _fe_nf = "NOT_PROBED_NO_FALSIFIER"
+                entry["fix_efficacy"] = {
+                    "outcome": _fe_nf,
+                    "detail": ("finding carries a proposed fix but no falsifier, "
+                               "so there is nothing to run the fix against"),
+                }
+            else:
+                entry["fix_efficacy_attempted"] = True
+                _fix_efficacy_this_call += 1
+                try:
+                    _fe_target = (entry.get("target_file")
+                                  or (cfg.test_article if cfg else None))
+                    if _fe_target:
+                        from fix_efficacy import probe as _fe_probe
+                        _fe_rel = str(_fe_target)
+                        if _fe_rel.startswith(str(REPO_ROOT)):
+                            _fe_rel = str(Path(_fe_rel).relative_to(REPO_ROOT))
+                        if (REPO_ROOT / _fe_rel).is_file():
+                            _fe = _fe_probe(
+                                {"falsifier_code": entry.get("falsifier_code") or "",
+                                 "proposed_fix": entry.get("proposed_fix") or ""},
+                                _fe_rel, repo_root=REPO_ROOT, timeout=20)
+                            entry["fix_efficacy"] = {
+                                "outcome": _fe.outcome, "detail": _fe.detail[:300]}
+                            _log(f"  fix-efficacy {canonical_id}: {_fe.outcome}")
+                except Exception as _fe_exc:                  # noqa: BLE001
+                    _log(f"  fix-efficacy probe error for {canonical_id}: "
+                         f"{type(_fe_exc).__name__}: {str(_fe_exc)[:160]}")
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -6783,7 +6912,10 @@ def _build_discrimination_overlay(repo_root: Path, target_rel: str,
     # code, 0 reference a logs path -- Wilson [0.00%, 3.74%], so the upper bound
     # is stated rather than hidden. The directory is still CREATED, empty, so a
     # falsifier that merely checks the path exists behaves as before.
-    _SKIP = {".git", "logs"}
+    #
+    # NOR ARE THE CACHES OF THE CHECKING TOOLS, 2026-12-26: no test reads one, and
+    # every one of these copies carried them all.
+    _SKIP = {".git", "logs", ".ruff_cache", ".mypy_cache", ".pytest_cache"}
     cloned = False
     try:
         root.rmdir()                       # free the path mkdtemp just reserved
@@ -7566,10 +7698,12 @@ def _ingest_corrected_copies(
 # WHAT IS DELIBERATELY NOT DONE.
 #   * A model-supplied passage ALWAYS wins. Derivation fills a gap; it never
 #     overwrites, and it never runs on an entry that already carries a copy.
-#   * A fix with more than one block against the target is REFUSED, not merged.
-#     The stored anchor is ONE pair, and `_refresh_stale_corrected_copies` re-
-#     splices from it after a target rewrite; a merged multi-block copy could not
-#     be re-derived and would rot into a document that no longer exists.
+#   * A fix of several blocks is not stored as several. The stored anchor is ONE
+#     pair, and `_refresh_stale_corrected_copies` re-splices from it after a
+#     target rewrite. So it becomes 1 passage, from the first changed line to the
+#     last (`_as_1_passage`). Refused until 2026-12-26, when the reader of the
+#     replies began to keep the whole repair; before, the copy was made from its
+#     1st block alone and the control judged the test by half a repair.
 #   * A derived refusal is recorded under its OWN key. `corrected_copy_rejected`
 #     is rendered back to the panel, and telling a model its passage was refused
 #     when it never sent one is a message about a thing that did not happen.
@@ -7592,6 +7726,17 @@ def _fix_block_targets(block, target_rel: str) -> bool:
         return True
     tgt = (target_rel or "").strip()
     return bool(tgt) and (bp == tgt or Path(bp).name == Path(tgt).name)
+
+
+def _as_1_passage(before: str, after: str) -> Tuple[str, str]:
+    """2 versions of a text as 1 passage of the 1st and what stands there in the
+    2nd: the changed lines from the first to the last, and 1 more on each side."""
+    a, b = before.splitlines(True), after.splitlines(True)
+    most = min(len(a), len(b))
+    top = next((n for n in range(most) if a[n] != b[n]), most)
+    low = next((n for n in range(most - top) if a[-1 - n] != b[-1 - n]), most - top)
+    top, low = max(top - 1, 0), max(low - 1, 0)
+    return "".join(a[top:len(a) - low]), "".join(b[top:len(b) - low])
 
 
 def _derive_corrected_copy_from_fix(
@@ -7622,13 +7767,14 @@ def _derive_corrected_copy_from_fix(
             f"the proposed fix carries no SEARCH/REPLACE block against "
             f"{target_rel or 'the target'}, so there is no anchored passage to "
             f"derive a corrected copy from")
-    if len(blocks) > 1:
-        return _decline(
-            f"the proposed fix carries {len(blocks)} SEARCH/REPLACE blocks "
-            f"against {target_rel or 'the target'}; a corrected copy is stored "
-            f"as ONE anchored passage so it can be re-spliced after a target "
-            f"rewrite, and a merged copy could not be")
     block = blocks[0]
+    if len(blocks) > 1:
+        whole, _, why = apply_fix_blocks(target_text, blocks, target_rel)
+        if whole is None:
+            return _decline(
+                f"the proposed fix changes {len(blocks)} places in "
+                f"{target_rel or 'the target'} and does not apply as a whole ({why})")
+        block = FixBlock(block.file_path, *_as_1_passage(target_text, whole))
     # Checked BEFORE storing rather than by catching the store's refusal: the
     # refusal text `_accept_corrected_copy` writes is addressed to a model that
     # supplied a passage, and no model supplied this one.
@@ -8574,6 +8720,9 @@ def _routing_resolve_prompt(
     old code-only prompt rather than a broken one. The runner always passes them.
     """
     desc = (finding.get("description") or "")[:1200]
+    if finding.get("sent_back_because"):
+        desc += (f"\n\nIts earlier test was sent back because "
+                 f"{finding['sent_back_because']}. Yours must be able to say no.")
     if target_kind == TARGET_KIND_PROSE:
         src = target_src or ""
         truncated = len(src) > _ROUTING_TARGET_LIMIT
@@ -8935,7 +9084,7 @@ def _apply_routing(registry, round_idx, exp_config, cfg=None, repo_root=None):
     if not (cfg and getattr(cfg, "routing_enabled", False)):
         return
     from bench.routing import route
-    from bench.falsifier_verify import reverify_falsifier
+    from bench.falsifier_verify import cannot_say_no, reverify_falsifier
     _register_falsifier_target(cfg, repo_root)
 
     _roster = _declared_models(exp_config, cfg)
@@ -9093,6 +9242,9 @@ def _apply_routing(registry, round_idx, exp_config, cfg=None, repo_root=None):
             "id": cid, "description": e.get("description", ""),
             "source_model": e.get("source_model"), "severity": e.get("severity"),
         }
+        _only_yes = cannot_say_no(e.get("falsifier_code") or "")
+        if _only_yes:
+            finding["sent_back_because"] = _only_yes
         _n0 = len(_routing_attempts)
         # THREADED 2026-09-24, and passed ONLY when it differs from route()'s own
         # default. Passing it unconditionally broke 8 tests across 4 files whose
@@ -9774,7 +9926,16 @@ def _settle_confirmed_findings(registry, round_idx):
         latest_confirm = max((v["round"] for v in confirms), default=-1)
         if [v for v in challenges if v["round"] >= latest_confirm]:
             continue  # unresolved challenge — the normal path would hold it open
-        registry.resolve(cid, "CLOSED", round_idx)
+        # The reason travels with the closure, as it does in the reconciliation
+        # (2026-12-26, pf:8b7ffa597439, closures after the last round carry no
+        # reason): 7 of the 52 closures of the orchestrator run had none, so the
+        # test that looks for closures without proof could not see them.
+        registry.resolve(
+            cid, "CLOSED", round_idx, adjudicator="tool",
+            evidence=("bugzilla close-the-loop verified"
+                      if e.get("bugzilla_verified")
+                      else "its own test shows the fault, no unresolved challenges"),
+            mechanism="post_convergence_settle")
         e["settled_post_convergence"] = True
         settled.append(cid)
     if settled:
@@ -11655,6 +11816,46 @@ def _settled_novelty_series(
     return all_s, crit_s
 
 
+def try_the_links(registry, target_rel: str) -> Dict[str, int]:
+    """Ask the tests whether 2 findings filed as 1 fault are 1.
+
+    The immune pipeline files a finding as a repeat of an earlier one when their
+    wording is alike, and that alone took it out of the count of new faults which
+    the state gate reads (pf:cc082a478547, found by the orchestrator of the bounded
+    run: 12 new findings of 1 round were counted as 1). Here each one's repair is
+    put under the other's test (`fix_efficacy.probe_pair`). Where each repair
+    silences its own test and leaves the other's saying that the fault is there,
+    they are 2 faults, and `_corroborated_discounts` leaves the link out. That can
+    only raise a count, so it can delay an end and never hasten one.
+
+    A link is tried once, as soon as both findings are proven by a test and both
+    have a repair that can be read; until then, and where the tests cannot say, it
+    counts as before. Returns how often each answer was given. What that changes in
+    the archived runs, from its producer:
+    experimental_notes/evidence/the_10_repairs_2026-12-26/links_by_their_tests.py
+    """
+    from fix_efficacy import probe_pair
+    answers: Dict[str, int] = {}
+    for cid, entry in registry.entries.items():
+        for occ in entry.get("occasions") or []:
+            other = registry.entries.get(occ.get("from_canonical"))
+            if (occ.get("via") != "codiscovery" or "tried" in occ
+                    or other is None or other is entry
+                    or not all(e.get("falsifier_verdict") == "CONFIRMED"
+                               and check_sk_format_admissible(
+                                   e.get("proposed_fix") or "")[0]
+                               for e in (entry, other))):
+                continue
+            result = probe_pair(other, entry, target_rel, repo_root=REPO_ROOT)
+            occ["tried"] = {"outcome": result.outcome, "detail": result.detail[:300]}
+            answers[result.outcome] = answers.get(result.outcome, 0) + 1
+            if result.outcome == "DIFFERENT":
+                _log(f"  {occ['from_canonical']} reads like {cid} (likeness "
+                     f"{occ.get('similarity')}), but each one's repair leaves the "
+                     f"other's test saying that the fault is there: 2 faults")
+    return answers
+
+
 def _corroborated_discounts(registry) -> Dict[str, str]:
     """Canonical ids that a LATER corroboration showed were not new discoveries.
 
@@ -11662,7 +11863,9 @@ def _corroborated_discounts(registry) -> Dict[str, str]:
     (via="register") and `record_codiscovery` (via="codiscovery"). A codiscovery
     occasion sitting on entry T names, in `from_canonical`, the canonical D that
     the duplicate finding registered for ITSELF. D and T are the same defect, so
-    exactly one of them is a discovery and the other is a re-sighting.
+    exactly one of them is a discovery and the other is a re-sighting. That was
+    said of their wording; since 2026-12-26 a link that `try_the_links` has tried
+    and found to join 2 different faults is left out.
 
     Returns {discounted_canonical: the canonical it corroborates}.
 
@@ -11722,6 +11925,8 @@ def _corroborated_discounts(registry) -> Dict[str, str]:
         for occ in tgt.get("occasions") or []:
             if not isinstance(occ, dict) or occ.get("via") != "codiscovery":
                 continue
+            if (occ.get("tried") or {}).get("outcome") == "DIFFERENT":
+                continue              # the tests say 2 faults (`try_the_links`)
             dup_id = occ.get("from_canonical")
             if not dup_id or dup_id == tgt_id or dup_id not in entries:
                 continue
@@ -12692,6 +12897,14 @@ _FINDING_DECL_RE = re.compile(
     re.IGNORECASE
 )
 
+#: The words of a seat that found nothing new. The operational directive asks for them:
+#: "If you have no novel findings, say so."
+_NOTHING_NEW_RE = re.compile(
+    r"\b(?:no|nothing)\s+(?:[\w-]+\s+)?(?:new|novel|further|additional)\b"
+    r"|\bdeclar\w*\W+(?:\w+\W+)?converge|\bconvergence\s+declar", re.IGNORECASE)
+#: A severity under its label: the reply holds a finding, whatever else it says.
+_SEVERITY_LABEL_RE = re.compile(r"\bseverity\b[\"'*_`\s]*[:=]", re.IGNORECASE)
+
 
 def _itc_detect(
     model_label: str, round_idx: int,
@@ -12715,6 +12928,13 @@ def _itc_detect(
         # are healthy late-arc behaviour, not CAPABILITY_MISMATCH — the
         # 15 May 2026 fix adds 'verdict_count == 0' to the gate so those
         # rounds are no longer falsely flagged.
+        #
+        # A SEAT THAT SAYS IT FOUND NOTHING NEW HAS ANSWERED (2026-12-26). It does
+        # what the directive asks, and 3 such replies in a row put it on the list
+        # for a person as unfit.
+        if (_NOTHING_NEW_RE.search(response_text)
+                and not _SEVERITY_LABEL_RE.search(response_text)):
+            return None
         history = _itc_model_state.get(model_label, {}).get("history", [])
         recent_empty = sum(
             1 for h in history[-2:]
@@ -12805,13 +13025,19 @@ def _itc_detect(
 
 
 def _itc_consecutive_failures(model_label: str) -> int:
+    """How many rounds in a row, up to the last failure, this seat has failed.
+
+    Only a failure leaves a row in the history, so a round the seat answered well
+    shows as a gap between 2 round numbers, and it ends the count (2026-12-26:
+    failures in rounds 1, 2 and 4 were called 3 in a row).
+    """
     history = _itc_model_state.get(model_label, {}).get("history", [])
     count = 0
     for entry in reversed(history):
-        if entry.get("classification"):
-            count += 1
-        else:
+        if not entry.get("classification") or (
+                count and entry["round"] != history[-1]["round"] - count):
             break
+        count += 1
     return count
 
 
@@ -13286,7 +13512,7 @@ _MACHINE_COMMS_INSTRUCTION = (
     # a reading in which `NOT FALSIFIED` counts as containing `FALSIFIED` cannot
     # arise. If you are unsure whether your prose will read as a verdict, wrap it.
     "You may instead declare a verdict unambiguously, and it is read exactly as "
-    "written:\n"
+    "written; `id=` is then the CANONICAL ID of the finding you judge:\n"
     + verdict_envelope_instructions("  ")
     + "\n"
 )
@@ -13355,7 +13581,9 @@ def _composer_record_fields(
 ) -> Dict[str, Any]:
     """Composer provenance for a dispatch record, or an explicit absence marker.
 
-    Returns the five composer fields plus the untruncated prompt size. On a
+    Returns the five composer fields, the question as it was sent (until 2026-12-26
+    a run kept its first 200 characters, so nobody could compare what the reviewers
+    were told with what the tools had shown) and its size with the system prompt. On a
     composer fallback `composed` is None, and the record says so rather than
     omitting the keys -- an absent key and a failed composition are different
     facts, and the calibrator must not read the second as the first.
@@ -13363,6 +13591,7 @@ def _composer_record_fields(
     base: Dict[str, Any] = {
         "prompt_chars_full": len(prompt) + len(directive_text or ""),
         "directive_chars": len(directive_text or ""),
+        "question": prompt,
     }
     if composed is None:
         base["composer_fallback"] = True
@@ -14270,6 +14499,40 @@ def _dispatch_single_model(
         pattern_name, domain, logs_dir, enable_tools)
 
 
+def longest_wait(mc) -> float:
+    """The seconds a seat may take for 1 answer before it is ended."""
+    # THE WATCHDOG MUST NOT CUT INSIDE THE CONFIGURED RETRY BUDGET (task 6.2).
+    #
+    # Two numbers are set in different files and were never compared.
+    # `bench/experiment_11_orchestrator.py` gives each seat a `timeout` and a
+    # `max_retries`, so the worst case a seat may legitimately consume is
+    # timeout * max_retries, every attempt running to its full timeout. This line
+    # independently capped the wall clock at a fixed multiple of the timeout
+    # alone. `max_retries` is PRESENT on every ModelConfig the runner receives
+    # and was read 0 times in this file -- the written-but-never-read half of the
+    # additive standard, sitting on a field with a bill attached.
+    #
+    # MEASURED by scripts/watchdog_vs_retry_budget_2026-09-09.py, which reads
+    # both numbers from source rather than repeating them: 1 of 5 seats was
+    # strictly over, 20.0%, Wilson [3.6%, 62.4%]. Gemini carries timeout=300 with
+    # max_retries=5, a 1500 s budget against a 900 s cap, so the watchdog killed
+    # it 600 s inside its own allowance and the run recorded a timeout rather
+    # than a misconfiguration. The task list said 4 of 5 and that verb was wrong:
+    # Codex, ChatGPT and DeepSeek sit at exactly 900 s against exactly 900 s --
+    # not truncated, but with 0 seconds of slack for dispatch overhead. 4 of 5
+    # are AT-OR-OVER; 1 of 5 is OVER. No slack allowance is added here, because
+    # the overhead has not been measured and inventing a constant to cover it
+    # would be the defect this project keeps finding, not a fix for it.
+    #
+    # `max` MAKES THIS STRICTLY ADDITIVE: no seat's cap can fall. CC2 keeps its
+    # x5 (4500 s against a 900 s budget), which a naive derivation would have
+    # CUT to 900 s and reinstated the timeout cascade that x5 exists to prevent.
+    _mult = 5 if base_model_label(mc.label) == "CC2" else 3
+    _retry_budget = mc.timeout * max(1, int(getattr(mc, "max_retries", 1) or 1))
+    wall_limit = max(mc.timeout * _mult, _retry_budget)
+    return wall_limit
+
+
 def _dispatch_single_model_inner(
     mc: ModelConfig, mgr: DynamicManager, prompt: str,
     cdsfl_text: str, full_code: str, round_idx: int,
@@ -14428,35 +14691,7 @@ def _dispatch_single_model_inner(
                           **_composer_record_fields(composed, prompt, model_cdsfl)})
             return model_findings, text
 
-    # THE WATCHDOG MUST NOT CUT INSIDE THE CONFIGURED RETRY BUDGET (task 6.2).
-    #
-    # Two numbers are set in different files and were never compared.
-    # `bench/experiment_11_orchestrator.py` gives each seat a `timeout` and a
-    # `max_retries`, so the worst case a seat may legitimately consume is
-    # timeout * max_retries, every attempt running to its full timeout. This line
-    # independently capped the wall clock at a fixed multiple of the timeout
-    # alone. `max_retries` is PRESENT on every ModelConfig the runner receives
-    # and was read 0 times in this file -- the written-but-never-read half of the
-    # additive standard, sitting on a field with a bill attached.
-    #
-    # MEASURED by scripts/watchdog_vs_retry_budget_2026-09-09.py, which reads
-    # both numbers from source rather than repeating them: 1 of 5 seats was
-    # strictly over, 20.0%, Wilson [3.6%, 62.4%]. Gemini carries timeout=300 with
-    # max_retries=5, a 1500 s budget against a 900 s cap, so the watchdog killed
-    # it 600 s inside its own allowance and the run recorded a timeout rather
-    # than a misconfiguration. The task list said 4 of 5 and that verb was wrong:
-    # Codex, ChatGPT and DeepSeek sit at exactly 900 s against exactly 900 s --
-    # not truncated, but with 0 seconds of slack for dispatch overhead. 4 of 5
-    # are AT-OR-OVER; 1 of 5 is OVER. No slack allowance is added here, because
-    # the overhead has not been measured and inventing a constant to cover it
-    # would be the defect this project keeps finding, not a fix for it.
-    #
-    # `max` MAKES THIS STRICTLY ADDITIVE: no seat's cap can fall. CC2 keeps its
-    # x5 (4500 s against a 900 s budget), which a naive derivation would have
-    # CUT to 900 s and reinstated the timeout cascade that x5 exists to prevent.
-    _mult = 5 if base_model_label(mc.label) == "CC2" else 3
-    _retry_budget = mc.timeout * max(1, int(getattr(mc, "max_retries", 1) or 1))
-    wall_limit = max(mc.timeout * _mult, _retry_budget)
+    wall_limit = longest_wait(mc)
     try:
         # SUBSTANCE TEST ON THE SEAT'S REPLY. His ruling of 2026-10-07, given verbatim
         # on each of 4 panel lessons: "We should use it. Wire it in all simulated and
@@ -14800,6 +15035,7 @@ def _build_feedback_for_next_round(
     immune_result,
     rk_validation: Dict[str, List[Tuple[str, str, str, str]]],
     cfg: "RunnerConfig",
+    registry: "FindingRegistry",
 ) -> Dict[str, str]:
     """Assemble per-model feedback sections from round-K schema outputs.
 
@@ -14833,6 +15069,14 @@ def _build_feedback_for_next_round(
             if failed:
                 admissibility_failures[f.finding_id] = failed
 
+        # A finding that its own test has confirmed stands by that test. The
+        # tests of this round's findings have run by now.
+        proven = set()
+        for f in findings:
+            cid = registry.lookup_alias(f.model_id, f.finding_id)
+            if (registry.entries.get(cid) or {}).get("falsifier_verdict") == "CONFIRMED":
+                proven.add((f.finding_id, f.model_id))
+
         records = build_feedback_records(
             round_idx=round_idx,
             findings=findings,
@@ -14840,6 +15084,11 @@ def _build_feedback_for_next_round(
             rk_validation=rk_validation,
             duplicate_pairs=duplicate_pairs,
             admissibility_failures=admissibility_failures,
+            proven=proven,
+            earlier_texts={
+                b: (registry.entries.get(registry.lookup_alias_any(b)) or {}).get(
+                    "description", "")
+                for _, b, _ in duplicate_pairs},
         )
 
         top_k = getattr(cfg, "feedback_top_k", 10)
@@ -15159,6 +15408,10 @@ def _run_shadow_cells(
                     # which is what CI and the proof harness use.
                     reader_backend=str(
                         ouroboros_config.get("reader_backend", "haiku")),
+                    # Read since 26 December 2026. 15 settings files gave an address that
+                    # nothing looked at; without the key the cell's own neutral one is used.
+                    **({"contact_email": str(ouroboros_config["contact_email"])}
+                       if ouroboros_config.get("contact_email") else {}),
                 )
 
             # Collect Macrophage anomalies as research targets
@@ -15423,7 +15676,7 @@ def _verification_step(
         r"(?:\s*\|\s*(.+))?",
         re.IGNORECASE,
     )
-    confirmed = rejected = duplicates = escalated = 0
+    confirmed = corroborated = rejected = duplicates = escalated = 0
     batch_ids = {cid for cid, _ in batch}
 
     for line in text.split("\n"):
@@ -15449,15 +15702,33 @@ def _verification_step(
             continue
         if confidence < cfg.verification_confidence_threshold:
             continue
+        vote = {"evidence": f"CC2v:{action} {confidence}: {evidence}",
+                "mechanism": "cc2v_vote"}
         if action == "CONFIRM":
             entry = registry.entries.get(finding_id)
             if entry and entry["status"] in ("OPEN", "CONTESTED"):
-                registry.resolve(finding_id, "CONFIRMED", round_idx)
-                confirmed += 1
+                # A VOTE IS NOT A TOOL (2026-12-26, pf:271d3c78b6c2, the vote of
+                # 1 model can confirm a finding with the authority of a tool).
+                # This call named no adjudicator, so `resolve` took it for a
+                # tool's: 39 of the 128 such votes in the archive stand as a
+                # tool's proof although no test had fired (votes_archive.py, in
+                # experimental_notes/evidence/the_orchestrator_run_2026-12-26/).
+                # As a model's word it lands as CORROBORATED: support, no proof.
+                # Where the finding's own test never ran, the call keeps its old
+                # form, because only a tool's claim reaches the guard in
+                # `resolve` that hands such a finding to a person.
+                registry.resolve(
+                    finding_id, "CONFIRMED", round_idx, **vote,
+                    adjudicator=("tool" if entry.get("falsifier_verdict")
+                                 in EQUIPMENT_FAILURE_VERDICTS else "model"))
+                # Counted from what the entry holds now, not from what was asked.
+                confirmed += entry["status"] == "CONFIRMED"
+                corroborated += entry["status"] == "CORROBORATED"
         elif action == "REJECT":
             entry = registry.entries.get(finding_id)
             if entry and entry["status"] in ("OPEN", "CONTESTED"):
-                registry.resolve(finding_id, "UNCONFIRMED", round_idx)
+                registry.resolve(finding_id, "UNCONFIRMED", round_idx, **vote,
+                                 adjudicator="model")
                 rejected += 1
         elif action == "DUPLICATE" and merge_target:
             merge_target = merge_target.upper()
@@ -15473,8 +15744,8 @@ def _verification_step(
                         "model-declared DUPLICATE action; no tool verdict")
                     duplicates += 1
 
-    stats.update(confirmed=confirmed, rejected=rejected,
-                 duplicates=duplicates, escalated=escalated,
+    stats.update(confirmed=confirmed, corroborated=corroborated,
+                 rejected=rejected, duplicates=duplicates, escalated=escalated,
                  total_resolved=confirmed + rejected + duplicates)
     return stats
 
@@ -17673,6 +17944,18 @@ def _rk_last_stated_value(label_re: "re.Pattern", text: str) -> Optional[float]:
     return best_asserted if best_asserted is not None else best
 
 
+#: The worked example every reviewer is shown. `_validate_rk_computation` must pass it: from 14 April to
+#: 26 December 2026 it showed a sum that its own check calls wrong (0.32 where the model gives 0.51), and
+#: 2 of the 5 sums called wrong in the orchestrator run had followed it
+#: (experimental_notes/evidence/the_10_repairs_2026-12-26/the_example_sum.py).
+RK_EXAMPLE = (
+    "    R_old=0.50, η=0.80, d=0.70, p=0.60, S_k=0.75, ν_eff=0.05\n"
+    "    q = 0.80×0.70×0.60 = 0.336\n"
+    "    R_det = 0.50×(1 - 0.336) / (1 - 0.336×0.50) = 0.3990\n"
+    "    R_base = 0.75×0.3990 + (1 - 0.75)×0.50 = 0.4243\n"
+    "    R_k = 0.4243×(1 - 0.05) + 0.05 = 0.453\n")
+
+
 def _validate_rk_computation(corroboration_text: str) -> Tuple[str, Optional[float], Optional[float]]:
     """Recompute R_k from stated parameters and compare with model's result.
 
@@ -17905,6 +18188,40 @@ def record_in_round_falsifier_reattachments(
             else:
                 stats["no_verdict"] += 1
     return stats
+
+
+def take_repairs_sent_again(registry, responses: Dict[str, str],
+                            asked: List[str], round_idx: int) -> List[str]:
+    """Store the repairs that came because the last round asked for them again.
+
+    The request has gone out since Exp 40, and nothing read the answer: a repair
+    was only taken over together with a new finding, and an asked one belongs to
+    a finding that is on record already (2026-12-26, pf:b2c47c855efe; in the
+    orchestrator run 5 reviewers sent 10 blocks for 2 findings, and both ended
+    without a repair). Only for the ids that were asked and still have no
+    readable repair. The author's own comes first, then the others in the order
+    of their replies. What was tried on the unreadable one is tried again.
+    """
+    from runner_core import repair_sent_for
+    taken = []
+    for cid in asked:
+        e = registry.entries.get(cid)
+        if (e is None or e.get("status") in ("MERGED", "CLOSED", "REFUTED", "DUPLICATE")
+                or check_sk_format_admissible(e.get("proposed_fix") or "")[0]):
+            continue
+        for model in sorted(responses, key=lambda m: m != e.get("source_model")):
+            repair = repair_sent_for(cid, responses[model] or "")
+            if not check_sk_format_admissible(repair)[0]:
+                continue
+            e["proposed_fix"] = repair[:20000]
+            e["proposed_fix_sent_again"] = {"by": model, "round": round_idx}
+            for mark in ("fix_efficacy", "fix_efficacy_attempted",
+                         "bugzilla_attempted", "corrected_copy_from_fix"):
+                e.pop(mark, None)
+            taken.append(cid)
+            _log(f"  repair of {cid} taken over from {model}, as asked in the last round")
+            break
+    return taken
 
 
 def record_in_round_withdrawals(registry, responses: Dict[str, str],
@@ -18428,156 +18745,26 @@ def sk_threshold_shadow(
 ) -> Dict[str, Any]:
     """Record what the shipped gate decided AND what the true floor would decide.
 
-    Pure. Changes nothing. Exists because a gate that has passed every fix it
-    ever saw is a mechanical failure that no artefact currently names. `s_star`
-    is zero in 4499 of 4499 gate records in `bench/logs`, Wilson
-    [99.91%, 100.00%], Clopper-Pearson [99.92%, 100.00%] -- the figure over the
-    GIT-TRACKED archive, which is the only one a reader who clones this
-    repository can recompute. BOTH INTERVALS WERE RECOMPUTED FOR THE NEW
-    DENOMINATOR AND ROUND IDENTICALLY AT THIS PRECISION; that is stated because
-    an unchanged interval beside a changed count is exactly what the guard calls
-    a lying pair, and silence here would look like the recomputation was skipped.
-    statsmodels and a local closed form agree to 1.11e-16.
+    Pure. Changes nothing. It exists because the threshold of the old formula was zero in
+    every archived run up to September 2026: the gate could refuse no repair for its score, and
+    nothing said so. `s_star` is zero in 4499 of 4499 gate records in `bench/logs` of runs begun
+    by 2026-09-30, Wilson [99.91%, 100.00%], Clopper-Pearson [99.92%, 100.00%]. That counts the
+    git-tracked archive, which a reader who clones this repository can count again; on the
+    maintainer's disk the coercing count is 5086 of 5086, Wilson [99.92%, 100.00%],
+    Clopper-Pearson [99.93%, 100.00%]. In all of them `passes_threshold` reads false 0 times.
 
-    THE CORPUS IS PART OF THE CLAIM, and until 2026-09-10 it was not stated.
-    This sentence read "4142 of 4142, Wilson [99.91%, 100.00%]", measured over
-    the maintainer's on-disk `bench/logs`. That corpus holds 6,770 JSON files
-    against 6,160 tracked -- 610 files `.gitignore:41` excludes by design -- so
-    the figure could not be reproduced from a clone, and
-    `test_stated_gate_count_matches_measurement_2026-09-07.py` failed in one.
-    Found 2026-09-10 by task A2, running the whole suite in a fresh clone.
+    WHAT CHANGED. The break-even of the model itself (`s_star_effective`) decides since
+    7 September 2026, and 1 repair has been refused by it: C0051 in round 5 of the orchestrator
+    run of 25 December 2026, whose score was 0.6 (`orchestrator_sim_20261225T234012Z`). Earlier
+    runs had turned 319 repairs away before their score was looked at: 296 did not fit the file,
+    11 left it uncompilable, 12 added faults to a text
+    (experimental_notes/evidence/the_orchestrator_run_2026-12-26/gate_on_repairs.py).
 
-    THE 2 FIGURES DIFFER BY EXACTLY THE ENCODING SPLIT, and that is not a
-    coincidence: the tracked records encode `s_star` as the float `0.0` and the
-    remainder as the STRING "0", the latter confined to the 4 `sim45_*`
-    families, which stringify every numeric field ("sk": "0.9345", "s_star":
-    "0", "R_old": "0.5"). So a reader sees fewer of the string-encoded records
-    than the maintainer does, and correspondingly less of the encoding split.
-
-    RE-MEASURED 2026-09-17 AFTER TASK A8 TRACKED 53 CITED EVIDENCE FILES. The
-    founder ruled that files a note cites must be readable from a clone, so
-    those files were added against `.gitignore:41` -- which MOVED RECORDS FROM
-    THE UNTRACKED CORPUS INTO THE TRACKED ONE. Tracked strict floats went
-    3507 -> 3555; the on-disk total is UNCHANGED at 4142, because tracking a
-    file that was always on disk cannot change what is on disk. The split is
-    now 3555 tracked against 4142 - 3555 = 587 still untracked, where it was
-    3507 against 635. Both figures come from the same committed script, run
-    twice: with `--tracked-only` and without.
-
-    THIS DOCSTRING WENT STALE THE MOMENT THOSE FILES WERE ADDED, AND THE GUARD
-    CAUGHT IT RATHER THAN A READER. `test_stated_gate_count_matches_measurement_2026-09-07.py`
-    refused the commit: "THE PROSE AND THE ARCHIVE DISAGREE ... states 3507 ...
-    gives 3555". That is the blast radius of adding evidence to git, and it was
-    not anticipated when the files were staged. On the
-    maintainer's disk the coercing count is 5086 of 5086, Wilson
-    [99.92%, 100.00%], Clopper-Pearson [99.93%, 100.00%]. Both are real; only
-    the first is reproducible.
-
-    RE-MEASURED AGAIN 2026-09-22, AND THE SAME BLAST RADIUS FIRED A SECOND TIME.
-    Commissioning arm 1 wrote a new `runner_state.json`, which `.gitignore:51`
-    un-ignores BY DESIGN so that run evidence is readable from a clone. That
-    single file moved the tracked corpus 3555 -> 3818 and the on-disk corpus
-    4142 -> 4405, and the guard refused the commit before a reader could meet
-    the stale prose. ARM 2 THEN MOVED THEM AGAIN THE SAME NIGHT, 3818 -> 3859
-    and 4405 -> 4446, and the guard refused a second time. ARM 3 MADE IT A THIRD, 3859 -> 4020 and 4446 -> 4607.
-    A FOURTH, 2026-09-29: harvesting the interrupted shakedown's 50 evidence files out of a
-    torn-down sandbox moved them 4020 -> 4056 and 4607 -> 4643, and the guard refused again.
-    A FIFTH, the same evening: cycle 2 of the stipulated loop ran to completion and its
-    sandbox extraction added exactly 2 tracked files -- one report and one runner_state --
-    which moved them 4056 -> 4221 and 4643 -> 4808. So the trigger is not 'a run completes'
-    -- it is ANY act that adds run evidence to the tracked tree, harvest and extraction
-    alike, and 2 files are enough. A SIXTH AND SEVENTH followed within 12 hours, both
-    from cycle 3 of the same study: 4221 -> 4499 tracked and 4808 -> 5086 on disk as its
-    4 arms extracted. THIS TIME THE CLOPPER-PEARSON BOUNDS MOVED TOO, 99.91% -> 99.92%
-    and 99.92% -> 99.93%, where the 5 earlier recurrences left both intervals unchanged
-    at 2 decimals -- so an author who updated only the counts would have shipped exactly
-    the lying pair this guard names. 7 recurrences now, each caught, none prevented.
-
-    THAT RECURRENCE IS A DESIGN QUESTION, NOT JUST AN ERRAND, AND IT IS FLAGGED
-    RATHER THAN ANSWERED HERE. Every completed experimental run appends gate
-    records, so a figure EMBEDDED in prose is perishable by construction and
-    this guard will go red after each arm. That is the same "red by default"
-    shape that was corrected in `scripts/resume_pointer_truth_2026-09-21.py` on
-    the same night, where a check that failed after every commit would have
-    been switched off rather than satisfied. The difference is that here the
-    number is load-bearing IN THE PROSE a reader sees, so dropping it would
-    cost more than maintaining it. Whether the docstring should state a figure
-    at all, or cite the producer and a date, is the founder's call. Exactly the mechanism this docstring already described,
-    recurring for the reason it predicted: adding evidence to git changes the
-    corpus a figure is measured over. Both counts and BOTH intervals are
-    updated together, because correcting one leaves the pair lying -- which is
-    what the guard's own message says.
-    Recompute either with:
-      python3 scripts/measure_sk_threshold_gate_fire_rate.py [--tracked-only]
-
-    RE-MEASURED 2026-09-08 after `sim45_memory_20260908T033012Z` added 326 gate
-    records: 3816 -> 4142 total, 3181 -> 3507 strict floats, and the string count
-    UNCHANGED at 635 across the same 4 families. The Wilson lower bound rises with
-    n at k = n, exactly as the closed form n/(n+z^2) below requires: 99.90% ->
-    99.91%. The pair was updated together because
-    `test_stated_gate_count_matches_measurement_2026-09-07.py` refuses a count
-    corrected without its interval -- "fixing one leaves the pair lying".
-
-    BOTH NUMBERS ARE REAL MEASUREMENTS. THE STORY THAT SAID OTHERWISE WAS MINE
-    AND IT WAS FABRICATED. This docstring read "3181 of 3181" until 2026-09-07,
-    when I changed it to 3816 and wrote that 3181 was "the line count of
-    `dynamic_management.py`, the Experiment 12 artefact ... a real number from
-    the archive pasted where the gate count belonged". That is false.
-    `bench/dynamic_management.py` is 78 lines; the 3181 line count exists only
-    as March-2026 prose in ONBOARDING.md:2070. 3181 is the exact count of gate
-    records whose `s_star` is the literal float `0.0` -- a correct measurement
-    under a strict-literal predicate, which is what the original sentence was
-    counting. I did not verify that before inventing a provenance for it, and
-    the coincidence I should have found incredible -- a stray line count landing
-    to the digit on a real statistic of the very field under discussion -- I
-    instead used as the evidence for the story.
-
-    The seat that caught this is the same cc2 seat I had wrongly refuted hours
-    earlier on the same number, and the transcription theory I then adopted was
-    cc2's own; cc2 withdrew it on measurement. Sequence, for the record: a
-    strict-float count of 3181 was stated here; cc2 flagged it against 3816; I
-    refuted cc2 on a bad measurement; I reversed and adopted cc2's transcription
-    theory without testing it; cc2 re-measured, refuted its own theory, and
-    established that the 2 numbers are 2 encodings. No party was right by
-    holding a position. The measurement settled it. See
-    [[feedback_check_the_whole_set]] -- a universal ("all of them read 0.0")
-    asserted after checking one member (the float ones).
-
-    WHAT "READS 0.0" MEANS DEPENDS ON THE PREDICATE, so state it. A strict
-    `x == 0.0` gives 3507. A coercing `float(x) == 0.0` gives 4142. The claim
-    intended here is the coercing one -- the gate admitted everything, whatever
-    the encoding -- so 4142 is the number the sentence needs, and the encoding
-    split is stated rather than flattened. (Before 2026-09-08 these read 3181 and
-    3816; the same two predicates over a smaller archive.)
-
-    CORPUS. `bench/logs` only: 6727 JSON files carrying 4142 gate records.
-    `bench/logs_quarantine` is EXCLUDED and holds 78 more, so a repo-wide count
-    would be 3894. `bench/results` holds 0. An earlier version of this note said
-    "7351 archived files", which was `bench/logs` plus `bench/results` and
-    matched neither corpus it might have meant.
-
-    ROUTES, AND ONE THAT WAS MISCOUNTED AS INDEPENDENT.
-    `scripts/measure_sk_threshold_gate_fire_rate.py` was cited here as a third
-    route corroborating this figure. It does not read `s_star` at all -- it
-    counts `passes_threshold`. It agrees at 3816 only because the 2 fields
-    co-occur exactly (measured: both 3816, s_star alone 0, passes_threshold
-    alone 0). That is agreement by co-occurrence, not corroboration, and citing
-    it as an independent route overstated the evidence.
-
-    THE INTERVAL MOVES WITH THE COUNT, which is why both had to change together.
-    At k = n, p = 1, so h = z*sqrt(z**2/4n**2) = z**2/2n and the Wilson bound
-    collapses to lo = n/(n + z**2), hi = 1. That is 99.8794% at 3181 and
-    99.8994% at 3816 (mpmath at 40 dp and statsmodels agree; exact
-    Clopper-Pearson gives 99.8841% and 99.9034%). Both stated intervals matched
-    their stated counts, which is precisely why no interval-versus-count check
-    could ever have found this defect.
-
-    THE LOAD-BEARING CLAIM SURVIVES ALL OF IT. `passes_threshold` reads false 0
-    times under every method and every corpus tried. The gate has never rejected
-    a fix whether the denominator is 3181, 3816 or 3894. The count is pinned to
-    a live re-measurement by
-    bench/tests/test_stated_gate_count_matches_measurement_2026-09-07.py, so
-    this prose is checked rather than believed.
+    WHY THE COUNT ENDS ON A DAY (2026-12-26). It covered the whole archive until then, so
+    every stored run moved it, and the 8th time, restating the number as the test asked would
+    have written a false sentence: the new records are not zero. How the count went from 3181
+    to 4499 stands in this docstring as of commit 13831b8f. To count again:
+      python3 scripts/measure_sk_threshold_gate_fire_rate.py --until 2026-09-30 [--tracked-only]
     """
     shipped_passes, shipped_s_star = check_sk_threshold(sk, nu_b, nu_f, q, R, s_floor)
     true_floor = sk_break_even(nu_b=nu_b, nu_f=nu_f, q=q, R=R)
@@ -18652,11 +18839,31 @@ def _evaluate_sk_for_findings(
     }
 
     for cid, entry in registry.entries.items():
-        if entry["status"] not in ("OPEN", "CONFIRMED", "CONTESTED"):
+        # CLOSED ones too (2026-12-26): a repair that had to wait a round for its
+        # trial was tried and its finding closed in 1 pass, so it was never judged.
+        if entry["status"] not in ("OPEN", "CONFIRMED", "CONTESTED", "CLOSED"):
             continue
         fix_text = entry.get("proposed_fix", "")
         if not fix_text or "<<<<" not in fix_text:
             continue
+        # 1 REPAIR IS 1 CYCLE OF THE RISK MODEL (both seats of the free panel, same
+        # day). A proven finding that a challenge kept from closing had its repair
+        # judged again in every round, and each time it lowered the risk of its class
+        # (C0041 of that run, 4 times), while the appendix gives a restated issue no
+        # effect (section 1.1: q = 0, R unchanged). So a repair is judged once, and
+        # again only when its text or the answer of its trial is another one.
+        # AND 1 THAT WAS CREDITED ONLY WHEN A TRIAL SAYS THAT IT DOES NOT CURE (both
+        # seats, the joint round after it). A new test drops the trial made with the
+        # old one, so it was judged as held, and its earlier answer then looked new: a
+        # 2nd credit. All credited ones are kept, because 1 may come back after another.
+        _outcome = (entry.get("fix_efficacy") or {}).get("outcome")
+        _text = hashlib.sha256(fix_text.encode()).hexdigest()[:16]
+        _judged = f"{_text} {_outcome}"
+        if entry.get("sk_judged") == _judged or (
+                _text in entry.get("sk_credited", ())
+                and _outcome != "FIX_DOES_NOT_CURE_ITS_OWN_FALSIFIER"):
+            continue
+        entry["sk_judged"] = _judged
 
         sk_result = compute_sk(
             fix_text, source_code, source_path,
@@ -18670,9 +18877,33 @@ def _evaluate_sk_for_findings(
             # it -- ordering verified by AST rather than assumed. An entry that was
             # never probed carries no outcome, the gate reports unavailable, and
             # the weighted mean drops it.
-            fix_efficacy_outcome=(entry.get("fix_efficacy") or {}).get("outcome"),
+            fix_efficacy_outcome=_outcome,
         )
         stats["evaluated"] += 1
+
+        # A REPAIR NOBODY HAS TRIED IS HELD, AND 1 KNOWN NOT TO CURE IS REFUSED
+        # (2026-12-26, pf:7eea9948805b, the gate gives full marks to a repair
+        # that nobody has tried). The score leaves the question whether a repair
+        # silences its finding's own test out of its mean while there is no
+        # answer, so 36 of the 45 repairs judged in the orchestrator run had 1.0
+        # untried, and each of them lowered the risk that the run reports. And
+        # one that does not cure still scores 0.6, enough for the first of its
+        # class. So the score and the threshold decide only on a repair that has
+        # cured, as they did before. A held one leaves the risk where it is, the
+        # rule text files have had since 2026-09-22. Agreed by both reviewers of
+        # the free panel (joint_the_gate_on_repairs_2026-12-26). It stands here
+        # and not in `compute_sk`, which promises its other callers unchanged
+        # answers. On the decisions of the orchestrator run: 8 judged and passed,
+        # 36 held, 1 refused.
+        _cured = (sk_result.gate_details.get("e1_efficacy") or {}).get("score")
+        if sk_result.tristate == SK_ADMISSIBLE and _cured is None:
+            sk_result.gate_details["_untried"] = {
+                "outcome": SK_NO_SCORE, "computed_sk": sk_result.sk,
+                "detail": ("the repair's own trial has given no answer, so it is "
+                           "held: neither admitted nor refused")}
+            sk_result.sk, sk_result.tristate = 0.0, SK_NO_SCORE
+        elif sk_result.tristate == SK_ADMISSIBLE and _cured == 0:
+            sk_result.tristate = SK_REJECTED
 
         # Store result on registry entry
         entry["sk_result"] = {
@@ -18741,9 +18972,10 @@ def _evaluate_sk_for_findings(
             if carry_rk and rk_carry is not None:
                 rk_carry[_fc] = float(R_new)
             stats["no_score"] += 1
-            _log(f"  S_k [{cid}]: NO_SCORE — "
-                 f"{sk_result.gate_details.get('target_kind_reason', 'non-Python target')}"
-                 f"; R_k held at {R_old:.3f}")
+            _why = ((sk_result.gate_details.get("_untried") or {}).get("detail")
+                    or sk_result.gate_details.get("target_kind_reason",
+                                                  "non-Python target"))
+            _log(f"  S_k [{cid}]: NO_SCORE — {_why}; R_k held at {R_old:.3f}")
             stats["results"][cid] = entry["sk_result"]
             continue
 
@@ -18911,6 +19143,7 @@ def _evaluate_sk_for_findings(
                         entry.get("flaw_class") or 0)
                     stats.setdefault("rk0_memory_seeded", 0)
                     stats["rk0_memory_seeded"] += 1
+                entry["sk_credited"] = [*entry.get("sk_credited", ()), _text]
                 stats["admissible"] += 1
                 _log(f"  S_k [{cid}]: ADMISSIBLE sk={sk_result.sk:.3f} "
                      f"(S*={s_star:.3f}) R: {R_old:.3f} -> {R_new:.3f}"
@@ -19005,20 +19238,42 @@ def _rejection_lines(entry: dict) -> list:
             v = details.get(k)
             d = v.get("detail") if isinstance(v, dict) else None
             _reasons.append(f"{k} ({d})" if d else k)
-        why = "; ".join(_reasons) if _reasons else "hard gate returned 0"
+        # AND SAY WHICH OF THE 4 (2026-12-26). Of 216 archived refusals 194 were
+        # repairs that could not be put into the file at all, and their authors
+        # read "hard gate returned 0": untrue, and of no use to them.
+        _error = details.get("error")
+        why = ("; ".join(_reasons)
+               or {"search_not_found": "its SEARCH text does not stand in the "
+                                       "file, character for character",
+                   "search_ambiguous": "its SEARCH text stands in the file more "
+                                       "than once",
+                   "no_blocks_for_target": "none of its blocks names the file "
+                                           "under review"}.get(_error, _error)
+               or (details.get("_prose_one_sided") or {}).get("detail")
+               or "no single check failed, but at this stage of the run its own "
+                  "risk outweighs what it repairs")
         # The OUTCOME and the failed gate, never the S_k value. The panel can
         # act on "the syntax gate rejected it"; it cannot act on "0.0", and a
         # score in the discovery prompt is a channel from the fix-admission
         # pipeline into the finding stream for no gain. See the non-distortion
         # guard in test_immune_memory_consumption.py.
         out.append(
-            f"FIX REJECTED by fix-admission: {why}. The fix was NOT applied "
-            f"and did not close this finding.")
+            f"FIX REJECTED by fix-admission: {why}. The fix was NOT applied"
+            + ("; the finding itself stays closed." if entry.get("status") == "CLOSED"
+               else " and did not close this finding."))
     elif tri == SK_ESCALATE:
-        out.append(
-            "FIX NOT SCORED: the evidence gates went silent (no baseline, no "
-            "test command). The fix was not applied.")
-    elif tri == SK_NO_SCORE:
+        # HERE TOO THE CAUSE THAT WAS RECORDED (2026-12-26). 123 of the 125 archived
+        # ones had no block that could be read and 2 broke their own test, and all
+        # read "the evidence gates went silent (no baseline, no test command)".
+        _gates = sk.get("gate_details") or {}
+        _cause = (_gates.get("error") or (_gates.get("e1_efficacy") or {}).get("detail")
+                  or "no check gave an answer")
+        out.append(f"FIX NOT SCORED: {_cause}. The fix was not applied.")
+    elif (tri == SK_NO_SCORE and "_untried" not in (sk.get("gate_details") or {})
+          and entry.get("falsifier_verdict") != "CONFIRMED"):
+        # A repair whose trial is still to come says nothing here: there is
+        # nothing its author could do about it. Nor does a finding whose own test
+        # has settled it: 119 archived ones were asked for the test they had.
         out.append(
             "FIX NOT SCORED: fix-admission is undefined on this target, so a "
             "fix cannot close this finding. Attach a runnable falsifier "
@@ -19065,7 +19320,17 @@ def _rejection_lines(entry: dict) -> list:
 
     v = entry.get("falsifier_verdict")
     if v == "ERROR":
+        # SAY WHICH (2026-12-26, pf:97547ecf3edd, a test that can only say yes
+        # counts as proof). Such a test did run, so "did not run to a verdict"
+        # would tell its author something untrue and invite the same test again.
+        from bench.falsifier_verify import cannot_say_no
+        _only_yes = cannot_say_no(entry.get("falsifier_code") or "")
         out.append(
+            f"FALSIFIER SENT BACK: your test ran, but {_only_yes}. It "
+            f"demonstrated nothing. Re-write it so it can also say no: print "
+            f"FALSIFIED or fail an assertion only where the defect shows, and "
+            f"exit cleanly otherwise."
+            if _only_yes else
             "FALSIFIER ERROR: your test did not run to a verdict (broken "
             "import, syntax error, truncation, or a setup guard firing). It "
             "demonstrated nothing. Re-write it so it runs.")
@@ -19822,6 +20087,8 @@ def run_experiment(
     _log(f"  Target: {cfg.test_article}")
     _log(f"  Context: {cfg.context_files}")
     _log(f"  Models: {sorted(baseline)}")
+    _log("  1 answer may take at most: " + ", ".join(
+        f"{mc.label} {longest_wait(mc):.0f} s" for mc in exp_config.models))
     _log(f"  Domain: {cfg.domain}")
     _log(f"  Logs: {logs_dir}")
     _log("=" * 60)
@@ -20577,8 +20844,7 @@ def run_experiment(
             f"Show R_old, your numerical estimates for η, d, p, S_k, ν_eff, "
             f"and the resulting R_k. Qualitative-only assessment will be "
             f"flagged. Example format:\n"
-            f"    R_old=0.50, η=0.80, d=0.70, p=0.60, S_k=0.75, ν_eff=0.15\n"
-            f"    R_k = 0.50 × (1 - 0.80×0.70×0.60) × 0.75 + 0.15 = 0.32\n"
+            f"{RK_EXAMPLE}"
             f"  ADMISSIBILITY: (MANDATORY, FFAFP §15) state PASS/FAIL for "
             f"each of S_min, G-completeness, d_tool, σ_measured, q_retest. "
             f"Example format:\n"
@@ -21115,6 +21381,13 @@ def run_experiment(
         # Exp 40 fix 1D.5: collect findings whose proposed_fix is non-empty
         # but does not parse as an S_k block. Fed to next round as a
         # reformat-request prompt section.
+        try:
+            take_repairs_sent_again(
+                registry, responses,
+                [_c for _c, _ in sk_reformat_requests_for_next_round], round_idx)
+        except Exception as _ra_exc:             # noqa: BLE001 — never kill a round
+            _log(f"  WARNING: repairs sent again could not be taken over "
+                 f"({type(_ra_exc).__name__}: {_ra_exc})")
         sk_reformat_requests_for_next_round = []
         # Findings whose severity carries no reproducing proof, routed back to
         # their author next round.
@@ -21152,7 +21425,7 @@ def run_experiment(
                 fix_text = getattr(f, "proposed_fix", "") or ""
                 if fix_text.strip():
                     ok, reason = check_sk_format_admissible(fix_text)
-                    if not ok:
+                    if not ok and not says_there_is_no_fix(fix_text):
                         sk_reformat_requests_for_next_round.append((cid, reason))
             else:
                 # A REUSED FINDING ID IS NOT AUTOMATICALLY THE SAME DEFECT.
@@ -21814,6 +22087,16 @@ def run_experiment(
             # Loud, not silent. A recording failure must not kill a run, and it
             # must not vanish either -- the first version of this vanished.
             _log(f"  [co-discovery] recording failed: {type(_exc).__name__}: {_exc}")
+        try:
+            _began = time.monotonic()
+            _answers = try_the_links(registry, repo_relative_target(cfg.test_article))
+            if _answers:
+                _log(f"  findings alike in wording, tried on each other's repair: "
+                     f"{', '.join(f'{n} {k}' for k, n in sorted(_answers.items()))} "
+                     f"in {time.monotonic() - _began:.0f} s")
+        except Exception as _exc:                     # noqa: BLE001
+            _log(f"  [co-discovery] not all links were tried, the others count as "
+                 f"before: {type(_exc).__name__}: {_exc}")
 
         # Feedback channel (cdsfl_operational.md §17) — close the loop by
         # assembling per-model feedback from round K's schema outputs. The
@@ -21829,6 +22112,7 @@ def run_experiment(
                 immune_result=immune_result,
                 rk_validation=rk_validation,
                 cfg=cfg,
+                registry=registry,
             )
             if feedback_sections_for_next_round:
                 _log(
@@ -23171,6 +23455,8 @@ def run_experiment(
         _save_runner_state(ckpt_path, _ckpt)
         brain._save_checkpoint()
 
+    wait_for_the_orchestrator(brain.logs_dir, round_idx)
+
     # Finalise
     final_round = len(brain.state.all_findings) - 1
     for canonical_id, entry in list(registry.entries.items()):
@@ -23469,7 +23755,7 @@ def run_experiment(
             _log(_line)
     except Exception as _mx:                                       # noqa: BLE001
         result["mode_reconciliation"] = {"error": f"{type(_mx).__name__}: {_mx}"}
-    result["hil_flags"] = _itc_hil_flags[:]
+    result["hil_flags"] = _itc_hil_flags[:]     # the findings join at the end
     # Secondary-route fallback accumulators (2026-05-22). Surfaced in
     # the report so end-of-run review can see per-turn fallback usage
     # (a successful secondary dispatch) and the persistent-empty events
@@ -23631,8 +23917,8 @@ def run_experiment(
             #    so the sweep manufactures the exact state that pass was written
             #    to eliminate.
             #
-            # The cap is lifted for this one pass: with the per-round limit of 5
-            # in force, an epilogue would have probed 5 of the 11 and silently
+            # The cap is lifted for this one pass: with the per-round limit (5
+            # at the time) in force, an epilogue would have probed 5 of the 11 and silently
             # skipped 6, which is a smaller copy of the defect it repairs.
             #
             # Strictly after the verdict, and it moves nothing that the gate
@@ -24086,6 +24372,15 @@ def run_experiment(
                 f"Carried on at {carried_on_at}, pauses and cuts together.")}
     except Exception as _hp_exc:  # noqa: BLE001 -- never lose a report to bookkeeping
         result["hil_paused_at"] = {"error": f"{type(_hp_exc).__name__}: {_hp_exc}"}
+
+    # Last, because every step above can still settle a finding or mark it.
+    try:
+        for _w in findings_for_a_person(registry):
+            result["hil_flags"].append(_w)
+            _log(f"  FOR A PERSON {_w['finding']} [{_w['status']}, severity "
+                 f"{_w['severity']}]: {_w['message'][:200]}")
+    except Exception as _fp_exc:  # noqa: BLE001 -- never lose a report to bookkeeping
+        _log(f"  WARNING: findings for a person not listed ({_fp_exc})")
 
     # Save report
     report_path = logs_dir / f"{cfg.experiment_name}_report.json"

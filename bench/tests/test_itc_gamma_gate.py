@@ -40,8 +40,10 @@ import pytest
 
 from bench.reference_runner_v3 import (
     ITC_DEGRADATION,
+    ITC_TRANSIENT_FAILURE,
     _itc_adapt,
     _itc_consecutive_failures,
+    _itc_detect,
     _itc_hil_flags,
     _itc_model_state,
 )
@@ -159,6 +161,41 @@ class TestBackwardCompat:
             "S", ITC_DEGRADATION, round_idx=5, rho_rolling_avg=0.05,
         )
         assert _itc_model_state["S"]["adaptation"] == "change_focus"
+
+
+class TestAnAnswerIsNoFailure:
+    """Since September 2026 the list for a person called 6 seats of 6 runs unfit in 22
+    rows, although each had answered: with verdicts that were not read, or by saying,
+    as the directive asks, that it found nothing new."""
+
+    PROSE = ("I ran both listings from the target against reference implementations and "
+             "compared every value with the registry. Both known defects reproduce. " * 3)
+
+    @pytest.mark.parametrize("said", [
+        "No new findings this round.", "**NO NEW DISCOVERY FINDINGS**",
+        "Nothing novel is left.", "No genuinely novel material defect remains.",
+        "declare(CONVERGED, justification, evidence)", "## Convergence declaration",
+        "I declare convergence.", "I have no novel findings this round.",
+    ])
+    def test_nothing_new_is_an_answer(self, said):
+        assert _itc_detect("Seat", 3, 0, self.PROSE + said, set(), set()) is None
+
+    @pytest.mark.parametrize("reply", [
+        PROSE,
+        PROSE + "No new problem appears.\n**F001 \u2014 SEVERITY: 0.95 \u2014 FLAW_CLASS: 1**",
+        PROSE + "Nothing further.\n{\"SEVERITY\": 0.83, \"DESCRIPTION\": \"a fault\"}",
+        "The background search has completed; it does not concern the review. " * 5,
+    ])
+    def test_a_reply_that_holds_no_answer_or_an_unread_finding_is_a_failure(self, reply):
+        assert _itc_detect("Seat", 3, 0, reply, set(), set()) == ITC_TRANSIENT_FAILURE
+
+    def test_only_rounds_that_follow_each_other_are_a_row(self):
+        """Only a failure leaves a row, so an answered round is a gap in the numbers."""
+        for rnd in (1, 2, 4, 5):
+            _itc_adapt("Gaps", ITC_TRANSIENT_FAILURE, round_idx=rnd)
+        assert _itc_consecutive_failures("Gaps") == 2 and _itc_hil_flags == []
+        _itc_adapt("Gaps", ITC_TRANSIENT_FAILURE, round_idx=6)
+        assert [(f["round"], f["consecutive_failures"]) for f in _itc_hil_flags] == [(6, 3)]
 
 
 if __name__ == "__main__":

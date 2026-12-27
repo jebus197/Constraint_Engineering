@@ -39,14 +39,14 @@ def build_prior_fix_summary(
         registry: FindingRegistry (or any object exposing ``.entries`` as
             an iterable of dicts with ``status`` and ``proposed_fix`` keys).
         round_idx: The current round index. Entries with
-            ``round_closed < round_idx`` and status in
+            ``last_status_change_round < round_idx`` and status in
             ``{"CONFIRMED", "RESOLVED"}`` are included.
         max_entries: Cap the number of listed fixes.
         max_chars: Cap total output size so injection never blows the
             prompt budget.
 
     Returns:
-        A multiline string starting with ``PRIOR FIXES APPLIED (N):`` and
+        A multiline string starting with ``FINDINGS CONFIRMED BEFORE (N`` and
         listing canonical IDs with one-line descriptions. Returns empty
         string when no prior fixes exist.
     """
@@ -65,7 +65,7 @@ def build_prior_fix_summary(
         status = entry.get("status", "")
         if status not in ("CONFIRMED", "RESOLVED"):
             continue
-        round_closed = entry.get("round_closed", entry.get("round", -1))
+        round_closed = entry.get("last_status_change_round", -1)
         if round_closed >= round_idx:
             continue
         eligible.append({
@@ -83,8 +83,8 @@ def build_prior_fix_summary(
     shown = eligible[:max_entries]
 
     lines = [
-        f"PRIOR FIXES APPLIED ({len(eligible)} confirmed across "
-        f"rounds 0..{round_idx - 1}):",
+        f"FINDINGS CONFIRMED BEFORE ({len(eligible)} in rounds 0..{round_idx - 1}; "
+        f"their repairs are not in the file you see):",
         "",
     ]
     for e in shown:
@@ -96,8 +96,9 @@ def build_prior_fix_summary(
         lines.append(f"  ... and {len(eligible) - max_entries} more")
     lines.append("")
     lines.append(
-        "Do not re-surface any of the above. If a fix above is wrong or "
-        "incomplete, file a CHALLENGE verdict on its canonical ID."
+        "Do not re-surface any of the above. If the repair of one is wrong or "
+        "incomplete, file a CHALLENGE verdict on its canonical ID, with "
+        "evidence that is not in the record."
     )
     out = "\n".join(lines)
     if len(out) > max_chars:

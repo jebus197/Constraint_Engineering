@@ -213,8 +213,7 @@ def capability_identity(provider: str, model_identifier: str,
     simulation suffix REMOVED, so a stand-in seat shares the identity of the
     model standing in. That last choice is deliberate and is the conservative
     direction: merging two records that are the same model under-separates, and
-    under-separation makes auto-refutation HARDER rather than easier, which is
-    the direction that preserves findings.
+    under-separation counts too few objecting models rather than too many.
 
     EMPTY INPUTS ARE REFUSED rather than hashed. An identity derived from
     nothing would be stable, identical for every such model, and silently wrong

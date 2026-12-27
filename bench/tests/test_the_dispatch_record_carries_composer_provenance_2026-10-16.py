@@ -74,6 +74,7 @@ def test_the_untruncated_prompt_size_is_recorded_separately():
     out = R._composer_record_fields(composed, prompt, composed.rendered_text)
     assert out["prompt_chars_full"] == len(prompt) + len(composed.rendered_text)
     assert out["prompt_chars_full"] > 203, out["prompt_chars_full"]
+    assert out["question"] == prompt, "what the seat was asked is kept whole"
     assert out["directive_chars"] == len(composed.rendered_text)
 
 

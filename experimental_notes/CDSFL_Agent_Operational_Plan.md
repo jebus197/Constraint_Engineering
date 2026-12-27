@@ -1,4 +1,12 @@
-## ★ RESUME POINTER — 2026-12-26T09:46:50+00:00. SUPERSEDES EVERY POINTER BELOW.
+## ★ RESUME POINTER — 2026-12-27T09:07:00+00:00. SUPERSEDES EVERY POINTER BELOW.
+
+**WHERE TO RESUME: AT THE NEWEST `## SESSION STATE` BLOCK OF `resources/RECOVERY.md`, SECTION *WHAT IS LEFT, IN ORDER*.** It is the 1 place that holds the steps.
+
+**THE WORK MAY REST UNTIL 2 JANUARY 2027, AND NOTHING NEW STARTS BEFORE HIS WORD. THE ORDER THAT IS LEFT:** STAGE 0, the severity protocols of the other domains together with the remaining build-outs of the B-cell stage (`fr:a3882e39c6b1`) and with the repair for the findings that no reader sees (`pf:6b1cff0b7520`); then the paid experiments, each only on his express word.
+
+**COMPLETED SINCE THE POINTER BELOW, 2026-12-26 and 27:** the 10 repairs of the harness that the analysis of B20 (the orchestrator run) names, on his words of 12:51 GMT and of 08:44 GMT the day after, with the 4 red test files and the smaller faults found beside them; each tried on the archive first, each taken out again on purpose to see that a test notices it, and all of them read by the free panel in 4 rounds, blind, joint, closing and a last look (`experimental_notes/The_10_Repairs_Of_The_Harness_2026-12-26.md`). The commit that carries this pointer holds the batch, and its commit check ran the whole board. The older safety copies are deleted on his word; what only they held is kept.
+
+## ★ RESUME POINTER — 2026-12-26T09:46:50+00:00. [SUPERSEDED by the pointer above].
 
 **WHERE TO RESUME: AT THE NEWEST `## SESSION STATE` BLOCK OF `resources/RECOVERY.md`, SECTION *WHAT IS LEFT, IN ORDER*.** It is the 1 place that holds the steps.
 

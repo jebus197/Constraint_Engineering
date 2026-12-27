@@ -35,7 +35,7 @@ sys.path.insert(0, str(REPO))
 sys.path.insert(0, str(REPO / "bench"))
 
 import launcher_core  # noqa: E402
-from bench.reference_runner_v3 import base_model_label  # noqa: E402
+from bench.reference_runner_v3 import base_model_label, longest_wait  # noqa: E402
 
 RUNNER = REPO / "bench" / "reference_runner_v3.py"
 
@@ -55,6 +55,7 @@ def _wall_limit(mc):
     cc2_mult, other_mult = int(m.group(1)), int(m.group(2))
     mult = cc2_mult if base_model_label(mc.label) == "CC2" else other_mult
     retry_budget = mc.timeout * max(1, int(getattr(mc, "max_retries", 1) or 1))
+    assert longest_wait(mc) == max(mc.timeout * mult, retry_budget)
     return max(mc.timeout * mult, retry_budget), mult, retry_budget
 
 

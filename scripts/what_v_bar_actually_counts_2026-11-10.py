@@ -55,6 +55,8 @@ CLAIM_MARKERS = (
     'fd.get(\'verified\'', 'fd.get("verified"',
     'f.get(\'verified\'', 'f.get("verified"',
     'changes.get(\'verified\'', 'changes.get("verified"',
+    # 1 finding of a reply written as JSON, read by its field name (2026-12-27)
+    'row.get(\'VERIFIED\'', 'row.get("VERIFIED"',
 )
 #: Names a parsed-reply boolean is bound to before construction, resolved by
 #: walking the enclosing function rather than assumed from the call site.

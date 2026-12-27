@@ -1,0 +1,1866 @@
+Every change since you read the tree (2026-12-27, 03:13 GMT), 15 files, in this order; the deliberate faults that are new or had to be written anew stand at the end.
+
+  bench/reference_runner_v3.py
+  bench/runner_core.py
+  bench/directives/universal/archived_run_confounds.json
+  bench/tools/cy_actuator_2026-11-03.py
+  docs/EXPERIMENTAL_RESULTS.md
+  experimental_notes/evidence/the_10_repairs_2026-12-26/for_a_person.py
+  experimental_notes/evidence/the_10_repairs_2026-12-26/repairs_read_again.py
+  experimental_notes/evidence/the_10_repairs_2026-12-26/what_each_run_lacks.py
+  experimental_notes/evidence/the_10_repairs_2026-12-26/what_the_reader_lost.py
+  scripts/the_models_word_mutations_2026-11-03.py
+  bench/tests/test_deepseek_header_adapter.py
+  bench/tests/test_fix_application_contract.py
+  bench/tests/test_rk_carries_forward_across_rounds_2026-10-31.py
+  bench/tests/test_status_vocabulary_catalogue.py
+  bench/tests/test_the_vendor_prefix_is_stripped_going_forward_2026-10-16.py
+
+--- a/bench/reference_runner_v3.py
++++ b/bench/reference_runner_v3.py
+@@ -5903,6 +5903,9 @@
+     handed over. In the order of filing the gravest stood first in 19 of the 51 archived runs
+     that left such a list, and at place 69 of 124 at worst
+     (experimental_notes/evidence/the_10_repairs_2026-12-26/trials_and_closures.py).
++    AND THE PROVEN ONES STAND BEHIND ALL OTHERS (seat `cc2`, 2026-12-27): sorted in between, they
++    would have pushed 18 critical findings that no tool settled below the 10th row, in 7 of the
++    51 archived runs (`for_a_person.py`).
+     """
+     def grave(row) -> float:
+         try:
+@@ -5910,12 +5913,12 @@
+         except (TypeError, ValueError):
+             return 0.0
+ 
+-    waiting = []
++    waiting, proven = [], []
+     for cid, entry in registry.entries.items():
+         status = entry.get("status")
+         if status in ("MERGED", "DUPLICATE"):
+             continue        # it lives on in another entry, which is read itself
+-        verdict, reason = entry.get("falsifier_verdict"), entry.get("hil_reason")
++        verdict, reason, rows = entry.get("falsifier_verdict"), entry.get("hil_reason"), waiting
+         marked = entry.get("hil_escalated") or (
+             entry.get("escalated") and verdict != "CONFIRMED")
+         if not marked and status in TERMINAL_STATUSES:
+@@ -5925,13 +5928,15 @@
+                 continue
+             reason = ("its test shows the fault, and no tool has seen that test fall silent on "
+                       f"a repaired file: {trial.get('detail') or 'no repair of it was tried'}")
+-        waiting.append({
++            rows = proven
++        rows.append({
+             "finding": cid, "status": status, "severity": entry.get("severity"),
+             "falsifier_verdict": verdict, "message": reason
+             or f"it ended {status}, and its own test said {verdict or 'nothing'}"})
+-    waiting.sort(key=lambda row: (          # stable, so equals keep the order of filing
+-        -grave(row), not registry.entries[row["finding"]].get("hil_escalated")))
+-    return waiting
++    for rows in (waiting, proven):          # stable, so equals keep the order of filing
++        rows.sort(key=lambda row: (
++            -grave(row), not registry.entries[row["finding"]].get("hil_escalated")))
++    return waiting + proven
+ 
+ 
+ def export_finding_catalogue(
+@@ -18849,13 +18854,13 @@
+         # again only when its text or the answer of its trial is another one.
+         # AND 1 THAT WAS CREDITED ONLY WHEN A TRIAL SAYS THAT IT DOES NOT CURE (both
+         # seats, the joint round after it). A new test drops the trial made with the
+-        # old one, so the repair was judged as held, the answer it had before then
+-        # looked new, and it lowered the risk of its class a 2nd time.
++        # old one, so it was judged as held, and its earlier answer then looked new: a
++        # 2nd credit. All credited ones are kept, because 1 may come back after another.
+         _outcome = (entry.get("fix_efficacy") or {}).get("outcome")
+         _text = hashlib.sha256(fix_text.encode()).hexdigest()[:16]
+         _judged = f"{_text} {_outcome}"
+         if entry.get("sk_judged") == _judged or (
+-                entry.get("sk_credited") == _text
++                _text in entry.get("sk_credited", ())
+                 and _outcome != "FIX_DOES_NOT_CURE_ITS_OWN_FALSIFIER"):
+             continue
+         entry["sk_judged"] = _judged
+@@ -19138,7 +19143,7 @@
+                         entry.get("flaw_class") or 0)
+                     stats.setdefault("rk0_memory_seeded", 0)
+                     stats["rk0_memory_seeded"] += 1
+-                entry["sk_credited"] = _text
++                entry["sk_credited"] = [*entry.get("sk_credited", ()), _text]
+                 stats["admissible"] += 1
+                 _log(f"  S_k [{cid}]: ADMISSIBLE sk={sk_result.sk:.3f} "
+                      f"(S*={s_star:.3f}) R: {R_old:.3f} -> {R_new:.3f}"
+
+--- a/bench/runner_core.py
++++ b/bench/runner_core.py
+@@ -37,7 +37,7 @@
+ import time
+ import warnings
+ from pathlib import Path
+-from typing import Any, Dict, Iterator, List, Optional, Tuple
++from typing import Any, Dict, List, Optional, Tuple
+ 
+ # Path setup
+ REPO_ROOT = Path(__file__).resolve().parent.parent
+@@ -277,12 +277,12 @@
+     (experimental_notes/evidence/the_10_repairs_2026-12-26/names_with_a_hyphen.py). Touched is
+     a name that holds a number and has nothing behind it (`CC2-R2-F001 (canonical C0028)` tells
+     of an older finding). It may stand apart from the F, `F-CC1-001`, or need none,
+-    `MY-EVID-001`, but `V-C0013` tells of C0013, and another seat's full name (`CC2-SIM_F009`)
+-    is a quotation. DeepSeek writes a longer hyphen.
++    `MY-EVID-001`, or have 1 digit, `F-1`. But `V-C0013` tells of C0013, and another seat's
++    full name (`CC2-SIM_F009`) is a quotation. DeepSeek writes a longer hyphen.
+     """
+     bare = re.sub("[\u2010-\u2014]", "-", fid.strip("` []"))
+     if _SIM_SUFFIX in bare or not re.fullmatch(
+-            r"[\w-]*F\d{2,4}[\w-]*|(?!.*C\d{4})[\w-]*\d{2,4}[\w-]*", bare):
++            r"[\w-]*F\d{2,4}[\w-]*|(?!.*C\d{4})[\w-]*\d{2,4}[\w-]*|F-?\d", bare):
+         return fid
+     return bare.replace("-", "_")
+ 
+@@ -523,8 +523,11 @@
+         return max(1, min(8, int(text)))
+     except ValueError:
+         pass
+-    # Try "5 (correctness)" format — extract leading integer
+-    leading_int = re.match(r'(\d+)\s*[\(\[]', text)
++    # A number at the start is the class, whatever follows: `5 (correctness)`, `6 – edge-case`,
++    # or the next field on the same line, `5 · ABSTRACTION_INDEX: 0.35`. The class is what the
++    # remaining risk is kept by, and 51 archived findings that stated theirs got 1 by chance
++    # instead, 43 of them since September (`what_the_reader_lost.py`).
++    leading_int = re.match(r'\W*(\d+)', text)
+     if leading_int:
+         return max(1, min(8, int(leading_int.group(1))))
+     # Text matching — longest match first (CC2 recommendation)
+@@ -532,8 +535,10 @@
+     for map_key in sorted(_FLAW_CLASS_MAP.keys(), key=len, reverse=True):
+         if map_key in key:
+             return _FLAW_CLASS_MAP[map_key]
+-    # Deterministic hash for unknown classes (Gemini recommendation)
+-    return (abs(hash(key)) % 8) + 1
++    # An unknown word keeps 1 class, in every process. Until 2026-12-27 it came from `hash()`,
++    # another number in each (seat `fable`; ChatGPT had said so on 13 April, in a reply whose
++    # findings were lost, see `_json_findings`).
++    return sum(key.encode()) % 8 + 1
+ 
+ 
+ _TARGET_FILE_RE = re.compile(
+@@ -665,9 +670,11 @@
+ 
+     It begins one at the head of its line, and right behind the mark that ends a model's
+     thinking, `｜>` or `</think>`. Behind words, `### Finding 1: FINDING_ID: F001`, it does
+-    where the fields of a finding follow on its line or the next, unless it is quoted or
+-    stands under DESCRIPTION: no archived reply has that form, and both seats of the joint
+-    round showed that every finding of such a reply was lost.
++    where a field of a finding follows on the next line, or its words on its own line, unless
++    it is quoted or stands on a line of DESCRIPTION or FIND: no archived reply has that form,
++    and both seats of the joint round showed that every finding of such a reply was lost.
++    `as my round-1 finding (FINDING_ID: F003, SEVERITY: 0.6)` begins none: F003 took the rest
++    of the finding that said so, its repair too (seat `cc2`, 2026-12-27).
+     """
+     fields = r"(?:SEVERITY|FLAW.CLASS|ABSTRACTION.INDEX|DESCRIPTION|FIND)"
+     found = []
+@@ -677,8 +684,9 @@
+             begins = (re.fullmatch(r"(?i)(?:.*(?:[|\uff5c]|</\w+)>)?\W*(?:(?:finding\s+)?\d+\W+)?",
+                                    before)
+                       or (re.match(rf"(?i)\W*{fields}\b", m.group(2))
+-                          or re.search(rf"(?i)\b{fields}\W*[:=]", m.group(1)))
+-                      and not re.search(r"(?:[\"'`\u201c]|DESCRIPTION\W*)$", before))
++                          or re.search(r"(?i)\b(?:DESCRIPTION|FIND)\W*[:=]", m.group(1)))
++                      and not re.search(
++                          r"(?i)(?:[\"'`\u201c]|^\W*(?:DESCRIPTION|FIND)\W*[:=.\u2013\u2014-].*)$", before))
+             found.append((m.start(), name, bool(begins)))
+     return found
+ 
+@@ -697,28 +705,54 @@
+              f"is not 1 plain word")
+ 
+ 
+-def _json_groups(text: str) -> Iterator[List[dict]]:
+-    """Each list of objects in `text` that holds a finding, then each object of objects that
+-    does (Gemini: {"F001": {...}, "F002": {...}}), the keys of every row in capitals.
+-
+-    Python's own reader finds where a value ends. Until 2026-12-27 brackets were counted,
+-    those inside a sentence too, and 1 interval such as `[0, 1)` lost every finding of the
+-    reply. Of 408 archived replies that hold their findings as JSON 59 gave none, for this
+-    or because Python cannot read them (`_json_as_lines`)
++def _json_findings(text: str, model_id: str, round_idx: int) -> Tuple[List[Finding], int]:
++    """The findings that the JSON in `text` holds, and the place where they begin.
++
++    Read are lists of objects and, where there is none, objects of objects (Gemini:
++    {"F001": {...}, "F002": {...}}). Python's own reader finds where a value ends. Until
++    2026-12-27 brackets were counted, those inside a sentence too, and 1 interval such as
++    `[0, 1)` lost every finding of the reply. Of 409 archived replies that hold their findings
++    as JSON 60 gave none, for this or because Python cannot read them (`_json_as_lines`)
+     (experimental_notes/evidence/the_10_repairs_2026-12-26/what_the_reader_lost.py).
++
++    A reply may hold several lists: verdicts and then findings, or 1 list for each grade. The
++    1st one ended the reading, and where that was the verdicts, 3 empty findings were filed and
++    the 3 real ones lost (ChatGPT, 13 April 2026, 0.71 to 0.82; both seats of the closing round
++    named the form). Now every list with words counts, and the 1st list where none has words. A
++    later one adds what it gives a name of its own.
+     """
+     for opening in (r'\[\s*\{', r'\{\s*"[^"]+"\s*:\s*\{'):
++        lists: List[Tuple[int, List[Tuple[Any, Finding]]]] = []
++        end = 0
+         for place in re.finditer(opening, text):
++            if place.start() < end:                 # inside a list that has been read
++                continue
+             try:
+-                value, _ = json.JSONDecoder(strict=False).raw_decode(text, place.start())
++                value, after = json.JSONDecoder(strict=False).raw_decode(text, place.start())
+             except ValueError:
+                 continue
+             rows = [{str(k).upper().replace(" ", "_"): v for k, v in row.items()}
+                     for row in (value if isinstance(value, list) else value.values())
+                     if isinstance(row, dict)]
+             # The 2 keys tell findings from other JSON, the steps of a repair for instance.
+-            if any({"FINDING_ID", "SEVERITY"} & set(row) for row in rows):
+-                yield rows
++            if not any({"FINDING_ID", "SEVERITY"} & set(row) for row in rows):
++                continue
++            end = after
++            found = []
++            for row in rows:
++                if f := _finding_from_json(row, len(found) + 1, model_id, round_idx):
++                    found.append((row.get("FINDING_ID"), f))
++            if found:
++                lists.append((place.start(), found))
++        worded = [(place, found) for place, found in lists
++                  if any(f.description.strip() for _, f in found)] or lists[:1]
++        if worded:
++            findings = [f for _, f in worded[0][1]]
++            for _, found in worded[1:]:
++                had = {f.finding_id for f in findings}
++                findings += [f for name, f in found if name and f.finding_id not in had]
++            return findings, worded[0][0]
++    return [], -1
+ 
+ 
+ def _finding_from_json(row: dict, place: int, model_id: str,
+@@ -744,7 +778,7 @@
+     # 2026, FIX only since 27 December: every JSON finding since May had lost its repair.
+     description = str(row.get("DESCRIPTION") or row.get("FIND") or row.get("FINDING")
+                       or row.get("DESC") or "")
+-    description = re.sub(r'\*{2,}', '', description)
++    description = _without_bold(description)
+     if "VERDICT" in row and not description.strip():
+         _log(f"  no finding [{model_id}]: a verdict written as JSON, {str(row)[:80]}")
+         return None
+@@ -754,7 +788,7 @@
+         finding_id=_compose_finding_id(fid, model_id),
+         model_id=model_id,
+         round_idx=round_idx,
+-        flaw_class=max(1, min(8, int(number("FLAW_CLASS", 1)))),
++        flaw_class=_parse_flaw_class(str(row.get("FLAW_CLASS") or 1)),
+         severity=max(0.0, min(1.0, number("SEVERITY", 0.5))),
+         abstraction_index=max(0.0, min(1.0, number("ABSTRACTION_INDEX", 0.5))),
+         description=description,
+@@ -766,37 +800,44 @@
+     )
+     # Its test stands inside a string: `"FALSIFICATION": "FALSIFIER:\n```python..."`. Until
+     # 2026-12-27 none was read; 5 of the 14 JSON findings on record since May brought one.
+-    lines = "\n".join(f"{key}: {value}" for key, value in row.items())
+-    return _attach_falsifiers([finding], f"FINDING_ID: {fid}\n{lines}")[0]
++    # Its name stands before each field, because the field above may tell of another finding.
++    return _attach_falsifiers([finding], "\n".join(
++        f"FINDING_ID: {fid}\n{key}: {value}" for key, value in row.items()))[0]
+ 
+ 
+ def _json_as_lines(text: str) -> str:
+-    """JSON that Python cannot read, 1 key on a line, as the labelled lines a reviewer is
+-    asked for: a list that breaks off in its last finding, `TRUE` in capitals, 1 object by
+-    itself. ChatGPT, Codex, Gemini and DeepSeek each sent some, and the whole reply was
+-    filed as 1 unreadable block.
++    """JSON that Python cannot read as the labelled lines a reviewer is asked for: a list
++    that breaks off in its last finding, `TRUE` in capitals, 1 object by itself. ChatGPT,
++    Codex, Gemini and DeepSeek each sent some, and the whole reply was filed as 1 unreadable
++    block. A backslash that JSON does not know (`\\d` in a pattern) stands for itself.
+     """
+     def line(m: re.Match) -> str:
+-        key, value = m.group(1).upper().replace(" ", "_"), m.group(2)
++        key, value, below = m.group(1).upper().replace(" ", "_"), m.group(2), ""
+         if value.startswith('"'):
+             try:
+-                value = str(json.loads(value))
+-            except ValueError:
+-                value = re.sub(r'\\(.)', lambda c: {"n": "\n", "t": "\t"}.get(
+-                    c.group(1), c.group(1)), value.strip('"'))
+-        return f"{key}: {_plain_name(value) if key == 'FINDING_ID' else value}"
+-    return re.sub(r'(?m)^[\s{\[,]*"([A-Za-z_ ]+)"\s*:\s*(.*?)[\s,}\]]*$', line, text)
+-
+-
+-def _json_or_labelled(from_json: List[Finding], model_id: str, round_idx: int,
+-                      reply: str) -> List[Finding]:
++                value = str(json.JSONDecoder(strict=False).raw_decode(value)[0])
++            except ValueError:      # an escape JSON does not know, or it goes on below
++                said = re.sub(r'"[\s,}\]]*$', '', value[1:])
++                below = m.group(3) if said == value[1:] else ""
++                value = re.sub(r'\\(["\\/nt])', lambda c: {"n": "\n", "t": "\t"}.get(
++                    c.group(1), c.group(1)), said)
++        else:
++            value = value.rstrip(" \t\r,{}[]")
++        return f"{key}: {_plain_name(value) if key == 'FINDING_ID' else value}{below}"
++    text = re.sub(r'(?<=[{,])\s*(?="[A-Za-z_ ]+"\s*:)', "\n", text)     # 1 key on a line
++    return re.sub(r'(?m)^[\s{\[,]*"([A-Za-z_ ]+)"\s*:[ \t]*(.*)([\s{}\[\],]*)$', line, text)
++
++
++def _json_or_labelled(from_json: List[Finding], place: int, model_id: str,
++                      round_idx: int, reply: str) -> List[Finding]:
+     """The findings a reply declares, when it holds JSON that looks like findings.
+ 
+     2026-12-24: the JSON arms run first and used to win outright, so a reply that
+     QUOTED findings as test data (`[{"id": "F002", "severity": 0.8}]`) was read as
+     that example, and the findings it declared on labelled lines were lost without
+     a word. Whichever holds more findings with words in them is the reply's own
+-    list; on a tie it is the JSON, as before.
++    list; on a tie it is the one that begins first, or 1 finding whose test quotes 1
++    row of JSON is replaced by that row (seat `cc2`, 2026-12-27).
+     """
+     labelled = [f for f in _parse_findings_core(model_id, round_idx, reply,
+                                                 json_arms=False)
+@@ -804,7 +845,9 @@
+ 
+     def worded(findings: List[Finding]) -> int:
+         return sum(bool((f.description or "").strip()) for f in findings)
+-    if worded(labelled) <= worded(from_json):
++    more = worded(labelled) - worded(from_json)
++    if more < 0 or more == 0 and not any(
++            begins and at < place for at, _, begins in _names_in(reply, model_id)):
+         return from_json
+     _log(f"  reply [{model_id}]: {len(from_json)} finding(s) quoted as JSON set "
+          f"aside for the {len(labelled)} it declares on labelled lines")
+@@ -842,6 +885,27 @@
+ _PLAIN_FIX = re.compile(r"^[^\w\n]*(?:PROPOSED_)?FIX\b[^\n]*$", re.MULTILINE)
+ 
+ 
++#: A block of a repair as it is written, from its 1st mark to its last. It is looked for only
++#: where a row of `<` begins: 12 rows of 80 in 1 reply took 24 s to read (seat `fable`).
++_BLOCK_AS_WRITTEN = r'(?<!<)<{4,}(?:(?!^<{4,})[\s\S])*?^>{4,}[^\n]*$'
++
++
++def _outside(kept: str, pattern: str, change: Any, reply: str) -> str:
++    """`reply` with `change` made where `pattern` matches, but not in a repair or in `kept`."""
++    return re.sub(rf"(?m)({_BLOCK_AS_WRITTEN}{kept})|{pattern}",
++                  lambda m: m.group(1) or change(m), reply)
++
++
++def _without_bold(text: str) -> str:
++    """`text` without markdown's bold marks. The 2 stars of a power, `n**2` or `x ** 2`, and
++    those in `code` are none: until 2026-12-27 `z**2/(4*n**2)` in the words of a finding was
++    stored as `z2/(4*n2)` (experimental_notes/evidence/the_10_repairs_2026-12-26/
++    what_the_reader_lost.py).
++    """
++    return _outside(r"|`[^`\n]+`|(?<=[\w)\]])\*\*(?=-?[\d(])|(?<=\d)\*\*(?=-?[A-Za-z_])|(?<=[\w)\]] )\*\*(?= [\w(-])",
++                    r"\*{2,}", lambda m: "", text)
++
++
+ def _without_marks(reply: str) -> str:
+     """`reply` without markdown's bold marks (CC2 writes **SEVERITY:**) and fence lines
+     (Gemini wraps its answer in ```text), the blocks of a repair left as they were written.
+@@ -851,9 +915,9 @@
+     reviewed texts because their old text was not in the file; in 118 it had been changed here
+     (experimental_notes/evidence/the_10_repairs_2026-12-26/what_the_reader_lost.py).
+     """
+-    block = r'<{4,}(?:(?!^<{4,}).)*?^>{4,}[^\n]*$'
+-    for marks in (r'\*{2,}', r'^\s*```\w*\s*\n?', r'^\s*```\s*$'):
+-        reply = re.sub(rf'(?ms)({block})|{marks}', lambda m: m.group(1) or '', reply)
++    reply = _without_bold(reply)
++    for fence in (r'^\s*```\w*\s*\n?', r'^\s*```\s*$'):
++        reply = _outside("", fence, lambda m: "", reply)
+     return reply
+ 
+ 
+@@ -870,8 +934,8 @@
+ 
+     A repair may change several places, each in a block of its own. Until
+     2026-12-26 the 1st was stored and no line said that there were more
+-    (pf:e6d2c7da85dd, found by the orchestrator of the bounded run). 1,403 of
+-    6,604 archived findings with a block wrote several. Since September a repair
++    (pf:e6d2c7da85dd, found by the orchestrator of the bounded run). 1,406 of
++    6,607 archived findings with a block wrote several. Since September a repair
+     of which only the 1st block was stored failed its own test in 57 of 82
+     trials, against 31 of 271 for the others; tried again on the files that
+     still stand as they were, 9 of 12 such repairs pass once they are whole
+@@ -889,7 +953,11 @@
+     kept: List[Tuple[str, str, str]] = []
+     end = 0
+     for block in found:
+-        old, new = block.group(2).strip(), block.group(3).strip()
++        old, new = (re.sub(r"\A(?:[ \t]*\n)+|\s+\Z", "", part) for part in block.group(2, 3))
++        # The blanks before both 1st lines go; what 1 has more is part of the change.
++        both = os.path.commonprefix([re.match(r"[ \t]*", part).group()
++                                     for part in (old, new or old)])
++        old, new = old.removeprefix(both), new.removeprefix(both)
+         fenced = [_FENCED_PART.fullmatch(part) for part in (old, new)]
+         if all(fenced):
+             old, new = (part.group(1).strip() for part in fenced)
+@@ -999,40 +1067,44 @@
+     #
+     # Since 2026-12-27 the defaults stand only for what the reviewer did not state: the
+     # first SEVERITY of a finding is the one that is read, so 0.88 under such a heading was
+-    # filed as 0.7. And a finding with a name of its own, in the heading or right below it,
++    # filed as 0.7. And a finding with a name of its own, in the heading or below it,
+     # is filed under that name alone: Gemini and DeepSeek write both, and each such finding
+     # was filed a 2nd time as F001, at 0.7, with nothing but its title
+     # (experimental_notes/evidence/the_10_repairs_2026-12-26/what_the_reader_lost.py).
+     numbered = re.compile(r'^###\s+Finding\s+(\d+)\s*:\s*(.+?)$', re.MULTILINE | re.IGNORECASE)
+     names = [place for place, _, begins in _names_in(response, model_id) if begins]
+     ends = sorted([*names, *(h.start() for h in numbered.finditer(response)), len(response)])
++    titles: Dict[str, str] = {}         # of the findings that say more below their heading
+ 
+     def _deepseek_header_adapter(m: 're.Match') -> str:
+-        if any(place > m.start() and not re.search(r"\w", response[m.end():place])
+-               for place in names):
++        end = next(end for end in ends if end > m.start())
++        body = response[m.end():end]
++        words = re.search(r"(?im)^\W*(?:DESCRIPTION|FIND)\b\W*\w", body)
++        if end in names and not words and not re.search(
++                r"(?im)^\W*(?:SEVERITY|FLAW.CLASS|ABSTRACTION.INDEX|(?:PROPOSED.)?FIX)\b", body):
+             return m.group()
+-        body = response[m.end():next(end for end in ends if end > m.start())]
++        name, title = f"F{int(m.group(1)):03d}", m.group(2).strip()
++        if words:
++            titles[name] = title
+ 
+         def stated(label: str, default: str, value: str = r"\d*\.?\d+") -> str:
+             line = re.search(rf"(?im)^\W*{label}\W*[:=\-]\W*({value})", body)
+             return line.group(1) if line else default
+-        return (f"\nFINDING_ID: F{int(m.group(1)):03d}\n"
++        return (f"\nFINDING_ID: {name}\n"
+                 f"SEVERITY: {stated('severity', '0.7')}\n"
+                 f"FLAW_CLASS: {stated('flaw.?class', '1', '.+')}\n"
+                 f"ABSTRACTION_INDEX: {stated('abstraction.?index', '0.6')}\n"
+-                f"DESCRIPTION: {m.group(2).strip()}\n")
++                + ("" if words else f"DESCRIPTION: {title}\n"))
+     response = numbered.sub(_deepseek_header_adapter, response)
+ 
+     # ── 1. JSON ──────────────────────────────────────────────────────
+     # Must run FIRST: the quotes around its keys break every other pattern (run 5 lost 29
+     # findings of ChatGPT). Every list is looked at, not only the 1st: Codex writes lists of
+     # messages before its findings (Exp 30).
+-    for rows in _json_groups(_reply) if json_arms else ():
+-        for row in rows:
+-            finding = _finding_from_json(row, len(findings) + 1, model_id, round_idx)
+-            findings += [finding] if finding else []
++    if json_arms:
++        findings, place = _json_findings(_reply, model_id, round_idx)
+         if findings:
+-            return _json_or_labelled(findings, model_id, round_idx, _reply)
++            return _json_or_labelled(findings, place, model_id, round_idx, _reply)
+ 
+     # ── 2. Tuple-format parser ───────────────────────────────────────
+     # (F001, 0.9, 5, 0.8, "description", "fix", TRUE)
+@@ -1139,9 +1211,11 @@
+         # A number, and not `[\d.]+`: `SEVERITY: 0.9.` and `severity=...` were no number to
+         # `float`, the error left this function, and the runner threw the whole reply away
+         # and asked again (DeepSeek, 2026-04-03, bench/logs/baseline_confer_run9_20260403).
++        # And the number, or its label, may stand in backticks, as in 16 findings of Codex, or
++        # behind its word, `HIGH (0.75)` (CC2): 0.5 is no answer to that (`what_the_reader_lost.py`).
+         sev_match = re.search(
+             r'\*{0,2}[Ss][Ee][Vv][Ee][Rr][Ii][Tt][Yy]\*{0,2}'
+-            r'\s*[:=\-]\s*(\d*\.?\d+)', block
++            r'\s*[:=\-][\s*`]*(?:[A-Za-z]+\s*\()?(\d*\.?\d+)', block
+         )
+         fc_match = re.search(
+             r'\*{0,2}[Ff][Ll][Aa][Ww][\s_-]*[Cc][Ll][Aa][Ss][Ss]\*{0,2}'
+@@ -1149,7 +1223,7 @@
+         )
+         ai_match = re.search(
+             r'\*{0,2}[Aa][Bb][Ss][Tt][Rr][Aa][Cc][Tt][Ii][Oo][Nn][\s_-]*'
+-            r'[Ii][Nn][Dd][Ee][Xx]\*{0,2}\s*[:=\-]\s*(\d*\.?\d+)', block
++            r'[Ii][Nn][Dd][Ee][Xx]\*{0,2}\s*[:=\-][\s*`]*(\d*\.?\d+)', block
+         )
+         # DESCRIPTION or FIND (CC2 uses FIND: instead of DESCRIPTION:)
+         #
+@@ -1255,6 +1329,8 @@
+         abstraction = float(ai_match.group(1)) if ai_match else 0.5
+         description = (desc_match.group(1).strip() if desc_match
+                        else _bounded_description(block))
++        if finding_id in titles:
++            description = f"{titles[finding_id]}\n{description}"
+         # Chevron format preferred: captures old→new as structured diff
+         # P4: extract TARGET_FILE from block (explicit field or chevron hint)
+         tf_match = re.search(
+@@ -1398,7 +1474,7 @@
+ 
+     # ── 4c. JSON that Python cannot read ─────────────────────────────
+     if not findings and json_arms and re.search(
+-            r'(?i)"finding_id"\s*:.*\n\s*"severity"\s*:', _reply):
++            r'(?i)"finding_id"\s*:[^{}]*,\s*"severity"\s*:', _reply):
+         lines = re.sub(r"(?ms)^FINDING_ID: \w*_FOLLOW.*?(?=^FINDING_ID: |\Z)", "",
+                        _json_as_lines(_reply))             # a companion of another entry (ChatGPT)
+         findings = _attach_falsifiers(
+@@ -1813,14 +1889,13 @@
+ # look, and helps every model rather than one.
+ # Two orderings occur in the wild: `**LABEL:**` (colon inside the emphasis, which
+ # is what Kimi K3 produced) and `**LABEL**:` (colon outside). Match either.
+-_MD_LABEL = re.compile(r"^[ \t]*\*{1,3}[ \t]*([A-Z][A-Z_]{2,19})[ \t]*:?[ \t]*\*{1,3}[ \t]*:?[ \t]*",
+-                       re.MULTILINE)
++_MD_LABEL = r"^[ \t]*\*{1,3}[ \t]*([A-Z][A-Z_]{2,19})[ \t]*:?[ \t]*\*{1,3}[ \t]*:?[ \t]*"
+ _WORD_SEVERITY = {
+     "critical": "0.9", "severe": "0.9", "high": "0.75", "major": "0.75",
+     "medium": "0.5", "moderate": "0.5", "low": "0.25", "minor": "0.2",
+     "trivial": "0.1", "informational": "0.1", "info": "0.1", "none": "0.0",
+ }
+-_SEV_LINE = re.compile(r"(?im)^(\s*SEVERITY\s*:\s*)([A-Za-z]+)\s*$")
++_SEV_LINE = r"^(?i:(\s*SEVERITY\s*:\s*)([A-Za-z]+)\s*)$"
+ 
+ 
+ def _normalise_field_labels(response: str) -> str:
+@@ -1831,10 +1906,12 @@
+     """
+     if not response:
+         return response
+-    out = _MD_LABEL.sub(lambda m: f"{m.group(1)}: ", response)
+-    return _SEV_LINE.sub(
+-        lambda m: m.group(1) + _WORD_SEVERITY.get(m.group(2).lower(), m.group(2)),
+-        out)
++    # `**WARNING:**` in the old text of a repair stays: without its marks the text was not in
++    # the file any more (seat `cc2`, 2026-12-27). So does what a test in Python holds.
++    python = r"|^[ \t]*```py(?:thon)?\b[\s\S]*?^[ \t]*```"
++    out = _outside(python, _MD_LABEL, lambda m: f"{m.group(2)}: ", response)
++    return _outside(python, _SEV_LINE, lambda m: m.group(2) + _WORD_SEVERITY.get(
++        m.group(3).lower(), m.group(3)), out)
+ 
+ 
+ #: Registration caps a description at 2,000 characters
+@@ -2182,7 +2259,7 @@
+         # registered OPEN and counted as new in the round the seat said nothing was.
+         _bare = _plain_name(_strip_redundant_vendor_prefix(owner, model_id))
+         if not (_structurally_valid_fid(owner) or (
+-                _structurally_valid_fid(_bare) and re.search(r"\d{2}", _bare))):
++                _structurally_valid_fid(_bare) and re.search(r"\d{2}|F_\d", _bare))):
+             _say_dropped(owner, model_id)
+             continue
+         fid = _compose_finding_id(owner, model_id)
+
+--- a/bench/directives/universal/archived_run_confounds.json
++++ b/bench/directives/universal/archived_run_confounds.json
+@@ -418,6 +418,494 @@
+      "C0027"
+     ]
+    }
++  },
++  {
++   "id": "changed-or-lost-by-the-reader-of-the-answers",
++   "found": "2026-12-27",
++   "what": [
++    "Until 2026-12-27 the function that turns a reviewer's answer into findings lost or changed part of",
++    "what the reviewer had written: in 94 of the 102 run folders that hold stored answers, each named",
++    "below with its counts. The answers stand whole in those folders, and nothing in them is changed.",
++    "A figure about such a run that rests on what its reviewers wrote is read again from the answers,",
++    "with the present reader, and not from the run's register."
++   ],
++   "effect_on_the_affected_runs": [
++    "A finding, a test or an objection that was never read was not counted, not tried and not answered.",
++    "A repair that was stored in part or changed could fail its finding's test, or was refused. In 9 runs",
++    "the gate refused 119 repairs of reviewed texts because the old text was not in the file, and the",
++    "reader had changed 118 of them; 53 stand in the paid runs exp48 and exp49 of July.",
++    "The remaining risk is kept for each class of fault: in the 12 runs with classes drawn by chance",
++    "the risk of a single class says nothing.",
++    "An entry that is no finding has no test; it was counted as new and could hold the run open."
++   ],
++   "corrected_going_forward": [
++    "Since 2026-12-27 an answer is stored as it was written (_parse_findings_core and its helpers in",
++    "bench/runner_core.py, the reader of verdicts in bench/field_envelope.py). The counts below are",
++    "printed by experimental_notes/evidence/the_10_repairs_2026-12-26/what_each_run_lacks.py, those of",
++    "the refused repairs by what_the_reader_lost.py in the same folder."
++   ],
++   "kinds": {
++    "findings_never_read": "written as JSON, or under a name that the reader did not take; the answer gave no entry, or an empty one",
++    "entries_that_are_no_finding": "empty ones, 2nd entries of a finding, quotations of older entries, code, declarations of having finished",
++    "words_cut_off_or_changed": "cut off where their own text or code names a finding, or without 2 stars, so that z**2 stands as z2",
++    "repairs_lost_or_changed": "not stored, or only the 1st piece, or its code changed, or in a form that the steps which apply a repair do not read",
++    "tests_never_read": "of findings that were read",
++    "classes_drawn_by_chance": "the class of fault, by which the remaining risk is kept",
++    "severities_passed_over": "0.5 or 0.7 was filed instead",
++    "verdicts_never_read": "judgements on the findings of others"
++   },
++   "in_all": {
++    "findings_never_read": 387,
++    "entries_that_are_no_finding": 512,
++    "words_cut_off_or_changed": 232,
++    "repairs_lost_or_changed": 4009,
++    "tests_never_read": 5,
++    "classes_drawn_by_chance": 56,
++    "severities_passed_over": 7,
++    "verdicts_never_read": 1184
++   },
++   "runs": {
++    "baseline_confer_20260331": {
++     "repairs_lost_or_changed": 11
++    },
++    "baseline_confer_run10_20260403": {
++     "findings_never_read": 14,
++     "words_cut_off_or_changed": 15,
++     "repairs_lost_or_changed": 216
++    },
++    "baseline_confer_run11_20260404": {
++     "repairs_lost_or_changed": 43
++    },
++    "baseline_confer_run4_20260401": {
++     "repairs_lost_or_changed": 24
++    },
++    "baseline_confer_run5_20260401": {
++     "findings_never_read": 10,
++     "words_cut_off_or_changed": 3,
++     "repairs_lost_or_changed": 44
++    },
++    "baseline_confer_run6_20260401": {
++     "findings_never_read": 6,
++     "words_cut_off_or_changed": 15,
++     "repairs_lost_or_changed": 209
++    },
++    "baseline_confer_run7_20260402": {
++     "words_cut_off_or_changed": 1,
++     "repairs_lost_or_changed": 55
++    },
++    "baseline_confer_run7b_20260402": {
++     "words_cut_off_or_changed": 6,
++     "repairs_lost_or_changed": 160
++    },
++    "baseline_confer_run8_20260402": {
++     "words_cut_off_or_changed": 1,
++     "repairs_lost_or_changed": 107
++    },
++    "baseline_confer_run9_20260403": {
++     "words_cut_off_or_changed": 18,
++     "repairs_lost_or_changed": 261,
++     "severities_passed_over": 3
++    },
++    "commissioning_arm1_panel_20260921T215405Z": {
++     "findings_never_read": 2,
++     "words_cut_off_or_changed": 1,
++     "repairs_lost_or_changed": 29,
++     "classes_drawn_by_chance": 4,
++     "verdicts_never_read": 68
++    },
++    "commissioning_arm1_panel_20260929T194414Z": {
++     "repairs_lost_or_changed": 20,
++     "verdicts_never_read": 12
++    },
++    "commissioning_arm1_panel_20260929T214647Z": {
++     "findings_never_read": 2,
++     "words_cut_off_or_changed": 1,
++     "repairs_lost_or_changed": 25,
++     "verdicts_never_read": 51
++    },
++    "commissioning_arm2_single_20260922T020120Z": {
++     "repairs_lost_or_changed": 2,
++     "verdicts_never_read": 1
++    },
++    "commissioning_arm2_single_20260930T031047Z": {
++     "repairs_lost_or_changed": 12,
++     "verdicts_never_read": 9
++    },
++    "commissioning_arm3_contrast_20260922T025824Z": {
++     "repairs_lost_or_changed": 14,
++     "classes_drawn_by_chance": 1,
++     "verdicts_never_read": 14
++    },
++    "commissioning_arm3_contrast_20260930T051219Z": {
++     "entries_that_are_no_finding": 1,
++     "repairs_lost_or_changed": 9,
++     "verdicts_never_read": 1
++    },
++    "commissioning_arm4_prose_20260922T053349Z": {
++     "repairs_lost_or_changed": 4
++    },
++    "commissioning_arm4_prose_20260930T064044Z": {
++     "repairs_lost_or_changed": 7
++    },
++    "confer_smoke_20260403": {
++     "words_cut_off_or_changed": 1,
++     "repairs_lost_or_changed": 1
++    },
++    "exp29_persistence_20260404T193154Z": {
++     "findings_never_read": 105,
++     "words_cut_off_or_changed": 1,
++     "repairs_lost_or_changed": 158
++    },
++    "exp30_endocrine_20260404T235135Z": {
++     "findings_never_read": 130,
++     "repairs_lost_or_changed": 261
++    },
++    "exp31_postfix_20260405T041753Z": {
++     "findings_never_read": 29,
++     "entries_that_are_no_finding": 1,
++     "repairs_lost_or_changed": 190
++    },
++    "exp32_meta_20260405T085629Z": {
++     "entries_that_are_no_finding": 169,
++     "repairs_lost_or_changed": 1
++    },
++    "exp33_endocrine_20260405T110345Z": {
++     "verdicts_never_read": 2
++    },
++    "exp34_endocrine_20260405T221632Z": {
++     "verdicts_never_read": 2
++    },
++    "exp34_endocrine_20260405T225024Z": {
++     "repairs_lost_or_changed": 10
++    },
++    "exp34_endocrine_20260405T225218Z": {
++     "findings_never_read": 7,
++     "entries_that_are_no_finding": 46,
++     "repairs_lost_or_changed": 223,
++     "verdicts_never_read": 122
++    },
++    "exp35_pe_20260406T152126Z": {
++     "findings_never_read": 7,
++     "entries_that_are_no_finding": 185,
++     "repairs_lost_or_changed": 236,
++     "verdicts_never_read": 3
++    },
++    "exp36_evidence_20260407T004931Z": {
++     "findings_never_read": 17,
++     "entries_that_are_no_finding": 1,
++     "words_cut_off_or_changed": 11,
++     "repairs_lost_or_changed": 328,
++     "verdicts_never_read": 68
++    },
++    "exp37_evidence_20260409T050932Z": {
++     "findings_never_read": 4,
++     "entries_that_are_no_finding": 8,
++     "words_cut_off_or_changed": 5,
++     "repairs_lost_or_changed": 116,
++     "verdicts_never_read": 24
++    },
++    "exp38_ouroboros_20260410T104416Z": {
++     "findings_never_read": 2,
++     "repairs_lost_or_changed": 7
++    },
++    "exp38_ouroboros_20260410T122030Z": {
++     "repairs_lost_or_changed": 40
++    },
++    "exp38_ouroboros_20260411T041938Z": {
++     "findings_never_read": 9,
++     "words_cut_off_or_changed": 2,
++     "repairs_lost_or_changed": 153,
++     "verdicts_never_read": 49
++    },
++    "exp39_0_gate_20260413T051358Z": {
++     "findings_never_read": 3,
++     "words_cut_off_or_changed": 1,
++     "repairs_lost_or_changed": 10
++    },
++    "exp39_0_gate_20260413T054642Z": {
++     "findings_never_read": 14,
++     "words_cut_off_or_changed": 4,
++     "repairs_lost_or_changed": 27,
++     "classes_drawn_by_chance": 2,
++     "severities_passed_over": 4,
++     "verdicts_never_read": 35
++    },
++    "exp39_0_gate_20260413T193219Z": {
++     "entries_that_are_no_finding": 1,
++     "repairs_lost_or_changed": 8,
++     "classes_drawn_by_chance": 1
++    },
++    "exp39_0_gate_20260413T193320Z": {
++     "findings_never_read": 7,
++     "entries_that_are_no_finding": 14,
++     "words_cut_off_or_changed": 3,
++     "repairs_lost_or_changed": 46
++    },
++    "exp40_gate_20260514T020550Z": {
++     "entries_that_are_no_finding": 15,
++     "words_cut_off_or_changed": 11,
++     "repairs_lost_or_changed": 88,
++     "classes_drawn_by_chance": 1,
++     "verdicts_never_read": 152
++    },
++    "exp40_slice_admissibility_20260516T223952Z": {
++     "findings_never_read": 2,
++     "entries_that_are_no_finding": 3,
++     "words_cut_off_or_changed": 10,
++     "repairs_lost_or_changed": 7,
++     "verdicts_never_read": 4
++    },
++    "exp40_slice_admissibility_hardened_20260518T190104Z": {
++     "entries_that_are_no_finding": 6,
++     "words_cut_off_or_changed": 17,
++     "repairs_lost_or_changed": 14,
++     "verdicts_never_read": 32
++    },
++    "exp40_slice_collision_20260518T130744Z": {
++     "words_cut_off_or_changed": 4,
++     "repairs_lost_or_changed": 6,
++     "verdicts_never_read": 5
++    },
++    "exp40_slice_records_20260518T135539Z.OUTAGE_TERMINATED_R5": {
++     "words_cut_off_or_changed": 5,
++     "repairs_lost_or_changed": 20,
++     "verdicts_never_read": 12
++    },
++    "exp40_slice_records_20260518T160503Z": {
++     "words_cut_off_or_changed": 7,
++     "repairs_lost_or_changed": 38,
++     "verdicts_never_read": 45
++    },
++    "exp41_convergence_20260522T021030Z": {
++     "repairs_lost_or_changed": 7,
++     "verdicts_never_read": 57
++    },
++    "exp41b_first_principles_20260522T080657Z": {
++     "repairs_lost_or_changed": 2,
++     "verdicts_never_read": 5
++    },
++    "exp41c_first_principles_20260522T191928Z": {
++     "repairs_lost_or_changed": 4,
++     "verdicts_never_read": 2
++    },
++    "exp41c_first_principles_20260522T194836Z": {
++     "findings_never_read": 2,
++     "entries_that_are_no_finding": 5,
++     "repairs_lost_or_changed": 6,
++     "verdicts_never_read": 15
++    },
++    "exp42_composer_20260602T230020Z": {
++     "repairs_lost_or_changed": 7
++    },
++    "exp42_composer_20260603T110641Z": {
++     "repairs_lost_or_changed": 9
++    },
++    "exp42_composer_20260606T202037Z": {
++     "entries_that_are_no_finding": 5,
++     "repairs_lost_or_changed": 20,
++     "verdicts_never_read": 10
++    },
++    "exp42_composer_confirm_20260606T184941Z": {
++     "repairs_lost_or_changed": 7,
++     "verdicts_never_read": 6
++    },
++    "exp42_composer_locationkey_live_20260609T165146Z": {
++     "entries_that_are_no_finding": 3,
++     "repairs_lost_or_changed": 17,
++     "verdicts_never_read": 9
++    },
++    "exp42_composer_locationkey_live_20260609T183659Z": {
++     "entries_that_are_no_finding": 3,
++     "repairs_lost_or_changed": 13,
++     "verdicts_never_read": 4
++    },
++    "exp42_composer_takeupslack_20260607T154745Z": {
++     "entries_that_are_no_finding": 7,
++     "repairs_lost_or_changed": 18,
++     "verdicts_never_read": 29
++    },
++    "exp43_macrophage_locationkey_live_20260718T212843Z": {
++     "entries_that_are_no_finding": 4,
++     "words_cut_off_or_changed": 1,
++     "repairs_lost_or_changed": 15
++    },
++    "exp43_macrophage_locationkey_live_20260719T014326Z": {
++     "findings_never_read": 2,
++     "entries_that_are_no_finding": 1,
++     "words_cut_off_or_changed": 3,
++     "repairs_lost_or_changed": 20,
++     "verdicts_never_read": 15
++    },
++    "exp44_evidence_locationkey_live_20260727T002705Z": {
++     "findings_never_read": 1,
++     "words_cut_off_or_changed": 6,
++     "repairs_lost_or_changed": 37,
++     "tests_never_read": 3,
++     "verdicts_never_read": 19
++    },
++    "exp45_memory_statistics_live_20260727T225640Z": {
++     "repairs_lost_or_changed": 8,
++     "verdicts_never_read": 3
++    },
++    "exp46_stage6_locationkey_live_20260728T103151Z": {
++     "findings_never_read": 1,
++     "entries_that_are_no_finding": 3,
++     "words_cut_off_or_changed": 2,
++     "repairs_lost_or_changed": 16,
++     "classes_drawn_by_chance": 2
++    },
++    "exp47_divergence_locationkey_live_20260728T230026Z": {
++     "entries_that_are_no_finding": 4,
++     "words_cut_off_or_changed": 13,
++     "repairs_lost_or_changed": 29,
++     "verdicts_never_read": 11
++    },
++    "exp48_chemistry_exam_live_20260729T044134Z": {
++     "repairs_lost_or_changed": 35,
++     "verdicts_never_read": 1
++    },
++    "exp49_engineering_exam_live_20260729T062320Z": {
++     "repairs_lost_or_changed": 27,
++     "verdicts_never_read": 14
++    },
++    "exp53_control_zero_live_20260729T222431Z": {
++     "words_cut_off_or_changed": 4,
++     "repairs_lost_or_changed": 14,
++     "tests_never_read": 1,
++     "verdicts_never_read": 14
++    },
++    "exp53_control_zero_live_20260801T005649Z": {
++     "words_cut_off_or_changed": 10,
++     "repairs_lost_or_changed": 37,
++     "tests_never_read": 1,
++     "verdicts_never_read": 41
++    },
++    "exp55_v3_control_20260823T144624Z": {
++     "repairs_lost_or_changed": 10
++    },
++    "exp55_v3_control_20260823T153955Z": {
++     "repairs_lost_or_changed": 10
++    },
++    "experiment_12": {
++     "findings_never_read": 10,
++     "entries_that_are_no_finding": 8,
++     "words_cut_off_or_changed": 8,
++     "repairs_lost_or_changed": 1,
++     "classes_drawn_by_chance": 6
++    },
++    "experiment_17": {
++     "words_cut_off_or_changed": 1,
++     "repairs_lost_or_changed": 9
++    },
++    "falsifier_matrix_2026-06-06": {
++     "words_cut_off_or_changed": 1,
++     "repairs_lost_or_changed": 77
++    },
++    "falsifier_matrix_2026-06-06_run1": {
++     "repairs_lost_or_changed": 29
++    },
++    "falsifier_matrix_2026-06-06_run2": {
++     "repairs_lost_or_changed": 32
++    },
++    "falsifier_matrix_2026-06-06_run3aborted": {
++     "words_cut_off_or_changed": 1,
++     "repairs_lost_or_changed": 67
++    },
++    "free_run1_directive_whole_20261015T061123Z_20261015T061124Z": {
++     "words_cut_off_or_changed": 10,
++     "repairs_lost_or_changed": 15,
++     "verdicts_never_read": 28
++    },
++    "free_run2_severity_spec_20261015T073418Z_20261015T073418Z": {
++     "words_cut_off_or_changed": 4,
++     "repairs_lost_or_changed": 15,
++     "verdicts_never_read": 20
++    },
++    "free_run3_no_spec_20261028T235529Z_20261028T235530Z": {
++     "words_cut_off_or_changed": 8,
++     "repairs_lost_or_changed": 12,
++     "classes_drawn_by_chance": 2,
++     "verdicts_never_read": 15
++    },
++    "leg3_final_shakedown_20261015T220118Z": {
++     "entries_that_are_no_finding": 13,
++     "words_cut_off_or_changed": 12,
++     "repairs_lost_or_changed": 17,
++     "verdicts_never_read": 14
++    },
++    "orchestrator_sim_20261225T234012Z": {
++     "entries_that_are_no_finding": 2,
++     "repairs_lost_or_changed": 6,
++     "verdicts_never_read": 9
++    },
++    "prose_convergence_run1_2026-10-02_20261002T035101Z": {
++     "repairs_lost_or_changed": 1
++    },
++    "prose_convergence_run1b_2026-10-02_20261002T044234Z": {
++     "repairs_lost_or_changed": 16,
++     "verdicts_never_read": 4
++    },
++    "severity_bounds_validation_20261102T004713Z_20261102T004713Z": {
++     "entries_that_are_no_finding": 4,
++     "words_cut_off_or_changed": 3,
++     "repairs_lost_or_changed": 16,
++     "verdicts_never_read": 9
++    },
++    "sim45_canary_20260901T145630Z_20260901T145632Z": {
++     "repairs_lost_or_changed": 1,
++     "verdicts_never_read": 13
++    },
++    "sim45_memory_20260830T235237Z": {
++     "repairs_lost_or_changed": 3,
++     "verdicts_never_read": 14
++    },
++    "sim45_memory_20260901T001208Z": {
++     "repairs_lost_or_changed": 1
++    },
++    "sim45_memory_20260901T002337Z": {
++     "repairs_lost_or_changed": 1
++    },
++    "sim45_memory_20260901T003907Z": {
++     "repairs_lost_or_changed": 7
++    },
++    "sim45_memory_20260901T040540Z": {
++     "repairs_lost_or_changed": 8,
++     "verdicts_never_read": 10
++    },
++    "sim45_memory_20260908T011846Z": {
++     "repairs_lost_or_changed": 3
++    },
++    "sim45_memory_20260908T014200Z": {
++     "repairs_lost_or_changed": 10,
++     "classes_drawn_by_chance": 15
++    },
++    "sim45_memory_20260908T033012Z": {
++     "repairs_lost_or_changed": 16,
++     "classes_drawn_by_chance": 17,
++     "verdicts_never_read": 16
++    },
++    "sim45_postfix_20260901T231824Z_20260901T231827Z": {
++     "repairs_lost_or_changed": 4,
++     "classes_drawn_by_chance": 1,
++     "verdicts_never_read": 10
++    },
++    "study_run1_2026-10-03_20261003T083519Z": {
++     "repairs_lost_or_changed": 10,
++     "classes_drawn_by_chance": 4,
++     "verdicts_never_read": 12
++    },
++    "study_run1b_2026-10-03_20261003T100439Z": {
++     "findings_never_read": 1,
++     "words_cut_off_or_changed": 1,
++     "repairs_lost_or_changed": 18,
++     "verdicts_never_read": 21
++    },
++    "study_run1b_rerun_20261102T033919Z_20261102T033920Z": {
++     "words_cut_off_or_changed": 1,
++     "repairs_lost_or_changed": 6,
++     "verdicts_never_read": 23
++    }
++   }
+   }
+  ]
+ }
+
+--- a/bench/tools/cy_actuator_2026-11-03.py
++++ b/bench/tools/cy_actuator_2026-11-03.py
+@@ -135,17 +135,17 @@
+ CITATIONS = {
+     "A2.default":      ("bench/reference_runner_v3.py", 2554,
+                         "hil_review: bool = False"),
+-    "A2.gate.round":   ("bench/reference_runner_v3.py", 23183,
++    "A2.gate.round":   ("bench/reference_runner_v3.py", 23188,
+                         "if cfg.hil_review and not"),
+-    "A2.pause.round":  ("bench/reference_runner_v3.py", 23202,
++    "A2.pause.round":  ("bench/reference_runner_v3.py", 23207,
+                         "if _hil_verdict.should_pause:"),
+-    "A2.exit.round":   ("bench/reference_runner_v3.py", 23214,
++    "A2.exit.round":   ("bench/reference_runner_v3.py", 23219,
+                         "sys.exit(42)"),
+-    "A2.gate.phase":   ("bench/reference_runner_v3.py", 23254,
++    "A2.gate.phase":   ("bench/reference_runner_v3.py", 23259,
+                         "if cfg.hil_review:"),
+-    "A2.pause.phase":  ("bench/reference_runner_v3.py", 23262,
++    "A2.pause.phase":  ("bench/reference_runner_v3.py", 23267,
+                         "if not _hil_verdict.should_pause:"),
+-    "A2.exit.phase":   ("bench/reference_runner_v3.py", 23289,
++    "A2.exit.phase":   ("bench/reference_runner_v3.py", 23294,
+                         "sys.exit(42)"),
+     "A3.property":     ("bench/launch_exp39.py", 85,
+                         "def hil_paused"),
+
+--- a/docs/EXPERIMENTAL_RESULTS.md
++++ b/docs/EXPERIMENTAL_RESULTS.md
+@@ -1668,7 +1668,7 @@
+ 
+ **Convergence.** A run converged if and only if its report carries a `convergence_reason` describing a met condition. Several reports carry no `convergence_reason` at all; those runs did not converge and are labelled `DID NOT CONVERGE`. Two further reports carry a reason that names budget exhaustion rather than a met condition (`max_rounds_reached`, `BUDGET_EXHAUSTED`); those did not converge either. The `converged_at` field is **not** used as evidence of convergence anywhere below: measured across these reports it holds the index of the terminal round whether or not the run converged, so on its own it would report every run as a success.
+ 
+-**Finding counts.** Two different counts appear and are labelled separately. *Raw* is the report's `total_findings` — every finding emitted by every model in every round, before deduplication. *Canonical* is the number of entries in the report's finding registry after cross-model merging. *Critical* is the subset of canonical entries with severity ≥ 0.70. Reports before Experiment 33 carry no registry at all, so for those the canonical and critical counts are not available rather than zero.
++**Finding counts.** Two different counts appear and are labelled separately. *Raw* is the report's `total_findings` — every finding emitted by every model in every round, before deduplication. *Canonical* is the number of entries in the report's finding registry after cross-model merging. *Critical* is the subset of canonical entries with severity ≥ 0.70. Reports before Experiment 33 carry no registry at all, so for those the canonical and critical counts are not available rather than zero. **All 3 are the counts of the time:** until 27 December 2026 the function that reads the reviewers' answers lost or changed part of them. `bench/directives/universal/archived_run_confounds.json` names for each run how many findings, repairs, tests and verdicts are concerned; the answers themselves are stored whole.
+ 
+ **HIL** is the length of the report's `hil_flags` list: escalations to the human falsifier. A non-zero count is the designed behaviour, not a fault. **The `hil_flags` field does not exist in any report before Experiment 36.** Where it is absent the entry says `not recorded` and quotes no number: an absent field is not a measured zero, and rendering it as one would claim that those runs needed no human escalation when the truth is that the report format of the time did not record whether they did. **Since 26 December 2026 the list holds more than it did:** beside the troubles of a reviewer, which is all it held until then, it names each finding that waits for a person, with the reason. So its length in a report written since then is not comparable with the numbers below.
+ 
+
+--- a/experimental_notes/evidence/the_10_repairs_2026-12-26/for_a_person.py
++++ b/experimental_notes/evidence/the_10_repairs_2026-12-26/for_a_person.py
+@@ -49,6 +49,12 @@
+     count["left for a person"] += len(now)
+     count["runs that left some"] += bool(now)
+     count["of these runs, with an empty list in the report"] += bool(now) and not report.get("hil_flags")
++    filed = list(entries)                       # sorted together, as the list was before 2026-12-27
++    mixed = sorted(now + unseen, key=lambda x: (-float(x["severity"] or 0), not entries[x["finding"]].get("hil_escalated"), filed.index(x["finding"])))
++    pushed = [x for n, x in enumerate(now) if n < 10 <= mixed.index(x) and float(x["severity"] or 0) >= 0.7]
++    count["critical ones among the first 10 rows"] += sum(float(x["severity"] or 0) >= 0.7 for x in now[:10])
++    count["of these, below the 10th row if the proven ones stood in between"] += len(pushed)
++    count["runs in which that would be so"] += bool(pushed)
+     if any(e.get("fix_efficacy") for e in entries.values()):
+         count["runs that tried repairs"] += 1
+         count["of their findings, proven and with no tool that saw the test fall silent"] += len(unseen)
+
+--- a/experimental_notes/evidence/the_10_repairs_2026-12-26/repairs_read_again.py
++++ b/experimental_notes/evidence/the_10_repairs_2026-12-26/repairs_read_again.py
+@@ -1,14 +1,12 @@
+-"""What the 2 changes to the reader of repairs that followed the blind round change on the archive (repair 6).
++"""How many archived repairs could not have been put into any file as the published reader (commit 13831b8f) stored them (repair 6).
+ 
+-1. A block that names no file was stored with the word SEARCH, or its own 1st line, as its file, or in the form `<<<< OLD`, which the steps that apply a
+-   repair do not read.
+-2. A line that only opens a fence, like ```python, between 2 blocks was counted as words, and the repair was cut there. (The parser takes such lines
+-   out before it reads a finding, so this concerns only a repair that is sent again or stands beside field marks, and no archived finding.)
+-The parser as it was is made from the present one by putting the 3 old lines back. Findings written as JSON are counted apart: a repair of theirs was
+-stored as it came, or not at all, so for them the parser as it was is the published one of commit 13831b8f, and what they gain has 3 causes together:
+-the form of the block, the key FIX, and answers that nobody could read (`what_the_reader_lost.py` counts those 2).
+-A stored repair WORKS when the runner's own steps, on a text made of the old lines, put the new lines in their place.
+-Run from the project folder; about 2 minutes, 4 processes."""
++A block that names no file was stored with the word SEARCH, or with its own 1st line, as its file, or in the form `<<<< OLD`, which the steps that
++apply a repair do not read. Of a repair in several pieces only the 1st was stored. Others lost the 2 stars or the fence lines in their code
++(`what_the_reader_lost.py`), and some were not stored at all.
++Every stored answer is read by the published reader and by the present one, and the findings are matched by their words. A repair WORKS as it is
++stored when the runner's own steps, on a text made of all the old lines that its reviewer wrote, put all the new lines in their place; where it
++touches 2 files, in each of them.
++Run from the project folder; about 2 minutes, 4 processes. Nothing is written into the project."""
+ import collections
+ import contextlib
+ import io
+@@ -17,94 +15,64 @@
+ import os
+ import pathlib
+ import re
+-import sys
+ import tempfile
+-import types
+ 
+-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+-from registers import ROOT, answers  # noqa: E402
+-from what_the_reader_lost import BEFORE as PUBLISHED, words  # noqa: E402
++os.environ["CDSFL_SHADOW_LOG_DIR"] = tempfile.gettempdir()
++from registers import answers  # noqa: E402
++from what_the_reader_lost import BEFORE, NOW, quiet, words  # noqa: E402
+ 
+-sys.path[:0] = [str(ROOT / "bench"), str(ROOT)]
+-sys.dont_write_bytecode = True
+-os.environ["CDSFL_SHADOW_LOG_DIR"] = tempfile.gettempdir()
+-BACK = [
+-    (r"""    r'^<{4,}[ \t]*(?:(?:SEARCH|OLD)\b[ \t]*)?([^\n]*?)[ \t]*$'
+-    r'\n(.*?)\n^={4,}[^\n]*$\n(.*?)\n?^>{4,}[^\n]*$',
+-""", r"""    r'^<{4,}\s*(?:SEARCH\s+)?([^\n]*?)\s*$\n(.*?)\n^={4,}[^\n]*$\n(.*?)\n?^>{4,}[^\n]*$',
+-"""),
+-    (r"""        f"{f'<<<< SEARCH {where}'.rstrip()}\n{old}\n==== REPLACE\n{new}\n>>>>"
+-""", r"""        f"<<<< SEARCH {where}\n{old}\n==== REPLACE\n{new}\n>>>>" if where else
+-        f"<<<< OLD\n{old}\n==== NEW\n{new}\n>>>>"
+-"""),
+-    (r"""             if ln.strip(" \t\r`") and not re.match(r"\s*`{3,}", ln)]
+-""", r"""             if ln.strip(" \t\r`")]
+-"""),
+-]
+-WRITTEN = re.compile(r"^<{4,}[^\n]*$\n(.*?)\n?^={4,}[^\n]*$\n(.*?)\n?^>{4,}[^\n]*$", re.S | re.M)
++BLOCK = re.compile(r"^<{4,}[^\n]*$\n(.*?)\n?^={4,}[^\n]*$\n(.*?)\n?^>{4,}[^\n]*$", re.S | re.M)
+ 
+ 
+-def load(name, text):
+-    m = types.ModuleType(name)
+-    m.__file__ = str(ROOT / "bench/runner_core.py")
+-    sys.modules[name] = m
+-    exec(compile(text, m.__file__, "exec"), m.__dict__)
+-    return m
+-
+-
+-NOW_TEXT = (ROOT / "bench/runner_core.py").read_text()
+-was = NOW_TEXT
+-for new, old in BACK:
+-    assert was.count(new) == 1, new
+-    was = was.replace(new, old)
+-BEFORE, NOW = load("reader_before", was), load("reader_now", NOW_TEXT)
++def does_it(blocks, stored):
++    """Do the runner's steps, given a repair as it is `stored`, do all that its `blocks` ask for?"""
++    import reference_runner_v3 as run
++    for file in {b.file_path for b in blocks if b.file_path} or {"m.py"}:
++        here = [b for b in blocks if b.file_path in ("", file)]
++        source, want = ("\n#--\n".join(["top", *(getattr(b, k) for b in here), "end"]) for k in ("search", "replace"))
++        try:
++            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
++                if run.apply_fix_blocks(source, run.parse_search_replace_blocks(stored), file)[0] != want:
++                    return False
++        except Exception:                                          # noqa: BLE001 - a repair that breaks the steps does not work
++            return False
++    return True
+ 
+ 
+ def compared(path):
+-    """For each finding of 1 answer whose repair stands in blocks: (month, works before, works now, blocks before, now, stored alike, written as)."""
++    """For each finding of 1 answer whose repair stands in blocks: (month, written as, names a file, the finding was read before, why the repair did not work, works now)."""
+     import reference_runner_v3 as run
+     d = json.loads(pathlib.Path(path).read_text(errors="replace"))
+     reply, seat = d.get("response") or "", d.get("model_label") or "X"
+     if not isinstance(reply, str) or "<<<<" not in reply:
+         return []
+     month = (re.search(r"20\d{4}", path.split("/logs/")[1]) or ["?"])[0]
+-    with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+-        b = NOW.parse_findings(seat, 0, reply)
+-        in_lines = {words(x) for x in NOW._parse_findings_core(seat, 0, reply, json_arms=False)}
+-        written = "JSON" if re.search(r'(?i)"severity"\s*:', reply) and any(words(x) not in in_lines for x in b) else "lines"
+-        a = (PUBLISHED if written == "JSON" else BEFORE).parse_findings(seat, 0, reply)
+-    if written == "JSON":
+-        known = {words(x): x.proposed_fix or "" for x in reversed(a)}
+-        a, b = [("", known.get(words(x), "")) for x in b], [("", x.proposed_fix or "") for x in b]
+-    else:
+-        a, b = ([(x.finding_id, x.proposed_fix or "") for x in m] for m in (a, b))
+-        assert [n for n, _ in a] == [n for n, _ in b], path
+-    out = []
+-    for (_, was_stored), (_, stored) in zip(a, b):
+-        if "<<<<" not in stored + was_stored:
++    with contextlib.redirect_stderr(io.StringIO()):
++        in_lines = {words(f) for f in NOW._parse_findings_core(seat, 0, reply, json_arms=False)}
++    known, out = {words(f): f.proposed_fix or "" for f in reversed(quiet(BEFORE, seat, reply))}, []
++    in_json = re.search(r'(?i)"(?:finding[_ ]id|severity)"\s*:', reply)
++    for f in quiet(NOW, seat, reply):
++        stored, was = f.proposed_fix or "", known.get(words(f), "")
++        blocks = run.parse_search_replace_blocks(stored)
++        if not blocks:
+             continue
+-        blocks = run.parse_search_replace_blocks(stored)
+-        named = next((x.file_path for x in blocks if x.file_path), "m.py")
+-        source, want = ("\n#--\n".join(["top", *(getattr(x, k) for x in blocks), "end"]) for k in ("search", "replace"))
+-
+-        def works(text):
+-            try:
+-                with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+-                    return run.apply_fix_blocks(source, run.parse_search_replace_blocks(text), named)[0] == want
+-            except Exception:                                      # noqa: BLE001 - a repair that breaks the steps does not work
+-                return False
+-        out.append((month, works(was_stored), works(stored), len(WRITTEN.findall(was_stored)), len(WRITTEN.findall(stored)), was_stored == stored, written))
++        pieces = len(BLOCK.findall(was)), len(BLOCK.findall(stored))
++        why = "" if does_it(blocks, was) else "were not stored" if not was else "lacked a piece" if pieces[0] < pieces[1] else "stood in another form"
++        out.append((month, "JSON" if in_json and words(f) not in in_lines else "lines", any(b.file_path for b in blocks), words(f) in known, why, does_it(blocks, stored)))
+     return out
+ 
+ 
+ if __name__ == "__main__":
+     with multiprocessing.Pool(4) as pool:
+         rows = [r for part in pool.imap_unordered(compared, answers(), chunksize=16) for r in part]
++    times = {"before May": ("0", "202605"), "from May to August": ("202605", "202609"), "since September": ("202609", "9")}
+     for written in ("lines", "JSON"):
+-        those = [r for r in rows if r[6] == written]
+-        print(f"written as {written}: {len(those)} repairs in blocks; stored alike before and now: {sum(r[5] for r in those)}")
+-        changed = [r for r in those if not r[5]]
+-        for k, n in collections.Counter((r[1], r[2]) for r in changed).most_common():
+-            print(f"   {n:5d}  {'works' if k[0] else 'never applies'} -> {'works' if k[1] else 'never applies'}")
+-        print("   changed since September:", sum(r[0] >= "202609" for r in changed), "| since May:", sum(r[0] >= "202605" for r in changed),
+-              "| more blocks kept now:", sum(r[4] > r[3] for r in those), "| fewer:", sum(r[4] < r[3] for r in those))
++        those = [r for r in rows if r[1] == written]
++        print(f"written as {written}: {len(those)} repairs in blocks, {sum(not r[3] for r in those)} of them of findings that the published reader did not read; of the others")
++        for named, what in ((False, "name no file"), (True, "name a file")):
++            for when, (a, b) in times.items():
++                mine = [r for r in those if r[2] == named and r[3] and a <= r[0] < b]
++                bad = [r for r in mine if r[4]]
++                if mine:
++                    print(f"   {when:18s} {len(mine):4d} {what}: {len(bad)} did not work as they were stored", dict(collections.Counter(r[4] for r in bad).most_common()),
++                          f"and {sum(r[5] for r in bad)} of these work now; worked before and not now: {sum(not r[4] and not r[5] for r in mine)}")
+
+--- a/experimental_notes/evidence/the_10_repairs_2026-12-26/what_each_run_lacks.py
++++ b/experimental_notes/evidence/the_10_repairs_2026-12-26/what_each_run_lacks.py
+@@ -0,0 +1,79 @@
++"""What the register of each archived run lacks of its reviewers' answers, or holds wrongly, because the reader of the answers lost or changed it.
++
++Every stored answer is read by the published programs (commit 13831b8f) and by the present ones; what differs is counted for each run folder. A
++finding is matched by its words, and where these differ by its name.
++Printed is the entry `what-the-reader-of-the-answers-lost` of bench/directives/universal/archived_run_confounds.json, in which each run stands with the
++counts that are not 0. The answers themselves are whole: whoever needs a figure from such a run reads them again.
++Run from the project folder; 4 processes, about 2 minutes. Nothing is written into the project."""
++import collections
++import contextlib
++import io
++import json
++import multiprocessing
++import pathlib
++import sys
++
++import verdicts_not_read as verdicts
++import what_the_reader_lost as reader
++from registers import answers
++from repairs_read_again import does_it
++
++KINDS = {
++    "findings_never_read": "written as JSON, or under a name that the reader did not take; the answer gave no entry, or an empty one",
++    "entries_that_are_no_finding": "empty ones, 2nd entries of a finding, quotations of older entries, code, declarations of having finished",
++    "words_cut_off_or_changed": "cut off where their own text or code names a finding, or without 2 stars, so that z**2 stands as z2",
++    "repairs_lost_or_changed": "not stored, or only the 1st piece, or its code changed, or in a form that the steps which apply a repair do not read",
++    "tests_never_read": "of findings that were read",
++    "classes_drawn_by_chance": "the class of fault, by which the remaining risk is kept",
++    "severities_passed_over": "0.5 or 0.7 was filed instead",
++    "verdicts_never_read": "judgements on the findings of others",
++}
++
++
++def lacks(path):
++    """1 answer: its run, and how often each kind occurs in it."""
++    d = json.loads(pathlib.Path(path).read_text(errors="replace"))
++    reply, seat, n = d.get("response") or "", d.get("model_label") or d.get("model") or "X", collections.Counter()
++    if not isinstance(reply, str) or not reply:
++        return "", n
++    reader.ASKED.clear()
++    old, new = reader.quiet(reader.BEFORE, seat, reply), reader.quiet(reader.NOW, seat, reply)
++    if reader.ASKED:                        # read again with another chance: what differs was drawn
++        chance, reader.BEFORE.hash = reader.BEFORE.hash, lambda key: 1
++        again = reader.quiet(reader.BEFORE, seat, reply)
++        reader.BEFORE.hash = chance
++        n["classes_drawn_by_chance"] = sum(f.flaw_class != g.flaw_class for f, g in zip(old, again))
++    old, new, pairs = [f for f in old if not f.finding_id.endswith("UNSTRUCTURED")], [f for f in new if reader.words(f)], []
++    for same in (reader.words, lambda f: f.finding_id):
++        for f in new[:]:
++            if (g := next((g for g in old if same(g) == same(f)), None)) is not None:
++                pairs.append((f, g))
++                new.remove(f)
++                old.remove(g)
++    n["entries_that_are_no_finding"], n["findings_never_read"] = len(old), len(new)
++    for f, g in pairs:
++        if not reader.words(g):
++            n["findings_never_read"] += 1
++            continue
++        n["words_cut_off_or_changed"] += reader.words(f) != reader.words(g) or f.description.count("**") > g.description.count("**")
++        fix, was = f.proposed_fix or "", g.proposed_fix or ""
++        blocks = verdicts.NOW.reference_runner_v3.parse_search_replace_blocks(fix)
++        n["repairs_lost_or_changed"] += not does_it(blocks, was) if blocks else bool(fix.strip()) and fix.split() != was.split()
++        n["tests_never_read"] += bool(f.falsifier_code) and not g.falsifier_code
++        n["severities_passed_over"] += f.severity != g.severity
++    with contextlib.redirect_stderr(io.StringIO()), contextlib.redirect_stdout(io.StringIO()):
++        was, now = ({(w, c) for w, c, _ in m.reference_runner_v3._parse_verdicts(reply, "X", 0)} for m in (verdicts.BEFORE, verdicts.NOW))
++    n["verdicts_never_read"] = len(now - was)
++    return pathlib.Path(path).parent.name, n
++
++
++if __name__ == "__main__":
++    verdicts.BEFORE, verdicts.NOW = verdicts.program(True), verdicts.program(False)
++    runs, everywhere = collections.defaultdict(collections.Counter), collections.Counter()
++    with multiprocessing.get_context("fork").Pool(4) as pool:
++        for run, n in pool.imap_unordered(lacks, answers(), chunksize=24):
++            runs[run] += n                  # drops what is 0
++            everywhere += n
++    rows = {run: {k: n[k] for k in KINDS if n[k]} for run, n in sorted(runs.items()) if n}
++    print(json.dumps({"kinds": KINDS, "in_all": {k: everywhere[k] for k in KINDS}, "runs": rows}, indent=2))
++    print(f"{len(rows)} of {len(runs)} run folders", file=sys.stderr)
+
+--- a/experimental_notes/evidence/the_10_repairs_2026-12-26/what_the_reader_lost.py
++++ b/experimental_notes/evidence/the_10_repairs_2026-12-26/what_the_reader_lost.py
+@@ -5,7 +5,11 @@
+   2. repairs whose code holds 2 stars side by side, `f(**kw)`, bold words of a reviewed text, or a listing between fence lines: all of these were
+      taken out as marks of the answer, so the gate did not find the old text in the file and refused the repair;
+   3. an own heading for each finding, `### Finding 1: title`: a 2nd, empty finding, and the severity below it passed over;
+-  4. a severity that is no number (`...`, `0.9.`): the whole answer was thrown away, so that only the log of its run tells of it.
++  4. a severity that is no number (`...`, `0.9.`): the whole answer was thrown away, so that only the log of its run tells of it;
++  5. a class of fault with more behind it on its line, `5 · ABSTRACTION_INDEX: 0.35`: it was drawn from Python's `hash()`, by chance, another in each process;
++  6. the 2 stars of a power or of a call, `z**2/(4*n**2)`, taken out of the words of a finding and of a repair in words;
++  7. a severity behind its word, `HIGH (0.75)`: 0.5 was filed instead. The same would have come of those in backticks, had not the backticks
++     round their names cost these findings altogether (names_with_a_hyphen.py).
+ Names that cost a finding are counted by names_with_a_hyphen.py.
+ Run from the project folder; 4 processes, about 5 minutes. Nothing is written into the project."""
+ import collections
+@@ -44,6 +48,8 @@
+ 
+ BEFORE = load("before", subprocess.run(["git", "-C", str(ROOT), "show", "13831b8f:bench/runner_core.py"], capture_output=True, text=True, check=True).stdout)
+ NOW = load("now", (ROOT / "bench/runner_core.py").read_text())
++ASKED = []                                  # what the published reader asks chance for
++BEFORE.hash = lambda key: ASKED.append(key) or 0
+ 
+ 
+ def words(finding):
+@@ -74,7 +80,26 @@
+     def add(what, n=1, since=("20260501", "May")):
+         out.append((what, f"since {since[1]}" if day >= since[0] else f"before {since[1]}", n))
+ 
++    ASKED.clear()
+     old, new = quiet(BEFORE, seat, reply), quiet(NOW, seat, reply)
++    if ASKED:                               # read again with another chance, and with other numbers behind the reviewer's own label
++        when, chance = ("20260901", "September"), BEFORE.hash
++        BEFORE.hash = lambda key: 1
++        drawn = {f.finding_id for f, g in zip(old, quiet(BEFORE, seat, reply)) if f.flaw_class != g.flaw_class}
++        BEFORE.hash = chance
++        with_7, with_8 = ({f.finding_id: f.flaw_class for f in quiet(NOW, seat, re.sub(r"(FLAW[_ ]CLASS\W*)\d+", rf"\g<1>{n}", reply))} for n in (7, 8))
++        add("5. findings whose class was drawn by chance", len(drawn), when)
++        add("5. of these: the reviewer had stated its number", sum((with_7.get(i), with_8.get(i)) == (7, 8) for i in drawn), when)
++        add("5. answers with such a finding", bool(drawn), when)
++        if drawn:
++            shown.append(f"5. {p.parent.name[:60]}: {p.name[:20]} {len(drawn)}")
++    before = {words(f): f for f in reversed(old) if words(f)}
++    for f in new:
++        g = before.get(words(f))
++        if g:
++            add("6. findings whose words lost 2 stars", (f.description or "").count("**") > (g.description or "").count("**"))
++            fix, was = f.proposed_fix or "", g.proposed_fix or ""
++            add("6. repairs in words that lost 2 stars", "<<<<" not in fix and fix.count("**") > was.count("**") and re.sub(r"[\s*]+", "", fix) == re.sub(r"[\s*]+", "", was))
+     with contextlib.redirect_stderr(io.StringIO()):
+         in_json = len(list(filter(words, new))) > len(list(filter(words, NOW._parse_findings_core(seat, 0, reply, json_arms=False)))) \
+             if re.search(r'"\s*(?i:finding[_ ]id|severity)\s*"\s*:', reply) else False
+@@ -110,13 +135,20 @@
+             add(f"2. repairs of {len(TEXTS)} reviewed texts with stars or fence lines", since=when)
+             add("2. of these: could be put into the text as published", fits[0], when)
+             add("2. of these: can be put into the text now", fits[1], when)
++    add("7. severities that stand, or whose label stands, in backticks", len(re.findall(r"(?im)^\W*SEVERITY[*\s]*[:=][*\s]*`[*\s`]*\d", reply)))
+     if HEADING.search(NOW._without_marks(reply)):
+         gone = collections.Counter(f.finding_id for f in old) - collections.Counter(f.finding_id for f in new)
+         add("3. answers with a numbered heading for each finding")
+         add("3. empty 2nd findings that are gone", gone.total())
+-        other = [(f.finding_id, f.severity, g.severity) for f in old for g in new if f.finding_id == g.finding_id and words(f) == words(g) and f.severity != g.severity]
++        other = [(f.finding_id, f.severity, g.severity) for f in old for g in new if f.finding_id == g.finding_id and f.severity != g.severity
++                 and (f.description or "").split("\n")[0] == (g.description or "").split("\n")[0]]
+         add("3. severities that were passed over", len(other))
+         shown += [f"3. {where} {x}" for x in other]
++    else:
++        stated = {(f.finding_id, words(f)): f.severity for f in old if words(f)}
++        other = [(f.finding_id, was, f.severity) for f in new if (was := stated.get((f.finding_id, words(f)), f.severity)) != f.severity]
++        add("7. severities passed over without such a heading", len(other))
++        shown += [f"7. {where} {x}" for x in other]
+     return out, shown
+ 
+ 
+
+--- a/scripts/the_models_word_mutations_2026-11-03.py
++++ b/scripts/the_models_word_mutations_2026-11-03.py
+@@ -43,7 +43,8 @@
+          / "test_a_models_word_does_not_close_a_finding_2026-11-03.py")
+ 
+ HELPER = '''        _exec_backed = (entry.get("falsifier_verdict") == "CONFIRMED"
+-                        or bool(entry.get("bugzilla_verified")))'''
++                        or (bool(entry.get("bugzilla_verified"))
++                            and entry["status"] == "CONFIRMED"))'''
+ COND = '''        if (entry["status"] in ("CONFIRMED", "CORROBORATED")
+                 and entry.get("verified")
+                 and _exec_backed):'''
+@@ -66,7 +67,8 @@
+      "the 2026-10-03 voided-instrument control",
+      HELPER,
+      '        _exec_backed = (bool(entry.get("falsifier_verdict"))  # MUTANT\n'
+-     '                        or bool(entry.get("bugzilla_verified")))'),
++     '                        or (bool(entry.get("bugzilla_verified"))\n'
++     '                            and entry["status"] == "CONFIRMED"))'),
+     ("M5 `or` replaces `and` between verified and the backing",
+      "the requirement that the entry be verified at all",
+      COND,
+
+--- a/bench/tests/test_deepseek_header_adapter.py
++++ b/bench/tests/test_deepseek_header_adapter.py
+@@ -18,6 +18,11 @@
+ """
+ 
+ from __future__ import annotations
++
++import os
++import pathlib
++import subprocess
++import sys
+ 
+ import pytest
+ 
+@@ -143,6 +148,7 @@
+         ("### Finding {i}: a title\n\nFINDING_ID: F00{n}\n", (4, 5)),
+         ("### Finding {i}: FINDING_ID: F00{n}\n", (4, 5)),
+         ("### **Finding {i}: a title**\n**FINDING_ID:** F00{n}\n**", (4, 5)),
++        ("### Finding {i}: a title\n\nThis is grave.\n\nFINDING_ID: F00{n}\n", (4, 5)),
+         ("### Finding {i}: a title\n", (1, 2)), ("### FINDING {i} : a title\n\n- ", (1, 2))])
+     def test_a_finding_is_filed_once_with_all_that_it_states(self, head, names):
+         reply = "".join(head.format(i=i, n=n) + self.FIELDS.format(n=n)
+@@ -153,8 +159,8 @@
+         assert [(f.finding_id, f.severity, f.flaw_class, f.abstraction_index,
+                  f.proposed_fix.split("\n")[1], f.falsifier_code.strip()) for f in found] == [
+             (f"S_F00{n}", 0.9, 3, 0.4, f"x = {n}", f"assert f() != {n}") for n in names]
+-        for n, f in zip(names, found):
+-            assert (f"{n} is wrong" if "FINDING_ID" in head else "a title") in f.description
++        assert [f.description.split("\nFIX:")[0] for f in found] == [
++            f"{n} is wrong" if "FINDING_ID" in head else f"a title\n{n} is wrong" for n in names]
+ 
+     def test_the_next_heading_ends_a_finding(self):
+         reply = "".join(f"### Finding {n}: a title\n\nFINDING_ID: F10{n}\nSEVERITY: 0.9\n"
+@@ -162,6 +168,42 @@
+         assert [(f.finding_id, f.description) for f in parse_findings("S", 0, reply)] == [
+             ("S_F101", "1 is wrong"), ("S_F102", "2 is wrong")]
+ 
++    @pytest.mark.parametrize("own", ["FIND: 1 is wrong\n", "\n1 is wrong.\n\n**SEVERITY:** 0.9\n", "\nFIX: 1\n"])
++    def test_a_finding_under_its_heading_is_kept_when_a_named_one_follows(self, own):
++        """What has words or fields of its own above the name is a finding of its own."""
++        reply = f"### Finding 1: a title\n{own}\nFINDING_ID: F102\nSEVERITY: 0.8\nFIND: 2 is wrong\n"
++        first, second = parse_findings("S", 0, reply)
++        assert first.finding_id == "S_F001" and first.description.startswith("a title")
++        assert (second.finding_id, second.description) == ("S_F102", "2 is wrong")
++
++    @pytest.mark.parametrize("line", [
++        "**SEVERITY:** 0.85 \u00b7 **FLAW_CLASS:** 5 \u00b7 **ABSTRACTION_INDEX:** 0.35",
++        "SEVERITY: 0.85 FLAW_CLASS: 5 ABSTRACTION_INDEX: 0.35",
++        "`**SEVERITY:** 0.85`\n`**FLAW_CLASS:** 5`\n`**ABSTRACTION_INDEX:** 0.35`",
++        "SEVERITY: `0.85`  \nFLAW_CLASS: `5`  \nABSTRACTION_INDEX: `0.35`",
++        "SEVERITY: HIGH (0.85)\nFLAW_CLASS: 5\nABSTRACTION_INDEX: 0.35",
++        "SEVERITY: 0.85\nFLAW_CLASS: 5 \u2013 edge\u2011case\nABSTRACTION_INDEX: 0.35",
++        "SEVERITY: 0.85\nFLAW_CLASS: 5 (logic)\nABSTRACTION_INDEX: 0.35"])
++    def test_a_number_that_is_stated_is_kept_whatever_stands_round_it(self, line):
++        """2026-12-27: 51 archived findings that state their class got 1 by chance, 43 of them
++        since September, and the remaining risk is kept for each class by itself. And 0.5 was
++        filed for `HIGH (0.75)`, as it would be for the 16 severities of April in backticks
++        (experimental_notes/evidence/the_10_repairs_2026-12-26/what_the_reader_lost.py)."""
++        [f] = parse_findings("S", 0, f"**FINDING_ID:** F001\n{line}\nFIND: it is wrong\n")
++        assert (f.severity, f.flaw_class, f.abstraction_index) == (0.85, 5, 0.35)
++
++    def test_a_class_in_an_unknown_word_is_the_same_in_every_process(self):
++        """Seat `fable`, 2026-12-27: it came from `hash()` of the word, another number in every
++        process: `security` was class 3, 1, 7 and 2 in 4 of them."""
++        repo = pathlib.Path(__file__).resolve().parents[2]
++        child = ("import sys; sys.path.insert(0, %r); from bench.runner_core import parse_findings; "
++                 "print(parse_findings('S', 0, 'FINDING_ID: F001\\nSEVERITY: 0.8\\nFLAW_CLASS: security\\n"
++                 "DESCRIPTION: the key is logged.')[0].flaw_class)" % str(repo))
++        read = [subprocess.run([sys.executable, "-c", child], capture_output=True, text=True, check=True,
++                               env={**os.environ, "PYTHONHASHSEED": seed}).stdout.strip()
++                for seed in ("1", "2")]
++        assert read[0] == read[1] and 1 <= int(read[0]) <= 8, read
++
+ 
+ class TestExp390R5Replay:
+     """Replay the Exp 39-0 R5 DeepSeek output pattern: 6 findings with H3 headers."""
+
+--- a/bench/tests/test_fix_application_contract.py
++++ b/bench/tests/test_fix_application_contract.py
+@@ -36,6 +36,7 @@
+ import pathlib
+ import re
+ import sys
++import time
+ 
+ import pytest
+ 
+@@ -131,8 +132,9 @@
+     @pytest.mark.parametrize("opener", ["SEARCH", "OLD", "", "SEARCH m.py"])
+     def test_a_repair_that_names_no_file_applies_as_written(self, opener):
+         """Reviewer `cc2`, 2026-12-26. Of a block without a file the label, or the 1st old
+-        line, was taken for the file, or it was stored in a form that no step of a run reads:
+-        2,105 stored repairs of the archive could never be applied."""
++        line, was taken for the file, or it was stored in a form that no step of a run reads: of
++        2,971 archived repairs that name no file 2,859 did not work as they were stored
++        (experimental_notes/evidence/the_10_repairs_2026-12-26/repairs_read_again.py)."""
+         from bench.reference_runner_v3 import apply_fix_blocks, parse_search_replace_blocks
+         a, b = (_written(f"{n} = {v}", f"{n} = {v}0", opener) for n, v in (("a", 1), ("b", 2)))
+         for reply, want in ((a, "a = 10\nb = 2\nc = 3\n"), (a + "\n" + b, "a = 10\nb = 20\nc = 3\n")):
+@@ -161,6 +163,7 @@
+     @pytest.mark.parametrize("old, new", [
+         ("x = f(**kw)", "x = f(1, **kw)"), ("y = 1", "y = (a * b) ** 0.5"),
+         ("**Safe:** the shaft holds.", "**Not safe:** the shaft bends."),
++        ("**WARNING:** the shaft holds.", "**WARNING:** the shaft bends."),
+         ("Run it:\n\n```bash\npytest\n```", "Run it:\n\n```bash\npytest -q\n```\n\nThen stop.")])
+     @pytest.mark.parametrize("reply", [
+         "FINDING_ID: F1\nSEVERITY: 0.5\nDESCRIPTION: it is wrong\nPROPOSED_FIX:\n{}",
+@@ -172,6 +175,44 @@
+         assert (finding.severity, finding.description) == (0.5, "it is wrong")
+         assert _apply_fix_to_source(f"1st\n{old}\nlast\n", finding.proposed_fix) == f"1st\n{new}\nlast\n"
+ 
++    @pytest.mark.parametrize("old, new", [
++        ("    a = 1", "        a = 10"), ("        a = 1", "    a = 10"),
++        ("    a = 1\n    b = 2", "    if a:\n        b = 20")])
++    def test_its_first_line_keeps_its_depth(self, old, new):
++        """The blanks before the 1st line were taken off the old and the new text each by itself."""
++        assert _apply_fix_to_source(f"if x:\n{old}\nlast\n", _stored(_written(old, new))) == (
++            f"if x:\n{new}\nlast\n")
++
++    @pytest.mark.parametrize("reply", [
++        "FINDING_ID: F1\nSEVERITY: 0.5\nFIND: {0}\nFOLLOW: no\nFIX: {1}\nVERIFIED: TRUE",
++        "**FINDING_ID:** F1\n**SEVERITY:** 0.5\n**DESCRIPTION:** {0}\n**PROPOSED_FIX:** {1}\n**VERIFIED:** TRUE",
++        '[{{"FINDING_ID": "F1", "SEVERITY": 0.5, "FIND": "{0}", "FIX": "{1}"}}]',
++        '[{{"FINDING_ID": "F1", "SEVERITY": 0.5,\n"DESCRIPTION": "{0}",\n"PROPOSED_FIX": "{1}",\n"VERIFIED": TRUE}}]'])
++    def test_words_lose_their_bold_marks_and_keep_their_formulas(self, reply):
++        """The 2 stars of a power went with the bold marks: `z**2/(4*n**2)` was stored as `z2/(4*n2)`
++        in 144 archived findings, 82 of them since May (`what_the_reader_lost.py`)."""
++        formulas = "`f(**kw)`, z**2/(4*n**2), (a * b) ** 0.5, 2**k, 10**-n and e**(x)"
++        [finding] = parse_findings("S", 0, reply.format(
++            f"**Wrong:** {formulas} are **not** kept, **(no)** r", f"keep {formulas}"))
++        assert (finding.severity, finding.description, finding.proposed_fix) == (
++            0.5, f"Wrong: {formulas} are not kept, (no) r", f"keep {formulas}")
++
++    def test_a_test_keeps_the_marks_of_the_text_that_it_feeds_in(self):
++        code = "reply = '''\n**SEVERITY:** 0.9\n**FIX:** x\n'''\nassert read(reply) == [0.9], 'FALSIFIED'"
++        [finding] = parse_findings("S", 0, (
++            f"FINDING_ID: F1\nSEVERITY: 0.5\nFIND: x\nFALSIFIER:\n```python\n{code}\n```\n"))
++        assert (finding.severity, finding.falsifier_code.strip()) == (0.5, code)
++
++    def test_a_long_row_of_marks_does_not_cost_seconds(self):
++        """Seat `fable`, 2026-12-27: a block was looked for at each `<` of a row that no `>>>>`
++        closes, and this reply took 24 seconds of the processor. Processor time and not the
++        clock, so that a busy machine does not fail it."""
++        reply = ("<" * 80 + "\n" + "word " * 2000 + "\n") * 12 + _reply(_written("x = f(**kw)", "x = f(1, **kw)"))
++        began = time.process_time()
++        [finding] = parse_findings("S", 0, reply)
++        assert time.process_time() - began < 8
++        assert _apply_fix_to_source("x = f(**kw)\n", finding.proposed_fix) == "x = f(1, **kw)\n"
++
+     def test_a_fence_round_each_part_is_not_the_files(self):
+         assert _stored(_written("```python\na = 1\n```", "```python\na = 10\n```")) == _emitted(
+             "m.py", "a = 1", "a = 10")
+@@ -192,7 +233,7 @@
+ 
+ class TestAReplyWrittenAsJson:
+     """2026-12-27: 1 bracket without its partner, a word for a number, `TRUE`, or a reply that
+-    breaks off lost every finding of the reply: none was read from 59 of 408 archived replies.
++    breaks off lost every finding of the reply: none was read from 60 of 409 archived replies.
+     The repair under FIX, the word that is asked for, and the test were never read
+     (experimental_notes/evidence/the_10_repairs_2026-12-26/what_the_reader_lost.py)."""
+ 
+@@ -203,15 +244,34 @@
+         "on 1 line": json.dumps,
+         "between words": lambda rows: f"I ran it.\n```json\n{json.dumps(rows, indent=2)}\n```\nDone.",
+         "by name": lambda rows: json.dumps({row["FINDING_ID"]: row for row in rows}),
++        "by name alone": lambda rows: json.dumps(
++            {row["FINDING_ID"]: {k: v for k, v in row.items() if k != "FINDING_ID"} for row in rows}),
+         "under a key": lambda rows: json.dumps({"summary": {"n": 2}, "findings": rows}, indent=2),
+         "1 after the other": lambda rows: "\n".join(json.dumps(row, indent=2) for row in rows),
+         "in small letters": lambda rows: json.dumps(
+-            [{key.lower(): value for key, value in row.items()} for row in rows]),
++            [{key.lower(): row[key] for key in sorted(row)} for row in rows]),
+         "messages first": lambda rows: json.dumps([{"to": "CC2", "words": "[0, 1)"}]) + json.dumps(rows),
+         "TRUE": lambda rows: json.dumps(rows, indent=2).replace('"TRUE"', "TRUE"),
+         "a comma too many": lambda rows: json.dumps(rows, indent=2).replace("\n]", ",\n]"),
+         "a row that is damaged": lambda rows: json.dumps([*rows, {"FIND": "x"}], indent=2).replace('"x"', '"x'),
+         "real line ends in a string": lambda rows: json.dumps(rows, indent=2).replace("\\n", "\n"),
++        # From here on what the 2 seats of the closing round found, 2026-12-27.
++        "2 lists under 2 headings": lambda rows: "".join(
++            f"## {title}\n```json\n{json.dumps(part, indent=2)}\n```\n"
++            for title, part in (("Critical", rows[:1]), ("Other", rows[1:]))),
++        "2 lists under 2 keys": lambda rows: json.dumps({"critical": rows[:1], "other": rows[1:]}, indent=2),
++        "a list of verdicts first": lambda rows: json.dumps({"verdicts": [
++            {"action": "CONFIRM", "canonical_id": "C0001", "evidence": "seen"},
++            {"action": "MERGE", "canonical_id": "C0001", "finding_id": "F001", "evidence": "as F001"}], "findings": rows}),
++        "TRUE, small letters": lambda rows: json.dumps(
++            [{key.lower(): value for key, value in row.items()} for row in rows]).replace('"TRUE"', "TRUE"),
++        "TRUE, on 1 line": lambda rows: json.dumps(rows).replace('"TRUE"', "TRUE"),
++        "TRUE, real line ends": lambda rows: json.dumps(rows, indent=2).replace(
++            '"TRUE"', "TRUE").replace("\\n", "\n"),
++        "TRUE, a title behind the name": lambda rows: json.dumps(
++            [{"FINDING_ID": "", "TITLE": "t", **row} for row in rows], indent=2).replace('"TRUE"', "TRUE"),
++        "an escape that JSON does not know": lambda rows: json.dumps(rows, indent=2).replace(
++            '"FIX": "', '"FIX": "\\d is 0 here:\\n'),
+     }
+ 
+     @classmethod
+@@ -239,7 +299,8 @@
+ 
+     @pytest.mark.parametrize("key, value, place, kept", [
+         ("SEVERITY", "high", 1, 0.75), ("SEVERITY", "0.9.", 1, 0.9), ("SEVERITY", None, 1, 0.5),
+-        ("SEVERITY", 0, 1, 0.0), ("FLAW_CLASS", "logic", 2, 1), ("ABSTRACTION_INDEX", "", 3, 0.5)])
++        ("SEVERITY", 0, 1, 0.0), ("FLAW_CLASS", "logic", 2, 1), ("ABSTRACTION_INDEX", "", 3, 0.5),
++        ("FLAW_CLASS", "correctness", 2, 5), ("FLAW_CLASS", 4.0, 2, 4), ("FLAW_CLASS", "6 (edge case)", 2, 6)])
+     def test_an_odd_value_costs_no_more_than_its_own_field(self, key, value, place, kept):
+         first = self._whole("F001")
+         first[place] = kept
+@@ -252,6 +313,35 @@
+         assert first == self._whole("F001")
+         assert second == [*self._whole("F002")[:5], "", _emitted("m.py", "a = 1", "a = 10")]
+         assert self._read(reply[:reply.rindex('"FLAW_CLASS"')]) == [self._whole("F001")]
++
++    def test_a_later_list_adds_only_what_it_states_anew(self):
++        """Seat `fable`, 2026-12-27. A later list is read now, but a list inside a finding, 1
++        without names or without words and a finding that is told of again add none."""
++        log = {"SEVERITY": 0.9, "FIND": "a line of the log"}
++        inside = self._row("F001", EVIDENCE=[{"FINDING_ID": "F009", **log}])
++        reply = "\n".join((
++            json.dumps([inside, self._row("F002")], indent=2), json.dumps([log] * 3),
++            'I fed it `[{"FINDING_ID": "F1", "SEVERITY": 0.9}]`, and then again:',
++            json.dumps([self._row("F001"), self._row("F003")])))
++        assert self._read(reply) == [self._whole("F001"), self._whole("F002"), self._whole("F003")]
++
++    def test_the_way_of_writing_that_begins_first_is_the_reviewers_own(self):
++        """Seat `cc2`, 2026-12-27: of 1 finding in lines and 1 quoted as JSON the quoted 1 was filed."""
++        lines = "**FINDING_ID:** F001\n**SEVERITY:** 0.8\n**FIND:** it takes `{}` for a finding\n"
++        row = json.dumps([{"FINDING_ID": "F002", "SEVERITY": 0.2, "FIND": "x is wrong"}])
++        for reply, kept in ((lines.format(row), ("S_F001", 0.8)), (row + "\n" + lines, ("S_F002", 0.2))):
++            assert [(f.finding_id, f.severity) for f in parse_findings("S", 0, reply)] == [kept]
++
++    @pytest.mark.parametrize("end", ["\n  }\n]", " }]", "}", ",\n}\n"])
++    def test_the_brackets_that_close_a_damaged_row_are_none_of_its_words(self, end):
++        reply = '[{"FINDING_ID": "F001", "VERIFIED": TRUE, "SEVERITY": 0.8,\n "FIND": "in [1, 2]"' + end
++        assert [read[4] for read in self._read(reply)] == ["in [1, 2]"]
++
++    def test_the_brackets_inside_a_damaged_value_are_its_own(self):
++        """The old text begins with a line of nothing but brackets, and the line ends are real."""
++        reply = ('[{"FINDING_ID": "F001", "VERIFIED": TRUE, "SEVERITY": 0.8, "FIND": "x",\n'
++                 f' "FIX": "{_written("}", "})")}"\n}}]')
++        assert [read[6] for read in self._read(reply)] == [_emitted("m.py", "}", "})")]
+ 
+     @pytest.mark.parametrize("form", ["a list", "TRUE"])
+     def test_a_verdict_and_a_companion_are_no_findings(self, form, capsys):
+@@ -336,9 +426,10 @@
+         "C0012: CHALLENGE | its repair edits the wrong line\nFIX:\n"])
+     def test_the_repair_of_another_finding_is_not_taken(self, turn):
+         """Both reviewers of the joint round, 2026-12-26: behind the last mark the text runs to
+-        the end of the reply, and the first repair in it was filed with this finding too."""
++        the end of the reply, and the first repair in it was filed with this finding too. More
++        may follow: the first turn to another finding ends it, not the last (seat `cc2`)."""
+         out = {f.finding_id: f.proposed_fix for f in parse_findings(
+-            "S", 0, self._marked("F1", "a is wrong") + f"\n{turn}{self.C}")}
++            "S", 0, self._marked("F1", "a is wrong") + f"\n{turn}{self.C}\nC0013: CONFIRM | seen\n")}
+         assert out.pop("S_F1") == ""
+         assert set(out.values()) <= {_emitted("m.py", "c = 3", "c = 30")}
+ 
+
+--- a/bench/tests/test_rk_carries_forward_across_rounds_2026-10-31.py
++++ b/bench/tests/test_rk_carries_forward_across_rounds_2026-10-31.py
+@@ -344,22 +344,26 @@
+     def test_a_new_test_does_not_bring_the_same_repair_a_2nd_credit(self):
+         """Both reviewers of the joint round, 2026-12-26. A new test drops the trial made with the
+         old one, the repair was judged as held, and the same answer then lowered the risk again.
+-        What the new test says against it still counts, and another repair is judged anew."""
++        What the new test says against it still counts, and another repair is judged anew. Nor has
++        it a 2nd one when a later test sees it cure after a refusal (seat `cc2`, 2026-12-27), or
++        when it comes back after another repair (seat `fable`)."""
+         reg, carry = _mk_registry([1]), {}
+         [entry] = reg.entries.values()
+-        entry["status"] = "CONFIRMED"
+-        said = []
+-        for trial in (CURED, None, "INDETERMINATE_OTHER", CURED, NOT_CURED, "another repair"):
++        entry["status"], first = "CONFIRMED", entry["proposed_fix"]
++        said, risk = [], []
++        for trial in (CURED, None, "INDETERMINATE_OTHER", CURED, NOT_CURED, CURED, "another repair", "the 1st again"):
+             clear_stale_resolution_stamps(entry)        # what a new test in its place does
+-            if trial == "another repair":
+-                entry["proposed_fix"] += "\n"
++            if trial in ("another repair", "the 1st again"):
++                entry["proposed_fix"] = first + "\n" * (trial == "another repair")
+                 trial = CURED
+             if trial:
+                 entry["fix_efficacy"] = {"outcome": trial}
+             _evaluate_sk_for_findings(reg, TARGET_SRC, "toy_target.py", baseline=_BASELINE,
+                                       round_idx=len(said), rk_carry=carry)
+-            said.append((entry["sk_result"]["tristate"], round(carry[1], 3)))
+-        assert said == [("ADMISSIBLE", 0.367)] * 4 + [("REJECTED", 0.367), ("ADMISSIBLE", 0.263)]
++            said.append(entry["sk_result"]["tristate"])
++            risk.append(round(carry[1], 3))
++        assert risk == [0.367] * 6 + [0.263] * 2
++        assert said[:5] + said[6:7] == ["ADMISSIBLE"] * 4 + ["REJECTED", "ADMISSIBLE"]
+ 
+ 
+ @_needs_pipeline
+
+--- a/bench/tests/test_status_vocabulary_catalogue.py
++++ b/bench/tests/test_status_vocabulary_catalogue.py
+@@ -411,6 +411,13 @@
+         ({"status": "CONFIRMED", "falsifier_verdict": "CONFIRMED", "escalated": True},
+          "its test shows the fault, and no tool has seen that test fall silent on a repaired "
+          "file: no repair of it was tried"),
++        ({"status": "CLOSED", "falsifier_verdict": "CONFIRMED",
++          "discrimination": {"outcome": rr.DISC_FAILED}},
++         "its test shows the fault, and no tool has seen that test fall silent"),
++        ({"status": "CLOSED", "falsifier_verdict": "CONFIRMED", "fix_efficacy": {
++            "outcome": "INDETERMINATE_PROBE_BROKEN_AFTER_BASELINE", "detail": "ERROR on it"}},
++         "its test shows the fault, and no tool has seen that test fall silent on a repaired "
++         "file: ERROR on it"),
+     ])
+     def test_it_is_listed_with_its_reason(self, fields, message):
+         listed = self._listed(**fields)
+@@ -462,9 +469,12 @@
+ 
+     def test_the_gravest_stands_first_and_then_the_one_a_tool_handed_over(self):
+         """Reviewer `fable`, 2026-12-26: a list of up to 124 rows is read from the top, and in
+-        the order of the register the gravest finding stood at place 69 of 124 at worst."""
+-        reg, ids = _registry(n=5, severity=0.3)
+-        for cid, fields in zip(ids, (
++        the order of the register the gravest finding stood at place 69 of 124 at worst.
++        Reviewer `cc2`, 2026-12-27: and the proven ones push none of the others down."""
++        reg, ids = _registry(n=7, severity=0.3)
++        for cid, fields in zip(ids[5:] + ids, (
++                {"status": "CLOSED", "falsifier_verdict": "CONFIRMED", "severity": 0.8},
++                {"status": "CLOSED", "falsifier_verdict": "CONFIRMED", "severity": 1.0},
+                 {"status": "UNCONFIRMED"},
+                 {"status": "UNCONFIRMED", "severity": 0.9},
+                 {"status": "CLOSED", "falsifier_verdict": "CONFIRMED", "severity": 0.9,
+@@ -473,4 +483,4 @@
+                 {"status": "OPEN"})):
+             reg.entries[cid].update(fields)
+         listed = [w["finding"] for w in rr.findings_for_a_person(reg)]
+-        assert listed == [ids[2], ids[1], ids[0], ids[4], ids[3]], listed
++        assert listed == [ids[2], ids[1], ids[0], ids[4], ids[3], ids[6], ids[5]], listed
+
+--- a/bench/tests/test_the_vendor_prefix_is_stripped_going_forward_2026-10-16.py
++++ b/bench/tests/test_the_vendor_prefix_is_stripped_going_forward_2026-10-16.py
+@@ -314,6 +314,9 @@
+     ('C0018 is a malformed entry ("FINDING_ID: F003, sev 0.50" with no description).', "a = 2"),
+     ('the entry "FINDING_ID: F003\nSEVERITY: 0.50" has no description', "a = 2"),
+     ("FINDING_ID: F003\nSEVERITY: 0.70, said a 2nd time under its own label", "a = 2"),
++    # Seat `cc2`, 2026-12-27: each of these 2 cost the finding its repair.
++    ("a is wrong.\nThe same off-by-1 as my older finding (FINDING_ID: F003, SEVERITY: 0.6).", "a = 2"),
++    ('it was said before.\nThe entry "FINDING_ID: F003\nSEVERITY: 0.50" has no description', "a = 2"),
+     ("a is wrong", "class Row:\n    finding_id: str\n    words: str"),
+     ("a is wrong", "for f in found:\n    if f.finding_id not in finding_id:\n        continue"),
+     ("a is wrong", "Row(\n    finding_id=full_id,\n    words=words,\n)"),
+@@ -351,12 +354,15 @@
+     ("[NEW] FINDING_ID", "FLAW_CLASS: 2\nSEVERITY: 0.7\nDESCRIPTION: {} is wrong\n"),
+     ("[NEW] FINDING_ID", "ABSTRACTION_INDEX: 0.5\nSEVERITY: 0.7\nDESCRIPTION: {} is wrong\n"),
+     ("[NEW] FINDING_ID", "DESCRIPTION: {} is wrong\nSEVERITY: 0.7\n"),
+-    ("[NEW] FINDING_ID", " | SEVERITY: 0.7\nTARGET: m.py\nDESCRIPTION: {} is wrong\n")])
++    ("[NEW] FINDING_ID", "FIND: {} is wrong\nSEVERITY: 0.7\n"),
++    ("[NEW] FINDING_ID", " | SEVERITY: 0.7 | FIND: {} is wrong\n")])
+ def test_a_name_behind_words_begins_a_finding_where_its_fields_follow(head, fields):
+     """Both reviewers of the joint round, 2026-12-26: every finding of such a reply was lost."""
+     reply = "".join(f"{head}: {n}\n{fields.format(n)}".replace("\n |", " |") for n in ("F004", "F005"))
+-    assert [(f.finding_id, f.description[:13]) for f in runner_core.parse_findings("S", 0, reply)] == [
+-        ("S_F004", "F004 is wrong"), ("S_F005", "F005 is wrong")]
++    first, second = runner_core.parse_findings("S", 0, reply)
++    assert (first.finding_id, second.finding_id) == ("S_F004", "S_F005")
++    assert "F004 is wrong" in first.description and "F005" not in first.description
++    assert "F005 is wrong" in second.description and "F004" not in second.description
+ 
+ 
+ @pytest.mark.parametrize("fmt, name, kept", [
+@@ -365,6 +371,7 @@
+                          ("F-004", "F_004"), ("F-CC1-R6-01", "F_CC1_R6_01"), ("MY-EVID-001", "MY_EVID_001"))
+       if (fmt, name) != ("marker", "F016-004")),             # there only the F-number is the name
+     *((fmt, "F\u2011004", "F_004") for fmt in ("json_array", "json_object", "marker")),
++    *((fmt, "F-4", "F_4") for fmt in ("envelope", "json_array", "json_object", "marker")),
+     ("marker", "`IM_F004`", "IM_F004"), ("marker", "` IM-F004", "IM_F004"),
+     ("marker", "[F004]", "F004"), ("json_array", "`F004`", "F004")])
+ def test_a_name_with_a_hyphen_or_in_backticks_keeps_its_finding(fmt, name, kept, capsys):
+
+experimental_notes/data/deliberate_breaks_2026-12-23.json: 62 rows new or written anew (group | fault | the test that must notice it)
+  the reader keeps what a seat declares | quoted JSON wins over the declared findings | expected: test_
+  the reader keeps what a seat declares | the labelled lines win even with fewer words | expected: test_
+  the reader keeps what a seat declares | the seat's name is taken off any owner of a field | expected: test_the_seats_name_is_taken_off_an_envelope_only_before_a_finding_number
+  the reader keeps what a seat declares | between field marks only a name with an F-number is read | expected: test_a_name_with_a_hyphen_or_in_backticks_keeps_its_finding
+  the reader keeps what a seat declares | between field marks a name of 1 digit is lost | expected: test_a_name_with_a_hyphen_or_in_backticks_keeps_its_finding
+  the reader keeps what a seat declares | a name of 1 digit with a hyphen is lost | expected: test_a_name_with_a_hyphen_or_in_backticks_keeps_its_finding
+  the reader keeps what a seat declares | a name whose number stands apart from its F is lost | expected: test_a_name_with_a_hyphen_or_in_backticks_keeps_its_finding
+  the reader keeps what a seat declares | an older finding told of again under its register number is a new one | expected: test_such_a_finding_has_its_own_test_and_1_told_of_again_is_none
+  the reader keeps what a seat declares | a name without a number of 2 digits is one | expected: test_such_a_finding_has_its_own_test_and_1_told_of_again_is_none
+  only a repair that has cured moves the risk | a repair is judged again in every round | expected: test_1_repair_moves_the_risk_1_time_and_not_once_a_round
+  only a repair that has cured moves the risk | a new test brings the same repair a 2nd credit | expected: test_a_new_test_does_not_bring_the_same_repair_a_2nd_credit
+  only a repair that has cured moves the risk | another repair of the same finding is not judged | expected: test_a_new_test_does_not_bring_the_same_repair_a_2nd_credit
+  only a repair that has cured moves the risk | a repair that comes back after another one is credited again | expected: test_a_new_test_does_not_bring_the_same_repair_a_2nd_credit
+  what waits for a person is listed | the list stands in the order of filing | expected: test_the_gravest_stands_first_and_then_the_one_a_tool_handed_over
+  what waits for a person is listed | the proven ones stand between the undecided ones | expected: test_the_gravest_stands_first_and_then_the_one_a_tool_handed_over
+  what waits for a person is listed | the proven ones stand before the undecided ones | expected: test_the_gravest_stands_first_and_then_the_one_a_tool_handed_over
+  the whole repair is kept, and each finding has its own | the last turn to another finding ends the text behind a mark | expected: test_
+  a name in a sentence or in code begins no finding | a finding behind words is lost when its words stand under FIND | expected: test_a_name_behind_words_begins_a_finding_where_its_fields_follow
+  a name in a sentence or in code begins no finding | a finding behind words is lost when its words stand on the same line | expected: test_a_name_behind_words_begins_a_finding_where_its_fields_follow
+  a name in a sentence or in code begins no finding | a severity on the line of a name that is recalled begins a finding | expected: test_a_name_quoted_in_a_sentence_or_in_code_begins_no_finding
+  a name in a sentence or in code begins no finding | words that quote a finding with its fields begin 1 | expected: test_a_name_quoted_in_a_sentence_or_in_code_begins_no_finding
+  a name in a sentence or in code begins no finding | a finding told of again under DESCRIPTION is a 2nd | expected: test_a_name_quoted_in_a_sentence_or_in_code_begins_no_finding
+  a reply written as JSON is read like 1 in lines | a bracket in a sentence ends the list | expected: test_each_finding_keeps_its_repair_and_its_test
+  a reply written as JSON is read like 1 in lines | the 1st list wins, whatever it holds | expected: test_each_finding_keeps_its_repair_and_its_test
+  a reply written as JSON is read like 1 in lines | a list without words is the reviewer's own | expected: test_each_finding_keeps_its_repair_and_its_test
+  a reply written as JSON is read like 1 in lines | of 1 finding in lines and 1 row that it quotes the row is filed | expected: test_the_way_of_writing_that_begins_first_is_the_reviewers_own
+  a reply written as JSON is read like 1 in lines | the lines win over JSON that begins before them | expected: test_the_way_of_writing_that_begins_first_is_the_reviewers_own
+  a reply written as JSON is read like 1 in lines | only the 1st list with words is read | expected: test_each_finding_keeps_its_repair_and_its_test
+  a reply written as JSON is read like 1 in lines | a finding told of again in a later list is a 2nd | expected: test_a_later_list_adds_only_what_it_states_anew
+  a reply written as JSON is read like 1 in lines | a row without a name in a later list is a finding | expected: test_a_later_list_adds_only_what_it_states_anew
+  a reply written as JSON is read like 1 in lines | a list inside a finding is a list of findings | expected: test_a_later_list_adds_only_what_it_states_anew
+  a reply written as JSON is read like 1 in lines | the test goes to a finding that a field above it tells of | expected: test_a_later_list_adds_only_what_it_states_anew
+  a reply written as JSON is read like 1 in lines | a class in JSON is read as a number only | expected: test_an_odd_value_costs_no_more_than_its_own_field
+  a reply written as JSON is read like 1 in lines | damaged JSON in small letters is not read | expected: test_each_finding_keeps_its_repair_and_its_test
+  a reply written as JSON is read like 1 in lines | damaged JSON with a field behind the name is not read | expected: test_each_finding_keeps_its_repair_and_its_test
+  a reply written as JSON is read like 1 in lines | damaged JSON on 1 line is not taken apart | expected: test_each_finding_keeps_its_repair_and_its_test
+  a reply written as JSON is read like 1 in lines | an escape that JSON does not know spoils its field | expected: test_each_finding_keeps_its_repair_and_its_test
+  a reply written as JSON is read like 1 in lines | a line of brackets in a damaged value is lost | expected: test_the_brackets_inside_a_damaged_value_are_its_own
+  a reply written as JSON is read like 1 in lines | the brackets behind a damaged row are its words | expected: test_the_brackets_that_close_a_damaged_row_are_none_of_its_words
+  a reply written as JSON is read like 1 in lines | its test is not read | expected: test_each_finding_keeps_its_repair_and_its_test
+  the code of a repair is left as it is written | the marks of the reply are taken out of its repairs too | expected: test_stars_and_listings_fit_the_file
+  the code of a repair is left as it is written | a block that breaks off swallows the next finding | expected: test_a_block_that_breaks_off_does_not_swallow_the_next_finding
+  the code of a repair is left as it is written | only a block at the head of its line is left alone | expected: test_stars_and_listings_fit_the_file
+  the code of a repair is left as it is written | a block is looked for at each mark of a long row | expected: test_a_long_row_of_marks_does_not_cost_seconds
+  the code of a repair is left as it is written | the stars of a power before a number go with the bold marks | expected: test_words_lose_their_bold_marks_and_keep_their_formulas
+  the code of a repair is left as it is written | the stars of a power of a number go with the bold marks | expected: test_words_lose_their_bold_marks_and_keep_their_formulas
+  the code of a repair is left as it is written | the stars of a power with blanks round them go with the bold marks | expected: test_words_lose_their_bold_marks_and_keep_their_formulas
+  the code of a repair is left as it is written | the stars of a call in backticks go with the bold marks | expected: test_words_lose_their_bold_marks_and_keep_their_formulas
+  the code of a repair is left as it is written | the bold marks stay in the words of a finding written as JSON | expected: test_words_lose_their_bold_marks_and_keep_their_formulas
+  the code of a repair is left as it is written | the labels in a text that a test feeds in are rewritten | expected: test_a_test_keeps_the_marks_of_the_text_that_it_feeds_in
+  the code of a repair is left as it is written | the bold labels in a repair are rewritten | expected: test_stars_and_listings_fit_the_file
+  the code of a repair is left as it is written | the 1st line of a repair loses its depth | expected: test_its_first_line_keeps_its_depth
+  a numbered heading takes nothing from its finding | a finding with a name of its own is filed twice | expected: test_a_finding_is_filed_once_with_all_that_it_states
+  a numbered heading takes nothing from its finding | words between a heading and the name make a 2nd finding | expected: test_a_finding_is_filed_once_with_all_that_it_states
+  a numbered heading takes nothing from its finding | what stands under a heading is lost when a named finding follows | expected: test_a_finding_under_its_heading_is_kept_when_a_named_one_follows
+  a numbered heading takes nothing from its finding | the title above the words of a finding is lost | expected: test_a_finding_is_filed_once_with_all_that_it_states
+  a numbered heading takes nothing from its finding | the class stated before the next field on its line is another | expected: test_a_number_that_is_stated_is_kept_whatever_stands_round_it
+  a numbered heading takes nothing from its finding | a class behind a backtick is another | expected: test_a_number_that_is_stated_is_kept_whatever_stands_round_it
+  a numbered heading takes nothing from its finding | the class of an unknown word is another in every process | expected: test_a_class_in_an_unknown_word_is_the_same_in_every_process
+  a numbered heading takes nothing from its finding | a severity in backticks or behind bold marks is not read | expected: test_a_number_that_is_stated_is_kept_whatever_stands_round_it
+  a numbered heading takes nothing from its finding | a severity behind its word is not read | expected: test_a_number_that_is_stated_is_kept_whatever_stands_round_it
+  a numbered heading takes nothing from its finding | a severity with a full stop stops the reader | expected: test_a_finding_is_filed_once_with_all_that_it_states

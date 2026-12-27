@@ -39,7 +39,15 @@ never the problem: it is 1214 lines, it was added on 2026-04-08, and a probe tha
 `subprocess.run` with a recorder caught it dispatching real `pip install` and `brew install`
 commands. The documents simply never routed anyone to it.
 
-## CURRENT STATE — 2026-12-26 09:47 GMT
+## CURRENT STATE — 2026-12-27 09:07 GMT
+
+**THE 10 REPAIRS THAT THE ORCHESTRATOR RUN (B20) CALLED FOR ARE BUILT, TESTED AND COMMITTED; THE COMMIT THAT CARRIES THIS BLOCK HOLDS THEM.** The founder approved them on 2026-12-26. What each was, what changed and how it was checked: `experimental_notes/The_10_Repairs_Of_The_Harness_2026-12-26.md`.
+
+**WHAT IT MEANS FOR A NEWCOMER.** 5 things that older notes describe work differently now. A finding is confirmed only by its own test or by a person: the vote of another model is kept as support and confirms nothing, and the objections of several refute nothing. A test that can only say yes goes back to its author. A repair moves the remaining risk only when it has silenced its finding's own test. 2 findings that read alike count as 2 faults when their tests show that they are. And the list for a person in a run's report is made from the state at its end, so an empty list now means that nothing waits. And a figure of an older run that rests on what its reviewers wrote is read again from their stored answers, because the reader of those days lost or changed part of them: `bench/directives/universal/archived_run_confounds.json` says what, run by run. What comes next stands in the newest block of `resources/RECOVERY.md`.
+
+---
+
+## CURRENT STATE — 2026-12-26 09:47 GMT (SUPERSEDED by the block above)
 
 **B20, THE BOUNDED ORCHESTRATOR RUN, IS COMPLETE, SUCCESSFUL AND ANALYSED, AND THE WORK OF ITS BRANCH IS MERGED TO `main`.** 6 stand-in reviewers read the immune memory (`bench/dm/_memory.py`) in 6 rounds on 2026-12-25 and 2026-12-26, a 7th model watched over them as orchestrator, and the run ended by itself with both stop rules in agreement. The run was made with the programs of commit `f56f3c40` on `sim/shakedown-2026-09-29`. What it shows and what it does not: `experimental_notes/The_Orchestrator_Run_Analysis_2026-12-26.md`.
 
@@ -330,7 +338,7 @@ Closure of residual (d) from the 22 April 2026 founder oversight Q&A. Every runn
 | §17 Feedback Channel directive | `bench/dm/_feedback.py` + `bench/directives/universal/cdsfl_operational.md` §17 | Exp 39 (2026-04-13) |
 | §18 Divergence Channel directive | `bench/dm/_divergence.py` + `bench/directives/universal/cdsfl_operational.md` §18 | Exp 39 (2026-04-13) |
 | F1 SymPy sandbox allow-list | `bench/immune_agents.py:977` | 2026-04-21 |
-| F2 1E.10 wrapper activation (`compute_rk_with_eta_channel` in identity mode) | `bench/reference_runner_v3.py:17309` plus config flag `eta_int_modulator_wired_into_compute_rk=true` in `bench/exp40_configs/40_gate.json` | 2026-04-21 |
+| F2 1E.10 wrapper activation (`compute_rk_with_eta_channel` in identity mode) | `bench/reference_runner_v3.py:17580` plus config flag `eta_int_modulator_wired_into_compute_rk=true` in `bench/exp40_configs/40_gate.json` | 2026-04-21 |
 | B-Cell mathematics specialist | dispatch via `LIVE_SPECIALIST_DOMAINS` at `bench/immune_agents.py:334`, route per `bench/cdsfl_registry/domains/immune/mathematics.toml` | Exp 36 era |
 | B-Cell statistics specialist | `LIVE_SPECIALIST_DOMAINS` at `bench/immune_agents.py:334`, route per `domains/immune/statistics.toml` | Exp 36 era |
 | B-Cell biology specialist | `LIVE_SPECIALIST_DOMAINS` at `bench/immune_agents.py:334`, route per `domains/immune/biology.toml` | Exp 36 era |

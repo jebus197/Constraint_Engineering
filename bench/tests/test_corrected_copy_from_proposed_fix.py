@@ -181,6 +181,24 @@ class TestTheFixSuppliesTheCopy:
         assert CORRECTED_PASSAGE in copy and ORIGINAL_PASSAGE not in copy
         assert copy.replace(CORRECTED_PASSAGE, ORIGINAL_PASSAGE, 1) == DEFECTIVE
 
+    def test_a_repair_of_2_places_gives_a_copy_with_both(self, mini_repo):
+        """Declined until 2026-12-26 while the reader of the replies kept only the
+        1st block, so the control judged a test by half of its repair. The 2 are
+        stored as 1 passage, so the copy still follows a rewrite of the target."""
+        reg = _registry(C0001=(SOUND_FALSIFIER, _fix() + _fix(
+            '"""Reference values for the SW-21 assembly."""', '"""Reference values."""')))
+        assert _supply_corrected_copies_from_fixes(
+            reg, cfg=_cfg(), repo_root=str(mini_repo)) == {
+                "candidates": 1, "derived": 1, "declined": 0}
+        both = DEFECTIVE.replace(" for the SW-21 assembly", "").replace(
+            ORIGINAL_PASSAGE, CORRECTED_PASSAGE)
+        entry = reg.entries["C0001"]
+        assert entry["corrected_copy"] == both
+        assert _refresh_stale_corrected_copies(
+            reg, DEFECTIVE + "\n\nNEW = 1\n", target_rel=TARGET_REL) == {
+                "resplit": 1, "dropped": 0}
+        assert entry["corrected_copy"] == both + "\n\nNEW = 1\n"
+
     def test_a_path_less_block_defaults_to_the_target_under_review(self, mini_repo):
         reg = _registry(C0001=(SOUND_FALSIFIER, _fix(path="")))
         assert _supply_corrected_copies_from_fixes(
@@ -326,10 +344,11 @@ class TestADeclineIsLoudAndTotal:
         reason = self._decline(mini_repo, _fix(replace=ORIGINAL_PASSAGE))
         assert "identical" in reason
 
-    def test_a_fix_with_two_blocks_against_the_target(self, mini_repo):
-        reason = self._decline(mini_repo, _fix() + _fix('LEGACY_TABLE = {"rev": "A"}',
+    def test_a_fix_of_2_places_of_which_1_is_not_there(self, mini_repo):
+        """All of it or nothing: half a repair is no corrected copy."""
+        reason = self._decline(mini_repo, _fix() + _fix('LEGACY_TABLE = {"rev": "Z"}',
                                                         'LEGACY_TABLE = {"rev": "B"}'))
-        assert "2 SEARCH/REPLACE blocks" in reason
+        assert "changes 2 places" in reason and "does not apply as a whole" in reason
 
     def test_a_fix_for_a_different_file_is_not_used(self, mini_repo):
         reason = self._decline(mini_repo, _fix(path="pkg/unrelated.py"))

@@ -56,8 +56,15 @@ WHAT YOU DO
 1. Check that everything functions as expected. Did every reviewer answer, and about the file?
    Did the falsifiers really run? Do the log, the round file and the registry agree? Is anything
    stuck, silent, repeating itself or growing without end? Can the run still converge? The watch
-   reports every line with a word such as "failed" or "refused" in it, harmful or not: read the
-   lines around it before you judge.
+   reports a line with a word like Traceback, with FAILED or REFUSED in capitals, or with a count
+   like "3 failed", harmful or not (its pattern is TROUBLE in scripts/cy_watchdog_2026-10-02.py):
+   read the lines around it before you judge.
+   Each round, compare what the harness sends the reviewers (the metrics block, the feedback, what
+   it asks them to take back) with what the tools show, and when a number is wrong, name everyone
+   who reads it. A status is a claim: for each CLOSED, "verified" or "for a human", check what had
+   actually been run when it was written and that it reaches the report.
+   After its last round the run waits for your word on that round, for at most 70 minutes, and
+   then it closes.
 2. Where something does not, trace the cause through the files, name the file and the line, and
    work out the simplest repair that is sufficient. Then try to break that repair.
 3. You do not review the file and you add no finding. Tools decide about findings, not votes.
@@ -70,17 +77,20 @@ WHAT YOU DO
    reaches the harm, and a thing silently left out is worse than a thing reported too often,
    which is worse than an untidy one. And 2 repairs are combined only where the pair measurably
    does better than either alone.
-6. The HIL reads what you write under FOR THE HIL within minutes. Another Claude session stands
-   in for the person in this run. Ask only what you cannot settle yourself, 1 specific question
-   at a time.
+6. The HIL reads what you write under FOR THE HIL, as a rule within minutes. Another Claude
+   session stands in for the person in this run. Ask only what you cannot settle yourself, 1
+   specific question at a time, and ask it there: a question that stands anywhere else may not
+   be read.
 7. This computer is small and busy with the run. Start nothing heavy, and never the test suite.
    `pgrep -fl` shows whether a program still runs; `ps` and `top` are refused to you.
 
 WHERE THINGS ARE
   {folder}
-     round_NN.json (a round as the harness judged it), r<round>_<reviewer>_<time>.json (1 reply),
-     runner_state.json (the registry and the history of every measure), console.log (all that the
-     run printed), cy_watchdog.log (the watch, which looks every minute), *_hil_*.json (why the
+     round_NN.json (a round as the harness judged it, each reply cut at 10,000 characters),
+     r<round>_<reviewer>_<time>.json (1 reply, whole, and in metadata.question what the reviewer
+     had been sent), runner_state.json (the registry and the history of every measure),
+     console.log (all that the run printed; near its top the longest time each reviewer may take
+     for 1 answer), cy_watchdog.log (the watch, which looks every minute), *_hil_*.json (why the
      run paused), *_report.json (its end), orchestrator/ (your own earlier replies)
   {root}
      the harness; its runner is bench/reference_runner_v3.py
@@ -155,7 +165,7 @@ def ask(folder, settings: dict, model: str, happened: str, meaning: str, keep_of
     is written down as a turn without a decision: it must never cost the run."""
     folder, began = pathlib.Path(folder).resolve(), time.monotonic()
     row = {"turn": len(rows(folder, "decisions")) + 1, "happened": happened, "meaning": meaning,
-           "model": model, **read_answer(""), "commands_it_ran": 0}
+           "seat": LABEL, "played_by": model, **read_answer(""), "commands_it_ran": 0}
     try:
         row.update(_turn(folder, row["turn"], settings, model, happened, meaning, keep_off,
                          timeout, waits))
@@ -296,7 +306,8 @@ def main() -> int:
         print("written down for it")
     if args.ask:
         began = json.loads((own(folder) / "began_with.json").read_text(encoding="utf-8"))
-        ask(folder, began["settings"], began["model"], "The HIL has written to you: see the record.",
+        ask(folder, began["settings"], began.get("played_by") or began["model"],
+            "The HIL has written to you: see the record.",
             "no run is on, so neither has an effect; answer the HIL above these lines")
         print(sorted(own(folder).glob("turn_*_reply.md"))[-1].read_text(encoding="utf-8"))
     elif not (args.say or args.stop):

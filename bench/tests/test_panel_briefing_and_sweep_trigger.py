@@ -26,11 +26,13 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
+from bench.dm._round_context import build_prior_fix_summary  # noqa: E402
 from bench.reference_runner_v3 import (  # noqa: E402
     TARGET_KIND_PROSE,
     TARGET_KIND_PYTHON,
     Finding,
     FindingRegistry,
+    _update_finding_statuses,
 )
 
 RUNNER = Path(__file__).resolve().parents[1] / "reference_runner_v3.py"
@@ -78,6 +80,9 @@ class TestTheProseBriefingTellsTheTruth:
         assert "cannot close a finding" in summary, (
             "the whole point: a fix is recorded for the human, the falsifier "
             "is what settles the finding")
+        # But it IS tried, with its finding's own test, in a copy of the text, since
+        # 2026-08-30, and "NOT tool-verified here" denied it (2026-12-26).
+        assert "tried with its finding's own test" in summary
 
     def test_it_still_asks_for_fixes(self):
         # Fixes remain valuable to the human even where they cannot close.
@@ -88,8 +93,49 @@ class TestTheProseBriefingTellsTheTruth:
 class TestThePythonBriefingIsUnchanged:
     def test_the_code_target_still_gets_the_original_paragraph(self):
         summary = _registry(TARGET_KIND_PYTHON).build_summary(1)
-        assert "ruff + mypy + bandit" in summary
+        # mypy runs in the step that closes by a repair, not in the gate on repairs (2026-12-26).
+        assert "ruff, bandit" in summary and "mypy" not in summary
         assert "transitions" in summary and "CLOSED" in summary
+
+    def test_closed_is_not_called_repaired(self):
+        """Of 1,356 archived closures 170 had no repair and 264 one that was seen to cure, while
+        every reviewer read "fix verified" (2026-12-26)."""
+        r = _registry(TARGET_KIND_PYTHON)
+        [first] = r.entries
+        second = r.register(Finding(finding_id="F2", model_id="deepseek", round_idx=1, flaw_class=5,
+                                    severity=0.4, abstraction_index=0.5,
+                                    description="Listing B's total leaves out the last row."),
+                            "deepseek")
+        for cid in (first, second):
+            r.entries[cid].update(status="CLOSED", falsifier_verdict="CONFIRMED")
+        r.entries[second]["fix_efficacy"] = {"outcome": "FIX_CURES_ITS_OWN_FALSIFIER"}
+        summary = r.build_summary(2)
+        assert "CLOSED: 2 (1 with a repair that cures its own test)" in summary
+        assert "does not say that the fault is repaired" in summary
+        # The line of the state machine says it as well, and it stands first.
+        for kind in (TARGET_KIND_PROSE, TARGET_KIND_PYTHON):
+            told = _registry(kind).build_summary(1)
+            assert "it does not mean repaired" in told and "verified fix" not in told
+
+    def test_what_is_said_of_challenges_is_what_happens(self):
+        """1 question said of the same confirmed findings "file a CHALLENGE verdict" and "Do not
+        CHALLENGE", and did not say that a CHALLENGE leaves a CLOSED one where it is (2026-12-26)."""
+        def after(status, verdict):
+            r = _registry(TARGET_KIND_PYTHON)
+            [cid] = r.entries
+            r.entries[cid].update(status=status, falsifier_verdict="CONFIRMED", falsifier_code="assert 1",
+                                  verified=True, last_status_change_round=1)
+            told = build_prior_fix_summary(r, 2) + r.build_summary(2)
+            r.add_verdict(cid, "gemini", verdict, 2, "the repair misses the 2nd call site")
+            _update_finding_statuses(r, 2)
+            return told, r.entries[cid]["status"]
+
+        told, status = after("CONFIRMED", "CHALLENGE")
+        assert status == "CONTESTED"
+        assert "file a CHALLENGE verdict on its canonical ID, with evidence" in told
+        assert "Do not CHALLENGE a CONFIRMED one without specific new evidence" in told
+        assert [after("CLOSED", v)[1] for v in ("CHALLENGE", "REOPEN")] == ["CLOSED", "REOPENED"]
+        assert "A CHALLENGE does not move a CLOSED one: issue REOPEN <ID>" in after("CLOSED", "REOPEN")[0]
 
     def test_the_default_registry_is_python(self):
         # Back-compat: an un-updated caller must get the historical prompt.

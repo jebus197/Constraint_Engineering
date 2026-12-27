@@ -16,6 +16,7 @@ from __future__ import annotations
 import glob
 import json
 import os
+import runpy
 from pathlib import Path
 
 import pytest
@@ -100,3 +101,88 @@ class TestTheConfoundIsRecorded:
             "correcting it would change the design -- this needs his ruling, not a patch")
         for r in rows:
             assert r.get("burst_mode") != "off", "a factorial cell is still pinned off"
+
+
+def _confirmed_without_a_test(entries: dict) -> list:
+    return sorted(cid for cid, e in entries.items()
+                  if e.get("status") == "CONFIRMED" and e.get("status_adjudicator") == "tool"
+                  and e.get("falsifier_verdict") != "CONFIRMED")
+
+
+class TestAFindingProvenOnlyByAVoteIsMarked:
+    """`pf:271d3c78b6c2`: until 2026-12-26 the vote of 1 model was written down as a tool's
+    proof. The 12 findings that stand so are named in the register and stay in their runs."""
+
+    def test_the_archive_holds_none_that_is_not_named(self):
+        d = json.loads(REGISTER.read_text(encoding="utf-8"))
+        entry = next(c for c in d["confounds"] if c["id"] == "proven-by-one-vote")
+        named = {run: sorted(x["finding"] for x in v)
+                 for run, v in entry["findings_NOT_proven"].items()}
+        assert sum(map(len, named.values())) == 12
+        found = {}
+        for state in sorted({p.resolve() for p in (REPO / "bench/logs").glob("*/runner_state.json")}):
+            entries = json.loads(state.read_text(encoding="utf-8")).get("registry", {}).get("entries", {})
+            if _confirmed_without_a_test(entries) and any("status_log" in e for e in entries.values()):
+                found[state.parent.name] = _confirmed_without_a_test(entries)
+        assert found == {run: v for run, v in named.items()
+                         if (REPO / "bench/logs" / run / "runner_state.json").is_file()}
+
+    def test_the_search_sees_such_a_finding(self):
+        proven = {"status": "CONFIRMED", "status_adjudicator": "tool"}
+        assert _confirmed_without_a_test({
+            "C0001": {**proven, "falsifier_verdict": "CONFIRMED"},
+            "C0002": {**proven, "falsifier_verdict": ""},
+            "C0003": {"status": "CORROBORATED", "status_adjudicator": "runner"}}) == ["C0002"]
+
+
+class TestAFindingProvenOnlyByAnEmptyTestIsMarked:
+    """`pf:97547ecf3edd`: until 2026-12-26 a test that says yes whatever the file does was taken
+    for proof. The 121 findings that stand on one are named, and stay in their runs."""
+
+    def test_the_archive_holds_none_that_is_not_named(self):
+        d = json.loads(REGISTER.read_text(encoding="utf-8"))
+        named = next(c for c in d["confounds"]
+                     if c["id"] == "proven-by-a-test-that-could-only-say-yes")["findings_NOT_proven"]
+        assert (len(named), sum(map(len, named.values()))) == (14, 121)
+        # The program that printed the list, asked again. It looks at each archived run once.
+        g = runpy.run_path(str(REPO / "experimental_notes/evidence/the_10_repairs_2026-12-26"
+                                      "/only_yes.py"))
+        here = {f.parent.name for f, _, _ in g["registers"]()}
+        found = {run: sorted(ids) for run, ids in g["standing"]()[1].items()}
+        assert found == {run: ids for run, ids in named.items() if run in here}, (
+            "a finding of the archive stands on a test that can only say yes and is not named "
+            "in the register; only_yes.py --entry prints the list as it should be")
+
+
+class TestWhatTheReaderLostIsMarked:
+    """Until 2026-12-27 the reader of the reviewers' answers lost or changed part of them. Each
+    run stands in the register with its counts. Seat `fable`, 2026-12-27: with 1 run taken out
+    no test failed, and a run whose answers cannot be read again was not named at all."""
+
+    ENTRY = "changed-or-lost-by-the-reader-of-the-answers"
+
+    def _entry(self) -> dict:
+        d = json.loads(REGISTER.read_text(encoding="utf-8"))
+        return next(c for c in d["confounds"] if c["id"] == self.ENTRY)
+
+    def test_the_counts_of_the_runs_add_up_to_those_it_states(self):
+        entry = self._entry()
+        total = dict.fromkeys(entry["kinds"], 0)
+        for counts in entry["runs"].values():
+            for kind, n in counts.items():
+                total[kind] += n
+        assert total == entry["in_all"]
+        assert f"in {len(entry['runs'])} of the" in " ".join(entry["what"])
+
+    def test_every_archived_run_with_findings_was_read_or_is_named(self):
+        """The program that printed the entry, asked again for the folders it leaves out."""
+        entry = self._entry()
+        g = runpy.run_path(str(REPO / "experimental_notes/evidence/the_10_repairs_2026-12-26"
+                                      "/registers.py"))
+        read = {Path(p).parent.name for p in g["answers"]()}
+        unread = {f.parent.name for f, _, _ in g["registers"]()} - read
+        assert unread == {run for run in entry["runs_that_could_not_be_read_again"]
+                          if (REPO / "bench/logs" / run).is_dir()}
+        twins = {name: twin for name, twin in g["other_names"]().items() if twin in entry["runs"]}
+        assert twins == {name: twin for name, twin in entry["the_same_run_under_another_name"].items()
+                         if (REPO / "bench/logs" / name).is_dir()}

@@ -7,12 +7,16 @@ in a reformat-request prompt section.
 
 from __future__ import annotations
 
+import re
+
 import pytest
 
 from bench.dm._sk_format import (
     build_reformat_requests,
     check_sk_format_admissible,
+    says_there_is_no_fix,
 )
+from bench.runner_core import repair_of, repair_sent_for
 
 
 class TestAdmissibleBlocks:
@@ -200,6 +204,54 @@ class TestReformatRequests:
         # Strengthened mandatory rules block.
         assert "byte-for-byte" in out
         assert "Do not wrap the block in backticks" in out
+
+
+class TestARepairIsAskedForAgainOnlyWhereOneIsMeant:
+    """`pf:b2c47c855efe`: both repairs that the orchestrator run asked for again had
+    been left out on purpose, and what came back was read by nothing."""
+
+    @pytest.mark.parametrize("text", [
+        "None required.", "N/A", "**None.** Withdrawn; no code change proposed.",
+        "No fix needed \u2014 this is by design.", "No source-code fix proposed.",
+        "No new fix needed \u2014 C0004 already provides it", "Not proposed (UNCERTAIN)",
+        "DEFERRED \u2014 reported without a SEARCH/REPLACE patch.", "Defer to C0012's fix"])
+    def test_a_repair_left_out_on_purpose_is_no_mistake_of_format(self, text):
+        assert says_there_is_no_fix(text)
+
+    @pytest.mark.parametrize("text", [
+        "Change x = 1 to x = 2 in foo.py.", "Normalise the text before it is compared.",
+        "no match; post-fix: match) q_retest: PASS", "Nonetheless the constant must be 2.",
+        "Notice the sign: subtract k.",
+        "No fix is complete without the cap.\n<<<< SEARCH a.py\nold\nnew\n>>>> REPLACE"])
+    def test_a_repair_in_the_wrong_form_is_asked_for_again(self, text):
+        assert not check_sk_format_admissible(text)[0]
+        assert not says_there_is_no_fix(text)
+
+    def test_the_request_asks_for_the_line_that_is_read(self):
+        """The 2 ends of it, executed: a reply that follows the request is taken."""
+        asked = build_reformat_requests([("C0011", "no SEARCH/REPLACE markers")])
+        line = re.search(r"PROPOSED_FIX: <canonical id>", asked).group()
+        fix = "<<<< SEARCH a.py\nold\n====\nnew\n>>>> REPLACE"
+        reply = f"{line.replace('<canonical id>', 'C0011')}\n{fix}\n"
+        assert check_sk_format_admissible(repair_sent_for("C0011", reply)) == (True, "")
+
+    def test_the_form_it_shows_is_read_as_it_is_shown(self):
+        """It stood 2 columns in, "in EXACTLY this format", and so copied it is not read: 32
+        archived repairs were lost to their indentation (2026-12-26)."""
+        asked = build_reformat_requests([("C0011", "no SEARCH/REPLACE markers")])
+        shown = re.search(r"^.*<<<< SEARCH <file_path>$.*?>>>> REPLACE$", asked, re.M | re.S).group()
+        for blank, word in (("<file_path>", "a.py"), ("<replacement text>", "x = 2"),
+                            ("<exact verbatim source text to find>", "x = 1")):
+            shown = shown.replace(blank, word)
+        assert repair_of(shown) == (
+            "<<<< SEARCH a.py\nx = 1\n==== REPLACE\nx = 2\n>>>>", "a.py", 1, 1), shown
+
+    def test_all_10_it_may_name_are_named(self):
+        """The text of the rules grew; the list behind it must not be cut for that."""
+        longest = max((check_sk_format_admissible(t)[1] for t in (
+            "words", "====\n>>>>", "<<<< SEARCH a\n>>>>", "<<<< SEARCH a\n====")), key=len)
+        asked = build_reformat_requests([(f"C{n:04d}", longest) for n in range(14)])
+        assert asked.count("  - C") == 10 and asked.endswith("... and 4 more (not shown)")
 
 
 class TestIntegrationWithParser:

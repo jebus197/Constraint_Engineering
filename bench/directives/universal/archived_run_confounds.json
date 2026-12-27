@@ -170,6 +170,780 @@
      "experiment": "exp55_v3_control"
     }
    ]
+  },
+  {
+   "id": "proven-by-one-vote",
+   "found": "2026-12-26",
+   "what": [
+    "12 findings in 4 completed runs stand as CONFIRMED by a tool, and no test was ever run for",
+    "them: the vote of 1 model (CC2v) was written down with the authority of a tool.",
+    "NOT PROVEN is how they are to be read. Nothing in the 4 runs is changed or deleted.",
+    "The fault is ticket pf:271d3c78b6c2, the vote of 1 model written down as a tool's proof."
+   ],
+   "effect_on_the_affected_runs": [
+    "A count of proven findings that is read from the status alone is too high by 3, 3, 2 and 4.",
+    "A finding that is CONFIRMED no longer holds a run open, so these 12 could not do so."
+   ],
+   "corrected_going_forward": [
+    "Since 2026-12-26 such a vote ends as CORROBORATED, which proves nothing (_verification_step",
+    "in bench/reference_runner_v3.py). His acceptance of the marking, 2026-12-26 12:51 GMT:",
+    "\"y, build the 10 repairs as 1 batch and continue as you have suggested.\""
+   ],
+   "findings_NOT_proven": {
+    "commissioning_arm1_panel_20260921T215405Z": [
+     {
+      "finding": "C0039",
+      "it_says": "`PolicyEngine.validate()` checks config→schema coverage but never schema→config. It builds `schema_dotpaths = set(self._schema.keys())` and only ever evaluates "
+     },
+     {
+      "finding": "C0054",
+      "it_says": "FINDING_ID: C0046 SEVERITY: 0.00 (was 0.38 — withdrawn) FLAW_CLASS: 3 ABSTRACTION_INDEX: 0.40 FIND (original claim) `query()` returns a `PolicyResult` whose `ef"
+     },
+     {
+      "finding": "C0058",
+      "it_says": "C0052 is my withdrawal of C0043, which claimed `validate()`'s non-recursive `domains_dir.glob(\"*.toml\")` wrongly excludes `domains/immune/`. The claim was false"
+     }
+    ],
+    "free_run3_no_spec_20261028T235529Z_20261028T235530Z": [
+     {
+      "finding": "C0003",
+      "it_says": "Both fixes verified. The file contains two confirmed, mechanically demonstrated defects. Findings below. --- <<<CDSFL_FIELD field=FINDING_ID id=F001>>>F001<<<CD"
+     },
+     {
+      "finding": "C0014",
+      "it_says": "CONVERGED. Justification: the artefact's two computable claims (PL-01, PL-02) each carry one material defect; both are already CONFIRMED in the registry and re-"
+     },
+     {
+      "finding": "C0018",
+      "it_says": "CONVERGED. Justification — what was assessed and why no material defect remains under the five §10 categories: The artefact makes three claims. PL-01 and PL-02 "
+     }
+    ],
+    "leg3_final_shakedown_20261015T220118Z": [
+     {
+      "finding": "C0021",
+      "it_says": "`wilson_interval`, the `n == 0` guard (`if n == 0: return (0.0, 0.0)`), returns a zero-width interval at 0.0 when there are no trials. A zero-width interval is "
+     },
+     {
+      "finding": "C0022",
+      "it_says": "`wilson_interval` has no domain guard on `k`. For `k > n` or `k < 0` the radicand `p*(1-p)/n + z2/(4*n2)` goes negative, and Python's `float.__pow__(negative, 0"
+     }
+    ],
+    "study_run1b_2026-10-03_20261003T100439Z": [
+     {
+      "finding": "C0006",
+      "it_says": "Acceptance criterion 4 — *\"`evaluate.py` output is consumable by `report.py` without schema errors\"* — is not verifiable by any prescribed Verification Step. Th"
+     },
+     {
+      "finding": "C0015",
+      "it_says": "Two halves of one defect: the spec under-specifies label-form tolerance, and the code's attempt at it is dead. Spec side: `spec:40` passes no `re.IGNORECASE`, a"
+     },
+     {
+      "finding": "C0032",
+      "it_says": "Narrowed to the residue that survives differentiation from C0003 and C0019: the spec's normative §1.B listing imposes no label-form tolerance requirement of any"
+     },
+     {
+      "finding": "C0056",
+      "it_says": "`spec:117–119`, the mandated Parser Regression Test, names 1 of the 3 labels its own §1B `SECTION_LABELS` declares, and the resulting gate is non-discriminating"
+     }
+    ]
+   }
+  },
+  {
+   "id": "proven-by-a-test-that-could-only-say-yes",
+   "found": "2026-12-26",
+   "what": [
+    "121 findings in 14 completed runs (115 CLOSED, 6 CONFIRMED) stand on a test that says yes whatever",
+    "the file does: it prints FALSIFIED, or fails an assertion, on every path. Such a test shows nothing.",
+    "NOT PROVEN is how they are to be read; a finding named here may still be true. Nothing in the 14",
+    "runs is changed or deleted. The fault is ticket pf:97547ecf3edd, a test that can only say yes."
+   ],
+   "effect_on_the_affected_runs": [
+    "A count of proven or closed findings that is read from the status alone is too high by the number",
+    "named here for that run.",
+    "A finding that is CONFIRMED or CLOSED no longer holds a run open, so these 121 could not do so."
+   ],
+   "corrected_going_forward": [
+    "Since 2026-12-26 such a test is sent back to its author, with the reason (cannot_say_no in",
+    "bench/falsifier_verify.py). The list below is printed by",
+    "experimental_notes/evidence/the_10_repairs_2026-12-26/only_yes.py --entry."
+   ],
+   "findings_NOT_proven": {
+    "exp42_composer_20260606T202037Z": [
+     "C0001",
+     "C0002",
+     "C0006",
+     "C0007",
+     "C0008",
+     "C0009",
+     "C0010",
+     "C0011",
+     "C0012",
+     "C0020",
+     "C0021",
+     "C0025",
+     "C0041",
+     "C0042",
+     "C0044",
+     "C0045",
+     "C0047",
+     "C0056",
+     "C0058"
+    ],
+    "exp42_composer_confirm_20260606T184941Z": [
+     "C0009",
+     "C0010",
+     "C0011",
+     "C0012",
+     "C0013",
+     "C0014",
+     "C0015",
+     "C0021",
+     "C0022",
+     "C0023"
+    ],
+    "exp42_composer_locationkey_live_20260609T183659Z": [
+     "C0001",
+     "C0002",
+     "C0010",
+     "C0011",
+     "C0012",
+     "C0013",
+     "C0014",
+     "C0015",
+     "C0026",
+     "C0027",
+     "C0037",
+     "C0039",
+     "C0040",
+     "C0041",
+     "C0046",
+     "C0048",
+     "C0049"
+    ],
+    "exp42_composer_takeupslack_20260607T154745Z": [
+     "C0008",
+     "C0009",
+     "C0018",
+     "C0019",
+     "C0023",
+     "C0024",
+     "C0025",
+     "C0026",
+     "C0027",
+     "C0028",
+     "C0037",
+     "C0047",
+     "C0055",
+     "C0056",
+     "C0057",
+     "C0058",
+     "C0068",
+     "C0069",
+     "C0070",
+     "C0071",
+     "C0072"
+    ],
+    "exp43_macrophage_locationkey_live_20260719T014326Z": [
+     "C0014",
+     "C0021",
+     "C0022",
+     "C0023",
+     "C0032",
+     "C0045"
+    ],
+    "exp44_evidence_locationkey_live_20260727T002705Z": [
+     "C0022",
+     "C0023",
+     "C0027",
+     "C0030",
+     "C0031",
+     "C0060",
+     "C0068",
+     "C0069",
+     "C0071",
+     "C0072",
+     "C0078",
+     "C0080"
+    ],
+    "exp46_stage6_locationkey_live_20260728T103151Z": [
+     "C0002"
+    ],
+    "exp47_divergence_locationkey_live_20260728T230026Z": [
+     "C0001",
+     "C0002",
+     "C0006",
+     "C0007",
+     "C0009",
+     "C0016",
+     "C0017",
+     "C0020",
+     "C0021",
+     "C0026",
+     "C0031",
+     "C0032",
+     "C0034",
+     "C0036",
+     "C0037",
+     "C0038",
+     "C0039",
+     "C0048",
+     "C0049",
+     "C0060",
+     "C0061"
+    ],
+    "exp49_engineering_exam_live_20260729T062320Z": [
+     "C0031",
+     "C0032"
+    ],
+    "exp55_v3_control_20260823T153955Z": [
+     "C0003",
+     "C0004"
+    ],
+    "orchestrator_sim_20261225T234012Z": [
+     "C0007",
+     "C0008",
+     "C0011"
+    ],
+    "sim45_memory_20260901T003907Z": [
+     "C0006",
+     "C0007"
+    ],
+    "sim45_memory_20260901T040540Z": [
+     "C0007"
+    ],
+    "sim45_postfix_20260901T231824Z_20260901T231827Z": [
+     "C0002",
+     "C0019",
+     "C0026",
+     "C0027"
+    ]
+   }
+  },
+  {
+   "id": "changed-or-lost-by-the-reader-of-the-answers",
+   "found": "2026-12-27",
+   "what": [
+    "Until 2026-12-27 the function that turns a reviewer's answer into findings lost or changed part of",
+    "what the reviewer had written: in 96 of the 102 run folders that hold stored answers, each named",
+    "below with its counts. The answers stand whole in those folders, and nothing in them is changed.",
+    "7 folders that hold such a run a 2nd time are named with the one that is counted, and",
+    "1 run with findings whose answers do not stand whole is named by itself: its counts are not known.",
+    "A figure about such a run that rests on what its reviewers wrote is read again from the answers,",
+    "with the present reader, and not from the run's register."
+   ],
+   "effect_on_the_affected_runs": [
+    "A finding, a test or an objection that was never read was not counted, not tried and not answered.",
+    "A repair that was stored in part or changed could fail its finding's test, or was refused. In 9 runs",
+    "the gate refused 119 repairs of reviewed texts because the old text was not in the file, and the",
+    "reader had changed 118 of them; 53 stand in the paid runs exp48 and exp49 of July.",
+    "The remaining risk is kept for each class of fault: in the 12 runs with classes drawn by chance",
+    "the risk of a single class says nothing.",
+    "An entry that is no finding has no test; it was counted as new and could hold the run open."
+   ],
+   "corrected_going_forward": [
+    "Since 2026-12-27 the reader keeps what is counted below (_parse_findings_core and its helpers in",
+    "bench/runner_core.py, the reader of verdicts in bench/field_envelope.py), but for the",
+    "57 findings_still_not_read: they were found on the day the reader was finished, and its repair for them",
+    "is due before the next paid experiment. For a form that no stored answer has this proves nothing.",
+    "The counts are printed by",
+    "experimental_notes/evidence/the_10_repairs_2026-12-26/what_each_run_lacks.py; in the same folder",
+    "forms_not_read.py names each finding that is still not read, and what_the_reader_lost.py counts the",
+    "refused repairs."
+   ],
+   "kinds": {
+    "findings_never_read": "written as JSON, or under a name that the reader did not take; the answer gave no entry, or an empty one",
+    "findings_still_not_read": "declared without the field FINDING_ID, in a heading, in brackets or on 1 line with the severity: the present reader loses them too",
+    "entries_that_are_no_finding": "empty ones, 2nd entries of a finding, quotations of older entries, code, declarations of having finished",
+    "words_cut_off_or_changed": "cut off where their own text or code names a finding, or without 2 stars, so that z**2 stands as z2",
+    "repairs_lost_or_changed": "not stored, or only the 1st piece, or its code changed, or in a form that the steps which apply a repair do not read",
+    "tests_never_read": "of findings that were read",
+    "classes_drawn_by_chance": "the class of fault, by which the remaining risk is kept",
+    "severities_passed_over": "0.5 or 0.7 was filed instead",
+    "verdicts_never_read": "judgements on the findings of others"
+   },
+   "in_all": {
+    "findings_never_read": 387,
+    "findings_still_not_read": 57,
+    "entries_that_are_no_finding": 512,
+    "words_cut_off_or_changed": 232,
+    "repairs_lost_or_changed": 4009,
+    "tests_never_read": 5,
+    "classes_drawn_by_chance": 56,
+    "severities_passed_over": 7,
+    "verdicts_never_read": 1184
+   },
+   "runs": {
+    "baseline_confer_20260331": {
+     "repairs_lost_or_changed": 11
+    },
+    "baseline_confer_run10_20260403": {
+     "findings_never_read": 14,
+     "words_cut_off_or_changed": 15,
+     "repairs_lost_or_changed": 216
+    },
+    "baseline_confer_run11_20260404": {
+     "repairs_lost_or_changed": 43
+    },
+    "baseline_confer_run4_20260401": {
+     "repairs_lost_or_changed": 24
+    },
+    "baseline_confer_run5_20260401": {
+     "findings_never_read": 10,
+     "words_cut_off_or_changed": 3,
+     "repairs_lost_or_changed": 44
+    },
+    "baseline_confer_run6_20260401": {
+     "findings_never_read": 6,
+     "words_cut_off_or_changed": 15,
+     "repairs_lost_or_changed": 209
+    },
+    "baseline_confer_run7_20260402": {
+     "words_cut_off_or_changed": 1,
+     "repairs_lost_or_changed": 55
+    },
+    "baseline_confer_run7b_20260402": {
+     "words_cut_off_or_changed": 6,
+     "repairs_lost_or_changed": 160
+    },
+    "baseline_confer_run8_20260402": {
+     "words_cut_off_or_changed": 1,
+     "repairs_lost_or_changed": 107
+    },
+    "baseline_confer_run9_20260403": {
+     "words_cut_off_or_changed": 18,
+     "repairs_lost_or_changed": 261,
+     "severities_passed_over": 3
+    },
+    "commissioning_arm1_panel_20260921T215405Z": {
+     "findings_never_read": 2,
+     "words_cut_off_or_changed": 1,
+     "repairs_lost_or_changed": 29,
+     "classes_drawn_by_chance": 4,
+     "verdicts_never_read": 68
+    },
+    "commissioning_arm1_panel_20260929T194414Z": {
+     "repairs_lost_or_changed": 20,
+     "verdicts_never_read": 12
+    },
+    "commissioning_arm1_panel_20260929T214647Z": {
+     "findings_never_read": 2,
+     "findings_still_not_read": 1,
+     "words_cut_off_or_changed": 1,
+     "repairs_lost_or_changed": 25,
+     "verdicts_never_read": 51
+    },
+    "commissioning_arm2_single_20260922T020120Z": {
+     "repairs_lost_or_changed": 2,
+     "verdicts_never_read": 1
+    },
+    "commissioning_arm2_single_20260930T031047Z": {
+     "repairs_lost_or_changed": 12,
+     "verdicts_never_read": 9
+    },
+    "commissioning_arm3_contrast_20260922T025824Z": {
+     "repairs_lost_or_changed": 14,
+     "classes_drawn_by_chance": 1,
+     "verdicts_never_read": 14
+    },
+    "commissioning_arm3_contrast_20260930T051219Z": {
+     "entries_that_are_no_finding": 1,
+     "repairs_lost_or_changed": 9,
+     "verdicts_never_read": 1
+    },
+    "commissioning_arm4_prose_20260922T053349Z": {
+     "repairs_lost_or_changed": 4
+    },
+    "commissioning_arm4_prose_20260930T064044Z": {
+     "repairs_lost_or_changed": 7
+    },
+    "confer_smoke_20260403": {
+     "words_cut_off_or_changed": 1,
+     "repairs_lost_or_changed": 1
+    },
+    "exp29_persistence_20260404T193154Z": {
+     "findings_never_read": 105,
+     "words_cut_off_or_changed": 1,
+     "repairs_lost_or_changed": 158
+    },
+    "exp30_endocrine_20260404T235135Z": {
+     "findings_never_read": 130,
+     "repairs_lost_or_changed": 261
+    },
+    "exp31_postfix_20260405T041753Z": {
+     "findings_never_read": 29,
+     "findings_still_not_read": 7,
+     "entries_that_are_no_finding": 1,
+     "repairs_lost_or_changed": 190
+    },
+    "exp32_meta_20260405T085629Z": {
+     "entries_that_are_no_finding": 169,
+     "repairs_lost_or_changed": 1
+    },
+    "exp33_endocrine_20260405T110345Z": {
+     "verdicts_never_read": 2
+    },
+    "exp34_endocrine_20260405T221632Z": {
+     "verdicts_never_read": 2
+    },
+    "exp34_endocrine_20260405T225024Z": {
+     "repairs_lost_or_changed": 10
+    },
+    "exp34_endocrine_20260405T225218Z": {
+     "findings_never_read": 7,
+     "entries_that_are_no_finding": 46,
+     "repairs_lost_or_changed": 223,
+     "verdicts_never_read": 122
+    },
+    "exp35_pe_20260406T152126Z": {
+     "findings_never_read": 7,
+     "findings_still_not_read": 5,
+     "entries_that_are_no_finding": 185,
+     "repairs_lost_or_changed": 236,
+     "verdicts_never_read": 3
+    },
+    "exp36_evidence_20260407T004931Z": {
+     "findings_never_read": 17,
+     "entries_that_are_no_finding": 1,
+     "words_cut_off_or_changed": 11,
+     "repairs_lost_or_changed": 328,
+     "verdicts_never_read": 68
+    },
+    "exp37_evidence_20260409T050932Z": {
+     "findings_never_read": 4,
+     "entries_that_are_no_finding": 8,
+     "words_cut_off_or_changed": 5,
+     "repairs_lost_or_changed": 116,
+     "verdicts_never_read": 24
+    },
+    "exp38_ouroboros_20260410T104416Z": {
+     "findings_never_read": 2,
+     "repairs_lost_or_changed": 7
+    },
+    "exp38_ouroboros_20260410T122030Z": {
+     "repairs_lost_or_changed": 40
+    },
+    "exp38_ouroboros_20260411T041938Z": {
+     "findings_never_read": 9,
+     "words_cut_off_or_changed": 2,
+     "repairs_lost_or_changed": 153,
+     "verdicts_never_read": 49
+    },
+    "exp39_0_gate_20260413T051358Z": {
+     "findings_never_read": 3,
+     "words_cut_off_or_changed": 1,
+     "repairs_lost_or_changed": 10
+    },
+    "exp39_0_gate_20260413T054642Z": {
+     "findings_never_read": 14,
+     "findings_still_not_read": 1,
+     "words_cut_off_or_changed": 4,
+     "repairs_lost_or_changed": 27,
+     "classes_drawn_by_chance": 2,
+     "severities_passed_over": 4,
+     "verdicts_never_read": 35
+    },
+    "exp39_0_gate_20260413T193219Z": {
+     "entries_that_are_no_finding": 1,
+     "repairs_lost_or_changed": 8,
+     "classes_drawn_by_chance": 1
+    },
+    "exp39_0_gate_20260413T193320Z": {
+     "findings_never_read": 7,
+     "findings_still_not_read": 6,
+     "entries_that_are_no_finding": 14,
+     "words_cut_off_or_changed": 3,
+     "repairs_lost_or_changed": 46
+    },
+    "exp40_gate_20260514T020550Z": {
+     "entries_that_are_no_finding": 15,
+     "words_cut_off_or_changed": 11,
+     "repairs_lost_or_changed": 88,
+     "classes_drawn_by_chance": 1,
+     "verdicts_never_read": 152
+    },
+    "exp40_slice_admissibility_20260516T223952Z": {
+     "findings_never_read": 2,
+     "findings_still_not_read": 2,
+     "entries_that_are_no_finding": 3,
+     "words_cut_off_or_changed": 10,
+     "repairs_lost_or_changed": 7,
+     "verdicts_never_read": 4
+    },
+    "exp40_slice_admissibility_hardened_20260518T190104Z": {
+     "entries_that_are_no_finding": 6,
+     "words_cut_off_or_changed": 17,
+     "repairs_lost_or_changed": 14,
+     "verdicts_never_read": 32
+    },
+    "exp40_slice_collision_20260518T130744Z": {
+     "words_cut_off_or_changed": 4,
+     "repairs_lost_or_changed": 6,
+     "verdicts_never_read": 5
+    },
+    "exp40_slice_records_20260518T135539Z.OUTAGE_TERMINATED_R5": {
+     "words_cut_off_or_changed": 5,
+     "repairs_lost_or_changed": 20,
+     "verdicts_never_read": 12
+    },
+    "exp40_slice_records_20260518T160503Z": {
+     "findings_still_not_read": 1,
+     "words_cut_off_or_changed": 7,
+     "repairs_lost_or_changed": 38,
+     "verdicts_never_read": 45
+    },
+    "exp41_convergence_20260522T021030Z": {
+     "repairs_lost_or_changed": 7,
+     "verdicts_never_read": 57
+    },
+    "exp41b_first_principles_20260522T080657Z": {
+     "repairs_lost_or_changed": 2,
+     "verdicts_never_read": 5
+    },
+    "exp41c_first_principles_20260522T191928Z": {
+     "repairs_lost_or_changed": 4,
+     "verdicts_never_read": 2
+    },
+    "exp41c_first_principles_20260522T194836Z": {
+     "findings_never_read": 2,
+     "entries_that_are_no_finding": 5,
+     "repairs_lost_or_changed": 6,
+     "verdicts_never_read": 15
+    },
+    "exp42_composer_20260602T230020Z": {
+     "repairs_lost_or_changed": 7
+    },
+    "exp42_composer_20260603T110641Z": {
+     "repairs_lost_or_changed": 9
+    },
+    "exp42_composer_20260606T202037Z": {
+     "entries_that_are_no_finding": 5,
+     "repairs_lost_or_changed": 20,
+     "verdicts_never_read": 10
+    },
+    "exp42_composer_confirm_20260606T184941Z": {
+     "repairs_lost_or_changed": 7,
+     "verdicts_never_read": 6
+    },
+    "exp42_composer_locationkey_live_20260609T165146Z": {
+     "entries_that_are_no_finding": 3,
+     "repairs_lost_or_changed": 17,
+     "verdicts_never_read": 9
+    },
+    "exp42_composer_locationkey_live_20260609T183659Z": {
+     "findings_still_not_read": 1,
+     "entries_that_are_no_finding": 3,
+     "repairs_lost_or_changed": 13,
+     "verdicts_never_read": 4
+    },
+    "exp42_composer_takeupslack_20260607T154745Z": {
+     "entries_that_are_no_finding": 7,
+     "repairs_lost_or_changed": 18,
+     "verdicts_never_read": 29
+    },
+    "exp43_macrophage_locationkey_live_20260718T212843Z": {
+     "entries_that_are_no_finding": 4,
+     "words_cut_off_or_changed": 1,
+     "repairs_lost_or_changed": 15
+    },
+    "exp43_macrophage_locationkey_live_20260719T014326Z": {
+     "findings_never_read": 2,
+     "entries_that_are_no_finding": 1,
+     "words_cut_off_or_changed": 3,
+     "repairs_lost_or_changed": 20,
+     "verdicts_never_read": 15
+    },
+    "exp44_evidence_locationkey_live_20260727T002705Z": {
+     "findings_never_read": 1,
+     "words_cut_off_or_changed": 6,
+     "repairs_lost_or_changed": 37,
+     "tests_never_read": 3,
+     "verdicts_never_read": 19
+    },
+    "exp45_memory_statistics_live_20260727T225640Z": {
+     "repairs_lost_or_changed": 8,
+     "verdicts_never_read": 3
+    },
+    "exp46_stage6_locationkey_live_20260728T103151Z": {
+     "findings_never_read": 1,
+     "entries_that_are_no_finding": 3,
+     "words_cut_off_or_changed": 2,
+     "repairs_lost_or_changed": 16,
+     "classes_drawn_by_chance": 2
+    },
+    "exp47_divergence_locationkey_live_20260728T230026Z": {
+     "entries_that_are_no_finding": 4,
+     "words_cut_off_or_changed": 13,
+     "repairs_lost_or_changed": 29,
+     "verdicts_never_read": 11
+    },
+    "exp48_chemistry_exam_live_20260729T044134Z": {
+     "repairs_lost_or_changed": 35,
+     "verdicts_never_read": 1
+    },
+    "exp49_engineering_exam_live_20260729T062320Z": {
+     "repairs_lost_or_changed": 27,
+     "verdicts_never_read": 14
+    },
+    "exp53_control_zero_live_20260729T222431Z": {
+     "words_cut_off_or_changed": 4,
+     "repairs_lost_or_changed": 14,
+     "tests_never_read": 1,
+     "verdicts_never_read": 14
+    },
+    "exp53_control_zero_live_20260801T005649Z": {
+     "words_cut_off_or_changed": 10,
+     "repairs_lost_or_changed": 37,
+     "tests_never_read": 1,
+     "verdicts_never_read": 41
+    },
+    "exp55_v3_control_20260823T144624Z": {
+     "repairs_lost_or_changed": 10
+    },
+    "exp55_v3_control_20260823T153955Z": {
+     "repairs_lost_or_changed": 10
+    },
+    "experiment_12": {
+     "findings_never_read": 10,
+     "entries_that_are_no_finding": 8,
+     "words_cut_off_or_changed": 8,
+     "repairs_lost_or_changed": 1,
+     "classes_drawn_by_chance": 6
+    },
+    "experiment_15": {
+     "findings_still_not_read": 18
+    },
+    "experiment_17": {
+     "words_cut_off_or_changed": 1,
+     "repairs_lost_or_changed": 9
+    },
+    "falsifier_matrix_2026-06-06": {
+     "findings_still_not_read": 2,
+     "words_cut_off_or_changed": 1,
+     "repairs_lost_or_changed": 77
+    },
+    "falsifier_matrix_2026-06-06_run1": {
+     "repairs_lost_or_changed": 29
+    },
+    "falsifier_matrix_2026-06-06_run2": {
+     "repairs_lost_or_changed": 32
+    },
+    "falsifier_matrix_2026-06-06_run3aborted": {
+     "words_cut_off_or_changed": 1,
+     "repairs_lost_or_changed": 67
+    },
+    "free_run1_directive_whole_20261015T061123Z_20261015T061124Z": {
+     "words_cut_off_or_changed": 10,
+     "repairs_lost_or_changed": 15,
+     "verdicts_never_read": 28
+    },
+    "free_run2_severity_spec_20261015T073418Z_20261015T073418Z": {
+     "words_cut_off_or_changed": 4,
+     "repairs_lost_or_changed": 15,
+     "verdicts_never_read": 20
+    },
+    "free_run3_no_spec_20261028T235529Z_20261028T235530Z": {
+     "words_cut_off_or_changed": 8,
+     "repairs_lost_or_changed": 12,
+     "classes_drawn_by_chance": 2,
+     "verdicts_never_read": 15
+    },
+    "leg3_final_shakedown_20261015T220118Z": {
+     "entries_that_are_no_finding": 13,
+     "words_cut_off_or_changed": 12,
+     "repairs_lost_or_changed": 17,
+     "verdicts_never_read": 14
+    },
+    "orchestrator_sim_20261225T234012Z": {
+     "entries_that_are_no_finding": 2,
+     "repairs_lost_or_changed": 6,
+     "verdicts_never_read": 9
+    },
+    "prose_convergence_run1_2026-10-02_20261002T035101Z": {
+     "repairs_lost_or_changed": 1
+    },
+    "prose_convergence_run1b_2026-10-02_20261002T044234Z": {
+     "repairs_lost_or_changed": 16,
+     "verdicts_never_read": 4
+    },
+    "severity_bounds_validation_20261102T004713Z_20261102T004713Z": {
+     "entries_that_are_no_finding": 4,
+     "words_cut_off_or_changed": 3,
+     "repairs_lost_or_changed": 16,
+     "verdicts_never_read": 9
+    },
+    "sim45_canary_20260901T145630Z_20260901T145632Z": {
+     "findings_still_not_read": 2,
+     "repairs_lost_or_changed": 1,
+     "verdicts_never_read": 13
+    },
+    "sim45_canary_v2_20260901T214242Z_20260901T214245Z": {
+     "findings_still_not_read": 4
+    },
+    "sim45_memory_20260830T235237Z": {
+     "repairs_lost_or_changed": 3,
+     "verdicts_never_read": 14
+    },
+    "sim45_memory_20260901T001208Z": {
+     "findings_still_not_read": 2,
+     "repairs_lost_or_changed": 1
+    },
+    "sim45_memory_20260901T002337Z": {
+     "repairs_lost_or_changed": 1
+    },
+    "sim45_memory_20260901T003907Z": {
+     "repairs_lost_or_changed": 7
+    },
+    "sim45_memory_20260901T040540Z": {
+     "repairs_lost_or_changed": 8,
+     "verdicts_never_read": 10
+    },
+    "sim45_memory_20260908T011846Z": {
+     "repairs_lost_or_changed": 3
+    },
+    "sim45_memory_20260908T014200Z": {
+     "repairs_lost_or_changed": 10,
+     "classes_drawn_by_chance": 15
+    },
+    "sim45_memory_20260908T033012Z": {
+     "repairs_lost_or_changed": 16,
+     "classes_drawn_by_chance": 17,
+     "verdicts_never_read": 16
+    },
+    "sim45_postfix_20260901T231824Z_20260901T231827Z": {
+     "findings_still_not_read": 5,
+     "repairs_lost_or_changed": 4,
+     "classes_drawn_by_chance": 1,
+     "verdicts_never_read": 10
+    },
+    "study_run1_2026-10-03_20261003T083519Z": {
+     "repairs_lost_or_changed": 10,
+     "classes_drawn_by_chance": 4,
+     "verdicts_never_read": 12
+    },
+    "study_run1b_2026-10-03_20261003T100439Z": {
+     "findings_never_read": 1,
+     "words_cut_off_or_changed": 1,
+     "repairs_lost_or_changed": 18,
+     "verdicts_never_read": 21
+    },
+    "study_run1b_rerun_20261102T033919Z_20261102T033920Z": {
+     "words_cut_off_or_changed": 1,
+     "repairs_lost_or_changed": 6,
+     "verdicts_never_read": 23
+    }
+   },
+   "the_same_run_under_another_name": {
+    "exp36_evidence_latest": "exp36_evidence_20260407T004931Z",
+    "experiment_14a": "experiment_12",
+    "sim45_canary_20260901T145630Z_20260901T145631Z": "sim45_canary_20260901T145630Z_20260901T145632Z",
+    "sim45_canary_v2_20260901T214242Z_20260901T214244Z": "sim45_canary_v2_20260901T214242Z_20260901T214245Z",
+    "sim45_memory_20260901T003906Z": "sim45_memory_20260901T003907Z",
+    "sim45_memory_20260908T033008Z": "sim45_memory_20260908T033012Z",
+    "sim45_postfix_20260901T231824Z_20260901T231826Z": "sim45_postfix_20260901T231824Z_20260901T231827Z"
+   },
+   "runs_that_could_not_be_read_again": {
+    "sim45_memory_20260830T161215Z": "19 findings; its 24 answers stand only in its 4 round files, 4 of them cut short"
+   }
   }
  ]
 }

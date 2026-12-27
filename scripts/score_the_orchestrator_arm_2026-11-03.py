@@ -245,7 +245,13 @@ def score_o2(run: pathlib.Path) -> dict:
     out["converged_at"] = end.get("converged_at")
     out["ended"] = end.get("convergence_reason")
     spent = (end.get("total_rounds") or 0) >= (end.get("max_rounds") or math.inf)
-    out["verdict"] = ("HOLDS" if out["converged_at"] is not None
+    # `converged_at` is written on every stop of the round loop (26 December 2026), so 1 archived
+    # run that had stalled was scored as HOLDS. 3 that had used up their rounds carry it as well;
+    # they keep no record by round and are not scored. A stop that is a convergence says so in its
+    # reason, in every archived run, and the runner's STALL_CONVERGED is none.
+    reason = str(out["ended"] or "").upper()
+    agreed = "CONVERGED" in reason and "STALL" not in reason
+    out["verdict"] = ("HOLDS" if out["converged_at"] is not None and agreed
                       else "FALSIFIED" if spent else "OPEN")
     out["why"] = ("a run still in progress is OPEN rather than falsified; only "
                   "exhausting the ceiling without convergence falsifies O2")

@@ -10,11 +10,12 @@ from __future__ import annotations
 
 import pytest
 
-from bench.reference_runner_v3 import _VERDICT_RE, _parse_verdicts
+from bench.field_envelope import VERDICT_LINE_RE
+from bench.reference_runner_v3 import _parse_verdicts
 
 
 def _match(line: str):
-    return _VERDICT_RE.match(line)
+    return VERDICT_LINE_RE.match(line)
 
 
 class TestBaselineFormats:
@@ -142,6 +143,52 @@ class TestDescriptionSeparators:
     def test_en_dash_unicode(self):
         m = _match("CONFIRM C0001 \u2013 description")
         assert m is not None
+
+
+class TestVerdictsThatWereNeverRead:
+    """The forms the reviewers of the archive used and the pattern before passed over."""
+
+    @pytest.mark.parametrize("line,expected", [
+        ("### EXTEND C0004", [("EXTEND", "C0004", "")]),
+        ("## CHALLENGE C0043 \u2014 the fix is wrong", [
+            ("CHALLENGE", "C0043", "the fix is wrong")]),
+        ("| CONFIRM | C0027 | ran its test |", [("CONFIRM", "C0027", "ran its test")]),
+        ("| C0027 | CONFIRM | ran its test |", [("CONFIRM", "C0027", "ran its test")]),
+        ("## VERDICT: CONFIRM C0001", [("CONFIRM", "C0001", "")]),
+        ("## VERDICT 1 \u2014 CHALLENGE C0001", [("CHALLENGE", "C0001", "")]),
+        ("## VERDICT on C0015 \u2014 CONFIRM", [("CONFIRM", "C0015", "")]),
+        ("**C0011: EXTEND.**", [("EXTEND", "C0011", "")]),
+        ("C0009 (CLOSED) \u2014 REOPEN | it fires again", [
+            ("REOPEN", "C0009", "it fires again")]),
+        ("- `CHALLENGE C0001`", [("CHALLENGE", "C0001", "")]),
+        ("**EXTEND C0004 / C0017** | both", [
+            ("EXTEND", "C0004", "both"), ("EXTEND", "C0017", "both")]),
+        ("CONFIRM C0001, C0002 and C0003 \u2014 all reproduce", [
+            ("CONFIRM", "C0001", "all reproduce"), ("CONFIRM", "C0002", "all reproduce"),
+            ("CONFIRM", "C0003", "all reproduce")]),
+        ("CHALLENGE C0004, C0017 shows the opposite", [("CHALLENGE", "C0004", "")]),
+        ("MERGE C0047 <- C0046, C0045", [("MERGE", "C0047", "C0046, C0045")]),
+    ])
+    def test_each_is_read_and_counts_for_every_finding_it_judges(self, line, expected):
+        assert _parse_verdicts(f"Some prose.\n{line}\nMore prose.", "Seat", 1) == expected
+
+    @pytest.mark.parametrize("line", [
+        "FORMAT: CONFIRM C0001", "EXAMPLE: CHALLENGE C0001 | [evidence]",
+        "'CONFIRM C0001' is what it would say", '"CHALLENGE C0001 | because"',
+        "\u201cREOPEN C0001\u201d was asked for", "I CONFIRM C0001",
+        "NOT CONFIRM C0001", "MERGE <- C0046", "| C0027 | CONFIRMED | closed |",
+        "C0004 and C0017: see the EXTEND below", "confirm C0001",
+    ])
+    def test_a_mention_a_quotation_and_an_example_are_none(self, line):
+        assert _parse_verdicts(f"Some prose.\n{line}\nMore prose.", "Seat", 1) == []
+
+    def test_a_reply_of_such_verdicts_is_no_finding_that_could_not_be_read(self):
+        """The parser asks the same reader, or the reply is filed as a finding."""
+        from bench.runner_core import parse_findings
+        reply = ("## Round 9\n\n### CHALLENGE C0004\n\n" + "Its test fires on the "
+                 "corrected copy as well, so it shows nothing about the fault. " * 12)
+        assert _parse_verdicts(reply, "Seat", 9) == [("CHALLENGE", "C0004", "")]
+        assert parse_findings("Seat", 9, reply) == []
 
 
 class TestNonMatches:

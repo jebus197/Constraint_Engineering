@@ -1081,7 +1081,7 @@ def _stamp_onboarded(root: Path) -> None:
     decided "this looks like a fresh clone" from `git config --get user.email`
     being empty -- but `--get` falls back to GLOBAL config, and `git clone`
     inherits the machine's global identity. In the fresh clone the command
-    returned `jebus.2504@gmail.com`, so the skip branch could not fire on any
+    returned the owner's own address, so the skip branch could not fire on any
     machine with a git identity, which is every machine that can clone and
     commit. The addition was there and nothing reached it.
 

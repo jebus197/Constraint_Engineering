@@ -133,19 +133,19 @@ GUARANTEES = {
 # green -- a citation that resolves is not the same as a citation that is
 # right.
 CITATIONS = {
-    "A2.default":      ("bench/reference_runner_v3.py", 2463,
+    "A2.default":      ("bench/reference_runner_v3.py", 2554,
                         "hil_review: bool = False"),
-    "A2.gate.round":   ("bench/reference_runner_v3.py", 22904,
+    "A2.gate.round":   ("bench/reference_runner_v3.py", 23188,
                         "if cfg.hil_review and not"),
-    "A2.pause.round":  ("bench/reference_runner_v3.py", 22923,
+    "A2.pause.round":  ("bench/reference_runner_v3.py", 23207,
                         "if _hil_verdict.should_pause:"),
-    "A2.exit.round":   ("bench/reference_runner_v3.py", 22935,
+    "A2.exit.round":   ("bench/reference_runner_v3.py", 23219,
                         "sys.exit(42)"),
-    "A2.gate.phase":   ("bench/reference_runner_v3.py", 22975,
+    "A2.gate.phase":   ("bench/reference_runner_v3.py", 23259,
                         "if cfg.hil_review:"),
-    "A2.pause.phase":  ("bench/reference_runner_v3.py", 22983,
+    "A2.pause.phase":  ("bench/reference_runner_v3.py", 23267,
                         "if not _hil_verdict.should_pause:"),
-    "A2.exit.phase":   ("bench/reference_runner_v3.py", 23010,
+    "A2.exit.phase":   ("bench/reference_runner_v3.py", 23294,
                         "sys.exit(42)"),
     "A3.property":     ("bench/launch_exp39.py", 85,
                         "def hil_paused"),
@@ -374,7 +374,9 @@ STANDS = ("GO ON carries the run on from its checkpoint; HOLD leaves it standing
 NOT_YET = ("the run is carried on only after the HIL has answered you; until then neither has "
            "an effect")
 FINISHED = ("GO ON accepts this end as full and honest, and what you write above these 4 lines "
-            "is the closing report; HOLD hands it to the HIL")
+            "is the closing report, with a list of corrections where only a label in the record is "
+            "wrong; HOLD hands it to the HIL, for when the reason for the end does not hold or the "
+            "record contradicts itself")
 
 
 def conduct(launch: list[str], log_dir: pathlib.Path, cwd: pathlib.Path, orch, model: str,
@@ -391,7 +393,10 @@ def conduct(launch: list[str], log_dir: pathlib.Path, cwd: pathlib.Path, orch, m
     folder = pathlib.Path(log_dir).resolve()
     home = orch.own(folder)
     settings = json.loads(launch[launch.index("--settings") + 1]) if "--settings" in launch else {}
-    (home / "began_with.json").write_text(json.dumps({"settings": settings, "model": model}),
+    # In a record of a simulated run a reviewer's name ends in -SIM; the launch keeps its own.
+    named = {**settings, "models": [f"{m.removesuffix('-SIM')}-SIM" for m in settings["models"]]
+             } if settings.get("models") else settings
+    (home / "began_with.json").write_text(json.dumps({"settings": named, "played_by": model}),
                                           encoding="utf-8")
 
     def seen() -> tuple:

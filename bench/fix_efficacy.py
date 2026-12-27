@@ -123,7 +123,7 @@ PROBE_BROKEN_AFTER_BASELINE = "INDETERMINATE_PROBE_BROKEN_AFTER_BASELINE"
 OUTCOME_MEANINGS = {
     FIX_CURES: "The fix was applied and its own falsifier then passed: measured, and it worked.",
     FIX_INEFFECTIVE: "The fix was applied and its own falsifier still fired: measured, and it did NOT work.",
-    NOT_INTERCEPTED: ("Indeterminate: the probe did not intercept a read of the target, so it cannot say whether applying the fix changed the verdict. This is a limit of the PROBE and not a finding about the falsifier: measured 2026-12-09, 36 of 36 parseable falsifiers in severity_bounds_validation_20261102T004713Z do read a file."),
+    NOT_INTERCEPTED: ("Indeterminate: the falsifier said the same of the target, of the repaired one and of one that only raises, so the probe did not intercept a read of the target and cannot say whether the fix changed anything. This is a limit of the PROBE and not a finding about the falsifier: measured 2026-12-09, 36 of 36 parseable falsifiers in severity_bounds_validation_20261102T004713Z do read a file."),
     NO_BASELINE: "Indeterminate: the falsifier does not reproduce the defect on the UNMODIFIED target, so there was no baseline to improve on.",
     NO_FIX: "Indeterminate: the proposed fix did not apply to the target.",
     NO_FALSIFIER: "Not probed: the finding carries a fix but no falsifier, so there was nothing to run the fix against.",
@@ -155,16 +155,24 @@ def _overlay_verdict(target_rel: str, content: str, falsifier_code: str,
     """Run `falsifier_code` against an overlay whose target holds `content`.
 
     Returns (verdict, path_substitutions). The second value is how many absolute
-    repo paths `_retarget_falsifier` rewrote, and it is load-bearing: see
-    `_is_intercepted`.
+    repo paths `_retarget_falsifier` rewrote.
+
+    THE TEST RUNS IN THE OVERLAY, 2026-12-26. In a folder of its own, the ordinary
+    check lays the reviewed text out by its path and by its bare name
+    (`falsifier_verify._materialize_target_into`), from the ORIGINAL, so a test that
+    opened it by one of them never saw the repair. The control on corrected copies
+    had the same fault until pf:7ca26b9f538c. Both names now lead to `content`.
     """
     from reference_runner_v3 import _build_discrimination_overlay, _retarget_falsifier
     from falsifier_verify import reverify_falsifier
 
     overlay = _build_discrimination_overlay(repo_root, target_rel, content)
     try:
+        if not target_rel.endswith((".py", ".pyi")):
+            (overlay / pathlib.Path(target_rel).name).write_text(content, encoding="utf-8")
         code, n = _retarget_falsifier(falsifier_code, repo_root, overlay)
-        return reverify_falsifier(code, repo_root=str(overlay), timeout=timeout), n
+        return reverify_falsifier(code, repo_root=str(overlay), timeout=timeout,
+                                  cwd=str(overlay)), n
     finally:
         shutil.rmtree(overlay, ignore_errors=True)
 
@@ -175,8 +183,9 @@ def probe(finding: dict, target_rel: str, *,
     """Three passes, in the order that makes a wrong answer impossible to reach.
 
     1. TRIPWIRE  -- the target is replaced by a file that raises on import. If
-       the falsifier does not trip it, the falsifier never reads the target, so
-       nothing this probe measures afterwards would mean anything. NOT_INTERCEPTED.
+       neither it nor the fix changes what the falsifier says, nothing shows that
+       it reads the target, and no verdict on the fix would mean anything.
+       NOT_INTERCEPTED.
     2. BASELINE  -- the ORIGINAL target, through the same apparatus. The
        falsifier must still demonstrate the defect. If it does not, the probe has
        no starting point to improve on. NO_BASELINE.
@@ -207,11 +216,11 @@ def probe(finding: dict, target_rel: str, *,
     # path-reading falsifier in the corpus.
     #
     #   import-based  -> the tripwire fires, and its token appears in the verdict
-    #   path-based    -> `_retarget_falsifier` rewrote at least one absolute path
+    #   path-based    -> its verdict changes with the content of the file, see below
     #
-    # Either is sufficient. Neither present means the falsifier reaches its
-    # target by no route this apparatus controls, and no verdict is available.
-    tw, tw_subs = _overlay_verdict(target_rel, DISC_TRIPWIRE_BODY, code, root, timeout)
+    # Neither present means that nothing shows it to read its target, and no
+    # verdict is available.
+    tw, _ = _overlay_verdict(target_rel, DISC_TRIPWIRE_BODY, code, root, timeout)
     intercepted_by_import = DISC_TRIPWIRE_TOKEN in tw or tw == "ERROR"
 
     # 2 -- does the falsifier still reproduce, through this same apparatus?
@@ -238,27 +247,25 @@ def probe(finding: dict, target_rel: str, *,
             f"falsifier returned {base} on the UNMODIFIED target, so it does not "
             f"demonstrate the defect it accuses; there is nothing for a fix to cure")
 
-    # INTERCEPTION SECOND, now that the falsifier is known to fire on the real
-    # target. A PATH SUBSTITUTION PROVES THE PATH WAS MENTIONED, NOT THAT IT WAS
-    # READ. An earlier version accepted `tw_subs > 0` on its own; cross-checking
-    # against the independent target-substitution probe caught it. If the verdict
-    # is IDENTICAL against the real content and against a target that only
-    # raises, the falsifier is not sensitive to the target by any route,
-    # whatever paths it happens to name.
-    if not intercepted_by_import and (tw_subs == 0 or tw == base):
-        why = ("no absolute path was rewritten" if tw_subs == 0 else
-               f"its verdict is {tw} whether the target holds its real content or "
-               f"nothing but a raise, so it is not reading the target at all")
-        return FixEfficacyResult(
-            NOT_INTERCEPTED,
-            f"falsifier returned {tw} against a target that only raises, and {why}; "
-            f"no verdict is available")
-
     # 3 -- apply the fix and ask again.
     patched = _apply_fix_to_source(original, fix)
     if not patched or patched == original:
         return FixEfficacyResult(NO_FIX, "the proposed fix did not apply to the target")
     after, _ = _overlay_verdict(target_rel, patched, code, root, timeout)
+
+    # IT READS THE FILE WHERE ANOTHER CONTENT CHANGES ITS VERDICT, 2026-12-26, be it the
+    # raising one or the repaired one. A test that shows what a text LEAVES OUT says
+    # CONFIRMED to the raising one as well, and falls silent once the repair puts it in.
+    # A path that was rewritten used to be asked for besides, which refused every test
+    # that opens the file by a short path. Measured on the archive:
+    # experimental_notes/evidence/the_10_repairs_2026-12-26/trials_of_text_files.py
+    if not intercepted_by_import and tw == after == base:
+        return FixEfficacyResult(
+            NOT_INTERCEPTED,
+            f"falsifier returned {tw} against the real content, the repaired one and one "
+            f"that only raises, so nothing shows that it reads the target; no verdict is "
+            f"available")
+
     if after == "CONFIRMED":
         return FixEfficacyResult(
             FIX_INEFFECTIVE,
@@ -306,11 +313,11 @@ def _one_direction(fixer: dict, other: dict, target_rel: str,
         return PAIR_INCONCLUSIVE, "no applicable fix"
     v_self, _ = _overlay_verdict(target_rel, patched, fixer.get("falsifier_code") or "",
                                  root, timeout)
+    if v_self == "CONFIRMED":
+        return PAIR_INCONCLUSIVE, "self=CONFIRMED (fix ineffective)"
     v_other, _ = _overlay_verdict(target_rel, patched, other.get("falsifier_code") or "",
                                   root, timeout)
     d = f"self={v_self} other={v_other}"
-    if v_self == "CONFIRMED":
-        return PAIR_INCONCLUSIVE, d + " (fix ineffective)"
     # A verdict requires legs that can carry it. An ERRORed leg is an equipment
     # failure, not evidence -- the defect fixed in adjudicate_by_repair on
     # 2026-08-28, where SAME was the FALL-THROUGH so an error PRODUCED a verdict

@@ -51,6 +51,8 @@ def _registry_with_a_python_fix():
                 description="clamp ignores its upper bound",
                 falsifier_code="", proposed_fix=PY_FIX),
         "DeepSeek")
+    # Only a repair whose own trial cured reaches the threshold.
+    reg.entries[cid]["fix_efficacy"] = {"outcome": "FIX_CURES_ITS_OWN_FALSIFIER"}
     return reg, cid
 
 

@@ -1,0 +1,512 @@
+{
+  "model": "fable",
+  "route": "claude_cli",
+  "ok": true,
+  "chars": 22114,
+  "tool_calls": [
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"date -u +%H:%M:%S && ls && ls experimental_notes/evidence/the_10_repairs_2026-12-26/ && wc -l experimental_notes/evidence/the_10_repairs_2026-12-26/since_the_closing_round.diff && ls experimental_notes/seat_evidence/ 2>/dev/null | tail -5\", \"description\": \"List the repo and the evidence folder\"}",
+      "t_offset_s": 6.611
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n '^diff \\\\|^--- \\\\|^+++ \\\\|^@@' experimental_notes/evidence/the_10_repairs_2026-12-26/since_the_closing_round.diff | head -150\", \"description\": \"Show the diff's file and hunk headers\"}",
+      "t_offset_s": 10.049
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_usm0hzz9/repo/experimental_notes/evidence/the_10_repairs_2026-12-26/since_the_closing_round.diff\", \"offset\": 1, \"limit\": 540}",
+      "t_offset_s": 13.617
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_usm0hzz9/repo/experimental_notes/evidence/the_10_repairs_2026-12-26/since_the_closing_round.diff\", \"offset\": 1030, \"limit\": 840}",
+      "t_offset_s": 14.975
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"mkdir -p experimental_notes/seat_evidence/last_look_the_10_repairs_2026-12-27 /tmp/fable_last_shadow /tmp/fable_last_orig && cp bench/runner_core.py bench/reference_runner_v3.py /tmp/fable_last_orig/ && cp bench/tests/test_fix_application_contract.py bench/tests/test_deepseek_header_adapter.py bench/tests/test_the_vendor_prefix_is_stripped_going_forward_2026-10-16.py bench/tests/test_",
+      "t_offset_s": 24.418
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_usm0hzz9/repo/bench/runner_core.py\", \"offset\": 486, \"limit\": 60}",
+      "t_offset_s": 28.798
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_usm0hzz9/repo/bench/runner_core.py\", \"offset\": 640, \"limit\": 420}",
+      "t_offset_s": 30.402
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_usm0hzz9/repo/bench/runner_core.py\", \"offset\": 1059, \"limit\": 450}",
+      "t_offset_s": 35.243
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat > experimental_notes/seat_evidence/last_look_the_10_repairs_2026-12-27/reader.py <<'EOF'\\n\\\"\\\"\\\"Loads the reader as it stands in this copy (NOW) and, on request, the one dispatched (`/tmp/fable_last_orig`) or the\\none of the closing round (the diff reversed).  Used by the other scripts of this folder; it writes nothing into the project.\\\"\\\"\\\"\\nimport contextlib\\nimport io\\nimport ",
+      "t_offset_s": 46.216
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"mkdir -p /tmp/fable_last_prev/bench && cd /tmp/fable_last_prev && R=/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_usm0hzz9/repo && cp $R/bench/runner_core.py $R/bench/reference_runner_v3.py bench/ && python3 - <<'EOF'\\nimport re, pathlib\\nR = pathlib.Path(\\\"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_usm0hzz9/repo\\\")\\nd = (R / \\\"experime",
+      "t_offset_s": 54.643
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_usm0hzz9/repo/bench/runner_core.py\", \"offset\": 1886, \"limit\": 36}",
+      "t_offset_s": 200.261
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_usm0hzz9/repo/bench/runner_core.py\", \"offset\": 2306, \"limit\": 26}",
+      "t_offset_s": 202.099
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_usm0hzz9/repo/experimental_notes/seat_evidence/last_look_the_10_repairs_2026-12-27 && cat > a_replies.py <<'EOF'\\n\\\"\\\"\\\"Question A, attack 1 and 3: replies as a paid model would send them, and what is STORED of each.\\n\\nEach reply states what must be stored: (name, severity, class, abstraction, words, repair, test",
+      "t_offset_s": 252.605
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_usm0hzz9/repo && cat experimental_notes/evidence/the_10_repairs_2026-12-26/registers.py && python3 - <<'EOF'\\nimport json, collections\\nd = json.load(open(\\\"experimental_notes/data/deliberate_breaks_2026-12-23.json\\\"))\\nprint(type(d), list(d)[:10] if isinstance(d, dict) else len(d))\\nrows = d[\\\"breaks\\\"] if isinst",
+      "t_offset_s": 458.011
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'EOF'\\nimport json\\nd = json.load(open(\\\"experimental_notes/data/deliberate_breaks_2026-12-23.json\\\"))\\ng = d[\\\"a name in a sentence or in code begins no finding\\\"]\\nprint({k: (v if not isinstance(v, list) else f\\\"list of {len(v)}\\\") for k, v in g.items()})\\nkey = [k for k, v in g.items() if isinstance(v, list)][0]\\nfor row in g[key][:2]:\\n    print(json.dumps(row, indent=",
+      "t_offset_s": 464.78
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'EOF'\\nimport json\\nd = json.load(open(\\\"experimental_notes/data/deliberate_breaks_2026-12-23.json\\\"))\\ng = d[\\\"a name in a sentence or in code begins no finding\\\"]\\nprint(g[\\\"tests\\\"])\\nfor row in g[\\\"cases\\\"][:3] + g[\\\"cases\\\"][-5:]:\\n    print(json.dumps(row, indent=1)[:1200])\\nEOF\\ngrep -rn \\\"deliberate_breaks_2026-12-23\\\" --include=*.py -l . 2>/dev/null | head\", \"desc",
+      "t_offset_s": 470.113
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_usm0hzz9/repo/experimental_notes/seat_evidence/last_look_the_10_repairs_2026-12-27 && cat > a_archive_two_readers.py <<'EOF'\\n\\\"\\\"\\\"Question A, attack 3, over the whole archive: every stored answer read by the reader of the closing round (the diff\\nreversed, /tmp/fable_last_prev) and by another reader (default: th",
+      "t_offset_s": 492.655
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_usm0hzz9/repo/bench/reference_runner_v3.py\", \"offset\": 5868, \"limit\": 76}",
+      "t_offset_s": 497.473
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_usm0hzz9/repo/bench/reference_runner_v3.py\", \"offset\": 18800, \"limit\": 90}",
+      "t_offset_s": 499.419
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_usm0hzz9/repo && grep -rn \\\"sk_credited\\\" --include=\\\"*.py\\\" --include=\\\"*.json\\\" --include=\\\"*.md\\\" . 2>/dev/null | grep -v \\\"seat_evidence/closing\\\\|since_the_\\\\|changed.diff\\\" | cut -c1-230 | head -40; cat /tmp/fable_last_archive_time.txt 2>/dev/null; date -u +%H:%M:%S\", \"description\": \"Find every reader and wr",
+      "t_offset_s": 513.763
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 1,60p bench/tests/test_rk_carries_forward_across_rounds_2026-10-31.py | cut -c1-200 && grep -n \\\"^def \\\\|^class \\\\|^CURED\\\\|^NOT_CURED\\\\|^_BASELINE\\\\|^TARGET_SRC\\\\|^_needs\\\\|    def test_\\\" bench/tests/test_rk_carries_forward_across_rounds_2026-10-31.py\", \"description\": \"Read the helpers of the risk test file\"}",
+      "t_offset_s": 533.35
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_usm0hzz9/repo/experimental_notes/seat_evidence/last_look_the_10_repairs_2026-12-27 && cat > b_a_repair_that_comes_back.py <<'EOF'\\n\\\"\\\"\\\"Question B: sequences of repairs on 1 finding, played through `_evaluate_sk_for_findings` with the fixture of the test file.\\n\\nEach step is (which repair text, what its trial sa",
+      "t_offset_s": 552.17
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 -c \\\"import pytest; print(pytest.__version__)\\\"; cat > tests_by_hand.py <<'EOF'\\n\\\"\\\"\\\"Calls the test functions of 1 test file by hand, no pytest run: `python3 tests_by_hand.py FILE [-k WORDS] [--source name=path]`.\\n\\nThe file is imported under pytest's own decorators; each test is called once for every combination of its parameters\\n(class and function marks).  Fixtures: `ca",
+      "t_offset_s": 576.193
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -i '' 's|moved = round(carry\\\\[1\\\\], 3) != round(before, 3)|moved = round(carry.get(1, 0.5), 3) != round(before, 3)|; s|(entry.get(\\\"sk_result\\\") or {}).get(\\\"tristate\\\"), round(carry\\\\[1\\\\], 3),|(entry.get(\\\"sk_result\\\") or {}).get(\\\"tristate\\\"), round(carry.get(1, 0.5), 3),|' b_a_repair_that_comes_back.py && python3 b_a_repair_that_comes_back.py 2>&1 | tail -16; cat /tmp/fable_l",
+      "t_offset_s": 607.301
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cut -c1-250 /tmp/fable_last_archive.txt | head -150\", \"description\": \"Show the archive differences between the two readers\"}",
+      "t_offset_s": 615.772
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_usm0hzz9/repo && sed -n 150,400p /tmp/fable_last_archive.txt | cut -c1-250; grep -n \\\"^def apply_fix_blocks\\\\|^def parse_search_replace_blocks\\\\|^def _apply_fix_to_source\\\" bench/reference_runner_v3.py bench/*.py | head\", \"description\": \"Show the rest of the archive differences\"}",
+      "t_offset_s": 635.688
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 544,568p bench/runner_core.py && cd experimental_notes/seat_evidence/last_look_the_10_repairs_2026-12-27 && python3 - <<'EOF'\\nimport json, glob, reader\\nNOW = reader.load(\\\"now\\\", reader.REPO / \\\"bench/runner_core.py\\\")\\nPREV = reader.load(\\\"prev\\\", \\\"/tmp/fable_last_prev/bench/runner_core.py\\\")\\np = glob.glob(str(reader.REPO / \\\"bench/logs/baseline_confer_run9_20260403/r8_ada",
+      "t_offset_s": 652.751
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_usm0hzz9/repo && sed -n 15886,15990p bench/reference_runner_v3.py | cut -c1-170\", \"description\": \"Read how a stored repair is applied\"}",
+      "t_offset_s": 665.749
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_usm0hzz9/repo/experimental_notes/seat_evidence/last_look_the_10_repairs_2026-12-27 && cat > a_the_depth_of_a_1st_line.py <<'EOF'\\n\\\"\\\"\\\"Question A / section 1: every archived block of a repair whose 1st lines differ in depth, old against new.\\n\\nFor each: the depth (blanks) of the 1st and 2nd line of the old and o",
+      "t_offset_s": 707.44
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"date -u +%H:%M:%S && cat > e_faults.py <<'EOF'\\n\\\"\\\"\\\"Question E(a): puts 1 fault into a copy of a program (never the file itself) and calls the test that must notice it.\\n\\n`python3 e_faults.py row \\\"GROUP\\\" \\\"TITLE\\\"`      a row of experimental_notes/data/deliberate_breaks_2026-12-23.json\\n`python3 e_faults.py own FILE TEST_FILE WORDS OLD NEW`   a fault of my own: OLD must stand exa",
+      "t_offset_s": 744.79
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'EOF'\\nimport json, pathlib\\nR = pathlib.Path(__file__ if \\\"__file__\\\" in dir() else \\\".\\\").resolve()\\nd = json.load(open(\\\"../../data/deliberate_breaks_2026-12-23.json\\\"))\\nfor g in (\\\"what waits for a person is listed\\\", \\\"the code of a repair is left as it is written\\\", \\\"a reply written as JSON is read like 1 in lines\\\", \\\"a numbered heading takes nothing from its find",
+      "t_offset_s": 757.092
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'EOF'\\nimport pathlib, re\\np = pathlib.Path(\\\"e_faults.py\\\")\\nt = p.read_text()\\nt = t.replace('''        print(\\\"   without the fault:\\\", call(g[\\\"tests\\\"][0], test)[-1])\\n        got = with_fault(file, old, new, g[\\\"tests\\\"][0], test)''', '''        test_file = next(t.split(\\\"::\\\")[0] for t in g[\\\"tests\\\"] if t.endswith(\\\".py\\\") or \\\"::\\\" in t)\\n        test_file = next(",
+      "t_offset_s": 765.328
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat > a_damaged_json.py <<'EOF'\\n\\\"\\\"\\\"Question A, attack 3: JSON that Python cannot read because a quotation mark inside a value is not escaped.\\n\\n4 replies, each stored by the reader of the closing round (PREV) and by another (default: this copy's; or a path as 1st\\nargument).  FALSIFIED is printed where the other reader does not store the words and the repair to the letter while t",
+      "t_offset_s": 916.223
+    },
+    {
+      "name": "Edit",
+      "input_preview": "{\"replace_all\": false, \"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_usm0hzz9/repo/bench/runner_core.py\", \"old_string\": \"    block. A backslash that JSON does not know (`\\\\\\\\d` in a pattern) stands for itself.\\n    \\\"\\\"\\\"\\n    def line(m: re.Match) -> str:\\n        key, value, below = m.group(1).upper().replace(\\\" \\\", \\\"_\\\"), m.group(2), \\\"\\\"\\n        if value.",
+      "t_offset_s": 948.842
+    },
+    {
+      "name": "Edit",
+      "input_preview": "{\"replace_all\": false, \"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_usm0hzz9/repo/bench/runner_core.py\", \"old_string\": \"    text = re.sub(r'(?<=[{,])\\\\s*(?=\\\"[A-Za-z_ ]+\\\"\\\\s*:)', \\\"\\\\n\\\", text)     # 1 key on a line\", \"new_string\": \"    text = re.sub(r'(?<=[{,])\\\\s*(?=\\\"[A-Za-z_ ]+\\\"\\\\s*:)|(\\\"(?:[^\\\"\\\\\\\\\\\\n]|\\\\\\\\.)*\\\")',      # 1 key on a line,\\n             ",
+      "t_offset_s": 951.735
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_usm0hzz9/repo && sed -n 228,300p bench/tests/test_fix_application_contract.py && sed -n 296,372p bench/tests/test_the_vendor_prefix_is_stripped_going_forward_2026-10-16.py\", \"description\": \"Read the JSON test class and the names tests\"}",
+      "t_offset_s": 974.924
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 60,128p bench/tests/test_fix_application_contract.py | cut -c1-190; grep -rln \\\"deliberate_breaks_2026-12-23\\\" bench scripts hooks 2>/dev/null | head -20; grep -rn \\\"\\\\b831\\\\b\\\" bench/tests/*.py scripts/*.py docs/*.md 2>/dev/null | head -8\", \"description\": \"Read the test helpers and find who reads the deliberate-fault file\"}",
+      "t_offset_s": 1004.044
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_usm0hzz9/repo/experimental_notes/seat_evidence/last_look_the_10_repairs_2026-12-27 && cat > apply_repairs.py <<'PYEOF'\\n\\\"\\\"\\\"Puts my repairs of this round into the copy: each old text must stand exactly once, or nothing is written.\\n\\n`python3 apply_repairs.py`         applies what is not yet applied and says wha",
+      "t_offset_s": 1068.526
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 apply_repairs.py && python3 apply_repairs.py --check | tail -3 && python3 -c \\\"\\nimport ast, pathlib\\nfor f in ('bench/runner_core.py', 'bench/tests/test_fix_application_contract.py', 'bench/tests/test_the_vendor_prefix_is_stripped_going_forward_2026-10-16.py'):\\n    ast.parse(pathlib.Path('../../../' + f).read_text()); print('parses:', f)\\n\\\" && python3 a_damaged_json.py | cu",
+      "t_offset_s": 1101.245
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'EOF'\\nimport pathlib\\np = pathlib.Path(\\\"a_archive_two_readers.py\\\")\\nt = p.read_text()\\nt = t.replace('''PREV = reader.load(\\\"prev\\\", \\\"/tmp/fable_last_prev/bench/runner_core.py\\\")''', '''BASE = sys.argv[sys.argv.index(\\\"--base\\\") + 1] if \\\"--base\\\" in sys.argv else \\\"/tmp/fable_last_prev/bench/runner_core.py\\\"\\nPREV = reader.load(\\\"prev\\\", BASE)''')\\nt = t.replace('''OT",
+      "t_offset_s": 1114.582
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'EOF'\\nimport pathlib, json\\np = pathlib.Path(\\\"tests_by_hand.py\\\")\\nt = p.read_text()\\nt = t.replace('''        got = types.SimpleNamespace(out=self.out.getvalue(), err=self.err.getvalue())''', '''        got = collections.namedtuple(\\\"CaptureResult\\\", \\\"out err\\\")(self.out.getvalue(), self.err.getvalue())''')\\nt = t.replace(\\\"import contextlib\\\\nimport importlib.util\\\", ",
+      "t_offset_s": 1127.252
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'EOF'\\nimport pathlib\\np = pathlib.Path(\\\"apply_repairs.py\\\")\\nt = p.read_text()\\nt = t.replace('''\\nif __name__ == \\\"__main__\\\":\\n    check = \\\"--check\\\" in sys.argv\\n''', '''#: Rows that pointed at a line I changed: (group, title) -> the old text as it stands now.\\nREWRITTEN = {\\n    (\\\"a reply written as JSON is read like 1 in lines\\\", \\\"damaged JSON on 1 line is not ta",
+      "t_offset_s": 1147.528
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat /tmp/fable_last_archive_repaired.txt | cut -c1-300 | head -20; python3 - <<'EOF'\\nimport pathlib\\nR = pathlib.Path(\\\"../../../bench/runner_core.py\\\").read_text()\\na = 'if value[end:].strip(\\\" \\\\\\\\t\\\\\\\\r,}]\\\"):'\\nb = '''|(\\\"(?:[^\\\"\\\\\\\\\\\\\\\\\\\\\\\\n]|\\\\\\\\\\\\\\\\.)*\\\")','''\\nassert R.count(a) == 1 and R.count(b) == 1\\npathlib.Path(\\\"/tmp/fable_last_only_tokens.py\\\").write_text(R.replace(a, ",
+      "t_offset_s": 1161.298
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 a_replies.py | cut -c1-260; date -u +%H:%M:%S\", \"description\": \"Re-run my made-up replies on the repaired reader\"}",
+      "t_offset_s": 1167.622
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_usm0hzz9/repo && cat experimental_notes/evidence/the_10_repairs_2026-12-26/for_a_person.py | cut -c1-260; head -30 /tmp/fable_last_archive_repaired.txt | cut -c1-250\", \"description\": \"Read the program behind the list-order figures and check the archive run\"}",
+      "t_offset_s": 1194.003
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_usm0hzz9/repo/experimental_notes/seat_evidence/last_look_the_10_repairs_2026-12-27 && cat > c_the_order_of_the_list.py <<'EOF'\\n\\\"\\\"\\\"Question C: the list for a person in 3 orders, over every archived run that leaves such a list, each run once.\\n\\n  as it stands   all undecided rows, then the proven ones whose tes",
+      "t_offset_s": 1222.505
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_usm0hzz9/repo && grep -rn \\\"findings_for_a_person\\\" --include=*.py bench scripts hooks 2>/dev/null | grep -v \\\"/logs/\\\" | cut -c1-200; grep -n \\\"CRITICAL_SEVERITY\\\\|CRITICAL_THRESHOLD\\\\|critical_threshold\\\\b\\\" bench/reference_runner_v3.py | head -12; python3 - <<'EOF'\\nimport json\\nd = json.load(open(\\\"experimenta",
+      "t_offset_s": 1254.077
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -rln \\\"findings_for_a_person\\\" bench/*.py bench/tests/*.py bench/dm/*.py scripts/*.py 2>/dev/null; grep -n \\\"findings_for_a_person\\\" bench/reference_runner_v3.py | cut -c1-160; grep -n \\\"^CRITICAL_SEVERITY_THRESHOLD\\\" bench/*.py; sed -n 455,490p bench/tests/test_status_vocabulary_catalogue.py; head -12 /tmp/fable_last_archive_repaired.txt | cut -c1-200\", \"description\": \"List the ",
+      "t_offset_s": 1259.912
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"findings_for_a_person\\\" -B3 -A8 bench/tests/test_a_challenge_tally_counts_models_2026-09-01.py | cut -c1-170 | head -50; sed -n 24370,24392p bench/reference_runner_v3.py | cut -c1-170; sed -n 11100,11116p bench/reference_runner_v3.py | cut -c1-150\", \"description\": \"Read the other callers of the list function\"}",
+      "t_offset_s": 1281.152
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_usm0hzz9/repo/experimental_notes/seat_evidence/last_look_the_10_repairs_2026-12-27 && python3 - <<'EOF'\\nimport pathlib\\np = pathlib.Path(\\\"c_the_order_of_the_list.py\\\")\\nt = p.read_text()\\nt = t.replace('''            count[f\\\"{name}: runs with a critical row below the 10th and a lesser one among the first 10\\\"] ",
+      "t_offset_s": 1300.495
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"wc -l ../../../bench/reference_runner_v3.py && python3 - <<'EOF'\\nimport pathlib\\np = pathlib.Path(\\\"apply_repairs.py\\\")\\nt = p.read_text()\\nt = t.replace('''3. the tests of both, in the files that cover the subject, and the deliberate faults that those tests must notice.\\\"\\\"\\\"''', '''3. bench/reference_runner_v3.py `findings_for_a_person`: the critical rows stand first, undecided bef",
+      "t_offset_s": 1327.951
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"echo \\\"== catalogue tests, repaired RR\\\"; python3 tests_by_hand.py bench/tests/test_status_vocabulary_catalogue.py | tail -3 | cut -c1-260; echo \\\"== the same tests, RR as dispatched\\\"; python3 tests_by_hand.py bench/tests/test_status_vocabulary_catalogue.py --source reference_runner_v3=/tmp/fable_last_orig/reference_runner_v3.py | tail -3 | cut -c1-260; for t in \\\"a critical proven r",
+      "t_offset_s": 1341.206
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'EOF'\\nimport pathlib\\np = pathlib.Path(\\\"tests_by_hand.py\\\")\\nt = p.read_text()\\nold = '''            out.append((names, [getattr(v, \\\"values\\\", v) for v in mark.args[1]]))'''\\nnew = '''            out.append((names, [v.values if type(v).__name__ == \\\"ParameterSet\\\" else v for v in mark.args[1]]))'''\\nassert t.count(old) == 1\\nt = t.replace(old, new)\\nold2 = '''          ",
+      "t_offset_s": 1358.782
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_usm0hzz9/repo && grep -lE \\\"parse_findings|_names_in|_json_as_lines|findings_for_a_person|_parse_flaw_class|repair_of\\\\b|_without_marks\\\" bench/tests/*.py | wc -l; grep -lE \\\"parse_findings|_names_in|_json_as_lines|findings_for_a_person|_parse_flaw_class|repair_of\\\\b|_without_marks\\\" bench/tests/*.py > /tmp/fable_",
+      "t_offset_s": 1387.995
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_usm0hzz9/repo && python3 - <<'EOF'\\nimport json\\nd = json.load(open(\\\"bench/directives/universal/archived_run_confounds.json\\\"))\\nprint(type(d), list(d)[:8] if isinstance(d, dict) else len(d))\\nentries = d.get(\\\"confounds\\\") or d.get(\\\"entries\\\") or d\\nif isinstance(d, dict):\\n    for k, v in d.items():\\n        i",
+      "t_offset_s": 1397.875
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_usm0hzz9/repo && python3 - <<'EOF'\\nimport json\\nd = json.load(open(\\\"bench/directives/universal/archived_run_confounds.json\\\"))\\nprint(json.dumps(d[\\\"_what_this_is\\\"], ensure_ascii=False)[:1200])\\nlst = d[\\\"confounds\\\"]\\nprint(len(lst), [e.get(\\\"id\\\") for e in lst])\\ne = lst[-1]\\nfor k, v in e.items():\\n    if is",
+      "t_offset_s": 1404.272
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'EOF'\\nimport json, pathlib, collections, sys\\nsys.path.insert(0, \\\"experimental_notes/evidence/the_10_repairs_2026-12-26\\\")\\nfrom registers import answers, registers, ROOT\\nd = json.load(open(\\\"bench/directives/universal/archived_run_confounds.json\\\"))\\ne = d[\\\"confounds\\\"][-1]\\nruns = e[\\\"runs\\\"]\\ntot = collections.Counter()\\nfor r, n in runs.items():\\n    tot.update(n)\\",
+      "t_offset_s": 1445.143
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 20,140p bench/tests/test_archived_runs_are_marked_not_edited_2026-10-11.py | cut -c1-170; grep -c \\\"EXPERIMENTAL_RESULTS\\\" PAPER.md README.md START_HERE.md docs/*.md 2>/dev/null | grep -v \\\":0\\\"; cat /tmp/fable_last_both_trees.txt | cut -c1-220\", \"description\": \"Read the register's guard test and check the background test run\"}",
+      "t_offset_s": 1472.261
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_usm0hzz9/repo/experimental_notes/seat_evidence/last_look_the_10_repairs_2026-12-27 && date -u +%H:%M:%S && cat > d_run_folders_left_out.py <<'EOF'\\n\\\"\\\"\\\"Question D: the run folders that hold stored answers and that the 4th entry of the register cannot name.\\n\\n`registers.answers()` takes each stored answer once, ",
+      "t_offset_s": 1496.384
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_usm0hzz9/repo && python3 - <<'EOF'\\nimport json, pathlib, glob\\nfor name in (\\\"sim45_memory_20260830T161215Z\\\", \\\"composer_review_confer\\\", \\\"gemini_math_audit\\\", \\\"confer_revised_model\\\"):\\n    fs = sorted(glob.glob(f\\\"bench/logs/{name}/r*_*.json\\\"))\\n    f = fs[0]\\n    try:\\n        d = json.loads(pathlib.Path(f",
+      "t_offset_s": 1513.879
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'EOF'\\nimport json, pathlib, sys, collections\\nsys.path.insert(0, \\\"experimental_notes/evidence/the_10_repairs_2026-12-26\\\")\\nfrom registers import registers, answers, ROOT\\nentry = json.load(open(\\\"bench/directives/universal/archived_run_confounds.json\\\"))[\\\"confounds\\\"][-1]\\nnamed = {pathlib.Path(p).parent.name for p in answers()}\\nrows = []\\nfor f, report, entries in re",
+      "t_offset_s": 1531.16
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'EOF'\\nimport json, pathlib\\np = pathlib.Path(\\\"bench/directives/universal/archived_run_confounds.json\\\")\\nraw = p.read_text()\\nd = json.loads(raw)\\nfor indent in (1, 2, 4):\\n    for asc in (True, False):\\n        out = json.dumps(d, indent=indent, ensure_ascii=asc)\\n        if out == raw or out + \\\"\\\\n\\\" == raw:\\n            print(\\\"the register is json.dumps with indent\\",
+      "t_offset_s": 1552.896
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"wc -l docs/EXPERIMENTAL_RESULTS.md PAPER.md README.md | head -4; grep -n \\\"^## \\\\|^# \\\" docs/EXPERIMENTAL_RESULTS.md | sed -n 1,60p | cut -c1-110; sed -n 1655,1667p docs/EXPERIMENTAL_RESULTS.md | cut -c1-260; grep -n \\\"canonical\\\\|critical findings\\\\|findings\\\" PAPER.md | head -12 | cut -c1-200\", \"description\": \"See where old results are read in the documents\"}",
+      "t_offset_s": 1572.58
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_usm0hzz9/repo/experimental_notes/seat_evidence/last_look_the_10_repairs_2026-12-27 && cat >> d_run_folders_left_out.py <<'EOF'\\n\\n# The runs with findings (each once) whose answers the list of answers cannot read at all: these are neither counted nor named.\\nfrom registers import registers  # noqa: E402\\n\\ncannot ",
+      "t_offset_s": 1604.961
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"echo \\\"== A: a block that only deletes lines keeps the blanks of its 1st line\\\"; for f in bench/tests/test_fix_application_contract.py bench/tests/test_sk_format_precheck.py bench/tests/test_deepseek_header_adapter.py; do python3 e_faults.py own bench/runner_core.py $f \\\"\\\" \\\"for part in (old, new or old)])\\\" \\\"for part in (old, new)])\\\" | head -2 | cut -c1-200; done; echo \\\"== A: a n",
+      "t_offset_s": 1648.966
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_usm0hzz9/repo && sed -n 344,368p bench/tests/test_rk_carries_forward_across_rounds_2026-10-31.py && CDSFL_SHADOW_LOG_DIR=/tmp/fable_last_shadow python3 -c \\\"\\nimport sys, io, contextlib\\nsys.path[:0] = ['bench', '.']\\nwith contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):\\n    i",
+      "t_offset_s": 1691.867
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_usm0hzz9/repo/experimental_notes/seat_evidence/last_look_the_10_repairs_2026-12-27 && python3 - <<'EOF'\\nimport pathlib\\np = pathlib.Path(\\\"apply_repairs.py\\\")\\nt = p.read_text()\\nold = '''    \\\"bench/tests/test_fix_application_contract.py\\\": ['''\\nnew = '''    \\\"bench/tests/test_rk_carries_forward_across_rounds_2",
+      "t_offset_s": 1711.168
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat > a_time_to_read.py <<'EOF'\\n\\\"\\\"\\\"Question A: does one of my 3 changed patterns cost time on a reply built against it?  Processor time for each reply,\\nread by the reader as dispatched and by this copy's.  Nothing is written into the project.\\\"\\\"\\\"\\nimport time\\n\\nimport reader\\n\\nNOW, ORIG = reader.load(\\\"now\\\", reader.REPO / \\\"bench/runner_core.py\\\"), reader.load(\\\"orig\\\", \\\"/t",
+      "t_offset_s": 1752.269
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'EOF'\\nimport pathlib\\np = pathlib.Path(\\\"a_replies.py\\\")\\nt = p.read_text()\\nold = '''    return [(f.finding_id, f.severity, f.flaw_class, f.abstraction_index, f.description, f.proposed_fix or \\\"\\\", (f.falsifier_code or \\\"\\\").strip()) for f in found], log'''\\nnew = '''    # The words end where FIX begins: FIX is no end of the words to this reader (nor was it to the publis",
+      "t_offset_s": 1770.294
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat > a_bold_before_a_bracket.py <<'EOF'\\n\\\"\\\"\\\"Question A, attack 2: bold words that end right before a bracket or a number, `**Impact**(high)`, in the archive.\\n\\n`_without_bold` keeps 2 stars between a word and `(` or a digit as the stars of a power, so the closing mark of such a bold\\nspan stays in the words: `Impact**(high)`.  Counted over every stored answer, each once: the span",
+      "t_offset_s": 1799.177
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_usm0hzz9/repo && grep -rnE 'runner_core\\\\.py\\\"?, *[0-9]{2,5}\\\\b' bench/tests/*.py bench/tools/*.py scripts/*.py 2>/dev/null | head -8 | cut -c1-200; (ruff --version && ruff check bench/runner_core.py bench/reference_runner_v3.py bench/tests/test_fix_application_contract.py bench/tests/test_the_vendor_prefix_is_str",
+      "t_offset_s": 1815.358
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"ruff check /tmp/fable_last_orig/runner_core.py /tmp/fable_last_orig/reference_runner_v3.py /tmp/fable_last_orig/test_fix_application_contract.py /tmp/fable_last_orig/test_the_vendor_prefix_is_stripped_going_forward_2026-10-16.py /tmp/fable_last_orig/test_status_vocabulary_catalogue.py /tmp/fable_last_orig/test_rk_carries_forward_across_rounds_2026-10-31.py --output-format concise 2>&1",
+      "t_offset_s": 1827.796
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 apply_repairs.py --check 2>&1 | tail -14; echo ---- AS DISPATCHED; python3 a_damaged_json.py /tmp/fable_last_orig/runner_core.py 2>&1 | tail -12; echo ---- REPAIRED; python3 a_damaged_json.py 2>&1 | tail -8; date -u +%H:%M:%S\", \"description\": \"Re-run the repair check and the damaged-JSON falsifier on both readers\"}",
+      "t_offset_s": 1964.142
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"echo ---- A REPLIES; python3 a_replies.py --prev 2>&1 | tail -5 | cut -c1-260; echo ---- A REPLIES AS DISPATCHED; python3 a_replies.py --reader /tmp/fable_last_orig/runner_core.py 2>&1 | tail -2 | cut -c1-260; echo ---- B; python3 b_a_repair_that_comes_back.py --old-checkpoint 2>&1 | tail -9 | cut -c1-240; echo ---- D; python3 d_run_folders_left_out.py 2>&1 | tail -7 | cut -c1-260; ec",
+      "t_offset_s": 1972.181
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"echo ---- B; python3 b_a_repair_that_comes_back.py --old-checkpoint 2>&1 | grep -n -B7 -A1 \\\"FALSIFIED\\\\|old form\\\\|single\\\" | cut -c1-240 | head -40; echo ---- C; python3 c_the_order_of_the_list.py 2>&1 | tail -16 | cut -c1-260; date -u +%H:%M:%S\", \"description\": \"Show the old-checkpoint result and the list-order measurement\"}",
+      "t_offset_s": 1990.007
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 c_the_order_of_the_list.py 2>&1 | grep -v \\\"not on the list\\\" | head -24 | cut -c1-300; grep -n \\\"waiting + proven\\\\|proven + waiting\\\" ../../../bench/reference_runner_v3.py | cut -c1-200; grep -n \\\"def _json_as_lines\\\\|def _names_in\\\\|alone = \\\\|raw_decode(value)\\\\|1 key on a line, but none\\\" ../../../bench/runner_core.py | cut -c1-160; grep -n \\\"def findings_for_a_person\\\\|d",
+      "t_offset_s": 2002.891
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_usm0hzz9/repo && sed -n '18852,18868p;19132,19150p' bench/reference_runner_v3.py | cut -c1-170; echo ---- DIFF; grep -n \\\"sk_credited\\\" experimental_notes/evidence/the_10_repairs_2026-12-26/since_the_closing_round.diff | cut -c1-200 | head -20; echo ---- ROWS; python3 - <<'EOF'\\nimport json\\nd = json.load(open(\\\"e",
+      "t_offset_s": 2094.68
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/last_look_the_10_repairs_2026-12-27 && grep -n \\\"^[A-Z_]* = \\\\|^def \\\\|^    for \\\\|^if __name__\\\" $E/apply_repairs.py | cut -c1-150; echo ----; grep -n \\\"only the last 2 credited\\\" -B3 -A8 $E/apply_repairs.py | cut -c1-220 | head -50; echo ---- LEN; awk '{ if (length($0) > 110) n++ } END { print n \\\" lines of RR longer than 110\\\" }' bench/reference_r",
+      "t_offset_s": 2167.878
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/last_look_the_10_repairs_2026-12-27 && sed -n '20,24p;120,152p;186,196p;226,275p' $E/apply_repairs.py | cut -c1-230; date -u +%H:%M:%S\", \"description\": \"Read how my repair record applies changes and rewrites fault rows\"}",
+      "t_offset_s": 2176.968
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"T=bench/tests/test_rk_carries_forward_across_rounds_2026-10-31.py && n=$(grep -n \\\"def test_a_new_test_does_not_bring_the_same_repair_a_2nd_credit\\\" $T | cut -d: -f1) && sed -n \\\"$((n-2)),$((n+62))p\\\" $T | cut -c1-200; grep -n \\\"CITATIONS\\\" -A14 bench/tools/cy_actuator_2026-11-03.py | grep -o \\\"[0-9]\\\\{4,5\\\\}\\\" | sort -n | tr '\\\\n' ' '; date -u +%H:%M:%S\", \"description\": \"Read the tes",
+      "t_offset_s": 2204.017
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/last_look_the_10_repairs_2026-12-27 && mkdir -p /tmp/fable_last_now && cp bench/reference_runner_v3.py bench/tests/test_rk_carries_forward_across_rounds_2026-10-31.py experimental_notes/data/deliberate_breaks_2026-12-23.json $E/apply_repairs.py /tmp/fable_last_now/ && cat > /tmp/fable_last_block.txt <<'EOF'\\n# The last change of the round. Until 2026",
+      "t_offset_s": 2336.634
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'EOF'\\nimport ast, json, pathlib, subprocess, sys\\nREPO = pathlib.Path(\\\".\\\").resolve()\\nE = REPO / \\\"experimental_notes/seat_evidence/last_look_the_10_repairs_2026-12-27\\\"\\nP = E / \\\"apply_repairs.py\\\"\\nsrc = P.read_text()\\nG = \\\"only a repair that has cured moves the risk\\\"\\nrr = (REPO / \\\"bench/reference_runner_v3.py\\\").read_text()\\nif \\\"_CREDITED\\\" not in src:\\n    NAM",
+      "t_offset_s": 2354.385
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/last_look_the_10_repairs_2026-12-27 && export CDSFL_SHADOW_LOG_DIR=/tmp/fable_last_shadow && echo ---- THE TEST FILE; python3 $E/tests_by_hand.py bench/tests/test_rk_carries_forward_across_rounds_2026-10-31.py 2>&1 | tail -2 | cut -c1-200; echo ---- OLD CHECKPOINT; python3 $E/b_a_repair_that_comes_back.py --old-checkpoint 2>&1 | grep -c FALSIFIED; py",
+      "t_offset_s": 2365.942
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/last_look_the_10_repairs_2026-12-27 && export CDSFL_SHADOW_LOG_DIR=/tmp/fable_last_shadow && python3 $E/apply_repairs.py --check 2>&1 | grep -c \\\"^missing\\\"; python3 $E/apply_repairs.py --check 2>&1 | tail -1; for t in test_fix_application_contract.py test_the_vendor_prefix_is_stripped_going_forward_2026-10-16.py test_status_vocabulary_catalogue.py t",
+      "t_offset_s": 2408.974
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/last_look_the_10_repairs_2026-12-27 && FILES=(bench/runner_core.py bench/reference_runner_v3.py bench/tests/test_fix_application_contract.py bench/tests/test_the_vendor_prefix_is_stripped_going_forward_2026-10-16.py bench/tests/test_status_vocabulary_catalogue.py bench/tests/test_rk_carries_forward_across_rounds_2026-10-31.py) && echo \\\"ruff now: $(r",
+      "t_offset_s": 2425.171
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/last_look_the_10_repairs_2026-12-27 && grep -n \\\"fable_last\\\" $E/*.py $E/*.sh | cut -c1-210; sed -n '1,16p' $E/reader.py | cut -c1-200; date -u +%H:%M:%S\", \"description\": \"Check which scratch paths my scripts depend on, for the reproduction notes\"}",
+      "t_offset_s": 2438.271
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/last_look_the_10_repairs_2026-12-27 && sed -n '1,60p' $E/a_damaged_json.py | cut -c1-190; sed -n '814,850p' bench/runner_core.py | cut -c1-170; date -u +%H:%M:%S\", \"description\": \"Re-read my damaged-JSON falsifier and the repaired function before one more attack on it\"}",
+      "t_offset_s": 2540.56
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/last_look_the_10_repairs_2026-12-27 && cat > $E/a_damaged_json_more.py <<'EOF'\\n\\\"\\\"\\\"Question A, attack 3 carried on: marks that do not pair. 1 mark alone in the words, a row of JSON quoted in\\nthe words, 3 marks; each with 1 key on a line and all on 1 line.  3 readers: the one of the closing round, the one\\ndispatched (a path as 1st argument, defau",
+      "t_offset_s": 2556.497
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_usm0hzz9/repo && E=experimental_notes/seat_evidence/last_look_the_10_repairs_2026-12-27 && grep -n \\\"1 key on a line, but none\\\" -B6 -A6 $E/apply_repairs.py | cut -c1-200; echo ----; grep -n \\\"a key inside a damaged value\\\\|a quotation mark inside a damaged value\\\" -A4 $E/apply_repairs.py | cut -c1-230; echo ----;",
+      "t_offset_s": 2814.216
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/last_look_the_10_repairs_2026-12-27 && mkdir -p /tmp/fable_last_now2 && cp bench/runner_core.py bench/tests/test_fix_application_contract.py experimental_notes/data/deliberate_breaks_2026-12-23.json $E/apply_repairs.py /tmp/fable_last_now2/ && python3 - <<'PYEOF'\\nimport ast, json, pathlib, subprocess, sys\\nREPO = pathlib.Path(\\\".\\\").resolve()\\nP = R",
+      "t_offset_s": 2951.427
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/last_look_the_10_repairs_2026-12-27 && export CDSFL_SHADOW_LOG_DIR=/tmp/fable_last_shadow && python3 - <<'EOF'\\nimport pathlib\\np = pathlib.Path(\\\"experimental_notes/seat_evidence/last_look_the_10_repairs_2026-12-27/a_damaged_json_more.py\\\")\\ns = p.read_text()\\ns = s.replace(\\\"from a_damaged_json import BLOCK, reply\\\\n\\\", \\\"from a_damaged_json import",
+      "t_offset_s": 2965.628
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/last_look_the_10_repairs_2026-12-27 && export CDSFL_SHADOW_LOG_DIR=/tmp/fable_last_shadow && (cd $E && python3 a_archive_two_readers.py --base /tmp/fable_last_orig/runner_core.py 2>&1 | tail -3 | cut -c1-200; python3 a_time_to_read.py 2>&1 | tail -2 | cut -c1-200); FILES=(bench/runner_core.py bench/reference_runner_v3.py bench/tests/test_fix_applicat",
+      "t_offset_s": 2984.738
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"E=experimental_notes/seat_evidence/last_look_the_10_repairs_2026-12-27 && export CDSFL_SHADOW_LOG_DIR=/tmp/fable_last_shadow && python3 $E/apply_repairs.py --check 2>&1 | grep \\\"^missing\\\" | cut -c1-160; python3 - <<'PYEOF'\\nimport ast, pathlib, re\\nREPO = pathlib.Path(\\\".\\\").resolve()\\nT = REPO / \\\"bench/tests/test_fix_application_contract.py\\\"\\nP = REPO / \\\"experimental_notes/seat_e",
+      "t_offset_s": 3127.304
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_usm0hzz9/repo/experimental_notes/seat_evidence/last_look_the_10_repairs_2026-12-27 && export CDSFL_SHADOW_LOG_DIR=/tmp/fable_last_shadow && sh e_tests_on_both_trees.sh 2>&1 | tail -24 | cut -c1-200; date -u +%H:%M:%S\", \"description\": \"Call the 19 reader-related test files by hand on the dispatched and the final tr",
+      "t_offset_s": 3148.087
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cat > falsifier_1_a_mark_inside_damaged_json.py <<'EOF'\\n# FALSIFIER: an unescaped quotation mark inside a value of JSON that Python cannot read (finding 1).\\n# Fails if and only if the reader does not store the words to the letter. 1st argument, optional: a folder\\n# that holds another runner_core.py (the one dispatched), put first on the path.\\nimport json, os, pathlib, sys\\nos.envi",
+      "t_offset_s": 3272.938
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'EOF'\\nimport pathlib\\np = pathlib.Path(\\\"falsifier_2_a_name_behind_a_tag.py\\\")\\ns = p.read_text()\\ns = s.replace('\\\"TARGET_FILE: m.py\\\\\\\\nDESCRIPTION: a is wrong\\\\\\\\nFIX: a = 2\\\\\\\\n\\\\\\\\n\\\"', '\\\"TARGET_FILE: m.py\\\\\\\\nDESCRIPTION: a is wrong\\\\\\\\nFIX:\\\\\\\\n<<<< SEARCH m.py\\\\\\\\na = 1\\\\\\\\n==== REPLACE\\\\\\\\na = 2\\\\\\\\n>>>>\\\\\\\\n\\\\\\\\n\\\"')\\ns = s.replace('\\\"TARGET_FILE: m.py\\\\\\\\nDESC",
+      "t_offset_s": 3289.858
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 a_replies.py --prev 2>&1 | grep -v \\\"^   prev.*repair: stored\\\\|^   now.*repair: stored\\\" | sed -n '/^5 /,/^9 /p;/^10 /,/^12 /p;/^13 /,/^14 /p;/^15 /,/^16 /p;/^17 /,/^18 /p' | cut -c1-250; date -u +%H:%M:%S\", \"description\": \"Print what each reader stores for the replies still not stored as written\"}",
+      "t_offset_s": 3323.341
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_usm0hzz9/repo && grep -rn \\\"findings_for_a_person\\\" bench scripts experimental_notes/evidence 2>/dev/null | grep -v \\\"^bench/tests/\\\\|Binary\\\\|\\\\.diff:\\\" | cut -c1-190 | head -14; date -u +%H:%M:%S\", \"description\": \"List every caller of the list for a person\"}",
+      "t_offset_s": 3407.074
+    }
+  ],
+  "n_tool_calls": 98,
+  "stopped_reason": null,
+  "tool_iterations": null,
+  "elapsed_s": 3525.0,
+  "response": "## Verdict\n\n`E=experimental_notes/seat_evidence/last_look_the_10_repairs_2026-12-27`; commands run from the repository root. I started no pytest, board, run, replay or Claude program; test files were called by hand through `$E/tests_by_hand.py`.\n\n- **A \u2014 REPAIRED BY ME.** The dispatched reader lost 2 things the closing-round reader stored rightly; both are repaired and 0 of 3,796 archived answers are read differently. `python3 $E/a_damaged_json_more.py`\n- **B \u2014 REPAIRED BY ME.** The list is right for a run begun with this code; a checkpoint written before the batch credited 1 repair a 2nd time. `python3 $E/b_a_repair_that_comes_back.py --old-checkpoint`\n- **C \u2014 REPAIRED BY ME.** No row is untrue and no finding is missing; the order put 41 critical proven rows below lesser ones. `python3 $E/c_the_order_of_the_list.py`\n- **D \u2014 REPAIRED BY ME in the register; BROKEN and not repaired where the reader of the results is warned.** `python3 $E/d_run_folders_left_out.py`\n- **E \u2014 (a) SOUND for the batch:** 7 of its new faults put in, 7 noticed. 5 faults of my own passed every test; 2 are now closed, 3 are open. **(b) YES, for the tree delivered here.** `python3 $E/e_faults.py row \"only a repair that has cured moves the risk\" \"the 1 hash of an older checkpoint is taken for its letters\"`\n\nDelivered files, under `/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_usm0hzz9/repo` (sha256, first 16):\n\n| file | stamp |\n|---|---|\n| `bench/runner_core.py` (2,540 lines) | 65d36ca99f40a7e7 |\n| `bench/reference_runner_v3.py` (24,572 lines, count unchanged) | 075eb8b74d65493a |\n| `bench/tests/test_fix_application_contract.py` | d40841c6d9e1f851 |\n| `bench/tests/test_the_vendor_prefix_is_stripped_going_forward_2026-10-16.py` | 153156036b46a877 |\n| `bench/tests/test_status_vocabulary_catalogue.py` | 46aa3dc9451127ae |\n| `bench/tests/test_rk_carries_forward_across_rounds_2026-10-31.py` | 8ef7c5b3b483864e |\n| `experimental_notes/data/deliberate_breaks_2026-12-23.json` (841 rows, was 831) | 8ca196c78d9dfdeb |\n| `bench/directives/universal/archived_run_confounds.json` | 018b5f0d148d51f5 |\n\n- **Record:** `$E/apply_repairs.py` holds every change; `--check` reports 0 missing and a 2nd run changes nothing. `$E/my_changes.diff` (246 lines) covers the 6 `.py` files.\n- **Fault rows:** all 841 rows in 110 groups find their old text exactly once.\n- **Lint:** ruff reports 58 findings on the 6 files, as on the dispatched ones.\n- **The 2 other readers:** the dispatched reader is `my_changes.diff` reversed on a copy. The closing-round reader is `since_the_closing_round.diff` reversed on top of that. My scripts expect them at `/tmp/fable_last_orig/` and `/tmp/fable_last_prev/bench/`, or take a path.\n\n## Findings\n\n### 1. In JSON that Python cannot read, an unescaped quotation mark ends the value, and a dict in a repair is taken apart\n**Tag:** WRONG-RESULT, NOT-SHOWN-TO-HIM. **Where:** `bench/runner_core.py`, `_json_as_lines`, line 814 (value check at 829, key split at 841\u2013848).\n\n**In a run:** a reply with `\"find\": \"it prints \"x\" and stops\"` is filed with the words `it prints `. A repair holding `return {\"status\": \"ok\", \"count\": n}` is filed as `return {\\nSTATUS: ok\\nSTATUS: ok\\nCOUNT: n}`, which `apply_fix_blocks` cannot apply. Nothing is logged. The closing-round reader stored both to the letter where each key had its own line.\n\nFALSIFIER:\n```python\nimport json, os, pathlib, sys\nos.environ.setdefault(\"CDSFL_SHADOW_LOG_DIR\", \"/tmp/fable_last_shadow\")\nroot = next(p for p in [pathlib.Path.cwd(), *pathlib.Path.cwd().parents] if (p / \"bench/runner_core.py\").exists())\nsys.path[:0] = sys.argv[1:2] + [str(root / \"bench\"), str(root)]\nfrom runner_core import parse_findings\nrow = {\"finding_id\": \"F001\", \"severity\": 0.8, \"flaw_class\": 5, \"find\": 'it prints \"x\" and stops',\n       \"fix\": \"say so\", \"verified\": \"TRUE\"}\nreply = json.dumps([row], indent=2).replace('\\\\\"', '\"')      # as a model sends it: the marks not escaped\nwords = [f.description.split(\"\\nFIX:\")[0] for f in parse_findings(\"S\", 0, reply)]\nassert words == ['it prints \"x\" and stops'], f\"FALSIFIED: the words are stored as {words!r}\"\nprint(\"the words are stored to the letter\")\n```\nSaved as `$E/falsifier_1_a_mark_inside_damaged_json.py`. It raises on the dispatched reader and exits cleanly on the delivered one, so a re-run on the repaired tree reads REFUTED by design.\n```\ndispatched:     AssertionError: FALSIFIED: the words are stored as ['it prints ']\nclosing round:  the words are stored to the letter\ndelivered:      the words are stored to the letter\n```\n\n**Over 14 damaged replies** (`a_damaged_json.py` 4, `a_damaged_json_more.py` 10; each kind written with 1 key on a line and all on 1 line):\n\n| reader | stored to the letter |\n|---|---|\n| closing round | 7 of 14 (all 7 with 1 key on a line; none of the 7 on 1 line) |\n| dispatched | 0 of 14 |\n| delivered | 13 of 14 |\n\nThe 14th (a quoted row plus 1 unpaired mark, all on 1 line) is stored exactly as the dispatched reader stores it: words taken apart, repair kept. The script ends `of no reply does this copy's reader keep less than the dispatched one`.\n\n**The repair has 4 parts, each with a fault row that a test notices:**\n1. A value ends only where nothing but closing marks follows.\n2. A key between a value's own marks begins no line.\n3. Where a line's marks do not pair, each key begins a line, as dispatched.\n4. Part 3 applies only in a reply that writes name and severity on 1 line.\n\nI added parts 3 and 4 after my own first repair lost the repair field in 2 of the 1-line replies. The measurement for composing parts 1 and 2 on the first 4 replies: part 2 alone leaves `FALSIFIED: 2`, part 1 alone leaves `FALSIFIED: 1`, the 2 together leave none. The variant files for that measurement are in `/tmp`, not in the project.\n\n**Tests:** `test_a_quotation_mark_that_is_not_escaped_ends_no_value` (2 cases) and `test_marks_that_do_not_pair_swallow_no_field` (3 cases) in `bench/tests/test_fix_application_contract.py`. By hand: 124 passed, 5 failed on the dispatched reader; 129 passed, 0 failed delivered. 4 fault rows added, 1 rewritten.\n\n**Side effects checked:** 3,796 archived answers read by the dispatched and the delivered reader give `0 difference(s) in all`. Reading time is at most 0.33 s on 408,949 characters (0.29 s dispatched).\n\n### 2. A name behind a tag whose line holds only its fields begins no finding, and the test case that pinned it was replaced\n**Tag:** WRONG-RESULT, WEAKER-TEST. **Where:** `bench/runner_core.py`, `_names_in`, line 662 (added alternative `alone` at 683).\n\n**In a run:** 2 findings written as below are filed as 1 `S_UNSTRUCTURED` entry and both repairs are lost. The closing-round reader read both. The batch closed `cc2`'s finding 1 wider than its case and replaced the case in `test_a_name_behind_words_begins_a_finding_where_its_fields_follow` that pinned this form.\n\nFALSIFIER:\n```python\nimport os, pathlib, sys\nos.environ.setdefault(\"CDSFL_SHADOW_LOG_DIR\", \"/tmp/fable_last_shadow\")\nroot = next(p for p in [pathlib.Path.cwd(), *pathlib.Path.cwd().parents] if (p / \"bench/runner_core.py\").exists())\nsys.path[:0] = sys.argv[1:2] + [str(root / \"bench\"), str(root)]\nfrom runner_core import parse_findings\nreply = (\"[NEW] FINDING_ID: F001 | SEVERITY: 0.7 | FLAW_CLASS: 5 | ABSTRACTION_INDEX: 0.4\\n\"\n         \"TARGET_FILE: m.py\\nDESCRIPTION: a is wrong\\nFIX:\\n<<<< SEARCH m.py\\na = 1\\n==== REPLACE\\na = 2\\n>>>>\\n\\n\"\n         \"[NEW] FINDING_ID: F002 | SEVERITY: 0.6 | FLAW_CLASS: 5 | ABSTRACTION_INDEX: 0.4\\n\"\n         \"TARGET_FILE: m.py\\nDESCRIPTION: b is wrong\\nFIX:\\n<<<< SEARCH m.py\\nb = 1\\n==== REPLACE\\nb = 3\\n>>>>\\n\")\nstored = [(f.finding_id, [new for new in (\"a = 2\", \"b = 3\") if new in (f.proposed_fix or \"\")]) for f in parse_findings(\"S\", 0, reply)]\nassert stored == [(\"S_F001\", [\"a = 2\"]), (\"S_F002\", [\"b = 3\"])], f\"FALSIFIED: 2 findings written, stored {stored!r}\"\nprint(\"2 findings written, 2 stored, each with its repair\")\n```\nSaved as `$E/falsifier_2_a_name_behind_a_tag.py`.\n```\ndispatched:     AssertionError: FALSIFIED: 2 findings written, stored [('S_UNSTRUCTURED', [])]\nclosing round:  2 findings written, 2 stored, each with its repair\ndelivered:      2 findings written, 2 stored, each with its repair\n```\n\n**Repair:** a name behind words also begins a finding where the rest of its line is nothing but SEVERITY, FLAW_CLASS and ABSTRACTION_INDEX fields. Everything the tree's rule excluded stays excluded: `(FINDING_ID: F003, SEVERITY: 0.6).` and `It is FINDING_ID: F003, SEVERITY: 0.6 over again, now in g.` begin none (the latter is a new test case).\n\n**Tests:** 2 \"begins\" cases restored and 1 \"begins none\" case added in the vendor-prefix test file. By hand: 186 passed, 2 failed dispatched; 188 passed delivered. 2 fault rows added. Archive: 0 differences.\n\n### 3. A checkpoint that holds 1 hash: the repair credited before the stop is credited a 2nd time\n**Tag:** WRONG-RESULT (latent). **Where:** `bench/reference_runner_v3.py`, line 19146 (comment at 18858).\n\n**In a run:** until 2026-12-26 `sk_credited` was a str (`since_the_closing_round.diff`, lines 78 and 87). `[*\"380986f153009c81\", _text]` makes 16 letters plus the new hash, so the old hash is gone. When the earlier repair comes back after another, the risk falls again.\n\n`python3 $E/b_a_repair_that_comes_back.py --old-checkpoint`, as dispatched:\n```\nA, B, A (carried on from a checkpoint with 1 hash):\n     ('A', ..., 0.367, '380986f153009c81')\n     ('B', ..., 0.263, 17)\n     ('A', ..., 0.194, 18)\n     credits: {'A': 2, 'B': 1} FALSIFIED: 1 repair lowered the risk more than 1 time\n```\nDelivered: 0 lines with FALSIFIED; the same sequence gives 0.367, 0.263, 0.263 and `credits: {'A': 1, 'B': 1}`.\n\n**Repair:** 1 line for 1 line, because `bench/tools/cy_actuator_2026-11-03.py` cites lines of this file behind it. New test `test_a_checkpoint_that_holds_1_credited_repair_alone_is_carried_on`; the file gives 23 passed, 0 failed. Its fault row gives `0 passed, 1 failed`. The batch's row on this line is rewritten and still noticed.\n\nNo file in my copy holds `sk_credited` as a str, so no archived state is touched.\n\n### 4. The list for a person: 41 critical proven rows in 15 of 55 runs stood below the 10th row, behind lesser undecided ones\n**Tag:** NOT-SHOWN-TO-HIM. **Where:** `bench/reference_runner_v3.py`, `findings_for_a_person`, line 5939.\n\n`python3 $E/c_the_order_of_the_list.py`, over all 55 archived runs with a list (1,491 rows; 324 critical undecided, 403 critical proven):\n\n| order | critical undecided in first 10 | critical proven in first 10 | runs with a critical row below the 10th and a lesser one above | runs where the gravest row is not first |\n|---|---|---|---|---|\n| dispatched (`waiting + proven`) | 221 | 113 | 15 | 18 |\n| sorted together (before the batch) | 203 | 172 | 0 | 0 |\n| delivered (critical first; undecided before proven within each grade) | 221 | 154 | 0 | 8 |\n\nThe delivered order keeps all 221 that `cc2`'s finding won. Row check in every order: `rows whose reason is untrue: 0`, `unsettled findings that are not on the list: 0`.\n\n**What I changed in a test:** this is the 1 existing assertion of the project I altered. The expected order in `test_the_gravest_stands_first_and_then_the_one_a_tool_handed_over` now reads the new order, and the proven row is pinned at `CRITICAL_SEVERITY_THRESHOLD` itself. By hand: 83 passed, 1 failed on the dispatched RR; 84 passed delivered. 2 fault rows added, 1 rewritten.\n\nThe change is separable: 1 line of RR, 1 test, 3 rows. I hesitated over whose decision the order of his list is; I wrote escalate=NONE because it is measured over the complete list and reverts alone.\n\n### 5. The register's 4th entry: 1 run neither counted nor named, 1 sentence untrue as written, and the reader is warned in 1 paragraph only\n**Tag:** NOT-SHOWN-TO-HIM. **Where:** `bench/directives/universal/archived_run_confounds.json`, 4th entry.\n\n- **Run left out:** `sim45_memory_20260830T161215Z` has 19 findings, but its 24 answers stand only in 4 round files, cut short, so none is read again. Before: `FALSIFIED: the entry is silent on them`. After: `the entry names them`, through a new key `runs_that_could_not_be_read_again` and 3 lines in `what`.\n- **Untrue sentence:** \"an answer is stored as it was written\" does not hold; 9 of my 19 replies are not, even now. Reworded to \"the reader keeps what is counted below\".\n- **Warning, not repaired:** `docs/EXPERIMENTAL_RESULTS.md` points to the register only in the \"Finding counts\" paragraph of \"Back-Filled Experimental Runs\" (about line 1671). \"## Formal Experiments\", `PAPER.md` and `README.md` carry 0 mentions. I edited no doc because I may not run their boards.\n\nThe entry's guard file gives 7 passed, 0 failed.\n\n### 6. Faults of my own that every test passes\n**Tag:** WEAKER-TEST.\n\n| question | fault | state |\n|---|---|---|\n| B | only the last 2 credited repairs kept (`[-2:]`) | closed: test extended to A, B, C, A; row added |\n| C | `<=` at the critical level | closed: proven row pinned at the level; row added |\n| A | `(old, new or old)` \u2192 `(old, new)` for a block that only deletes | open; 126 passed |\n| A | `begins and` dropped from the tie-break in `_json_or_labelled` | open; 126 passed |\n| D | 1 run taken out of the entry | open; `7 passed, 0 failed`, `FALSIFIED: no test of the register notices a run that is left out of its 4th entry` |\n\nA test for D needs the git history that `what_each_run_lacks.py` reads, and my copy is no repository.\n\n### 7. Reply forms that the dispatched and the delivered reader both file wrongly\n**Tag:** WRONG-RESULT for the first 6 rows, not of this batch and not repaired; NEITHER-PARK-IT for the last.\n\n`python3 $E/a_replies.py --prev`, over the 19 replies I wrote: not stored as written are 14 by the closing-round reader, 11 by the dispatched reader and 9 by the delivered one. The 9:\n\n| reply | what is stored |\n|---|---|\n| 7 | `SEVERITY: critical \u2013 0.95` and `Medium-High (0.65)` are filed at 0.5 |\n| 8 | `SEVERITY: high (see the trace below)` is filed at 0.2 |\n| 10, 11 | a recalled name on a later line of the words begins a 2nd finding (`['S_F007', 'S_F003']` for 1 written) |\n| 13 | a heading alone whose test quotes 1 JSON row: the quoted row is filed (`S_F009` at 0.2 for `S_F001` at 0.8) |\n| 15 | damaged JSON on 1 line with a brace in a title: 1 `S_UNSTRUCTURED` at 0.3 |\n| 17 | 2 JSON lists without names: 1 stored for 2 written |\n| 5, 6 | stars only: `x**y` loses its stars; `**Impact**(high)` keeps 2 |\n\nReply 6 is the only form here that the closing-round reader stored rightly; 0 such spans occur in the 3,796 archived answers.\n\n**What the new rules let in:** stated classes, severities and abstractions are now read, and powers keep their stars. The archive comparison between the closing-round and the dispatched reader shows 123 words, 64 classes, 20 severities and 19 abstractions changed, and 0 worded findings lost.\n\n## The other's reply\n\nI have `cc2`'s closing-round reply only, from the brief's appendix.\n\n- **Its finding 1 (a recalled name)** was right. The cure as it entered the tree went wider than its case; that width is finding 2.\n- **Its finding 4 (proven rows push undecided ones down)** measured rightly (203 \u2192 221). The cure `waiting + proven` cost 41 critical proven rows in 15 runs.\n- **Its case 2c (a heading and a quoted JSON row)** is closed only for names written `FINDING_ID:`. Reply 13 still files the quoted row, in the delivered reader too.\n- **What I had missed in the closing round:**\n  - I measured the list for undecided rows only.\n  - I attacked `sk_credited` only for runs begun with the code.\n  - I wrote no damaged JSON whose marks do not pair. In this round my own first repair lost the repair field there until I wrote those replies.\n\n## Statements I could not break\n\n1. The batch's reader loses no worded finding of the archive (3,796 answers, closing-round against dispatched).\n2. The depth of a repair's 1st line: of 6,978 distinct archived blocks, 17 differ in depth; in all 17 the closing-round form does not fit the target and the present one does.\n3. `sk_credited` as a list, for a run begun with this code: A, B, A, A gives 0.367, 0.263, 0.263, 0.263; A, B, A, B, C, A gives 1 credit each; a repair never tried is neither judged nor credited.\n4. `findings_for_a_person`: 0 untrue rows and 0 missing findings over 1,491 rows.\n5. The register: sums over the runs equal `in_all`, and 12 runs have classes drawn by chance. \"94 of the 102\" holds under its definition: 110 folders hold round files, 7 hold other forms without reports, and `experiment_14a` repeats 15 answers of `experiment_12`.\n6. 7 of the batch's new deliberate faults, each put in and each noticed by its named test.\n7. 19 reader-related test files called by hand on the dispatched and the final tree: 16 give the same result, and the 3 that differ are those whose cases I added.\n\n## Disagreement\n\n### WHERE I DISAGREE\n\n1. **With the brief's \"CLOSED, a little wider\" for `cc2`'s finding 1.** The width removed a form that a test pinned, and the test case was replaced, not measured. Under the additive standard that is a removal without a committed measurement.\n2. **With \"undecided first, then proven\" as the answer to `cc2`'s finding 4.** Over all 55 runs the 2-grade order equals it on critical undecided rows (221 = 221) and beats it on critical proven rows (154 against 113) and on runs with a critical row behind a lesser one (0 against 15).\n3. **With \"0 archived answers are read differently\" as evidence that a reader change is safe.** Findings 1 and 2 both pass that check, and so do my repairs, so I do not offer it as proof of mine. For 0 of 3,796 the Wilson 95% upper bound is 0.10% (computed by hand), and it bounds the past archive, not the next model's reply.\n4. **With the register's sentence \"an answer is stored as it was written\", and with a warning that stands in 1 paragraph** which a reader of exp29\u201336 does not pass.\n5. **With my own first call in this round to park the old checkpoint because no run waits.** A checkpoint outlives the code that wrote it, and the cure is 1 line.\n\n## What would refute me\n\n1. **\"The delivered reader stores no reply worse than the dispatched one.\"** Refuted by 1 archived answer that differs under `a_archive_two_readers.py --base <dispatched>`, or by a damaged reply where the dispatched reader keeps a field the delivered one loses. The 2 shapes I would try first are listed under Not reached.\n2. **\"The `alone` rule begins no finding for a name that is only recalled.\"** Refuted by a real reply in which a recalled name stands behind a word with nothing but its severity or class after it on the line. That shape is a header to both the closing-round and the delivered reader.\n3. **\"The 2-grade order loses nothing the batch won.\"** Refuted by a consumer that takes the rows before the 1st proven row as the undecided ones. UNTESTED: I listed no callers outside RR and its tests this round.\n\n## Not reached\n\n- **Under pytest:** every test result above is by hand. 5 files show failures on the dispatched and the final tree alike in my stand-in, which cannot supply their fixtures: `test_a_models_word_does_not_close_a_finding_2026-11-03.py` (10 passed, 21 failed), `test_falsifier_described_block_2026-09-09.py` (45/2), `test_field_envelope_2026-10-04.py` (86/5), `test_immune_memory_evaluation.py` (27/1), `test_merge_integrity.py` (8/5).\n- **The entry's counts** (387, 512, 232, 4,009 and the rest) are UNTESTED: their programs read git history. From reading only, the kind `words_cut_off_or_changed` also counts words that gained a title in front.\n- **`for_a_person.py`** was not run again after the order change.\n- **Damaged JSON shapes:** 2 values with unpaired marks on 1 line, and a value with raw line ends that holds a dict line, are UNTESTED; I only reasoned about them.\n- **Not repaired:** the docs warning (finding 5), the 3 open test gaps (finding 6), the reply forms in finding 7, and my closing-round finding 4 (a repair that cures after a refusal ends REJECTED), which is already a ticket.\n- **Wolfram:** not called. No claim here is a derivation; counts are over complete lists.\n- **Timing:** I began writing after the 35-minute mark, because the old checkpoint and the unpaired marks surfaced then and the brief asks for code.\n\nTRIAGE | Damaged JSON: an unescaped quotation mark cuts the words and a dict in a repair is taken apart | severity=CRITICAL | escalate=NONE | why=silent wrong store by the reader that judges the next experiment; the closing-round reader had it right; repaired, tested, 0 of 3,796 archived answers changed\nTRIAGE | A name behind a tag with only its fields on the line begins no finding and its test case was replaced | severity=CRITICAL | escalate=NONE | why=2 findings filed as 1 unstructured block and both repairs lost; a pinned form removed without a measurement; repaired and the cases restored\nTRIAGE | A checkpoint that holds 1 hash credits the earlier repair a 2nd time | severity=NON_CRITICAL | escalate=NONE | why=latent: needs a checkpoint written before the batch and none stands in the tree; closed in 1 line with a test and a fault row\nTRIAGE | List for a person: critical proven rows below lesser undecided ones | severity=NON_CRITICAL | escalate=NONE | why=nothing is missing or untrue, only the order; 41 rows in 15 of 55 runs; the 2-grade order is measured and reverts alone\nTRIAGE | Register entry: 1 run neither counted nor named, 1 absolute sentence, warning in 1 paragraph only | severity=NON_CRITICAL | escalate=NONE | why=the entry is repaired; the docs pointer is 1 sentence that needs the docs boards I may not run\nTRIAGE | 3 faults of my own that every test still passes | severity=NON_CRITICAL | escalate=NONE | why=test gaps, not defects in the code; 2 of 5 closed here and the register one needs git history\nTRIAGE | 7 reply forms that the dispatched and delivered readers both file wrongly | severity=NON_CRITICAL | escalate=NONE | why=not of this batch; forms I wrote and did not count in the archive; a written 0.95 filed at 0.5 is material per occurrence, so it is a ticket with outputs",
+  "t_start_epoch": 1798350154.9539788,
+  "t_end_epoch": 1798353679.906657,
+  "attempts": [
+    {
+      "attempt": 1,
+      "path": "/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_usm0hzz9/repo",
+      "built": false
+    }
+  ]
+}

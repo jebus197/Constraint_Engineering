@@ -127,6 +127,7 @@ class TestItIsWired:
         registry.entries["C-EXP"] = {
             "status": "OPEN",
             "proposed_fix": GOOD_FIX,
+            "fix_efficacy": {"outcome": "FIX_CURES_ITS_OWN_FALSIFIER"},
             "severity": "critical",
             "model": "SIM-A",
             "round": 0,
@@ -156,6 +157,7 @@ class TestItIsWired:
         registry.entries["C-EXP"] = {
             "status": "OPEN",
             "proposed_fix": GOOD_FIX,
+            "fix_efficacy": {"outcome": "FIX_CURES_ITS_OWN_FALSIFIER"},
             "severity": "critical",
             "model": "SIM-A",
             "round": 0,

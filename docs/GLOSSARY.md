@@ -167,7 +167,7 @@ Claude Code running in piped mode (`claude -p`), currently Opus 4.7. Headless CL
 
 ### CC2v
 
-CC2 verification agent. Runs between rounds in the experiment runners. P-passes OPEN findings that the immune pipeline cannot mechanically verify. Produces structured verdicts: CONFIRM, REJECT, DUPLICATE, ESCALATE. Confidence-gated at 0.7. Activates from round 6.
+CC2 verification agent. Runs between rounds in the experiment runners. P-passes OPEN findings that the immune pipeline cannot mechanically verify. Produces structured verdicts: CONFIRM, REJECT, DUPLICATE, ESCALATE. Confidence-gated at 0.7. Activates from round 6. A CONFIRM is the vote of another model and is recorded as that: the finding becomes CORROBORATED, never CONFIRMED (since 2026-12-26; 12 findings of 4 earlier runs that such a vote had confirmed are named in `bench/directives/universal/archived_run_confounds.json`).
 
 ### CDSFL
 
@@ -306,8 +306,9 @@ together. Founder ruling, 2026-08-03. See `_record_computed_evidence`.
 The block of the per-round registry summary that names the findings holding
 convergence open, and asks the panel to resolve them by attaching a runnable
 falsifier addressed by finding id. Distinct from the `SETTLED` block, which names
-findings that are genuinely confirmed, closed or merged and tells the panel not to
-challenge them.
+findings that are genuinely confirmed, closed or merged and tells the panel to leave
+them alone unless it has new evidence: a CHALLENGE for a CONFIRMED one, a REOPEN for a
+CLOSED one, which a CHALLENGE does not move.
 
 It exists because those two sets were conflated. `UNCONFIRMED` is the one status
 that `unverified_critical_count` treats as an A4 convergence blocker, and it was
@@ -429,7 +430,7 @@ Parameter modelling the probability that a model can successfully deliver findin
 
 ### Field envelope
 
-A delimiter for one finding field that carries the field name and the owning finding id inside itself: `<<<CDSFL_FIELD field=SEVERITY id=F001>>>0.9<<<CDSFL_FIELD_END>>>`. It is found by a plain substring scan, so surrounding indentation, bullets, blockquote markers, bold wrapping, line order and position are never read — which is what distinguishes it from a bare field label, a word that can equally be a heading, a key inside a data structure, or a passing mention in a sentence. Optional and preferred: a reply that uses no envelope is parsed by the five free-prose format arms exactly as before, so a model is never penalised for plain fields. Added 2026-10-04 in `bench/field_envelope.py`; measured by `scripts/field_envelope_measurement_2026-10-04.py`.
+A delimiter for one finding field that carries the field name and the owning finding id inside itself: `<<<CDSFL_FIELD field=SEVERITY id=F001>>>0.9<<<CDSFL_FIELD_END>>>`. It is found by a plain substring scan, so surrounding indentation, bullets, blockquote markers, bold wrapping, line order and position are never read — which is what distinguishes it from a bare field label, a word that can equally be a heading, a key inside a data structure, or a passing mention in a sentence. Optional and preferred: a reply that uses no envelope is parsed by the five free-prose format arms exactly as before, so a model is never penalised for plain fields. In a VERDICT field the id is the registry's number of the finding that is judged, such as C0012. Added 2026-10-04 in `bench/field_envelope.py`; measured by `scripts/field_envelope_measurement_2026-10-04.py`.
 
 ### FFAFP (Find-Follow-Analyse-Fix-P-pass)
 
@@ -581,6 +582,11 @@ prose target S_k does not merely fail to help, it inverts — measured 2026-08-0
 a fix injecting a shell-injection call into a fenced listing scored 1.0000
 ADMISSIBLE while a correct prose fix scored 0.6667. Fix efficacy then enters the
 residual-risk term as zero rather than as a misleading number.
+
+Since 2026-12-26 a repair that nothing has tried gets NO_SCORE as well. Before a
+repair can lower the residual risk, the runner puts it in and runs the finding's
+own test again: a repair that silences the test is scored, a repair that does not
+is REJECTED, and a repair whose trial gives no answer is held and moves nothing.
 
 ### Second-Order Cognition
 

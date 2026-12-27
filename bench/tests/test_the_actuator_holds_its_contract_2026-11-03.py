@@ -32,6 +32,7 @@ import importlib.util
 import json
 import os
 import pathlib
+import re
 import signal
 import subprocess
 import sys
@@ -266,7 +267,11 @@ with calls.open("a") as fh:
     fh.write(json.dumps(sys.argv[2:]) + "\\n")
 (here / "cy_pulse.json").write_text(json.dumps(
     {"pid": os.getpid(), "written_at": time.time(), "ended": True, "verdict": "CLEAN"}))
-for what, value in json.loads((here / "legs.json").read_text())[n]:
+legs = json.loads((here / "legs.json").read_text())[n]
+if "close" in dict(legs):                         # now, because it takes a second or 2
+    sys.path.insert(0, os.environ["PLAYED_BENCH"])
+    import reference_runner_v3 as R
+for what, value in legs:
     if what == "round":
         (here / f"round_{value:02d}.json").write_text("{}")
     elif what == "watch":
@@ -284,6 +289,9 @@ for what, value in json.loads((here / "legs.json").read_text())[n]:
             time.sleep(0.02)
     elif what == "sleep":
         time.sleep(value)
+    elif what == "close":                         # as the run program does after its last round
+        R.wait_for_the_orchestrator(here, value, at_most_s=30, look_s=0.02)
+        (here / f"closed_in_leg_{n}").write_text((here / "turns").read_text())
     elif what == "exit":
         sys.exit(value)
 """
@@ -301,6 +309,8 @@ def sim():
 class _Scripted:
     """The real record keeping, with an orchestrator that answers from a list. `hil` says what
     the human writes, and during which turn. A run without an end fails instead of hanging."""
+
+    thinks = 0.0        # the seconds before it says a word, and before it is through with its turn
 
     def __init__(self, sim, answers, hil):
         self.own, self.rows, self.add, self.end_run = sim.own, sim.rows, sim.add, sim.end_run
@@ -323,11 +333,13 @@ class _Scripted:
             time.sleep(0.3)
         if n in self.hil:
             self.add(folder, "hil", {"kind": self.hil[n].split(",")[0], "text": "x"})
+        time.sleep(self.thinks)
         row = self.add(folder, "decisions", {
-            "turn": n, "meaning": meaning, "why": "seen",
+            "turn": n, "happened": happened, "meaning": meaning, "why": "seen",
             "decision": self.answers[min(n, len(self.answers)) - 1],
             "for_the_hil": "", "failure": "", "seconds": 0, "commands_it_ran": 0})
         (folder / "turns").write_text(str(n))
+        time.sleep(self.thinks)
         return row
 
 
@@ -340,7 +352,9 @@ class TestG6TheOrchestratorDecidesWithinItsBounds:
             for name, text in (("legs.json", json.dumps(legs)), ("play.py", PLAY), ("turns", "0")):
                 (here / name).write_text(text)
             orch = _Scripted(sim, answers, hil or {})
-            code = A.conduct([sys.executable, str(here / "play.py"), str(here)], here, here, orch,
+            settings = {"models": ["CC2", "Fable-SIM"], "max_rounds": 4}
+            code = A.conduct([sys.executable, str(here / "play.py"), str(here), "--settings",
+                              json.dumps(settings)], here, here, orch,
                              "fable", **{"look_s": 0.1, "alerts_s": 0, "quiet_s": 60,
                                          "hil_s": 0.5, "settle_s": 0, **times})
             read = lambda name: [json.loads(x) for x in (here / name).read_text().splitlines()]  # noqa: E731
@@ -366,6 +380,14 @@ class TestG6TheOrchestratorDecidesWithinItsBounds:
         _, _, told, _ = play([[("turn", 1), ("watch", "STALLED: a"), ("sleep", 0.3),
                                ("watch", "STALLED: b"), ("sleep", 0.3), ("exit", 0)]], alerts_s=60)
         assert len(told) == 2 and "2 line(s)" in told[1] and "STALLED: b" in told[1]
+
+    def test_its_record_names_the_seats_and_the_launch_keeps_its_own(self, play, tmp_path):
+        """In a record of a simulated run a reviewer's name ends in -SIM (8 August 2026)."""
+        _, calls, _, _ = play([[("turn", 1), ("exit", 0)]])
+        began = json.loads((tmp_path / "run0/orchestrator/began_with.json").read_text())
+        assert began == {"settings": {"models": ["CC2-SIM", "Fable-SIM"], "max_rounds": 4},
+                         "played_by": "fable"}
+        assert '"models": ["CC2", "Fable-SIM"]' in calls[0][calls[0].index("--settings") + 1]
 
     def test_a_pause_is_carried_on_by_its_word_and_only_so_often(self, play):
         code, calls, told, rows = play([[("exit", 42)]] * 6, max_resumes=2)
@@ -445,6 +467,90 @@ class TestG6TheOrchestratorDecidesWithinItsBounds:
         line = "MEMORY: ended pid 7, which held 9858 MiB against a limit of 3072: python3 -c solve"
         _, _, told, _ = play([[("turn", 1), ("watch", line), ("turn", 2), ("exit", 0)]])
         assert told[1] == f"The watch reports 1 line(s):\n[cy 12:00:00] {line}"
+
+    def test_the_close_waits_for_its_word_on_the_last_round(self, play, tmp_path, monkeypatch):
+        """`pf:98dc075490e4`: in the run of 2026-12-25 that word came when the run had long begun
+        its closing steps, so HOLD could refuse the result and no longer prevent it."""
+        monkeypatch.setenv("PLAYED_BENCH", str(REPO / "bench"))
+        monkeypatch.setattr(_Scripted, "thinks", 0.4)    # a close that does not wait is over by then
+        ends = [("round", 1), ("close", 1), ("exit", 0)]
+        code, _, told, _ = play([[("turn", 1), *ends]])
+        assert code == 0 and "round_01.json" in told[1]
+        assert (tmp_path / "run0/closed_in_leg_0").read_text() == "2"
+
+        # On HOLD the closing steps never begin. Carried on with his word, the run closes at once.
+        code, calls, told, _ = play([[("turn", 1), *ends], [("close", 1), ("exit", 0)]],
+                                    ("GO ON", "HOLD", "GO ON"), hil={2: "say"})
+        assert (code, len(calls)) == (0, 2), told
+        assert [p.name for p in (tmp_path / "run1").glob("closed*")] == ["closed_in_leg_1"]
+
+    def test_a_run_without_a_waking_orchestrator_does_not_wait(self, sim, tmp_path, capsys):
+        """None watches; the file of a loop that died names another program; it never answers."""
+        began = time.monotonic()
+        sim.R.wait_for_the_orchestrator(tmp_path, 0)
+        mark = sim.own(tmp_path) / "run.pid"
+        mark.write_text("1 then")
+        sim.R.wait_for_the_orchestrator(tmp_path, 0)
+        assert "waiting" not in "".join(capsys.readouterr())
+        mark.write_text(f"{os.getpid()} then")
+        (tmp_path / "round_00.json").write_text("{}")    # a round was judged, and it says nothing
+        sim.R.wait_for_the_orchestrator(tmp_path, 0, at_most_s=0.3, look_s=0.05)
+        assert "so the run goes on" in "".join(capsys.readouterr())
+        assert time.monotonic() - began < 20
+
+    @pytest.mark.parametrize("played, answered, left_at, waits", [
+        (21, 21, 21, False),    # all rounds used up below the extension cap: the defaults, 21 and 24
+        (3, 3, 3, False),       # the clock stopped the run before round 3 could start
+        (0, 0, 0, False),       # every reviewer failed in round 0: no round has a file
+        (3, 2, 3, True),        # and the last round that WAS played has no word yet
+    ])
+    def test_a_round_that_never_came_to_its_file_is_not_waited_for(
+            self, sim, tmp_path, capsys, played, answered, left_at, waits):
+        """Reviewer `fable`, 2026-12-26. The loop of the rounds leaves its counter 1 past the
+        last round played where it stops at its top, and the orchestrator is told of a round by
+        its file alone. The close asked for a word on round 21 of a run that had played 0 to 20,
+        each answered GO ON, and waited its whole limit: 70 minutes in a run."""
+        (sim.own(tmp_path) / "run.pid").write_text(f"{os.getpid()} then")
+        for n in range(played):
+            (tmp_path / f"round_{n:02d}.json").write_text("{}")
+        for n in range(answered):
+            sim.add(tmp_path, "decisions", {"happened": f"New: round_{n:02d}.json.",
+                                            "decision": "GO ON"})
+        began = time.monotonic()
+        sim.R.wait_for_the_orchestrator(tmp_path, left_at, at_most_s=0.6, look_s=0.05)
+        said = "".join(capsys.readouterr())
+        assert ("so the run goes on" in said) is waits, said
+        assert (time.monotonic() - began >= 0.6) is waits
+        if waits:
+            assert f"word on round {played - 1}," in said, said
+
+    def test_a_damaged_record_does_not_lose_the_close_and_HOLD_is_not_called_silence(
+            self, sim, tmp_path, capsys):
+        """Reviewer `cc2`, 2026-12-26. A line cut off by a writer that died raised out of the
+        wait, whose call nothing guards, so the close was lost; and a HOLD that nothing had
+        carried out was logged as silence."""
+        home = sim.own(tmp_path)
+        (home / "run.pid").write_text(f"{os.getpid()} then")
+        (tmp_path / "round_05.json").write_text("{}")
+
+        def said_on(n, decision):
+            return json.dumps({"turn": 1, "happened": f"New: round_{n:02d}.json.",
+                               "decision": decision}) + "\n"
+        record = home / "decisions.jsonl"
+        # The cut line and the 1st one after it have run together: no word can be read.
+        record.write_text(said_on(4, "GO ON")[:30] + said_on(5, "GO ON"))
+        sim.R.wait_for_the_orchestrator(tmp_path, 5, at_most_s=0.3, look_s=0.05)
+        assert "has said nothing in that time" in "".join(capsys.readouterr())
+        for damage in (said_on(4, "GO ON")[:30] + "\n", "[1, 2]\n", '{"turn": 2}\n', "\n"):
+            record.write_text(damage + said_on(5, "GO ON"))
+            began = time.monotonic()
+            sim.R.wait_for_the_orchestrator(tmp_path, 5, at_most_s=5, look_s=0.05)
+            assert time.monotonic() - began < 2, f"its word on the last round was missed: {damage!r}"
+        capsys.readouterr()
+        record.write_text(said_on(5, "HOLD"))
+        sim.R.wait_for_the_orchestrator(tmp_path, 5, at_most_s=0.3, look_s=0.05)
+        said = "".join(capsys.readouterr())
+        assert "last word is HOLD" in said and "said nothing" not in said, said
 
     def test_HOLD_ends_the_run_with_all_it_started(self, play, sim, tmp_path):
         code, _, told, rows = play([[("turn", 1), ("starts", "helper"), ("round", 0),
@@ -540,6 +646,8 @@ class TestATurnOfTheOrchestrator:
             "GO ON", "both reviewers answered about the file.",
             "compare the 2nd round's gamma", "NONE")
         assert (row["turn"], row["commands_it_ran"], row["failure"]) == (1, 1, "")
+        assert (row["seat"], row["played_by"]) == ("Orchestrator-SIM", "fable")
+        assert "model" not in row, "a record of a simulated run names the seat"
         system = call["argv"][call["argv"].index("--system-prompt") + 1]
         assert system == sim.system_prompt({"pattern": "cdsfl"}, "fable")
         assert hashlib.sha256(system.encode()).hexdigest() == row["system_prompt_sha256"]
@@ -556,6 +664,18 @@ class TestATurnOfTheOrchestrator:
             assert said in call["question"], said
         assert call["kept"] == ["from_call_0"], "what it kept the first time did not come back"
         assert not pathlib.Path(call["here"]).exists(), "its work folder was left behind"
+
+    @pytest.mark.parametrize("line, reported", [
+        ("corrected copy REFUSED C0007", True), ("0 REJECTED, a probe refused it", False),
+        ("Traceback (most recent call last):", True), ("3 failed", True), ("0 failed", False)])
+    def test_what_its_brief_says_of_the_watch_is_so(self, sim, line, reported):
+        """`pf:b35ede781613`: told that the watch looks for "refused", it warned the HIL of 19
+        reports that the watch would never have made."""
+        spec = importlib.util.spec_from_file_location("watch", REPO / re.search(
+            r"TROUBLE in (scripts/[\w-]+\.py)", sim.JOB)[1])
+        watch = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(watch)
+        assert bool(watch.TROUBLE.search(line)) is reported
 
     def test_what_it_keeps_never_costs_it_a_decision(self, turn, tmp_path, monkeypatch):
         """A link that came back a 2nd time could not be written over itself, and from then on

@@ -22,6 +22,24 @@ _SEPARATOR_RE = re.compile(r'^====', re.MULTILINE)
 _CLOSER_RE = re.compile(r'^>>>>', re.MULTILINE)
 
 
+#: How a repair text begins that says there is none.
+_NO_FIX = re.compile(
+    r"\W*(?:none\b|n/?a\b|nil\b|defer|not (?:proposed|needed|required|applicable)\b"
+    r"|no (?:[\w-]+ ){0,3}?(?:fix|change|patch|repair)\b(?!-))", re.IGNORECASE)
+
+
+def says_there_is_no_fix(proposed_fix: str) -> bool:
+    """Does this repair text say that there is none?
+
+    The directive allows a finding without a repair (its section on R_k: "report
+    the finding without a fix"), so such a text is no mistake of format and is
+    not asked for again. 123 of the 502 unreadable repair texts in the archived
+    registers are of this kind, and both that the orchestrator run asked for
+    (experimental_notes/evidence/the_10_repairs_2026-12-26/repairs_asked_again.py).
+    """
+    return "<<<<" not in proposed_fix and bool(_NO_FIX.match(proposed_fix))
+
+
 def check_sk_format_admissible(proposed_fix: str) -> Tuple[bool, str]:
     """Check whether ``proposed_fix`` is parseable as an S_k SEARCH/REPLACE block.
 
@@ -68,7 +86,7 @@ def check_sk_format_admissible(proposed_fix: str) -> Tuple[bool, str]:
 def build_reformat_requests(
     findings_needing_reformat: Sequence[Tuple[str, str]],
     max_entries: int = 10,
-    max_chars: int = 2000,
+    max_chars: int = 3000,
 ) -> str:
     """Build a reformat-request section for the next round's prompt prefix.
 
@@ -117,19 +135,23 @@ def build_reformat_requests(
         "You MUST re-emit each listed fix in EXACTLY this format — no "
         "prose, no markdown fences, no commentary inside the block:",
         "",
-        "    <<<< SEARCH <file_path>",
-        "    <exact verbatim source text to find>",
-        "    ====",
-        "    <replacement text>",
-        "    >>>> REPLACE",
+        "<<<< SEARCH <file_path>",          # at the line's beginning: indented, it is not read
+        "<exact verbatim source text to find>",
+        "====",
+        "<replacement text>",
+        ">>>> REPLACE",
         "",
         "Rules (all mandatory):",
         "  1. <file_path> is the real path to the target file.",
         "  2. The SEARCH text must be copied byte-for-byte from the "
         "current source — no paraphrase, no '...' elision.",
-        "  3. The four markers (<<<< SEARCH, ====, >>>> REPLACE) must "
-        "appear exactly, each on its own line.",
-        "  4. One block per fix. Do not wrap the block in backticks.",
+        "  3. The 3 markers (<<<< SEARCH, ====, >>>> REPLACE) must "
+        "appear exactly, each at the beginning of its own line.",
+        "  4. Directly before the fix stands the line "
+        "PROPOSED_FIX: <canonical id> with the id from the list below. Without "
+        "it the fix reaches no finding.",
+        "  5. A fix that changes several places has one block for each, directly "
+        "after one another. Do not wrap the block in backticks.",
         "",
         "Findings requiring reformat (canonical id: why it failed):",
     ]

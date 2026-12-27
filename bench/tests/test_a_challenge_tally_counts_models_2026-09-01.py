@@ -12,8 +12,14 @@ than three distinct challengers (1.5%, Wilson [0.3%, 8.1%]).  Small, but the
 mechanism is a vote-deletion path and the project does not confirm or delete
 findings by vote at all -- see MEMORY `feedback_no_model_voting`.
 
-The fix counts distinct `model` values.  These tests pin both directions: the
-lone repeater must not refute, and three genuine dissenters still must.
+The fix counts distinct `model` values.
+
+SINCE 2026-12-26 THE COUNT REFUTES NOTHING AT ALL.  3 different models that object
+are still 3 models' words, and no test had run: the finding stays CONTESTED, the
+request to refute it is written on its record and turned down, and after 5 rounds
+the finding goes to a person.  So the record is what tells 3 models from 1 that
+repeats itself, and these tests pin both: `STAYS` where fewer than 3 models object,
+`ASKED` where 3 do.  No case may end REFUTED.
 """
 
 import sys
@@ -27,10 +33,22 @@ sys.path.insert(0, str(REPO / "bench"))
 import reference_runner_v3 as R  # noqa: E402
 
 
+STAYS = ("CONTESTED", 0)
+ASKED = ("CONTESTED", 1)
+
+
+def _outcome(registry, cid):
+    """The status after the count, and how many requests to refute were turned down."""
+    entry = registry.entries[cid]
+    return entry["status"], sum(
+        t["requested"] == "REFUTED" and t["adjudicator"] == "model"
+        for t in entry.get("refused_transitions", []))
+
+
 def _contested_finding(verdicts):
     """Build a CONTESTED finding carrying `verdicts` as (model, round) pairs.
 
-    Returns the registry status after `auto_resolve_contested(2)`.  Only
+    Returns the outcome of `auto_resolve_contested(2)`.  Only
     CONTESTED entries are considered by that method, so the status is set
     explicitly -- a finding left OPEN is skipped and every case would pass
     vacuously.
@@ -53,7 +71,7 @@ def _contested_finding(verdicts):
     for model, round_idx in verdicts:
         registry.add_verdict(cid, model, "CHALLENGE", round_idx, evidence="e")
     registry.auto_resolve_contested(2)
-    return registry.entries[cid].get("status")
+    return _outcome(registry, cid)
 
 
 class TestOneVoiceRepeatingIsNotAPanel:
@@ -61,26 +79,46 @@ class TestOneVoiceRepeatingIsNotAPanel:
         """The defect this file exists for: three rows, one dissenter."""
         assert _contested_finding(
             [("Solo", 0), ("Solo", 1), ("Solo", 2)]
-        ) == "CONTESTED"
+        ) == STAYS
 
     def test_two_models_with_four_rows_do_not_refute(self):
         """Row count clears the bar; distinct-model count does not."""
         assert _contested_finding(
             [("CC2", 1), ("CC2", 2), ("Gemini", 1), ("Gemini", 2)]
-        ) == "CONTESTED"
+        ) == STAYS
 
 
-class TestThreeGenuineDissentersStillRefute:
-    def test_three_distinct_models_refute(self):
-        """The legitimate path must survive the fix."""
+class TestThreeDifferentModelsAreCountedAndDeleteNothing:
+    def test_three_distinct_models_are_counted_as_three(self):
         assert _contested_finding(
             [("CC2", 1), ("Gemini", 1), ("Codex", 1)]
-        ) == "REFUTED"
+        ) == ASKED
 
-    def test_three_distinct_models_spread_across_rounds_refute(self):
+    def test_three_distinct_models_spread_across_rounds_are_counted_as_three(self):
         assert _contested_finding(
             [("CC2", 0), ("Gemini", 1), ("Codex", 2)]
-        ) == "REFUTED"
+        ) == ASKED
+
+    def test_their_objections_bring_the_finding_to_a_person(self):
+        """The way of a finding that 3 models object to and no test has judged."""
+        registry = R.FindingRegistry()
+        finding = R.Finding(
+            finding_id="M_F001", model_id="M", round_idx=0, flaw_class=1,
+            severity=0.9, abstraction_index=0.5,
+            description="3 models object and none can show why",
+            verified=False, origin_type="model")
+        cid = registry.register(finding, "M")
+        entry = registry.entries[cid]
+        entry.update(status="CONTESTED", last_status_change_round=1)
+        for model in ("CC2", "Gemini", "Codex"):
+            registry.add_verdict(cid, model, "CHALLENGE", 1, evidence="no evidence")
+        for round_idx in range(1, 7):
+            registry.auto_resolve_contested(round_idx)
+            registry.escalate_stale_contested(round_idx, max_contested_rounds=5)
+        assert entry["status"] == "UNCONFIRMED" and entry["hil_escalated"]
+        assert "Contested for 5 rounds" in entry["hil_reason"]
+        assert [row["finding"] for row in R.findings_for_a_person(registry)] == [cid]
+        assert len([v for v in entry["verdicts"] if v["verdict"] == "CHALLENGE"]) == 3
 
 
 class TestSeatsAreNotModels:
@@ -107,7 +145,7 @@ class TestSeatsAreNotModels:
         for model, round_idx in verdicts:
             registry.add_verdict(cid, model, "CHALLENGE", round_idx, evidence="e")
         registry.auto_resolve_contested(2)
-        return registry.entries[cid].get("status")
+        return _outcome(registry, cid)
 
     LIVE_SEATS = {"Codex": "openai/gpt-5.5", "ChatGPT": "openai/gpt-5.5",
                   "CC2": "anthropic/claude-opus", "Gemini": "google/gemini"}
@@ -115,18 +153,18 @@ class TestSeatsAreNotModels:
     def test_two_seats_on_one_model_are_one_dissenter(self):
         assert self._with_identity(
             self.LIVE_SEATS,
-            [("Codex", 1), ("ChatGPT", 1), ("CC2", 1)]) == "CONTESTED", (
+            [("Codex", 1), ("ChatGPT", 1), ("CC2", 1)]) == STAYS, (
             "Codex and ChatGPT run the same model; that is two voices, not three")
 
-    def test_three_genuinely_distinct_models_still_refute(self):
+    def test_three_genuinely_distinct_models_are_counted_as_three(self):
         assert self._with_identity(
             self.LIVE_SEATS,
-            [("Codex", 1), ("CC2", 1), ("Gemini", 1)]) == "REFUTED"
+            [("Codex", 1), ("CC2", 1), ("Gemini", 1)]) == ASKED
 
     def test_an_empty_identity_map_falls_back_to_seat_labels(self):
         """Unknown identity must not invent distinctness, nor lose the old path."""
         assert self._with_identity(
-            {}, [("Codex", 1), ("ChatGPT", 1), ("CC2", 1)]) == "REFUTED"
+            {}, [("Codex", 1), ("ChatGPT", 1), ("CC2", 1)]) == ASKED
 
     def test_an_unknown_seat_resolves_to_itself(self):
         registry = R.FindingRegistry()
@@ -190,20 +228,20 @@ class TestIdentityIsRouteAwareNotJustWeights:
         for model, rnd in verdicts:
             registry.add_verdict(cid, model, "CHALLENGE", rnd, evidence="e")
         registry.auto_resolve_contested(2)
-        return registry.entries[cid].get("status")
+        return _outcome(registry, cid)
 
     THREE = [("Codex", 1), ("ChatGPT", 1), ("CC2", 1)]
 
     def test_todays_config_collapses_the_two_seats(self):
-        """Same model, same route: two seats, one voice. Must not refute."""
-        assert self._status(self.TODAY, self.THREE) == "CONTESTED"
+        """Same model, same route: two seats, one voice."""
+        assert self._status(self.TODAY, self.THREE) == STAYS
 
     def test_the_historical_route_contrast_does_not_collapse(self):
         """Same weights, DIFFERENT routes: two instruction conditions, two voices."""
-        assert self._status(self.HISTORICAL, self.THREE) == "REFUTED", (
+        assert self._status(self.HISTORICAL, self.THREE) == ASKED, (
             "restoring the codex_exec/openrouter contrast must restore two "
             "distinct voices; keying identity on model_id alone would collapse "
-            "them and quietly make refutation easier")
+            "them")
 
     def test_identity_values_are_case_normalised_not_just_keys(self):
         """Two configs spelling one route differently are still one route.
@@ -211,9 +249,8 @@ class TestIdentityIsRouteAwareNotJustWeights:
         fable, panel review 2026-09-01: `resolve_model` lowercased the seat
         LABEL but returned the identity string verbatim, so `OpenRouter` in one
         config and `openrouter` in another resolved a single route to two
-        identities. That over-separates, and over-separation is the direction
-        that makes auto-refutation EASIER -- it manufactures the third distinct
-        challenger the tally needs to delete a finding.
+        identities. That over-separates: it manufactures the third distinct
+        challenger the tally looks for.
         """
         registry = R.FindingRegistry()
         registry.model_identity = {"Codex": "OpenAI/GPT-5.5@OpenRouter",
@@ -261,7 +298,7 @@ class TestTheTallyReadsTheModelField:
             {"verdict": "CHALLENGE", "round": 2, "evidence": "e"},
         ]
         registry.auto_resolve_contested(2)
-        assert registry.entries[cid].get("status") == "CONTESTED"
+        assert _outcome(registry, cid) == STAYS
 
 
 class TestADefenceStillBlocksRefutation:
@@ -286,7 +323,7 @@ class TestADefenceStillBlocksRefutation:
             registry.add_verdict(cid, model, "CHALLENGE", 1, evidence="e")
         registry.add_verdict(cid, "Fable", "CONFIRM", 1, evidence="e")
         registry.auto_resolve_contested(2)
-        assert registry.entries[cid].get("status") == "CONTESTED"
+        assert _outcome(registry, cid) == STAYS
 
 
 if __name__ == "__main__":

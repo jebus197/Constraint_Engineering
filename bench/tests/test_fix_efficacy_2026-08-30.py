@@ -113,6 +113,43 @@ def test_no_falsifier_yields_no_verdict(repo):
 
 
 # --------------------------------------------------------------------------- #
+# A test that opens the reviewed text by a short name sees the version on trial #
+# --------------------------------------------------------------------------- #
+TEXT_REL = "bench/texts/toy_note.md"
+SAYS = "if 'The limit is 5.' in text: raise AssertionError('FALSIFIED: the limit is 4')"
+LEAVES_OUT = "if 'unit' not in text: raise AssertionError('FALSIFIED: it names no unit')"
+WITH_UNIT = "The limit is 5. The unit is mm."
+
+
+@pytest.fixture
+def note(tmp_path):
+    """A reviewed text in a throwaway project, known to the ordinary check as in a run."""
+    import falsifier_verify
+    (tmp_path / TEXT_REL).parent.mkdir(parents=True)
+    (tmp_path / TEXT_REL).write_text("The limit is 5.\n", encoding="utf-8")
+    falsifier_verify.set_falsifier_target(str(tmp_path / TEXT_REL), TEXT_REL)
+    yield tmp_path
+    falsifier_verify.set_falsifier_target(None)
+
+
+@pytest.mark.parametrize("name", [TEXT_REL, "toy_note.md", "the whole path"])
+@pytest.mark.parametrize("shows, repaired, outcome", [
+    (SAYS, "The limit is 4.", FIX_CURES),
+    (SAYS, WITH_UNIT, FIX_INEFFECTIVE),
+    (LEAVES_OUT, WITH_UNIT, FIX_CURES),
+    # says CONFIRMED to all 3 contents, like a test that reads nothing: no verdict
+    (LEAVES_OUT, "The limit is 4.", NOT_INTERCEPTED),
+])
+def test_it_reads_the_repaired_text_by_any_name(note, name, shows, repaired, outcome):
+    """2026-12-26: by its short names a test read the ORIGINAL text, so in the archived runs on
+    a text most trials gave no answer."""
+    name = str(note / TEXT_REL) if name == "the whole path" else name
+    r = probe({"falsifier_code": f"text = open({name!r}).read()\n{shows}",
+               "proposed_fix": _fix("The limit is 5.", repaired)}, TEXT_REL, repo_root=note)
+    assert r.outcome == outcome, r.detail
+
+
+# --------------------------------------------------------------------------- #
 # The property the frozen-article methodology depends on                       #
 # --------------------------------------------------------------------------- #
 @pytest.mark.parametrize("fix_text,label", [

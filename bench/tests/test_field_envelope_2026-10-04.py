@@ -653,8 +653,58 @@ class TestVerdicts:
                         "I would CONFIRM if the test ran"):
             text = f"{BEG} field=VERDICT id=C0042>>>{payload}{END}"
             assert fe.envelope_verdicts(text) == [], (
-                f"{payload!r} was read as a verdict; the payload is compared "
-                f"for equality precisely so that it cannot be")
+                f"{payload!r} was read as a verdict; the payload is the keyword "
+                f"alone or a verdict's own form precisely so that it cannot be")
+
+    @pytest.mark.parametrize("owner,payload,evidence,expected", [
+        ("C0036_RESOLVE", "CONFIRM", "ran it", [("CONFIRM", "C0036", "ran it")]),
+        ("CC2R4_C0018", "CHALLENGE", "ran it", [("CHALLENGE", "C0018", "ran it")]),
+        ("V1", "CHALLENGE C0012", "ran it", [("CHALLENGE", "C0012", "ran it")]),
+        ("C0009", "EXTEND C0012 | a new case", "ran it", [
+            ("EXTEND", "C0012", "a new case\nran it")]),
+        ("V1", "MERGE C0047 <- CC2_F003", "same cause", [
+            ("MERGE", "C0047", "CC2_F003\nsame cause")]),
+        ("F301", "CHALLENGE", "C0015 rests on a mention.\nIts test says so.", [
+            ("CHALLENGE", "C0015", "C0015 rests on a mention.\nIts test says so.")]),
+        ("V2", "CONFIRM", "CONFIRM C0011 (the first defect) reproduces", [
+            ("CONFIRM", "C0011", "CONFIRM C0011 (the first defect) reproduces")]),
+        ("V3", "CONFIRM", "C0001/C0003: executed both", [
+            ("CONFIRM", "C0001", "executed both"), ("CONFIRM", "C0003", "executed both")]),
+        ("F302", "CONFIRM", "Confirmed by execution, see C0011.", []),
+        ("PANEL_ROUND3", "CONFIRM", "", []),
+    ])
+    def test_the_finding_may_be_named_in_3_places(self, owner, payload, evidence, expected):
+        """In `id=`, in the payload, or first in the evidence; never guessed from elsewhere."""
+        text = f"{BEG} field=VERDICT id={owner}>>>{payload}{END}\n" + (
+            f"{BEG} field=VERDICT_EVIDENCE id={owner}>>>{evidence}{END}\n" if evidence else "")
+        assert fe.envelope_verdicts(text) == expected
+
+    def test_a_verdict_on_the_seats_own_finding_is_not_turned_on_another(self):
+        """Its own words name C0015 as the finding it differs from."""
+        text = "".join(f"{BEG} field={field} id=F301>>>{value}{END}\n" for field, value in (
+            ("SEVERITY", "0.6"), ("DESCRIPTION", "a new fault of the reader"),
+            ("VERDICT", "CONFIRM"), ("VERDICT_EVIDENCE", "C0015 is another fault.")))
+        assert fe.envelope_verdicts(text) == []
+
+    def test_a_verdict_that_names_no_finding_is_said_in_the_log(self, capsys):
+        text = (f"{BEG} field=VERDICT id=F302>>>CONFIRM{END}\n"
+                f"{BEG} field=VERDICT_EVIDENCE id=F302>>>it reproduces{END}\n"
+                f"{BEG} field=VERDICT id=C0004_R5>>>CHALLENGE{END}\n")
+        assert rc.parse_findings("Seat", 5, text) == []
+        said = [ln for ln in "".join(capsys.readouterr()).splitlines() if "no verdict read" in ln]
+        assert len(said) == 1 and "F302" in said[0] and "'CONFIRM'" in said[0]
+
+    def test_a_merge_between_marks_finds_its_source(self):
+        """A source that is not found turns the MERGE into a CONFIRM of the target."""
+        registry = R.FindingRegistry()
+        ids = [registry.register(rc.parse_findings(
+            "Codex-SIM", 1, f"FINDING_ID: F00{n}\nSEVERITY: 0.6\nFLAW_CLASS: 1\n"
+            f"ABSTRACTION_INDEX: 0.3\nDESCRIPTION: fault {n} of the reader\n")[0], "Codex-SIM")
+            for n in (1, 2)]
+        text = f"{BEG} field=VERDICT id=V1>>>MERGE {ids[0]} <- {ids[1]}{END}"
+        [(word, target, said)] = R._parse_verdicts(text, "Codex-SIM", 2)
+        assert (word, target) == ("MERGE", ids[0])
+        assert R._resolve_merge_source(said, "Codex-SIM", registry) == ids[1]
 
     def test_the_plain_form_still_parses_exactly_as_before(self):
         text = ("CONFIRM C0001 — the fix is correct\n"
@@ -664,8 +714,7 @@ class TestVerdicts:
             ("CHALLENGE", "C0002", "the evidence does not reach it")]
 
     def test_a_repeated_envelope_verdict_is_recorded_once(self):
-        """`auto_resolve_contested` counts distinct models, but the per-reply
-        dedupe is still what stops one reply producing 3 rows."""
+        """The per-reply dedupe is what stops one reply producing 3 rows."""
         text = ((f"{BEG} field=VERDICT id=C0042>>>CHALLENGE{END}\n") * 3)
         assert len(R._parse_verdicts(text, "Seat", 1)) == 1
 

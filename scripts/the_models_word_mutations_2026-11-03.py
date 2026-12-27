@@ -43,7 +43,8 @@ GUARD = (REPO / "bench" / "tests"
          / "test_a_models_word_does_not_close_a_finding_2026-11-03.py")
 
 HELPER = '''        _exec_backed = (entry.get("falsifier_verdict") == "CONFIRMED"
-                        or bool(entry.get("bugzilla_verified")))'''
+                        or (bool(entry.get("bugzilla_verified"))
+                            and entry["status"] == "CONFIRMED"))'''
 COND = '''        if (entry["status"] in ("CONFIRMED", "CORROBORATED")
                 and entry.get("verified")
                 and _exec_backed):'''
@@ -66,7 +67,8 @@ MUTATIONS = [
      "the 2026-10-03 voided-instrument control",
      HELPER,
      '        _exec_backed = (bool(entry.get("falsifier_verdict"))  # MUTANT\n'
-     '                        or bool(entry.get("bugzilla_verified")))'),
+     '                        or (bool(entry.get("bugzilla_verified"))\n'
+     '                            and entry["status"] == "CONFIRMED"))'),
     ("M5 `or` replaces `and` between verified and the backing",
      "the requirement that the entry be verified at all",
      COND,

@@ -1,0 +1,769 @@
+You are one of 6 AI models in a distributed code review under CDSFL constraints with FFF methodology. The models are:
+  - CC2-SIM: SIMULATED stand-in for Claude Opus 4.7 (Anthropic) -- no paid dispatch occurred
+  - ChatGPT-SIM: SIMULATED stand-in for GPT-5.5 (OpenAI) -- no paid dispatch occurred
+  - Codex-SIM: SIMULATED stand-in for GPT-5.3-codex (OpenAI) -- no paid dispatch occurred
+  - DeepSeek-SIM: SIMULATED stand-in for DeepSeek V4 Pro (DeepSeek) -- no paid dispatch occurred
+  - Fable-SIM: SIMULATED stand-in for Fable 5.1 (Anthropic) -- no paid dispatch occurred
+  - Gemini-SIM: SIMULATED stand-in for Gemini 3.1 Pro Preview (Google) -- no paid dispatch occurred
+
+COMMUNICATION TOPOLOGY — STAR/BLACKBOARD (MANDATORY):
+You see a FINDING REGISTRY maintained by the runner, not other models' prose. File DISCOVERY findings for new bugs. Issue VERDICT payloads on existing entries. Do NOT address other models directly.
+
+SYSTEM CONTEXT — PROOF OF CONCEPT (MANDATORY):
+This codebase is a proof-of-concept, not production software. Focus on CRITICAL (blocks operation) and HIGH (silently wrong results). File MEDIUM only if quick to fix. Ignore LOW entirely.
+
+INTER-MODEL COMMUNICATION PROTOCOL (MANDATORY):
+No social pleasantries. For cross-model references, use structured verdicts:
+  CONFIRM C0001 — you agree the finding and fix are correct
+  CHALLENGE C0001 | [evidence] — the finding or fix is wrong
+  EXTEND C0001 | [new consequence or edge case]
+  MERGE C0001 <- [your_finding_id] — same root cause, combining
+Reference findings by CANONICAL ID (C0001, C0002, ...) from the registry.
+You may instead declare a verdict unambiguously, and it is read exactly as written; `id=` is then the CANONICAL ID of the finding you judge:
+  <<<CDSFL_FIELD field=VERDICT id=EXAMPLE_ONLY>>>CONFIRM<<<CDSFL_FIELD_END>>>
+  <<<CDSFL_FIELD field=VERDICT_EVIDENCE id=EXAMPLE_ONLY>>>
+  what you checked and what it showed
+  <<<CDSFL_FIELD_END>>>
+
+GOOD ENOUGH PRINCIPLE (MANDATORY):
+Converge on the simplest sufficient fix. Do NOT propose multiple alternatives. If another model has a correct fix, CONFIRM it. Before filing new findings, check the registry — CONFIRM or EXTEND instead of duplicating.
+
+YOUR TASK:
+Review ~/CDSFL_review_targets/orchestrator_sim_20261225T234012Z/_memory.py under full CDSFL + FFF constraints.
+
+For each finding, provide (keys in this exact order):
+  FINDING_ID: unique identifier (e.g., F001). IMPORTANT: your finding IDs must be STABLE across rounds. If you filed F001 in Round 3, F001 in Round 4 must refer to the same bug.
+  SEVERITY: 0.0 to 1.0 (1.0 = critical)
+  FLAW_CLASS: integer category (1=logic, 2=interface, 3=notation, 4=completeness, 5=correctness, 6=edge-case, 7=performance, 8=documentation)
+  ABSTRACTION_INDEX: 0.0 to 1.0 (0=surface, 1=architectural)
+  FIND: what is wrong, where, and what is the evidence
+  FOLLOW: trace downstream consequences BEFORE proposing a fix
+  ANALYSE: classify constraint as HARD or SOFT. State premises explicitly, derive conclusion through concrete evidence. State CONFIRMED/UNCERTAIN/REJECTED.
+  FIX: the simplest sufficient correction addressing root cause AND FOLLOW consequences (for CONFIRMED findings only). Express as SEARCH/REPLACE blocks so S_k can verify:
+    <<<< SEARCH file_path
+    [exact current content to replace — copy verbatim from source]
+    ====
+    [exact replacement content]
+    >>>> REPLACE
+  FALSIFICATION: (MANDATORY) state the FALSIFIER (what would disprove your FIND), your ATTEMPT to satisfy it, and the RESULT. Then try to break your FIX. Findings without this section will be rejected.
+  CORROBORATION: (MANDATORY) compute your residual risk R_k using the self-assessment equation in the operational directive. Show R_old, your numerical estimates for η, d, p, S_k, ν_eff, and the resulting R_k. Qualitative-only assessment will be flagged. Example format:
+    R_old=0.50, η=0.80, d=0.70, p=0.60, S_k=0.75, ν_eff=0.05
+    q = 0.80×0.70×0.60 = 0.336
+    R_det = 0.50×(1 - 0.336) / (1 - 0.336×0.50) = 0.3990
+    R_base = 0.75×0.3990 + (1 - 0.75)×0.50 = 0.4243
+    R_k = 0.4243×(1 - 0.05) + 0.05 = 0.453
+  ADMISSIBILITY: (MANDATORY, FFAFP §15) state PASS/FAIL for each of S_min, G-completeness, d_tool, σ_measured, q_retest. Example format:
+    S_min: PASS (location=bench/foo.py:42, mechanism=off-by-one, evidence=test_case_7)
+    G-completeness: PASS (verifier can reproduce from finding text)
+    d_tool: PASS (pytest ran, 4 of 5 tests caught the class)
+    σ_measured: PASS (pre-fix: 1 failure; post-fix: 0 failures)
+    q_retest: PASS (η from similarity, d from pytest, p from domain)
+  NOVELTY: (MANDATORY, Stage 6 §16) state (ν_k, c_ext, H/H_max) as three independent scores. Do not collapse them. If you did not perform an external search, set c_ext = 0 explicitly. Example format:
+    ν_k: 0.85 — searched arXiv for 'X in Y'; no matches for this specific mechanism
+    c_ext: 0.60 — arXiv + Semantic Scholar; Google Scholar skipped
+    H/H_max: 0.75 — abstraction level is high (architectural)
+    Citations: arXiv:2502.09858, 10.1234/example
+  VERIFIED: TRUE if proven, FALSE if assertion
+
+UNAMBIGUOUS FIELD ENVELOPE (OPTIONAL, PREFERRED, and free to use. Wrap any field of any finding and it is read EXACTLY as written -- located by the sentinel alone, never guessed from headings, indentation, bold, position or surrounding prose. A reply with no envelope is parsed as it is today, so plain fields cost you nothing. `id=` is MANDATORY and names the finding; `field=` must be one of FINDING_ID, SEVERITY, FLAW_CLASS, ABSTRACTION_INDEX, DESCRIPTION, PROPOSED_FIX, TARGET_FILE, VERIFIED, FALSIFICATION, CORROBORATION, VERDICT, VERDICT_EVIDENCE, CONSTRAINT_CLASS; everything between the sentinels is the value, verbatim. Wrap CORROBORATION and FALSIFICATION above all: both are words that also occur in sentences and as keys in data structures, so a heading cannot always be told from a mention. Replace EXAMPLE_ONLY with your real id -- that literal word is REFUSED, so copying the template files nothing.)
+  <<<CDSFL_FIELD field=SEVERITY id=EXAMPLE_ONLY>>>0.9<<<CDSFL_FIELD_END>>>
+  <<<CDSFL_FIELD field=DESCRIPTION id=EXAMPLE_ONLY>>>
+  the claim, over as many lines as it takes
+  <<<CDSFL_FIELD_END>>>
+
+PRIOR REVIEW CONTEXT: Do not re-report issues already present in the registry summary. Duplicate findings waste compute. Focus on genuinely new issues and regressions.
+
+Produce ALL findings. Do not hold back.
+
+=== SCHEMA FEEDBACK ON YOUR ROUND 2 OUTPUT ===
+
+The schema has evaluated your prior-round findings and flagged the items below. You MUST address each flagged item in this round:
+
+  - If a specialist tool REFUTED your claim, re-run your own tools and either agree with the tool output (withdraw / correct the finding) OR provide counter-receipts showing the schema's tool was wrong. Self-reported confidence is not accepted.
+  - If an ADMISSIBILITY gate failed, supply the missing block (S_min, G-completeness, d_tool, σ_measured, q_retest per §15) or withdraw the finding. Never withdraw a finding that its own test has confirmed.
+  - If a finding was flagged as a NEAR-DUPLICATE, either prove it is distinct from the cited prior finding or withdraw.
+  - If your R_k does not follow from your own stated inputs, recompute it using the operational equation (§3) or justify the discrepancy.
+
+Do NOT resubmit a flagged finding unchanged. That is inadmissible under §17 of the operational directive.
+
+CC2-SIM_F201 (your severity 0.42, pipeline verdict: CONFIRMED by its own test) — action: RECALIBRATE_RK
+  YOU WROTE: FIND: `ImmuneMemory.compute_source_hash` (the happy path) does `h.update(f.read())` for each file in `sorted(file_paths)` with NO separator and NO per-file length/path framing. SHA-256 is fed the bare concatenation of all file bytes. Therefore any two *different* source-file sets whose concatenation…
+  R_k INCONSISTENT: you reported 0.37, but recomputing from YOUR OWN stated eta, d, p, S_k and nu gives 0.43 (Δ = 0.06). This is not a peer average - it is your own arithmetic. Restate the working or correct the value.
+
+CC2-SIM_F202 (your severity 0.40, pipeline verdict: CONFIRMED by its own test) — action: RECALIBRATE_RK
+  YOU WROTE: FIND: `FlawClassRecord.from_dict` does `flaw_class=d["flaw_class"]` — a subscript with no default and no validation. In `ImmuneMemory.load`, the records loop calls `FlawClassRecord.from_dict(rec_dict)` on each stored record. A record dict that is missing the inner "flaw_class" field (but whose confi…
+  R_k INCONSISTENT: you reported 0.39, but recomputing from YOUR OWN stated eta, d, p, S_k and nu gives 0.45 (Δ = 0.06). This is not a peer average - it is your own arithmetic. Restate the working or correct the value.
+
+=== END SCHEMA FEEDBACK ===
+
+FINDINGS CONFIRMED BEFORE (13 in rounds 0..2; their repairs are not in the file you see):
+
+  C0035 [sev=0.50, r=2]: FIND: `load` never validates `experiments_seen`, and `record_experiment` mutates counts before the step that can fail on it, so a failed ingest leaves
+  C0039 [sev=0.45, r=2]: FIND: In `ImmuneMemory.load`, the records loop does `rec = FlawClassRecord.from_dict(rec_dict)`. `FlawClassRecord.from_dict` reads `flaw_class=d["flaw
+  C0041 [sev=0.42, r=2]: FIND: `ImmuneMemory.compute_source_hash` (the happy path) does
+`h.update(f.read())` for each file in `sorted(file_paths)` with NO
+separator and NO per
+  C0032 [sev=0.40, r=2]: `ImmuneMemory.load` validates `confirmed` and `rejected` but never `experiments_seen`. `FlawClassRecord.from_dict` (line 112) passes it through raw, s
+  C0036 [sev=0.40, r=2]: FIND: The duplicate-ingestion guard in `record_experiment` strips whitespace to test for emptiness (line 227, `str(exp_id).strip()`) but stores and co
+  C0037 [sev=0.40, r=2]: FIND: `blended_prior` (line 312) gives the memory the full weight `rho` however much evidence the memory holds, including none.
+
+For a flaw class the 
+  C0040 [sev=0.40, r=2]: FIND: In `ImmuneMemory.load`, the records loop calls `_check_count(rec.confirmed, …)` and `_check_count(rec.rejected, …)` but DISCARDS the return valu
+  C0042 [sev=0.40, r=2]: FIND: `FlawClassRecord.from_dict` does `flaw_class=d["flaw_class"]` — a
+subscript with no default and no validation. In `ImmuneMemory.load`, the
+recor
+  C0011 [sev=0.35, r=2]: FIND: `update_drift` labels itself a "two-sided CUSUM" but omits the reference/slack value k. A tabular CUSUM is C+ = max(0, C+ + (x − μ0 − k)) and C−
+  C0031 [sev=0.30, r=2]: FIND: In `compute_source_hash`, the success branch of the loop (`with open(path, "rb") as f: h.update(f.read())`) feeds each file's bytes into one SHA
+  C0033 [sev=0.30, r=2]: `compute_source_hash` (the `for path in sorted(file_paths)` loop) feeds each file's bytes into one SHA-256 with nothing marking where one file ends an
+  C0034 [sev=0.30, r=2]: FIND: `compute_source_hash` (the success path) concatenates each file's raw bytes into one SHA-256 stream with NO delimiter, length prefix, or path fr
+  C0038 [sev=0.30, r=2]: FIND: `compute_source_hash` (line 374, `h.update(f.read())`) feeds the raw bytes of each file into one SHA-256 with no boundary between files. The dig
+
+Do not re-surface any of the above. If the repair of one is wrong or incomplete, file a CHALLENGE verdict on its canonical ID, with evidence that is not in the record.
+ROUND HISTORY:
+  Rounds 0..0 (summarised): 18 findings total, 9 novel.
+  Round 1: 12 findings (8 novel), open_crit_high=0, gamma=0.000, rho=0.667
+  Round 2: 12 findings (4 novel), open_crit_high=0, gamma=0.232, rho=0.333
+SEVERITY PROOF REQUIRED — these findings cannot be acted on as scored
+
+A severity that cannot be recomputed from its own stated inputs is an
+assertion, not a measurement, and this system does not decide anything by
+assertion. Each finding below is RETAINED and still counts at the severity
+you gave it. Until the arithmetic reproduces, only its own test can settle it.
+
+Re-emit a CORROBORATION block for each, stating every value you used:
+  R_old, eta, d, p, q = eta*d*p, R_det, S_k, nu_b, nu_f, nu_eff, R_k
+Write each parameter and its RESULT on one line, or put the result on a
+continuation line beginning with '='. State the number you arrive at; a
+formula with no evaluated result reads as no answer. If you cannot produce
+the arithmetic, withdraw the finding instead, unless its own test has
+confirmed it — a withdrawal is a legitimate outcome and costs you nothing.
+
+  C0041: you stated R_k = 0.3700; your own stated inputs give 0.4331 (difference 0.0631)
+  C0042: you stated R_k = 0.3900; your own stated inputs give 0.4513 (difference 0.0613)
+
+
+=== PANEL METRICS (Round 3) ===
+ρ (discovery efficiency / semantic novelty rate) = 0.333
+ρ̄₃ (3-round rolling average) = 0.500
+γ (Duane reliability growth) = 0.232
+Registry: 0 OPEN, 13 CONFIRMED, 29 CLOSED/MERGED
+
+Interpretation: Productive phase — continue finding and falsifying.
+=== END METRICS ===
+
+=== FINDING REGISTRY (Round 3) ===
+State machine (Bugzilla paradigm):
+  OPEN -> CONFIRMED (a runnable test, run by the runner, shows the fault;
+                     agreeing verdicts are recorded and confirm nothing)
+  CONFIRMED, not challenged -> CLOSED (settled; it does not mean repaired)
+  CONFIRMED + late challenge -> CONTESTED
+  CLOSED -> REOPENED (only with new evidence via REOPEN verdict)
+  DUPLICATE -> MERGED into the canonical entry
+
+A CONFIRMED finding transitions to CLOSED in the next round unless
+somebody challenges it: its own test settles it, and no repair is
+needed for that. The file under review stays as it is during the
+run, so CLOSED does not say that the fault is repaired. A repair in
+SEARCH/REPLACE format is tried by itself, in a copy of the file: the
+finding's own test must fall silent there, and ruff, bandit and the
+experiment's test suite must find nothing new.
+Findings already CLOSED below: do not re-describe them.
+
+Total: 42 canonical findings
+Active: 0 | UNRESOLVED: 0 (0 blocking) | Settled: 42 | Hidden: 0
+Open CRIT/HIGH: 0 | CLOSED: 29 (22 with a repair that cures its own test)
+
+--- SETTLED (42) (do not re-describe) ---
+These findings are confirmed, closed, or merged. Do not re-describe them. Do not CHALLENGE a CONFIRMED one without specific new evidence that is not in the record. A CHALLENGE does not move a CLOSED one: issue REOPEN <ID> with such evidence.
+  [CLOSED] C0001: In `ImmuneMemory.load`, the record loop calls `_check_count(rec.confirmed, ...)`
+    DISCRIMINATION CONTROL PASSED: the same falsifier went QUIET against a corrected copy of the target, so it does test this claim. The CONFIRMED verdict stands.
+  [CLOSED] C0002: `blended_prior` documents `rho` in [0, 1] and "Returns: Blended prior in [0, 1]"
+    DISCRIMINATION CONTROL PASSED: the same falsifier went QUIET against a corrected copy of the target, so it does test this claim. The CONFIRMED verdict stands.
+  [CLOSED] C0003: `record_experiment` normalises the keys with `validated[int(fc)] = ...`. If two 
+    DISCRIMINATION CONTROL PASSED: the same falsifier went QUIET against a corrected copy of the target, so it does test this claim. The CONFIRMED verdict stands.
+  [CLOSED] C0004: `ImmuneMemory.__init__` validates `decay_rate` through `_check_count` (rejecting
+    FIX NOT SCORED: the fix broke its own falsifier after the baseline confirmed; no verdict is available and none is inferred. The fix was not applied.
+    DISCRIMINATION CONTROL INDETERMINATE_ERROR: the falsifier did not run to a verdict against the corrected copy (ERROR). An error is not evidence: nothing is concluded and nothing is vetoed. The CONFIRMED verdict is UNCHANGED — an error is not evidence and nothing was vetoed.
+  [CLOSED] C0005: `blended_prior` documents "Returns: Blended prior in [0, 1]" but neither validat
+    FIX NOT SCORED: the fix broke its own falsifier after the baseline confirmed; no verdict is available and none is inferred. The fix was not applied.
+    DISCRIMINATION CONTROL INDETERMINATE_ERROR: the falsifier did not run to a verdict against the corrected copy (ERROR). An error is not evidence: nothing is concluded and nothing is vetoed. The CONFIRMED verdict is UNCHANGED — an error is not evidence and nothing was vetoed.
+  [CLOSED] C0006: `load`'s docstring states a corrupt file either starts fresh (JSON/OS errors) or
+    DISCRIMINATION CONTROL PASSED: the same falsifier went QUIET against a corrected copy of the target, so it does test this claim. The CONFIRMED verdict stands.
+  [CLOSED] C0007: FIND: `ImmuneMemory.__init__` validates `decay_rate` through `_check_count` (rej
+    FIX NOT SCORED: the fix broke its own falsifier after the baseline confirmed; no verdict is available and none is inferred. The fix was not applied.
+  [CLOSED] C0008: FIND: `update_drift` implements a tabular CUSUM with NO reference value / slack 
+  [CLOSED] C0009: FIND: `ImmuneMemory.load()` violates its own documented exception contract on a 
+    2 EXTENSION(S) FILED AGAINST THIS FINDING by other reviewers — consequences your fix must also cover: [Gemini-SIM r1] A memory file whose top-level JSON is valid but is not an object (`[]`, `null`, `3`) gets past `json.load`. It then raises `AttributeError` at `data.get("source; [DeepSeek-SIM r1] Same contract violation one level up. A memory file whose top-level JSON is not an object (I wrote `[1, 2]`) makes `load` raise `AttributeError: 'list' object h. Either widen the fix to cover them, or say why each is out of scope.
+    DISCRIMINATION CONTROL PASSED: the same falsifier went QUIET against a corrected copy of the target, so it does test this claim. The CONFIRMED verdict stands.
+  [CLOSED] C0010: FIND: `drift_threshold` is accepted into `ImmuneMemory.__init__` with no validat
+    DISCRIMINATION CONTROL PASSED: the same falsifier went QUIET against a corrected copy of the target, so it does test this claim. The CONFIRMED verdict stands.
+  [CONFIRMED] C0011: FIND: `update_drift` labels itself a "two-sided CUSUM" but omits the reference/s
+    2 EXTENSION(S) FILED AGAINST THIS FINDING by other reviewers — consequences your fix must also cover: [Gemini-SIM r1] A parseable SEARCH/REPLACE fix in two blocks. I chose a class-level constant so the persisted JSON schema does not change. The value k = 0.1 is a design choice ; [Fable-SIM r1] fix supplied below in SEARCH/REPLACE form, with simulated operating characteristic.. Either widen the fix to cover them, or say why each is out of scope.
+  [CLOSED] C0012: In `ImmuneMemory.load`, the `except (json.JSONDecodeError, OSError)` branch logs
+    DISCRIMINATION CONTROL INDETERMINATE_NONDETERMINISTIC: two identical runs of this falsifier produced different output, so comparing its behaviour on two copies of the target decides nothing. Nothing is concluded. The CONFIRMED verdict is UNCHANGED — an error is not evidence and nothing was vetoed.
+  [CLOSED] C0013: `ImmuneMemory.save` opens the destination with `open(path, "w")`, which truncate
+    DISCRIMINATION CONTROL PASSED: the same falsifier went QUIET against a corrected copy of the target, so it does test this claim. The CONFIRMED verdict stands.
+  [CLOSED] C0014: In the records loop of `ImmuneMemory.load`, `_check_count(rec.confirmed, …)` is 
+    DISCRIMINATION CONTROL PASSED: the same falsifier went QUIET against a corrected copy of the target, so it does test this claim. The CONFIRMED verdict stands.
+  [CLOSED] C0015: In the validation loop of `record_experiment`, `validated[int(fc)] = …` is a pla
+    DISCRIMINATION CONTROL PASSED: the same falsifier went QUIET against a corrected copy of the target, so it does test this claim. The CONFIRMED verdict stands.
+  [CLOSED] C0016: `update_drift` accumulates the raw residual, `cusum_pos = max(0, cusum_pos + res
+    2 EXTENSION(S) FILED AGAINST THIS FINDING by other reviewers — consequences your fix must also cover: [Gemini-SIM r1] The SEARCH/REPLACE in the C0011 verdict changes exactly the two lines C0016 names. The bias-0.02 falsifier fires on the original at step 100 and stays quiet on ; [Fable-SIM r1] same root cause and same fix as C0011; MERGE C0016 <- C0011 is appropriate.. Either widen the fix to cover them, or say why each is out of scope.
+  [CLOSED] C0017: FIND: `ImmuneMemory.load` treats an existing but unparseable memory file as "sta
+    DISCRIMINATION CONTROL INDETERMINATE_NONDETERMINISTIC: two identical runs of this falsifier produced different output, so comparing its behaviour on two copies of the target decides nothing. Nothing is concluded. The CONFIRMED verdict is UNCHANGED — an error is not evidence and nothing was vetoed.
+  [CLOSED] C0018: FIND: In the record loop of `ImmuneMemory.load`, `_check_count` is called on `re
+    DISCRIMINATION CONTROL PASSED: the same falsifier went QUIET against a corrected copy of the target, so it does test this claim. The CONFIRMED verdict stands.
+  [CLOSED] C0019: FIND: `update_drift` never checks `observed_rate`. When it is NaN, `ds.cusum_pos
+    DISCRIMINATION CONTROL PASSED: the same falsifier went QUIET against a corrected copy of the target, so it does test this claim. The CONFIRMED verdict stands.
+  [CLOSED] C0020: FIND: `load` assigns `mem._experiment_count = data.get("experiment_count", 0)` a
+    DISCRIMINATION CONTROL PASSED: the same falsifier went QUIET against a corrected copy of the target, so it does test this claim. The CONFIRMED verdict stands.
+  [CLOSED] C0021: In the records loop of `ImmuneMemory.load`, the JSON key `fc_str` is never used,
+    DISCRIMINATION CONTROL PASSED: the same falsifier went QUIET against a corrected copy of the target, so it does test this claim. The CONFIRMED verdict stands.
+  [CLOSED] C0022: `load` assigns `experiment_count` and `experiment_ids` from the file with no val
+    1 EXTENSION(S) FILED AGAINST THIS FINDING by other reviewers — consequences your fix must also cover: [Gemini-SIM r2] Same mechanism, but a field C0022 doesn't name: `experiments_seen`. `FlawClassRecord.from_dict` takes `experiments_seen` from the file without checking it, and . Either widen the fix to cover them, or say why each is out of scope.
+    DISCRIMINATION CONTROL PASSED: the same falsifier went QUIET against a corrected copy of the target, so it does test this claim. The CONFIRMED verdict stands.
+  [CLOSED] C0023: `update_drift` never validates `observed_rate`. Two executed consequences:
+- NaN
+    DISCRIMINATION CONTROL PASSED: the same falsifier went QUIET against a corrected copy of the target, so it does test this claim. The CONFIRMED verdict stands.
+  [CLOSED] C0024: FIND: In `ImmuneMemory.load` (line 470, `mem._records[rec.flaw_class] = rec`), a
+    DISCRIMINATION CONTROL PASSED: the same falsifier went QUIET against a corrected copy of the target, so it does test this claim. The CONFIRMED verdict stands.
+  [CLOSED] C0025: FIND: In `ImmuneMemory.load` (line 464, `mem._experiment_count = data.get("exper
+    DISCRIMINATION CONTROL INDETERMINATE_NONDETERMINISTIC: two identical runs of this falsifier produced different output, so comparing its behaviour on two copies of the target decides nothing. Nothing is concluded. The CONFIRMED verdict is UNCHANGED — an error is not evidence and nothing was vetoed.
+  [CLOSED] C0026: `ImmuneMemory.save` persists `version, experiment_count, decay_rate, drift_thres
+  [CLOSED] C0027: `compute_source_hash` catches `(OSError, IOError)` on an unreadable/missing file
+    FIX NOT SCORED: the fix broke its own falsifier after the baseline confirmed; no verdict is available and none is inferred. The fix was not applied.
+    DISCRIMINATION CONTROL INDETERMINATE_ERROR: the falsifier did not run to a verdict against the corrected copy (ERROR). An error is not evidence: nothing is concluded and nothing is vetoed. The CONFIRMED verdict is UNCHANGED — an error is not evidence and nothing was vetoed.
+  [CLOSED] C0028: FIND: `ImmuneMemory.load` keys its in-memory record dict by the UNTRUSTED inner
+
+    DISCRIMINATION CONTROL PASSED: the same falsifier went QUIET against a corrected copy of the target, so it does test this claim. The CONFIRMED verdict stands.
+  [CLOSED] C0029: FIND: `ImmuneMemory.save()` serialises `version, experiment_count, decay_rate, d
+  [CLOSED] C0030: FIND: `compute_source_hash` catches a read error and silently folds the file PAT
+  [CONFIRMED] C0031: FIND: In `compute_source_hash`, the success branch of the loop (`with open(path,
+    DISCRIMINATION CONTROL PASSED: the same falsifier went QUIET against a corrected copy of the target, so it does test this claim. The CONFIRMED verdict stands.
+  [CONFIRMED] C0032: `ImmuneMemory.load` validates `confirmed` and `rejected` but never `experiments_
+    DISCRIMINATION CONTROL PASSED: the same falsifier went QUIET against a corrected copy of the target, so it does test this claim. The CONFIRMED verdict stands.
+  [CONFIRMED] C0033: `compute_source_hash` (the `for path in sorted(file_paths)` loop) feeds each fil
+    DISCRIMINATION CONTROL PASSED: the same falsifier went QUIET against a corrected copy of the target, so it does test this claim. The CONFIRMED verdict stands.
+  [CONFIRMED] C0034: FIND: `compute_source_hash` (the success path) concatenates each file's raw byte
+    DISCRIMINATION CONTROL PASSED: the same falsifier went QUIET against a corrected copy of the target, so it does test this claim. The CONFIRMED verdict stands.
+  [CONFIRMED] C0035: FIND: `load` never validates `experiments_seen`, and `record_experiment` mutates
+    DISCRIMINATION CONTROL PASSED: the same falsifier went QUIET against a corrected copy of the target, so it does test this claim. The CONFIRMED verdict stands.
+  [CONFIRMED] C0036: FIND: The duplicate-ingestion guard in `record_experiment` strips whitespace to 
+    DISCRIMINATION CONTROL PASSED: the same falsifier went QUIET against a corrected copy of the target, so it does test this claim. The CONFIRMED verdict stands.
+  [CONFIRMED] C0037: FIND: `blended_prior` (line 312) gives the memory the full weight `rho` however 
+    DISCRIMINATION CONTROL PASSED: the same falsifier went QUIET against a corrected copy of the target, so it does test this claim. The CONFIRMED verdict stands.
+  [CONFIRMED] C0038: FIND: `compute_source_hash` (line 374, `h.update(f.read())`) feeds the raw bytes
+    DISCRIMINATION CONTROL PASSED: the same falsifier went QUIET against a corrected copy of the target, so it does test this claim. The CONFIRMED verdict stands.
+  [CONFIRMED] C0039: FIND: In `ImmuneMemory.load`, the records loop does `rec = FlawClassRecord.from_
+    DISCRIMINATION CONTROL PASSED: the same falsifier went QUIET against a corrected copy of the target, so it does test this claim. The CONFIRMED verdict stands.
+  [CONFIRMED] C0040: FIND: In `ImmuneMemory.load`, the records loop calls `_check_count(rec.confirmed
+    DISCRIMINATION CONTROL PASSED: the same falsifier went QUIET against a corrected copy of the target, so it does test this claim. The CONFIRMED verdict stands.
+  [CONFIRMED] C0041: FIND: `ImmuneMemory.compute_source_hash` (the happy path) does
+`h.update(f.read(
+    DISCRIMINATION CONTROL PASSED: the same falsifier went QUIET against a corrected copy of the target, so it does test this claim. The CONFIRMED verdict stands.
+  [CONFIRMED] C0042: FIND: `FlawClassRecord.from_dict` does `flaw_class=d["flaw_class"]` — a
+subscrip
+    DISCRIMINATION CONTROL PASSED: the same falsifier went QUIET against a corrected copy of the target, so it does test this claim. The CONFIRMED verdict stands.
+
+=== END REGISTRY ===
+
+This is Round 3. Review the registry above. File new DISCOVERY findings. Issue VERDICT payloads on existing entries.
+=== ARTIFACT: ~/CDSFL_review_targets/orchestrator_sim_20261225T234012Z/_memory.py + Context (20,742 chars) ===
+
+=== TARGET FILE (REVIEW THIS): ~/CDSFL_review_targets/orchestrator_sim_20261225T234012Z/_memory.py (20,563 chars) ===
+"""CDSFL Dynamic Management — Persistent Immune Memory (Phase 4).
+
+Cross-experiment memory that learns per-flaw-class confirmation rates and
+blends them into the base prior for R_k(0). Advisory-only: memory informs
+but never overrides pipeline verdicts.
+
+Key properties:
+- Per-flaw-class (confirmed, rejected) counts with exponential decay
+- Beta-Binomial smoothed pi_mem for each flaw class
+- Blended prior: pi = (1 - rho) * pi_base + rho * pi_mem
+- CUSUM drift detection: flags when incoming flaw rates diverge from memory
+- JSON persistence with file-hash grounding for invalidation
+- Advisory-only: memory cannot override pipeline verdicts
+
+Created: 12 April 2026 (Phase 4 — Persistent Memory).
+
+OPERATIONAL STATE (measured 2026-08-12, stated here because the key
+properties above read as implemented facts and three of them are not):
+
+* RECORDING is live. Eleven shipped configs set ``immune_memory_enabled``;
+  the memory on disk was written by exactly three completed runs (Exp 47,
+  48, 49) and reproduces byte-for-byte from their reports.
+* CONSUMPTION is off. ``immune_memory_consume_rk0`` is set by no config, so
+  ``blended_prior`` has never seeded R_k(0) in any run.
+* DRIFT DETECTION is UNREACHED. ``update_drift`` has no caller outside the
+  test suite, so it has never fired because it has never run. Replayed over
+  the three recorded runs it would not have fired either: peak CUSUM+ 0.560,
+  trough CUSUM− −0.500, against a threshold of 2.0.
+* HASH GROUNDING is UNUSED. Nothing calls ``compute_source_hash`` and no
+  caller passes ``expected_hash``; the memory on disk carries
+  ``source_hash: null``. The invalidation path below is therefore a
+  capability, not an active guard — and until 2026-08-12 a null stored hash
+  was silently treated as a match, so arming it would not have caught this
+  file. See ``load``.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import logging
+import math
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Dict, List, Optional, Tuple
+
+logger = logging.getLogger("cdsfl.memory")
+
+
+class MemoryIntegrityError(ValueError):
+    """The memory was asked to accept something that would corrupt its counts.
+
+    Deliberately a ``ValueError``. These are invalid-value conditions, and the
+    Exp 45 panel's own falsifier for the ``decay_rate`` defect below is written
+    as ``except (ValueError, TypeError): return`` — the shape a repair was
+    expected to take. Raising outside that family would leave a correct fix
+    looking like a broken falsifier.
+
+    Raised rather than absorbed. Both production call sites (the recording and
+    consumption blocks in ``reference_runner_v3``) already wrap this module in
+    ``try/except`` that writes the failure into the run report AND logs it, so
+    refusing leaves a trace on two channels and never kills a run — while
+    accepting would leave a memory nobody can audit and no later reader could
+    tell from a sound one.
+    """
+
+
+def _check_count(value: float, what: str) -> float:
+    """A count must be a real, finite, non-negative number. Nothing else."""
+    try:
+        v = float(value)
+    except (TypeError, ValueError) as exc:
+        raise MemoryIntegrityError(f"{what}: not a number ({value!r})") from exc
+    if not math.isfinite(v):
+        raise MemoryIntegrityError(f"{what}: not finite ({v!r})")
+    if v < 0.0:
+        raise MemoryIntegrityError(f"{what}: negative ({v!r})")
+    return v
+
+
+@dataclass
+class FlawClassRecord:
+    """Per-flaw-class memory record.
+
+    Tracks confirmed/rejected counts across experiments with exponential
+    decay so recent experiments weigh more than distant ones.
+    """
+
+    flaw_class: int
+    confirmed: float = 0.0  # decayed confirmed count
+    rejected: float = 0.0  # decayed rejected count
+    experiments_seen: int = 0  # number of experiments contributing
+
+    @property
+    def total(self) -> float:
+        return self.confirmed + self.rejected
+
+    def to_dict(self) -> dict:
+        return {
+            "flaw_class": self.flaw_class,
+            "confirmed": self.confirmed,
+            "rejected": self.rejected,
+            "experiments_seen": self.experiments_seen,
+        }
+
+    @classmethod
+    def from_dict(cls, d: dict) -> FlawClassRecord:
+        return cls(
+            flaw_class=d["flaw_class"],
+            confirmed=d.get("confirmed", 0.0),
+            rejected=d.get("rejected", 0.0),
+            experiments_seen=d.get("experiments_seen", 0),
+        )
+
+
+@dataclass
+class DriftState:
+    """CUSUM drift detector state for one flaw class."""
+
+    cusum_pos: float = 0.0
+    cusum_neg: float = 0.0
+    drift_detected: bool = False
+
+
+class ImmuneMemory:
+    """Persistent cross-experiment immune memory.
+
+    Stores per-flaw-class confirmation rates from prior experiments and
+    provides a blended prior for R_k(0) initialisation. Advisory-only:
+    the blended prior is a suggestion, not a mandate.
+
+    Example::
+
+        mem = ImmuneMemory(decay_rate=0.1, drift_threshold=2.0)
+        mem.record_experiment(exp_id="exp37", flaw_counts={
+            0: (10, 2),  # flaw_class 0: 10 confirmed, 2 rejected
+            1: (5, 8),   # flaw_class 1: 5 confirmed, 8 rejected
+        })
+        pi = mem.blended_prior(flaw_class=0, pi_base=0.5, rho=0.2)
+    """
+
+    # Beta-Binomial smoothing pseudocounts (Jeffreys prior)
+    ALPHA_0: float = 0.5
+    BETA_0: float = 0.5
+
+    def __init__(
+        self,
+        decay_rate: float = 0.1,
+        drift_threshold: float = 2.0,
+        source_hash: Optional[str] = None,
+    ) -> None:
+        # DECAY MUST DECAY (Exp 45 finding C0031, CONFIRMED 2026-07-27, still
+        # live when measured 2026-08-12). `record_experiment` multiplies every
+        # existing count by `math.exp(-self.decay_rate)`. A negative decay_rate
+        # makes that factor GREATER THAN 1, so the step named "decay" amplifies
+        # the memory on every run — counts and π_mem climbing toward certainty
+        # with no new evidence, and nothing in the pipeline able to tell. The
+        # rate is read straight out of the persisted JSON by `load`, so the
+        # memory file is a live route to it, not a theoretical one.
+        self.decay_rate = _check_count(decay_rate, "decay_rate")
+        self.drift_threshold = drift_threshold
+        self.source_hash = source_hash  # hash of source files for invalidation
+        self._records: Dict[int, FlawClassRecord] = {}
+        self._drift: Dict[int, DriftState] = {}
+        self._experiment_count: int = 0
+        # Which experiments produced these counts. Persisted, so the file
+        # carries its own provenance and a re-ingestion can be refused across
+        # the load → record → save cycle the runner actually uses.
+        self._experiment_ids: List[str] = []
+
+    @property
+    def experiment_ids(self) -> Tuple[str, ...]:
+        """The experiments already folded into these counts, in ingest order."""
+        return tuple(self._experiment_ids)
+
+    @property
+    def provenance_complete(self) -> bool:
+        """True when every counted experiment is NAMED in this memory.
+
+        THE DUPLICATE GUARD IS ONLY AS GOOD AS THIS (added 2026-08-12 by
+        adversarial verification of the guard immediately above). The guard
+        refuses an ``exp_id`` it has seen; a memory written before the ledger
+        existed carries ``experiment_count`` but NO ``experiment_ids``, so it
+        cannot recognise a single one of its own sources and re-ingesting any
+        of them is accepted in silence — the exact defect the guard was added
+        to close. Measured on the live file that day: ``experiment_count = 3``,
+        ``experiment_ids = ()``; re-recording Exp 47 lifted flaw class 1's
+        confirmed count from 56.90 to 92.49 with no error raised.
+
+        A guard that is inert on the only file that exists, and says nothing
+        about it, is a guard reporting success it has not achieved. This
+        property makes the state answerable, and ``load`` announces it.
+        Backfilling ``experiment_ids`` into a legacy file closes the gap.
+        """
+        return len(self._experiment_ids) == self._experiment_count
+
+    def record_experiment(
+        self,
+        exp_id: str,
+        flaw_counts: Dict[int, Tuple[int, int]],
+        allow_reingest: bool = False,
+    ) -> None:
+        """Ingest results from a completed experiment.
+
+        Args:
+            exp_id: Experiment identifier. Recorded, not merely logged — it is
+                the file's only provenance and the key the duplicate guard uses.
+            flaw_counts: {flaw_class: (confirmed_count, rejected_count)}.
+            allow_reingest: Deliberate override for a genuine repeat replicate
+                that reuses an experiment name. Off by default.
+
+        Raises:
+            MemoryIntegrityError: on an unnamed experiment, a count that is not
+                a finite non-negative number, or a re-ingestion of an ``exp_id``
+                already folded in.
+
+        THE DEFECT THIS GUARD CLOSES (found 2026-08-12). The runner records at
+        run end whenever ``immune_memory_enabled`` is set, and the cycle is
+        load → record → save against one shared file. A resumed run, or any
+        re-run of the same config, therefore added its whole registry a SECOND
+        time on top of the first, silently: no error, no report field, no
+        difference a later reader could detect. The counts are this component's
+        entire epistemic content, so a silent doubling is unrecoverable — the
+        only reason the current file's provenance could be established at all
+        was that the three source run reports happened to survive on disk.
+        """
+        if not exp_id or not str(exp_id).strip():
+            raise MemoryIntegrityError(
+                "record_experiment requires a non-empty exp_id: an unlabelled "
+                "contribution cannot be audited or de-duplicated afterwards")
+        exp_id = str(exp_id)
+        if exp_id in self._experiment_ids and not allow_reingest:
+            raise MemoryIntegrityError(
+                f"experiment {exp_id!r} is already recorded in this memory "
+                f"(ingested: {self._experiment_ids}). Re-ingesting would "
+                f"double-count its findings and silently shift every prior "
+                f"derived from them. Pass allow_reingest=True only if this is "
+                f"a genuine repeat replicate that reuses the name.")
+
+        validated: Dict[int, Tuple[float, float]] = {}
+        for fc, pair in flaw_counts.items():
+            try:
+                confirmed, rejected = pair
+            except (TypeError, ValueError) as exc:
+                raise MemoryIntegrityError(
+                    f"flaw class {fc}: expected (confirmed, rejected), got "
+                    f"{pair!r}") from exc
+            validated[int(fc)] = (
+                _check_count(confirmed, f"flaw class {fc} confirmed"),
+                _check_count(rejected, f"flaw class {fc} rejected"),
+            )
+        flaw_counts = validated  # type: ignore[assignment]
+
+        # Apply decay to all existing records before adding new data
+        decay_factor = math.exp(-self.decay_rate)
+        for rec in self._records.values():
+            rec.confirmed *= decay_factor
+            rec.rejected *= decay_factor
+
+        # Add new observations
+        for fc, (confirmed, rejected) in flaw_counts.items():
+            if fc not in self._records:
+                self._records[fc] = FlawClassRecord(flaw_class=fc)
+            rec = self._records[fc]
+            rec.confirmed += confirmed
+            rec.rejected += rejected
+            rec.experiments_seen += 1
+
+        self._experiment_count += 1
+        self._experiment_ids.append(exp_id)
+        logger.info(
+            "Recorded experiment %s (total: %d experiments, %d flaw classes)",
+            exp_id, self._experiment_count, len(self._records),
+        )
+
+    def pi_mem(self, flaw_class: int) -> float:
+        """Beta-Binomial smoothed confirmation rate for a flaw class.
+
+        pi_mem = (confirmed + alpha_0) / (confirmed + rejected + alpha_0 + beta_0)
+
+        Returns value in (0, 1) — never exactly 0 or 1 due to pseudocounts.
+        """
+        rec = self._records.get(flaw_class)
+        if rec is None:
+            # No data: return uninformative prior
+            return self.ALPHA_0 / (self.ALPHA_0 + self.BETA_0)
+
+        return (rec.confirmed + self.ALPHA_0) / (
+            rec.confirmed + rec.rejected + self.ALPHA_0 + self.BETA_0
+        )
+
+    def blended_prior(
+        self,
+        flaw_class: int,
+        pi_base: float,
+        rho: float,
+    ) -> float:
+        """Compute blended prior: pi = (1 - rho) * pi_base + rho * pi_mem.
+
+        Advisory-only: this value SUGGESTS a prior, it does not override
+        the pipeline's own verdict computation.
+
+        Args:
+            flaw_class: The flaw class to compute prior for.
+            pi_base: Base prior (from domain config or uniform).
+            rho: Blending weight in [0, 1]. 0 = ignore memory entirely.
+
+        Returns:
+            Blended prior in [0, 1].
+        """
+        pm = self.pi_mem(flaw_class)
+        return (1.0 - rho) * pi_base + rho * pm
+
+    def update_drift(
+        self,
+        flaw_class: int,
+        observed_rate: float,
+    ) -> bool:
+        """CUSUM drift detection for a flaw class.
+
+        Compares observed confirmation rate against memory prediction.
+        Returns True if drift is detected (incoming data diverges from
+        memory enough to warrant caution).
+
+        Uses two-sided CUSUM: detects both upward and downward shifts.
+        """
+        expected = self.pi_mem(flaw_class)
+        residual = observed_rate - expected
+
+        if flaw_class not in self._drift:
+            self._drift[flaw_class] = DriftState()
+        ds = self._drift[flaw_class]
+
+        # Two-sided CUSUM
+        ds.cusum_pos = max(0.0, ds.cusum_pos + residual)
+        ds.cusum_neg = min(0.0, ds.cusum_neg + residual)
+
+        ds.drift_detected = (
+            ds.cusum_pos > self.drift_threshold
+            or abs(ds.cusum_neg) > self.drift_threshold
+        )
+
+        if ds.drift_detected:
+            logger.warning(
+                "Drift detected for flaw_class %d: CUSUM+ = %.3f, CUSUM- = %.3f "
+                "(threshold: %.3f). Memory predictions may be stale.",
+                flaw_class, ds.cusum_pos, ds.cusum_neg, self.drift_threshold,
+            )
+
+        return ds.drift_detected
+
+    def is_drifting(self, flaw_class: int) -> bool:
+        """Check if a flaw class has active drift detection."""
+        ds = self._drift.get(flaw_class)
+        return ds.drift_detected if ds else False
+
+    def reset_drift(self, flaw_class: int) -> None:
+        """Reset drift detector for a flaw class."""
+        self._drift.pop(flaw_class, None)
+
+    # --- Persistence ---
+
+    @staticmethod
+    def compute_source_hash(file_paths: List[str]) -> str:
+        """Compute SHA-256 hash of source files for invalidation.
+
+        If source code changes significantly, memory built on old code
+        may no longer be valid. The hash allows detection of this.
+        """
+        h = hashlib.sha256()
+        for path in sorted(file_paths):
+            try:
+                with open(path, "rb") as f:
+                    h.update(f.read())
+            except (OSError, IOError):
+                h.update(path.encode("utf-8"))
+        return h.hexdigest()
+
+    def save(self, path: str) -> None:
+        """Save memory state to JSON file."""
+        data = {
+            "version": 1,
+            "experiment_count": self._experiment_count,
+            "decay_rate": self.decay_rate,
+            "drift_threshold": self.drift_threshold,
+            "source_hash": self.source_hash,
+            # Provenance. Without this the file is a set of numbers with no
+            # statement of where they came from — the state it was in until
+            # 2026-08-12, when establishing it took a replay of three run
+            # reports that could as easily have been deleted.
+            "experiment_ids": list(self._experiment_ids),
+            "records": {
+                str(fc): rec.to_dict() for fc, rec in self._records.items()
+            },
+        }
+        Path(path).parent.mkdir(parents=True, exist_ok=True)
+        with open(path, "w") as f:
+            json.dump(data, f, indent=2)
+        logger.info("Saved immune memory to %s", path)
+
+    @classmethod
+    def load(
+        cls,
+        path: str,
+        expected_hash: Optional[str] = None,
+    ) -> ImmuneMemory:
+        """Load memory state from JSON file.
+
+        Args:
+            path: Path to JSON file.
+            expected_hash: If provided, invalidate memory if source hash
+                          doesn't match (code has changed).
+
+        Returns:
+            Loaded ImmuneMemory instance. If file doesn't exist or hash
+            mismatches, returns a fresh (empty) instance.
+
+        Raises:
+            MemoryIntegrityError: if the file parses but carries a count that
+                is not a finite non-negative number. Such a file yields a
+                π_mem outside [0, 1] and so a blended prior outside [0, 1],
+                breaking the bound this class documents; a missing file and a
+                corrupt one are different situations and only the first is
+                safe to treat as "start fresh".
+        """
+        p = Path(path)
+        if not p.exists():
+            logger.info("No memory file at %s, starting fresh", path)
+            return cls()
+
+        try:
+            with open(path) as f:
+                data = json.load(f)
+        except (json.JSONDecodeError, OSError) as exc:
+            logger.warning("Failed to load memory from %s: %s", path, exc)
+            return cls()
+
+        stored_hash = data.get("source_hash")
+        # UNGROUNDED is not GROUNDED-AND-MATCHING (fixed 2026-08-12). The
+        # original condition required BOTH hashes to be truthy, so a file with
+        # `source_hash: null` — which is what every memory written to date
+        # carries, because nothing calls compute_source_hash — passed the
+        # invalidation check silently. A caller that armed this guard would
+        # have got a clean load and no warning on exactly the file the guard
+        # exists to catch. Unknown provenance now invalidates.
+        if expected_hash and stored_hash != expected_hash:
+            logger.warning(
+                "Source hash %s (stored: %s, current: %s). "
+                "Memory invalidated — starting fresh.",
+                "missing" if not stored_hash else "mismatch",
+                (stored_hash or "<none>")[:12], expected_hash[:12],
+            )
+            return cls(
+                decay_rate=data.get("decay_rate", 0.1),
+                drift_threshold=data.get("drift_threshold", 2.0),
+                source_hash=expected_hash,
+            )
+
+        mem = cls(
+            decay_rate=data.get("decay_rate", 0.1),
+            drift_threshold=data.get("drift_threshold", 2.0),
+            source_hash=stored_hash,
+        )
+        mem._experiment_count = data.get("experiment_count", 0)
+        mem._experiment_ids = [str(x) for x in data.get("experiment_ids", [])]
+        for fc_str, rec_dict in data.get("records", {}).items():
+            rec = FlawClassRecord.from_dict(rec_dict)
+            _check_count(rec.confirmed, f"{path}: flaw class {rec.flaw_class} confirmed")
+            _check_count(rec.rejected, f"{path}: flaw class {rec.flaw_class} rejected")
+            mem._records[rec.flaw_class] = rec
+
+        logger.info(
+            "Loaded immune memory from %s (%d experiments, %d flaw classes)",
+            path, mem._experiment_count, len(mem._records),
+        )
+        if not mem.provenance_complete:
+            # Loud, on the same channel the recording block already logs to.
+            # Not fatal: refusing the load would disable recording outright for
+            # every run against a legacy file, which is a larger harm than the
+            # one being reported. See `provenance_complete`.
+            logger.warning(
+                "Immune memory at %s names %d of its %d experiments "
+                "(experiment_ids=%s). The duplicate-ingestion guard CANNOT "
+                "refuse a re-run of an unnamed one, so those counts can still "
+                "be silently doubled. Backfill experiment_ids to close this.",
+                path, len(mem._experiment_ids), mem._experiment_count,
+                list(mem._experiment_ids),
+            )
+        return mem
+
+
+
+
+=== END ARTIFACT ===
+
+Produce your findings now.

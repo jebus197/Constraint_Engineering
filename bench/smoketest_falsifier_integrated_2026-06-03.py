@@ -123,9 +123,9 @@ from bench.dm._types import Finding
 from bench.dm._similarity import jaccard_similarity
 f = Finding('a', 'm', 0, 2, 0.8, 0.5, 'memory leak in the cache eviction path')
 s = jaccard_similarity(f, f)
-# Defect-claim: self-similarity is not 1.0. Raise IFF that defect is real.
-assert s < 1.0, f'self-similarity is {s}, not < 1.0 -> claim NOT demonstrated'
-print(f'FALSIFIED: self-similarity is {s}, not 1.0')
+# Defect-claim: self-similarity is not 1.0. Say so IFF that defect is real.
+if s < 1.0:
+    print(f'FALSIFIED: self-similarity is {s}, not 1.0')
 """
 FALLBACK_NEGATIVE = """\
 from bench.dm._types import Finding

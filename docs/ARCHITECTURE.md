@@ -45,10 +45,11 @@ Transforms the universal CDSFL directives into per-model phenotypes. Each model 
 Central blackboard in star topology. Maintains canonical finding entries with a defined status FSM:
 
 ```
-OPEN -> CONFIRMED (2+ independent models agree)
+OPEN -> CONFIRMED (a runnable test, run by the runner, shows the fault)
+OPEN -> CORROBORATED (1 or more other models agree; this confirms nothing)
 OPEN -> CONTESTED (late challenge after confirmation)
 OPEN -> MERGED (merge verdict from a model)
-CONFIRMED -> CLOSED (verified fix applied and passing)
+CONFIRMED -> CLOSED (settled: nobody challenges it; it does not say that the fault is repaired)
 CLOSED -> REOPEN (new evidence, auto-escalates to HIL)
 Any non-MERGED -> UNCONFIRMED (end of experiment, not resolved)
 ```
@@ -140,7 +141,7 @@ The label `GAMMA_ALT_CONVERGED` appears in run records from before the two-sided
 
 ### CC2v Verification Agent
 
-CC2 dispatched between rounds to P-pass OPEN findings that the immune pipeline cannot mechanically verify. Produces structured verdicts (CONFIRM, REJECT, DUPLICATE, ESCALATE) at confidence threshold 0.7. Activates from round 6, batch size 6. ESCALATE bypasses confidence gating.
+CC2 dispatched between rounds to P-pass OPEN findings that the immune pipeline cannot mechanically verify. Produces structured verdicts (CONFIRM, REJECT, DUPLICATE, ESCALATE) at confidence threshold 0.7. Activates from round 6, batch size 6. ESCALATE bypasses confidence gating. A CONFIRM is recorded as the support of another model (CORROBORATED) and proves nothing by itself.
 
 ### Feedback Channel (§17, `bench/dm/_feedback.py`)
 
@@ -230,9 +231,9 @@ Four mechanisms differ on a prose target:
 | mechanism | on a Python target | on a prose target |
 |---|---|---|
 | Fix admission (S_k) | scored | **NO_SCORE** — undefined over this substrate; on prose it inverts |
-| Fix verification | ruff/mypy/bandit/tests → PASS closes | **NO_APPLICABLE_CHECKS** — a syntax veto may reject, never close |
+| Fix verification | ruff/mypy/bandit/tests → PASS closes a finding that a run test has confirmed | **NO_APPLICABLE_CHECKS** — a syntax veto may reject, never close |
 | Routing-ladder prompt | "import the real module" | the document's **path and text**, "open it by path" |
-| Panel round briefing | fixes are linted, tested and CLOSED | a fix cannot close; a **runnable falsifier** settles it |
+| Panel round briefing | a **runnable falsifier** settles a finding; its fix is tried, linted and tested by itself | a fix cannot close; a **runnable falsifier** settles it |
 
 The settlement route on a prose target is therefore the falsifier gate alone: a
 test that opens the document by path and asserts on its text, or on a value

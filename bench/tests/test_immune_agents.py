@@ -1070,6 +1070,31 @@ class TestOuroborosCell:
             assert candidate.falsification_debt == "high"
 
 
+class TestOnlyAWrittenComparisonIsCompared:
+    """`pf:c0ab7bed65c7`: z3 compared the first 2 numbers of a text, wherever
+    they stood, and so refuted a finding by its line number."""
+
+    @pytest.mark.parametrize("text, verdict", [
+        # The finding of the orchestrator run (C0037) whose author was asked to
+        # recalculate it: 312 is a line, 0.5 a mean, and the sign is elsewhere.
+        ("`blended_prior` (line 312) drags the prior toward 0.5 for any rho >= 0",
+         "UNCERTAIN"),
+        ("the bound x3 <= 0.5 holds for 80 parts", "UNCERTAIN"),
+        ("7 <= 2 + 6 for every row", "UNCERTAIN"),
+        # A finding quotes the condition that fails; that does not refute it.
+        ("exceeds the bound, because `80 <= 60` is false", "UNCERTAIN"),
+        ("AssertionError: Decay failed: 1.0 >= 2.0", "UNCERTAIN"),
+        # What the check is for.
+        ("the sampling rate suffices since 400 >= 360", "CONFIRMED"),
+        ("the gate passes because 0.3 is greater than or equal to 0.5", "REJECTED"),
+        ("the total fits, 7 <= 5", "REJECTED"),
+    ])
+    def test_the_verdict_follows_the_text(self, text, verdict):
+        from bench.immune_agents import _verify_z3
+        got = _verify_z3(text)
+        assert got.verdict == verdict, got.evidence
+
+
 class TestSympyF1SandboxAllowList:
     """F1 fix regression: global_dict must carry the SymPy AST allow-list.
 

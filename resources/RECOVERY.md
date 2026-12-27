@@ -27,7 +27,42 @@ session loss, compaction event, or fresh start with a new model instance.
 
 ---
 
-## SESSION STATE — 2026-12-26 09:46 GMT (READ THIS FIRST)
+## SESSION STATE — 2026-12-27 09:07 GMT (READ THIS FIRST)
+
+**THE 10 REPAIRS OF THE HARNESS ARE BUILT AND TESTED, AND THE COMMIT THAT CARRIES THIS BLOCK HOLDS THEM.** Its commit check ran the whole board. The founder approved the batch on 2026-12-26 at 12:51 GMT: *"y, build the 10 repairs as 1 batch and continue as you have suggested."* He gave the word for its end on 2026-12-27 at 08:44 GMT: *"y, run the board and slow tests, the repairs as needed, then commit and push."* The commit before it is `13831b8f`. **IF `git log` SHOWS NO COMMIT WITH THIS BLOCK, THE BATCH STANDS ONLY IN THE WORKING TREE** on top of `13831b8f`: then a lost working tree is a lost batch, and the newest copy outside the project is the newest dated folder in `CDSFL_Safety_Copies`, beside the project folder.
+
+Read next: `experimental_notes/The_10_Repairs_Of_The_Harness_2026-12-26.md` (what was wrong, what changed, how it was checked, what the panel said). Its figures come from the programs in `experimental_notes/evidence/the_10_repairs_2026-12-26/`.
+
+### WHAT IS LEFT, IN ORDER
+
+**THE WORK MAY REST UNTIL 2 JANUARY 2027.** The founder said on 2026-12-27 that he may suspend it after this batch. So nothing of the following starts before he says so.
+
+1. **STAGE 0** (ticket `fr:a3882e39c6b1`, the severity protocols of the other domains, bundled with the remaining build-outs of the B-cell stage). By his words of 2026-11-26 it comes *"immediately after this work and a successful completion of the orchestrator experiment"* and before any runway item. **WITH IT, BECAUSE IT TOO MUST COME BEFORE A PAID RUN:** the repair for 57 archived findings that no reader has read, since their reviewers left the field FINDING_ID out (ticket `pf:6b1cff0b7520`, findings that no reader sees; `forms_not_read.py` names each). In 12 of the 16 answers nobody was told.
+2. **The paid experiments.** Nothing paid starts without his express word. Before the 1st of them: look whether the full-text lookup accepts the neutral contact address, which has never been seen. After its 1st round: compare how many findings each reviewer wrote with how many were read.
+
+**WHAT DOES NOT BLOCK THE RUNWAY GOES INTO THE TICKET STORE**, his words of 2026-12-27: *"non-blocking issues that do not materially impact our ability to progress on to our remaining runway items, and that specifically do not impact on their interpretability and/or validity belong in the ticket store."* A batch that grows beyond what he approved is told to him while it grows.
+
+### WHAT IS RED
+
+1 test file outside the commit board, and no program is at fault. `test_vault_guard_timeout_has_headroom_2026-09-29.py` times the search for stray keys through the home folder, and the safety copies of 26 and 27 December slow that search: 39 seconds with them, 12 without (ticket `pf:350311e72fdd`, the slowed search for stray keys). It turns green when the older copies are gone. No run is refused for it, because the search may take 600 seconds.
+
+The 4 test files that were red after the orchestrator run (1 of the commit board, 3 of the full suite only) are repaired in this batch. The full suite has not run on these files; its last run, green, is the one of 2026-12-25 named below.
+
+### WHAT HE APPROVED LAST
+
+2026-12-27 at 08:44 GMT, the words above: 1 whole board, the 13 slow test files, the repairs they need, the commit and the push. They are used up with this batch. They cover no full suite, no paid seat and no new run. His yes of 2026-12-26 answered a report with 6 recommendations, and what follows from them stays in force: the orchestrator goes on proposing repairs without carrying them out; the verdict of a model on the code proves nothing without a test; the 12 old findings that stood on a model's vote are marked as not proven and nothing is deleted; the 4 red test files are changed so that they still catch what they were written for; the contact address in the settings of the paid experiments is a neutral one; the older safety copies are deleted.
+
+### WHAT WAITS FOR HIM
+
+His word to go on with step 1, and his word to delete the older safety copies of 26 and 27 December and keep the newest 3. 4 older questions can wait: whether a run should pause when half of its findings are mechanical faults, the 3 public files that hold his working preferences (entry B188, his preferences in public files), the 3 old tests, and the pattern text for paid reviewers.
+
+### THE LAST RECORDS
+
+The 13 slow test files were green on the files of this batch before its commit (`resources/lane_record.json`). The full suite was green on 2026-12-25 at 08:29 GMT (21,047 passed, 0 failed, recorded by `scripts/suite_record.py`) on the programs of commit `8e84af8e`, which are older than this batch. `python3 -B scripts/suite_record.py may-start` answers whether a run may start.
+
+---
+
+## SESSION STATE — 2026-12-26 09:46 GMT [HISTORICAL — the block above supersedes it]
 
 **B20, THE BOUNDED ORCHESTRATOR RUN, IS COMPLETE, SUCCESSFUL AND ANALYSED, AND THE BRANCH IS MERGED TO `main`.** Its folder is `bench/logs/orchestrator_sim_20261225T234012Z`. It started on 2026-12-25 at 23:40 GMT, stopped by itself after 6 rounds with both stop rules in agreement, and the orchestrator accepted that end as full and honest on 2026-12-26 at 01:33 GMT. The run was made with the programs of commit `f56f3c40` on `sim/shakedown-2026-09-29`; the 2 commits after it hold the run, the analysis and its evidence. They change 4 test files that had turned red because this run now stands in the archive, and 3 small scripts: 2 belong to 1 of those tests, and the 3rd divided by the number of failing files of the latest suite, which is 0 since 2026-12-25. No other program changes.
 
@@ -1054,7 +1089,7 @@ p = 2.251202e-22 and R^2 = 0.5753.
 
 **DISCHARGE AND RUNWAY.** 209 of 240 markers DONE, 0.870833, Wilson [0.822492, 0.907490]. Live set 22 distinct entries, 19 awaiting him by a named artefact and **0 with an action that is mine alone**. The runway is all but complete: R2 through R11 including R5a all DONE, and R1 (restart Exp 53, the zero-plant control) the only live item, DEFERRED on his 2026-10-30 ruling.
 
-**WHAT IS OWED HIM, AND THE 2 THAT MATTER MOST.** 14 numbered decisions. **B76 on 2 enabled convergence criteria that disagreed and B77 on the convergence gate's roster-blind count side are the minimum before any experiment**, because `_evaluate_gate_conditions` and `_check_hardened_convergence` are the default path that decides when a run terminates — verified at `bench/reference_runner_v3.py:12166`, where the latter returns `gamma_alt_converged`. A run's convergence result is the experiment's primary outcome, so running before those are ruled yields a number nobody can interpret.
+**WHAT IS OWED HIM, AND THE 2 THAT MATTER MOST.** 14 numbered decisions. **B76 on 2 enabled convergence criteria that disagreed and B77 on the convergence gate's roster-blind count side are the minimum before any experiment**, because `_evaluate_gate_conditions` and `_check_hardened_convergence` are the default path that decides when a run terminates — verified at `bench/reference_runner_v3.py:12371`, where the latter returns `gamma_alt_converged`. A run's convergence result is the experiment's primary outcome, so running before those are ruled yields a number nobody can interpret.
 
 **THE SUITE FIGURES OF THIS SESSION, EACH WITH THE COMMAND THAT PRODUCED IT.** `python3 -m pytest -q -p no:cacheprovider $GUARDS` over the pre-commit board's own 120-file guard list returned **2427 passed, 11 skipped, 0 failed** in 769.92 s on the commit that landed as `079471e4`, and **6 failed, 2421 passed** on the run that named the refusals before it. `python3 -m pytest bench/tests/test_memory_index_limits_match_the_loader_2026-09-01.py bench/tests/test_recovery_memory_doc_repairs.py bench/tests/test_note_standard_v17_enforced_2026-08-26.py bench/tests/test_the_note_standard_v19_is_enforced_2026-11-01.py -q` returned **338 passed**, and `python3 scripts/the_events_channel_mutations_2026-11-03.py` returned **7 of 7 mutations red** with the watchdog restored byte-for-byte.
 
@@ -2373,7 +2408,7 @@ HEAD `ae0c837`, main, level with `origin/main`; this save adds the morning's wor
 
 **★★★ I SPENT MONEY I WAS TOLD NOT TO SPEND.** The founder asked for FREE review panels. The dispatch at 11:41:59 omitted `PANEL_ONLY=cc2,fable` and sent the brief to 5 PAID seats. It was killed at 11:44:38, about 2m39s in. 2 paid seats completed and their replies are kept and used — `ge` 16 tool calls 65.3 s, `cx` 30 tool calls 156.1 s; `ds`, `cgpt` and `kimi` were cut off before writing output and are partially billed. **No cost field is recorded anywhere in the run, so the spend is not measurable from the archive and no figure should be invented for it.** The replies were not wasted: both refutations above came from them.
 
-**★★★ ARM 4 ANSWERS THE FOUNDER'S PROSE QUESTION, AND THE ANSWER IS ALREADY ON THE LIST AS A19.** Its report records `"kind": "prose", "reason": "suffix .md", "sk_enabled_requested": true, "sk_enabled_effective": false, "sk_forced_off_by_target_kind": true`. `detect_target_kind` (`bench/reference_runner_v3.py:2644`) classifies any `.md` as prose unconditionally and S_k is forced off for the WHOLE target — while the SAME run returned 7 CONFIRMED falsifier verdicts on that same file. The falsifier gate computed on it repeatedly; the scorer refused on the strength of a file extension. **The classifier's asymmetry is deliberate and must not be removed**: its own docstring records that misreading prose as Python once "inverted the fix ranking and admitted a shell-injection fix at sk=1.0". What is missing is a THIRD outcome, which is exactly what A19 says: S_k classifies the TARGET, not the ELEMENT.
+**★★★ ARM 4 ANSWERS THE FOUNDER'S PROSE QUESTION, AND THE ANSWER IS ALREADY ON THE LIST AS A19.** Its report records `"kind": "prose", "reason": "suffix .md", "sk_enabled_requested": true, "sk_enabled_effective": false, "sk_forced_off_by_target_kind": true`. `detect_target_kind` (`bench/reference_runner_v3.py:2735`) classifies any `.md` as prose unconditionally and S_k is forced off for the WHOLE target — while the SAME run returned 7 CONFIRMED falsifier verdicts on that same file. The falsifier gate computed on it repeatedly; the scorer refused on the strength of a file extension. **The classifier's asymmetry is deliberate and must not be removed**: its own docstring records that misreading prose as Python once "inverted the fix ranking and admitted a shell-injection fix at sk=1.0". What is missing is a THIRD outcome, which is exactly what A19 says: S_k classifies the TARGET, not the ELEMENT.
 
 **★★★ THE HARVEST LOSS HAS A PRODUCER NOW, AND THE FIGURE MOVED.** `scripts/panel_harvest_loss_2026-09-22.py`, pinned to `ae0c837` rather than a moving HEAD: **24 of 35 scripts delivered by seats never reached `scripts/` — 68.5714%, Wilson [52.0202%, 81.4492%], Clopper-Pearson [50.7120%, 83.1483%]**, mpmath agreeing at 50 digits to 0.00e+00. The closing report had quoted 23 of 34, 67.6471%, **with no producing script at all** — the exact defect `measured-rate-travels-with-its-script` names, in the report's own headline. It was caught by `scripts/panel_brief_validate.py` refusing the same undeclared number in a brief. The 1 file separating 23 from 24 is the PREVIOUS round's own falsifier, lost the same way and recovered by hand at 11:31 this morning.
 

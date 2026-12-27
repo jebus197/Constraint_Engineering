@@ -42,6 +42,7 @@ AGREE = "AGREE"
 DECLARED_NOT_OPERATING = "DECLARED_NOT_OPERATING"
 OPERATING_NOT_DECLARED = "OPERATING_NOT_DECLARED"
 UNDECIDABLE = "UNDECIDABLE"
+SUPERSEDED = "SUPERSEDED"      # it stood by for the finer mode, which was in force all through
 
 #: A declared value this pattern matches is not a boolean at all but the
 #: redactor's placeholder. Measured 2026-10-18 across the archive: 4 of 4 reports
@@ -200,6 +201,24 @@ def _location_operating(report: dict) -> Optional[bool]:
     if sub is None and fell is None:
         return None
     return bool(sub)
+
+
+def _stood_by_for_the_finer_rule(mode: str, report: dict) -> bool:
+    """Did the hierarchical count feed the gate in every round in place of the location-keyed one?
+
+    The runner skips the location-keyed count where the finer rule is declared as well, so a run with
+    both has nothing to explain as long as neither ever failed. 3 of the 3 archived runs since
+    2 November 2026 that keep this record are of that kind, and each was reported as a
+    disagreement until 26 December 2026. A round in which the finer rule failed is still one:
+    then neither of the 2 fed the gate.
+    """
+    if mode != "location_keyed_convergence":
+        return False
+    own = _effects(report).get(mode)
+    finer = _effects(report).get("hierarchical_novelty_convergence")
+    return (isinstance(own, dict) and isinstance(finer, dict)
+            and own.get("fell_back") == [] and finer.get("fell_back") == []
+            and bool(finer.get("substituted")))
 
 
 def _hierarchical_operating(report: dict) -> Optional[bool]:
@@ -443,6 +462,10 @@ def reconcile(report: dict, declared_config: dict | None = None) -> list[Finding
         elif declared == operating:
             note = "the declaration and the run's own output agree"
             verdict = AGREE
+        elif declared and not operating and _stood_by_for_the_finer_rule(mode.name, report):
+            note = ("it stood by: hierarchical_novelty_convergence, which refines it, was in "
+                    "force in every round and never failed")
+            verdict = SUPERSEDED
         elif declared and not operating:
             note = ("DECLARED BUT NOT OPERATING: the run was told to use this mode "
                     "and its output shows the mode did not take effect. This is the "
@@ -475,6 +498,7 @@ def summarise(findings: list[Finding]) -> list[str]:
     for f in disagreements(findings):
         lines.append(f"★ MODE DISAGREEMENT {f.mode}: declared={f.declared} "
                      f"operating={f.operating} -- {f.note}")
+    lines += [f"  mode {f.mode}: {f.note}" for f in findings if f.verdict == SUPERSEDED]
     undec = [f.mode for f in findings if f.verdict == UNDECIDABLE]
     if undec:
         lines.append(f"  modes that could not be checked: {', '.join(undec)}")

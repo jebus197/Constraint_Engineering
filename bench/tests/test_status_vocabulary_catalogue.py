@@ -379,3 +379,110 @@ class TestTheCatalogueExport:
         (rec,) = rr.export_finding_catalogue(reg)
         assert rec["status_is_registered"] is False
         assert "UNREGISTERED" in rec["status_meaning"]
+
+
+class TestWhatWaitsForAPersonIsListed:
+    """`pf:d5775a536ed9`: 7 findings of the orchestrator run were logged as
+    `flagged for a human`, and the report's list for that person was empty."""
+
+    def _listed(self, **fields):
+        reg, (cid,) = _registry()
+        reg.entries[cid].update(fields)
+        return [w["message"] for w in rr.findings_for_a_person(reg)
+                if w["finding"] == cid]
+
+    @pytest.mark.parametrize("fields, message", [
+        # Confirmed and closed, but the control on a corrected copy gave no answer.
+        ({"status": "CLOSED", "falsifier_verdict": "CONFIRMED",
+          "hil_escalated": True, "hil_reason": "the control crashed"}, "the control crashed"),
+        # Closed with no test behind it, and marked.
+        ({"status": "CLOSED", "escalated": True},
+         "it ended CLOSED, and its own test said nothing"),
+        # No mark at all: nothing ever settled it.
+        ({"status": "UNCONFIRMED", "falsifier_verdict": "ERROR"},
+         "it ended UNCONFIRMED, and its own test said ERROR"),
+        ({"status": "OPEN"}, "it ended OPEN, and its own test said nothing"),
+        ({"status": "CORROBORATED"}, "it ended CORROBORATED"),
+        # Proven, and no tool ever saw its test fall silent (reviewer `fable`, 2026-12-26).
+        ({"status": "CLOSED", "falsifier_verdict": "CONFIRMED", "hil_reason": "of an old test",
+          "fix_efficacy": {"outcome": "INDETERMINATE_NO_APPLICABLE_FIX", "detail": "it does not fit"}},
+         "its test shows the fault, and no tool has seen that test fall silent on a repaired "
+         "file: it does not fit"),
+        ({"status": "CONFIRMED", "falsifier_verdict": "CONFIRMED", "escalated": True},
+         "its test shows the fault, and no tool has seen that test fall silent on a repaired "
+         "file: no repair of it was tried"),
+        ({"status": "CLOSED", "falsifier_verdict": "CONFIRMED",
+          "discrimination": {"outcome": rr.DISC_FAILED}},
+         "its test shows the fault, and no tool has seen that test fall silent"),
+        ({"status": "CLOSED", "falsifier_verdict": "CONFIRMED", "fix_efficacy": {
+            "outcome": "INDETERMINATE_PROBE_BROKEN_AFTER_BASELINE", "detail": "ERROR on it"}},
+         "its test shows the fault, and no tool has seen that test fall silent on a repaired "
+         "file: ERROR on it"),
+    ])
+    def test_it_is_listed_with_its_reason(self, fields, message):
+        listed = self._listed(**fields)
+        assert len(listed) == 1 and listed[0].startswith(message), listed
+
+    @pytest.mark.parametrize("fields", [
+        # Its test fell silent on the repaired file, or on a corrected copy.
+        {"status": "CLOSED", "falsifier_verdict": "CONFIRMED",
+         "fix_efficacy": {"outcome": "FIX_CURES_ITS_OWN_FALSIFIER"}},
+        # Its reviewer asked for a person, and then its test decided.
+        {"status": "CLOSED", "falsifier_verdict": "CONFIRMED", "escalated": True,
+         "discrimination": {"outcome": rr.DISC_PASSED}},
+        {"status": "REFUTED", "falsifier_verdict": "REFUTED"},
+        # It lives on in another entry.
+        {"status": "MERGED", "hil_escalated": True},
+        {"status": "DUPLICATE", "falsifier_verdict": "CONFIRMED"},
+    ])
+    def test_a_settled_finding_is_not(self, fields):
+        assert self._listed(**fields) == []
+
+    def test_the_reason_of_a_broken_test_goes_when_a_new_test_confirms(self):
+        """C0036 and C0043 closed with `the instrument never ran` still on them."""
+        reg, (cid,) = _registry(severity=0.4)
+        entry = reg.entries[cid]
+        entry["falsifier_verdict"] = "ERROR"
+        reg.resolve(cid, "CONFIRMED", 1)
+        assert "the instrument never ran" in entry["hil_reason"]
+        rr.record_in_round_falsifier_reattachments(
+            reg, {"M1": f"FALSIFIER: {cid}\n```python\nx = 1\n"
+                        "assert x == 2, 'FALSIFIED: x is 1'\n```\n"}, 2)
+        assert entry["falsifier_verdict"] == "CONFIRMED", entry
+        assert "hil_reason" not in entry and not entry["escalated"]
+        (row,) = rr.findings_for_a_person(reg)      # that the new test can fall silent nobody saw
+        assert "no repair of it was tried" in row["message"], row
+
+    def test_a_test_that_was_sent_back_is_not_called_one_that_never_ran(self):
+        """Reviewer `fable`, 2026-12-26. A test that can only say yes ran, and its yes is an
+        ERROR (`pf:97547ecf3edd`). With a CONFIRM vote on the same finding, the person was told
+        that the instrument never ran, while the author was told that it ran and was sent back."""
+        only_yes = "x = 1\nassert x == 2, 'the sum is wrong'\nprint('FALSIFIED: the sum')\n"
+        for code, says, not_says in ((only_yes, "ran and was sent back", "never ran"),
+                                     ("import nothing_there\n", "never ran", "sent back")):
+            reg, (cid,) = _registry(severity=0.8)
+            reg.entries[cid].update(falsifier_code=code, falsifier_verdict="ERROR")
+            reg.resolve(cid, "CONFIRMED", 1, adjudicator="tool")    # as the vote is passed
+            (row,) = rr.findings_for_a_person(reg)
+            assert row["status"] == "UNCONFIRMED", row
+            assert says in row["message"] and not_says not in row["message"], row["message"]
+
+    def test_the_gravest_stands_first_and_then_the_one_a_tool_handed_over(self):
+        """Reviewer `fable`, 2026-12-26: a list of up to 124 rows is read from the top, and in
+        the order of the register the gravest finding stood at place 69 of 124 at worst.
+        Both, 2026-12-27: the critical ones first, and in each grade the proven ones push no
+        undecided one down; the level itself is critical (`for_a_person.py`)."""
+        reg, ids = _registry(n=7, severity=0.3)
+        for cid, fields in zip(ids[5:] + ids, (
+                {"status": "CLOSED", "falsifier_verdict": "CONFIRMED",
+                 "severity": rr.CRITICAL_SEVERITY_THRESHOLD},
+                {"status": "CLOSED", "falsifier_verdict": "CONFIRMED", "severity": 1.0},
+                {"status": "UNCONFIRMED"},
+                {"status": "UNCONFIRMED", "severity": 0.9},
+                {"status": "CLOSED", "falsifier_verdict": "CONFIRMED", "severity": 0.9,
+                 "hil_escalated": True, "hil_reason": "the control crashed"},
+                {"status": "OPEN", "severity": None},
+                {"status": "OPEN"})):
+            reg.entries[cid].update(fields)
+        listed = [w["finding"] for w in rr.findings_for_a_person(reg)]
+        assert listed == [ids[2], ids[1], ids[6], ids[5], ids[0], ids[4], ids[3]], listed

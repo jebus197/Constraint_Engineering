@@ -2924,15 +2924,15 @@
       [
         "bench/reference_runner_v3.py",
         "the verdict is not saved before the close",
-        "        _save_runner_state(ckpt_path, _ckpt)\n        brain._save_checkpoint()\n\n    # Finalise\n",
-        "        brain._save_checkpoint()\n\n    # Finalise\n",
+        "        _save_runner_state(ckpt_path, _ckpt)\n        brain._save_checkpoint()\n\n    wait_for_the_orchestrator(",
+        "        brain._save_checkpoint()\n\n    wait_for_the_orchestrator(",
         "test_a_run_cut_off_while_it_closes"
       ],
       [
         "bench/reference_runner_v3.py",
         "the signal says that it did not finish",
-        "        _save_runner_state(ckpt_path, _ckpt)\n        brain._save_checkpoint()\n\n    # Finalise\n",
-        "        _save_runner_state(ckpt_path, _ckpt)\n\n    # Finalise\n",
+        "        _save_runner_state(ckpt_path, _ckpt)\n        brain._save_checkpoint()\n\n    wait_for_the_orchestrator(",
+        "        _save_runner_state(ckpt_path, _ckpt)\n\n    wait_for_the_orchestrator(",
         "test_a_run_cut_off_while_it_closes"
       ]
     ]
@@ -3400,55 +3400,6 @@
     "cases": [
       [
         "bench/runner_core.py",
-        "its own name costs it the finding, on labelled lines",
-        "            raw_fid = _strip_redundant_vendor_prefix(\n                fid_match.group(1).strip().strip(\"*\"), model_id)\n",
-        "            raw_fid = fid_match.group(1).strip().strip(\"*\")\n",
-        "test_"
-      ],
-      [
-        "bench/runner_core.py",
-        "its own name costs it the finding, in a JSON list",
-        "                    fid = _strip_redundant_vendor_prefix(fid.strip(), model_id)\n",
-        "                    fid = fid.strip()\n",
-        "test_"
-      ],
-      [
-        "bench/runner_core.py",
-        "its own name costs it the finding, in a JSON object",
-        "                # JSON-array path above for rationale).\n                fid = _strip_redundant_vendor_prefix(fid.strip(), model_id)\n",
-        "                # JSON-array path above for rationale).\n                fid = fid.strip()\n",
-        "test_"
-      ],
-      [
-        "bench/runner_core.py",
-        "its own name costs it the finding, when a field names its owner",
-        "        _bare = _strip_redundant_vendor_prefix(owner, model_id)\n",
-        "        _bare = owner\n",
-        "test_"
-      ],
-      [
-        "bench/runner_core.py",
-        "a quoted JSON list wins over the declared findings",
-        "                    return _json_or_labelled(findings, model_id, round_idx, _reply)\n",
-        "                    return findings\n",
-        "test_"
-      ],
-      [
-        "bench/runner_core.py",
-        "a quoted JSON object wins over the declared findings",
-        "            if findings:\n                return _json_or_labelled(findings, model_id, round_idx, _reply)\n",
-        "            if findings:\n                return findings\n",
-        "test_"
-      ],
-      [
-        "bench/runner_core.py",
-        "the labelled lines win even with fewer words",
-        "    if worded(labelled) <= worded(from_json):\n",
-        "    if not labelled:\n",
-        "test_"
-      ],
-      [
-        "bench/runner_core.py",
         "a heading that says DISCOVERY is not read",
         "            r'(?:(?i:(?:NEW[ \\t]+)?(?:FINDING|DISCOVERY))[ \\t]*[\\u2014\\u2013:\\-]?[ \\t]*)?'\n",
         "            r'(?:FINDING[ \\t]+)?'\n",
@@ -3484,13 +3435,6 @@
       ],
       [
         "bench/runner_core.py",
-        "the seat's name is taken off any owner of a field",
-        " and re.search(r\"F\\d{2,4}\\b\", _bare))):\n",
-        ")):\n",
-        "test_the_seats_name_is_taken_off_an_envelope_only_before_a_finding_number"
-      ],
-      [
-        "bench/runner_core.py",
         "a declared convergence is a finding again",
         "            declared += 1\n            continue\n",
         "",
@@ -3499,7 +3443,7 @@
       [
         "bench/runner_core.py",
         "a declared convergence is passed over in silence",
-        "            _log(f\"  not read as a finding [{model_id}]: {owner}, a declaration \"\n                 f\"that begins CONVERGED\")\n",
+        "            _log(f\"  not read as a finding [{model_id}]: {owner}, a declaration of \"\n                 f\"convergence with no severity, test or repair\")\n",
         "",
         "test_a_declared_convergence_under_a_name_of_the_seats_own_making_is_no_finding"
       ],
@@ -3513,9 +3457,198 @@
       [
         "bench/runner_core.py",
         "a finding that only speaks of convergence is refused",
-        "        if re.match(r\"\\W{0,4}CONVERGED\\b\", changes[\"description\"]):\n",
-        "        if re.search(r\"CONVERGED\\b\", changes[\"description\"]):\n",
+        "\" \".join(changes[\"description\"].split()[:3]), re.I)",
+        "changes[\"description\"], re.I)",
         "test_a_declared_convergence_under_a_name_of_the_seats_own_making_is_no_finding"
+      ],
+      [
+        "bench/runner_core.py",
+        "a declaration is known only by its 1st word",
+        "if (re.search(r\"\\bCONVERG\", \" \".join(changes[\"description\"].split()[:3]), re.I)",
+        "if (re.match(r\"\\W{0,4}CONVERGED\\b\", changes[\"description\"])",
+        "test_a_declared_convergence_under_a_name_of_the_seats_own_making_is_no_finding"
+      ],
+      [
+        "bench/runner_core.py",
+        "a finding with a severity that begins with the word is refused",
+        "and \"SEVERITY\" not in fields and not has_falsif\n",
+        "and not has_falsif\n",
+        "test_a_declared_convergence_under_a_name_of_the_seats_own_making_is_no_finding"
+      ],
+      [
+        "bench/runner_core.py",
+        "a finding with a test that begins with the word is refused",
+        "and \"SEVERITY\" not in fields and not has_falsif\n",
+        "and \"SEVERITY\" not in fields\n",
+        "test_a_declared_convergence_under_a_name_of_the_seats_own_making_is_no_finding"
+      ],
+      [
+        "bench/runner_core.py",
+        "a finding with a repair that begins with the word is refused",
+        "\n                and not (fields.get(\"PROPOSED_FIX\") or \"\").strip()):",
+        "):",
+        "test_a_declared_convergence_under_a_name_of_the_seats_own_making_is_no_finding"
+      ],
+      [
+        "bench/runner_core.py",
+        "its own name costs it the finding, when a field names its owner",
+        "        _bare = _plain_name(_strip_redundant_vendor_prefix(owner, model_id))\n",
+        "        _bare = _plain_name(owner)\n",
+        "test_"
+      ],
+      [
+        "bench/runner_core.py",
+        "a hyphen in its name costs it the finding",
+        "    return bare.replace(\"-\", \"_\")\n",
+        "    return fid\n",
+        "test_a_name_with_a_hyphen_or_in_backticks_keeps_its_finding"
+      ],
+      [
+        "bench/runner_core.py",
+        "a hyphen in its name costs it the finding, when a field names its owner",
+        "        _bare = _plain_name(_strip_redundant_vendor_prefix(owner, model_id))\n",
+        "        _bare = _strip_redundant_vendor_prefix(owner, model_id)\n",
+        "test_a_name_with_a_hyphen_or_in_backticks_keeps_its_finding"
+      ],
+      [
+        "bench/runner_core.py",
+        "a hyphen stays in the name under which a finding made of fields is stored",
+        "    fid = _plain_name(_strip_redundant_vendor_prefix(finding_id, model_id))\n",
+        "    fid = _strip_redundant_vendor_prefix(finding_id, model_id)\n",
+        "test_a_name_with_a_hyphen_or_in_backticks_keeps_its_finding"
+      ],
+      [
+        "bench/runner_core.py",
+        "a hyphen in its name costs it its test",
+        "        token = _plain_name(_strip_redundant_vendor_prefix(token, seat)).upper()\n",
+        "        token = _strip_redundant_vendor_prefix(token, seat).upper()\n",
+        "test_such_a_finding_has_its_own_test_and_1_told_of_again_is_none"
+      ],
+      [
+        "bench/runner_core.py",
+        "another seat's full name is taken for a name of its own",
+        "    if _SIM_SUFFIX in bare or not",
+        "    if not",
+        "test_another_seats_full_name_is_refused_and_said"
+      ],
+      [
+        "bench/runner_core.py",
+        "its own name costs it the finding, on labelled lines",
+        "    raw = _plain_name(_strip_redundant_vendor_prefix(rest.strip().strip(\"* \"), model_id))\n",
+        "    raw = _plain_name(rest.strip().strip(\"* \"))\n",
+        "test_"
+      ],
+      [
+        "bench/runner_core.py",
+        "a hyphen in its name costs it the finding, on labelled lines",
+        "    raw = _plain_name(_strip_redundant_vendor_prefix(rest.strip().strip(\"* \"), model_id))\n",
+        "    raw = _strip_redundant_vendor_prefix(rest.strip().strip(\"* \"), model_id)\n",
+        "test_a_name_with_a_hyphen_or_in_backticks_keeps_its_finding"
+      ],
+      [
+        "bench/runner_core.py",
+        "quoted JSON wins over the declared findings",
+        "            return _json_or_labelled(findings, place, model_id, round_idx, _reply)\n",
+        "            return findings\n",
+        "test_"
+      ],
+      [
+        "bench/runner_core.py",
+        "the labelled lines win even with fewer words",
+        "    if more < 0 or more == 0 and not any(\n            begins and at < place for at, _, begins in _names_in(reply, model_id)):\n",
+        "    if not labelled:\n",
+        "test_"
+      ],
+      [
+        "bench/runner_core.py",
+        "its own name costs it the finding, in JSON",
+        "    fid = _plain_name(_strip_redundant_vendor_prefix(fid.strip(), model_id))\n",
+        "    fid = _plain_name(fid.strip())\n",
+        "test_"
+      ],
+      [
+        "bench/runner_core.py",
+        "a hyphen in its name costs it the finding, in JSON",
+        "    fid = _plain_name(_strip_redundant_vendor_prefix(fid.strip(), model_id))\n",
+        "    fid = _strip_redundant_vendor_prefix(fid.strip(), model_id)\n",
+        "test_a_name_with_a_hyphen_or_in_backticks_keeps_its_finding"
+      ],
+      [
+        "bench/runner_core.py",
+        "the seat's name is taken off any owner of a field",
+        "_structurally_valid_fid(_bare) and re.search(r\"\\d{2}|F_\\d\", _bare))):",
+        "_structurally_valid_fid(_bare))):",
+        "test_the_seats_name_is_taken_off_an_envelope_only_before_a_finding_number"
+      ],
+      [
+        "bench/runner_core.py",
+        "between field marks only a name with an F-number is read",
+        "re.search(r\"\\d{2}|F_\\d\", _bare)",
+        "re.search(r\"F\\d{2,4}|F_\\d\", _bare)",
+        "test_a_name_with_a_hyphen_or_in_backticks_keeps_its_finding"
+      ],
+      [
+        "bench/runner_core.py",
+        "between field marks a name of 1 digit is lost",
+        "re.search(r\"\\d{2}|F_\\d\", _bare)",
+        "re.search(r\"\\d{2}\", _bare)",
+        "test_a_name_with_a_hyphen_or_in_backticks_keeps_its_finding"
+      ],
+      [
+        "bench/runner_core.py",
+        "a name of 1 digit with a hyphen is lost",
+        "            r\"[\\w-]*F\\d{2,4}[\\w-]*|(?!.*C\\d{4})[\\w-]*\\d{2,4}[\\w-]*|F-?\\d\", bare):\n",
+        "            r\"[\\w-]*F\\d{2,4}[\\w-]*|(?!.*C\\d{4})[\\w-]*\\d{2,4}[\\w-]*\", bare):\n",
+        "test_a_name_with_a_hyphen_or_in_backticks_keeps_its_finding"
+      ],
+      [
+        "bench/runner_core.py",
+        "backticks round its name cost it the finding",
+        "fid.strip(\"` []\"))\n",
+        "fid)\n",
+        "test_a_name_with_a_hyphen_or_in_backticks_keeps_its_finding"
+      ],
+      [
+        "bench/runner_core.py",
+        "brackets round its name cost it the finding",
+        "fid.strip(\"` []\"))\n",
+        "fid.strip(\"` \"))\n",
+        "test_a_name_with_a_hyphen_or_in_backticks_keeps_its_finding"
+      ],
+      [
+        "bench/runner_core.py",
+        "a longer hyphen in its name costs it the finding",
+        "    bare = re.sub(\"[\\u2010-\\u2014]\", \"-\", fid.strip(\"` []\"))\n",
+        "    bare = fid.strip(\"` []\")\n",
+        "test_a_name_with_a_hyphen_or_in_backticks_keeps_its_finding"
+      ],
+      [
+        "bench/runner_core.py",
+        "a name whose number stands apart from its F is lost",
+        "            r\"[\\w-]*F\\d{2,4}[\\w-]*|(?!.*C\\d{4})[\\w-]*\\d{2,4}[\\w-]*|F-?\\d\", bare):\n",
+        "            r\"[\\w-]*F\\d{2,4}[\\w-]*|F-?\\d\", bare):\n",
+        "test_a_name_with_a_hyphen_or_in_backticks_keeps_its_finding"
+      ],
+      [
+        "bench/runner_core.py",
+        "an older finding told of again under its register number is a new one",
+        "            r\"[\\w-]*F\\d{2,4}[\\w-]*|(?!.*C\\d{4})[\\w-]*\\d{2,4}[\\w-]*|F-?\\d\", bare):\n",
+        "            r\"[\\w-]*F\\d{2,4}[\\w-]*|[\\w-]*\\d{2,4}[\\w-]*|F-?\\d\", bare):\n",
+        "test_such_a_finding_has_its_own_test_and_1_told_of_again_is_none"
+      ],
+      [
+        "bench/runner_core.py",
+        "a name without a number of 2 digits is one",
+        "            r\"[\\w-]*F\\d{2,4}[\\w-]*|(?!.*C\\d{4})[\\w-]*\\d{2,4}[\\w-]*|F-?\\d\", bare):\n",
+        "            r\"[\\w-]*F\\d{2,4}[\\w-]*|(?!.*C\\d{4})[\\w-]+|F-?\\d\", bare):\n",
+        "test_such_a_finding_has_its_own_test_and_1_told_of_again_is_none"
+      ],
+      [
+        "bench/runner_core.py",
+        "an older finding told of again under its old name is a new one",
+        "    if _SIM_SUFFIX in bare or not re.fullmatch(\n",
+        "    if _SIM_SUFFIX in bare or not re.match(\n",
+        "test_such_a_finding_has_its_own_test_and_1_told_of_again_is_none"
       ]
     ]
   },
@@ -4738,6 +4871,2024 @@
         "    counts, found, all_ = score()\n",
         "    reader()._log = lambda *args, **kwargs: None\n    counts, found, all_ = score()\n",
         "test_the_script_counts_a_known_case_rightly"
+      ]
+    ]
+  },
+  "what counts as proof: a test that can say no, and never a vote": {
+    "tests": [
+      "bench/tests/test_a_models_word_does_not_close_a_finding_2026-11-03.py",
+      "-k",
+      "CouldNotHaveBeenANo or TheVoteOf1Model or AfterTheLastRound or close_through_the_checks"
+    ],
+    "cases": [
+      [
+        "bench/falsifier_verify.py",
+        "a test that can only say yes counts",
+        "    if verdict == \"CONFIRMED\" and cannot_say_no(falsifier_code):\n        return \"ERROR\"\n",
+        "",
+        "test_it_is_sent_back"
+      ],
+      [
+        "bench/falsifier_verify.py",
+        "the word inside a function is not looked for",
+        "        elif (isinstance(s, ast.Expr) and isinstance(s.value, ast.Call)\n                and getattr(s.value.func, \"id\", \"\") in functions and depth < 3):",
+        "        elif False:",
+        "test_it_is_sent_back"
+      ],
+      [
+        "bench/falsifier_verify.py",
+        "a branch that says yes in its own way is passed over",
+        "        if not (isinstance(n, ast.If) and n.orelse):\n            continue\n",
+        "        continue\n",
+        "test_it_is_sent_back"
+      ],
+      [
+        "bench/falsifier_verify.py",
+        "the word guard excuses a message that says FALSIFIED",
+        "\n                and not re.search(r\"(?<![A-Z_])FALSIFIED\\b\", line))",
+        ")",
+        "test_it_is_sent_back"
+      ],
+      [
+        "bench/falsifier_verify.py",
+        "leaving early is no way to say no",
+        "        if isinstance(n, ast.Call) and (\n                getattr(n.func, \"id\", \"\") in (\"exit\", \"quit\")\n                or getattr(n.func, \"attr\", \"\") in (\"exit\", \"_exit\")):\n            return \"\"\n",
+        "",
+        "test_one_that_can_say_no_still_proves"
+      ],
+      [
+        "bench/falsifier_verify.py",
+        "a guard of the test's own setup counts as its proof",
+        "    return not _names_a_guard(ast.unparse(said) if said else \"\")",
+        "    return True",
+        "test_one_that_can_say_no_still_proves"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "its author is told that it did not run",
+        "        _only_yes = cannot_say_no(entry.get(\"falsifier_code\") or \"\")\n",
+        "        _only_yes = \"\"\n",
+        "test_its_author_and_the_next_writer_are_told_why"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "the next writer is not told why",
+        "            finding[\"sent_back_because\"] = _only_yes\n",
+        "            pass\n",
+        "test_its_author_and_the_next_writer_are_told_why"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "the vote of 1 model is a tool's proof",
+        "adjudicator=(\"tool\" if entry.get(\"falsifier_verdict\")\n                                 in EQUIPMENT_FAILURE_VERDICTS else \"model\"))",
+        "adjudicator=\"tool\")",
+        "test_a_vote_to_confirm_is_kept_as_support"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "a finding whose test never ran no longer reaches a person",
+        "adjudicator=(\"tool\" if entry.get(\"falsifier_verdict\")\n                                 in EQUIPMENT_FAILURE_VERDICTS else \"model\"))",
+        "adjudicator=\"model\")",
+        "test_a_vote_to_confirm_is_kept_as_support"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "a closure after the last round says no reason",
+        "        registry.resolve(\n            cid, \"CLOSED\", round_idx, adjudicator=\"tool\",\n            evidence=(\"bugzilla close-the-loop verified\"\n                      if e.get(\"bugzilla_verified\")\n                      else \"its own test shows the fault, no unresolved challenges\"),\n            mechanism=\"post_convergence_settle\")\n",
+        "        registry.resolve(cid, \"CLOSED\", round_idx)\n",
+        "test_the_settling_step_writes_its_reason"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "the checks on its repair close a finding that rests on a vote",
+        "                        or (bool(entry.get(\"bugzilla_verified\"))\n                            and entry[\"status\"] == \"CONFIRMED\"))\n",
+        "                        or bool(entry.get(\"bugzilla_verified\")))\n",
+        "test_a_vote_does_not_close_through_the_checks_on_its_repair"
+      ],
+      [
+        "bench/falsifier_verify.py",
+        "a branch inside the function that is called is passed over",
+        "    for n in _always_run(tree.body, functions):",
+        "    for n in tree.body:",
+        "test_it_is_sent_back"
+      ]
+    ]
+  },
+  "only a repair that has cured moves the risk": {
+    "tests": [
+      "bench/tests/test_rk_carries_forward_across_rounds_2026-10-31.py",
+      "-k",
+      "OnlyARepairThatCured"
+    ],
+    "cases": [
+      [
+        "bench/reference_runner_v3.py",
+        "a repair nobody has tried gets the full score",
+        "        if sk_result.tristate == SK_ADMISSIBLE and _cured is None:",
+        "        if False:",
+        "test_one_without_an_answer_is_held"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "1 known not to cure is let through",
+        "        elif sk_result.tristate == SK_ADMISSIBLE and _cured == 0:",
+        "        elif False:",
+        "test_one_known_not_to_cure_is_refused"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "its author is told of a trial still to come",
+        "    elif (tri == SK_NO_SCORE and \"_untried\" not in (sk.get(\"gate_details\") or {})\n          and entry.get(\"falsifier_verdict\") != \"CONFIRMED\"):",
+        "    elif (tri == SK_NO_SCORE\n          and entry.get(\"falsifier_verdict\") != \"CONFIRMED\"):",
+        "test_one_without_an_answer_is_held"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "1 that has cured is held as well",
+        "        _cured = (sk_result.gate_details.get(\"e1_efficacy\") or {}).get(\"score\")\n",
+        "        _cured = None\n",
+        "test_one_that_cured_is_judged_as_before"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "a repair whose finding is closed is never judged",
+        "if entry[\"status\"] not in (\"OPEN\", \"CONFIRMED\", \"CONTESTED\", \"CLOSED\"):",
+        "if entry[\"status\"] not in (\"OPEN\", \"CONFIRMED\", \"CONTESTED\"):",
+        "test_1_repair_moves_the_risk_1_time_and_not_once_a_round"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "a repair that is held is judged again in every round",
+        "if entry.get(\"sk_judged\") == _judged or (",
+        "if (",
+        "test_1_repair_moves_the_risk_1_time_and_not_once_a_round"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "a repair is not judged again when its trial has another answer",
+        "_judged = f\"{_text} {_outcome}\"",
+        "_judged = _text",
+        "test_1_repair_moves_the_risk_1_time_and_not_once_a_round"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "what a new test says against a credited repair is passed over",
+        "\n                and _outcome != \"FIX_DOES_NOT_CURE_ITS_OWN_FALSIFIER\"):",
+        "):",
+        "test_a_new_test_does_not_bring_the_same_repair_a_2nd_credit"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "a repair is judged again in every round",
+        "        if entry.get(\"sk_judged\") == _judged or (\n                _text in entry.get(\"sk_credited\", ())\n                and _outcome != \"FIX_DOES_NOT_CURE_ITS_OWN_FALSIFIER\"):\n            continue\n",
+        "",
+        "test_1_repair_moves_the_risk_1_time_and_not_once_a_round"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "a new test brings the same repair a 2nd credit",
+        "        if entry.get(\"sk_judged\") == _judged or (\n                _text in entry.get(\"sk_credited\", ())\n                and _outcome != \"FIX_DOES_NOT_CURE_ITS_OWN_FALSIFIER\"):\n            continue\n",
+        "        if entry.get(\"sk_judged\") == _judged:\n            continue\n",
+        "test_a_new_test_does_not_bring_the_same_repair_a_2nd_credit"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "another repair of the same finding is not judged",
+        "_text in entry.get(\"sk_credited\", ())",
+        "entry.get(\"sk_credited\", ())",
+        "test_a_new_test_does_not_bring_the_same_repair_a_2nd_credit"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "a repair that comes back after another one is credited again",
+        "[*entry.get(\"sk_credited\", ()), _text]",
+        "[_text]",
+        "test_a_new_test_does_not_bring_the_same_repair_a_2nd_credit"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "only the last 2 credited repairs are kept",
+        "[*entry.get(\"sk_credited\", ()), _text]",
+        "[*entry.get(\"sk_credited\", ())[-1:], _text]",
+        "test_a_new_test_does_not_bring_the_same_repair_a_2nd_credit"
+      ]
+    ]
+  },
+  "a proven finding is not asked back": {
+    "tests": [
+      "bench/tests/test_feedback_channel.py::TestAProvenFindingIsNotTakenBack",
+      "bench/tests/test_immune_agents.py::TestOnlyAWrittenComparisonIsCompared",
+      "bench/tests/test_round_context.py",
+      "bench/tests/test_severity_proof_2026-09-07.py"
+    ],
+    "cases": [
+      [
+        "bench/dm/_feedback.py",
+        "a tool's reading of its text asks for it",
+        "                if (fid, finding.model_id) in proven:\n                    continue\n",
+        "",
+        "test_nothing_is_asked_of_a_finding_that_its_test_confirmed"
+      ],
+      [
+        "bench/dm/_feedback.py",
+        "a likeness of wording asks for it",
+        "                if (fid_a, finding.model_id) in proven:\n                    continue\n",
+        "",
+        "test_nothing_is_asked_of_a_finding_that_its_test_confirmed"
+      ],
+      [
+        "bench/dm/_feedback.py",
+        "a missing block offers a withdrawal",
+        "            return (\"ADD_ADMISSIBILITY\" if self.proven\n                    else \"ADD_ADMISSIBILITY_OR_WITHDRAW\")",
+        "            return \"ADD_ADMISSIBILITY_OR_WITHDRAW\"",
+        "test_a_missing_block_is_still_asked_for_but_no_withdrawal"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "the round loop does not say what is proven",
+        "            if (registry.entries.get(cid) or {}).get(\"falsifier_verdict\") == \"CONFIRMED\":",
+        "            if False:",
+        "test_nothing_is_asked_of_a_finding_that_its_test_confirmed"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "every finding of the register counts as proven",
+        "            if (registry.entries.get(cid) or {}).get(\"falsifier_verdict\") == \"CONFIRMED\":",
+        "            if registry.entries.get(cid):",
+        "test_every_other_finding_is_asked_as_before"
+      ],
+      [
+        "bench/dm/_feedback.py",
+        "the finding itself is not quoted",
+        "        body_lines.append(f\"  YOU WROTE: {_snip(rec.claim)}\")\n",
+        "        pass\n",
+        "test_it_quotes_the_findings_it_asks_about"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "the earlier finding is not quoted",
+        "                b: (registry.entries.get(registry.lookup_alias_any(b)) or {}).get(\n                    \"description\", \"\")",
+        "                b: \"\"",
+        "test_it_quotes_the_findings_it_asks_about"
+      ],
+      [
+        "bench/immune_agents.py",
+        "a comparison that the text calls false is compared",
+        "\n                or _CALLED_FALSE.search(left[-40:] + \" \" + right[:40])):",
+        "):",
+        "test_the_verdict_follows_the_text"
+      ],
+      [
+        "bench/immune_agents.py",
+        "a comparison that the text writes out is not compared",
+        "stated = {_stated_comparison(claim)!r}",
+        "stated = None",
+        "test_the_verdict_follows_the_text"
+      ],
+      [
+        "bench/dm/_round_context.py",
+        "what was confirmed is called repaired",
+        "        f\"FINDINGS CONFIRMED BEFORE ({len(eligible)} in rounds 0..{round_idx - 1}; \"\n        f\"their repairs are not in the file you see):\",",
+        "        f\"PRIOR FIXES APPLIED ({len(eligible)}):\",",
+        "test_lists_confirmed_entries_from_prior_rounds"
+      ],
+      [
+        "bench/dm/_rk_proof.py",
+        "a proven finding is to be withdrawn for its arithmetic",
+        "        \"the arithmetic, withdraw the finding instead, unless its own test has\",\n        \"confirmed it — a withdrawal",
+        "        \"the arithmetic, withdraw the finding instead\",\n        \"— a withdrawal",
+        "test_the_request_names_the_finding_and_both_numbers"
+      ]
+    ]
+  },
+  "the reviewers are told what the gate does": {
+    "tests": [
+      "bench/tests/test_a_blocker_is_never_shown_as_settled_2026-10-05.py::TestTheTextFollowsTheGate"
+    ],
+    "cases": [
+      [
+        "bench/reference_runner_v3.py",
+        "every unresolved finding is said to hold the run open",
+        "        holding = set(self.blocking_entry_ids(round_idx))",
+        "        holding = {e[\"canonical_id\"] for e in unresolved}",
+        "test_only_what_the_gate_counts_is_marked"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "what holds it open may be cut from the list",
+        "key=lambda x: (x[\"canonical_id\"] not in holding,\n                                                       -x[\"severity\"])",
+        "key=lambda x: (-x[\"severity\"])",
+        "test_what_holds_the_run_open_is_shown_first"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "it calls for work where nothing blocks",
+        "                   if holding else \"(NONE HOLDS CONVERGENCE OPEN) ---\"))",
+        "                   if True else \"\"))",
+        "test_it_does_not_call_for_work_where_nothing_blocks"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "the register says that verdicts confirm",
+        "            \"  OPEN -> CONFIRMED (a runnable test, run by the runner, shows the fault;\",",
+        "            \"  OPEN -> CONFIRMED (>=2 independent verifications)\",",
+        "test_the_reviewers_are_told_what_confirms_a_finding"
+      ],
+      [
+        "bench/directives/universal/cdsfl_operational.md",
+        "the system prompt says that verdicts confirm",
+        "OPEN -> CONFIRMED — a runnable test, run by the runner, shows the fault",
+        "OPEN -> CONFIRMED — >=2 independent verifications",
+        "test_the_reviewers_are_told_what_confirms_a_finding"
+      ]
+    ]
+  },
+  "what waits for a person is listed": {
+    "tests": [
+      "bench/tests/test_status_vocabulary_catalogue.py::TestWhatWaitsForAPersonIsListed"
+    ],
+    "cases": [
+      [
+        "bench/reference_runner_v3.py",
+        "a finding that lives on in another is listed",
+        "        if status in (\"MERGED\", \"DUPLICATE\"):\n            continue        # it lives on",
+        "        if False:\n            continue        # it lives on",
+        "test_a_settled_finding_is_not"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "a finding that its test has decided since is listed",
+        "            entry.get(\"escalated\") and verdict != \"CONFIRMED\")",
+        "            entry.get(\"escalated\"))",
+        "test_a_settled_finding_is_not"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "a mark of its reviewer is passed over",
+        "        marked = entry.get(\"hil_escalated\") or (\n            entry.get(\"escalated\") and verdict != \"CONFIRMED\")",
+        "        marked = entry.get(\"hil_escalated\")",
+        "test_it_is_listed_with_its_reason"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "what nothing ever settled is passed over",
+        "        if not marked and status in TERMINAL_STATUSES:",
+        "        if not marked:",
+        "test_it_is_listed_with_its_reason"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "the reason of a broken test stays after a new one",
+        "\"integrity_unobserved\", \"escalated\",\n                 \"equipment_failure\"):",
+        "\"integrity_unobserved\"):",
+        "test_the_reason_of_a_broken_test_goes_when_a_new_test_confirms"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "among equals it does not matter that a tool handed it over",
+        "-grave(row), not registry.entries[row[\"finding\"]].get(\"hil_escalated\")))",
+        "-grave(row),))",
+        "test_the_gravest_stands_first_and_then_the_one_a_tool_handed_over"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "a test that was sent back is called one that never ran",
+        "            _only_yes = (cannot_say_no(entry.get(\"falsifier_code\") or \"\")\n                         if entry.get(\"falsifier_verdict\") == \"ERROR\" else \"\")\n",
+        "            _only_yes = \"\"\n",
+        "test_a_test_that_was_sent_back_is_not_called_one_that_never_ran"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "a proven finding whose test nobody saw fall silent is passed over",
+        "            if (verdict != \"CONFIRMED\" or trial.get(\"outcome\") == _FIX_CURES_OUTCOME\n                    or (entry.get(\"discrimination\") or {}).get(\"outcome\") == DISC_PASSED):\n",
+        "            if True:\n",
+        "test_it_is_listed_with_its_reason"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "1 whose repair was seen to cure it is listed",
+        " or trial.get(\"outcome\") == _FIX_CURES_OUTCOME\n",
+        "\n",
+        "test_a_settled_finding_is_not"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "1 whose test fell silent on the corrected copy is listed",
+        "\n                    or (entry.get(\"discrimination\") or {}).get(\"outcome\") == DISC_PASSED):",
+        "):",
+        "test_a_settled_finding_is_not"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "1 that its test refuted is listed",
+        "if (verdict != \"CONFIRMED\" or trial.get(\"outcome\")",
+        "if (trial.get(\"outcome\")",
+        "test_a_settled_finding_is_not"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "the reason of an old test is given for the new one",
+        "reason = (\"its test shows the fault, and no tool",
+        "reason = reason or (\"its test shows the fault, and no tool",
+        "test_it_is_listed_with_its_reason"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "the list stands in the order of filing",
+        "    for rows in (waiting, proven):          # stable, so equals keep the order of filing\n        rows.sort(key=lambda row: (\n            -grave(row), not registry.entries[row[\"finding\"]].get(\"hil_escalated\")))\n",
+        "",
+        "test_the_gravest_stands_first_and_then_the_one_a_tool_handed_over"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "the proven ones stand between the undecided ones",
+        "            rows = proven\n",
+        "            rows = waiting\n",
+        "test_the_gravest_stands_first_and_then_the_one_a_tool_handed_over"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "the proven ones stand before the undecided ones",
+        "    return sorted(waiting + proven, key=",
+        "    return sorted(proven + waiting, key=",
+        "test_the_gravest_stands_first_and_then_the_one_a_tool_handed_over"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "the proven ones stand behind all the others",
+        "    return sorted(waiting + proven, key=lambda row: grave(row) < CRITICAL_SEVERITY_THRESHOLD)\n",
+        "    return waiting + proven\n",
+        "test_the_gravest_stands_first_and_then_the_one_a_tool_handed_over"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "a row at the critical level stands among the lesser ones",
+        "key=lambda row: grave(row) < CRITICAL_SEVERITY_THRESHOLD)\n",
+        "key=lambda row: grave(row) <= CRITICAL_SEVERITY_THRESHOLD)\n",
+        "test_the_gravest_stands_first_and_then_the_one_a_tool_handed_over"
+      ]
+    ]
+  },
+  "the whole repair is kept, and each finding has its own": {
+    "tests": [
+      "bench/tests/test_fix_application_contract.py",
+      "bench/tests/test_corrected_copy_from_proposed_fix.py",
+      "bench/tests/test_bugzilla_loop.py::TestARepairOfSeveralPlacesIsJudgedWhole",
+      "bench/tests/test_sk_format_precheck.py"
+    ],
+    "cases": [
+      [
+        "bench/runner_core.py",
+        "only the 1st block is kept",
+        "        end = block.end()\n    # Without a file",
+        "        break\n    # Without a file",
+        "test_every_place_of_a_repair_is_stored_and_applied"
+      ],
+      [
+        "bench/runner_core.py",
+        "what stands behind something else is taken with it",
+        "        if kept and (not _same_repair(text[end:block.start()])\n                     or any(",
+        "        if kept and (any(",
+        "test_what_stands_behind_something_else_is_not_part_of_it"
+      ],
+      [
+        "bench/runner_core.py",
+        "a 2nd version of the same lines is applied on top",
+        "\n                     or any(old in o or o in old for _, o, _ in kept)):",
+        "):",
+        "test_a_2nd_version_of_the_same_lines_is_not_applied_on_top"
+      ],
+      [
+        "bench/runner_core.py",
+        "a block that only deletes swallows the next",
+        "\\n(.*?)\\n?^>{4,}[^\\n]*$',",
+        "\\n(.*?)\\n^>{4,}[^\\n]*$',",
+        "test_a_block_that_only_deletes_is_kept"
+      ],
+      [
+        "bench/runner_core.py",
+        "a repair sent for another finding is taken for its own",
+        "        own = _SENT_FOR.split(block, maxsplit=1)[0]",
+        "        own = block",
+        "test_it_is_found_under_its_id_and_under_no_other"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "the corrected copy is made from the 1st place alone",
+        "    if len(blocks) > 1:\n        whole, _, why = apply_fix_blocks(",
+        "    if False:\n        whole, _, why = apply_fix_blocks(",
+        "test_a_repair_of_2_places_gives_a_copy_with_both"
+      ],
+      [
+        "bench/bugzilla_loop.py",
+        "the closing step judges the 1st place alone",
+        "    if len(blocks) > 1 and target_path.exists():",
+        "    if False:",
+        "test_a_fault_in_the_2nd_place_is_seen"
+      ],
+      [
+        "bench/dm/_sk_format.py",
+        "a repair left out on purpose is asked for again",
+        "    return \"<<<<\" not in proposed_fix and bool(_NO_FIX.match(proposed_fix))",
+        "    return False",
+        "test_a_repair_left_out_on_purpose_is_no_mistake_of_format"
+      ],
+      [
+        "bench/dm/_sk_format.py",
+        "a repair in the wrong form is taken for none",
+        "    return \"<<<<\" not in proposed_fix and bool(_NO_FIX.match(proposed_fix))",
+        "    return bool(_NO_FIX.match(proposed_fix))",
+        "test_a_repair_in_the_wrong_form_is_asked_for_again"
+      ],
+      [
+        "bench/dm/_sk_format.py",
+        "the request does not ask for the line that is read",
+        "\"PROPOSED_FIX: <canonical id> with the id from the list below. Without \"",
+        "\"its canonical id from the list below. Without \"",
+        "test_the_request_asks_for_the_line_that_is_read"
+      ],
+      [
+        "bench/dm/_sk_format.py",
+        "the longer rules cut the list behind them",
+        "    max_chars: int = 3000,",
+        "    max_chars: int = 2000,",
+        "test_all_10_it_may_name_are_named"
+      ],
+      [
+        "bench/runner_core.py",
+        "SEARCH alone on its line is taken for a file",
+        "r'^<{4,}[ \\t]*(?:(?:SEARCH|OLD)\\b[ \\t]*)?([^\\n]*?)[ \\t]*$'",
+        "r'^<{4,}\\s*(?:SEARCH\\s+)?([^\\n]*?)\\s*$'",
+        "test_a_repair_that_names_no_file_applies_as_written"
+      ],
+      [
+        "bench/runner_core.py",
+        "a repair without a file is stored in a form that no step reads",
+        "        f\"{f'<<<< SEARCH {where}'.rstrip()}\\n{old}\\n==== REPLACE\\n{new}\\n>>>>\"\n",
+        "        f\"<<<< SEARCH {where}\\n{old}\\n==== REPLACE\\n{new}\\n>>>>\" if where else\n        f\"<<<< OLD\\n{old}\\n==== NEW\\n{new}\\n>>>>\"\n",
+        "test_a_repair_that_names_no_file_applies_as_written"
+      ],
+      [
+        "bench/bugzilla_loop.py",
+        "the closing step takes the 1st old line for the file",
+        "r\"<<<<[ \\t]*SEARCH\\b[ \\t]*(?P<hint>[^\\n]*)\\n\"",
+        "r\"<<<<\\s*SEARCH\\s*(?P<hint>[^\\n]*)\\n\"",
+        "test_the_1st_old_line_is_not_taken_for_the_file"
+      ],
+      [
+        "bench/dm/_sk_format.py",
+        "the form is shown in a way that is not read",
+        "        \"<<<< SEARCH <file_path>\",          # at the line's beginning: indented, it is not read\n",
+        "        \"    <<<< SEARCH <file_path>\",\n",
+        "test_the_form_it_shows_is_read_as_it_is_shown"
+      ],
+      [
+        "bench/runner_core.py",
+        "a fence with a word on it ends the repair",
+        "             if ln.strip(\" \\t\\r`\") and not re.match(r\"\\s*`{3,}\", ln)]\n",
+        "             if ln.strip(\" \\t\\r`\")]\n",
+        "test_it_is_kept_whole_and_each_finding_has_its_own"
+      ],
+      [
+        "bench/runner_core.py",
+        "a block further down is taken for the one that was sent",
+        "    if block and _same_repair(text[label.end():block.start()]):",
+        "    if block:",
+        "test_a_block_further_down_is_not_sent_for_it"
+      ],
+      [
+        "bench/runner_core.py",
+        "a finding made of marks takes the repair of the next",
+        "    ends = [mark.start for mark in marks[1:]] + [len(reply)]\n",
+        "    ends = [len(reply)] * len(marks)\n",
+        "test_a_block_that_is_not_under_the_label_is_none"
+      ],
+      [
+        "bench/runner_core.py",
+        "the repair between the marks is passed over",
+        "        if not changes.get(\"proposed_fix\"):\n            changes[\"proposed_fix\"] = _repair_beside_the_marks(",
+        "        if True:\n            changes[\"proposed_fix\"] = _repair_beside_the_marks(",
+        "test_the_1_between_marks_comes_first"
+      ],
+      [
+        "bench/runner_core.py",
+        "a repair beside the field marks is lost",
+        "            changes[\"proposed_fix\"] = _repair_beside_the_marks(owner, response, model_id)\n",
+        "            pass\n",
+        "test_it_is_kept_whole_and_each_finding_has_its_own"
+      ],
+      [
+        "bench/runner_core.py",
+        "a finding made of marks takes the repair of another",
+        "text = reply[mark.end:end] if mark.owner == owner else \"\"",
+        "text = reply[mark.end:end]",
+        "test_it_is_kept_whole_and_each_finding_has_its_own"
+      ],
+      [
+        "bench/runner_core.py",
+        "a finding made of marks takes the repair of 1 written in lines",
+        "        turns = [place for place, name, begins in _names_in(text, model_id)\n                 if begins and name.upper() != mine]\n",
+        "        turns = []\n",
+        "test_the_repair_of_another_finding_is_not_taken"
+      ],
+      [
+        "bench/runner_core.py",
+        "a finding made of marks takes the repair sent for 1 of the register",
+        "for rule in (_SENT_FOR, VERDICT_LINE_RE, NUMBER_FIRST_RE)\n",
+        "for rule in (VERDICT_LINE_RE, NUMBER_FIRST_RE)\n",
+        "test_the_repair_of_another_finding_is_not_taken"
+      ],
+      [
+        "bench/runner_core.py",
+        "a finding made of marks takes the repair of 1 it judges",
+        "for rule in (_SENT_FOR, VERDICT_LINE_RE, NUMBER_FIRST_RE)\n",
+        "for rule in (_SENT_FOR, NUMBER_FIRST_RE)\n",
+        "test_the_repair_of_another_finding_is_not_taken"
+      ],
+      [
+        "bench/runner_core.py",
+        "a finding made of marks takes the repair of 1 it judges, number first",
+        "for rule in (_SENT_FOR, VERDICT_LINE_RE, NUMBER_FIRST_RE)\n",
+        "for rule in (_SENT_FOR, VERDICT_LINE_RE,)\n",
+        "test_the_repair_of_another_finding_is_not_taken"
+      ],
+      [
+        "bench/runner_core.py",
+        "a finding made of marks takes the repair whose label names another",
+        "            if repair and not re.search(r\"\\bC\\d{4,}\\b\", label.group()):\n",
+        "            if repair:\n",
+        "test_the_repair_of_another_finding_is_not_taken"
+      ],
+      [
+        "bench/runner_core.py",
+        "its own name, written again, ends its text",
+        "                 if begins and name.upper() != mine]\n",
+        "                 if begins]\n",
+        "test_its_own_is_whole_also_where_its_code_names_a_finding"
+      ],
+      [
+        "bench/runner_core.py",
+        "a name in the code of its repair cuts that repair",
+        "            repair = _repair_under(label, text)\n",
+        "            repair = _repair_under(label, text[:min(turns, default=len(text))])\n",
+        "test_its_own_is_whole_also_where_its_code_names_a_finding"
+      ],
+      [
+        "bench/runner_core.py",
+        "blocks that are left out are not mentioned",
+        "    if kept < written:\n",
+        "    if False:\n",
+        "test_what_stands_behind_something_else_is_not_part_of_it"
+      ],
+      [
+        "bench/runner_core.py",
+        "a block that only deletes keeps the depth it has in the reply",
+        "for part in (old, new or old)])\n",
+        "for part in (old, new)])\n",
+        "test_a_block_that_only_deletes_is_kept_and_does_not_swallow_the_next"
+      ],
+      [
+        "bench/runner_core.py",
+        "the last turn to another finding ends the text behind a mark",
+        "min(turns, default=len(text))",
+        "max(turns, default=len(text))",
+        "test_"
+      ]
+    ]
+  },
+  "2 faults that read alike are counted as 2": {
+    "tests": [
+      "bench/tests/test_rho_counts_distinct_defects_2026-09-29.py::TestAlikeInWordingIsNotYetTheSameFault",
+      "bench/tests/test_fix_efficacy_2026-08-30.py::test_it_reads_the_repaired_text_by_any_name"
+    ],
+    "cases": [
+      [
+        "bench/reference_runner_v3.py",
+        "the count does not ask what the tests said",
+        "            if (occ.get(\"tried\") or {}).get(\"outcome\") == \"DIFFERENT\":\n                continue              # the tests",
+        "            if False:\n                continue              # the tests",
+        "test_2_faults_are_counted_as_2"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "a link is tried in every round",
+        "or \"tried\" in occ\n",
+        "\n",
+        "test_2_faults_are_counted_as_2"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "it does not wait for the proof of both",
+        "                    or not all(e.get(\"falsifier_verdict\") == \"CONFIRMED\"\n                               and check_sk",
+        "                    or not all(True\n                               and check_sk",
+        "test_it_waits_until_both_are_proven"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "it does not wait for a repair of both",
+        "\n                               and check_sk_format_admissible(\n                                   e.get(\"proposed_fix\") or \"\")[0]\n                               for e in (entry, other))):",
+        "\n                               for e in (entry, other))):",
+        "test_it_waits_until_both_are_proven"
+      ],
+      [
+        "bench/fix_efficacy.py",
+        "a repair that does not work speaks for another finding",
+        "    if v_self == \"CONFIRMED\":\n        return PAIR_INCONCLUSIVE, \"self=CONFIRMED (fix ineffective)\"\n",
+        "    if v_self == \"CONFIRMED\":\n        v_self = \"REFUTED\"\n",
+        "test_a_repair_that_does_not_work_says_nothing_about_another_finding"
+      ],
+      [
+        "bench/fix_efficacy.py",
+        "the test runs outside the version on trial",
+        "timeout=timeout,\n                                  cwd=str(overlay)), n",
+        "timeout=timeout), n",
+        "test_it_reads_the_repaired_text_by_any_name"
+      ],
+      [
+        "bench/fix_efficacy.py",
+        "the bare name still leads to the old text",
+        "            (overlay / pathlib.Path(target_rel).name).write_text(content, encoding=\"utf-8\")\n",
+        "            pass\n",
+        "test_it_reads_the_repaired_text_by_any_name"
+      ],
+      [
+        "bench/fix_efficacy.py",
+        "a test for something left out gets no answer",
+        "    if not intercepted_by_import and tw == after == base:",
+        "    if not intercepted_by_import and tw == base:",
+        "test_it_reads_the_repaired_text_by_any_name"
+      ],
+      [
+        "bench/fix_efficacy.py",
+        "a test that reads nothing gets an answer",
+        "    if not intercepted_by_import and tw == after == base:",
+        "    if False:",
+        "test_it_reads_the_repaired_text_by_any_name"
+      ]
+    ]
+  },
+  "the close waits for the orchestrator, and its record names the seats": {
+    "tests": [
+      "bench/tests/test_the_actuator_holds_its_contract_2026-11-03.py",
+      "-k",
+      "waits_for_its_word or does_not_wait or names_the_seats or never_came_to_its_file or damaged_record"
+    ],
+    "cases": [
+      [
+        "bench/reference_runner_v3.py",
+        "a HOLD lets the close begin",
+        "\n                and rows[-1][\"decision\"] != \"HOLD\"):",
+        "):",
+        "test_the_close_waits_for_its_word_on_the_last_round"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "its word on an earlier round is enough",
+        "        if (any(f\"round_{round_idx:02d}.json\" in r[\"happened\"] for r in rows)",
+        "        if (rows",
+        "test_the_close_waits_for_its_word_on_the_last_round"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "the run closes without a word",
+        "    while (waited := time.monotonic() - began) < at_most_s:",
+        "    while (waited := time.monotonic() - began) < 0:",
+        "test_the_close_waits_for_its_word_on_the_last_round"
+      ],
+      [
+        "bench/tools/cy_actuator_2026-11-03.py",
+        "its record names the model as the seat",
+        "\"played_by\": model}",
+        "\"model\": model}",
+        "test_its_record_names_the_seats_and_the_launch_keeps_its_own"
+      ],
+      [
+        "bench/tools/cy_actuator_2026-11-03.py",
+        "its record names a reviewer without -SIM",
+        "[f\"{m.removesuffix('-SIM')}-SIM\" for m in settings[\"models\"]]",
+        "[*settings[\"models\"]]",
+        "test_its_record_names_the_seats_and_the_launch_keeps_its_own"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "a damaged line of the record ends the run",
+        "        except ValueError:\n            continue\n        if isinstance(row, dict) and \"happened\" in row",
+        "        except ZeroDivisionError:\n            continue\n        if isinstance(row, dict) and \"happened\" in row",
+        "test_a_damaged_record_does_not_lose_the_close_and_HOLD_is_not_called_silence"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "a line that is no decision is taken for one",
+        "if isinstance(row, dict) and \"happened\" in row and \"decision\" in row:",
+        "if True:",
+        "test_a_damaged_record_does_not_lose_the_close_and_HOLD_is_not_called_silence"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "a HOLD is called silence",
+        "        if rows and rows[-1][\"decision\"] == \"HOLD\" else",
+        "        if False else",
+        "test_a_damaged_record_does_not_lose_the_close_and_HOLD_is_not_called_silence"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "it waits for a word on a round that nobody was told of",
+        "    while round_idx >= 0 and not (Path(folder) / f\"round_{round_idx:02d}.json\").exists():\n        round_idx -= 1\n",
+        "",
+        "test_a_round_that_never_came_to_its_file_is_not_waited_for"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "it waits although no round was judged",
+        "    if round_idx < 0:\n        return                                  # no round was judged: nobody can speak on it\n",
+        "",
+        "test_a_round_that_never_came_to_its_file_is_not_waited_for"
+      ]
+    ]
+  },
+  "the repairs of 26 December, by playing a run": {
+    "tests": [
+      "bench/tests/test_a_simulated_run_can_be_resumed_2026-11-08.py",
+      "-k",
+      "asked_for_again or was_asked_is_kept or read_alike or waited_for_before or waits_for_a_person"
+    ],
+    "cases": [
+      [
+        "bench/reference_runner_v3.py",
+        "what came back is read by nothing",
+        "            take_repairs_sent_again(\n                registry, responses,\n                [_c for _c, _ in sk_reformat_requests_for_next_round], round_idx)",
+        "            pass",
+        "test_a_repair_that_was_asked_for_again_is_stored"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "200 characters of the question are kept",
+        "        \"question\": prompt,\n",
+        "        \"question\": prompt[:200],\n",
+        "test_what_a_seat_was_asked_is_kept_with_its_answer"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "the links are not tried",
+        "            _answers = try_the_links(registry, repo_relative_target(cfg.test_article))",
+        "            _answers = {}",
+        "test_2_faults_that_read_alike_are_both_counted"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "the run closes at once",
+        "    wait_for_the_orchestrator(brain.logs_dir, round_idx)\n",
+        "",
+        "test_the_orchestrator_is_waited_for_before_the_closing_steps"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "the list for a person stays empty",
+        "            result[\"hil_flags\"].append(_w)\n",
+        "",
+        "test_what_waits_for_a_person_is_in_the_report"
+      ]
+    ]
+  },
+  "what the scorer, the mode detector, the settings and the register say": {
+    "tests": [
+      "bench/tests/test_the_orchestrator_scorer_rule_2026-11-03.py",
+      "bench/tests/test_a_declared_mode_is_reconciled_2026-10-18.py",
+      "bench/tests/test_ouroboros_loop_close.py",
+      "bench/tests/test_the_dispatch_record_carries_composer_provenance_2026-10-16.py",
+      "bench/tests/test_archived_runs_are_marked_not_edited_2026-10-11.py",
+      "bench/tests/test_verdict_reader_and_access.py",
+      "-k",
+      "HOLDS or OPEN or FALSIFIED or stood_by_for_its_finer or contact_address or untruncated_prompt_size or ProvenOnlyByAVote or guard or ProvenOnlyByAnEmptyTest"
+    ],
+    "cases": [
+      [
+        "scripts/score_the_orchestrator_arm_2026-11-03.py",
+        "a run that stalled is scored as converged",
+        "agreed = \"CONVERGED\" in reason and \"STALL\" not in reason",
+        "agreed = \"CONVERGED\" in reason",
+        "test_"
+      ],
+      [
+        "bench/runner_mode_detection.py",
+        "a rule that stood by is reported as a disagreement",
+        "        elif declared and not operating and _stood_by_for_the_finer_rule(mode.name, report):",
+        "        elif False:",
+        "test_a_mode_that_stood_by_for_its_finer_form_is_no_disagreement"
+      ],
+      [
+        "bench/runner_mode_detection.py",
+        "a rule that failed counts as having stood by",
+        "own.get(\"fell_back\") == [] and finer.get(\"fell_back\") == []",
+        "True",
+        "test_a_mode_that_stood_by_for_its_finer_form_is_no_disagreement"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "the contact address of the settings is not read",
+        "                    **({\"contact_email\": str(ouroboros_config[\"contact_email\"])}\n                       if ouroboros_config.get(\"contact_email\") else {}),\n",
+        "",
+        "test_the_contact_address_of_the_settings_is_the_one_used"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "the question is cut before it is kept",
+        "        \"question\": prompt,\n",
+        "        \"question\": prompt[:20],\n",
+        "test_the_untruncated_prompt_size"
+      ],
+      [
+        "bench/directives/universal/archived_run_confounds.json",
+        "a finding proven by a vote is not named",
+        "\"finding\": \"C0058\"",
+        "\"finding\": \"C0057\"",
+        "test_the_archive_holds_none_that_is_not_named"
+      ],
+      [
+        "bench/falsifier_verify.py",
+        "a part of the file named guard makes a proof an error",
+        "\n                and not re.search(r\"(?<![A-Z_])FALSIFIED\\b\", line))",
+        ")",
+        "test_"
+      ],
+      [
+        "scripts/score_the_orchestrator_arm_2026-11-03.py",
+        "a run that used up its rounds is scored as converged",
+        "agreed = \"CONVERGED\" in reason and \"STALL\" not in reason",
+        "agreed = \"STALL\" not in reason",
+        "test_"
+      ],
+      [
+        "bench/directives/universal/archived_run_confounds.json",
+        "a finding proven by an empty test is not named",
+        "     \"C0007\",\n     \"C0008\",\n     \"C0011\"\n    ],\n    \"sim45_memory_20260901T003907Z\"",
+        "     \"C0007\",\n     \"C0008\"\n    ],\n    \"sim45_memory_20260901T003907Z\"",
+        "test_the_archive_holds_none_that_is_not_named"
+      ]
+    ]
+  },
+  "every repair gets its trial in time": {
+    "tests": [
+      "bench/tests/test_fix_efficacy_wiring_2026-08-30.py",
+      "bench/tests/test_a4_scope_guards_2026-10-03.py",
+      "-k",
+      "gets_its_trial or tried_again_once or test_that_is_gone or cap_exists"
+    ],
+    "cases": [
+      [
+        "bench/reference_runner_v3.py",
+        "a merged finding is tried as well",
+        "    for canonical_id, entry in list(registry.entries.items()):\n        if entry[\"status\"] == \"MERGED\":\n            continue\n",
+        "    for canonical_id, entry in list(registry.entries.items()):\n",
+        "test_every_repair_gets_its_trial_oldest_first_whatever_its_status"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "a contested or closed finding is not tried",
+        "    for canonical_id, entry in list(registry.entries.items()):\n        if entry[\"status\"] == \"MERGED\":\n            continue\n",
+        "    for canonical_id, entry in list(registry.entries.items()):\n        if entry[\"status\"] not in (\"OPEN\", \"CONFIRMED\", \"CORROBORATED\"):\n            continue\n",
+        "test_every_repair_gets_its_trial_oldest_first_whatever_its_status"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "the newest are tried first",
+        "    for canonical_id, entry in list(registry.entries.items()):\n        if entry[\"status\"] == \"MERGED\":\n            continue\n",
+        "    for canonical_id, entry in list(registry.entries.items())[::-1]:\n        if entry[\"status\"] == \"MERGED\":\n            continue\n",
+        "test_every_repair_gets_its_trial_oldest_first_whatever_its_status"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "the trial made with the old test stays",
+        "    for mark in (\"fix_efficacy\", \"fix_efficacy_attempted\",\n                 \"discrimination\", \"discrimination_indeterminate\"):\n",
+        "    for mark in (\"discrimination\", \"discrimination_indeterminate\"):\n",
+        "test_a_repair_is_tried_again_once_its_finding_has_a_new_test"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "what the control said of a test that is gone is said of the new one",
+        "    for mark in (\"fix_efficacy\", \"fix_efficacy_attempted\",\n                 \"discrimination\", \"discrimination_indeterminate\"):\n",
+        "    for mark in (\"fix_efficacy\", \"fix_efficacy_attempted\"):\n",
+        "test_the_control_says_nothing_of_a_test_that_is_gone"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "5 trials a round, as before",
+        "FIX_EFFICACY_PER_ROUND_LIMIT = 10",
+        "FIX_EFFICACY_PER_ROUND_LIMIT = 5",
+        "test_the_cap_exists_and_is_small"
+      ]
+    ]
+  },
+  "the author of a repair reads what is wrong with it": {
+    "tests": [
+      "bench/tests/test_rejection_reasons_reach_the_panel.py",
+      "bench/tests/test_sk_measures_fix_efficacy_2026-09-20.py"
+    ],
+    "cases": [
+      [
+        "bench/reference_runner_v3.py",
+        "the text to replace is not there, and nobody says so",
+        "{\"search_not_found\": \"its SEARCH text does not stand in the \"\n                                       \"file, character for character\",\n                   \"search_ambiguous\"",
+        "{\"search_ambiguous\"",
+        "test_the_author_reads_which_cause_it_was"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "it stands there twice, and nobody says so",
+        "                   \"search_ambiguous\": \"its SEARCH text stands in the file more \"\n                                       \"than once\",\n",
+        "",
+        "test_the_author_reads_which_cause_it_was"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "it names another file, and nobody says so",
+        "                   \"no_blocks_for_target\": \"none of its blocks names the file \"\n                                           \"under review\"}",
+        "                   }",
+        "test_the_author_reads_which_cause_it_was"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "the rule for texts refuses without its reason",
+        "               or (details.get(\"_prose_one_sided\") or {}).get(\"detail\")\n",
+        "",
+        "test_the_author_reads_which_cause_it_was"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "the threshold is called a hard gate that returned 0",
+        "               or \"no single check failed, but at this stage of the run its own \"\n                  \"risk outweighs what it repairs\")",
+        "               or \"hard gate returned 0\")",
+        "test_the_author_reads_which_cause_it_was"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "a closed finding is said to be open",
+        "            + (\"; the finding itself stays closed.\" if entry.get(\"status\") == \"CLOSED\"\n               else \" and did not close this finding.\"))",
+        "            + \" and did not close this finding.\")",
+        "test_a_closed_finding_stays_closed_when_its_repair_is_refused"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "every missing score is put down to a missing baseline",
+        "        _cause = (_gates.get(\"error\") or (_gates.get(\"e1_efficacy\") or {}).get(\"detail\")\n                  or \"no check gave an answer\")",
+        "        _cause = \"the evidence gates went silent (no baseline, no test command)\"",
+        "test_a_repair_without_a_score_says_why"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "a repair that breaks its own test is not told so",
+        "(_gates.get(\"error\") or (_gates.get(\"e1_efficacy\") or {}).get(\"detail\")",
+        "(_gates.get(\"error\")",
+        "test_a_repair_without_a_score_says_why"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "a proven finding is asked for the test it has",
+        "(sk.get(\"gate_details\") or {})\n          and entry.get(\"falsifier_verdict\") != \"CONFIRMED\"):",
+        "(sk.get(\"gate_details\") or {})):",
+        "test_a_proven_finding_is_not_asked_for_the_test_it_has"
+      ]
+    ]
+  },
+  "closed does not mean repaired": {
+    "tests": [
+      "bench/tests/test_panel_briefing_and_sweep_trigger.py"
+    ],
+    "cases": [
+      [
+        "bench/reference_runner_v3.py",
+        "the register calls a closed finding repaired",
+        "\"  CONFIRMED, not challenged -> CLOSED (settled; it does not mean repaired)\",",
+        "\"  CONFIRMED + verified fix -> CLOSED (terminal, challenge-resistant)\",",
+        "test_closed_is_not_called_repaired"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "a repair that only passed the checks is counted as a cure",
+        "            if e.get(\"status\") == \"CLOSED\" and (e.get(\"fix_efficacy\") or {}).get(\n                \"outcome\") == _FIX_CURES_OUTCOME\n",
+        "            if e.get(\"bugzilla_verified\")\n",
+        "test_closed_is_not_called_repaired"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "a tool is named that does not run",
+        "\"finding's own test must fall silent there, and ruff, bandit and the\",",
+        "\"finding's own test must fall silent there, and ruff, mypy, bandit and the\",",
+        "test_"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "a reviewer of a text is not told that repairs are tried",
+        "                \"bandit and pytest have no purchase on prose. A proposed fix is\",\n                \"tried with its finding's own test, in a copy of the document,\",\n                \"and that alone cannot close a finding. A\",\n",
+        "                \"bandit and pytest have no purchase on prose. A proposed fix is\",\n                \"NOT tool-verified here, and cannot close a finding. A\",\n",
+        "test_"
+      ]
+    ]
+  },
+  "what the question says is true": {
+    "tests": [
+      "bench/tests/test_severity_proof_2026-09-07.py",
+      "bench/tests/test_round_context.py",
+      "bench/tests/test_feedback_channel.py",
+      "bench/tests/test_panel_briefing_and_sweep_trigger.py",
+      "-k",
+      "not asked_is_kept"
+    ],
+    "cases": [
+      [
+        "bench/reference_runner_v3.py",
+        "the example of the risk sum shows a wrong result",
+        "    \"    R_k = 0.4243×(1 - 0.05) + 0.05 = 0.453\\n\")",
+        "    \"    R_k = 0.4243×(1 - 0.05) + 0.05 = 0.32\\n\")",
+        "test_the_example_every_reviewer_is_shown_is_right"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "a step of the example is wrong",
+        "R_det = 0.50×(1 - 0.336) / (1 - 0.336×0.50) = 0.3990",
+        "R_det = 0.50×(1 - 0.336) / (1 - 0.336×0.50) = 0.3320",
+        "test_the_example_every_reviewer_is_shown_is_right"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "a reviewer is not told that a CHALLENGE leaves a CLOSED finding where it is",
+        "                \"without specific new evidence that is not in the record. A \"\n                \"CHALLENGE does not move a CLOSED one: issue REOPEN <ID> with \"\n                \"such evidence.\"\n",
+        "                \"without specific new evidence that is not in the record.\"\n",
+        "test_what_is_said_of_challenges_is_what_happens"
+      ],
+      [
+        "bench/dm/_round_context.py",
+        "a CHALLENGE is asked for without evidence",
+        "\"incomplete, file a CHALLENGE verdict on its canonical ID, with \"\n        \"evidence that is not in the record.\"",
+        "\"incomplete, file a CHALLENGE verdict on its canonical ID.\"",
+        "test_what_is_said_of_challenges_is_what_happens"
+      ],
+      [
+        "bench/dm/_round_context.py",
+        "the round of a confirmed finding is read from a field no entry has",
+        "entry.get(\"last_status_change_round\", -1)",
+        "entry.get(\"round_closed\", entry.get(\"round\", -1))",
+        "test_"
+      ],
+      [
+        "bench/dm/_rk_proof.py",
+        "a finding with a wrong sum is said to be unable to close",
+        "\"you gave it. Until the arithmetic reproduces, only its own test can settle it.\",",
+        "\"you gave it. What it cannot do, until the arithmetic reproduces, is be\",\n        \"demoted, cleared or closed.\",",
+        "test_a_wrong_sum_is_settled_by_its_own_test_alone"
+      ],
+      [
+        "bench/dm/_feedback.py",
+        "a sum is compared with an aggregate that no reviewer is shown",
+        "does not follow from your own stated inputs",
+        "is inconsistent with the aggregate",
+        "test_"
+      ]
+    ]
+  },
+  "a name in a sentence or in code begins no finding": {
+    "tests": [
+      "bench/tests/test_the_vendor_prefix_is_stripped_going_forward_2026-10-16.py",
+      "-k",
+      "begins_no_finding or begins_a_finding"
+    ],
+    "cases": [
+      [
+        "bench/runner_core.py",
+        "the type of a field is taken for a name",
+        "\"abstraction\", \"verified\", \"fid\", \"raw_fid\", \"str\",",
+        "\"abstraction\", \"verified\", \"fid\", \"raw_fid\",",
+        "test_a_name_quoted_in_a_sentence_or_in_code_begins_no_finding"
+      ],
+      [
+        "bench/runner_core.py",
+        "a name between quotation marks, so in code, cuts the repair around it",
+        "name.startswith((\"f\\\"\", \"f'\", \"\\\"\", \"'\"))",
+        "name.startswith((\"f\\\"\", \"f'\"))",
+        "test_a_name_quoted_in_a_sentence_or_in_code_begins_no_finding"
+      ],
+      [
+        "bench/runner_core.py",
+        "a name anywhere in a line begins a finding",
+        "found.append((m.start(), name, bool(begins)))",
+        "found.append((m.start(), name, True))",
+        "test_a_name_quoted_in_a_sentence_or_in_code_begins_no_finding"
+      ],
+      [
+        "bench/runner_core.py",
+        "a name in code cuts the repair around it",
+        "        if name := _name_given(m.group(1), model_id):\n",
+        "        if name := _name_given(m.group(1), model_id) or \"code\":\n",
+        "test_a_name_quoted_in_a_sentence_or_in_code_begins_no_finding"
+      ],
+      [
+        "bench/runner_core.py",
+        "a name inside a line is passed over without a word",
+        "            _log(f\"  no new finding [{model_id}]: {name} is named inside a line\")\n",
+        "            pass\n",
+        "test_a_name_quoted_in_a_sentence_or_in_code_begins_no_finding"
+      ],
+      [
+        "bench/runner_core.py",
+        "a finding with a number before its name is lost",
+        "r\"(?i)(?:.*(?:[|\\uff5c]|</\\w+)>)?\\W*(?:(?:finding\\s+)?\\d+\\W+)?\",",
+        "r\"(?i)(?:.*(?:[|\\uff5c]|</\\w+)>)?\\W*\",",
+        "test_a_name_at_the_head_of_its_line_begins_a_finding"
+      ],
+      [
+        "bench/runner_core.py",
+        "a finding whose name stands behind its label is lost",
+        "r\"(?i)(?:.*(?:[|\\uff5c]|</\\w+)>)?\\W*(?:(?:finding\\s+)?\\d+\\W+)?\",",
+        "r\"(?i)(?:.*(?:[|\\uff5c]|</\\w+)>)?\\W*(?:\\d+\\W+)?\",",
+        "test_a_name_at_the_head_of_its_line_begins_a_finding"
+      ],
+      [
+        "bench/runner_core.py",
+        "a finding right behind the end of a model's thinking is lost",
+        "r\"(?i)(?:.*(?:[|\\uff5c]|</\\w+)>)?\\W*(?:(?:finding\\s+)?\\d+\\W+)?\",",
+        "r\"(?i)\\W*(?:(?:finding\\s+)?\\d+\\W+)?\",",
+        "test_a_name_at_the_head_of_its_line_begins_a_finding"
+      ],
+      [
+        "bench/runner_core.py",
+        "a finding whose name stands behind words is lost",
+        "re.match(rf\"(?i)\\W*{fields}\\b\", m.group(2))",
+        "False",
+        "test_a_name_behind_words_begins_a_finding_where_its_fields_follow"
+      ],
+      [
+        "bench/runner_core.py",
+        "a finding behind words is lost when its fields are in small letters",
+        "re.match(rf\"(?i)\\W*{fields}\\b\", m.group(2))",
+        "re.match(rf\"\\W*{fields}\\b\", m.group(2))",
+        "test_a_name_behind_words_begins_a_finding_where_its_fields_follow"
+      ],
+      [
+        "bench/runner_core.py",
+        "a finding behind words is lost when its severity is not its 1st field",
+        "    fields = r\"(?:SEVERITY|FLAW.CLASS|ABSTRACTION.INDEX|DESCRIPTION|FIND)\"\n",
+        "    fields = r\"(?:SEVERITY)\"\n",
+        "test_a_name_behind_words_begins_a_finding_where_its_fields_follow"
+      ],
+      [
+        "bench/runner_core.py",
+        "a finding behind words is lost when its words stand under FIND",
+        "    fields = r\"(?:SEVERITY|FLAW.CLASS|ABSTRACTION.INDEX|DESCRIPTION|FIND)\"\n",
+        "    fields = r\"(?:SEVERITY|FLAW.CLASS|ABSTRACTION.INDEX|DESCRIPTION)\"\n",
+        "test_a_name_behind_words_begins_a_finding_where_its_fields_follow"
+      ],
+      [
+        "bench/runner_core.py",
+        "a finding behind words is lost when its words stand on the same line",
+        "re.search(r\"(?i)\\b(?:DESCRIPTION|FIND)\\W*[:=]\", m.group(1))",
+        "False",
+        "test_a_name_behind_words_begins_a_finding_where_its_fields_follow"
+      ],
+      [
+        "bench/runner_core.py",
+        "a severity on the line of a name that is recalled begins a finding",
+        "re.search(r\"(?i)\\b(?:DESCRIPTION|FIND)\\W*[:=]\", m.group(1))",
+        "re.search(rf\"(?i)\\b{fields}\\W*[:=]\", m.group(1))",
+        "test_a_name_quoted_in_a_sentence_or_in_code_begins_no_finding"
+      ],
+      [
+        "bench/runner_core.py",
+        "words that quote a finding with its fields begin 1",
+        "                          r\"(?i)(?:[\\\"'`\\u201c]|^\\W*(?:DESCRIPTION|FIND)\\W*[:=.\\u2013\\u2014-].*)$\", before))\n",
+        "                          r\"(?i)(?:^\\W*(?:DESCRIPTION|FIND)\\W*[:=.\\u2013\\u2014-].*)$\", before))\n",
+        "test_a_name_quoted_in_a_sentence_or_in_code_begins_no_finding"
+      ],
+      [
+        "bench/runner_core.py",
+        "a finding told of again under DESCRIPTION is a 2nd",
+        "                          r\"(?i)(?:[\\\"'`\\u201c]|^\\W*(?:DESCRIPTION|FIND)\\W*[:=.\\u2013\\u2014-].*)$\", before))\n",
+        "                          r\"(?i)(?:[\\\"'`\\u201c])$\", before))\n",
+        "test_a_name_quoted_in_a_sentence_or_in_code_begins_no_finding"
+      ],
+      [
+        "bench/runner_core.py",
+        "a field behind a bar on the name's line makes no heading",
+        "    heading = (rf\"(?i)\\S+(?:\\s*[|\\u00b7]\\s*{number}.*\"\n               rf\"|(?:\\W+{number}\\W*[\\w.]*\\w(?:\\s*\\([^()\\n]*\\))?)+[\\s|*]*)\")\n",
+        "    heading = (rf\"(?i)\\S+(?:\"\n               rf\"(?:\\W+{number}\\W*[\\w.]*\\w(?:\\s*\\([^()\\n]*\\))?)+[\\s|*]*)\")\n",
+        "test_a_name_behind_words_begins_a_finding_where_its_fields_follow"
+      ],
+      [
+        "bench/runner_core.py",
+        "fields alone behind the name make no heading",
+        "    heading = (rf\"(?i)\\S+(?:\\s*[|\\u00b7]\\s*{number}.*\"\n               rf\"|(?:\\W+{number}\\W*[\\w.]*\\w(?:\\s*\\([^()\\n]*\\))?)+[\\s|*]*)\")\n",
+        "    heading = (rf\"(?i)\\S+(?:\\s*[|\\u00b7]\\s*{number}.*\"\n               rf\")\")\n",
+        "test_a_name_behind_words_begins_a_finding_where_its_fields_follow"
+      ],
+      [
+        "bench/runner_core.py",
+        "words behind the fields of a line make a heading too",
+        "    heading = (rf\"(?i)\\S+(?:\\s*[|\\u00b7]\\s*{number}.*\"\n               rf\"|(?:\\W+{number}\\W*[\\w.]*\\w(?:\\s*\\([^()\\n]*\\))?)+[\\s|*]*)\")\n",
+        "    heading = (rf\"(?i)\\S+(?:\\s*[|\\u00b7]\\s*{number}.*\"\n               rf\"|(?:\\W+{number}\\W*[\\w.]*\\w(?:\\s*\\([^()\\n]*\\))?)+.*)\")\n",
+        "test_a_name_quoted_in_a_sentence_or_in_code_begins_no_finding"
+      ],
+      [
+        "bench/runner_core.py",
+        "a finding told of again under DESCRIPTION and a dash is a 2nd",
+        "                          r\"(?i)(?:[\\\"'`\\u201c]|^\\W*(?:DESCRIPTION|FIND)\\W*[:=.\\u2013\\u2014-].*)$\", before))\n",
+        "                          r\"(?i)(?:[\\\"'`\\u201c]|^\\W*(?:DESCRIPTION|FIND)\\W*[:=.-].*)$\", before))\n",
+        "test_a_name_on_the_line_of_the_words_begins_no_finding"
+      ]
+    ]
+  },
+  "every verdict a reviewer writes is read": {
+    "tests": [
+      "bench/tests/test_verdict_parser_gemini.py",
+      "bench/tests/test_field_envelope_2026-10-04.py",
+      "-k",
+      "gemini or TestVerdicts"
+    ],
+    "cases": [
+      [
+        "bench/field_envelope.py",
+        "a heading or a bar in front of a verdict hides it",
+        "_HEAD = (rf\"^{_MARK}*(?:",
+        "_HEAD = (rf\"^[ \\t*]*(?:",
+        "test_each_is_read_and_counts_for_every_finding_it_judges"
+      ],
+      [
+        "bench/field_envelope.py",
+        "of several findings only the 1st is judged",
+        "for cid in re.findall(r\"C\\d{4,}\", cids)]",
+        "for cid in re.findall(r\"C\\d{4,}\", cids)[:1]]",
+        "test_each_is_read_and_counts_for_every_finding_it_judges"
+      ],
+      [
+        "bench/field_envelope.py",
+        "a finding that is only mentioned is judged too",
+        "(?=[ \\t*_`)]*(?:$|[|<:.(\\-\\u2014\\u2013\\u2190]))",
+        "",
+        "test_each_is_read_and_counts_for_every_finding_it_judges"
+      ],
+      [
+        "bench/field_envelope.py",
+        "a quotation is a verdict",
+        "_MARK = r\"[^A-Za-z0-9\\n\\\"'\\u201c\\u201d]\"\n",
+        "_MARK = r\"[^A-Za-z0-9\\n]\"\n",
+        "test_a_mention_a_quotation_and_an_example_are_none"
+      ],
+      [
+        "bench/field_envelope.py",
+        "an example of the form is a verdict",
+        "(?i:VERDICT|FINDING_ID|",
+        "(?i:FORMAT|EXAMPLE|VERDICT|FINDING_ID|",
+        "test_a_mention_a_quotation_and_an_example_are_none"
+      ],
+      [
+        "bench/field_envelope.py",
+        "a MERGE that names no target judges its source",
+        "    rf\"{_HEAD}({'|'.join(VERDICT_KEYWORDS)}){_ENDS}(?:(?![<\\u2190]){_MARK})+{_CIDS}{_SAID}\",\n",
+        "    rf\"{_HEAD}({'|'.join(VERDICT_KEYWORDS)}){_ENDS}(?:{_MARK})+{_CIDS}{_SAID}\",\n",
+        "test_a_mention_a_quotation_and_an_example_are_none"
+      ],
+      [
+        "bench/field_envelope.py",
+        "an id= with a word behind the number loses the verdict",
+        "re.search(r\"C\\d{4,}\", owner.upper())",
+        "re.fullmatch(r\"C\\d{4,}\", owner.upper())",
+        "test_the_finding_may_be_named_in_3_places"
+      ],
+      [
+        "bench/field_envelope.py",
+        "a verdict written whole into its field is lost",
+        "            read = verdict_lines(payload)\n",
+        "            pass\n",
+        "test_the_finding_may_be_named_in_3_places"
+      ],
+      [
+        "bench/field_envelope.py",
+        "a number at the head of the evidence is passed over",
+        "        elif \"DESCRIPTION\" not in fields:",
+        "        elif False:",
+        "test_the_finding_may_be_named_in_3_places"
+      ],
+      [
+        "bench/field_envelope.py",
+        "what a seat says of its own finding is turned on another",
+        "        elif \"DESCRIPTION\" not in fields:",
+        "        else:",
+        "test_a_verdict_on_the_seats_own_finding_is_not_turned_on_another"
+      ],
+      [
+        "bench/field_envelope.py",
+        "the source of a MERGE between marks is lost",
+        "f\"{said or first}\\n{evidence}\".strip()",
+        "evidence",
+        "test_a_merge_between_marks_finds_its_source"
+      ],
+      [
+        "bench/runner_core.py",
+        "a verdict that names no finding is lost without a word",
+        "        if \"VERDICT\" in fields and not verdicts_from_fields({owner: fields}):\n",
+        "        if False:\n",
+        "test_a_verdict_that_names_no_finding_is_said_in_the_log"
+      ],
+      [
+        "bench/runner_core.py",
+        "a reply of verdicts is filed as a finding",
+        "    _has_verdicts = bool(verdict_lines(response))\n",
+        "    _has_verdicts = False\n",
+        "test_a_reply_of_such_verdicts_is_no_finding_that_could_not_be_read"
+      ],
+      [
+        "bench/field_envelope.py",
+        "a verdict with the number first is not read",
+        "    found += [(m.start(), m[2], m[1], m[3]) for m in NUMBER_FIRST_RE.finditer(text)]\n",
+        "",
+        "test_each_is_read_and_counts_for_every_finding_it_judges"
+      ]
+    ]
+  },
+  "models that object delete nothing": {
+    "tests": [
+      "bench/tests/test_a_challenge_tally_counts_models_2026-09-01.py",
+      "bench/tests/test_equipment_error_not_terminal.py"
+    ],
+    "cases": [
+      [
+        "bench/reference_runner_v3.py",
+        "3 objections refute a finding",
+        "                    adjudicator=\"tool\" if broken else \"model\",\n                    evidence=f\"{challenges} different models",
+        "                    adjudicator=\"tool\",\n                    evidence=f\"{challenges} different models",
+        "test_three_distinct_models_are_counted_as_three"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "a finding whose test is broken stays with the models",
+        "                    adjudicator=\"tool\" if broken else \"model\",\n                    evidence=f\"{challenges} different models",
+        "                    adjudicator=\"model\",\n                    evidence=f\"{challenges} different models",
+        "test_"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "1 model that repeats itself counts as 3",
+        "            challenges = self.distinct_models(\n",
+        "            challenges = len(\n",
+        "test_"
+      ]
+    ]
+  },
+  "an honest answer is no failure of its reviewer": {
+    "tests": [
+      "bench/tests/test_itc_gamma_gate.py"
+    ],
+    "cases": [
+      [
+        "bench/reference_runner_v3.py",
+        "a seat that found nothing new has failed",
+        "        if (_NOTHING_NEW_RE.search(response_text)\n",
+        "        if (False\n",
+        "test_nothing_new_is_an_answer"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "a finding that could not be read passes for an answer",
+        "                and not _SEVERITY_LABEL_RE.search(response_text)):\n",
+        "                ):\n",
+        "test_a_reply_that_holds_no_answer_or_an_unread_finding_is_a_failure"
+      ],
+      [
+        "bench/reference_runner_v3.py",
+        "failures with good rounds between them are a row",
+        "                count and entry[\"round\"] != history[-1][\"round\"] - count):\n",
+        "                False):\n",
+        "test_only_rounds_that_follow_each_other_are_a_row"
+      ]
+    ]
+  },
+  "a reply written as JSON is read like 1 in lines": {
+    "tests": [
+      "bench/tests/test_fix_application_contract.py::TestAReplyWrittenAsJson"
+    ],
+    "cases": [
+      [
+        "bench/runner_core.py",
+        "a bracket in a sentence ends the list",
+        "                value, after = json.JSONDecoder(strict=False).raw_decode(text, place.start())\n",
+        "                value, after = json.loads(text[place.start():text.index(')') + 1] if ')' in text else text[place.start():]), len(text)\n",
+        "test_each_finding_keeps_its_repair_and_its_test"
+      ],
+      [
+        "bench/runner_core.py",
+        "the findings under their names are not looked for",
+        "    for opening in (r'\\[\\s*\\{', r'\\{\\s*\"[^\"]+\"\\s*:\\s*\\{'):\n",
+        "    for opening in (r'\\[\\s*\\{',):\n",
+        "test_each_finding_keeps_its_repair_and_its_test"
+      ],
+      [
+        "bench/runner_core.py",
+        "the 1st list wins, whatever it holds",
+        "            if not any({\"FINDING_ID\", \"SEVERITY\"} & set(row) for row in rows):\n                continue\n",
+        "            if lists:\n                break\n",
+        "test_each_finding_keeps_its_repair_and_its_test"
+      ],
+      [
+        "bench/runner_core.py",
+        "a list without words is the reviewer's own",
+        "                  if any(f.description.strip() for _, f in found)] or lists[:1]\n",
+        "                  ] or lists[:1]\n",
+        "test_each_finding_keeps_its_repair_and_its_test"
+      ],
+      [
+        "bench/runner_core.py",
+        "of 1 finding in lines and 1 row that it quotes the row is filed",
+        "    if more < 0 or more == 0 and not any(\n            begins and at < place for at, _, begins in _names_in(reply, model_id)):\n",
+        "    if more <= 0:\n",
+        "test_the_way_of_writing_that_begins_first_is_the_reviewers_own"
+      ],
+      [
+        "bench/runner_core.py",
+        "the lines win over JSON that begins before them",
+        "    if more < 0 or more == 0 and not any(\n            begins and at < place for at, _, begins in _names_in(reply, model_id)):\n",
+        "    if more < 0:\n",
+        "test_the_way_of_writing_that_begins_first_is_the_reviewers_own"
+      ],
+      [
+        "bench/runner_core.py",
+        "a name that is only quoted before the JSON gives the win to the lines",
+        "    if more < 0 or more == 0 and not any(\n            begins and at < place for at, _, begins in _names_in(reply, model_id)):\n",
+        "    if more < 0 or more == 0 and not any(\n            at < place for at, _, begins in _names_in(reply, model_id)):\n",
+        "test_the_way_of_writing_that_begins_first_is_the_reviewers_own"
+      ],
+      [
+        "bench/runner_core.py",
+        "only the 1st list with words is read",
+        "            for _, found in worded[1:]:\n",
+        "            for _, found in worded[1:1]:\n",
+        "test_each_finding_keeps_its_repair_and_its_test"
+      ],
+      [
+        "bench/runner_core.py",
+        "a finding told of again in a later list is a 2nd",
+        "if name and f.finding_id not in had]",
+        "if name]",
+        "test_a_later_list_adds_only_what_it_states_anew"
+      ],
+      [
+        "bench/runner_core.py",
+        "a row without a name in a later list is a finding",
+        "if name and f.finding_id not in had]",
+        "if f.finding_id not in had]",
+        "test_a_later_list_adds_only_what_it_states_anew"
+      ],
+      [
+        "bench/runner_core.py",
+        "a list inside a finding is a list of findings",
+        "            if place.start() < end:                 # inside a list that has been read\n",
+        "            if False:\n",
+        "test_a_later_list_adds_only_what_it_states_anew"
+      ],
+      [
+        "bench/runner_core.py",
+        "the test goes to a finding that a field above it tells of",
+        "        f\"FINDING_ID: {fid}\\n{key}: {value}\" for key, value in row.items()))[0]\n",
+        "        [f\"FINDING_ID: {fid}\"] + [f\"{key}: {value}\" for key, value in row.items()]))[0]\n",
+        "test_a_later_list_adds_only_what_it_states_anew"
+      ],
+      [
+        "bench/runner_core.py",
+        "a class in JSON is read as a number only",
+        "_parse_flaw_class(str(row.get(\"FLAW_CLASS\") or 1))",
+        "int(number(\"FLAW_CLASS\", 1))",
+        "test_an_odd_value_costs_no_more_than_its_own_field"
+      ],
+      [
+        "bench/runner_core.py",
+        "damaged JSON in small letters is not read",
+        "            r'(?im)^(?:[^`\\n]*[\\[:])?[\\s\\[,]*\\{[^{}]*\"finding_id\"\\s*:[^{}]*,\\s*\"severity\"\\s*:', _reply):\n",
+        "            r'(?m)^(?:[^`\\n]*[\\[:])?[\\s\\[,]*\\{[^{}]*\"finding_id\"\\s*:[^{}]*,\\s*\"severity\"\\s*:', _reply):\n",
+        "test_each_finding_keeps_its_repair_and_its_test"
+      ],
+      [
+        "bench/runner_core.py",
+        "damaged JSON with a field behind the name is not read",
+        "            r'(?im)^(?:[^`\\n]*[\\[:])?[\\s\\[,]*\\{[^{}]*\"finding_id\"\\s*:[^{}]*,\\s*\"severity\"\\s*:', _reply):\n",
+        "            r'(?im)^(?:[^`\\n]*[\\[:])?[\\s\\[,]*\\{[^{}]*\"finding_id\"\\s*:\\s*\"[^\"]*\"\\s*,\\s*\"severity\"\\s*:', _reply):\n",
+        "test_each_finding_keeps_its_repair_and_its_test"
+      ],
+      [
+        "bench/runner_core.py",
+        "damaged JSON whose rows stand behind their names is not read",
+        "            r'(?im)^(?:[^`\\n]*[\\[:])?[\\s\\[,]*\\{[^{}]*\"finding_id\"\\s*:[^{}]*,\\s*\"severity\"\\s*:', _reply):\n",
+        "            r'(?im)^(?:[^`\\n]*\\[)?[\\s\\[,]*\\{[^{}]*\"finding_id\"\\s*:[^{}]*,\\s*\"severity\"\\s*:', _reply):\n",
+        "test_each_finding_keeps_its_repair_and_its_test"
+      ],
+      [
+        "bench/runner_core.py",
+        "code that builds a row is a finding",
+        "            r'(?im)^(?:[^`\\n]*[\\[:])?[\\s\\[,]*\\{[^{}]*\"finding_id\"\\s*:[^{}]*,\\s*\"severity\"\\s*:', _reply):\n",
+        "            r'(?i)\"finding_id\"\\s*:[^{}]*,\\s*\"severity\"\\s*:', _reply):\n",
+        "test_code_that_builds_a_row_is_no_finding"
+      ],
+      [
+        "bench/runner_core.py",
+        "a row between backticks is a finding",
+        "            r'(?im)^(?:[^`\\n]*[\\[:])?[\\s\\[,]*\\{[^{}]*\"finding_id\"\\s*:[^{}]*,\\s*\"severity\"\\s*:', _reply):\n",
+        "            r'(?im)^(?:[^\\n]*[\\[:])?[\\s\\[,]*\\{[^{}]*\"finding_id\"\\s*:[^{}]*,\\s*\"severity\"\\s*:', _reply):\n",
+        "test_code_that_builds_a_row_is_no_finding"
+      ],
+      [
+        "bench/runner_core.py",
+        "damaged JSON on 1 line is not taken apart",
+        "    text = re.sub(r\"(?m)^.+$\", keys, text)\n",
+        "",
+        "test_each_finding_keeps_its_repair_and_its_test"
+      ],
+      [
+        "bench/runner_core.py",
+        "a mark that is not escaped ends its value",
+        "                if value[end:].strip(\" \\t\\r,}]\"):       # that mark stands inside the value\n                    raise ValueError\n",
+        "",
+        "test_a_quotation_mark_that_is_not_escaped_ends_no_value"
+      ],
+      [
+        "bench/runner_core.py",
+        "a key that a value holds begins a line",
+        "        paired = len(re.findall(r'(?<!\\\\)\"', row.group())) % 2 == 0\n",
+        "        paired = False\n",
+        "test_a_quotation_mark_that_is_not_escaped_ends_no_value"
+      ],
+      [
+        "bench/runner_core.py",
+        "marks that do not pair are believed",
+        "        paired = len(re.findall(r'(?<!\\\\)\"', row.group())) % 2 == 0\n",
+        "        paired = True\n",
+        "test_a_quotation_mark_that_is_not_escaped_ends_no_value"
+      ],
+      [
+        "bench/runner_core.py",
+        "where the marks do not pair any key begins a line",
+        "if paired else (\"$^\", names)\n",
+        "if paired else (\"$^\", \"[A-Za-z_ ]+\")\n",
+        "test_a_quotation_mark_that_is_not_escaped_ends_no_value"
+      ],
+      [
+        "bench/runner_core.py",
+        "an escape that JSON does not know spoils its field",
+        "                value = re.sub(r'\\\\([\"\\\\/nt])', lambda c: {\"n\": \"\\n\", \"t\": \"\\t\"}.get(\n                    c.group(1), c.group(1)), said)\n",
+        "                value = said\n",
+        "test_each_finding_keeps_its_repair_and_its_test"
+      ],
+      [
+        "bench/runner_core.py",
+        "a line of brackets in a damaged value is lost",
+        "                below = m.group(3) if said == value[1:] else \"\"\n",
+        "",
+        "test_the_brackets_inside_a_damaged_value_are_its_own"
+      ],
+      [
+        "bench/runner_core.py",
+        "the brackets behind a damaged row are its words",
+        "m.group(2), \"\"\n",
+        "m.group(2), m.group(3)\n",
+        "test_the_brackets_that_close_a_damaged_row_are_none_of_its_words"
+      ],
+      [
+        "bench/runner_core.py",
+        "keys in small letters are not known",
+        "            rows = [{str(k).upper()",
+        "            rows = [{str(k)",
+        "test_each_finding_keeps_its_repair_and_its_test"
+      ],
+      [
+        "bench/runner_core.py",
+        "a repair under FIX is not read",
+        "str(row.get(\"PROPOSED_FIX\") or row.get(\"FIX\") or \"\")",
+        "str(row.get(\"PROPOSED_FIX\") or \"\")",
+        "test_each_finding_keeps_its_repair_and_its_test"
+      ],
+      [
+        "bench/runner_core.py",
+        "its repair is stored as the reviewer wrote it",
+        "        proposed_fix=repair or sent,\n",
+        "        proposed_fix=sent,\n",
+        "test_each_finding_keeps_its_repair_and_its_test"
+      ],
+      [
+        "bench/runner_core.py",
+        "its test is not read",
+        "    return _attach_falsifiers([finding], \"\\n\".join(\n",
+        "    return [finding] and (\"\".join(\n",
+        "test_each_finding_keeps_its_repair_and_its_test"
+      ],
+      [
+        "bench/runner_core.py",
+        "JSON that Python cannot read is 1 unreadable block",
+        "    if not findings and json_arms and re.search(\n",
+        "    if False and re.search(\n",
+        "test_a_reply_that_breaks_off_keeps_what_came_through"
+      ],
+      [
+        "bench/runner_core.py",
+        "a severity in words has no value",
+        "_WORD_SEVERITY.get(stated, stated))\n",
+        "stated)\n",
+        "test_an_odd_value_costs_no_more_than_its_own_field"
+      ],
+      [
+        "bench/runner_core.py",
+        "a severity that is missing is 0",
+        "        stated = \"\" if row.get(key) is None else str(row[key]).strip().lower()\n",
+        "        stated = str(row.get(key)).strip().lower()\n",
+        "test_an_odd_value_costs_no_more_than_its_own_field"
+      ],
+      [
+        "bench/runner_core.py",
+        "a severity of 0 is a missing one",
+        "        stated = \"\" if row.get(key) is None else str(row[key]).strip().lower()\n",
+        "        stated = str(row.get(key) or \"\").strip().lower()\n",
+        "test_an_odd_value_costs_no_more_than_its_own_field"
+      ],
+      [
+        "bench/runner_core.py",
+        "a verdict is a finding without words",
+        "    if \"VERDICT\" in row and not description.strip():\n",
+        "    if False:\n",
+        "test_a_verdict_and_a_companion_are_no_findings"
+      ],
+      [
+        "bench/runner_core.py",
+        "a companion is a finding",
+        "    if \"_FOLLOW\" in fid.upper():        # a companion of another entry (ChatGPT)\n",
+        "    if False:\n",
+        "test_a_verdict_and_a_companion_are_no_findings"
+      ],
+      [
+        "bench/runner_core.py",
+        "a companion is a finding where Python cannot read the JSON",
+        "re.sub(r\"(?ms)^FINDING_ID: \\w*_FOLLOW.*?(?=^FINDING_ID: |\\Z)\", \"\",",
+        "re.sub(r\"(?!)\", \"\",",
+        "test_a_verdict_and_a_companion_are_no_findings"
+      ],
+      [
+        "bench/runner_core.py",
+        "a hyphen makes a companion a finding",
+        "_plain_name(value) if key == 'FINDING_ID' else value",
+        "value",
+        "test_a_verdict_and_a_companion_are_no_findings"
+      ],
+      [
+        "bench/runner_core.py",
+        "a finding of which only its head came through is filed",
+        "             and not f.description.startswith(\"FINDING_ID:\")], lines)  # cut off before its words\n",
+        "             ], lines)\n",
+        "test_a_reply_that_breaks_off_keeps_what_came_through"
+      ]
+    ]
+  },
+  "the code of a repair is left as it is written": {
+    "tests": [
+      "bench/tests/test_fix_application_contract.py::TestTheCodeOfARepairIsLeftAsItIsWritten"
+    ],
+    "cases": [
+      [
+        "bench/runner_core.py",
+        "the marks of the reply are taken out of its repairs too",
+        "_BLOCK_AS_WRITTEN = r'(?<!<)<{4,}(?:(?!^<{4,})[\\s\\S])*?^>{4,}[^\\n]*$'\n",
+        "_BLOCK_AS_WRITTEN = r'(?!)'\n",
+        "test_stars_and_listings_fit_the_file"
+      ],
+      [
+        "bench/runner_core.py",
+        "a block that breaks off swallows the next finding",
+        "_BLOCK_AS_WRITTEN = r'(?<!<)<{4,}(?:(?!^<{4,})[\\s\\S])*?^>{4,}[^\\n]*$'\n",
+        "_BLOCK_AS_WRITTEN = r'(?<!<)<{4,}[\\s\\S]*?^>{4,}[^\\n]*$'\n",
+        "test_a_block_that_breaks_off_does_not_swallow_the_next_finding"
+      ],
+      [
+        "bench/runner_core.py",
+        "only a block at the head of its line is left alone",
+        "_BLOCK_AS_WRITTEN = r'(?<!<)<{4,}(?:(?!^<{4,})[\\s\\S])*?^>{4,}[^\\n]*$'\n",
+        "_BLOCK_AS_WRITTEN = r'^<{4,}(?:(?!^<{4,})[\\s\\S])*?^>{4,}[^\\n]*$'\n",
+        "test_stars_and_listings_fit_the_file"
+      ],
+      [
+        "bench/runner_core.py",
+        "a block is looked for at each mark of a long row",
+        "_BLOCK_AS_WRITTEN = r'(?<!<)<{4,}(?:(?!^<{4,})[\\s\\S])*?^>{4,}[^\\n]*$'\n",
+        "_BLOCK_AS_WRITTEN = r'<{4,}(?:(?!^<{4,})[\\s\\S])*?^>{4,}[^\\n]*$'\n",
+        "test_a_long_row_of_marks_does_not_cost_seconds"
+      ],
+      [
+        "bench/runner_core.py",
+        "the stars of a power before a number go with the bold marks",
+        "r\"|`[^`\\n]+`|(?<=[\\w)\\]])\\*\\*(?=-?[\\d(])|(?<=\\d)\\*\\*(?=-?[A-Za-z_])|(?<=[\\w)\\]] )\\*\\*(?= [\\w(-])\",\n",
+        "r\"|`[^`\\n]+`|(?<=\\d)\\*\\*(?=-?[A-Za-z_])|(?<=[\\w)\\]] )\\*\\*(?= [\\w(-])\",\n",
+        "test_words_lose_their_bold_marks_and_keep_their_formulas"
+      ],
+      [
+        "bench/runner_core.py",
+        "the stars of a power of a number go with the bold marks",
+        "r\"|`[^`\\n]+`|(?<=[\\w)\\]])\\*\\*(?=-?[\\d(])|(?<=\\d)\\*\\*(?=-?[A-Za-z_])|(?<=[\\w)\\]] )\\*\\*(?= [\\w(-])\",\n",
+        "r\"|`[^`\\n]+`|(?<=[\\w)\\]])\\*\\*(?=-?[\\d(])|(?<=[\\w)\\]] )\\*\\*(?= [\\w(-])\",\n",
+        "test_words_lose_their_bold_marks_and_keep_their_formulas"
+      ],
+      [
+        "bench/runner_core.py",
+        "the stars of a power with blanks round them go with the bold marks",
+        "r\"|`[^`\\n]+`|(?<=[\\w)\\]])\\*\\*(?=-?[\\d(])|(?<=\\d)\\*\\*(?=-?[A-Za-z_])|(?<=[\\w)\\]] )\\*\\*(?= [\\w(-])\",\n",
+        "r\"|`[^`\\n]+`|(?<=[\\w)\\]])\\*\\*(?=-?[\\d(])|(?<=\\d)\\*\\*(?=-?[A-Za-z_])\",\n",
+        "test_words_lose_their_bold_marks_and_keep_their_formulas"
+      ],
+      [
+        "bench/runner_core.py",
+        "the stars of a call in backticks go with the bold marks",
+        "r\"|`[^`\\n]+`|(?<=[\\w)\\]])\\*\\*(?=-?[\\d(])|(?<=\\d)\\*\\*(?=-?[A-Za-z_])|(?<=[\\w)\\]] )\\*\\*(?= [\\w(-])\",\n",
+        "r\"|(?<=[\\w)\\]])\\*\\*(?=-?[\\d(])|(?<=\\d)\\*\\*(?=-?[A-Za-z_])|(?<=[\\w)\\]] )\\*\\*(?= [\\w(-])\",\n",
+        "test_words_lose_their_bold_marks_and_keep_their_formulas"
+      ],
+      [
+        "bench/runner_core.py",
+        "the bold marks stay in the words of a finding written as JSON",
+        "    description = _without_bold(description)\n",
+        "",
+        "test_words_lose_their_bold_marks_and_keep_their_formulas"
+      ],
+      [
+        "bench/runner_core.py",
+        "the labels in a text that a test feeds in are rewritten",
+        "    python = r\"|^[ \\t]*```py(?:thon)?\\b[\\s\\S]*?^[ \\t]*```\"\n",
+        "    python = \"\"\n",
+        "test_a_test_keeps_the_marks_of_the_text_that_it_feeds_in"
+      ],
+      [
+        "bench/runner_core.py",
+        "the bold labels in a repair are rewritten",
+        "    out = _outside(python, _MD_LABEL, lambda m: f\"{m.group(2)}: \", response)\n",
+        "    out = re.sub(rf\"(?m){_MD_LABEL}\", lambda m: f\"{m.group(1)}: \", response)\n",
+        "test_stars_and_listings_fit_the_file"
+      ],
+      [
+        "bench/runner_core.py",
+        "the 1st line of a repair loses its depth",
+        "        old, new = old.removeprefix(both), new.removeprefix(both)\n",
+        "        old, new = old.lstrip(\" \\t\"), new.lstrip(\" \\t\")\n",
+        "test_its_first_line_keeps_its_depth"
+      ],
+      [
+        "bench/runner_core.py",
+        "a fence round each part is taken for the file's own",
+        "        if all(fenced):\n",
+        "        if False:\n",
+        "test_a_fence_round_each_part_is_not_the_files"
+      ],
+      [
+        "bench/runner_core.py",
+        "a block on the line of its label is not read",
+        "(?=<{4,})', r'\\1\\n', text, count=1)",
+        "(?=<{4,})', r'\\1', text, count=1)",
+        "test_a_repair_may_begin_on_the_line_of_its_label"
+      ]
+    ]
+  },
+  "a numbered heading takes nothing from its finding": {
+    "tests": [
+      "bench/tests/test_deepseek_header_adapter.py"
+    ],
+    "cases": [
+      [
+        "bench/runner_core.py",
+        "a finding with a name of its own is filed twice",
+        "        if end in names and not words and not re.search(\n                r\"(?im)^\\W*(?:SEVERITY|FLAW.CLASS|ABSTRACTION.INDEX|(?:PROPOSED.)?FIX)\\b\", body):\n",
+        "        if False:\n",
+        "test_a_finding_is_filed_once_with_all_that_it_states"
+      ],
+      [
+        "bench/runner_core.py",
+        "words between a heading and the name make a 2nd finding",
+        "        if end in names and not words and not re.search(\n                r\"(?im)^\\W*(?:SEVERITY|FLAW.CLASS|ABSTRACTION.INDEX|(?:PROPOSED.)?FIX)\\b\", body):\n",
+        "        if end in names and not re.search(r\"\\w\", body):\n",
+        "test_a_finding_is_filed_once_with_all_that_it_states"
+      ],
+      [
+        "bench/runner_core.py",
+        "what stands under a heading is lost when a named finding follows",
+        "        if end in names and not words and not re.search(\n                r\"(?im)^\\W*(?:SEVERITY|FLAW.CLASS|ABSTRACTION.INDEX|(?:PROPOSED.)?FIX)\\b\", body):\n",
+        "        if end in names:\n",
+        "test_a_finding_under_its_heading_is_kept_when_a_named_one_follows"
+      ],
+      [
+        "bench/runner_core.py",
+        "the title above the words of a finding is lost",
+        "            description = f\"{titles[finding_id]}\\n{description}\"\n",
+        "            pass\n",
+        "test_a_finding_is_filed_once_with_all_that_it_states"
+      ],
+      [
+        "bench/runner_core.py",
+        "the class stated before the next field on its line is another",
+        "    leading_int = re.match(r'\\W*(\\d+)', text)\n",
+        "    leading_int = re.match(r'(\\d+)\\s*[\\(\\[]', text)\n",
+        "test_a_number_that_is_stated_is_kept_whatever_stands_round_it"
+      ],
+      [
+        "bench/runner_core.py",
+        "a class behind a backtick is another",
+        "    leading_int = re.match(r'\\W*(\\d+)', text)\n",
+        "    leading_int = re.match(r'(\\d+)', text)\n",
+        "test_a_number_that_is_stated_is_kept_whatever_stands_round_it"
+      ],
+      [
+        "bench/runner_core.py",
+        "the class of an unknown word is another in every process",
+        "    return sum(key.encode()) % 8 + 1\n",
+        "    return abs(hash(key)) % 8 + 1\n",
+        "test_a_class_in_an_unknown_word_is_the_same_in_every_process"
+      ],
+      [
+        "bench/runner_core.py",
+        "a severity in backticks or behind bold marks is not read",
+        "            rf'\\s*[:=\\-][\\s*`]*(?:(?:(?i:{\"|\".join(_WORD_SEVERITY)})[^\\w\\n]{{0,3}})+(?=\\d?\\.\\d))?'\n            r'(\\d*\\.?\\d+)', block\n        )\n        fc_match",
+        "            rf'\\s*[:=\\-]\\s*(?:(?:(?i:{\"|\".join(_WORD_SEVERITY)})[^\\w\\n]{{0,3}})+(?=\\d?\\.\\d))?'\n            r'(\\d*\\.?\\d+)', block\n        )\n        fc_match",
+        "test_a_number_that_is_stated_is_kept_whatever_stands_round_it"
+      ],
+      [
+        "bench/runner_core.py",
+        "a severity behind its word is not read",
+        "            rf'\\s*[:=\\-][\\s*`]*(?:(?:(?i:{\"|\".join(_WORD_SEVERITY)})[^\\w\\n]{{0,3}})+(?=\\d?\\.\\d))?'\n            r'(\\d*\\.?\\d+)', block\n        )\n        fc_match",
+        "            rf'\\s*[:=\\-][\\s*`]*'\n            r'(\\d*\\.?\\d+)', block\n        )\n        fc_match",
+        "test_a_number_that_is_stated_is_kept_whatever_stands_round_it"
+      ],
+      [
+        "bench/runner_core.py",
+        "a severity behind 2 words is not read",
+        "            rf'\\s*[:=\\-][\\s*`]*(?:(?:(?i:{\"|\".join(_WORD_SEVERITY)})[^\\w\\n]{{0,3}})+(?=\\d?\\.\\d))?'\n            r'(\\d*\\.?\\d+)', block\n        )\n        fc_match",
+        "            rf'\\s*[:=\\-][\\s*`]*(?:(?:(?i:{\"|\".join(_WORD_SEVERITY)})[^\\w\\n]{{0,3}})(?=\\d?\\.\\d))?'\n            r'(\\d*\\.?\\d+)', block\n        )\n        fc_match",
+        "test_a_number_that_is_stated_is_kept_whatever_stands_round_it"
+      ],
+      [
+        "bench/runner_core.py",
+        "a severity is read out of code",
+        "            rf'\\s*[:=\\-][\\s*`]*(?:(?:(?i:{\"|\".join(_WORD_SEVERITY)})[^\\w\\n]{{0,3}})+(?=\\d?\\.\\d))?'\n            r'(\\d*\\.?\\d+)', block\n        )\n        fc_match",
+        "            rf'\\s*[:=\\-][\\s*`]*(?:[A-Za-z]+\\s*\\()?'\n            r'(\\d*\\.?\\d+)', block\n        )\n        fc_match",
+        "test_a_severity_is_not_read_out_of_code"
+      ],
+      [
+        "bench/runner_core.py",
+        "the severity below the heading is passed over",
+        "{stated('severity', '0.7')}",
+        "0.7",
+        "test_a_finding_is_filed_once_with_all_that_it_states"
+      ],
+      [
+        "bench/runner_core.py",
+        "the class below the heading is passed over",
+        "{stated('flaw.?class', '1', '.+')}",
+        "1",
+        "test_a_finding_is_filed_once_with_all_that_it_states"
+      ],
+      [
+        "bench/runner_core.py",
+        "the abstraction below the heading is passed over",
+        "{stated('abstraction.?index', '0.6')}",
+        "0.6",
+        "test_a_finding_is_filed_once_with_all_that_it_states"
+      ],
+      [
+        "bench/runner_core.py",
+        "a severity with a full stop stops the reader",
+        "            rf'\\s*[:=\\-][\\s*`]*(?:(?:(?i:{\"|\".join(_WORD_SEVERITY)})[^\\w\\n]{{0,3}})+(?=\\d?\\.\\d))?'\n            r'(\\d*\\.?\\d+)', block\n        )\n        fc_match",
+        "            rf'\\s*[:=\\-][\\s*`]*(?:(?:(?i:{\"|\".join(_WORD_SEVERITY)})[^\\w\\n]{{0,3}})+(?=\\d?\\.\\d))?'\n            r'([\\d.]+)', block\n        )\n        fc_match",
+        "test_a_finding_is_filed_once_with_all_that_it_states"
+      ],
+      [
+        "bench/runner_core.py",
+        "the title of the next finding is the end of this one",
+        "    heads = [h.start() for h in numbered.finditer(response)]     # each ends the finding above\n",
+        "    heads = []\n",
+        "test_the_next_heading_ends_a_finding"
+      ]
+    ]
+  },
+  "what the reader of the answers lost is marked, run by run": {
+    "tests": [
+      "bench/tests/test_archived_runs_are_marked_not_edited_2026-10-11.py::TestWhatTheReaderLostIsMarked"
+    ],
+    "cases": [
+      [
+        "bench/directives/universal/archived_run_confounds.json",
+        "1 run is not marked",
+        "    \"experiment_17\": {\n     \"words_cut_off_or_changed\": 1,\n     \"repairs_lost_or_changed\": 9\n    },\n",
+        "",
+        "test_the_counts_of_the_runs_add_up_to_those_it_states"
+      ],
+      [
+        "bench/directives/universal/archived_run_confounds.json",
+        "a run whose answers cannot be read again is not named",
+        "\"sim45_memory_20260830T161215Z\": \"19 findings",
+        "\"another_run\": \"19 findings",
+        "test_every_archived_run_with_findings_was_read_or_is_named"
+      ],
+      [
+        "bench/directives/universal/archived_run_confounds.json",
+        "a folder that holds a marked run a 2nd time is not named",
+        "    \"experiment_14a\": \"experiment_12\",\n",
+        "",
+        "test_every_archived_run_with_findings_was_read_or_is_named"
       ]
     ]
   }

@@ -44,9 +44,10 @@ import pytest
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO))
 
+import bench.reference_runner_v3 as rr  # noqa: E402
 from bench.reference_runner_v3 import (  # noqa: E402
     Finding, FindingRegistry, _compute_rho, _corroborated_discounts,
-    _corroborated_novelty_series, _settled_novelty_series,
+    _corroborated_novelty_series, _settled_novelty_series, try_the_links,
 )
 
 RUNNER = REPO / "bench" / "reference_runner_v3.py"
@@ -227,6 +228,63 @@ class TestItCannotDeleteAGenuineFinding:
         assert corr == [1], "5 models, 1 defect"
         assert all(c >= 0 for c in corr)
         assert sum(corr) <= len(reg.entries)
+
+
+class TestAlikeInWordingIsNotYetTheSameFault:
+    """`pf:cc082a478547`: in 1 round of the bounded orchestrator run 12 new findings
+    were counted as 1, because their wording was alike. Now their tests are asked."""
+
+    @pytest.fixture
+    def linked(self, tmp_path, monkeypatch):
+        """2 proven findings, the later one filed as a repeat of the other. Each has a
+        test for its own line of the file and a repair of that line."""
+        target = tmp_path / "bench" / "m.py"
+        target.parent.mkdir()
+        target.write_text("a = 1\nb = 2\n")
+        monkeypatch.setattr(rr, "REPO_ROOT", tmp_path)
+
+        def build(*lines):
+            reg, ids = reg_with(("CC2-SIM_F1", "CC2-SIM", "a"), ("Codex-SIM_F1", "Codex-SIM", "a"))
+            for cid, line in zip(ids, lines):
+                reg.entries[cid].update(
+                    falsifier_verdict="CONFIRMED",
+                    falsifier_code=f"assert '{line}\\n' not in open('{target}').read(), 'FALSIFIED'",
+                    proposed_fix=f"<<<< SEARCH bench/m.py\n{line}\n==== REPLACE\n{line}0\n>>>>")
+            assert reg.record_codiscovery(ids[0], "Codex-SIM", "Codex-SIM_F1", 0.6)
+            assert _corroborated_novelty_series(reg, 0)[0] == [1]
+            return reg, ids
+        return build
+
+    def test_2_faults_are_counted_as_2(self, linked):
+        reg, ids = linked("a = 1", "b = 2")
+        assert try_the_links(reg, "bench/m.py") == {"DIFFERENT": 1}
+        assert _corroborated_novelty_series(reg, 0)[0] == [2]
+        assert reg.entries[ids[0]]["occasions"][-1]["tried"]["outcome"] == "DIFFERENT"
+        assert try_the_links(reg, "bench/m.py") == {}           # each link is tried once
+
+    def test_1_fault_filed_twice_is_still_counted_once(self, linked):
+        reg, _ = linked("a = 1", "a = 1")
+        assert try_the_links(reg, "bench/m.py") == {"SAME": 1}
+        assert _corroborated_novelty_series(reg, 0)[0] == [1]
+
+    def test_a_repair_that_does_not_work_says_nothing_about_another_finding(self, linked):
+        reg, ids = linked("a = 1", "b = 2")
+        fix = reg.entries[ids[1]]["proposed_fix"]
+        reg.entries[ids[1]]["proposed_fix"] = fix.replace("b = 20", "b = 2\nc = 3")
+        assert try_the_links(reg, "bench/m.py") == {"INCONCLUSIVE_EQUIPMENT": 1}
+        assert _corroborated_novelty_series(reg, 0)[0] == [1]
+
+    @pytest.mark.parametrize("which", [0, 1])
+    @pytest.mark.parametrize("field, not_yet", [
+        ("falsifier_verdict", "ERROR"), ("proposed_fix", "say what the name holds")])
+    def test_it_waits_until_both_are_proven_and_can_be_repaired(self, linked, which, field, not_yet):
+        reg, ids = linked("a = 1", "b = 2")
+        there = reg.entries[ids[which]][field]
+        reg.entries[ids[which]][field] = not_yet
+        assert try_the_links(reg, "bench/m.py") == {}
+        assert _corroborated_novelty_series(reg, 0)[0] == [1]
+        reg.entries[ids[which]][field] = there
+        assert try_the_links(reg, "bench/m.py") == {"DIFFERENT": 1}
 
 
 class TestTheSettledSeriesIsUntouched:

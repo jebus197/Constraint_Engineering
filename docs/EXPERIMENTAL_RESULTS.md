@@ -48,6 +48,8 @@ Opus 4.6 (Claude) and Codex 5.3 conducted 8 rounds of adversarial review. Gemini
 
 ## Formal Experiments
 
+**The counts of findings, repairs, tests and verdicts below are those of the time.** Until 27 December 2026 the function that reads the reviewers' answers lost or changed part of them. `bench/directives/universal/archived_run_confounds.json` names the 96 run folders concerned, each with its counts; the answers themselves are stored whole.
+
 ### Experiment 2: Gemini 3.1 Pro Diagnostic Run
 
 **Date:** 2026-03-20
@@ -1668,9 +1670,9 @@ Covering the experiments numbered thirty to forty-nine, each with its own entry 
 
 **Convergence.** A run converged if and only if its report carries a `convergence_reason` describing a met condition. Several reports carry no `convergence_reason` at all; those runs did not converge and are labelled `DID NOT CONVERGE`. Two further reports carry a reason that names budget exhaustion rather than a met condition (`max_rounds_reached`, `BUDGET_EXHAUSTED`); those did not converge either. The `converged_at` field is **not** used as evidence of convergence anywhere below: measured across these reports it holds the index of the terminal round whether or not the run converged, so on its own it would report every run as a success.
 
-**Finding counts.** Two different counts appear and are labelled separately. *Raw* is the report's `total_findings` — every finding emitted by every model in every round, before deduplication. *Canonical* is the number of entries in the report's finding registry after cross-model merging. *Critical* is the subset of canonical entries with severity ≥ 0.70. Reports before Experiment 33 carry no registry at all, so for those the canonical and critical counts are not available rather than zero.
+**Finding counts.** Two different counts appear and are labelled separately. *Raw* is the report's `total_findings` — every finding emitted by every model in every round, before deduplication. *Canonical* is the number of entries in the report's finding registry after cross-model merging. *Critical* is the subset of canonical entries with severity ≥ 0.70. Reports before Experiment 33 carry no registry at all, so for those the canonical and critical counts are not available rather than zero. **All 3 are the counts of the time:** until 27 December 2026 the function that reads the reviewers' answers lost or changed part of them. `bench/directives/universal/archived_run_confounds.json` names for each run how many findings, repairs, tests and verdicts are concerned; the answers themselves are stored whole.
 
-**HIL** is the length of the report's `hil_flags` list: escalations to the human falsifier. A non-zero count is the designed behaviour, not a fault. **The `hil_flags` field does not exist in any report before Experiment 36.** Where it is absent the entry says `not recorded` and quotes no number: an absent field is not a measured zero, and rendering it as one would claim that those runs needed no human escalation when the truth is that the report format of the time did not record whether they did.
+**HIL** is the length of the report's `hil_flags` list: escalations to the human falsifier. A non-zero count is the designed behaviour, not a fault. **The `hil_flags` field does not exist in any report before Experiment 36.** Where it is absent the entry says `not recorded` and quotes no number: an absent field is not a measured zero, and rendering it as one would claim that those runs needed no human escalation when the truth is that the report format of the time did not record whether they did. **Since 26 December 2026 the list holds more than it did:** beside the troubles of a reviewer, which is all it held until then, it names each finding that waits for a person, with the reason. So its length in a report written since then is not comparable with the numbers below.
 
 ---
 

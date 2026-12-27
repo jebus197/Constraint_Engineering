@@ -37,15 +37,19 @@ The only instrument that can is one that RE-MEASURES THE ARCHIVE and compares
 the measurement to the prose: a producer and a consumer, executed against each
 other. That is what this file does.
 
-IF THIS TEST FAILS BECAUSE THE ARCHIVE GREW, THE TEST IS RIGHT AND THE PROSE IS
-STALE. Restate the claim with the new count AND recompute its interval -- both,
-or the pair still lies. Do not widen the assertion to make it pass.
+THE COUNT IS OF RUNS BEGUN BY A NAMED DAY since 26 December 2026. Until then this
+file asked for a new count after every stored run, and the 8th time that would
+have written a false sentence: the new records were not zero any more. A run
+begun later cannot move it. If it fails all the same, records of an OLD run were
+added or lost: find out which before you touch the sentence.
 """
 from __future__ import annotations
 
+import json
 import math
 import pathlib
 import re
+import subprocess
 import sys
 
 import pytest
@@ -80,14 +84,18 @@ def _measured_total(tracked_only: bool = True) -> int:
     both parties can compute. The on-disk figure is still available and still
     checked, below.
     """
-    from measure_sk_threshold_gate_fire_rate import route_1_structured, tracked_under
+    from measure_sk_threshold_gate_fire_rate import tracked_under
 
-    only = tracked_under(LOGS) if tracked_only else None
-    if tracked_only and only is None:
+    if tracked_only and tracked_under(LOGS) is None:
         pytest.skip("git cannot list the archive here, so the tracked corpus "
                     "cannot be identified; measuring on-disk would compare 2 "
                     "different populations")
-    return route_1_structured(LOGS, only=only)["total"]
+    # The command as the docstring names it, so its options are run and not only described.
+    out = subprocess.run(
+        [sys.executable, str(REPO / "scripts/measure_sk_threshold_gate_fire_rate.py"),
+         "--json", "--until", _day(), *["--tracked-only"] * tracked_only],
+        capture_output=True, text=True, timeout=200, check=True)
+    return json.loads(out.stdout)["fire_rate"]["checks"]
 
 
 def _docstring() -> str:
@@ -108,6 +116,13 @@ def _docstring() -> str:
     raise AssertionError("sk_threshold_shadow is gone from the runner")
 
 
+def _day() -> str:
+    """The day up to which the docstring counts."""
+    m = re.search(r"of runs begun by (\d{4}-\d\d-\d\d),", " ".join(_docstring().split()))
+    assert m, "the docstring no longer says up to which day it counts"
+    return m.group(1)
+
+
 def _stated() -> tuple[int, int, float, float]:
     """The (k, n, lo, hi) the docstring asserts."""
     doc = _docstring()
@@ -117,8 +132,8 @@ def _stated() -> tuple[int, int, float, float]:
     # checks get deleted.
     doc = " ".join(doc.split())
     m = re.search(
-        r"`s_star` is zero in ([\d,]+) of ([\d,]+) gate records in `bench/logs`,"
-        r"\s*Wilson\s*\[\s*([\d.]+)%\s*,\s*([\d.]+)%\s*\]",
+        r"`s_star` is zero in ([\d,]+) of ([\d,]+) gate records in `bench/logs` "
+        r"of runs begun by \S+\s*Wilson\s*\[\s*([\d.]+)%\s*,\s*([\d.]+)%\s*\]",
         doc,
     )
     assert m, (
@@ -139,10 +154,34 @@ def test_stated_count_equals_the_measured_archive():
         f"THE PROSE AND THE ARCHIVE DISAGREE. sk_threshold_shadow's docstring "
         f"states {n} archived gate records; re-measuring the GIT-TRACKED archive "
         f"with scripts/measure_sk_threshold_gate_fire_rate.py --tracked-only "
-        f"gives {measured}. This is the 3181-for-3816 defect recurring. Correct "
-        f"the count AND recompute the Wilson interval beside it -- fixing one "
-        f"leaves the pair lying."
+        f"--until {_day()} gives {measured}. Records of a run begun by that day were "
+        f"added or lost: find out which. A count that is corrected needs its "
+        f"Wilson interval recomputed as well."
     )
+
+
+@pytest.mark.skipif(not LOGS.is_dir(), reason="archive not present")
+def test_the_zeros_and_the_first_refusal_are_as_stated():
+    """The count above is of records that carry a verdict. That the threshold in them is zero,
+    and which refusal by the threshold came first, are read out of the records here."""
+    from measure_sk_threshold_gate_fire_rate import (
+        _begun_by, _is_harvest_copy, _walk_sk_results, tracked_under)
+    only = tracked_under(LOGS)
+    if only is None:
+        pytest.skip("git cannot list the archive here")
+    day, logs = _day(), LOGS.resolve()
+    old = [r for f in sorted(only) if f.suffix == ".json" and not _is_harvest_copy(f)
+           and _begun_by(f, logs, day) and "passes_threshold" in (
+               text := f.read_text(errors="replace")) for r in _walk_sk_results(json.loads(text))]
+    assert len(old) == _stated()[0] and {float(r["s_star"]) for r in old} == {0.0}
+    assert all(r["passes_threshold"] for r in old)
+
+    run, refused = re.search(r"refused by it: (C\d{4}) in round 5 .*?`(\w+)`",
+                             " ".join(_docstring().split())).group(2, 1)
+    [report] = [f for f in only if f.parent.name == run and f.name.endswith("_report.json")]
+    entries = json.loads(report.read_text())["registry"]["entries"]
+    assert [c for c, e in entries.items()
+            if (e.get("sk_result") or {}).get("passes_threshold") is False] == [refused]
 
 
 @pytest.mark.skipif(not LOGS.is_dir(), reason="archive not present")
@@ -255,8 +294,6 @@ def test_the_repo_carries_no_count_interval_disagreement():
     Intervals merely WIDER than computed are reported as notes and do not fail;
     outward rounding weakens a claim and is not a defect. 4 such notes stand.
     """
-    import subprocess
-
     r = subprocess.run(
         [sys.executable, str(REPO / "scripts" / "wilson_interval_consistency.py"),
          str(REPO)],

@@ -50,6 +50,7 @@ import importlib.util
 import json
 import pathlib
 import sys
+import types
 
 import pytest
 
@@ -127,6 +128,20 @@ class TestTheModelsWordAloneDoesNotClose:
             "a CORROBORATED finding closed on the model's own flag; this is "
             "the shape of archived entry C0010")
 
+    def test_a_vote_does_not_close_through_the_checks_on_its_repair(self, rr3):
+        """THE 2ND DOOR, found by both reviewers of the free panel on 2026-12-26. A CONFIRM
+        vote lands as CORROBORATED (`pf:271d3c78b6c2`), and ruff, mypy and bandit passing on its
+        repair set `bugzilla_verified`. That shows that the repair breaks nothing, not that the
+        finding is true, and the finding stood CLOSED as a tool's doing."""
+        e = _run(rr3, status="CORROBORATED", bugzilla_verified=True)
+        assert e["status"] == "CORROBORATED", (
+            f"a finding that no test ever showed closed on the checks of its repair: {e}")
+        assert e["bugzilla_verified"] is True       # what the checks found is kept
+        e = _run(rr3, status="CORROBORATED", bugzilla_verified=True,
+                 falsifier_verdict="CONFIRMED")
+        assert e["status"] == "CLOSED", (
+            f"its own test confirms it, and it did not close: {e['status']}")
+
     def test_the_string_form_of_the_claim_is_also_refused(self, rr3):
         """The parser accepts the string "TRUE" as well as the boolean, so a
         truthy non-boolean must not sneak past either."""
@@ -159,16 +174,133 @@ class TestExecutionBackedClosuresStillHappen:
         assert e["status"] != "CLOSED"
 
 
+#: Tests that say yes whether the defect is there or not (`pf:97547ecf3edd`, a test
+#: that can only say yes counts as proof), and tests that look alike and can say no.
+ONLY_YES = {
+    "it asserts, then prints the word": (
+        "x = 1\nassert x == 1, 'the defect'\nprint('FALSIFIED: the defect')\n"),
+    "the same inside a function": (
+        "def main():\n    x = 1\n    assert x == 1, 'the defect'\n"
+        "    print('FALSIFIED')\nif __name__ == '__main__':\n    main()\n"),
+    "each branch says yes in its own way": (
+        "x = 1\nif x == 1:\n    print('FALSIFIED')\nelse:\n"
+        "    raise AssertionError('not as described')\n"),
+    "each branch says yes, inside the function it calls": (
+        "def main():\n    x = 1\n    if x == 1:\n        print('FALSIFIED')\n"
+        "    else:\n        raise AssertionError('not as described')\nmain()\n"),
+    "each branch says yes, under the main guard": (
+        "x = 1\nif __name__ == '__main__':\n    if x == 1:\n        print('FALSIFIED')\n"
+        "    else:\n        assert False, 'not as described'\n"),
+    "the word and the name of a guard in 1 message": (
+        "x = 1\nassert x == 1, 'FALSIFIED: the guard lets it in'\nprint('FALSIFIED')\n"),
+}
+CAN_SAY_NO = {
+    "it prints the word only where the defect shows": (
+        "x = 1\nassert x > 0, 'setup'\nif x == 1:\n    print('FALSIFIED')\n"),
+    "an assertion alone": "assert False, 'the defect'\n",
+    "the word alone": "print('FALSIFIED')\n",
+    "its assertion guards its own setup": (
+        "x = 1\nassert x == 1, 'setup guard'\nprint('FALSIFIED')\n"),
+    "it leaves early when the defect is gone": (
+        "import sys\nx = 1\nif x != 1:\n    sys.exit(0)\n"
+        "assert x == 1, 'the defect'\nprint('FALSIFIED')\n"),
+}
+
+
+class TestAYesThatCouldNotHaveBeenANoIsNoProof:
+    """In the orchestrator run of 2026-12-25 the findings C0007, C0008 and C0011
+    stood as proven by such tests, and 120 findings of the older runs do."""
+
+    @pytest.mark.parametrize("form", ONLY_YES)
+    def test_it_is_sent_back(self, rr3, form):
+        reg = rr3.FindingRegistry()
+        reg.entries["C0001"] = _entry(status="OPEN", verified=False,
+                                      falsifier_code=ONLY_YES[form])
+        rr3.apply_falsifier_verdicts(
+            reg, 1, cfg=rr3.RunnerConfig(falsifier_gate_enabled=True),
+            repo_root=str(REPO))
+        e = reg.entries["C0001"]
+        assert (e["falsifier_verdict"], e["status"] == "CONFIRMED") == ("ERROR", False)
+
+    @pytest.mark.parametrize("form", CAN_SAY_NO)
+    def test_one_that_can_say_no_still_proves(self, form):
+        from bench.falsifier_verify import reverify_falsifier
+        assert reverify_falsifier(CAN_SAY_NO[form]) == "CONFIRMED"
+
+    def test_its_author_and_the_next_writer_are_told_why(self, rr3, monkeypatch):
+        """It did run, so "did not run to a verdict" would be untrue, and would
+        invite the same test again."""
+        code = ONLY_YES["it asserts, then prints the word"]
+        told = " ".join(rr3._rejection_lines(
+            {"falsifier_verdict": "ERROR", "falsifier_code": code}))
+        assert "so it can also say no" in told and "did not run" not in told
+        broken = " ".join(rr3._rejection_lines(
+            {"falsifier_verdict": "ERROR", "falsifier_code": "import nope_xyz"}))
+        assert "did not run to a verdict" in broken
+
+        # And the stronger writer that is asked for another test reads it too.
+        asked = []
+        monkeypatch.setattr(rr3, "dispatch_to_model",
+                            lambda _mc, prompt, *_a, **_k: asked.append(prompt) or ("", 0.0))
+        reg = rr3.FindingRegistry()
+        reg.entries["C0001"] = _entry(
+            status="UNCONFIRMED", verified=False, severity=0.9, escalated=True,
+            falsifier_code=code, falsifier_verdict="ERROR")
+        seats = types.SimpleNamespace(models=[types.SimpleNamespace(label="SIM-B", timeout=1)])
+        rr3._apply_routing(reg, 1, seats, repo_root=str(REPO), cfg=types.SimpleNamespace(
+            routing_enabled=True, test_article="", models=["SIM-B"]))
+        assert asked and "Yours must be able to say no" in asked[0]
+
+
+class TestTheVoteOf1ModelIsNoProof:
+    """`pf:271d3c78b6c2`, the vote of 1 model can confirm a finding with the
+    authority of a tool. 39 of 128 such votes in the archive were written down as a
+    tool's proof although no test had fired."""
+
+    @pytest.mark.parametrize("its_test, becomes", [
+        ("", "CORROBORATED"), ("REFUTED", "CORROBORATED"),
+        ("INTEGRITY_VIOLATION", "CORROBORATED"),
+        ("NON_DISCRIMINATING", "CORROBORATED"),
+        # Its own test never ran: this goes to a person, as before.
+        ("ERROR", "UNCONFIRMED"), ("UNTOOLABLE", "UNCONFIRMED"),
+    ])
+    def test_a_vote_to_confirm_is_kept_as_support(self, rr3, monkeypatch,
+                                                  its_test, becomes):
+        monkeypatch.setattr(rr3, "dispatch_to_model", lambda *_a, **_k: (
+            "CONFIRM C0001 | 0.97 | I read the code and it is so", 0.0))
+        reg = rr3.FindingRegistry()
+        reg.entries["C0001"] = _entry(status="OPEN", verified=False,
+                                      falsifier_verdict=its_test)
+        seats = [types.SimpleNamespace(label="CC2-SIM", timeout=1)]
+        stats = rr3._verification_step(reg, 9, "x = 1\n", seats, rr3.RunnerConfig())
+        e = reg.entries["C0001"]
+        assert e["status"] == becomes and stats["confirmed"] == 0, (e["status"], stats)
+        assert stats["corroborated"] == (becomes == "CORROBORATED")
+        if becomes == "CORROBORATED":
+            assert "CC2v:CONFIRM" in e["status_evidence"], "the vote is not named"
+
+
+class TestAClosureAfterTheLastRoundSaysWhy:
+    def test_the_settling_step_writes_its_reason(self, rr3):
+        """7 of the 52 closures of the orchestrator run of 2026-12-25 had none
+        (`pf:8b7ffa597439`, findings closed after the last round carry no reason)."""
+        reg = rr3.FindingRegistry()
+        reg.entries["C0001"] = _entry(falsifier_verdict="CONFIRMED")
+        assert rr3._settle_confirmed_findings(reg, 5) == ["C0001"]
+        e = reg.entries["C0001"]
+        assert e["status"] == "CLOSED" and e["status_evidence"]
+        assert e["status_mechanism"] == "post_convergence_settle"
+
+
 class TestTheArchiveFigureIsRecomputed:
     """The numbers in the fix's comment may not outlive their evidence."""
 
     def test_the_unbacked_closure_count_is_still_what_the_comment_says(self):
         """The comment's 34 of 412 are the runs begun before the repair of 3 November
-        2026 (commit a0eb9d00). A run begun since may add closures, and not 1 of them
-        without proof. Until 26 December both were counted together, so the first run
-        after the repair turned this red with 45 closures, each of them CONFIRMED by a
-        test. That word is all that is asked for here: 2 of the 45 tests, C0007 and
-        C0008, are built so that they can only say yes (`pf:97547ecf3edd`)."""
+        2026 (commit a0eb9d00), and there only the closures by `verified_flag`. A run
+        begun since may add closures of any kind, and not 1 of them without proof.
+        Until 26 December both were counted together, so the first run after the
+        repair turned this red with 45 closures, each of them CONFIRMED by a test."""
         if not LOGS.is_dir():
             pytest.skip("the log archive is not present here")
         before, since = [0, 0], [0, 0]                  # [without proof, all]
@@ -191,7 +323,7 @@ class TestTheArchiveFigureIsRecomputed:
                     continue
                 if e.get("status") != "CLOSED":
                     continue
-                if e.get("status_mechanism") != "verified_flag":
+                if side is before and e.get("status_mechanism") != "verified_flag":
                     continue
                 side[1] += 1
                 if not (e.get("falsifier_verdict") == "CONFIRMED"

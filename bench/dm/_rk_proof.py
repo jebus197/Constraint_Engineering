@@ -14,7 +14,7 @@ working or withdraw the claim.
 Deliberately NOT a rejection of the finding. A defect reported without a proof may
 still be a real defect; what it may not do is carry an unrecomputable severity that
 moves a gate. So the finding stays, keeps blocking at its claimed severity, and the
-model is asked for the arithmetic that would let it be demoted, cleared or closed.
+model is asked for the arithmetic, without which only its own test can settle it.
 """
 from __future__ import annotations
 
@@ -50,16 +50,15 @@ def build_proof_requests(
         "A severity that cannot be recomputed from its own stated inputs is an",
         "assertion, not a measurement, and this system does not decide anything by",
         "assertion. Each finding below is RETAINED and still counts at the severity",
-        "you gave it. What it cannot do, until the arithmetic reproduces, is be",
-        "demoted, cleared or closed.",
+        "you gave it. Until the arithmetic reproduces, only its own test can settle it.",
         "",
         "Re-emit a CORROBORATION block for each, stating every value you used:",
         "  R_old, eta, d, p, q = eta*d*p, R_det, S_k, nu_b, nu_f, nu_eff, R_k",
         "Write each parameter and its RESULT on one line, or put the result on a",
         "continuation line beginning with '='. State the number you arrive at; a",
         "formula with no evaluated result reads as no answer. If you cannot produce",
-        "the arithmetic, withdraw the finding instead — a withdrawal is a legitimate",
-        "outcome and costs you nothing.",
+        "the arithmetic, withdraw the finding instead, unless its own test has",
+        "confirmed it — a withdrawal is a legitimate outcome and costs you nothing.",
         "",
     ]
     shown = 0

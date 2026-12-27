@@ -46,7 +46,7 @@ if str(REPO) not in sys.path:
 
 from bench.reference_runner_v3 import (  # noqa: E402
     Finding, FindingRegistry, RunnerConfig, _capture_baseline,
-    _evaluate_sk_for_findings)
+    _evaluate_sk_for_findings, _rejection_lines, clear_stale_resolution_stamps)
 
 TARGET_SRC = (
     '"""Toy target module for the S_k pipeline."""\n'
@@ -98,7 +98,12 @@ _needs_pipeline = pytest.mark.skipif(
            "cannot run. This guard checks the TOOLING, never the component.")
 
 
-def _mk_registry(flaw_classes):
+#: What the trial of a repair on its finding's own test can say.
+CURED = "FIX_CURES_ITS_OWN_FALSIFIER"
+NOT_CURED = "FIX_DOES_NOT_CURE_ITS_OWN_FALSIFIER"
+
+
+def _mk_registry(flaw_classes, trial=CURED):
     reg = FindingRegistry()
     for i, fc in enumerate(flaw_classes):
         cid = reg.register(
@@ -109,12 +114,14 @@ def _mk_registry(flaw_classes):
                     proposed_fix=GOOD_FIX),
             "CC2")
         reg.entries[cid]["proposed_fix"] = GOOD_FIX
+        if trial:
+            reg.entries[cid]["fix_efficacy"] = {"outcome": trial}
     return reg
 
 
 def _round(flaw_classes, rk_carry, round_idx=0, carry=True,
-           source_path="toy_target.py"):
-    reg = _mk_registry(flaw_classes)
+           source_path="toy_target.py", trial=CURED):
+    reg = _mk_registry(flaw_classes, trial)
     _evaluate_sk_for_findings(
         reg, TARGET_SRC, source_path,
         baseline=_BASELINE, round_idx=round_idx, test_cmd=None, s_floor=0.0,
@@ -278,6 +285,84 @@ class TestWhatTheCarryDoesNotDoYet:
     def test_a_none_carry_is_tolerated(self):
         _, rows = _round([1], None, round_idx=3)
         assert rows and rows[0]["R_old"] == pytest.approx(0.5)
+
+
+@_needs_pipeline
+class TestOnlyARepairThatCuredMovesTheRisk:
+    """`pf:7eea9948805b`, the gate gives full marks to a repair that nobody has
+    tried. In the orchestrator run of 2026-12-25, 36 of 45 repairs were judged
+    before their trial, each with the full score, and each lowered the risk."""
+
+    @pytest.mark.parametrize("trial", [
+        None, "INDETERMINATE_NO_BASELINE", "NOT_PROBED_NO_FALSIFIER"])
+    def test_one_without_an_answer_is_held(self, trial):
+        carry = {}
+        reg, rows = _round([1], carry, trial=trial)
+        assert [r["tristate"] for r in rows] == ["NO_SCORE"]
+        assert (rows[0]["R_old"], rows[0]["R_new"], rows[0]["sk"]) == (0.5, 0.5, 0.0)
+        assert carry == {1: 0.5}
+        assert rows[0]["gate_details"]["_untried"]["computed_sk"] > 0, (
+            "what the score would have been is no longer on the record")
+        # Its author can do nothing about a trial that is still to come.
+        entry = next(iter(reg.entries.values()))
+        assert not any("NOT SCORED" in line for line in _rejection_lines(entry))
+
+    def test_one_known_not_to_cure_is_refused_even_as_the_first_of_its_class(self):
+        """0.6 passes the threshold of 0.505 there, and 1,000 such in a row did."""
+        carry = {}
+        reg, _ = _round([1], carry, trial=NOT_CURED)
+        entry = next(iter(reg.entries.values()))
+        assert entry["sk_result"]["tristate"] == "REJECTED" and carry == {}
+        assert any("e1_efficacy" in line for line in _rejection_lines(entry)), (
+            "its author is not told which question it failed")
+
+    def test_one_that_cured_is_judged_as_before(self):
+        carry = {}
+        _, rows = _round([1], carry)
+        assert rows[0]["passes_threshold"] is True and carry[1] < 0.5
+
+    def test_1_repair_moves_the_risk_1_time_and_not_once_a_round(self):
+        """Both reviewers, 2026-12-26: C0041 of the orchestrator run, proven and contested,
+        had its repair judged in 4 rounds, and each time it lowered the risk of its class. A
+        repair that had to wait for its trial and closed in the same round was never judged."""
+        reg, carry = _mk_registry([1], trial=None), {}
+        [entry] = reg.entries.values()
+        judged, risk = [], []
+        for status, trial in (("CONFIRMED", None), ("CONFIRMED", None), ("CLOSED", CURED),
+                              ("CLOSED", CURED), ("CONTESTED", CURED), ("CLOSED", NOT_CURED)):
+            entry["status"] = status
+            if trial:
+                entry["fix_efficacy"] = {"outcome": trial}
+            judged.append(_evaluate_sk_for_findings(
+                reg, TARGET_SRC, "toy_target.py", baseline=_BASELINE, round_idx=len(judged),
+                rk_carry=carry)["evaluated"])
+            risk.append(round(carry[1], 3))
+        assert judged == [1, 0, 1, 0, 0, 1]
+        assert risk == [0.5, 0.5, 0.367, 0.367, 0.367, 0.367]
+        assert entry["sk_result"]["tristate"] == "REJECTED"
+
+    def test_a_new_test_does_not_bring_the_same_repair_a_2nd_credit(self):
+        """Both reviewers of the joint round, 2026-12-26. A new test drops the trial made with the
+        old one, the repair was judged as held, and the same answer then lowered the risk again.
+        What the new test says against it still counts, and another repair is judged anew. Nor has
+        it a 2nd one when a later test sees it cure after a refusal (seat `cc2`, 2026-12-27), or
+        when it comes back after another repair (seat `fable`), or after 2 others."""
+        reg, carry = _mk_registry([1]), {}
+        [entry] = reg.entries.values()
+        entry["status"], first = "CONFIRMED", entry["proposed_fix"]
+        said, risk = [], []
+        for trial in (CURED, None, "INDETERMINATE_OTHER", CURED, NOT_CURED, CURED, 1, 0, 2, 0):
+            clear_stale_resolution_stamps(entry)        # what a new test in its place does
+            if isinstance(trial, int):                  # another repair, or the 1st 1 again
+                entry["proposed_fix"], trial = first + "\n" * trial, CURED
+            if trial:
+                entry["fix_efficacy"] = {"outcome": trial}
+            _evaluate_sk_for_findings(reg, TARGET_SRC, "toy_target.py", baseline=_BASELINE,
+                                      round_idx=len(said), rk_carry=carry)
+            said.append(entry["sk_result"]["tristate"])
+            risk.append(round(carry[1], 3))
+        assert risk == [0.367] * 6 + [0.263] * 2 + [0.194] * 2
+        assert said[:5] + said[6:7] == ["ADMISSIBLE"] * 4 + ["REJECTED", "ADMISSIBLE"]
 
 
 @_needs_pipeline

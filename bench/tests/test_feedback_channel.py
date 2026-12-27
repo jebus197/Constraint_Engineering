@@ -36,7 +36,8 @@ from bench.dm._feedback import (
     parse_admissibility_block,
 )
 from bench.dm._types import Finding
-from bench.immune_agents import CellType, CellVerdict, ImmuneResponse
+from bench.immune_agents import (
+    CellType, CellVerdict, ClaimType, ImmuneResponse, TriagedFinding)
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -551,6 +552,8 @@ class TestBuildFeedbackSections:
         assert "NEAR-DUPLICATE" in section
         assert "f_prior" in section
         assert "R_k INCONSISTENT" in section
+        # The head spoke of an aggregate, the item says that it is no peer average (2026-12-26).
+        assert "does not follow from your own stated inputs" in section and "aggregate" not in section
 
     def test_evidence_truncation_at_400_chars(self):
         """A single runaway tool output should not dominate the prompt."""
@@ -565,6 +568,54 @@ class TestBuildFeedbackSections:
         # must be present.
         assert runaway not in section
         assert "…" in section
+
+
+class TestAProvenFindingIsNotTakenBack:
+    """`pf:c0ab7bed65c7`. In the orchestrator run of 2026-12-25 a reviewer was
+    told to withdraw 3 findings as near-duplicates and to recalculate a 4th.
+    The tests of all 4 confirm them. Runs the function the round loop calls."""
+
+    ALL_PASS = "FINDING f1\nADMISSIBILITY:\n" + "\n".join(
+        f"  {gate}: PASS" for gate in ADMISSIBILITY_GATES)
+
+    def _feedback(self, verdict, reply=ALL_PASS):
+        from bench.reference_runner_v3 import (
+            FindingRegistry, RunnerConfig, _build_feedback_for_next_round)
+        finding, registry = _mk_finding("f1"), FindingRegistry()
+        registry.register(_mk_finding("f0", model="another"), "another")
+        entry = registry.entries[registry.register(finding, "claude")]
+        entry["falsifier_verdict"] = verdict
+        immune = _mk_immune_response(
+            cell_verdicts={"f1": [_mk_verdict("f1", tool="z3")]},
+            final_verdicts={"f1": "REJECTED"})
+        immune.triaged.append(TriagedFinding(
+            finding=finding, claim_type=ClaimType.LOGICAL,
+            is_duplicate=True, duplicate_of="f0", similarity=0.66))
+        return _build_feedback_for_next_round(
+            round_idx=1, findings=[finding], responses={"claude": reply},
+            immune_result=immune, rk_validation={}, cfg=RunnerConfig(),
+            registry=registry).get("claude", "")
+
+    def test_nothing_is_asked_of_a_finding_that_its_test_confirmed(self):
+        assert self._feedback("CONFIRMED") == ""
+
+    @pytest.mark.parametrize("verdict", ["REFUTED", "ERROR", "", None])
+    def test_every_other_finding_is_asked_as_before(self, verdict):
+        section = self._feedback(verdict)
+        assert "RECALCULATE" in section and "REFUTED by:" in section
+        assert "NEAR-DUPLICATE: cosine 0.66 to f0" in section
+
+    def test_it_quotes_the_findings_it_asks_about(self):
+        """`pf:698bbf1e45ca`: a reviewer starts each round without memory. 2 of them
+        took findings back that a request had only named."""
+        section = self._feedback("REFUTED")
+        assert "YOU WROTE: test finding f1" in section
+        assert "WHICH SAYS: test finding f0" in section
+
+    def test_a_missing_block_is_still_asked_for_but_no_withdrawal(self):
+        section = self._feedback("CONFIRMED", reply="FINDING f1\nno block")
+        assert "CONFIRMED by its own test" in section
+        assert "action: ADD_ADMISSIBILITY\n" in section
 
 
 # ═══════════════════════════════════════════════════════════════════════════════

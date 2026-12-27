@@ -354,6 +354,15 @@ class TestRunShadowCellsGating:
         _run({"_ouroboros": {"api_access": ["arxiv"]}}, tmp_path=tmp_path)
         assert rr._shadow_ouroboros.reader_backend == "haiku"
 
+    @pytest.mark.parametrize("given, used", [
+        ({}, OuroborosCell().contact_email), ({"contact_email": "a@lab.example"}, "a@lab.example")])
+    def test_the_contact_address_of_the_settings_is_the_one_used(
+            self, no_network, tmp_path, given, used):
+        """`qs:5fb99bb73424`: the settings of 9 experiments gave one, and no program read it."""
+        _run({"_ouroboros": {"api_access": ["arxiv"], "reader_backend": "none", **given}},
+             tmp_path=tmp_path)
+        assert rr._shadow_ouroboros.contact_email == used
+
     def test_a_failing_ouroboros_does_not_arm_half_the_wiring(
             self, monkeypatch, tmp_path):
         """The cell is wrapped in a non-fatal try. If it throws, the runner
@@ -405,7 +414,10 @@ def sk_case(tmp_path):
     baseline = rr._capture_baseline(_TOY, source_path=str(src))
 
     def _run_sk(aliases="Gemini_F001", **kw):
-        reg = _Registry({"C0001": _entry([aliases])})
+        # Only a repair whose own trial cured may move the risk.
+        reg = _Registry({"C0001": {
+            **_entry([aliases]),
+            "fix_efficacy": {"outcome": "FIX_CURES_ITS_OWN_FALSIFIER"}}})
         rr._evaluate_sk_for_findings(
             reg, _TOY, str(src), baseline=baseline, round_idx=0, **kw)
         got = reg.entries["C0001"]["sk_result"]

@@ -182,3 +182,37 @@ class TestD3_StaleIntegrityStampsAreRetracted:
         e = {"status": "REOPENED", "severity": 0.9, "integrity_refused": True}
         rv.clear_stale_resolution_stamps(e)
         assert not rv._integrity_violation_excluded(e)
+
+    def test_a_repair_is_tried_again_once_its_finding_has_a_new_test(self):
+        """A repair is tried 1 time, with the test its finding has then. 106 of 602 archived
+        proven findings kept the answer that THIS TEST shows no fault, 70 of them although the
+        test had been sent back and replaced by 1 that does (2026-12-26). The gate on repairs
+        holds a repair without an answer, so all of these would have been held for ever."""
+        e = {"proposed_fix": "<<<< SEARCH\na\n==== REPLACE\nb\n>>>>", "falsifier_code": "new",
+             "fix_efficacy": {"outcome": "INDETERMINATE_NO_BASELINE"},
+             "fix_efficacy_attempted": True}
+        assert rv.fix_efficacy_decision(e, 0) == "SKIP"
+        assert rv.clear_stale_resolution_stamps(e) == [], "a trial is no stamp of a refusal"
+        assert "fix_efficacy" not in e and rv.fix_efficacy_decision(e, 0) == "PROBE"
+
+    def test_the_control_says_nothing_of_a_test_that_is_gone(self):
+        """`pf:49c6f42e596a`: 28 archived findings stand CLOSED on a new test, and every later
+        question said of them MECHANICAL FAULT, not closed. That was the control's word on the
+        test before. What it said then stays in the history."""
+        reg = rv.FindingRegistry()
+        cid = reg.register(rv.Finding(
+            finding_id="S_F001", model_id="S", round_idx=0, flaw_class=1, severity=0.9,
+            abstraction_index=0.5, description="a is wrong"), 0)
+        e = reg.entries[cid]
+        e.update(falsifier_code="old", falsifier_verdict="NON_DISCRIMINATING", mechanical_fault=True,
+                 discrimination={"outcome": rv.DISC_FAILED, "falsifier_sha": rv._disc_sha("old")})
+        rv._record_computed_evidence(e, kind=f"discrimination_control:{rv.DISC_FAILED}",
+                                     by="discrimination_control", detail="fires on both", falsifier="old")
+        assert "MECHANICAL FAULT" in reg.build_summary(1)
+        e.update(falsifier_code="new", falsifier_verdict="CONFIRMED")
+        rv.clear_stale_resolution_stamps(e)
+        for status in ("CONFIRMED", "CLOSED"):
+            reg.resolve(cid, status, 1)
+            assert e["status"] == status and "MECHANICAL FAULT" not in reg.build_summary(2)
+        assert [c["kind"] for c in e["computed_evidence"]] == [
+            f"discrimination_control:{rv.DISC_FAILED}"]

@@ -1,0 +1,2053 @@
+### cc2:attempt-1:.cdsfl_deny_canonical_writes.sb
+--- /dev/null	2026-12-27 03:46:05
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_6wnxl2m5/repo/.cdsfl_deny_canonical_writes.sb	2026-12-27 03:13:59
+@@ -0,0 +1,19 @@
++(version 1)
++(allow default)
++(deny file-write* (subpath "/Users/georgejackson/Developer_Projects/Constraint_Engineering"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/commands"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/agents"))
++(deny file-write* (literal "/Users/georgejackson/.claude/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/.claude/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/.claude/mcp_settings.json"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/commands"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/agents"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/mcp_settings.json"))
+
+### cc2:attempt-1:bench/runner_core.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/runner_core.py	2026-12-27 02:57:18
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_6wnxl2m5/repo/bench/runner_core.py	2026-12-27 03:25:26
+@@ -668,6 +668,11 @@
+     where the fields of a finding follow on its line or the next, unless it is quoted or
+     stands under DESCRIPTION: no archived reply has that form, and both seats of the joint
+     round showed that every finding of such a reply was lost.
++
++    Under DESCRIPTION means anywhere on a line of DESCRIPTION or FIND (seat `opus`, 2026-12-27):
++    `DESCRIPTION: as my round-1 finding (FINDING_ID: F003, SEVERITY: 0.6) ...` began F003 there,
++    and F003 took the rest of the finding, its repair with it. The reader of the joint round read
++    it as 1 finding; the field on the name's own line brought it back.
+     """
+     fields = r"(?:SEVERITY|FLAW.CLASS|ABSTRACTION.INDEX|DESCRIPTION|FIND)"
+     found = []
+@@ -678,7 +683,7 @@
+                                    before)
+                       or (re.match(rf"(?i)\W*{fields}\b", m.group(2))
+                           or re.search(rf"(?i)\b{fields}\W*[:=]", m.group(1)))
+-                      and not re.search(r"(?:[\"'`\u201c]|DESCRIPTION\W*)$", before))
++                      and not re.search(r"(?:[\"'`\u201c]|^\W*(?i:DESCRIPTION|FIND)\b.*)$", before))
+             found.append((m.start(), name, bool(begins)))
+     return found
+ 
+
+### cc2:attempt-1:bench/tests/test_rk_carries_forward_across_rounds_2026-10-31.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tests/test_rk_carries_forward_across_rounds_2026-10-31.py	2026-12-26 23:56:22
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_6wnxl2m5/repo/bench/tests/test_rk_carries_forward_across_rounds_2026-10-31.py	2026-12-27 03:37:23
+@@ -360,6 +360,22 @@
+                                       round_idx=len(said), rk_carry=carry)
+             said.append((entry["sk_result"]["tristate"], round(carry[1], 3)))
+         assert said == [("ADMISSIBLE", 0.367)] * 4 + [("REJECTED", 0.367), ("ADMISSIBLE", 0.263)]
++
++    def test_a_refused_repair_is_not_credited_again_when_a_later_trial_cures(self):
++        """Seat `opus`, 2026-12-27: no test said that the same repair, credited, then refused by a
++        trial, then seen to cure by a new test, keeps its 1 credit. Taking `sk_credited` off at the
++        refusal lowered the risk a 2nd time and every test of this file stayed green."""
++        reg, carry = _mk_registry([1]), {}
++        [entry] = reg.entries.values()
++        entry["status"] = "CONFIRMED"
++        risk = []
++        for trial in (CURED, NOT_CURED, CURED):
++            clear_stale_resolution_stamps(entry)        # each answer from a new test
++            entry["fix_efficacy"] = {"outcome": trial}
++            _evaluate_sk_for_findings(reg, TARGET_SRC, "toy_target.py", baseline=_BASELINE,
++                                      round_idx=len(risk), rk_carry=carry)
++            risk.append(round(carry[1], 3))
++        assert risk == [0.367, 0.367, 0.367]
+ 
+ 
+ @_needs_pipeline
+
+### cc2:attempt-1:bench/tests/test_the_vendor_prefix_is_stripped_going_forward_2026-10-16.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tests/test_the_vendor_prefix_is_stripped_going_forward_2026-10-16.py	2026-12-27 02:29:00
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_6wnxl2m5/repo/bench/tests/test_the_vendor_prefix_is_stripped_going_forward_2026-10-16.py	2026-12-27 03:25:48
+@@ -314,6 +314,9 @@
+     ('C0018 is a malformed entry ("FINDING_ID: F003, sev 0.50" with no description).', "a = 2"),
+     ('the entry "FINDING_ID: F003\nSEVERITY: 0.50" has no description', "a = 2"),
+     ("FINDING_ID: F003\nSEVERITY: 0.70, said a 2nd time under its own label", "a = 2"),
++    # Seat `opus`, 2026-12-27: a field on the name's own line, in the words of another finding.
++    ("the same off-by-1 as my round-1 finding (FINDING_ID: F003, SEVERITY: 0.6), now in g.", "a = 2"),
++    ('it was said before.\nThe entry "FINDING_ID: F003\nSEVERITY: 0.50" has no description', "a = 2"),
+     ("a is wrong", "class Row:\n    finding_id: str\n    words: str"),
+     ("a is wrong", "for f in found:\n    if f.finding_id not in finding_id:\n        continue"),
+     ("a is wrong", "Row(\n    finding_id=full_id,\n    words=words,\n)"),
+
+### cc2:attempt-1:experimental_notes/data/deliberate_breaks_2026-12-23.json
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/experimental_notes/data/deliberate_breaks_2026-12-23.json	2026-12-27 02:36:06
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_6wnxl2m5/repo/experimental_notes/data/deliberate_breaks_2026-12-23.json	2026-12-27 03:25:48
+@@ -6014,14 +6014,14 @@
+       [
+         "bench/runner_core.py",
+         "words that quote a finding with its fields begin 1",
+-        "                      and not re.search(r\"(?:[\\\"'`\\u201c]|DESCRIPTION\\W*)$\", before))\n",
+-        "                      and not re.search(r\"(?:DESCRIPTION\\W*)$\", before))\n",
++        "                      and not re.search(r\"(?:[\\\"'`\\u201c]|^\\W*(?i:DESCRIPTION|FIND)\\b.*)$\", before))\n",
++        "                      and not re.search(r\"(?:^\\W*(?i:DESCRIPTION|FIND)\\b.*)$\", before))\n",
+         "test_a_name_quoted_in_a_sentence_or_in_code_begins_no_finding"
+       ],
+       [
+         "bench/runner_core.py",
+         "a finding told of again under DESCRIPTION is a 2nd",
+-        "                      and not re.search(r\"(?:[\\\"'`\\u201c]|DESCRIPTION\\W*)$\", before))\n",
++        "                      and not re.search(r\"(?:[\\\"'`\\u201c]|^\\W*(?i:DESCRIPTION|FIND)\\b.*)$\", before))\n",
+         "                      and not re.search(r\"(?:[\\\"'`\\u201c])$\", before))\n",
+         "test_a_name_quoted_in_a_sentence_or_in_code_begins_no_finding"
+       ],
+
+### cc2:attempt-1:experimental_notes/seat_evidence/closing_the_10_repairs_2026-12-27/a_archive_read_the_same.py
+--- /dev/null	2026-12-27 03:46:06
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_6wnxl2m5/repo/experimental_notes/seat_evidence/closing_the_10_repairs_2026-12-27/a_archive_read_the_same.py	2026-12-27 03:26:45
+@@ -0,0 +1,40 @@
++"""Every stored answer (each once, registers.py) read by the dispatched reader and by the reader with
++this seat's repairs in; prints how many are read differently and the first few. Run from the root."""
++import contextlib, io, json, os, pathlib, sys, types
++os.environ.setdefault("CDSFL_SHADOW_LOG_DIR", "/tmp/opus_shadow")
++ROOT = pathlib.Path(__file__).resolve().parents[3]
++sys.path[:0] = [str(ROOT / "experimental_notes/evidence/the_10_repairs_2026-12-26"), str(ROOT / "bench"), str(ROOT)]
++from registers import answers  # noqa: E402
++import bench.runner_core as NOW  # noqa: E402
++OLD = types.ModuleType("dispatched_reader")
++OLD.__file__ = str(ROOT / "bench/runner_core.py")
++sys.modules["dispatched_reader"] = OLD
++exec(compile(pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else "/tmp/opus_orig/runner_core.py").read_text(),
++             OLD.__file__, "exec"), OLD.__dict__)
++
++
++def read(reader, seat, reply):
++    with contextlib.redirect_stderr(io.StringIO()), contextlib.redirect_stdout(io.StringIO()):
++        return [(f.finding_id, f.severity, f.flaw_class, f.description, f.proposed_fix, f.falsifier_code)
++                for f in reader.parse_findings(seat, 0, reply)]
++
++
++n = differ = 0
++shown = []
++for path in answers():
++    try:
++        d = json.loads(pathlib.Path(path).read_text(errors="replace"))
++    except ValueError:
++        continue
++    reply, seat = d.get("response") or "", d.get("model_label") or "X"
++    if not isinstance(reply, str) or not reply:
++        continue
++    n += 1
++    a, b = read(OLD, seat, reply), read(NOW, seat, reply)
++    if a != b:
++        differ += 1
++        if len(shown) < 6:
++            shown.append((path.split("bench/logs/")[-1][:80], [x[0] for x in a], [x[0] for x in b]))
++print(f"stored answers read: {n}; read differently: {differ}")
++for s in shown:
++    print("  ", s)
+
+### cc2:attempt-1:experimental_notes/seat_evidence/closing_the_10_repairs_2026-12-27/a_bold_labels_inside_repairs.py
+--- /dev/null	2026-12-27 03:46:06
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_6wnxl2m5/repo/experimental_notes/seat_evidence/closing_the_10_repairs_2026-12-27/a_bold_labels_inside_repairs.py	2026-12-27 03:23:10
+@@ -0,0 +1,40 @@
++"""Question A: repairs of the archive whose written blocks hold a line that `_normalise_field_labels`
++rewrites (`**LABEL:**` at the head of a line, or `SEVERITY: <word>`), and what the present reader then
++stores for them. Each stored answer once (registers.py). Run from the repository root."""
++import contextlib, io, json, os, pathlib, re, sys
++os.environ.setdefault("CDSFL_SHADOW_LOG_DIR", "/tmp/opus_shadow")
++ROOT = pathlib.Path(__file__).resolve().parents[3]
++sys.path[:0] = [str(ROOT / "experimental_notes/evidence/the_10_repairs_2026-12-26"), str(ROOT / "bench"), str(ROOT)]
++from registers import answers  # noqa: E402
++import bench.runner_core as rc  # noqa: E402
++
++BLOCK = re.compile(r'(?ms)<{4,}(?:(?!^<{4,}).)*?^>{4,}[^\n]*$')
++replies = blocks = touched = 0
++stored_changed = []
++for path in answers():
++    try:
++        d = json.loads(pathlib.Path(path).read_text(errors="replace"))
++    except ValueError:
++        continue
++    reply = d.get("response") or ""
++    if not isinstance(reply, str) or "<<<<" not in reply:
++        continue
++    replies += 1
++    hit = False
++    for b in BLOCK.finditer(reply):
++        blocks += 1
++        if rc._MD_LABEL.search(b.group()) or rc._SEV_LINE.search(b.group()):
++            touched += 1
++            hit = True
++    if hit:
++        seat = d.get("model_label") or "X"
++        with contextlib.redirect_stderr(io.StringIO()), contextlib.redirect_stdout(io.StringIO()):
++            found = rc.parse_findings(seat, 0, reply)
++        written = [m.group() for b in BLOCK.finditer(reply) for m in rc._MD_LABEL.finditer(b.group())]
++        lost = [w for w in written if not any(w.strip() in f.proposed_fix for f in found)]
++        if lost:
++            stored_changed.append((path.split("bench/logs/")[-1][:70], lost[0].strip()[:40]))
++print(f"stored answers with a written block: {replies}; blocks: {blocks}; blocks holding a line the label step rewrites: {touched}")
++print(f"answers in which such a line is not in any stored repair: {len(stored_changed)}")
++for p, w in stored_changed[:12]:
++    print("   ", p, "|", repr(w))
+
+### cc2:attempt-1:experimental_notes/seat_evidence/closing_the_10_repairs_2026-12-27/a_replies_as_paid_models_write_them.py
+--- /dev/null	2026-12-27 03:46:06
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_6wnxl2m5/repo/experimental_notes/seat_evidence/closing_the_10_repairs_2026-12-27/a_replies_as_paid_models_write_them.py	2026-12-27 03:21:22
+@@ -0,0 +1,206 @@
++"""Question A: replies written as paid models send them, and what the reader STORES of each.
++
++Counts, for each made-up reply, every declared finding whose stored name, severity, class,
++words, repair or test differs from what was written, and every finding stored that was not
++declared. Prints MISMATCH lines and a total; prints FALSIFIED where a written repair or a
++written finding does not survive. Run from the repository root:
++
++    CDSFL_SHADOW_LOG_DIR=/tmp/opus_shadow python3 <this file> [part of a label ...]
++"""
++import contextlib, io, json, os, pathlib, sys, time
++
++os.environ.setdefault("CDSFL_SHADOW_LOG_DIR", "/tmp/opus_shadow")
++REPO = pathlib.Path(__file__).resolve().parents[3]
++sys.path[:0] = [str(REPO / "bench"), str(REPO)]
++from bench.runner_core import parse_findings  # noqa: E402
++READER = parse_findings
++from bench.endocrine import _apply_fix_to_source  # noqa: E402
++
++SEAT = "S"
++
++
++def blk(old, new, where="SEARCH m.py"):
++    return f"<<<< {where}\n{old}\n====\n{new}\n>>>> REPLACE\n"
++
++
++def emitted(where, old, new):
++    return f"{f'<<<< SEARCH {where}'.rstrip()}\n{old}\n==== REPLACE\n{new}\n>>>>"
++
++
++TEST = "from m import f\nassert f(**{'x': 1}) == 2, 'FALSIFIED: f is off by 1'"
++MD_OLD = "**WARNING:** do not exceed 5 bar.\nThe valve opens at 6 bar."
++MD_NEW = "**WARNING:** do not exceed 5 bar.\nThe valve opens at 4 bar."
++
++
++def want(name, sev, cls, words, repair=None, test=None, file_text=None):
++    return dict(name=f"{SEAT}_{name}", sev=sev, cls=cls, words=words, repair=repair,
++                test=test, file_text=file_text)
++
++
++CASES = []
++
++# 1. ChatGPT: a JSON list in a fence, words round it, a repair holding **kw, a test in a string.
++rows = [{"FINDING_ID": "F001", "SEVERITY": 0.85, "FLAW_CLASS": 2, "ABSTRACTION_INDEX": 0.4,
++         "DESCRIPTION": "f adds 1 twice when called with keywords",
++         "PROPOSED_FIX": blk("    return g(**kw) + 1", "    return g(**kw)"),
++         "FALSIFIER": f"```python\n{TEST}\n```", "VERIFIED": True},
++        {"FINDING_ID": "F002", "SEVERITY": 0.4, "FLAW_CLASS": 5, "ABSTRACTION_INDEX": 0.6,
++         "DESCRIPTION": "the docstring claims p in [0, 1)", "PROPOSED_FIX": "", "VERIFIED": False}]
++CASES.append(("ChatGPT json list in words", "I checked both.\n```json\n" + json.dumps(rows, indent=2)
++              + "\n```\nNothing else.", [
++    want("F001", 0.85, 2, "f adds 1 twice", emitted("m.py", "return g(**kw) + 1", "return g(**kw)"), TEST),
++    want("F002", 0.4, 5, "the docstring claims")]))
++
++# 2. Codex: the same list, cut off inside the 2nd finding.
++whole = json.dumps(rows, indent=2)
++CASES.append(("Codex json cut off", whole[:whole.index('"PROPOSED_FIX": ""') + 10], [
++    want("F001", 0.85, 2, "f adds 1 twice", emitted("m.py", "return g(**kw) + 1", "return g(**kw)"), TEST),
++    want("F002", 0.4, 5, "the docstring claims")]))
++
++# 3. Codex: compact JSON on 1 line, TRUE in capitals (Python cannot read it).
++compact = json.dumps(rows).replace("true", "TRUE")
++CASES.append(("Codex json on 1 line with TRUE", compact, [
++    want("F001", 0.85, 2, "f adds 1 twice", emitted("m.py", "return g(**kw) + 1", "return g(**kw)"), TEST),
++    want("F002", 0.4, 5, "the docstring claims")]))
++
++# 4. ChatGPT: a list with a title after the name and a comma too many.
++rows4 = [{"finding_id": "F001", "title": "off by 1", "severity": 0.8, "flaw_class": 2,
++          "description": "f adds 1 twice", "fix": blk("    return g(**kw) + 1", "    return g(**kw)")},
++         {"finding_id": "F002", "title": "doc", "severity": 0.3, "flaw_class": 5,
++          "description": "the docstring is wrong", "fix": ""}]
++CASES.append(("ChatGPT json, title 2nd, comma too many",
++              json.dumps(rows4, indent=2).replace('"fix": ""\n', '"fix": "",\n'), [
++    want("F001", 0.8, 2, "f adds 1 twice", emitted("m.py", "return g(**kw) + 1", "return g(**kw)")),
++    want("F002", 0.3, 5, "the docstring is wrong")]))
++
++# 5. DeepSeek: numbered headings with its own fields below, a repair of a markdown target.
++CASES.append(("DeepSeek headings, markdown repair",
++              "### Finding 1: the valve threshold is wrong\n\n**Severity:** 0.85\n**Flaw class:** 3\n"
++              "**FIND:** the text says 6 bar where the datasheet says 4\n**FIX:**\n"
++              + blk(MD_OLD, MD_NEW, "SEARCH spec.md")
++              + "\n### Finding 2: a unit is missing\n\nSEVERITY: 0.3\nFIND: bar or kPa is not said\n", [
++    want("F001", 0.85, 3, "the text says 6 bar", emitted("spec.md", MD_OLD, MD_NEW),
++         file_text=f"# Spec\n\n{MD_OLD}\n"),
++    want("F002", 0.3, 1, "bar or kPa")]))
++
++# 6. Gemini: labelled lines, a repair whose old text holds a bold upper-case label.
++CASES.append(("Gemini labelled, bold label in old text",
++              "FINDING_ID: F001\nSEVERITY: 0.8\nFLAW_CLASS: 3\nDESCRIPTION: the threshold is 6 bar\n"
++              "PROPOSED_FIX:\n" + blk(MD_OLD, MD_NEW, "SEARCH spec.md"), [
++    want("F001", 0.8, 3, "the threshold is 6 bar", emitted("spec.md", MD_OLD, MD_NEW),
++         file_text=f"# Spec\n\n{MD_OLD}\n")]))
++
++# 7. A later round: a finding whose words recall an older finding of its own, with its severity.
++CASES.append(("Codex labelled, a recalled name in the words",
++              "FINDING_ID: F007\nSEVERITY: 0.8\nFLAW_CLASS: 2\n"
++              "DESCRIPTION: the same off-by-1 as my round-1 finding (FINDING_ID: F003, SEVERITY: 0.6), "
++              "now in g as well.\nPROPOSED_FIX:\n" + blk("    return h() + 1", "    return h()")
++              + f"FALSIFIER:\n```python\n{TEST}\n```\n", [
++    want("F007", 0.8, 2, "the same off-by-1", emitted("m.py", "return h() + 1", "return h()"), TEST)]))
++
++# 8. Findings and verdicts mixed, and a repair sent again for 1 of the register.
++CASES.append(("Gemini verdicts then findings",
++              "CONFIRM C0012 | reproduced, the test fails on the file\n"
++              "CHALLENGE C0013 | its repair edits the wrong line\n\n"
++              "PROPOSED_FIX: C0012\n" + blk("x = 1", "x = 2")
++              + "\nFINDING_ID: F001\nSEVERITY: 0.7\nFLAW_CLASS: 1\nDESCRIPTION: y is never reset\n"
++              "PROPOSED_FIX:\n" + blk("y = 0", "y = None"), [
++    want("F001", 0.7, 1, "y is never reset", emitted("m.py", "y = 0", "y = None"))]))
++
++# 9. A seat numbering its findings F-1, F-2.
++CASES.append(("ChatGPT labelled, names F-1 and F-2",
++              "FINDING_ID: F-1\nSEVERITY: 0.9\nDESCRIPTION: the lock is never released\n\n"
++              "FINDING_ID: F-2\nSEVERITY: 0.5\nDESCRIPTION: the log rotates too late\n", [
++    want("F_1", 0.9, 1, "the lock is never released"),
++    want("F_2", 0.5, 1, "the log rotates")]))
++
++# 10. A parser's own test: labelled finding whose test quotes a JSON row of findings.
++quoted = '[{"FINDING_ID": "F009", "SEVERITY": 0.9, "DESCRIPTION": "x"}]'
++CASES.append(("Codex labelled, its test quotes JSON findings",
++              "FINDING_ID: F001\nSEVERITY: 0.8\nFLAW_CLASS: 2\nDESCRIPTION: a bracket in words loses the list\n"
++              "FALSIFIER:\n```python\nfrom runner_core import parse_findings\n"
++              f"out = parse_findings('S', 0, '{quoted} and [0, 1)')\n"
++              "assert out, 'FALSIFIED: none read'\n```\n", [
++    want("F001", 0.8, 2, "a bracket in words")]))
++
++# 11. A heading, a location line, then the seat's own name.
++CASES.append(("Gemini heading, a location, its own name",
++              "### Finding 1: off by 1 in f\n**Location:** `m.py:12`\n**FINDING_ID:** F001\n"
++              "**SEVERITY:** 0.8\n**FIND:** f adds 1 twice\n", [
++    want("F001", 0.8, 1, "f adds 1 twice")]))
++
++# 12. 2 JSON lists: findings, and then 1 more under its own heading.
++CASES.append(("ChatGPT 2 json lists",
++              "```json\n" + json.dumps(rows[:1], indent=2) + "\n```\n\nAnd 1 more:\n```json\n"
++              + json.dumps([dict(rows[1], FINDING_ID="F003")], indent=2) + "\n```\n", [
++    want("F001", 0.85, 2, "f adds 1 twice", emitted("m.py", "return g(**kw) + 1", "return g(**kw)"), TEST),
++    want("F003", 0.4, 5, "the docstring claims")]))
++
++# 13. DeepSeek: a thinking block, then labelled findings with severity in words.
++CASES.append(("DeepSeek thinking, word severity",
++              "<think>F001 might be a duplicate of C0004. FINDING_ID: F001 is new.</think>\n"
++              "FINDING_ID: F001\nSEVERITY: high\nFLAW_CLASS: 4\nDESCRIPTION: the cache key omits the seed\n", [
++    want("F001", 0.75, 4, "the cache key omits the seed")]))
++
++
++def check(label, reply, wanted, verbose=False):
++    out = io.StringIO()
++    t0 = time.perf_counter()
++    with contextlib.redirect_stderr(out), contextlib.redirect_stdout(out):
++        found = READER(SEAT, 0, reply)
++    took = time.perf_counter() - t0
++    got = {}
++    for f in found:
++        got.setdefault(f.finding_id, []).append(f)
++    bad = [f"{k} FILED {len(v)} TIMES" for k, v in got.items() if len(v) > 1]
++    got = {k: v[0] for k, v in got.items()}
++    for w in wanted:
++        f = got.pop(w["name"], None)
++        if f is None:
++            bad.append(f"{w['name']} LOST")
++            continue
++        if abs(f.severity - w["sev"]) > 1e-9:
++            bad.append(f"{w['name']} severity {f.severity} != {w['sev']}")
++        if f.flaw_class != w["cls"]:
++            bad.append(f"{w['name']} class {f.flaw_class} != {w['cls']}")
++        if not f.description.startswith(w["words"]):
++            bad.append(f"{w['name']} words {f.description[:50]!r}")
++        if w["repair"] is not None and f.proposed_fix != w["repair"]:
++            bad.append(f"{w['name']} repair stored {f.proposed_fix[:90]!r}")
++        if w["repair"] is None and f.proposed_fix.strip():
++            bad.append(f"{w['name']} has a repair it did not write: {f.proposed_fix[:60]!r}")
++        if w["test"] is not None and f.falsifier_code.strip() != w["test"]:
++            bad.append(f"{w['name']} test {f.falsifier_code.strip()[:50]!r}")
++        if w["file_text"] is not None:
++            try:
++                applied = _apply_fix_to_source(w["file_text"], f.proposed_fix)
++            except Exception as exc:          # noqa: BLE001
++                applied = f"raised {exc!r}"
++            if applied != w["file_text"].replace(MD_OLD, MD_NEW):
++                bad.append(f"{w['name']} repair does not apply to the file: {str(applied)[:60]!r}")
++    for extra in got:
++        bad.append(f"{extra} STORED BUT NOT DECLARED ({got[extra].description[:40]!r})")
++    print(f"{'ok  ' if not bad else 'BAD '} {label}  [{took:.3f} s, {len(found)} stored]")
++    for b in bad:
++        print(f"       MISMATCH {b}")
++    if verbose:
++        print("       log:", " | ".join(l.strip() for l in out.getvalue().splitlines() if l.strip())[:600])
++    return bad
++
++
++if __name__ == "__main__":
++    if "--published" in sys.argv or "--joint" in sys.argv:
++        sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
++        from three_readers import READERS
++        READER = READERS["published" if "--published" in sys.argv else "joint"].parse_findings
++        print("reader:", "published" if "--published" in sys.argv else "joint")
++    only = [a for a in sys.argv[1:] if not a.startswith("-")]
++    total = n = 0
++    for label, reply, wanted in CASES:
++        if only and not any(o in label for o in only):
++            continue
++        n += 1
++        total += bool(check(label, reply, wanted, "-v" in sys.argv))
++    print(f"replies with a mismatch: {total} of {n}")
++    if total:
++        print("FALSIFIED: the reader stores something other than what was written")
+
+### cc2:attempt-1:experimental_notes/seat_evidence/closing_the_10_repairs_2026-12-27/a_time_to_read.py
+--- /dev/null	2026-12-27 03:46:06
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_6wnxl2m5/repo/experimental_notes/seat_evidence/closing_the_10_repairs_2026-12-27/a_time_to_read.py	2026-12-27 03:34:34
+@@ -0,0 +1,21 @@
++"""Question A: seconds the reader needs for replies that are long in the ways its new steps scan:
++blocks that never close, many JSON openings in a reply cut off, many names behind words.
++Prints the time of each; a reply of a paid model is at most some 100 KB."""
++import contextlib, io, json, os, pathlib, sys, time
++os.environ.setdefault("CDSFL_SHADOW_LOG_DIR", "/tmp/opus_shadow")
++ROOT = pathlib.Path(__file__).resolve().parents[3]
++sys.path[:0] = [str(ROOT / "bench"), str(ROOT)]
++from bench.runner_core import parse_findings  # noqa: E402
++row = {"FINDING_ID": "F001", "SEVERITY": 0.5, "DESCRIPTION": "x", "STEPS": [{"n": 1}, {"n": 2}],
++       "FIX": "<<<< SEARCH m.py\na\n====\nb\n>>>> REPLACE"}
++cut = json.dumps([dict(row, FINDING_ID=f"F{i:03d}") for i in range(400)], indent=2)
++replies = {
++    "2,000 blocks that never close (120 KB)": "FINDING_ID: F001\nSEVERITY: 0.5\nFIX:\n" + "<<<< SEARCH m.py\nx = 1 ** 2\n" * 2000,
++    "400 JSON findings cut off at the end": cut[: len(cut) - 50],
++    "3,000 names behind words": "".join(f"see FINDING_ID: F{i % 900 + 1:03d} here\n" for i in range(3000)),
++}
++for label, reply in replies.items():
++    t0 = time.perf_counter()
++    with contextlib.redirect_stderr(io.StringIO()), contextlib.redirect_stdout(io.StringIO()):
++        n = len(parse_findings("S", 0, reply))
++    print(f"{label}: {len(reply)/1000:.0f} KB, {n} stored, {time.perf_counter() - t0:.2f} s")
+
+### cc2:attempt-1:experimental_notes/seat_evidence/closing_the_10_repairs_2026-12-27/b_a_repair_sent_again_after_another.py
+--- /dev/null	2026-12-27 03:46:06
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_6wnxl2m5/repo/experimental_notes/seat_evidence/closing_the_10_repairs_2026-12-27/b_a_repair_sent_again_after_another.py	2026-12-27 03:27:54
+@@ -0,0 +1,27 @@
++"""Question B: 1 finding, its repair A credited, then another repair B, then A sent again with the
++same answer of its trial. Prints the tristate and the risk of the class after each pass, and
++FALSIFIED when A, once credited, lowers the risk a 2nd time. Uses the helpers of the test file."""
++import contextlib, importlib.util, io, os, pathlib, sys
++os.environ.setdefault("CDSFL_SHADOW_LOG_DIR", "/tmp/opus_shadow")
++ROOT = pathlib.Path(__file__).resolve().parents[3]
++sys.path[:0] = [str(ROOT / "bench"), str(ROOT)]
++spec = importlib.util.spec_from_file_location(
++    "rk_tests", ROOT / "bench/tests/test_rk_carries_forward_across_rounds_2026-10-31.py")
++T = importlib.util.module_from_spec(spec); spec.loader.exec_module(T)
++reg, carry = T._mk_registry([1]), {}
++[entry] = reg.entries.values()
++entry["status"] = "CONFIRMED"
++A = entry["proposed_fix"]
++B = A.replace("==== REPLACE", "==== REPLACE\n# the 2nd repair")
++said = []
++for text in (A, B, A):
++    entry["proposed_fix"] = text
++    T.clear_stale_resolution_stamps(entry)
++    entry["fix_efficacy"] = {"outcome": T.CURED}
++    with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
++        T._evaluate_sk_for_findings(reg, T.TARGET_SRC, "toy_target.py", baseline=T._BASELINE,
++                                    round_idx=len(said), rk_carry=carry)
++    said.append((entry["sk_result"]["tristate"], round(carry[1], 3)))
++print("A, B, A:", said)
++if said[2][1] < said[1][1]:
++    print("FALSIFIED: repair A, credited in pass 1, lowers the risk again in pass 3")
+
+### cc2:attempt-1:experimental_notes/seat_evidence/closing_the_10_repairs_2026-12-27/call_tests.py
+--- /dev/null	2026-12-27 03:46:06
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_6wnxl2m5/repo/experimental_notes/seat_evidence/closing_the_10_repairs_2026-12-27/call_tests.py	2026-12-27 03:27:01
+@@ -0,0 +1,96 @@
++"""Call the test functions of 1 test file without pytest, each parametrised case on its own.
++
++    python3 call_tests.py <test file> <words in the test name, or ""> [--source <file>=<path of a copy>]
++         [--break "<group>|<fault>"]
++
++--source runs the cases on another copy of a module of bench/ (the dispatched 1, say);
++--break puts in 1 row of experimental_notes/data/deliberate_breaks_2026-12-23.json first.
++Prints 1 line per failing case and the counts. A fixture other than capsys is not supplied.
++"""
++import contextlib, importlib, io, itertools, json, os, pathlib, sys, traceback, types
++os.environ.setdefault("CDSFL_SHADOW_LOG_DIR", "/tmp/opus_shadow")
++ROOT = pathlib.Path(__file__).resolve().parents[3]
++sys.path[:0] = [str(ROOT / "bench"), str(ROOT)]
++args = sys.argv[1:]
++test_file, words = args[0], args[1]
++sources = {}
++breaks = []
++for i, a in enumerate(args):
++    if a == "--source":
++        mod, path = args[i + 1].split("=")
++        sources[mod] = pathlib.Path(path).read_text()
++    if a == "--break":
++        group, fault = args[i + 1].split("|")
++        rows = json.loads((ROOT / "experimental_notes/data/deliberate_breaks_2026-12-23.json").read_text())
++        [row] = [r for r in rows[group]["cases"] if r[1] == fault]
++        breaks.append(row)
++for row in breaks:
++    mod = row[0].split("/")[-1][:-3]
++    text = sources.get(mod) or (ROOT / row[0]).read_text()
++    assert text.count(row[2]) == 1, ("the break does not find its line", row[1], text.count(row[2]))
++    sources[mod] = text.replace(row[2], row[3])
++for mod, text in sources.items():
++    for name in (mod, f"bench.{mod}"):
++        m = importlib.import_module(name)
++        exec(compile(text, m.__file__, "exec"), m.__dict__)
++
++spec = importlib.util.spec_from_file_location("t_mod", ROOT / test_file)
++T = importlib.util.module_from_spec(spec)
++spec.loader.exec_module(T)
++
++
++import collections
++Result = collections.namedtuple("Result", "out err")
++
++
++class Capsys:
++    def __init__(self):
++        self.out, self.err = io.StringIO(), io.StringIO()
++
++    def readouterr(self):
++        r = Result(self.out.getvalue(), self.err.getvalue())    # as pytest's, a pair
++        self.out.seek(0); self.out.truncate(); self.err.seek(0); self.err.truncate()
++        return r
++
++
++def cases(fn):
++    marks = [m for m in getattr(fn, "pytestmark", []) if m.name == "parametrize"]
++    grids = []
++    for m in marks:
++        names = [n.strip() for n in (m.args[0].split(",") if isinstance(m.args[0], str) else m.args[0])]
++        values = [v if len(names) > 1 else (v,) for v in m.args[1]]
++        values = [tuple(getattr(v, "values", v)) for v in values]
++        grids.append([dict(zip(names, v)) for v in values])
++    for combo in itertools.product(*grids) if grids else [()]:
++        kw = {}
++        for c in combo:
++            kw.update(c)
++        yield kw
++
++
++passed = failed = 0
++targets = []
++for name, obj in vars(T).items():
++    if name.startswith("test") and callable(obj) and (not words or any(w in name for w in words.split(" or "))):
++        targets.append((name, obj, None))
++    if name.startswith("Test") and isinstance(obj, type):
++        for meth in dir(obj):
++            if meth.startswith("test") and (not words or any(w in meth for w in words.split(" or "))):
++                targets.append((f"{name}.{meth}", getattr(obj, meth), obj))
++for label, fn, cls in targets:
++    for kw in cases(fn):
++        cap = Capsys()
++        call = dict(kw)
++        if "capsys" in fn.__code__.co_varnames[:fn.__code__.co_argcount]:
++            call["capsys"] = cap
++        try:
++            with contextlib.redirect_stdout(cap.out), contextlib.redirect_stderr(cap.err):
++                if cls is not None:
++                    fn(cls(), **call)
++                else:
++                    fn(**call)
++            passed += 1
++        except Exception as exc:          # noqa: BLE001
++            failed += 1
++            print(f"FAIL {label} {str(kw)[:110]}: {type(exc).__name__} {str(exc)[:160]}")
++print(f"{passed} passed, {failed} failed" + (f"  [with the break: {breaks[0][1]}]" if breaks else ""))
+
+### cc2:attempt-1:experimental_notes/seat_evidence/closing_the_10_repairs_2026-12-27/d_do_the_new_rows_bury_the_graver.py
+--- /dev/null	2026-12-27 03:46:06
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_6wnxl2m5/repo/experimental_notes/seat_evidence/closing_the_10_repairs_2026-12-27/d_do_the_new_rows_bury_the_graver.py	2026-12-27 03:30:05
+@@ -0,0 +1,42 @@
++"""Question D: in every archived run (each once, registers.py) the list for a person as the tree
++writes it, and how many rows that are NOT the new kind (`its test shows the fault, and no tool has
++seen ...`) and are critical (severity >= 0.7) the new rows push below row 10. Run from the root."""
++import contextlib, io, os, pathlib, sys
++os.environ["CDSFL_SHADOW_LOG_DIR"] = "/tmp/opus_shadow"
++ROOT = pathlib.Path(__file__).resolve().parents[3]
++sys.path[:0] = [str(ROOT / "experimental_notes/evidence/the_10_repairs_2026-12-26"), str(ROOT / "bench"), str(ROOT)]
++from registers import registers  # noqa: E402
++with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
++    from bench.reference_runner_v3 import findings_for_a_person  # noqa: E402
++UNSEEN = "its test shows the fault, and no tool has seen that test fall silent"
++
++
++class Reg:
++    def __init__(self, entries):
++        self.entries = entries
++
++
++runs = with_new = pushed_runs = pushed = critical_old_total = 0
++new_total = 0
++for path, report, entries in registers():
++    with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
++        rows = findings_for_a_person(Reg(entries))
++    runs += 1
++    new = [r for r in rows if (r.get("message") or "").startswith(UNSEEN)]
++    new_total += len(new)
++    if not new:
++        continue
++    with_new += 1
++    old = [r for r in rows if r not in new]
++    crit = lambda r: (r.get("severity") or 0) >= 0.7  # noqa: E731
++    critical_old_total += sum(map(crit, old))
++    # the same list without the new rows: which critical old rows were in its first 10 and are not now
++    before = set(r["finding"] for r in old[:10] if crit(r))
++    after = set(r["finding"] for r in rows[:10] if crit(r))
++    lost = before - after
++    if lost:
++        pushed_runs += 1
++        pushed += len(lost)
++print(f"runs: {runs}; runs with new rows: {with_new}; new rows: {new_total}")
++print(f"critical rows of the older kind in those runs: {critical_old_total}; "
++      f"pushed below row 10 by the new rows: {pushed} in {pushed_runs} runs")
+
+### cc2:attempt-1:experimental_notes/seat_evidence/closing_the_10_repairs_2026-12-27/f_b_one_finding_in_the_order_of_a_run.py
+--- /dev/null	2026-12-27 03:46:06
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_6wnxl2m5/repo/experimental_notes/seat_evidence/closing_the_10_repairs_2026-12-27/f_b_one_finding_in_the_order_of_a_run.py	2026-12-27 03:35:42
+@@ -0,0 +1,64 @@
++"""Question F(b): 1 finding through the changed functions in the order of a run, in a small root of
++its own. Its own test is broken; routing asks another writer, who sends a test that reads the
++target; its repair is tried, judged, tried again; the list for a person is written. Prints the
++state after each step. Adapted from the falsifier of seat `fable`, joint round of 2026-12-26."""
++import contextlib, io, os, pathlib, sys, tempfile
++from unittest import mock
++os.environ.setdefault("CDSFL_SHADOW_LOG_DIR", "/tmp/opus_shadow")
++ROOT = pathlib.Path(__file__).resolve().parents[3]
++sys.path[:0] = [str(ROOT / "bench"), str(ROOT)]
++import bench.reference_runner_v3 as R  # noqa: E402
++import bench.tests.test_disc_failure_routing as T  # noqa: E402
++
++ROUTED = ("Here is my final falsifier:\n```python\nimport pkg.spec as s\n"
++          "assert s.clearance_mm() != 0.29, 'FALSIFIED: the retracted value 0.29 stands'\n```\n")
++REPAIR = ("<<<< SEARCH pkg/spec.py\n    return 0.29\n==== REPLACE\n    return 0.31\n>>>>")
++
++
++def dispatch(mc, prompt, system, enable_tools=True):
++    return ROUTED, None
++
++
++root = pathlib.Path(tempfile.mkdtemp(prefix="opus_play_"))
++(root / "pkg").mkdir()
++(root / "pkg" / "__init__.py").write_text("")
++(root / "pkg" / "spec.py").write_text(T.DEFECTIVE)
++reg = R.FindingRegistry()
++cid = reg.register(R.Finding(
++    finding_id="SIM_F001", model_id="SIM", round_idx=0, flaw_class=1, severity=0.8,
++    abstraction_index=0.5, description="the stated clearance is the retracted value",
++    proposed_fix=REPAIR), "SIM")
++e = reg.entries[cid]
++# Its own test is broken in the way of C0012: it fires on the corrected copy as well.
++e.update(falsifier_code=T.NON_DISCRIMINATING_FALSIFIER, corrected_copy=T.CORRECTED)
++if "--strong" in sys.argv:
++    ROUTED = T.STRONG_REPLY            # the routed test of the routing tests: it fires everywhere
++cfg = R.RunnerConfig(test_article=T.TARGET_REL, falsifier_gate_enabled=True, routing_enabled=True,
++                     discrimination_control_blocks=True)
++carry = {}
++with contextlib.redirect_stderr(io.StringIO()), contextlib.redirect_stdout(io.StringIO()):
++    baseline = R._capture_baseline(T.DEFECTIVE, source_path=T.TARGET_REL)
++
++
++def show(step):
++    fe = (e.get("fix_efficacy") or {}).get("outcome")
++    sk = (e.get("sk_result") or {}).get("tristate")
++    print(f"{step:<34} status={e['status']:<10} verdict={e.get('falsifier_verdict')!s:<9} "
++          f"test={'own' if e.get('falsifier_code') == T.NON_DISCRIMINATING_FALSIFIER else 'routed'} "
++          f"trial={fe} sk={sk} credited={bool(e.get('sk_credited'))} R1={carry.get(1)}")
++
++
++for rnd in (1, 2, 3, 4):
++    out = io.StringIO()
++    with contextlib.redirect_stderr(out), contextlib.redirect_stdout(out), \
++            mock.patch.object(R, "dispatch_to_model", dispatch), \
++            mock.patch.object(R, "REPO_ROOT", root):        # the trial copies this root: a small one
++        R._update_finding_statuses(reg, rnd, cfg=cfg)
++        R.apply_falsifier_verdicts(reg, rnd, cfg=cfg, repo_root=str(root))
++        R._apply_routing(reg, rnd, T._exp_config(), cfg=cfg, repo_root=str(root))
++        reg.auto_resolve_contested(rnd)
++        reg.escalate_stale_contested(rnd, max_contested_rounds=cfg.max_contested_rounds)
++        R._evaluate_sk_for_findings(reg, T.DEFECTIVE, T.TARGET_REL, baseline=baseline, round_idx=rnd, rk_carry=carry)
++    show(f"round {rnd}")
++rows = R.findings_for_a_person(reg)
++print("list for a person:", [(r["finding"], r["message"][:110]) for r in rows])
+
+### cc2:attempt-1:experimental_notes/seat_evidence/closing_the_10_repairs_2026-12-27/f_faults_of_my_own.py
+--- /dev/null	2026-12-27 03:46:06
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_6wnxl2m5/repo/experimental_notes/seat_evidence/closing_the_10_repairs_2026-12-27/f_faults_of_my_own.py	2026-12-27 03:37:13
+@@ -0,0 +1,45 @@
++"""Question F(a): 1 fault of this seat's own per change, put into a copy in /tmp, and the tests
++that cover the change called on it (call_tests.py). A fault that leaves every called test green is
++one no test notices. Run from the root: python3 <this file> [name]."""
++import pathlib, subprocess, sys
++ROOT = pathlib.Path(__file__).resolve().parents[3]
++HERE = pathlib.Path(__file__).resolve().parent
++FAULTS = {
++    # (module, old, new, test file, words of the tests)
++    "reader: broken JSON in small letters is not read line by line": (
++        "runner_core", '''r'(?i)"finding_id"\\s*:.*\\n\\s*"severity"\\s*:', _reply)''',
++        '''r'"FINDING_ID"\\s*:.*\\n\\s*"SEVERITY"\\s*:', _reply)''',
++        "bench/tests/test_fix_application_contract.py", ""),
++    "marks: a FIX between 2 turns of the reply is taken": (
++        "runner_core", "_PLAIN_FIX.finditer(text, 0, min(turns, default=len(text)))",
++        "_PLAIN_FIX.finditer(text, 0, max(turns, default=len(text)))",
++        "bench/tests/test_fix_application_contract.py", ""),
++    "credit: a refused repair is credited again when a later trial cures": (
++        "reference_runner_v3", '''        elif sk_result.tristate == SK_REJECTED:
++            stats["rejected"] += 1
++''',
++        '''        elif sk_result.tristate == SK_REJECTED:
++            stats["rejected"] += 1
++            entry.pop("sk_credited", None)
++''',
++        "bench/tests/test_rk_carries_forward_across_rounds_2026-10-31.py", ""),
++    "list: a proven finding whose control says NO_DISCRIMINATION is dropped": (
++        "reference_runner_v3", '''or (entry.get("discrimination") or {}).get("outcome") == DISC_PASSED):''',
++        '''or (entry.get("discrimination") or {}).get("outcome") in (DISC_PASSED, DISC_FAILED)):''',
++        "bench/tests/test_status_vocabulary_catalogue.py", ""),
++    "list: a proven finding whose trial broke after the baseline is dropped": (
++        "reference_runner_v3", '''if (verdict != "CONFIRMED" or trial.get("outcome") == _FIX_CURES_OUTCOME''',
++        '''if (verdict != "CONFIRMED" or trial.get("outcome") in (_FIX_CURES_OUTCOME, "INDETERMINATE_PROBE_BROKEN_AFTER_BASELINE")''',
++        "bench/tests/test_status_vocabulary_catalogue.py", ""),
++}
++for name, (mod, old, new, tests, words) in FAULTS.items():
++    if sys.argv[1:] and not any(a in name for a in sys.argv[1:]):
++        continue
++    text = (ROOT / f"bench/{mod}.py").read_text()
++    assert text.count(old) == 1, (name, text.count(old))
++    copy = pathlib.Path(f"/tmp/opus_fault_{mod}.py")
++    copy.write_text(text.replace(old, new))
++    out = subprocess.run([sys.executable, str(HERE / "call_tests.py"), tests, words,
++                          "--source", f"{mod}={copy}"], capture_output=True, text=True, cwd=ROOT)
++    last = (out.stdout.strip().splitlines() or ["(no output) " + out.stderr[-300:]])[-1]
++    print(f"{name}: {last}" + ("   <- NO TEST NOTICES IT" if last.endswith(" 0 failed") else ""))
+
+### cc2:attempt-1:experimental_notes/seat_evidence/closing_the_10_repairs_2026-12-27/three_readers.py
+--- /dev/null	2026-12-27 03:46:06
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_6wnxl2m5/repo/experimental_notes/seat_evidence/closing_the_10_repairs_2026-12-27/three_readers.py	2026-12-27 03:21:22
+@@ -0,0 +1,55 @@
++"""The published reader (commit 13831b8f), the 1 of the joint round and the present 1, side by side.
++
++There is no git in this copy, so the 2 older ones are rebuilt by applying in reverse the reader's
++part of experimental_notes/evidence/the_10_repairs_2026-12-26/since_the_joint_round.diff and then
++of changed.diff ("every change since commit 13831b8f") to copies in /tmp/opus_pub. Both apply
++without a failed hunk. Nothing in the project is written.
++"""
++import os, pathlib, re, subprocess, sys, types
++
++os.environ.setdefault("CDSFL_SHADOW_LOG_DIR", "/tmp/opus_shadow")
++ROOT = pathlib.Path(__file__).resolve().parents[3]
++sys.path[:0] = [str(ROOT / "bench"), str(ROOT)]
++EV = ROOT / "experimental_notes/evidence/the_10_repairs_2026-12-26"
++W = pathlib.Path("/tmp/opus_pub")
++
++
++def _rebuild():
++    if (W / "published/runner_core.py").is_file():
++        return
++    (W / "bench").mkdir(parents=True, exist_ok=True)
++    for f in ("runner_core.py", "field_envelope.py"):
++        (W / "bench" / f).write_text((ROOT / "bench" / f).read_text())
++    for name, keep in (("since_the_joint_round.diff", "joint"), ("changed.diff", "published")):
++        parts = re.split(r"(?m)^(?=--- a/)", (EV / name).read_text())
++        core = "".join(p for p in parts if p.startswith(("--- a/bench/runner_core.py",
++                                                         "--- a/bench/field_envelope.py")))
++        subprocess.run(["patch", "-p1", "-R"], input=core, text=True, cwd=W, check=True,
++                       capture_output=True)
++        (W / keep).mkdir(exist_ok=True)
++        for f in ("runner_core.py", "field_envelope.py"):
++            (W / keep / f).write_text((W / "bench" / f).read_text())
++
++
++def _load(name, folder):
++    import field_envelope as present_envelope       # noqa: F401  (kept for the present reader)
++    saved = sys.modules.get("field_envelope")
++    env = types.ModuleType("field_envelope")
++    env.__file__ = str(ROOT / "bench/field_envelope.py")
++    exec(compile((folder / "field_envelope.py").read_text(), env.__file__, "exec"), env.__dict__)
++    sys.modules["field_envelope"] = env
++    try:
++        m = types.ModuleType(name)
++        m.__file__ = str(ROOT / "bench/runner_core.py")
++        sys.modules[name] = m
++        exec(compile((folder / "runner_core.py").read_text(), m.__file__, "exec"), m.__dict__)
++    finally:
++        sys.modules["field_envelope"] = saved
++    return m
++
++
++_rebuild()
++import bench.runner_core as NOW  # noqa: E402
++PUBLISHED = _load("published_reader", W / "published")
++JOINT = _load("joint_reader", W / "joint")
++READERS = {"published": PUBLISHED, "joint": JOINT, "now": NOW}
+
+### fable:attempt-1:.cdsfl_deny_canonical_writes.sb
+--- /dev/null	2026-12-27 03:46:17
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_rxoquej4/repo/.cdsfl_deny_canonical_writes.sb	2026-12-27 03:14:19
+@@ -0,0 +1,19 @@
++(version 1)
++(allow default)
++(deny file-write* (subpath "/Users/georgejackson/Developer_Projects/Constraint_Engineering"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/commands"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/agents"))
++(deny file-write* (literal "/Users/georgejackson/.claude/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/.claude/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/.claude/mcp_settings.json"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/commands"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/agents"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/mcp_settings.json"))
+
+### fable:attempt-1:bench/runner_core.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/runner_core.py	2026-12-27 02:57:18
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_rxoquej4/repo/bench/runner_core.py	2026-12-27 03:34:53
+@@ -533,7 +533,13 @@
+         if map_key in key:
+             return _FLAW_CLASS_MAP[map_key]
+     # Deterministic hash for unknown classes (Gemini recommendation)
+-    return (abs(hash(key)) % 8) + 1
++    # THE SAME IN EVERY PROCESS (seat `fable`, closing round of 2026-12-27). `hash()` of a
++    # string is another number in each process, so a run that was resumed, played again or
++    # read again filed the same word under another class, and the class is what the risk and
++    # the memory are kept by: 66 stored findings in 20 archived answers of 13 runs on a 2nd
++    # reading of the archive (experimental_notes/seat_evidence/
++    # closing_the_10_repairs_2026-12-27/a_the_class_of_an_unknown_word.py).
++    return sum(key.encode("utf-8")) % 8 + 1
+ 
+ 
+ _TARGET_FILE_RE = re.compile(
+@@ -852,8 +858,12 @@
+     (experimental_notes/evidence/the_10_repairs_2026-12-26/what_the_reader_lost.py).
+     """
+     block = r'<{4,}(?:(?!^<{4,}).)*?^>{4,}[^\n]*$'
++    # A block is looked for only where a row of `<` begins (seat `fable`, 2026-12-27): looked
++    # for at each `<` of a long row that no `>>>>` closes, a reply of 121,000 characters with 12
++    # rows of 80 took 24 seconds to read. What is found is the same; no archived reply has such
++    # a row (experimental_notes/seat_evidence/closing_the_10_repairs_2026-12-27/a_replies_2.py).
+     for marks in (r'\*{2,}', r'^\s*```\w*\s*\n?', r'^\s*```\s*$'):
+-        reply = re.sub(rf'(?ms)({block})|{marks}', lambda m: m.group(1) or '', reply)
++        reply = re.sub(rf'(?ms)((?<!<){block})|{marks}', lambda m: m.group(1) or '', reply)
+     return reply
+ 
+ 
+@@ -1027,10 +1037,22 @@
+     # Must run FIRST: the quotes around its keys break every other pattern (run 5 lost 29
+     # findings of ChatGPT). Every list is looked at, not only the 1st: Codex writes lists of
+     # messages before its findings (Exp 30).
+-    for rows in _json_groups(_reply) if json_arms else ():
+-        for row in rows:
+-            finding = _finding_from_json(row, len(findings) + 1, model_id, round_idx)
+-            findings += [finding] if finding else []
++    #
++    # A LATER LIST IS READ TOO (seat `fable`, closing round of 2026-12-27). The 1st list that
++    # held a finding ended the reading, so `## Critical` with its list and then `## Other` with
++    # its list, or 2 lists under 2 keys of 1 object, lost every finding of the 2nd without a
++    # word. From a later list only a row is taken that states a name of its own which is not
++    # filed yet, and words: the 1 archived reply with 2 such lists quotes them as test data,
++    # `[{"FINDING_ID": "F1", "SEVERITY": 0.9}]`, and a list inside a finding states no names
++    # (experimental_notes/seat_evidence/closing_the_10_repairs_2026-12-27/a_json_in_the_archive.py).
++    if json_arms:
++        for rows in _json_groups(_reply):
++            filed = {f.finding_id for f in findings}
++            for row in rows:
++                finding = _finding_from_json(row, len(findings) + 1, model_id, round_idx)
++                if finding and (not filed or (row.get("FINDING_ID") and finding.description.strip()
++                                              and finding.finding_id not in filed)):
++                    findings.append(finding)
+         if findings:
+             return _json_or_labelled(findings, model_id, round_idx, _reply)
+ 
+
+### fable:attempt-1:bench/tests/test_deepseek_header_adapter.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tests/test_deepseek_header_adapter.py	2026-12-27 02:18:53
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_rxoquej4/repo/bench/tests/test_deepseek_header_adapter.py	2026-12-27 03:34:41
+@@ -19,6 +19,11 @@
+ 
+ from __future__ import annotations
+ 
++import os
++import pathlib
++import subprocess
++import sys
++
+ import pytest
+ 
+ from bench.runner_core import parse_findings
+@@ -156,6 +161,18 @@
+         for n, f in zip(names, found):
+             assert (f"{n} is wrong" if "FINDING_ID" in head else "a title") in f.description
+ 
++    def test_a_class_in_a_word_the_reader_does_not_know_is_the_same_in_every_process(self):
++        """Seat `fable`, 2026-12-27: it was taken from `hash()` of the word, which is another
++        number in every process: `security` was class 3, 1, 7 and 2 in 4 of them."""
++        repo = pathlib.Path(__file__).resolve().parents[2]
++        child = ("import sys; sys.path.insert(0, %r); from bench.runner_core import parse_findings; "
++                 "print(parse_findings('S', 0, 'FINDING_ID: F001\\nSEVERITY: 0.8\\nFLAW_CLASS: security\\n"
++                 "DESCRIPTION: the key is logged.')[0].flaw_class)" % str(repo))
++        read = [subprocess.run([sys.executable, "-c", child], capture_output=True, text=True, check=True,
++                               env={**os.environ, "PYTHONHASHSEED": seed}).stdout.strip()
++                for seed in ("1", "2")]
++        assert read[0] == read[1] and 1 <= int(read[0]) <= 8, read
++
+     def test_the_next_heading_ends_a_finding(self):
+         reply = "".join(f"### Finding {n}: a title\n\nFINDING_ID: F10{n}\nSEVERITY: 0.9\n"
+                         f"FIND: {n} is wrong\n\n" for n in (1, 2))
+
+### fable:attempt-1:bench/tests/test_fix_application_contract.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tests/test_fix_application_contract.py	2026-12-27 03:04:02
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_rxoquej4/repo/bench/tests/test_fix_application_contract.py	2026-12-27 03:29:24
+@@ -36,6 +36,7 @@
+ import pathlib
+ import re
+ import sys
++import time
+ 
+ import pytest
+ 
+@@ -183,6 +184,16 @@
+         assert finding.proposed_fix == "\n".join(
+             (_emitted("m.py", "a = 1", "a = 2 ** 4"), _emitted("m.py", "b = 2", "b = 20")))
+ 
++    def test_a_long_row_of_marks_does_not_cost_seconds(self):
++        """Seat `fable`, 2026-12-27: a block was looked for at each `<` of a row that no `>>>>`
++        closes, and this reply took 24 seconds of the processor; it takes 0.7 now. Processor
++        time and not the clock, so that a busy machine does not fail it."""
++        reply = ("<" * 80 + "\n" + "word " * 2000 + "\n") * 12 + _reply(_written("x = f(**kw)", "x = f(1, **kw)"))
++        began = time.process_time()
++        [finding] = parse_findings("S", 0, reply)
++        assert time.process_time() - began < 8
++        assert _apply_fix_to_source("x = f(**kw)\n", finding.proposed_fix) == "x = f(1, **kw)\n"
++
+     def test_a_block_that_breaks_off_does_not_swallow_the_next_finding(self):
+         reply = ("**FINDING_ID:** F4\n**SEVERITY:** 0.4\n**PROPOSED_FIX:**\n<<<< SEARCH m.py\nx = f(**kw)\n"
+                  f"### **Finding 5: a title**\nSEVERITY: 0.5\nPROPOSED_FIX:\n{_written('b = 2', 'b = 20')}\n")
+@@ -212,6 +223,11 @@
+         "a comma too many": lambda rows: json.dumps(rows, indent=2).replace("\n]", ",\n]"),
+         "a row that is damaged": lambda rows: json.dumps([*rows, {"FIND": "x"}], indent=2).replace('"x"', '"x'),
+         "real line ends in a string": lambda rows: json.dumps(rows, indent=2).replace("\\n", "\n"),
++        # Seat `fable`, 2026-12-27: the reading ended with the 1st list that held a finding.
++        "2 lists under 2 headings": lambda rows: "".join(
++            f"## {title}\n```json\n{json.dumps(part, indent=2)}\n```\n"
++            for title, part in (("Critical", rows[:1]), ("Other", rows[1:]))),
++        "2 lists under 2 keys": lambda rows: json.dumps({"critical": rows[:1], "other": rows[1:]}, indent=2),
+     }
+ 
+     @classmethod
+@@ -253,6 +269,15 @@
+         assert second == [*self._whole("F002")[:5], "", _emitted("m.py", "a = 1", "a = 10")]
+         assert self._read(reply[:reply.rindex('"FLAW_CLASS"')]) == [self._whole("F001")]
+ 
++    def test_a_later_list_adds_only_what_it_states_anew(self):
++        """Seat `fable`, 2026-12-27. A later list is read now, but a list inside a finding, a
++        quotation without words and a finding that is told of again add none."""
++        inside = self._row("F001", EVIDENCE=[{"SEVERITY": "high", "FIND": "a line of the log"}])
++        reply = (json.dumps([inside, self._row("F002")], indent=2)
++                 + '\nI fed it `[{"FINDING_ID": "F1", "SEVERITY": 0.9}]`, and then again:\n'
++                 + json.dumps([self._row("F001"), self._row("F003")]))
++        assert self._read(reply) == [self._whole("F001"), self._whole("F002"), self._whole("F003")]
++
+     @pytest.mark.parametrize("form", ["a list", "TRUE"])
+     def test_a_verdict_and_a_companion_are_no_findings(self, form, capsys):
+         """A verdict row had been filed as a finding without words, under the name F001."""
+
+### fable:attempt-1:experimental_notes/seat_evidence/closing_the_10_repairs_2026-12-27/a_archive_scan.py
+--- /dev/null	2026-12-27 03:46:18
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_rxoquej4/repo/experimental_notes/seat_evidence/closing_the_10_repairs_2026-12-27/a_archive_scan.py	2026-12-27 03:18:47
+@@ -0,0 +1,42 @@
++"""Seat `fable`: every stored answer read by the reader in this copy; what is stored is written to a JSON file
++(argument 1) so that 2 readers can be compared, and the forms attacked in question A are counted.
++Nothing is written into the project but that file, which belongs in /tmp."""
++import contextlib, io, json, os, pathlib, re, sys, time
++os.environ.setdefault("CDSFL_SHADOW_LOG_DIR", "/tmp/fable_closing_shadow")
++REPO = pathlib.Path(__file__).resolve().parents[3]
++sys.path.insert(0, str(REPO / "experimental_notes/evidence/the_10_repairs_2026-12-26"))
++from registers import answers  # noqa: E402
++sys.path[:0] = [str(REPO / "bench"), str(REPO)]
++sys.dont_write_bytecode = True
++if len(sys.argv) > 2:           # another reader: a file with the text of runner_core.py
++    import types
++    rc = types.ModuleType("other_reader")
++    rc.__file__ = str(REPO / "bench/runner_core.py")
++    sys.modules["other_reader"] = rc
++    exec(compile(pathlib.Path(sys.argv[2]).read_text(), rc.__file__, "exec"), rc.__dict__)
++else:
++    import bench.runner_core as rc  # noqa: E402
++
++out, slow = {}, []
++t0 = time.time()
++for path in answers():
++    d = json.loads(pathlib.Path(path).read_text(errors="replace"))
++    reply, seat = d.get("response") or "", d.get("model_label") or "X"
++    t = time.time()
++    try:
++        with contextlib.redirect_stderr(io.StringIO()) as err, contextlib.redirect_stdout(io.StringIO()):
++            fs = rc.parse_findings(seat, 1, reply)
++        log = err.getvalue()
++    except Exception as exc:                # noqa: BLE001
++        fs, log = [], f"ERROR {type(exc).__name__}: {exc}"
++    secs = time.time() - t
++    if secs > 1.0:
++        slow.append((round(secs, 2), len(reply), path))
++    out[path] = {"seat": seat, "secs": round(secs, 3), "log": log[-600:],
++                 "findings": [[f.finding_id, f.severity, f.flaw_class, f.abstraction_index, f.description, f.proposed_fix,
++                               getattr(f, "falsifier_code", "") or "", f.target_file] for f in fs]}
++pathlib.Path(sys.argv[1]).write_text(json.dumps(out))
++print(len(out), "answers,", sum(len(v["findings"]) for v in out.values()), "findings,", f"{time.time()-t0:.0f}s in all")
++print("answers that took more than 1 second:", len(slow))
++for row in sorted(slow, reverse=True)[:10]:
++    print("  ", row)
+
+### fable:attempt-1:experimental_notes/seat_evidence/closing_the_10_repairs_2026-12-27/a_json_in_the_archive.py
+--- /dev/null	2026-12-27 03:46:18
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_rxoquej4/repo/experimental_notes/seat_evidence/closing_the_10_repairs_2026-12-27/a_json_in_the_archive.py	2026-12-27 03:21:41
+@@ -0,0 +1,38 @@
++"""Seat `fable`: over every stored answer (each once), 2 counts for question A.
++ 1. answers with 2 or more JSON groups that hold findings, where the reader stops at the 1st group: the names of
++    the later groups that are not among the stored findings;
++ 2. answers that hold a JSON key "finding_id" at the head of a line, of which no finding with a name was read.
++Reads /tmp/fable_closing_now.json (written by a_archive_scan.py). Writes nothing."""
++import contextlib, io, json, os, pathlib, re, sys
++os.environ.setdefault("CDSFL_SHADOW_LOG_DIR", "/tmp/fable_closing_shadow")
++REPO = pathlib.Path(__file__).resolve().parents[3]
++sys.path[:0] = [str(REPO / "bench"), str(REPO)]
++sys.dont_write_bytecode = True
++import bench.runner_core as rc  # noqa: E402
++
++now = json.loads(pathlib.Path("/tmp/fable_closing_now.json").read_text())
++later, unread = [], []
++for path, rec in now.items():
++    d = json.loads(pathlib.Path(path).read_text(errors="replace"))
++    reply, seat = d.get("response") or "", rec["seat"]
++    stored = {f[0] for f in rec["findings"]}
++    named = [f for f in stored if not f.endswith("_UNSTRUCTURED")]
++    if '"' in reply and re.search(r'(?i)"finding[ _]?id"', reply):
++        with contextlib.redirect_stderr(io.StringIO()):
++            groups = list(rc._json_groups(reply))
++            made = [[f for f in (rc._finding_from_json(row, i + 1, seat, 1) for i, row in enumerate(rows)) if f] for rows in groups]
++        made = [g for g in made if g]
++        if len(made) > 1:
++            lost = [(f.finding_id, f.severity, (f.description or "")[:70]) for g in made[1:] for f in g if f.finding_id not in stored]
++            if lost:
++                later.append((path, len(made), lost))
++        if not named and re.search(r'(?im)^[\s{\[,]*"finding[ _]?id"\s*:', reply):
++            unread.append((path, len(reply), bool(re.search(r'(?i)"finding_id"\s*:.*\n\s*"severity"\s*:', reply)), sorted(stored)))
++print("answers in which a later JSON group holds findings that are not stored:", len(later))
++for path, n, lost in later[:40]:
++    print("  ", pathlib.Path(path).parent.name[:44], pathlib.Path(path).name[:34], "groups", n, "not stored", len(lost))
++    for row in lost[:4]:
++        print("       ", row)
++print("answers with a JSON key finding_id at the head of a line and no named finding read:", len(unread))
++for row in unread[:30]:
++    print("  ", pathlib.Path(row[0]).parent.name[:44], pathlib.Path(row[0]).name[:34], row[1:])
+
+### fable:attempt-1:experimental_notes/seat_evidence/closing_the_10_repairs_2026-12-27/a_replies_1.py
+--- /dev/null	2026-12-27 03:46:18
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_rxoquej4/repo/experimental_notes/seat_evidence/closing_the_10_repairs_2026-12-27/a_replies_1.py	2026-12-27 03:16:59
+@@ -0,0 +1,58 @@
++"""Seat `fable`: question A, replies as a paid model would send them, part 1 (JSON forms)."""
++import sys, pathlib
++sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
++from a_show import show
++
++FIX = "<<<< SEARCH bench/x.py\ndef f(**kw):\n    return g(**kw)\n==== REPLACE\ndef f(**kw):\n    return g(*a, **kw)\n>>>>"
++import json
++TEST = "FALSIFIER:\n```python\nfrom bench.x import f\nassert f(a=1) == 1\n```"
++
++# 1. ChatGPT: a whole JSON list, words round it, FIX and a test
++r1 = "Here are my findings.\n\n```json\n" + json.dumps([
++    {"finding_id": "F001", "title": "kwargs dropped", "severity": 0.9, "flaw_class": 2, "abstraction_index": 0.4,
++     "find": "g is called without the positional arguments, see [0, 1) of the interval.", "fix": FIX, "falsification": TEST, "verified": True},
++    {"finding_id": "F002", "title": "second", "severity": "high", "flaw_class": "3 (boundary)", "abstraction_index": 0.5,
++     "find": "The bound is **inclusive** where it must be exclusive.", "fix": "Change <= to <."},
++], indent=2) + "\n```\n\nCONFIRM C0003: reproduced.\n"
++show("1 ChatGPT whole list", "ChatGPT", r1, full=True)
++
++# 2. the same, 2 lists: critical first, others second
++a = [{"finding_id": "F001", "severity": 0.9, "flaw_class": 2, "find": "first list, critical one.", "fix": FIX}]
++b = [{"finding_id": "F002", "severity": 0.4, "flaw_class": 3, "find": "second list, the lesser one."},
++     {"finding_id": "F003", "severity": 0.8, "flaw_class": 1, "find": "second list, a grave one.", "fix": FIX.replace("x.py", "y.py")}]
++r2 = "## Critical\n```json\n" + json.dumps(a, indent=2) + "\n```\n\n## Other\n```json\n" + json.dumps(b, indent=2) + "\n```\n"
++show("2 two lists in 1 reply", "ChatGPT", r2)
++
++# 3. 1 object: {"findings": [...], "more_findings": [...]}
++r3 = json.dumps({"critical_findings": a, "other_findings": b}, indent=2)
++show("3 one object, 2 lists", "Codex", r3)
++
++# 4. a list that breaks off, key order id, title, severity
++r4 = json.dumps([
++    {"finding_id": "F001", "title": "kwargs dropped", "severity": 0.9, "flaw_class": 2, "find": "g is called without the positional arguments.", "fix": FIX},
++    {"finding_id": "F002", "title": "second", "severity": 0.6, "flaw_class": 3, "find": "The bound is inclusive where it must be exclusive and the reply breaks off right he"},
++], indent=2)[:-12]
++show("4 breaks off; id, title, severity", "Gemini", r4)
++
++# 5. the same with severity right after the name
++r5 = json.dumps([
++    {"finding_id": "F001", "severity": 0.9, "title": "kwargs dropped", "flaw_class": 2, "find": "g is called without the positional arguments.", "fix": FIX, "falsification": TEST},
++    {"finding_id": "F002", "severity": 0.6, "title": "second", "flaw_class": 3, "find": "The bound is inclusive where it must be exclusive and the reply breaks off right he"},
++], indent=2)[:-12]
++show("5 breaks off; id, severity", "Gemini", r5, full=True)
++
++# 6. a comma too many, TRUE in capitals
++r6 = json.dumps([
++    {"finding_id": "F001", "severity": 0.9, "flaw_class": 2, "find": "g is called without the positional arguments.", "fix": FIX, "verified": True},
++    {"finding_id": "F002", "severity": 0.6, "flaw_class": 3, "find": "The bound is inclusive."},
++], indent=2).replace("true", "TRUE").replace('"\n  }', '",\n  }')
++show("6 comma too many and TRUE", "DeepSeek", r6, full=True)
++
++# 7. single objects, each in its own fence (no list), title between name and severity
++one = lambda d: "```json\n" + json.dumps(d, indent=2) + "\n```\n"
++r7 = "Finding 1\n" + one({"finding_id": "F001", "title": "t1", "severity": 0.9, "flaw_class": 2, "find": "first.", "fix": FIX}) + \
++     "\nFinding 2\n" + one({"finding_id": "F002", "title": "t2", "severity": 0.5, "flaw_class": 1, "find": "second."})
++show("7 single objects in fences, title between", "ChatGPT", r7)
++r7b = "Finding 1\n" + one({"finding_id": "F001", "severity": 0.9, "flaw_class": 2, "find": "first.", "fix": FIX}) + \
++     "\nFinding 2\n" + one({"finding_id": "F002", "severity": 0.5, "flaw_class": 1, "find": "second."})
++show("7b single objects in fences, severity next", "ChatGPT", r7b)
+
+### fable:attempt-1:experimental_notes/seat_evidence/closing_the_10_repairs_2026-12-27/a_replies_2.py
+--- /dev/null	2026-12-27 03:46:18
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_rxoquej4/repo/experimental_notes/seat_evidence/closing_the_10_repairs_2026-12-27/a_replies_2.py	2026-12-27 03:17:29
+@@ -0,0 +1,112 @@
++"""Seat `fable`: question A, part 2 (labelled lines, headings, repairs to the letter)."""
++import sys, pathlib, time
++sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
++from a_show import show, read
++
++OLD = "def f(**kw):\n    \"\"\"**Bold** words.\n\n    ```python\n    f(a=1)\n    ```\n    \"\"\"\n    return g(**kw)"
++NEW = OLD.replace("g(**kw)", "g(*a, **kw)")
++BLOCK = f"<<<< SEARCH bench/x.py\n{OLD}\n==== REPLACE\n{NEW}\n>>>>"
++
++# 8. DeepSeek: numbered headings, bold labels, words between heading and name
++r8 = f"""### Finding 1: The kwargs are dropped
++
++This one is grave.
++
++**FINDING_ID:** F001
++**SEVERITY:** 0.9
++**FLAW_CLASS:** 2
++**DESCRIPTION:** g is called without the positional arguments.
++**PROPOSED_FIX:**
++{BLOCK}
++
++### Finding 2: The bound is inclusive
++
++**SEVERITY:** 0.88
++**FLAW_CLASS:** 3
++**FIND:** The bound is inclusive where it must be exclusive.
++**FIX:** Change `<=` to `<`.
++"""
++out = show("8 DeepSeek headings, words between heading and name", "DeepSeek", r8)
++print("   repair to the letter:", any(f.proposed_fix == BLOCK for f in out))
++
++# 9. Gemini: whole reply in ```text, the repair holds a fence and bold
++r9 = f"""```text
++FINDING_ID: F001
++SEVERITY: 0.9
++FLAW_CLASS: 2
++ABSTRACTION_INDEX: 0.4
++DESCRIPTION: g is called without the positional arguments.
++PROPOSED_FIX:
++{BLOCK}
++VERIFIED: TRUE
++```
++"""
++out = show("9 Gemini in a text fence", "Gemini", r9)
++print("   repair to the letter:", any(f.proposed_fix == BLOCK for f in out))
++
++# 10. Codex: the Aider form, 7 marks, the repair in a fence of its own
++AIDER = f"bench/x.py\n```python\n<<<<<<< SEARCH\n{OLD}\n=======\n{NEW}\n>>>>>>> REPLACE\n```"
++r10 = f"""FINDING_ID: F001
++SEVERITY: 0.9
++FLAW_CLASS: 2
++FIND: g is called without the positional arguments.
++FIX:
++{AIDER}
++
++FINDING_ID: F002
++SEVERITY: 0.5.
++FLAW_CLASS: boundary
++FIND: second one, severity with a full stop.
++"""
++out = show("10 Codex, Aider blocks", "Codex", r10, full=True)
++
++# 11. a repair whose old text is a line of 4 marks (a repair of the parser itself)
++r11 = """FINDING_ID: F001
++SEVERITY: 0.8
++FLAW_CLASS: 1
++FIND: the docs show the block form wrongly.
++FIX:
++<<<< SEARCH docs/FORMAT.md
++Write **every** repair as:
++<<<< SEARCH file
++old
++==== REPLACE
++new
++>>>>
++==== REPLACE
++Write **every** repair as 1 block.
++>>>>
++
++FINDING_ID: F002
++SEVERITY: 0.6
++FLAW_CLASS: 1
++FIND: second, with a call `f(**kw)` in its words and **bold**.
++"""
++show("11 a repair of the format's own text", "CC2-SIM", r11, full=True)
++
++# 12. verdicts and findings mixed, a quotation of a finding in a verdict
++r12 = """CONFIRM C0003: reproduced, the bound is off by 1.
++CHALLENGE C0004: the entry quotes "FINDING_ID: F003, sev 0.50" with no description.
++SEVERITY: this is not a severity line of a finding.
++
++NEW FINDINGS
++
++FINDING_ID: F-GPT-001
++SEVERITY: 0.7
++FLAW_CLASS: 4
++DESCRIPTION: a finding with a hyphenated name.
++"""
++show("12 verdicts and findings mixed", "ChatGPT", r12)
++
++# 13. time: a long reply with rows of marks
++row = "<" * 80 + "\n"
++r13 = (row + "word " * 2000 + "\n") * 12 + "FINDING_ID: F001\nSEVERITY: 0.9\nFLAW_CLASS: 1\nDESCRIPTION: after rows of marks.\n"
++out, log, secs = read("Gemini", r13)
++print(f"=== 13 rows of 80 marks, {len(r13)} characters: {len(out)} finding(s), {secs:.2f}s")
++r13b = ("<<<< SEARCH a.py\nold " + "x = [{ 1 }]\n" * 3000) + "FINDING_ID: F001\nSEVERITY: 0.9\nDESCRIPTION: unclosed block, many brackets.\n"
++out, log, secs = read("Gemini", r13b)
++print(f"=== 13b an unclosed block and 3000 '[{{': {len(r13b)} characters: {len(out)} finding(s), {secs:.2f}s")
++import json
++big = json.dumps([{"finding_id": f"F{i:03d}", "severity": 0.5, "find": "x [{ y " * 40, "nested": [{"a": [{"b": 1}]}]} for i in range(200)], indent=1)[:-40]
++out, log, secs = read("ChatGPT", big)
++print(f"=== 13c a cut-off list of 200, {len(big)} characters: {len(out)} finding(s), {secs:.2f}s")
+
+### fable:attempt-1:experimental_notes/seat_evidence/closing_the_10_repairs_2026-12-27/a_show.py
+--- /dev/null	2026-12-27 03:46:18
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_rxoquej4/repo/experimental_notes/seat_evidence/closing_the_10_repairs_2026-12-27/a_show.py	2026-12-27 03:16:59
+@@ -0,0 +1,35 @@
++"""Seat `fable`, closing round 2026-12-27. Helper: read 1 reply with the present reader and print what is stored.
++Usage: python3 a_show.py <seat> <file> ; or import show()."""
++import contextlib, io, os, pathlib, sys, time
++os.environ.setdefault("CDSFL_SHADOW_LOG_DIR", "/tmp/fable_closing_shadow")
++REPO = pathlib.Path(__file__).resolve().parents[3]
++sys.path[:0] = [str(REPO / "bench"), str(REPO)]
++sys.dont_write_bytecode = True
++import bench.runner_core as rc  # noqa: E402
++
++
++def read(seat, reply, reader=None):
++    err = io.StringIO()
++    t = time.time()
++    with contextlib.redirect_stderr(err), contextlib.redirect_stdout(err):
++        out = (reader or rc.parse_findings)(seat, 1, reply)
++    return out, err.getvalue(), time.time() - t
++
++
++def show(title, seat, reply, full=False):
++    out, log, secs = read(seat, reply)
++    print(f"=== {title}  [{seat}]  {len(out)} finding(s), {secs:.3f}s")
++    for f in out:
++        d = (f.description or "")
++        print(f"  {f.finding_id} sev={f.severity} cls={f.flaw_class} ai={f.abstraction_index} "
++              f"tf={f.target_file!r} test={len(getattr(f, 'falsifier_code', '') or '')}ch")
++        print(f"     words: {d if full else d[:110]!r}")
++        print(f"     fix:   {(f.proposed_fix or '') if full else (f.proposed_fix or '')[:160]!r}")
++    for ln in log.splitlines():
++        if ln.strip():
++            print("  LOG", ln[:200])
++    return out
++
++
++if __name__ == "__main__":
++    show(sys.argv[2], sys.argv[1], pathlib.Path(sys.argv[2]).read_text(), full=True)
+
+### fable:attempt-1:experimental_notes/seat_evidence/closing_the_10_repairs_2026-12-27/a_the_class_of_an_unknown_word.py
+--- /dev/null	2026-12-27 03:46:18
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_rxoquej4/repo/experimental_notes/seat_evidence/closing_the_10_repairs_2026-12-27/a_the_class_of_an_unknown_word.py	2026-12-27 03:33:18
+@@ -0,0 +1,37 @@
++"""Seat `fable`, closing round 2026-12-27. FALSIFIER: the class that the reader gives a finding whose FLAW_CLASS is a word it does
++not know is taken from Python's `hash()` of a string, which is another one in every process (PYTHONHASHSEED). The same
++reply is read in 4 processes with 4 seeds; `FALSIFIED` is printed when they do not all give the same class.
++With `archive`: counts, over every stored answer (each once), the findings whose class comes from that branch.
++Imports the real bench/runner_core.py. Needs CDSFL_SHADOW_LOG_DIR."""
++import json, os, pathlib, re, subprocess, sys
++os.environ.setdefault("CDSFL_SHADOW_LOG_DIR", "/tmp/fable_closing_shadow")
++REPO = pathlib.Path(__file__).resolve().parents[3]
++REPLY = "FINDING_ID: F001\nSEVERITY: 0.8\nFLAW_CLASS: security\nABSTRACTION_INDEX: 0.4\nDESCRIPTION: the key is logged in clear.\n"
++CHILD = ("import sys; sys.path[:0]=[%r, %r]; import bench.runner_core as rc; "
++         "print(rc.parse_findings('ChatGPT', 0, %r)[0].flaw_class)" % (str(REPO / "bench"), str(REPO), REPLY))
++
++if sys.argv[1:] == ["archive"]:
++    sys.path.insert(0, str(REPO / "experimental_notes/evidence/the_10_repairs_2026-12-26"))
++    from registers import answers
++    sys.path[:0] = [str(REPO / "bench"), str(REPO)]
++    import bench.runner_core as rc
++    known = sorted(rc._FLAW_CLASS_MAP, key=len, reverse=True)
++    hits, runs, since = [], set(), 0
++    for path in answers():
++        d = json.loads(pathlib.Path(path).read_text(errors="replace"))
++        for m in re.finditer(r'(?im)^\W*flaw[\s_-]*class\W*[:=\-]\s*(.+?)$', rc._without_marks(d.get("response") or "")):
++            text = m.group(1).strip().strip("*").strip()
++            if re.match(r"\d+\s*$|\d+\s*[\(\[]", text) or any(k in text.lower() for k in known):
++                continue
++            hits.append((path, text[:50]))
++            runs.add(pathlib.Path(path).parent.name)
++            since += bool(re.search(r"2026(09|1[0-2])\d\dT", pathlib.Path(path).name))
++    print(f"lines FLAW_CLASS whose class comes from hash(): {len(hits)} in {len({h[0] for h in hits})} answers of {len(runs)} runs; since September: {since}")
++    for name in sorted(runs)[-6:]:
++        print("   ", name, sorted({h[1] for h in hits if pathlib.Path(h[0]).parent.name == name})[:5])
++else:
++    got = [subprocess.run([sys.executable, "-c", CHILD], capture_output=True, text=True,
++                          env={**os.environ, "PYTHONHASHSEED": str(seed)}).stdout.strip() for seed in (1, 2, 3, 4)]
++    print("the class of `FLAW_CLASS: security`, read in 4 processes:", got)
++    if len(set(got)) > 1:
++        print("FALSIFIED: the same reply gets another class in another process")
+
+### fable:attempt-1:experimental_notes/seat_evidence/closing_the_10_repairs_2026-12-27/a_two_readings.py
+--- /dev/null	2026-12-27 03:46:18
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_rxoquej4/repo/experimental_notes/seat_evidence/closing_the_10_repairs_2026-12-27/a_two_readings.py	2026-12-27 03:23:07
+@@ -0,0 +1,54 @@
++"""Seat `fable`: the archive as read by the reader of the joint round (reverse of since_the_joint_round.diff) and by the
++present one, from the 2 files a_archive_scan.py wrote. Counts what was read before and is not read now, and what changed."""
++import collections, json, pathlib, re, sys
++old = json.loads(pathlib.Path("/tmp/fable_closing_joint.json").read_text())
++new = json.loads(pathlib.Path("/tmp/fable_closing_now.json").read_text())
++words = lambda f: "" if f[0].endswith("UNSTRUCTURED") else re.sub(r"[\s*`]+", "", f[4] or "")
++c = collections.Counter()
++ex = collections.defaultdict(list)
++for path in old:
++    o, n = old[path]["findings"], new[path]["findings"]
++    c["answers"] += 1
++    c["findings before"] += len(o); c["findings now"] += len(n)
++    if [f[:8] for f in o] == [f[:8] for f in n]:
++        c["answers read the same"] += 1
++        continue
++    c["answers read differently"] += 1
++    nw = collections.Counter(words(f)[:120] for f in n if words(f))
++    ow = collections.Counter(words(f)[:120] for f in o if words(f))
++    lost = [f for f in o if words(f) and not nw[words(f)[:120]]]
++    # the same words may stand under another name now; lost for good only when no finding now holds them
++    lost = [f for f in lost if not any(words(f)[:60] in words(g) or (words(g) and words(g)[:60] in words(f)) for g in n)]
++    if lost:
++        c["findings with words read before, whose words no finding holds now"] += len(lost)
++        ex["lost"].append((path, [(f[0], f[1], f[4][:80]) for f in lost[:3]]))
++    gained = [f for f in n if words(f) and not any(words(f)[:60] in words(g) or (words(g) and words(g)[:60] in words(f)) for g in o)]
++    if gained:
++        c["findings with words that are new"] += len(gained)
++        ex["gained"].append((path, [(f[0], f[1], f[4][:80]) for f in gained[:3]]))
++    on, nn = {f[0]: f for f in o}, {f[0]: f for f in n}
++    for k in set(on) & set(nn):
++        a, b = on[k], nn[k]
++        for i, what in ((1, "severity"), (2, "class"), (5, "repair"), (6, "test"), (4, "words")):
++            if a[i] != b[i]:
++                c[f"same name, other {what}"] += 1
++                if what in ("repair", "test", "severity") and len(ex[what]) < 400:
++                    ex[what].append((path, k, a[i], b[i]))
++for k, v in sorted(c.items()):
++    print(f"{v:6d}  {k}")
++for kind in ("lost", "gained"):
++    print("---", kind, len(ex[kind]), "answers")
++    for path, rows in ex[kind][:12]:
++        print("  ", pathlib.Path(path).parent.name[:40], pathlib.Path(path).name[:30], rows)
++r = ex["repair"]
++print("--- repairs that differ:", len(r), "| had 1, has none now:", sum(1 for x in r if x[2] and not x[3]), "| had none, has 1:", sum(1 for x in r if not x[2] and x[3]),
++      "| now shorter:", sum(1 for x in r if x[2] and x[3] and len(x[3]) < len(x[2])), "| now longer:", sum(1 for x in r if x[2] and x[3] and len(x[3]) > len(x[2])))
++for x in [x for x in r if x[2] and not x[3]][:6]:
++    print("   HAD A REPAIR, NONE NOW:", pathlib.Path(x[0]).parent.name[:40], pathlib.Path(x[0]).name[:30], x[1], repr(x[2][:200]))
++t = ex["test"]
++print("--- tests that differ:", len(t), "| had 1, none now:", sum(1 for x in t if x[2] and not x[3]), "| had none, has 1:", sum(1 for x in t if not x[2] and x[3]), "| another:", sum(1 for x in t if x[2] and x[3]))
++for x in [x for x in t if x[2] and not x[3]][:6]:
++    print("   HAD A TEST, NONE NOW:", pathlib.Path(x[0]).parent.name[:40], pathlib.Path(x[0]).name[:30], x[1], repr(x[2][:120]))
++for x in [x for x in t if x[2] and x[3]][:6]:
++    print("   ANOTHER TEST:", pathlib.Path(x[0]).parent.name[:40], pathlib.Path(x[0]).name[:30], x[1], len(x[2]), len(x[3]))
++json.dump({k: v for k, v in ex.items()}, open("/tmp/fable_closing_two_readings.json", "w"))
+
+### fable:attempt-1:experimental_notes/seat_evidence/closing_the_10_repairs_2026-12-27/apply_a_later_list_and_a_row_of_marks.py
+--- /dev/null	2026-12-27 03:46:18
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_rxoquej4/repo/experimental_notes/seat_evidence/closing_the_10_repairs_2026-12-27/apply_a_later_list_and_a_row_of_marks.py	2026-12-27 03:28:05
+@@ -0,0 +1,48 @@
++"""Seat `fable`, closing round 2026-12-27: the 2 changes of question A in bench/runner_core.py, each an exact replacement of a
++text that must stand there exactly once. Run once; a 2nd run stops, because the old text is gone."""
++import pathlib
++REPO = pathlib.Path(__file__).resolve().parents[3]
++path = REPO / "bench/runner_core.py"
++src = path.read_text(encoding="utf-8")
++PAIRS = [(
++'''    for rows in _json_groups(_reply) if json_arms else ():
++        for row in rows:
++            finding = _finding_from_json(row, len(findings) + 1, model_id, round_idx)
++            findings += [finding] if finding else []
++        if findings:
++            return _json_or_labelled(findings, model_id, round_idx, _reply)
++''',
++'''    #
++    # A LATER LIST IS READ TOO (seat `fable`, closing round of 2026-12-27). The 1st list that
++    # held a finding ended the reading, so `## Critical` with its list and then `## Other` with
++    # its list, or 2 lists under 2 keys of 1 object, lost every finding of the 2nd without a
++    # word. From a later list only a row is taken that states a name of its own which is not
++    # filed yet, and words: the 1 archived reply with 2 such lists quotes them as test data,
++    # `[{"FINDING_ID": "F1", "SEVERITY": 0.9}]`, and a list inside a finding states no names
++    # (experimental_notes/seat_evidence/closing_the_10_repairs_2026-12-27/a_json_in_the_archive.py).
++    if json_arms:
++        for rows in _json_groups(_reply):
++            filed = {f.finding_id for f in findings}
++            for row in rows:
++                finding = _finding_from_json(row, len(findings) + 1, model_id, round_idx)
++                if finding and (not filed or (row.get("FINDING_ID") and finding.description.strip()
++                                              and finding.finding_id not in filed)):
++                    findings.append(finding)
++        if findings:
++            return _json_or_labelled(findings, model_id, round_idx, _reply)
++'''), (
++'''    for marks in (r'\\*{2,}', r'^\\s*```\\w*\\s*\\n?', r'^\\s*```\\s*$'):
++        reply = re.sub(rf'(?ms)({block})|{marks}', lambda m: m.group(1) or '', reply)
++''',
++'''    # A block is looked for only where a row of `<` begins (seat `fable`, 2026-12-27): looked
++    # for at each `<` of a long row that no `>>>>` closes, a reply of 121,000 characters with 12
++    # rows of 80 took 24 seconds to read. What is found is the same; no archived reply has such
++    # a row (experimental_notes/seat_evidence/closing_the_10_repairs_2026-12-27/a_replies_2.py).
++    for marks in (r'\\*{2,}', r'^\\s*```\\w*\\s*\\n?', r'^\\s*```\\s*$'):
++        reply = re.sub(rf'(?ms)((?<!<){block})|{marks}', lambda m: m.group(1) or '', reply)
++''')]
++for old, new in PAIRS:
++    assert src.count(old) == 1, (src.count(old), old[:70])
++    src = src.replace(old, new)
++path.write_text(src, encoding="utf-8")
++print("2 replacements written to", path.relative_to(REPO))
+
+### fable:attempt-1:experimental_notes/seat_evidence/closing_the_10_repairs_2026-12-27/apply_the_same_class_in_every_process.py
+--- /dev/null	2026-12-27 03:46:18
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_rxoquej4/repo/experimental_notes/seat_evidence/closing_the_10_repairs_2026-12-27/apply_the_same_class_in_every_process.py	2026-12-27 03:34:41
+@@ -0,0 +1,60 @@
++"""Seat `fable`, closing round 2026-12-27: the class of a word the reader does not know is the same in every process.
++bench/runner_core.py (1 line) and its test in bench/tests/test_deepseek_header_adapter.py. Exact replacements, each text once."""
++import pathlib
++REPO = pathlib.Path(__file__).resolve().parents[3]
++CHANGES = {
++"bench/runner_core.py": [(
++'''    # Deterministic hash for unknown classes (Gemini recommendation)
++    return (abs(hash(key)) % 8) + 1
++''',
++'''    # Deterministic hash for unknown classes (Gemini recommendation)
++    # THE SAME IN EVERY PROCESS (seat `fable`, closing round of 2026-12-27). `hash()` of a
++    # string is another number in each process, so a run that was resumed, played again or
++    # read again filed the same word under another class, and the class is what the risk and
++    # the memory are kept by: 66 stored findings in 20 archived answers of 13 runs on a 2nd
++    # reading of the archive (experimental_notes/seat_evidence/
++    # closing_the_10_repairs_2026-12-27/a_the_class_of_an_unknown_word.py).
++    return sum(key.encode("utf-8")) % 8 + 1
++''')],
++"bench/tests/test_deepseek_header_adapter.py": [(
++'''from __future__ import annotations
++
++import pytest
++
++from bench.runner_core import parse_findings
++''',
++'''from __future__ import annotations
++
++import os
++import pathlib
++import subprocess
++import sys
++
++import pytest
++
++from bench.runner_core import parse_findings
++'''), (
++'''    def test_the_next_heading_ends_a_finding(self):
++''',
++'''    def test_a_class_in_a_word_the_reader_does_not_know_is_the_same_in_every_process(self):
++        """Seat `fable`, 2026-12-27: it was taken from `hash()` of the word, which is another
++        number in every process: `security` was class 3, 1, 7 and 2 in 4 of them."""
++        repo = pathlib.Path(__file__).resolve().parents[2]
++        child = ("import sys; sys.path.insert(0, %r); from bench.runner_core import parse_findings; "
++                 "print(parse_findings('S', 0, 'FINDING_ID: F001\\\\nSEVERITY: 0.8\\\\nFLAW_CLASS: security\\\\n"
++                 "DESCRIPTION: the key is logged.')[0].flaw_class)" % str(repo))
++        read = [subprocess.run([sys.executable, "-c", child], capture_output=True, text=True, check=True,
++                               env={**os.environ, "PYTHONHASHSEED": seed}).stdout.strip()
++                for seed in ("1", "2")]
++        assert read[0] == read[1] and 1 <= int(read[0]) <= 8, read
++
++    def test_the_next_heading_ends_a_finding(self):
++''')]}
++for rel, pairs in CHANGES.items():
++    path = REPO / rel
++    src = path.read_text(encoding="utf-8")
++    for old, new in pairs:
++        assert src.count(old) == 1, (rel, src.count(old), old[:60])
++        src = src.replace(old, new)
++    path.write_text(src, encoding="utf-8")
++    print(len(pairs), "replacement(s) written to", rel)
+
+### fable:attempt-1:experimental_notes/seat_evidence/closing_the_10_repairs_2026-12-27/apply_the_tests_of_question_a.py
+--- /dev/null	2026-12-27 03:46:18
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_rxoquej4/repo/experimental_notes/seat_evidence/closing_the_10_repairs_2026-12-27/apply_the_tests_of_question_a.py	2026-12-27 03:29:24
+@@ -0,0 +1,63 @@
++"""Seat `fable`, closing round 2026-12-27: the tests of my 2 changes of question A, put into the file that covers the
++subject, bench/tests/test_fix_application_contract.py. Exact replacements of texts that stand there exactly once."""
++import pathlib
++REPO = pathlib.Path(__file__).resolve().parents[3]
++path = REPO / "bench/tests/test_fix_application_contract.py"
++src = path.read_text(encoding="utf-8")
++PAIRS = [(
++'''import re
++import sys
++
++import pytest
++''',
++'''import re
++import sys
++import time
++
++import pytest
++'''), (
++'''        "real line ends in a string": lambda rows: json.dumps(rows, indent=2).replace("\\\\n", "\\n"),
++    }
++''',
++'''        "real line ends in a string": lambda rows: json.dumps(rows, indent=2).replace("\\\\n", "\\n"),
++        # Seat `fable`, 2026-12-27: the reading ended with the 1st list that held a finding.
++        "2 lists under 2 headings": lambda rows: "".join(
++            f"## {title}\\n```json\\n{json.dumps(part, indent=2)}\\n```\\n"
++            for title, part in (("Critical", rows[:1]), ("Other", rows[1:]))),
++        "2 lists under 2 keys": lambda rows: json.dumps({"critical": rows[:1], "other": rows[1:]}, indent=2),
++    }
++'''), (
++'''    @pytest.mark.parametrize("form", ["a list", "TRUE"])
++    def test_a_verdict_and_a_companion_are_no_findings(self, form, capsys):
++''',
++'''    def test_a_later_list_adds_only_what_it_states_anew(self):
++        """Seat `fable`, 2026-12-27. A later list is read now, but a list inside a finding, a
++        quotation without words and a finding that is told of again add none."""
++        inside = self._row("F001", EVIDENCE=[{"SEVERITY": "high", "FIND": "a line of the log"}])
++        reply = (json.dumps([inside, self._row("F002")], indent=2)
++                 + '\\nI fed it `[{"FINDING_ID": "F1", "SEVERITY": 0.9}]`, and then again:\\n'
++                 + json.dumps([self._row("F001"), self._row("F003")]))
++        assert self._read(reply) == [self._whole("F001"), self._whole("F002"), self._whole("F003")]
++
++    @pytest.mark.parametrize("form", ["a list", "TRUE"])
++    def test_a_verdict_and_a_companion_are_no_findings(self, form, capsys):
++'''), (
++'''    def test_a_block_that_breaks_off_does_not_swallow_the_next_finding(self):
++''',
++'''    def test_a_long_row_of_marks_does_not_cost_seconds(self):
++        """Seat `fable`, 2026-12-27: a block was looked for at each `<` of a row that no `>>>>`
++        closes, and this reply took 24 seconds of the processor; it takes 0.7 now. Processor
++        time and not the clock, so that a busy machine does not fail it."""
++        reply = ("<" * 80 + "\\n" + "word " * 2000 + "\\n") * 12 + _reply(_written("x = f(**kw)", "x = f(1, **kw)"))
++        began = time.process_time()
++        [finding] = parse_findings("S", 0, reply)
++        assert time.process_time() - began < 8
++        assert _apply_fix_to_source("x = f(**kw)\\n", finding.proposed_fix) == "x = f(1, **kw)\\n"
++
++    def test_a_block_that_breaks_off_does_not_swallow_the_next_finding(self):
++''')]
++for old, new in PAIRS:
++    assert src.count(old) == 1, (src.count(old), old[:70])
++    src = src.replace(old, new)
++path.write_text(src, encoding="utf-8")
++print("4 replacements written to", path.relative_to(REPO))
+
+### fable:attempt-1:experimental_notes/seat_evidence/closing_the_10_repairs_2026-12-27/c_marks_and_turns.py
+--- /dev/null	2026-12-27 03:46:18
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_rxoquej4/repo/experimental_notes/seat_evidence/closing_the_10_repairs_2026-12-27/c_marks_and_turns.py	2026-12-27 03:45:01
+@@ -0,0 +1,15 @@
++"""Seat `fable`, question C: 4 replies whose finding is made of field marks, read by the present reader.
++C1 its own FIX below the marks; C2 a verdict line between the marks and its own FIX; C3 its FIX and then a 2nd finding in
++lines with a FIX of its own; C4 no repair of its own, a sentence that names a finding of the register, then a block."""
++import pathlib, sys
++sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
++from a_show import show
++from bench.field_envelope import FIELD_BEGIN_PREFIX as B, FIELD_END_TOKEN as E
++mark = lambda field, name, value: f"{B} field={field} id={name}>>>{value}{E}\n"   # noqa: E731
++BLOCK = "<<<< SEARCH a.py\nx = f(**kw)\n==== REPLACE\nx = f(1, **kw)\n>>>>\n"
++base = mark("DESCRIPTION", "F001", "the call drops its 1st argument") + mark("SEVERITY", "F001", "0.8") + mark("FLAW_CLASS", "F001", "2")
++show("C1 marks, then its own FIX", "CC2-SIM", base + "\nFIX:\n" + BLOCK)
++show("C2 marks, a verdict line, then its own FIX", "CC2-SIM", base + "\nCONFIRM C0003: reproduced, the same call.\n\nFIX:\n" + BLOCK)
++show("C3 marks, its FIX, then a 2nd finding in lines with a FIX", "CC2-SIM",
++     base + "\nFIX:\n" + BLOCK + "\nFINDING_ID: F002\nSEVERITY: 0.5\nDESCRIPTION: second.\nPROPOSED_FIX:\n" + BLOCK.replace("a.py", "b.py"))
++show("C4 marks, a sentence that names the register, then a block", "CC2-SIM", base + "\nThe repair of C0012 below is wrong, it should be:\nFIX:\n" + BLOCK)
+
+### fable:attempt-1:experimental_notes/seat_evidence/closing_the_10_repairs_2026-12-27/call_tests_by_hand.py
+--- /dev/null	2026-12-27 03:46:18
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_rxoquej4/repo/experimental_notes/seat_evidence/closing_the_10_repairs_2026-12-27/call_tests_by_hand.py	2026-12-27 03:37:13
+@@ -0,0 +1,110 @@
++"""Calls the test functions of the named test files WITHOUT pytest (the rules of this round forbid
++it): module functions and methods of Test classes, each `parametrize` row as 1 call, with
++stand-ins for the fixtures `tmp_path` (a fresh scratch folder), `capsys` (reads what was
++printed) and `monkeypatch` (pytest's own class, undone after the call); a fixture that the
++test file itself defines over these is called as a function. A test that needs any other fixture is counted as NOT CALLED and named.
++usage: call_tests_by_hand.py <test file> [...]      Needs CDSFL_SHADOW_LOG_DIR."""
++import contextlib
++import importlib.util
++import inspect
++import io
++import itertools
++import pathlib
++
++import pytest
++import sys
++import tempfile
++import types
++
++REPO = pathlib.Path(__file__).resolve().parents[3]
++sys.path.insert(0, str(REPO))
++sys.path.insert(0, str(REPO / "bench"))
++
++
++class Capsys:
++    def __init__(self):
++        self.out, self.err = io.StringIO(), io.StringIO()
++
++    def readouterr(self):
++        got = types.SimpleNamespace(out=self.out.getvalue(), err=self.err.getvalue())
++        self.out.seek(0), self.out.truncate(), self.err.seek(0), self.err.truncate()
++        return type("R", (tuple,), {"out": got.out, "err": got.err})((got.out, got.err))
++
++
++STAND_INS = ("tmp_path", "capsys", "monkeypatch")
++
++
++def underlying(obj):
++    """The function behind a fixture of the test file, or None."""
++    for attr in ("__wrapped__", "_fixture_function"):
++        if callable(getattr(obj, attr, None)):
++            return getattr(obj, attr)
++    return getattr(getattr(obj, "__pytest_wrapped__", None), "obj", None)
++
++
++def rows(fn):
++    """Each parametrize row as a dict of arguments."""
++    sets = []
++    for mark in getattr(fn, "pytestmark", []):
++        if mark.name != "parametrize":
++            continue
++        names = [n.strip() for n in mark.args[0].split(",")] if isinstance(mark.args[0], str) else list(mark.args[0])
++        vals = []
++        for v in mark.args[1]:
++            v = v.values if not callable(getattr(v, "values", len)) else v      # a pytest.param; a dict has a METHOD values
++            vals.append(dict(zip(names, v if len(names) > 1 else [v[0] if isinstance(v, tuple) and hasattr(mark.args[1][0], "values") else v])))
++        sets.append(vals)
++    return [dict(itertools.chain.from_iterable(d.items() for d in combo)) for combo in itertools.product(*sets)] or [{}]
++
++
++total = collections = None
++for name in sys.argv[1:]:
++    spec = importlib.util.spec_from_file_location("t_" + pathlib.Path(name).stem[:24].replace("-", "_"), REPO / name)
++    t = importlib.util.module_from_spec(spec)
++    with contextlib.redirect_stderr(io.StringIO()), contextlib.redirect_stdout(io.StringIO()):
++        spec.loader.exec_module(t)
++    tests = [(n, f, None) for n, f in vars(t).items() if n.startswith("test_") and inspect.isfunction(f)]
++    for cn, cls in vars(t).items():
++        if cn.startswith("Test") and inspect.isclass(cls):
++            tests += [(f"{cn}.{n}", f, cls) for n, f in vars(cls).items() if n.startswith("test_") and inspect.isfunction(f)]
++    passed = failed = 0
++    skipped = []
++    for label, fn, cls in tests:
++        if any(m.name == "skip" or (m.name == "skipif" and bool(m.args[0]))
++               for m in getattr(fn, "pytestmark", []) + list(getattr(cls, "pytestmark", []) or [])):
++            skipped.append(label + " (marked skip/skipif)")
++            continue
++        params = [p for p in inspect.signature(fn).parameters if p != "self"]
++        for row in rows(fn):
++            need = [p for p in params if p not in row]
++            own = {p for p in need if p not in STAND_INS and underlying(fn.__globals__.get(p))
++                   and set(inspect.signature(underlying(fn.__globals__[p])).parameters)
++                   <= set(STAND_INS)}
++            if set(need) - set(STAND_INS) - own:
++                skipped.append(f"{label} (needs {sorted(set(need) - set(STAND_INS) - own)})")
++                break
++            cap = Capsys()
++            kw = dict(row)
++            mp = pytest.MonkeyPatch()
++            given = {"tmp_path": pathlib.Path(tempfile.mkdtemp(prefix="fable_closing_")),
++                     "capsys": cap, "monkeypatch": mp}
++            try:
++                with contextlib.redirect_stderr(cap.err), contextlib.redirect_stdout(cap.out):
++                    for q in need:
++                        if q in own:    # a fixture of the test file itself: its function is called
++                            f = underlying(fn.__globals__[q])
++                            got = f(**{r: given[r] for r in inspect.signature(f).parameters})
++                            kw[q] = next(got) if inspect.isgenerator(got) else got
++                        else:
++                            kw[q] = given[q]
++                    try:
++                        fn(cls(), **kw) if cls else fn(**kw)
++                    finally:
++                        mp.undo()
++                passed += 1
++            except BaseException as exc:                       # noqa: BLE001
++                failed += 1
++                print(f"   FAILS {label} {str(row)[:60]}: {type(exc).__name__}: {str(exc)[:110]!r}")
++    print(f"{pathlib.Path(name).name}: {passed} calls pass, {failed} fail, {len(skipped)} tests not called")
++    for s in skipped[:12]:
++        print("     not called:", s)
+
+### fable:attempt-1:experimental_notes/seat_evidence/closing_the_10_repairs_2026-12-27/d_e_the_archive_and_the_record.py
+--- /dev/null	2026-12-27 03:46:18
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_rxoquej4/repo/experimental_notes/seat_evidence/closing_the_10_repairs_2026-12-27/d_e_the_archive_and_the_record.py	2026-12-27 03:45:01
+@@ -0,0 +1,41 @@
++"""Seat `fable`, questions D and E. (D) over the register of every archived run (each once): the findings that ended CLOSED and
++proven, how many of them have a trial with an outcome and no detail or an attempted trial without an answer (the reason
++"no repair of it was tried" would be untrue for them), and how many have a control that says DISCRIMINATES beside a trial that
++says the stored repair does NOT cure (no row for a person). (E) the replay's record: per class of fault the number of
++admitted repairs, and the risk that RR's own compute_rk gives after that many credits at S_k = 1; and whether a kept
++judgement ADMISSIBLE stands exactly where the trial says CURES."""
++import collections, contextlib, io, json, os, pathlib, sys
++os.environ.setdefault("CDSFL_SHADOW_LOG_DIR", "/tmp/fable_closing_shadow")
++REPO = pathlib.Path(__file__).resolve().parents[3]
++EV = REPO / "experimental_notes/evidence/the_10_repairs_2026-12-26"
++sys.path[:0] = [str(EV), str(REPO / "bench"), str(REPO)]
++from registers import registers  # noqa: E402
++with contextlib.redirect_stderr(io.StringIO()):
++    import bench.reference_runner_v3 as R  # noqa: E402
++n = collections.Counter()
++for path, rep, entries in registers():
++    for cid, e in entries.items():
++        if e.get("status") == "CLOSED" and e.get("falsifier_verdict") == "CONFIRMED":
++            t = e.get("fix_efficacy")
++            n["closed and proven"] += 1
++            n["a trial was attempted and no answer is kept"] += bool(t is None and e.get("fix_efficacy_attempted"))
++            n["a trial with an outcome and no detail"] += bool(isinstance(t, dict) and t.get("outcome") and not t.get("detail"))
++            n["control DISCRIMINATES, trial says the repair does NOT cure"] += bool(
++                isinstance(t, dict) and t.get("outcome") == "FIX_DOES_NOT_CURE_ITS_OWN_FALSIFIER"
++                and (e.get("discrimination") or {}).get("outcome") == "DISCRIMINATES")
++print("D:", dict(n))
++d = json.loads((EV / "the_run_again_record.json").read_text())
++per = collections.defaultdict(list)
++for cid, e in d["entries"].items():
++    per[e["flaw_class"]].append(e)
++for fc in sorted(per):
++    adm = [e for e in per[fc] if (e.get("gate") or {}).get("tristate") == "ADMISSIBLE"]
++    r = 0.5
++    for _ in adm:
++        r = R.compute_rk(R_old=r, q=0.5, sk=1.0, nu_b=0.05, nu_f=0.20)
++    low = min(e["gate"]["R_new"] for e in adm)
++    print(f"E: class {fc}: {len(per[fc])} findings, {len(adm)} admitted; compute_rk after {len(adm)} credits {r:.6f}; lowest R_new in the record {low:.6f}"
++          + ("" if abs(r - low) < 1e-9 else "   FALSIFIED: they differ"))
++odd = [c for c, e in d["entries"].items() if ((e.get("gate") or {}).get("tristate") == "ADMISSIBLE") != (e.get("trial") == "FIX_CURES_ITS_OWN_FALSIFIER")]
++print("E: kept judgement ADMISSIBLE without a trial that says CURES, or the reverse:", odd or "none",
++      "| rows for a person:", [(r["finding"], r["severity"]) for r in d["hil_flags"]])
+
+### fable:attempt-1:experimental_notes/seat_evidence/closing_the_10_repairs_2026-12-27/f_b_one_finding_played.py
+--- /dev/null	2026-12-27 03:46:18
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_rxoquej4/repo/experimental_notes/seat_evidence/closing_the_10_repairs_2026-12-27/f_b_one_finding_played.py	2026-12-27 03:30:58
+@@ -0,0 +1,76 @@
++"""Seat `fable`, question F(b): 1 finding played through the changed functions in the order of a run.
++Its own test proves it; its repair is judged untried (held), tried (CURES), judged (the 1 credit); then another writer's
++test replaces the old one (`clear_stale_resolution_stamps`), the gate passes before the new trial, the new trial answers,
++the gate passes again, the finding is CLOSED and `findings_for_a_person` is written. The new trial's answer is varied:
++  A  CURES again                         B  DOES NOT CURE                 C  breaks after the baseline (no answer)
++  D  DOES NOT CURE, then a 3rd test comes and its trial says CURES
++What is printed per step: the risk of the class (rk_carry), the judgement kept on the entry (sk_result.tristate), and at
++the end the rows for a person. `FALSIFIED` is printed where the record at the end contradicts the tools' last word:
++a repair counted 2 times, a repair never judged, or a kept judgement that says the opposite of the last trial.
++Needs CDSFL_SHADOW_LOG_DIR. Nothing is copied, no model is asked."""
++import contextlib, importlib.util, io, os, pathlib, sys
++os.environ.setdefault("CDSFL_SHADOW_LOG_DIR", "/tmp/fable_closing_shadow")
++REPO = pathlib.Path(__file__).resolve().parents[3]
++sys.path[:0] = [str(REPO / "bench"), str(REPO)]
++sys.dont_write_bytecode = True
++spec = importlib.util.spec_from_file_location("t_rk", REPO / "bench/tests/test_rk_carries_forward_across_rounds_2026-10-31.py")
++t = importlib.util.module_from_spec(spec)
++with contextlib.redirect_stderr(io.StringIO()):
++    spec.loader.exec_module(t)
++import bench.reference_runner_v3 as R  # noqa: E402
++
++CURED, NOT_CURED, BROKE = t.CURED, t.NOT_CURED, "INDETERMINATE_PROBE_BROKEN_AFTER_BASELINE"
++
++
++def play(label, answers):
++    reg, carry = t._mk_registry([1], trial=None), {}
++    [(cid, entry)] = reg.entries.items()
++    entry.update(status="CONFIRMED", falsifier_code="the author's test", falsifier_verdict="CONFIRMED", severity=0.8)
++    steps, n = [], 0
++
++    def gate(what):
++        nonlocal n
++        with contextlib.redirect_stderr(io.StringIO()):
++            stats = R._evaluate_sk_for_findings(reg, t.TARGET_SRC, "toy_target.py", baseline=t._BASELINE, round_idx=n, rk_carry=carry)
++        n += 1
++        steps.append((what, round(carry.get(1, 0.5), 3), (entry.get("sk_result") or {}).get("tristate"), stats["evaluated"]))
++
++    def trial(outcome, detail):
++        entry["fix_efficacy"] = {"outcome": outcome, "detail": detail}
++        entry["fix_efficacy_attempted"] = True
++
++    gate("gate, repair untried")
++    trial(CURED, "the author's test falls silent on the repaired file")
++    gate("gate after the trial says CURES")
++    for i, answer in enumerate(answers, 2):
++        entry.update(falsifier_code=f"test {i}, of another writer", falsifier_verdict="CONFIRMED")
++        R.clear_stale_resolution_stamps(entry)          # as routing, the sweep and an in-round test do
++        assert "fix_efficacy" not in entry
++        gate(f"gate before the trial of test {i}")
++        trial(answer, f"test {i}: {answer}")
++        gate(f"gate after test {i} says {answer.replace('_ITS_OWN_FALSIFIER', '').replace('INDETERMINATE_', '')}")
++    entry["status"] = "CLOSED"
++    gate("gate after it is CLOSED")
++    rows = R.findings_for_a_person(reg)
++    risks = [s[1] for s in steps]
++    credits = sum(1 for a, b in zip(risks, risks[1:]) if b < a)
++    kept, last = (entry.get("sk_result") or {}).get("tristate"), entry["fix_efficacy"]["outcome"]
++    print(f"--- {label}")
++    for s in steps:
++        print(f"     {s[0]:<58} risk {s[1]:<6} kept judgement {s[2]:<10} judged in this pass: {s[3]}")
++    print(f"     at the end: status CLOSED, last trial {last}, kept judgement {kept}, credits {credits}, rows for a person: "
++          f"{[(r['finding'], r['message'][:95]) for r in rows]}")
++    if credits != 1:
++        print(f"     FALSIFIED: 1 repair with 1 text lowered the risk {credits} times")
++    if (kept == "REJECTED") == (last == CURED) and last in (CURED, NOT_CURED):
++        print(f"     FALSIFIED: the kept judgement says {kept} and the last trial says {last}; `_rejection_lines` and the "
++              f"evidence bundle read the kept judgement")
++    if last != CURED and not rows:
++        print("     FALSIFIED: no tool has seen the present test fall silent and no row tells a person")
++    return steps, rows
++
++
++play("A  the new test's trial says CURES again", [CURED])
++play("B  the new test's trial says it does NOT cure", [NOT_CURED])
++play("C  the new test's trial breaks after the baseline", [BROKE])
++play("D  the 2nd test says NOT cured, a 3rd test's trial says CURES", [NOT_CURED, CURED])
+
+### fable:attempt-1:experimental_notes/seat_evidence/closing_the_10_repairs_2026-12-27/f_citations_and_breaks.py
+--- /dev/null	2026-12-27 03:46:18
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_rxoquej4/repo/experimental_notes/seat_evidence/closing_the_10_repairs_2026-12-27/f_citations_and_breaks.py	2026-12-27 03:27:36
+@@ -0,0 +1,42 @@
++"""After a change of RR: (1) re-resolve the line numbers that `CITATIONS` of the actuator holds
++for RR (with `--write` they are corrected in the file, else only reported); (2) say for every row
++of the deliberate breaks that names a file given here whether its text still stands exactly once.
++"""
++import json
++import pathlib
++import re
++import sys
++
++REPO = pathlib.Path(__file__).resolve().parents[3]
++act = REPO / "bench/tools/cy_actuator_2026-11-03.py"
++text = act.read_text(encoding="utf-8")
++lines = {}
++off = 0
++for m in re.finditer(r'\("(bench/[\w./-]+)", (\d+),\s*\n?\s*"((?:[^"\\]|\\.)*)"\)', text):
++    rel, n, sub = m[1], int(m[2]), m[3].encode().decode("unicode_escape")
++    src = lines.setdefault(rel, (REPO / rel).read_text(encoding="utf-8").split("\n"))
++    ok = 0 < n <= len(src) and sub in src[n - 1]
++    if not ok:
++        off += 1
++        near = [i + 1 for i, ln in enumerate(src) if sub in ln]
++        best = min(near, key=lambda i: abs(i - n)) if near else None
++        print(f"  citation off: {rel}:{n} {sub!r} -> {best}")
++        if "--write" in sys.argv and best:
++            text = text.replace(f'("{rel}", {n},', f'("{rel}", {best},')
++if "--write" in sys.argv and off:
++    act.write_text(text, encoding="utf-8")
++    print("  written")
++print(f"citations off: {off}")
++
++breaks = json.loads((REPO / "experimental_notes/data/deliberate_breaks_2026-12-23.json").read_text())
++files = [a for a in sys.argv[1:] if not a.startswith("--")]
++rows = bad = 0
++for group, g in breaks.items():
++    for case in g.get("cases", []):
++        if case[0] in files:
++            rows += 1
++            n = (REPO / case[0]).read_text(encoding="utf-8").count(case[2])
++            if n != 1:
++                bad += 1
++                print(f"  break row does not find its text once ({n}): {group} / {case[1]}")
++print(f"break rows on {files}: {rows}, not found once: {bad}")
+
+### fable:attempt-1:experimental_notes/seat_evidence/closing_the_10_repairs_2026-12-27/f_fault_in_memory.py
+--- /dev/null	2026-12-27 03:46:18
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_rxoquej4/repo/experimental_notes/seat_evidence/closing_the_10_repairs_2026-12-27/f_fault_in_memory.py	2026-12-27 03:37:13
+@@ -0,0 +1,106 @@
++"""Seat `fable`, question F(a): put 1 fault into a module IN MEMORY (no file is changed) and call the test that is named for it,
++without pytest. The fault is either a row of experimental_notes/data/deliberate_breaks_2026-12-23.json (arguments: `row <part of the
++group's title> <part of the row's title>`) or 1 of my own (arguments: `own <file> <test file> <test name> <old> <new>`, where old and
++new are Python string literals). Prints whether the test NOTICES the fault; a test that passes with the fault in is `FALSIFIED`.
++Each parametrize row is 1 call; tmp_path, capsys and monkeypatch have stand-ins. Needs CDSFL_SHADOW_LOG_DIR."""
++import ast, contextlib, importlib.util, inspect, io, itertools, json, os, pathlib, sys, tempfile, types
++os.environ.setdefault("CDSFL_SHADOW_LOG_DIR", "/tmp/fable_closing_shadow")
++import pytest
++REPO = pathlib.Path(__file__).resolve().parents[3]
++sys.path[:0] = [str(REPO / "bench"), str(REPO)]
++sys.dont_write_bytecode = True
++
++
++def with_fault(rel, old, new):
++    path = REPO / rel
++    src = path.read_text(encoding="utf-8")
++    assert src.count(old) >= 1, f"the text of the fault is not in {rel}: {old[:70]!r}"
++    src = src.replace(old, new, 1)
++    stem = path.stem
++    mod = types.ModuleType(f"bench.{stem}")
++    mod.__file__ = str(path)
++    import bench
++    sys.modules[f"bench.{stem}"] = sys.modules[stem] = mod      # before it runs: its dataclasses look themselves up
++    setattr(bench, stem, mod)
++    exec(compile(src, str(path), "exec"), mod.__dict__)
++    return mod
++
++
++def rows(fn):
++    sets = []
++    for mark in getattr(fn, "pytestmark", []):
++        if mark.name != "parametrize":
++            continue
++        names = [n.strip() for n in mark.args[0].split(",")] if isinstance(mark.args[0], str) else list(mark.args[0])
++        vals = []
++        for v in mark.args[1]:
++            v = v.values if not callable(getattr(v, "values", len)) else v      # a pytest.param; a dict has a METHOD values
++            vals.append(dict(zip(names, v if len(names) > 1 else [v[0] if isinstance(v, tuple) and hasattr(mark.args[1][0], "values") else v])))
++        sets.append(vals)
++    return [dict(itertools.chain.from_iterable(d.items() for d in combo)) for combo in itertools.product(*sets)] or [{}]
++
++
++class Capsys:
++    def __init__(self):
++        self.out, self.err = io.StringIO(), io.StringIO()
++
++    def readouterr(self):
++        o, e = self.out.getvalue(), self.err.getvalue()
++        self.out.seek(0), self.out.truncate(), self.err.seek(0), self.err.truncate()
++        return type("R", (tuple,), {"out": o, "err": e})((o, e))
++
++
++def call(test_file, test_name):
++    """(calls that pass, calls that fail, first failure) of every test of that name in the file."""
++    spec = importlib.util.spec_from_file_location("t_" + pathlib.Path(test_file).stem[:30].replace("-", "_"), REPO / test_file)
++    t = importlib.util.module_from_spec(spec)
++    with contextlib.redirect_stderr(io.StringIO()), contextlib.redirect_stdout(io.StringIO()):
++        spec.loader.exec_module(t)
++    tests = [(f, None) for n, f in vars(t).items() if n == test_name and inspect.isfunction(f)]
++    for cn, cls in vars(t).items():
++        if cn.startswith("Test") and inspect.isclass(cls):
++            tests += [(f, cls) for n, f in vars(cls).items() if n == test_name and inspect.isfunction(f)]
++    assert tests, f"no test {test_name} in {test_file}"
++    passed = failed = 0
++    first = ""
++    for fn, cls in tests:
++        params = [p for p in inspect.signature(fn).parameters if p != "self"]
++        for row in rows(fn):
++            cap, mp = Capsys(), pytest.MonkeyPatch()
++            given = {"tmp_path": pathlib.Path(tempfile.mkdtemp(prefix="fable_closing_")), "capsys": cap, "monkeypatch": mp}
++            kw = dict(row)
++            try:
++                for p in params:
++                    if p not in kw:
++                        kw[p] = given[p]
++                with contextlib.redirect_stderr(cap.err), contextlib.redirect_stdout(cap.out):
++                    try:
++                        fn(cls(), **kw) if cls else fn(**kw)
++                    finally:
++                        mp.undo()
++                passed += 1
++            except BaseException as exc:                # noqa: BLE001
++                failed += 1
++                first = first or f"{type(exc).__name__}: {str(exc)[:150]!r}"
++    return passed, failed, first
++
++
++if __name__ == "__main__":
++    if sys.argv[1] == "row":
++        breaks = json.loads((REPO / "experimental_notes/data/deliberate_breaks_2026-12-23.json").read_text())
++        hits = [(g, v["tests"], case) for g, v in breaks.items() if sys.argv[2] in g for case in v["cases"] if sys.argv[3] in case[1]]
++        assert len(hits) == 1, [(g, c[1]) for g, _, c in hits]
++        group, test_files, (rel, title, old, new, expected) = hits[0]
++    else:
++        rel, test_files, expected, old, new = sys.argv[2], [sys.argv[3]], sys.argv[4], ast.literal_eval(sys.argv[5]), ast.literal_eval(sys.argv[6])
++        group, title = "my own fault", f"{old[:50]!r} -> {new[:50]!r}"
++    test_files = sorted({tf.split("::")[0] for tf in test_files})      # a row may name a class of the file
++    clean = [call(tf, expected) for tf in test_files if expected in (REPO / tf).read_text()]
++    with_fault(rel, old, new)
++    faulty = [call(tf, expected) for tf in test_files if expected in (REPO / tf).read_text()]
++    print(f"{group} | {title}\n   {rel}; test {expected}")
++    print(f"   without the fault: {sum(c[0] for c in clean)} calls pass, {sum(c[1] for c in clean)} fail {clean[0][2] if clean and clean[0][1] else ''}")
++    if any(f[1] for f in faulty):
++        print(f"   with the fault:    {sum(f[0] for f in faulty)} pass, {sum(f[1] for f in faulty)} fail -> the test NOTICES it ({next(f[2] for f in faulty if f[1])[:110]})")
++    else:
++        print(f"   with the fault:    {sum(f[0] for f in faulty)} pass, 0 fail -> FALSIFIED: the test passes with the fault in")
+
+### fable:attempt-1:experimental_notes/seat_evidence/closing_the_10_repairs_2026-12-27/f_own_fault_whole_file.py
+--- /dev/null	2026-12-27 03:46:18
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_rxoquej4/repo/experimental_notes/seat_evidence/closing_the_10_repairs_2026-12-27/f_own_fault_whole_file.py	2026-12-27 03:35:56
+@@ -0,0 +1,15 @@
++"""Seat `fable`, question F(a): 1 fault of my own, put into a module IN MEMORY, and EVERY test of the named test files
++called by hand (call_tests_by_hand.py). usage: f_own_fault_whole_file.py <module file> <old> <new> <test file> [...]
++old and new are Python string literals; old must stand in the module exactly once. A fault that 0 calls notice is one
++that these files do not cover; whether another file of the suite notices it is NOT TESTED here."""
++import ast, os, pathlib, runpy, sys
++os.environ.setdefault("CDSFL_SHADOW_LOG_DIR", "/tmp/fable_closing_shadow")
++sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
++import f_fault_in_memory as F  # noqa: E402
++rel, old, new, files = sys.argv[1], ast.literal_eval(sys.argv[2]), ast.literal_eval(sys.argv[3]), sys.argv[4:]
++src = (F.REPO / rel).read_text(encoding="utf-8")
++assert src.count(old) == 1, (src.count(old), old[:60])
++F.with_fault(rel, old, new)
++print(f"fault in {rel}: {old[:70]!r} -> {new[:70]!r}")
++sys.argv = ["call_tests_by_hand.py", *files]
++runpy.run_path(str(pathlib.Path(__file__).resolve().parent / "call_tests_by_hand.py"), run_name="__main__")
+
+### fable:attempt-1:experimental_notes/seat_evidence/closing_the_10_repairs_2026-12-27/rows_for_the_deliberate_breaks.json
+--- /dev/null	2026-12-27 03:46:18
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_rxoquej4/repo/experimental_notes/seat_evidence/closing_the_10_repairs_2026-12-27/rows_for_the_deliberate_breaks.json	2026-12-27 03:39:39
+@@ -0,0 +1,37 @@
++{
++ "NOTE": "Seat fable, closing round 2026-12-27. Rows for experimental_notes/data/deliberate_breaks_2026-12-23.json, NOT written into it by me: [file, title, old, new, test that must notice]. Rows 1 to 3 were put in IN MEMORY and the named test failed (f_fault_in_memory.py own ...); row 4 was put in ON DISK and taken out again, because its test reads the file in 2 child processes.",
++ "a reply written as JSON is read like 1 in lines": [
++  [
++   "bench/runner_core.py",
++   "a later list of findings is not read",
++   "if finding and (not filed or (row.get(\"FINDING_ID\") and finding.description.strip()",
++   "if finding and (not filed or (False and finding.description.strip()",
++   "test_each_finding_keeps_its_repair_and_its_test"
++  ],
++  [
++   "bench/runner_core.py",
++   "a list inside a finding is a later list of findings",
++   "row.get(\"FINDING_ID\") and finding.description.strip()",
++   "finding.description.strip()",
++   "test_a_later_list_adds_only_what_it_states_anew"
++  ]
++ ],
++ "the code of a repair is left as it is written": [
++  [
++   "bench/runner_core.py",
++   "a block is looked for at each mark of a long row",
++   "((?<!<){block})",
++   "({block})",
++   "test_a_long_row_of_marks_does_not_cost_seconds"
++  ]
++ ],
++ "a numbered heading takes nothing from its finding": [
++  [
++   "bench/runner_core.py",
++   "the class of a word the reader does not know is another one in every process",
++   "    return sum(key.encode(\"utf-8\")) % 8 + 1\n",
++   "    return (abs(hash(key)) % 8) + 1\n",
++   "test_a_class_in_a_word_the_reader_does_not_know_is_the_same_in_every_process"
++  ]
++ ]
++}
+\ No newline at end of file

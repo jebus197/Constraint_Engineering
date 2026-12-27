@@ -1,0 +1,526 @@
+started 2026-12-27 00:34:07
+[00:34:08] ============================================================
+[00:34:08] EXPERIMENT: b20_memory
+[00:34:08]   Topology: star/blackboard
+[00:34:08]   Pattern: cdsfl
+[00:34:08]   aliveness probe: 6 simulated seat(s) not probeable (no route to test): ['CC2-SIM', 'ChatGPT-SIM', 'Codex-SIM', 'DeepSeek-SIM', 'Fable-SIM', 'Gemini-SIM']
+[00:34:08]   Max rounds: 16 (extension to 16)
+[00:34:08]   Convergence: state-based, earliest R3
+[00:34:08]   Severity: asserted (specification recorded only)
+[00:34:08]   Target: bench/dm/_memory.py
+[00:34:08]   Context: []
+[00:34:08]   Models: ['CC2-SIM', 'ChatGPT-SIM', 'Codex-SIM', 'DeepSeek-SIM', 'Fable-SIM', 'Gemini-SIM']
+[00:34:08]   1 answer may take at most: CC2-SIM 300 s, ChatGPT-SIM 180 s, Codex-SIM 180 s, DeepSeek-SIM 180 s, Fable-SIM 180 s, Gemini-SIM 180 s
+[00:34:08]   Domain: statistics
+[00:34:08]   Logs: FOLDER/run/orchestrator_sim_20261225T234012Z
+[00:34:08] ============================================================
+[00:34:08] [panel] working directory: (inherited — repo)
+[00:34:08]   apply-fixes-back ENABLED — working copy FOLDER/own/CDSFL_review_targets/orchestrator_sim_20261225T234012Z/_memory.py (seed: pristine FOLDER/code/bench/dm/_memory.py)
+[00:34:08]   Target kind: python_module (suffix .py)
+[00:34:08]   Target: 20,563 chars
+[00:34:08]   Context: 0 files
+[00:34:08]   Total: 20,743 chars with headers
+[00:34:09]   [location-key] 18 target symbols extracted; location_keyed_convergence=True
+[00:34:09]   in-round re-ask ENABLED (min_markers=2)
+[00:34:09]   G7 merge-arbitration ENABLED (min_defer=2, max/round=3, tiebreaker_γ<0.05)
+[00:34:09]   S_k pipeline: capturing baseline gate scores...
+[00:34:09]   S_k baseline: ruff=1, bandit={'high': 0, 'medium': 0, 'low': 0}
+[00:34:09] 
+------------------------------------------------------------
+[00:34:09] Round 0/15 (blind)
+[00:34:09] ------------------------------------------------------------
+[00:34:11]   R_k FAIL: ChatGPT-SIM_F001 — model=0.250, recomputed=0.367, delta=0.117
+[00:34:11]   R_k FAIL: ChatGPT-SIM_F002 — model=0.250, recomputed=0.357, delta=0.107
+[00:34:11]   R_k FAIL: ChatGPT-SIM_F003 — model=0.370, recomputed=0.500, delta=0.130
+[00:34:11]   R_k validation [Gemini-SIM]: PASS=3
+[00:34:11]   R_k validation [Codex-SIM]: PASS=3
+[00:34:11]   R_k validation [CC2-SIM]: PASS=2
+[00:34:11]   R_k validation [ChatGPT-SIM]: FAIL=3
+[00:34:11]   R_k validation [Fable-SIM]: PASS=5
+[00:34:11]   R_k validation [DeepSeek-SIM]: PASS=2
+[00:34:12]   Registry: 18 novel / 18 raw, 18 total, rho=1.000 (provisional, pre-verifier), rho_avg=1.000
+[00:34:17]   fix-efficacy C0001: FIX_CURES_ITS_OWN_FALSIFIER
+[00:34:21]   fix-efficacy C0002: FIX_CURES_ITS_OWN_FALSIFIER
+[00:34:26]   fix-efficacy C0003: FIX_CURES_ITS_OWN_FALSIFIER
+[00:34:32]   fix-efficacy C0004: INDETERMINATE_PROBE_BROKEN_AFTER_BASELINE
+[00:34:36]   fix-efficacy C0005: INDETERMINATE_PROBE_BROKEN_AFTER_BASELINE
+[00:34:41]   fix-efficacy C0006: FIX_CURES_ITS_OWN_FALSIFIER
+[00:34:45]   fix-efficacy C0007: INDETERMINATE_NO_BASELINE
+[00:34:48]   fix-efficacy C0008: INDETERMINATE_NO_BASELINE
+[00:34:53]   fix-efficacy C0009: FIX_CURES_ITS_OWN_FALSIFIER
+[00:34:58]   fix-efficacy C0010: FIX_CURES_ITS_OWN_FALSIFIER
+[00:34:58]   corrected copies: 16 accepted, 0 refused, 0 unmatched, 0 re-spliced after a target rewrite, 0 dropped
+[00:34:58]   corrected copies from proposed fixes: 0 derived, 2 declined, of 2 findings that carry a fix and no copy
+[00:35:17]   discrimination control INDETERMINATE_ERROR C0004: CONFIRMED stands, flagged for a human. the falsifier did not run to a verdict against the corrected copy (ERROR). An error is not evidence: nothing is concluded and nothing is vetoed.
+[00:35:21]   discrimination control INDETERMINATE_ERROR C0005: CONFIRMED stands, flagged for a human. the falsifier did not run to a verdict against the corrected copy (ERROR). An error is not evidence: nothing is concluded and nothing is vetoed.
+[00:35:37]   discrimination control INDETERMINATE_NONDETERMINISTIC C0012: CONFIRMED stands, flagged for a human. two identical runs of this falsifier produced different output, so comparing its behaviour on two copies of the target decides nothing. Nothing is concluded.
+[00:35:53]   discrimination control INDETERMINATE_NONDETERMINISTIC C0017: CONFIRMED stands, flagged for a human. two identical runs of this falsifier produced different output, so comparing its behaviour on two copies of the target decides nothing. Nothing is concluded.
+[00:35:58]   falsifier gate (tools decide): 15 CONFIRMED, 0 REFUTED, 3 -> HIL
+[00:35:58]   discrimination control: 10 of 15 DETERMINATE (10 discriminate, 0 no-discrimination), 4 indeterminate, 1 with no control supplied
+[00:35:58]     breakdown: DISCRIMINATES=10, INDETERMINATE_ERROR=2, INDETERMINATE_NONDETERMINISTIC=2, NO_CONTROL=1
+[00:35:59]   ladder order [DEFAULTED]: ['Codex', 'CC2', 'ChatGPT', 'Gemini', 'DeepSeek', 'Fable']
+[00:35:59]     why: 0 of 15 seat pairs separate after Holm correction at alpha=0.05; a ranking is a set of pairwise orderings, so the order is NOT ESTABLISHED and no capability claim is made; falling back to the vendor order, which rests on no measurement (FALSIFIER_STRENGTH_IS_ESTABLISHED is False)
+[00:35:59]   routing: 3 resolved by strong writer, 0 dedup'd, 0 -> HIL
+[00:37:26]   specialist verdict log: 51 verdicts -> specialist_verdicts_r00.json
+[00:39:32]   C0012 reads like C0006 (likeness 0.5746), but each one's repair leaves the other's test saying that the fault is there: 2 faults
+[00:39:32]   findings alike in wording, tried on each other's repair: 1 DIFFERENT, 5 INCONCLUSIVE_EQUIPMENT, 2 SAME in 127 s
+[00:39:32]   [feedback] round 0 → round 1: 1 model(s) flagged
+[00:39:33]   S_k [C0001]: ADMISSIBLE sk=1.000 (S*=0.505) R: 0.500 -> 0.367
+[00:39:33]   S_k [C0002]: ADMISSIBLE sk=1.000 (S*=0.505) R: 0.500 -> 0.367
+[00:39:33]   S_k [C0003]: ADMISSIBLE sk=1.000 (S*=0.620) R: 0.367 -> 0.263
+[00:39:33]   S_k [C0004]: ESCALATE — {'g1_ast': {'score': 1, 'detail': 'AST parse succeeded (python target)'}, 'g2_compile': {'score': 1, 'detail': 'py_compile succeeded'}, 'e1_efficacy': {'score': None, 'detail': 'the fix broke its own falsifier after the baseline confirmed; no verdict is available and none is inferred'}, 'e2_regression': {'score': None, 'detail': 'no test command configured'}, 'e3_ruff': {'score': 1.0, 'detail': '1 total, 0 new (baseline: 1)'}, 'e4_bandit': {'score': 1.0, 'detail': '0 HIGH/0 MEDIUM/0 LOW (baseline: 0H/0M/0L, new: 0H/0M/0L)'}, '_unavailable': ['e1_efficacy', 'e2_regression']}
+[00:39:34]   S_k [C0005]: ESCALATE — {'g1_ast': {'score': 1, 'detail': 'AST parse succeeded (python target)'}, 'g2_compile': {'score': 1, 'detail': 'py_compile succeeded'}, 'e1_efficacy': {'score': None, 'detail': 'the fix broke its own falsifier after the baseline confirmed; no verdict is available and none is inferred'}, 'e2_regression': {'score': None, 'detail': 'no test command configured'}, 'e3_ruff': {'score': 1.0, 'detail': '1 total, 0 new (baseline: 1)'}, 'e4_bandit': {'score': 1.0, 'detail': '0 HIGH/0 MEDIUM/0 LOW (baseline: 0H/0M/0L, new: 0H/0M/0L)'}, '_unavailable': ['e1_efficacy', 'e2_regression']}
+[00:39:34]   S_k [C0006]: ADMISSIBLE sk=1.000 (S*=0.735) R: 0.263 -> 0.194
+[00:39:34]   S_k [C0007]: NO_SCORE — the repair's own trial has given no answer, so it is held: neither admitted nor refused; R_k held at 0.367
+[00:39:34]   S_k [C0008]: NO_SCORE — the repair's own trial has given no answer, so it is held: neither admitted nor refused; R_k held at 0.367
+[00:39:34]   S_k [C0009]: ADMISSIBLE sk=1.000 (S*=0.505) R: 0.500 -> 0.367
+[00:39:34]   S_k [C0010]: ADMISSIBLE sk=1.000 (S*=0.505) R: 0.500 -> 0.367
+[00:39:35]   S_k [C0012]: NO_SCORE — the repair's own trial has given no answer, so it is held: neither admitted nor refused; R_k held at 0.367
+[00:39:35]   S_k [C0013]: NO_SCORE — the repair's own trial has given no answer, so it is held: neither admitted nor refused; R_k held at 0.367
+[00:39:35]   S_k [C0014]: NO_SCORE — the repair's own trial has given no answer, so it is held: neither admitted nor refused; R_k held at 0.367
+[00:39:35]   S_k [C0015]: NO_SCORE — the repair's own trial has given no answer, so it is held: neither admitted nor refused; R_k held at 0.194
+[00:39:35]   S_k [C0017]: NO_SCORE — the repair's own trial has given no answer, so it is held: neither admitted nor refused; R_k held at 0.367
+[00:39:36]   S_k [C0018]: NO_SCORE — the repair's own trial has given no answer, so it is held: neither admitted nor refused; R_k held at 0.194
+[00:39:36]   S_k pipeline: 16 evaluated, 6 ADMISSIBLE, 0 REJECTED, 2 ESCALATE, 8 NO_SCORE
+[00:39:36]   latent-tagger: 4 finding(s) tagged latent (explicit evidence only; silence reads as reachable)
+[00:39:36]   novelty (settled/genuine): all=9 crit=2 (raw all=18, settled-only all=18)
+[00:39:36]   corroboration discounted 9 registration(s) this round as re-sightings of earlier canonicals (option 3)
+[00:39:36]   rho RECOMPUTED after the settle: 1.0000 -> 0.5000 (rho_avg=0.5000)
+[00:39:36]   [GATE] location-keyed novel-crit this round=2 (ID-proxy crit=2; series tail=[2]; FEEDS γ-alt convergence)
+[00:39:36]   [GATE] hierarchical novel-crit this round=2 (series tail=[2]; FEEDS the COUNT side of the two-sided gate, superseding the location-keyed rule which it refines)
+[00:39:36]   gamma_all: 0.000 (telemetry, passed) — not yet estimable — the 0.000 is the estimator's sentinel, not a slope, so no band applies and no audit is implied
+[00:39:36]   gamma_critical: 0.000 (continuous decay-curve diagnostic; the 3-round zero-new-critical count is its threshold-free convergence endpoint — same diminishing-returns principle, ~1.0 at clean critical convergence)
+[00:39:36]   Round 0: 18 findings, 110.5s
+[00:39:36]   Convergence: Too early (round 0 < 3)
+[00:39:36]   hardened-gate telemetry: {'n_live': 6, 'n_declared': 6}
+[00:39:36]   γ-alt: hardened-gate too early (round 0 < 3)
+[00:39:36]   convergence HELD OPEN: NEITHER GATE CONVERGED: state gate [Too early (round 0 < 3)]; gamma gate [hardened-gate too early (round 0 < 3)]
+[00:39:36]   ─── review gate CONSULTED, not firing: round 0 complete ───
+[00:39:36]     · round 0 is before round 3, the earliest at which the convergence measure is assessable, so there is no evidence either way and a stop would be arbitrary
+[00:39:36] 
+------------------------------------------------------------
+[00:39:36] Round 1/15 (adaptive)
+[00:39:36] ------------------------------------------------------------
+[00:39:36]   repair of F002 [Gemini-SIM]: 3 blocks written, the first 1 kept
+[00:39:37]   repair of F011 [Codex-SIM]: 2 blocks written, the first 1 kept
+[00:39:37]   no verdict read [Codex-SIM]: Codex-SIM_F002 says 'WITHDRAW', and that is none of the 5 keywords or names no finding of the registry
+[00:39:37]   no verdict read [CC2-SIM]: CC2R1_F001_WITHDRAW says 'WITHDRAW', and that is none of the 5 keywords or names no finding of the registry
+[00:39:38]   repair of F102 [ChatGPT-SIM]: 2 blocks written, the first 1 kept
+[00:39:38]   R_k validation [Gemini-SIM]: PASS=2
+[00:39:38]   R_k validation [Fable-SIM]: PASS=3
+[00:39:38]   R_k validation [DeepSeek-SIM]: PASS=2
+[00:39:38]   R_k validation [Codex-SIM]: PASS=2
+[00:39:38]   R_k validation [CC2-SIM]: PASS=1
+[00:39:38]   R_k validation [ChatGPT-SIM]: PASS=2
+[00:39:38]   ID REUSE, DIFFERENT DEFECT: Gemini-SIM:Gemini-SIM_F001 is not C0001 (different falsifier code); registering it rather than folding it in
+[00:39:38]   ID REUSE, DIFFERENT DEFECT: Gemini-SIM:Gemini-SIM_F002 is not C0002 (different falsifier code); registering it rather than folding it in
+[00:39:38]   Registry: 12 novel / 12 raw, 30 total, rho=1.000 (provisional, pre-verifier), rho_avg=0.750
+[00:39:38]   CLOSED C0001: its own test shows the fault, no unresolved challenges
+[00:39:38]   CLOSED C0002: its own test shows the fault, no unresolved challenges
+[00:39:38]   CLOSED C0003: its own test shows the fault, no unresolved challenges
+[00:39:38]   CLOSED C0004: its own test shows the fault, no unresolved challenges
+[00:39:38]   CLOSED C0005: its own test shows the fault, no unresolved challenges
+[00:39:38]   CLOSED C0006: its own test shows the fault, no unresolved challenges
+[00:39:38]   CLOSED C0007: its own test shows the fault, no unresolved challenges
+[00:39:38]   CLOSED C0008: its own test shows the fault, no unresolved challenges
+[00:39:38]   CLOSED C0009: its own test shows the fault, no unresolved challenges
+[00:39:38]   CLOSED C0010: its own test shows the fault, no unresolved challenges
+[00:39:38]   MERGE WITHHELD C0011 -> C0016: proposed by 1 model(s), no tool verdict
+[00:39:38]   CLOSED C0012: its own test shows the fault, no unresolved challenges
+[00:39:38]   CLOSED C0013: its own test shows the fault, no unresolved challenges
+[00:39:38]   CLOSED C0014: its own test shows the fault, no unresolved challenges
+[00:39:38]   CLOSED C0015: its own test shows the fault, no unresolved challenges
+[00:39:38]   CLOSED C0016: its own test shows the fault, no unresolved challenges
+[00:39:38]   CLOSED C0017: its own test shows the fault, no unresolved challenges
+[00:39:38]   CLOSED C0018: its own test shows the fault, no unresolved challenges
+[00:39:50]   fix-efficacy C0007: INDETERMINATE_PROBE_BROKEN_AFTER_BASELINE
+[00:40:01]   fix-efficacy C0008: FIX_CURES_ITS_OWN_FALSIFIER
+[00:40:10]   fix-efficacy C0011: INDETERMINATE_NO_APPLICABLE_FIX
+[00:40:18]   fix-efficacy C0012: FIX_CURES_ITS_OWN_FALSIFIER
+[00:40:26]   fix-efficacy C0013: FIX_CURES_ITS_OWN_FALSIFIER
+[00:40:34]   fix-efficacy C0014: FIX_CURES_ITS_OWN_FALSIFIER
+[00:40:42]   fix-efficacy C0015: FIX_CURES_ITS_OWN_FALSIFIER
+[00:40:48]   fix-efficacy C0016: INDETERMINATE_NO_APPLICABLE_FIX
+[00:40:55]   fix-efficacy C0017: FIX_CURES_ITS_OWN_FALSIFIER
+[00:41:03]   fix-efficacy C0018: FIX_CURES_ITS_OWN_FALSIFIER
+[00:41:03]   corrected copy UNMATCHED from CC2-SIM: no finding answers to id 'F101'; label it with the canonical id shown in the registry summary
+[00:41:03]   corrected copies: 11 accepted, 0 refused, 1 unmatched, 0 re-spliced after a target rewrite, 0 dropped
+[00:41:03]   corrected copy DERIVED C0028 from its own proposed fix: corrected passage of 335 chars spliced into bench/dm/_memory.py (21053 chars)
+[00:41:03]   corrected copies from proposed fixes: 1 derived, 2 declined, of 3 findings that carry a fix and no copy
+[00:41:55]   discrimination control INDETERMINATE_NONDETERMINISTIC C0025: CONFIRMED stands, flagged for a human. two identical runs of this falsifier produced different output, so comparing its behaviour on two copies of the target decides nothing. Nothing is concluded.
+[00:42:02]   ★ MECHANICAL FAULT C0026: falsifier fires on a CORRECTED copy — NOT closed, escalated to human. the falsifier fires just as hard against a CORRECTED copy of the target, so it is not testing this claim at all. Machinery that highlights an established truth as a fault, is something that may indeed
+[00:42:02]     disc: C0026 did not discriminate (recorded, not blocking)
+[00:42:10]   discrimination control INDETERMINATE_ERROR C0027: CONFIRMED stands, flagged for a human. the falsifier did not run to a verdict against the corrected copy (ERROR). An error is not evidence: nothing is concluded and nothing is vetoed.
+[00:42:19]   falsifier gate (tools decide): 11 CONFIRMED, 0 REFUTED, 2 -> HIL
+[00:42:19]   discrimination control: 8 of 11 DETERMINATE (7 discriminate, 1 no-discrimination), 2 indeterminate, 1 with no control supplied
+[00:42:19]     breakdown: DISCRIMINATES=7, INDETERMINATE_ERROR=1, INDETERMINATE_NONDETERMINISTIC=1, NO_CONTROL=1, NO_DISCRIMINATION=1
+[00:42:19]   routing: 3 resolved by strong writer, 0 dedup'd, 0 -> HIL
+[00:43:00]   specialist verdict log: 42 verdicts -> specialist_verdicts_r01.json
+[00:43:19]   C0019 reads like C0008 (likeness 0.5665), but each one's repair leaves the other's test saying that the fault is there: 2 faults
+[00:43:37]   C0028 reads like C0009 (likeness 0.6466), but each one's repair leaves the other's test saying that the fault is there: 2 faults
+[00:43:55]   C0026 reads like C0010 (likeness 0.6026), but each one's repair leaves the other's test saying that the fault is there: 2 faults
+[00:44:12]   C0029 reads like C0010 (likeness 0.5985), but each one's repair leaves the other's test saying that the fault is there: 2 faults
+[00:44:48]   C0020 reads like C0014 (likeness 0.5575), but each one's repair leaves the other's test saying that the fault is there: 2 faults
+[00:45:26]   C0022 reads like C0014 (likeness 0.5394), but each one's repair leaves the other's test saying that the fault is there: 2 faults
+[00:45:43]   C0025 reads like C0017 (likeness 0.5761), but each one's repair leaves the other's test saying that the fault is there: 2 faults
+[00:46:02]   findings alike in wording, tried on each other's repair: 7 DIFFERENT, 2 INCONCLUSIVE_EQUIPMENT, 1 SAME in 181 s
+[00:46:02]   S_k [C0007]: ESCALATE — {'g1_ast': {'score': 1, 'detail': 'AST parse succeeded (python target)'}, 'g2_compile': {'score': 1, 'detail': 'py_compile succeeded'}, 'e1_efficacy': {'score': None, 'detail': 'the fix broke its own falsifier after the baseline confirmed; no verdict is available and none is inferred'}, 'e2_regression': {'score': None, 'detail': 'no test command configured'}, 'e3_ruff': {'score': 1.0, 'detail': '1 total, 0 new (baseline: 1)'}, 'e4_bandit': {'score': 1.0, 'detail': '0 HIGH/0 MEDIUM/0 LOW (baseline: 0H/0M/0L, new: 0H/0M/0L)'}, '_unavailable': ['e1_efficacy', 'e2_regression']}
+[00:46:02]   S_k [C0008]: ADMISSIBLE sk=1.000 (S*=0.620) R: 0.367 -> 0.263
+[00:46:02]   S_k [C0012]: ADMISSIBLE sk=1.000 (S*=0.735) R: 0.263 -> 0.194
+[00:46:02]   S_k [C0013]: ADMISSIBLE sk=1.000 (S*=0.832) R: 0.194 -> 0.152
+[00:46:03]   S_k [C0014]: ADMISSIBLE sk=1.000 (S*=0.900) R: 0.152 -> 0.128
+[00:46:03]   S_k [C0015]: ADMISSIBLE sk=1.000 (S*=0.832) R: 0.194 -> 0.152
+[00:46:03]   S_k [C0017]: ADMISSIBLE sk=1.000 (S*=0.944) R: 0.128 -> 0.115
+[00:46:03]   S_k [C0018]: ADMISSIBLE sk=1.000 (S*=0.900) R: 0.152 -> 0.128
+[00:46:03]   S_k [C0019]: NO_SCORE — the repair's own trial has given no answer, so it is held: neither admitted nor refused; R_k held at 0.128
+[00:46:04]   S_k [C0020]: NO_SCORE — the repair's own trial has given no answer, so it is held: neither admitted nor refused; R_k held at 0.115
+[00:46:04]   S_k [C0021]: NO_SCORE — the repair's own trial has given no answer, so it is held: neither admitted nor refused; R_k held at 0.115
+[00:46:04]   S_k [C0022]: NO_SCORE — the repair's own trial has given no answer, so it is held: neither admitted nor refused; R_k held at 0.115
+[00:46:04]   S_k [C0023]: NO_SCORE — the repair's own trial has given no answer, so it is held: neither admitted nor refused; R_k held at 0.128
+[00:46:04]   S_k [C0024]: NO_SCORE — the repair's own trial has given no answer, so it is held: neither admitted nor refused; R_k held at 0.115
+[00:46:05]   S_k [C0025]: NO_SCORE — the repair's own trial has given no answer, so it is held: neither admitted nor refused; R_k held at 0.115
+[00:46:05]   S_k [C0026]: NO_SCORE — the repair's own trial has given no answer, so it is held: neither admitted nor refused; R_k held at 0.367
+[00:46:05]   S_k [C0027]: NO_SCORE — the repair's own trial has given no answer, so it is held: neither admitted nor refused; R_k held at 0.115
+[00:46:05]   S_k [C0028]: NO_SCORE — the repair's own trial has given no answer, so it is held: neither admitted nor refused; R_k held at 0.500
+[00:46:05]   S_k [C0029]: NO_SCORE — the repair's own trial has given no answer, so it is held: neither admitted nor refused; R_k held at 0.367
+[00:46:05]   S_k [C0030]: NO_SCORE — the repair's own trial has given no answer, so it is held: neither admitted nor refused; R_k held at 0.115
+[00:46:05]   S_k pipeline: 20 evaluated, 7 ADMISSIBLE, 0 REJECTED, 1 ESCALATE, 12 NO_SCORE
+FOLDER/code/bench/decay_analysis.py:54: OptimizeWarning: Covariance of the parameters could not be estimated
+  popt, _ = curve_fit(_geometric, x, y, p0=[max(y.max(), 1), 0.5],
+FOLDER/code/bench/decay_analysis.py:86: OptimizeWarning: Covariance of the parameters could not be estimated
+  popt, _ = curve_fit(_duane_cumulative, x, cumulative,
+[00:46:06]   ITC [Gemini-SIM]: DEGRADATION suppressed — rho_avg=1.000 >= 0.25 (normal depletion)
+[00:46:06]   latent-tagger: 4 finding(s) tagged latent (explicit evidence only; silence reads as reachable)
+[00:46:06]   novelty (settled/genuine): all=8 crit=0 (raw all=12, settled-only all=12)
+[00:46:06]   corroboration discounted 4 registration(s) this round as re-sightings of earlier canonicals (option 3)
+[00:46:06]   rho RECOMPUTED after the settle: 1.0000 -> 0.6667 (rho_avg=0.5833)
+[00:46:06]   [GATE] location-keyed novel-crit this round=0 (ID-proxy crit=0; series tail=[2, 0]; FEEDS γ-alt convergence)
+[00:46:06]   [GATE] hierarchical novel-crit this round=0 (series tail=[2, 0]; FEEDS the COUNT side of the two-sided gate, superseding the location-keyed rule which it refines)
+[00:46:06]   gamma_all: 0.000 (telemetry, passed) — not yet estimable — the 0.000 is the estimator's sentinel, not a slope, so no band applies and no audit is implied
+[00:46:06]   gamma_critical: 0.000 (continuous decay-curve diagnostic; the 3-round zero-new-critical count is its threshold-free convergence endpoint — same diminishing-returns principle, ~1.0 at clean critical convergence)
+[00:46:06]   Round 1: 12 findings, 163.1s
+[00:46:06]   Convergence: Too early (round 1 < 3)
+[00:46:06]   hardened-gate telemetry: {'n_live': 6, 'n_declared': 6}
+[00:46:06]   γ-alt: hardened-gate too early (round 1 < 3)
+[00:46:06]   convergence HELD OPEN: NEITHER GATE CONVERGED: state gate [Too early (round 1 < 3)]; gamma gate [hardened-gate too early (round 1 < 3)]
+[00:46:06]   ─── review gate CONSULTED, not firing: round 1 complete ───
+[00:46:06]     · round 1 is before round 3, the earliest at which the convergence measure is assessable, so there is no evidence either way and a stop would be arbitrary
+[00:46:06] 
+------------------------------------------------------------
+[00:46:06] Round 2/15 (adaptive)
+[00:46:06] ------------------------------------------------------------
+[00:46:08]   R_k FAIL: CC2-SIM_F201 — model=0.370, recomputed=0.433, delta=0.063
+[00:46:08]   R_k FAIL: CC2-SIM_F202 — model=0.390, recomputed=0.451, delta=0.061
+[00:46:08]   R_k validation [Gemini-SIM]: PASS=1
+[00:46:08]   R_k validation [Fable-SIM]: PASS=2
+[00:46:08]   R_k validation [ChatGPT-SIM]: PASS=1
+[00:46:08]   R_k validation [DeepSeek-SIM]: PASS=4
+[00:46:08]   R_k validation [Codex-SIM]: PASS=2
+[00:46:08]   R_k validation [CC2-SIM]: FAIL=2
+[00:46:08]   ID REUSE, DIFFERENT DEFECT: Gemini-SIM:Gemini-SIM_F003 is not C0003 (different falsifier code); registering it rather than folding it in
+[00:46:08]   Registry: 12 novel / 12 raw, 42 total, rho=1.000 (provisional, pre-verifier), rho_avg=0.722
+[00:46:08]   MERGE WITHHELD C0011 -> C0016: proposed by 1 model(s), no tool verdict
+[00:46:08]   CLOSED C0019: its own test shows the fault, no unresolved challenges
+[00:46:08]   CLOSED C0020: its own test shows the fault, no unresolved challenges
+[00:46:08]   CLOSED C0021: its own test shows the fault, no unresolved challenges
+[00:46:08]   CLOSED C0022: its own test shows the fault, no unresolved challenges
+[00:46:08]   CLOSED C0023: its own test shows the fault, no unresolved challenges
+[00:46:08]   CLOSED C0024: its own test shows the fault, no unresolved challenges
+[00:46:08]   CLOSED C0025: its own test shows the fault, no unresolved challenges
+[00:46:08]   CLOSED C0026: its own test shows the fault, no unresolved challenges
+[00:46:08]   CLOSED C0027: its own test shows the fault, no unresolved challenges
+[00:46:08]   CLOSED C0028: its own test shows the fault, no unresolved challenges
+[00:46:08]   CLOSED C0029: its own test shows the fault, no unresolved challenges
+[00:46:08]   CLOSED C0030: its own test shows the fault, no unresolved challenges
+[00:46:22]   fix-efficacy C0019: FIX_CURES_ITS_OWN_FALSIFIER
+[00:46:35]   fix-efficacy C0020: FIX_CURES_ITS_OWN_FALSIFIER
+[00:46:49]   fix-efficacy C0021: FIX_CURES_ITS_OWN_FALSIFIER
+[00:47:02]   fix-efficacy C0022: FIX_CURES_ITS_OWN_FALSIFIER
+[00:47:16]   fix-efficacy C0023: FIX_CURES_ITS_OWN_FALSIFIER
+[00:47:29]   fix-efficacy C0024: FIX_CURES_ITS_OWN_FALSIFIER
+[00:47:42]   fix-efficacy C0025: FIX_CURES_ITS_OWN_FALSIFIER
+[00:47:56]   fix-efficacy C0026: FIX_CURES_ITS_OWN_FALSIFIER
+[00:48:10]   fix-efficacy C0027: INDETERMINATE_PROBE_BROKEN_AFTER_BASELINE
+[00:48:23]   fix-efficacy C0028: FIX_CURES_ITS_OWN_FALSIFIER
+[00:48:23]   corrected copies: 12 accepted, 0 refused, 0 unmatched, 0 re-spliced after a target rewrite, 0 dropped
+[00:48:23]   corrected copies from proposed fixes: 0 derived, 2 declined, of 2 findings that carry a fix and no copy
+[00:51:07]   falsifier gate (tools decide): 13 CONFIRMED, 0 REFUTED, 0 -> HIL
+[00:51:07]   discrimination control: 12 of 13 DETERMINATE (12 discriminate, 0 no-discrimination), 0 indeterminate, 1 with no control supplied
+[00:51:07]     breakdown: DISCRIMINATES=12, NO_CONTROL=1
+[00:51:49]   specialist verdict log: 46 verdicts -> specialist_verdicts_r02.json
+[00:53:17]   C0035 reads like C0024 (likeness 0.6558), but each one's repair leaves the other's test saying that the fault is there: 2 faults
+[00:53:36]   C0032 reads like C0025 (likeness 0.7101), but each one's repair leaves the other's test saying that the fault is there: 2 faults
+[00:53:55]   C0037 reads like C0025 (likeness 0.5103), but each one's repair leaves the other's test saying that the fault is there: 2 faults
+[00:54:33]   C0036 reads like C0028 (likeness 0.546), but each one's repair leaves the other's test saying that the fault is there: 2 faults
+[00:55:37]   findings alike in wording, tried on each other's repair: 4 DIFFERENT, 6 INCONCLUSIVE_EQUIPMENT, 2 SAME in 228 s
+[00:55:37]   [feedback] round 2 → round 3: 1 model(s) flagged
+[00:55:38]   S_k [C0019]: ADMISSIBLE sk=1.000 (S*=0.944) R: 0.128 -> 0.115
+[00:55:38]   S_k [C0020]: ADMISSIBLE sk=1.000 (S*=0.969) R: 0.115 -> 0.108
+[00:55:38]   S_k [C0021]: ADMISSIBLE sk=1.000 (S*=0.983) R: 0.108 -> 0.104
+[00:55:38]   S_k [C0022]: ADMISSIBLE sk=1.000 (S*=0.991) R: 0.104 -> 0.102
+[00:55:38]   S_k [C0023]: ADMISSIBLE sk=1.000 (S*=0.969) R: 0.115 -> 0.108
+[00:55:39]   S_k [C0024]: ADMISSIBLE sk=1.000 (S*=0.995) R: 0.102 -> 0.101
+[00:55:39]   S_k [C0025]: ADMISSIBLE sk=1.000 (S*=0.998) R: 0.101 -> 0.101
+[00:55:39]   S_k [C0026]: ADMISSIBLE sk=1.000 (S*=0.620) R: 0.367 -> 0.263
+[00:55:39]   S_k [C0027]: ESCALATE — {'g1_ast': {'score': 1, 'detail': 'AST parse succeeded (python target)'}, 'g2_compile': {'score': 1, 'detail': 'py_compile succeeded'}, 'e1_efficacy': {'score': None, 'detail': 'the fix broke its own falsifier after the baseline confirmed; no verdict is available and none is inferred'}, 'e2_regression': {'score': None, 'detail': 'no test command configured'}, 'e3_ruff': {'score': 1.0, 'detail': '1 total, 0 new (baseline: 1)'}, 'e4_bandit': {'score': 1.0, 'detail': '0 HIGH/0 MEDIUM/0 LOW (baseline: 0H/0M/0L, new: 0H/0M/0L)'}, '_unavailable': ['e1_efficacy', 'e2_regression']}
+[00:55:39]   S_k [C0028]: ADMISSIBLE sk=1.000 (S*=0.505) R: 0.500 -> 0.367
+[00:55:40]   S_k [C0031]: NO_SCORE — the repair's own trial has given no answer, so it is held: neither admitted nor refused; R_k held at 0.101
+[00:55:40]   S_k [C0032]: NO_SCORE — the repair's own trial has given no answer, so it is held: neither admitted nor refused; R_k held at 0.101
+[00:55:40]   S_k [C0033]: NO_SCORE — the repair's own trial has given no answer, so it is held: neither admitted nor refused; R_k held at 0.101
+[00:55:40]   S_k [C0034]: NO_SCORE — the repair's own trial has given no answer, so it is held: neither admitted nor refused; R_k held at 0.101
+[00:55:40]   S_k [C0035]: NO_SCORE — the repair's own trial has given no answer, so it is held: neither admitted nor refused; R_k held at 0.101
+[00:55:40]   S_k [C0036]: NO_SCORE — the repair's own trial has given no answer, so it is held: neither admitted nor refused; R_k held at 0.367
+[00:55:41]   S_k [C0037]: NO_SCORE — the repair's own trial has given no answer, so it is held: neither admitted nor refused; R_k held at 0.101
+[00:55:41]   S_k [C0038]: NO_SCORE — the repair's own trial has given no answer, so it is held: neither admitted nor refused; R_k held at 0.101
+[00:55:41]   S_k [C0039]: NO_SCORE — the repair's own trial has given no answer, so it is held: neither admitted nor refused; R_k held at 0.108
+[00:55:41]   S_k [C0040]: NO_SCORE — the repair's own trial has given no answer, so it is held: neither admitted nor refused; R_k held at 0.101
+[00:55:41]   S_k [C0041]: NO_SCORE — the repair's own trial has given no answer, so it is held: neither admitted nor refused; R_k held at 0.101
+[00:55:42]   S_k [C0042]: NO_SCORE — the repair's own trial has given no answer, so it is held: neither admitted nor refused; R_k held at 0.367
+[00:55:42]   S_k pipeline: 22 evaluated, 9 ADMISSIBLE, 0 REJECTED, 1 ESCALATE, 12 NO_SCORE
+[00:55:42]   latent-tagger: 4 finding(s) tagged latent (explicit evidence only; silence reads as reachable)
+[00:55:42]   novelty (settled/genuine): all=4 crit=0 (raw all=12, settled-only all=12)
+[00:55:42]   corroboration discounted 8 registration(s) this round as re-sightings of earlier canonicals (option 3)
+[00:55:42]   rho RECOMPUTED after the settle: 1.0000 -> 0.3333 (rho_avg=0.5000)
+[00:55:42]   [GATE] location-keyed novel-crit this round=0 (ID-proxy crit=0; series tail=[2, 0, 0]; FEEDS γ-alt convergence)
+[00:55:42]   [GATE] hierarchical novel-crit this round=0 (series tail=[2, 0, 0]; FEEDS the COUNT side of the two-sided gate, superseding the location-keyed rule which it refines)
+[00:55:42]   gamma_all: 0.232 (telemetry, passed) — Weak depletion — state closure may be premature
+[00:55:42]   gamma_critical: 1.000 (continuous decay-curve diagnostic; the 3-round zero-new-critical count is its threshold-free convergence endpoint — same diminishing-returns principle, ~1.0 at clean critical convergence)
+[00:55:42]   Round 2: 12 findings, 301.2s
+[00:55:42]   Convergence: Too early (round 2 < 3)
+[00:55:42]   hardened-gate telemetry: {'n_live': 6, 'n_declared': 6}
+[00:55:42]   γ-alt: hardened-gate too early (round 2 < 3)
+[00:55:42]   convergence HELD OPEN: NEITHER GATE CONVERGED: state gate [Too early (round 2 < 3)]; gamma gate [hardened-gate too early (round 2 < 3)]
+[00:55:42]   ─── review gate CONSULTED, not firing: round 2 complete ───
+[00:55:42]     · round 2 is before round 3, the earliest at which the convergence measure is assessable, so there is no evidence either way and a stop would be arbitrary
+[00:55:42] 
+------------------------------------------------------------
+[00:55:42] Round 3/15 (adaptive)
+[00:55:42] ------------------------------------------------------------
+[00:55:44]   no verdict read [ChatGPT-SIM]: F201_WITHDRAW says 'WITHDRAW', and that is none of the 5 keywords or names no finding of the registry
+[00:55:44]   in-round falsifiers EXECUTED: 6 -> cleared 5, withdrawn 0, critical-refuted recorded 0, no verdict 1
+[00:55:44]     resolved in-round on EXECUTED evidence: C0036
+[00:55:44]   R_k validation [DeepSeek-SIM]: PASS=2
+[00:55:44]   Registry: 2 novel / 2 raw, 44 total, rho=1.000 (provisional, pre-verifier), rho_avg=0.667
+[00:55:44]   MERGE WITHHELD C0011 -> C0016: proposed by 1 model(s), no tool verdict
+[00:55:44]   CLOSED C0031: its own test shows the fault, no unresolved challenges
+[00:55:44]   CLOSED C0032: its own test shows the fault, no unresolved challenges
+[00:55:44]   CLOSED C0033: its own test shows the fault, no unresolved challenges
+[00:55:44]   CLOSED C0034: its own test shows the fault, no unresolved challenges
+[00:55:44]   CLOSED C0035: its own test shows the fault, no unresolved challenges
+[00:55:44]   CLOSED C0036: its own test shows the fault, no unresolved challenges
+[00:55:44]   CLOSED C0037: its own test shows the fault, no unresolved challenges
+[00:55:44]   CLOSED C0038: its own test shows the fault, no unresolved challenges
+[00:55:44]   CLOSED C0039: its own test shows the fault, no unresolved challenges
+[00:55:44]   CLOSED C0040: its own test shows the fault, no unresolved challenges
+[00:55:44]   MERGE WITHHELD C0041 -> C0031: proposed by 1 model(s), no tool verdict
+[00:55:44]   CLOSED C0042: its own test shows the fault, no unresolved challenges
+[00:55:53]   fix-efficacy C0029: FIX_CURES_ITS_OWN_FALSIFIER
+[00:56:01]   fix-efficacy C0030: INDETERMINATE_PROBE_BROKEN_AFTER_BASELINE
+[00:56:10]   fix-efficacy C0031: FIX_CURES_ITS_OWN_FALSIFIER
+[00:56:18]   fix-efficacy C0032: FIX_CURES_ITS_OWN_FALSIFIER
+[00:56:26]   fix-efficacy C0033: FIX_CURES_ITS_OWN_FALSIFIER
+[00:56:34]   fix-efficacy C0034: FIX_CURES_ITS_OWN_FALSIFIER
+[00:56:42]   fix-efficacy C0035: FIX_CURES_ITS_OWN_FALSIFIER
+[00:56:51]   fix-efficacy C0036: FIX_CURES_ITS_OWN_FALSIFIER
+[00:56:59]   fix-efficacy C0037: FIX_CURES_ITS_OWN_FALSIFIER
+[00:57:07]   fix-efficacy C0038: FIX_CURES_ITS_OWN_FALSIFIER
+[00:57:07]   corrected copy REFUSED C0036 from Gemini-SIM: not the owner of the falsifier under control (DeepSeek-SIM); a copy that corrects a different claim mints a mechanical fault against a sound instrument
+[00:57:07]   corrected copy REFUSED C0036 from Fable-SIM: not the owner of the falsifier under control (DeepSeek-SIM); a copy that corrects a different claim mints a mechanical fault against a sound instrument
+[00:57:07]   corrected copy REFUSED C0036 from Codex-SIM: not the owner of the falsifier under control (DeepSeek-SIM); a copy that corrects a different claim mints a mechanical fault against a sound instrument
+[00:57:07]   corrected copy REFUSED C0036 from CC2-SIM: not the owner of the falsifier under control (DeepSeek-SIM); a copy that corrects a different claim mints a mechanical fault against a sound instrument
+[00:57:07]   corrected copy REFUSED C0036 from ChatGPT-SIM: not the owner of the falsifier under control (DeepSeek-SIM); a copy that corrects a different claim mints a mechanical fault against a sound instrument
+[00:57:07]   corrected copies: 2 accepted, 5 refused, 0 unmatched, 0 re-spliced after a target rewrite, 0 dropped
+[00:57:07]   corrected copy DERIVED C0043 from its own proposed fix: corrected passage of 20 chars spliced into bench/dm/_memory.py (20571 chars)
+[00:57:07]   corrected copies from proposed fixes: 1 derived, 2 declined, of 3 findings that carry a fix and no copy
+[00:57:25]   falsifier gate (tools decide): 4 CONFIRMED, 0 REFUTED, 0 -> HIL
+[00:57:25]   discrimination control: 3 of 4 DETERMINATE (3 discriminate, 0 no-discrimination), 0 indeterminate, 1 with no control supplied
+[00:57:25]     breakdown: DISCRIMINATES=3, NO_CONTROL=1
+[00:57:32]   specialist verdict log: 5 verdicts -> specialist_verdicts_r03.json
+[00:57:52]   C0044 reads like C0014 (likeness 0.5603), but each one's repair leaves the other's test saying that the fault is there: 2 faults
+[00:58:10]   findings alike in wording, tried on each other's repair: 1 DIFFERENT, 1 SAME in 38 s
+[00:58:11]   S_k [C0029]: ADMISSIBLE sk=1.000 (S*=0.735) R: 0.263 -> 0.194
+[00:58:11]   S_k [C0030]: ESCALATE — {'g1_ast': {'score': 1, 'detail': 'AST parse succeeded (python target)'}, 'g2_compile': {'score': 1, 'detail': 'py_compile succeeded'}, 'e1_efficacy': {'score': None, 'detail': 'the fix broke its own falsifier after the baseline confirmed; no verdict is available and none is inferred'}, 'e2_regression': {'score': None, 'detail': 'no test command configured'}, 'e3_ruff': {'score': 1.0, 'detail': '1 total, 0 new (baseline: 1)'}, 'e4_bandit': {'score': 1.0, 'detail': '0 HIGH/0 MEDIUM/0 LOW (baseline: 0H/0M/0L, new: 0H/0M/0L)'}, '_unavailable': ['e1_efficacy', 'e2_regression']}
+[00:58:11]   S_k [C0031]: ADMISSIBLE sk=1.000 (S*=0.999) R: 0.101 -> 0.100
+[00:58:11]   S_k [C0032]: ADMISSIBLE sk=1.000 (S*=0.999) R: 0.100 -> 0.100
+[00:58:12]   S_k [C0033]: ADMISSIBLE sk=1.000 (S*=1.000) R: 0.100 -> 0.100
+[00:58:12]   S_k [C0034]: ADMISSIBLE sk=1.000 (S*=1.000) R: 0.100 -> 0.100
+[00:58:12]   S_k [C0035]: ADMISSIBLE sk=1.000 (S*=1.000) R: 0.100 -> 0.100
+[00:58:12]   S_k [C0036]: ADMISSIBLE sk=1.000 (S*=0.620) R: 0.367 -> 0.263
+[00:58:13]   S_k [C0037]: ADMISSIBLE sk=1.000 (S*=1.000) R: 0.100 -> 0.100
+[00:58:13]   S_k [C0038]: ADMISSIBLE sk=1.000 (S*=1.000) R: 0.100 -> 0.100
+[00:58:13]   S_k [C0043]: NO_SCORE — the repair's own trial has given no answer, so it is held: neither admitted nor refused; R_k held at 0.263
+[00:58:13]   S_k [C0044]: NO_SCORE — the repair's own trial has given no answer, so it is held: neither admitted nor refused; R_k held at 0.367
+[00:58:13]   S_k pipeline: 12 evaluated, 9 ADMISSIBLE, 0 REJECTED, 1 ESCALATE, 2 NO_SCORE
+[00:58:13]   latent-tagger: 1 finding(s) tagged latent (explicit evidence only; silence reads as reachable)
+[00:58:13]   novelty (settled/genuine): all=1 crit=0 (raw all=2, settled-only all=2)
+[00:58:13]   corroboration discounted 1 registration(s) this round as re-sightings of earlier canonicals (option 3)
+[00:58:13]   rho RECOMPUTED after the settle: 1.0000 -> 0.5000 (rho_avg=0.5000)
+[00:58:13]   [GATE] location-keyed novel-crit this round=0 (ID-proxy crit=0; series tail=[0, 0, 0]; FEEDS γ-alt convergence)
+[00:58:13]   [GATE] hierarchical novel-crit this round=0 (series tail=[0, 0, 0]; FEEDS the COUNT side of the two-sided gate, superseding the location-keyed rule which it refines)
+[00:58:13]   gamma_all: 0.322 (telemetry, passed) — Moderate depletion — consistent with PoC convergence
+[00:58:13]   gamma_critical: 1.000 (continuous decay-curve diagnostic; the 3-round zero-new-critical count is its threshold-free convergence endpoint — same diminishing-returns principle, ~1.0 at clean critical convergence)
+[00:58:13]   Round 3: 2 findings, 103.3s
+[00:58:13]   Convergence: Gate passed this round but not 3 consecutive
+[00:58:13]   round budget: TOO_EARLY — 1 round(s) with a non-zero count against the 3 the fit needs; no projection is possible yet
+[00:58:13]   hardened-gate telemetry: {'gamma_all_settled': 0.3222, 'gamma_crit_settled': 1.0, 'cum_critical': 2, 'zero_crit_ok': True, 'round_budget_status': 'TOO_EARLY', 'round_budget_n_star': None, 'round_budget_a': None, 'round_budget_gamma_intensity': None, 'round_budget_theta': 1.0, 'round_budget_rounds_observed': 4, 'round_budget_r_squared': None, 'round_budget_rounds_remaining': None, 'round_budget_detail': '1 round(s) with a non-zero count against the 3 the fit needs; no projection is possible yet', 'round_budget_is_advisory': True, 'severity_spec_shadow': {'V_true': 44, 'V_none': 0, 'V_false': 0, 'critical_asserted': 2, 'critical_spec': 2, 'crossed_downward': [], 'key_property_violations': [], 'note': "docs/MATHEMATICAL_APPENDIX.md section 7.7 applied with V from this harness's own falsifier verdict. GATES NOTHING. `confidence` and the HARD/SOFT class are not collected, so the asserted severity stands in for W . confidence; collecting them is a schema change and a replay-invalidating decision for the founder."}, 'human_review_requested': False, 'human_review_signals': ['C: the critical novelty series has not declined for 3 consecutive rounds, so it is not depleting toward the zero the gate requires'], 'human_review_detail': {'round_idx': 3, 'max_rounds': 16, 'rounds_remaining': 13, 'consecutive_zero_crit_required': 3, 'signal_a': False, 'round_fraction_spent': 0.1875, 'signal_b': False, 'no_decay_run_length': 3, 'signal_c': True, 'substantial_because': 'no signal reached the bar'}, 'human_review_halts_the_run': False, 'human_review_is_advisory': True, 'gamma_crit_estimable': True, 'total_findings': 44, 'unresolved_critical': 0, 'contested': 0, 'mode': 'sparsity_gamma_gated', 'gamma_crit_gated': True, 'n_live': 6, 'n_declared': 6}
+[00:58:13]   γ-alt: HARDENED_CONVERGED (sparse pool, gamma GATED): cum_critical=2 < 8; γ_crit=1.000 >= θ=0.410; 3 consecutive settled zero-novel-critical rounds met at R3 [γ_all diag=0.322]
+[00:58:13]   convergence HELD OPEN: HELD OPEN -- the gamma gate converged and the state gate did not, so the run continues: gamma gate [HARDENED_CONVERGED (sparse pool, gamma GATED): cum_critical=2 < 8; γ_crit=1.000 >= θ=0.410; 3 consecutive settled zero-novel-critical rounds met at R3 [γ_all diag=0.322]]; state gate DISSENTS [Gate passed this round but not 3 consecutive]
+[00:58:13]   ─── review gate CONSULTED, not firing: round 3 complete ───
+[00:58:13]     · no clause is satisfied; a stop would not be evidence-based
+[00:58:13]     · only 18.7500% of the round budget is spent, below the 50.0000% at which a stall can be called
+[00:58:13]     · the convergence measure 1.0000 already meets its threshold 0.4100, so the run is converging, not stalling
+[00:58:13]     · the convergence measure is improving at 0.500000 per round, above the 0.010000 below which progress counts as absent
+[00:58:13] 
+------------------------------------------------------------
+[00:58:13] Round 4/15 (adaptive)
+[00:58:13] ------------------------------------------------------------
+[00:58:16]   in-round falsifiers EXECUTED: 6 -> cleared 4, withdrawn 0, critical-refuted recorded 0, no verdict 2
+[00:58:16]     resolved in-round on EXECUTED evidence: C0043
+[00:58:16]   R_k validation [DeepSeek-SIM]: PASS=1
+[00:58:16]   R_k validation [CC2-SIM]: PASS=1
+[00:58:16]   R_k validation [ChatGPT-SIM]: PASS=1
+[00:58:16]   ID REUSE, DIFFERENT DEFECT: CC2-SIM:CC2-SIM_F001 is not C0007 (different falsifier code); registering it rather than folding it in
+[00:58:16]   Registry: 3 novel / 3 raw, 47 total, rho=1.000 (provisional, pre-verifier), rho_avg=0.611
+[00:58:16]   MERGE WITHHELD C0011 -> C0016: proposed by 1 model(s), no tool verdict
+[00:58:16]   MERGE WITHHELD C0041 -> C0031: proposed by 1 model(s), no tool verdict
+[00:58:16]   CLOSED C0043: its own test shows the fault, no unresolved challenges
+[00:58:16]   CLOSED C0044: its own test shows the fault, no unresolved challenges
+[00:58:30]   fix-efficacy C0039: FIX_CURES_ITS_OWN_FALSIFIER
+[00:58:44]   fix-efficacy C0040: FIX_CURES_ITS_OWN_FALSIFIER
+[00:58:58]   fix-efficacy C0041: FIX_CURES_ITS_OWN_FALSIFIER
+[00:59:11]   fix-efficacy C0042: FIX_CURES_ITS_OWN_FALSIFIER
+[00:59:26]   fix-efficacy C0043: FIX_CURES_ITS_OWN_FALSIFIER
+[00:59:39]   fix-efficacy C0044: FIX_CURES_ITS_OWN_FALSIFIER
+[00:59:54]   fix-efficacy C0045: FIX_CURES_ITS_OWN_FALSIFIER
+[01:00:09]   fix-efficacy C0046: FIX_CURES_ITS_OWN_FALSIFIER
+[01:00:22]   fix-efficacy C0047: FIX_CURES_ITS_OWN_FALSIFIER
+[01:00:22]   corrected copy REFUSED C0043 from Fable-SIM: not the owner of the falsifier under control (DeepSeek-SIM); a copy that corrects a different claim mints a mechanical fault against a sound instrument
+[01:00:22]   corrected copy REFUSED C0043 from Gemini-SIM: not the owner of the falsifier under control (DeepSeek-SIM); a copy that corrects a different claim mints a mechanical fault against a sound instrument
+[01:00:22]   corrected copy REFUSED C0043 from Codex-SIM: not the owner of the falsifier under control (DeepSeek-SIM); a copy that corrects a different claim mints a mechanical fault against a sound instrument
+[01:00:22]   corrected copy REFUSED C0043 from CC2-SIM: not the owner of the falsifier under control (DeepSeek-SIM); a copy that corrects a different claim mints a mechanical fault against a sound instrument
+[01:00:22]   corrected copy REFUSED C0043 from ChatGPT-SIM: not the owner of the falsifier under control (DeepSeek-SIM); a copy that corrects a different claim mints a mechanical fault against a sound instrument
+[01:00:22]   corrected copies: 3 accepted, 5 refused, 0 unmatched, 0 re-spliced after a target rewrite, 0 dropped
+[01:00:22]   corrected copy DERIVED C0045 from its own proposed fix: corrected passage of 86 chars spliced into bench/dm/_memory.py (20571 chars)
+[01:00:22]   corrected copies from proposed fixes: 1 derived, 2 declined, of 3 findings that carry a fix and no copy
+[01:01:06]   falsifier gate (tools decide): 5 CONFIRMED, 0 REFUTED, 0 -> HIL
+[01:01:06]   discrimination control: 4 of 5 DETERMINATE (4 discriminate, 0 no-discrimination), 0 indeterminate, 1 with no control supplied
+[01:01:06]     breakdown: DISCRIMINATES=4, NO_CONTROL=1
+[01:01:18]   specialist verdict log: 12 verdicts -> specialist_verdicts_r04.json
+[01:02:18]   findings alike in wording, tried on each other's repair: 3 SAME in 60 s
+[01:02:18]   S_k [C0039]: ADMISSIBLE sk=1.000 (S*=0.983) R: 0.108 -> 0.104
+[01:02:19]   S_k [C0040]: ADMISSIBLE sk=1.000 (S*=1.000) R: 0.100 -> 0.100
+[01:02:19]   S_k [C0041]: ADMISSIBLE sk=1.000 (S*=1.000) R: 0.100 -> 0.100
+[01:02:19]   S_k [C0042]: ADMISSIBLE sk=1.000 (S*=0.620) R: 0.367 -> 0.263
+[01:02:19]   S_k [C0043]: ADMISSIBLE sk=1.000 (S*=0.735) R: 0.263 -> 0.194
+[01:02:19]   S_k [C0044]: ADMISSIBLE sk=1.000 (S*=0.735) R: 0.263 -> 0.194
+[01:02:20]   S_k [C0045]: ADMISSIBLE sk=1.000 (S*=0.832) R: 0.194 -> 0.152
+[01:02:20]   S_k [C0046]: ADMISSIBLE sk=1.000 (S*=1.000) R: 0.100 -> 0.100
+[01:02:20]   S_k [C0047]: ADMISSIBLE sk=1.000 (S*=1.000) R: 0.100 -> 0.100
+[01:02:20]   S_k pipeline: 9 evaluated, 9 ADMISSIBLE, 0 REJECTED, 0 ESCALATE, 0 NO_SCORE
+[01:02:20]   latent-tagger: 1 finding(s) tagged latent (explicit evidence only; silence reads as reachable)
+[01:02:20]   novelty (settled/genuine): all=0 crit=0 (raw all=3, settled-only all=3)
+[01:02:20]   corroboration discounted 3 registration(s) this round as re-sightings of earlier canonicals (option 3)
+[01:02:20]   rho RECOMPUTED after the settle: 1.0000 -> 0.0000 (rho_avg=0.2778)
+[01:02:20]   [GATE] location-keyed novel-crit this round=0 (ID-proxy crit=0; series tail=[0, 0, 0]; FEEDS γ-alt convergence)
+[01:02:20]   [GATE] hierarchical novel-crit this round=0 (series tail=[0, 0, 0]; FEEDS the COUNT side of the two-sided gate, superseding the location-keyed rule which it refines)
+[01:02:20]   gamma_all: 0.385 (telemetry, passed) — Moderate depletion — consistent with PoC convergence
+[01:02:20]   gamma_critical: 1.000 (continuous decay-curve diagnostic; the 3-round zero-new-critical count is its threshold-free convergence endpoint — same diminishing-returns principle, ~1.0 at clean critical convergence)
+[01:02:20]   Round 4: 3 findings, 172.5s
+[01:02:20]   Convergence: Gate passed this round but not 3 consecutive
+[01:02:20]   round budget: TOO_EARLY — 1 round(s) with a non-zero count against the 3 the fit needs; no projection is possible yet
+[01:02:20]   hardened-gate telemetry: {'gamma_all_settled': 0.385, 'gamma_crit_settled': 1.0, 'cum_critical': 2, 'zero_crit_ok': True, 'round_budget_status': 'TOO_EARLY', 'round_budget_n_star': None, 'round_budget_a': None, 'round_budget_gamma_intensity': None, 'round_budget_theta': 1.0, 'round_budget_rounds_observed': 5, 'round_budget_r_squared': None, 'round_budget_rounds_remaining': None, 'round_budget_detail': '1 round(s) with a non-zero count against the 3 the fit needs; no projection is possible yet', 'round_budget_is_advisory': True, 'severity_spec_shadow': {'V_true': 47, 'V_none': 0, 'V_false': 0, 'critical_asserted': 2, 'critical_spec': 2, 'crossed_downward': [], 'key_property_violations': [], 'note': "docs/MATHEMATICAL_APPENDIX.md section 7.7 applied with V from this harness's own falsifier verdict. GATES NOTHING. `confidence` and the HARD/SOFT class are not collected, so the asserted severity stands in for W . confidence; collecting them is a schema change and a replay-invalidating decision for the founder."}, 'human_review_requested': False, 'human_review_signals': ['C: the critical novelty series has not declined for 4 consecutive rounds, so it is not depleting toward the zero the gate requires'], 'human_review_detail': {'round_idx': 4, 'max_rounds': 16, 'rounds_remaining': 12, 'consecutive_zero_crit_required': 3, 'signal_a': False, 'round_fraction_spent': 0.25, 'signal_b': False, 'no_decay_run_length': 4, 'signal_c': True, 'substantial_because': 'no signal reached the bar'}, 'human_review_halts_the_run': False, 'human_review_is_advisory': True, 'gamma_crit_estimable': True, 'total_findings': 47, 'unresolved_critical': 0, 'contested': 0, 'mode': 'sparsity_gamma_gated', 'gamma_crit_gated': True, 'n_live': 6, 'n_declared': 6}
+[01:02:20]   γ-alt: HARDENED_CONVERGED (sparse pool, gamma GATED): cum_critical=2 < 8; γ_crit=1.000 >= θ=0.410; 3 consecutive settled zero-novel-critical rounds met at R4 [γ_all diag=0.385]
+[01:02:20]   convergence HELD OPEN: HELD OPEN -- the gamma gate converged and the state gate did not, so the run continues: gamma gate [HARDENED_CONVERGED (sparse pool, gamma GATED): cum_critical=2 < 8; γ_crit=1.000 >= θ=0.410; 3 consecutive settled zero-novel-critical rounds met at R4 [γ_all diag=0.385]]; state gate DISSENTS [Gate passed this round but not 3 consecutive]
+[01:02:20]   ─── review gate CONSULTED, not firing: round 4 complete ───
+[01:02:20]     · no clause is satisfied; a stop would not be evidence-based
+[01:02:20]     · only 25.0000% of the round budget is spent, below the 50.0000% at which a stall can be called
+[01:02:20]     · the convergence measure 1.0000 already meets its threshold 0.4100, so the run is converging, not stalling
+[01:02:20] 
+------------------------------------------------------------
+[01:02:20] Round 5/15 (adaptive)
+[01:02:20] ------------------------------------------------------------
+[01:02:21]   not read as a finding [Codex-SIM]: CC2_R5_CONVERGENCE, a declaration of convergence with no severity, test or repair
+[01:02:21]   no verdict read [CC2-SIM]: CC2SIM_F001_WITHDRAW says 'WITHDRAW', and that is none of the 5 keywords or names no finding of the registry
+[01:02:21]   not read as a finding [CC2-SIM]: CONVERGENCE_R5, a declaration of convergence with no severity, test or repair
+[01:02:22]   R_k validation [ChatGPT-SIM]: PASS=1
+[01:02:22]   R_k validation [Fable-SIM]: PASS=2
+[01:02:22]   ID REUSE, DIFFERENT DEFECT: Fable-SIM:Fable-SIM_F001 is not C0012 (different falsifier code); registering it rather than folding it in
+[01:02:22]   ID REUSE, DIFFERENT DEFECT: Fable-SIM:Fable-SIM_F002 is not C0013 (different falsifier code); registering it rather than folding it in
+[01:02:22]   Registry: 3 novel / 3 raw, 50 total, rho=1.000 (provisional, pre-verifier), rho_avg=0.500
+[01:02:22]   MERGE WITHHELD C0011 -> C0016: proposed by 1 model(s), no tool verdict
+[01:02:22]   MERGE WITHHELD C0041 -> C0031: proposed by 1 model(s), no tool verdict
+[01:02:22]   MERGE WITHHELD C0045 -> C0036: proposed by 1 model(s), no tool verdict
+[01:02:22]   MERGE WITHHELD C0046 -> C0047: proposed by 1 model(s), no tool verdict
+[01:02:22]   CLOSED C0047: its own test shows the fault, no unresolved challenges
+[01:02:37]   fix-efficacy C0048: FIX_CURES_ITS_OWN_FALSIFIER
+[01:02:52]   fix-efficacy C0049: FIX_CURES_ITS_OWN_FALSIFIER
+[01:03:06]   fix-efficacy C0050: FIX_CURES_ITS_OWN_FALSIFIER
+[01:03:06]   corrected copy UNMATCHED from ChatGPT-SIM: no finding answers to id 'F060'; label it with the canonical id shown in the registry summary
+[01:03:06]   corrected copies: 2 accepted, 0 refused, 1 unmatched, 0 re-spliced after a target rewrite, 0 dropped
+[01:03:06]   corrected copy DERIVED C0048 from its own proposed fix: corrected passage of 3354 chars spliced into bench/dm/_memory.py (21251 chars)
+[01:03:06]   corrected copies from proposed fixes: 1 derived, 2 declined, of 3 findings that carry a fix and no copy
+[01:03:52]   falsifier gate (tools decide): 7 CONFIRMED, 0 REFUTED, 0 -> HIL
+[01:03:52]   discrimination control: 6 of 7 DETERMINATE (6 discriminate, 0 no-discrimination), 0 indeterminate, 1 with no control supplied
+[01:03:52]     breakdown: DISCRIMINATES=6, NO_CONTROL=1
+[01:04:03]   specialist verdict log: 8 verdicts -> specialist_verdicts_r05.json
+[01:04:43]   findings alike in wording, tried on each other's repair: 2 SAME in 40 s
+[01:04:43]   S_k [C0048]: ADMISSIBLE sk=1.000 (S*=0.832) R: 0.194 -> 0.152
+[01:04:44]   S_k [C0049]: ADMISSIBLE sk=1.000 (S*=1.000) R: 0.100 -> 0.100
+[01:04:44]   S_k [C0050]: ADMISSIBLE sk=1.000 (S*=0.832) R: 0.194 -> 0.152
+[01:04:44]   S_k pipeline: 3 evaluated, 3 ADMISSIBLE, 0 REJECTED, 0 ESCALATE, 0 NO_SCORE
+[01:04:44]   [shadow] churn would differ at a derived floor of 6 (2 x window 3): shadow=True live=False at round 6, rho_avg=0.0000 vs threshold 0.25 — TELEMETRY ONLY, does not gate
+[01:04:44]   [shadow] churn would differ at a derived floor of 6 (2 x window 3): shadow=True live=False at round 6, rho_avg=0.0000 vs threshold 0.25 — TELEMETRY ONLY, does not gate
+[01:04:44]   latent-tagger: 1 finding(s) tagged latent (explicit evidence only; silence reads as reachable)
+[01:04:44]   novelty (settled/genuine): all=0 crit=0 (raw all=3, settled-only all=3)
+[01:04:44]   corroboration discounted 3 registration(s) this round as re-sightings of earlier canonicals (option 3)
+[01:04:44]   [shadow] churn would differ at a derived floor of 6 (2 x window 3): shadow=True live=False at round 6, rho_avg=0.1667 vs threshold 0.25 — TELEMETRY ONLY, does not gate
+[01:04:44]   rho RECOMPUTED after the settle: 1.0000 -> 0.0000 (rho_avg=0.1667)
+[01:04:44]   [GATE] location-keyed novel-crit this round=0 (ID-proxy crit=0; series tail=[0, 0, 0]; FEEDS γ-alt convergence)
+[01:04:44]   [GATE] hierarchical novel-crit this round=0 (series tail=[0, 0, 0]; FEEDS the COUNT side of the two-sided gate, superseding the location-keyed rule which it refines)
+[01:04:44]   gamma_all: 0.427 (telemetry, passed) — Moderate depletion — consistent with PoC convergence
+[01:04:44]   gamma_critical: 1.000 (continuous decay-curve diagnostic; the 3-round zero-new-critical count is its threshold-free convergence endpoint — same diminishing-returns principle, ~1.0 at clean critical convergence)
+[01:04:44]   Round 5: 3 findings, 91.9s
+[01:04:44]   Convergence: STATE_CONVERGED at round 5 (3 consecutive passes): All conditions met: open_ch=0 (stable), novel=0, contested=0, gamma=0.427 (telemetry)
+[01:04:44]   round budget: TOO_EARLY — 1 round(s) with a non-zero count against the 3 the fit needs; no projection is possible yet
+[01:04:44]   hardened-gate telemetry: {'gamma_all_settled': 0.4274, 'gamma_crit_settled': 1.0, 'cum_critical': 2, 'zero_crit_ok': True, 'round_budget_status': 'TOO_EARLY', 'round_budget_n_star': None, 'round_budget_a': None, 'round_budget_gamma_intensity': None, 'round_budget_theta': 1.0, 'round_budget_rounds_observed': 6, 'round_budget_r_squared': None, 'round_budget_rounds_remaining': None, 'round_budget_detail': '1 round(s) with a non-zero count against the 3 the fit needs; no projection is possible yet', 'round_budget_is_advisory': True, 'severity_spec_shadow': {'V_true': 50, 'V_none': 0, 'V_false': 0, 'critical_asserted': 2, 'critical_spec': 2, 'crossed_downward': [], 'key_property_violations': [], 'note': "docs/MATHEMATICAL_APPENDIX.md section 7.7 applied with V from this harness's own falsifier verdict. GATES NOTHING. `confidence` and the HARD/SOFT class are not collected, so the asserted severity stands in for W . confidence; collecting them is a schema change and a replay-invalidating decision for the founder."}, 'human_review_requested': False, 'human_review_signals': ['C: the critical novelty series has not declined for 5 consecutive rounds, so it is not depleting toward the zero the gate requires'], 'human_review_detail': {'round_idx': 5, 'max_rounds': 16, 'rounds_remaining': 11, 'consecutive_zero_crit_required': 3, 'signal_a': False, 'round_fraction_spent': 0.3125, 'signal_b': False, 'no_decay_run_length': 5, 'signal_c': True, 'substantial_because': 'no signal reached the bar'}, 'human_review_halts_the_run': False, 'human_review_is_advisory': True, 'gamma_crit_estimable': True, 'total_findings': 50, 'unresolved_critical': 0, 'contested': 0, 'mode': 'sparsity_gamma_gated', 'gamma_crit_gated': True, 'n_live': 6, 'n_declared': 6}
+[01:04:44]   γ-alt: HARDENED_CONVERGED (sparse pool, gamma GATED): cum_critical=2 < 8; γ_crit=1.000 >= θ=0.410; 3 consecutive settled zero-novel-critical rounds met at R5 [γ_all diag=0.427]
+[01:04:44]   ─── review gate CONSULTED, not firing: round 5 complete ───
+[01:04:44]     · both stop gates agreed in this round, so the run ends by itself and a pause could only interrupt it
+[01:04:44] 
+  CONVERGED at round 5: BOTH GATES AGREE: state gate [STATE_CONVERGED at round 5 (3 consecutive passes): All conditions met: open_ch=0 (stable), novel=0, contested=0, gamma=0.427 (telemetry)]; gamma gate [HARDENED_CONVERGED (sparse pool, gamma GATED): cum_critical=2 < 8; γ_crit=1.000 >= θ=0.410; 3 consecutive settled zero-novel-critical rounds met at R5 [γ_all diag=0.427]]
+[01:04:44]   apply-back CLOSE: nothing folded (0 applied, 43 refused).
+[01:04:44]   Fingerprints saved: 6 observed -> FOLDER/code/bench/fingerprints
+[01:04:44]   ROUND BUDGET ADVISORY: no projection is available for this run (absent); a run whose novelty does not decay has no optimal round count, and that is a result rather than a gap.
+[01:04:44]   severity provenance: SIMULATED — severity MAGNITUDES are uncalibrated against a real panel and do not transfer; counts and thresholds derived from them are indicative. Machinery behaviour and readiness reporting carry no such caveat (founder ruling 2026-09-01)
+[01:04:44]   modes that could not be checked: models_were_declared, location_keyed_convergence, hierarchical_novelty_convergence, severity_spec_enabled, sk_score_prose_listings, domain_cut_enforced
+[01:04:44]   post-convergence settle: 7 CONFIRMED+verified finding(s) closed that the final round had no successor to close (C0011, C0041, C0045, C0046, C0048, C0049, C0050)
+[01:04:44]   sweep complete: 0 cleared, 0 withdrawn, 0 remaining
+[01:04:44]   post-sweep reconciliation: 0 re-probed, [] settled
+[01:04:44]   post-sweep registry persisted to runner_state.json
+[01:04:44]   drift detector: evaluated 5 flaw class(es), 0 over the CUSUM threshold 2.0. Reported only; nothing reads this verdict.
+[01:04:44]   immune memory: recorded 50 confirmed / 0 rejected across 5 flaw classes; pi_mem now {1: 0.917, 2: 0.9, 4: 0.9, 5: 0.983, 6: 0.944}
+[01:04:44]   immune memory: RECORDING only — R_k(0) used the uniform prior 0.5; consumption is off for this experiment
+[01:04:44]   verification chain SEALED: 49 records, merkle_root=sha256:17cf5248013fe14d1...
+[01:04:44]   finding catalogue: 50 record(s) -> FOLDER/run/orchestrator_sim_20261225T234012Z/b20_memory_finding_catalogue.jsonl
+[01:04:44]   claim ledger: 50 claim(s), 50 decidable, 0 routed, aggregate claim-addressable
+[01:04:46]   FOR A PERSON C0017 [CLOSED, severity 0.75]: discrimination control INDETERMINATE_NONDETERMINISTIC: two identical runs of this falsifier produced different output, so comparing its behaviour on two copies of the target decides nothing. Nothing i
+[01:04:46]   FOR A PERSON C0012 [CLOSED, severity 0.7]: discrimination control INDETERMINATE_NONDETERMINISTIC: two identical runs of this falsifier produced different output, so comparing its behaviour on two copies of the target decides nothing. Nothing i
+[01:04:46]   FOR A PERSON C0004 [CLOSED, severity 0.5]: discrimination control INDETERMINATE_ERROR: the falsifier did not run to a verdict against the corrected copy (ERROR). An error is not evidence: nothing is concluded and nothing is vetoed.
+[01:04:46]   FOR A PERSON C0005 [CLOSED, severity 0.4]: discrimination control INDETERMINATE_ERROR: the falsifier did not run to a verdict against the corrected copy (ERROR). An error is not evidence: nothing is concluded and nothing is vetoed.
+[01:04:46]   FOR A PERSON C0016 [CLOSED, severity 0.4]: its test shows the fault, and no tool has seen that test fall silent on a repaired file: the proposed fix did not apply to the target
+[01:04:46]   FOR A PERSON C0030 [CLOSED, severity 0.4]: its test shows the fault, and no tool has seen that test fall silent on a repaired file: falsifier returned ERROR on the patched target
+[01:04:46]   FOR A PERSON C0027 [CLOSED, severity 0.35]: discrimination control INDETERMINATE_ERROR: the falsifier did not run to a verdict against the corrected copy (ERROR). An error is not evidence: nothing is concluded and nothing is vetoed.
+[01:04:46]   FOR A PERSON C0007 [CLOSED, severity 0.35]: its test shows the fault, and no tool has seen that test fall silent on a repaired file: falsifier returned ERROR on the patched target
+[01:04:46]   FOR A PERSON C0011 [CLOSED, severity 0.35]: its test shows the fault, and no tool has seen that test fall silent on a repaired file: the proposed fix did not apply to the target
+[01:04:46]   FOR A PERSON C0025 [CLOSED, severity 0.3]: discrimination control INDETERMINATE_NONDETERMINISTIC: two identical runs of this falsifier produced different output, so comparing its behaviour on two copies of the target decides nothing. Nothing i
+[01:04:46] 
+============================================================
+[01:04:46] EXPERIMENT b20_memory — 6 ROUNDS COMPLETE
+[01:04:46]   Total findings: 50
+[01:04:46]   Registry: 50 canonical entries
+[01:04:46]   gamma final: 0.427
+[01:04:46]   Elapsed: 1835s
+[01:04:46]   Report: FOLDER/run/orchestrator_sim_20261225T234012Z/b20_memory_report.json
+[01:04:46] ============================================================
+CALLS {'round': 36, 'another writer': 6}
+ENDED with 0 at 2026-12-27 01:04:47

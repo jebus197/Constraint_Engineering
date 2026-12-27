@@ -151,6 +151,51 @@ class TestTheUnconfirmedBlockerIsOffered:
         assert "C0066" in body and "0.45" in body
 
 
+class TestTheTextFollowsTheGate:
+    """`pf:698bbf1e45ca`. The section said of every finding in it that it holds the run
+    open. In the orchestrator run of 2026-12-25 the gate had let 2 of them go, and 6
+    reviewers worked on them."""
+
+    def _mixed(self):
+        reg = _reg({"C0001": _entry("C0001", "UNCONFIRMED", sev=0.9),
+                    "C0002": _entry("C0002", "UNCONFIRMED", sev=0.4)})
+        reg.entries["C0001"]["exhausted"] = True       # 1 of the gate's own releases
+        assert reg.blocking_entry_ids(3) == ["C0002"]
+        return reg
+
+    def test_only_what_the_gate_counts_is_marked(self):
+        text = self._mixed().build_summary(3)
+        body = _block(text, UNRESOLVED_HEADER)
+        assert body.startswith(" (2) (1 HOLD CONVERGENCE OPEN")
+        marked = [ln.split()[0] for ln in body.split("\n")
+                  if ln.startswith("  C") and "HOLDS THE RUN OPEN" in ln]
+        assert marked == ["C0002"]
+        assert "UNRESOLVED: 2 (1 blocking)" in text
+
+    def test_what_holds_the_run_open_is_shown_first(self):
+        """The list is cut at a length; a blocker cut from it could not be worked on."""
+        body = _block(self._mixed().build_summary(3), UNRESOLVED_HEADER)
+        assert body.index("C0002") < body.index("C0001")
+
+    def test_it_does_not_call_for_work_where_nothing_blocks(self):
+        reg = self._mixed()
+        reg.entries["C0002"]["exhausted"] = True
+        body = _block(reg.build_summary(3), UNRESOLVED_HEADER)
+        assert "NONE HOLDS CONVERGENCE OPEN" in body and "ACT ON THEM" not in body
+        assert "C0001" in body and "C0002" in body, "it is shown, only not as a blocker"
+
+    def test_the_reviewers_are_told_what_confirms_a_finding(self):
+        """2 texts said that 2 agreeing verdicts confirm it. They do not."""
+        reg = _reg({"C0001": _entry("C0001", "OPEN")})
+        reg.resolve("C0001", "CONFIRMED", 1, adjudicator="model", evidence="2 of 2 agree")
+        assert reg.entries["C0001"]["status"] == "CORROBORATED"
+        said = [reg.build_summary(3), (REPO / "bench" / "directives" / "universal"
+                                      / "cdsfl_operational.md").read_text("utf-8")]
+        for text in said:
+            assert "a runnable test, run by the runner, shows the fault" in text
+            assert "independent verifications" not in text
+
+
 class TestGenuinelySettledFindingsAreUnmoved:
     """The additive half: nothing that WAS correctly settled moves."""
 

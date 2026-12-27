@@ -607,9 +607,9 @@ def _apply_fix_to_source(source_text: str, proposed_fix: str) -> Optional[str]:
     while i < len(sr_lines):
         line = sr_lines[i]
         # OPENING MARKER. Was `startswith("<<<<") and "SEARCH" in line.upper()`,
-        # which accepted only one of the two forms the runner itself emits:
-        # `<<<< SEARCH <path>` when a file hint is present, `<<<< OLD` when it is
-        # not (runner_core.py:886-888). Across the archive that gate rejected 66
+        # which accepted only one of the two forms the runner itself emitted
+        # until 2026-12-26: `<<<< SEARCH <path>` when a file hint is present,
+        # `<<<< OLD` when it is not. Across the archive that gate rejected 66
         # `<<<< OLD` blocks and 207 whose first line carries code rather than a
         # label. The label was never what made a block valid — the `====`
         # separator and the `>>>>` closer are, and a run of lines lacking either

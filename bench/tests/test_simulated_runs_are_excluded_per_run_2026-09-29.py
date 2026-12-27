@@ -228,13 +228,17 @@ class TestTheLeakClassExistsAndIsClosed:
         # be the sole witness of a control key. MEASURED 2026-09-29: 13 excluded
         # state dumps, 55 report keys tracked, 5 of them present in a state dump,
         # and 0 of those 5 absent from the 73 admitted real reports.
+        #
+        # ASKED OF EVERY REPORT SINCE 26 DECEMBER 2026, a rehearsal's own included. A run now
+        # keeps in its state what it needs to go on after a stop, `report_so_far` and
+        # `mode_effects` among it, so the state of a rehearsal names controls that no real run
+        # has met yet. Its report names them too: nothing is lost with the state, and that only
+        # a rehearsal met them is what the audit is there to say.
         STATE_DUMPS = {"runner_state.json", "checkpoint.json"}
         leaked = [d for fp, d in parsed
                   if _is_report(d) and fp.name in STATE_DUMPS
                   and (lca._is_simulated(d, fp) or fp.parent in sim_dirs)]
-        kept = [d for fp, d in parsed
-                if _is_report(d) and not lca._is_simulated(d, fp)
-                and fp.parent not in sim_dirs]
+        kept = [d for fp, d in parsed if _is_report(d) and fp.name not in STATE_DUMPS]
         assert leaked, ("no simulated state dump is excluded; this check is "
                         "vacuous and the 4-file class it was written for is gone")
 
@@ -245,12 +249,25 @@ class TestTheLeakClassExistsAndIsClosed:
                 return any(_present(key, v) for v in obj)
             return False
 
-        in_leaked = {k for k in writes if any(_present(k, d) for d in leaked)}
-        assert in_leaked, "the leaked docs carry no report key at all"
-        lost = {k for k in in_leaked if not any(_present(k, d) for d in kept)}
+        def _lost(states, reports):
+            return {k for k in writes if any(_present(k, d) for d in states)
+                    and not any(_present(k, d) for d in reports)}
+
+        assert any(_present(k, d) for k in writes for d in leaked), (
+            "the leaked docs carry no report key at all")
+        a, b = sorted(writes)[:2]                # and it can tell a lost one from a kept one
+        assert _lost([{"state": {a: 1, b: 2}}], [{b: 3}]) == {a}
+        lost = _lost(leaked, kept)
         assert lost == set(), (
             f"excluding the rehearsal state dumps would remove the ONLY "
             f"sighting of {sorted(lost)}. That is evidence loss, not a fix")
+        # And the audit does say it: what only a rehearsal has met is not called seen.
+        real = [d for fp, d in parsed if _is_report(d) and fp not in set(
+            _excluded_as_simulated(lca, parsed, sim_dirs))]
+        only_rehearsed = _lost([d for _, d in parsed if _is_report(d)], real)
+        row = {r["key"]: r for r in lca.audit(quiet=True)["rows"]}
+        assert only_rehearsed and not [k for k in only_rehearsed if row[k]["seen_in_reports"]
+                                       or row[k]["verdict"] == "SEEN"]
 
 
 class TestTheQuarantineConsequence:

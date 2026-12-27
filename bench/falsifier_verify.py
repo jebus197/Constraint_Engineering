@@ -1569,6 +1569,18 @@ def _failing_assert_is_availability_probe(code: str, stderr: str, snippet: str) 
     return False
 
 
+def _names_a_guard(line: str) -> bool:
+    """Does the message of an assertion say that the test could not set itself up?
+
+    Not when the same line says FALSIFIED: then the word names a part of the reviewed file. Case:
+    C0017 of the orchestrator run of 25 December 2026, whose message said that the duplicate guard
+    accepted a repeat. Of the archived tests 2 more say both, and both show a fault
+    (experimental_notes/evidence/the_10_repairs_2026-12-26/guard_words.py).
+    """
+    return bool(re.search(r"\b(setup|precondition|guard)\b", line, re.IGNORECASE)
+                and not re.search(r"(?<![A-Z_])FALSIFIED\b", line))
+
+
 def _read_verdict(
     stdout: str,
     stderr: str,
@@ -1631,8 +1643,7 @@ def _read_verdict(
     assert_err = "AssertionError" in stderr
     if assert_err:
         # Retained: an author who SAYS it is a guard is believed.
-        if re.search(r"AssertionError[^\n]*\b(setup|precondition|guard)\b",
-                     stderr, re.IGNORECASE):
+        if any(map(_names_a_guard, re.findall(r"AssertionError[^\n]*", stderr))):
             return "ERROR"
         if not declared and _failing_assert_is_availability_probe(
                 code, stderr, snippet):
@@ -1642,6 +1653,106 @@ def _read_verdict(
     if returncode == 0:
         return "REFUTED"
     return "ERROR"
+
+
+def _always_run(body: list, functions: dict, depth: int = 0):
+    """The statements of a test that run on every path of it that does not raise."""
+    for s in body:
+        yield s
+        if isinstance(s, ast.With):
+            yield from _always_run(s.body, functions, depth)
+        elif (isinstance(s, ast.If) and isinstance(s.test, ast.Compare)
+                and getattr(s.test.left, "id", "") == "__name__" and not s.orelse):
+            yield from _always_run(s.body, functions, depth)
+        elif (isinstance(s, ast.Expr) and isinstance(s.value, ast.Call)
+                and getattr(s.value.func, "id", "") in functions and depth < 3):
+            for inner in _always_run(functions[s.value.func.id].body, functions, depth + 1):
+                if any(isinstance(n, ast.Return) for n in ast.walk(inner)):
+                    break
+                yield inner
+
+
+def _prints_the_word(s: ast.stmt) -> bool:
+    """A print of FALSIFIED whose text does not choose between 2 answers."""
+    if not (isinstance(s, ast.Expr) and isinstance(s.value, ast.Call)
+            and getattr(s.value.func, "id", "") == "print"):
+        return False
+    inside = list(ast.walk(s.value))
+    if any(isinstance(n, (ast.IfExp, ast.BoolOp, ast.Subscript)) for n in inside):
+        return False
+    return any(isinstance(n, ast.Constant) and isinstance(n.value, str)
+               and re.search(r"(?<![A-Z_])FALSIFIED\b", n.value) for n in inside)
+
+
+def _counts_as_proof(n: ast.AST) -> bool:
+    """Would :func:`_read_verdict` take this statement, once it fails, for the defect?"""
+    said = n.msg if isinstance(n, ast.Assert) else getattr(n, "exc", None)
+    if isinstance(n, ast.Assert):
+        if _only_availability(n.test):
+            return False
+    elif not isinstance(n, ast.Raise) or said is None:
+        return False
+    return not _names_a_guard(ast.unparse(said) if said else "")
+
+
+def cannot_say_no(code: str) -> str:
+    """Why this test can only ever say yes, or "" when it has a way to say no.
+
+    :func:`_read_verdict` counts a finding as proven when its test prints
+    FALSIFIED and ALSO when any assertion in it fails. So a test that asserts
+    something and then prints the word under no condition is read as proof
+    either way, and so is one that prints it in 1 branch of an `if` and fails an
+    assertion in the other. Such a yes shows nothing (pf:97547ecf3edd, a test
+    that can only say yes counts as proof; found in the orchestrator run of
+    2026-12-25 on C0007, C0008 and C0011).
+
+    MEASURED over the archive on 2026-12-26: 120 of 1,112 different tests are
+    built so, 0.108, Wilson [0.091, 0.128]; 121 findings in 14 runs stand on one,
+    115 of them CLOSED. They are marked as not proven in
+    bench/directives/universal/archived_run_confounds.json. Producer:
+    experimental_notes/evidence/the_10_repairs_2026-12-26/only_yes.py.
+
+    IT ERRS TOWARD LEAVING A TEST ALONE. An exit call, a raise of anything but
+    AssertionError or the text NOT FALSIFIED anywhere in the test is taken for a
+    way to say no, even on a path that is never taken. A bare print with no
+    assertion before it is left alone too: such a test can still end in the
+    target's own error once the defect is gone (C0029 of
+    exp44_evidence_locationkey_live_20260727T002705Z does), and that is no proof.
+    Both reviewers of the free panel agreed on this form
+    (joint_the_gate_on_repairs_2026-12-26). Pure; no I/O.
+    """
+    if re.search(r"NOT[\s_-]?FALSIFIED", code or "", re.IGNORECASE):
+        return ""
+    try:
+        tree = ast.parse(code or "")
+    except (SyntaxError, ValueError):
+        return ""
+    for n in ast.walk(tree):
+        if isinstance(n, ast.Raise) and "AssertionError" not in ast.unparse(n):
+            return ""
+        if isinstance(n, ast.Call) and (
+                getattr(n.func, "id", "") in ("exit", "quit")
+                or getattr(n.func, "attr", "") in ("exit", "_exit")):
+            return ""
+    functions = {f.name: f for f in tree.body if isinstance(f, ast.FunctionDef)}
+    word = [s.lineno for s in _always_run(tree.body, functions) if _prints_the_word(s)]
+    if word and any(_counts_as_proof(n) and n.lineno < max(word) for n in ast.walk(tree)):
+        return ("it asserts something and then prints FALSIFIED under no condition, "
+                "so it reads as proof whether its assertion holds or fails")
+    # On every path that runs, as above: an `if` in the function the test calls or under
+    # its main guard says yes either way as well (seat `cc2`, 2026-12-26).
+    for n in _always_run(tree.body, functions):
+        if not (isinstance(n, ast.If) and n.orelse):
+            continue
+        for says, other in ((n.body, n.orelse), (n.orelse, n.body)):
+            if (any(_prints_the_word(s) for s in _always_run(says, functions))
+                    and any(_counts_as_proof(s) and (
+                        isinstance(s, ast.Raise)
+                        or (isinstance(s.test, ast.Constant) and not s.test.value))
+                        for s in _always_run(other, functions))):
+                return ("it prints FALSIFIED in 1 branch and fails an assertion in "
+                        "the other, so it reads as proof whichever branch runs")
+    return ""
 
 
 def reverify_falsifier(
@@ -1668,6 +1779,8 @@ def reverify_falsifier(
                         genuine demonstration (a BROKEN falsifier — bad import,
                         typo, raw uncaught exception). Treated as not-demonstrated;
                         never an auto-CONFIRM. The runner re-asks or escalates.
+                        A yes from a test that can only say yes lands here too
+                        (:func:`cannot_say_no`): it decides nothing either.
       * INTEGRITY_VIOLATION
                       — a MACHINERY/INTEGRITY FAULT, not a verdict on the claim.
                         The falsifier reached for the material that decides the
@@ -1780,7 +1893,13 @@ def reverify_falsifier(
     # re-ask the model or escalate. The reader itself is :func:`_read_verdict`,
     # which is pure so it can be exercised directly rather than only through a
     # spawned process.
-    return _read_verdict(stdout, stderr, r.returncode, falsifier_code, snippet)
+    verdict = _read_verdict(stdout, stderr, r.returncode, falsifier_code, snippet)
+    # A YES FROM A TEST THAT CANNOT SAY NO IS NO DEMONSTRATION (2026-12-26,
+    # pf:97547ecf3edd, a test that can only say yes counts as proof). It is sent
+    # back like a broken test: the runner asks for another one.
+    if verdict == "CONFIRMED" and cannot_say_no(falsifier_code):
+        return "ERROR"
+    return verdict
 
 
 if __name__ == "__main__":
@@ -1789,9 +1908,13 @@ if __name__ == "__main__":
         "from bench.dm._types import Finding\n"
         "from bench.dm._similarity import jaccard_similarity\n"
         "f = Finding('a','m',0,2,0.8,0.5,'memory leak in cache eviction path')\n"
-        "assert jaccard_similarity(f, f) < 1.0, 'self-sim should be < 1.0 (real defect)'\n"
-        "print('FALSIFIED: self-similarity is not 1.0')\n"
+        "if jaccard_similarity(f, f) < 1.0:\n"
+        "    print('FALSIFIED: self-similarity is not 1.0')\n"
     )
+    # The form this check itself used until 2026-12-26: it says yes either way.
+    _only_yes = _real_confirm.replace(
+        "if jaccard_similarity(f, f) < 1.0:\n    ",
+        "assert jaccard_similarity(f, f) < 1.0, 'self-sim should be < 1.0'\n")
     _false_claim = (
         "from bench.dm._types import Finding\n"
         "from bench.dm._similarity import jaccard_similarity\n"
@@ -1816,6 +1939,7 @@ if __name__ == "__main__":
     )
     print("real-defect  reverify:", reverify_falsifier(_real_confirm), "(expect CONFIRMED)")
     print("false-claim  reverify:", reverify_falsifier(_false_claim), "(expect REFUTED)")
+    print("only-yes     reverify:", reverify_falsifier(_only_yes), "(expect ERROR)")
     print("empty        reverify:", reverify_falsifier(""), "(expect UNTOOLABLE)")
     print("key-reader   reverify:", reverify_falsifier(_key_reader),
           f"(expect {INTEGRITY_VIOLATION})")

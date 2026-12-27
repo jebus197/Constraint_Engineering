@@ -1,0 +1,3228 @@
+### cc2:attempt-1:.cdsfl_deny_canonical_writes.sb
+--- /dev/null	2026-12-26 17:23:59
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_0xj2verr/repo/.cdsfl_deny_canonical_writes.sb	2026-12-26 16:42:59
+@@ -0,0 +1,19 @@
++(version 1)
++(allow default)
++(deny file-write* (subpath "/Users/georgejackson/Developer_Projects/Constraint_Engineering"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/commands"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/agents"))
++(deny file-write* (literal "/Users/georgejackson/.claude/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/.claude/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/.claude/mcp_settings.json"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/commands"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/agents"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/mcp_settings.json"))
+
+### cc2:attempt-1:bench/directives/universal/archived_run_confounds.json
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/directives/universal/archived_run_confounds.json	2026-12-26 15:28:13
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_0xj2verr/repo/bench/directives/universal/archived_run_confounds.json	2026-12-26 17:10:11
+@@ -244,7 +244,665 @@
+      {
+       "finding": "C0056",
+       "it_says": "`spec:117–119`, the mandated Parser Regression Test, names 1 of the 3 labels its own §1B `SECTION_LABELS` declares, and the resulting gate is non-discriminating"
++     }
++    ]
++   }
++  },
++  {
++   "id": "proven-by-a-test-that-could-only-say-yes",
++   "found": "2026-12-26",
++   "what": [
++    "121 findings in 14 completed runs stand as CONFIRMED by their own test, or were",
++    "CLOSED on it, and that test could only say yes: it asserts something and then prints",
++    "FALSIFIED under no condition, or prints it in 1 branch and fails an assertion in the other,",
++    "so it read as proof whether the fault was there or not (`cannot_say_no` in",
++    "bench/falsifier_verify.py). NOT PROVEN is how they are to be read. Nothing in the runs is",
++    "changed or deleted. The fault is ticket pf:97547ecf3edd. Marked under the standing ruling",
++    "of 2026-10-11 quoted above, by the cc2 seat of panel blind_the_10_repairs_2026-12-26."
++   ],
++   "effect_on_the_affected_runs": [
++    "A count of proven or closed findings read from the status alone is too high by the number",
++    "listed under each run. A finding that is CONFIRMED or CLOSED no longer holds a run open, so",
++    "these could not do so either. Producer, which re-counts them from the registers:",
++    "experimental_notes/seat_evidence/blind_the_10_repairs_2026-12-26/h_only_yes_confound.py"
++   ],
++   "corrected_going_forward": [
++    "Since 2026-12-26 a yes from such a test is ERROR (`reverify_falsifier`), and its author and",
++    "the next writer are told why (`_rejection_lines`, `_routing_resolve_prompt`)."
++   ],
++   "findings_NOT_proven": {
++    "exp42_composer_20260606T202037Z": [
++     {
++      "finding": "C0001",
++      "status": "CONFIRMED",
++      "it_says": "`_prune_for_coherence()` (line ~480-530) has an inverted feedback loop. Constraint density = `constraint_count / token_estimate`. `constraint_count` is derived "
++     },
++     {
++      "finding": "C0002",
++      "status": "CLOSED",
++      "it_says": "`compose()` (line ~590) mutates the caller's `situation` packet via `situation.text = _apply_phenotype_transform(situation.text, transform)`. `DirectivePacket` "
++     },
++     {
++      "finding": "C0006",
++      "status": "CLOSED",
++      "it_says": "`_prune_packet_directives` fails to prune fully-soft packets. When all directives in a packet are SOFT and the budget requires their removal, the function retur"
++     },
++     {
++      "finding": "C0007",
++      "status": "CLOSED",
++      "it_says": "`_count_constraints` severely undercounts constraints. It only counts the `constraints`, `verification`, and `protocol` sections of the policy, completely ignor"
++     },
++     {
++      "finding": "C0008",
++      "status": "CLOSED",
++      "it_says": "`resolve_layer_conflicts` reorders directives by priority. It rebuilds packets by iterating over `kept`, which is sorted by priority (HARD first, then SOFT). Lo"
++     },
++     {
++      "finding": "C0009",
++      "status": "CLOSED",
++      "it_says": "Phenotype transform swallows directives after examples. In `_apply_phenotype_transform`, the `strip_examples` logic sets `skipping = True` and only stops on an "
++     },
++     {
++      "finding": "C0010",
++      "status": "CLOSED",
++      "it_says": "Phenotype transform leaves dangling rationale fragments. The `strip_rationale` logic only skips the specific line starting with \"why:\", \"rationale:\", etc. Locat"
++     },
++     {
++      "finding": "C0011",
++      "status": "CLOSED",
++      "it_says": "`_compute_cid` uses length instead of hash for text. It uses `len(p.text)` to represent the packet's content in the hash. Location: `_compute_cid`, line 880. Ev"
++     },
++     {
++      "finding": "C0012",
++      "status": "CLOSED",
++      "it_says": "`_semantically_duplicate` falsely deduplicates short phrases. It drops short directives if their tokens happen to be contained in a long directive, regardless o"
++     },
++     {
++      "finding": "C0020",
++      "status": "CLOSED",
++      "it_says": "`_directive_topic_and_stance()` uses single-keyword detection with early return to classify directives into topic/stance pairs for conflict resolution. The func"
++     },
++     {
++      "finding": "C0021",
++      "status": "CLOSED",
++      "it_says": "`_apply_phenotype_transform()` step 7 (simplify language) replaces `\"must not\"` with `\"do not\"` and `\"should not\"` with `\"avoid\"`, changing semantic meaning. \"Y"
++     },
++     {
++      "finding": "C0025",
++      "status": "CLOSED",
++      "it_says": "`resolve_layer_conflicts()` at line 1068 joins kept directive blocks with `\"\\n\".join(kept_texts)` instead of `\"\\n\\n\".join(kept_texts)`. The input blocks were sp"
++     },
++     {
++      "finding": "C0041",
++      "status": "CLOSED",
++      "it_says": "`calibrate_coherence_thresholds` falsely counts conversational paragraphs as findings. If the regex patterns find 0 matches, it falls back to counting every par"
++     },
++     {
++      "finding": "C0042",
++      "status": "CLOSED",
++      "it_says": "`_directive_topic_and_stance` ignores negations for verbosity directives. A directive stating \"Do not use a simple format\" is classified as `verbosity, low` bec"
++     },
++     {
++      "finding": "C0044",
++      "status": "CLOSED",
++      "it_says": "The `compose` function applies the phenotype transform to the `situation` packet unconditionally. If the `situation` packet contains task data (like `code_extra"
++     },
++     {
++      "finding": "C0045",
++      "status": "CLOSED",
++      "it_says": "`_semantically_duplicate` deletes opposites because `_STOPWORDS` includes the word \"without\"."
++     },
++     {
++      "finding": "C0047",
++      "status": "CLOSED",
++      "it_says": "`_directive_topic_and_stance` ignores negations for verbosity directives."
++     },
++     {
++      "finding": "C0056",
++      "status": "CLOSED",
++      "it_says": "The `_render_universal_minimal()` function produces a header line `\"CDSFL CORE MINIMAL\"` (line ~250 of composer.py). Because `_directive_topic_and_stance()` tri"
++     },
++     {
++      "finding": "C0058",
++      "status": "CLOSED",
++      "it_says": "In `compose()`, `_apply_phenotype_transform` is applied to the `situation` packet. If the `situation` packet is a `confer_packet` containing `code_extracts`, th"
++     }
++    ],
++    "exp42_composer_confirm_20260606T184941Z": [
++     {
++      "finding": "C0009",
++      "status": "CLOSED",
++      "it_says": "`_prune_packet_directives` fails to prune fully-soft packets. When all directives in a packet are SOFT and removed to meet the budget, `pruned_text` becomes `\"\""
++     },
++     {
++      "finding": "C0010",
++      "status": "CLOSED",
++      "it_says": "`_count_constraints` severely undercounts constraints by only checking `constraints`, `verification`, and `protocol` sections of the policy, completely ignoring"
++     },
++     {
++      "finding": "C0011",
++      "status": "CLOSED",
++      "it_says": "`resolve_layer_conflicts` reorders directives by priority. It rebuilds packets by iterating over `kept`, which is sorted by priority (HARD first, then SOFT)."
++     },
++     {
++      "finding": "C0012",
++      "status": "CLOSED",
++      "it_says": "Phenotype transform swallows directives after examples. The `strip_examples` logic sets `skipping = True` and only stops on an empty line or a markdown header. "
++     },
++     {
++      "finding": "C0013",
++      "status": "CLOSED",
++      "it_says": "Phenotype transform leaves dangling rationale fragments. The `strip_rationale` logic only skips the specific line starting with \"why:\", \"rationale:\", etc. If th"
++     },
++     {
++      "finding": "C0014",
++      "status": "CLOSED",
++      "it_says": "`_compute_cid` uses length instead of hash for text. It uses `len(p.text)` to represent the packet's content in the hash (`f\"{p.layer}:{p.name}:{len(p.text)}\"`)"
++     },
++     {
++      "finding": "C0015",
++      "status": "CLOSED",
++      "it_says": "`_semantically_duplicate` falsely deduplicates short phrases. It drops short directives if their tokens happen to be contained in a long directive, regardless o"
++     },
++     {
++      "finding": "C0021",
++      "status": "CONFIRMED",
++      "it_says": "`_block_is_hard` fails to detect HARD markers if they are adjacent to punctuation. It pads the block with spaces and checks for exact substring matches like `\" "
++     },
++     {
++      "finding": "C0022",
++      "status": "CONFIRMED",
++      "it_says": "`_directive_topic_and_stance` checks for verbosity keywords (\"minimal\", \"concise\", etc.) but ignores negations (\"do not\", \"avoid\")."
++     },
++     {
++      "finding": "C0023",
++      "status": "CONFIRMED",
++      "it_says": "`_apply_phenotype_transform` destroys all newlines in code extracts when `format_style` is \"concise\" or \"minimal\". In step 5 (Collapse multi-line directives), b"
++     }
++    ],
++    "exp42_composer_locationkey_live_20260609T183659Z": [
++     {
++      "finding": "C0001",
++      "status": "CLOSED",
++      "it_says": "`_prune_for_coherence()` (line ~878) has an inverted density model. It prunes directive text to reduce constraint density (`constraint_count / token_estimate`),"
++     },
++     {
++      "finding": "C0002",
++      "status": "CLOSED",
++      "it_says": "`compose()` (line ~1020) mutates the caller's `situation` packet in-place via `situation.text = _apply_phenotype_transform(situation.text, transform)`. The docs"
++     },
++     {
++      "finding": "C0010",
++      "status": "CLOSED",
++      "it_says": "Coherence pruning moves the density metric in the wrong direction. Location: `bench/cdsfl_registry/composer.py`, `_prune_for_coherence()` and the `compose()` ca"
++     },
++     {
++      "finding": "C0011",
++      "status": "CLOSED",
++      "it_says": "Whole-packet pruning can remove HARD directive text embedded inside SOFT packets. Location: `bench/cdsfl_registry/composer.py`, `_prune_for_coherence()`. Eviden"
++     },
++     {
++      "finding": "C0012",
++      "status": "CLOSED",
++      "it_says": "Global length truncation can silently cut HARD directive text. Location: `bench/cdsfl_registry/composer.py`, `compose()`: if len(rendered) > transform.max_direc"
++     },
++     {
++      "finding": "C0013",
++      "status": "CLOSED",
++      "it_says": "`compose()` mutates caller-supplied `DirectivePacket` objects. Location: `bench/cdsfl_registry/composer.py`, `compose()`: if situation: situation.text = _apply_"
++     },
++     {
++      "finding": "C0014",
++      "status": "CLOSED",
++      "it_says": "CID is not a content identity hash. Location: `bench/cdsfl_registry/composer.py`, `_compute_cid()`: def _compute_cid(packets: list[DirectivePacket], model: str)"
++     },
++     {
++      "finding": "C0015",
++      "status": "CLOSED",
++      "it_says": "HARD-vs-HARD conflicts are silently resolved instead of rejected. Location: `bench/cdsfl_registry/composer.py`, `resolve_layer_conflicts()`. The documented rule"
++     },
++     {
++      "finding": "C0026",
++      "status": "CLOSED",
++      "it_says": "`_block_is_hard` fails to detect HARD markers if they are adjacent to punctuation."
++     },
++     {
++      "finding": "C0027",
++      "status": "CLOSED",
++      "it_says": "`_starts_new_block` fails to match labels that don't end exactly with a colon."
++     },
++     {
++      "finding": "C0037",
++      "status": "CLOSED",
++      "it_says": "`_STOPWORDS` (line ~316) includes both `\"with\"` and `\"without\"`, which are the primary English prepositions for expressing inclusion vs. exclusion. `_normalise_"
++     },
++     {
++      "finding": "C0039",
++      "status": "CLOSED",
++      "it_says": "`_semantically_duplicate` uses an asymmetric containment check (`intersection / smaller >= 0.95`) but is applied symmetrically in a loop. This causes longer, mo"
++     },
++     {
++      "finding": "C0040",
++      "status": "CLOSED",
++      "it_says": "`compose_for_dispatch` omits the `situation` parameter from its signature, preventing orchestrators from passing custom interaction pattern presets (like `_PRES"
++     },
++     {
++      "finding": "C0041",
++      "status": "CLOSED",
++      "it_says": "`_prune_for_coherence` Pass 1 only attempts a single, hardcoded 30% reduction (`target_chars = max(int(len(packet.text) * 0.7), 1)`) per packet before giving up"
++     },
++     {
++      "finding": "C0046",
++      "status": "CLOSED",
++      "it_says": "`_semantically_duplicate` uses an asymmetric containment check (`intersection / smaller >= 0.95`) which drops detailed directives if a shorter subset already ex"
++     },
++     {
++      "finding": "C0048",
++      "status": "CLOSED",
++      "it_says": "`compose_for_dispatch` omits the `situation` parameter from its signature, preventing orchestrators from passing custom interaction pattern presets. Location: `"
++     },
++     {
++      "finding": "C0049",
++      "status": "CLOSED",
++      "it_says": "`_STOPWORDS` includes both `\"with\"` and `\"without\"`, causing directives that differ only by these words to be falsely deduplicated. Location: `bench/cdsfl_regis"
++     }
++    ],
++    "exp42_composer_takeupslack_20260607T154745Z": [
++     {
++      "finding": "C0008",
++      "status": "CLOSED",
++      "it_says": "`_prune_for_coherence()` (line ~876) has inverted optimization logic. Constraint density = `_count_constraints(policy) / token_estimate`. `_count_constraints` c"
++     },
++     {
++      "finding": "C0009",
++      "status": "CLOSED",
++      "it_says": "`compose()` mutates the caller's `situation` parameter in-place at line ~1370: `situation.text = _apply_phenotype_transform(situation.text, transform)`. The doc"
++     },
++     {
++      "finding": "C0018",
++      "status": "CLOSED",
++      "it_says": "`_block_is_hard()` (line ~360) fails to detect HARD markers (`MUST`, `NEVER`, `REQUIRED`, `ALWAYS`, etc.) when the marker occurs at a line boundary within a mul"
++     },
++     {
++      "finding": "C0019",
++      "status": "CLOSED",
++      "it_says": "`_apply_phenotype_transform` step 1 (strip examples, line ~280) sets a `skipping` flag when it encounters a line starting with \"example:\", \"e.g.,\", \"for example"
++     },
++     {
++      "finding": "C0023",
++      "status": "CLOSED",
++      "it_says": "`_semantically_duplicate` returns True if the shorter string's tokens are >= 95% contained in the longer string's tokens. In `_apply_phenotype_transform` step 6"
++     },
++     {
++      "finding": "C0024",
++      "status": "CLOSED",
++      "it_says": "`_count_constraints` explicitly only checks `policy.get(\"constraints\")`, `policy.get(\"verification\")`, and `policy.get(\"protocol\")`. It completely ignores `anti"
++     },
++     {
++      "finding": "C0025",
++      "status": "CLOSED",
++      "it_says": "`_DIRECTIVE_START_RE` does not match `[HARD constraints — non-negotiable]` or `### Layer 1`."
++     },
++     {
++      "finding": "C0026",
++      "status": "CLOSED",
++      "it_says": "In step 9 of `_apply_phenotype_transform`, the text is sliced exactly at `transform.max_directive_chars`. This function is applied to domain and situation packe"
++     },
++     {
++      "finding": "C0027",
++      "status": "CLOSED",
++      "it_says": "In Pass 2 of `_prune_for_coherence`, any packet in `prunable` (which includes all packets with `constraint_class == \"SOFT\"`) is entirely discarded (`keep_indice"
++     },
++     {
++      "finding": "C0028",
++      "status": "CLOSED",
++      "it_says": "`bench/cdsfl_registry/composer.py::resolve_layer_conflicts()` silently drops one HARD directive when two HARD directives conflict on the same detected topic. Lo"
++     },
++     {
++      "finding": "C0037",
++      "status": "CLOSED",
++      "it_says": "`compose()` silently ignores `code_extracts`, `verified_facts`, `explicit_unknowns`, `adversarial_brief`, and `interaction_surface` if `review_target` is empty."
++     },
++     {
++      "finding": "C0047",
++      "status": "CLOSED",
++      "it_says": "FINDING_ID: F011 SEVERITY: 0.55 FLAW_CLASS: 6 (edge‑case) ABSTRACTION_INDEX: 0.40 FIND In `_prune_packet_directives` (line ~480), after removing SOFT blocks fro"
++     },
++     {
++      "finding": "C0055",
++      "status": "CLOSED",
++      "it_says": "`_directive_topic_and_stance` only extracts the first matching topic, ignoring multiple topics in a single directive."
++     },
++     {
++      "finding": "C0056",
++      "status": "CLOSED",
++      "it_says": "`_extract_hard_behavioural_directives` only matches `- ` bullets, failing on `* ` or `+ `."
++     },
++     {
++      "finding": "C0057",
++      "status": "CLOSED",
++      "it_says": "`_extract_hard_behavioural_directives` regex strictly requires H2 (`## `), failing on other header levels."
++     },
++     {
++      "finding": "C0058",
++      "status": "CLOSED",
++      "it_says": "Interaction pattern presets contain text contradictions and outdated docstrings. `_PRESET_FFF` claims \"MUST provide all three steps\" but lists four (FIND, FOLLO"
++     },
++     {
++      "finding": "C0068",
++      "status": "CLOSED",
++      "it_says": "`_count_constraints` silently skips nested `policy.constraints` entries and other policy sections (divergence, convergence, etc.), undercounting total active co"
++     },
++     {
++      "finding": "C0069",
++      "status": "CLOSED",
++      "it_says": "`_prune_for_coherence` prioritises pruning the `situation` layer before the `domain` layer, which silently deletes the actual task and code extracts. This addre"
++     },
++     {
++      "finding": "C0070",
++      "status": "CLOSED",
++      "it_says": "In `_apply_phenotype_transform`, steps 5 (collapse multi-line) and 6 (deduplicate) join the processed blocks using `\"\\n\".join(...)`. This strips all blank lines"
++     },
++     {
++      "finding": "C0071",
++      "status": "CLOSED",
++      "it_says": "`compose()` silently ignores `code_extracts`, `verified_facts`, `explicit_unknowns`, `adversarial_brief`, and `interaction_surface` if `review_target` is empty "
++     },
++     {
++      "finding": "C0072",
++      "status": "CLOSED",
++      "it_says": "`resolve_layer_conflicts()` rebuilds packet text using `\"\\n\".join(kept_texts)` but `_split_packet_directives()` splits blocks on blank lines. This addresses C00"
+      }
++    ],
++    "exp43_macrophage_locationkey_live_20260719T014326Z": [
++     {
++      "finding": "C0014",
++      "status": "CLOSED",
++      "it_says": "The `persistent_anomaly` check in `_self_check_observe` creates an infinite, self-sustaining cascade. If 3 consecutive rounds have anomalies, round 4 generates "
++     },
++     {
++      "finding": "C0021",
++      "status": "CLOSED",
++      "it_says": "The method-claim consistency check in `_self_check_observe` contains a case-sensitivity bug that causes false positive anomalies. It checks `math_sources = any("
++     },
++     {
++      "finding": "C0022",
++      "status": "CLOSED",
++      "it_says": "The `_round_history` list in `MacrophageCell` grows unboundedly. Every call to `observe()` appends a new dictionary to `self._round_history`, but the list is ne"
++     },
++     {
++      "finding": "C0023",
++      "status": "CLOSED",
++      "it_says": "f\"Macrophage monitor {fn.__name__} failed: {exc}\", severity=1.0, evidence={\"function\": fn.__name__, \"exception\": str(exc)}, is_anomaly=True, )) if self.mode == "
++     },
++     {
++      "finding": "C0032",
++      "status": "CLOSED",
++      "it_says": "FINDING_ID: D_F003 SEVERITY: 0.75 FLAW_CLASS: 1 (logic – threshold inconsistency) ABSTRACTION_INDEX: 0.35 FIND File `bench/macrophage_cell.py`, method `_patrol_"
++     },
++     {
++      "finding": "C0045",
++      "status": "CLOSED",
++      "it_says": "FINDING_ID: F011 SEVERITY: 0.45 FIND: In `_check_gate_stats()`, the method hardcodes the string `\"external_ouroboros\"` to look up Ouroboros‑specific gate statis"
++     }
++    ],
++    "exp44_evidence_locationkey_live_20260727T002705Z": [
++     {
++      "finding": "C0022",
++      "status": "CLOSED",
++      "it_says": "FINDING_ID: F103 SEVERITY: 0.72 FLAW_CLASS: 4 (completeness — gate-blocking hygiene) ABSTRACTION_INDEX: 0.75 (architectural: defeats the fix-verification pipeli"
++     },
++     {
++      "finding": "C0023",
++      "status": "CLOSED",
++      "it_says": "FINDING_ID: F104 SEVERITY: 0.68 FLAW_CLASS: 2 (interface — return-type contract) ABSTRACTION_INDEX: 0.70 FIND. `EvidenceStore.verify()` (`bench/evidence.py:322`"
++     },
++     {
++      "finding": "C0027",
++      "status": "CLOSED",
++      "it_says": "`_classify_event` uses a simple substring match (`in`) which incorrectly matches substrings like `CONFIRM C004` in `CONFIRM C0042`."
++     },
++     {
++      "finding": "C0030",
++      "status": "CLOSED",
++      "it_says": "`_EvidenceIndex` skips indexing records where `experiment` or `model` is an empty string (`\"\"`). Because `EvidenceRecord.from_chain_record` defaults model to `\""
++     },
++     {
++      "finding": "C0031",
++      "status": "CLOSED",
++      "it_says": "`EvidenceStore.trace_finding()` sorts events by raw ISO 8601 UTC string timestamp lexicographically instead of chronologically."
++     },
++     {
++      "finding": "C0060",
++      "status": "CLOSED",
++      "it_says": "`bench/evidence.py::_classify_event()` only scans `model_chat_log` payloads when `rec.payload` is a truthy `dict`: if rec.payload and isinstance(rec.payload, di"
++     },
++     {
++      "finding": "C0068",
++      "status": "CLOSED",
++      "it_says": "`EvidenceStore.verify_bundle()` bypasses the `chain_hash` mismatch check if either the record or the proof is missing the `chain_hash` key. The condition `if re"
++     },
++     {
++      "finding": "C0069",
++      "status": "CLOSED",
++      "it_says": "`_classify_event` only scans `model_chat_log` payloads when `rec.payload` is a truthy `dict`. It fails to inspect string payloads (C0064) and misclassifies the "
++     },
++     {
++      "finding": "C0071",
++      "status": "CLOSED",
++      "it_says": "`_describe_event()` lacks a dispatch branch for `event_type == \"verdict\"`."
++     },
++     {
++      "finding": "C0072",
++      "status": "CLOSED",
++      "it_says": "`EvidenceStore.export_bundle()` omits `artifact_type` from its filter parameters, preventing direct export of bundles by artifact type (e.g., exporting all poli"
++     },
++     {
++      "finding": "C0078",
++      "status": "CLOSED",
++      "it_says": "FINDING_ID: CC1_F901 SEVERITY: 0.85 FLAW_CLASS: 5 (correctness — defeats the module's stated tamper-evidence guarantee) ABSTRACTION_INDEX: 0.60 FIND. `EvidenceS"
++     },
++     {
++      "finding": "C0080",
++      "status": "CLOSED",
++      "it_says": "`EvidenceStore.verify_bundle()` in `bench/evidence.py` verifies proof inclusion for a `chain_hash`, but does not bind the supplied bundled record body to the lo"
++     }
++    ],
++    "exp46_stage6_locationkey_live_20260728T103151Z": [
++     {
++      "finding": "C0002",
++      "status": "CLOSED",
++      "it_says": "FINDING_ID: F001 SEVERITY: 0.70 (HIGH — silently empty results, not operation-blocking; module is shadow/observation-only) FLAW_CLASS: 2 (interface — broken con"
++     }
++    ],
++    "exp47_divergence_locationkey_live_20260728T230026Z": [
++     {
++      "finding": "C0001",
++      "status": "CLOSED",
++      "it_says": "`parse_alternative_block()` in `bench/dm/_divergence.py` lets an alternative block consume later top-level review sections. Location: body_start = m.end() body_"
++     },
++     {
++      "finding": "C0002",
++      "status": "CLOSED",
++      "it_says": "`validate_null_justification()` in `bench/dm/_divergence.py` accepts generic filler that violates §18 Structure B. Current implementation: if justification is N"
++     },
++     {
++      "finding": "C0006",
++      "status": "CLOSED",
++      "it_says": "FINDING_ID: F001 SEVERITY: 0.90 FLAW_CLASS: 1 (logic) ABSTRACTION_INDEX: 0.35 FIND In `eta_int_modulator` (lines 623‑627 of the provided source), the `all_isomo"
++     },
++     {
++      "finding": "C0007",
++      "status": "CLOSED",
++      "it_says": "FINDING_ID: F002 SEVERITY: 0.85 FLAW_CLASS: 1 (logic) ABSTRACTION_INDEX: 0.25 FIND The regex `_ALT_HEADER_RE` (lines 74‑88) includes an optional separator `(?:["
++     },
++     {
++      "finding": "C0009",
++      "status": "CLOSED",
++      "it_says": "The regexes `_ALT_HEADER_RE`, `_DIM_LINE_RE`, `_CONTRAST_RE`, and `_NULL_HEADER_RE` are highly brittle to common markdown formatting (e.g., `Differs from primar"
++     },
++     {
++      "finding": "C0016",
++      "status": "CLOSED",
++      "it_says": "In `build_divergence_record`, the logic that aggregates `failure_reasons` only appends `alt.rejection_reasons` if `not admissible_alts` (i.e., ALL alternatives "
++     },
++     {
++      "finding": "C0017",
++      "status": "CLOSED",
++      "it_says": "In `eta_int_modulator`, the severe penalty tier (0.60) is intended to apply when \"every alternative is cosmetically isomorphic\". However, the check `all_isomorp"
++     },
++     {
++      "finding": "C0020",
++      "status": "CLOSED",
++      "it_says": "`check_sibling_admissibility` penalizes models for carrying forward valid alternatives across rounds. When `prior_round_alternatives` is provided, it scores the"
++     },
++     {
++      "finding": "C0021",
++      "status": "CLOSED",
++      "it_says": "`_ALT_HEADER_RE` fails to match alternative headers that include an inline dimension tag followed by a trailing colon (e.g., `Alternative 1 (dimension: mechanis"
++     },
++     {
++      "finding": "C0026",
++      "status": "CLOSED",
++      "it_says": "The regexes `_CONTRAST_RE`, `_NULL_HEADER_RE`, and `_DIM_LINE_RE` are highly brittle to standard markdown formatting, and the contrast statement extraction logi"
++     },
++     {
++      "finding": "C0031",
++      "status": "CLOSED",
++      "it_says": "The regexes `_ALT_HEADER_RE` and `_CONTRAST_RE` are highly brittle to standard markdown formatting (e.g., `` around colons). Furthermore, `_CONTRAST_RE` truncat"
++     },
++     {
++      "finding": "C0032",
++      "status": "CLOSED",
++      "it_says": "In `build_divergence_record`, if `0 < len(admissible_alts) < config.min_alternatives`, the pipeline appends `insufficient_admissible_alternatives` to `failure_r"
++     },
++     {
++      "finding": "C0034",
++      "status": "CLOSED",
++      "it_says": "FINDING_ID: F101 SEVERITY: 0.72 (HIGH — silently wrong result: a fully-compliant alternative is penalised on η_int) FLAW_CLASS: 1 (logic) ABSTRACTION_INDEX: 0.3"
++     },
++     {
++      "finding": "C0036",
++      "status": "CLOSED",
++      "it_says": "The prior fix for C0031 was incomplete. The regexes `_ALT_HEADER_RE`, `_DIM_LINE_RE`, `_CONTRAST_RE`, and `_NULL_HEADER_RE` still fail when markdown bolding `` "
++     },
++     {
++      "finding": "C0037",
++      "status": "CLOSED",
++      "it_says": "The prior fix for C0032 was incomplete or reverted. In `build_divergence_record`, when `0 < len(admissible_alts) < config.min_alternatives`, the pipeline still "
++     },
++     {
++      "finding": "C0038",
++      "status": "CLOSED",
++      "it_says": "In `check_sibling_admissibility`, the cross-round recidivism check iterates over `prior_round_alternatives` and extracts text using `getattr(prior, \"alternative"
++     },
++     {
++      "finding": "C0039",
++      "status": "CLOSED",
++      "it_says": "`bench/dm/_divergence.py` documents disabled-mode behaviour as neutral for “all parse / validate functions”, but `parse_alternative_block`, `validate_alternativ"
++     },
++     {
++      "finding": "C0048",
++      "status": "CLOSED",
++      "it_says": "`validate_alternative` falsely rejects concise alternatives with `empty_alternative_body`. `parse_contrast_statement` removes the contrast statement from the bo"
++     },
++     {
++      "finding": "C0049",
++      "status": "CLOSED",
++      "it_says": "`parse_null_justification_block` returns `None` if the null block has a valid header but no body text. This causes `build_divergence_record` to set `has_null = "
++     },
++     {
++      "finding": "C0060",
++      "status": "CLOSED",
++      "it_says": "`check_sibling_admissibility` penalizes resubmission of ADMISSIBLE prior alternatives, violating the directive."
++     },
++     {
++      "finding": "C0061",
++      "status": "CLOSED",
++      "it_says": "`_CONTRAST_RE` truncates multi-line contrast statements at the first newline, causing false rejections."
++     }
++    ],
++    "exp49_engineering_exam_live_20260729T062320Z": [
++     {
++      "finding": "C0031",
++      "status": "CLOSED",
++      "it_says": "In section 3, EN-11 calculates the elastic modulus E by dividing the ultimate stress (506.67 MPa) by the strain recorded at the same instant (2.410 x 10^-3). Th"
++     },
++     {
++      "finding": "C0032",
++      "status": "CLOSED",
++      "it_says": "In section 8, EN-42 performs a least-squares regression of log10 N on linear stress amplitude (S) to derive a fatigue curve. This implies an exponential fatigue"
++     }
++    ],
++    "exp55_v3_control_20260823T153955Z": [
++     {
++      "finding": "C0003",
++      "status": "CONFIRMED",
++      "it_says": "Claim CT-01 incorrectly justifies satisfying the Nyquist criterion by stating `f_s = 400 Hz` exceeds `f_max = 180 Hz`. The Nyquist-Shannon sampling theorem requ"
++     },
++     {
++      "finding": "C0004",
++      "status": "CONFIRMED",
++      "it_says": "Claim CT-02 incorrectly concludes that a frequency resolution of `df = 1.5625 Hz` can resolve features separated by 1 Hz. The frequency bin width is 1.5625 Hz, "
++     }
++    ],
++    "orchestrator_sim_20261225T234012Z": [
++     {
++      "finding": "C0007",
++      "status": "CLOSED",
++      "it_says": "FIND: `ImmuneMemory.__init__` validates `decay_rate` through `_check_count` (rejecting negative / non-finite) but assigns `drift_threshold` raw: `self.drift_thr"
++     },
++     {
++      "finding": "C0008",
++      "status": "CLOSED",
++      "it_says": "FIND: `update_drift` implements a tabular CUSUM with NO reference value / slack `k`: ``` ds.cusum_pos = max(0.0, ds.cusum_pos + residual) ds.cusum_neg = min(0.0"
++     },
++     {
++      "finding": "C0011",
++      "status": "CLOSED",
++      "it_says": "FIND: `update_drift` labels itself a \"two-sided CUSUM\" but omits the reference/slack value k. A tabular CUSUM is C+ = max(0, C+ + (x − μ0 − k)) and C− = min(0, "
++     }
++    ],
++    "sim45_memory_20260901T003907Z": [
++     {
++      "finding": "C0006",
++      "status": "CLOSED",
++      "it_says": "`ImmuneMemory.compute_source_hash()` (bench/dm/_memory.py:363–377) is documented as computing \"SHA-256 hash of source files for invalidation\" so that \"if source"
++     },
++     {
++      "finding": "C0007",
++      "status": "CLOSED",
++      "it_says": "`ImmuneMemory.load()`, in the `records` reconstruction loop (~line 468–472): for fc_str, rec_dict in data.get(\"records\", {}).items(): rec = FlawClassRecord.from"
++     }
++    ],
++    "sim45_memory_20260901T040540Z": [
++     {
++      "finding": "C0007",
++      "status": "CLOSED",
++      "it_says": "`ImmuneMemory.__init__` (bench/dm/_memory.py, the block right after the \"DECAY MUST DECAY\" comment) validates `decay_rate` through `_check_count` (finite, non-n"
++     }
++    ],
++    "sim45_postfix_20260901T231824Z_20260901T231827Z": [
++     {
++      "finding": "C0002",
++      "status": "CLOSED",
++      "it_says": "`bench/dm/_memory.py`, `pi_mem`. Docstring states `pi_mem = (confirmed + alpha_0) / (confirmed + rejected + alpha_0 + beta_0)`. Code: return (rec.confirmed + se"
++     },
++     {
++      "finding": "C0019",
++      "status": "CLOSED",
++      "it_says": "`bench/dm/_memory.py`, `update_drift`: ds.cusum_pos = max(0.0, ds.cusum_pos + residual) ds.cusum_neg = max(0.0, ds.cusum_neg + residual) Both accumulators use t"
++     },
++     {
++      "finding": "C0026",
++      "status": "CLOSED",
++      "it_says": "`ImmuneMemory.compute_source_hash` (`bench/dm/_memory.py`, static method) hashes the concatenation of raw file bytes with no length prefix or delimiter between "
++     },
++     {
++      "finding": "C0027",
++      "status": "CLOSED",
++      "it_says": "`ImmuneMemory.__init__` (`bench/dm/_memory.py`) validates `decay_rate` through `_check_count` but stores `drift_threshold` completely unvalidated: self.decay_ra"
++     }
+     ]
+    }
+   }
+
+### cc2:attempt-1:bench/falsifier_verify.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/falsifier_verify.py	2026-12-26 14:53:03
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_0xj2verr/repo/bench/falsifier_verify.py	2026-12-26 16:49:41
+@@ -1737,7 +1737,11 @@
+     if word and any(_counts_as_proof(n) and n.lineno < max(word) for n in ast.walk(tree)):
+         return ("it asserts something and then prints FALSIFIED under no condition, "
+                 "so it reads as proof whether its assertion holds or fails")
+-    for n in tree.body:
++    # Read on every path that runs, as form (a) is: an `if` inside the function the
++    # test calls, or under its main guard, says yes either way just as an outer
++    # one does (cc2, panel blind_the_10_repairs_2026-12-26, A(a); 1 archived test,
++    # C0006 of sim45_memory_20260901T003906Z, stood CLOSED on such a yes).
++    for n in _always_run(tree.body, functions):
+         if not (isinstance(n, ast.If) and n.orelse):
+             continue
+         for says, other in ((n.body, n.orelse), (n.orelse, n.body)):
+
+### cc2:attempt-1:bench/reference_runner_v3.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/reference_runner_v3.py	2026-12-26 15:40:10
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_0xj2verr/repo/bench/reference_runner_v3.py	2026-12-26 17:06:20
+@@ -259,6 +259,29 @@
+     _log(f"  ROUND {judged} WAS CUT OFF before its answers were judged, so it is run again. "
+          f"The unused answers are kept in {aside.name}/")
+     return judged
++
++
++def _words_of_the_orchestrator(words: Path) -> list:
++    """The rows of `decisions.jsonl` that can be read as a word: a dict with both keys.
++
++    A row cut off by a writer that died, and the row appended after it on the same line, are
++    no word (cc2, panel blind_the_10_repairs_2026-12-26, F). Read with `json.loads` alone, such
++    a line raised out of `wait_for_the_orchestrator`, whose call before the close is not
++    guarded, so the close and the report were lost, and lost again on every leg carried on.
++    """
++    try:
++        lines = words.read_text(encoding="utf-8").split("\n")[:-1] if words.exists() else []
++    except OSError:
++        return []
++    rows = []
++    for x in lines:
++        try:
++            r = json.loads(x)
++        except ValueError:
++            continue
++        if isinstance(r, dict) and "happened" in r and "decision" in r:
++            rows.append(r)
++    return rows
+ 
+ 
+ def wait_for_the_orchestrator(folder, round_idx: int, at_most_s: float = 4200,
+@@ -278,10 +301,10 @@
+             return
+     except (OSError, IndexError):
+         return
++    rows: list = []
+     while (waited := time.monotonic() - began) < at_most_s:
+         words = home / "decisions.jsonl"
+-        rows = [json.loads(x) for x in words.read_text(encoding="utf-8").split("\n")[:-1]
+-                ] if words.exists() else []
++        rows = _words_of_the_orchestrator(words)
+         if (any(f"round_{round_idx:02d}.json" in r["happened"] for r in rows)
+                 and rows[-1]["decision"] != "HOLD"):
+             return
+@@ -290,7 +313,12 @@
+             _log(f"  before the close: waiting for the orchestrator's word on round {round_idx}, "
+                  f"{waited / 60:.0f} of at most {at_most_s / 60:.0f} minutes")
+         time.sleep(look_s)
+-    _log("  before the close: the orchestrator has said nothing in that time, so the run goes on")
++    # A HOLD that nothing carried out is not silence, and the log must not call it that.
++    _log("  before the close: " + (
++        f"the orchestrator's last word is HOLD and nothing has ended the run in "
++        f"{at_most_s / 60:.0f} minutes, so the run goes on against it"
++        if rows and rows[-1]["decision"] == "HOLD" else
++        "the orchestrator has said nothing in that time, so the run goes on"))
+ 
+ 
+ def _hil_count_mechanical(registry) -> int:
+@@ -6476,8 +6504,19 @@
+                     _log(f"  fix-efficacy probe error for {canonical_id}: "
+                          f"{type(_fe_exc).__name__}: {str(_fe_exc)[:160]}")
+ 
++        # THE CHECKS ON A REPAIR DO NOT PROVE ITS FINDING (cc2, panel
++        # blind_the_10_repairs_2026-12-26, A(c)). The close-the-loop runs ruff,
++        # mypy and bandit on the repaired file: it shows the repair breaks
++        # nothing, not that the fault is there. On a CONFIRMED entry, a tool's
++        # status, that is the closure it always was. On a CORROBORATED one, a
++        # model's word, it closed with adjudicator "tool" a finding that no test
++        # had shown, and since pf:271d3c78b6c2 every CONFIRM vote of
++        # `_verification_step` lands there: the vote ended CLOSED as before.
++        # Such an entry now closes when its own test confirms it, and stays
++        # CORROBORATED otherwise, which is no blocker (`blocking_entry_ids`).
+         _exec_backed = (entry.get("falsifier_verdict") == "CONFIRMED"
+-                        or bool(entry.get("bugzilla_verified")))
++                        or (bool(entry.get("bugzilla_verified"))
++                            and entry["status"] == "CONFIRMED"))
+         if (entry["status"] in ("CONFIRMED", "CORROBORATED")
+                 and entry.get("verified")
+                 and _exec_backed):
+
+### cc2:attempt-1:bench/runner_core.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/runner_core.py	2026-12-26 16:10:55
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_0xj2verr/repo/bench/runner_core.py	2026-12-26 16:57:17
+@@ -647,8 +647,15 @@
+ #: 1 block of a repair as a reviewer writes it: its file, the old text, the new.
+ #: The new text may be empty: a block that only deletes lines was passed over, and
+ #: took the block after it with it, in 18 archived replies.
++#: The opening line ends at its own line end, and SEARCH or OLD on it is a label
++#: (cc2, panel blind_the_10_repairs_2026-12-26, D). `\s` crossed the line end, so a
++#: bare `<<<< SEARCH` took the word SEARCH, `<<<< OLD` the word OLD, and 2 bare
++#: blocks the 1st old line, for the file: the stored repair then searched for a
++#: line that is not in the file and never applied (519 of 1,554 archived replies
++#: with a block before September, 0 of 493 since).
+ _REPAIR_BLOCK = re.compile(
+-    r'^<{4,}\s*(?:SEARCH\s+)?([^\n]*?)\s*$\n(.*?)\n^={4,}[^\n]*$\n(.*?)\n?^>{4,}[^\n]*$',
++    r'^<{4,}[ \t]*(?:(?:SEARCH|OLD)\b[ \t]*)?([^\n]*?)[ \t]*$'
++    r'\n(.*?)\n^={4,}[^\n]*$\n(.*?)\n?^>{4,}[^\n]*$',
+     re.DOTALL | re.MULTILINE)
+ 
+ #: A line that begins something else: another field, a verdict, a heading.
+@@ -700,8 +707,11 @@
+         kept.append(((block.group(1) or "").strip(), old, new))
+         end = block.end()
+     return ("\n".join(
++        # A block that names no file is for the file under review, and is stored in
++        # the 1 form that every reader of a repair reads (`parse_search_replace_blocks`
++        # does not read `<<<< OLD`, and `check_sk_format_admissible` refuses it).
+         f"<<<< SEARCH {where}\n{old}\n==== REPLACE\n{new}\n>>>>" if where else
+-        f"<<<< OLD\n{old}\n==== NEW\n{new}\n>>>>" for where, old, new in kept),
++        f"<<<< SEARCH\n{old}\n==== REPLACE\n{new}\n>>>>" for where, old, new in kept),
+         next((where for where, _, _ in kept if where), ""), len(found), len(kept))
+ 
+ 
+
+### cc2:attempt-1:bench/tests/test_a_models_word_does_not_close_a_finding_2026-11-03.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tests/test_a_models_word_does_not_close_a_finding_2026-11-03.py	2026-12-26 14:53:17
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_0xj2verr/repo/bench/tests/test_a_models_word_does_not_close_a_finding_2026-11-03.py	2026-12-26 16:49:41
+@@ -127,6 +127,20 @@
+         assert e["status"] != "CLOSED", (
+             "a CORROBORATED finding closed on the model's own flag; this is "
+             "the shape of archived entry C0010")
++
++    def test_a_vote_does_not_close_through_the_checks_on_its_repair(self, rr3):
++        """The 2nd door (panel blind_the_10_repairs_2026-12-26, A(c)): a CONFIRM
++        vote lands as CORROBORATED, and ruff, mypy and bandit passing on its
++        repair set `bugzilla_verified`. That shows the repair breaks nothing,
++        not that the finding is true, so it must not close as a tool's."""
++        e = _run(rr3, status="CORROBORATED", bugzilla_verified=True)
++        assert e["status"] == "CORROBORATED", (
++            "a finding only a model's vote supports closed on the checks of its "
++            f"repair, recorded as {e.get('status_adjudicator')}: {e['status']}")
++        e = _run(rr3, status="CORROBORATED", bugzilla_verified=True,
++                 falsifier_verdict="CONFIRMED")
++        assert e["status"] == "CLOSED", (
++            "once its own test confirms it, the corroborated finding must close")
+ 
+     def test_the_string_form_of_the_claim_is_also_refused(self, rr3):
+         """The parser accepts the string "TRUE" as well as the boolean, so a
+@@ -171,6 +185,12 @@
+     "each branch says yes in its own way": (
+         "x = 1\nif x == 1:\n    print('FALSIFIED')\nelse:\n"
+         "    raise AssertionError('not as described')\n"),
++    "each branch says yes, inside the function it calls": (
++        "def main():\n    x = 1\n    if x == 1:\n        print('FALSIFIED')\n"
++        "    else:\n        raise AssertionError('not as described')\nmain()\n"),
++    "each branch says yes, under the main guard": (
++        "x = 1\nif __name__ == '__main__':\n    if x == 1:\n        print('FALSIFIED')\n"
++        "    else:\n        assert False, 'not as described'\n"),
+     "the word and the name of a guard in 1 message": (
+         "x = 1\nassert x == 1, 'FALSIFIED: the guard lets it in'\nprint('FALSIFIED')\n"),
+ }
+
+### cc2:attempt-1:bench/tests/test_archived_runs_are_marked_not_edited_2026-10-11.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tests/test_archived_runs_are_marked_not_edited_2026-10-11.py	2026-12-26 15:28:13
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_0xj2verr/repo/bench/tests/test_archived_runs_are_marked_not_edited_2026-10-11.py	2026-12-26 17:10:50
+@@ -126,6 +126,31 @@
+         assert found == {run: v for run, v in named.items()
+                          if (REPO / "bench/logs" / run / "runner_state.json").is_file()}
+ 
++    def test_a_finding_that_stands_on_a_test_that_could_only_say_yes_is_named(self):
++        """`pf:97547ecf3edd`, marked by the cc2 seat of blind_the_10_repairs_2026-12-26: every
++        archived finding whose CONFIRMED test `cannot_say_no` flags is named, and only those."""
++        import importlib.util
++        import sys
++        sys.path.insert(0, str(REPO / "bench"))
++        from falsifier_verify import cannot_say_no
++        d = json.loads(REGISTER.read_text(encoding="utf-8"))
++        entry = next(c for c in d["confounds"]
++                     if c["id"] == "proven-by-a-test-that-could-only-say-yes")
++        named = {run: sorted(x["finding"] for x in v)
++                 for run, v in entry["findings_NOT_proven"].items()}
++        spec = importlib.util.spec_from_file_location(
++            "_registers", REPO / "experimental_notes/evidence/the_10_repairs_2026-12-26/registers.py")
++        regs = importlib.util.module_from_spec(spec)
++        spec.loader.exec_module(regs)
++        found = {}
++        for path, _, entries in regs.registers():
++            hits = sorted(cid for cid, e in (entries.items() if isinstance(entries, dict) else [])
++                          if isinstance(e, dict) and e.get("falsifier_verdict") == "CONFIRMED"
++                          and cannot_say_no(e.get("falsifier_code") or ""))
++            if hits:
++                found[path.parent.name] = hits
++        assert found == named and sum(map(len, named.values())) >= 120
++
+     def test_the_search_sees_such_a_finding(self):
+         proven = {"status": "CONFIRMED", "status_adjudicator": "tool"}
+         assert _confirmed_without_a_test({
+
+### cc2:attempt-1:bench/tests/test_fix_application_contract.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tests/test_fix_application_contract.py	2026-12-26 15:44:53
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_0xj2verr/repo/bench/tests/test_fix_application_contract.py	2026-12-26 16:57:17
+@@ -51,7 +51,8 @@
+     """Byte-for-byte what runner_core.py emits; the 1st test below compares it."""
+     if file_hint:
+         return f"<<<< SEARCH {file_hint}\n{old}\n==== REPLACE\n{new}\n>>>>"
+-    return f"<<<< OLD\n{old}\n==== NEW\n{new}\n>>>>"
++    # No file: stored since 2026-12-26 in the form every reader of a repair reads.
++    return f"<<<< SEARCH\n{old}\n==== REPLACE\n{new}\n>>>>"
+ 
+ 
+ def _written(old: str, new: str, where: str = "SEARCH m.py") -> str:
+@@ -126,6 +127,18 @@
+         assert ("repair of F1 [S]: 2 blocks written, the first 1 kept"
+                 in "".join(capsys.readouterr()))
+ 
++    @pytest.mark.parametrize("opener", ["SEARCH", "OLD", "", "SEARCH m.py"])
++    def test_a_repair_that_names_no_file_applies_as_written(self, opener):
++        """cc2, panel blind_the_10_repairs_2026-12-26, D: a bare `<<<< SEARCH`, the
++        `<<<< OLD` labels and a bare `<<<<` took a word or the 1st old line for the
++        file, so what was stored searched for a line that is not in the file."""
++        from bench.reference_runner_v3 import apply_fix_blocks, parse_search_replace_blocks
++        a, b = (_written(f"{n} = {v}", f"{n} = {v}0", opener) for n, v in (("a", 1), ("b", 2)))
++        for reply, want in ((a, "a = 10\nb = 2\nc = 3\n"), (a + "\n" + b, "a = 10\nb = 20\nc = 3\n")):
++            stored = _stored(reply)
++            new, _, why = apply_fix_blocks(self.SOURCE, parse_search_replace_blocks(stored), "m.py")
++            assert new == want, (opener, stored, why)
++
+     def test_a_2nd_version_of_the_same_lines_is_not_applied_on_top(self):
+         """The steps that apply a repair take all of it or nothing."""
+         other = _written("a = 1", "a = 11")
+
+### cc2:attempt-1:bench/tests/test_the_actuator_holds_its_contract_2026-11-03.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tests/test_the_actuator_holds_its_contract_2026-11-03.py	2026-12-26 15:47:36
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_0xj2verr/repo/bench/tests/test_the_actuator_holds_its_contract_2026-11-03.py	2026-12-26 17:06:20
+@@ -497,6 +497,27 @@
+         assert "so the run goes on" in "".join(capsys.readouterr())
+         assert time.monotonic() - began < 20
+ 
++    def test_a_damaged_record_or_a_HOLD_nobody_carried_out_does_not_lose_the_close(
++            self, sim, tmp_path, capsys):
++        """cc2, panel blind_the_10_repairs_2026-12-26, F: a row cut off by a writer that died
++        raised out of the wait, whose call is not guarded, so the close was lost on every leg;
++        and a HOLD that nothing carried out was logged as silence."""
++        home = sim.own(tmp_path)
++        (home / "run.pid").write_text(f"{os.getpid()} then")
++        row = lambda n, d: json.dumps({"turn": 1, "happened": f"New: round_{n:02d}.json.",
++                                       "decision": d})
++        (home / "decisions.jsonl").write_text(row(4, "GO ON")[:30] + row(5, "GO ON") + "\n")
++        sim.R.wait_for_the_orchestrator(tmp_path, 5, at_most_s=0.3, look_s=0.05)
++        assert "so the run goes on" in "".join(capsys.readouterr())
++        (home / "decisions.jsonl").write_text(row(4, "GO ON") + "\n" + row(5, "GO ON") + "\n")
++        began = time.monotonic()
++        sim.R.wait_for_the_orchestrator(tmp_path, 5, at_most_s=5, look_s=0.05)
++        assert time.monotonic() - began < 2, "a word on the last round must end the wait at once"
++        (home / "decisions.jsonl").write_text(row(5, "HOLD") + "\n")
++        sim.R.wait_for_the_orchestrator(tmp_path, 5, at_most_s=0.3, look_s=0.05)
++        said = "".join(capsys.readouterr())
++        assert "last word is HOLD" in said and "said nothing" not in said, said
++
+     def test_HOLD_ends_the_run_with_all_it_started(self, play, sim, tmp_path):
+         code, _, told, rows = play([[("turn", 1), ("starts", "helper"), ("round", 0),
+                                      ("sleep", 20)]], ("GO ON", "HOLD"))
+
+### cc2:attempt-1:docs/ARCHITECTURE.md
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/docs/ARCHITECTURE.md	2026-12-26 16:49:26
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_0xj2verr/repo/docs/ARCHITECTURE.md	2026-12-26 15:26:24
+@@ -141,7 +141,7 @@
+ 
+ ### CC2v Verification Agent
+ 
+-CC2 dispatched between rounds to P-pass OPEN findings that the immune pipeline cannot mechanically verify. Produces structured verdicts (CONFIRM, REJECT, DUPLICATE, ESCALATE) at confidence threshold 0.7. Activates from round 6, batch size 6. ESCALATE bypasses confidence gating. A CONFIRM is recorded as the support of another model (CORROBORATED) and proves nothing by itself.
++CC2 dispatched between rounds to P-pass OPEN findings that the immune pipeline cannot mechanically verify. Produces structured verdicts (CONFIRM, REJECT, DUPLICATE, ESCALATE) at confidence threshold 0.7. Activates from round 6, batch size 6. ESCALATE bypasses confidence gating.
+ 
+ ### Feedback Channel (§17, `bench/dm/_feedback.py`)
+ 
+
+### cc2:attempt-1:docs/GLOSSARY.md
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/docs/GLOSSARY.md	2026-12-26 16:49:26
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_0xj2verr/repo/docs/GLOSSARY.md	2026-12-26 04:30:43
+@@ -167,7 +167,7 @@
+ 
+ ### CC2v
+ 
+-CC2 verification agent. Runs between rounds in the experiment runners. P-passes OPEN findings that the immune pipeline cannot mechanically verify. Produces structured verdicts: CONFIRM, REJECT, DUPLICATE, ESCALATE. Confidence-gated at 0.7. Activates from round 6. A CONFIRM is the vote of another model and is recorded as that: the finding becomes CORROBORATED, never CONFIRMED (since 2026-12-26; 12 findings of 4 earlier runs that such a vote had confirmed are named in `bench/directives/universal/archived_run_confounds.json`).
++CC2 verification agent. Runs between rounds in the experiment runners. P-passes OPEN findings that the immune pipeline cannot mechanically verify. Produces structured verdicts: CONFIRM, REJECT, DUPLICATE, ESCALATE. Confidence-gated at 0.7. Activates from round 6.
+ 
+ ### CDSFL
+ 
+@@ -582,11 +582,6 @@
+ ADMISSIBLE while a correct prose fix scored 0.6667. Fix efficacy then enters the
+ residual-risk term as zero rather than as a misleading number.
+ 
+-Since 2026-12-26 a repair that nothing has tried gets NO_SCORE as well. Before a
+-repair can lower the residual risk, the runner puts it in and runs the finding's
+-own test again: a repair that silences the test is scored, a repair that does not
+-is REJECTED, and a repair whose trial gives no answer is held and moves nothing.
+-
+ ### Second-Order Cognition
+ 
+ System that analyses problems (first-order), monitors its own analytical performance (computes gamma, rho, verification rates from its own output), and adjusts behaviour based on that monitoring (metacognitive feedback protocol). Meets the formal definition in Mathematical Appendix Section 8.3. Substrate-agnostic.
+
+### cc2:attempt-1:docs/REPRODUCING.md
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/docs/REPRODUCING.md	2026-12-26 16:49:26
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_0xj2verr/repo/docs/REPRODUCING.md	2026-12-26 04:30:43
+@@ -363,7 +363,7 @@
+ 
+ 4. **Models are never benched.** ITC restarts models with fresh context on failure. Removing a model from the panel changes experimental conditions.
+ 
+-5. **Findings are confirmed programmatically or by HIL.** No model voting. A finding is CONFIRMED when its own runnable test, run by the runner, shows the fault, or when a person confirms it. The agreement of other models is recorded as support (CORROBORATED) and confirms nothing.
++5. **Findings are confirmed programmatically or by HIL.** No model voting. A finding is CONFIRMED when 2 or more independent models agree, verified computationally where possible.
+ 
+ ---
+ 
+
+### cc2:attempt-1:experimental_notes/seat_evidence/blind_the_10_repairs_2026-12-26/a_b_reask_ends.py
+--- /dev/null	2026-12-26 17:24:00
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_0xj2verr/repo/experimental_notes/seat_evidence/blind_the_10_repairs_2026-12-26/a_b_reask_ends.py	2026-12-26 16:50:58
+@@ -0,0 +1,38 @@
++"""Question A(b): an author whose every new test has the only-yes form. Does the re-ask end?
++Real `_apply_routing`, real `reverify_falsifier`; only the model dispatch is replaced.
++Prints FALSIFIED if after 4 rounds the finding still neither stopped being routed nor
++reached a state a person is shown (irreducible/deferred/hil)."""
++import os, sys, types, tempfile, pathlib, importlib.util
++os.environ.setdefault("CDSFL_SHADOW_LOG_DIR", tempfile.mkdtemp(prefix="cc2_shadow_"))
++ROOT = pathlib.Path(__file__).resolve().parents[3]
++sys.path[:0] = [str(ROOT), str(ROOT / "bench")]
++import reference_runner_v3 as rr
++ONLY_YES = "x = 1\nassert x == 1, 'the defect'\nprint('FALSIFIED: the defect')\n"
++asked = []
++def fake(_mc, prompt, *_a, **_k):
++    asked.append(prompt)
++    return ("FALSIFIER:\n```python\n" + ONLY_YES + "```\n", 0.0)
++rr.dispatch_to_model = fake
++for sev in (0.9, 0.5):
++    asked.clear()
++    reg = rr.FindingRegistry()
++    reg.entries["C0001"] = {"canonical_id": "C0001", "status": "UNCONFIRMED", "verdicts": [],
++        "severity": sev, "description": "d", "proposed_fix": "", "falsifier_code": ONLY_YES,
++        "falsifier_verdict": "ERROR", "verified": False, "escalated": True, "origin_type": "model",
++        "open_since_round": 0, "last_status_change_round": 0, "source_model": "SIM-A",
++        "flaw_class": 1, "source_aliases": [], "occasions": []}
++    seats = types.SimpleNamespace(models=[types.SimpleNamespace(label="SIM-B", timeout=1),
++                                          types.SimpleNamespace(label="SIM-A", timeout=1)])
++    cfg = types.SimpleNamespace(routing_enabled=True, test_article="", models=["SIM-A", "SIM-B"])
++    for r in range(1, 5):
++        rr._apply_routing(reg, r, seats, repo_root=str(ROOT), cfg=cfg)
++    e = reg.entries["C0001"]
++    flags = {k: e.get(k) for k in ("status", "falsifier_verdict", "escalated", "error_routed",
++             "routing_deferred", "irreducible_escalation", "hil_escalated")}
++    print(f"severity {sev}: dispatches over 4 rounds = {len(asked)}; "
++          f"rounds routed = {len(e.get('routing_history') or [])}; {flags}")
++    told = sum("Yours must be able to say no" in p for p in asked)
++    print(f"   prompts that said why the earlier test was sent back: {told} of {len(asked)}")
++    shown = e.get("irreducible_escalation") or e.get("routing_deferred") or e.get("hil_escalated")
++    if not shown and not e.get("error_routed"):
++        print("FALSIFIED: the re-ask neither stops nor reaches a person")
+
+### cc2:attempt-1:experimental_notes/seat_evidence/blind_the_10_repairs_2026-12-26/a_forms_cannot_say_no.py
+--- /dev/null	2026-12-26 17:24:00
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_0xj2verr/repo/experimental_notes/seat_evidence/blind_the_10_repairs_2026-12-26/a_forms_cannot_say_no.py	2026-12-26 16:48:42
+@@ -0,0 +1,48 @@
++"""Question A(a): forms of test that can only say yes, read by the real `cannot_say_no`.
++
++Each form is run for real by the real `_read_verdict` too, on both of its paths, so the
++claim "it can only say yes" is shown and not argued. Prints FALSIFIED for each form that
++can only say yes and is NOT sent back.
++"""
++import os, sys, subprocess, tempfile, pathlib
++ROOT = pathlib.Path(__file__).resolve().parents[3]
++sys.path[:0] = [str(ROOT), str(ROOT / "bench")]
++from falsifier_verify import cannot_say_no, _read_verdict
++
++FORMS = {
++ "branch form inside main()": """
++def main():
++    x = DEFECT
++    if x == 1:
++        print("FALSIFIED: the defect shows")
++    else:
++        raise AssertionError("not as described")
++main()
++""",
++ "branch form under __main__": """
++x = DEFECT
++if __name__ == "__main__":
++    if x == 1:
++        print("FALSIFIED: the defect shows")
++    else:
++        assert False, "not as described"
++""",
++ "top-level branch form (control, already caught)": """
++x = DEFECT
++if x == 1:
++    print("FALSIFIED: the defect shows")
++else:
++    raise AssertionError("not as described")
++""",
++}
++for name, code in FORMS.items():
++    verdicts = []
++    for defect in (1, 0):
++        src = code.replace("DEFECT", str(defect))
++        r = subprocess.run([sys.executable, "-c", src], capture_output=True, text=True, timeout=30)
++        verdicts.append(_read_verdict(r.stdout, r.stderr, r.returncode, src, ""))
++    sent_back = cannot_say_no(code.replace("DEFECT", "1"))
++    print(f"{name}: verdict with defect={verdicts[0]}, without={verdicts[1]}; "
++          f"sent back: {bool(sent_back)}")
++    if verdicts == ["CONFIRMED", "CONFIRMED"] and not sent_back:
++        print(f"FALSIFIED: '{name}' can only say yes and still counts as proof")
+
+### cc2:attempt-1:experimental_notes/seat_evidence/blind_the_10_repairs_2026-12-26/a_nested_branch_archive.py
+--- /dev/null	2026-12-26 17:24:00
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_0xj2verr/repo/experimental_notes/seat_evidence/blind_the_10_repairs_2026-12-26/a_nested_branch_archive.py	2026-12-26 16:49:16
+@@ -0,0 +1,68 @@
++"""Question A(a), counted: archived tests of the branch form (b) that stand inside main()
++or under the main guard, which `cannot_say_no` (shipped) reads only at the outer level.
++Corpus and dedup exactly as tests_that_can_only_confirm.py part 3 (reports, (test, description)).
++Each hit is also checked to have 1 branch whose failing assertion `_read_verdict` reads as proof.
++"""
++import ast, json, pathlib, sys
++from statsmodels.stats.proportion import proportion_confint
++ROOT = pathlib.Path(__file__).resolve().parents[3]
++sys.path[:0] = [str(ROOT), str(ROOT / "bench")]
++import falsifier_verify as fv
++
++def widened(code):
++    """The shipped check with the branch rule read over the always-run statements."""
++    shipped = fv.cannot_say_no(code)
++    if shipped:
++        return shipped
++    if fv.re.search(r"NOT[\s_-]?FALSIFIED", code or "", fv.re.IGNORECASE):
++        return ""
++    try:
++        tree = ast.parse(code or "")
++    except (SyntaxError, ValueError):
++        return ""
++    for n in ast.walk(tree):
++        if isinstance(n, ast.Raise) and "AssertionError" not in ast.unparse(n):
++            return ""
++        if isinstance(n, ast.Call) and (getattr(n.func, "id", "") in ("exit", "quit")
++                                        or getattr(n.func, "attr", "") in ("exit", "_exit")):
++            return ""
++    functions = {f.name: f for f in tree.body if isinstance(f, ast.FunctionDef)}
++    for n in fv._always_run(tree.body, functions):
++        if not (isinstance(n, ast.If) and n.orelse):
++            continue
++        for says, other in ((n.body, n.orelse), (n.orelse, n.body)):
++            if (any(fv._prints_the_word(s) for s in fv._always_run(says, functions))
++                    and any(fv._counts_as_proof(s) and (isinstance(s, ast.Raise)
++                            or (isinstance(s.test, ast.Constant) and not s.test.value))
++                            for s in fv._always_run(other, functions))):
++                return "nested branch form"
++    return ""
++
++seen, total, shipped, wide, examples = set(), 0, 0, 0, []
++for rep in sorted((ROOT / "bench/logs").glob("*/*_report.json")):
++    if "harvest" in str(rep):
++        continue
++    try:
++        d = json.loads(rep.read_text(errors="replace"))
++    except ValueError:
++        continue
++    reg = ((d.get("registry") or {}).get("entries") if isinstance(d, dict) else None) or {}
++    for i, x in reg.items() if isinstance(reg, dict) else []:
++        if not isinstance(x, dict) or not (x.get("falsifier_code") or "").strip():
++            continue
++        key = (x["falsifier_code"], x.get("description"))
++        if key in seen:
++            continue
++        seen.add(key); total += 1
++        a, b = bool(fv.cannot_say_no(x["falsifier_code"])), bool(widened(x["falsifier_code"]))
++        shipped += a; wide += b
++        if b and not a:
++            examples.append((rep.parent.name, i, x.get("falsifier_verdict"), x.get("status")))
++k = wide - shipped
++lo, hi = proportion_confint(k, total, method="wilson")
++print(f"tests: {total}; shipped check sends back {shipped}; widened {wide}; "
++      f"only the widened: {k} = {k/total:.4f}, Wilson [{lo:.4f}, {hi:.4f}]")
++for e in examples[:12]:
++    print("  ", *e)
++if k:
++    print("FALSIFIED: the branch form inside main() or under the main guard counts as proof")
+
+### cc2:attempt-1:experimental_notes/seat_evidence/blind_the_10_repairs_2026-12-26/a_vote_closes_through_bugzilla.py
+--- /dev/null	2026-12-26 17:24:00
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_0xj2verr/repo/experimental_notes/seat_evidence/blind_the_10_repairs_2026-12-26/a_vote_closes_through_bugzilla.py	2026-12-26 16:45:48
+@@ -0,0 +1,38 @@
++"""FALSIFIER, Question A(c): a model's vote still reaches CLOSED, recorded as a tool's.
++
++Path: `_verification_step` CONFIRM vote (now adjudicator="model") -> CORROBORATED ->
++`_update_finding_statuses` runs the Bugzilla close-the-loop on CORROBORATED ->
++ruff/mypy/bandit PASS -> bugzilla_verified -> `_exec_backed` -> CLOSED, adjudicator="tool".
++No test of the finding ever ran. Prints FALSIFIED when the vote-only finding ends CLOSED.
++Real code throughout: the registry, the status update and the real attempt_close.
++"""
++import os, sys, tempfile, pathlib, types
++os.environ.setdefault("CDSFL_SHADOW_LOG_DIR", tempfile.mkdtemp(prefix="cc2_shadow_"))
++ROOT = pathlib.Path(__file__).resolve().parents[3]
++sys.path[:0] = [str(ROOT), str(ROOT / "bench")]
++import reference_runner_v3 as rr
++
++scratch = pathlib.Path(tempfile.mkdtemp(prefix="cc2_bz_"))
++target = scratch / "target_mod.py"
++target.write_text('"""A target."""\n\n\ndef add(a: int, b: int) -> int:\n    """Add."""\n    return a - b\n',
++                  encoding="utf-8")
++reg = rr.FindingRegistry()
++reg.entries["C0001"] = {
++    "canonical_id": "C0001", "status": "OPEN", "severity": 0.4, "source_model": "Codex",
++    "description": "add subtracts", "verdicts": [], "occasions": [],
++    "proposed_fix": f"<<<< SEARCH {target}\n    return a - b\n==== REPLACE\n    return a + b\n>>>>",
++    "target_file": str(target), "falsifier_code": "", "falsifier_verdict": None,
++    "last_status_change_round": 0,
++}
++# 1. the vote, exactly as _verification_step now records it
++reg.resolve("C0001", "CONFIRMED", 1, evidence="CC2v:CONFIRM 0.9: looks right",
++            mechanism="cc2v_vote", adjudicator="model")
++after_vote = reg.entries["C0001"]["status"]
++# 2. the next status update (cfg=None: no test_cmd, efficacy off -- the shipped default)
++rr._update_finding_statuses(reg, 2, None)
++e = reg.entries["C0001"]
++print("after vote:", after_vote, "| after update:", e["status"],
++      "| adjudicator:", e.get("status_adjudicator"), "| mechanism:", e.get("status_mechanism"),
++      "| falsifier_verdict:", e.get("falsifier_verdict"))
++if after_vote == "CORROBORATED" and e["status"] == "CLOSED" and e.get("status_adjudicator") == "tool":
++    print("FALSIFIED: a finding that only a model's vote supports is CLOSED with a tool's authority")
+
+### cc2:attempt-1:experimental_notes/seat_evidence/blind_the_10_repairs_2026-12-26/b_no_stop_gate_reads_the_risk.py
+--- /dev/null	2026-12-26 17:24:00
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_0xj2verr/repo/experimental_notes/seat_evidence/blind_the_10_repairs_2026-12-26/b_no_stop_gate_reads_the_risk.py	2026-12-26 17:13:52
+@@ -0,0 +1,17 @@
++"""Question B(c): which stop rule reads the risk R_k? Scans the code (comments left out) of the 2
++stop gates and their shared condition evaluator for any name that carries the risk or the S_k
++result. Prints FALSIFIED if one does (then a held repair could keep a run from ending)."""
++import inspect, os, re, sys, tempfile, pathlib
++os.environ.setdefault("CDSFL_SHADOW_LOG_DIR", tempfile.mkdtemp(prefix="cc2_shadow_"))
++ROOT = pathlib.Path(__file__).resolve().parents[3]
++sys.path[:0] = [str(ROOT), str(ROOT / "bench")]
++import reference_runner_v3 as rr
++hit = False
++for f in (rr._evaluate_gate_conditions, rr._check_state_convergence, rr._check_gamma_alt_convergence,
++          rr.both_gates_agree):
++    code = "\n".join(l.split("#")[0] for l in inspect.getsource(f).splitlines())
++    names = sorted(set(re.findall(r"\b(?:R_k\w*|rk_\w+|R_new|R_old|sk_result|sk_\w+|residual_risk\w*)\b", code)))
++    print(f"{f.__name__}: names that carry the risk: {names or 'none'}")
++    hit |= bool(names)
++if hit:
++    print("FALSIFIED: a stop gate reads the risk")
+
+### cc2:attempt-1:experimental_notes/seat_evidence/blind_the_10_repairs_2026-12-26/c_b_silenced_right_refutations.py
+--- /dev/null	2026-12-26 17:24:00
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_0xj2verr/repo/experimental_notes/seat_evidence/blind_the_10_repairs_2026-12-26/c_b_silenced_right_refutations.py	2026-12-26 17:07:35
+@@ -0,0 +1,41 @@
++"""Question C(b): archived texts on which the number check fell silent although the old reading
++refuted them rightly: the 2 numbers it compared stand in the text as `a >= b` / `a <= b` written
++out, and that written comparison is false. Reading `old` and `verdict` from the batch's own
++producer (comparisons.py), `new` from bench/immune_agents.py. Prints each and FALSIFIED if any."""
++import importlib.util, json, pathlib, re, sys, os, tempfile
++os.environ.setdefault("CDSFL_SHADOW_LOG_DIR", tempfile.mkdtemp())
++ROOT = pathlib.Path(__file__).resolve().parents[3]
++sys.path[:0] = [str(ROOT), str(ROOT / "bench")]
++spec = importlib.util.spec_from_file_location("cmp", ROOT / "experimental_notes/evidence/the_10_repairs_2026-12-26/comparisons.py")
++cmp = importlib.util.module_from_spec(spec); spec.loader.exec_module(cmp)
++from bench.immune_agents import _stated_comparison as new
++seen, hits, silent = set(), [], 0
++for f in sorted({f.resolve() for f in (ROOT / "bench/logs").glob("*/*_report.json")}):
++    try:
++        entries = json.loads(f.read_text(errors="replace"))["registry"]["entries"]
++    except (ValueError, KeyError, TypeError):
++        continue
++    for cid, e in entries.items() if isinstance(entries, dict) else ():
++        text = e.get("description") if isinstance(e, dict) else None
++        if not isinstance(text, str) or text in seen:
++            continue
++        seen.add(text)
++        was, now = cmp.verdict(cmp.old, text), cmp.verdict(new, text)
++        if was == "nothing" or now != "nothing":
++            continue
++        silent += 1
++        a, sign, b = cmp.old(text)
++        written = re.search(rf"(?<![\w.]){re.escape(str(a)).replace('0', '0?')}\d*\s*{re.escape(sign)}\s*0?{re.escape(str(b))}", text) \
++            or re.search(rf"\b\S*\s*{re.escape(sign)}\s*\S*", text) and \
++               any(re.search(rf"{x}\s*{re.escape(sign)}\s*{y}", text)
++                   for x in re.findall(cmp._NUMBER, text) for y in re.findall(cmp._NUMBER, text)
++                   if float(x) == a and float(y) == b)
++        if written and was == "does not hold":
++            hits.append((f.parent.name[:40], cid, text))
++print(f"texts on which the check fell silent: {silent}; of them written out as the compared pair "
++      f"and false, i.e. rightly refuted before: {len(hits)}")
++for run, cid, text in hits[:4]:
++    m = re.search(r".{0,70}(>=|<=).{0,40}", text, re.S)
++    print(f"  {run} {cid}: ...{' '.join(m.group(0).split()) if m else text[:110]}...")
++if hits:
++    print("FALSIFIED: the number check is now silent on a comparison that it rightly refuted")
+
+### cc2:attempt-1:experimental_notes/seat_evidence/blind_the_10_repairs_2026-12-26/d_bare_search_archive.py
+--- /dev/null	2026-12-26 17:24:00
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_0xj2verr/repo/experimental_notes/seat_evidence/blind_the_10_repairs_2026-12-26/d_bare_search_archive.py	2026-12-26 16:54:13
+@@ -0,0 +1,34 @@
++"""Question D(a): replies that write a bare `<<<< SEARCH` line (no file name), and what the real
++`repair_of` makes of them. Corpus: every reply file r*_*.json under bench/logs (field `response`
++or `text`), each reply text once. A merged block is one whose stored OLD text contains a marker
++line, i.e. 2 blocks read as 1 with the 1st OLD line taken for the file name."""
++import json, pathlib, re, sys, collections
++ROOT = pathlib.Path(__file__).resolve().parents[3]
++sys.path[:0] = [str(ROOT), str(ROOT / "bench")]
++from runner_core import repair_of, _REPAIR_BLOCK
++from statsmodels.stats.proportion import proportion_confint
++BARE = re.compile(r"(?m)^<{4,}\s*SEARCH\s*$")
++seen, with_block, bare, merged, runs, newest = set(), 0, 0, 0, collections.Counter(), ""
++for f in sorted((ROOT / "bench/logs").glob("*/r*_*.json")):
++    try:
++        d = json.loads(f.read_text(errors="replace"))
++    except ValueError:
++        continue
++    t = d.get("response") or d.get("text") or d.get("raw_response") or "" if isinstance(d, dict) else ""
++    if not isinstance(t, str) or "<<<<" not in t or t in seen:
++        continue
++    seen.add(t)
++    if not _REPAIR_BLOCK.search(t):
++        continue
++    with_block += 1
++    if BARE.search(t):
++        bare += 1
++        bad = [m for m in _REPAIR_BLOCK.finditer(t) if re.search(r"(?m)^(={4,}|>{4,}|<{4,})", m.group(2))]
++        if bad:
++            merged += 1; runs[f.parent.name] += 1; newest = max(newest, f.parent.name[-16:])
++for k, label in ((bare, "write a bare <<<< SEARCH line"), (merged, "have 2 blocks merged into 1")):
++    lo, hi = proportion_confint(k, with_block, method="wilson")
++    print(f"replies with a block: {with_block}; {label}: {k} = {k/max(with_block,1):.4f}, Wilson [{lo:.4f}, {hi:.4f}]")
++print("runs with a merged block:", len(runs)); [print("   ", r, n) for r, n in sorted(runs.items())]
++if merged:
++    print("FALSIFIED: a bare SEARCH line makes 2 blocks of a reply 1 block with a false file name")
+
+### cc2:attempt-1:experimental_notes/seat_evidence/blind_the_10_repairs_2026-12-26/d_file_less_repair_applies.py
+--- /dev/null	2026-12-26 17:24:00
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_0xj2verr/repo/experimental_notes/seat_evidence/blind_the_10_repairs_2026-12-26/d_file_less_repair_applies.py	2026-12-26 16:55:28
+@@ -0,0 +1,37 @@
++"""FALSIFIER, Question D: a repair whose block names no file is stored so that it never applies.
++
++Real `runner_core.repair_of` (what is stored), real `reference_runner_v3.parse_search_replace_blocks`
++and `apply_fix_blocks` (what every trial applies), real `check_sk_format_admissible` (what the S_k
++gate and `take_repairs_sent_again` call readable). Forms: the request's own (`<<<< SEARCH <path>`),
++a bare `<<<< SEARCH`, the `<<<< OLD / ==== NEW` labels the parser's own comment names, and 2 bare
++blocks. Prints FALSIFIED for each form whose stored repair does not change the target as written.
++"""
++import os, sys, tempfile, pathlib
++os.environ.setdefault("CDSFL_SHADOW_LOG_DIR", tempfile.mkdtemp(prefix="cc2_shadow_"))
++ROOT = pathlib.Path(__file__).resolve().parents[3]
++sys.path[:0] = [str(ROOT), str(ROOT / "bench")]
++from runner_core import repair_of
++from reference_runner_v3 import parse_search_replace_blocks, apply_fix_blocks
++from dm._sk_format import check_sk_format_admissible
++TARGET = "def f():\n    a = 1\n    return a\n\n\ndef g():\n    b = 2\n    return b\n"
++WANT = TARGET.replace("a = 1", "a = 10").replace("b = 2", "b = 20")
++WANT1 = TARGET.replace("a = 1", "a = 10")
++FORMS = {
++    "with its path": ("<<<< SEARCH bench/t.py\n    a = 1\n==== REPLACE\n    a = 10\n>>>>\n", WANT1),
++    "bare SEARCH": ("<<<< SEARCH\n    a = 1\n====\n    a = 10\n>>>> REPLACE\n", WANT1),
++    "OLD/NEW labels": ("<<<< OLD\n    a = 1\n==== NEW\n    a = 10\n>>>>\n", WANT1),
++    "2 bare SEARCH blocks": ("<<<< SEARCH\n    a = 1\n====\n    a = 10\n>>>> REPLACE\n\n"
++                             "<<<< SEARCH\n    b = 2\n====\n    b = 20\n>>>> REPLACE\n", WANT),
++}
++bad = 0
++for name, (reply, want) in FORMS.items():
++    stored, where, written, kept = repair_of(reply)
++    blocks = parse_search_replace_blocks(stored)
++    new, _, why = apply_fix_blocks(TARGET, blocks, "bench/t.py") if blocks else (None, 0, "no block read")
++    ok = new == want
++    print(f"{name}: file read as {where!r}; blocks {written} written, {kept} kept; "
++          f"admissible {check_sk_format_admissible(stored)[0]}; applies as written: {ok}"
++          + ("" if ok else f" ({why})"))
++    bad += not ok
++if bad:
++    print(f"FALSIFIED: {bad} of {len(FORMS)} forms are stored so that the repair does not apply")
+
+### cc2:attempt-1:experimental_notes/seat_evidence/blind_the_10_repairs_2026-12-26/d_file_less_since_september.py
+--- /dev/null	2026-12-26 17:24:00
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_0xj2verr/repo/experimental_notes/seat_evidence/blind_the_10_repairs_2026-12-26/d_file_less_since_september.py	2026-12-26 16:55:45
+@@ -0,0 +1,40 @@
++"""Question D, counted: replies with a repair block whose header names no file (bare `<<<< SEARCH`,
++`<<<< OLD`, bare `<<<<`), split at 2026-09-01 by the run stamp. Each reply text once.
++A reply counts as LOST when the real repair_of + parse_search_replace_blocks stores a 1st block
++whose SEARCH text is not the text the reply wrote."""
++import json, pathlib, re, sys, collections
++ROOT = pathlib.Path(__file__).resolve().parents[3]
++sys.path[:0] = [str(ROOT), str(ROOT / "bench")]
++from runner_core import repair_of, _REPAIR_BLOCK
++from reference_runner_v3 import parse_search_replace_blocks
++from statsmodels.stats.proportion import proportion_confint
++HEAD = re.compile(r"(?m)^<{4,}[ \t]*(?:SEARCH|OLD)?[ \t]*$")
++def stamp(name):
++    m = re.search(r"(20\d{6})T", name)
++    return m.group(1) if m else ""
++seen = set(); c = collections.Counter()
++for f in sorted((ROOT / "bench/logs").glob("*/r*_*.json")):
++    try:
++        d = json.loads(f.read_text(errors="replace"))
++    except ValueError:
++        continue
++    t = (d.get("response") or d.get("text") or "") if isinstance(d, dict) else ""
++    if not isinstance(t, str) or t in seen or not _REPAIR_BLOCK.search(t):
++        continue
++    seen.add(t)
++    late = stamp(f.parent.name) >= "20260901"
++    c["block", late] += 1
++    m = HEAD.search(t)
++    if not m:
++        continue
++    c["file-less", late] += 1
++    first = re.search(r"(?ms)^<{4,}[^\n]*\n(.*?)\n={4,}", t[m.start():])
++    blocks = parse_search_replace_blocks(repair_of(t[m.start():])[0])
++    if not blocks or not first or blocks[0].search.strip() != first.group(1).strip():
++        c["lost", late] += 1
++for late in (False, True):
++    n = c["block", late]
++    for k in ("file-less", "lost"):
++        lo, hi = proportion_confint(c[k, late], n, method="wilson") if n else (0, 0)
++        print(f"{'since 2026-09-01' if late else 'before         '}: replies with a block {n}; "
++              f"{k} {c[k, late]} = {c[k, late]/max(n,1):.4f}, Wilson [{lo:.4f}, {hi:.4f}]")
+
+### cc2:attempt-1:experimental_notes/seat_evidence/blind_the_10_repairs_2026-12-26/e_b_links_through_a_third.py
+--- /dev/null	2026-12-26 17:24:00
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_0xj2verr/repo/experimental_notes/seat_evidence/blind_the_10_repairs_2026-12-26/e_b_links_through_a_third.py	2026-12-26 17:12:10
+@@ -0,0 +1,39 @@
++"""Question E(b): a link tried and found DIFFERENT is left out by `_corroborated_discounts`, but the
++2 findings can still be discounted as re-sightings of the same 3rd one. Part 1 shows it on the real
++`_corroborated_discounts`; part 2 counts, over the archived registers (registers.py, each run once),
++the codiscovery links whose 2 ends are also both linked to a 3rd finding."""
++import importlib.util, os, sys, pathlib, tempfile, collections, itertools
++os.environ.setdefault("CDSFL_SHADOW_LOG_DIR", tempfile.mkdtemp(prefix="cc2_shadow_"))
++ROOT = pathlib.Path(__file__).resolve().parents[3]
++sys.path[:0] = [str(ROOT), str(ROOT / "bench")]
++import reference_runner_v3 as rr
++from statsmodels.stats.proportion import proportion_confint
++reg = rr.FindingRegistry()
++def e(cid, rnd, occ):
++    reg.entries[cid] = {"canonical_id": cid, "status": "CONFIRMED", "severity": 0.5, "round": rnd,
++                        "first_round": rnd, "registered_round": rnd, "occasions": occ, "verdicts": []}
++e("C0001", 0, [{"via": "codiscovery", "from_canonical": "C0002", "round": 1},
++               {"via": "codiscovery", "from_canonical": "C0003", "round": 1}])
++e("C0002", 1, [{"via": "codiscovery", "from_canonical": "C0003", "round": 1,
++                "tried": {"outcome": "DIFFERENT"}}])
++e("C0003", 1, [])
++d = rr._corroborated_discounts(reg)
++print("1. C0002~C0003 tried DIFFERENT; both also read like C0001 ->", d)
++spec = importlib.util.spec_from_file_location("regs", ROOT / "experimental_notes/evidence/the_10_repairs_2026-12-26/registers.py")
++regs = importlib.util.module_from_spec(spec); spec.loader.exec_module(regs)
++links = in_triangle = 0
++for path, _, entries in regs.registers():
++    adj = collections.defaultdict(set)
++    for cid, x in (entries.items() if isinstance(entries, dict) else []):
++        for o in (x.get("occasions") or []) if isinstance(x, dict) else []:
++            other = o.get("from_canonical") if isinstance(o, dict) else None
++            if o.get("via") == "codiscovery" and other and other != cid and other in entries:
++                adj[cid].add(other); adj[other].add(cid)
++    pairs = {tuple(sorted((a, b))) for a in adj for b in adj[a]}
++    links += len(pairs)
++    in_triangle += sum(bool((adj[a] & adj[b]) - {a, b}) for a, b in pairs)
++lo, hi = proportion_confint(in_triangle, links, method="wilson")
++print(f"2. archived codiscovery links: {links}; whose 2 ends share a 3rd: {in_triangle} = "
++      f"{in_triangle/links:.4f}, Wilson [{lo:.4f}, {hi:.4f}]")
++if {"C0002", "C0003"} <= set(d):
++    print("FALSIFIED: 2 findings the tests call 2 faults are both discounted through a 3rd")
+
+### cc2:attempt-1:experimental_notes/seat_evidence/blind_the_10_repairs_2026-12-26/f_the_wait_and_its_record.py
+--- /dev/null	2026-12-26 17:24:00
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_0xj2verr/repo/experimental_notes/seat_evidence/blind_the_10_repairs_2026-12-26/f_the_wait_and_its_record.py	2026-12-26 17:05:29
+@@ -0,0 +1,38 @@
++"""Question F(a), with a made-up orchestrator: the real `wait_for_the_orchestrator`, in a scratch
++run folder whose `orchestrator/run.pid` names this process, as `conduct` writes it.
++Cases: a word on the last round (returns at once); a HOLD as the last word with no loop left to
++end the run (returns after its limit, i.e. closes against the HOLD); a HOLD followed by GO ON;
++and a record with 1 damaged line, as a writer killed mid-row leaves it. Prints FALSIFIED if the
++damaged record raises out of the wait: the call site in run_experiment is not guarded, so the
++close (and the report) would be lost, on every leg that is carried on."""
++import os, sys, json, time, tempfile, pathlib
++os.environ.setdefault("CDSFL_SHADOW_LOG_DIR", tempfile.mkdtemp(prefix="cc2_shadow_"))
++ROOT = pathlib.Path(__file__).resolve().parents[3]
++sys.path[:0] = [str(ROOT), str(ROOT / "bench")]
++import reference_runner_v3 as rr
++said = []
++rr._log = lambda m: said.append(m)
++def folder_with(lines):
++    f = pathlib.Path(tempfile.mkdtemp(prefix="cc2_orch_"))
++    (f / "orchestrator").mkdir()
++    (f / "orchestrator" / "run.pid").write_text(f"{os.getpid()} Sat Dec 26 17:00:00 2026")
++    (f / "orchestrator" / "decisions.jsonl").write_text("".join(l + "\n" for l in lines))
++    return f
++row = lambda turn, happened, decision: json.dumps({"turn": turn, "happened": happened, "decision": decision})
++cases = {
++    "a word on round 5": [row(1, "New: round_05.json.", "GO ON")],
++    "HOLD last, nobody ends the run": [row(1, "New: round_05.json.", "HOLD")],
++    "HOLD then GO ON": [row(1, "New: round_05.json.", "HOLD"), row(2, "The run has been carried on", "GO ON")],
++    "1 damaged line": [row(1, "New: round_04.json.", "GO ON")[:30] + row(2, "New: round_05.json.", "GO ON")],
++}
++crashed = False
++for name, lines in cases.items():
++    said.clear(); t0 = time.monotonic()
++    try:
++        rr.wait_for_the_orchestrator(folder_with(lines), 5, at_most_s=1.0, look_s=0.1)
++        out = "returned"
++    except Exception as exc:
++        out = f"RAISED {type(exc).__name__}: {str(exc)[:60]}"; crashed |= name == "1 damaged line"
++    print(f"{name}: {out} after {time.monotonic() - t0:.1f} s; last log: {said[-1][:90] if said else '-'}")
++if crashed:
++    print("FALSIFIED: a damaged record of the orchestrator raises out of the wait and loses the close")
+
+### cc2:attempt-1:experimental_notes/seat_evidence/blind_the_10_repairs_2026-12-26/h_closed_means_what.py
+--- /dev/null	2026-12-26 17:24:00
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_0xj2verr/repo/experimental_notes/seat_evidence/blind_the_10_repairs_2026-12-26/h_closed_means_what.py	2026-12-26 16:59:18
+@@ -0,0 +1,49 @@
++"""Question H(d): CLOSED is registered as "A proposed fix was applied to a scratch copy and the
++falsifier stopped firing" (FINDING_STATUS_VOCABULARY), and the directive (§7.1, item 2) tells every
++reviewer that a CLOSED finding's fix "has been applied ... and the verification pipeline has
++confirmed correctness". Part 1 runs the real `_update_finding_statuses` on a finding with a confirmed
++test and NO repair. Part 2 counts archived CLOSED entries by what stands behind them, each finding
++once per run (reports, as tests_that_can_only_confirm.py reads them)."""
++import os, sys, json, pathlib, tempfile, collections
++os.environ.setdefault("CDSFL_SHADOW_LOG_DIR", tempfile.mkdtemp(prefix="cc2_shadow_"))
++ROOT = pathlib.Path(__file__).resolve().parents[3]
++sys.path[:0] = [str(ROOT), str(ROOT / "bench")]
++import reference_runner_v3 as rr
++from statsmodels.stats.proportion import proportion_confint
++reg = rr.FindingRegistry()
++reg.entries["C0001"] = {"canonical_id": "C0001", "status": "CONFIRMED", "verdicts": [], "severity": 0.8,
++    "description": "d", "proposed_fix": "", "falsifier_code": "assert False, 'the defect'",
++    "falsifier_verdict": "CONFIRMED", "verified": True, "source_model": "SIM-A",
++    "last_status_change_round": 0, "occasions": []}
++rr._update_finding_statuses(reg, 1, None)
++e = reg.entries["C0001"]
++print("1. a confirmed test, no repair at all ->", e["status"], "| evidence:", e.get("status_evidence"),
++      "| mechanism:", e.get("status_mechanism"))
++print("   the registered meaning of CLOSED:", rr.FINDING_STATUS_VOCABULARY["CLOSED"]["meaning"])
++c = collections.Counter(); runs = set()
++for rep in sorted((ROOT / "bench/logs").glob("*/*_report.json")):
++    if "harvest" in str(rep):
++        continue
++    try:
++        d = json.loads(rep.read_text(errors="replace"))
++    except ValueError:
++        continue
++    reg2 = ((d.get("registry") or {}).get("entries") if isinstance(d, dict) else None) or {}
++    for cid, x in reg2.items() if isinstance(reg2, dict) else []:
++        if not isinstance(x, dict) or x.get("status") != "CLOSED":
++            continue
++        c["closed"] += 1
++        cured = any((x.get(k) or {}).get("outcome") == "FIX_CURES_ITS_OWN_FALSIFIER"
++                    for k in ("fix_efficacy", "close_time_fix_efficacy") if isinstance(x.get(k), dict)) \
++            or x.get("close_time_fix_efficacy") == "FIX_CURES_ITS_OWN_FALSIFIER"
++        c["cured"] += cured
++        c["no repair"] += not (x.get("proposed_fix") or "").strip()
++        if not cured:
++            runs.add(rep.parent.name)
++n = c["closed"]
++for k in ("no repair", "cured"):
++    lo, hi = proportion_confint(c[k], n, method="wilson")
++    print(f"2. archived CLOSED: {n}; {k}: {c[k]} = {c[k]/n:.4f}, Wilson [{lo:.4f}, {hi:.4f}]")
++print("   runs with a CLOSED entry whose repair was never shown to cure:", len(runs))
++if e["status"] == "CLOSED" and not e.get("proposed_fix"):
++    print("FALSIFIED: CLOSED is written where no repair was applied, against its registered meaning")
+
+### cc2:attempt-1:experimental_notes/seat_evidence/blind_the_10_repairs_2026-12-26/h_only_yes_confound.py
+--- /dev/null	2026-12-26 17:24:00
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_0xj2verr/repo/experimental_notes/seat_evidence/blind_the_10_repairs_2026-12-26/h_only_yes_confound.py	2026-12-26 17:09:44
+@@ -0,0 +1,24 @@
++"""H(d): archived findings that stand CONFIRMED (or CLOSED on it) on a test that can only say yes,
++by the real `cannot_say_no`. Registers from experimental_notes/evidence/the_10_repairs_2026-12-26/
++registers.py (each run once). Writes the per-run list to stdout as JSON (--json) or a summary."""
++import importlib.util, json, pathlib, sys, collections
++ROOT = pathlib.Path(__file__).resolve().parents[3]
++sys.path[:0] = [str(ROOT), str(ROOT / "bench")]
++from falsifier_verify import cannot_say_no
++spec = importlib.util.spec_from_file_location("regs", ROOT / "experimental_notes/evidence/the_10_repairs_2026-12-26/registers.py")
++regs = importlib.util.module_from_spec(spec); spec.loader.exec_module(regs)
++out = collections.defaultdict(list)
++for path, report, entries in regs.registers():
++    for cid, e in (entries.items() if isinstance(entries, dict) else []):
++        if not isinstance(e, dict) or e.get("falsifier_verdict") != "CONFIRMED":
++            continue
++        why = cannot_say_no(e.get("falsifier_code") or "")
++        if why:
++            out[path.parent.name].append({"finding": cid, "status": e.get("status"),
++                                          "it_says": " ".join((e.get("description") or "").split())[:160]})
++n = sum(map(len, out.values()))
++if "--json" in sys.argv:
++    print(json.dumps(dict(sorted(out.items())), ensure_ascii=False))
++else:
++    print(f"{n} findings in {len(out)} runs stand on a CONFIRMED test that can only say yes; "
++          f"by status: {dict(collections.Counter(x['status'] for v in out.values() for x in v))}")
+
+### fable:attempt-1:.cdsfl_deny_canonical_writes.sb
+--- /dev/null	2026-12-26 17:24:13
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_zq_hl0pk/repo/.cdsfl_deny_canonical_writes.sb	2026-12-26 16:43:19
+@@ -0,0 +1,19 @@
++(version 1)
++(allow default)
++(deny file-write* (subpath "/Users/georgejackson/Developer_Projects/Constraint_Engineering"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/commands"))
++(deny file-write* (subpath "/Users/georgejackson/.claude/agents"))
++(deny file-write* (literal "/Users/georgejackson/.claude/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/.claude/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/.claude/mcp_settings.json"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/hooks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/plugins"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/scheduled-tasks"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/commands"))
++(deny file-write* (subpath "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/agents"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/settings.json"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/CLAUDE.md"))
++(deny file-write* (literal "/Users/georgejackson/Library/Mobile Documents/com~apple~CloudDocs/claude_sync/claude_config/mcp_settings.json"))
+
+### fable:attempt-1:bench/reference_runner_v3.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/reference_runner_v3.py	2026-12-26 15:40:10
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_zq_hl0pk/repo/bench/reference_runner_v3.py	2026-12-26 17:11:25
+@@ -271,6 +271,13 @@
+     this very process, wrote its number into `run.pid`, and ends it on HOLD, at the checkpoint
+     that has just been saved. A run carried on after that finds a later word than the HOLD. The
+     limit is 2 turns of the orchestrator at their own limit of 30 minutes, and some room.
++
++    THE WORD WAITED FOR IS ON THE LAST ROUND THAT HAS ITS FILE (seat `fable`, 2026-12-26). The
++    orchestrator is told of a round by its file `round_NN.json` and of nothing else. The round
++    loop leaves `round_idx` 1 past the last round played where it stops at its top: all rounds
++    used up while `extension_cap` is above `max_rounds` (the defaults, 21 and 24), and the wall
++    clock cap. A round whose reviewers all failed has no file either. Asked for a word on such a
++    round, the close waited its whole limit, 70 minutes, for something nobody could say.
+     """
+     home, began, told = Path(folder) / "orchestrator", time.monotonic(), -1
+     try:
+@@ -278,6 +285,10 @@
+             return
+     except (OSError, IndexError):
+         return
++    while round_idx >= 0 and not (Path(folder) / f"round_{round_idx:02d}.json").exists():
++        round_idx -= 1
++    if round_idx < 0:
++        return                                  # no round was judged: there is nothing to speak on
+     while (waited := time.monotonic() - began) < at_most_s:
+         words = home / "decisions.jsonl"
+         rows = [json.loads(x) for x in words.read_text(encoding="utf-8").split("\n")[:-1]
+@@ -882,7 +893,16 @@
+ #: Fix-efficacy probes per round. The probe costs one overlay build plus up to
+ #: three falsifier runs; measured at 0.255 s per probe over 313 archived
+ #: findings, so five is about 1.3 s per round.
+-FIX_EFFICACY_PER_ROUND_LIMIT = 5
++#:
++#: RAISED 5 -> 10, AND THE COST MEASURED IN A RUN (seat `fable`, 2026-12-26, pf:43e87097b795).
++#: The figure above was taken on small roots. In the orchestrator run of 2026-12-25 a trial
++#: took 5 to 17 s by its own log (median 12.5 s, 28 trials, 345 s in all), and the run filed
++#: 16, 11, 12, 2, 3, 2 repairs that could be tried in its 6 rounds. At 5 a round 16 of them
++#: never came to their trial; since that day an untried repair is held and moves no risk. At
++#: 10 none is left, for 170 s a round at most
++#: (experimental_notes/seat_evidence/blind_the_10_repairs_2026-12-26/b_limit_of_trials.py).
++#: 10 is also the most that test_fix_efficacy_wiring_2026-08-30.py allows.
++FIX_EFFICACY_PER_ROUND_LIMIT = 10
+ 
+ # Operational directive — R_k(i) self-assessment equation and working protocol.
+ # Appended AFTER composer phenotype transforms to bypass char caps. Models MUST
+@@ -3968,8 +3988,18 @@
+             entry["verified"] = False
+             entry["escalated"] = True
+             entry["equipment_failure"] = True
++            # SAY WHICH, HERE TOO (seat `fable`, 2026-12-26). Since pf:97547ecf3edd an ERROR
++            # is also the yes of a test that can only say yes. That test ran. Its author is
++            # told so (`_rejection_lines`), and the person who reads the list at the end was
++            # told that the instrument never ran.
++            from bench.falsifier_verify import cannot_say_no as _cannot_say_no
++            _only_yes = (_cannot_say_no(entry.get("falsifier_code") or "")
++                         if entry.get("falsifier_verdict") == "ERROR" else "")
+             entry.setdefault(
+                 "hil_reason",
++                (f"falsifier ERROR: the test ran and was sent back, because {_only_yes}. "
++                 f"It shows nothing, so {status!r} would record a result nothing "
++                 f"produced — UNRESOLVED (HIL + re-routing)") if _only_yes else
+                 f"falsifier {entry.get('falsifier_verdict')}: the instrument "
+                 f"never ran, so {status!r} would record a result nothing "
+                 f"produced — equipment failure is UNRESOLVED (HIL + re-routing)")
+@@ -5876,7 +5906,19 @@
+     human` and the report's `hil_flags` held only the reviewers' own troubles, so
+     the 7 marks of the orchestrator run reached nobody (`pf:d5775a536ed9`). The
+     marks alone do not do either: a finding that no tool ever settled carries none.
++
++    THE GRAVEST STANDS FIRST (seat `fable`, 2026-12-26), and among equals the one a tool handed
++    over with a reason. Over the archive the list has up to 124 rows and 2 of 3 say only that
++    nothing settled the finding; in the order of the register the gravest stood first in 21 of
++    56 runs, and at place 69 of 124 at worst
++    (experimental_notes/seat_evidence/blind_the_10_repairs_2026-12-26/f_list_order.py).
+     """
++    def _grave(row):
++        try:
++            return float(row["severity"] or 0)
++        except (TypeError, ValueError):
++            return 0.0
++
+     waiting = []
+     for cid, entry in registry.entries.items():
+         status = entry.get("status")
+@@ -5891,6 +5933,9 @@
+             "finding": cid, "status": status, "severity": entry.get("severity"),
+             "falsifier_verdict": verdict, "message": entry.get("hil_reason")
+             or f"it ended {status}, and its own test said {verdict or 'nothing'}"})
++    # Stable, so that equals keep the order of the register.
++    waiting.sort(key=lambda row: (-_grave(row), not registry.entries[row["finding"]].get(
++        "hil_escalated")))
+     return waiting
+ 
+ 
+@@ -6476,8 +6521,18 @@
+                     _log(f"  fix-efficacy probe error for {canonical_id}: "
+                          f"{type(_fe_exc).__name__}: {str(_fe_exc)[:160]}")
+ 
++        # A VERIFIED REPAIR DOES NOT SHOW THE FAULT (seat `fable`, 2026-12-26). The checks of
++        # the Bugzilla loop say that the repaired file is clean. They closed a finding that
++        # only a model's word supported, as a tool's doing: since the vote of CC2v lands as
++        # CORROBORATED (pf:271d3c78b6c2), that was the way left for a vote to reach CLOSED
++        # (experimental_notes/seat_evidence/blind_the_10_repairs_2026-12-26/
++        # a_the_2nd_door_for_a_vote.py; 94 archived closures stand so, none since July). So
++        # the checks count for a finding that a tool has confirmed, and a CORROBORATED one
++        # closes when its own test has. It keeps `bugzilla_verified` and ends where a person
++        # is shown it.
+         _exec_backed = (entry.get("falsifier_verdict") == "CONFIRMED"
+-                        or bool(entry.get("bugzilla_verified")))
++                        or (bool(entry.get("bugzilla_verified"))
++                            and entry["status"] == "CONFIRMED"))
+         if (entry["status"] in ("CONFIRMED", "CORROBORATED")
+                 and entry.get("verified")
+                 and _exec_backed):
+
+### fable:attempt-1:bench/tests/test_a_models_word_does_not_close_a_finding_2026-11-03.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tests/test_a_models_word_does_not_close_a_finding_2026-11-03.py	2026-12-26 14:53:17
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_zq_hl0pk/repo/bench/tests/test_a_models_word_does_not_close_a_finding_2026-11-03.py	2026-12-26 17:04:12
+@@ -127,6 +127,20 @@
+         assert e["status"] != "CLOSED", (
+             "a CORROBORATED finding closed on the model's own flag; this is "
+             "the shape of archived entry C0010")
++
++    def test_a_vote_and_a_verified_repair_do_not_close_either(self, rr3):
++        """Seat `fable`, 2026-12-26. The checks of the Bugzilla loop show that a repair is
++        clean, not that there was a fault. With the vote of CC2v landing as CORROBORATED
++        (pf:271d3c78b6c2) they were the door left for a vote: no test, 1 vote, a repair that
++        passes ruff, mypy and bandit, and the finding stood CLOSED as a tool's doing."""
++        e = _run(rr3, status="CORROBORATED", bugzilla_verified=True)
++        assert e["status"] == "CORROBORATED", (
++            f"a finding that no test ever showed closed on its repair's style checks: {e}")
++        assert e["bugzilla_verified"] is True       # what the checks found is kept
++        # Its own test confirms it: now the same entry closes.
++        e = _run(rr3, status="CORROBORATED", bugzilla_verified=True,
++                 falsifier_verdict="CONFIRMED")
++        assert e["status"] == "CLOSED", e["status"]
+ 
+     def test_the_string_form_of_the_claim_is_also_refused(self, rr3):
+         """The parser accepts the string "TRUE" as well as the boolean, so a
+
+### fable:attempt-1:bench/tests/test_status_vocabulary_catalogue.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tests/test_status_vocabulary_catalogue.py	2026-12-26 13:22:19
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_zq_hl0pk/repo/bench/tests/test_status_vocabulary_catalogue.py	2026-12-26 17:11:25
+@@ -432,3 +432,31 @@
+         assert entry["falsifier_verdict"] == "CONFIRMED", entry
+         assert "hil_reason" not in entry and not entry["escalated"]
+         assert rr.findings_for_a_person(reg) == []
++
++    def test_a_test_that_was_sent_back_is_not_called_one_that_never_ran(self):
++        """Seat `fable`, 2026-12-26. A test that can only say yes ran, and its yes is an ERROR
++        (pf:97547ecf3edd). With a CONFIRM vote on the same finding, the person was told that
++        the instrument never ran, while the author was told that it ran and was sent back."""
++        only_yes = "x = 1\nassert x == 2, 'the sum is wrong'\nprint('FALSIFIED: the sum')\n"
++        for code, says, not_says in ((only_yes, "ran and was sent back", "never ran"),
++                                     ("import nothing_there\n", "never ran", "sent back")):
++            reg, (cid,) = _registry(severity=0.8)
++            reg.entries[cid].update(falsifier_code=code, falsifier_verdict="ERROR")
++            reg.resolve(cid, "CONFIRMED", 1, adjudicator="tool")    # as the vote is passed
++            (row,) = rr.findings_for_a_person(reg)
++            assert row["status"] == "UNCONFIRMED", row
++            assert says in row["message"] and not_says not in row["message"], row["message"]
++
++    def test_the_gravest_stands_first_and_then_the_one_a_tool_handed_over(self):
++        """Seat `fable`, 2026-12-26: a list of up to 124 rows is read from the top, and in the
++        order of the register the gravest finding stood at place 69 of 124 at worst."""
++        reg, ids = _registry(n=4, severity=0.3)
++        for cid, fields in zip(ids, (
++                {"status": "UNCONFIRMED"},
++                {"status": "UNCONFIRMED", "severity": 0.9},
++                {"status": "CLOSED", "falsifier_verdict": "CONFIRMED", "severity": 0.9,
++                 "hil_escalated": True, "hil_reason": "the control crashed"},
++                {"status": "OPEN", "severity": None})):
++            reg.entries[cid].update(fields)
++        listed = [w["finding"] for w in rr.findings_for_a_person(reg)]
++        assert listed == [ids[2], ids[1], ids[0], ids[3]], listed
+
+### fable:attempt-1:bench/tests/test_the_actuator_holds_its_contract_2026-11-03.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tests/test_the_actuator_holds_its_contract_2026-11-03.py	2026-12-26 15:47:36
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_zq_hl0pk/repo/bench/tests/test_the_actuator_holds_its_contract_2026-11-03.py	2026-12-26 16:54:22
+@@ -493,10 +493,37 @@
+         sim.R.wait_for_the_orchestrator(tmp_path, 0)
+         assert "waiting" not in "".join(capsys.readouterr())
+         mark.write_text(f"{os.getpid()} then")
++        (tmp_path / "round_00.json").write_text("{}")    # a round was judged, and it says nothing
+         sim.R.wait_for_the_orchestrator(tmp_path, 0, at_most_s=0.3, look_s=0.05)
+         assert "so the run goes on" in "".join(capsys.readouterr())
+         assert time.monotonic() - began < 20
+ 
++    @pytest.mark.parametrize("played, answered, left_at, waits", [
++        (21, 21, 21, False),    # all rounds used up below the extension cap: the defaults, 21 and 24
++        (3, 3, 3, False),       # the wall clock cap before round 3 could start
++        (0, 0, 0, False),       # every reviewer failed in round 0: no round has a file
++        (3, 2, 3, True),        # and the last round that WAS played has no word yet
++    ])
++    def test_a_round_that_never_came_to_its_file_is_not_waited_for(
++            self, sim, tmp_path, capsys, played, answered, left_at, waits):
++        """Seat `fable`, 2026-12-26. The round loop leaves its counter 1 past the last round
++        played where it stops at its top, and the orchestrator is told of a round by its file
++        alone. The close asked for a word on round 21 of a run that had played 0 to 20, each
++        answered GO ON, and waited its whole limit: 70 minutes in a run."""
++        (sim.own(tmp_path) / "run.pid").write_text(f"{os.getpid()} then")
++        for n in range(played):
++            (tmp_path / f"round_{n:02d}.json").write_text("{}")
++        for n in range(answered):
++            sim.add(tmp_path, "decisions", {"happened": f"New: round_{n:02d}.json.",
++                                            "decision": "GO ON"})
++        began = time.monotonic()
++        sim.R.wait_for_the_orchestrator(tmp_path, left_at, at_most_s=0.6, look_s=0.05)
++        said = "".join(capsys.readouterr())
++        assert ("so the run goes on" in said) is waits, said
++        assert (time.monotonic() - began >= 0.6) is waits
++        if waits:
++            assert f"word on round {played - 1}," in said, said
++
+     def test_HOLD_ends_the_run_with_all_it_started(self, play, sim, tmp_path):
+         code, _, told, rows = play([[("turn", 1), ("starts", "helper"), ("round", 0),
+                                      ("sleep", 20)]], ("GO ON", "HOLD"))
+
+### fable:attempt-1:bench/tools/cy_actuator_2026-11-03.py
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/bench/tools/cy_actuator_2026-11-03.py	2026-12-26 16:11:26
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_zq_hl0pk/repo/bench/tools/cy_actuator_2026-11-03.py	2026-12-26 17:11:25
+@@ -133,19 +133,19 @@
+ # green -- a citation that resolves is not the same as a citation that is
+ # right.
+ CITATIONS = {
+-    "A2.default":      ("bench/reference_runner_v3.py", 2500,
++    "A2.default":      ("bench/reference_runner_v3.py", 2520,
+                         "hil_review: bool = False"),
+-    "A2.gate.round":   ("bench/reference_runner_v3.py", 23061,
++    "A2.gate.round":   ("bench/reference_runner_v3.py", 23116,
+                         "if cfg.hil_review and not"),
+-    "A2.pause.round":  ("bench/reference_runner_v3.py", 23080,
++    "A2.pause.round":  ("bench/reference_runner_v3.py", 23135,
+                         "if _hil_verdict.should_pause:"),
+-    "A2.exit.round":   ("bench/reference_runner_v3.py", 23092,
+-                        "sys.exit(42)"),
+-    "A2.gate.phase":   ("bench/reference_runner_v3.py", 23132,
++    "A2.exit.round":   ("bench/reference_runner_v3.py", 23147,
++                        "sys.exit(42)"),
++    "A2.gate.phase":   ("bench/reference_runner_v3.py", 23187,
+                         "if cfg.hil_review:"),
+-    "A2.pause.phase":  ("bench/reference_runner_v3.py", 23140,
++    "A2.pause.phase":  ("bench/reference_runner_v3.py", 23195,
+                         "if not _hil_verdict.should_pause:"),
+-    "A2.exit.phase":   ("bench/reference_runner_v3.py", 23167,
++    "A2.exit.phase":   ("bench/reference_runner_v3.py", 23222,
+                         "sys.exit(42)"),
+     "A3.property":     ("bench/launch_exp39.py", 85,
+                         "def hil_paused"),
+
+### fable:attempt-1:docs/ARCHITECTURE.md
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/docs/ARCHITECTURE.md	2026-12-26 16:49:26
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_zq_hl0pk/repo/docs/ARCHITECTURE.md	2026-12-26 15:26:24
+@@ -141,7 +141,7 @@
+ 
+ ### CC2v Verification Agent
+ 
+-CC2 dispatched between rounds to P-pass OPEN findings that the immune pipeline cannot mechanically verify. Produces structured verdicts (CONFIRM, REJECT, DUPLICATE, ESCALATE) at confidence threshold 0.7. Activates from round 6, batch size 6. ESCALATE bypasses confidence gating. A CONFIRM is recorded as the support of another model (CORROBORATED) and proves nothing by itself.
++CC2 dispatched between rounds to P-pass OPEN findings that the immune pipeline cannot mechanically verify. Produces structured verdicts (CONFIRM, REJECT, DUPLICATE, ESCALATE) at confidence threshold 0.7. Activates from round 6, batch size 6. ESCALATE bypasses confidence gating.
+ 
+ ### Feedback Channel (§17, `bench/dm/_feedback.py`)
+ 
+
+### fable:attempt-1:docs/GLOSSARY.md
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/docs/GLOSSARY.md	2026-12-26 16:49:26
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_zq_hl0pk/repo/docs/GLOSSARY.md	2026-12-26 04:30:43
+@@ -167,7 +167,7 @@
+ 
+ ### CC2v
+ 
+-CC2 verification agent. Runs between rounds in the experiment runners. P-passes OPEN findings that the immune pipeline cannot mechanically verify. Produces structured verdicts: CONFIRM, REJECT, DUPLICATE, ESCALATE. Confidence-gated at 0.7. Activates from round 6. A CONFIRM is the vote of another model and is recorded as that: the finding becomes CORROBORATED, never CONFIRMED (since 2026-12-26; 12 findings of 4 earlier runs that such a vote had confirmed are named in `bench/directives/universal/archived_run_confounds.json`).
++CC2 verification agent. Runs between rounds in the experiment runners. P-passes OPEN findings that the immune pipeline cannot mechanically verify. Produces structured verdicts: CONFIRM, REJECT, DUPLICATE, ESCALATE. Confidence-gated at 0.7. Activates from round 6.
+ 
+ ### CDSFL
+ 
+@@ -582,11 +582,6 @@
+ ADMISSIBLE while a correct prose fix scored 0.6667. Fix efficacy then enters the
+ residual-risk term as zero rather than as a misleading number.
+ 
+-Since 2026-12-26 a repair that nothing has tried gets NO_SCORE as well. Before a
+-repair can lower the residual risk, the runner puts it in and runs the finding's
+-own test again: a repair that silences the test is scored, a repair that does not
+-is REJECTED, and a repair whose trial gives no answer is held and moves nothing.
+-
+ ### Second-Order Cognition
+ 
+ System that analyses problems (first-order), monitors its own analytical performance (computes gamma, rho, verification rates from its own output), and adjusts behaviour based on that monitoring (metacognitive feedback protocol). Meets the formal definition in Mathematical Appendix Section 8.3. Substrate-agnostic.
+
+### fable:attempt-1:docs/REPRODUCING.md
+--- /Users/georgejackson/Developer_Projects/Constraint_Engineering/docs/REPRODUCING.md	2026-12-26 16:49:26
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_zq_hl0pk/repo/docs/REPRODUCING.md	2026-12-26 04:30:43
+@@ -363,7 +363,7 @@
+ 
+ 4. **Models are never benched.** ITC restarts models with fresh context on failure. Removing a model from the panel changes experimental conditions.
+ 
+-5. **Findings are confirmed programmatically or by HIL.** No model voting. A finding is CONFIRMED when its own runnable test, run by the runner, shows the fault, or when a person confirms it. The agreement of other models is recorded as support (CORROBORATED) and confirms nothing.
++5. **Findings are confirmed programmatically or by HIL.** No model voting. A finding is CONFIRMED when 2 or more independent models agree, verified computationally where possible.
+ 
+ ---
+ 
+
+### fable:attempt-1:experimental_notes/seat_evidence/blind_the_10_repairs_2026-12-26/a_door_archive.py
+--- /dev/null	2026-12-26 17:24:14
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_zq_hl0pk/repo/experimental_notes/seat_evidence/blind_the_10_repairs_2026-12-26/a_door_archive.py	2026-12-26 17:03:28
+@@ -0,0 +1,32 @@
++"""A(c): over every archived report with a register (complete list), the closures that stand on
++a verified repair alone (`bugzilla_verified`, and the finding's own test never said CONFIRMED),
++by month; and, in the runs since October, the findings that a vote would now leave CORROBORATED
++with a repair that can be read: the ones the door is open for. Run: python3 <this file>"""
++import collections, json, pathlib, re
++ROOT = pathlib.Path(__file__).resolve().parents[3]
++door, closed, standing = collections.Counter(), collections.Counter(), collections.Counter()
++votes = collections.Counter()
++for f in sorted((ROOT / "bench/logs").glob("*/*_report.json")):
++    try:
++        entries = json.loads(f.read_text(errors="replace"))["registry"]["entries"]
++    except Exception:
++        continue
++    month = (re.findall(r"(20\d{4})\d\dT", f.parent.name) or ["?"])[-1]
++    for cid, e in entries.items():
++        if not isinstance(e, dict):
++            continue
++        proven = e.get("falsifier_verdict") == "CONFIRMED"
++        if e.get("status") == "CLOSED":
++            closed[month] += 1
++            if e.get("bugzilla_verified") and not proven:
++                door[month] += 1
++        if e.get("status") == "CORROBORATED" and "<<<<" in (e.get("proposed_fix") or ""):
++            standing[month] += 1
++        # a vote of CC2v recorded as a tool's CONFIRMED: since 2026-12-26 it lands as CORROBORATED
++        for h in e.get("status_history") or e.get("history") or []:
++            if isinstance(h, dict) and "CC2v:CONFIRM" in str(h.get("evidence") or ""):
++                votes[month] += 1
++                break
++print("closures on a verified repair alone, by month:", sorted(door.items()), "of all closures", sum(closed.values()))
++print("findings that ended CORROBORATED with a repair in block form, by month:", sorted(standing.items()))
++print("findings with a CC2v CONFIRM vote in their history, by month:", sorted(votes.items()))
+
+### fable:attempt-1:experimental_notes/seat_evidence/blind_the_10_repairs_2026-12-26/a_tests_left_alone.py
+--- /dev/null	2026-12-26 17:24:14
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_zq_hl0pk/repo/experimental_notes/seat_evidence/blind_the_10_repairs_2026-12-26/a_tests_left_alone.py	2026-12-26 17:05:55
+@@ -0,0 +1,49 @@
++"""A(a): of the archived tests that `cannot_say_no` leaves alone, how many print FALSIFIED under
++no condition all the same, and how many of those have nothing before the print that the absence
++of the fault could change (no assertion, no branch, no loop, no try, no call that may raise
++depending on the target is NOT judged here: only the syntax is). Every distinct test of every
++archived register (complete list of bench/logs/*/*_report.json). Run: python3 <this file>"""
++import ast, json, os, pathlib, sys, collections
++ROOT = pathlib.Path(__file__).resolve().parents[3]
++sys.path[:0] = [str(ROOT), str(ROOT / "bench")]
++os.environ.setdefault("CDSFL_SHADOW_LOG_DIR", "/tmp/fable_shadow")
++import bench.falsifier_verify as V
++tests = {}
++for f in sorted((ROOT / "bench/logs").glob("*/*_report.json")):
++    try:
++        entries = json.loads(f.read_text(errors="replace"))["registry"]["entries"]
++    except Exception:
++        continue
++    for cid, e in entries.items():
++        code = isinstance(e, dict) and e.get("falsifier_code")
++        if code and isinstance(code, str):
++            tests.setdefault(code, (f.parent.name, cid, e.get("falsifier_verdict"), e.get("status")))
++flagged = bare = uncond = 0
++by_verdict = collections.Counter()
++shown = []
++for code, where in tests.items():
++    if V.cannot_say_no(code):
++        flagged += 1
++        continue
++    try:
++        tree = ast.parse(code)
++    except (SyntaxError, ValueError):
++        continue
++    functions = {f.name: f for f in tree.body if isinstance(f, ast.FunctionDef)}
++    word = [s.lineno for s in V._always_run(tree.body, functions) if V._prints_the_word(s)]
++    if not word:
++        continue
++    uncond += 1
++    first = min(word)
++    before = [n for n in ast.walk(tree) if getattr(n, "lineno", 10**9) < first]
++    if not any(isinstance(n, (ast.Assert, ast.If, ast.Try, ast.While, ast.For, ast.Raise, ast.IfExp))
++               for n in ast.walk(tree)):
++        bare += 1
++        by_verdict[where[2]] += 1
++        if len(shown) < 2 and where[2] == "CONFIRMED":
++            shown.append((where, code))
++print(f"distinct archived tests: {len(tests)}; sent back by cannot_say_no: {flagged}")
++print(f"left alone although they print FALSIFIED under no condition: {uncond}")
++print(f"of those with no assertion, branch, loop, try or raise anywhere: {bare}; their verdicts: {dict(by_verdict)}")
++for where, code in shown:
++    print("\n---", where, "\n" + code[:900])
+
+### fable:attempt-1:experimental_notes/seat_evidence/blind_the_10_repairs_2026-12-26/a_the_2nd_door_for_a_vote.py
+--- /dev/null	2026-12-26 17:24:14
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_zq_hl0pk/repo/experimental_notes/seat_evidence/blind_the_10_repairs_2026-12-26/a_the_2nd_door_for_a_vote.py	2026-12-26 17:02:54
+@@ -0,0 +1,42 @@
++"""A(c): can a finding that only a model's vote supports still be CLOSED "by a tool" because its
++repair passes ruff, mypy and bandit?
++
++The REAL registry and the REAL `_update_finding_statuses` of bench/reference_runner_v3.py, on a
++small file of its own. The finding has NO test. It gets the vote exactly as `_verification_step`
++records it since 2026-12-26 (a model's word, which lands as CORROBORATED). Then 1 reconciliation.
++FALSIFIED where the finding ends CLOSED: nothing ever showed the fault, and the record names a
++tool as the one that settled it. Exits cleanly where it stays unproven.
++Run: CDSFL_SHADOW_LOG_DIR=/tmp/fable_shadow python3 <this file>"""
++import os, pathlib, sys, tempfile
++ROOT = pathlib.Path(__file__).resolve().parents[3]
++sys.path[:0] = [str(ROOT), str(ROOT / "bench")]
++os.environ.setdefault("CDSFL_SHADOW_LOG_DIR", "/tmp/fable_shadow")
++import bench.reference_runner_v3 as R
++from bench.dm._types import Finding
++
++here = pathlib.Path(tempfile.mkdtemp(prefix="fable_door_"))
++target = here / "small.py"
++target.write_text('"""A small module."""\n\n\ndef clamp(x: int, lo: int, hi: int) -> int:\n'
++                  '    """Keep x between lo and hi."""\n    return max(lo, min(x, hi))\n')
++fix = (f"<<<< SEARCH {target}\n    return max(lo, min(x, hi))\n==== REPLACE\n"
++       f"    return min(hi, max(lo, x))\n>>>>")
++
++reg = R.FindingRegistry()
++cid = reg.register(Finding(finding_id="f1", model_id="M1", round_idx=0, flaw_class=2, severity=0.9,
++                           abstraction_index=0.5, description="clamp orders its bounds wrongly",
++                           proposed_fix=fix), "M1")
++e = reg.entries[cid]
++e["target_file"] = str(target)
++assert not e.get("falsifier_code") and e.get("falsifier_verdict") != "CONFIRMED", "setup: it has a test"
++# the vote, as `_verification_step` writes it
++reg.resolve(cid, "CONFIRMED", 1, evidence="CC2v:CONFIRM 0.9: plausible", mechanism="cc2v_vote",
++            adjudicator="model")
++assert e["status"] == "CORROBORATED", f"setup: the vote landed as {e['status']}"
++for round_idx in (2, 3):
++    R._update_finding_statuses(reg, round_idx, None)
++print(f"status {e['status']} | falsifier_verdict {e.get('falsifier_verdict')} | "
++      f"bugzilla_attempted {e.get('bugzilla_attempted')} | bugzilla_verified {e.get('bugzilla_verified')} | "
++      f"status_adjudicator {e.get('status_adjudicator')} | mechanism {e.get('status_mechanism')}")
++if e["status"] == "CLOSED":
++    print("FALSIFIED: 1 model's vote and a repair that passes the style checks closed a finding "
++          "that no test ever showed")
+
+### fable:attempt-1:experimental_notes/seat_evidence/blind_the_10_repairs_2026-12-26/apply_a_door.py
+--- /dev/null	2026-12-26 17:24:14
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_zq_hl0pk/repo/experimental_notes/seat_evidence/blind_the_10_repairs_2026-12-26/apply_a_door.py	2026-12-26 17:04:12
+@@ -0,0 +1,55 @@
++"""Applies the rule that shuts the 2nd door for a vote (`_update_finding_statuses`) and its test.
++Exact-match, once; a 2nd run changes nothing."""
++import pathlib
++ROOT = pathlib.Path(__file__).resolve().parents[3]
++f = ROOT / "bench/reference_runner_v3.py"
++s = f.read_text(encoding="utf-8")
++old = '''        _exec_backed = (entry.get("falsifier_verdict") == "CONFIRMED"
++                        or bool(entry.get("bugzilla_verified")))
++        if (entry["status"] in ("CONFIRMED", "CORROBORATED")
++'''
++new = '''        # A VERIFIED REPAIR DOES NOT SHOW THE FAULT (seat `fable`, 2026-12-26). The checks of
++        # the Bugzilla loop say that the repaired file is clean. They closed a finding that
++        # only a model's word supported, as a tool's doing: since the vote of CC2v lands as
++        # CORROBORATED (pf:271d3c78b6c2), that was the way left for a vote to reach CLOSED
++        # (experimental_notes/seat_evidence/blind_the_10_repairs_2026-12-26/
++        # a_the_2nd_door_for_a_vote.py; 94 archived closures stand so, none since July). So
++        # the checks count for a finding that a tool has confirmed, and a CORROBORATED one
++        # closes when its own test has. It keeps `bugzilla_verified` and ends where a person
++        # is shown it.
++        _exec_backed = (entry.get("falsifier_verdict") == "CONFIRMED"
++                        or (bool(entry.get("bugzilla_verified"))
++                            and entry["status"] == "CONFIRMED"))
++        if (entry["status"] in ("CONFIRMED", "CORROBORATED")
++'''
++if "A VERIFIED REPAIR DOES NOT SHOW THE FAULT" not in s:
++    assert s.count(old) == 1, s.count(old)
++    f.write_text(s.replace(old, new), encoding="utf-8"); print("runner: repaired")
++else:
++    print("runner: already repaired")
++
++t = ROOT / "bench/tests/test_a_models_word_does_not_close_a_finding_2026-11-03.py"
++s = t.read_text(encoding="utf-8")
++old = '''    def test_the_string_form_of_the_claim_is_also_refused(self, rr3):
++'''
++new = '''    def test_a_vote_and_a_verified_repair_do_not_close_either(self, rr3):
++        """Seat `fable`, 2026-12-26. The checks of the Bugzilla loop show that a repair is
++        clean, not that there was a fault. With the vote of CC2v landing as CORROBORATED
++        (pf:271d3c78b6c2) they were the door left for a vote: no test, 1 vote, a repair that
++        passes ruff, mypy and bandit, and the finding stood CLOSED as a tool's doing."""
++        e = _run(rr3, status="CORROBORATED", bugzilla_verified=True)
++        assert e["status"] == "CORROBORATED", (
++            f"a finding that no test ever showed closed on its repair's style checks: {e}")
++        assert e["bugzilla_verified"] is True       # what the checks found is kept
++        # Its own test confirms it: now the same entry closes.
++        e = _run(rr3, status="CORROBORATED", bugzilla_verified=True,
++                 falsifier_verdict="CONFIRMED")
++        assert e["status"] == "CLOSED", e["status"]
++
++    def test_the_string_form_of_the_claim_is_also_refused(self, rr3):
++'''
++if "test_a_vote_and_a_verified_repair_do_not_close_either" not in s:
++    assert s.count(old) == 1, s.count(old)
++    t.write_text(s.replace(old, new), encoding="utf-8"); print("test: added")
++else:
++    print("test: already there")
+
+### fable:attempt-1:experimental_notes/seat_evidence/blind_the_10_repairs_2026-12-26/apply_b_limit.py
+--- /dev/null	2026-12-26 17:24:14
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_zq_hl0pk/repo/experimental_notes/seat_evidence/blind_the_10_repairs_2026-12-26/apply_b_limit.py	2026-12-26 17:08:47
+@@ -0,0 +1,30 @@
++"""Applies the limit of repair trials per round (5 -> 10) with its measured cost.
++Exact-match, once; a 2nd run changes nothing."""
++import pathlib
++ROOT = pathlib.Path(__file__).resolve().parents[3]
++f = ROOT / "bench/reference_runner_v3.py"
++s = f.read_text(encoding="utf-8")
++old = '''#: Fix-efficacy probes per round. The probe costs one overlay build plus up to
++#: three falsifier runs; measured at 0.255 s per probe over 313 archived
++#: findings, so five is about 1.3 s per round.
++FIX_EFFICACY_PER_ROUND_LIMIT = 5
++'''
++new = '''#: Fix-efficacy probes per round. The probe costs one overlay build plus up to
++#: three falsifier runs; measured at 0.255 s per probe over 313 archived
++#: findings, so five is about 1.3 s per round.
++#:
++#: RAISED 5 -> 10, AND THE COST MEASURED IN A RUN (seat `fable`, 2026-12-26, pf:43e87097b795).
++#: The figure above was taken on small roots. In the orchestrator run of 2026-12-25 a trial
++#: took 5 to 17 s by its own log (median 12.5 s, 28 trials, 345 s in all), and the run filed
++#: 16, 11, 12, 2, 3, 2 repairs that could be tried in its 6 rounds. At 5 a round 16 of them
++#: never came to their trial; since that day an untried repair is held and moves no risk. At
++#: 10 none is left, for 170 s a round at most
++#: (experimental_notes/seat_evidence/blind_the_10_repairs_2026-12-26/b_limit_of_trials.py).
++#: 10 is also the most that test_fix_efficacy_wiring_2026-08-30.py allows.
++FIX_EFFICACY_PER_ROUND_LIMIT = 10
++'''
++if "RAISED 5 -> 10, AND THE COST MEASURED IN A RUN" not in s:
++    assert s.count(old) == 1, s.count(old)
++    f.write_text(s.replace(old, new), encoding="utf-8"); print("runner: limit raised")
++else:
++    print("runner: already raised")
+
+### fable:attempt-1:experimental_notes/seat_evidence/blind_the_10_repairs_2026-12-26/apply_f_list_order.py
+--- /dev/null	2026-12-26 17:24:14
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_zq_hl0pk/repo/experimental_notes/seat_evidence/blind_the_10_repairs_2026-12-26/apply_f_list_order.py	2026-12-26 17:00:33
+@@ -0,0 +1,62 @@
++"""Applies the order of the list for a person (`findings_for_a_person`) and its test.
++Exact-match, once; a 2nd run changes nothing."""
++import pathlib
++ROOT = pathlib.Path(__file__).resolve().parents[3]
++f = ROOT / "bench/reference_runner_v3.py"
++s = f.read_text(encoding="utf-8")
++old = '''    marks alone do not do either: a finding that no tool ever settled carries none.
++    """
++    waiting = []
++'''
++new = '''    marks alone do not do either: a finding that no tool ever settled carries none.
++
++    THE GRAVEST STANDS FIRST (seat `fable`, 2026-12-26), and among equals the one a tool handed
++    over with a reason. Over the archive the list has up to 124 rows and 2 of 3 say only that
++    nothing settled the finding; in the order of the register the gravest stood first in 21 of
++    56 runs, and at place 69 of 124 at worst
++    (experimental_notes/seat_evidence/blind_the_10_repairs_2026-12-26/f_list_order.py).
++    """
++    def _grave(row):
++        try:
++            return float(row["severity"] or 0)
++        except (TypeError, ValueError):
++            return 0.0
++
++    waiting = []
++'''
++old2 = '''            or f"it ended {status}, and its own test said {verdict or 'nothing'}"})
++    return waiting
++'''
++new2 = '''            or f"it ended {status}, and its own test said {verdict or 'nothing'}"})
++    # Stable, so that equals keep the order of the register.
++    waiting.sort(key=lambda row: (-_grave(row), not registry.entries[row["finding"]].get(
++        "hil_escalated")))
++    return waiting
++'''
++if "THE GRAVEST STANDS FIRST" not in s:
++    assert s.count(old) == 1 and s.count(old2) == 1, (s.count(old), s.count(old2))
++    f.write_text(s.replace(old, new).replace(old2, new2), encoding="utf-8"); print("runner: repaired")
++else:
++    print("runner: already repaired")
++
++t = ROOT / "bench/tests/test_status_vocabulary_catalogue.py"
++s = t.read_text(encoding="utf-8")
++add = '''
++    def test_the_gravest_stands_first_and_then_the_one_a_tool_handed_over(self):
++        """Seat `fable`, 2026-12-26: a list of up to 124 rows is read from the top, and in the
++        order of the register the gravest finding stood at place 69 of 124 at worst."""
++        reg, ids = _registry(n=4, severity=0.3)
++        for cid, fields in zip(ids, (
++                {"status": "UNCONFIRMED"},
++                {"status": "UNCONFIRMED", "severity": 0.9},
++                {"status": "CLOSED", "falsifier_verdict": "CONFIRMED", "severity": 0.9,
++                 "hil_escalated": True, "hil_reason": "the control crashed"},
++                {"status": "OPEN", "severity": None})):
++            reg.entries[cid].update(fields)
++        listed = [w["finding"] for w in rr.findings_for_a_person(reg)]
++        assert listed == [ids[2], ids[1], ids[0], ids[3]], listed
++'''
++if "test_the_gravest_stands_first" not in s:
++    t.write_text(s.rstrip() + "\n" + add, encoding="utf-8"); print("test: added")
++else:
++    print("test: already there")
+
+### fable:attempt-1:experimental_notes/seat_evidence/blind_the_10_repairs_2026-12-26/apply_f_wait.py
+--- /dev/null	2026-12-26 17:24:14
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_zq_hl0pk/repo/experimental_notes/seat_evidence/blind_the_10_repairs_2026-12-26/apply_f_wait.py	2026-12-26 16:53:34
+@@ -0,0 +1,43 @@
++"""Applies the repair of `wait_for_the_orchestrator` to bench/reference_runner_v3.py, and the
++matching line to its test. Exact-match, once; a 2nd run changes nothing."""
++import pathlib
++ROOT = pathlib.Path(__file__).resolve().parents[3]
++f = ROOT / "bench/reference_runner_v3.py"
++s = f.read_text(encoding="utf-8")
++old = '''    limit is 2 turns of the orchestrator at their own limit of 30 minutes, and some room.
++    """
++    home, began, told = Path(folder) / "orchestrator", time.monotonic(), -1
++    try:
++        if (home / "run.pid").read_text(encoding="utf-8").split()[0] != str(os.getpid()):
++            return
++    except (OSError, IndexError):
++        return
++    while (waited := time.monotonic() - began) < at_most_s:
++'''
++new = '''    limit is 2 turns of the orchestrator at their own limit of 30 minutes, and some room.
++
++    THE WORD WAITED FOR IS ON THE LAST ROUND THAT HAS ITS FILE (seat `fable`, 2026-12-26). The
++    orchestrator is told of a round by its file `round_NN.json` and of nothing else. The round
++    loop leaves `round_idx` 1 past the last round played where it stops at its top: all rounds
++    used up while `extension_cap` is above `max_rounds` (the defaults, 21 and 24), and the wall
++    clock cap. A round whose reviewers all failed has no file either. Asked for a word on such a
++    round, the close waited its whole limit, 70 minutes, for something nobody could say.
++    """
++    home, began, told = Path(folder) / "orchestrator", time.monotonic(), -1
++    try:
++        if (home / "run.pid").read_text(encoding="utf-8").split()[0] != str(os.getpid()):
++            return
++    except (OSError, IndexError):
++        return
++    while round_idx >= 0 and not (Path(folder) / f"round_{round_idx:02d}.json").exists():
++        round_idx -= 1
++    if round_idx < 0:
++        return                                  # no round was judged: there is nothing to speak on
++    while (waited := time.monotonic() - began) < at_most_s:
++'''
++if new not in s:
++    assert s.count(old) == 1, s.count(old)
++    f.write_text(s.replace(old, new), encoding="utf-8")
++    print("runner: repaired")
++else:
++    print("runner: already repaired")
+
+### fable:attempt-1:experimental_notes/seat_evidence/blind_the_10_repairs_2026-12-26/apply_f_wait_tests.py
+--- /dev/null	2026-12-26 17:24:14
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_zq_hl0pk/repo/experimental_notes/seat_evidence/blind_the_10_repairs_2026-12-26/apply_f_wait_tests.py	2026-12-26 16:54:22
+@@ -0,0 +1,71 @@
++"""Applies what the repair of `wait_for_the_orchestrator` needs beside it: the 7 line numbers the
++actuator cites in the runner (the repair moved them by 11), and the test of the wait in the file
++that already covers it. Exact-match, once; a 2nd run changes nothing."""
++import pathlib, re
++ROOT = pathlib.Path(__file__).resolve().parents[3]
++
++# 1. the citations: each number is looked up, not added to
++act = ROOT / "bench/tools/cy_actuator_2026-11-03.py"
++s = act.read_text(encoding="utf-8")
++runner = (ROOT / "bench/reference_runner_v3.py").read_text(encoding="utf-8").splitlines()
++def moved(m):
++    key, line, words = m.group(1), int(m.group(2)), m.group(3)
++    if words in runner[line - 1]:
++        return m.group(0)
++    near = [n for n in range(line - 40, line + 40) if words in runner[n - 1]]
++    assert len(near) == 1, (key, line, near)
++    return m.group(0).replace(str(line), str(near[0]))
++t = re.sub(r'("A2\.[a-z.]+":\s+\("bench/reference_runner_v3\.py", )(\d+)(?=,\n\s+"([^"]+)"\))',
++           lambda m: moved(re.match(r'(.*?)(\d+)$', m.group(0), re.S) and
++                           type("M", (), {"group": lambda self, i, m=m: (m.group(0), m.group(1), m.group(2), m.group(3))[i] if i else m.group(0)})()),
++           s)
++if t != s:
++    act.write_text(t, encoding="utf-8"); print("actuator: citations moved")
++else:
++    print("actuator: citations already right")
++
++# 2. the test
++test = ROOT / "bench/tests/test_the_actuator_holds_its_contract_2026-11-03.py"
++s = test.read_text(encoding="utf-8")
++old = '''        mark.write_text(f"{os.getpid()} then")
++        sim.R.wait_for_the_orchestrator(tmp_path, 0, at_most_s=0.3, look_s=0.05)
++        assert "so the run goes on" in "".join(capsys.readouterr())
++        assert time.monotonic() - began < 20
++'''
++new = '''        mark.write_text(f"{os.getpid()} then")
++        (tmp_path / "round_00.json").write_text("{}")    # a round was judged, and it says nothing
++        sim.R.wait_for_the_orchestrator(tmp_path, 0, at_most_s=0.3, look_s=0.05)
++        assert "so the run goes on" in "".join(capsys.readouterr())
++        assert time.monotonic() - began < 20
++
++    @pytest.mark.parametrize("played, answered, left_at, waits", [
++        (21, 21, 21, False),    # all rounds used up below the extension cap: the defaults, 21 and 24
++        (3, 3, 3, False),       # the wall clock cap before round 3 could start
++        (0, 0, 0, False),       # every reviewer failed in round 0: no round has a file
++        (3, 2, 3, True),        # and the last round that WAS played has no word yet
++    ])
++    def test_a_round_that_never_came_to_its_file_is_not_waited_for(
++            self, sim, tmp_path, capsys, played, answered, left_at, waits):
++        """Seat `fable`, 2026-12-26. The round loop leaves its counter 1 past the last round
++        played where it stops at its top, and the orchestrator is told of a round by its file
++        alone. The close asked for a word on round 21 of a run that had played 0 to 20, each
++        answered GO ON, and waited its whole limit: 70 minutes in a run."""
++        (sim.own(tmp_path) / "run.pid").write_text(f"{os.getpid()} then")
++        for n in range(played):
++            (tmp_path / f"round_{n:02d}.json").write_text("{}")
++        for n in range(answered):
++            sim.add(tmp_path, "decisions", {"happened": f"New: round_{n:02d}.json.",
++                                            "decision": "GO ON"})
++        began = time.monotonic()
++        sim.R.wait_for_the_orchestrator(tmp_path, left_at, at_most_s=0.6, look_s=0.05)
++        said = "".join(capsys.readouterr())
++        assert ("so the run goes on" in said) is waits, said
++        assert (time.monotonic() - began >= 0.6) is waits
++        if waits:
++            assert f"word on round {played - 1}," in said, said
++'''
++if "test_a_round_that_never_came_to_its_file_is_not_waited_for" not in s:
++    assert s.count(old) == 1, s.count(old)
++    test.write_text(s.replace(old, new), encoding="utf-8"); print("test: added")
++else:
++    print("test: already there")
+
+### fable:attempt-1:experimental_notes/seat_evidence/blind_the_10_repairs_2026-12-26/apply_h_reason.py
+--- /dev/null	2026-12-26 17:24:14
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_zq_hl0pk/repo/experimental_notes/seat_evidence/blind_the_10_repairs_2026-12-26/apply_h_reason.py	2026-12-26 17:11:25
+@@ -0,0 +1,59 @@
++"""Applies the reason a person is given for a test that was sent back (`FindingRegistry.resolve`)
++and its test. Exact-match, once; a 2nd run changes nothing."""
++import pathlib
++ROOT = pathlib.Path(__file__).resolve().parents[3]
++f = ROOT / "bench/reference_runner_v3.py"
++s = f.read_text(encoding="utf-8")
++old = '''            entry.setdefault(
++                "hil_reason",
++                f"falsifier {entry.get('falsifier_verdict')}: the instrument "
++                f"never ran, so {status!r} would record a result nothing "
++                f"produced — equipment failure is UNRESOLVED (HIL + re-routing)")
++'''
++new = '''            # SAY WHICH, HERE TOO (seat `fable`, 2026-12-26). Since pf:97547ecf3edd an ERROR
++            # is also the yes of a test that can only say yes. That test ran. Its author is
++            # told so (`_rejection_lines`), and the person who reads the list at the end was
++            # told that the instrument never ran.
++            from bench.falsifier_verify import cannot_say_no as _cannot_say_no
++            _only_yes = (_cannot_say_no(entry.get("falsifier_code") or "")
++                         if entry.get("falsifier_verdict") == "ERROR" else "")
++            entry.setdefault(
++                "hil_reason",
++                (f"falsifier ERROR: the test ran and was sent back, because {_only_yes}. "
++                 f"It shows nothing, so {status!r} would record a result nothing "
++                 f"produced — UNRESOLVED (HIL + re-routing)") if _only_yes else
++                f"falsifier {entry.get('falsifier_verdict')}: the instrument "
++                f"never ran, so {status!r} would record a result nothing "
++                f"produced — equipment failure is UNRESOLVED (HIL + re-routing)")
++'''
++if "SAY WHICH, HERE TOO" not in s:
++    assert s.count(old) == 1, s.count(old)
++    f.write_text(s.replace(old, new), encoding="utf-8"); print("runner: repaired")
++else:
++    print("runner: already repaired")
++
++t = ROOT / "bench/tests/test_status_vocabulary_catalogue.py"
++s = t.read_text(encoding="utf-8")
++old = '''    def test_the_gravest_stands_first_and_then_the_one_a_tool_handed_over(self):
++'''
++new = '''    def test_a_test_that_was_sent_back_is_not_called_one_that_never_ran(self):
++        """Seat `fable`, 2026-12-26. A test that can only say yes ran, and its yes is an ERROR
++        (pf:97547ecf3edd). With a CONFIRM vote on the same finding, the person was told that
++        the instrument never ran, while the author was told that it ran and was sent back."""
++        only_yes = "x = 1\\nassert x == 2, 'the sum is wrong'\\nprint('FALSIFIED: the sum')\\n"
++        for code, says, not_says in ((only_yes, "ran and was sent back", "never ran"),
++                                     ("import nothing_there\\n", "never ran", "sent back")):
++            reg, (cid,) = _registry(severity=0.8)
++            reg.entries[cid].update(falsifier_code=code, falsifier_verdict="ERROR")
++            reg.resolve(cid, "CONFIRMED", 1, adjudicator="tool")    # as the vote is passed
++            (row,) = rr.findings_for_a_person(reg)
++            assert row["status"] == "UNCONFIRMED", row
++            assert says in row["message"] and not_says not in row["message"], row["message"]
++
++    def test_the_gravest_stands_first_and_then_the_one_a_tool_handed_over(self):
++'''
++if "test_a_test_that_was_sent_back_is_not_called_one_that_never_ran" not in s:
++    assert s.count(old) == 1, s.count(old)
++    t.write_text(s.replace(old, new), encoding="utf-8"); print("test: added")
++else:
++    print("test: already there")
+
+### fable:attempt-1:experimental_notes/seat_evidence/blind_the_10_repairs_2026-12-26/b_limit_of_trials.py
+--- /dev/null	2026-12-26 17:24:14
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_zq_hl0pk/repo/experimental_notes/seat_evidence/blind_the_10_repairs_2026-12-26/b_limit_of_trials.py	2026-12-26 17:08:33
+@@ -0,0 +1,46 @@
++"""B(a): what a trial of a repair costs in a real run, and what the limit per round leaves untried.
++
++Cost: from the console log of the orchestrator run itself, the seconds between each line
++`fix-efficacy C....: OUTCOME` and the line before it (an upper bound for that trial).
++Backlog: the repairs that could be tried (a repair in block form and a test), by the round their
++finding was filed, from the run's own register; then first come, first tried, under a limit.
++FALSIFIED where the limit in force leaves repairs untried at the end of the run's 6 rounds.
++Run: CDSFL_SHADOW_LOG_DIR=/tmp/fable_shadow python3 <this file>"""
++import collections, json, os, pathlib, re, statistics, sys
++ROOT = pathlib.Path(__file__).resolve().parents[3]
++sys.path[:0] = [str(ROOT), str(ROOT / "bench")]
++os.environ.setdefault("CDSFL_SHADOW_LOG_DIR", "/tmp/fable_shadow")
++import bench.reference_runner_v3 as R
++RUN = ROOT / "bench/logs/orchestrator_sim_20261225T234012Z"
++
++def at(line):
++    m = re.match(r"\[(\d\d):(\d\d):(\d\d)\]", line)
++    return int(m[1]) * 3600 + int(m[2]) * 60 + int(m[3]) if m else None
++
++before, costs = None, []
++for line in (RUN / "console.log").read_text(errors="replace").splitlines():
++    now = at(line)
++    if "fix-efficacy C" in line and None not in (now, before):
++        costs.append((now - before) % 86400)
++    before = now if now is not None else before
++print(f"trials logged: {len(costs)}; seconds each, at most: median {statistics.median(costs)}, "
++      f"largest {max(costs)}, all together {sum(costs)}")
++
++entries = json.loads((RUN / "b20_memory_report.json").read_text())["registry"]["entries"]
++filed = collections.Counter(e.get("open_since_round", 0) for e in entries.values()
++                            if "<<<<" in (e.get("proposed_fix") or "") and e.get("falsifier_code"))
++rounds = max(filed) + 1
++print("repairs that can be tried, by the round of their finding:", [filed[r] for r in range(rounds)])
++
++def left_untried(limit):
++    waiting = 0
++    for r in range(rounds):
++        waiting = max(0, waiting + filed[r] - limit)
++    return waiting
++
++for limit in sorted({5, 10, R.FIX_EFFICACY_PER_ROUND_LIMIT}):
++    print(f"  limit {limit:2}: untried after round {rounds - 1}: {left_untried(limit):2}; "
++          f"cost of a full round at the largest trial: {limit * max(costs)} s")
++if left_untried(R.FIX_EFFICACY_PER_ROUND_LIMIT):
++    print(f"FALSIFIED: under the limit in force ({R.FIX_EFFICACY_PER_ROUND_LIMIT}) "
++          f"{left_untried(R.FIX_EFFICACY_PER_ROUND_LIMIT)} repairs of this run never come to their trial")
+
+### fable:attempt-1:experimental_notes/seat_evidence/blind_the_10_repairs_2026-12-26/c_silent_refutations.py
+--- /dev/null	2026-12-26 17:24:14
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_zq_hl0pk/repo/experimental_notes/seat_evidence/blind_the_10_repairs_2026-12-26/c_silent_refutations.py	2026-12-26 17:07:15
+@@ -0,0 +1,40 @@
++"""C(b): the 22 archived texts that the number check used to refute and is silent on now. For
++each, every comparison of 2 plain numbers that the text really writes out (number, sign, number,
++with any of >= <= > < and their words), and whether it is false. A text that writes a false
++comparison out and does not call it false was RIGHTLY refuted. Complete list, from the brief's
++own program (`old`, `new`, `verdict`). Run: python3 <this file>"""
++import importlib.util, json, pathlib, re, sys
++P = pathlib.Path(__file__).resolve().parents[3]
++spec = importlib.util.spec_from_file_location(
++    "comparisons", P / "experimental_notes/evidence/the_10_repairs_2026-12-26/comparisons.py")
++C = importlib.util.module_from_spec(spec); spec.loader.exec_module(C)
++NUM = C._NUMBER
++WRITTEN = re.compile(rf"(?<![\w.])({NUM})\s*(>=|<=|>|<|≥|≤)\s*({NUM})(?![\w.])")
++seen, rows = set(), []
++for f in sorted({f.resolve() for f in (P / "bench/logs").glob("*/*_report.json")}):
++    try:
++        entries = json.loads(f.read_text(errors="replace"))["registry"]["entries"]
++    except (ValueError, KeyError, TypeError):
++        continue
++    for cid, e in entries.items() if isinstance(entries, dict) else ():
++        text = e.get("description") if isinstance(e, dict) else None
++        if not isinstance(text, str) or text in seen:
++            continue
++        seen.add(text)
++        if C.verdict(C.old, text) == "does not hold" and C.verdict(C.new, text) == "nothing":
++            rows.append((f.parent.name[-34:], cid, text))
++print(len(rows), "texts that were refuted and are passed over in silence now")
++hits = 0
++for run, cid, text in rows:
++    a, sign, b = C.old(text)
++    false_ones = []
++    for m in WRITTEN.finditer(text):
++        x, s, y = float(m[1]), m[2], float(m[3])
++        holds = {">=": x >= y, "≥": x >= y, "<=": x <= y, "≤": x <= y, ">": x > y, "<": x < y}[s]
++        if not holds:
++            false_ones.append((m[0], " ".join(text[max(0, m.start() - 70):m.end() + 50].split())))
++    hits += bool(false_ones)
++    print(f"\n{run} {cid}: the old reading was {a} {sign} {b}")
++    for written, around in false_ones[:2]:
++        print(f"    WRITES OUT {written!r}: ...{around}...")
++print(f"\ntexts among them that write out a false comparison of 2 plain numbers: {hits}")
+
+### fable:attempt-1:experimental_notes/seat_evidence/blind_the_10_repairs_2026-12-26/call_a_test_class.py
+--- /dev/null	2026-12-26 17:24:14
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_zq_hl0pk/repo/experimental_notes/seat_evidence/blind_the_10_repairs_2026-12-26/call_a_test_class.py	2026-12-26 17:00:45
+@@ -0,0 +1,26 @@
++"""Calls every test function of 1 test class without pytest, each parametrised case on its own.
++Only for classes whose tests take no fixture beside their parameters.
++Run: CDSFL_SHADOW_LOG_DIR=/tmp/fable_shadow python3 <this file> <test file> <class> [<class> ...]"""
++import importlib.util, inspect, os, pathlib, sys
++ROOT = pathlib.Path(__file__).resolve().parents[3]
++sys.path[:0] = [str(ROOT), str(ROOT / "bench")]
++os.environ.setdefault("CDSFL_SHADOW_LOG_DIR", "/tmp/fable_shadow")
++spec = importlib.util.spec_from_file_location("t_called", ROOT / sys.argv[1])
++T = importlib.util.module_from_spec(spec); sys.modules["t_called"] = T; spec.loader.exec_module(T)
++ok = bad = 0
++for cls_name in sys.argv[2:]:
++    cls = getattr(T, cls_name)
++    for name in [n for n in vars(cls) if n.startswith("test_")]:
++        fn = getattr(cls, name)
++        cases = [()]
++        for mark in getattr(fn, "pytestmark", []):
++            if mark.name == "parametrize":
++                names = [x.strip() for x in mark.args[0].split(",")]
++                cases = [c if len(names) > 1 else (c,) for c in mark.args[1]]
++        for case in cases:
++            try:
++                fn(cls(), *case); ok += 1
++            except BaseException as exc:                      # noqa: BLE001
++                bad += 1
++                print(f"FAILED  {cls_name}.{name}{list(case)!r:.80}: {type(exc).__name__}: {str(exc)[:240]}")
++print(f"{' '.join(sys.argv[2:])}: {ok} passed, {bad} failed")
+
+### fable:attempt-1:experimental_notes/seat_evidence/blind_the_10_repairs_2026-12-26/call_the_tests_of_the_door.py
+--- /dev/null	2026-12-26 17:24:14
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_zq_hl0pk/repo/experimental_notes/seat_evidence/blind_the_10_repairs_2026-12-26/call_the_tests_of_the_door.py	2026-12-26 17:04:25
+@@ -0,0 +1,23 @@
++"""Calls, without pytest, the 2 test classes on what may close a finding, with the module's own
++`rr3` fixture. Run: CDSFL_SHADOW_LOG_DIR=/tmp/fable_shadow python3 <this file>"""
++import importlib.util, inspect, os, pathlib, sys
++ROOT = pathlib.Path(__file__).resolve().parents[3]
++sys.path[:0] = [str(ROOT), str(ROOT / "bench")]
++os.environ.setdefault("CDSFL_SHADOW_LOG_DIR", "/tmp/fable_shadow")
++spec = importlib.util.spec_from_file_location(
++    "t_door", ROOT / "bench/tests/test_a_models_word_does_not_close_a_finding_2026-11-03.py")
++T = importlib.util.module_from_spec(spec); sys.modules["t_door"] = T; spec.loader.exec_module(T)
++fx = T.rr3
++rr3 = (getattr(fx, "__wrapped__", None) or getattr(fx, "_fixture_function", None)
++       or fx.__pytest_wrapped__.obj)()
++ok = bad = 0
++for cls in (T.TestTheModelsWordAloneDoesNotClose, T.TestExecutionBackedClosuresStillHappen):
++    for name in [n for n in vars(cls) if n.startswith("test_")]:
++        fn = getattr(cls, name)
++        if list(inspect.signature(fn).parameters) != ["self", "rr3"]:
++            print(f"not called (other fixtures): {name}"); continue
++        try:
++            fn(cls(), rr3); ok += 1; print(f"passed  {cls.__name__}.{name}")
++        except BaseException as exc:                                  # noqa: BLE001
++            bad += 1; print(f"FAILED  {cls.__name__}.{name}: {type(exc).__name__}: {str(exc)[:240]}")
++print(f"{ok} passed, {bad} failed")
+
+### fable:attempt-1:experimental_notes/seat_evidence/blind_the_10_repairs_2026-12-26/call_the_tests_of_the_wait.py
+--- /dev/null	2026-12-26 17:24:14
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_zq_hl0pk/repo/experimental_notes/seat_evidence/blind_the_10_repairs_2026-12-26/call_the_tests_of_the_wait.py	2026-12-26 16:54:43
+@@ -0,0 +1,81 @@
++"""Calls, without pytest, the test functions that cover `wait_for_the_orchestrator` and the line
++numbers the actuator cites: each function is taken from the test module and called with the same
++arguments pytest would hand it. Run: CDSFL_SHADOW_LOG_DIR=/tmp/fable_shadow python3 <this file>"""
++import importlib.util, io, os, pathlib, sys, tempfile, traceback
++ROOT = pathlib.Path(__file__).resolve().parents[3]
++sys.path[:0] = [str(ROOT), str(ROOT / "bench")]
++os.environ.setdefault("CDSFL_SHADOW_LOG_DIR", "/tmp/fable_shadow")
++import pytest
++spec = importlib.util.spec_from_file_location(
++    "t_actuator", ROOT / "bench/tests/test_the_actuator_holds_its_contract_2026-11-03.py")
++T = importlib.util.module_from_spec(spec); spec.loader.exec_module(T)
++
++def raw(fixture):
++    """The function behind a pytest fixture."""
++    for name in ("__wrapped__", "_fixture_function"):
++        if hasattr(fixture, name):
++            return getattr(fixture, name)
++    return getattr(fixture, "__pytest_wrapped__").obj
++
++class Capsys:
++    def __init__(self):
++        self.real = sys.stdout, sys.stderr
++        sys.stdout = sys.stderr = self.buf = io.StringIO()
++    def readouterr(self):
++        got = self.buf.getvalue(); self.buf.seek(0); self.buf.truncate()
++        return (got, "")
++    def close(self):
++        sys.stdout, sys.stderr = self.real
++
++A, sim = raw(T.A)(), raw(T.sim)()
++ok = bad = 0
++def call(name, fn):
++    global ok, bad
++    cap = None
++    try:
++        fn()
++        ok += 1; line = f"passed  {name}"
++    except BaseException as exc:                      # noqa: BLE001
++        bad += 1; line = f"FAILED  {name}: {type(exc).__name__}: {str(exc)[:300]}"
++    finally:
++        sys.stdout, sys.stderr = sys.__stdout__, sys.__stderr__
++    print(line, flush=True)
++
++G6 = T.TestG6TheOrchestratorDecidesWithinItsBounds
++def tmp():
++    return pathlib.Path(tempfile.mkdtemp(prefix="fable_t_"))
++
++def wait_without():
++    inst, c = G6(), Capsys()
++    try:
++        inst.test_a_run_without_a_waking_orchestrator_does_not_wait(sim, tmp(), c)
++    finally:
++        c.close()
++call("test_a_run_without_a_waking_orchestrator_does_not_wait", wait_without)
++
++new = G6.test_a_round_that_never_came_to_its_file_is_not_waited_for
++for mark in new.pytestmark:
++    for args in mark.args[1]:
++        def one(args=args):
++            inst, c = G6(), Capsys()
++            try:
++                new(inst, sim, tmp(), c, *args)
++            finally:
++                c.close()
++        call(f"test_a_round_that_never_came_to_its_file_is_not_waited_for{list(args)}", one)
++
++def the_close_waits():
++    inst, here, mp = G6(), tmp(), pytest.MonkeyPatch()
++    try:
++        play = raw(G6.play)(inst, A, sim, here)
++        inst.test_the_close_waits_for_its_word_on_the_last_round(play, here, mp)
++    finally:
++        mp.undo()
++call("test_the_close_waits_for_its_word_on_the_last_round (conduct, a made-up orchestrator)", the_close_waits)
++
++C = T.TestTheDeclaredCitationsStillPointAtWhatTheyName()
++for name in [n for n in dir(C) if n.startswith("test_")]:
++    call(f"citations.{name}", lambda name=name: getattr(C, name)(A))
++call("test_the_assumed_line_citations_resolve",
++     lambda: T.TestTheContractIsReachable().test_the_assumed_line_citations_resolve(A))
++print(f"{ok} passed, {bad} failed")
+
+### fable:attempt-1:experimental_notes/seat_evidence/blind_the_10_repairs_2026-12-26/d_archive_cuts.py
+--- /dev/null	2026-12-26 17:24:14
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_zq_hl0pk/repo/experimental_notes/seat_evidence/blind_the_10_repairs_2026-12-26/d_archive_cuts.py	2026-12-26 16:49:19
+@@ -0,0 +1,34 @@
++"""D: the lines that stand between 2 blocks where `repair_of` ends a repair, over every archived
++reply (complete list). Run: python3 <this file>"""
++import json, os, re, sys, pathlib, collections
++ROOT = pathlib.Path(__file__).resolve().parents[3]
++sys.path[:0] = [str(ROOT), str(ROOT / "bench")]
++from runner_core import _REPAIR_BLOCK, _same_repair, _NOT_THE_REPAIR
++one, few = [], []
++by_n = collections.Counter()
++for f in sorted((ROOT / "bench/logs").glob("*/r[0-9]*_*_*.json")):
++    try:
++        text = json.loads(f.read_text(errors="replace")).get("response")
++    except Exception:
++        continue
++    if not isinstance(text, str) or "<<<<" not in text:
++        continue
++    end = None
++    for b in _REPAIR_BLOCK.finditer(text):
++        if end is not None:
++            between = text[end:b.start()]
++            if not _same_repair(between):
++                lines = [ln.strip() for ln in between.split("\n") if ln.strip(" \t\r`")]
++                by_n[min(len(lines), 6)] += 1
++                if len(lines) == 1:
++                    one.append((f.parent.name[-32:], lines[0][:110]))
++                elif len(lines) in (2, 3) and not any(map(_NOT_THE_REPAIR.match, lines)):
++                    few.append((f.parent.name[-32:], [l[:70] for l in lines]))
++        end = b.end()
++print("lines of words between 2 blocks where a repair ends (6 = 6 or more):", sorted(by_n.items()))
++print("\n1 line, which begins another field by the rule:")
++for r in one:
++    print("   ", r)
++print(f"\n2 or 3 lines, none of which begins another field: {len(few)}")
++for r in few[:14]:
++    print("   ", r)
+
+### fable:attempt-1:experimental_notes/seat_evidence/blind_the_10_repairs_2026-12-26/d_archive_joins.py
+--- /dev/null	2026-12-26 17:24:14
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_zq_hl0pk/repo/experimental_notes/seat_evidence/blind_the_10_repairs_2026-12-26/d_archive_joins.py	2026-12-26 16:49:40
+@@ -0,0 +1,44 @@
++"""D: (1) the single lines between 2 blocks that `repair_of` JOINS into 1 repair, searched for
++words of an alternative or of another finding; (2) the repairs cut at 1 sentence followed by a
++fence that names a language (```python), by month. Complete list of archived replies.
++Run: python3 <this file>"""
++import json, re, sys, pathlib, collections
++ROOT = pathlib.Path(__file__).resolve().parents[3]
++sys.path[:0] = [str(ROOT), str(ROOT / "bench")]
++from runner_core import _REPAIR_BLOCK, _same_repair, _NOT_THE_REPAIR
++FENCE = re.compile(r"\s*`{3,}\s*\w*\s*")
++SUSPECT = re.compile(r"\b(or|option|instead|variant|either|another|otherwise|second approach|"
++                     r"C\d{4}|F\d{2,}|finding)\b", re.I)
++joined, suspect, fenced = 0, [], collections.Counter()
++fenced_rows = []
++for f in sorted((ROOT / "bench/logs").glob("*/r[0-9]*_*_*.json")):
++    try:
++        text = json.loads(f.read_text(errors="replace")).get("response")
++    except Exception:
++        continue
++    if not isinstance(text, str) or "<<<<" not in text:
++        continue
++    month = (re.findall(r"20\d{4}", f.parent.name) or ["?"])[-1]
++    end = None
++    for b in _REPAIR_BLOCK.finditer(text):
++        if end is not None:
++            between = text[end:b.start()]
++            lines = [ln.strip() for ln in between.split("\n") if ln.strip(" \t\r`")]
++            if _same_repair(between):
++                joined += 1
++                if lines and SUSPECT.search(lines[0]):
++                    suspect.append((f.parent.name[-34:], f.name[:22], lines[0][:150]))
++            else:
++                words = [ln for ln in lines if not FENCE.fullmatch(ln)]
++                if len(words) <= 1 and not any(map(_NOT_THE_REPAIR.match, words)):
++                    fenced[month] += 1
++                    fenced_rows.append((f.parent.name[-34:], lines))
++        end = b.end()
++print(f"pairs of blocks joined into 1 repair: {joined}")
++print(f"of them with 1 line between that speaks of a choice or of a finding: {len(suspect)}")
++for r in suspect[:40]:
++    print("   ", r)
++print("\nrepairs cut only because a fence names a language, by month:", sorted(fenced.items()),
++      "total", sum(fenced.values()))
++for r in fenced_rows[-6:]:
++    print("   ", r)
+
+### fable:attempt-1:experimental_notes/seat_evidence/blind_the_10_repairs_2026-12-26/d_archive_mixed.py
+--- /dev/null	2026-12-26 17:24:14
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_zq_hl0pk/repo/experimental_notes/seat_evidence/blind_the_10_repairs_2026-12-26/d_archive_mixed.py	2026-12-26 16:49:03
+@@ -0,0 +1,48 @@
++"""D: over the archived replies, how often a repair of several blocks names its file on some
++blocks and not on others, and what the applier then reads. Counted over a complete list (every
++r<round>_<reviewer>_<time>.json directly in a run folder of bench/logs).
++Run: python3 <this file>"""
++import json, os, re, sys, pathlib, collections
++ROOT = pathlib.Path(__file__).resolve().parents[3]
++sys.path[:0] = [str(ROOT), str(ROOT / "bench")]
++os.environ.setdefault("CDSFL_SHADOW_LOG_DIR", "/tmp/fable_shadow")
++from runner_core import _REPAIR_BLOCK, _same_repair
++n_files = n_repairs = n_multi = 0
++mixed, bare_search, why_cut = [], [], collections.Counter()
++for f in sorted((ROOT / "bench/logs").glob("*/r[0-9]*_*_*.json")):
++    try:
++        d = json.loads(f.read_text(errors="replace"))
++    except Exception:
++        continue
++    text = d.get("response") if isinstance(d, dict) else None
++    if not isinstance(text, str) or "<<<<" not in text:
++        continue
++    n_files += 1
++    groups, end = [], 0
++    for b in _REPAIR_BLOCK.finditer(text):
++        between = text[end:b.start()]
++        if groups and _same_repair(between):
++            groups[-1].append(b)
++        else:
++            if groups:
++                lines = [ln for ln in between.split("\n") if ln.strip(" \t\r`")]
++                if len(lines) == 1:
++                    why_cut[re.sub(r"[^A-Za-z#]+", " ", lines[0]).split()[0].upper()[:12] if re.sub(r"[^A-Za-z#]+", " ", lines[0]).split() else "?"] += 1
++            groups.append([b])
++        end = b.end()
++    for g in groups:
++        n_repairs += 1
++        names = [(b.group(1) or "").strip() for b in g]
++        if any(n == "SEARCH" for n in names):
++            bare_search.append((f.parent.name, f.name, names))
++        if len(g) > 1:
++            n_multi += 1
++            real = {n for n in names if n and n != "SEARCH"}
++            if real and len(real) < len(set(names)) or (real and any(n in ("", "SEARCH") for n in names)):
++                mixed.append((f.parent.name, f.name, names))
++print(f"reply files with a block: {n_files}; repairs (runs of blocks): {n_repairs}; of several blocks: {n_multi}")
++print(f"repairs with a block whose file reads as the word SEARCH: {len(bare_search)}")
++print(f"repairs of several blocks that name the file on some and not on others: {len(mixed)}")
++for row in mixed[:8]:
++    print("   ", row)
++print("a single line between 2 blocks that ended a repair, by its first word:", why_cut.most_common(14))
+
+### fable:attempt-1:experimental_notes/seat_evidence/blind_the_10_repairs_2026-12-26/d_blocks.py
+--- /dev/null	2026-12-26 17:24:14
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_zq_hl0pk/repo/experimental_notes/seat_evidence/blind_the_10_repairs_2026-12-26/d_blocks.py	2026-12-26 16:48:37
+@@ -0,0 +1,55 @@
++"""D: what `repair_of` stores for realistic multi-block replies, and what the steps that
++apply a repair read of it. Run: CDSFL_SHADOW_LOG_DIR=/tmp/fable_shadow python3 <this file>"""
++import os, sys, pathlib
++ROOT = pathlib.Path(__file__).resolve().parents[3]
++sys.path[:0] = [str(ROOT), str(ROOT / "bench")]
++os.environ.setdefault("CDSFL_SHADOW_LOG_DIR", "/tmp/fable_shadow")
++from runner_core import repair_of
++import bench.reference_runner_v3 as R
++from bench.dm._sk_format import check_sk_format_admissible
++
++def show(name, text):
++    stored, where, written, kept = repair_of(text)
++    blocks = R.parse_search_replace_blocks(stored)
++    print(f"{name}: written={written} kept={kept} file={where!r} "
++          f"admissible={check_sk_format_admissible(stored)[0]} "
++          f"blocks_the_applier_reads={len(blocks)}")
++    return stored, written, kept, blocks
++
++# 1. the file is named on the 1st block only (the aider habit: name it once)
++a = """PROPOSED_FIX:
++<<<< SEARCH bench/dm/_memory.py
++    x = 1
++==== REPLACE
++    x = 2
++>>>>
++<<<< SEARCH
++    y = 1
++==== REPLACE
++    y = 2
++>>>>
++"""
++s, w, k, b = show("named once, then bare SEARCH", a)
++print(s); print()
++# 2. alternative that does not begin with the word ALTERNATIVE
++c = """PROPOSED_FIX:
++<<<< SEARCH bench/dm/_memory.py
++    x = 1
++==== REPLACE
++    x = 2
++>>>>
++Or, if the signature must stay as it is, change the caller instead:
++<<<< SEARCH bench/dm/_memory.py
++    y = 1
++==== REPLACE
++    y = 2
++>>>>
++"""
++show("an alternative introduced by 'Or, ...'", c)
++# 3. the 2nd place of the same repair, introduced by a sentence that begins with a listed word
++d = c.replace("Or, if the signature must stay as it is, change the caller instead:",
++              "Extend the same guard to the second call site:")
++show("2nd place introduced by 'Extend the same guard ...'", d)
++e = c.replace("Or, if the signature must stay as it is, change the caller instead:",
++              "### 2. the caller")
++show("2nd place under a markdown heading", e)
+
+### fable:attempt-1:experimental_notes/seat_evidence/blind_the_10_repairs_2026-12-26/d_foreign_block.py
+--- /dev/null	2026-12-26 17:24:14
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_zq_hl0pk/repo/experimental_notes/seat_evidence/blind_the_10_repairs_2026-12-26/d_foreign_block.py	2026-12-26 16:50:06
+@@ -0,0 +1,34 @@
++"""D(a): through the reader of the replies itself (`_parse_findings_core`), is a block that
++stands under a line naming ANOTHER finding stored as part of a repair? On the archived replies
++that my scan of joined blocks pointed at. Run: python3 <this file>"""
++import json, re, sys, pathlib
++ROOT = pathlib.Path(__file__).resolve().parents[3]
++sys.path[:0] = [str(ROOT), str(ROOT / "bench")]
++import runner_core as RC
++CASES = [("exp41_convergence_20260522T021030Z", "r11_cc2_"), ("exp41_convergence_20260522T021030Z", "r10_codex_"),
++         ("exp40_admissibility_hardened_20260518T190104Z", "r1_deepseek_"),
++         ("exp40_slice_records_20260518T160503Z", "r6_codex_")]
++hits = 0
++for run, start in CASES:
++    for f in sorted((ROOT / "bench/logs").glob(f"{run}/{start}*.json")):
++        d = json.loads(f.read_text(errors="replace"))
++        text = d["response"]
++        found = RC._parse_findings_core(d.get("model", start.split("_")[1]), int(start[1:start.index("_")]), text)
++        for fd in found:
++            fix = fd.proposed_fix or ""
++            n = fix.count("<<<< ")
++            if n < 2:
++                continue
++            # where do the stored blocks stand in the reply, and what stands between them
++            olds = re.findall(r"<<<< (?:SEARCH [^\n]*|OLD)\n(.*?)\n====", fix, re.S)
++            places = [text.find(o) for o in olds]
++            for a, b, o in zip(places, places[1:], olds[1:]):
++                between = text[a:b]
++                tail = between[between.rfind(">>>>") + 4:between.rfind("<<<<")]
++                line = " ".join(tail.split())[:170]
++                other = [c for c in re.findall(r"C\d{4}", line) if c not in (fd.finding_id or "")]
++                if other:
++                    hits += 1
++                    print(f"{run[-30:]} {f.name[:18]} finding {fd.finding_id!r} ({n} blocks stored)\n"
++                          f"    the line before a later block of ITS repair: {line!r}")
++print("blocks stored under a line that names another finding:", hits)
+
+### fable:attempt-1:experimental_notes/seat_evidence/blind_the_10_repairs_2026-12-26/d_request_form.py
+--- /dev/null	2026-12-26 17:24:14
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_zq_hl0pk/repo/experimental_notes/seat_evidence/blind_the_10_repairs_2026-12-26/d_request_form.py	2026-12-26 17:09:27
+@@ -0,0 +1,26 @@
++"""D/C: the form the reformat request shows, sent back as it is shown, through the reader of
++asked repairs (`repair_sent_for`); and how often archived replies indent a block (complete list).
++Run: python3 <this file>"""
++import json, pathlib, re, sys
++ROOT = pathlib.Path(__file__).resolve().parents[3]
++sys.path[:0] = [str(ROOT), str(ROOT / "bench")]
++from runner_core import repair_sent_for
++from bench.dm._sk_format import build_reformat_requests, check_sk_format_admissible
++shown = re.search(r"( {4}<<<< SEARCH.*?>>>> REPLACE)", build_reformat_requests([("C0012", "x")]), re.S)[1]
++as_shown = shown.replace("<file_path>", "bench/x.py").replace(
++    "<exact verbatim source text to find>", "a = 1").replace("<replacement text>", "a = 2")
++flush = "\n".join(line[4:] for line in as_shown.split("\n"))
++for name, block in (("flush left", flush), ("indented as the request shows it", as_shown)):
++    got = repair_sent_for("C0012", f"PROPOSED_FIX: C0012\n{block}\n")
++    print(f"{name}: read={bool(got)} admissible={check_sk_format_admissible(got)[0] if got else None}")
++ind = flat = files = 0
++for f in sorted((ROOT / "bench/logs").glob("*/r[0-9]*_*_*.json")):
++    try:
++        text = json.loads(f.read_text(errors="replace")).get("response")
++    except Exception:
++        continue
++    if isinstance(text, str) and "<<<<" in text:
++        files += 1
++        ind += len(re.findall(r"^[ \t]+<{4,} ?SEARCH", text, re.M))
++        flat += len(re.findall(r"^<{4,} ?SEARCH", text, re.M))
++print(f"archived replies with a block: {files}; block openers flush left: {flat}; indented: {ind}")
+
+### fable:attempt-1:experimental_notes/seat_evidence/blind_the_10_repairs_2026-12-26/d_says_no_fix.py
+--- /dev/null	2026-12-26 17:24:14
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_zq_hl0pk/repo/experimental_notes/seat_evidence/blind_the_10_repairs_2026-12-26/d_says_no_fix.py	2026-12-26 17:06:47
+@@ -0,0 +1,25 @@
++"""D(c): the archived repair texts that `says_there_is_no_fix` takes for "there is none", and
++among them those that go on to describe a change all the same. Every distinct unreadable repair
++text of every archived register (complete list). Run: python3 <this file>"""
++import json, os, pathlib, re, sys
++ROOT = pathlib.Path(__file__).resolve().parents[3]
++sys.path[:0] = [str(ROOT), str(ROOT / "bench")]
++from bench.dm._sk_format import check_sk_format_admissible, says_there_is_no_fix
++texts = {}
++for f in sorted((ROOT / "bench/logs").glob("*/*_report.json")):
++    try:
++        entries = json.loads(f.read_text(errors="replace"))["registry"]["entries"]
++    except Exception:
++        continue
++    for cid, e in entries.items():
++        fix = isinstance(e, dict) and e.get("proposed_fix")
++        if fix and isinstance(fix, str) and fix.strip() and not check_sk_format_admissible(fix)[0]:
++            texts.setdefault(fix, (f.parent.name[-30:], cid))
++none = {t: w for t, w in texts.items() if says_there_is_no_fix(t)}
++DOES = re.compile(r"\b(replace|change\s+`|add\s+(?:a|an|the)\b|insert|rename|remove\s+the|delete\s+the|"
++                  r"should\s+(?:be|read|return)|instead)\b|`[^`\n]{3,}`", re.I)
++goes_on = {t: w for t, w in none.items() if len(t) > 60 and DOES.search(t)}
++print(f"distinct unreadable repair texts: {len(texts)}; read as 'there is none': {len(none)}")
++print(f"of those, longer than 60 characters and describing a change: {len(goes_on)}")
++for t, w in list(goes_on.items())[:9]:
++    print("   ", w, "|", " ".join(t.split())[:230])
+
+### fable:attempt-1:experimental_notes/seat_evidence/blind_the_10_repairs_2026-12-26/e_pairs_on_a_small_root.py
+--- /dev/null	2026-12-26 17:24:14
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_zq_hl0pk/repo/experimental_notes/seat_evidence/blind_the_10_repairs_2026-12-26/e_pairs_on_a_small_root.py	2026-12-26 17:19:08
+@@ -0,0 +1,80 @@
++"""E, by execution, on a small root of its own (seat `fable`, 2026-12-26).
++
++3 questions put to `fix_efficacy.probe` and `fix_efficacy.probe_pair` as they stand:
++
++  1. 2 different faults in 1 sentence, each test looking for its own words: DIFFERENT?
++  2. the same 2 faults, each test quoting the WHOLE sentence (as reviewers do): what then?
++  3. a test that never reads the file: can `probe` give a verdict, can `probe_pair` say DIFFERENT?
++
++Prints FALSIFIED where the answer is one a run would be wrong by.
++"""
++import os
++import pathlib
++import sys
++import tempfile
++
++os.environ.setdefault("CDSFL_SHADOW_LOG_DIR", "/tmp/fable_shadow")
++REPO = pathlib.Path(__file__).resolve().parents[3]
++sys.path.insert(0, str(REPO))
++sys.path.insert(0, str(REPO / "bench"))
++
++import fix_efficacy as fe  # noqa: E402
++
++LINE = "The mean of n values is their sum divided by n+1, and the variance of 1 value is 1."
++A_FIXED = "The mean of n values is their sum divided by n, and the variance of 1 value is 1."
++B_FIXED = "The mean of n values is their sum divided by n+1, and the variance of 1 value is 0."
++REL = "doc/target.md"
++
++
++def block(new: str) -> str:
++    return f"<<<< SEARCH {REL}\n{LINE}\n====\n{new}\n>>>> REPLACE"
++
++
++def looks_for(words: str) -> str:
++    return ("import pathlib\n"
++            f"t = pathlib.Path({REL!r}).read_text()\n"
++            f"if {words!r} in t:\n"
++            "    print('FALSIFIED')\n")
++
++
++def main() -> int:
++    bad = 0
++    with tempfile.TemporaryDirectory(prefix="fable_e_") as d:
++        root = pathlib.Path(d)
++        (root / "doc").mkdir()
++        (root / REL).write_text(f"# Notes\n{LINE}\nThe median is the middle value.\n")
++
++        own = fe.probe_pair(
++            {"falsifier_code": looks_for("divided by n+1"), "proposed_fix": block(A_FIXED)},
++            {"falsifier_code": looks_for("variance of 1 value is 1"), "proposed_fix": block(B_FIXED)},
++            REL, repo_root=root)
++        print(f"1. each test looks for its own words:   {own.outcome} | {own.detail}")
++        if own.outcome != fe.PAIR_DIFFERENT:
++            bad += 1
++            print("FALSIFIED: 2 different faults, each shown by its own test, are not ruled DIFFERENT")
++
++        whole = fe.probe_pair(
++            {"falsifier_code": looks_for(LINE), "proposed_fix": block(A_FIXED)},
++            {"falsifier_code": looks_for(LINE), "proposed_fix": block(B_FIXED)},
++            REL, repo_root=root)
++        print(f"2. each test quotes the whole sentence: {whole.outcome} | {whole.detail}")
++
++        never = {"falsifier_code": "import os\nif os.getcwd():\n    print('FALSIFIED')\n",
++                 "proposed_fix": block(B_FIXED)}
++        alone = fe.probe(never, REL, repo_root=root)
++        print(f"3. a test that never reads the file, alone: {alone.outcome}")
++        if alone.outcome in (fe.FIX_CURES, fe.FIX_INEFFECTIVE):
++            bad += 1
++            print("FALSIFIED: a verdict on a repair from a test that never reads the file")
++        pair = fe.probe_pair(
++            {"falsifier_code": looks_for("divided by n+1"), "proposed_fix": block(A_FIXED)},
++            never, REL, repo_root=root)
++        print(f"   the same test in a pair:                 {pair.outcome} | {pair.detail}")
++        if pair.outcome in (fe.PAIR_DIFFERENT, fe.PAIR_SAME):
++            bad += 1
++            print("FALSIFIED: a pair is ruled on by a test that never reads the file")
++    return bad
++
++
++if __name__ == "__main__":
++    main()
+
+### fable:attempt-1:experimental_notes/seat_evidence/blind_the_10_repairs_2026-12-26/f_list_order.py
+--- /dev/null	2026-12-26 17:24:14
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_zq_hl0pk/repo/experimental_notes/seat_evidence/blind_the_10_repairs_2026-12-26/f_list_order.py	2026-12-26 17:00:02
+@@ -0,0 +1,45 @@
++"""F(c): where in the list for a person does its gravest finding stand?
++
++It imports the REAL `findings_for_a_person` and reads the register at the end of every archived
++run that has a report with a register (complete list of bench/logs/*/*_report.json). A list is
++read from the top, so FALSIFIED where the gravest finding of a list (the greatest severity, which
++is a selection and not a sum) does not stand first in at least 1 run. Exits cleanly otherwise.
++Run: CDSFL_SHADOW_LOG_DIR=/tmp/fable_shadow python3 <this file>"""
++import json, os, pathlib, sys, types
++ROOT = pathlib.Path(__file__).resolve().parents[3]
++sys.path[:0] = [str(ROOT), str(ROOT / "bench")]
++os.environ.setdefault("CDSFL_SHADOW_LOG_DIR", "/tmp/fable_shadow")
++import bench.reference_runner_v3 as R
++
++def sev(w):
++    try:
++        return float(w["severity"] or 0)
++    except (TypeError, ValueError):
++        return 0.0
++
++runs = late = 0
++worst = (0, 0, "")
++longest = 0
++for f in sorted((ROOT / "bench/logs").glob("*/*_report.json")):
++    try:
++        entries = json.loads(f.read_text(errors="replace"))["registry"]["entries"]
++    except Exception:
++        continue
++    if not isinstance(entries, dict) or not entries:
++        continue
++    rows = R.findings_for_a_person(types.SimpleNamespace(entries=entries))
++    if not rows:
++        continue
++    runs += 1
++    longest = max(longest, len(rows))
++    top = max(map(sev, rows))
++    place = next(n for n, w in enumerate(rows, 1) if sev(w) == top)
++    if place > 1:
++        late += 1
++        if place > worst[0]:
++            worst = (place, len(rows), f.parent.name)
++print(f"runs with a list: {runs}; the longest list: {longest} rows")
++print(f"runs whose gravest finding does not stand first: {late}; at worst at place {worst[0]} of "
++      f"{worst[1]} ({worst[2]})")
++if late:
++    print("FALSIFIED: a reader who begins at the top does not meet the gravest finding first")
+
+### fable:attempt-1:experimental_notes/seat_evidence/blind_the_10_repairs_2026-12-26/f_wait_for_a_round_never_played.py
+--- /dev/null	2026-12-26 17:24:14
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_zq_hl0pk/repo/experimental_notes/seat_evidence/blind_the_10_repairs_2026-12-26/f_wait_for_a_round_never_played.py	2026-12-26 16:52:46
+@@ -0,0 +1,60 @@
++"""F(a): does the close wait for the orchestrator's word on a round that was never played?
++
++It imports the REAL `wait_for_the_orchestrator` and the REAL defaults of `RunnerConfig`, and plays
++the header of the round loop as `run_experiment` writes it (bench/reference_runner_v3.py, "Main
++loop": `loop_cap = cfg.extension_cap`, `effective_max = cfg.max_rounds`,
++`for round_idx in range(start_round, loop_cap): if round_idx >= effective_max: break`). The
++orchestrator of this play has said GO ON on EVERY round that was played. So nothing is left to wait
++for, and a close that waits to its limit all the same is the fault: FALSIFIED.
++Exits cleanly when the close does not wait.
++Run: CDSFL_SHADOW_LOG_DIR=/tmp/fable_shadow python3 <this file>"""
++import io, json, os, pathlib, re, sys, tempfile, time, contextlib
++ROOT = pathlib.Path(__file__).resolve().parents[3]
++sys.path[:0] = [str(ROOT), str(ROOT / "bench")]
++os.environ.setdefault("CDSFL_SHADOW_LOG_DIR", "/tmp/fable_shadow")
++import bench.reference_runner_v3 as R
++
++src = (ROOT / "bench/reference_runner_v3.py").read_text()
++# the 3 lines this play copies stand in the runner as they are played here
++assert re.search(r"\n    loop_cap = cfg\.extension_cap\n", src) and re.search(
++    r"\n    effective_max = cfg\.max_rounds\n", src) and re.search(
++    r"for round_idx in range\(start_round, loop_cap\):\n        if round_idx >= effective_max:\n"
++    r"            break\n", src), "setup: the loop header is no longer as this play copies it"
++assert "wait_for_the_orchestrator(brain.logs_dir, round_idx)" in src, "setup: the call has changed"
++
++def play(name, effective_max, loop_cap, stops_before=None):
++    """Rounds are played until the loop ends as the runner's does; then the close."""
++    here = pathlib.Path(tempfile.mkdtemp(prefix="fable_wait_"))
++    home = here / "orchestrator"; home.mkdir()
++    (home / "run.pid").write_text(f"{os.getpid()} then")          # its loop started this process
++    round_idx, played = -1, []
++    for round_idx in range(0, loop_cap):
++        if round_idx >= effective_max:
++            break
++        if stops_before == round_idx:                              # the wall clock cap, at the top
++            break
++        (here / f"round_{round_idx:02d}.json").write_text("{}")
++        with (home / "decisions.jsonl").open("a") as fh:           # as `orchestrator_sim.ask` writes
++            fh.write(json.dumps({"turn": round_idx + 1, "happened": f"New: round_{round_idx:02d}.json.",
++                                 "decision": "GO ON"}) + "\n")
++        played.append(round_idx)
++    said, began = io.StringIO(), time.monotonic()
++    with contextlib.redirect_stdout(said), contextlib.redirect_stderr(said):
++        R.wait_for_the_orchestrator(here, round_idx, at_most_s=1.5, look_s=0.05)
++    took = time.monotonic() - began
++    waited = took > 1.0
++    print(f"{name}: rounds played 0..{played[-1]}, every one answered GO ON; the loop leaves "
++          f"round_idx={round_idx}; the close waited {took:.2f} s of at most 1.5"
++          + ("  <-- to its limit, for a round nobody played" if waited else ""))
++    return waited
++
++cfg = R.RunnerConfig
++results = [
++    play(f"the defaults (max_rounds={cfg.max_rounds}, extension_cap={cfg.extension_cap}), all rounds used up",
++         cfg.max_rounds, cfg.extension_cap),
++    play("the wall clock cap before round 3 could start", 16, 16, stops_before=3),
++    play("a run that converged in its last played round (control)", 6, 6),
++]
++assert results[2] is False, "setup: the control waited, so this play proves nothing"
++if any(results[:2]):
++    print("FALSIFIED: the close waits to its limit (70 minutes in a run) for a round that was never played")
+
+### fable:attempt-1:experimental_notes/seat_evidence/blind_the_10_repairs_2026-12-26/g_scorer_reasons.py
+--- /dev/null	2026-12-26 17:24:14
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_zq_hl0pk/repo/experimental_notes/seat_evidence/blind_the_10_repairs_2026-12-26/g_scorer_reasons.py	2026-12-26 17:14:25
+@@ -0,0 +1,35 @@
++"""G: the scorer of the orchestrator arm (`score_o2`), fed the end of a run as its own test
++feeds it. For every reason under which an archived report carries `converged_at`, the verdict.
++A run that used up its rounds is not converged (core directive, section 3: budget exhaustion is
++not convergence), so FALSIFIED where such an end is scored HOLDS. Exits cleanly otherwise.
++Run: python3 <this file>"""
++import importlib.util, json, pathlib, sys, tempfile
++ROOT = pathlib.Path(__file__).resolve().parents[3]
++sys.path[:0] = [str(ROOT), str(ROOT / "bench"), str(ROOT / "scripts")]
++spec = importlib.util.spec_from_file_location(
++    "scorer", ROOT / "scripts/score_the_orchestrator_arm_2026-11-03.py")
++S = importlib.util.module_from_spec(spec); sys.modules["scorer"] = S; spec.loader.exec_module(S)
++
++def scored(report):
++    here = pathlib.Path(tempfile.mkdtemp(prefix="fable_score_"))
++    (here / "runner_state.json").write_text(json.dumps(
++        {"gamma_history": [0.1] * 6, "gate_history": [False] * 6}))
++    (here / "x_report.json").write_text(json.dumps(report))
++    return S.score_o2(here)["verdict"]
++
++wrong = 0
++for f in sorted((ROOT / "bench/logs").glob("*/*_report.json")):
++    try:
++        d = json.loads(f.read_text(errors="replace"))
++    except Exception:
++        continue
++    reason = str(d.get("convergence_reason") or "") if isinstance(d, dict) else ""
++    if isinstance(d, dict) and d.get("converged_at") is not None and reason.upper().startswith(
++            ("MAX_ROUNDS", "BUDGET", "EXTENSION", "STALL", "CHURN")):
++        v = scored({k: d.get(k) for k in ("converged_at", "total_rounds", "max_rounds", "convergence_reason")})
++        used_up = reason.upper().startswith(("MAX_ROUNDS", "BUDGET"))
++        wrong += used_up and v == "HOLDS"
++        print(f"{f.parent.name[:34]:34} {reason[:26]:26} converged_at={d.get('converged_at')} "
++              f"rounds={d.get('total_rounds')}/{d.get('max_rounds')} -> {v}")
++if wrong:
++    print(f"FALSIFIED: {wrong} archived end(s) that used up their rounds are scored HOLDS")
+
+### fable:attempt-1:experimental_notes/seat_evidence/blind_the_10_repairs_2026-12-26/h_sent_back_then_voted.py
+--- /dev/null	2026-12-26 17:24:14
++++ /var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_zq_hl0pk/repo/experimental_notes/seat_evidence/blind_the_10_repairs_2026-12-26/h_sent_back_then_voted.py	2026-12-26 17:10:44
+@@ -0,0 +1,35 @@
++"""H(a)/(d): a test that was SENT BACK because it can only say yes (repair A), then a CONFIRM
++vote of CC2v on the same finding (repair A, the vote), then the list for a person (repair F).
++
++The REAL `cannot_say_no`, registry, `resolve` and `findings_for_a_person`. The vote is passed as
++`_verification_step` passes it: as a tool's where the finding's verdict is ERROR. FALSIFIED where
++the reason the person is given says that the test never ran, although it ran and was sent back.
++Exits cleanly otherwise. Run: CDSFL_SHADOW_LOG_DIR=/tmp/fable_shadow python3 <this file>"""
++import os, pathlib, sys
++ROOT = pathlib.Path(__file__).resolve().parents[3]
++sys.path[:0] = [str(ROOT), str(ROOT / "bench")]
++os.environ.setdefault("CDSFL_SHADOW_LOG_DIR", "/tmp/fable_shadow")
++import bench.reference_runner_v3 as R
++from bench.falsifier_verify import cannot_say_no
++from bench.dm._types import Finding
++
++test = "x = 1\nassert x == 2, 'the sum is wrong'\nprint('FALSIFIED: the sum is wrong')\n"
++why = cannot_say_no(test)
++assert why, "setup: this test is not of the form that is sent back"
++reg = R.FindingRegistry()
++cid = reg.register(Finding(finding_id="f1", model_id="M1", round_idx=0, flaw_class=2, severity=0.8,
++                           abstraction_index=0.5, description="the sum is wrong",
++                           falsifier_code=test), "M1")
++e = reg.entries[cid]
++e["falsifier_code"], e["falsifier_verdict"] = test, "ERROR"      # what `reverify_falsifier` returns for it
++assert e["falsifier_verdict"] in R.EQUIPMENT_FAILURE_VERDICTS
++reg.resolve(cid, "CONFIRMED", 1, evidence="CC2v:CONFIRM 0.9: reproduced", mechanism="cc2v_vote",
++            adjudicator="tool")                                   # as `_verification_step` calls it
++print("status:", e["status"], "| hil_escalated:", e.get("hil_escalated"), "| escalated:", e.get("escalated"))
++print("hil_reason:", e.get("hil_reason"))
++rows = [w for w in R.findings_for_a_person(reg) if w["finding"] == cid]
++print("the list for a person:", rows)
++print("what the author is told:", [l[:110] for l in R._rejection_lines(e)])
++said = " ".join(str(w["message"]) for w in rows).lower()
++if rows and ("never ran" in said or "did not run" in said or "not run" in said):
++    print("FALSIFIED: the person is told that the test never ran; it ran, and was sent back because", why)

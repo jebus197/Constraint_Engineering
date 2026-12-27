@@ -92,6 +92,35 @@ def _run(name: str, argv: list[str]) -> subprocess.CompletedProcess:
                           timeout=SUBPROCESS_CAP_S)
 
 
+#: Runs a script with every archived run left out that began after the script's own day. A
+#: measurement is of its day: on 26 December 2026 a new run in the archive turned 1 of them red.
+AS_OF_ITS_DAY = """
+import pathlib, re, runpy, sys
+script = sys.argv[1]
+day = re.findall(r"20\\d\\d-\\d\\d-\\d\\d", script)[-1].replace("-", "")
+def begun_by_then(find):
+    def found(self, *a, **kw):
+        for p in find(self, *a, **kw):
+            run = re.search(r"/bench/logs/[^/]*?_(20\\d{6})T\\d{6}Z", str(p))
+            if run is None or run[1] <= day:
+                yield p
+    return found
+for name in ("glob", "rglob"):
+    setattr(pathlib.Path, name, begun_by_then(getattr(pathlib.Path, name)))
+sys.argv = [script]
+sys.path[0] = str(pathlib.Path(script).parent)
+runpy.run_path(script, run_name="__main__")
+"""
+
+
+def _run_as_of_its_day(name: str) -> subprocess.CompletedProcess:
+    target = SCRIPTS / name
+    if not target.is_file():
+        pytest.skip(f"not in this checkout: {name}")
+    return subprocess.run([sys.executable, "-c", AS_OF_ITS_DAY, str(target)], cwd=REPO,
+                          capture_output=True, text=True, timeout=SUBPROCESS_CAP_S)
+
+
 def _derived_state() -> tuple[str | None, list[str]]:
     h = (hashlib.sha256(DERIVED.read_bytes()).hexdigest()
          if DERIVED.is_file() else None)
@@ -139,7 +168,7 @@ OF_AN_OLDER_HOOK = [
 class TestTheMeasurementsOfDecember:
     @pytest.mark.parametrize("name,code,words", DECEMBER, ids=[p[0] for p in DECEMBER])
     def test_it_still_produces_what_it_is_cited_for(self, name, code, words):
-        r = _run(name, [])
+        r = _run_as_of_its_day(name)
         assert (r.returncode, words in r.stdout) == (code, True), (r.stdout + r.stderr)[-1500:]
 
     @pytest.mark.parametrize("name", OF_AN_OLDER_HOOK)

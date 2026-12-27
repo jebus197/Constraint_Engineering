@@ -1,0 +1,582 @@
+{
+  "model": "fable",
+  "elapsed_s": 2512.5,
+  "tool_calls": 113,
+  "calls": [
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"date -u +%H:%M:%S && ls | head -50 && ls experimental_notes/evidence/the_10_repairs_2026-12-26/ | head -80\", \"description\": \"List repo root and evidence folder\"}",
+      "t_offset_s": 4.332
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"wc -l experimental_notes/evidence/the_10_repairs_2026-12-26/since_the_blind_round.diff experimental_notes/evidence/the_10_repairs_2026-12-26/changed.diff 2>/dev/null; grep -n '^diff --git\\\\|^+++ ' experimental_notes/evidence/the_10_repairs_2026-12-26/since_the_blind_round.diff | head -120\", \"description\": \"Size the diff and list files it touches\"}",
+      "t_offset_s": 6.438
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_ora0nhao/repo/experimental_notes/evidence/the_10_repairs_2026-12-26/since_the_blind_round.diff\", \"offset\": 1, \"limit\": 430}",
+      "t_offset_s": 10.343
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_ora0nhao/repo/experimental_notes/evidence/the_10_repairs_2026-12-26/since_the_blind_round.diff\", \"offset\": 430, \"limit\": 430}",
+      "t_offset_s": 13.539
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_ora0nhao/repo/experimental_notes/evidence/the_10_repairs_2026-12-26/since_the_blind_round.diff\", \"offset\": 857, \"limit\": 400}",
+      "t_offset_s": 20.752
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_ora0nhao/repo/experimental_notes/evidence/the_10_repairs_2026-12-26/since_the_blind_round.diff\", \"offset\": 1246, \"limit\": 160}",
+      "t_offset_s": 24.956
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_ora0nhao/repo/experimental_notes/evidence/the_10_repairs_2026-12-26/since_the_blind_round.diff\", \"offset\": 1575, \"limit\": 330}",
+      "t_offset_s": 26.791
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_ora0nhao/repo/experimental_notes/evidence/the_10_repairs_2026-12-26/since_the_blind_round.diff\", \"offset\": 1894, \"limit\": 640}",
+      "t_offset_s": 32.611
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_ora0nhao/repo/experimental_notes/evidence/the_10_repairs_2026-12-26/since_the_blind_round.diff\", \"offset\": 2534, \"limit\": 654}",
+      "t_offset_s": 36.247
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"date -u +%H:%M:%S && grep -n \\\"def clear_stale_resolution_stamps\\\\|def fix_efficacy_decision\\\\|def _update_finding_statuses\\\\|def _evaluate_sk_for_findings\\\\|def try_the_links\\\\|def escalate_stale_contested\\\\|def auto_resolve_contested\\\\|def _rejection_lines\\\\|def _itc_detect\\\\|def findings_for_a_person\\\\|def _settle_confirmed_findings\\\\|def open_crit_high_count\\\\|def blocking_entry_i",
+      "t_offset_s": 63.061
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_ora0nhao/repo/bench/reference_runner_v3.py\", \"offset\": 725, \"limit\": 150}",
+      "t_offset_s": 67.834
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_ora0nhao/repo/bench/reference_runner_v3.py\", \"offset\": 18774, \"limit\": 250}",
+      "t_offset_s": 69.344
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_ora0nhao/repo/bench/reference_runner_v3.py\", \"offset\": 19023, \"limit\": 165}",
+      "t_offset_s": 120.066
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -rn \\\"sk_judged\\\" --include=*.py --include=*.md --include=*.json . 2>/dev/null | grep -v \\\"seat_evidence\\\" | cut -c1-220 | head -30; sed -n 9500,9540p bench/reference_runner_v3.py; sed -n 18120,18155p bench/reference_runner_v3.py\", \"description\": \"Find sk_judged readers and the sites where a test is replaced\"}",
+      "t_offset_s": 122.402
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"date -u +%H:%M:%S && mkdir -p experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26 /tmp/fable_joint_shadow && grep -n \\\"^def _mk_registry\\\\|^def _round\\\\|^CURED\\\\|^NOT_CURED\\\\|^_BASELINE\\\\|^TARGET_SRC\\\\|^_needs_pipeline\\\\|^import\\\\|^from\\\\|^sys.path\\\" bench/tests/test_rk_carries_forward_across_rounds_2026-10-31.py | head -40 && sed -n '/^def _mk_registry/,/^def _round/p' b",
+      "t_offset_s": 142.459
+    },
+    {
+      "name": "Write",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_ora0nhao/repo/experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26/f_a_new_test_and_a_late_trial_credit_twice.py\", \"content\": \"\\\"\\\"\\\"F(a) and A(a): 1 repair, the same text and the same answer of its trial, lowers the risk of its\\nclass 2 times when a new test clears the trial and the new trial comes a p",
+      "t_offset_s": 157.016
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"export CDSFL_SHADOW_LOG_DIR=/tmp/fable_joint_shadow && time python3 experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26/f_a_new_test_and_a_late_trial_credit_twice.py 2>&1 | tail -15\", \"description\": \"Run the double-credit falsifier\", \"timeout\": 180000}",
+      "t_offset_s": 159.404
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"export CDSFL_SHADOW_LOG_DIR=/tmp/fable_joint_shadow && E=experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26 && cat > $E/f_a_new_test_and_a_late_trial_credit_twice.py <<'EOF'\\n\\\"\\\"\\\"F(a) and A(a): 1 repair, the same text and the same answer of its trial, lowers the risk of its\\nclass 2 times when a new test clears the trial and the new trial comes a pass later.\\n\\nWhat it",
+      "t_offset_s": 172.845
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"_update_finding_statuses(\\\\|_evaluate_sk_for_findings(\\\\|_route_escalated\\\\|def _run_routing\\\\|_run_in_round_falsifiers\\\\|def _execute_in_round\\\\|try_the_links(\\\\|_verification_step(\\\\|auto_resolve_contested(\\\\|escalate_stale_contested(\\\\|_post_convergence_sweep(\\\\|_settle_confirmed_findings(\\\\|wait_for_the_orchestrator(\\\\|def run_experiment\\\\|_resolve_escalated\\\\|def _routi",
+      "t_offset_s": 182.747
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"awk 'NR<=9529 && /^def /{d=$0; n=NR} END{}; NR==9529{print n\\\": \\\"d}' bench/reference_runner_v3.py; awk 'NR<=18149 && /^def /{d=$0; n=NR}; NR==18149{print n\\\": \\\"d}' bench/reference_runner_v3.py; awk 'NR<=10043 && /^def /{d=$0; n=NR}; NR==10043{print n\\\": \\\"d}' bench/reference_runner_v3.py; grep -n \\\"_route_unresolved_findings(\\\\|_execute_in_round_falsifiers(\\\\|_run_falsifier_gate(\\\\|",
+      "t_offset_s": 189.563
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"_apply_routing(\\\\|record_in_round_falsifier_reattachments(\\\\|_apply_falsifier_gate(\\\\|_apply_discrimination_control(\\\\|_run_immune\\\\|def _apply_falsifier_gate\\\" bench/reference_runner_v3.py | sed -n 1,30p\", \"description\": \"Find where a round calls routing and the in-round reattachment\"}",
+      "t_offset_s": 194.056
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"L=experimental_notes/evidence/the_10_repairs_2026-12-26/the_run_again_log.txt && grep -c \\\"\\\" $L && grep -o \\\"S_k \\\\[C[0-9]*\\\\]: [A-Z_]*\\\" $L | sort | uniq -c | awk '{print $1, $3, $4}' | sort -k2 | awk '{a[$2]=a[$2]\\\" \\\"$3\\\"x\\\"$1} END{for(k in a) print k, a[k]}' | sort | head -70\", \"description\": \"Count how often each repair was judged in the replay log\"}",
+      "t_offset_s": 208.987
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_ora0nhao/repo/bench/reference_runner_v3.py\", \"offset\": 11740, \"limit\": 135}",
+      "t_offset_s": 261.172
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"export CDSFL_SHADOW_LOG_DIR=/tmp/fable_joint_shadow && E=experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26 && cat > $E/e_fault_back.py <<'EOF'\\n\\\"\\\"\\\"Question E: put 1 fault back into a module IN MEMORY (no file is changed) and call the test\\nfunctions that are there for it. Says for each call whether the test NOTICES the fault.\\n\\nusage: e_fault_back.py <case>      (ca",
+      "t_offset_s": 353.618
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_ora0nhao/repo/experimental_notes/evidence/the_10_repairs_2026-12-26/a_question_of_a_later_round.txt\", \"offset\": 1, \"limit\": 260}",
+      "t_offset_s": 355.324
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"export CDSFL_SHADOW_LOG_DIR=/tmp/fable_joint_shadow && E=experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26 && for c in itc_nothing_new itc_severity itc_row rk_closed rk_each_round; do echo \\\"== $c\\\"; python3 $E/e_fault_back.py $c 2>&1 | grep -v \\\"^\\\\[\\\" | tail -10; done; date -u +%H:%M:%S\", \"description\": \"Run the remaining fault-back cases\", \"timeout\": 300000}",
+      "t_offset_s": 399.476
+    },
+    {
+      "name": "Read",
+      "input_preview": "{\"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_ora0nhao/repo/experimental_notes/evidence/the_10_repairs_2026-12-26/a_question_of_a_later_round.txt\", \"offset\": 260, \"limit\": 75}",
+      "t_offset_s": 401.2
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"Q=experimental_notes/evidence/the_10_repairs_2026-12-26/a_question_of_a_later_round.txt && wc -l $Q && grep -n \\\"^===\\\\|^---\\\\|^## \\\\|^# \\\\|MANDATORY\\\\|\\u00a73\\\\|\\u00a715\\\\|\\u00a716\\\\|\\u00a717\\\\|operational directive\\\" $Q | cut -c1-160 | sed -n 1,80p; tail -5 $Q | cut -c1-300\", \"description\": \"Outline the sections of the reviewer's question\"}",
+      "t_offset_s": 410.702
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"awk 'NR>=6080 && NR<=6600' bench/reference_runner_v3.py | grep -v \\\"^\\\\s*#\\\" | awk 'NF' | sed -n 1,235p | cut -c1-170\", \"description\": \"Read the status update function without its comments\"}",
+      "t_offset_s": 443.809
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"awk 'NR>=5218 && NR<=5300' bench/reference_runner_v3.py | grep -v \\\"^\\\\s*#\\\" | awk 'NF' | cut -c1-170; echo ----; awk 'NR>=4139 && NR<=4200' bench/reference_runner_v3.py | grep -v \\\"^\\\\s*#\\\" | awk 'NF' | cut -c1-170 | head -60\", \"description\": \"Read how a contested finding is escalated and what counts as an open critical\"}",
+      "t_offset_s": 453.35
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 1,200p experimental_notes/evidence/the_10_repairs_2026-12-26/verdicts_not_read.py | cut -c1-200\", \"description\": \"Read the program that counts verdicts never read\"}",
+      "t_offset_s": 488.555
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"export CDSFL_SHADOW_LOG_DIR=/tmp/fable_joint_shadow && E=experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26 && sed -n 1,60p experimental_notes/evidence/the_10_repairs_2026-12-26/registers.py | cut -c1-180 && cat > $E/b_d_lines_read_as_verdicts.py <<'EOF'\\n\\\"\\\"\\\"B(d): lines of the archive that the present reader takes for a verdict, sorted by what stands\\nright behind the",
+      "t_offset_s": 508.256
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"export CDSFL_SHADOW_LOG_DIR=/tmp/fable_joint_shadow && E=experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26 && cat > $E/b_d_number_first_lines.py <<'EOF'\\n\\\"\\\"\\\"B(d): every archived line read by the NUMBER-FIRST form, and every table row read as a verdict,\\nprinted whole so that each can be read by eye. Nothing is written.\\\"\\\"\\\"\\nimport json\\nimport pathlib\\nimport re\\ni",
+      "t_offset_s": 523.794
+    },
+    {
+      "name": "Edit",
+      "input_preview": "{\"replace_all\": false, \"file_path\": \"/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_ora0nhao/repo/bench/reference_runner_v3.py\", \"old_string\": \"                        f\\\"(q={q}, R_old={R_old}, sk={sk_result.sk})\\\"\\n                    )\\n                entry[\\\"sk_result\\\"][\\\"R_old\\\"] = R_old\\n                entry[\\\"sk_result\\\"][\\\"R_new\\\"] = R_new\", \"new_string\": \"         ",
+      "t_offset_s": 542.048
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'EOF'\\nimport json, collections\\nd = json.load(open(\\\"experimental_notes/data/deliberate_breaks_2026-12-23.json\\\"))\\nprint(type(d), list(d.keys())[:10] if isinstance(d, dict) else len(d))\\nrows = d.get(\\\"breaks\\\") or d.get(\\\"rows\\\") or d\\nif isinstance(rows, dict):\\n    for k, v in list(rows.items())[:3]:\\n        print(k, str(v)[:400])\\nelse:\\n    print(json.dumps(rows[0]",
+      "t_offset_s": 553.024
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"export CDSFL_SHADOW_LOG_DIR=/tmp/fable_joint_shadow && E=experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26 && cp bench/reference_runner_v3.py /tmp/fable_joint_shadow/reference_runner_v3.before.py && cp bench/tests/test_rk_carries_forward_across_rounds_2026-10-31.py /tmp/fable_joint_shadow/test_rk.before.py && cat > $E/apply_1_credit_across_a_new_test.py <<'EOF'\\n\\\"\\\"\\\"T",
+      "t_offset_s": 571.67
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"export CDSFL_SHADOW_LOG_DIR=/tmp/fable_joint_shadow && E=experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26 && python3 - <<'EOF'\\nimport pathlib\\np = pathlib.Path(\\\"bench/tests/test_rk_carries_forward_across_rounds_2026-10-31.py\\\")\\nt = p.read_text(encoding=\\\"utf-8\\\")\\nold = \\\"    _evaluate_sk_for_findings, _rejection_lines)\\\\n\\\"\\nnew = \\\"    _evaluate_sk_for_findings, _",
+      "t_offset_s": 587.836
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"export CDSFL_SHADOW_LOG_DIR=/tmp/fable_joint_shadow && E=experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26 && cat > $E/f_citations_and_breaks.py <<'EOF'\\n\\\"\\\"\\\"After a change of RR: (1) re-resolve the line numbers that `CITATIONS` of the actuator holds\\nfor RR (with `--write` they are corrected in the file, else only reported); (2) say for every row\\nof the deliberate b",
+      "t_offset_s": 611.759
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"export CDSFL_SHADOW_LOG_DIR=/tmp/fable_joint_shadow && E=experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26 && cat > $E/b_f_nothing_new_with_a_finding.py <<'EOF'\\n\\\"\\\"\\\"B(f): archived answers that the present reader takes as \\\"it found nothing new\\\" (no finding and\\nno verdict read, the words of `_NOTHING_NEW_RE` present, no severity under its label) and that\\nneverthele",
+      "t_offset_s": 645.819
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'EOF'\\nimport json, glob, re\\nfor pat in (\\\"bench/logs/exp36_evidence_20260407T004931Z/r35_Codex_*.json\\\",\\n            \\\"bench/logs/exp40_gate_20260514T020550Z/r13_Codex_*.json\\\",\\n            \\\"bench/logs/exp47_divergence_locationkey_live_202607*/r12_CC2_*.json\\\"):\\n    for f in glob.glob(pat)[:1]:\\n        r = json.load(open(f))[\\\"response\\\"]\\n        print(\\\"=====\\\", f",
+      "t_offset_s": 779.054
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'EOF'\\nimport json, glob, re, pathlib\\nfor d, pat in ((\\\"exp36_evidence_20260407T004931Z\\\", \\\"r35_Codex*\\\"), (\\\"exp40_gate_20260514T020550Z\\\", \\\"r13_Codex*\\\"),\\n               (\\\"exp47_divergence_locationkey_live_202607*\\\", \\\"r12_CC2*\\\")):\\n    hits = [f for dd in glob.glob(\\\"bench/logs/\\\" + d) for f in glob.glob(dd + \\\"/\\\" + pat + \\\".json\\\")]\\n    for f in hits[:1]:\\n    ",
+      "t_offset_s": 784.585
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'EOF'\\nimport json, glob, re, pathlib\\nfor d, rn, seat in ((\\\"exp36_evidence_20260407T004931Z\\\", 35, \\\"Codex\\\"), (\\\"exp40_gate_20260514T020550Z\\\", 13, \\\"Codex\\\"),\\n                    (\\\"exp47_divergence_locationkey_live_20260728T230026Z\\\", 12, \\\"CC2\\\")):\\n    for f in sorted(glob.glob(f\\\"bench/logs/{d}/r{rn}_*.json\\\")):\\n        j = json.loads(pathlib.Path(f).read_text(er",
+      "t_offset_s": 790.395
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"export CDSFL_SHADOW_LOG_DIR=/tmp/fable_joint_shadow && E=experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26 && cat > $E/b_d_verdicts_still_unread.py <<'EOF'\\n\\\"\\\"\\\"B(d), 2nd half: verdicts in archived answers that the present reader still passes over.\\n\\nWhat it counts, each archived answer once: (1) verdicts written as a JSON object,\\n`\\\"type\\\": \\\"CHALLENGE\\\", \\\"canonic",
+      "t_offset_s": 809.415
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"export CDSFL_SHADOW_LOG_DIR=/tmp/fable_joint_shadow && E=experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26 && cat > $E/b_e_one_objection_to_a_proven_finding.py <<'EOF'\\n\\\"\\\"\\\"B(d) and B(e): what 1 CHALLENGE costs a finding that its own test has proven, round by round.\\n\\nPlays the 3 steps of a round that move a status (`_update_finding_statuses`,\\n`auto_resolve_conteste",
+      "t_offset_s": 848.196
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n '\\\"CONTESTED\\\"' bench/reference_runner_v3.py | cut -c1-190 | head -60\", \"description\": \"List every place the runner handles a contested finding\"}",
+      "t_offset_s": 862.065
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"L=experimental_notes/evidence/the_10_repairs_2026-12-26/the_run_again_log.txt && grep -n \\\"CONTEST\\\\|CHALLENGE\\\\|challenge settled\\\\|contest\\\" $L | cut -c1-220 | head -30; python3 - <<'EOF'\\nimport json\\nd = json.load(open(\\\"experimental_notes/evidence/the_10_repairs_2026-12-26/the_run_again_record.json\\\"))\\nprint(type(d), list(d.keys())[:20] if isinstance(d, dict) else len(d))\\nents ",
+      "t_offset_s": 878.745
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"ls bench/logs/orchestrator_sim_20261225T234012Z | head -40; python3 - <<'EOF'\\nimport json, glob, collections\\nf = glob.glob(\\\"bench/logs/orchestrator_sim_20261225T234012Z/*_report.json\\\")\\nprint(f)\\nd = json.load(open(f[0]))\\nents = d[\\\"registry\\\"][\\\"entries\\\"]\\nprint(len(ents), d.get(\\\"converged_at\\\"), str(d.get(\\\"convergence_reason\\\"))[:200])\\nfor cid, e in ents.items():\\n    ch = ",
+      "t_offset_s": 891.134
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'EOF'\\nimport json, glob, collections\\nnew = json.load(open(\\\"experimental_notes/evidence/the_10_repairs_2026-12-26/the_run_again_record.json\\\"))\\nne = new[\\\"entries\\\"]\\ne = ne[\\\"C0011\\\"]\\nprint(sorted(e.keys()))\\nprint({k: (v if not isinstance(v, (str, list, dict)) else (str(v)[:150])) for k, v in e.items() if k in (\\\"status\\\", \\\"extensions\\\", \\\"extension_count\\\", \\\"fix_e",
+      "t_offset_s": 902.715
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"export CDSFL_SHADOW_LOG_DIR=/tmp/fable_joint_shadow && python3 experimental_notes/evidence/the_10_repairs_2026-12-26/the_run_again_compared.py 2>&1 | cut -c1-330 | head -90; date -u +%H:%M:%S\", \"description\": \"Run the comparison of the original run and the replay\", \"timeout\": 120000}",
+      "t_offset_s": 909.286
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 9541,9600p bench/reference_runner_v3.py | cut -c1-175; grep -n \\\"_disc_sha(\\\\|def _disc_sha\\\\|falsifier_sha\\\" bench/reference_runner_v3.py | head -30\", \"description\": \"Read what routing does about the control after it replaces a test\"}",
+      "t_offset_s": 933.877
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"awk 'NR>=8096 && NR<=8215' bench/reference_runner_v3.py | grep -v \\\"^\\\\s*#\\\" | awk 'NF' | cut -c1-170 | sed -n 1,95p; echo ------; awk 'NR>=8395 && NR<=8440' bench/reference_runner_v3.py | grep -v \\\"^\\\\s*#\\\" | awk 'NF' | cut -c1-170\", \"description\": \"Read when the discrimination control is applied\"}",
+      "t_offset_s": 940.345
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'EOF'\\nimport json\\nnew = json.load(open(\\\"experimental_notes/evidence/the_10_repairs_2026-12-26/the_run_again_record.json\\\"))[\\\"entries\\\"]\\nfor c, e in new.items():\\n    if e[\\\"control\\\"] in (None, \\\"INDETERMINATE_ERROR\\\", \\\"INDETERMINATE_NONDETERMINISTIC\\\") or e[\\\"writers\\\"]:\\n        print(c, \\\"control\\\", e[\\\"control\\\"], \\\"| trial\\\", e[\\\"trial\\\"], \\\"| gate\\\", e[\\\"gate\\\"",
+      "t_offset_s": 960.893
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"export CDSFL_SHADOW_LOG_DIR=/tmp/fable_joint_shadow && E=experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26 && cat experimental_notes/evidence/the_10_repairs_2026-12-26/for_a_person.py | cut -c1-200 | head -40 && cat > $E/a_c_the_list_in_both_orders.py <<'EOF'\\n\\\"\\\"\\\"A(c): the list for a person of archived runs, read in both orders, cut after 10 rows.\\n\\n`fable`: the gra",
+      "t_offset_s": 980.32
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"export CDSFL_SHADOW_LOG_DIR=/tmp/fable_joint_shadow && E=experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26 && python3 - <<'EOF'\\nimport pathlib\\np = pathlib.Path(\\\"experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26/a_c_the_list_in_both_orders.py\\\")\\nt = p.read_text()\\nold = '    handed = lambda r: bool(entries[r[\\\"finding\\\"]].get(\\\"hil_escalated\\\"))     # ",
+      "t_offset_s": 996.447
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"awk 'NR<=8400 && /^def /{d=$0; n=NR}; NR==8400{print n\\\": \\\"d}' bench/reference_runner_v3.py && grep -n \\\"_run_falsifier_gate(\\\\|_falsifier_gate_pass(\\\\|def _run_falsifier_gate\\\" bench/reference_runner_v3.py | head; awk 'NR>=8230 && NR<=8400' bench/reference_runner_v3.py | grep -n \\\"status\\\\|continue\\\\|for cid\\\" | cut -c1-170 | head -40\", \"description\": \"Find which entries the falsifi",
+      "t_offset_s": 1017.903
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 8302,8330p bench/reference_runner_v3.py | cut -c1-170; awk 'NR>=8360 && NR<=8500' bench/reference_runner_v3.py | grep -v \\\"^\\\\s*#\\\" | awk 'NF' | cut -c1-165 | sed -n 1,95p; grep -n \\\"apply_falsifier_verdicts(\\\" bench/reference_runner_v3.py | head\", \"description\": \"Read the falsifier gate's handling of statuses\"}",
+      "t_offset_s": 1022.099
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"export CDSFL_SHADOW_LOG_DIR=/tmp/fable_joint_shadow && E=experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26 && sed -n 8330,8360p bench/reference_runner_v3.py | grep -n \\\"cfg\\\\.\\\\|getattr(cfg\\\\|_HARD_TERMINAL\\\" | cut -c1-160; grep -n \\\"^_HARD_TERMINAL\\\\|_HARD_TERMINAL = \\\" bench/reference_runner_v3.py | head -3; cat > $E/b_e_with_the_gate.py <<'EOF'\\n\\\"\\\"\\\"B(e), the whole",
+      "t_offset_s": 1049.853
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"awk 'NR>=19199 && NR<=19285' bench/reference_runner_v3.py | grep -v \\\"^\\\\s*#\\\" | awk 'NF' | cut -c1-170; grep -n \\\"build_proof_requests(\\\" bench/reference_runner_v3.py | head -5\", \"description\": \"Read the refusal-reason builder without comments\"}",
+      "t_offset_s": 1060.514
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"^def compute_sk\\\" bench/reference_runner_v3.py bench/*.py | head -3; grep -n \\\"tristate=SK_\\\\|tristate = SK_\\\\|SK_ESCALATE\\\\b\\\" bench/reference_runner_v3.py | sed -n 1,40p | cut -c1-170\", \"description\": \"Find where the score's three outcomes are set\"}",
+      "t_offset_s": 1076.635
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 17040,17060p bench/reference_runner_v3.py | cut -c1-150; sed -n 17150,17240p bench/reference_runner_v3.py | grep -v \\\"^\\\\s*#\\\" | awk 'NF' | cut -c1-160\", \"description\": \"Read the escalate and reject conditions of the score\"}",
+      "t_offset_s": 1080.835
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"export CDSFL_SHADOW_LOG_DIR=/tmp/fable_joint_shadow && E=experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26 && sed -n 17020,17034p bench/reference_runner_v3.py | cut -c1-140; sed -n 17300,17324p bench/reference_runner_v3.py | cut -c1-140; grep -n \\\"build_proof_requests\\\\|_proof_requests\\\\|severity_proof\\\\\\\"\\\\] = \\\\|\\\\\\\"severity_proof\\\\\\\":\\\" bench/reference_runner_v3.py |",
+      "t_offset_s": 1112.781
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 21379,21412p bench/reference_runner_v3.py | cut -c1-170; sed -n 30,75p bench/dm/_rk_proof.py | cut -c1-150\", \"description\": \"Read who is asked for a proof of its risk sum\"}",
+      "t_offset_s": 1122.235
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 21120,21134p bench/reference_runner_v3.py | cut -c1-160; sed -n 21244,21262p bench/reference_runner_v3.py | cut -c1-160; grep -n \\\"_rk_proof_section\\\" bench/reference_runner_v3.py | head -12\", \"description\": \"Check whether the proof request goes to the author only\"}",
+      "t_offset_s": 1131.195
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'EOF'\\nimport json, glob, re, pathlib, collections\\nrun = \\\"bench/logs/orchestrator_sim_20261225T234012Z\\\"\\nrep = json.load(open(run + \\\"/b20_memory_report.json\\\"))[\\\"registry\\\"][\\\"entries\\\"]\\ntot = collections.Counter()\\nfor f in sorted(glob.glob(run + \\\"/r[1-5]_*.json\\\")):\\n    d = json.loads(pathlib.Path(f).read_text(errors=\\\"replace\\\"))\\n    q = (d.get(\\\"metadata\\\") or",
+      "t_offset_s": 1143.919
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"python3 - <<'EOF'\\nimport json, glob, pathlib\\nrun = \\\"bench/logs/orchestrator_sim_20261225T234012Z\\\"\\nf = sorted(glob.glob(run + \\\"/r3_*.json\\\"))[0]\\nd = json.loads(pathlib.Path(f).read_text(errors=\\\"replace\\\"))\\nprint(list(d.keys())); print(list((d.get(\\\"metadata\\\") or {}).keys())[:20])\\nEOF\\ngrep -l \\\"SEVERITY PROOF REQUIRED\\\" bench/logs/orchestrator_sim_20261225T234012Z/* 2>/dev/n",
+      "t_offset_s": 1149.823
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 10078,10135p bench/reference_runner_v3.py | grep -v \\\"^\\\\s*#\\\" | awk 'NF' | cut -c1-170; sed -n 3040,3062p bench/reference_runner_v3.py | cut -c1-150\", \"description\": \"Read how a withdrawal after the last round refutes a finding\"}",
+      "t_offset_s": 1190.607
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"export CDSFL_SHADOW_LOG_DIR=/tmp/fable_joint_shadow && E=experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26 && cat > $E/b_a_b_heads_and_repairs.py <<'EOF'\\n\\\"\\\"\\\"B(a) and B(b), on made-up but realistic replies, through `parse_findings` itself.\\n\\nB(a): which line forms begin a finding now, and which join it to the one before.\\nB(b): whether a finding made of field marks ",
+      "t_offset_s": 1227.868
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"finding_id_pattern\\\" bench/runner_core.py | head; sed -n 1092,1118p bench/runner_core.py | cut -c1-150; grep -n \\\"_NOT_THE_REPAIR = \\\\|_NOT_THE_REPAIR=\\\" -A 6 bench/runner_core.py | head -14; grep -n \\\"def _repair_beside_the_marks\\\" -A 16 bench/runner_core.py | tail -8\", \"description\": \"Read the head pattern and the repair-beside-marks reader\"}",
+      "t_offset_s": 1265.52
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"export CDSFL_SHADOW_LOG_DIR=/tmp/fable_joint_shadow && E=experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26 && cp bench/runner_core.py /tmp/fable_joint_shadow/runner_core.before.py && cp bench/tests/test_fix_application_contract.py /tmp/fable_joint_shadow/test_fix_application_contract.before.py && sed -n 770,778p bench/runner_core.py && cat > $E/apply_a_repair_that_is_an",
+      "t_offset_s": 1309.064
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"export CDSFL_SHADOW_LOG_DIR=/tmp/fable_joint_shadow && E=experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26 && cat > $E/b_b_call_the_tests_of_the_marks.py <<'EOF'\\n\\\"\\\"\\\"Calls, without pytest, every test of `TestARepairBesideTheFieldMarks` with its parameters, on\\nthe tree as it stands; with `fault` as 1st argument `bench/runner_core.py` is loaded as it was\\nbefore the g",
+      "t_offset_s": 1325.018
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"export CDSFL_SHADOW_LOG_DIR=/tmp/fable_joint_shadow && E=experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26 && cat > $E/b_b_archive_with_and_without_the_guard.py <<'EOF'\\n\\\"\\\"\\\"B(b): every archived answer that holds field marks, parsed by `bench/runner_core.py` as it was\\nbefore the guard (the copy in the scratch folder) and as it stands. Counts the findings whose\\nstore",
+      "t_offset_s": 1340.762
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 60,100p bench/tests/test_the_on_path_partition_binds_2026-11-29.py | cut -c1-170; grep -rn \\\"def _task_list_markers\\\" -A 12 bench/*.py scripts/*.py 2>/dev/null | head -30\", \"description\": \"Read the test that reads the live task list\"}",
+      "t_offset_s": 1358.796
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"export CDSFL_SHADOW_LOG_DIR=/tmp/fable_joint_shadow && L=experimental_notes/evidence/the_10_repairs_2026-12-26/the_run_again_log.txt && python3 - <<'EOF'\\nimport re, collections\\nL = \\\"experimental_notes/evidence/the_10_repairs_2026-12-26/the_run_again_log.txt\\\"\\nlines = open(L, errors=\\\"replace\\\").read().splitlines()\\ndef secs(t):\\n    h, m, s = map(int, t.split(\\\":\\\")); return h*360",
+      "t_offset_s": 1374.241
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"awk 'NR>=18053 && NR<=18135' bench/reference_runner_v3.py | grep -v \\\"^\\\\s*#\\\" | awk 'NF' | cut -c1-165 | sed -n 1,200p | grep -n \\\"def \\\\|for \\\\|if \\\\|continue\\\\|code\\\\b\\\\|falsifier_code\\\\|same\\\\|unchanged\\\\|already\\\" | head -40\", \"description\": \"Check whether an unchanged test re-sent in a round clears the trial\"}",
+      "t_offset_s": 1394.073
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"export CDSFL_SHADOW_LOG_DIR=/tmp/fable_joint_shadow && E=experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26 && cat > $E/call_tests_by_hand.py <<'EOF'\\n\\\"\\\"\\\"Calls the test functions of the named test files WITHOUT pytest (the rules of this round forbid\\nit): module functions and methods of Test classes, each `parametrize` row as 1 call, with\\nstand-ins for the fixtures `",
+      "t_offset_s": 1421.339
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"export CDSFL_SHADOW_LOG_DIR=/tmp/fable_joint_shadow && E=experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26 && python3 - <<'EOF'\\nimport pathlib\\np = pathlib.Path(\\\"experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26/call_tests_by_hand.py\\\")\\nt = p.read_text()\\nold = '''        if any(m.name in (\\\"skip\\\", \\\"skipif\\\") for m in getattr(fn, \\\"pytestmark\\\", []) ",
+      "t_offset_s": 1432.733
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"cd /tmp && python3 - <<'EOF'\\n# open-source first: the example of the question and the series of the credit\\nq = 0.80*0.70*0.60\\nrdet = 0.50*(1-q)/(1-q*0.50)\\nrbase = 0.75*rdet + 0.25*0.50\\nprint(\\\"example: q\\\", round(q,4), \\\"R_det\\\", round(rdet,4), \\\"R_base\\\", round(rbase,4), \\\"R_k\\\", round(rbase*0.95+0.05,4), \\\"| old example by its equation:\\\", round(rbase*0.85+0.15,4))\\ndef step(R,",
+      "t_offset_s": 1493.589
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"falsifier_gate_enabled\\\" bench/reference_runner_v3.py | head -8; grep -rl \\\"falsifier_gate_enabled\\\" bench/*configs*/ configs 2>/dev/null | wc -l; grep -rL \\\"falsifier_gate_enabled\\\" bench/*configs*/*.json 2>/dev/null | wc -l; grep -rh \\\"\\\\\\\"falsifier_gate_enabled\\\\\\\"\\\" bench/*configs*/ configs 2>/dev/null | sort | uniq -c | head -5; python3 - <<'EOF'\\nimport json\\nd = json.",
+      "t_offset_s": 1539.189
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"export CDSFL_SHADOW_LOG_DIR=/tmp/fable_joint_shadow && E=experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26 && grep -n \\\"    def contested_count\\\" -A 60 bench/reference_runner_v3.py | grep -v \\\"^\\\\d*-\\\\s*#\\\" | grep -n \\\"def \\\\|status\\\\|round\\\\|return\\\\|severity\\\\|falsifier\\\\|subcritical\\\\|grace\\\" | cut -c1-170 | head -40\", \"description\": \"Read how the state gate counts c",
+      "t_offset_s": 1550.315
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"export CDSFL_SHADOW_LOG_DIR=/tmp/fable_joint_shadow && E=experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26 && sed -n 4862,4867p bench/reference_runner_v3.py | cut -c1-140; sed -n 4896,4911p bench/reference_runner_v3.py | cut -c1-140; python3 - <<'EOF'\\nimport pathlib\\np = pathlib.Path(\\\"experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26/b_e_with_the_gate.p",
+      "t_offset_s": 1559.743
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"date -u +%H:%M:%S && for f in bench/reference_runner_v3.py bench/tools/cy_actuator_2026-11-03.py bench/tests/test_rk_carries_forward_across_rounds_2026-10-31.py bench/runner_core.py bench/tests/test_fix_application_contract.py; do printf \\\"%s  %s\\\\n\\\" \\\"$(shasum -a 256 \\\"$f\\\" | cut -c1-16)\\\" \\\"$f\\\"; done; grep -n \\\"sk_credited\\\" bench/reference_runner_v3.py | cut -c1-120; grep -n \\\"_o",
+      "t_offset_s": 1720.621
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"_apply_discrimination_control\\\\|discrimination_attempted\\\\|\\\\\\\"discrimination\\\\\\\"\\\\|'discrimination'\\\\|corrected_copy\\\" bench/reference_runner_v3.py | cut -c1-170 | head -60\", \"description\": \"Find where the discrimination control is called and gated\"}",
+      "t_offset_s": 1730.832
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 8108,8135p bench/reference_runner_v3.py | cut -c1-150; echo ----; sed -n 8400,8432p bench/reference_runner_v3.py | cut -c1-150; echo ----; sed -n 860,874p bench/reference_runner_v3.py | cut -c1-150; date -u +%H:%M:%S\", \"description\": \"Read the control's entry conditions and its call site\"}",
+      "t_offset_s": 1733.578
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 8150,8215p bench/reference_runner_v3.py | cut -c1-160; date -u +%H:%M:%S\", \"description\": \"Read the control's body after the corrected-copy check\"}",
+      "t_offset_s": 1740.331
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"awk 'NR>=8302 && NR<=8400' bench/reference_runner_v3.py | grep -n \\\"continue\\\\|for cid\\\\|if .*status\\\\|_HARD\\\\|hard_terminal\\\\|routed\\\\|falsifier_routed\\\\|skip\\\" | cut -c1-170; date -u +%H:%M:%S\", \"description\": \"List the skip conditions at the top of the falsifier gate loop\"}",
+      "t_offset_s": 1748.995
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"clear_stale_resolution_stamps(\\\" bench/reference_runner_v3.py | cut -c1-150; grep -n \\\"discrimination\\\" experimental_notes/evidence/the_10_repairs_2026-12-26/the_run_again_log.txt | cut -c1-200 | head -20; date -u +%H:%M:%S\", \"description\": \"Find the callers of the stamp clearing and the control's log lines\"}",
+      "t_offset_s": 1755.513
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 9505,9545p bench/reference_runner_v3.py | cut -c1-150; echo; grep -n \\\"C0007\\\\|C0008\\\\|C0011\\\\|C0026\\\\|C0029\\\\|C0030\\\" experimental_notes/evidence/the_10_repairs_2026-12-26/the_run_again_log.txt | grep -i \\\"rout\\\\|ROUTE\\\\|replacement\\\\|writer\\\" | cut -c1-210 | head -14; date -u +%H:%M:%S\", \"description\": \"Read the routing site that clears the stamps and its log lines\"}",
+      "t_offset_s": 1759.689
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"C0007\\\\|C0026\\\" experimental_notes/evidence/the_10_repairs_2026-12-26/the_run_again_log.txt | cut -c1-230 | head -24; date -u +%H:%M:%S\", \"description\": \"Follow 2 routed findings through the replay log\"}",
+      "t_offset_s": 1769.303
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 153,232p experimental_notes/evidence/the_10_repairs_2026-12-26/the_run_again_log.txt | grep -n -i \\\"rout\\\\|ladder\\\\|resolved\\\\|falsifier gate\\\\|discrimination control:\\\" | cut -c1-220 | head -20; date -u +%H:%M:%S\", \"description\": \"Look for the routing lines between the control's verdict and the close\"}",
+      "t_offset_s": 1781.447
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 21606,21640p bench/reference_runner_v3.py | cut -c1-140; date -u +%H:%M:%S\", \"description\": \"Read the round's order of routing and the falsifier gate\"}",
+      "t_offset_s": 1792.399
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 8214,8262p bench/reference_runner_v3.py | cut -c1-150; grep -ln \\\"_apply_routing(\\\" bench/tests/*.py | head -8; date -u +%H:%M:%S\", \"description\": \"Read what the control does to an entry, and find routing tests\"}",
+      "t_offset_s": 1816.705
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"wc -l bench/tests/test_disc_failure_routing.py && grep -n \\\"^def \\\\|^class \\\\|    def test_\\\\|_apply_routing(\\\\|monkeypatch.setattr\\\\|route_finding\\\\|apply_falsifier_verdicts(\\\" bench/tests/test_disc_failure_routing.py | cut -c1-150 | head -50; date -u +%H:%M:%S\", \"description\": \"Outline the existing test of routing after a failed control\"}",
+      "t_offset_s": 1821.728
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 20,52p bench/tests/test_disc_failure_routing.py | cut -c1-140; sed -n 86,188p bench/tests/test_disc_failure_routing.py | cut -c1-140; date -u +%H:%M:%S\", \"description\": \"Read the existing routing test harness to reuse it\"}",
+      "t_offset_s": 1824.68
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 9545,9585p bench/reference_runner_v3.py | cut -c1-140; sed -n 66,86p bench/tests/test_disc_failure_routing.py | cut -c1-140; grep -n \\\"def _update_finding_statuses\\\" bench/reference_runner_v3.py; date -u +%H:%M:%S\", \"description\": \"Read the rest of the routing branch and the strong writer's reply\"}",
+      "t_offset_s": 1856.781
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"_update_finding_statuses\\\\|findings_for_a_person\\\\|RunnerConfig(\\\\|apply_falsifier_verdicts(\\\\|auto_resolve\\\\|escalate_stale\\\\|import\\\\|repo_root\\\\|tempfile\\\" experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26/b_e_with_the_gate.py | cut -c1-190; date -u +%H:%M:%S\", \"description\": \"Recall how my earlier script calls the round's steps\"}",
+      "t_offset_s": 1876.585
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 12,46p experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26/b_e_with_the_gate.py | cut -c1-170\", \"description\": \"Print the registry set-up of my earlier script to reuse it\"}",
+      "t_offset_s": 1894.601
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"export CDSFL_SHADOW_LOG_DIR=/tmp/fable_joint_shadow && E=experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26 && cat > $E/b_c_a_test_that_routing_brings_is_not_controlled.py <<'EOF'\\n\\\"\\\"\\\"A test that routing brings is not asked of the discrimination control: the close comes\\nbefore the falsifier gate returns to the finding, and the gate passes a CLOSED finding by.\\n\\nThe ",
+      "t_offset_s": 1926.318
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"export CDSFL_SHADOW_LOG_DIR=/tmp/fable_joint_shadow && E=experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26 && python3 - <<'EOF'\\nimport pathlib\\nE = pathlib.Path(\\\"experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26\\\")\\np = E / \\\"b_c_a_test_that_routing_brings_is_not_controlled.py\\\"\\nt = p.read_text()\\nold = '''    if (e[\\\"status\\\"] == \\\"CLOSED\\\" and not e.",
+      "t_offset_s": 1944.898
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 8259,8300p bench/reference_runner_v3.py | cut -c1-150; grep -n \\\"^DISC_[A-Z_]* = \\\\|^DISC_INDETERMINATE\\\" bench/reference_runner_v3.py | cut -c1-120; sed -n 53,64p bench/tests/test_disc_failure_routing.py; date -u +%H:%M:%S\", \"description\": \"Read the control's indeterminate branch and the test's target\"}",
+      "t_offset_s": 1986.602
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"export CDSFL_SHADOW_LOG_DIR=/tmp/fable_joint_shadow && E=experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26 && cat > $E/apply_the_control_is_asked_of_a_routed_test.py <<'EOF'\\n\\\"\\\"\\\"Exact replacements: the control is asked of the test that routing brings (RR), and its test\\nin bench/tests/test_disc_failure_routing.py. Each old text must occur exactly 1 time.\\\"\\\"\\\"\\nimpor",
+      "t_offset_s": 2034.044
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"export CDSFL_SHADOW_LOG_DIR=/tmp/fable_joint_shadow && E=experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26 && cat > $E/b_c_call_the_tests_of_routing.py <<'EOF'\\n\\\"\\\"\\\"Call the tests of TestDiscriminationFailureIsRouted by hand (no pytest), each with a\\nminiature repository of its own. With the argument `fault` the control is not asked from\\n`_apply_routing` (the tree as",
+      "t_offset_s": 2055.398
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"export CDSFL_SHADOW_LOG_DIR=/tmp/fable_joint_shadow && python3 - <<'EOF' 2>&1 | grep -v \\\"^\\\\[\\\" | tail -12\\nimport contextlib, io, os, pathlib, sys, tempfile\\nfrom unittest import mock\\nREPO = pathlib.Path(\\\".\\\").resolve()\\nsys.path[:0] = [str(REPO / \\\"bench\\\"), str(REPO)]\\nimport bench.reference_runner_v3 as R\\nimport bench.tests.test_disc_failure_routing as T\\nbody = (\\\"from pathli",
+      "t_offset_s": 2080.062
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"export CDSFL_SHADOW_LOG_DIR=/tmp/fable_joint_shadow && E=experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26 && python3 - <<'EOF'\\nimport pathlib\\nE = pathlib.Path(\\\"experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26\\\")\\nsubs = [('''    @pytest.mark.parametrize(\\\"reply, said\\\", [\\n        (STRONG_REPLY, rr.DISC_NOT_INTERCEPTED),\\n        (\\\"```python\\\\\\\\nfro",
+      "t_offset_s": 2098.992
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"export CDSFL_SHADOW_LOG_DIR=/tmp/fable_joint_shadow && E=experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26 && python3 - <<'EOF'\\nimport ast\\nimport pathlib\\nE = pathlib.Path(\\\"experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26\\\")\\nsubs = [\\n ('''        with mock.patch.object(rr, \\\"dispatch_to_model\\\", lambda *a, **k: (reply, None)):\\n''', '''        with ",
+      "t_offset_s": 2119.221
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"export CDSFL_SHADOW_LOG_DIR=/tmp/fable_joint_shadow && E=experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26 && FILES=$(grep -l \\\"_apply_routing(\\\" bench/tests/test_*.py | tr '\\\\n' ' ') && echo $FILES | wc -w && sed -n 1,12p $E/call_tests_by_hand.py | cut -c1-140; for f in $FILES; do timeout 60 python3 $E/call_tests_by_hand.py $f 2>&1 | grep -v \\\"^\\\\[\\\" | tail -1 | cut -c",
+      "t_offset_s": 2133.034
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"export CDSFL_SHADOW_LOG_DIR=/tmp/fable_joint_shadow && E=experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26 && timeout 330 python3 $E/call_tests_by_hand.py $(grep -l \\\"_apply_routing(\\\" bench/tests/test_*.py) 2>&1 | grep -v \\\"^\\\\[\\\" | grep -i \\\"fail\\\\|pass,\\\\|not called\\\\|error\\\" | cut -c1-200 | tail -40; date -u +%H:%M:%S\", \"description\": \"Call by hand the 17 test files",
+      "t_offset_s": 2140.398
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"grep -n \\\"tmp_path\\\\|capsys\\\\|needs\\\\|def \\\\|KNOWN\\\\|signature\\\" experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26/call_tests_by_hand.py | cut -c1-170 | head -40\", \"description\": \"Look at how my hand caller supplies fixtures\"}",
+      "t_offset_s": 2164.554
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"export CDSFL_SHADOW_LOG_DIR=/tmp/fable_joint_shadow && E=experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26 && sed -n 60,92p $E/call_tests_by_hand.py\", \"description\": \"Read the call loop of my hand caller before extending it\"}",
+      "t_offset_s": 2167.625
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"export CDSFL_SHADOW_LOG_DIR=/tmp/fable_joint_shadow && E=experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26 && python3 - <<'EOF'\\nimport ast, pathlib\\np = pathlib.Path(\\\"experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26/call_tests_by_hand.py\\\")\\nt = p.read_text()\\nold = t[t.index(\\\"            need = [p for p in params if p not in row]\\\\n\\\"):t.index(\\\"    ",
+      "t_offset_s": 2190.153
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"export CDSFL_SHADOW_LOG_DIR=/tmp/fable_joint_shadow && E=experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26 && grep -l \\\"_apply_discrimination_control\\\\|discrimination_indeterminate\\\" bench/tests/test_*.py | grep -v -f <(grep -l \\\"_apply_routing(\\\" bench/tests/test_*.py) | tr '\\\\n' ' '; echo; timeout 400 python3 $E/call_tests_by_hand.py $(grep -l \\\"_apply_discrimination_",
+      "t_offset_s": 2222.709
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"for f in bench/reference_runner_v3.py bench/tools/cy_actuator_2026-11-03.py bench/runner_core.py bench/tests/test_rk_carries_forward_across_rounds_2026-10-31.py bench/tests/test_fix_application_contract.py bench/tests/test_disc_failure_routing.py; do printf \\\"%s  %s\\\\n\\\" \\\"$(shasum -a 256 \\\"$f\\\" | cut -c1-16)\\\" \\\"$f\\\"; done; grep -n \\\"THE CONTROL IS ASKED OF THE NEW TEST HERE\\\\|1 CRED",
+      "t_offset_s": 2317.751
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"sed -n 10,80p experimental_notes/seat_evidence/joint_the_10_repairs_2026-12-26/b_c_a_test_that_routing_brings_is_not_controlled.py; date -u +%H:%M:%S\", \"description\": \"Print the falsifier's body for the reply, and the clock\"}",
+      "t_offset_s": 2430.196
+    },
+    {
+      "name": "Bash",
+      "input_preview": "{\"command\": \"CDSFL_SHADOW_LOG_DIR=/tmp/fable_joint_shadow python3 -c \\\"\\nimport inspect, sys\\nsys.path[:0] = ['bench', '.']\\nimport bench.dm._rk_proof as m\\nprint(inspect.signature(m.build_proof_requests))\\\" 2>&1 | tail -1; grep -c \\\"build_proof_requests(\\\" bench/reference_runner_v3.py; grep -n \\\"SEVERITY PROOF REQUIRED\\\\|you stated R_k\\\\|cannot be acted on as scored\\\\|Do not re-surface\\\\|MUST add",
+      "t_offset_s": 2446.287
+    }
+  ],
+  "attempts": 1,
+  "per_attempt": [
+    {
+      "attempt": 1,
+      "elapsed_s": 2512.5,
+      "tool_calls": 113,
+      "cwd": "/private/var/folders/cc/scptwd_s4cgclnjn5937fyjw0000gn/T/cdsfl_panel_ora0nhao/repo",
+      "write_confinement": "sandbox-exec: writes to the canonical tree denied"
+    }
+  ]
+}

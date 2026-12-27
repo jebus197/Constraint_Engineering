@@ -1,0 +1,266 @@
+# PANEL BRIEF — THE 10 REPAIRS OF THE HARNESS, BEFORE THE BOARD
+
+Round: `blind_the_10_repairs_2026-12-26`. Free seats only (`cc2`, `fable`), **MAX reasoning
+effort**. **BLIND**: answer alone. 1 joint round follows.
+
+**HIS INSTRUCTIONS, verbatim.** 2026-12-26, 12:51: *"y, build the 10 repairs as 1 batch and continue
+as you have suggested."* 2026-12-23: *"Finally make sure any fixes you produce on your own are also
+checked with the panel."* 2026-12-25, 16:02: *"You shouldn't be looking to create any substantially
+new methodology. Any meaningful divergence should be justified."*
+
+**THE QUESTION.** The bounded orchestrator run of 25 December showed 10 faults of the harness itself.
+All 10 are repaired in the tree you have, nothing is committed. Does each repair do in a real run what
+it says, does it loosen or break anything, and may the next experiment be judged by this code? **WE NEED CODE, NOT A TRIAGE.** Where you find a fault, deliver the repaired file. A repair of
+yours is tested and then taken as you wrote it, or it becomes a ticket. Where you find no fault, say
+what you ran that would have shown it.
+
+
+## ARTEFACT STAMPS AT DISPATCH
+
+Each seat's copy is a photograph taken when its sandbox was staged. These
+are the sha256 digests and modification times of every artefact this brief
+names, AS DISPATCHED. If an artefact has changed since, a seat's reading of
+it was correct against the state below and must not be read as an error
+against a later state. Recompute with `sha256sum <path>` to compare.
+
+FROZEN AT 2026-12-26T16:42:03+00:00
+TICKET ROWS AT FREEZE 10538
+
+| artefact | sha256 (first 16) | bytes | modified (UTC) |
+|---|---|---|---|
+| `bench/falsifier_verify.py` | `1653b845f0a07246` | 100829 | 2026-12-26T14:53:03+00:00 |
+| `experimental_notes/data/deliberate_breaks_2026-12-23.json` | `351476eb16887a1b` | 212085 | 2026-12-26T15:47:36+00:00 |
+| `scripts/register.py` | `11323e2a58405b59` | 11878 | 2026-10-31T01:52:08+00:00 |
+| `experimental_notes/The_Orchestrator_Run_Analysis_2026-12-26.md` | `656888eeb45c1136` | 24543 | 2026-12-26T08:47:41+00:00 |
+| `bench/reference_runner_v3.py` | `e35f52cefb3dfb00` | 1353287 | 2026-12-26T15:40:10+00:00 |
+| `bench/directives/universal/archived_run_confounds.json` | `ccf13f396b2a4ea0` | 9460 | 2026-12-26T15:28:13+00:00 |
+| `bench/dm/_feedback.py` | `0928b8d62c21fc83` | 32176 | 2026-12-26T15:26:48+00:00 |
+| `bench/immune_agents.py` | `ddc2858d550f8f18` | 286536 | 2026-12-26T13:12:42+00:00 |
+| `bench/directives/universal/cdsfl_operational.md` | `2b5014d5ee548382` | 49644 | 2026-12-26T16:32:50+00:00 |
+| `bench/runner_core.py` | `38a74108134f9485` | 120388 | 2026-12-26T16:10:55+00:00 |
+| `bench/fix_efficacy.py` | `820ff83e92a879d6` | 20357 | 2026-12-26T15:19:04+00:00 |
+| `bench/tools/orchestrator_sim.py` | `c5bead75f81ff74f` | 17325 | 2026-12-26T15:10:20+00:00 |
+| `bench/tests/test_the_actuator_holds_its_contract_2026-11-03.py` | `c0f3b472f23795db` | 60869 | 2026-12-26T15:47:36+00:00 |
+| `bench/tests/test_stated_gate_count_matches_measurement_2026-09-07.py` | `c6e93b7da4502f72` | 15197 | 2026-12-26T14:51:45+00:00 |
+| `bench/tests/test_a_declared_mode_is_reconciled_2026-10-18.py` | `1844643fd3ef4092` | 34891 | 2026-12-26T14:49:14+00:00 |
+| `bench/tests/test_this_batchs_producers_execute_2026-11-29.py` | `c05c648808bdad62` | 20217 | 2026-12-26T14:58:11+00:00 |
+| `bench/tests/test_simulated_runs_are_excluded_per_run_2026-09-29.py` | `5f3c3a082efe0f61` | 16461 | 2026-12-26T15:06:55+00:00 |
+| `bench/tests/test_the_on_path_partition_binds_2026-11-29.py` | `7438d0ec8c844abd` | 24210 | 2026-12-26T15:06:55+00:00 |
+| `bench/tests/test_sim_naming_and_integrity_directive.py` | `f4b5527e0d460259` | 72867 | 2026-12-26T15:12:30+00:00 |
+| `bench/tests/test_the_staleness_check_runs_before_the_save_2026-10-29.py` | `50b21cb3e953deb6` | 8178 | 2026-12-26T10:22:55+00:00 |
+| `bench/tests/test_the_two_decision_surfaces_cannot_diverge_2026-11-01.py` | `d1e3f4c91a5695f2` | 37018 | 2026-12-26T09:46:50+00:00 |
+| `<batch source set>` | `f05025c5ba402769` | 82 changed source path(s) | 2026-12-26T16:42:05+00:00 |
+
+## ★★★ YOUR TIME, READ THIS FIRST
+
+An attempt is cut off after 5,400 s, and an answer that is not finished by then is lost. **Begin to
+write your answer after 50 minutes at the latest**, with whatever you have. So that the 2 of you reach
+everything: **`cc2` works from A to H, `fable` from H to A.** Say what you did not reach.
+
+## ★★★ THE MATERIAL-IMPACT REGIME IS IN FORCE
+
+What counts: a run that stops, hangs or never ends; a result that is wrong or that nobody can read;
+something the person in the loop is never shown; a board that turns red without a fault in the code; a
+test made weaker. Everything else is RECORDED and LEFT. **Tag EVERY finding `BREAKS-A-RUN`,
+`WRONG-RESULT`, `NOT-SHOWN-TO-HIM`, `REDDENS-THE-BOARD`, `WEAKER-TEST` or `NEITHER-PARK-IT`.**
+
+## REQUIRED SECTION 1 — WHAT YOUR LAST ROUND ACHIEVED
+
+From `joint_the_gate_on_repairs_2026-12-26`: your 2 agreed rules are built as you agreed them. A test
+that can only say yes is sent back after its verdict (`cannot_say_no` in `bench/falsifier_verify.py`,
+form b strict). A repair without an answer from its trial is held, 1 known not to cure is refused, at the
+call site and not in `compute_sk`. The analysis was corrected as you asked, and the merge to `main` is
+done.
+
+## WHERE EVERYTHING IS
+
+- **Start here:** `experimental_notes/evidence/the_10_repairs_2026-12-26/changed.diff` holds every change
+  since the last commit (`13831b8f`), code first, then tests, and at its end the changes that 3 older test
+  files had after your last look. Your copy has no git history.
+- The programs behind every figure below stand in the same folder; each says in its first lines what it
+  counts and how to start it.
+- Every repair was broken on purpose and each break was noticed by a test: the last 10 groups of
+  `experimental_notes/data/deliberate_breaks_2026-12-23.json` and 4 more rows in the group about what a
+  seat declares. That check found 2 tests of mine that were too weak to notice it; they are repaired.
+- The tickets: `python3 scripts/register.py --id` with the 12 characters after `pf:`.
+- The orchestrator run: `bench/logs/orchestrator_sim_20261225T234012Z/`, its analysis
+  `experimental_notes/The_Orchestrator_Run_Analysis_2026-12-26.md`.
+
+"RR" below is `bench/reference_runner_v3.py`.
+
+## QUESTION A — WHAT COUNTS AS PROOF
+
+`pf:97547ecf3edd`, a test that can only say yes: 122 of 1,138 archived tests are built so; such a yes is
+an ERROR now, and its author and the next writer are told why. `pf:271d3c78b6c2`, the vote of 1 model with
+the authority of a tool: a CONFIRM vote of `_verification_step` in RR is recorded as a model's and ends as
+CORROBORATED; where the finding's own test never ran it goes to a person, as before. The 12 archived
+findings that stood on such a vote are marked in
+`bench/directives/universal/archived_run_confounds.json`. `pf:8b7ffa597439`: a closure after the last
+round says its reason. `pf:93ec621daba0`: a test whose message names a guard, a setup or a precondition is
+no longer read as an error where the same line says FALSIFIED.
+
+**ATTACK:** (a) A test that is sent back and could have said no, or a common form that cannot and still
+counts. (b) An author whose 2nd test has the same form: follow `_apply_routing`, the re-ask and the stop
+for critical findings without a test. Does it end, and where? (c) **A 2nd door for a vote:** a CORROBORATED
+finding whose repair passes ruff, mypy and bandit gets `bugzilla_verified` and is CLOSED. 96 archived
+closures are of that kind, all in experiments 40 to 47, none since September. Can it still happen? If so,
+deliver the smallest rule that shuts it; if not, show why not.
+
+## QUESTION B — THE GATE ON REPAIRS
+
+`pf:7eea9948805b`. In the orchestrator run 8 of 45 repairs are judged now, 36 are held, 1 is refused; in
+the 592 decisions since September 120 pass, 454 are held, 18 refused.
+
+**ATTACK:** (a) A round tries 5 repairs at most (`pf:43e87097b795`); 21 of the 45 were closed before
+theirs. Held for ever, they never move the risk. Should the limit rise, and to what? Measure what a trial
+costs. (b) The same unchanged repair is credited again in every round while its finding stays open: in a
+played run the risk of 1 class fell 0.500, 0.367, 0.263, 0.194 by 1 repair. In the real runs since October
+it happened once, at a risk that no longer moved. Is that what the model means (section 1 of
+`resources/MATHEMATICAL_APPENDIX.md`), or a fault? (c) Which stop rule reads the risk that is now held
+higher, and can that keep a run from ending?
+
+## QUESTION C — WHAT THE REVIEWERS ARE TOLD AND ASKED
+
+`pf:c0ab7bed65c7`: in 11 archived runs the harness 517 times offered a withdrawal to the author of a finding
+whose own test stands confirmed at the end. Now `build_feedback_records` in `bench/dm/_feedback.py` knows
+what is proven: neither a likeness of wording nor a tool's reading of the text asks for such a finding. The
+number check of `bench/immune_agents.py` compares only a comparison that the text writes out: of 2,798
+texts it now speaks on 2, before on 69. `pf:698bbf1e45ca`, texts that were untrue: which findings hold the
+run open is asked of the gate's own rule; 2 texts, 1 of them in the system prompt
+(`bench/directives/universal/cdsfl_operational.md`, section 7.1), said that agreeing verdicts confirm a
+finding, which they have not done since August; a request quotes the finding it is about and the one it
+resembles, because a reviewer remembers nothing.
+
+**ATTACK:** (a) Build the whole question of a reviewer for a later round with the functions of RR and read
+it as the reviewer: what in it is untrue, contradicts itself, asks for something the reviewer cannot give,
+or invites it to agree or to take back something true? (b) Among the 67 texts on which the number check
+fell silent, find 1 it had rightly refuted.
+
+## QUESTION D — REPAIRS THAT WERE LOST
+
+`pf:e6d2c7da85dd`: of a repair in several blocks only the 1st was kept, for 1,292 of 5,965 archived findings
+with a block. Now `repair_of` in `bench/runner_core.py` keeps every block that follows with at most 1 line
+of words and no label between. Since September repairs stored by halves failed their own test in 57 of 82
+trials, whole ones in 31 of 271; tried again on files that still stand unchanged, 9 of 12 cure once they are
+whole, and none that cured before stops curing. The corrected copy and the closing step take the whole
+repair too. `pf:b2c47c855efe`: a repair that the harness asked for again is stored
+(`repair_sent_for`, `take_repairs_sent_again` in RR), and it is not asked for where its author says there is
+none (123 of 502 unreadable texts).
+
+**ATTACK:** (a) The worst case is a block of another finding, of an alternative or of a quotation taken as
+part of a repair. Find 1, in the archive or in a realistic reply of your own making; and find a part that is
+still lost. (b) A repair without a file name is stored as `<<<< OLD`, and `parse_search_replace_blocks` does
+not read that form (200 archived texts, none since September). Does it matter for a run now? (c) Should the
+harness ask for a repair although the author says that there is none, and why?
+
+## QUESTION E — 2 FAULTS THAT READ ALIKE
+
+`pf:cc082a478547`: the later of 2 findings alike in wording left the count of new faults. The state gate
+reads that count against a limit of 2, and rho is taken from it; the critical side has its own series and is
+not touched. Now `try_the_links` in RR puts each one's repair under the other's test (`probe_pair` in
+`bench/fix_efficacy.py`), once per link, as soon as both are proven and can be repaired; where each repair
+leaves the other's test saying that the fault is there, both count. Archive: 153 links with both proven, 27
+are 2 faults, 15 are 1, 111 without an answer; the orchestrator run would have counted 9, 6, 3, 1, 0, 1 new
+faults per round instead of 8, 1, 0, 0, 0, 1. It can only raise that number, so it can delay an end and never
+hasten it. Found on the way: the trial of a repair showed a test the ORIGINAL text when it opened the file by
+a short name. On text files 124 of 207 trials answer now, 65 before, none lost; on code 82 of 93, 81 before.
+
+**ATTACK:** (a) 1 fault that is counted as 2, and the new rule for what shows that a test reads the file at
+all (`probe`: another content changes its verdict): a repair declared to cure although the test never read
+it. (b) A link without an answer can still join 2 faults through a 3rd finding. How often, and does it
+matter? (c) The cost: up to 12 links in a round with 4 trials each, a trial copies the whole project (about
+8 s) and may run 20 s. Is a limit per round needed? Deliver it if so, without a link being lost for good.
+
+## QUESTION F — THE ORCHESTRATOR, AND WHAT REACHES A PERSON
+
+`pf:98dc075490e4`: its word on the last round came 18.6 minutes after that round had closed. Now
+`wait_for_the_orchestrator` in RR holds the close back until it has spoken on that round, at most 70 minutes,
+and only where its loop started this very process. `pf:b35ede781613`, its brief: the harness prints the
+longest time each reviewer may take (`longest_wait`), keeps the whole question each reviewer was sent
+(`metadata.question`), and 5 passages of `JOB` in `bench/tools/orchestrator_sim.py` are corrected. Its
+records name the seat and beside it who played it. `pf:d5775a536ed9`: 7 findings were logged as waiting for a
+person and the report's list was empty; now `findings_for_a_person` in RR fills it from the state at the end.
+
+**ATTACK:** (a) Every order in which the end of a round, HOLD, `--stop`, a crash of its loop, a pause for a
+person, a carried-on run and the wait can come: a run that waits for nothing, closes against a HOLD, or loses
+a word; and what the watch makes of a run that waits. Use a made-up orchestrator, as in
+`bench/tests/test_the_actuator_holds_its_contract_2026-11-03.py`. (b) A paused run's partial report has no
+such list. Does its reader need it there? (c) Over the archive 844 of 2,878 findings would have been listed,
+in 51 of 55 runs; 37 of these runs had an empty list. Would a person read such a list? What must stand first in it? (d) Is every sentence of
+`JOB` true, and does any of them tell the orchestrator what we hope to see?
+
+## QUESTION G — THE TESTS THAT WERE CHANGED
+
+His rule for them, 2026-12-23: failing tests are to be repaired "in such a way that they will remain
+valid/useful, but would be unlikely to happen again". Changed since your last look, beside the new tests:
+`test_stated_gate_count_matches_measurement_2026-09-07.py` (counts the runs begun by a named day),
+`test_a_declared_mode_is_reconciled_2026-10-18.py` (a rule that stood by for its finer form is SUPERSEDED, no
+disagreement), `test_the_orchestrator_scorer_rule_2026-11-03.py` (a run that stalled is not scored as
+converged), `test_this_batchs_producers_execute_2026-11-29.py` (December's scripts look at the archive as it
+was on their own day), `test_simulated_runs_are_excluded_per_run_2026-09-29.py`,
+`test_the_on_path_partition_binds_2026-11-29.py` (made-up lists), and
+`test_sim_naming_and_integrity_directive.py`: the raw stream of the orchestrator's own program is left out by
+a rule on the path, 1 finding name and 2 sealed records of the run are pinned by name. And after your last
+round: `test_the_unattended_loop_producer_2026-11-04.py`,
+`test_the_staleness_check_runs_before_the_save_2026-10-29.py` and
+`test_the_two_decision_surfaces_cannot_diverge_2026-11-01.py`, for the merge had changed the shape of the history.
+
+**ATTACK:** Put each fault back that the old form was written for and call the test function yourself. Name an
+input that the old form caught and the new one lets through.
+
+## QUESTION H — ALL OF IT TOGETHER
+
+**ATTACK:** (a) Where do 2 of these repairs meet in 1 function or on the same fields of an entry and undo or
+starve one another? For example: what is held (B) against what is now whole (D) and tried again; a test sent
+back (A) against the list for a person (F) and the links (E); a finding closed before its link is tried.
+(b) A run is carried on from a checkpoint written by the OLD code: which new field is missing, and what does
+that do? (c) What does the whole do to the length of a run? Take the stored registers of 2 runs since
+October and say what each of the 2 stop gates would have read. (d) An 11th fault of the same kind as the 10
+that I have not named: something the harness says or counts that its own tools contradict.
+
+## THE STANDARDS A REPAIR IS JUDGED BY
+
+1. **Additive:** nothing removed unless a committed measurement shows the replacement is better; nothing
+   added that no caller reaches and no test executes.
+2. **Simplest sufficient:** *sufficient* means it reaches the consequence the fault has for the person
+   using it, ordered: something he is never shown, then a visible over-report, then cosmetics.
+3. **Composability is a claim that needs a measurement.** Compose 2 repairs only where a measurement shows
+   that together they do better than either alone. Otherwise prefer the single repair.
+
+## RULES FOR YOUR COPY
+
+- **Run things.** A claim you did not execute is labelled UNTESTED.
+- **DO NOT RUN THE TEST SUITE, A BOARD, OR ANY pytest.** His machine has 8 GiB and 2 of you. Import a
+  test module and call its functions yourself where a question needs it. Give a trial a small root of its
+  own (`repo_root=`): a trial copies its root.
+- **Do not start a run, the wrapper, the start script or the supervisor on this project**, here or in
+  your copy, and start no Claude program that would use his allowance.
+- Do not change the run's folder. Never open, print or copy `.env` or any key. Work step by step, 1
+  command at a time. Before a trial import of RR or of `bench/immune_agents.py`, set
+  `CDSFL_SHADOW_LOG_DIR` to a scratch folder.
+- **DELIVER EACH FIX AS A FILE** at its real path in your sandbox repository tree. Every fix is TESTED by a
+  runnable falsifier that you have EXECUTED; give its output. Put your scripts under
+  `experimental_notes/seat_evidence/blind_the_10_repairs_2026-12-26/`.
+- **Add no new test file**: put a test into the file that already covers the subject.
+- **The instruments for this round are Wilson, S_k and rho:** any proportion you report carries its Wilson
+  interval, unless it was counted over a complete list; S_k and its threshold are what the gate decides by;
+  rho is taken from the same count of new faults as the state gate.
+- Digits only, never spelled numbers. Refer to models as "it".
+
+## TERMINATION
+
+Stop a question after 2 attacks in a row that find nothing new (diminishing returns). Do not report style.
+After the joint round only a finding that breaks a run, makes a result wrong, hides something from him or
+turns the board red is worked before the board.
+
+## OUTPUT SHAPE — return these fields, in this order
+
+- `## Verdict` — for each question A to H, 1 line: SOUND, REPAIRED BY ME, or BROKEN, and the 1 command
+  that shows it.
+- `## Findings` — each with: title; tag; file and line; what happens in a run; the falsifier you ran and
+  its output; the path of the repaired file in your copy.
+- `## Statements I could not break` — what you attacked and with what, at most 10.
+- `## Disagreement` — your strongest disagreement with this brief.
+- `## What would refute me` — for your 3 most consequential claims, the observation that would overturn
+  each.
+- `## Not reached` — every question or part you did not finish.

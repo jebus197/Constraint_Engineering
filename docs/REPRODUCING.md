@@ -363,7 +363,7 @@ name the series. The gate is implemented at `bench/reference_runner_v3.py:2833-3
 
 4. **Models are never benched.** ITC restarts models with fresh context on failure. Removing a model from the panel changes experimental conditions.
 
-5. **Findings are confirmed programmatically or by HIL.** No model voting. A finding is CONFIRMED when 2 or more independent models agree, verified computationally where possible.
+5. **Findings are confirmed programmatically or by HIL.** No model voting. A finding is CONFIRMED when its own runnable test, run by the runner, shows the fault, or when a person confirms it. The agreement of other models is recorded as support (CORROBORATED) and confirms nothing.
 
 ---
 

@@ -306,6 +306,112 @@ def test_a_finding_that_only_its_heading_names_is_read(lead, name):
         ("Gemini-SIM_F004", 0.8, "use the unbiased denominator")]
 
 
+FINDING = ("FINDING_ID: {}\nSEVERITY: 0.7\nDESCRIPTION: {}\nPROPOSED_FIX:\n"
+           "<<<< SEARCH m.py\na = 1\n==== REPLACE\n{}\n>>>>\n")
+
+
+@pytest.mark.parametrize("words, code", [
+    ('C0018 is a malformed entry ("FINDING_ID: F003, sev 0.50" with no description).', "a = 2"),
+    ('the entry "FINDING_ID: F003\nSEVERITY: 0.50" has no description', "a = 2"),
+    ("FINDING_ID: F003\nSEVERITY: 0.70, said a 2nd time under its own label", "a = 2"),
+    # Seat `cc2`, 2026-12-27: each of these 2 cost the finding its repair.
+    ("a is wrong.\nThe same off-by-1 as my older finding (FINDING_ID: F003, SEVERITY: 0.6).", "a = 2"),
+    ('it was said before.\nThe entry "FINDING_ID: F003\nSEVERITY: 0.50" has no description', "a = 2"),
+    # Seat `fable`, the same day: with words behind the fields the line is no heading.
+    ("a is wrong.\nIt is FINDING_ID: F003, SEVERITY: 0.6 over again, now in g.", "a = 2"),
+    ("a is wrong", "class Row:\n    finding_id: str\n    words: str"),
+    ("a is wrong", "for f in found:\n    if f.finding_id not in finding_id:\n        continue"),
+    ("a is wrong", "Row(\n    finding_id=full_id,\n    words=words,\n)"),
+    ("a is wrong", "row = Row(\n    finding_id=row.get('id'))\nkeep(row)"),
+    ("a is wrong", "class Row:\n    finding_id = \"F001\"\n    words = None"),
+])
+def test_a_name_quoted_in_a_sentence_or_in_code_begins_no_finding(words, code, capsys):
+    """2026-12-26: 12 of the 38 entries of 1 run of October 2026 are nothing but such a quotation,
+    each without a test and so holding the run open; and 273 archived repairs were cut off at
+    their own code (experimental_notes/evidence/the_10_repairs_2026-12-26/names_in_sentences.py)."""
+    reply = FINDING.format("F004", words, code) + FINDING.format("F005", "b is wrong", "b = 2")
+    first, second = runner_core.parse_findings("CC2-SIM", 2, reply)
+    assert (first.finding_id, first.severity, first.description) == ("CC2-SIM_F004", 0.7, words)
+    assert first.proposed_fix == f"<<<< SEARCH m.py\na = 1\n==== REPLACE\n{code}\n>>>>"
+    assert second.finding_id == "CC2-SIM_F005"
+    said = capsys.readouterr().err
+    assert "DROPPED" not in said
+    assert ("F003 is named inside a line" in said) == ("F003" in words), said
+
+
+@pytest.mark.parametrize("label", ["DESCRIPTION:", "DESCRIPTION \u2014", "FIND \u2013", "FIND."])
+def test_a_name_on_the_line_of_the_words_begins_no_finding(label):
+    """`FIND \u2014` is a label too (CC2). Seat `cc2`, 2026-12-27: no test held the dashes."""
+    words = "it is FINDING_ID: F003\nSEVERITY: 0.6 over again"
+    reply = FINDING.format("F004", words, "a = 2").replace("DESCRIPTION:", label)
+    [found] = runner_core.parse_findings("S", 0, reply)
+    assert (found.finding_id, found.severity, found.description) == ("S_F004", 0.7, words)
+
+
+@pytest.mark.parametrize("lead", [
+    "", "- ", "> ", "### ", "`", "1. ", "2) **", "Finding 1: ", "### FINDING 1 \u2014 **",
+    "I am done.<\uff5cend\u2581of\u2581thinking\uff5c>", "I am done.</think>"])
+def test_a_name_at_the_head_of_its_line_begins_a_finding(lead):
+    reply = "".join(f"{lead}FINDING_ID: {n}\nTARGET: m.py\nSEVERITY: 0.7\nDESCRIPTION: {n} is wrong\n"
+                    for n in ("F004", "F005"))
+    assert [(f.finding_id, f.description[:13]) for f in runner_core.parse_findings("S", 0, reply)] == [
+        ("S_F004", "F004 is wrong"), ("S_F005", "F005 is wrong")]
+
+
+@pytest.mark.parametrize("head, fields", [
+    *((words + "FINDING_ID", "SEVERITY: 0.7\nDESCRIPTION: {} is wrong\n") for words in (
+        "[NEW] ", "| New | ", "### `load` drops rows: ")),
+    ("[NEW] Finding ID", "Severity: 0.7\nDescription: {} is wrong\n"),
+    ("[NEW] FINDING_ID", "FLAW_CLASS: 2\nSEVERITY: 0.7\nDESCRIPTION: {} is wrong\n"),
+    ("[NEW] FINDING_ID", "ABSTRACTION_INDEX: 0.5\nSEVERITY: 0.7\nDESCRIPTION: {} is wrong\n"),
+    ("[NEW] FINDING_ID", "DESCRIPTION: {} is wrong\nSEVERITY: 0.7\n"),
+    ("[NEW] FINDING_ID", "FIND: {} is wrong\nSEVERITY: 0.7\n"),
+    ("[NEW] FINDING_ID", " | SEVERITY: 0.7 | FIND: {} is wrong\n"),
+    # Both seats of the last look, 2026-12-27: these were read, and then lost to the rule that
+    # closed `(FINDING_ID: F003, SEVERITY: 0.6)` above.
+    ("[NEW] FINDING_ID", " | SEVERITY: 0.7\nTARGET: m.py\nDESCRIPTION: {} is wrong\n"),
+    ("[NEW] FINDING_ID", " | SEVERITY: 0.7 | TARGET: m.py\n\nIn m.py this holds.\nDESCRIPTION: {} is wrong\n"),
+    ("[NEW] FINDING_ID", " | FIND: {} is wrong\nTARGET: m.py\nSEVERITY: 0.7\n"),
+    ("[NEW] FINDING_ID", ", SEVERITY: 0.7, FLAW_CLASS: 5 (logic)\nTARGET: m.py\nDESCRIPTION: {} is wrong\n")])
+def test_a_name_behind_words_begins_a_finding_where_its_fields_follow(head, fields):
+    """Both reviewers of the joint round, 2026-12-26: every finding of such a reply was lost."""
+    reply = "".join(f"{head}: {n}{'' if fields[0] in ' ,' else chr(10)}{fields.format(n)}" for n in ("F004", "F005"))
+    first, second = runner_core.parse_findings("S", 0, reply)
+    assert (first.finding_id, second.finding_id) == ("S_F004", "S_F005")
+    assert "F004 is wrong" in first.description and "F005" not in first.description
+    assert "F005 is wrong" in second.description and "F004" not in second.description
+
+
+@pytest.mark.parametrize("fmt, name, kept", [
+    *((fmt, name, kept) for fmt in ("envelope", "json_array", "json_object", "marker")
+      for name, kept in (("D-F004", "D_F004"), ("DS-R2-F004", "DS_R2_F004"), ("F016-004", "F016_004"),
+                         ("F-004", "F_004"), ("F-CC1-R6-01", "F_CC1_R6_01"), ("MY-EVID-001", "MY_EVID_001"))
+      if (fmt, name) != ("marker", "F016-004")),             # there only the F-number is the name
+    *((fmt, "F\u2011004", "F_004") for fmt in ("json_array", "json_object", "marker")),
+    *((fmt, "F-4", "F_4") for fmt in ("envelope", "json_array", "json_object", "marker")),
+    ("marker", "`IM_F004`", "IM_F004"), ("marker", "` IM-F004", "IM_F004"),
+    ("marker", "[F004]", "F004"), ("json_array", "`F004`", "F004")])
+def test_a_name_with_a_hyphen_or_in_backticks_keeps_its_finding(fmt, name, kept, capsys):
+    """2026-12-26: 43 whole findings in 14 archived replies were dropped for such a name, 5 of them
+    since September (experimental_notes/evidence/the_10_repairs_2026-12-26/names_with_a_hyphen.py)."""
+    (found,) = runner_core.parse_findings("CC2-SIM", 0, PATHS[fmt].replace("GEMINI_F004", name))
+    assert (found.finding_id, found.severity) == (f"CC2-SIM_{kept}", 0.8)
+    assert "planted variance" in found.description and "DROPPED" not in capsys.readouterr().err
+    assert runner_core._compose_finding_id(name, "CC2-SIM") == found.finding_id
+
+
+def test_such_a_finding_has_its_own_test_and_1_told_of_again_is_none():
+    parts = [FINDING.format(f"D-F00{n}", f"{n} is wrong", "a = 2")
+             + f"FALSIFIER:\n```python\nassert f() != {n}\n```\n" for n in (4, 5)]
+    out = runner_core.parse_findings("CC2-SIM", 0, "\n".join(reversed(parts)))
+    assert [(f.finding_id, f.falsifier_code.strip()) for f in out] == [
+        ("CC2-SIM_D_F005", "assert f() != 5"), ("CC2-SIM_D_F004", "assert f() != 4")]
+    for name in ("CC2-R2-F001 (canonical C0028), unchanged", "V-C0028", "F-NULL-R5"):
+        again = FINDING.format(name, "as before", "a = 2")
+        assert {f.finding_id for f in runner_core.parse_findings("Codex-SIM", 7, again)} <= {
+            "Codex-SIM_UNSTRUCTURED"}, name
+
+
 def test_every_composition_site_routes_through_one_function():
     """There were five copies of the compose, and they diverged.
 
@@ -415,12 +521,19 @@ def test_a_declared_convergence_under_a_name_of_the_seats_own_making_is_no_findi
                         "defect remains under the five categories:",
         "CODEXSIM_CONVERGENCE": "CONVERGED. Justification: each claim carries 1 defect.",
         "C_round4_convergence": "CONVERGED for this seat. Scoped null-finding justification:",
+        # The orchestrator run (2026-12-26, pf:024bc9103187): the 2 of round 5 were filed as
+        # findings, because the rule looked for the 1 word CONVERGED at the front. The last is
+        # another archived wording, and it is not listed anywhere either: what the envelope
+        # lacks decides.
+        "CONVERGENCE_R5": "CONVERGENCE DECLARED for this reviewer, with evidence.",
+        "CC2_R5_CONVERGENCE": "CONVERGENCE DECLARATION (CC2-SIM, Round 5). Justification:",
+        "CONVERGE_R4": "DECLARE CONVERGED (CC2-SIM, Round 4). **Assessed.**",
     }
     for owner, words in declared.items():
         said = "CONFIRM C0006 | reproduced\n\n" + envelope(owner, words)
         assert _named("Codex-SIM", said) == [], owner
         # so that none is passed over in silence
-        assert f"{owner}, a declaration that begins CONVERGED" in capsys.readouterr().err, owner
+        assert f"{owner}, a declaration of convergence" in capsys.readouterr().err, owner
         assert [name for name, _ in _named(
             "Codex-SIM", said + envelope("F004", "a planted defect"))] == ["Codex-SIM_F004"]
     # With no verdict beside it, the answer does not come back as 1 unstructured finding either.
@@ -430,6 +543,14 @@ def test_a_declared_convergence_under_a_name_of_the_seats_own_making_is_no_findi
     words = "The gate reports CONVERGED while a critical finding is open."
     assert _named("CC2-SIM", envelope("F007_CONVERGENCE", words)) == [
         ("CC2-SIM_F007_CONVERGENCE", words)]
+    # A finding may begin with the word. It says how grave it is, how to test it, or how to
+    # repair it; until 2026-12-26 it was thrown away all the same (pf:d97d450cc659).
+    words = "CONVERGED flag is set although the gate failed."
+    for field, value in (("SEVERITY", "0.7"), ("FALSIFICATION", "run the gate with 1 open"),
+                         ("PROPOSED_FIX", "ask the gate first")):
+        more = (f"{field_envelope.FIELD_BEGIN_PREFIX} field={field} id=F008>>>{value}"
+                f"{field_envelope.FIELD_END_TOKEN}\n")
+        assert _named("CC2-SIM", envelope("F008", words) + more) == [("CC2-SIM_F008", words)], field
 
 
 def test_the_envelope_mint_path_strips_the_vendor_too():

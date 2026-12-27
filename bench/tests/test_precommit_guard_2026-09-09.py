@@ -263,7 +263,7 @@ def test_the_live_repository_is_actually_wired():
     whether `git config --get user.email` was empty, and `--get` searches local,
     then global, then system. `git clone` inherits the machine's global identity,
     so in the fresh clone at /tmp/ce_fresh the command returned
-    `jebus.2504@gmail.com` and the branch was unreachable on any machine with a
+    the owner's own address and the branch was unreachable on any machine with a
     git identity -- which is every machine that can clone and commit. The fix for
     a fresh-clone failure was itself an addition nothing reached, the exact shape
     the additive standard's symmetric half names.

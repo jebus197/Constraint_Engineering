@@ -30,23 +30,25 @@ class TestPriorFixSummary:
 
     def test_round_0_returns_empty_string(self):
         reg = SimpleNamespace(entries={
-            "C0001": {"status": "CONFIRMED", "round_closed": 0, "description": "x"},
+            "C0001": {"status": "CONFIRMED", "last_status_change_round": 0, "description": "x"},
         })
         assert build_prior_fix_summary(reg, round_idx=0) == ""
 
     def test_lists_confirmed_entries_from_prior_rounds(self):
         reg = SimpleNamespace(entries={
             "C0001": {
-                "status": "CONFIRMED", "round_closed": 1,
+                "status": "CONFIRMED", "last_status_change_round": 1,
                 "description": "First fix", "severity": 0.8,
             },
             "C0002": {
-                "status": "CONFIRMED", "round_closed": 2,
+                "status": "CONFIRMED", "last_status_change_round": 2,
                 "description": "Second fix", "severity": 0.9,
             },
         })
         out = build_prior_fix_summary(reg, round_idx=3)
-        assert "PRIOR FIXES APPLIED (2" in out
+        assert "FINDINGS CONFIRMED BEFORE (2" in out and "not in the file you see" in out
+        # Every line said "r=-1" until 2026-12-26: it read `round_closed`, which no register has ever held.
+        assert "C0002 [sev=0.90, r=2]" in out and "C0001 [sev=0.80, r=1]" in out
         assert "C0001" in out
         assert "C0002" in out
         assert "First fix" in out
@@ -54,11 +56,11 @@ class TestPriorFixSummary:
     def test_sorts_by_severity_descending(self):
         reg = SimpleNamespace(entries={
             "C0001": {
-                "status": "CONFIRMED", "round_closed": 1,
+                "status": "CONFIRMED", "last_status_change_round": 1,
                 "description": "low-sev fix", "severity": 0.3,
             },
             "C0002": {
-                "status": "CONFIRMED", "round_closed": 1,
+                "status": "CONFIRMED", "last_status_change_round": 1,
                 "description": "high-sev fix", "severity": 0.95,
             },
         })
@@ -68,9 +70,9 @@ class TestPriorFixSummary:
 
     def test_filters_out_non_confirmed_status(self):
         reg = SimpleNamespace(entries={
-            "C0001": {"status": "OPEN", "round_closed": 1, "description": "open"},
-            "C0002": {"status": "CONFIRMED", "round_closed": 1, "description": "confirmed"},
-            "C0003": {"status": "REJECTED", "round_closed": 1, "description": "rejected"},
+            "C0001": {"status": "OPEN", "last_status_change_round": 1, "description": "open"},
+            "C0002": {"status": "CONFIRMED", "last_status_change_round": 1, "description": "confirmed"},
+            "C0003": {"status": "REJECTED", "last_status_change_round": 1, "description": "rejected"},
         })
         out = build_prior_fix_summary(reg, round_idx=3)
         assert "C0001" not in out
@@ -79,11 +81,11 @@ class TestPriorFixSummary:
 
     def test_filters_out_future_and_current_round_closures(self):
         reg = SimpleNamespace(entries={
-            "C0001": {"status": "CONFIRMED", "round_closed": 0, "description": "past"},
-            "C0002": {"status": "CONFIRMED", "round_closed": 3, "description": "current"},
-            "C0003": {"status": "CONFIRMED", "round_closed": 5, "description": "future"},
+            "C0001": {"status": "CONFIRMED", "last_status_change_round": 0, "description": "past"},
+            "C0002": {"status": "CONFIRMED", "last_status_change_round": 3, "description": "current"},
+            "C0003": {"status": "CONFIRMED", "last_status_change_round": 5, "description": "future"},
         })
-        # round_idx=3 → only C0001 (round_closed=0 < 3) qualifies
+        # round_idx=3 → only C0001 (last_status_change_round=0 < 3) qualifies
         out = build_prior_fix_summary(reg, round_idx=3)
         assert "C0001" in out
         assert "C0002" not in out
@@ -92,7 +94,7 @@ class TestPriorFixSummary:
     def test_respects_max_entries(self):
         entries = {
             f"C{i:04d}": {
-                "status": "CONFIRMED", "round_closed": 1,
+                "status": "CONFIRMED", "last_status_change_round": 1,
                 "description": f"Fix {i}", "severity": 0.5,
             }
             for i in range(30)

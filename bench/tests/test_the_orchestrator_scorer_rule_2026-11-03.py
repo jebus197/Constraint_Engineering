@@ -149,13 +149,32 @@ class TestTheEndOfARunIsReadFromItsReport:
     """`runner_state.json` never says that a run converged: 0 of 65 archived ones
     do. Read from there, O2 called every converged run OPEN (25 December 2026)."""
 
+    #: As the orchestrator run of 25 December 2026 wrote it, shortened behind the comma.
+    AGREE = "BOTH GATES AGREE: state gate [STATE_CONVERGED at round 5 (3 consecutive passes)"
+
     @pytest.mark.parametrize("report,verdict", [
-        ({"converged_at": 5, "total_rounds": 6, "max_rounds": 16}, "HOLDS"),
-        ({"converged_at": 0, "total_rounds": 1, "max_rounds": 16}, "HOLDS"),
-        ({"converged_at": 15, "total_rounds": 16, "max_rounds": 16}, "HOLDS"),
+        ({"converged_at": 5, "total_rounds": 6, "max_rounds": 16,
+          "convergence_reason": AGREE}, "HOLDS"),
+        ({"converged_at": 0, "total_rounds": 1, "max_rounds": 16,
+          "convergence_reason": AGREE}, "HOLDS"),
+        ({"converged_at": 15, "total_rounds": 16, "max_rounds": 16,
+          "convergence_reason": AGREE}, "HOLDS"),
         ({"total_rounds": 16, "max_rounds": 16}, "FALSIFIED"),
         ({"converged_at": None, "total_rounds": 4, "max_rounds": 16}, "OPEN"),
         (None, "OPEN"),
+        # `converged_at` is written when a run has used up its rounds, too, by the older
+        # runners, in 3 archived runs.
+        ({"converged_at": 14, "total_rounds": 15, "max_rounds": 15,
+          "convergence_reason": "max_rounds_reached(15)"}, "FALSIFIED"),
+        ({"converged_at": 9, "total_rounds": 10, "max_rounds": 10,
+          "convergence_reason": "BUDGET_EXHAUSTED(10)"}, "FALSIFIED"),
+        # And on the 3 reasons of a stall, 1 of which has the word itself.
+        ({"converged_at": 7, "total_rounds": 8, "max_rounds": 16,
+          "convergence_reason": "STALL_CONVERGED: open_ch=3 static 3r, gamma=0.5 >= 0.45"}, "OPEN"),
+        ({"converged_at": 9, "total_rounds": 10, "max_rounds": 16,
+          "convergence_reason": "churn x4, gamma=0.470"}, "OPEN"),
+        ({"converged_at": 22, "total_rounds": 23, "max_rounds": 16,
+          "convergence_reason": "EXTENSION_STALLED"}, "FALSIFIED"),
     ])
     def test_converged_held_or_out_of_rounds(self, S, tmp_path, report, verdict):
         (tmp_path / "runner_state.json").write_text(json.dumps(

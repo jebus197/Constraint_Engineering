@@ -93,5 +93,42 @@ def test_only_the_ineffective_outcome_reaches_a_model():
 
 
 def test_the_cap_exists_and_is_small():
+    """And it keeps up with what a run files: of the 48 trials of the orchestrator run 20 came
+    only in the close, too late for the gate on repairs (2026-12-26, pf:43e87097b795)."""
     import reference_runner_v3 as rr
     assert 1 <= rr.FIX_EFFICACY_PER_ROUND_LIMIT <= 10
+    waiting = 0
+    for filed in (18, 12, 12, 2, 3, 5):         # the findings of that run, round by round
+        waiting = max(0, waiting + filed - rr.FIX_EFFICACY_PER_ROUND_LIMIT)
+    assert waiting == 0
+
+
+def test_every_repair_gets_its_trial_oldest_first_whatever_its_status(monkeypatch):
+    """The trials stood in the pass over the open findings: 1 that closed while the round's
+    trials were used up, or was contested, was tried only after the last round, too late for the
+    gate on repairs. 20 of the 48 trials of the orchestrator run came that late (2026-12-26)."""
+    import fix_efficacy
+    import reference_runner_v3 as rr
+    tried = []
+
+    def probe(finding, target, **_):
+        tried.append(finding["falsifier_code"])
+        return fix_efficacy.FixEfficacyResult(fix_efficacy.FIX_CURES, "tried")
+
+    monkeypatch.setattr(fix_efficacy, "probe", probe)
+    monkeypatch.setattr(rr, "FIX_EFFICACY_PER_ROUND_LIMIT", 4)
+    reg = rr.FindingRegistry()
+    ids = []
+    for n, status in enumerate(("CLOSED", "MERGED", "CONTESTED", "CONFIRMED", "UNCONFIRMED",
+                                "OPEN")):
+        ids.append(reg.register(rr.Finding(
+            finding_id=f"F{n}", model_id="SIM-A", round_idx=0, flaw_class=n, severity=0.5,
+            abstraction_index=0.5, description=f"matter {n} " + "xyz" * n), "SIM-A"))
+        reg.entries[ids[-1]].update(
+            status=status, proposed_fix="a repair", falsifier_code=ids[-1],
+            target_file="bench/dm/_memory.py")
+    rr._update_finding_statuses(reg, 1)
+    assert tried == [ids[0], ids[2], ids[3], ids[4]], tried
+    assert reg.entries[ids[0]]["fix_efficacy"]["outcome"] == fix_efficacy.FIX_CURES
+    rr._update_finding_statuses(reg, 2)
+    assert tried[4:] == [ids[5]], "the one left over is the next round's, and a merged one's never"

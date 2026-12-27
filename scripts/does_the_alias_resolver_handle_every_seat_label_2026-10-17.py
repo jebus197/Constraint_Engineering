@@ -62,7 +62,7 @@ def main() -> int:
         # stage 1 item 1.2. A harness that registers the BARE id would make the
         # resolver look correct for the wrong reason.
         reg._alias_map[f"{label}:{composed}"] = canonical
-        # THE EVIDENCE IS GROUP 3 OF `_VERDICT_RE`, which is the text AFTER the
+        # THE EVIDENCE IS GROUP 3 OF `VERDICT_LINE_RE`, which is the text AFTER the
         # verdict keyword and the canonical id -- so it carries the SOURCE id
         # and not the target. A first version of this script put the target in
         # the string too, which let the regex match the target's own `C0040`

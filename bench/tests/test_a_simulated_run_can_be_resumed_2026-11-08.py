@@ -893,7 +893,7 @@ class TestTheSupervisorWaitsForTheWatchAndPassesTheCodeOn:
 #: orchestrator run, but for the 2nd gate, which asks here for 3 quiet rounds in a row and there
 #: for 2. They go over the real route of the stand-in seats, with CLAUDE as the Claude program.
 PLAYS = r'''
-import collections, inspect, os, pathlib, re, sys, time
+import collections, inspect, os, pathlib, re, sys, tempfile, time
 REPO, RUN, HOW = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2]), sys.argv[3]
 WORDS = pathlib.Path(f"{RUN}_words"); WORDS.mkdir(exist_ok=True)
 os.environ["HOME"] = f"{RUN}_home"
@@ -906,15 +906,26 @@ import bench.immune_agents as IA
 from live_dispatch_policy import install_paid_tripwire
 install_paid_tripwire()
 IA.run_immune_pipeline = lambda new_findings, **k: IA.ImmuneResponse(
-    [], {}, {}, {}, list(new_findings), [], 0.0, False, {}, {}, True)
-R._build_discrimination_overlay = lambda *a, **k: None
+    [IA.TriagedFinding(f, IA.ClaimType.LOGICAL, "", True, "Codex-SIM_F1", 0.6)
+     for f in new_findings if f.finding_id == "Codex-SIM_F3" and not ASKED],    # alike in wording
+    {}, {}, {}, list(new_findings), [], 0.0, False, {}, {}, True)
+def small_copy(root, rel, content):              # of the whole project a trial needs this 1 file
+    there = pathlib.Path(tempfile.mkdtemp(dir=RUN.parent))
+    (there / rel).parent.mkdir(parents=True)
+    (there / rel).write_text(content)
+    return there
+
+R._build_discrimination_overlay = small_copy
 R.FINGERPRINT_DIR = pathlib.Path(f"{RUN}_fingerprints")
+R.wait_for_the_orchestrator = lambda folder, n: print(f"WAITS for a word on round {n}", flush=True)
 SEATS, TARGET = ["CC2-SIM", "Codex-SIM"], "bench/dm/_types.py"
 ASKED = HOW in ("fewer", "none", "again", "steady")
 ROUNDS = 1 if HOW == "agree" else 6 if ASKED else 3
 now, asked = {}, collections.Counter()
 
 def answer(mc, prompt, system, *a, **k):
+    if system is R._SWEEP_SYSTEM and HOW == "clock":        # so that something waits at the end
+        return "I can show neither of them, and I can refute neither of them.", 0.01
     if system is R._SWEEP_SYSTEM:                           # so that a sweep clears something
         return "".join(f"FALSIFIER: {c}\n```python\nassert False, 'FALSIFIED'\n```\n"
                        for c in sorted(set(re.findall(r"\bC\d{4}\b", prompt)))), 0.01
@@ -928,15 +939,19 @@ def answer(mc, prompt, system, *a, **k):
     votes = "".join(f"{('CONFIRM', 'CHALLENGE')[(seat + c) % 2]} C{c:04d} | read again\n"
                     for c in range(1, 2 * rnd + 1))
     fix, shows = f"say what definition {n} holds", "print('NOT FALSIFIED')"
-    if n == 1:                                    # shown to be real, so its repair is scored
-        fix = f"\n<<<< SEARCH {TARGET}\nimport time\n==== REPLACE\nimport time  # F1\n>>>>"
-        shows = (f"text = open('{TARGET}').read()\n"
-                 "print('NOT FALSIFIED' if 'import time  # F1' in text else 'FALSIFIED')")
+    line = {1: "import time", 3: "import numpy as np"}.get(n)
+    if line:                      # shown to be real, and its repair cures it, so that is scored
+        fix = f"\n<<<< SEARCH {TARGET}\n{line}\n==== REPLACE\n{line}  # F{n}\n>>>>"
+        shows = (f"text = open('{REPO}/{TARGET}').read()\ntext.index('{line}')\n"
+                 f"print('NOT FALSIFIED' if '{line}  # F{n}' in text else 'FALSIFIED')")
+    again = ""                                    # the repair of its 1st finding, as asked
+    if n == 2 and "- C0001: no SEARCH/REPLACE markers" in prompt:
+        again = f"PROPOSED_FIX: C0001\n<<<< SEARCH {TARGET}\nimport enum\n====\nimport enum  # F0\n>>>> REPLACE\n"
     return (f"FINDING_ID: F{n}\nFLAW_CLASS: 1\nSEVERITY: {(0.9, 0.5, 0.8)[n % 3]}\n"
             f"TARGET_FILE: {TARGET}\nDESCRIPTION: definition {n} promises what it does not hold\n"
             f"PROPOSED_FIX: {fix}\n"
             f"FALSIFIER:\n```python\n{shows}\n```\n{votes}"
-            + ("WITHDRAW C0002: it can be read either way\n" if n == 2 else "")), 0.01
+            + ("WITHDRAW C0002: it can be read either way\n" if n == 2 else "") + again), 0.01
 
 def knowing_the_round(name):
     real = getattr(R, name)
@@ -1206,6 +1221,54 @@ class TestWhatARunSaysOfItsEnd:
         assert (signal["status"], signal["reason"]) == ("INCOMPLETE", report["stop_reason"])
         assert not report.get("convergence_reason"), report["convergence_reason"]
 
+    @pytest.mark.parametrize("run", ["whole", "carried"])
+    def test_a_repair_that_was_asked_for_again_is_stored(self, played, run):
+        """`pf:b2c47c855efe`: nothing read what came back. `carried` was cut off between
+        the request and the answer."""
+        entries = played.record(run, "played_report.json")["registry"]["entries"]
+        assert entries["C0001"]["proposed_fix_sent_again"] == {"by": "CC2-SIM", "round": 1}
+        assert "import enum  # F0" in entries["C0001"]["proposed_fix"]
+        assert "F0" not in entries["C0003"]["proposed_fix"]       # the finding it stood behind
+
+    def test_what_a_seat_was_asked_is_kept_with_its_answer(self, played):
+        """`pf:b35ede781613`: a run kept 200 characters of it. The log names the longest wait."""
+        [reply] = (played.tmp / "whole").glob("r1_codex-sim_*")
+        asked = json.loads(reply.read_text())["metadata"]["question"]
+        assert "=== FINDING REGISTRY (Round 1) ===" in asked and "=== TARGET FILE" in asked
+        assert "    R_k = 0.4243×(1 - 0.05) + 0.05 = 0.453\n" in asked     # the example whose sum was wrong
+        assert "1 answer may take at most: CC2-SIM 300 s, Codex-SIM 180 s" in played.agreed
+
+    @pytest.mark.parametrize("run", ["whole", "carried"])
+    def test_2_faults_that_read_alike_are_both_counted(self, played, run):
+        """`pf:cc082a478547`: the later of the 2 left the count of round 1 for its wording."""
+        report = played.record(run, "played_report.json")
+        [link] = [o for o in report["registry"]["entries"]["C0002"]["occasions"]
+                  if o["via"] == "codiscovery"]
+        assert (link["from_canonical"], link["tried"]["outcome"]) == ("C0004", "DIFFERENT")
+        assert report["rho_novelty_counts"][1] == 2, report["rho_novelty_counts"]
+
+    def test_the_orchestrator_is_waited_for_before_the_closing_steps(self, played):
+        """Once, after the last round is judged, also when only the close was left (`pf:98dc075490e4`)."""
+        for said, before, n in ((played.agreed, "Round 0: 2 findings", 0), (played.last.said, "", 2)):
+            assert said.count("WAITS for") == 1
+            assert said.index(before) < said.index(f"WAITS for a word on round {n}") < said.index(
+                "residual-clearing sweep")
+
+    def test_what_waits_for_a_person_is_in_the_report(self, played):
+        """`pf:d5775a536ed9`: `flagged for a human` stood in the log 7 times, the list was empty."""
+        def of(run):
+            report = played.record(run, "played_report.json")
+            return report["registry"]["entries"], {
+                w["finding"]: w["message"] for w in report["hil_flags"] if "finding" in w}
+
+        entries, listed = of("clocked")     # its closing sweep got no answer
+        assert listed == {"C0001": "it ended UNCONFIRMED, and its own test said REFUTED"}, entries
+        assert entries["C0002"]["status"] == "CLOSED"       # proven and repaired: nothing to ask
+        entries, listed = of("whole")       # and here the sweep settled everything, but these 5
+        assert sorted(listed) == ["C0001", "C0002", "C0003", "C0004", "C0006"], listed
+        assert all("no tool has seen that test fall silent" in why for why in listed.values())
+        assert entries["C0005"]["status"] == "REFUTED"
+
 
 class TestEveryModelWorksUnderCDSFLAlone:
     """His instruction of 2026-12-25: "our orchestrator in this experiment is to run exclusively
@@ -1388,7 +1451,8 @@ class TestACarriedOnRunIsTheSameRun:
         from bench.verification_chain import VerificationChain
         report = played.record(run, "played_report.json")
         scored = [e["sk_result"]["shipped_verdict_now_shadow"]
-                  for e in report["registry"]["entries"].values() if e.get("sk_result")]
+                  for e in report["registry"]["entries"].values()
+                  if "shipped_verdict_now_shadow" in (e.get("sk_result") or {})]
         assert scored and type(scored[0][1]) is float, "no repair was scored: this tests nothing"
         assert report["merkle_chain"].get("merkle_root"), report["merkle_chain"]
         chain = VerificationChain.load_json(str(played.tmp / run / "experiment_chain.json"))

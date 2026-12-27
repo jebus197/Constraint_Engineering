@@ -32,7 +32,7 @@ from __future__ import annotations
 import logging
 from collections import Counter
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Set, Tuple
 
 _LOG = logging.getLogger("cdsfl.feedback")
 
@@ -131,6 +131,12 @@ class FindingFeedback:
     # [(prior_finding_id, cosine_similarity), ...]
     rk_discrepancy: Optional[Tuple[float, float]] = None
     # (model_claimed_R_k, aggregate_R_k) if meaningful gap
+    proven: bool = False
+    # its own test ran and confirmed it: nothing here may ask for its withdrawal
+    claim: str = ""
+    # what the author wrote: a reviewer remembers nothing of an earlier round
+    earlier_texts: Dict[str, str] = field(default_factory=dict)
+    # {prior_finding_id: what it says}
 
     @property
     def action(self) -> str:
@@ -145,7 +151,8 @@ class FindingFeedback:
         if self.refutations:
             return "RECALCULATE"
         if self.admissibility_failures:
-            return "ADD_ADMISSIBILITY_OR_WITHDRAW"
+            return ("ADD_ADMISSIBILITY" if self.proven
+                    else "ADD_ADMISSIBILITY_OR_WITHDRAW")
         if self.duplicates:
             return "DIFFERENTIATE_OR_WITHDRAW"
         if self.rk_discrepancy is not None:
@@ -201,6 +208,8 @@ def build_feedback_records(
     rk_validation: Optional[Dict[str, List[Tuple[str, str, str, str]]]] = None,
     duplicate_pairs: Optional[List[Tuple[str, str, float]]] = None,
     admissibility_failures: Optional[Dict[str, List[str]]] = None,
+    proven: Optional[Set[Tuple[str, str]]] = None,
+    earlier_texts: Optional[Dict[str, str]] = None,
 ) -> List[FindingFeedback]:
     """Build a list of FindingFeedback records from round-K schema outputs.
 
@@ -224,6 +233,19 @@ def build_feedback_records(
         Per-finding list of failed FFAFP gate names. Optional; absent ⇒ no
         admissibility feedback (e.g. for models that don't yet emit the
         block). Populated by :func:`parse_admissibility_block`.
+    proven : Set[(finding_id, model_id)]
+        Findings whose own test ran and confirmed them. Neither a likeness of
+        wording nor a tool's reading of the text may ask the author to take
+        such a finding back; a missing block and a wrong sum may still be asked
+        for. Until 2026-12-26 nothing here knew of the test: in 11 archived
+        runs 517 requests that offer a withdrawal went to findings whose test
+        stands confirmed at the end (`pf:c0ab7bed65c7`,
+        experimental_notes/evidence/the_10_repairs_2026-12-26/feedback_asked.py).
+    earlier_texts : Dict[finding_id, str]
+        What the findings named in `duplicate_pairs` as the earlier ones say.
+        Until 2026-12-26 a request named 2 findings and quoted neither, so
+        2 reviewers of the orchestrator run took findings back that they could
+        not look at (`pf:698bbf1e45ca`).
 
     Returns
     -------
@@ -244,6 +266,8 @@ def build_feedback_records(
     # per-id finding list is retained. The detector still records the
     # event for the run post-mortem.
     detect_finding_id_collisions(findings, round_idx)
+    proven = proven or set()
+    earlier_texts = earlier_texts or {}
     findings_by_id: Dict[str, List[Any]] = {}
     for _f in findings:
         findings_by_id.setdefault(_f.finding_id, []).append(_f)
@@ -267,7 +291,10 @@ def build_feedback_records(
                 finding_id=fid,
                 model_origin=finding.model_id,
                 severity_claimed=finding.severity,
-                final_verdict=final_verdicts.get(fid, "UNCERTAIN"),
+                final_verdict=("CONFIRMED by its own test" if key in proven
+                               else final_verdicts.get(fid, "UNCERTAIN")),
+                proven=key in proven,
+                claim=getattr(finding, "description", "") or "",
             )
             records[key] = rec
         return rec
@@ -289,6 +316,8 @@ def build_feedback_records(
 
         if refutations or final_v == "REJECTED":
             for finding in flist:
+                if (fid, finding.model_id) in proven:
+                    continue
                 rec = _record_for(fid, finding)
                 rec.final_verdict = final_v
                 rec.refutations = refutations
@@ -308,8 +337,11 @@ def build_feedback_records(
     if duplicate_pairs:
         for fid_a, fid_b, sim in duplicate_pairs:
             for finding in findings_by_id.get(fid_a, []):
+                if (fid_a, finding.model_id) in proven:
+                    continue
                 rec = _record_for(fid_a, finding)
                 rec.duplicates.append((fid_b, sim))
+                rec.earlier_texts[fid_b] = earlier_texts.get(fid_b, "")
 
     # 4. R_k discrepancies — only flag WARN or FAIL from validator
     if rk_validation:
@@ -404,11 +436,12 @@ def build_feedback_sections(
             "was wrong. Self-reported confidence is not accepted.",
             "  - If an ADMISSIBILITY gate failed, supply the missing block "
             "(S_min, G-completeness, d_tool, σ_measured, q_retest per §15) "
-            "or withdraw the finding.",
+            "or withdraw the finding. Never withdraw a finding that its own "
+            "test has confirmed.",
             "  - If a finding was flagged as a NEAR-DUPLICATE, either prove "
             "it is distinct from the cited prior finding or withdraw.",
-            "  - If your R_k self-assessment is inconsistent with the "
-            "aggregate, recompute using the operational equation (§3) or "
+            "  - If your R_k does not follow from your own stated inputs, "
+            "recompute it using the operational equation (§3) or "
             "justify the discrepancy.",
             "",
             "Do NOT resubmit a flagged finding unchanged. That is inadmissible "
@@ -452,6 +485,12 @@ def build_feedback_sections(
     return sections
 
 
+def _snip(text: str, most: int = 300) -> str:
+    """The text on 1 line, cut at `most` characters."""
+    text = " ".join(text.split())
+    return text if len(text) <= most else text[:most] + "…"
+
+
 def _render_single_record(rec: FindingFeedback) -> str:
     """Format one feedback record as a prompt sub-block."""
     severity = f"{rec.severity_claimed:.2f}" if rec.severity_claimed is not None else "N/A"
@@ -460,6 +499,8 @@ def _render_single_record(rec: FindingFeedback) -> str:
         f"pipeline verdict: {rec.final_verdict}) — action: {rec.action}"
     )
     body_lines = [header]
+    if rec.claim:
+        body_lines.append(f"  YOU WROTE: {_snip(rec.claim)}")
 
     if rec.refutations:
         body_lines.append("  REFUTED by:")
@@ -486,6 +527,8 @@ def _render_single_record(rec: FindingFeedback) -> str:
         body_lines.append(
             f"  NEAR-DUPLICATE: cosine {top_dup[1]:.2f} to {top_dup[0]}"
         )
+        if rec.earlier_texts.get(top_dup[0]):
+            body_lines.append(f"    WHICH SAYS: {_snip(rec.earlier_texts[top_dup[0]])}")
         if len(rec.duplicates) > 1:
             body_lines.append(
                 f"    (+ {len(rec.duplicates) - 1} other similar prior finding"

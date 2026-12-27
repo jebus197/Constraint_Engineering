@@ -49,7 +49,8 @@ REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO))
 
 from bench.runner_mode_detection import (  # noqa: E402
-    ABSENT, AGREE, CIRCULAR, INERT, SOUND, UNDECIDABLE, UNGATED,
+    ABSENT, AGREE, CIRCULAR, DECLARED_NOT_OPERATING, INERT, SOUND, SUPERSEDED,
+    UNDECIDABLE, UNGATED,
     MODES, Finding, as_report_field, disagreements, reconcile, summarise,
     unsound_modes,
 )
@@ -342,63 +343,8 @@ def test_a_real_disagreement_is_still_detected_and_named():
 KNOWN_ARCHIVE_DISAGREEMENTS = {
     "free_run3_no_spec_20261028T235529Z_20261028T235530Z":
         "hierarchical_novelty_convergence DECLARED_NOT_OPERATING",
-    # ★ 2026-11-02, AND THE REASON IS A SUPERSESSION RATHER THAN A FAULT.
-    # This run declared BOTH critical-counting rules and the hierarchical one
-    # won, which is the designed relationship: the runner's own round lines say
-    # the hierarchical rule "supersed[es] the location-keyed rule which it
-    # refines". Read from the report rather than inferred:
-    #     hierarchical_novelty_convergence  substituted [0, 1, 2, 3, 4, 5]
-    #     location_keyed_convergence        substituted []
-    # So the count side of the two-sided gate WAS fed, in all 6 rounds, by the
-    # refinement; the location-keyed series was computed as telemetry and never
-    # substituted, which is exactly what `_location_operating` reports as NOT
-    # OPERATING. Recording it here states the supersession instead of hiding it.
-    #
-    # WHAT THIS EXEMPTION DOES NOT COVER, so it cannot be read as clearing the
-    # run: the series the hierarchical rule DID feed was [2, 1, 0, 0, 1, 0] and
-    # never held the 3 consecutive zeros the gate's count side requires, while
-    # the run stopped at round 5 on the state gate. That is entry B76 and
-    # `qs:e85f3d2e1c13`, awaiting the founder's ruling, and it is a separate
-    # fact from this mode comparison.
-    "severity_bounds_validation_20261102T004713Z_20261102T004713Z":
-        "location_keyed_convergence DECLARED_NOT_OPERATING",
-    # ★ 2026-11-02, THE RE-RUN, AND IT IS THE SAME SUPERSESSION WITH ITS OWN
-    # FIGURES, read from the report rather than carried over from the entry
-    # above. An exemption copied on the strength of a resemblance would be the
-    # defect this registry exists to prevent, so both modes were re-read:
-    #     hierarchical_novelty_convergence  declared None (default on),
-    #                                       substituted [0, 1, 2, 3, 4, 5]
-    #     location_keyed_convergence        declared True, substituted []
-    # So the count side of the two-sided gate was fed in ALL 6 rounds by the
-    # refinement, and the location-keyed series was computed as telemetry and
-    # never substituted, which is exactly what `_location_operating` reports as
-    # NOT OPERATING. Same designed relationship, separately evidenced.
-    #
-    # AND THIS RUN CARRIES NEW EVIDENCE ON B76, THE CONVERGENCE-GATE
-    # DISAGREEMENT, which is the opposite of what the entry above records:
-    #     hierarchical_crit_series  [5, 0, 0, 0, 0, 0]   <- this run
-    #     location_crit_series      [5, 1, 0, 0, 0, 0]
-    # The hierarchical series holds 3 consecutive zeros from round 3, so the
-    # count side WAS satisfiable here, where the validation run's [2, 1, 0, 0,
-    # 1, 0] never held them. The run converged at round 5 on the state gate
-    # with the count side also met, so on THIS run the 2 gates AGREED. That
-    # moves B76's observed disagreement rate to 1 of 2 and nothing stronger:
-    # Wilson 95% [0.094531, 0.905469], an interval spanning almost the whole
-    # range, so it supports no conclusion either way yet and the entry stays
-    # open for his ruling rather than being closed on 2 runs.
-    "study_run1b_rerun_20261102T033919Z_20261102T033920Z":
-        "location_keyed_convergence DECLARED_NOT_OPERATING",
-    # 2026-12-26, THE ORCHESTRATOR RUN: the same designed relation a 3rd time, with
-    # this run's own figures, read from its report:
-    #     hierarchical_novelty_convergence  declared True,
-    #                                       substituted [0, 1, 2, 3, 4, 5]
-    #     location_keyed_convergence        declared True, substituted []
-    # Neither was asked for and failed (`fell_back` is empty for both). So the finer
-    # rule fed the count side in all 6 rounds, and the rule it refines stood by. The
-    # end of the run does not hang on which of the 2 did it: both series read
-    # [2, 0, 0, 0, 0, 0].
-    "orchestrator_sim_20261225T234012Z":
-        "location_keyed_convergence DECLARED_NOT_OPERATING",
+    # 3 rows stood here for runs in which the finer rule was in force and the one it refines stood
+    # by. The detector knows that relation since 26 December 2026 and calls it SUPERSEDED.
 }
 
 
@@ -550,6 +496,24 @@ def test_a_location_mode_that_substituted_is_operating():
     got = _finding("location_keyed_convergence",
                    {"substituted": [1, 2], "fell_back": []})
     assert got.operating is True and got.verdict == AGREE
+
+
+@pytest.mark.parametrize("own,finer,verdict", [
+    ([[], []], [[0, 1, 2], []], SUPERSEDED),
+    ([[], [1]], [[0, 1, 2], []], DECLARED_NOT_OPERATING),   # it was asked for and failed
+    ([[], []], [[0, 2], [1]], DECLARED_NOT_OPERATING),      # round 1 was fed by neither
+    ([[], []], [[], []], DECLARED_NOT_OPERATING),
+    ([[], []], None, DECLARED_NOT_OPERATING),
+])
+def test_a_mode_that_stood_by_for_its_finer_form_is_no_disagreement(own, finer, verdict):
+    """Both rules for new faults declared: the runner lets the finer one feed the gate."""
+    rec = {m: None if r is None else {"substituted": r[0], "fell_back": r[1]} for m, r in
+           (("location_keyed_convergence", own), ("hierarchical_novelty_convergence", finer))}
+    found = [f for f in reconcile({"_declared_config": dict.fromkeys(rec, True),
+                                   "mode_effects": rec}) if f.mode == "location_keyed_convergence"]
+    assert [f.verdict for f in found] == [verdict] and found[0].operating is False
+    assert bool(disagreements(found)) is (verdict != SUPERSEDED)
+    assert "location_keyed_convergence" in " ".join(summarise(found)), "it must not go unsaid"
 
 
 def test_a_missing_location_record_is_undecidable_not_false():

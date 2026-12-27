@@ -148,12 +148,23 @@ def _is_harvest_copy(path: Path) -> bool:
     return any(part in HARVEST_DIRS for part in path.parts)
 
 
+_DAY = re.compile(r"20\d\d-?[01]\d-?[0-3]\d")
+
+
+def _begun_by(path: Path, logs_dir: Path, day: str) -> bool:
+    """Does the file belong to a run begun by that day? Its folder's name says so; a folder
+    without a day in its name is older than the habit of putting one there."""
+    days = [d.replace("-", "") for d in _DAY.findall(path.relative_to(logs_dir).parts[0])]
+    return not days or max(days) <= day.replace("-", "")
+
+
 def route_1_structured(logs_dir: Path, only: set[Path] | None = None,
-                       include_harvest_copies: bool = False):
+                       include_harvest_copies: bool = False, until: str | None = None):
     """Count passes_threshold True/False across archived JSON reports.
 
     `only`, when given, restricts the scan to that set of resolved paths -- the
-    git-tracked subcorpus, so the figure is one a reader can reproduce.
+    git-tracked subcorpus, so the figure is one a reader can reproduce. `until`, a day,
+    leaves out every run begun after it, so a figure stated for that day stays true.
 
     A SEAT'S SANDBOX COPY IS NOT AN ARCHIVE RECORD, corrected 2026-09-30.
     Committing the falsifier-root-cause panel round put that round's harvest on
@@ -198,6 +209,8 @@ def route_1_structured(logs_dir: Path, only: set[Path] | None = None,
             continue
         if only is not None and path.resolve() not in only:
             continue
+        if until and not _begun_by(path, logs_dir, until):
+            continue
         files_scanned += 1
         try:
             data = json.loads(path.read_text())
@@ -227,7 +240,7 @@ def route_1_structured(logs_dir: Path, only: set[Path] | None = None,
     }
 
 
-def route_2_logs(logs_dir: Path):
+def route_2_logs(logs_dir: Path, until: str | None = None):
     """Count the log line only the threshold branch can emit."""
     threshold_rejects = 0
     error_path_rejects = 0
@@ -236,6 +249,8 @@ def route_2_logs(logs_dir: Path):
     patterns = ("*.log", "*.txt", "*.jsonl")
     for pattern in patterns:
         for path in sorted(logs_dir.rglob(pattern)):
+            if until and not _begun_by(path, logs_dir, until):
+                continue
             files_scanned += 1
             try:
                 text = path.read_text(errors="ignore")
@@ -258,6 +273,8 @@ def main(argv=None) -> int:
     ap.add_argument("--tracked-only", action="store_true",
                     help="measure only git-tracked archive files, so the figure "
                          "is reproducible from a fresh clone")
+    ap.add_argument("--until", metavar="YYYY-MM-DD",
+                    help="leave out every run begun after this day")
     args = ap.parse_args(argv)
 
     if not args.logs_dir.is_dir():
@@ -265,12 +282,13 @@ def main(argv=None) -> int:
         return 2
 
     tracked = tracked_under(args.logs_dir)
-    r1 = route_1_structured(args.logs_dir, only=tracked if args.tracked_only else None)
-    r2 = route_2_logs(args.logs_dir)
+    r1 = route_1_structured(args.logs_dir, only=tracked if args.tracked_only else None,
+                            until=args.until)
+    r2 = route_2_logs(args.logs_dir, until=args.until)
 
     # BOTH CORPORA, ALWAYS, so the 2 can never be confused for each other.
     r1_tracked = (r1 if args.tracked_only
-                  else route_1_structured(args.logs_dir, only=tracked)) \
+                  else route_1_structured(args.logs_dir, only=tracked, until=args.until)) \
         if tracked is not None else None
 
     k = r1["passes_false"]
@@ -287,7 +305,8 @@ def main(argv=None) -> int:
             "wilson_95_ci": [lo, hi],
         },
         "routes_agree": (k == 0) == (r2["threshold_rejections"] == 0),
-        "corpus": "git-tracked only" if args.tracked_only else "everything on disk",
+        "corpus": ("git-tracked only" if args.tracked_only else "everything on disk")
+        + (f", runs begun by {args.until}" if args.until else ""),
         "tracked_subcorpus": ({"checks": r1_tracked["total"],
                                "rejections": r1_tracked["passes_false"],
                                "files_scanned": r1_tracked["files_scanned"]}
