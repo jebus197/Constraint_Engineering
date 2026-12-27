@@ -1,22 +1,24 @@
 # Where The Project Stands At The End Of 2026: B20, The 10 Repairs, And What Comes Next
 
-27 December 2026, 12:17 GMT
+27 December 2026, 15:57 GMT
 
 This is the discussion George asked for on 27 December at 08:44 GMT, to be given once the batch of the 10 repairs was
-committed and pushed. It answers 4 questions. Did the orchestrator run (B20) complete satisfactorily? What did it not
-show? What do the 10 repairs change? And what would a pause until 2 January 2027 mean? The figures come from 2 longer
-notes, "The Orchestrator Run: What Happened, And How The Orchestrator Did" of 26 December and "The 10 Repairs Of The
-Harness" of 27 December, which name the programs behind them.
+committed and pushed. It answers 5 questions. Did the orchestrator run (B20) complete satisfactorily? Did it converge,
+which George asked at 15:23 GMT because the first version of this note did not say it? What did it not show? What do the
+10 repairs change? And what does the pause mean? The figures come from 2 longer notes, "The Orchestrator Run: What
+Happened, And How The Orchestrator Did" of 26 December and "The 10 Repairs Of The Harness" of 27 December, which name
+the programs behind them, and from `did_it_converge.py`, which stands beside the programs of the first.
 
 ## The answer in short
 
-1. **B20 completed satisfactorily.** It met everything that had been written down as success before it began.
+1. **The orchestrator run (B20) converged, and it completed satisfactorily.** It met everything that had been written
+   down as success before it began. Its end is solid for serious faults. For small ones it holds with nothing to spare.
 2. **It did not show that the orchestrator would stop a bad run in time.** Nothing broke while it ran, so it never had
    to. For the next run it should watch and propose, and carry nothing out.
 3. **The 10 repairs are committed and published** (commit `2ff92359`, on `main` and on `sim/shakedown-2026-09-29`). The
    board and the 13 slow test files are green.
-4. **A pause costs nothing.** Everything is committed, published and copied, no program is running and nothing costs
-   money.
+4. **The work rests until the week of 4 January 2027**, as George decided. Everything is committed, published and
+   copied, no program is running and nothing costs money.
 5. **After the pause STAGE 0 comes first**, the severity rules of the other subject domains, then the paid experiments.
 
 ## Did B20 complete satisfactorily
@@ -36,8 +38,30 @@ go on, and it changed nothing outside its own folder.
 assistant, which watched the same run from outside. That is the strongest sign that the role is worth having.
 
 **The review itself was good.** It reported 20 separate faults in the immune memory, 14 of them real, the 2nd best of 9
-runs on this file. 8 of the 21 known real faults were not among them, so a run that ends does not mean a file without
-faults.
+runs on this file. 8 of the 21 known real faults were not among them.
+
+## Did B20 converge
+
+Yes. Its sealed record says CONVERGED. After the 6th round both stop rules agreed, as George has required since 8
+November 2026, and no limit, alarm or person ended the run. No other archived run has ended in that way so far. The 6th
+round is also the earliest at which the 2 rules allow an end.
+
+**For serious faults the end is solid.** The 2 critical findings came in the 1st round, and both describe the same
+fault. No critical one was filed after them, and on 27 December 2 readers, blind to each other, found none held back in
+the last 18 answers. 1 fault known from earlier runs that no answer names would be critical if a program switched on
+the check of the source hash: the memory then throws away the first experiment it stored. No program does.
+
+**For small faults it holds, with nothing to spare.** The instructions of a run tell the reviewers to ignore small
+faults, so they had seen a little more than they filed. The same 2 readers looked for that, and a 3rd tried to refute
+them. With every real fault counted in that an answer names, the last 3 rounds bring 2, 0 and 2 new ones, and the rule
+allows 2 in each. With the debatable points as well the last round brings 4, and the run would have gone on. None of
+them touches a result of the project today: those of the last 3 rounds need a damaged memory file or a check that no
+program switches on.
+
+**So converged means** that these 6 reviewers had nothing more that they found worth reporting. It does not mean a file
+without faults. Of the 21 known real ones 13 were filed, 6 stand in the answers as remarks and 2 nowhere; none of these
+8 is critical as the project uses the file today. That the stop rules cannot see such remarks stands as a ticket
+(`pf:a51e3edee50a`, faults that are named and not filed).
 
 ## What B20 did not show
 
@@ -82,12 +106,12 @@ batch; it goes with STAGE 0 (`pf:6b1cff0b7520`, the 57 findings that no reader s
 
 - **41 smaller faults** from this batch stand in the ticket store. None of them stops a run or makes its result
   unreadable.
-- **1 test outside the board is red** (`pf:350311e72fdd`, the slowed search for stray keys). It times a search through
-  the whole home folder, and the safety copies of 26 and 27 December slow that search from 12 seconds to 39. No run is
-  refused for it. It turns green when the older copies are deleted, which needs George's word.
+- **No test is known to be red.** The 1 outside the board that was, the slowed search for stray keys, is green again
+  since the 14 older safety copies were deleted on George's word of 27 December. What only they held was set aside
+  first, and the newest 3 copies stay.
 - **What the made-up trials cannot show:** no whole experiment with live reviewers has been run with these repairs.
 
-## What a pause until 2 January 2027 means
+## What the pause until the week of 4 January 2027 means
 
 Nothing is lost by it. The work is committed and published on both branches, and everything outside the project folder
 has a copy beside it. The place to pick up is the newest block of `resources/RECOVERY.md`; the command `rs` reads it.

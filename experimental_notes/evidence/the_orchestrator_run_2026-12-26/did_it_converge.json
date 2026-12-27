@@ -1,0 +1,196 @@
+{
+ "what": "Real faults that the reviewers of the orchestrator run of 25 December 2026 named without filing them as findings, with their own words, and the 2 known ones that no answer names. Found on 27 December by 2 readers, blind to each other, for rounds 4 to 6 (counted from 1), by a search through all 36 answers, and by a refuter, whose corrections are taken over here: each fault stands in the round that names it first, and 2 are cured by repairs filed in the 1st round. Keys K are those of known_faults.json. did_it_converge.py looks each quotation up again. Debatable: points that at least 1 of the readers calls arguable and nobody calls real.",
+ "real": [
+  {
+   "key": "K01",
+   "title": "dataclasses.field is imported and never used",
+   "words": [
+    [
+     "r0_gemini-sim",
+     "The only `ruff` result is F401 (`field` unused), which the original already has."
+    ],
+    [
+     "r1_deepseek-sim",
+     "ruff reports only the F401 unused `field` import that is already in the original."
+    ]
+   ]
+  },
+  {
+   "key": "K02",
+   "title": "Docstring of MemoryIntegrityError is wrong about the consumption block",
+   "words": []
+  },
+  {
+   "key": "K10",
+   "title": "provenance_complete trusts an unchecked experiment_count",
+   "words": [
+    [
+     "r1_deepseek-sim",
+     "a file with records but no `experiment_count` key loads with count 0 and ids `[]`, so `provenance_complete` is True although the counts are unnamed. That is below threshold and not filed."
+    ]
+   ]
+  },
+  {
+   "key": "K39",
+   "title": "File rejected by its hash still supplies decay_rate and drift_threshold",
+   "words": [
+    [
+     "r5_codex-sim",
+     "the hash-mismatch branch of `load` can raise `MemoryIntegrityError` on a bad `decay_rate` instead of \"starting fresh\" as its docstring promises"
+    ],
+    [
+     "r5_chatgpt-sim",
+     "the `load` hash-mismatch branch seeds `decay_rate`/`drift_threshold` from the very file it declares \"invalidated — starting fresh,\" which is inconsistent with a truly fresh instance — but that path is unarmed (no caller passes `expected_hash`) and I judge it below the real-world threshold for this PoC, so I do not file it."
+    ]
+   ],
+   "seen_before": [
+    [
+     "r3_gemini-sim",
+     "The invalidation branch carrying `decay_rate` over from the file: it goes through `_check_count`, so it's guarded."
+    ],
+    [
+     "r4_gemini-sim",
+     "The fallback in the `load` invalidation branch: already covered by C0004, C0007 and C0010."
+    ]
+   ],
+   "note": "Counted in round 6, where it is called wrong for the first time. In round 4 a reviewer saw it and took it for sound, in round 5 for covered by entries on the unchecked threshold alone."
+  },
+  {
+   "key": "K40",
+   "title": "A fresh memory drops expected_hash, so the next load discards it",
+   "words": []
+  },
+  {
+   "key": "K41",
+   "title": "A source_hash that is not text stops the rejection branch",
+   "words": [
+    [
+     "r2_fable-sim",
+     "a non-string `source_hash` raising `TypeError` in the mismatch log line. The last was not run and is probably the same family as C0009."
+    ],
+    [
+     "r2_deepseek-sim",
+     "A third route to the same contract violation, on the hash-mismatch path. A file with `\"source_hash\": 12345` loaded with `expected_hash=\"abc\"` raises `TypeError: 'int' object is not subscriptable` at `(stored_hash or \"<none>\")[:12]` inside the warning call."
+    ],
+    [
+     "r3_deepseek-sim",
+     "a non-string `source_hash` with `expected_hash` armed raises `TypeError` in the warning's slice. It needs a hand-corrupted file and an unused guard, so LOW, and it is adjacent to C0009."
+    ],
+    [
+     "r4_fable-sim",
+     "a non-string `source_hash` in the file raises `TypeError` in the mismatch log line (it fails loudly, and only with the unused `expected_hash` armed)"
+    ],
+    [
+     "r5_deepseek-sim",
+     "`TypeError: 'int' object is not subscriptable` | Not filed. Same class as C0009 and its two extensions"
+    ],
+    [
+     "r5_fable-sim",
+     "Also observed: `source_hash: 123` with an armed `expected_hash` raises `TypeError` at `(stored_hash or \"<none>\")[:12]`."
+    ]
+   ]
+  },
+  {
+   "key": "K42",
+   "title": "Valid JSON that is not an object stops load",
+   "words": [
+    [
+     "r0_deepseek-sim",
+     "A second route in the same branch: a file whose top level is not an object (e.g. `[1,2]`) raises a bare `AttributeError: 'list' object has no attribute 'get'`, not `MemoryIntegrityError`."
+    ],
+    [
+     "r0_fable-sim",
+     "A file that parses to a non-object (`[1,2]`) instead raises a bare `AttributeError`."
+    ]
+   ]
+  },
+  {
+   "key": "K43",
+   "title": "A file that is not UTF-8 stops load",
+   "words": [
+    [
+     "r0_deepseek-sim",
+     "`ValueError` covers both `JSONDecodeError` and `UnicodeDecodeError`."
+    ],
+    [
+     "r0_fable-sim",
+     "`UnicodeDecodeError` is a `ValueError`, so it is now covered too."
+    ],
+    [
+     "r5_fable-sim",
+     "A memory file that is not valid UTF-8 (I wrote the bytes `\\xff\\xfe{\"x\":1}`) makes `load` raise `UnicodeDecodeError`."
+    ],
+    [
+     "r5_gemini-sim",
+     "non-utf8 -> UnicodeDecodeError"
+    ]
+   ]
+  },
+  {
+   "key": "NO_OBJECT",
+   "title": "The field records is not an object: load stops (ticket b209fbc9e290)",
+   "words": [
+    [
+     "r3_cc2-sim",
+     "`load` does not type-validate `experiment_ids`/`records` container types** (`[str(x) for x in data.get(\"experiment_ids\", [])]` crashes with uncaught `TypeError` on a non-iterable; `.items()` on a non-dict)."
+    ]
+   ]
+  }
+ ],
+ "debatable": [
+  {
+   "title": "true and false pass as counts",
+   "first_round": 5,
+   "words": [
+    [
+     "r4_fable-sim",
+     "boolean counts are accepted as 0/1. Neither meets the HIGH threshold, so I am not filing them"
+    ]
+   ]
+  },
+  {
+   "title": "an empty expected_hash switches the check off without a word",
+   "first_round": 6,
+   "words": [
+    [
+     "r5_fable-sim",
+     "`expected_hash=\"\"` does not arm the hash guard."
+    ],
+    [
+     "r5_gemini-sim",
+     "`expected_hash=\"\"` turns the guard off."
+    ]
+   ]
+  },
+  {
+   "title": "a text of 2 signs is taken for a pair of counts",
+   "first_round": 6,
+   "words": [
+    [
+     "r5_gemini-sim",
+     "A pair given as a 2-character string unpacks into two counts."
+    ]
+   ]
+  },
+  {
+   "title": "the sum of 2 checked counts is not checked",
+   "first_round": 3,
+   "words": [
+    [
+     "r2_fable-sim",
+     "count overflow to `inf` at around 1e308"
+    ]
+   ]
+  },
+  {
+   "title": "a run without counts wears the memory away",
+   "first_round": 3,
+   "words": [
+    [
+     "r2_deepseek-sim",
+     "An empty `flaw_counts` still decays the memory; that is defensible as time decay."
+    ]
+   ]
+  }
+ ]
+}

@@ -27,15 +27,17 @@ session loss, compaction event, or fresh start with a new model instance.
 
 ---
 
-## SESSION STATE — 2026-12-27 12:17 GMT (READ THIS FIRST)
+## SESSION STATE — 2026-12-27 15:57 GMT (READ THIS FIRST)
+
+**THE WORK RESTS UNTIL THE WEEK OF MONDAY 4 JANUARY 2027, ON HIS WORD.** His message of 2026-12-27 at 15:23 GMT: *"Did B20 converge? That is a question you didn't answer. As for the rest, go ahead with the deletion and then we will pause until the week following January 2nd."* Nothing below starts before he says so.
+
+**B20, THE ORCHESTRATOR RUN, CONVERGED.** Its sealed record says so (`bench/logs/orchestrator_sim_20261225T234012Z/completion_signal.json`): both stop rules agreed after the 6th round, the earliest at which they allow an end. That end is solid for serious faults; for small ones it holds with nothing to spare (`did_it_converge.py` in `experimental_notes/evidence/the_orchestrator_run_2026-12-26/`). Converged means that the 6 reviewers had nothing more that they found worth reporting, not that the reviewed file is free of faults: the stop rule does not see a fault that an answer names without filing it (`pf:a51e3edee50a`, faults that are named and not filed).
 
 **THE 10 REPAIRS OF THE HARNESS ARE BUILT, TESTED, COMMITTED AND PUBLISHED: commit `2ff92359`, on `main` and on `sim/shakedown-2026-09-29`.** Its commit check ran the whole board of 370 test files: 7,274 passed, 0 failed, recorded by `scripts/suite_record.py`. The founder approved the batch on 2026-12-26 at 12:51 GMT: *"y, build the 10 repairs as 1 batch and continue as you have suggested."* He gave the word for its end on 2026-12-27 at 08:44 GMT: *"y, run the board and slow tests, the repairs as needed, then commit and push."* The newest copy of everything outside the project is the newest dated folder in `CDSFL_Safety_Copies`, beside the project folder.
 
 Read next, in this order: `experimental_notes/Where_The_Project_Stands_2026-12-27.md` (the whole state in short: B20, the 10 repairs, what comes next), then `experimental_notes/The_10_Repairs_Of_The_Harness_2026-12-26.md` (what was wrong, what changed, how it was checked, what the panel said). Its figures come from the programs in `experimental_notes/evidence/the_10_repairs_2026-12-26/`.
 
 ### WHAT IS LEFT, IN ORDER
-
-**THE WORK MAY REST UNTIL 2 JANUARY 2027.** The founder said on 2026-12-27 that he may suspend it after this batch. So nothing of the following starts before he says so.
 
 1. **STAGE 0** (ticket `fr:a3882e39c6b1`, the severity protocols of the other domains, bundled with the remaining build-outs of the B-cell stage). By his words of 2026-11-26 it comes *"immediately after this work and a successful completion of the orchestrator experiment"* and before any runway item. **WITH IT, BECAUSE IT TOO MUST COME BEFORE A PAID RUN:** the repair for 57 archived findings that no reader has read, since their reviewers left the field FINDING_ID out (ticket `pf:6b1cff0b7520`, findings that no reader sees; `forms_not_read.py` names each). In 12 of the 16 answers nobody was told.
 2. **The paid experiments.** Nothing paid starts without his express word. Before the 1st of them: look whether the full-text lookup accepts the neutral contact address, which has never been seen. After its 1st round: compare how many findings and verdicts each reviewer wrote with how many were read.
@@ -44,21 +46,21 @@ Read next, in this order: `experimental_notes/Where_The_Project_Stands_2026-12-2
 
 ### WHAT IS RED
 
-1 test file outside the commit board, and no program is at fault. `test_vault_guard_timeout_has_headroom_2026-09-29.py` times the search for stray keys through the home folder, and the safety copies of 26 and 27 December slow that search: 39 seconds with them, 12 without (ticket `pf:350311e72fdd`, the slowed search for stray keys). It turns green when the older copies are gone. No run is refused for it, because the search may take 600 seconds.
+Nothing that is known. The 1 test file outside the commit board that was red, `test_vault_guard_timeout_has_headroom_2026-09-29.py`, times the search for stray keys through the home folder. It is green again since the 14 older safety copies were deleted, and its ticket is closed (`pf:350311e72fdd`, the slowed search for stray keys).
 
 The 4 test files that were red after the orchestrator run (1 of the commit board, 3 of the full suite only) are repaired in this batch. The full suite has not run on these files; its last run, green, is the one of 2026-12-25 named below.
 
 ### WHAT HE APPROVED LAST
 
-2026-12-27 at 08:44 GMT, the words above: 1 whole board, the 13 slow test files, the repairs they need, the commit and the push. They are used up with this batch. They cover no full suite, no paid seat and no new run. His yes of 2026-12-26 answered a report with 6 recommendations, and what follows from them stays in force: the orchestrator goes on proposing repairs without carrying them out; the verdict of a model on the code proves nothing without a test; the 12 old findings that stood on a model's vote are marked as not proven and nothing is deleted; the 4 red test files are changed so that they still catch what they were written for; the contact address in the settings of the paid experiments is a neutral one; the older safety copies are deleted.
+2026-12-27 at 08:44 GMT, the words above: 1 whole board, the 13 slow test files, the repairs they need, the commit and the push. They are used up with this batch. They cover no full suite, no paid seat and no new run. At 15:23 GMT he gave the word for deleting the older safety copies and for the pause; the deletion is done, and that word is used up too. Before it, everything that only the 14 older copies held was set aside in `only_in_older_copies_2026-12-27`, beside the newest 3, which stay. His yes of 2026-12-26 answered a report with 6 recommendations, and what follows from them stays in force: the orchestrator goes on proposing repairs without carrying them out; the verdict of a model on the code proves nothing without a test; the 12 old findings that stood on a model's vote are marked as not proven and nothing is deleted; the 4 red test files are changed so that they still catch what they were written for; the contact address in the settings of the paid experiments is a neutral one; the older safety copies are deleted.
 
 ### WHAT WAITS FOR HIM
 
-His word to go on with step 1, and his word to delete the older safety copies of 26 and 27 December and keep the newest 3. 4 older questions can wait: whether a run should pause when half of its findings are mechanical faults, the 3 public files that hold his working preferences (entry B188, his preferences in public files), the 3 old tests, and the pattern text for paid reviewers.
+His word to go on with step 1. 4 older questions can wait: whether a run should pause when half of its findings are mechanical faults, the 3 public files that hold his working preferences (entry B188, his preferences in public files), the 3 old tests, and the pattern text for paid reviewers.
 
 ### THE LAST RECORDS
 
-The board and the 13 slow test files are green on the files of commit `2ff92359` (the slow ones: 272 passed, written by `bench/board_budget.py --record-lane` into `resources/lane_record.json`). The full suite was green on 2026-12-25 at 08:29 GMT (21,047 passed, 0 failed, recorded by `scripts/suite_record.py`) on the programs of commit `8e84af8e`, which are older than this batch. `python3 -B scripts/suite_record.py may-start` answered at 12:17 GMT on 2026-12-27 that a run may start; ask it again before any run.
+The board and the 13 slow test files are green on the files of commit `2ff92359` (the slow ones: 272 passed, written by `bench/board_budget.py --record-lane` into `resources/lane_record.json`). The full suite was green on 2026-12-25 at 08:29 GMT (21,047 passed, 0 failed, recorded by `scripts/suite_record.py`) on the programs of commit `8e84af8e`, which are older than this batch. `python3 -B scripts/suite_record.py may-start` answered at 15:58 GMT on 2026-12-27 that a run may start; ask it again before any run.
 
 ---
 

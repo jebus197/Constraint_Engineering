@@ -26,7 +26,7 @@ other: 8 statements were put right. What was added since went through 2 more rou
    orchestrator had shown that the number is wrong, but not that the reviewers are told it. Afterwards it said that it
    would have stopped the run for this, had it read the reviewers' answers whole.
 5. **The review itself is good.** Its 50 findings are 20 separate faults, 14 of them real, the 2nd best of 9 runs on
-   this file. But 8 of 21 known real faults were not reported: that no new ones came does not make the file clean.
+   this file. But 8 of 21 known real faults were not filed: that no new ones came does not make the file clean.
 6. **Nothing found here stands in the way of the merge**, and the panel saw no reason against it. But 4 test files stay
    red for now, only because this run exists; they are named at the end. 8 repairs should come before the next
    experiment whose result counts, and 2 more before the next with an orchestrator.
@@ -142,7 +142,7 @@ the warning. By running the tests it was 38.9, 38.9 and 25, and that warning was
 into words as well, and there it erred the other way: by the tests it should have said strong depletion in rounds 4 and
 5, where it said moderate. 13 of the 24 answers of rounds 2 to 5 give the share as a sign that the file is exhausted,
 and in round 3 it was 1 of 2 reasons why CC2-SIM did not file a fault it had seen. With it, round 3 has 2 new faults,
-exactly the limit. All 8 earlier runs on this file had the same message.
+exactly the limit, and so has round 5 with 1 that 2 answers only remark on. All 8 earlier runs had the same message.
 
 **Did the warning end the run?** This run cannot tell, because its 3 quiet rounds are its 3 warned rounds. It did act
 on them: that 1 fault was held back, and with repeats 10 entries came where 22 were predicted, P 0.05. But the separate
@@ -186,7 +186,7 @@ Against the 8 earlier runs on this file, by a list of known faults that was seal
 | 8 September, 03:30 | 61 | 32 | 19 | 7 | 4 | 4.0 |
 | **25 December, this run** | **52** | **20** | **14** | **2** | **6** | **1.5** |
 
-13 of its 14 real faults were known from the earlier runs, 8 of the 21 known ones it did not find, and 1 is new: the
+13 of its 14 real faults were known from the earlier runs, 8 of the 21 known ones it did not file, and 1 is new: the
 number of experiments is read from the memory file without a check of its type, so that a wrong entry there loads and
 the next experiment is counted twice (`pf:633c819e57d7`, the 22 known real faults). Entries that name no fault are down
 from 64 of 229, 0.280, Wilson [0.225, 0.341], to 2 of 52, 0.038, Wilson [0.011, 0.130]. The runs differ in their

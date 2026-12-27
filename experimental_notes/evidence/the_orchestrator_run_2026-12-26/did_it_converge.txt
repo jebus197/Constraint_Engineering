@@ -1,0 +1,21 @@
+1. THE SEALED RECORD
+   status CONVERGED after 6 rounds of 16 allowed | BOTH GATES AGREE
+   separate completion records in the archive 63 | both rules agreed in 1
+   the earliest end these rules allow, when nothing new comes after the 1st round: after round 6
+2. REAL FAULTS THAT STAND IN THE ANSWERS AND WERE NOT FILED
+   K01       dataclasses.field is imported and never used                   named in round 1, 2
+   K02       Docstring of MemoryIntegrityError is wrong about the consumpti named in no answer
+   K10       provenance_complete trusts an unchecked experiment_count       named in round 2
+   K39       File rejected by its hash still supplies decay_rate and drift_ named in round 6
+   K40       A fresh memory drops expected_hash, so the next load discards  named in no answer
+   K41       A source_hash that is not text stops the rejection branch      named in round 3, 4, 5, 6
+   K42       Valid JSON that is not an object stops load                    named in round 1 | cured by the repairs filed for C0012 and C0017
+   K43       A file that is not UTF-8 stops load                            named in round 1, 6 | cured by the repairs filed for C0012 and C0017
+   NO_OBJECT The field records is not an object: load stops (ticket b209fbc named in round 4
+   tried with the 46 stored repairs; 6 of the 52 entries store none
+3. WHERE THE RUN ENDS
+   as filed                                    [9, 5, 3, 1, 0, 1] ends after round 6
+   with every real fault that an answer names  [10, 6, 4, 2, 0, 2] ends after round 6
+   the same, K39 already in round 4            [10, 6, 4, 3, 0, 1] goes on, at least to round 7
+   with the debatable points as well           [10, 6, 6, 2, 1, 4] goes on, at least to round 9
+   the 5 lines of this check agree with the program on all 67 series tried

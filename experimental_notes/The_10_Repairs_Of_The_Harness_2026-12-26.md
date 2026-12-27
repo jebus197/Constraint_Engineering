@@ -199,13 +199,14 @@ lost is not known; the list names it. No old record was changed.
    them the present one reads 115,079 right that the published one gets wrong. The published one reads 1,452 right that
    the present one gets wrong, all in 332 answers in which a finding's name stands behind other words on its line, or is
    written so that neither reader sees it.
-6. **By the tests that name what was changed.** 292 test files name something that was changed. 229 of them were run 1
-   by 1 on the final programs: 5,527 tests passed, 23 were skipped and 1 failed. The failed one measures how long the
-   search for stray keys through the whole home folder takes, and the safety copies made during this batch slow that
-   search: 39 seconds with them, 12 without. No run is refused for it, because the search may take 600 seconds; it
-   stands as a ticket. The other 63 files ran in the board of 370 files: 7,274 tests passed. The board paused once: a
-   program that lists where a finding is marked as verified did not know the new reader's way of writing it. It knows it
-   now and still reports any other source. The 13 slow test files are green.
+6. **By the tests that name what was changed.** 292 test files name something that was changed. 229 of them were run
+   1 by 1 on the final programs: 5,527 tests passed, 23 were skipped and 1 failed. The failed one measures how long
+   the search for stray keys through the whole home folder takes, and the safety copies made during this batch slow
+   that search: 39 seconds with them, 12 without. No run is refused for it, because the search may take 600 seconds.
+   It is green again since the older copies were deleted that afternoon. The other 63 files ran in the board of 370
+   files: 7,274 tests passed. The board paused once: a program that lists where a finding is marked as verified did
+   not know the new reader's way of writing it. It knows it now and still reports any other source. The 13 slow test
+   files are green.
 
 ## What the free panel said
 
