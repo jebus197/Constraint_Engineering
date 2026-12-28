@@ -248,11 +248,6 @@ class TestSpendResetsWhenItsKeyChanges:
             f"that neither model explains")
 
 
-@pytest.mark.skip(reason="B209 condition 3: requires `refusal_key()` to be "
-                         "extracted from main(), which is PART of the repair. "
-                         "The key is built inline at hooks/cy_monitor_gate.py:415, "
-                         "so there is nothing to call. UNSKIP with the repair; "
-                         "do not delete -- a dropped test is a lost condition.")
 class TestCondition3TheKeyMustBeComputableWithNoWatchedRun:
     """The unwatched case is the ONLY one needing the protection at all.
 

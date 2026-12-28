@@ -17,7 +17,15 @@ regardless so a session cannot be held for ever. Also called the refusal budget.
 `MAX_REFUSALS = 60` is the per-activity budget, counted against 1 activity
 key, and
 `MAX_REFUSALS_PER_SESSION = 180` is an absolute per-session ceiling; the gate
-releases when EITHER is exceeded.
+releases when EITHER is exceeded. Each session has its own count of both, and a
+session in which the gate refused no stop for 36 hours starts anew. Claude Code
+has a limit of its own: it ends a turn after 8 refusals in a row (its change log,
+2.1.143), so a session is held only as long as it answers a refusal with work.
+
+**Until 2026-12-28 neither limit held while 2 sessions were open.** The count was
+kept for 1 session only, so each stop of another session set it back. The gate was
+parked for that reason from 2026-11-25 to 2026-12-28, after 795 refusals against
+the ceiling of 180, and used again once each session had its own count.
 
 **It was inert for exactly the runs the gate cannot read, which is task entry
 B209.** For a run with no watched directory the key embedded the list of running

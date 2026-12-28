@@ -119,6 +119,21 @@ def pid_alive(pid) -> bool:
         return True
 
 
+def _written_at(pulse) -> float:
+    """When a pulse was written. NaN where it is no pulse, and `live_runs()` passes NaN over.
+
+    ★ A PULSE THAT IS NOT ONE IS PASSED OVER, AS A CUT-OFF ONE ALWAYS WAS, seat fable 2026-12-28. A pulse
+    holding `null`, a list, or a `written_at` that is no number raised in `live_runs()`, outside its `try`,
+    and `main()` then let EVERY Stop through beside every other live run, with 1 line on stderr that exit 0
+    shows to nobody, for as long as that file lay there. Played: 3 of 3 shapes. A time further off than a
+    pulse may count, either way, is no live run: `written_at: 1e999` raised later, in `message()`.
+    """
+    try:
+        return float(pulse.get("written_at") or 0)
+    except Exception:                                        # noqa: BLE001
+        return float("nan")
+
+
 def live_runs() -> tuple[list[dict], list[dict]]:
     """(runs live and watched, runs live whose WATCH has died).
 
@@ -140,9 +155,9 @@ def live_runs() -> tuple[list[dict], list[dict]]:
             d = json.loads(p.read_text(encoding="utf-8"))
         except Exception:                                    # noqa: BLE001
             continue
-        age = now - float(d.get("written_at") or 0)
-        if age > MAX_PULSE_AGE_HOURS * 3600:
-            continue                 # long abandoned; not a live run
+        age = now - _written_at(d)
+        if not abs(age) <= MAX_PULSE_AGE_HOURS * 3600:
+            continue                 # long abandoned, or no pulse at all; not a live run
         #: ★ A BOARD OR SUITE RUN SPEAKS FOR ITSELF, since 2026-12-23, and it is over
         #: only when it says `finished`. Its runner EXITS when it pauses at a failing
         #: chunk, so a paused run and a killed one both looked like nothing running and
@@ -308,8 +323,9 @@ def runner_processes() -> list[str]:
 #:
 #: SO THE 2 PURPOSES GET 2 COUNTERS. `n` is per-epoch and may reset as often as
 #: the epoch rule likes, which is what lets the epoch rule be LIBERAL and
-#: maximise protection. `total` is per SESSION, is reset by nothing except a new
-#: session id, and is what actually discharges "a session cannot be trapped".
+#: maximise protection. `total` is per SESSION, starts anew only for a new session
+#: id or after `MAX_PULSE_AGE_HOURS` without a refused Stop (2026-12-28, see
+#: `spend()`), and is what actually discharges "a session cannot be trapped".
 #: 3x so a session legitimately spanning several runs is not cut off at the
 #: first, while staying finite.
 MAX_REFUSALS_PER_SESSION = 3 * MAX_REFUSALS
@@ -325,8 +341,16 @@ def _read_state() -> dict:
 
 
 def _write_state(st: dict) -> bool:
+    #: ★ WRITTEN WHOLE OR NOT AT ALL, seat cc2 2026-12-28. `write_text` empties the file
+    #: before it writes, so a 2nd session reading in that moment read `{}` and wrote back
+    #: only itself: every session's count was gone. Played with 2 processes stopping back
+    #: to back, 150 stops each: totals of 1 to 6 were left. A reader now sees the old file
+    #: or the new one, never an empty one.
     try:
-        state_path().write_text(json.dumps(st), encoding="utf-8")
+        sp = state_path()
+        part = sp.with_name(f".{sp.name}.{os.getpid()}.part")
+        part.write_text(json.dumps(st), encoding="utf-8")
+        os.replace(part, sp)
         return True
     except Exception:                                        # noqa: BLE001
         return False
@@ -361,7 +385,7 @@ def note_idle() -> None:
     st = _read_state()
     if st.get("act"):                    # only on a TRANSITION to empty
         st["act"] = []
-        st["epoch"] = int(st.get("epoch") or 0) + 1
+        st["epoch"] = _count(st.get("epoch")) + 1
         _write_state(st)
 
 
@@ -389,8 +413,9 @@ def refusal_key(payload, live, unwatched, pids) -> str:
     sess = str((payload or {}).get("session_id") or "")
     now = observed_set(live, unwatched, pids)
     st = _read_state()
-    prev = list(st.get("act") or [])
-    was = int(st.get("epoch") or 0)
+    act = st.get("act")              # a damaged `act` or `epoch` crashed every Stop, for good
+    prev = [str(x) for x in act] if isinstance(act, list) else []
+    was = _count(st.get("epoch"))
     epoch = was + 1 if (prev and now and not (set(prev) & set(now))) else was
     if now != prev or epoch != was:
         st["act"] = now
@@ -411,22 +436,73 @@ def spend(key: str) -> int:
     if not key:
         return MAX_REFUSALS + 1
     st = _read_state()
-    if st.get("key") != key:
-        st["key"] = key
-        st["n"] = 0
-    if st.get("sess") != _session_of(key):
-        st["sess"] = _session_of(key)
-        st["total"] = 0
-    st["n"] = int(st.get("n", 0)) + 1
-    st["total"] = int(st.get("total", 0)) + 1
+    sess = _session_of(key)
+    #: ★ EACH SESSION HAS ITS OWN COUNT, 2026-12-27. The state held 1 `key`, 1 `n`,
+    #: 1 `sess` and 1 `total`, so the Stop of a 2nd live session reset all of them
+    #: and NEITHER limit could bind while 2 sessions took turns. That is why this
+    #: gate was parked on 2026-11-25: 795 refusals against a ceiling of 180. Played
+    #: on the code as it stood: 400 of 400 Stop events refused, for each of 2 and of
+    #: 3 sessions. `act` and `epoch` stay shared, because what is running is a fact
+    #: about the machine and not about a session.
+    now = time.time()
+    book = st.get("by_session")
+    if not isinstance(book, dict):
+        #: a state written before this layout held 1 session, at the top level
+        book = {str(st.get("sess") or ""): {"key": st.get("key"), "n": st.get("n"),
+                                            "total": st.get("total"), "at": now}}
+    #: A session not REFUSED here for as long as a pulse may count is forgotten, the
+    #: one that stops now too: a session lives for weeks, and without this 180 refusals
+    #: would switch the gate off for the rest of its life. It is a matter of TIME and
+    #: not of how many sessions there are, so no number of sessions taking turns can
+    #: push one out and renew it, and a session that goes on being refused is not
+    #: renewed. ★ ONLY A REFUSED STOP RENEWS `at`, seat cc2 2026-12-28: a Stop let
+    #: through past a limit is counted too, so with `at` renewed by every counted Stop
+    #: a session that went on working beside runs was never forgotten -- played, 0 of
+    #: 28 stops refused over 14 days at 1 stop every 12 h, as in the form without any
+    #: forgetting. Refusals stay at most 180 in any 36 h: a new 180 starts only after
+    #: 36 h in which this session was let stop every time.
+    oldest = now - MAX_PULSE_AGE_HOURS * 3600
+    #: An `at` further ahead than that silence is not a time this gate wrote; kept, it let 1 session
+    #: go for good (seat fable 2026-12-28, 38 of 1500 damaged states).
+    book = {s: r for s, r in book.items() if isinstance(r, dict)
+            and isinstance(r.get("at"), (int, float)) and r["at"] <= 2 * now - oldest
+            and r["at"] >= oldest}
+    mine = book.setdefault(sess, {})
+    if mine.get("key") != key:
+        mine["key"] = key
+        mine["n"] = 0
+    mine["n"] = _count(mine.get("n")) + 1
+    mine["total"] = _count(mine.get("total")) + 1
+    if mine["n"] <= MAX_REFUSALS and mine["total"] <= MAX_REFUSALS_PER_SESSION:
+        mine["at"] = now             # the silence is counted from the LAST refusal
+    st["by_session"] = book
+    #: the top level goes on naming the session that spent LAST, as it always did
+    st["key"], st["n"], st["sess"], st["total"] = key, mine["n"], sess, mine["total"]
     if not _write_state(st):
         return MAX_REFUSALS + 1      # cannot count -> allow the stop
-    return int(st["n"])
+    return int(mine["n"])
 
 
-def session_spent() -> int:
-    """Refusals spent in this session across ALL epochs. Reset by nothing."""
-    return int(_read_state().get("total") or 0)
+def _count(value) -> int:
+    try:
+        return max(0, int(value or 0))
+    except (TypeError, ValueError, OverflowError):   # OverflowError: a total of 1e999
+        return 0
+
+
+def session_spent(sess=None) -> int:
+    """Refusals spent in a session across ALL epochs. Forgotten only after
+    `MAX_PULSE_AGE_HOURS` in which this gate refused no Stop of that session.
+
+    With no session named it is the session that spent LAST, which is what this
+    returned before each session had its own count.
+    """
+    st = _read_state()
+    if sess is None:
+        return _count(st.get("total"))
+    book = st.get("by_session")
+    mine = book.get(sess) if isinstance(book, dict) else None
+    return _count(mine.get("total")) if isinstance(mine, dict) else 0
 
 
 def decide(payload, live, unwatched, pids):
@@ -443,7 +519,7 @@ def decide(payload, live, unwatched, pids):
     """
     key = refusal_key(payload, live, unwatched, pids)
     used = spend(key)
-    total = session_spent()
+    total = session_spent(_session_of(key))
     refuse = used <= MAX_REFUSALS and total <= MAX_REFUSALS_PER_SESSION
     return refuse, used, total
 

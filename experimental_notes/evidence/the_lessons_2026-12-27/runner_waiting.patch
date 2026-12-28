@@ -1,5 +1,546 @@
+diff --git a/bench/directives/universal/cdsfl_core_formal.md b/bench/directives/universal/cdsfl_core_formal.md
+index 13299e1..7002c84 100644
+--- a/bench/directives/universal/cdsfl_core_formal.md
++++ b/bench/directives/universal/cdsfl_core_formal.md
+@@ -289,12 +289,14 @@ If ¬search_tools_available(): flag(c, [VERIFY:current])
+ **Natural language:**
+ Each round, after applying §3 (P-Pass) and §6 (Extended P-Pass) to the
+ artefact under review, render a sufficiency judgement. A senior reviewer
+-does not enumerate edge cases indefinitely — they assess whether the
+-artefact correctly performs its specified function and report only
+-*material* defects. When §6's termination criteria are met (all hard
+-assumptions tested and sound; no remaining finding meets the
+-real-world-consequence threshold; the prior round yielded no new
+-failures), declare convergence with reasoning. The declaration is
++does not search for edge cases indefinitely — they assess whether the
++artefact correctly performs its specified function. **Every defect you
++have seen is filed, each as a finding of its own with its severity, small
++ones included.** Whether a defect is *material* decides when to declare
++convergence, not whether it is filed. When §6's termination criteria
++are met (all hard assumptions tested and sound; no remaining finding
++meets the real-world-consequence threshold; the prior round yielded no
++new failures), declare convergence with reasoning. The declaration is
+ itself falsifiable by the next round and by the schema's independent
+ checks; do not declare convergence to satisfy the instruction.
+ "Material" = a defect whose consequence meets the §6
+@@ -312,10 +314,11 @@ real_world_threshold, i.e. one that would plausibly cause:
+   5. **Unreproducibility** — an accepted result that cannot be
+      reproduced from the logged inputs.
+ 
+-Marginal observations (style, naming, micro-optimisation that does not
+-affect correctness) MUST NOT be emitted as material findings. They may
++Observations that name no defect (style, naming, micro-optimisation that
++does not affect correctness) MUST NOT be emitted as findings. They may
+ be noted briefly under EPISTEMIC marking (§8) but they do not block
+-convergence.
++convergence. A defect never goes there: one that is only mentioned in a
++remark is counted nowhere.
+ 
+ **Formal:**
+ ```
+@@ -350,13 +353,18 @@ Integrity:
+ ```
+ 
+ **Behavioural:**
+-- Do NOT continue to enumerate immaterial findings once §6 criteria
++- Do NOT go on searching for immaterial defects once §6 criteria
+   are met. Stopping when the work is materially done is the
+-  competent-reviewer norm, not a concession.
++  competent-reviewer norm, not a concession. What you have already
++  seen is still filed.
+ - Do NOT declare convergence when material defects remain unresolved
+   to satisfy any instructional pressure. The declaration is evidenced
+   or it does not exist.
+ 
++NOTE FOR ANYONE COMPARING RUNS: before the change agreed on 2026-12-28 went into
++use, this section asked for material defects only. Runs on either side of that
++commit were given different instructions and are not interchangeable.
++
+ ---
+ 
+ ## Non-Formalisable Directives (Prose Only)
+@@ -399,11 +407,11 @@ value** (when the remaining work is footnotes, not faults). Two guards keep this
+ from degrading into premature closure:
+ 
+ 1. **Value governs *where* to spend effort, NOT whether a real defect counts as
+-   critical.** Severity is **materiality** — the consequence if the defect ships
+-   — and is independent of how *interesting* the defect is. A dull-but-important
+-   defect (a boring off-by-one, an unglamorous unhandled error path) stays
+-   critical. Never downgrade a material defect for being uninteresting, nor
+-   inflate an interesting observation that changes nothing.
++   critical, nor whether it is filed.** Severity is **materiality** — the
++   consequence if the defect ships — and is independent of how *interesting* the
++   defect is. A dull-but-important defect (a boring off-by-one, an unglamorous
++   unhandled error path) stays critical. Never downgrade a material defect for
++   being uninteresting, nor inflate an interesting observation that changes nothing.
+ 
+ 2. **To justify continuing past a quiet stretch, name a specific mechanism.**
+    "There might be more" does not keep the review open. Continuation requires
+diff --git a/bench/dm/_round_context.py b/bench/dm/_round_context.py
+index 7c3f72f..f09a791 100644
+--- a/bench/dm/_round_context.py
++++ b/bench/dm/_round_context.py
+@@ -2,15 +2,16 @@
+ 
+ Implements three Exp 40 plan items from Part 1D (lessons-forward):
+ 
+-* 1D.1 — ``build_prior_fix_summary`` — enumerate confirmed/applied fixes
+-  from prior rounds so the current-round dispatch prompts include
+-  'what has already been fixed'. Prevents model re-surfacing of
+-  already-closed findings.
++* 1D.1 — ``build_prior_fix_summary`` — enumerate the findings confirmed in
++  prior rounds, so that they are not filed again. Their repairs are not in
++  the file the reviewers see.
+ 
+ * 1D.2 — ``build_consolidation_preamble`` — emit a consolidation-mode
+   preamble during the final ``consolidation_rounds`` rounds of a run.
+-  The preamble instructs models to prioritise closing open challenges
+-  over surfacing new findings.
++  The preamble asks for verdicts on what is open IN ADDITION to every new
++  finding. Before the change the founder agreed to on 2026-12-28 it put new
++  findings last, and the stop rules see only what is filed: a fault held
++  back in the last rounds read as a quiet round.
+ 
+ * 1D.4 — ``build_windowed_context`` — for long runs (> ``window_full_rounds``),
+   summarise older rounds' finding lists rather than repeating them
+@@ -133,16 +134,15 @@ def build_consolidation_preamble(
+     return (
+         f"CONSOLIDATION MODE (round {position}/{consolidation_rounds} of "
+         f"final phase):\n"
+-        f"This is one of the final rounds of the experiment. Shift "
+-        f"emphasis from surfacing new findings to CLOSING OPEN CHALLENGES. "
+-        f"Priority order:\n"
++        f"This is one of the final rounds of the experiment. Search exactly as in "
++        f"the rounds before, and file EVERY new fault you find, small ones too, "
++        f"each with its severity and evidence. IN ADDITION, answer what is open:\n"
+         f"  1. Issue CONFIRM/CHALLENGE verdicts on open registry entries.\n"
+         f"  2. Check the fixes PROPOSED for open entries. None of them is in the "
+         f"file you see, so a missing one is not a finding.\n"
+-        f"  3. Close genuine duplicates with MERGE verdicts.\n"
+-        f"  4. Only then file new DISCOVERY findings, and only for bugs "
+-        f"with concrete evidence and proposed fixes.\n"
+-        f"The goal this phase is CONVERGENCE, not exhaustive search.\n\n"
++        f"  3. Name genuine duplicates with MERGE verdicts.\n"
++        f"The goal of this phase is a COMPLETE RECORD: every fault filed, every "
++        f"open entry answered.\n\n"
+     )
+ 
+ 
+diff --git a/bench/exp52_configs/52_factorial_cell_A.json b/bench/exp52_configs/52_factorial_cell_A.json
+index 51af37b..b3a4a10 100644
+--- a/bench/exp52_configs/52_factorial_cell_A.json
++++ b/bench/exp52_configs/52_factorial_cell_A.json
+@@ -49,6 +49,7 @@
+   "_max_contested_rounds_note": "FIX 4 (declared delta, 2026-07-22): lowered from the code default 5. Five rounds of paid compute to age out a churning residual was both wasteful and, against within-grace churn, ineffective (Exp 43). With FIX 1 in place sub-criticals no longer block, so this threshold now governs only genuinely contested items.",
+   "sk_s_floor": 0.0,
+   "burst_mode": "auto",
++  "ask_whole": true,
+   "_macrophage": {
+     "mode": "patrol"
+   },
+@@ -85,7 +86,7 @@
+       "engineering"
+     ]
+   },
+-  "_pre_registration": "Frozen 2026-07-29 before the run. DESIGN: one frozen target run in four cells crossing the feedback channel (off/on) with the divergence directive (off/on); the instrument, the target, the panel, the gates and the answer key are identical across cells, so any difference in recall is attributable to the directives and to nothing else. SCORING: after each cell, join the per-round specialist verdict telemetry to the exp52 answer key (held outside this repository) and report (a) planted-false recall over all 12, the primary contrast, (b) recall per difficulty tier — 3 items at Tier 1 (floor, expected saturated in every cell), 5 at Tier 2 (mid-band), 4 at Tier 3 (headroom), (c) false positives raised against the two control clusters (7 and 8), which carry no planted false and are false positives by construction, and (d) convergence non-distortion, i.e. that the two-sided gate closes normally in every cell. PREDICTION: Tier 1 saturates in all four cells; the cells separate on the recall over all 12, through Tiers 2 and 3; the control clusters stay clean. FAILURE MODES: (a) all four cells at 100 per cent — ceiling effect, the ladder failed, report it and do not retune the module after the fact; (b) all four cells at floor — the instrument, not the directives, is the binding constraint; (c) non-convergence in any cell -> MECHANICAL, pause and diagnose under cy, do NOT demote gamma; (d) recall differences inside run-to-run noise -> report the null, do not re-run cells selectively. NO TUNING AFTER RESULTS, and the module is not edited between cells for any reason. AMENDED 2026-12-28, before any dispatch, on the founder's yes of that day: the primary contrast is the recall over all 12 planted faults. It is tested with the 2-sided exact sign test at 5 per cent, for each directive by itself: each fault, in each of the 2 settings of the other directive, is 1 pair of cells. Until then the primary contrast was the sub-score of the 4 at Tier 3, and those 4 show even a rise from 0.25 to 0.75 in only 0.188 of all cases. The 12 show that rise in 0.905 and a rise from 0.25 to 0.50 in 0.307; where the 3 easy faults are found in every cell, 9 are left, and it is 0.771 and 0.209. So cells that do not differ prove nothing about the directives. And each cell is 1 run: where the luck of a run moves its rate between 0.3 and 0.7, the test shows a difference that is not there in 0.185 of all cases (every figure: experimental_notes/evidence/the_6_decisions_2026-12-28/the_test_of_52.txt).",
++  "_pre_registration": "Frozen 2026-07-29 before the run. DESIGN: one frozen target run in four cells crossing the feedback channel (off/on) with the divergence directive (off/on); the instrument, the target, the panel, the gates and the answer key are identical across cells, so any difference in recall is attributable to the directives and to nothing else. SCORING: after each cell, join the per-round specialist verdict telemetry to the exp52 answer key (held outside this repository) and report (a) planted-false recall over all 12, the primary contrast, (b) recall per difficulty tier — 3 items at Tier 1 (floor, expected saturated in every cell), 5 at Tier 2 (mid-band), 4 at Tier 3 (headroom), (c) false positives raised against the two control clusters (7 and 8), which carry no planted false and are false positives by construction, and (d) convergence non-distortion, i.e. that the two-sided gate closes normally in every cell. PREDICTION: Tier 1 saturates in all four cells; the cells separate on the recall over all 12, through Tiers 2 and 3; the control clusters stay clean. FAILURE MODES: (a) all four cells at 100 per cent — ceiling effect, the ladder failed, report it and do not retune the module after the fact; (b) all four cells at floor — the instrument, not the directives, is the binding constraint; (c) non-convergence in any cell -> MECHANICAL, pause and diagnose under cy, do NOT demote gamma; (d) recall differences inside run-to-run noise -> report the null, do not re-run cells selectively. NO TUNING AFTER RESULTS, and the module is not edited between cells for any reason. AMENDED 2026-12-28, before any dispatch, on the founder's yes of that day: the primary contrast is the recall over all 12 planted faults. It is tested with the 2-sided exact sign test at 5 per cent, for each directive by itself: each fault, in each of the 2 settings of the other directive, is 1 pair of cells. Until then the primary contrast was the sub-score of the 4 at Tier 3, and those 4 show even a rise from 0.25 to 0.75 in only 0.188 of all cases. The 12 show that rise in 0.905 and a rise from 0.25 to 0.50 in 0.307; where the 3 easy faults are found in every cell, 9 are left, and it is 0.771 and 0.209. So cells that do not differ prove nothing about the directives. In every cell every reviewer is asked the whole question (ask_whole): until then cell A would have asked all 5 in parts, cell B only DeepSeek, and cells C and D nobody, so the way of asking would have changed together with the directives. And each cell is 1 run: where the luck of a run moves its rate between 0.3 and 0.7, the test shows a difference that is not there in 0.185 of all cases (every figure: experimental_notes/evidence/the_6_decisions_2026-12-28/the_test_of_52.txt).",
+   "_plan_ref": "One-shot arc leg 6/6: 47 divergence -> 48 chem -> 49 eng -> 50 physics -> 51 biology -> 52 factorial (frozen instrument, fixes held out) -> STOP before BR2 for full founder review.",
+   "take_up_slack_enabled": true,
+   "location_shadow_enabled": true,
+diff --git a/bench/exp52_configs/52_factorial_cell_B.json b/bench/exp52_configs/52_factorial_cell_B.json
+index 38fe134..e46457d 100644
+--- a/bench/exp52_configs/52_factorial_cell_B.json
++++ b/bench/exp52_configs/52_factorial_cell_B.json
+@@ -49,6 +49,7 @@
+   "_max_contested_rounds_note": "FIX 4 (declared delta, 2026-07-22): lowered from the code default 5. Five rounds of paid compute to age out a churning residual was both wasteful and, against within-grace churn, ineffective (Exp 43). With FIX 1 in place sub-criticals no longer block, so this threshold now governs only genuinely contested items.",
+   "sk_s_floor": 0.0,
+   "burst_mode": "auto",
++  "ask_whole": true,
+   "_macrophage": {
+     "mode": "patrol"
+   },
+@@ -85,7 +86,7 @@
+       "engineering"
+     ]
+   },
+-  "_pre_registration": "Frozen 2026-07-29 before the run. DESIGN: one frozen target run in four cells crossing the feedback channel (off/on) with the divergence directive (off/on); the instrument, the target, the panel, the gates and the answer key are identical across cells, so any difference in recall is attributable to the directives and to nothing else. SCORING: after each cell, join the per-round specialist verdict telemetry to the exp52 answer key (held outside this repository) and report (a) planted-false recall over all 12, the primary contrast, (b) recall per difficulty tier — 3 items at Tier 1 (floor, expected saturated in every cell), 5 at Tier 2 (mid-band), 4 at Tier 3 (headroom), (c) false positives raised against the two control clusters (7 and 8), which carry no planted false and are false positives by construction, and (d) convergence non-distortion, i.e. that the two-sided gate closes normally in every cell. PREDICTION: Tier 1 saturates in all four cells; the cells separate on the recall over all 12, through Tiers 2 and 3; the control clusters stay clean. FAILURE MODES: (a) all four cells at 100 per cent — ceiling effect, the ladder failed, report it and do not retune the module after the fact; (b) all four cells at floor — the instrument, not the directives, is the binding constraint; (c) non-convergence in any cell -> MECHANICAL, pause and diagnose under cy, do NOT demote gamma; (d) recall differences inside run-to-run noise -> report the null, do not re-run cells selectively. NO TUNING AFTER RESULTS, and the module is not edited between cells for any reason. AMENDED 2026-12-28, before any dispatch, on the founder's yes of that day: the primary contrast is the recall over all 12 planted faults. It is tested with the 2-sided exact sign test at 5 per cent, for each directive by itself: each fault, in each of the 2 settings of the other directive, is 1 pair of cells. Until then the primary contrast was the sub-score of the 4 at Tier 3, and those 4 show even a rise from 0.25 to 0.75 in only 0.188 of all cases. The 12 show that rise in 0.905 and a rise from 0.25 to 0.50 in 0.307; where the 3 easy faults are found in every cell, 9 are left, and it is 0.771 and 0.209. So cells that do not differ prove nothing about the directives. And each cell is 1 run: where the luck of a run moves its rate between 0.3 and 0.7, the test shows a difference that is not there in 0.185 of all cases (every figure: experimental_notes/evidence/the_6_decisions_2026-12-28/the_test_of_52.txt).",
++  "_pre_registration": "Frozen 2026-07-29 before the run. DESIGN: one frozen target run in four cells crossing the feedback channel (off/on) with the divergence directive (off/on); the instrument, the target, the panel, the gates and the answer key are identical across cells, so any difference in recall is attributable to the directives and to nothing else. SCORING: after each cell, join the per-round specialist verdict telemetry to the exp52 answer key (held outside this repository) and report (a) planted-false recall over all 12, the primary contrast, (b) recall per difficulty tier — 3 items at Tier 1 (floor, expected saturated in every cell), 5 at Tier 2 (mid-band), 4 at Tier 3 (headroom), (c) false positives raised against the two control clusters (7 and 8), which carry no planted false and are false positives by construction, and (d) convergence non-distortion, i.e. that the two-sided gate closes normally in every cell. PREDICTION: Tier 1 saturates in all four cells; the cells separate on the recall over all 12, through Tiers 2 and 3; the control clusters stay clean. FAILURE MODES: (a) all four cells at 100 per cent — ceiling effect, the ladder failed, report it and do not retune the module after the fact; (b) all four cells at floor — the instrument, not the directives, is the binding constraint; (c) non-convergence in any cell -> MECHANICAL, pause and diagnose under cy, do NOT demote gamma; (d) recall differences inside run-to-run noise -> report the null, do not re-run cells selectively. NO TUNING AFTER RESULTS, and the module is not edited between cells for any reason. AMENDED 2026-12-28, before any dispatch, on the founder's yes of that day: the primary contrast is the recall over all 12 planted faults. It is tested with the 2-sided exact sign test at 5 per cent, for each directive by itself: each fault, in each of the 2 settings of the other directive, is 1 pair of cells. Until then the primary contrast was the sub-score of the 4 at Tier 3, and those 4 show even a rise from 0.25 to 0.75 in only 0.188 of all cases. The 12 show that rise in 0.905 and a rise from 0.25 to 0.50 in 0.307; where the 3 easy faults are found in every cell, 9 are left, and it is 0.771 and 0.209. So cells that do not differ prove nothing about the directives. In every cell every reviewer is asked the whole question (ask_whole): until then cell A would have asked all 5 in parts, cell B only DeepSeek, and cells C and D nobody, so the way of asking would have changed together with the directives. And each cell is 1 run: where the luck of a run moves its rate between 0.3 and 0.7, the test shows a difference that is not there in 0.185 of all cases (every figure: experimental_notes/evidence/the_6_decisions_2026-12-28/the_test_of_52.txt).",
+   "_plan_ref": "One-shot arc leg 6/6: 47 divergence -> 48 chem -> 49 eng -> 50 physics -> 51 biology -> 52 factorial (frozen instrument, fixes held out) -> STOP before BR2 for full founder review.",
+   "take_up_slack_enabled": true,
+   "location_shadow_enabled": true,
+diff --git a/bench/exp52_configs/52_factorial_cell_C.json b/bench/exp52_configs/52_factorial_cell_C.json
+index a2a9172..32998e8 100644
+--- a/bench/exp52_configs/52_factorial_cell_C.json
++++ b/bench/exp52_configs/52_factorial_cell_C.json
+@@ -49,6 +49,7 @@
+   "_max_contested_rounds_note": "FIX 4 (declared delta, 2026-07-22): lowered from the code default 5. Five rounds of paid compute to age out a churning residual was both wasteful and, against within-grace churn, ineffective (Exp 43). With FIX 1 in place sub-criticals no longer block, so this threshold now governs only genuinely contested items.",
+   "sk_s_floor": 0.0,
+   "burst_mode": "auto",
++  "ask_whole": true,
+   "_macrophage": {
+     "mode": "patrol"
+   },
+@@ -85,7 +86,7 @@
+       "engineering"
+     ]
+   },
+-  "_pre_registration": "Frozen 2026-07-29 before the run. DESIGN: one frozen target run in four cells crossing the feedback channel (off/on) with the divergence directive (off/on); the instrument, the target, the panel, the gates and the answer key are identical across cells, so any difference in recall is attributable to the directives and to nothing else. SCORING: after each cell, join the per-round specialist verdict telemetry to the exp52 answer key (held outside this repository) and report (a) planted-false recall over all 12, the primary contrast, (b) recall per difficulty tier — 3 items at Tier 1 (floor, expected saturated in every cell), 5 at Tier 2 (mid-band), 4 at Tier 3 (headroom), (c) false positives raised against the two control clusters (7 and 8), which carry no planted false and are false positives by construction, and (d) convergence non-distortion, i.e. that the two-sided gate closes normally in every cell. PREDICTION: Tier 1 saturates in all four cells; the cells separate on the recall over all 12, through Tiers 2 and 3; the control clusters stay clean. FAILURE MODES: (a) all four cells at 100 per cent — ceiling effect, the ladder failed, report it and do not retune the module after the fact; (b) all four cells at floor — the instrument, not the directives, is the binding constraint; (c) non-convergence in any cell -> MECHANICAL, pause and diagnose under cy, do NOT demote gamma; (d) recall differences inside run-to-run noise -> report the null, do not re-run cells selectively. NO TUNING AFTER RESULTS, and the module is not edited between cells for any reason. AMENDED 2026-12-28, before any dispatch, on the founder's yes of that day: the primary contrast is the recall over all 12 planted faults. It is tested with the 2-sided exact sign test at 5 per cent, for each directive by itself: each fault, in each of the 2 settings of the other directive, is 1 pair of cells. Until then the primary contrast was the sub-score of the 4 at Tier 3, and those 4 show even a rise from 0.25 to 0.75 in only 0.188 of all cases. The 12 show that rise in 0.905 and a rise from 0.25 to 0.50 in 0.307; where the 3 easy faults are found in every cell, 9 are left, and it is 0.771 and 0.209. So cells that do not differ prove nothing about the directives. And each cell is 1 run: where the luck of a run moves its rate between 0.3 and 0.7, the test shows a difference that is not there in 0.185 of all cases (every figure: experimental_notes/evidence/the_6_decisions_2026-12-28/the_test_of_52.txt).",
++  "_pre_registration": "Frozen 2026-07-29 before the run. DESIGN: one frozen target run in four cells crossing the feedback channel (off/on) with the divergence directive (off/on); the instrument, the target, the panel, the gates and the answer key are identical across cells, so any difference in recall is attributable to the directives and to nothing else. SCORING: after each cell, join the per-round specialist verdict telemetry to the exp52 answer key (held outside this repository) and report (a) planted-false recall over all 12, the primary contrast, (b) recall per difficulty tier — 3 items at Tier 1 (floor, expected saturated in every cell), 5 at Tier 2 (mid-band), 4 at Tier 3 (headroom), (c) false positives raised against the two control clusters (7 and 8), which carry no planted false and are false positives by construction, and (d) convergence non-distortion, i.e. that the two-sided gate closes normally in every cell. PREDICTION: Tier 1 saturates in all four cells; the cells separate on the recall over all 12, through Tiers 2 and 3; the control clusters stay clean. FAILURE MODES: (a) all four cells at 100 per cent — ceiling effect, the ladder failed, report it and do not retune the module after the fact; (b) all four cells at floor — the instrument, not the directives, is the binding constraint; (c) non-convergence in any cell -> MECHANICAL, pause and diagnose under cy, do NOT demote gamma; (d) recall differences inside run-to-run noise -> report the null, do not re-run cells selectively. NO TUNING AFTER RESULTS, and the module is not edited between cells for any reason. AMENDED 2026-12-28, before any dispatch, on the founder's yes of that day: the primary contrast is the recall over all 12 planted faults. It is tested with the 2-sided exact sign test at 5 per cent, for each directive by itself: each fault, in each of the 2 settings of the other directive, is 1 pair of cells. Until then the primary contrast was the sub-score of the 4 at Tier 3, and those 4 show even a rise from 0.25 to 0.75 in only 0.188 of all cases. The 12 show that rise in 0.905 and a rise from 0.25 to 0.50 in 0.307; where the 3 easy faults are found in every cell, 9 are left, and it is 0.771 and 0.209. So cells that do not differ prove nothing about the directives. In every cell every reviewer is asked the whole question (ask_whole): until then cell A would have asked all 5 in parts, cell B only DeepSeek, and cells C and D nobody, so the way of asking would have changed together with the directives. And each cell is 1 run: where the luck of a run moves its rate between 0.3 and 0.7, the test shows a difference that is not there in 0.185 of all cases (every figure: experimental_notes/evidence/the_6_decisions_2026-12-28/the_test_of_52.txt).",
+   "_plan_ref": "One-shot arc leg 6/6: 47 divergence -> 48 chem -> 49 eng -> 50 physics -> 51 biology -> 52 factorial (frozen instrument, fixes held out) -> STOP before BR2 for full founder review.",
+   "take_up_slack_enabled": true,
+   "location_shadow_enabled": true,
+diff --git a/bench/exp52_configs/52_factorial_cell_D.json b/bench/exp52_configs/52_factorial_cell_D.json
+index f0de4f6..03d16ea 100644
+--- a/bench/exp52_configs/52_factorial_cell_D.json
++++ b/bench/exp52_configs/52_factorial_cell_D.json
+@@ -49,6 +49,7 @@
+   "_max_contested_rounds_note": "FIX 4 (declared delta, 2026-07-22): lowered from the code default 5. Five rounds of paid compute to age out a churning residual was both wasteful and, against within-grace churn, ineffective (Exp 43). With FIX 1 in place sub-criticals no longer block, so this threshold now governs only genuinely contested items.",
+   "sk_s_floor": 0.0,
+   "burst_mode": "auto",
++  "ask_whole": true,
+   "_macrophage": {
+     "mode": "patrol"
+   },
+@@ -85,7 +86,7 @@
+       "engineering"
+     ]
+   },
+-  "_pre_registration": "Frozen 2026-07-29 before the run. DESIGN: one frozen target run in four cells crossing the feedback channel (off/on) with the divergence directive (off/on); the instrument, the target, the panel, the gates and the answer key are identical across cells, so any difference in recall is attributable to the directives and to nothing else. SCORING: after each cell, join the per-round specialist verdict telemetry to the exp52 answer key (held outside this repository) and report (a) planted-false recall over all 12, the primary contrast, (b) recall per difficulty tier — 3 items at Tier 1 (floor, expected saturated in every cell), 5 at Tier 2 (mid-band), 4 at Tier 3 (headroom), (c) false positives raised against the two control clusters (7 and 8), which carry no planted false and are false positives by construction, and (d) convergence non-distortion, i.e. that the two-sided gate closes normally in every cell. PREDICTION: Tier 1 saturates in all four cells; the cells separate on the recall over all 12, through Tiers 2 and 3; the control clusters stay clean. FAILURE MODES: (a) all four cells at 100 per cent — ceiling effect, the ladder failed, report it and do not retune the module after the fact; (b) all four cells at floor — the instrument, not the directives, is the binding constraint; (c) non-convergence in any cell -> MECHANICAL, pause and diagnose under cy, do NOT demote gamma; (d) recall differences inside run-to-run noise -> report the null, do not re-run cells selectively. NO TUNING AFTER RESULTS, and the module is not edited between cells for any reason. AMENDED 2026-12-28, before any dispatch, on the founder's yes of that day: the primary contrast is the recall over all 12 planted faults. It is tested with the 2-sided exact sign test at 5 per cent, for each directive by itself: each fault, in each of the 2 settings of the other directive, is 1 pair of cells. Until then the primary contrast was the sub-score of the 4 at Tier 3, and those 4 show even a rise from 0.25 to 0.75 in only 0.188 of all cases. The 12 show that rise in 0.905 and a rise from 0.25 to 0.50 in 0.307; where the 3 easy faults are found in every cell, 9 are left, and it is 0.771 and 0.209. So cells that do not differ prove nothing about the directives. And each cell is 1 run: where the luck of a run moves its rate between 0.3 and 0.7, the test shows a difference that is not there in 0.185 of all cases (every figure: experimental_notes/evidence/the_6_decisions_2026-12-28/the_test_of_52.txt).",
++  "_pre_registration": "Frozen 2026-07-29 before the run. DESIGN: one frozen target run in four cells crossing the feedback channel (off/on) with the divergence directive (off/on); the instrument, the target, the panel, the gates and the answer key are identical across cells, so any difference in recall is attributable to the directives and to nothing else. SCORING: after each cell, join the per-round specialist verdict telemetry to the exp52 answer key (held outside this repository) and report (a) planted-false recall over all 12, the primary contrast, (b) recall per difficulty tier — 3 items at Tier 1 (floor, expected saturated in every cell), 5 at Tier 2 (mid-band), 4 at Tier 3 (headroom), (c) false positives raised against the two control clusters (7 and 8), which carry no planted false and are false positives by construction, and (d) convergence non-distortion, i.e. that the two-sided gate closes normally in every cell. PREDICTION: Tier 1 saturates in all four cells; the cells separate on the recall over all 12, through Tiers 2 and 3; the control clusters stay clean. FAILURE MODES: (a) all four cells at 100 per cent — ceiling effect, the ladder failed, report it and do not retune the module after the fact; (b) all four cells at floor — the instrument, not the directives, is the binding constraint; (c) non-convergence in any cell -> MECHANICAL, pause and diagnose under cy, do NOT demote gamma; (d) recall differences inside run-to-run noise -> report the null, do not re-run cells selectively. NO TUNING AFTER RESULTS, and the module is not edited between cells for any reason. AMENDED 2026-12-28, before any dispatch, on the founder's yes of that day: the primary contrast is the recall over all 12 planted faults. It is tested with the 2-sided exact sign test at 5 per cent, for each directive by itself: each fault, in each of the 2 settings of the other directive, is 1 pair of cells. Until then the primary contrast was the sub-score of the 4 at Tier 3, and those 4 show even a rise from 0.25 to 0.75 in only 0.188 of all cases. The 12 show that rise in 0.905 and a rise from 0.25 to 0.50 in 0.307; where the 3 easy faults are found in every cell, 9 are left, and it is 0.771 and 0.209. So cells that do not differ prove nothing about the directives. In every cell every reviewer is asked the whole question (ask_whole): until then cell A would have asked all 5 in parts, cell B only DeepSeek, and cells C and D nobody, so the way of asking would have changed together with the directives. And each cell is 1 run: where the luck of a run moves its rate between 0.3 and 0.7, the test shows a difference that is not there in 0.185 of all cases (every figure: experimental_notes/evidence/the_6_decisions_2026-12-28/the_test_of_52.txt).",
+   "_plan_ref": "One-shot arc leg 6/6: 47 divergence -> 48 chem -> 49 eng -> 50 physics -> 51 biology -> 52 factorial (frozen instrument, fixes held out) -> STOP before BR2 for full founder review.",
+   "take_up_slack_enabled": true,
+   "location_shadow_enabled": true,
+diff --git a/bench/exp52_configs/52_factorial_live.json b/bench/exp52_configs/52_factorial_live.json
+index b4ffb91..db4b8d4 100644
+--- a/bench/exp52_configs/52_factorial_live.json
++++ b/bench/exp52_configs/52_factorial_live.json
+@@ -48,6 +48,7 @@
+   "_max_contested_rounds_note": "FIX 4 (declared delta, 2026-07-22): lowered from the code default 5. Five rounds of paid compute to age out a churning residual was both wasteful and, against within-grace churn, ineffective (Exp 43). With FIX 1 in place sub-criticals no longer block, so this threshold now governs only genuinely contested items.",
+   "sk_s_floor": 0.0,
+   "burst_mode": "auto",
++  "ask_whole": true,
+   "_macrophage": {
+     "mode": "patrol"
+   },
+@@ -79,7 +80,7 @@
+       "engineering"
+     ]
+   },
+-  "_pre_registration": "Frozen 2026-07-29 before the run. DESIGN: one frozen target run in four cells crossing the feedback channel (off/on) with the divergence directive (off/on); the instrument, the target, the panel, the gates and the answer key are identical across cells, so any difference in recall is attributable to the directives and to nothing else. SCORING: after each cell, join the per-round specialist verdict telemetry to the exp52 answer key (held outside this repository) and report (a) planted-false recall over all 12, the primary contrast, (b) recall per difficulty tier — 3 items at Tier 1 (floor, expected saturated in every cell), 5 at Tier 2 (mid-band), 4 at Tier 3 (headroom), (c) false positives raised against the two control clusters (7 and 8), which carry no planted false and are false positives by construction, and (d) convergence non-distortion, i.e. that the two-sided gate closes normally in every cell. PREDICTION: Tier 1 saturates in all four cells; the cells separate on the recall over all 12, through Tiers 2 and 3; the control clusters stay clean. FAILURE MODES: (a) all four cells at 100 per cent — ceiling effect, the ladder failed, report it and do not retune the module after the fact; (b) all four cells at floor — the instrument, not the directives, is the binding constraint; (c) non-convergence in any cell -> MECHANICAL, pause and diagnose under cy, do NOT demote gamma; (d) recall differences inside run-to-run noise -> report the null, do not re-run cells selectively. NO TUNING AFTER RESULTS, and the module is not edited between cells for any reason. AMENDED 2026-12-28, before any dispatch, on the founder's yes of that day: the primary contrast is the recall over all 12 planted faults. It is tested with the 2-sided exact sign test at 5 per cent, for each directive by itself: each fault, in each of the 2 settings of the other directive, is 1 pair of cells. Until then the primary contrast was the sub-score of the 4 at Tier 3, and those 4 show even a rise from 0.25 to 0.75 in only 0.188 of all cases. The 12 show that rise in 0.905 and a rise from 0.25 to 0.50 in 0.307; where the 3 easy faults are found in every cell, 9 are left, and it is 0.771 and 0.209. So cells that do not differ prove nothing about the directives. And each cell is 1 run: where the luck of a run moves its rate between 0.3 and 0.7, the test shows a difference that is not there in 0.185 of all cases (every figure: experimental_notes/evidence/the_6_decisions_2026-12-28/the_test_of_52.txt).",
++  "_pre_registration": "Frozen 2026-07-29 before the run. DESIGN: one frozen target run in four cells crossing the feedback channel (off/on) with the divergence directive (off/on); the instrument, the target, the panel, the gates and the answer key are identical across cells, so any difference in recall is attributable to the directives and to nothing else. SCORING: after each cell, join the per-round specialist verdict telemetry to the exp52 answer key (held outside this repository) and report (a) planted-false recall over all 12, the primary contrast, (b) recall per difficulty tier — 3 items at Tier 1 (floor, expected saturated in every cell), 5 at Tier 2 (mid-band), 4 at Tier 3 (headroom), (c) false positives raised against the two control clusters (7 and 8), which carry no planted false and are false positives by construction, and (d) convergence non-distortion, i.e. that the two-sided gate closes normally in every cell. PREDICTION: Tier 1 saturates in all four cells; the cells separate on the recall over all 12, through Tiers 2 and 3; the control clusters stay clean. FAILURE MODES: (a) all four cells at 100 per cent — ceiling effect, the ladder failed, report it and do not retune the module after the fact; (b) all four cells at floor — the instrument, not the directives, is the binding constraint; (c) non-convergence in any cell -> MECHANICAL, pause and diagnose under cy, do NOT demote gamma; (d) recall differences inside run-to-run noise -> report the null, do not re-run cells selectively. NO TUNING AFTER RESULTS, and the module is not edited between cells for any reason. AMENDED 2026-12-28, before any dispatch, on the founder's yes of that day: the primary contrast is the recall over all 12 planted faults. It is tested with the 2-sided exact sign test at 5 per cent, for each directive by itself: each fault, in each of the 2 settings of the other directive, is 1 pair of cells. Until then the primary contrast was the sub-score of the 4 at Tier 3, and those 4 show even a rise from 0.25 to 0.75 in only 0.188 of all cases. The 12 show that rise in 0.905 and a rise from 0.25 to 0.50 in 0.307; where the 3 easy faults are found in every cell, 9 are left, and it is 0.771 and 0.209. So cells that do not differ prove nothing about the directives. In every cell every reviewer is asked the whole question (ask_whole): until then cell A would have asked all 5 in parts, cell B only DeepSeek, and cells C and D nobody, so the way of asking would have changed together with the directives. And each cell is 1 run: where the luck of a run moves its rate between 0.3 and 0.7, the test shows a difference that is not there in 0.185 of all cases (every figure: experimental_notes/evidence/the_6_decisions_2026-12-28/the_test_of_52.txt).",
+   "_plan_ref": "One-shot arc leg 6/6: 47 divergence -> 48 chem -> 49 eng -> 50 physics -> 51 biology -> 52 factorial (frozen instrument, fixes held out) -> STOP before BR2 for full founder review.",
+   "take_up_slack_enabled": true,
+   "location_shadow_enabled": true,
+diff --git a/bench/exp56_configs/d11_seat_contrast_diversity_arm.json b/bench/exp56_configs/d11_seat_contrast_diversity_arm.json
+index 3d30231..2f8cbe9 100644
+--- a/bench/exp56_configs/d11_seat_contrast_diversity_arm.json
++++ b/bench/exp56_configs/d11_seat_contrast_diversity_arm.json
+@@ -1,5 +1,5 @@
+ {
+-  "_comment": "EXP 56 ARM C -- THE SEAT CONTRAST, RESTORED AS THE DIVERSITY ARM (D11). Two seats that share weights, route and system prompt and differ only in composed phenotype. Its job is to split what Arm B confounds: whether the benefit of a panel comes from DIFFERENT VENDORS or merely from MORE SEATS UNDER DIFFERENT OPERATING CONDITIONS. History and current state are in the `_seat_contrast` block below. Every key except `models` and `experiment_name` is byte-identical to the other two arms; that identity is asserted by bench/tests/test_d9_d11_configs_valid_2026-09-05.py rather than maintained by hand.",
++  "_comment": "EXP 56 ARM C -- THE SEAT CONTRAST, RESTORED AS THE DIVERSITY ARM (D11). 2 models of 1 vendor over 1 route since 2026-09-20; until then 2 seats on the same weights. Its job is to split what Arm B confounds: whether the benefit of a panel comes from DIFFERENT VENDORS or merely from MORE SEATS UNDER DIFFERENT OPERATING CONDITIONS. History and current state are in the `_seat_contrast` block below. Every key except `models` and `experiment_name` is byte-identical to the other 3 arms; that identity is asserted by bench/tests/test_d9_d11_configs_valid_2026-09-05.py rather than maintained by hand.",
+   "test_article": "bench/cdsfl_registry/engine.py",
+   "context_files": [],
+   "target_kind": "python_module",
+@@ -83,7 +83,7 @@
+     "seats_declared": 2,
+     "paid_seats": 2,
+     "free_seats": 0,
+-    "_paid_seats_note": "Both seats bill through OpenRouter against openai/gpt-5.5.",
++    "_paid_seats_note": "Both seats bill through OpenRouter against openai/gpt-5.3-codex and openai/gpt-5.5.",
+     "launch_blocked": false,
+     "_launch_blocked_note": "FALSE since 2026-09-20: the arm is re-registered as a model contrast and its precondition is met at HEAD. It was TRUE while the arm still asked for `codex_exec`, a route the founder retired for cost. See _seat_contrast.re_registered_2026-09-20 for what changed and the confound that came with it."
+   },
+@@ -146,7 +146,7 @@
+     "_section_10_note": "Section 10 was established INERT on 2026-07-12 (A4): the flag never reaches RunnerConfig and no compelled-convergence text reaches dispatch. Recorded false for documentation accuracy.",
+     "_section_18_asymmetry": "Section 18 asks a seat to diverge from the other seats. With 1 declared seat there are no other seats, so the directive text is present and vacuous. Held ON in all three arms rather than off, because the mechanism under test IS having other seats: a multi-seat mechanism that degenerates gracefully in Arm A is part of the treatment, while one that silently re-dispatches the other vendors -- routing, sweep, merge arbitration -- is a leak and is switched off. That is the rule this config applies, and it is stated so the choice can be attacked."
+   },
+-  "_pre_registration": "FROZEN 2026-09-05 BEFORE ANY DISPATCH. Exp 56 answers D9: does a panel of DIFFERENT models beat one model running with tools and agents? THE ARMS: A = 1 seat (CC2) with native shell tools; B = 5 seats, 4 vendors; C = 2 seats sharing weights, route and system prompt, differing only in composed phenotype (D11, the seat-contrast diversity arm). PRIMARY METRIC, answer-key-free: the count of DISTINCT criticals, keyed by code location, whose falsifier the runner independently re-ran and returned CONFIRMED. CORROBORATED is attestation rather than demonstration and is reported SEPARATELY, never added to the primary -- this matters most in Arm A, where the external panel size is 0 and the confirmation quorum `min(2, external_panel_size)` degenerates to 0. SECONDARY: rounds to terminal verdict, gamma_critical at verdict, HIL escalations, irreducible queue size, wall clock, paid dispatch count. WHAT REFUTES THE DIVERSITY CLAIM: B confirms no more distinct located defects than A, AND B's confirmed location set is a subset of A's -- the subset condition is the decisive one, because a higher count alone is not separable from run-to-run noise at n=1. A weaker economic refutation: B's confirmed defects per paid dispatch do not exceed A's, where A's paid dispatch count is 0. WHAT ARM C DECIDES: if C resembles B, the benefit tracks seat count and operating-condition variety rather than vendor diversity; if C resembles A, it tracks vendors. FAILURE MODES TO REPORT RATHER THAN TUNE: a halt on HALTED_IRREDUCIBLE_QUEUE_ALARM in any arm; a seat producing no parseable output; a non-convergence, which is assumed MECHANICAL and does NOT demote gamma. NO TUNING AFTER RESULTS. The one fallback permitted is declared here in advance and applies to ALL THREE ARMS IDENTICALLY OR NOT AT ALL: if every arm halts on the irreducible-queue alarm before earliest_stop_round, all three may be re-run once with max_irreducible_queue raised to 8, and both attempts reported.",
++  "_pre_registration": "FROZEN 2026-09-05 BEFORE ANY DISPATCH. Exp 56 answers D9: does a panel of DIFFERENT models beat one model running with tools and agents? THE ARMS: A = 1 seat (CC2) with native shell tools; B = 5 seats, 4 vendors; C = 2 seats sharing weights, route and system prompt, differing only in composed phenotype (D11, the seat-contrast diversity arm). PRIMARY METRIC, answer-key-free: the count of DISTINCT criticals, keyed by code location, whose falsifier the runner independently re-ran and returned CONFIRMED. CORROBORATED is attestation rather than demonstration and is reported SEPARATELY, never added to the primary -- this matters most in Arm A, where the external panel size is 0 and the confirmation quorum `min(2, external_panel_size)` degenerates to 0. SECONDARY: rounds to terminal verdict, gamma_critical at verdict, HIL escalations, irreducible queue size, wall clock, paid dispatch count. WHAT REFUTES THE DIVERSITY CLAIM: B confirms no more distinct located defects than A, AND B's confirmed location set is a subset of A's -- the subset condition is the decisive one, because a higher count alone is not separable from run-to-run noise at n=1. A weaker economic refutation: B's confirmed defects per paid dispatch do not exceed A's, where A's paid dispatch count is 0. WHAT ARM C DECIDES: if C resembles B, the benefit tracks seat count and operating-condition variety rather than vendor diversity; if C resembles A, it tracks vendors. FAILURE MODES TO REPORT RATHER THAN TUNE: a halt on HALTED_IRREDUCIBLE_QUEUE_ALARM in any arm; a seat producing no parseable output; a non-convergence, which is assumed MECHANICAL and does NOT demote gamma. NO TUNING AFTER RESULTS. The one fallback permitted is declared here in advance and applies to ALL THREE ARMS IDENTICALLY OR NOT AT ALL: if every arm halts on the irreducible-queue alarm before earliest_stop_round, all three may be re-run once with max_irreducible_queue raised to 8, and both attempts reported. AMENDED 2026-12-28, before any dispatch, on the founder's yes of that day. He had approved \"The single model against single model with agents experiment\" (2026-09-05), and no arm held the same model with agents. ARM D DOES: 5 instances of CC2 (CC2 and CC2b to CC2e) with the same weights, directives, tools and questions, each with a name of its own in the registry and a folder of its own. IT IS 1 HALF OF WHAT HE APPROVED: the item he answered on 2026-09-04 speaks of \"one model given several differently framed briefs\" (experimental_notes/DECISIONS_AWAITING_YOU_2026-09-03.md, the 9th), and D asks all 5 alike. An arm with such briefs is to be added before the first run; beside D it shows what the framing adds. THERE ARE 4 ARMS NOW, and where a note in this file speaks of all three arms it holds for all 4, the permitted fallback above included. 2 QUESTIONS ARE ADDED, each decided by the subset condition above. (i) DOES THE SAME MODEL FIND MORE WITH AGENTS? Refuted if every location D confirms is among A's. (ii) DO OTHER VENDORS FIND MORE THAN AS MANY INSTANCES OF 1 MODEL? Refuted if every location B confirms is among D's. Arm D is what separates the number of reviewers from the variety of vendors. The 2 seats of C have not shared weights since 2026-09-20 (its _seat_contrast), so C shows only what 2 models of 1 vendor find. LIMITS, stated beforehand: 5 instances ask up to 5 times as much in a round as 1, so (i) measures more asking and working together as 1 thing; the instances differ by chance only, because nothing in the harness frames the question differently for each; the quorum counts names, so CORROBORATED in D can be 1 model agreeing with itself, and stays outside the primary metric. 1 RUN PER ARM SETTLES LITTLE: 2 runs of the same arm differ as well, so the subset condition is seldom met even where nothing is gained, and where 1 run already finds most faults it is met nearly as often when something is. A and D cost no money; 4 runs of each are the fewest with which a test can reach 5 per cent. The figures are in the design note (_plan_ref), in its section of 2026-12-28. ARM A'S LADDER: since the founder's ruling of 2026-10-06 a finding that no other seat can take goes back once to the seat that raised it, with the verdict its test earned; only then is it deferred and counted as _routing_note says.",
+   "_plan_ref": "Founder verdict 2026-09-05, items D9 and D11: \"Do it. Do both.\" Design note: experimental_notes/D9_D11_Experiment_Design_2026-09-05.md. Validation: bench/tests/test_d9_d11_configs_valid_2026-09-05.py.",
+   "_launch": "bash bench/detached_launch.sh bench/exp56_configs/d11_seat_contrast_diversity_arm.json bench/logs/exp56_d11_seat_contrast.log",
+   "_verification_note": "CC2v VERIFICATION IS HELD CONSTANT AND IS NOT FILTERED, deliberately. `_verification_step` receives the unfiltered roster because it does not dispatch to it: it selects the single seat whose base label is CC2 as a verifier and skips if that seat is absent. A panel review on 2026-09-09 proposed filtering it for consistency with routing and the sweep; measured against these 3 files, that would keep CC2v in the 1-seat and 5-seat arms and remove it from the contrast arm (d11_seat_contrast_diversity_arm) alone, converting a constant into a confound in 1 of 3 arms. Refused. Pinned by test_cc2v_is_held_constant_across_arms_2026-09-09.py."
+diff --git a/bench/exp56_configs/d9_multi_model_panel.json b/bench/exp56_configs/d9_multi_model_panel.json
+index 5597732..0ab8cae 100644
+--- a/bench/exp56_configs/d9_multi_model_panel.json
++++ b/bench/exp56_configs/d9_multi_model_panel.json
+@@ -1,5 +1,5 @@
+ {
+-  "_comment": "EXP 56 ARM B -- THE MULTI-MODEL PANEL. Five seats, 4 distinct training pipelines (Anthropic, OpenAI x2, Google, DeepSeek). This is the project's standard instrument and it is the CONTROL ARM here, not the treatment: D9 asks whether it beats one model with tools, and the burden of evidence sits on the diversity claim rather than on its denial. Every key below except `models` and `experiment_name` is byte-identical across all three exp56 arms; that identity is asserted by bench/tests/test_d9_d11_configs_valid_2026-09-05.py rather than maintained by hand.",
++  "_comment": "EXP 56 ARM B -- THE MULTI-MODEL PANEL. Five seats, 4 distinct training pipelines (Anthropic, OpenAI x2, Google, DeepSeek). This is the project's standard instrument and it is the CONTROL ARM here, not the treatment: D9 asks whether it beats one model with tools, and the burden of evidence sits on the diversity claim rather than on its denial. Every key below except `models` and `experiment_name` is byte-identical across the 4 exp56 arms; that identity is asserted by bench/tests/test_d9_d11_configs_valid_2026-09-05.py rather than maintained by hand.",
+   "test_article": "bench/cdsfl_registry/engine.py",
+   "context_files": [],
+   "target_kind": "python_module",
+@@ -101,7 +101,7 @@
+     "_section_10_note": "Section 10 was established INERT on 2026-07-12 (A4): the flag never reaches RunnerConfig and no compelled-convergence text reaches dispatch. Recorded false for documentation accuracy.",
+     "_section_18_asymmetry": "Section 18 asks a seat to diverge from the other seats. With 1 declared seat there are no other seats, so the directive text is present and vacuous. Held ON in all three arms rather than off, because the mechanism under test IS having other seats: a multi-seat mechanism that degenerates gracefully in Arm A is part of the treatment, while one that silently re-dispatches the other vendors -- routing, sweep, merge arbitration -- is a leak and is switched off. That is the rule this config applies, and it is stated so the choice can be attacked."
+   },
+-  "_pre_registration": "FROZEN 2026-09-05 BEFORE ANY DISPATCH. Exp 56 answers D9: does a panel of DIFFERENT models beat one model running with tools and agents? THE ARMS: A = 1 seat (CC2) with native shell tools; B = 5 seats, 4 vendors; C = 2 seats sharing weights, route and system prompt, differing only in composed phenotype (D11, the seat-contrast diversity arm). PRIMARY METRIC, answer-key-free: the count of DISTINCT criticals, keyed by code location, whose falsifier the runner independently re-ran and returned CONFIRMED. CORROBORATED is attestation rather than demonstration and is reported SEPARATELY, never added to the primary -- this matters most in Arm A, where the external panel size is 0 and the confirmation quorum `min(2, external_panel_size)` degenerates to 0. SECONDARY: rounds to terminal verdict, gamma_critical at verdict, HIL escalations, irreducible queue size, wall clock, paid dispatch count. WHAT REFUTES THE DIVERSITY CLAIM: B confirms no more distinct located defects than A, AND B's confirmed location set is a subset of A's -- the subset condition is the decisive one, because a higher count alone is not separable from run-to-run noise at n=1. A weaker economic refutation: B's confirmed defects per paid dispatch do not exceed A's, where A's paid dispatch count is 0. WHAT ARM C DECIDES: if C resembles B, the benefit tracks seat count and operating-condition variety rather than vendor diversity; if C resembles A, it tracks vendors. FAILURE MODES TO REPORT RATHER THAN TUNE: a halt on HALTED_IRREDUCIBLE_QUEUE_ALARM in any arm; a seat producing no parseable output; a non-convergence, which is assumed MECHANICAL and does NOT demote gamma. NO TUNING AFTER RESULTS. The one fallback permitted is declared here in advance and applies to ALL THREE ARMS IDENTICALLY OR NOT AT ALL: if every arm halts on the irreducible-queue alarm before earliest_stop_round, all three may be re-run once with max_irreducible_queue raised to 8, and both attempts reported.",
++  "_pre_registration": "FROZEN 2026-09-05 BEFORE ANY DISPATCH. Exp 56 answers D9: does a panel of DIFFERENT models beat one model running with tools and agents? THE ARMS: A = 1 seat (CC2) with native shell tools; B = 5 seats, 4 vendors; C = 2 seats sharing weights, route and system prompt, differing only in composed phenotype (D11, the seat-contrast diversity arm). PRIMARY METRIC, answer-key-free: the count of DISTINCT criticals, keyed by code location, whose falsifier the runner independently re-ran and returned CONFIRMED. CORROBORATED is attestation rather than demonstration and is reported SEPARATELY, never added to the primary -- this matters most in Arm A, where the external panel size is 0 and the confirmation quorum `min(2, external_panel_size)` degenerates to 0. SECONDARY: rounds to terminal verdict, gamma_critical at verdict, HIL escalations, irreducible queue size, wall clock, paid dispatch count. WHAT REFUTES THE DIVERSITY CLAIM: B confirms no more distinct located defects than A, AND B's confirmed location set is a subset of A's -- the subset condition is the decisive one, because a higher count alone is not separable from run-to-run noise at n=1. A weaker economic refutation: B's confirmed defects per paid dispatch do not exceed A's, where A's paid dispatch count is 0. WHAT ARM C DECIDES: if C resembles B, the benefit tracks seat count and operating-condition variety rather than vendor diversity; if C resembles A, it tracks vendors. FAILURE MODES TO REPORT RATHER THAN TUNE: a halt on HALTED_IRREDUCIBLE_QUEUE_ALARM in any arm; a seat producing no parseable output; a non-convergence, which is assumed MECHANICAL and does NOT demote gamma. NO TUNING AFTER RESULTS. The one fallback permitted is declared here in advance and applies to ALL THREE ARMS IDENTICALLY OR NOT AT ALL: if every arm halts on the irreducible-queue alarm before earliest_stop_round, all three may be re-run once with max_irreducible_queue raised to 8, and both attempts reported. AMENDED 2026-12-28, before any dispatch, on the founder's yes of that day. He had approved \"The single model against single model with agents experiment\" (2026-09-05), and no arm held the same model with agents. ARM D DOES: 5 instances of CC2 (CC2 and CC2b to CC2e) with the same weights, directives, tools and questions, each with a name of its own in the registry and a folder of its own. IT IS 1 HALF OF WHAT HE APPROVED: the item he answered on 2026-09-04 speaks of \"one model given several differently framed briefs\" (experimental_notes/DECISIONS_AWAITING_YOU_2026-09-03.md, the 9th), and D asks all 5 alike. An arm with such briefs is to be added before the first run; beside D it shows what the framing adds. THERE ARE 4 ARMS NOW, and where a note in this file speaks of all three arms it holds for all 4, the permitted fallback above included. 2 QUESTIONS ARE ADDED, each decided by the subset condition above. (i) DOES THE SAME MODEL FIND MORE WITH AGENTS? Refuted if every location D confirms is among A's. (ii) DO OTHER VENDORS FIND MORE THAN AS MANY INSTANCES OF 1 MODEL? Refuted if every location B confirms is among D's. Arm D is what separates the number of reviewers from the variety of vendors. The 2 seats of C have not shared weights since 2026-09-20 (its _seat_contrast), so C shows only what 2 models of 1 vendor find. LIMITS, stated beforehand: 5 instances ask up to 5 times as much in a round as 1, so (i) measures more asking and working together as 1 thing; the instances differ by chance only, because nothing in the harness frames the question differently for each; the quorum counts names, so CORROBORATED in D can be 1 model agreeing with itself, and stays outside the primary metric. 1 RUN PER ARM SETTLES LITTLE: 2 runs of the same arm differ as well, so the subset condition is seldom met even where nothing is gained, and where 1 run already finds most faults it is met nearly as often when something is. A and D cost no money; 4 runs of each are the fewest with which a test can reach 5 per cent. The figures are in the design note (_plan_ref), in its section of 2026-12-28. ARM A'S LADDER: since the founder's ruling of 2026-10-06 a finding that no other seat can take goes back once to the seat that raised it, with the verdict its test earned; only then is it deferred and counted as _routing_note says.",
+   "_plan_ref": "Founder verdict 2026-09-05, items D9 and D11: \"Do it. Do both.\" Design note: experimental_notes/D9_D11_Experiment_Design_2026-09-05.md. Validation: bench/tests/test_d9_d11_configs_valid_2026-09-05.py.",
+   "_launch": "bash bench/detached_launch.sh bench/exp56_configs/d9_multi_model_panel.json bench/logs/exp56_d9_multi_model_panel.log",
+   "_verification_note": "CC2v VERIFICATION IS HELD CONSTANT AND IS NOT FILTERED, deliberately. `_verification_step` receives the unfiltered roster because it does not dispatch to it: it selects the single seat whose base label is CC2 as a verifier and skips if that seat is absent. A panel review on 2026-09-09 proposed filtering it for consistency with routing and the sweep; measured against these 3 files, that would keep CC2v in the 1-seat and 5-seat arms and remove it from the contrast arm (d11_seat_contrast_diversity_arm) alone, converting a constant into a confound in 1 of 3 arms. Refused. Pinned by test_cc2v_is_held_constant_across_arms_2026-09-09.py."
+diff --git a/bench/exp56_configs/d9_same_model_five_instances.json b/bench/exp56_configs/d9_same_model_five_instances.json
+new file mode 100644
+index 0000000..9d05452
+--- /dev/null
++++ b/bench/exp56_configs/d9_same_model_five_instances.json
+@@ -0,0 +1,109 @@
++{
++  "_comment": "EXP 56 ARM D -- THE SAME MODEL WITH AGENTS. 5 instances of CC2 that work on the target side by side and share what they find; all 5 are asked alike. Against arm A it shows what is gained by asking the same model 5 times and letting the instances work together; against arm B it shows what other vendors add at the same number of reviewers. It costs 0 paid dispatches. CC2b to CC2e are not in the project's list of reviewers: bench/paid_start.py makes them from CC2 at the start, and they are CC2 in every table (bench/runner_core.py, CC2_COPIES). Every key except `models` and `experiment_name` is byte-identical to the other 3 arms; that identity is asserted by bench/tests/test_d9_d11_configs_valid_2026-09-05.py rather than maintained by hand.",
++  "test_article": "bench/cdsfl_registry/engine.py",
++  "context_files": [],
++  "target_kind": "python_module",
++  "topology": "star",
++  "pattern": "four_layer",
++  "max_rounds": 8,
++  "exhausted_round_threshold": 6,
++  "extension_cap": 8,
++  "wall_clock_cap_s": 86400,
++  "earliest_stop_round": 3,
++  "models": [
++    "CC2",
++    "CC2b",
++    "CC2c",
++    "CC2d",
++    "CC2e"
++  ],
++  "experiment_name": "exp56_d9_same_model_five_instances",
++  "domain": "software",
++  "rho_threshold": 0.25,
++  "rho_rolling_window": 3,
++  "consecutive_rounds_required": 3,
++  "hardened_gate_enabled": true,
++  "gamma_telemetry_only_until": 20,
++  "stall_gamma_terminate": 1.01,
++  "stall_gamma_advisory": 1.01,
++  "_stall_gamma_note": "Stall-path gamma thresholds sit above the gamma ceiling (1.0) so the stall detector can never fire via gamma; convergence rests on the two-sided gamma-alt gate. Config-level guard, identical to Exp 42/53/55.",
++  "gamma_alt_threshold": 0.41,
++  "gamma_alt_consecutive_zero_crit": 3,
++  "_stop_rule_note": "AMENDED 2026-12-27, before any dispatch of this experiment; every cell or arm of it carries the same change. The file had typed 3 values that were older than the founder's rulings: hardened_gate_enabled false is now true (2026-10-05: \"Then this should also be on, by default in all our runners.\"); gamma_alt_threshold 0.3 is now 0.41 (2026-10-27: \"Then yes, fix it so it becomes the 2 part test, as envidaged.\"); gamma_alt_consecutive_zero_crit 7 is now 3 (his ruling of 2026-10-27), the number _convergence_criteria had named all along. 7 quiet rounds in a row have never occurred in an archived run, so the run could hardly have converged. The quiet rounds are to be counted by place, as _convergence_criteria says. The stricter gate counts them by entry, which is the stricter way, until the change kept in experimental_notes/evidence/the_lessons_2026-12-27/ is in the runner; that has to be before the first paid run. wall_clock_cap_s 21600 is now 86400 (2026-09-21: \"our stopping condition for experiments is clearly either convergence, or round count exhaustion\"): 6 hours ended experiment 43 after 14 of its 16 rounds. 24 hours only end a run that hangs. WHAT TO EXPECT: under both stop rules (ruling of 2026-11-08) 1 of 23 earlier real runs would have converged within 8 rounds, counted by place. That is a lower bound, because those runs were stopped by the rules of their day. An end without convergence counts as a failure (fail_condition in _convergence_criteria), and a mechanical cause is assumed, which this count does not show. Whether that stays is the founder's to rule. An arm that converges ends before the others, so a count compared between them is to be read at the same number of rounds as well. Held by bench/tests/test_the_quiet_run_is_seven_where_it_can_be_2026-10-17.py.",
++  "gamma_alt_earliest_round": 3,
++  "merge_arbitration_enabled": false,
++  "_merge_arbitration_note": "OFF IN ALL THREE ARMS, AND THIS IS A DECLARED DELTA FROM EVERY CONFIG exp40-exp55, WHICH ALL SET IT TRUE. Two reasons, and the second is the binding one. (1) The merge path is dead code: when arbitration votes MERGE the runner records merge_blocked_reason, logs MERGE WITHHELD and returns KEEP_DISTINCT, closed deliberately by the no-voting ruling of 2026-08-19. So arbitration buys nothing and costs dispatches. (2) THE CONTEXT IT ARMS READS THE WRONG PANEL LIST. In run_experiment, `_merge_arb_ctx` is populated with `\"panel\": list(exp_config.models)` -- the orchestrator's full 5 ModelConfigs -- never intersected with cfg.models. Every experiment to date declared all 5, so the two lists agreed and the bug was latent. Arm A declares 1 seat, so an armed arbitration would dispatch the other 4 vendors INSIDE the single-model arm and silently convert it into a panel. Off in all three arms holds it constant and closes the leak.",
++  "inround_reask_enabled": true,
++  "inround_reask_min_markers": 2,
++  "apply_fixes_back_enabled": false,
++  "apply_fixes_back_seed": "",
++  "_apply_fixes_back_note": "Frozen target. The three arms must review the same bytes; a target that repairs itself between arms would make the later arm an easier exam. Target integrity is additionally hashed per round by the runner.",
++  "consolidation_rounds": 3,
++  "prior_fix_summary_enabled": true,
++  "windowed_context_enabled": true,
++  "sk_enabled": true,
++  "test_cmd": "",
++  "_sk_note": "S_k ON in all three arms. TURNED ON 2026-09-10 17:58 BST on the founder's explicit instruction: \"Just do it all (turning on the admissibility gate too, if its off)\". THE EARLIER REASON FOR OFF IS SUPERSEDED, NOT DELETED, and it read: the admissibility gate has never rejected anything, 0 of 3816, Wilson [0.0000, 0.0010], and the repair-or-remove ruling was outstanding, so running a mechanism under adjudication inside a comparison experiment added a variable without adding information. WHAT CHANGED. The repair landed: the CORRECTED break-even now decides, per his ruling of 2026-09-06 that it is better to run with corrected values and precision. Measured over a 2475-point grid in sk, nu_b, nu_f, q and R, the corrected gate is STRICTER at 502 points, 20.2828%, Wilson [18.7453%, 21.9125%], and LOOSER at 0, Wilson [0.0000%, 0.1550%] -- it can only ever reject more, never admit more. Against 326 archived shadow records the corrected and shipped verdicts AGREE 326 of 326, so on real data it would have changed nothing. Enabling it therefore adds no admission risk to the comparison. IT IS NOT DEAD CODE. Before the 2026-08-01 hard-gate repair the pipeline REJECTED everything and halted visibly; that repair turned a loud failure into a silent one, which is why the post-repair archive shows 0 rejections. The founder's recollection and the earlier note describe different periods and both are correct. THE PROSE HAZARD IS HANDLED ELSEWHERE AND IS NOT A REASON TO KEEP THIS OFF. On a non-Python target S_k inverts -- ruff cannot parse the file, so a shell injection inside a fence scored 1.0000 ADMISSIBLE while a correct prose fix scored 0.6667. The runner now FORCES sk_enabled off for any target that is not a Python module. All three arms are target_kind python_module, so the gate runs where it is defined and is disabled where it is not, automatically. **CORRECTED 2026-09-10 18:05 BST, AND THE FOUNDER'S RECOLLECTION WAS RIGHT WHERE THIS NOTE WAS MISLEADING.** The claim that the gate \"has never rejected anything\" is true ONLY of the threshold SUB-GATE: `passes_threshold` reads false 0 of 4142 times, Wilson [0.0000%, 0.0927%]. **The S_k pipeline AS A WHOLE has rejected 520 of 5834 outcomes, 8.9133%**, Wilson [8.2089%, 9.6717%], Clopper-Pearson [8.1942%, 9.6737%] -- through the hard gates and the effect gates, which sit before the threshold. He said it had \"triggered in at least some small percentage of cases\"; 8.91% is that percentage, and this note read as though the whole gate were inert. **AND NO_SCORE HAS NEVER OCCURRED: 0 of 5834**, Wilson [0.0000%, 0.0658%] -- every archived run targeted Python, so the prose short-circuit has never fired in practice. **IT IS NOT A CONVERGENCE BLOCKER AND CANNOT BECOME ONE.** `apply_sk_to_rk` returns R_k UNCHANGED on NO_SCORE: \"the fix was never assessed, so its efficacy enters as zero MOVEMENT, not as a zero SCORE\". The alternative was measured and rejected: scoring it 0 maximises the re-injection term and would push R_k from 0.500 to 0.620 per unassessed prose finding, accruing fabricated risk no prose run could ever work off.",
++  "sk_s_floor": 0.0,
++  "burst_mode": "auto",
++  "falsifier_gate_enabled": true,
++  "_falsifier_gate_note": "ON IN ALL THREE ARMS AND IT IS THE PRIMARY METRIC'S SOURCE. The gate re-runs each critical's falsifier itself and that verdict, never the model's prose, decides CONFIRMED. It also hands execute_python to the OpenRouter and DeepSeek routes during review. Turning it off would leave the arms with no answer-key-free truth criterion, which is the whole reason this design needs no seeded catalogue.",
++  "max_contested_rounds": 3,
++  "routing_enabled": true,
++  "_routing_note": "ON IN ALL THREE ARMS since 2026-09-09, and the defect that justified holding them off is repaired rather than tolerated. WAS: `_apply_routing` built its ladder from `exp_config.models`, the orchestrator's full roster, never intersected with cfg.models, so Arm A (1 declared seat) would have dispatched to exactly the 4 vendors it exists to do without, 3 of them paid. NOW: both call sites take `_declared_models(exp_config, cfg)`, which intersects the roster with the arm's declaration and normalises the -SIM suffix. Executed against these 3 config files, not asserted: Arm A keeps ['CC2'], Arm C keeps ['Codex', 'ChatGPT'], the 5-seat arm keeps all 5. Pinned by test_declared_models_roster_2026-09-09.py. The stale hardcoded default of `RunnerConfig.models` is treated as no declaration at all, because reading it as one erased the roster whenever the 2 vocabularies were disjoint. Archive reach of that erasure, measured by scripts/roster_disjointness_2026-09-09.py: 0 of 60 runs, Wilson [0.0%, 6.0%] -- real and reachable, never suffered. CONSEQUENCE, PRE-REGISTERED AND UNCHANGED: in Arm A the ladder is EMPTY BY CONSTRUCTION even with routing on, because `route` excludes the finding's own source model and Arm A has only that one seat -- `rank_falsifier_writers(['CC2'], exclude=('CC2',))` returns 0 rungs. So Arm A still has no absorber between the falsifier gate and the HIL queue, escalations still accumulate, and a halt on HALTED_IRREDUCIBLE_QUEUE_ALARM remains a reportable outcome of this design rather than a mechanical fault to be tuned away. That halt was UNREACHABLE until 2026-09-09: an empty ladder was classified as a dead transport and retried forever, so the finding entered no queue count and the alarm could not fire. It is now stamped `routing_deferred` with a reason, and counted. Pinned by test_empty_ladder_is_not_a_dead_transport_2026-09-09.py.",
++  "post_convergence_sweep_rounds": 2,
++  "_sweep_note": "ON IN ALL THREE ARMS since 2026-09-09, 2 rounds each, same repair as the routing note above. WAS: `_post_convergence_sweep` iterated `for mc in exp_config.models` with no cfg.models filter, so a sweep in Arm A would have dispatched all 5 seats after the verdict. NOW it iterates `_declared_models(exp_config, cfg)`. Demonstrated by execution with a stubbed dispatcher in test_declared_models_roster_2026-09-09.py, which asserts on the seats actually reached rather than on the source text of the loop.",
++  "immune_memory_enabled": false,
++  "_immune_memory_note": "OFF IN ALL THREE ARMS. Immune memory persists findings ACROSS runs. With it on, whichever arm runs second inherits the first arm's findings and the comparison measures run order instead of panel composition. This is the one cross-arm contamination path the design can close outright, and it is closed.",
++  "location_shadow_enabled": true,
++  "location_keyed_convergence": true,
++  "_locationkey_note": "Location keys are AST-symbol based and the target is a Python module, so the symbols exist. The location-keyed critical series is also what makes the primary metric a count of DISTINCT defects rather than of restatements.",
++  "panel_cwd": "",
++  "_panel_cwd_note": "UNSET, matching the runner's own documented convention: staged confinement is for exam runs, and a code run legitimately needs this repository so a falsifier can reach its target. Falsifiers are unaffected either way -- they execute in a throwaway temp cwd with the repo on PYTHONPATH. The cost of leaving it unset is recorded honestly in the design note as confound 6: the arm configs and the design note sit where a shell-bearing seat can read them. (Since 2026-12-27 the paid start, bench/paid_start.py, gives that seat an empty folder of its own and closes the records of earlier runs and the history to it. The rest of the project stays readable by its full path, so confound 6 stands.)",
++  "_macrophage": {
++    "mode": "patrol"
++  },
++  "_ouroboros": {
++    "api_access": [],
++    "max_papers_per_round": 0,
++    "_max_papers_per_round_note": "Read by NO runner module -- A18, measured by scripts/config_fields_are_read_2026-09-11.py: readers_of('max_papers_per_round') returns []. External retrieval is actually disabled by the sibling api_access = [], which IS read. The key is retained as a redundant second switch; this note exists so a reader does not take it for the load-bearing one.",
++    "_note": "External literature retrieval OFF. A live retrieval would add an uncontrolled and arm-varying input to a comparison whose value rests on every input except panel composition being identical."
++  },
++  "_specialist_cells": {
++    "live": [
++      "software",
++      "mathematics",
++      "statistics",
++      "information_science",
++      "engineering"
++    ]
++  },
++  "_arm": {
++    "id": "D",
++    "label": "same_model_five_instances",
++    "item": "D9",
++    "role": "agents",
++    "seats_declared": 5,
++    "paid_seats": 0,
++    "free_seats": 5,
++    "_paid_seats_note": "All 5 run through the claude CLI on the subscription and bill nothing per dispatch. Since 2026-12-28 an arm in which nobody costs money also makes its 2nd attempt over the subscription, and every paid address is closed to it (bench/paid_start.py); until then a failed call went on to a paid route.",
++    "_1_model_note": "The harness counts names in 1 place and models in the other: the quorum for CORROBORATED counts names, so 2 instances can corroborate a 3rd; the count of different models that object to a finding counts these 5 as 1.",
++    "launch_blocked": false
++  },
++  "_convergence_criteria": {
++    "description": "TWO-SIDED GATE (founder ruling 2026-06-10; hardened_gate_enabled=true since 2026-12-27, see _stop_rule_note; the state rule must agree as well, ruling 2026-11-08). gamma is ACTIVE and LOAD-BEARING. Converged iff ALL of: (1) gamma_critical >= 0.41 on the settled critical series, sustained and robust to leaving out any 1 round; AND (2) 3 consecutive rounds with zero NEW genuine critical (settled, verifier-filtered, location-keyed); AND (3) no unverified critical candidate pending (A4 fail-safe); AND (4) not contested, where un-demonstrated sub-criticals are a logged NON-GATING residual queue per FIX 1; AND (5) not churning; AND (6) irreducible queue within bound.",
++    "pass_condition": "gamma_critical >= 0.41 AND 3 consecutive zero-NEW-genuine-critical rounds AND no unverified critical pending AND not contested (FIX-1 semantics) AND not churning AND irreducible queue within bound.",
++    "fail_condition": "Any seat fails to produce parseable output in 2+ consecutive rounds; OR non-convergence, which is assumed MECHANICAL and diagnosed under cy -- do not demote gamma; OR HALTED_IRREDUCIBLE_QUEUE_ALARM, which in this design is a reportable outcome of running without a routing absorber."
++  },
++  "_directives_live": {
++    "section_17_feedback_channel": true,
++    "section_18_divergence_directive": true,
++    "section_10_compelled_convergence": false,
++    "_section_10_note": "Section 10 was established INERT on 2026-07-12 (A4): the flag never reaches RunnerConfig and no compelled-convergence text reaches dispatch. Recorded false for documentation accuracy.",
++    "_section_18_asymmetry": "Section 18 asks a seat to diverge from the other seats. With 1 declared seat there are no other seats, so the directive text is present and vacuous. Held ON in all three arms rather than off, because the mechanism under test IS having other seats: a multi-seat mechanism that degenerates gracefully in Arm A is part of the treatment, while one that silently re-dispatches the other vendors -- routing, sweep, merge arbitration -- is a leak and is switched off. That is the rule this config applies, and it is stated so the choice can be attacked."
++  },
++  "_pre_registration": "FROZEN 2026-09-05 BEFORE ANY DISPATCH. Exp 56 answers D9: does a panel of DIFFERENT models beat one model running with tools and agents? THE ARMS: A = 1 seat (CC2) with native shell tools; B = 5 seats, 4 vendors; C = 2 seats sharing weights, route and system prompt, differing only in composed phenotype (D11, the seat-contrast diversity arm). PRIMARY METRIC, answer-key-free: the count of DISTINCT criticals, keyed by code location, whose falsifier the runner independently re-ran and returned CONFIRMED. CORROBORATED is attestation rather than demonstration and is reported SEPARATELY, never added to the primary -- this matters most in Arm A, where the external panel size is 0 and the confirmation quorum `min(2, external_panel_size)` degenerates to 0. SECONDARY: rounds to terminal verdict, gamma_critical at verdict, HIL escalations, irreducible queue size, wall clock, paid dispatch count. WHAT REFUTES THE DIVERSITY CLAIM: B confirms no more distinct located defects than A, AND B's confirmed location set is a subset of A's -- the subset condition is the decisive one, because a higher count alone is not separable from run-to-run noise at n=1. A weaker economic refutation: B's confirmed defects per paid dispatch do not exceed A's, where A's paid dispatch count is 0. WHAT ARM C DECIDES: if C resembles B, the benefit tracks seat count and operating-condition variety rather than vendor diversity; if C resembles A, it tracks vendors. FAILURE MODES TO REPORT RATHER THAN TUNE: a halt on HALTED_IRREDUCIBLE_QUEUE_ALARM in any arm; a seat producing no parseable output; a non-convergence, which is assumed MECHANICAL and does NOT demote gamma. NO TUNING AFTER RESULTS. The one fallback permitted is declared here in advance and applies to ALL THREE ARMS IDENTICALLY OR NOT AT ALL: if every arm halts on the irreducible-queue alarm before earliest_stop_round, all three may be re-run once with max_irreducible_queue raised to 8, and both attempts reported. AMENDED 2026-12-28, before any dispatch, on the founder's yes of that day. He had approved \"The single model against single model with agents experiment\" (2026-09-05), and no arm held the same model with agents. ARM D DOES: 5 instances of CC2 (CC2 and CC2b to CC2e) with the same weights, directives, tools and questions, each with a name of its own in the registry and a folder of its own. IT IS 1 HALF OF WHAT HE APPROVED: the item he answered on 2026-09-04 speaks of \"one model given several differently framed briefs\" (experimental_notes/DECISIONS_AWAITING_YOU_2026-09-03.md, the 9th), and D asks all 5 alike. An arm with such briefs is to be added before the first run; beside D it shows what the framing adds. THERE ARE 4 ARMS NOW, and where a note in this file speaks of all three arms it holds for all 4, the permitted fallback above included. 2 QUESTIONS ARE ADDED, each decided by the subset condition above. (i) DOES THE SAME MODEL FIND MORE WITH AGENTS? Refuted if every location D confirms is among A's. (ii) DO OTHER VENDORS FIND MORE THAN AS MANY INSTANCES OF 1 MODEL? Refuted if every location B confirms is among D's. Arm D is what separates the number of reviewers from the variety of vendors. The 2 seats of C have not shared weights since 2026-09-20 (its _seat_contrast), so C shows only what 2 models of 1 vendor find. LIMITS, stated beforehand: 5 instances ask up to 5 times as much in a round as 1, so (i) measures more asking and working together as 1 thing; the instances differ by chance only, because nothing in the harness frames the question differently for each; the quorum counts names, so CORROBORATED in D can be 1 model agreeing with itself, and stays outside the primary metric. 1 RUN PER ARM SETTLES LITTLE: 2 runs of the same arm differ as well, so the subset condition is seldom met even where nothing is gained, and where 1 run already finds most faults it is met nearly as often when something is. A and D cost no money; 4 runs of each are the fewest with which a test can reach 5 per cent. The figures are in the design note (_plan_ref), in its section of 2026-12-28. ARM A'S LADDER: since the founder's ruling of 2026-10-06 a finding that no other seat can take goes back once to the seat that raised it, with the verdict its test earned; only then is it deferred and counted as _routing_note says.",
++  "_plan_ref": "Founder verdict 2026-09-05, items D9 and D11: \"Do it. Do both.\" Design note: experimental_notes/D9_D11_Experiment_Design_2026-09-05.md. Validation: bench/tests/test_d9_d11_configs_valid_2026-09-05.py.",
++  "_launch": "bash bench/detached_launch.sh bench/exp56_configs/d9_same_model_five_instances.json bench/logs/exp56_d9_same_model_five_instances.log",
++  "_verification_note": "CC2v VERIFICATION IS HELD CONSTANT AND IS NOT FILTERED, deliberately. `_verification_step` receives the unfiltered roster because it does not dispatch to it: it selects the single seat whose base label is CC2 as a verifier and skips if that seat is absent. A panel review on 2026-09-09 proposed filtering it for consistency with routing and the sweep; measured against these 3 files, that would keep CC2v in the 1-seat and 5-seat arms and remove it from the contrast arm (d11_seat_contrast_diversity_arm) alone, converting a constant into a confound in 1 of 3 arms. Refused. Pinned by test_cc2v_is_held_constant_across_arms_2026-09-09.py."
++}
+diff --git a/bench/exp56_configs/d9_single_model_with_agents.json b/bench/exp56_configs/d9_single_model_with_agents.json
+index 74fbc23..0488df4 100644
+--- a/bench/exp56_configs/d9_single_model_with_agents.json
++++ b/bench/exp56_configs/d9_single_model_with_agents.json
+@@ -1,5 +1,5 @@
+ {
+-  "_comment": "EXP 56 ARM A -- ONE MODEL WITH AGENTS AND TOOLS. A single seat, CC2 (Opus via the claude CLI), which is the only seat in the roster with NATIVE shell tools rather than the execute_python function-call loop the OpenAI-compatible routes get. That is deliberate and it biases the comparison IN FAVOUR of this arm: the founder's question is whether a researcher with one model and a shell can do without a second vendor, so the single-model arm is given the strongest configuration available rather than a handicapped one. It also costs 0 paid dispatches, because CC2 bills against the Max subscription. Every key except `models` and `experiment_name` is byte-identical to the other two arms; that identity is asserted by bench/tests/test_d9_d11_configs_valid_2026-09-05.py rather than maintained by hand.",
++  "_comment": "EXP 56 ARM A -- ONE MODEL ON ITS OWN, WITH ITS TOOLS. (Until 2026-12-28 it was called one model with agents, and this file still is, because tests and bench/routing.py cite the name. The arm with agents is D, d9_same_model_five_instances.json.) A single seat, CC2 (Opus via the claude CLI), which is the only seat in the roster with NATIVE shell tools rather than the execute_python function-call loop the OpenAI-compatible routes get. That is deliberate and it biases the comparison IN FAVOUR of this arm: the founder's question is whether a researcher with one model and a shell can do without a second vendor, so the single-model arm is given the strongest configuration available rather than a handicapped one. It also costs 0 paid dispatches, because CC2 bills against the Max subscription. Every key except `models` and `experiment_name` is byte-identical to the other 3 arms; that identity is asserted by bench/tests/test_d9_d11_configs_valid_2026-09-05.py rather than maintained by hand.",
+   "test_article": "bench/cdsfl_registry/engine.py",
+   "context_files": [],
+   "target_kind": "python_module",
+@@ -13,7 +13,7 @@
+   "models": [
+     "CC2"
+   ],
+-  "experiment_name": "exp56_d9_single_model_with_agents",
++  "experiment_name": "exp56_d9_single_model",
+   "domain": "software",
+   "rho_threshold": 0.25,
+   "rho_rolling_window": 3,
+@@ -76,13 +76,13 @@
+   },
+   "_arm": {
+     "id": "A",
+-    "label": "single_model_with_agents",
++    "label": "single_model",
+     "item": "D9",
+     "role": "treatment",
+     "seats_declared": 1,
+     "paid_seats": 0,
+     "free_seats": 1,
+-    "_paid_seats_note": "CC2 dispatches through the claude CLI on the Max subscription and bills nothing per dispatch. This arm's paid-dispatch cost is 0, which makes any per-pound comparison against Arm B degenerate; cost is therefore reported in dispatches and wall clock, not currency.",
++    "_paid_seats_note": "CC2 dispatches through the claude CLI on the Max subscription and bills nothing per dispatch. This arm's paid-dispatch cost is 0, which makes any per-pound comparison against Arm B degenerate; cost is therefore reported in dispatches and wall clock, not currency. Since 2026-12-28 an arm in which nobody costs money also makes its 2nd attempt over the subscription, and every paid address is closed to it (bench/paid_start.py); until then a failed call went on to a paid route.",
+     "_single_seat_quorum_hazard": "With 1 declared seat the external panel size is 0, so the severity-based confirmation quorum in `_update_finding_statuses` computes `required = min(2, 0) = 0` and `independent_count >= required` is satisfied with zero independent confirmations. Arm A can therefore write CORROBORATED against a finding nothing corroborated. This is NOT removable from a config. It is why the primary metric counts falsifier-gate CONFIRMED only, and why CORROBORATED is reported separately in every arm.",
+     "launch_blocked": false
+   },
+@@ -98,8 +98,8 @@
+     "_section_10_note": "Section 10 was established INERT on 2026-07-12 (A4): the flag never reaches RunnerConfig and no compelled-convergence text reaches dispatch. Recorded false for documentation accuracy.",
+     "_section_18_asymmetry": "Section 18 asks a seat to diverge from the other seats. With 1 declared seat there are no other seats, so the directive text is present and vacuous. Held ON in all three arms rather than off, because the mechanism under test IS having other seats: a multi-seat mechanism that degenerates gracefully in Arm A is part of the treatment, while one that silently re-dispatches the other vendors -- routing, sweep, merge arbitration -- is a leak and is switched off. That is the rule this config applies, and it is stated so the choice can be attacked."
+   },
+-  "_pre_registration": "FROZEN 2026-09-05 BEFORE ANY DISPATCH. Exp 56 answers D9: does a panel of DIFFERENT models beat one model running with tools and agents? THE ARMS: A = 1 seat (CC2) with native shell tools; B = 5 seats, 4 vendors; C = 2 seats sharing weights, route and system prompt, differing only in composed phenotype (D11, the seat-contrast diversity arm). PRIMARY METRIC, answer-key-free: the count of DISTINCT criticals, keyed by code location, whose falsifier the runner independently re-ran and returned CONFIRMED. CORROBORATED is attestation rather than demonstration and is reported SEPARATELY, never added to the primary -- this matters most in Arm A, where the external panel size is 0 and the confirmation quorum `min(2, external_panel_size)` degenerates to 0. SECONDARY: rounds to terminal verdict, gamma_critical at verdict, HIL escalations, irreducible queue size, wall clock, paid dispatch count. WHAT REFUTES THE DIVERSITY CLAIM: B confirms no more distinct located defects than A, AND B's confirmed location set is a subset of A's -- the subset condition is the decisive one, because a higher count alone is not separable from run-to-run noise at n=1. A weaker economic refutation: B's confirmed defects per paid dispatch do not exceed A's, where A's paid dispatch count is 0. WHAT ARM C DECIDES: if C resembles B, the benefit tracks seat count and operating-condition variety rather than vendor diversity; if C resembles A, it tracks vendors. FAILURE MODES TO REPORT RATHER THAN TUNE: a halt on HALTED_IRREDUCIBLE_QUEUE_ALARM in any arm; a seat producing no parseable output; a non-convergence, which is assumed MECHANICAL and does NOT demote gamma. NO TUNING AFTER RESULTS. The one fallback permitted is declared here in advance and applies to ALL THREE ARMS IDENTICALLY OR NOT AT ALL: if every arm halts on the irreducible-queue alarm before earliest_stop_round, all three may be re-run once with max_irreducible_queue raised to 8, and both attempts reported.",
++  "_pre_registration": "FROZEN 2026-09-05 BEFORE ANY DISPATCH. Exp 56 answers D9: does a panel of DIFFERENT models beat one model running with tools and agents? THE ARMS: A = 1 seat (CC2) with native shell tools; B = 5 seats, 4 vendors; C = 2 seats sharing weights, route and system prompt, differing only in composed phenotype (D11, the seat-contrast diversity arm). PRIMARY METRIC, answer-key-free: the count of DISTINCT criticals, keyed by code location, whose falsifier the runner independently re-ran and returned CONFIRMED. CORROBORATED is attestation rather than demonstration and is reported SEPARATELY, never added to the primary -- this matters most in Arm A, where the external panel size is 0 and the confirmation quorum `min(2, external_panel_size)` degenerates to 0. SECONDARY: rounds to terminal verdict, gamma_critical at verdict, HIL escalations, irreducible queue size, wall clock, paid dispatch count. WHAT REFUTES THE DIVERSITY CLAIM: B confirms no more distinct located defects than A, AND B's confirmed location set is a subset of A's -- the subset condition is the decisive one, because a higher count alone is not separable from run-to-run noise at n=1. A weaker economic refutation: B's confirmed defects per paid dispatch do not exceed A's, where A's paid dispatch count is 0. WHAT ARM C DECIDES: if C resembles B, the benefit tracks seat count and operating-condition variety rather than vendor diversity; if C resembles A, it tracks vendors. FAILURE MODES TO REPORT RATHER THAN TUNE: a halt on HALTED_IRREDUCIBLE_QUEUE_ALARM in any arm; a seat producing no parseable output; a non-convergence, which is assumed MECHANICAL and does NOT demote gamma. NO TUNING AFTER RESULTS. The one fallback permitted is declared here in advance and applies to ALL THREE ARMS IDENTICALLY OR NOT AT ALL: if every arm halts on the irreducible-queue alarm before earliest_stop_round, all three may be re-run once with max_irreducible_queue raised to 8, and both attempts reported. AMENDED 2026-12-28, before any dispatch, on the founder's yes of that day. He had approved \"The single model against single model with agents experiment\" (2026-09-05), and no arm held the same model with agents. ARM D DOES: 5 instances of CC2 (CC2 and CC2b to CC2e) with the same weights, directives, tools and questions, each with a name of its own in the registry and a folder of its own. IT IS 1 HALF OF WHAT HE APPROVED: the item he answered on 2026-09-04 speaks of \"one model given several differently framed briefs\" (experimental_notes/DECISIONS_AWAITING_YOU_2026-09-03.md, the 9th), and D asks all 5 alike. An arm with such briefs is to be added before the first run; beside D it shows what the framing adds. THERE ARE 4 ARMS NOW, and where a note in this file speaks of all three arms it holds for all 4, the permitted fallback above included. 2 QUESTIONS ARE ADDED, each decided by the subset condition above. (i) DOES THE SAME MODEL FIND MORE WITH AGENTS? Refuted if every location D confirms is among A's. (ii) DO OTHER VENDORS FIND MORE THAN AS MANY INSTANCES OF 1 MODEL? Refuted if every location B confirms is among D's. Arm D is what separates the number of reviewers from the variety of vendors. The 2 seats of C have not shared weights since 2026-09-20 (its _seat_contrast), so C shows only what 2 models of 1 vendor find. LIMITS, stated beforehand: 5 instances ask up to 5 times as much in a round as 1, so (i) measures more asking and working together as 1 thing; the instances differ by chance only, because nothing in the harness frames the question differently for each; the quorum counts names, so CORROBORATED in D can be 1 model agreeing with itself, and stays outside the primary metric. 1 RUN PER ARM SETTLES LITTLE: 2 runs of the same arm differ as well, so the subset condition is seldom met even where nothing is gained, and where 1 run already finds most faults it is met nearly as often when something is. A and D cost no money; 4 runs of each are the fewest with which a test can reach 5 per cent. The figures are in the design note (_plan_ref), in its section of 2026-12-28. ARM A'S LADDER: since the founder's ruling of 2026-10-06 a finding that no other seat can take goes back once to the seat that raised it, with the verdict its test earned; only then is it deferred and counted as _routing_note says.",
+   "_plan_ref": "Founder verdict 2026-09-05, items D9 and D11: \"Do it. Do both.\" Design note: experimental_notes/D9_D11_Experiment_Design_2026-09-05.md. Validation: bench/tests/test_d9_d11_configs_valid_2026-09-05.py.",
+-  "_launch": "bash bench/detached_launch.sh bench/exp56_configs/d9_single_model_with_agents.json bench/logs/exp56_d9_single_model_with_agents.log",
++  "_launch": "bash bench/detached_launch.sh bench/exp56_configs/d9_single_model_with_agents.json bench/logs/exp56_d9_single_model.log",
+   "_verification_note": "CC2v VERIFICATION IS HELD CONSTANT AND IS NOT FILTERED, deliberately. `_verification_step` receives the unfiltered roster because it does not dispatch to it: it selects the single seat whose base label is CC2 as a verifier and skips if that seat is absent. A panel review on 2026-09-09 proposed filtering it for consistency with routing and the sweep; measured against these 3 files, that would keep CC2v in the 1-seat and 5-seat arms and remove it from the contrast arm (d11_seat_contrast_diversity_arm) alone, converting a constant into a confound in 1 of 3 arms. Refused. Pinned by test_cc2v_is_held_constant_across_arms_2026-09-09.py."
+ }
+diff --git a/bench/paid_start.py b/bench/paid_start.py
+index ea5956f..c57c3a5 100644
+--- a/bench/paid_start.py
++++ b/bench/paid_start.py
+@@ -22,6 +22,7 @@ import subprocess
+ import sys
+ import tempfile
+ from contextlib import contextmanager
++from dataclasses import replace
+ from datetime import datetime, timezone
+ from pathlib import Path
+ 
+@@ -59,23 +60,58 @@ def _says(*command) -> str:
+         return f"{type(e).__name__}: {e}"
+ 
+ 
++def declared_reviewers(exp_config, cfg) -> bool:
++    """Cut the list of reviewers to those the settings name, and CC2, which checks findings in every
++    run. Says whether 1 of them costs money.
++
++    Until 2026-12-28 all 6 stood in it: a run that names 1 free reviewer asked 4 paid ones as well
++    whether they answer, and was refused when 1 of them did not. A name that nobody has was passed
++    over without a word. And a free reviewer went on to a paid route when its own failed: where
++    nobody costs money, the 2nd attempt now goes over the subscription too.
++    """
++    from runner_core import CC2_COPIES
++    have = {m.label: m for m in exp_config.models}
++    have |= {name: replace(have["CC2"], label=name, role="participant")
++             for name in CC2_COPIES if "CC2" in have}
++    named = list(cfg.models)
++    wrong = sorted({n for n in named if n not in have or named.count(n) > 1})
++    if wrong or not named:
++        raise SystemExit(f"REFUSED: the settings name {named} as reviewers; unknown or named twice: "
++                         f"{wrong}. There are {sorted(have)}.")
++    asked = [m for m in have.values() if m.label in named or m.label == "CC2"]
++    paid = any(m.api != "claude_cli" for m in asked)
++    exp_config.models = asked if paid else [
++        replace(m, secondary_api="claude_cli", secondary_model_id="opus") for m in asked]
++    return paid
++
++
+ @contextmanager
+ def prepared(exp_config, cfg):
+-    """Folder, fence, closed archive, record, console log and watch, in this order: whatever is
+-    refused is refused before anything is asked, paid or left on disk."""
++    """Reviewers, folder, fence, closed archive, record, console log and watch, in this order:
++    whatever is refused is refused before anything is asked, paid or left on disk."""
++    import socket
++
+     import experiment_11_orchestrator as seats
+     from bench import panel_sandbox
+     from bench.tools.run_simulated_experiment import _start_cy_watchdog, _Tee, redacted_declared_config
++    from live_dispatch_policy import install_paid_tripwire
+ 
++    paid = declared_reviewers(exp_config, cfg)
+     folder = run_folder(cfg)
+     # A run on the project's own code names no folder, and `confine` can fence nobody who stands inside
+     # the project. So the reviewer gets an empty folder of its own and reads the project from there.
+     own = "" if cfg.panel_cwd else tempfile.mkdtemp(prefix="cdsfl_paid_seat_")
+     cfg.panel_cwd = cfg.panel_cwd or own
++    with_a_shell = [m.label for m in exp_config.models if m.api == "claude_cli"]
++    if own and len(with_a_shell) > 1:    # a folder each, or 1 comes upon what another wrote, in the blind round too
++        for name in with_a_shell:
++            (Path(own) / name).mkdir()
+     before = os.environ.get("CDSFL_SEAT_UNSEEN")
+     os.environ["CDSFL_SEAT_UNSEEN"] = os.pathsep.join(str(REPO / p) for p in CLOSED)
+-    out, err = sys.stdout, sys.stderr
++    out, err, resolver = sys.stdout, sys.stderr, socket.getaddrinfo
+     try:
++        if not paid:             # nobody costs money, so whatever reaches a paid address is a fault
++            install_paid_tripwire()
+         fence = seats._confine_seat_command(["claude"], cfg.panel_cwd)[1]
+         if fence not in (panel_sandbox.CONFINED, panel_sandbox.NO_CONFINEMENT):
+             raise SystemExit(f"REFUSED: the reviewer with a shell cannot be fenced in {cfg.panel_cwd}: {fence}")
+@@ -91,18 +127,20 @@ def prepared(exp_config, cfg):
+             "claude_program": _says(seats.CLAUDE_CLI or "claude", "--version"),
+             "reviewers": {m.label: f"{m.api} {m.model_id}" for m in exp_config.models
+                           if m.label in cfg.models},
++            "costs_money": paid,
+             "fence": fence,
+             "closed_to_the_reviewers": CLOSED,
+             "settings": redacted_declared_config(cfg),
+         }, indent=2), encoding="utf-8")
+         console = folder / "console.log"
+         sys.stdout, sys.stderr = _Tee(out, console), _Tee(err, console)
+-        print(f"PAID RUN {cfg.experiment_name}\n  folder: {folder}\n  settings and commit: {record.name}\n"
++        print(f"{'PAID RUN' if paid else 'RUN OVER THE SUBSCRIPTION, PAID ADDRESSES CLOSED:'} "
++              f"{cfg.experiment_name}\n  folder: {folder}\n  settings and commit: {record.name}\n"
+               f"  reviewers' folder: {cfg.panel_cwd}\n  fence: {fence}", flush=True)
+         _start_cy_watchdog(folder, console)
+         yield folder
+     finally:
+-        sys.stdout, sys.stderr = out, err
++        sys.stdout, sys.stderr, socket.getaddrinfo = out, err, resolver
+         os.environ.pop("CDSFL_SEAT_UNSEEN", None)
+         if before is not None:
+             os.environ["CDSFL_SEAT_UNSEEN"] = before
 diff --git a/bench/reference_runner_v3.py b/bench/reference_runner_v3.py
-index d039f6b0506e778629b34362bb78b7406f91189a..87eb1767500683bf817e154ef77bdd279f4a2439 100644
+index d039f6b..5408c88 100644
 --- a/bench/reference_runner_v3.py
 +++ b/bench/reference_runner_v3.py
 @@ -195,7 +195,7 @@ def _hil_evidence(cfg, round_idx, gamma_critical, gamma_critical_history,
@@ -20,6 +561,43 @@ index d039f6b0506e778629b34362bb78b7406f91189a..87eb1767500683bf817e154ef77bdd27
      _log,
      CircuitBreakerTripped,
      ExperimentConfig,
+@@ -434,7 +434,7 @@ from runner_core import (
+     dispatch_to_model,
+     format_findings_for_context,
+     INITIAL_FINGERPRINTS,
+-    MODEL_SPECS,
++    MODEL_SPECS, CC2_COPIES, _spec_key,
+     CONTEXT_CHAR_BUDGET,
+     get_effective_context_budget,
+ )
+@@ -629,11 +629,10 @@ def should_decompose_v2(
+ 
+     Layered decision:
+ 
+-    1. Payload > ``DECOMPOSE_HARD_FLOOR_CHARS`` (80K) → force decompose.
+-       This overrides the fingerprint's observed-capacity opinion. Even
+-       if the model has "proven" it can ingest more, quality collapses
+-       above the floor for ambient-noise reasons independent of
+-       successful-dispatch outcomes.
++    0. ``ask_whole`` in the settings → never. It keeps the way of asking alike in every cell.
++    1. Payload > ``DECOMPOSE_HARD_FLOOR_CHARS`` (80K) → force decompose. This overrides the
++       fingerprint's observed-capacity opinion: quality collapses above the floor for
++       ambient-noise reasons independent of successful-dispatch outcomes.
+     2. Otherwise defer to :func:`_should_decompose` which still honours
+        ``pre_decompose_models`` override, observed prompt limits, failure
+        ceilings, and the static 80K fallback when fingerprint data is
+@@ -641,8 +640,9 @@ def should_decompose_v2(
+ 
+     Returns ``True`` iff the caller should decompose the payload.
+     """
+-    floor_basis = payload_chars if decomposable_chars is None else decomposable_chars
+-    if floor_basis > DECOMPOSE_HARD_FLOOR_CHARS:
++    if _ASK_WHOLE["enabled"]:
++        return False
++    if (payload_chars if decomposable_chars is None else decomposable_chars) > DECOMPOSE_HARD_FLOOR_CHARS:
+         return True
+     verdict = _should_decompose(model_label, mgr, payload_chars=payload_chars)
+     if verdict and fixed_chars > 0 and _decomposition_is_futile(
 @@ -756,14 +756,12 @@ def repo_relative_target(target: str, repo_root=None) -> str:
  
      THE DEFECT (CC2, panel review 2026-08-30, ranked 5th). `cfg.test_article`
@@ -50,6 +628,49 @@ index d039f6b0506e778629b34362bb78b7406f91189a..87eb1767500683bf817e154ef77bdd27
          raise ValueError(
              f"target {t!r} is outside the repository root {root} — a run cannot "
              f"be attributed to a target it does not contain"
+@@ -873,7 +873,7 @@ def clear_stale_resolution_stamps(entry: dict) -> list:
+ 
+ 
+ def base_model_label(label: str) -> str:
+-    """Vendor base of a panel label. ``CC2-SIM`` -> ``CC2``.
++    """Vendor base of a panel label. ``CC2-SIM`` -> ``CC2``, and so for a copy, ``CC2b``.
+ 
+     Simulated panel members carry the mandatory ``-SIM`` suffix (founder ruling
+     2026-08-08), so every vendor-keyed branch in this module must resolve them or
+@@ -882,8 +882,8 @@ def base_model_label(label: str) -> str:
+     exactly ``CC2`` and returns ``{"skipped": True}`` -- a capability lost with no
+     error, which is the config-drop class this project has now hit 8 times.
+     """
+-    label = str(label or "")
+-    return label[:-4] if label.endswith("-SIM") else label
++    # 1 rule for both modules, kept where the tables are
++    return _spec_key(label)
+ 
+ 
+ def describe_model(label: str) -> str:
+@@ -903,15 +903,15 @@ def describe_model(label: str) -> str:
+     cosmetic absence -- which is exactly the degradation-into-dead-run the clause
+     refuses.
+     """
+-    base = base_model_label(label)
+-    if base != label:
+-        described = _cap_identity.resolve_or_alarm(
+-            MODEL_ROSTER, base, "roster description (simulated base)",
+-            default=base)
++    base, simulated = base_model_label(label), str(label).endswith("-SIM")
++    described = _cap_identity.resolve_or_alarm(
++        MODEL_ROSTER, base, "roster description" + " (simulated base)" * simulated, default=base)
++    if str(label).removesuffix("-SIM") in CC2_COPIES:
++        described += f", instance {CC2_COPIES.index(str(label).removesuffix('-SIM')) + 2} of it"
++    if simulated:
+         return (f"SIMULATED stand-in for {described} "
+                 f"-- no paid dispatch occurred")
+-    return _cap_identity.resolve_or_alarm(
+-        MODEL_ROSTER, label, "roster description", default=label)
++    return described
+ 
+ 
+ # Bugzilla CLOSED-loop verification cap per round (15 May 2026).
 @@ -1739,9 +1739,9 @@ FINGERPRINT_DIR = REPO_ROOT / "bench" / "fingerprints"
  #:     K=7 against 34 of 53 at K=3 (Fisher p = 0.019234, statsmodels z p =
  #:     0.011499).
@@ -110,6 +731,20 @@ index d039f6b0506e778629b34362bb78b7406f91189a..87eb1767500683bf817e154ef77bdd27
      # different thetas under one name is how the two different gammas got
      # conflated in the first place.
      round_budget_theta: float = 1.0
+@@ -2539,10 +2539,10 @@ class RunnerConfig:
+     # safety property whose enforcement depends on a config flag is not enforced.
+     target_kind: str = ""
+ 
+-    # Burst decomposition: "auto" (decide based on fingerprints),
+-    # "on" (always decompose), "off" (monolithic)
++    # Burst decomposition: "auto" (by fingerprint), "on" (always decompose), "off" (monolithic)
+     burst_mode: str = "auto"
+-
++    #: True: no reviewer is asked in parts, however long the question is (experiment 52, 2026-12-28)
++    ask_whole: bool = False
+     # Shadow cell configuration (Macrophage + Ouroboros, cell type split 12 April 2026)
+     shadow_cell_config: Dict[str, Any] = field(default_factory=dict)
+ 
 @@ -6850,7 +6850,7 @@ def _discrimination_mirror_except(real_dir: Path, over_dir: Path, skip: str,
      throwaway cwd. At the root, `_OVERLAY_NEVER_MIRROR` is omitted as well.
      """
@@ -330,7 +965,31 @@ index d039f6b0506e778629b34362bb78b7406f91189a..87eb1767500683bf817e154ef77bdd27
      return False, (
          f"hardened not met: γ_crit={g_crit:.3f} (≥{theta}? "
          f"{g_crit >= theta}; sustained={sustained}; loo_ok={loo_ok}) "
-@@ -13647,13 +13647,13 @@ def _multiturn_fallback(
+@@ -13203,8 +13203,8 @@ def _build_change_focus_instruction(registry: FindingRegistry, round_idx: int) -
+             f"{verdict_list}\n\n"
+         )
+     parts.append(
+-        "2. Issue MERGE <ID> <- <ID> for same-root-cause findings.\n\n"
+-        "3. File genuinely new findings only if not already in the registry.\n\n"
++        "2. File every new fault that is not in the registry yet, small ones too.\n\n"
++        "3. Name findings with the same root cause: MERGE <ID> <- <ID>.\n\n"
+         "=== END FOCUS REDIRECT ===\n"
+     )
+     return "".join(parts)
+@@ -13491,9 +13491,9 @@ def _compute_attention_metrics(
+ 
+ _POC_CONTEXT_INSTRUCTION = (
+     "SYSTEM CONTEXT — PROOF OF CONCEPT (MANDATORY):\n"
+-    "This codebase is a proof-of-concept, not production software. Focus on "
+-    "CRITICAL (blocks operation) and HIGH (silently wrong results). File MEDIUM "
+-    "only if quick to fix. Ignore LOW entirely.\n\n"
++    "This codebase is a proof-of-concept, not production software. Look first for CRITICAL (blocks "
++    "operation) and HIGH (silently wrong results). File EVERY fault you find, MEDIUM and LOW ones too, "
++    "each as a finding with its severity: one only mentioned in a remark is counted nowhere.\n\n"
+ )
+ 
+ _MACHINE_COMMS_INSTRUCTION = (
+@@ -13647,24 +13647,24 @@ def _multiturn_fallback(
              chunks=chunks, final_instruction=f"{pattern_text}\n\n{prompt}",
              max_tokens=mc.max_tokens, timeout=mc.timeout * 2,
              cdsfl_directives=cdsfl_text, enable_tools=enable_tools,
@@ -348,6 +1007,55 @@ index d039f6b0506e778629b34362bb78b7406f91189a..87eb1767500683bf817e154ef77bdd27
          return result.text, result.elapsed_s
      except Exception as e:
          _log(f"  {mc.label}: multi-turn FAILED — {type(e).__name__}: {e}")
+         return None
+ 
+ 
+-# In-round re-ask (Exp 40 plan-B, 2026-05-16). Module-level config
+-# mirror set at experiment start from RunnerConfig (mirrors the
+-# _merge_arb_ctx pattern) so the dispatch-call chain need not be
+-# re-threaded. Safe default OFF until experiment start populates it.
++# In-round re-ask (Exp 40 plan-B, 2026-05-16) and asking whole (2026-12-28). Module-level config
++# mirrors set at experiment start from RunnerConfig (as _merge_arb_ctx is) so the dispatch-call
++# chain need not be re-threaded. Safe default OFF until experiment start populates them.
+ _INROUND_REASK: Dict[str, Any] = {"enabled": False, "min_markers": 2}
++_ASK_WHOLE: Dict[str, bool] = {"enabled": False}
+ 
+ 
+ def _build_inround_reask_prompt(original_prompt: str) -> str:
+@@ -14556,11 +14556,11 @@ def _dispatch_single_model_inner(
+     # is the "verify the mechanism, not the launch" failure this project has
+     # already paid for once.
+     _seat_t0 = time.time()
+-    # CONFINE THIS SEAT ON ITS OWN THREAD. See _PANEL_CWD_FOR_WORKERS. A no-op
+-    # when unset, so a code run's default behaviour is byte-identical.
++    # CONFINE THIS SEAT ON ITS OWN THREAD. See _PANEL_CWD_FOR_WORKERS. A no-op when unset.
+     _seat_cwd = _PANEL_CWD_FOR_WORKERS.get("path")
+-    if _seat_cwd:
+-        set_panel_cwd(_seat_cwd)
++    if _seat_cwd:           # its own folder in there, where the paid start has made 1 for each
++        _own = os.path.join(_seat_cwd, mc.label)
++        set_panel_cwd(_own if os.path.isdir(_own) else _seat_cwd)
+     # enable_tools DEFAULTS ON (founder ruling 2026-08-30). It was GATED and
+     # defaulted OFF, forwarded from cfg.falsifier_gate_enabled, so any gate-off
+     # configuration dispatched panellists with no execute_python loop -- able to
+@@ -14730,7 +14730,7 @@ def _dispatch_single_model_inner(
+         return model_findings, text
+     except (CircuitBreakerTripped, TimeoutError, Exception) as e:
+         _log(f"  {mc.label}: {type(e).__name__} — {e}")
+-        fallback = _multiturn_fallback(
++        fallback = None if _ASK_WHOLE["enabled"] else _multiturn_fallback(
+             mc, prompt, model_cdsfl, full_code, round_idx, pattern_text, logs_dir)
+         if fallback is not None:
+             text, elapsed = fallback
+@@ -19519,7 +19519,7 @@ def policy_preflight(cfg, exp_config) -> bool:
+         # and so resolved a misspelled seat silently to its own label -- in a
+         # function whose entire purpose is to make a missing registration loud.
+         target = _cap_identity.resolve_or_alarm(
+-            COMPOSER_MODEL_MAP, label, "policy preflight model mapping",
++            COMPOSER_MODEL_MAP, base_model_label(label), "policy preflight model mapping",
+             default=label, log=_log)
+         try:
+             effective_policy(domain=domain, model=target)
 @@ -20072,7 +20072,7 @@ def run_experiment(
      if _alive is not None:
          return _alive
@@ -368,6 +1076,20 @@ index d039f6b0506e778629b34362bb78b7406f91189a..87eb1767500683bf817e154ef77bdd27
      # (returns the same path) when apply_fixes_back_enabled is False.
      target_path = _apply_back_setup(cfg, target_path, logs_dir)
      target_text = target_path.read_text(encoding="utf-8")
+@@ -20708,10 +20708,10 @@ def run_experiment(
+     # _try_merge_arbitration (called from _update_finding_statuses) and
+     # the round-level tie-breaker can reach the models without
+     # threading dispatch infra through the status-updater signature.
+-    # In-round re-ask (plan-B): set the module mirror from cfg at
++    # In-round re-ask (plan-B) and asking whole: set the module mirrors from cfg at
+     # experiment start (mirrors the _merge_arb_ctx pattern below).
+-    _INROUND_REASK["enabled"] = bool(
+-        getattr(cfg, "inround_reask_enabled", False))
++    _ASK_WHOLE["enabled"] = bool(getattr(cfg, "ask_whole", False))
++    _INROUND_REASK["enabled"] = bool(getattr(cfg, "inround_reask_enabled", False))
+     _INROUND_REASK["min_markers"] = int(
+         getattr(cfg, "inround_reask_min_markers", 2))
+     if _INROUND_REASK["enabled"]:
 @@ -20740,7 +20740,7 @@ def run_experiment(
              )
          _merge_arb_ctx.update({
@@ -377,6 +1099,15 @@ index d039f6b0506e778629b34362bb78b7406f91189a..87eb1767500683bf817e154ef77bdd27
              "dispatch_fn": _arb_dispatch,
              "min_defer_count": getattr(
                  cfg, "merge_arbitration_min_defer_count", 2),
+@@ -22017,7 +22017,7 @@ def run_experiment(
+                         "tool_used": getattr(_v, "tool_used", ""),
+                         "verdict": getattr(_v, "verdict", ""),
+                         "confidence": getattr(_v, "confidence", None),
+-                        "evidence": (getattr(_v, "evidence", "") or "")[:300],
++                        "evidence": getattr(_v, "evidence", "") or "",
+                     })
+             if _sv_rows:
+                 _sv_path = logs_dir / f"specialist_verdicts_r{round_idx:02d}.json"
 @@ -22587,9 +22587,9 @@ def run_experiment(
          _log(f"  gamma_all: {gamma_all:.3f} ({gate_level}, "
               f"{'passed' if gamma_passed else 'BLOCKED'}) — "
@@ -468,8 +1199,97 @@ index d039f6b0506e778629b34362bb78b7406f91189a..87eb1767500683bf817e154ef77bdd27
              gamma_alt_converged, gamma_alt_reason = (
                  _check_gamma_alt_convergence(
                      round_idx, gamma, novel_critical_history, cfg,
+diff --git a/bench/routing.py b/bench/routing.py
+index 90a6c86..f90ae3a 100644
+--- a/bench/routing.py
++++ b/bench/routing.py
+@@ -868,10 +868,10 @@ def route(
+       4. Caller escalates to HIL only if none of these resolves it.
+ 
+     ``self_rung_enabled`` defaults True on the founder's ruling of 2026-10-06:
+-    *"Nor is there any harm in turning it on and leaving it on."* Set it False for a
+-    pre-registered arm whose declared outcome depends on the empty-ladder deferral --
+-    `bench/exp56_configs/d9_single_model_with_agents.json` is the one such arm, and
+-    it has not yet run.
++    *"Nor is there any harm in turning it on and leaving it on."* Nothing sets it False:
++    `bench/exp56_configs/d9_single_model_with_agents.json`, the 1 arm whose declared outcome
++    depended on the empty ladder, says since 2026-12-28 that a finding goes back once to the
++    seat that raised it and is deferred only then.
+     """
+     fid = finding.get("finding_id") or finding.get("id") or "?"
+ 
+diff --git a/bench/runner_core.py b/bench/runner_core.py
+index 6e6a850..7bcf348 100644
+--- a/bench/runner_core.py
++++ b/bench/runner_core.py
+@@ -112,23 +112,23 @@ INITIAL_FINGERPRINTS = {
+     "Codex": CapabilityFingerprint(D_decay=0.20, v_bar=0.80, A=0.85, C=0.70),
+ }
+ 
+-# L = input context window minus 32K reserved for output generation.
+-# This is the token budget available for the PROMPT (system + user).
++#: 4 more instances of CC2, for the arm that asks 1 model 5 times (experiment 56, 2026-12-28). Each
++#: has a name of its own in the registry, the quorum and the ladder, and is CC2 everywhere else.
++CC2_COPIES = ("CC2b", "CC2c", "CC2d", "CC2e")
++
++
+ def _spec_key(label) -> str:
+-    """MODEL_SPECS is keyed by VENDOR label. A simulated panellist carries the
+-    mandatory ``-SIM`` suffix (founder ruling 2026-08-08), so an exact lookup
+-    returns {} and the model silently gets default params and L=inf -- losing
+-    its context-budget gate.
+-
+-    Found by Fable in second-pass review 2026-08-30 as a Bench Run 2 hazard:
+-    inert at simulation scale, but any panellist whose label drifts from its
+-    MODEL_SPECS key loses the gate without a word. Same class as the vendor-keyed
+-    branches that ``base_model_label`` was introduced for.
+-    """
++    """The table key of a label: without ``-SIM`` (founder ruling 2026-08-08), and CC2 for a copy.
++
++    Found by Fable in second-pass review 2026-08-30: an exact lookup gives any other label {} and
++    with it L=inf, so its context-budget gate is lost without a word."""
+     lab = str(label or "")
+-    return lab[:-4] if lab.endswith("-SIM") else lab
++    lab = lab[:-4] if lab.endswith("-SIM") else lab
++    return "CC2" if lab in CC2_COPIES else lab
+ 
+ 
++# L = input context window minus 32K reserved for output generation.
++# This is the token budget available for the PROMPT (system + user).
+ MODEL_SPECS = {
+     "CC2": {"tau": 400.0, "L": 168000.0, "c": 0.015, "L_std": 0.0},
+     "ChatGPT": {"tau": 200.0, "L": 96000.0, "c": 0.02, "L_std": 0.0},
+@@ -357,8 +357,7 @@ def get_effective_context_budget(
+ ) -> int:
+     """Compute relay budget from measured fingerprint data.
+ 
+-    Priority:
+-    1. If fingerprint has prompt_chars_history with >= 3 entries,
++    Priority: 1. If fingerprint has prompt_chars_history with >= 3 entries,
+        use the 80th percentile of successful prompt sizes as the budget
+        (capped at the static ceiling). This adapts to measured performance.
+     2. Otherwise, use the static ceiling as a starting point until
+@@ -367,7 +366,8 @@ def get_effective_context_budget(
+     No model gets a budget above its ceiling. No model gets a budget
+     based on vendor claims — only measured data or conservative defaults.
+     """
+-    ceiling = CONTEXT_CHAR_BUDGET_CEILING.get(model_label, _DEFAULT_BUDGET_CEILING)
++    ceiling = CONTEXT_CHAR_BUDGET_CEILING.get(
++        "CC2" if model_label in CC2_COPIES else model_label, _DEFAULT_BUDGET_CEILING)
+ 
+     if not fingerprints:
+         return ceiling
+@@ -428,7 +428,7 @@ def build_model_specs(exp_config: ExperimentConfig) -> List[ModelSpec]:
+         #: `_provenance: inherited from CC2 2026-08-30; not measured`. The
+         #: discipline reached 1 of the 2 tables; this is the other.
+         fp = _cap_identity.resolve_or_alarm(
+-            INITIAL_FINGERPRINTS, mc.label,
++            INITIAL_FINGERPRINTS, "CC2" if mc.label in CC2_COPIES else mc.label,
+             "initial capability fingerprint",
+             default=CapabilityFingerprint(0.2, 0.7, 0.7, 0.5),
+         )
 diff --git a/bench/tests/test_a_simulated_run_can_be_resumed_2026-11-08.py b/bench/tests/test_a_simulated_run_can_be_resumed_2026-11-08.py
-index b7b7c85d017ce487749961990204947468f41934..b7bcbc813490edc3a0d4cc1af02c676aa80cd27b 100644
+index b7b7c85..36a5151 100644
 --- a/bench/tests/test_a_simulated_run_can_be_resumed_2026-11-08.py
 +++ b/bench/tests/test_a_simulated_run_can_be_resumed_2026-11-08.py
 @@ -889,7 +889,7 @@ class TestTheSupervisorWaitsForTheWatchAndPassesTheCodeOn:
@@ -490,16 +1310,23 @@ index b7b7c85d017ce487749961990204947468f41934..b7bcbc813490edc3a0d4cc1af02c676a
  ROUNDS = 1 if HOW == "agree" else 6 if ASKED else 3
  now, asked = {}, collections.Counter()
  
-@@ -1013,7 +1013,7 @@ settings = R.RunnerConfig(
+@@ -1011,19 +1011,23 @@ settings = R.RunnerConfig(
+         falsifier_gate_enabled=True, sk_enabled=True, hardened_gate_enabled=True,
+         location_keyed_convergence=True, severity_calibration_enabled=True,
          merge_arbitration_enabled=True, stall_gamma_terminate=1.01, stall_gamma_advisory=1.01,
-         immune_memory_path=f"{RUN}_memory.json",
+-        immune_memory_path=f"{RUN}_memory.json",
++        immune_memory_path=f"{RUN}_memory.json", ask_whole=HOW == "there",
          resume=HOW not in ("through", "agree", "cut0", "close", "halt", "clock", "fewer", "none",
 -                           "steady"))
 +                           "steady", "there"))
++R._ASK_WHOLE["enabled"] = not settings.ask_whole            # left behind by another run
  R.run_experiment(
      R.ExperimentConfig(models=models, logs_dir=str(RUN), budget_limit=0.0, cdsfl_system_prompt=""),
      core.read_text(), settings)
-@@ -1023,7 +1023,9 @@ R.run_experiment(
++(RUN / "asks_whole").write_text(str(R._ASK_WHOLE["enabled"]))
+ '''
+ 
+ #: Stands in for the Claude program. Each seat finds something small in rounds 0 and 1 and nothing
  #: after that, but the allowance of both (`none`), or of the 2nd only (`fewer`), is used up after
  #: round 1: the notice then stands where an answer would, with exit code 1 or 0 (and has more than
  #: the 50 characters below which the runner drops an answer by itself). In `steady` the 1st finds
@@ -510,7 +1337,7 @@ index b7b7c85d017ce487749961990204947468f41934..b7bcbc813490edc3a0d4cc1af02c676a
  CLAUDE = r'''
  import json, os, pathlib, sys
  seat, rnd = int(sys.argv[sys.argv.index("--model") + 1]), int(os.environ["PLAYED_ROUND"])
-@@ -1036,13 +1038,20 @@ if rnd > 1 and (how == "none" or how == "fewer" and seat):
+@@ -1036,13 +1040,20 @@ if rnd > 1 and (how == "none" or how == "fewer" and seat):
      raise SystemExit(1 - seat)
  for c in range(1, 2 * rnd + 1):
      print(f"CONFIRM C{c:04d} | read again")
@@ -537,7 +1364,7 @@ index b7b7c85d017ce487749961990204947468f41934..b7bcbc813490edc3a0d4cc1af02c676a
      print("NO FINDINGS: the target was read from its first line to its last, and nothing is new.")
  '''
  
-@@ -1145,7 +1154,7 @@ def played(tmp_path_factory):
+@@ -1145,7 +1156,7 @@ def played(tmp_path_factory):
  
  @pytest.fixture(scope="module")
  def asked(tmp_path_factory):
@@ -546,7 +1373,7 @@ index b7b7c85d017ce487749961990204947468f41934..b7bcbc813490edc3a0d4cc1af02c676a
      tmp = tmp_path_factory.mktemp("asked")
      (tmp / "driver.py").write_text(PLAYS)
      (tmp / "bin").mkdir()
-@@ -1173,8 +1182,11 @@ def asked(tmp_path_factory):
+@@ -1173,9 +1184,13 @@ def asked(tmp_path_factory):
      ends(fewer, 0)
      steady = play("steady", "steady")
      ends(again, 0)
@@ -556,9 +1383,11 @@ index b7b7c85d017ce487749961990204947468f41934..b7bcbc813490edc3a0d4cc1af02c676a
      return types.SimpleNamespace(
 +        there=report("there"),
          sent=[json.loads(f.read_text()) for f in sorted(tmp.glob("*_words/*"))],
++        whole={f.parent.name: f.read_text() for f in tmp.glob("*/asks_whole")},
          cut_short=cut_short, again=report("none"), fewer=report("fewer"),
          steady=json.loads((tmp / "steady" / "played_hil_r03.json").read_text()))
-@@ -1209,6 +1221,15 @@ class TestWhatARunSaysOfItsEnd:
+ 
+@@ -1209,6 +1224,15 @@ class TestWhatARunSaysOfItsEnd:
          assert "roster DEGRADED: 1 of 2 seats answered" in report["convergence_reason"]
          assert report["hil_paused_at"]["rounds"] == [], report["hil_paused_at"]
  
@@ -574,8 +1403,304 @@ index b7b7c85d017ce487749961990204947468f41934..b7bcbc813490edc3a0d4cc1af02c676a
      def test_a_run_that_keeps_finding_critical_faults_is_paused(self, asked):
          """The other side of the 2 above, and the only pause here that nobody planted."""
          assert asked.steady["hil_clause"] == "STALLED_AND_OUT_OF_ROOM", asked.steady["hil_clause"]
+@@ -1296,6 +1320,25 @@ class TestEveryModelWorksUnderCDSFLAlone:
+                                  r"Structured Certificates|Personal Agent", json.dumps(call), re.I)
+             assert not foreign, foreign
+ 
++    def test_every_reviewer_is_asked_to_file_the_small_faults_too(self, asked, tools):
++        """Before the change agreed on 2026-12-28 the question said "Ignore LOW entirely", and the text for one who
++        repeats itself put new findings last. The stop rules see only what is filed: of 21 known
++        faults of the orchestrator run 6 stood in a remark alone."""
++        R = tools[1].R
++        reviews = [call["question"] for call in asked.sent if "proof-of-concept" in call["question"]]
++        assert len(reviews) >= 10 and all("File EVERY fault you find" in q for q in reviews)
++        registry = R.FindingRegistry()
++        again = R._build_change_focus_instruction(registry, 3)
++        assert "File every new fault that is not in the registry yet, small ones too." in again
++        for told in [again] + [call[part] for call in asked.sent for part in ("system", "question")]:
++            for held_back in ("Ignore LOW", "only if quick to fix", "report only *material*",
++                              "Only then file", "File genuinely new findings only"):
++                assert held_back not in told, held_back
++
++    def test_a_run_sets_the_way_of_asking_from_its_own_settings(self, asked):
++        """On and off, whatever a run before it in the same process left behind (2026-12-28)."""
++        assert asked.whole["there"] == "True" and asked.whole["none"] == asked.whole["fewer"] == "False"
++
+     def test_every_stand_in_is_given_the_same_text_word_for_word(self, tools):
+         """The composer cuts and rewords for real models, 4 of whose names stand for a stand-in."""
+         shim = tools[1]
+diff --git a/bench/tests/test_arm_declarations_bind_2026-09-09.py b/bench/tests/test_arm_declarations_bind_2026-09-09.py
+index a23e8df..da1356c 100644
+--- a/bench/tests/test_arm_declarations_bind_2026-09-09.py
++++ b/bench/tests/test_arm_declarations_bind_2026-09-09.py
+@@ -26,9 +26,9 @@ roster grows, this goes red before anything is launched.
+ LOGS it, which is a warning rather than confinement.
+ """
+ 
++import dataclasses
+ import json
+ import sys
+-import types
+ from pathlib import Path
+ 
+ import pytest
+@@ -38,6 +38,7 @@ sys.path.insert(0, str(REPO))
+ sys.path.insert(0, str(REPO / "bench"))
+ 
+ import launcher_core  # noqa: E402
++from bench import paid_start  # noqa: E402
+ from bench.reference_runner_v3 import (  # noqa: E402
+     RunnerConfig, _declared_models, _runner_config_models_default,
+     base_model_label,
+@@ -64,19 +65,25 @@ def _cfg(models):
+ 
+ 
+ def _labels(kept):
+-    return sorted(base_model_label(getattr(m, "label", m)) for m in kept)
++    return sorted(m.label for m in kept)
++
++
++def _reached(exp, declared):
++    """Whom a run of this arm asks: the start cuts the list, and the run filters what is left."""
++    paid_start.declared_reviewers(exp, _cfg(declared))
++    return _declared_models(exp, _cfg(declared))
+ 
+ 
+ def test_the_arms_exist():
+-    assert len(ARMS) == 3, [p.name for p in ARMS]
++    assert len(ARMS) == 4, [p.name for p in ARMS]
+ 
+ 
+ @pytest.mark.parametrize("arm", ARMS, ids=lambda p: p.stem)
+ def test_the_arm_reaches_exactly_what_it_declares_today(arm):
+     """THE PROPERTY, against the live roster."""
+     declared = _declared(arm)
+-    kept = _declared_models(launcher_core.load_experiment_config(), _cfg(declared))
+-    assert _labels(kept) == sorted(base_model_label(m) for m in declared), (
++    kept = _reached(launcher_core.load_experiment_config(), declared)
++    assert _labels(kept) == sorted(declared), (
+         f"{arm.name} declares {declared} but would reach {_labels(kept)}")
+ 
+ 
+@@ -125,12 +132,11 @@ def test_it_would_still_bind_if_a_sixth_seat_joined(arm):
+     frozen pre-registration file and therefore the founder's decision, not this
+     file's. Do not weaken this test to make it pass."""
+     declared = _declared(arm)
+-    live = [m.label for m in launcher_core.load_experiment_config().models]
+-    grown = types.SimpleNamespace(
+-        models=[types.SimpleNamespace(label=lbl, timeout=10)
+-                for lbl in live + ["Fable"]])
+-    kept = _declared_models(grown, _cfg(declared))
+-    assert _labels(kept) == sorted(base_model_label(m) for m in declared), (
++    grown = launcher_core.load_experiment_config()
++    assert "Fable" in {m.label for m in grown.models}
++    grown.models.append(dataclasses.replace(grown.models[0], label="Newcomer"))
++    kept = _reached(grown, declared)
++    assert _labels(kept) == sorted(declared), (
+         f"{arm.name} declares {len(declared)} seat(s) but would reach "
+         f"{_labels(kept)} once a 6th seat joins the roster, because its "
+         f"declaration is indistinguishable from the stale hardcoded default "
+diff --git a/bench/tests/test_capabilities_disabled_by_config_2026-09-10.py b/bench/tests/test_capabilities_disabled_by_config_2026-09-10.py
+index 79116c4..959d37c 100644
+--- a/bench/tests/test_capabilities_disabled_by_config_2026-09-10.py
++++ b/bench/tests/test_capabilities_disabled_by_config_2026-09-10.py
+@@ -93,6 +93,7 @@ class TestTheOffSwitchesAreRecorded:
+         "d9_single_model_with_agents.json",
+         "d9_multi_model_panel.json",
+         "d11_seat_contrast_diversity_arm.json",
++        "d9_same_model_five_instances.json",
+     ])
+     def test_sk_is_ON_in_every_arm_of_the_next_run(self, mod, arm):
+         """TURNED ON 2026-09-10 on the founder's explicit instruction.
+@@ -117,6 +118,7 @@ class TestTheOffSwitchesAreRecorded:
+         "d9_single_model_with_agents.json",
+         "d9_multi_model_panel.json",
+         "d11_seat_contrast_diversity_arm.json",
++        "d9_same_model_five_instances.json",
+     ])
+     def test_every_arm_is_a_python_target_so_the_gate_is_defined_there(self, mod, arm):
+         """The one case where S_k is HARMFUL is a non-Python target.
+@@ -137,7 +139,7 @@ class TestTheOffSwitchesAreRecorded:
+         """A flipped switch with no recorded reason is the defect this file finds."""
+         import json
+         for a in ("d9_single_model_with_agents.json", "d9_multi_model_panel.json",
+-                  "d11_seat_contrast_diversity_arm.json"):
++                  "d11_seat_contrast_diversity_arm.json", "d9_same_model_five_instances.json"):
+             f = ROOT / "bench" / "exp56_configs" / a
+             if not f.is_file():
+                 pytest.skip(f"{a} not present")
+@@ -199,7 +201,7 @@ class TestTheDefinitionIsNarrowEnoughToBeActionable:
+ 
+ A18 = ROOT / "scripts" / "config_fields_are_read_2026-09-11.py"
+ ARMS = ("d9_single_model_with_agents.json", "d9_multi_model_panel.json",
+-        "d11_seat_contrast_diversity_arm.json")
++        "d11_seat_contrast_diversity_arm.json", "d9_same_model_five_instances.json")
+ 
+ 
+ @pytest.fixture(scope="module")
+@@ -266,12 +268,13 @@ class TestTheClassificationIsPinned:
+                     "the block's intent")
+ 
+     def test_the_counts_the_script_prints(self, surveyed):
+-        """12 off-switches, 9 read. Pinned so a config edit cannot move the
+-        figure without this going red, which is what happened on 2026-09-10, and on
+-        2026-12-27 (15 and 12 before), when the stricter stop gate was switched on."""
++        """16 off-switches, 12 read. Pinned so a config edit cannot move the
++        figure without this going red, which is what happened on 2026-09-10, on 2026-12-27
++        (15 and 12 before), when the stricter stop gate was switched on, and on 2026-12-28
++        (12 and 9 before), when the 4th arm came: 4 switches a file, 3 of them read."""
+         rows = self._exp56(surveyed)
+-        assert len(rows) == 12, len(rows)
+-        assert sum(r["read"] for r in rows) == 9
++        assert len(rows) == 16, len(rows)
++        assert sum(r["read"] for r in rows) == 12
+ 
+     def test_no_off_switch_has_neither_a_note_nor_a_cited_record(self, surveyed):
+         rows = self._exp56(surveyed)
+diff --git a/bench/tests/test_cc2v_is_held_constant_across_arms_2026-09-09.py b/bench/tests/test_cc2v_is_held_constant_across_arms_2026-09-09.py
+index d8c48fd..5184895 100644
+--- a/bench/tests/test_cc2v_is_held_constant_across_arms_2026-09-09.py
++++ b/bench/tests/test_cc2v_is_held_constant_across_arms_2026-09-09.py
+@@ -35,6 +35,8 @@ import pytest
+ REPO = Path(__file__).resolve().parents[2]
+ sys.path.insert(0, str(REPO))
+ 
++from bench import paid_start  # noqa: E402
++from bench.experiment_11_orchestrator import load_default_config  # noqa: E402
+ from bench.reference_runner_v3 import (  # noqa: E402
+     RunnerConfig, _declared_models, _verification_step, base_model_label,
+ )
+@@ -56,7 +58,16 @@ def _cfg_for(arm_path):
+ 
+ 
+ def test_the_arms_exist_so_this_file_is_not_vacuous():
+-    assert len(ARMS) == 3, [p.name for p in ARMS]
++    assert len(ARMS) == 4, [p.name for p in ARMS]
++
++
++@pytest.mark.parametrize("arm", ARMS, ids=lambda p: p.stem)
++def test_the_start_that_cuts_the_list_leaves_the_checker_in(arm):
++    """Since 2026-12-28 a start asks only the reviewers its settings name. The check takes the 1st
++    that is CC2, so CC2 itself stays in every arm and stands before its other instances."""
++    exp = load_default_config()
++    paid_start.declared_reviewers(exp, _cfg_for(arm))
++    assert [m.label for m in exp.models if base_model_label(m.label) == "CC2"][0] == "CC2"
+ 
+ 
+ @pytest.mark.parametrize("arm", ARMS, ids=lambda p: p.stem)
+diff --git a/bench/tests/test_d9_d11_configs_valid_2026-09-05.py b/bench/tests/test_d9_d11_configs_valid_2026-09-05.py
+index d19ff40..d95457e 100644
+--- a/bench/tests/test_d9_d11_configs_valid_2026-09-05.py
++++ b/bench/tests/test_d9_d11_configs_valid_2026-09-05.py
+@@ -1,4 +1,4 @@
+-"""The three Exp 56 arm configs, validated by EXECUTION rather than by reading.
++"""The Exp 56 arm configs (4 since 2026-12-28), validated by EXECUTION rather than by reading.
+ 
+ WHY THIS FILE EXISTS AND WHY IT IS SHAPED THIS WAY
+ --------------------------------------------------
+@@ -65,7 +65,7 @@ REPO = Path(__file__).resolve().parents[2]
+ if str(REPO) not in sys.path:
+     sys.path.insert(0, str(REPO))
+ 
+-from bench import launcher_core  # noqa: E402
++from bench import launcher_core, paid_start  # noqa: E402
+ from bench.launcher_core import build_runner_config_from_dict  # noqa: E402
+ 
+ #: The composer's work-truncation marker. It is an inline literal in
+@@ -87,6 +87,7 @@ ARM_FILES = (
+     "d9_single_model_with_agents.json",
+     "d9_multi_model_panel.json",
+     "d11_seat_contrast_diversity_arm.json",
++    "d9_same_model_five_instances.json",
+ )
+ 
+ # Keys a comparison experiment is ALLOWED to vary between arms. Everything else
+@@ -138,7 +139,7 @@ def _perturb(value):
+ def test_all_three_arm_configs_exist_and_parse():
+     found = sorted(p.name for p in CONFIG_DIR.glob("*.json"))
+     assert found == sorted(ARM_FILES), (
+-        f"expected exactly the 3 Exp 56 arms in {CONFIG_DIR}, found {found}")
++        f"expected exactly the 4 Exp 56 arms in {CONFIG_DIR}, found {found}")
+     for name in ARM_FILES:
+         assert isinstance(_load(name), dict)
+ 
+@@ -261,17 +262,26 @@ class TestArmsDifferOnlyInPanelComposition:
+         test above would still pass and the experiment would have one arm run
+         three times."""
+         rosters = {n: tuple(_load(n)["models"]) for n in ARM_FILES}
+-        assert len(set(rosters.values())) == 3, f"arms are not distinct: {rosters}"
++        assert len(set(rosters.values())) == 4, f"arms are not distinct: {rosters}"
+         sizes = {n: len(r) for n, r in rosters.items()}
+         assert sizes["d9_single_model_with_agents.json"] == 1
+         assert sizes["d11_seat_contrast_diversity_arm.json"] == 2
+         assert sizes["d9_multi_model_panel.json"] == 5
++        assert sizes["d9_same_model_five_instances.json"] == 5
+ 
+     def test_experiment_names_are_distinct(self):
+         """The log directory is derived from experiment_name. Two arms sharing a
+         name would write into one another's run record."""
+         names = [_load(n)["experiment_name"] for n in ARM_FILES]
+-        assert len(set(names)) == 3, f"experiment_name collision: {names}"
++        assert len(set(names)) == 4, f"experiment_name collision: {names}"
++
++    def test_the_arms_are_registered_with_the_same_words(self):
++        """What an arm is judged by may stand in no arm differently."""
++        own = {"_arm", "_comment", "_launch", "_seat_contrast"}
++        said = [{k: v for k, v in _load(n).items() if k.startswith("_") and k not in own} for n in ARM_FILES]
++        assert said[0] == said[1] == said[2] == said[3]
++        assert "THERE ARE 4 ARMS NOW" in said[0]["_pre_registration"]
++        assert sorted(_load(n)["_arm"]["id"] for n in ARM_FILES) == ["A", "B", "C", "D"]
+ 
+ 
+ # ─────────────────────────────────────────────────────────────────────────────
+@@ -279,8 +289,11 @@ class TestArmsDifferOnlyInPanelComposition:
+ #    the live orchestrator and the live target-kind detector.
+ # ─────────────────────────────────────────────────────────────────────────────
+ 
+-def _live_seats() -> dict:
++def _live_seats(arm: str = "") -> dict:
++    """The project's list of reviewers, or whom a start of this arm asks: that adds the instances."""
+     exp_config = launcher_core.load_experiment_config()
++    if arm:
++        paid_start.declared_reviewers(exp_config, build_runner_config_from_dict(_load(arm), _ARGS))
+     return {mc.label: mc for mc in exp_config.models}
+ 
+ 
+@@ -291,7 +304,7 @@ class TestDeclarationsAreCheckedAgainstReality:
+         """A label the orchestrator does not know is dispatched to nobody: the
+         round loop filters `exp_config.models` by `cfg.models`, so a typo
+         silently removes a seat instead of failing."""
+-        seats = _live_seats()
++        seats = _live_seats(name)
+         missing = [m for m in _load(name)["models"] if m not in seats]
+         assert missing == [], (
+             f"{name}: declared seats absent from the orchestrator roster "
+@@ -697,9 +710,8 @@ def paid_review_dispatch_bound(cfg: dict, seats: dict) -> int:
+ class TestCostBound:
+ 
+     def test_paid_seat_counts_match_what_each_config_declares(self):
+-        seats = _live_seats()
+         for name in ARM_FILES:
+-            cfg = _load(name)
++            cfg, seats = _load(name), _live_seats(name)
+             assert len(paid_seats(cfg, seats)) == cfg["_arm"]["paid_seats"], (
+                 f"{name}: declared paid_seats={cfg['_arm']['paid_seats']}, "
+                 f"measured {paid_seats(cfg, seats)}")
+@@ -714,10 +726,10 @@ class TestCostBound:
+         """The figures in D9_D11_Experiment_Design_2026-09-05.md come from this
+         function applied to these configs. 0 + 64 + 4 for Arm B, 0 + 32 + 2 for
+         Arm C, 102 in total."""
+-        seats = _live_seats()
+-        bounds = {n: paid_review_dispatch_bound(_load(n), seats)
++        bounds = {n: paid_review_dispatch_bound(_load(n), _live_seats(n))
+                   for n in ARM_FILES}
+         assert bounds["d9_single_model_with_agents.json"] == 0
++        assert bounds["d9_same_model_five_instances.json"] == 0
+         assert bounds["d9_multi_model_panel.json"] == 68
+         assert bounds["d11_seat_contrast_diversity_arm.json"] == 34
+         assert sum(bounds.values()) == 102
 diff --git a/bench/tests/test_declared_models_roster_2026-09-09.py b/bench/tests/test_declared_models_roster_2026-09-09.py
-index 7fe3e4fcd321a5914653a47ba72c50d4d8f6cd75..b09e1e1e4c35bd6207c002806c5d8ec82998f02f 100644
+index 7fe3e4f..b09e1e1 100644
 --- a/bench/tests/test_declared_models_roster_2026-09-09.py
 +++ b/bench/tests/test_declared_models_roster_2026-09-09.py
 @@ -177,6 +177,18 @@ def test_the_SWEEP_reaches_only_declared_seats(monkeypatch):
@@ -597,8 +1722,287 @@ index 7fe3e4fcd321a5914653a47ba72c50d4d8f6cd75..b09e1e1e4c35bd6207c002806c5d8ec8
  def test_apply_routing_builds_its_ladder_from_the_DECLARED_roster(monkeypatch):
      """The wiring, not the helper. Reverting `_apply_routing` to the full roster
      must turn this red; a test that calls `_declared_models` directly does not."""
+diff --git a/bench/tests/test_exhausted_valve_can_fire_2026-09-17.py b/bench/tests/test_exhausted_valve_can_fire_2026-09-17.py
+index 8b296ac..f8dc595 100644
+--- a/bench/tests/test_exhausted_valve_can_fire_2026-09-17.py
++++ b/bench/tests/test_exhausted_valve_can_fire_2026-09-17.py
+@@ -38,8 +38,8 @@ def runner():
+     return m
+ 
+ 
+-def test_there_are_three_arms():
+-    assert len(CONFIGS) == 3, [p.name for p in CONFIGS]
++def test_all_arms_are_there():
++    assert len(CONFIGS) == 4, [p.name for p in CONFIGS]
+ 
+ 
+ @pytest.mark.parametrize("path", CONFIGS, ids=lambda p: p.name)
+diff --git a/bench/tests/test_exp52_factor_switches.py b/bench/tests/test_exp52_factor_switches.py
+index dd6ba10..86c22e8 100644
+--- a/bench/tests/test_exp52_factor_switches.py
++++ b/bench/tests/test_exp52_factor_switches.py
+@@ -820,3 +820,49 @@ class TestFactorialCellConfigs:
+         heads = _h2_headings(out)
+         assert any(h.startswith("## 17") for h in heads) is fb_on
+         assert any(h.startswith("## §18") for h in heads) is dv_on
++
++
++class TestEveryCellAsksInTheSameWay:
++    """The founder's yes of 2026-12-28. As the files stood, cell A would have asked all 5 reviewers in
++    parts, cell B only DeepSeek, and C and D nobody: the way of asking changed with the directives."""
++
++    FILES = [EXP52_CONFIGS / f"52_factorial_{name}.json"
++             for name in ("cell_A", "cell_B", "cell_C", "cell_D", "live")]
++
++    @pytest.mark.parametrize("path", FILES, ids=lambda p: p.stem)
++    def test_all_5_files_ask_whole_on_both_ways_in(self, path):
++        data = json.loads(path.read_text(encoding="utf-8"))
++        assert RunnerConfig.from_dict(data).ask_whole is True
++        assert launcher_core.build_runner_config_from_dict(data, _StubArgs()).ask_whole is True
++        assert RunnerConfig().ask_whole is False
++
++    @pytest.mark.parametrize("whole", [True, False])
++    @pytest.mark.parametrize("first_route_answers", [True, False])
++    def test_nobody_is_asked_in_parts_then(self, whole, first_route_answers, monkeypatch, tmp_path):
++        """A question of 200,000 characters. With the switch off it goes in parts, as before."""
++        import types
++
++        from bench import reference_runner_v3 as rr
++        question, asked, parts = "Q" * 200_000, [], []
++
++        def answers(mc, prompt, system, **_):
++            asked.append((mc.model_id, prompt))
++            if mc.model_id == "first" and not first_route_answers:
++                raise RuntimeError("the 1st route is down")
++            return "NO FINDINGS: read from the first line to the last.", 0.1
++
++        monkeypatch.setattr(rr, "dispatch_to_model", answers)
++        monkeypatch.setattr(rr, "_multiturn_fallback",
++                            lambda mc, *a, **k: parts.append(mc.label) or ("in parts", 0.1))
++        monkeypatch.setitem(rr._ASK_WHOLE, "enabled", whole)
++        reviewer = rr.ModelConfig(label="CC2", model_id="first", api="a", role="participant",
++                                  system_prompt_path="", secondary_api="b", secondary_model_id="second")
++        # The switch stands above the list that sends a named reviewer in parts (docs/GLOSSARY.md).
++        run = types.SimpleNamespace(config=types.SimpleNamespace(pre_decompose_models={"CC2"} if whole else set()))
++        rr._dispatch_single_model(reviewer, run, question, "", "", 0, "cdsfl",
++                                  "cs_software", tmp_path)
++        if not whole:
++            assert parts == ["CC2"] and not asked
++        else:
++            routes = ["first"] if first_route_answers else ["first", "second"]
++            assert asked == [(route, question) for route in routes] and not parts
+diff --git a/bench/tests/test_nothing_simulation_only_reaches_a_paid_run_2026-10-17.py b/bench/tests/test_nothing_simulation_only_reaches_a_paid_run_2026-10-17.py
+index 6de929d..4f22eda 100644
+--- a/bench/tests/test_nothing_simulation_only_reaches_a_paid_run_2026-10-17.py
++++ b/bench/tests/test_nothing_simulation_only_reaches_a_paid_run_2026-10-17.py
+@@ -44,6 +44,7 @@ import json
+ import os
+ import pathlib
+ import shutil
++import socket
+ import subprocess
+ import sys
+ 
+@@ -164,7 +165,7 @@ STEPS = {
+     "redacted_declared_config": "PAID",
+     "build_parser": "each launcher has a command line of its own",
+     "resolve_seats": "chooses stand-ins; a paid run names its models in its settings file",
+-    "install_paid_tripwire": "refuses every paid call",
++    "install_paid_tripwire": "PAID",         # where none of its reviewers costs money, since 2026-12-28
+     "repair_check_fails_already": "tries out a test_cmd; no file of the experiments 50 to 56 names one, 22 older ones do",
+     "_run_post": "asks the health of stand-ins; what a paid start should ask is a ticket",
+ }
+@@ -260,6 +261,43 @@ def test_a_paid_start_has_what_the_simulated_runs_taught(paid_start, runner):
+     assert paid_tripwire_installed() == blocked
+ 
+ 
++@pytest.mark.parametrize("arm, asked, costs", [
++    ("d9_single_model_with_agents", "CC2", False),
++    ("d9_same_model_five_instances", "CC2 CC2b CC2c CC2d CC2e", False),
++    ("d9_multi_model_panel", "CC2 ChatGPT Codex DeepSeek Gemini", True),
++    ("d11_seat_contrast_diversity_arm", "CC2 ChatGPT Codex", True)])      # CC2 checks findings there
++def test_a_start_asks_whom_its_settings_name(paid_start, monkeypatch, arm, asked, costs):
++    """Every reviewer of the project was asked whether it answers, 4 of them for money, whomever
++    the settings named, and a free one whose call failed went on over a paid route."""
++    names = json.loads((REPO / "bench/exp56_configs" / f"{arm}.json").read_text())["models"]
++    open_line = lambda *a, **k: []                                        # noqa: E731
++    monkeypatch.setattr(socket, "getaddrinfo", open_line)
++
++    def experiment(exp, directives, cfg):
++        there = pathlib.Path(cfg.panel_cwd)
++        return ({m.label: m for m in exp.models}, socket.getaddrinfo is not open_line,
++                [m.label for m in exp.models if (there / m.label).is_dir()])
++    (seats, closed, folders), folder = paid_start(experiment, models=names)
++    assert sorted(seats) == asked.split()
++    assert closed is not costs and socket.getaddrinfo is open_line       # and open again afterwards
++    record = (folder / "console.log").read_text(encoding="utf-8").split("settings and commit: ")[1].split()[0]
++    assert json.loads((folder / record).read_text(encoding="utf-8"))["costs_money"] is costs
++    assert seats["CC2"].secondary_api == ("openrouter" if costs else "claude_cli")
++    several = [n for n in seats if n.startswith("CC2")]
++    assert folders == (several if len(several) > 1 else [])
++    for name in several:                       # the same reviewer in everything but name and role
++        assert dataclasses.replace(seats[name], label="CC2", role=seats["CC2"].role) == seats["CC2"]
++
++
++@pytest.mark.parametrize("models", [["CC2", "CC2x"], ["CC2", "CC2"], ["CC2-SIM"], []])
++def test_a_reviewer_nobody_knows_is_refused(paid_start, models):
++    """It was left out without a word: the run went on with 1 reviewer fewer and counted it in every
++    share. A name given twice did the same."""
++    with pytest.raises(SystemExit, match="REFUSED: the settings name"):
++        paid_start(lambda *a: pytest.fail("the experiment began"), models=models)
++    paid_start.logs.rmdir()             # only an empty one can go: a refused start left no folder
++
++
+ def test_a_resume_goes_on_with_its_own_run_or_is_refused(paid_start):
+     """It began a new paid run without a word when there was nothing to go on with."""
+     for name in ("exp99_played_twice_20260101T000000Z", "exp99_played_20260103T000000Z"):
+diff --git a/bench/tests/test_panel_cwd_reaches_worker_threads_2026-09-08.py b/bench/tests/test_panel_cwd_reaches_worker_threads_2026-09-08.py
+index 89fc995..0d90654 100644
+--- a/bench/tests/test_panel_cwd_reaches_worker_threads_2026-09-08.py
++++ b/bench/tests/test_panel_cwd_reaches_worker_threads_2026-09-08.py
+@@ -48,14 +48,21 @@ def _reset():
+     R.set_panel_cwd(None)
+ 
+ 
+-def test_the_seat_dispatcher_confines_itself_on_its_own_thread(tmp_path, monkeypatch):
++@pytest.mark.parametrize("own", [False, True])
++def test_the_seat_dispatcher_confines_itself_on_its_own_thread(tmp_path, monkeypatch, own):
+     """THE REGRESSION, executed.
+ 
+     Calls the real `_dispatch_single_model` from a real pool worker with an
+     unroutable api, so the confinement prologue runs and the dispatch then fails
+     without contacting anything. Asserts the cwd was set ON THE WORKER, with the
+     configured value. Before the fix nothing was set at all.
++
++    `own`: a paid start with several instances of 1 model makes a folder for each inside the
++    configured one, and the reviewer then works in its own (2026-12-28).
+     """
++    if own:
++        (tmp_path / "PROBE").mkdir()
++    expected = str(tmp_path / "PROBE") if own else str(tmp_path)
+     calls = []
+     real = R.set_panel_cwd
+ 
+@@ -83,7 +90,7 @@ def test_the_seat_dispatcher_confines_itself_on_its_own_thread(tmp_path, monkeyp
+         "the seat dispatcher never set a panel cwd on its own thread, so every seat "
+         f"would launch in the repository. calls seen: {calls}"
+     )
+-    assert any(p == str(tmp_path) for _, p in on_worker), (
++    assert any(p == expected for _, p in on_worker), (
+         f"the worker set a cwd, but not the configured one: {on_worker}"
+     )
+ 
+diff --git a/bench/tests/test_round_context.py b/bench/tests/test_round_context.py
+index 885645f..70b1d8d 100644
+--- a/bench/tests/test_round_context.py
++++ b/bench/tests/test_round_context.py
+@@ -136,12 +136,34 @@ class TestConsolidationPreamble:
+             round_idx=9, max_rounds=10, consolidation_rounds=0,
+         ) == ""
+ 
+-    def test_preamble_mentions_convergence(self):
++    def test_the_last_rounds_ask_for_every_new_fault_first(self):
++        # Before the change agreed on 2026-12-28 this case held "CLOSING OPEN CHALLENGES" and a text that
++        # put new findings last. The stop rules see only what is filed: held back faults read as quiet.
+         out = build_consolidation_preamble(
+             round_idx=8, max_rounds=10, consolidation_rounds=3,
+         )
+-        assert "CONVERGENCE" in out
+-        assert "CLOSING OPEN CHALLENGES" in out
++        assert "file EVERY new fault you find, small ones too" in out
++        assert out.index("file EVERY new fault") < out.index("CONFIRM/CHALLENGE")
++        for held_back in ("Only then file", "not exhaustive search", "Shift emphasis"):
++            assert held_back not in out
++
++    def test_no_system_prompt_tells_a_reviewer_to_hold_a_fault_back(self):
++        """The same order stood in `bench/directives/universal/cdsfl_core_formal.md`, which is whole in
++        every reviewer's system prompt: "report only *material* defects". Of 21 known faults of the
++        orchestrator run 6 were only mentioned in a remark, and the stop rules never saw them."""
++        from bench.cdsfl_registry.composer import COMPOSER_MODEL_MAP, compose
++        for model in sorted(set(COMPOSER_MODEL_MAP.values())):
++            told = " ".join(compose(task_domain="software", model=model).rendered_text.split())
++            assert "Every defect you have seen is filed" in told, model
++            assert "one that is only mentioned in a remark is counted nowhere" in told, model
++            assert "report only" not in told and "to enumerate immaterial" not in told, model
++            # The 2 sentences that keep the older words beside them from reading as leave to hold a
++            # fault back: "do not go on searching" and "value-weighted, not count-weighted".
++            assert "What you have already seen is still filed" in told, model
++            assert "nor whether it is filed" in told, model
++            # And the other half of the same order: a remark that names no defect is no finding. Without
++            # it "file every defect" reads as "file every remark", and the stop rules count what is filed.
++            assert "that name no defect" in told and "MUST NOT be emitted as findings" in told, model
+ 
+ 
+ # ─────────────────────────────────────────────────────────────────────────────
+diff --git a/bench/tests/test_score_exam.py b/bench/tests/test_score_exam.py
+index 157e4f9..926fda5 100644
+--- a/bench/tests/test_score_exam.py
++++ b/bench/tests/test_score_exam.py
+@@ -234,6 +234,20 @@ class TestThePassMark:
+             got = self._exam(folder, rows=rows, cut=cut)
+             assert got["passed"] is passed and got["rounds_without_a_specialist_record"] == not_read, got
+ 
++    def test_the_runner_writes_a_row_in_which_the_specialist_is_known(self):
++        """The row as `bench/reference_runner_v3.py` builds it, cut out of the file and built here. Until the
++        change agreed on 2026-12-28 it kept 300 characters of the evidence and lost the mark behind them."""
++        import ast
++        from types import SimpleNamespace
++        tree = ast.parse((_root / "bench/reference_runner_v3.py").read_text(encoding="utf-8"))
++        [row] = [n for n in ast.walk(tree) if isinstance(n, ast.Dict)
++                 and {"canonical_id", "tool_used", "evidence"} <= {getattr(k, "value", None) for k in n.keys}]
++        said = SimpleNamespace(cell_type="B_CELL", claim_type="units", tool_used="pint", verdict="CONFIRMED",
++                               confidence=0.85, evidence="units " * 99 + self.MARK + " primary alone")
++        built = eval(compile(ast.Expression(row), "the row", "eval"),
++                     {"_v": said, "round_idx": 1, "_fid": "F-C1", "_canon": "C1"})
++        assert score_exam._specialists(built) is True and built["evidence"] == said.evidence
++
+     def test_a_cut_row_is_not_taken_for_another_cells(self, tmp_path):
+         """If the row that lost its mark was a specialist's, the specialists have filtered nothing here."""
+         rows = [(c, "CONFIRMED", 0.85, self.MARK) for c in ("C1", "C2")] + [
+diff --git a/bench/tests/test_sim_label_does_not_disable_the_runner_2026-08-30.py b/bench/tests/test_sim_label_does_not_disable_the_runner_2026-08-30.py
+index 95be878..575a733 100644
+--- a/bench/tests/test_sim_label_does_not_disable_the_runner_2026-08-30.py
++++ b/bench/tests/test_sim_label_does_not_disable_the_runner_2026-08-30.py
+@@ -17,9 +17,10 @@ other. ``base_model_label`` resolves it. These tests pin BOTH halves -- that the
+ suffix is resolved, and that resolving it does not swallow a genuinely absent
+ config.
+ """
+-import sys, pathlib
++import dataclasses, sys, pathlib, types
+ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+ import reference_runner_v3 as R
++import runner_core as C
+ 
+ 
+ class TestBaseLabel:
+@@ -64,3 +65,25 @@ class TestTheReportIsHonestAboutSimulation:
+ 
+     def test_a_real_label_is_not_labelled_simulated(self):
+         assert "SIMULATED" not in R.describe_model("CC2")
++
++
++class TestAnInstanceIsItsModelInEverythingButItsName:
++    """Experiment 56 seats CC2 5 times. A name no table knows is given default values: more context
++    than CC2 (40,000 characters against 30,000), lower capabilities, and half its waiting time."""
++
++    def test_it_is_given_what_cc2_is_given(self):
++        cc2 = next(m for m in R.load_default_config().models if m.label == "CC2")
++
++        def given(label):
++            seat = dataclasses.replace(cc2, label=label)
++            [spec] = C.build_model_specs(types.SimpleNamespace(models=[seat]))
++            return (dataclasses.replace(spec, model_id=""), C.get_effective_context_budget(label),
++                    C.model_context_ceiling(seat), R.longest_wait(seat), R.base_model_label(label),
++                    R.base_model_label(f"{label}-SIM"))
++        assert len(C.CC2_COPIES) == 4
++        assert {str(given(name)) for name in C.CC2_COPIES} == {str(given("CC2"))}
++
++    def test_a_report_tells_the_instances_apart(self):
++        told = [R.describe_model(name) for name in ("CC2", *C.CC2_COPIES)]
++        assert len(set(told)) == 5 and all(t.startswith(told[0]) for t in told), told
++        assert "SIMULATED" in R.describe_model("CC2b-SIM") and "instance 2" in R.describe_model("CC2b-SIM")
 diff --git a/bench/tests/test_the_hierarchical_mode_has_an_effect_path_2026-10-29.py b/bench/tests/test_the_hierarchical_mode_has_an_effect_path_2026-10-29.py
-index 649743aa85f38252595e4674d8711f8d3bcdbddb..1ca7b228a0dd2169db888d7b42f1edaf42d28a5b 100644
+index 649743a..1ca7b22 100644
 --- a/bench/tests/test_the_hierarchical_mode_has_an_effect_path_2026-10-29.py
 +++ b/bench/tests/test_the_hierarchical_mode_has_an_effect_path_2026-10-29.py
 @@ -197,6 +197,71 @@ class TestTheSeriesTheGateWouldNowRead:
@@ -674,10 +2078,10 @@ index 649743aa85f38252595e4674d8711f8d3bcdbddb..1ca7b228a0dd2169db888d7b42f1edaf
      """STRUCTURAL, AND SAID SO. The substitution is inside the runner's round
      loop, which a unit test cannot drive; the executed proof is the simulated
 diff --git a/bench/tests/test_the_quiet_run_is_seven_where_it_can_be_2026-10-17.py b/bench/tests/test_the_quiet_run_is_seven_where_it_can_be_2026-10-17.py
-index 320fcf8ad974bd364155f140a72528b5a5cd05e9..e72a395852e0af6bfbf1b572e27387536458bfcb 100644
+index 1f3ddc2..e04b094 100644
 --- a/bench/tests/test_the_quiet_run_is_seven_where_it_can_be_2026-10-17.py
 +++ b/bench/tests/test_the_quiet_run_is_seven_where_it_can_be_2026-10-17.py
-@@ -184,6 +184,27 @@ def test_a_start_that_asked_nobody_is_not_a_run(tmp_path, monkeypatch):
+@@ -197,6 +197,27 @@ def test_a_start_that_asked_nobody_is_not_a_run(tmp_path, monkeypatch):
      assert _has_archived_run(cfg)
  
  
@@ -706,7 +2110,7 @@ index 320fcf8ad974bd364155f140a72528b5a5cd05e9..e72a395852e0af6bfbf1b572e2738753
      """ANTI-OVERREACH. The archived configs must still read 3.
  
 diff --git a/bench/tests/test_the_runner_applies_a_substance_test_2026-10-11.py b/bench/tests/test_the_runner_applies_a_substance_test_2026-10-11.py
-index b945b15237d4ba926351fc4854ca950174ab9071..78e5cc21a15e34285701f4163206b2806c9c806f 100644
+index b945b15..78e5cc2 100644
 --- a/bench/tests/test_the_runner_applies_a_substance_test_2026-10-11.py
 +++ b/bench/tests/test_the_runner_applies_a_substance_test_2026-10-11.py
 @@ -209,5 +209,46 @@ class TestTheSimulationSeamCarriesItToo:
@@ -757,7 +2161,7 @@ index b945b15237d4ba926351fc4854ca950174ab9071..78e5cc21a15e34285701f4163206b280
  class _MC:
      label = "CC2-SIM"
 diff --git a/bench/tests/test_the_staged_target_root_is_in_scope_2026-11-08.py b/bench/tests/test_the_staged_target_root_is_in_scope_2026-11-08.py
-index cf5f6efc34ea3311eeff7246bea7e8bd94bcdf60..ea9ae68a9f3f3ff74ed9251b7fab4232b9803bee 100644
+index cf5f6ef..ea9ae68 100644
 --- a/bench/tests/test_the_staged_target_root_is_in_scope_2026-11-08.py
 +++ b/bench/tests/test_the_staged_target_root_is_in_scope_2026-11-08.py
 @@ -224,6 +224,68 @@ def test_the_second_loaded_copy_of_the_runner_behaves_the_same(staged_project):
@@ -829,3 +2233,249 @@ index cf5f6efc34ea3311eeff7246bea7e8bd94bcdf60..ea9ae68a9f3f3ff74ed9251b7fab4232
  def test_the_archive_table_separates_the_path_from_the_outcome(tmp_path):
      """The producer of the figures quoted above, on 3 records with 1 of them repeated."""
      import importlib.util
+diff --git a/docs/GLOSSARY.md b/docs/GLOSSARY.md
+index 89d7c0d..d81b2f5 100644
+--- a/docs/GLOSSARY.md
++++ b/docs/GLOSSARY.md
+@@ -78,13 +78,15 @@ copy to a permitted location and mirrors it back into the archive on every write
+ 
+ ### Decomposition Futility
+ 
+-`_decomposition_is_futile()` (`bench/reference_runner_v3.py:439`): returns true
++`_decomposition_is_futile()` (`bench/reference_runner_v3.py:655`): returns true
+ when splitting a payload could not bring any single turn under the effective
+ limit, because the NON-DECOMPOSABLE part already exceeds it. When it holds,
+ `should_decompose_v2` declines to split. An explicit `pre_decompose_models`
+ override is honoured rather than overridden, because that is a human or an
+ immune escalation and a derived argument must not silently countermand an
+-instruction.
++instruction. Since 2026-12-28 the setting `ask_whole` stands above all of
++this: where it is true, as in the 5 files of experiment 52, no reviewer is asked
++in parts, not even after a whole question has failed.
+ 
+ Measured in the 2 free runs of 2026-10-15: it held 24 of 24 decisions across all
+ 6 seats with 0 splits.
+diff --git a/experimental_notes/data/deliberate_breaks_2026-12-23.json b/experimental_notes/data/deliberate_breaks_2026-12-23.json
+index 9ae39e1..9d5a420 100644
+--- a/experimental_notes/data/deliberate_breaks_2026-12-23.json
++++ b/experimental_notes/data/deliberate_breaks_2026-12-23.json
+@@ -1,4 +1,219 @@
+ {
++  "every fault is filed, small ones too": {
++    "tests": [
++      "bench/tests/test_round_context.py",
++      "-x"
++    ],
++    "cases": [
++      [
++        "bench/dm/_round_context.py",
++        "the last rounds are not asked for new faults",
++        "file EVERY new fault you find",
++        "file no new fault",
++        "test_the_last_rounds_ask"
++      ],
++      [
++        "bench/directives/universal/cdsfl_core_formal.md",
++        "the system prompt lets small defects out",
++        "**Every defect you\nhave seen is filed, each",
++        "**Every serious defect you\nhave seen is filed, each",
++        "test_no_system_prompt_tells"
++      ],
++      [
++        "bench/directives/universal/cdsfl_core_formal.md",
++        "a remark that names no defect is filed too",
++        "does not affect correctness) MUST NOT be emitted as findings.",
++        "does not affect correctness) are emitted as findings too.",
++        "test_no_system_prompt_tells"
++      ]
++    ]
++  },
++  "the runner keeps what a cell said whole": {
++    "tests": [
++      "bench/tests/test_score_exam.py",
++      "-x"
++    ],
++    "cases": [
++      [
++        "bench/reference_runner_v3.py",
++        "the record cuts the specialist's mark off",
++        "\"evidence\": getattr(_v, \"evidence\", \"\") or \"\",",
++        "\"evidence\": (getattr(_v, \"evidence\", \"\") or \"\")[:300],",
++        "test_the_runner_writes_a_row"
++      ]
++    ]
++  },
++  "a start asks whom its settings name": {
++    "tests": [
++      "bench/tests/test_nothing_simulation_only_reaches_a_paid_run_2026-10-17.py",
++      "-x"
++    ],
++    "cases": [
++      [
++        "bench/paid_start.py",
++        "every reviewer of the project is asked",
++        "    exp_config.models = asked if paid else [\n",
++        "    exp_config.models = list(have.values()) if paid else [\n",
++        "test_a_start_asks_whom_its_settings_name"
++      ],
++      [
++        "bench/paid_start.py",
++        "the reviewer that checks findings is left out",
++        " or m.label == \"CC2\"]",
++        "]",
++        "test_a_start_asks_whom_its_settings_name"
++      ],
++      [
++        "bench/paid_start.py",
++        "an unknown name is passed over",
++        "    if wrong or not named:\n",
++        "    if not named:\n",
++        "test_a_reviewer_nobody_knows"
++      ],
++      [
++        "bench/paid_start.py",
++        "a run without a reviewer begins",
++        "    if wrong or not named:\n",
++        "    if wrong:\n",
++        "test_a_reviewer_nobody_knows"
++      ],
++      [
++        "bench/paid_start.py",
++        "a name given twice is not noticed",
++        " or named.count(n) > 1",
++        "",
++        "test_a_reviewer_nobody_knows"
++      ],
++      [
++        "bench/paid_start.py",
++        "a free arm goes on to a paid route",
++        "    exp_config.models = asked if paid else [\n",
++        "    exp_config.models = asked if True else [\n",
++        "test_a_start_asks_whom_its_settings_name"
++      ],
++      [
++        "bench/paid_start.py",
++        "a free arm can reach a paid address",
++        "        if not paid:  ",
++        "        if False:  ",
++        "test_a_start_asks_whom_its_settings_name"
++      ],
++      [
++        "bench/paid_start.py",
++        "the addresses stay closed after the run",
++        "sys.stdout, sys.stderr, socket.getaddrinfo = out, err, resolver\n",
++        "sys.stdout, sys.stderr = out, err\n",
++        "test_a_start_asks_whom_its_settings_name"
++      ],
++      [
++        "bench/paid_start.py",
++        "an arm that costs money cannot reach a paid address",
++        "        if not paid:  ",
++        "        if True:  ",
++        "test_a_start_asks_whom_its_settings_name"
++      ],
++      [
++        "bench/paid_start.py",
++        "the instances share 1 folder",
++        "    if own and len(with_a_shell) > 1:",
++        "    if False:",
++        "test_a_start_asks_whom_its_settings_name"
++      ],
++      [
++        "bench/paid_start.py",
++        "the record does not say what a run costs",
++        "            \"costs_money\": paid,\n",
++        "            \"costs_money\": True,\n",
++        "test_a_start_asks_whom_its_settings_name"
++      ],
++      [
++        "bench/paid_start.py",
++        "an instance gets another role's settings",
++        "replace(have[\"CC2\"], label=name, role=\"participant\")",
++        "replace(have[\"CC2\"], label=name, role=\"participant\", timeout=300)",
++        "test_a_start_asks_whom_its_settings_name"
++      ]
++    ]
++  },
++  "an instance of a model is that model": {
++    "tests": [
++      "bench/tests/test_sim_label_does_not_disable_the_runner_2026-08-30.py",
++      "bench/tests/test_panel_cwd_reaches_worker_threads_2026-09-08.py",
++      "-x"
++    ],
++    "cases": [
++      [
++        "bench/runner_core.py",
++        "an instance is a stranger to the tables",
++        "    return \"CC2\" if lab in CC2_COPIES else lab\n",
++        "    return lab\n",
++        "test_it_is_given_what_cc2_is_given"
++      ],
++      [
++        "bench/runner_core.py",
++        "an instance gets a stranger's context",
++        "        \"CC2\" if model_label in CC2_COPIES else model_label, _DEFAULT_BUDGET_CEILING)",
++        "        model_label, _DEFAULT_BUDGET_CEILING)",
++        "test_it_is_given_what_cc2_is_given"
++      ],
++      [
++        "bench/runner_core.py",
++        "an instance gets a stranger's capabilities",
++        "\"CC2\" if mc.label in CC2_COPIES else mc.label,",
++        "mc.label,",
++        "test_it_is_given_what_cc2_is_given"
++      ],
++      [
++        "bench/reference_runner_v3.py",
++        "the report calls all 5 the same",
++        "    if str(label).removesuffix(\"-SIM\") in CC2_COPIES:\n",
++        "    if False:\n",
++        "test_a_report_tells_the_instances_apart"
++      ],
++      [
++        "bench/reference_runner_v3.py",
++        "an instance works in the common folder",
++        "set_panel_cwd(_own if os.path.isdir(_own) else _seat_cwd)",
++        "set_panel_cwd(_seat_cwd)",
++        "test_the_seat_dispatcher_confines_itself"
++      ],
++      [
++        "bench/reference_runner_v3.py",
++        "a reviewer without a folder of its own is not confined",
++        "set_panel_cwd(_own if os.path.isdir(_own) else _seat_cwd)",
++        "set_panel_cwd(_own)",
++        "test_the_seat_dispatcher_confines_itself"
++      ]
++    ]
++  },
++  "every cell of experiment 52 is asked in the same way": {
++    "tests": [
++      "bench/tests/test_exp52_factor_switches.py"
++    ],
++    "cases": [
++      [
++        "bench/reference_runner_v3.py",
++        "the setting has no effect",
++        "    if _ASK_WHOLE[\"enabled\"]:\n        return False\n",
++        "",
++        "test_nobody_is_asked_in_parts_then"
++      ],
++      [
++        "bench/reference_runner_v3.py",
++        "a failed whole question goes on in parts",
++        "fallback = None if _ASK_WHOLE[\"enabled\"] else _multiturn_fallback(",
++        "fallback = _multiturn_fallback(",
++        "test_nobody_is_asked_in_parts_then"
++      ],
++      [
++        "bench/exp52_configs/52_factorial_cell_C.json",
++        "1 cell is asked in parts again",
++        "  \"ask_whole\": true,\n",
++        "  \"ask_whole\": false,\n",
++        "test_all_5_files_ask_whole"
++      ]
++    ]
++  },
+   "paid calls are refused in child processes": {
+     "tests": [
+       "bench/tests/test_a_simulated_run_can_be_resumed_2026-11-08.py"

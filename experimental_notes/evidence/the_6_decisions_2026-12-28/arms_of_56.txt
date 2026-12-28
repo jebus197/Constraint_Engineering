@@ -1,0 +1,23 @@
+1 RUN OF EACH ARM: the chance that D found nothing A had missed (the refutation written down)
+   4 faults, a run finds each fault with chance 0.5: nothing is gained 0.316 | each of the 5 looks for itself 0.071 | ratio 4.5
+   4 faults, with chance 0.8: nothing is gained 0.498 | each of the 5 looks for itself 0.410 | ratio 1.2
+   8 faults, a run finds each fault with chance 0.5: nothing is gained 0.100 | each of the 5 looks for itself 0.005 | ratio 20.0
+   8 faults, with chance 0.8: nothing is gained 0.248 | each of the 5 looks for itself 0.168 | ratio 1.5
+  16 faults, a run finds each fault with chance 0.5: nothing is gained 0.010 | each of the 5 looks for itself 0.000 | ratio 401.5
+  16 faults, with chance 0.8: nothing is gained 0.061 | each of the 5 looks for itself 0.028 | ratio 2.2
+
+SEVERAL RUNS OF EACH ARM: the exchange test on the number of faults found, 2-sided
+  2 against 2: smallest possible p = 2/6 = 0.3333
+  3 against 3: smallest possible p = 2/20 = 0.1000
+  4 against 4: smallest possible p = 2/70 = 0.0286
+  5 against 5: smallest possible p = 2/252 = 0.0079
+
+  how often a real gain shows, 8 faults, a run of 1 instance finds each with chance 0.5
+  3 against 3: each of the 5 looks for itself 0.000 | they add as much as 1 more would 0.000 | nothing is gained 0.000
+  4 against 4: each of the 5 looks for itself 0.876 | they add as much as 1 more would 0.191 | nothing is gained 0.011
+  5 against 5: each of the 5 looks for itself 0.991 | they add as much as 1 more would 0.411 | nothing is gained 0.024
+
+  how often a real gain shows, 8 faults, a run of 1 instance finds each with chance 0.8
+  3 against 3: each of the 5 looks for itself 0.000 | they add as much as 1 more would 0.000 | nothing is gained 0.000
+  4 against 4: each of the 5 looks for itself 0.475 | they add as much as 1 more would 0.166 | nothing is gained 0.010
+  5 against 5: each of the 5 looks for itself 0.797 | they add as much as 1 more would 0.385 | nothing is gained 0.021

@@ -11,6 +11,18 @@ The block between the INJECT markers below is read by
 `[tasks]` summary and the `[entries]` roster. Edit the block to change what a
 future session is told; edit nothing else and the delivery keeps working.
 
+## WHERE IT STANDS, 2026-12-28
+
+The orchestrator run took place on 25 and 26 December 2026 and converged after 6
+rounds (`experimental_notes/The_Orchestrator_Run_Analysis_2026-12-26.md`). The
+complete autonomy quoted below was given up to that run. On 2026-12-23 (08:03 GMT, in
+chat) he added:
+*"You should ensure you do what is need to maintain this autonomy, up until the
+start of the Orchestrator experiment. Then we can decide if its something we should
+keep."* That decision is his and is not made yet. The remaining runway holds paid
+experiments, and he ruled on 2026-10-29: *"No paid dispatch can happen without my
+express authorisation."*
+
 ## HIS WORDS, VERBATIM
 
 From his annotation of 2026-11-21:
@@ -68,7 +80,7 @@ An item goes to him only if it is one of these:
 4. **A fundamental change in how CDSFL works, or is intended to work as a
    whole.**
 
-Everything else is mine to decide. A judgement that is merely difficult,
+Within work he has agreed, everything else is mine to decide. A judgement that is merely difficult,
 contested, or expensive is NOT one of the 4. Asking him about it is the failure
 this handover exists to end — his words: it was never intended to be the HIL's
 role that they should be troubled with things the orchestrator can decide alone.
@@ -82,15 +94,22 @@ not about how carefully the work is done. His own qualification: not cutting
 corners, while not letting the work become infinite.
 
 <!-- INJECT-BEGIN -->
-HIS STANDING GOAL, handed over 2026-11-21 and in force until the bounded
-orchestrator run is ready: carry the master task list through to its final
-entry, the orchestrator run, then on to the remaining runway. Weeks, not months.
+HIS STANDING GOAL, handed over 2026-11-21: carry the work through the orchestrator
+run, then on to the remaining runway. The orchestrator run is DONE (25/26 December
+2026, 6 rounds, converged). What is left is the runway, in the order of the newest
+block of resources/RECOVERY.md. Weeks, not months.
 Do not cut corners to go faster, AND do not let the work become infinite -- his
 sentence has BOTH halves and the first version of this line carried only 1.
-AUTONOMY: decide it yourself. He is the HIL for 4 categories ONLY —
-computationally irreducible, safety, legal/ethical, or a fundamental change in
-how CDSFL works as a whole. Everything else is yours. A hard or contested
-judgement is NOT one of the 4.
+NOTHING PAID, no whole board and no full suite starts without his express word for
+that run. "No paid dispatch can happen without my express authorisation." A commit
+can start 1 too: its check runs the whole board when its ladder was skipped or has failed.
+AUTONOMY: carry out what he has agreed without asking again, and put work he has not
+agreed to him before it starts. WITHIN agreed work he is the HIL for 4
+categories ONLY — computationally irreducible, safety, legal/ethical, or a fundamental change in
+how CDSFL works as a whole. A hard or contested judgement is NOT one of the 4.
+The complete autonomy ran up to the orchestrator run; whether it goes on is his
+to say (23 December 2026: "Then we can decide if its something we should
+keep."), and he has not said yet.
 AFTER EVERY BATCH -- not during it, not before it: put the work to a free
 panel, then TEST what the panel proposes before adopting any of it. A panel's
 proposal is a hypothesis, not a fix. His words, 2026-11-21: "after every

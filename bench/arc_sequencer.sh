@@ -120,7 +120,10 @@ check_staging() {
 #    This probe exercises the two things a leg actually needs: that the CLI RUNS in
 #    the staged directory at all, and that it can execute python3 through Bash,
 #    which is what every falsifier demonstration depends on. Both from the panel's
-#    real working directory, with the real flags. Costs no API credit.
+#    real working directory, with the flags a reviewer is started with. Costs no API
+#    credit. Since 2026-12-28 it leaves the operator's settings out, as every reviewer's
+#    call does: with them it loads the operator's own Stop hooks, and 1 of them, beside
+#    a run, makes its last words something other than 42, which would halt the chain here.
 cc2_probe() {
   PCWD=$1
   # The trust flag is attached to this exact path, so the probe needs it to exist
@@ -129,6 +132,7 @@ cc2_probe() {
   OUT=$(cd "$PCWD" && printf '%s' 'Run this and reply with only its output: python3 -c "print(7*6)"' \
         | env -u ANTHROPIC_BASE_URL -u MallocNanoZone -u MallocStackLogging \
           claude -p --model opus --output-format text \
+          --setting-sources "" \
           --no-session-persistence --allowedTools Bash Read Grep Glob 2>&1)
   case "$OUT" in
     *"not been trusted"*)

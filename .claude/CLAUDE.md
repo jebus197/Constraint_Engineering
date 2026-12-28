@@ -3,44 +3,45 @@
 
 ## ★ INDEX — WHAT IS IN THIS FILE AND WHAT ENFORCES IT
 
-**DERIVED, NEVER TYPED.** 26 sections, 188597 characters. Regenerate with `python3 scripts/the_claude_md_index_2026-11-26.py --write`; `--check` exits 1 when this block no longer matches the file. The MECHANISM column is extracted from each section's own prose, so a section that enforces something says so here because it says so there.
+**DERIVED, NEVER TYPED.** 26 sections, 194432 characters. Regenerate with `python3 scripts/the_claude_md_index_2026-11-26.py --write`; `--check` exits 1 when this block no longer matches the file. The MECHANISM column is extracted from each section's own prose, so a section that enforces something says so here because it says so there.
 
-**6 of 26 sections name NO mechanism.** Those are the rules that depend on being remembered, which is the failure mode his instruction of 2026-11-26 names: an instruction in sight is not an instruction used.
+**4 of 26 sections name NO mechanism.** Those are the rules that depend on being remembered, which is the failure mode his instruction of 2026-11-26 names: an instruction in sight is not an instruction used.
 
 | line | chars | section | enforced by |
 |---|---|---|---|
-| 7 | 7548 | Command Scripts | `bench/tests/test_precommit_gate_cost_2026-09-10.py`, `hooks/pre-commit`, `scripts/cdsfl_qc.py` (+5) |
-| 26 | 10055 | ★★★ THE AUTONOMOUS WORKFLOW TO THE ORCHESTRATOR RUN: WHAT A BATCH IS, HOW THE PANEL IS U | `scripts/panel_brief_validate.py`, `scripts/raise_an_entry_2026-11-02.py`, `scripts/register.py` (+2) |
-| 95 | 4323 | ★★★ THE PRIORITY ORDER TO B20, AND THE 2 TRIAGE AXES — his instruction, 2026-11-24 | `bench/tests/test_the_two_triage_axes_bind_2026-11-24.py` |
-| 165 | 9956 | ★★★ SEVERITY: THE FULL DEFINITION, AND WHY THE 0.7 CUT IS DEFUNCT — his instruction, 202 | `bench/tests/test_the_cut_is_the_domains_not_a_constant_2026-11-26.py`, `bench/tests/test_the_fable_seat_findings_bind_2026-11-26.py`, `scripts/the_cut_is_a_domain_property_not_a_constant_2026-11-11.py` |
-| 319 | 4137 | ★★★ FFAFP CANNOT TRAP ME, AND cy IS THE FULL PROTOCOL — his instruction, 2026-11-26 | `hooks/ffafp_audit.py`, `hooks/pre-commit` |
-| 388 | 5420 | ★★★ BOARD RUNS: THE AGREED POLICY, AND WHY A CHEAP LAYER CANNOT REPLACE A BOARD — 2026-1 | `hooks/pre-commit`, `scripts/what_the_commit_gate_actually_costs_over_time_2026-11-08.py`, `scripts/which_guards_does_this_commit_risk_2026-11-22.py` |
-| 477 | 7311 | THE FFAFP WORK-QUEUE BOUND — his instruction, 2026-12-05, AND IT IS MECHANISED | `scripts/does_a_per_turn_reminder_change_compliance_2026-11-14.py`, `scripts/which_advisories_are_unadopted_2026-11-26.py` |
-| 593 | 4670 | ★★★ THE DEVELOPMENT STANDARD IS A HARD GATE — his instruction, 2026-12-08 | `bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py`, `hooks/material_impact_gate.py`, `hooks/task_list_pulse.py` (+2) |
-| 666 | 4698 | ★★★ THE 4 PreToolUse GATES — AND THE BASH ONE WAS NAMED IN NEITHER CLAUDE.md | `bench/tests/test_cy_is_mechanical_2026-12-01.py`, `~/.claude/hooks/bash_heavy_budget.py` |
-| 732 | 1474 | Key Documentation | **UNMECHANISED** |
-| 744 | 1424 | Model Confer Dispatch | **UNMECHANISED** |
-| 761 | 12745 | Metacognitive Commands (MC) | `bench/tests/test_a_question_is_its_own_kind_2026-10-19.py`, `bench/tests/test_an_entry_code_never_travels_alone_in_chat_2026-11-10.py`, `bench/tests/test_an_identity_is_derived_not_remembered_2026-10-28.py` (+14) |
-| 818 | 30824 | Local Tool Constraint Box | `bench/tests/test_the_secondary_falsifier_rule_2026-10-31.py`, `bench/tests/test_wolfram_licence_renew_2026-09-17.py`, `scripts/the_secondary_falsifier_mutations_2026-10-31.py` (+4) |
-| 1192 | 1252 | ★ NEVER LABEL A SIMULATED AGENT WITH A REAL MODEL'S NAME (2026-08-05) | **UNMECHANISED** |
-| 1214 | 87 | Identity | **UNMECHANISED** |
-| 1218 | 10386 | Note-Writing Standard | `bench/tests/test_documentation_drift_guards_2026-08-25.py`, `bench/tests/test_note_standard_v17_enforced_2026-08-26.py`, `scripts/note_vagueness_lint.py` |
-| 1248 | 430 | Standing Corrections | **UNMECHANISED** |
-| 1258 | 21912 | ★ GAMMA IS LOAD-BEARING — DO NOT DEMOTE IT (standing directive, founder-issued 2026-06-1 | `bench/tests/test_the_board_and_suite_are_chunked_2026-11-30.py`, `bench/tests/test_the_restore_fires_at_a_task_boundary_2026-10-12.py`, `bench/tests/test_two_sided_gate.py` (+12) |
-| 1331 | 4145 | DO NOT INTERRUPT HIM FOR A NON-BLOCKING ITEM — ENFORCED, NOT PROMISED | `bench/tests/test_work_not_narrate_hook_2026-09-10.py`, `hooks/work_not_narrate.py`, `scripts/blocker_triage.py` |
-| 1350 | 6476 | ★★★ THE 4 ADVISORIES: ADOPTED, REFINED AND REFUTED — and the mechanism, because 0 of 4 h | `hooks/pre-commit`, `scripts/cy_watchdog_2026-10-02.py`, `scripts/dev_board_2026-11-26.py` (+1) |
-| 1374 | 6905 | ★ THE PANEL TRIAGES ITS OWN FINDINGS, AND ONLY 5 THINGS REACH HIM — his instruction, 202 | `bench/tests/test_the_seats_triage_their_own_findings_2026-11-26.py`, `hooks/task_list_pulse.py`, `scripts/blocker_triage.py` (+2) |
-| 1400 | 7276 | ★ THE 3 FORMAL STANDARDS, IN ONE PLACE — his instruction, 2026-10-31 | **UNMECHANISED** |
-| 1440 | 9327 | The additive standard | `bench/tests/test_additive_standard_2026-09-07.py`, `bench/tests/test_the_severity_proxy_was_never_tested_2026-10-28.py`, `scripts/how_many_adjudications_actually_need_him_2026-10-29.py` (+2) |
-| 1450 | 6490 | THE FOUNDER'S MACHINE IS A FIXED RESOURCE — HIS RULING, 2026-10-11 | `bench/tests/test_the_local_resource_budget_binds_2026-10-11.py`, `scripts/how_many_of_the_nights_errors_were_instruments_2026-11-03.py`, `scripts/local_resource_budget_2026-10-11.py` (+1) |
-| 1468 | 1120 | HIS SPELLING, AND IT IS A RULING NOT A PREFERENCE — 2026-10-05 | `scripts/read_founder_responses_2026-10-11.py` |
-| 1476 | 8206 | HIS TOKEN ALLOWANCE IS THE SECOND RESOURCE, AND IT WAS RAISED 7 DAYS BEFORE ANYTHING WAS | `hooks/ffafp_stop_gate.py`, `scripts/depth_and_breadth_are_measurable_2026-10-25.py`, `~/.claude/hooks/local_resource_budget.py` |
+| 8 | 7548 | Command Scripts | `bench/tests/test_precommit_gate_cost_2026-09-10.py`, `hooks/pre-commit`, `scripts/cdsfl_qc.py` (+5) |
+| 27 | 10345 | ★★★ THE AUTONOMOUS WORKFLOW TO THE ORCHESTRATOR RUN: WHAT A BATCH IS, HOW THE PANEL IS U | `scripts/panel_brief_validate.py`, `scripts/raise_an_entry_2026-11-02.py`, `scripts/register.py` (+2) |
+| 98 | 4622 | ★★★ THE PRIORITY ORDER TO B20, AND THE 2 TRIAGE AXES — his instruction, 2026-11-24 | `bench/tests/test_the_two_triage_axes_bind_2026-11-24.py` |
+| 173 | 10003 | ★★★ SEVERITY: THE FULL DEFINITION, AND WHY THE 0.7 CUT IS DEFUNCT — his instruction, 202 | `bench/tests/test_the_cut_is_the_domains_not_a_constant_2026-11-26.py`, `bench/tests/test_the_fable_seat_findings_bind_2026-11-26.py`, `scripts/the_cut_is_a_domain_property_not_a_constant_2026-11-11.py` |
+| 327 | 4137 | ★★★ FFAFP CANNOT TRAP ME, AND cy IS THE FULL PROTOCOL — his instruction, 2026-11-26 | `hooks/ffafp_audit.py`, `hooks/pre-commit` |
+| 396 | 6399 | ★★★ BOARD RUNS: THE AGREED POLICY, AND WHY A CHEAP LAYER CANNOT REPLACE A BOARD — 2026-1 | `hooks/pre-commit`, `scripts/what_the_commit_gate_actually_costs_over_time_2026-11-08.py`, `scripts/which_guards_does_this_commit_risk_2026-11-22.py` |
+| 500 | 7311 | THE FFAFP WORK-QUEUE BOUND — his instruction, 2026-12-05, AND IT IS MECHANISED | `scripts/does_a_per_turn_reminder_change_compliance_2026-11-14.py`, `scripts/which_advisories_are_unadopted_2026-11-26.py` |
+| 616 | 5095 | ★★★ THE DEVELOPMENT STANDARD IS A HARD GATE — his instruction, 2026-12-08 | `bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py`, `hooks/material_impact_gate.py`, `hooks/task_list_pulse.py` (+2) |
+| 694 | 4698 | ★★★ THE 4 PreToolUse GATES — AND THE BASH ONE WAS NAMED IN NEITHER CLAUDE.md | `bench/tests/test_cy_is_mechanical_2026-12-01.py`, `~/.claude/hooks/bash_heavy_budget.py` |
+| 760 | 1692 | Key Documentation | **UNMECHANISED** |
+| 773 | 1424 | Model Confer Dispatch | **UNMECHANISED** |
+| 790 | 12871 | Metacognitive Commands (MC) | `bench/tests/test_a_question_is_its_own_kind_2026-10-19.py`, `bench/tests/test_an_entry_code_never_travels_alone_in_chat_2026-11-10.py`, `bench/tests/test_an_identity_is_derived_not_remembered_2026-10-28.py` (+14) |
+| 848 | 31540 | Local Tool Constraint Box | `bench/tests/test_the_secondary_falsifier_rule_2026-10-31.py`, `bench/tests/test_wolfram_licence_renew_2026-09-17.py`, `scripts/the_secondary_falsifier_mutations_2026-10-31.py` (+4) |
+| 1232 | 1419 | ★ NEVER LABEL A SIMULATED AGENT WITH A REAL MODEL'S NAME (2026-08-05) | **UNMECHANISED** |
+| 1256 | 87 | Identity | **UNMECHANISED** |
+| 1260 | 10386 | Note-Writing Standard | `bench/tests/test_documentation_drift_guards_2026-08-25.py`, `bench/tests/test_note_standard_v17_enforced_2026-08-26.py`, `scripts/note_vagueness_lint.py` |
+| 1290 | 597 | Standing Corrections | `hooks/ffafp_stop_gate.py` |
+| 1301 | 22697 | ★ GAMMA IS LOAD-BEARING — DO NOT DEMOTE IT (standing directive, founder-issued 2026-06-1 | `bench/tests/test_both_gates_must_agree_2026-11-08.py`, `bench/tests/test_the_board_and_suite_are_chunked_2026-11-30.py`, `bench/tests/test_the_restore_fires_at_a_task_boundary_2026-10-12.py` (+13) |
+| 1379 | 4389 | DO NOT INTERRUPT HIM FOR A NON-BLOCKING ITEM — ENFORCED, NOT PROMISED | `bench/tests/test_work_not_narrate_hook_2026-09-10.py`, `hooks/work_not_narrate.py`, `scripts/blocker_triage.py` |
+| 1401 | 7102 | ★★★ THE 4 ADVISORIES: ADOPTED, REFINED AND REFUTED — and the mechanism, because 0 of 4 h | `hooks/pre-commit`, `scripts/cy_watchdog_2026-10-02.py`, `scripts/dev_board_2026-11-26.py` (+1) |
+| 1430 | 6905 | ★ THE PANEL TRIAGES ITS OWN FINDINGS, AND ONLY 5 THINGS REACH HIM — his instruction, 202 | `bench/tests/test_the_seats_triage_their_own_findings_2026-11-26.py`, `hooks/task_list_pulse.py`, `scripts/blocker_triage.py` (+2) |
+| 1456 | 7402 | ★ THE 3 FORMAL STANDARDS, IN ONE PLACE — his instruction, 2026-10-31 | `bench/tests/test_the_brief_template_states_composability_his_way_2026-11-01.py` |
+| 1497 | 9327 | The additive standard | `bench/tests/test_additive_standard_2026-09-07.py`, `bench/tests/test_the_severity_proxy_was_never_tested_2026-10-28.py`, `scripts/how_many_adjudications_actually_need_him_2026-10-29.py` (+2) |
+| 1507 | 6858 | THE FOUNDER'S MACHINE IS A FIXED RESOURCE — HIS RULING, 2026-10-11 | `bench/tests/test_the_local_resource_budget_binds_2026-10-11.py`, `scripts/how_many_of_the_nights_errors_were_instruments_2026-11-03.py`, `scripts/local_resource_budget_2026-10-11.py` (+1) |
+| 1527 | 1120 | HIS SPELLING, AND IT IS A RULING NOT A PREFERENCE — 2026-10-05 | `scripts/read_founder_responses_2026-10-11.py` |
+| 1535 | 8458 | HIS TOKEN ALLOWANCE IS THE SECOND RESOURCE, AND IT WAS RAISED 7 DAYS BEFORE ANYTHING WAS | `hooks/ffafp_stop_gate.py`, `scripts/depth_and_breadth_are_measurable_2026-10-25.py`, `scripts/is_depth_alone_blinkered_2026-11-04.py` (+1) |
 
 <!-- CLAUDE-MD-INDEX: END -->
 
 
 Repository: `/Users/georgejackson/Developer_Projects/Constraint_Engineering/`
-Python: 3.13+ | Tests: `python3 -m pytest bench/tests/ -v`
+Python: 3.13+ | Tests: `python3 -m pytest bench/tests/<file>.py`, the files that concern the change; a whole board or the full suite runs in chunks and only on his express word
+CLAUDE-MD-REFRESH: the command that stood here would have started the full suite in 1 go
 
 ## Command Scripts
 
@@ -66,6 +67,8 @@ On `rs` (recover): run `python3 scripts/cdsfl_recover.py --record-restore` and r
 **WHY THIS IS HERE RATHER THAN IN A NOTE.** He asked for it in this file precisely because this file is re-injected after every compaction, and a long autonomous session compacts repeatedly. His words: *"I presume adding this instruction to your local project Claude.md file will help protect against drift and will help keep you on track better, even if you do compact (which you will) several times through a long autonomous session?"*
 
 **THE OBJECTIVE, AND IT IS SHARED WITH THE FREE PANEL.** His words: *"your job and that of the other models in the free panel is to take us to the start of the orchestrator experiment"*. The panel is not an audience for finished work; it is a participant in reaching that milestone. Full standing goal: `experimental_notes/THE_STANDING_GOAL.md`.
+CLAUDE-MD-REFRESH: the milestone this paragraph works towards has been reached
+That run took place on 25/26 December 2026 and converged after 6 rounds (`experimental_notes/The_Orchestrator_Run_Analysis_2026-12-26.md`). What comes next stands in the newest block of `resources/RECOVERY.md`.
 
 ### WHAT A BATCH IS — 10 to 12 ITEMS, MEASURED FROM HIS OWN RECORD
 
@@ -143,6 +146,11 @@ directory. This section is the pointer and the 3 rules; it is NOT a second copy 
 the reasoning, so the 2 cannot drift apart.**
 
 ### THE ORDER IN FORCE until the bounded-orchestrator run has executed and been recorded
+
+CLAUDE-MD-REFRESH: the run named in the heading has executed and is recorded
+**This order ended with the run of 25/26 December 2026.** What comes next stands in
+the newest block of `resources/RECOVERY.md`; nothing paid starts without his express
+word. The 3 points below say what bound until then.
 
 - **PRIORITY 1 — B20's DRY-RUN ARM** (the bounded orchestrator run, human-review
   switch ON, act switch still DEFERRED). Land the staged batch behind **1** commit,
@@ -269,18 +277,16 @@ PRIORITY, which closed 3 of 6 items and left 3.
   ORDINAL" twice, and names a domain CRITICAL LEVEL 3 or 4 times. `0.7` appears 0
   times in the composed body for software, engineering, statistics, logistics and
   chemistry.
-- **THE RUNNER HALF: NEVER BUILT.** By execution over
-  `bench/reference_runner_v3.py`: `critical_d` **0** occurrences, `theta_d` **0**,
-  `CRITICAL_LEVEL` **0**, `distinguished` **0**, `severity_scale` **0**, against
-  `CRITICAL_SEVERITY_THRESHOLD` at **52** occurrences and **21 live comparison
-  sites**. **So the gate every seat is told about does not exist in the code that
-  judges them, and the code still decides by a frozen float.**
-- **7 FROZEN CUTS SURVIVE IN LIVE CODE, where B191 names 3**:
-  `bench/evidence.py:798` (`LEDGER_CRITICAL_SEVERITY`), `bench/convergence_location.py`
-  at :159, :988, :1040, :1053 and :1085, and **`bench/reference_runner_v3.py:6381`,
-  a bare `sev >= 0.7`** -- which refutes B191's own claim that "0 bare executable
-  literals remain". 3 further `0.7` floats in `bench/runner_core.py` are capability
-  fingerprints and are NOT severity cuts; do not count them.
+- **THE RUNNER HALF: BUILT ON 26 NOVEMBER 2026, AND IT ACTS ON THE DEFAULT DOMAIN
+  ONLY.** `_derive_critical_cut` takes the cut from the scale that the domain
+  `software` declares (CVSS High, 7.0 of 10). `_resolve_run_cut` works out the cut of
+  the run's own domain and the run records it, but it acts only where
+  `domain_cut_enforced` is on, and that stays off until STAGE 0. Still missing is the
+  ordinal form: the runner compares a number.
+- **THE 7 FROZEN CUTS FOUND ON 25 NOVEMBER ARE GONE**, and
+  `test_no_frozen_severity_cut_remains` goes red when 1 returns. The 4 `0.7` floats in
+  `bench/runner_core.py` are capability fingerprints and are NOT severity cuts.
+CLAUDE-MD-REFRESH: brought up to date on 28 December 2026, on his yes of that day
 - **29 of 51 encodings declare no severity scale**, 0.568627, Wilson
   [0.432653, 0.694988], including `software/software_security.txt` where CVSS
   matters most.
@@ -290,13 +296,15 @@ PRIORITY, which closed 3 of 6 items and left 3.
 **Reading the runner and reporting "the critical boundary is 0.7" is a correct
 description of the CODE and a false description of the AGREED DESIGN.** That is
 exactly the error of 2026-11-25. When stating the cut, say which surface: the
-DIRECTIVE gate is ordinal and domain-supplied; the RUNNER gate is a frozen 0.7 and
-is defunct-but-live. Never state the frozen cut without that qualification, and
-never state it as the design.
+DIRECTIVE gate is ordinal and domain-supplied; the RUNNER gate compares a number with
+0.70, taken from the CVSS scale of the domain `software`, in every domain until
+STAGE 0, and is defunct-but-live. Never state that cut without this qualification,
+and never state it as the design.
+CLAUDE-MD-REFRESH: brought up to date on 28 December 2026, on his yes of that day
 
-**THE REPLACEMENT IS A LIVE-GATE CHANGE, so it goes to the free panel before it
-lands**, per the standing goal: anything that changes WHEN A LIVE GATE REFUSES
-goes to the panel regardless of size. His `d` on the design consequence was
+**THE REPLACEMENT WAS A LIVE-GATE CHANGE, so it went to the free panel before it
+landed on 26 November 2026**, per the standing goal: anything that changes WHEN A
+LIVE GATE REFUSES goes to the panel regardless of size. His `d` on the design consequence was
 discharged on 2026-11-25 by *"The 0.7 cut should have been roundly dispensed with
 some weeks ago as a result of this work."*
 
@@ -438,6 +446,14 @@ with both seats' verbatim replies at
 
 ### THE POLICY IN FORCE
 
+CLAUDE-MD-REFRESH: his decision of 8 December 2026 stands since then; points 2 and 3 below are history
+**Since 8 December 2026 the board runs at the start of a major experiment. The commit
+check also runs it whole when its ladder was skipped or has failed, and at no other
+time.** His words: *"As for board policy, this should remain a major milestone
+event only. But we will adopt the attached Grok advisory as our working methodology
+for the rest of the project, so the board only runs at the start of each major
+experiment."*
+
 1. **A FULL BOARD RUNS BEFORE EVERY EXPERIMENT, ALWAYS.** It protects the run's
    VALIDITY: a run on a broken harness yields a result that must be discarded, and
    for a paid run the spend is not recoverable.
@@ -493,8 +509,10 @@ the repository.**
 **Never describe a ladder, a pre-flight or a tier as a board substitute.** I did
 exactly that on 2026-11-26, proposing a "diff-derived tier split" hours after this
 measurement was available in the tree, which is the founder's own point: an
-instruction in sight is not an instruction used. A pre-flight is admissible as a
-FILTER that runs before the board and as nothing else.
+instruction in sight is not an instruction used.
+CLAUDE-MD-REFRESH: what has gated an ordinary commit since his decision of 8 December 2026
+Between milestones the ladder has gated an ordinary commit since 8 December 2026
+(`CDSFL_MILESTONE_GATE`, default 0). It says nothing about the board.
 
 **AND MY OWN PRE-FLIGHT FAILED ON THE SAME AXIS, MEASURED 2026-11-26.** A
 2,639-test run I reported as a pre-board check covered **33 of 351 board files =
@@ -503,6 +521,11 @@ a 1-hop dependency sweep, while the board is a fixed declared list. 2 different
 populations. The board then refused at 51 per cent after 27 minutes.
 
 ### THE FIRST ITEM THE POLICY NAMES, AND IT IS NOT DONE
+
+CLAUDE-MD-REFRESH: the item is built, so nobody builds it a second time
+Done on 24 November 2026 (commit `b968c85c`): the durations table of each board is
+kept. Entry B218, the board's per-guard cost growing with every measurement, is still
+open. What follows is the state before that commit.
 
 Both seats report that the board's own `--durations=25` table -- the 1 instrument
 that can attribute board time per guard -- is generated and DELETED on every one of
@@ -639,33 +662,38 @@ precedence: *"Your own take on this today seemed more comprehensive, so you shou
 probably prefer this, but Grok may have suggested things you missed, so you can
 adopt a 'best of both' approach."*
 
-**THE 5 PRINCIPLES ARE IN CODE, NOT HERE, AND THAT IS DELIBERATE.**
+CLAUDE-MD-REFRESH: 6 principles stand in the module today, and their state is read there and not here
+**THE 6 PRINCIPLES ARE IN CODE, NOT HERE, AND THAT IS DELIBERATE.**
 `bench/development_standard.py` is CANONICAL. This section is a pointer and is NOT
 a second copy, so the 2 cannot drift apart -- the same reason
-`commit-after-a-batch-not-after-a-fix` is stated once in the global file.
+`commit-after-a-batch-not-after-a-fix` is stated once in the global file. The state
+of each stands in the module's data; on 28 December 2026 only P3 was UNENFORCED.
 
 - **P1 TIERED-GATE** -- the per-commit gate is seconds or low minutes; the full
-  board and the full suite are MILESTONE gates. PARTIAL.
+  board and the full suite are MILESTONE gates.
 - **P2 IMPACT-ANALYSIS-ON-SEALED-FIXTURES** -- run only guards whose declared
   inputs changed, which requires guards to read FIXTURES and not the live record.
-  PARTIAL.
 - **P3 POST-SUBMIT-FOR-EXPENSIVE-CHECKS** -- expensive verification runs after the
-  change lands, on a schedule, with culprit-finding. UNENFORCED, and building it
-  is HIS decision because it changes how CDSFL certifies.
+  change lands, on a schedule, with culprit-finding. Building it is HIS decision
+  because it changes how CDSFL certifies.
 - **P4 QUARANTINE-NEVER-DELETE** -- a slow guard moves to a separate lane, stays in
-  the full collection, and stops being paid for on every commit. UNENFORCED.
+  the full collection, and stops being paid for on every commit.
 - **P5 BOOKKEEPING-IS-A-LINTER** -- a check on docs, the task list, the tickets or
   the notes runs in milliseconds on the files it lints, not as a guard over the
-  living record. UNENFORCED.
+  living record.
+- **P6 CY-MONITORING-DURING-EXPERIMENTS** -- a running experiment is watched, not
+  launched and left: a check every minute, a pause on anything odd before diagnosing,
+  repair in place, then resume.
 
+CLAUDE-MD-REFRESH: the count of principles without enforcement was that of the day they were written
 **WHY IT IS A GATE AND NOT A 6th RESTATEMENT.** A principle must name an
 enforcement point that EXISTS and is REACHED, or be marked UNENFORCED with a
 reason of at least 40 characters. `check()` verifies that by execution and
 `bench/tests/test_the_board_ceiling_only_falls_2026-12-08.py` -- which is ON the
 commit board -- runs it, so a principle cannot lapse into prose without refusing
-the commit. **4 of the 5 are UNENFORCED or PARTIAL today and the module says so in
-its data**; a standard claiming 5 of 5 would be the additive standard's symmetric
-failure arriving from the other side.
+the commit. A standard claiming enforcement it does not have would be the additive
+standard's symmetric failure arriving from the other side, so the module's data says
+which principle has none.
 
 **IT DOES NOT TOUCH `hooks/material_impact_gate.py` AND MUST NOT.** 0 edits were
 made to the Grok-inspired machinery. The standard NAMES it in
@@ -772,7 +800,8 @@ CLAUDE-MD-REFRESH: the paragraph named work as owed that is now built and tested
 - `experimental_notes/CDSFL_Agent_Operational_Plan.md` — **AGENT OPERATIONAL TRACKER** for the Exp 40–54 arc + Bench Run 2. Self-consumption note: terse, actionable, dynamically updated. **This repo copy is CANONICAL**; `~/Desktop/CDSFL_Agent_Operational_Plan.md` is the byte-identical mirror and still the convenient one to open. The repo copy wins because the tracker carries the recovery path, and an unversioned file on one machine's Desktop is a single point of failure. **FIRST READ on compaction** — it names the exact resume pointer, per-experiment target-article matrix, standing Exp-39→Exp-40 gap-closure list, and multi-tool cross-verification pairings.
 - `docs/GLOSSARY.md` — every term, acronym, Greek letter defined
 - `docs/ARCHITECTURE.md` — system components and data flow
-- `experimental_notes/Exp36_Ground_Truth_Reference_2026-04-08.md` — **CANONICAL EXECUTION PLAN** (Section XI). 4-phase plan: A (Exp 36 resume, 5 fixes), B (reference runner + CC2 architecture), C (Bench Run 2, 27 STEM tasks), D (docs/outreach). READ ON RECOVERY.
+- `experimental_notes/Exp36_Ground_Truth_Reference_2026-04-08.md` — the execution plan of April 2026 (Section XI), kept as history: A (Exp 36 resume, 5 fixes), B (reference runner + CC2 architecture), C (Bench Run 2, 27 STEM tasks), D (docs/outreach). The order in force stands in the newest block of `resources/RECOVERY.md`; the work list is `experimental_notes/CDSFL_MASTER_TASK_LIST.md`.
+CLAUDE-MD-REFRESH: a plan of April was still called the canonical one to read on recovery
 - `docs/REPRODUCING.md` — how to replicate experiments
 - `docs/CURRENT_STATE.md` — machine-generated state snapshot (produced by sv script)
 - `docs/MATHEMATICAL_APPENDIX.md` — mathematical framework (1991 lines, Stage 6 literature-calibrated extension added 14 April 2026)
@@ -807,7 +836,8 @@ Smoke-test record (2026-05-10, prompt: anchor "17 is prime", schema-conforming J
 - `an-identifier-never-travels-alone`: **stated in full in `~/.claude/CLAUDE.md` and NOT restated here, so the 2 cannot drift.** In short: never print an entry code or a ticket hash to him without a short descriptor in the same sentence. Note standard Rule 32 already said this and was scoped to delivered DOCUMENTS only; it now covers chat, commit messages and briefs. Measured 2026-11-10 over every assistant text block in the transcripts: **8288 of 10496 codes printed bare, 0.789634**, Wilson [0.781732, 0.797325]. The repair is AVAILABILITY -- `scripts/task_list_markers.py:open_roster` and `hooks/task_list_pulse.py` inject `CODE descriptor` for every OPEN entry into every turn, so there is no lookup to skip. Guard: `bench/tests/test_an_entry_code_never_travels_alone_in_chat_2026-11-10.py`, 13 tests, 6 of 6 mutations red.
 - `never-paraphrase-inside-quotation-marks` — Founder ruling 2026-10-19: *"If you quote me, it must be verbatim!"* Anything inside double quotation marks attributed to him must be a byte-exact lift from a named source, never retyped from memory. Where the exact words are not to hand, describe the position with NO quotation marks.
 
-Both markers are read out of chat AND out of his annotated replies by `scripts/harvest_tickets_2026-10-17.py`. **THE CHAT HALF WAS BROKEN FROM THE START AND ITS JUSTIFICATION DOES NOT SURVIVE MEASUREMENT — corrected 2026-10-28.** It was justified on the grounds that 0 of his 579 recorded annotations mention the bounded-orchestrator question he has asked 3 times, because it exists only in chat. The first half of that is true and the inference was not. The function returned 0 rows for every window back to 2026-08-01: its prefilter required a leading double quote and knew only `fr` and `pf`, so `qs` and `wr` — 2 of the 4 kinds, `qs` being the one he instructed on 2026-10-19 — could never be harvested. Repaired with a prefilter that is a PROVABLE SUPERSET of the decision, because the decision runs on decoded text and a prefilter on raw JSON where the token is followed by a closing quote. **THE LOSS WAS LATENT, NOT REALISED, AND THOSE ARE 2 SEPARATE FACTS:** decoding all 1,185 candidate lines across 249,664, the number of messages whose text actually RAISES a marker is **0**, so 0 of 0 genuine proposals were lost. Fixing the prefilter alone also made it reachable and useless at once — 24 of the first 31 rows were this session's own Stop-gate output quoted back, which would have had the register filing its own prodding as new work — so citation, harness-echo and code-span filters were added. **AND IT STILL CANNOT DO THE JOB IT WAS JUSTIFIED BY**, because the bounded-orchestrator question carries no marker and no marker-gated reader can reach it. Raised as `qs:bb639f25d8ef` for his ruling. Producer: `scripts/the_chat_half_was_blind_2026-10-28.py`. **RAISE CHAT ITEMS WITH `TicketStore.propose_from_chat`, WHICH DERIVES THE ANCHOR.** All 5 questions raised by hand on 2026-10-27 carried neither a `task_ref` nor an `anchor`, so 4 were decided by the subject tier on 1 shared identifier and had to be re-raised; the escape hatch was documented and simply not used. 317 of 2,858 tickets carry no identity, 0.110917 Wilson [0.099922, 0.122956], ratcheted by `bench/tests/test_an_identity_is_derived_not_remembered_2026-10-28.py`. The subject tier now also respects `kind`, as every other tier in `propose` already did (`pf:b705bdbab3a9`, CLOSED). A ticket's state is RECORDED, never inferred, and CLOSED is tool-only -- `close()` refuses without a verification. A Stop gate (`~/.claude/hooks/ticket_queue_gate.py`) prods until every ticket is resolved and refuses at most once per commit so it cannot loop.
+Both markers are read out of chat AND out of his annotated replies by `scripts/harvest_tickets_2026-10-17.py`. **THE CHAT HALF WAS BROKEN FROM THE START AND ITS JUSTIFICATION DOES NOT SURVIVE MEASUREMENT — corrected 2026-10-28.** It was justified on the grounds that 0 of his 579 recorded annotations mention the bounded-orchestrator question he has asked 3 times, because it exists only in chat. The first half of that is true and the inference was not. The function returned 0 rows for every window back to 2026-08-01: its prefilter required a leading double quote and knew only `fr` and `pf`, so `qs` and `wr` — 2 of the 4 kinds, `qs` being the one he instructed on 2026-10-19 — could never be harvested. Repaired with a prefilter that is a PROVABLE SUPERSET of the decision, because the decision runs on decoded text and a prefilter on raw JSON where the token is followed by a closing quote. **THE LOSS WAS LATENT, NOT REALISED, AND THOSE ARE 2 SEPARATE FACTS:** decoding all 1,185 candidate lines across 249,664, the number of messages whose text actually RAISES a marker is **0**, so 0 of 0 genuine proposals were lost. Fixing the prefilter alone also made it reachable and useless at once — 24 of the first 31 rows were this session's own Stop-gate output quoted back, which would have had the register filing its own prodding as new work — so citation, harness-echo and code-span filters were added. **AND IT STILL CANNOT DO THE JOB IT WAS JUSTIFIED BY**, because the bounded-orchestrator question carries no marker and no marker-gated reader can reach it. Raised as `qs:bb639f25d8ef` for his ruling. Producer: `scripts/the_chat_half_was_blind_2026-10-28.py`. **RAISE CHAT ITEMS WITH `TicketStore.propose_from_chat`, WHICH DERIVES THE ANCHOR.** All 5 questions raised by hand on 2026-10-27 carried neither a `task_ref` nor an `anchor`, so 4 were decided by the subject tier on 1 shared identifier and had to be re-raised; the escape hatch was documented and simply not used. 317 of 2,858 tickets carry no identity, 0.110917 Wilson [0.099922, 0.122956], ratcheted by `bench/tests/test_an_identity_is_derived_not_remembered_2026-10-28.py`. The subject tier now also respects `kind`, as every other tier in `propose` already did (`pf:b705bdbab3a9`, CLOSED). A ticket's state is RECORDED, never inferred, and CLOSED is tool-only -- `close()` refuses without a verification. A Stop gate (`~/.claude/hooks/ticket_queue_gate.py`) prods until every ticket is resolved and refuses at most once per commit so it cannot loop; it has been paused since 29 October 2026, on his word.
+CLAUDE-MD-REFRESH: the pause of the ticket gate was not mentioned here
 
 
 Single-letter and short commands that direct model behaviour. Combinable
@@ -861,30 +891,36 @@ If the tools cannot verify a claim, the claim is UNVERIFIABLE — escalate, do n
 
 ### STEM / Mathematical Tools (Python)
 
+CLAUDE-MD-REFRESH: 6 version numbers in this table and the next were out of date, so both name the tools only
+
+The versions installed: `python3 -m pip list`.
+
 | Tool | Import | Use When |
 |------|--------|----------|
-| SymPy 1.14.0 | `import sympy` | Algebraic manipulation, symbolic calculus, equation solving, simplification, limit/series analysis. **Default for any mathematical claim.** |
-| z3 4.16.0 | `import z3` | Constraint satisfaction, formal verification, SAT/SMT problems, logical entailment, bound checking. **Default for logical/constraint claims.** |
-| NumPy 2.0.2 | `import numpy` | Numerical arrays, linear algebra, FFT, random sampling, vectorised arithmetic. |
-| SciPy 1.13.1 | `import scipy` | Optimisation, integration, interpolation, signal processing, statistical tests (scipy.stats). |
-| statsmodels 0.14.6 | `import statsmodels` | Regression diagnostics, hypothesis tests, time series (ARIMA, ADF), GLM, survival analysis. |
-| mpmath 1.3.0 | `import mpmath` | Arbitrary-precision arithmetic, special functions, numerical verification of symbolic results. |
-| uncertainties 3.2.3 | `import uncertainties` | Error propagation, measurement uncertainty, automatic partial derivatives. |
-| pint 0.25.3 | `import pint` | Dimensional analysis, unit conversion, quantity arithmetic with units. **Default for dimensional consistency checks.** |
-| astropy 7.2.0 | `import astropy` | Physical/astronomical constants, unit conversion, coordinate transforms. Use for constant verification and SI/CGS conversion. |
-| PuLP 3.3.0 | `import pulp` | Linear programming, integer programming, constraint optimisation modelling. |
-| pandas 2.3.3 | `import pandas` | Data frames, time series aggregation, pivot tables, merge/join operations. |
+| SymPy | `import sympy` | Algebraic manipulation, symbolic calculus, equation solving, simplification, limit/series analysis. **Default for any mathematical claim.** |
+| z3 | `import z3` | Constraint satisfaction, formal verification, SAT/SMT problems, logical entailment, bound checking. **Default for logical/constraint claims.** |
+| NumPy | `import numpy` | Numerical arrays, linear algebra, FFT, random sampling, vectorised arithmetic. |
+| SciPy | `import scipy` | Optimisation, integration, interpolation, signal processing, statistical tests (scipy.stats). |
+| statsmodels | `import statsmodels` | Regression diagnostics, hypothesis tests, time series (ARIMA, ADF), GLM, survival analysis. |
+| mpmath | `import mpmath` | Arbitrary-precision arithmetic, special functions, numerical verification of symbolic results. |
+| uncertainties | `import uncertainties` | Error propagation, measurement uncertainty, automatic partial derivatives. |
+| pint | `import pint` | Dimensional analysis, unit conversion, quantity arithmetic with units. **Default for dimensional consistency checks.** |
+| astropy | `import astropy` | Physical/astronomical constants, unit conversion, coordinate transforms. Use for constant verification and SI/CGS conversion. |
+| PuLP | `import pulp` | Linear programming, integer programming, constraint optimisation modelling. |
+| pandas | `import pandas` | Data frames, time series aggregation, pivot tables, merge/join operations. |
 | Wolfram (connector) | `mcp__<connector-id>__WolframAlpha`, `...__WolframLanguageEvaluator`, `...__WolframContext` | Natural-language queries, Wolfram Language, knowledge base. **The old `mcp__Wolfram__*` prefix matched NOTHING and is corrected here on the founder's approval, 2026-09-17**: the connector's tools carry a per-installation identifier, not the word Wolfram, which is why every call still raises a permission prompt. Use for cross-validation of SymPy results, or when Wolfram Language is more natural than Python. Seats and agents use the local Engine instead, through the serial gate. |
 
 ### Code Analysis Tools (Python)
 
+CLAUDE-MD-REFRESH: the version numbers left this table too, for the reason given at the one above
+
 | Tool | Invocation | Use When |
 |------|-----------|----------|
 | AST (stdlib) | `import ast` | Parse Python source, inspect structure, detect dead code, trace call graphs, verify imports. **Default for structural code claims.** |
-| pytest 8.4.2 | `python3 -m pytest` | Run test suites, verify fixes don't break existing tests. |
-| ruff 0.15.9 | `python3 -m ruff check` | Fast linting — unused imports, style violations, potential bugs. |
-| mypy 1.19.1 | `python3 -m mypy` | Static type checking — signature mismatches, type errors, unreachable code. |
-| bandit 1.8.6 | `python3 -m bandit` | Security-focused static analysis — injection, hardcoded secrets, unsafe deserialization. |
+| pytest | `python3 -m pytest` | Run named test files, verify fixes don't break existing tests. |
+| ruff | `python3 -m ruff check` | Fast linting — unused imports, style violations, potential bugs. |
+| mypy | `python3 -m mypy` | Static type checking — signature mismatches, type errors, unreachable code. |
+| bandit | `python3 -m bandit` | Security-focused static analysis — injection, hardcoded secrets, unsafe deserialization. |
 | dis (stdlib) | `import dis` | Bytecode disassembly — verify control flow, optimisation claims, dead branches. |
 | inspect (stdlib) | `import inspect` | Live object introspection — verify signatures, source locations, inheritance. |
 | difflib (stdlib) | `import difflib` | Structural diff — verify claimed code changes, detect semantic duplicates. |
@@ -894,8 +930,9 @@ If the tools cannot verify a claim, the claim is UNVERIFIABLE — escalate, do n
 
 Bash, Read, Write, Edit, Grep, Glob, WebFetch, WebSearch — full STEM tool access.
 CC1 permissions: `.claude/settings.json` auto-approves all native + MCP tools.
-CC2 permissions: `--allowedTools Bash Read Write Edit Grep Glob WebFetch WebSearch` in CLI dispatch.
-Both instances have unrestricted access to all tools for STEM research, source inspection, and modification.
+CLAUDE-MD-REFRESH: the 2 lines here still gave CC2 Write and Edit, which he took away on 29 July 2026
+CC2 permissions: `--allowedTools Bash Read Grep Glob WebFetch WebSearch` in CLI dispatch: no Write and no Edit since his directive of 29 July 2026, and a panel seat works in a copy of the project.
+Both have every tool for STEM research and for reading the source; changes to the project are CC1's.
 
 ### When to Use What
 
@@ -1082,11 +1119,12 @@ extracting results into a new data table or AI system and state the Services
 *"should not be used in conjunction with your AI-powered tools or services"*
 absent a separate agreement. Wolfram|Alpha's terms separately forbid repeated
 scripted access, and Wolfram publishes a `for-agents.md` naming Claude Code.
-Task W1 — the founder's email asking Wolfram in writing whether the connector's
-use and the local agent-tools server are permitted — is still open and still
-unanswered. The conservative reading was CC1's, under
-`p-pass-ambiguity-default`; the decision is the founder's, it is recorded here
-with its date, and it is reversible by the same route.
+CLAUDE-MD-REFRESH: the task he closed on 28 September 2026 still stood here as open
+Task W1, whether the connector and the local Engine may be used, was closed by the
+founder on 28 September 2026: *"Both matters should be considered closed."* The
+conservative reading before that was CC1's, under `p-pass-ambiguity-default`; the
+decision is the founder's, it is recorded here with its date, and it is reversible
+by the same route.
 
 **Serialisation is what makes the enabled route safe, and it is measured rather
 than asserted.** `scripts/wolfram_serial_gate_probe_2026-09-17.py` runs 2 calls
@@ -1122,7 +1160,8 @@ Two routes, and the split is forced by a measured constraint, not preference:
     **Restoring it is one paste.** The exact invocation, the backup path and the
     reason are recorded at
     `experimental_notes/evidence/wolfram_mcp_entry_removed_2026-09-10.json`.
-    Follow-up is task W1.
+    CLAUDE-MD-REFRESH: the follow-up task is closed, on his words of 28 September 2026
+    Follow-up was task W1, now closed.
 
     **Retired under the additive standard's removal clause, which requires a
     COMMITTED MEASUREMENT showing the replacement dominates on a named property.**
@@ -1208,7 +1247,8 @@ agent pattern cannot share one kernel. On demand from Bash, there is no contenti
 
 If `wolframscript` ever reports a licence problem, check `ps` for `MacOS/wolfram -run`
 processes FIRST — a stale MCP-spawned kernel is the likely cause, not the licence.
-`$LicenseExpirationDate` is **2026-10-08**, activated by hand on 2026-09-15. **The licence did NOT auto-renew at its 2026-09-11 expiry** and was activated by hand on 2026-09-15. **RENEWAL IS NOW AUTOMATED AND NOTHING IS OWED ON 2026-10-08 — corrected 2026-09-27, because the superseded wording here caused CC1 to raise a false alarm to the founder TWICE in one evening.** On 2026-09-17, on the founder's instruction, `scripts/wolfram_licence_renew_2026-09-17.py` plus the LaunchAgent `com.cdsfl.wolfram-licence-renew` took it over: the script reads the expiry from the kernel, skips while another kernel holds it, activates only inside the window, and the agent runs it at login and at 09:05 and 21:05 with `RunAtLoad` covering reboots. Held by `bench/tests/test_wolfram_licence_renew_2026-09-17.py`, 15 tests, 5 mutations each failing it. VERIFIED LIVE 2026-09-27 23:31: `launchctl` lists it at exit 0 and its own log records a run at 21:05 that evening — *"OK expiry 2026-10-08 (read from the kernel), 11 day(s) left; nothing to do"*. **Task 0.1 in the master task list records the discharge; this file is the thing that went stale, which is why a stale instruction is a defect of equal standing to stale code.** On 2026-09-14 the same *"not activated or ... license-related problem"* message was a GENUINE expiry, so after ruling out stale kernels, read `$LicenseExpirationDate` and the mtime of `~/Library/WolframEngine/Licensing/mathpass` before concluding either way. Since 2026-09-15 the kernel path is set in WolframScript's own config; before that, plain `wolframscript` could not locate a kernel at all and needed `WolframKernel=` supplied per call (task 0.1).
+CLAUDE-MD-REFRESH: a date typed here goes stale every 4 weeks and has caused 2 false alarms
+**The current expiry date is not written here.** Renewal runs by itself about every 4 weeks; ask the kernel, or read `~/Library/Logs/cdsfl_wolfram_renew.log`. **The licence did NOT auto-renew at its 2026-09-11 expiry** and was activated by hand on 2026-09-15. **RENEWAL IS NOW AUTOMATED AND NOTHING IS OWED ON 2026-10-08 — corrected 2026-09-27, because the superseded wording here caused CC1 to raise a false alarm to the founder TWICE in one evening.** On 2026-09-17, on the founder's instruction, `scripts/wolfram_licence_renew_2026-09-17.py` plus the LaunchAgent `com.cdsfl.wolfram-licence-renew` took it over: the script reads the expiry from the kernel, skips while another kernel holds it, activates only inside the window, and the agent runs it at login and at 09:05 and 21:05 with `RunAtLoad` covering reboots. Held by `bench/tests/test_wolfram_licence_renew_2026-09-17.py`, 15 tests, 5 mutations each failing it. VERIFIED LIVE 2026-09-27 23:31: `launchctl` lists it at exit 0 and its own log records a run at 21:05 that evening — *"OK expiry 2026-10-08 (read from the kernel), 11 day(s) left; nothing to do"*. **Task 0.1 in the master task list records the discharge; this file is the thing that went stale, which is why a stale instruction is a defect of equal standing to stale code.** On 2026-09-14 the same *"not activated or ... license-related problem"* message was a GENUINE expiry, so after ruling out stale kernels, read `$LicenseExpirationDate` and the mtime of `~/Library/WolframEngine/Licensing/mathpass` before concluding either way. Since 2026-09-15 the kernel path is set in WolframScript's own config; before that, plain `wolframscript` could not locate a kernel at all and needed `WolframKernel=` supplied per call (task 0.1).
 
 **Superseded 2026-08-02: the Engine IS installed, on the founder's ruling.** The
 licence caution below is retained as the reasoning, not as current advice. Its
@@ -1229,9 +1269,11 @@ ground truth at run time.
 
 ## ★ NEVER LABEL A SIMULATED AGENT WITH A REAL MODEL'S NAME (2026-08-05)
 
-A simulated panel — Claude subagents standing in for the model panel — must be
-labelled `SIM-A` … `SIM-E`, or anything else unmistakably not a vendor name.
-**Never** `Gemini`, `Codex`, `ChatGPT`, `CC2`, `DeepSeek`.
+CLAUDE-MD-REFRESH: the form of the labels since his ruling of 8 August 2026
+A simulated panel — Claude subagents standing in for the model panel — must carry the
+role's name with the ending `-SIM` (`CC2-SIM`, `Codex-SIM`, `Gemini-SIM`,
+`DeepSeek-SIM`, `ChatGPT-SIM`, `Fable-SIM`), and the ending is never dropped.
+**Never** the bare `Gemini`, `Codex`, `ChatGPT`, `CC2`, `DeepSeek`.
 
 **Why.** On 2026-08-04 a five-agent simulated bench was labelled with the real
 panel's names to mirror its composition, and the results were then reported as
@@ -1290,8 +1332,9 @@ TTS and experimental notes MUST comply with the CDSFL note standard. Current wor
 - CC2 dispatch is claude_cli, NEVER OpenRouter
 - Models are NEVER benched — ITC restarts with fresh context
 - Gemini is 3.1 Pro, not 2.5 Pro
-- FFAFP (supersedes FFF/FFAF) is a prompt pattern — no enforcement, no rejection
+- In the runner FFAFP (supersedes FFF/FFAF) is a prompt pattern — no enforcement, no rejection; the assistant's own turns are checked by `hooks/ffafp_stop_gate.py`
 - Findings confirmed programmatically or by HIL — no model voting
+CLAUDE-MD-REFRESH: the 1st of these 2 lines was untrue of the assistant's own turns
 
 ## ★ GAMMA IS LOAD-BEARING — DO NOT DEMOTE IT (standing directive, founder-issued 2026-06-10)
 
@@ -1304,12 +1347,16 @@ named it a recurring, costly failure mode and asked for a permanent guard. Honou
 
 **The correct, agreed design is a TWO-SIDED GATE.** Convergence requires BOTH sides of the same
 diminishing-returns coin to agree, neither alone:
-1. `gamma_critical >= gamma_alt_threshold` (default 0.30, conservative because the whole-history
-   Duane slope saturates below 1.0 — a high cutoff would be unreachable) — the decay curve has
-   flattened; AND
+1. `gamma_critical >= gamma_alt_threshold` (default 0.41 since 27 October 2026, before that 0.30;
+   conservative because the whole-history Duane slope saturates below 1.0 — a high cutoff would
+   be unreachable) — the decay curve has flattened; AND
 2. K consecutive zero-new-critical rounds (default 3) — the strict, threshold-free "insurance"
    endpoint of that same curve.
-Implemented in `_check_gamma_alt_convergence` (`reference_runner_v3.py`); tests in
+CLAUDE-MD-REFRESH: the threshold and the name of the function that decides were those of the summer
+Implemented in `_check_hardened_convergence` (`reference_runner_v3.py`), the default;
+`_check_gamma_alt_convergence` is the older form, used only where `hardened_gate_enabled` is off.
+Since his ruling of 8 November 2026 the state rule must agree as well (`both_gates_agree`,
+`bench/tests/test_both_gates_must_agree_2026-11-08.py`). Older tests:
 `bench/tests/test_two_sided_gate.py`. On the 9 June live Exp 42 run BOTH held first at round 6
 (gamma_critical 0.607 >= 0.30, count [0,0,0]) — confirming the two naturally agree.
 
@@ -1324,7 +1371,8 @@ wrong when something fails — that is the wrong instinct, vindicated as wrong e
 **HIS WORDS, verbatim:** *"The term 'board' does not mean the full suite. Any rename or alias that equates them is refused. Before any pre-B20 board run, state in one sentence which checks constitute that board. If the sentence includes the full suite, do not start. A full suite run can only be launched on my express instruction and/or agreement. The board is cheap, a full suite currently consists of thousands of tests! Make sure that distinction is crystal clear in anything you do! All that was owed before B20 (sans the remaining items on the list) was a cheap/chunked board run. That was it! Done your way, we might never have reached B20 for weeks! (If at all!)"*
 
 **THE 2 THINGS, each in 1 sentence, measured 2026-12-09 from their own declarations.**
-- **THE BOARD** is the **373** test files listed in the `GUARDS` string in `hooks/pre-commit` -- **6610** collected tests, run chunked, pausing on the first failing chunk, **FIXING that chunk, re-checking that chunk ALONE, and only then resuming from it** -- and it is the cheap gate that runs before a commit, measured in tens of minutes.
+- **THE BOARD** is the test files listed in the `GUARDS` string in `hooks/pre-commit` (**373** with **6610** collected tests on 9 December 2026, 370 files since), run chunked, pausing on the first failing chunk, **FIXING that chunk, re-checking that chunk ALONE, and only then resuming from it** -- and it runs at the start of a major experiment, not before every commit: an ordinary commit runs the test files its own changes put at risk, or 4 fixed ones when there are none, and the whole board only when its ladder was skipped or has failed, so a commit that went through is not a green board. It is measured in tens of minutes.
+CLAUDE-MD-REFRESH: since his decision of 8 December 2026 no ordinary commit runs the board
 
 **★ THE CHUNK PROTOCOL HAS 3 STEPS AND NOT 2 -- his correction, 2026-12-09, verbatim:** *"it isn't just pausing on a failing chunk and then restarting from that chunk, it is pausing, then fixing the issue with that chunk and then resuming from that chunk when fixed. A loser interpretation might have you endlessly trying to resume a broken chunk."* (*"loser"* is a typo for *"looser"*; the meaning is unambiguous.) **THE TOOLING ALREADY SAYS SO AND MY PROSE DID NOT**, which is why this is a documentation defect rather than a code one: `scripts/cy_resume_2026-12-01.py` prints "RE-CHECK ONLY THE CHUNKS YOU FIXED" and then "THEN RESUME THE REST", and `hooks/pre-commit:1947` says "After fixing it". **WHY THE OMITTED STEP MATTERS, measured on 2 routes:** z3 returns **sat** for a trace where the resume position NEVER advances under the 2-step reading, and **unsat** under the 3-step reading; an exhaustive enumeration of all 32 fix/no-fix sequences over 5 rounds finds **1** stalled trace for 2-step and **0** for 3-step, and the 2 routes agree. **THE unsat IS NEAR-TAUTOLOGICAL and must not be quoted as a strong proof** -- the 3-step model DEFINES advancement -- so the content is the reachable stall in the 2-step reading, not the arithmetic that removes it. **AND WHAT A GREEN BOARD IS, CORRECTED 2026-12-23 ON HIS WORDS:** chunks that passed BEFORE a repair were measured against the pre-repair files, so when the run reaches the end it runs THOSE chunks once more and nothing else. Every chunk passed on 1 and the same set of files IS the green board. It never goes back to chunk 1, and no 2nd full board is owed.
 CLAUDE-MD-AGREED: "A green board is a green board, surely?"
@@ -1368,6 +1416,9 @@ CLAUDE-MD-AGREED: "You shouldn't run it without my express consent, and until al
 
 ## DO NOT INTERRUPT HIM FOR A NON-BLOCKING ITEM — ENFORCED, NOT PROMISED
 
+CLAUDE-MD-REFRESH: the hook that enforced this ruling is switched off, and the ruling binds without it
+The ruling binds. The hook that enforced it, `hooks/work_not_narrate.py`, has been switched off since 25 November 2026, on his instruction.
+
 **Founder ruling 2026-09-10, verbatim:** *"Why do you keep stopping for non-blocking items? ... Why not just leave them all to discuss with me at the end of the completed task list, unless there is something that clearly warrants my immediate attention? ... Can you not write some kind of mechanical 'is blocker' / 'is not blocker' 'append to end of task list/final report' script, and/or to your CLAUDE.md resources to prevent this? You can't self-diagnose/repair the exact cause beyond this?"*
 
 **He was right, and the measurement said so before the fix was built.** Over that day's 25 messages, turns carrying the `d` command made a median of 3 tool calls against 13 without it, Mann-Whitney U = 26.0, **p = 0.0097** — so `d` genuinely suppresses work. **But 8 of the 16 turns carrying NO `d` still stopped after 12 tool calls or fewer**, Wilson 95% [28.00%, 72.00%]. Half the stops had nothing telling them to stop. The assistant's first explanation blamed his shorthand, which was the half of the evidence that flattered it.
@@ -1395,17 +1446,22 @@ Guarded by `bench/tests/test_work_not_narrate_hook_2026-09-10.py`, 14 tests, inc
 
 **1. `Orchestrator_Advisory_Layered_Testing_and_Board_Policy_2026-11-23` — ANSWERED AND PARTLY REFUTED.** Its claim that full board runs exceed 3 hours is false of the instrument that gates commits: across 114 determinate recorded runs the longest commit board is 3313 s = 55.22 min and the number reaching 3 hours is **0**. The 3.13 h figure belongs to the FULL SUITE of 18,419 tests, a different instrument that does not gate commits. The concern behind it survives and is the figure that governs planning: the gate REFUSES **55 of 114 = 0.482456**, Wilson [0.392806, 0.573250]. Recorded in `experimental_notes/Board_Policy_The_Answer_2026-11-23.md`.
 
-**2. `Orchestrator_Advisory_Priority_Order_for_B20_2026-11-24` — ADOPTED, WITH THE REVISION ITS OWN SECTION 2 ASKS FOR.** The priority order now binds: **PRIORITY 1** is finishing B20 and running the bounded-orchestrator experiment, full board immediately before launch, outcome recorded; **PRIORITY 2** is only a defect that would make B20 invalid, unsafe or uninterpretable; **PRIORITY 3** is everything else, explicitly deferrable — board-cost optimisation, ordinary ticket batches, note hygiene and registry tidy-ups. **THE REVISION, measured 2026-11-26 by reading the module rather than the entry:** its preliminary check asks whether the 2 remaining switches are still all that B20 needs. They are not. The precondition — that `probe()` return the events it emitted and the mid-run pulse carry the latest — **was built on 2026-11-03 and both halves are live**: `probe()` returns events as its 7th element, the mid-run `write_pulse` at `scripts/cy_watchdog_2026-10-02.py:857` passes `events=events`, and the payload writes `"events"` into the pulse file capped at the last 8. **So the remaining work before the experiment is the ACTUATOR alone** — a loop that performs pause, diagnose, fix and resume unattended. Entry B20 is stale on this point and says the precondition is owed.
+CLAUDE-MD-REFRESH: the order adopted in point 2 ended with the run of 25/26 December 2026
+**2. `Orchestrator_Advisory_Priority_Order_for_B20_2026-11-24` — ADOPTED, WITH THE REVISION ITS OWN SECTION 2 ASKS FOR.** The priority order bound until the run of 25/26 December 2026: **PRIORITY 1** is finishing B20 and running the bounded-orchestrator experiment, full board immediately before launch, outcome recorded; **PRIORITY 2** is only a defect that would make B20 invalid, unsafe or uninterpretable; **PRIORITY 3** is everything else, explicitly deferrable — board-cost optimisation, ordinary ticket batches, note hygiene and registry tidy-ups. **THE REVISION, measured 2026-11-26 by reading the module rather than the entry:** its preliminary check asks whether the 2 remaining switches are still all that B20 needs. They are not. The precondition — that `probe()` return the events it emitted and the mid-run pulse carry the latest — **was built on 2026-11-03 and both halves are live**: `probe()` returns events as its 7th element, the mid-run `write_pulse` at `scripts/cy_watchdog_2026-10-02.py:857` passes `events=events`, and the payload writes `"events"` into the pulse file capped at the last 8. **So the remaining work before the experiment is the ACTUATOR alone** — a loop that performs pause, diagnose, fix and resume unattended. Entry B20 is stale on this point and says the precondition is owed. That was the state on 26 November 2026; the run has taken place and entry B20 is closed.
+CLAUDE-MD-REFRESH: the work named at the end of point 2 as remaining has been done
 
-**3. `Orchestrator_Advisory_Commit_Board_Refusals_2026-11-24` — NOT YET ANSWERED.** 7 numbered sections, read but not yet assessed section by section. Named here so the checker reports it as cited rather than silently missing, and so this sentence is the record that it is OWED rather than done.
+CLAUDE-MD-REFRESH: point 3 still called an advisory unanswered that was answered on 1 December 2026
+**3. `Orchestrator_Advisory_Commit_Board_Refusals_2026-11-24` — ANSWERED on 1 December 2026.** Its 7 numbered sections are assessed section by section in `experimental_notes/advisories/ASSESSMENT_Orchestrator_Advisory_Commit_Board_Refusals_2026-11-24.md`.
 
 **4. `Orchestrator_Advisory_Board_Loop_and_FFAFP_Bounds_2026-11-26` — ADOPTED, WITH A MEASURED REFINEMENT THAT ITS SECTION 1 CANNOT WORK WITHOUT.**
 
 **★ THE REFINEMENT, found by testing before adopting.** Section 1 directs the ordinary development loop to stop at the first failure and resume with `--lf`, `--ff` or `--stepwise` rather than restarting the board. **Those flags are REJECTED outright in this project as it stands**: `hooks/pre-commit:1263` runs the board with `-p no:cacheprovider`, and pytest then answers `error: unrecognized arguments: --lf`, because the plugin that defines the flag is the one being disabled. **AND THE BOARD MUST KEEP DISABLING IT** — the cache writes `.pytest_cache` into the working tree, which was NOT in `.gitignore`, so a board that enabled it would dirty the tree it is judging, which is `a guard can write to the live file it guards`. **A SECOND DEFECT in the unscoped form:** `--lf` with no paths collects the whole repository and dies with *"Interrupted: 299 errors during collection"*, because `scripts/panel_falsifiers/` holds scripts that are deliberately broken — they are falsifiers, not tests.
 
-**★ SO IT IS 2 TIERS, NOT A FLAG CHANGE.** `.pytest_cache/` is now ignored; the **development tier** is `scripts/dev_board_2026-11-26.py`, which keeps the cache, defaults `--stepwise`, scopes to `bench/tests`, and **REFUSES to be used as a gate** (`--gate` exits 2) or to be handed the board's own flag (exits 2). The **full board remains the only commit gate**, reserved for the final verification before a landing commit and for Major Milestones including the pre-B20 board. **THE COST THIS SAVES, measured on this night's own run:** a 187-guard pre-flight took **1140.97 s = 19.02 min** and found 24 failures across 8 files; running those 8 alone took **57.40 s**, and the green verification re-run took **196.82 s**.
+CLAUDE-MD-REFRESH: the full board has not been the commit gate since his decision of 8 December 2026
+**★ SO IT IS 2 TIERS, NOT A FLAG CHANGE.** `.pytest_cache/` is now ignored; the **development tier** is `scripts/dev_board_2026-11-26.py`, which keeps the cache, defaults `--stepwise`, scopes to `bench/tests`, and **REFUSES to be used as a gate** (`--gate` exits 2) or to be handed the board's own flag (exits 2). The **full board is the gate at a milestone only**, the start of a major experiment; since 8 December 2026 an ordinary commit is gated by the test files its changes put at risk. **THE COST THIS SAVES, measured on this night's own run:** a 187-guard pre-flight took **1140.97 s = 19.02 min** and found 24 failures across 8 files; running those 8 alone took **57.40 s**, and the green verification re-run took **196.82 s**.
 
-**★ THE FFAFP BOUND, AND IT IS THE DIRECT ANSWER TO THE 3-DAY LOOP.** While B20 is open: FFAFP applies ONLY to a defect that would make the B20 experiment invalid or would cause the pre-B20 board to refuse. Anything else found during analysis is RECORDED and explicitly PARKED, and may not expand the current batch. A fix is COMPLETE when the gate-relevant guards pass and the change satisfies the additive and simplest-sufficient standards; further polish is a NEW item, not a continuation of the same cycle. Blast radius is limited to what is needed to make the failing guard green — wider cleanup is a separate ticket. **Never run 2 boards concurrently** (entry B217, and the measured heavy-work budget on this machine is 1 concurrent process).
+CLAUDE-MD-REFRESH: the bound was written for the time while B20 was open, and B20 is closed
+**★ THE FFAFP BOUND, AND IT IS THE DIRECT ANSWER TO THE 3-DAY LOOP.** While B20 was open, FFAFP applied ONLY to a defect that would make the B20 experiment invalid or would cause the pre-B20 board to refuse; since then clauses C1 and C2 above bind for the runway items. Anything else found during analysis is RECORDED and explicitly PARKED, and may not expand the current batch. A fix is COMPLETE when the gate-relevant guards pass and the change satisfies the additive and simplest-sufficient standards; further polish is a NEW item, not a continuation of the same cycle. Blast radius is limited to what is needed to make the failing guard green — wider cleanup is a separate ticket. **Never run 2 boards concurrently** (entry B217, and the measured heavy-work budget on this machine is 1 concurrent process).
 
 **★ WHAT A BATCH IS, his words, 2026-11-26, verbatim:** *"A batch is simply any agreed body for work between me and you."* So the size is **not** a gate. He names 7 to 14 as typical, says *"equally however there might be less than 7 agreed work items (anything between 1-6, then that also is a batch"*, and that sometimes there are more. **1 item is a batch. 14 is a batch.** The free panel is used freely on any of them, and the panel's own severity now travels into the ticket store.
 
@@ -1473,7 +1529,8 @@ A silent omission outranks a visible over-report because a thing he was never sh
 
 **SO COMPOSABILITY IS A CLAIM THAT REQUIRES A MEASUREMENT.** It is NOT the claim that 2 fixes can sit side by side without conflicting. **Measured 2026-10-31: 10 of 10 uses of the word across the decisions file and the morning report used the weak non-interference sense his definition explicitly excludes**, Wilson 95% [0.722467, 1.000000]. A composed fix may be recommended only with a measurement showing it dominates either part alone on a named property; where a single fix performs as well or better, the single fix is preferred.
 
-**AND THE MECHANICAL CAUSE OF THE DRIFT, WHICH IS STILL OPEN.** His definition DOES reach every panel seat: it is in the dispatcher's SYSTEM prompt with the demonstration requirement intact, held by a guard of 6 tests. But the BRIEF TEMPLATE states the same standard as, in full, *say whether the repairs compose, conflict, or are independent* — the weak form, and the form a brief author reads. **2 declarations of 1 standard exist and they disagree.** Replacing the template's wording changes what every future seat is told, so it is his ruling and is an open item of the 2026-10-31 morning report.
+CLAUDE-MD-REFRESH: the cause named here as open was closed on 1 November 2026
+**AND THE MECHANICAL CAUSE OF THE DRIFT, CLOSED ON 1 NOVEMBER 2026.** His definition DOES reach every panel seat: it is in the dispatcher's SYSTEM prompt with the demonstration requirement intact, held by a guard of 6 tests. But the BRIEF TEMPLATE stated the same standard as, in full, *say whether the repairs compose, conflict, or are independent* — the weak form, and the form a brief author reads. **2 declarations of 1 standard existed and they disagreed.** The template (`bench/directives/universal/panel_brief_template.md`) now carries his definition, held by `bench/tests/test_the_brief_template_states_composability_his_way_2026-11-01.py`.
 
 ## The additive standard
 
@@ -1495,11 +1552,13 @@ A silent omission outranks a visible over-report because a thing he was never sh
 
 **THE BINDING CONSTRAINT IS MEMORY, AND THE HARNESS DEFAULT ALREADY EXCEEDED IT.** A pytest process tree on this repository peaks at **364.7 MiB** (42 RSS samples, 2026-10-11) against ~1.9 GiB of live headroom, so the machine holds about 5 concurrent heavy processes. The harness cap is `min(16, ncpu-2) = 6` and is derived **from cores alone**, so on 8 GiB it over-commits. Derived safe budget: **2 heavy, 6 light**. Producer: `scripts/local_resource_budget_2026-10-11.py` (SymPy monotonicity, z3 `unsat` on any budget below 1 or above the core ceiling). Guard: `bench/tests/test_the_local_resource_budget_binds_2026-10-11.py`.
 
-**ONE BOARD, NOT MANY TARGETED RUNS.** 263 pytest invocations were issued where **1 full board** answers the test question for every item. A board is 3998.65 s; the fan-out spent 4557.8 s at the cheapest observed rate (1.14×) and 17045.0 s at the measured 3-file rate (4.26×). **Delegated work must consult a cached board, never invoke pytest itself.** The hook refuses an Agent/Task/Workflow call that instructs pytest inside delegated work; it never blocks CC1's own pytest.
+**ONE BOARD, NOT MANY TARGETED RUNS.** 263 pytest invocations were issued where **1 full board** answers the test question for every item. A board is 3998.65 s; the fan-out spent 4557.8 s at the cheapest observed rate (1.14×) and 17045.0 s at the measured 3-file rate (4.26×). **Delegated work must consult a cached board, never invoke pytest itself.** The hook refuses an Agent/Task/Workflow call that instructs pytest inside delegated work; it never blocks CC1's own pytest. Since 23 December 2026 a whole board needs his express word (see `board-is-not-the-suite`), so the main session names the test files that concern the change; delegated work still runs none.
+CLAUDE-MD-REFRESH: 1 full board in place of targeted runs is no longer mine to start
 
 **`ultracode` MEANS REASONING EFFORT, NOT UNLIMITED RESOURCES — HIS VOCABULARY, 2026-10-11.** His words: *"in my vocabulary 'Ultracode' should be reserved for 'reasoning effort' over unlimited use of other resources."* The harness's own framing says *"token cost is not a constraint"* and *"use the Workflow tool on every substantive task"*, and collapsing those two into "fan out by default" is what produced the 48 agents. **The trigger is the harness's and cannot be redefined here; the interpretation is this project's and is fixed by this directive.** **WHAT "SPEND FREELY" MEANS, DISAMBIGUATED ON HIS CHALLENGE OF 2026-10-11.** He asked whether the clause was unambiguous. It was not: "spend tokens" can be read as licensing more agents, because agents consume tokens too. **The resources are asymmetric and that asymmetry is the whole rule.** Reasoning effort — extended thinking, more P-pass passes, more independent verifications of the same claim — bills to his Max TOKEN ALLOWANCE and costs **0 local CPU and 0 local RAM**. Agents bill to that same allowance **and** occupy his 8 cores and 8 GiB. He rarely approaches the allowance, so DEPTH is close to free for him and BREADTH is not.
 
-**SO: SPEND THE TOKEN ALLOWANCE MOSTLY ON DEPTH, AND ON BREADTH ONLY WHERE BREADTH IS WHAT THE QUESTION NEEDS — a direction of travel of roughly 70:30, REPORTED and never gated, for the reason given in `reasoning-depth-before-breadth` below.** **HE STRUCK THE ABSOLUTE FORM ON 2026-10-25**, which had read *never* on breadth: *"The 'never on breadth' is a little too explicit."* His reasoning is 2-sided and is recorded in full in that directive, including which half of it is measured and which half is still his untested hypothesis. Maximum reasoning effort, more falsification passes, more cross-verification of a single claim — yes, without hesitation. **Parallel agents — UP TO 6 ON ANY ONE TASK, which is a PERMISSION and is stated as a number in the `ag` budget row of the MC table above; that row is the canonical statement and is not restated here, so the 2 cannot drift apart.** Only for work that does not run pytest, and the heavy-work budget is stricter. **A task that is a script is a script, not a fan-out.** **AND THE CONVERSE, WHICH HE RAISED ON 2026-11-09 AND WHICH THIS BLOCK HAD NO ANSWER TO: a reluctance that slows the work down is a cost too.** His words: *"my gut feeling having watched you work since providing this instruction is that it has had no meaningful effect, other than to perhaps substantially slow you down in your work?"* Depth-first is a SEQUENCE, not a quota — think before fanning out, then fan out. Declining to fan out on work that is genuinely 6 independent sweeps is not depth, it is just slower.
+CLAUDE-MD-REFRESH: the half called untested in this paragraph was measured on 4 November 2026
+**SO: SPEND THE TOKEN ALLOWANCE MOSTLY ON DEPTH, AND ON BREADTH ONLY WHERE BREADTH IS WHAT THE QUESTION NEEDS — a direction of travel of roughly 70:30, REPORTED and never gated, for the reason given in `reasoning-depth-before-breadth` below.** **HE STRUCK THE ABSOLUTE FORM ON 2026-10-25**, which had read *never* on breadth: *"The 'never on breadth' is a little too explicit."* His reasoning is 2-sided and is recorded in full in that directive, including which half of it is measured and which half has been measured on 1 day only. Maximum reasoning effort, more falsification passes, more cross-verification of a single claim — yes, without hesitation. **Parallel agents — UP TO 6 ON ANY ONE TASK, which is a PERMISSION and is stated as a number in the `ag` budget row of the MC table above; that row is the canonical statement and is not restated here, so the 2 cannot drift apart.** Only for work that does not run pytest, and the heavy-work budget is stricter. **A task that is a script is a script, not a fan-out.** **AND THE CONVERSE, WHICH HE RAISED ON 2026-11-09 AND WHICH THIS BLOCK HAD NO ANSWER TO: a reluctance that slows the work down is a cost too.** His words: *"my gut feeling having watched you work since providing this instruction is that it has had no meaningful effect, other than to perhaps substantially slow you down in your work?"* Depth-first is a SEQUENCE, not a quota — think before fanning out, then fan out. Declining to fan out on work that is genuinely 6 independent sweeps is not depth, it is just slower.
 
 **AND THE EVIDENCE SAYS DEPTH IS WHERE THE ERRORS ARE — on 2 PRODUCED figures, after the unproduced one was retired on his ruling of 2026-11-09, *"retire it as you have suggested"*.** **THE RETIRED FIGURE** read that of 12 errors on 2026-10-11, 10 were catchable by more careful reasoning before running anything, at 0.8333 with a Wilson interval and a binomial p against an even split. No script reproduced any of those 4 figures and the denominator could not be reconstructed: that date carries 14 memory files and which 12 the figure counted was nowhere recorded. It was `measured-rate-travels-with-its-script` broken inside the file that states the rule, and it is retired under `additive-standard`'s removal clause, where the named property the replacements dominate on is REPRODUCIBILITY. **WHAT STANDS, EACH WITH A COMMITTED PRODUCER:** `scripts/how_many_of_the_nights_errors_were_instruments_2026-11-03.py` — 16 of 18 errors were in the INSTRUMENTS rather than the subject, 0.888889, Wilson [0.672002, 0.968980], Clopper-Pearson [0.652880, 0.986249]; and `scripts/what_caught_my_errors_2026-10-29.py` — 0 of 7 errors noticed unaided, Wilson [0.000000, 0.354330], exact binomial p = 0.0078, with 5 of the 7 caught by executing an instrument and 2 by re-reading the record. Both carry their own stated limit: they count errors that were WRITTEN DOWN. The PREDICATE-ERROR point survives the retirement on its own evidence, because the instruments figure is exactly a count of errors in the checking rather than in the subject. Breadth would not have caught these; depth would.
 
@@ -1535,8 +1594,10 @@ A silent omission outranks a visible over-report because a thing he was never sh
 
 **AND THE HONEST LIMIT OF THAT NUMBER.** By CALL COUNT fan-out is a tiny fraction either way, 0.004634 of all calls before the pivot and 0.000516 from it, so under 0.5% in both windows. By TOKEN COST it is far larger, because each opened context spends its own allowance, and that per-call token cost is what the instrument cannot attribute. **Any statement of the form "70% of the allowance went to depth" is therefore outside what can be supported, and must not be made.**
 
-**HIS 2-SIDED FAILURE ANALYSIS: 1 HALF IS MEASURED, THE OTHER IS NOT, AND THEY ARE NOT TO BE PRESENTED AS EQUALS.**
+CLAUDE-MD-REFRESH: the 2nd half was called untested after it had been measured on 4 November 2026
+**HIS 2-SIDED FAILURE ANALYSIS: 1 HALF IS MEASURED, THE OTHER ON 1 DAY ONLY, AND THEY ARE NOT TO BE PRESENTED AS EQUALS.**
 - **Too much breadth, MEASURED on 2 produced figures.** Stated in full above under the `ultracode` heading. The unproduced 10-of-12 figure was retired on his ruling of 2026-11-09; what stands is 16 of 18 errors in the instruments and 0 of 7 noticed unaided, each with a committed producer. Not restated here, so the 2 statements cannot drift apart.
-- **Too much depth becoming blinkered: HIS HYPOTHESIS, UNTESTED HERE. [SPECULATIVE]** No measurement in this project bears on it, and saying otherwise would be the flattering-measure failure the record already names 3 times. **What would test it:** 2 counts set against each other, defects first surfaced by a SECOND independent context against defects first surfaced by further reasoning inside the first, both drawn from the same bounded pass budget. The decision rule is explicit so the test can fail: he is right, and depth alone goes blind, if the second-context share of all defects so classified has a Wilson 95% lower bound above 0.5000. The panel's 3 corrections to CC1's repairs on 2026-10-16 are the first candidate evidence and have not been analysed this way.
+CLAUDE-MD-REFRESH: 1 measurement bears on it, entry B127, his untested hypothesis about depth
+- **Too much depth becoming blinkered: HIS HYPOTHESIS, MEASURED ON 1 DAY SO FAR AND NOT SUPPORTED THERE.** On 4 November 2026 4 of 22 defects came from a 2nd context, 0.181818, Wilson [0.073069, 0.385166] (`scripts/is_depth_alone_blinkered_2026-11-04.py`). 1 day does not settle it. **What tests it:** 2 counts set against each other, defects first surfaced by a SECOND independent context against defects first surfaced by further reasoning inside the first, both drawn from the same bounded pass budget. The decision rule is explicit so the test can fail: he is right, and depth alone goes blind, if the second-context share of all defects so classified has a Wilson 95% lower bound above 0.5000. The panel's 3 corrections to CC1's repairs on 2026-10-16 are the first candidate evidence and have not been analysed this way.
 
 **WHY DEPTH IS NONETHELESS WHERE THE ALLOWANCE BUYS MORE.** Reasoning effort and agents draw on the same subscription, but agents additionally occupy his 8 cores and 8 GiB, which are a fixed resource. Depth costs tokens only; breadth costs tokens AND his machine.

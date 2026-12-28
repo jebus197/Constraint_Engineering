@@ -12,9 +12,14 @@ each hook's main() exits 0 on a payload that would otherwise refuse.
 
 FALSIFIED BY: a predicate returning False with the file present, a main() exiting
 non-zero, or the park check sitting after the refusal in the control flow.
+
+SINCE 2026-12-28 cy_monitor_gate IS IN USE AGAIN, on the founder's yes of that day,
+with its count repaired, so its live park file is gone. Its half is driven here with
+a park file, a state file and a log folder of this program's own: what is proved is
+that a park file would still bind, should he want 1 again.
 """
 from __future__ import annotations
-import importlib.util, io, json, os, pathlib, sys, contextlib
+import importlib.util, io, json, os, pathlib, sys, contextlib, tempfile
 
 def load(name, path):
     spec = importlib.util.spec_from_file_location(name, path)
@@ -29,6 +34,20 @@ def main() -> int:
     """The body, moved here 2026-11-30 so IMPORTING this file does
     nothing -- an import sweep used to execute it. Entry B293.
     """
+    with tempfile.TemporaryDirectory() as own:
+        mine = {"CDSFL_CY_PARKED": f"{own}/parked", "CDSFL_CY_STATE": f"{own}/state.json",
+                "CDSFL_CY_LOGS": f"{own}/logs"}
+        pathlib.Path(mine["CDSFL_CY_PARKED"]).write_text("parked by this program\n")
+        old = {k: os.environ.get(k) for k in mine}
+        os.environ.update(mine)
+        try:
+            return _checks(pathlib.Path(mine["CDSFL_CY_STATE"]))
+        finally:
+            for k, v in old.items():
+                os.environ.pop(k, None) if v is None else os.environ.update({k: v})
+
+
+def _checks(state: pathlib.Path) -> int:
     H = pathlib.Path.home()/".claude/hooks"
     wnn = load("wnn2", H/"work_not_narrate.py")
     cy  = load("cy2",  H/"cy_monitor_gate.py")
@@ -89,7 +108,7 @@ def main() -> int:
 
     print("4. FALSIFICATION: point the predicate at an ABSENT path and confirm it flips")
     #: ★ THIS USED TO MOVE THE LIVE PARK FILES AND THAT WAS A REAL HAZARD. Those 2
-    #: files are what hold the Stop loop open; a guard executing every producer in
+    #: files were what held the Stop loop open; a guard executing every producer in
     #: scripts/ would have briefly removed them, and a crash between the move and
     #: the move-back would have lost them outright -- `a guard can write to the live
     #: file it guards`, on a file whose absence restarts the thing it suppresses.
@@ -97,9 +116,6 @@ def main() -> int:
     #: live files are never touched. For cy_monitor_gate that is its documented
     #: CDSFL_CY_PARKED override; for work_not_narrate the module constant is
     #: rebound and restored in a finally block.
-    import tempfile               # `os` comes from the module-level import;
-    #: re-importing it here left the module-level one unused (ruff F401).
-
     # `_cli_help` lives in scripts/. Locate it rather than assume a depth.
     for _cand in (pathlib.Path(__file__).resolve().parent,
                   *pathlib.Path(__file__).resolve().parents):
@@ -142,21 +158,22 @@ def main() -> int:
         else:
             os.environ["CDSFL_CY_PARKED"] = old_env
     back_c = cy.parked()
-    print(f"   cy_monitor_gate    absent path -> predicate {pred_c};  live -> {back_c}")
+    print(f"   cy_monitor_gate    absent path -> predicate {pred_c};  own park file -> {back_c}")
     assert pred_c is False, "cy_monitor_gate park predicate is TRUE with no file -- vacuous"
-    assert back_c is True,  "cy_monitor_gate live park file no longer seen"
+    assert back_c is True,  "cy_monitor_gate no longer sees its own park file"
 
-    #: and the live files must still be on disk, untouched, after all of the above
-    for q in (live_w, cy.parked_path()):
-        assert q.is_file(), f"LIVE PARK FILE MISSING: {q}"
-    print("   both LIVE park files still present and untouched.")
+    #: and the live file must still be on disk, untouched, after all of the above
+    assert live_w.is_file(), f"LIVE PARK FILE MISSING: {live_w}"
+    assert not state.exists(), "a parked cy_monitor_gate counted a refusal"
+    print("   work_not_narrate's LIVE park file still present and untouched.")
     print()
-    print("ALL 4 CHECKS PASS. The suspension is real, it is honoured before the")
-    print("refusal in both hooks, both main() calls exit 0, and the predicates are")
-    print("NOT vacuous -- each flips to False when its file is removed.")
+    print("ALL 4 CHECKS PASS. A park file is honoured before the refusal in both")
+    print("hooks, both main() calls exit 0, and the predicates are NOT vacuous --")
+    print("each flips to False when its file is removed.")
     print()
     print("UNCHANGED, deliberately: no hook source, no settings.json, no permissions,")
-    print("no trust flag, and the pre-commit board. Undo = delete 2 files.")
+    print("no trust flag, and the pre-commit board. work_not_narrate is parked until")
+    print("its file is deleted; cy_monitor_gate has been in use again since 2026-12-28.")
 
     return 0
 

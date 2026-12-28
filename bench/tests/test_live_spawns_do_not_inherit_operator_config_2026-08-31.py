@@ -35,6 +35,7 @@ LIVE_SPAWN_SITES = {
     "immune_agents.py": "the immune stages' own questions, in every run",
     "tools/sim_dispatch_shim.py": "the simulation seam",
     "tools/sim_panel_agents.py": "simulated panellists",
+    "arc_sequencer.sh": "asks CC2 for a sign of life before the paid chain",
 }
 
 

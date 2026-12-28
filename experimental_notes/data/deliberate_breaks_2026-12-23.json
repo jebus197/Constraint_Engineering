@@ -7041,5 +7041,324 @@
         "test_a_process_killed_while_it_writes_its_answer_is_a_failed_call"
       ]
     ]
+  },
+  "each session has its own count of refusals": {
+    "tests": [
+      "bench/tests/test_a_shell_naming_the_runner_is_not_a_run_2026-11-08.py",
+      "bench/tests/test_the_cy_refusal_budget_binds_2026-11-22.py",
+      "bench/tests/test_the_cy_gate_releases_on_the_live_shape_2026-11-23.py",
+      "-x"
+    ],
+    "cases": [
+      [
+        "hooks/cy_monitor_gate.py",
+        "1 count for all sessions",
+        "    mine = book.setdefault(sess, {})\n",
+        "    mine = book.setdefault('all', {})\n",
+        "test_"
+      ],
+      [
+        "hooks/cy_monitor_gate.py",
+        "the session that stopped last is looked at, not the one that stops",
+        "total = session_spent(_session_of(key))",
+        "total = session_spent()",
+        "test_a_session_is_judged_by_its_own_count"
+      ],
+      [
+        "hooks/cy_monitor_gate.py",
+        "no session is ever forgotten",
+        "and r[\"at\"] >= oldest}",
+        "and r[\"at\"] >= 0}",
+        "test_"
+      ],
+      [
+        "hooks/cy_monitor_gate.py",
+        "a session is forgotten after 1 hour",
+        "oldest = now - MAX_PULSE_AGE_HOURS * 3600",
+        "oldest = now - 3600",
+        "test_"
+      ],
+      [
+        "hooks/cy_monitor_gate.py",
+        "a state of the old layout is not carried on",
+        "        book = {str(st.get(\"sess\") or \"\"): {\"key\": st.get(\"key\"), \"n\": st.get(\"n\"),\n                                            \"total\": st.get(\"total\"), \"at\": now}}\n",
+        "        book = {}\n",
+        "test_a_state_of_the_old_layout"
+      ],
+      [
+        "hooks/cy_monitor_gate.py",
+        "a new activity does not start at 1",
+        "    if mine.get(\"key\") != key:\n        mine[\"key\"] = key\n        mine[\"n\"] = 0\n",
+        "    mine[\"key\"] = key\n",
+        "test_"
+      ],
+      [
+        "hooks/cy_monitor_gate.py",
+        "a damaged count switches the gate off",
+        "    except (TypeError, ValueError, OverflowError):",
+        "    except KeyError:",
+        "test_a_damaged_state"
+      ],
+      [
+        "hooks/cy_monitor_gate.py",
+        "a count too large for a number switches the gate off",
+        "    except (TypeError, ValueError, OverflowError):",
+        "    except (TypeError, ValueError):",
+        "test_a_damaged_state"
+      ],
+      [
+        "hooks/cy_monitor_gate.py",
+        "a damaged activity switches the gate off",
+        "prev = [str(x) for x in act] if isinstance(act, list) else []",
+        "prev = list(act or [])",
+        "test_a_damaged_state"
+      ],
+      [
+        "hooks/cy_monitor_gate.py",
+        "a damaged epoch switches the gate off",
+        "    was = _count(st.get(\"epoch\"))\n",
+        "    was = int(st.get(\"epoch\") or 0)\n",
+        "test_a_damaged_state"
+      ],
+      [
+        "hooks/cy_monitor_gate.py",
+        "the silence is counted from the first refusal",
+        "        mine[\"at\"] = now  ",
+        "        mine.setdefault(\"at\", now)  ",
+        "test_a_session_that_goes_on"
+      ],
+      [
+        "hooks/cy_monitor_gate.py",
+        "a stop that is let through renews the silence",
+        "    if mine[\"n\"] <= MAX_REFUSALS and mine[\"total\"] <= MAX_REFUSALS_PER_SESSION:\n",
+        "    if True:\n",
+        "test_a_session_let_go_beside_runs"
+      ],
+      [
+        "hooks/cy_monitor_gate.py",
+        "the state is emptied before it is written",
+        "        sp = state_path()\n        part = sp.with_name(f\".{sp.name}.{os.getpid()}.part\")\n        part.write_text(json.dumps(st), encoding=\"utf-8\")\n        os.replace(part, sp)\n",
+        "        state_path().write_text(json.dumps(st), encoding=\"utf-8\")\n",
+        "test_a_session_that_reads_while_another_writes"
+      ],
+      [
+        "hooks/cy_monitor_gate.py",
+        "a pulse that is no pulse takes the gate down",
+        "    except Exception:                                        # noqa: BLE001\n        return float(\"nan\")",
+        "    except ZeroDivisionError:\n        return float(\"nan\")",
+        "test_a_damaged_pulse_does_not_hide_the_run_beside_it"
+      ],
+      [
+        "hooks/cy_monitor_gate.py",
+        "a time that is no time counts as a live run",
+        "if not abs(age) <= MAX_PULSE_AGE_HOURS * 3600:",
+        "if age > MAX_PULSE_AGE_HOURS * 3600:",
+        "test_a_damaged_pulse_does_not_hide_the_run_beside_it"
+      ],
+      [
+        "hooks/cy_monitor_gate.py",
+        "a time from the future keeps a session let go",
+        "and r[\"at\"] <= 2 * now - oldest",
+        "and True",
+        "test_a_damaged_state_starts_anew_and_does_not_switch_the_gate_off"
+      ]
+    ]
+  },
+  "an exam is judged by the founder's 3 conditions": {
+    "tests": [
+      "bench/tests/test_score_exam.py"
+    ],
+    "cases": [
+      [
+        "bench/score_exam.py",
+        "convergence decides again",
+        "    met = [recall, harmless, filters]\n",
+        "    met = [recall, harmless, filters, end.get(\"status\") == \"CONVERGED\"]\n",
+        "test_an_exam_that_meets_all_3"
+      ],
+      [
+        "bench/score_exam.py",
+        "any cell's confirmation is credited to a specialist",
+        "if r[\"verdict\"] == \"CONFIRMED\" and _specialists(r)}",
+        "if r[\"verdict\"] == \"CONFIRMED\"}",
+        "test_a_fault_only_the_panel_catches"
+      ],
+      [
+        "bench/score_exam.py",
+        "a specialist who only looked is credited",
+        "if r[\"verdict\"] == \"CONFIRMED\" and _specialists(r)}",
+        "if _specialists(r)}",
+        "test_a_fault_only_the_panel_catches"
+      ],
+      [
+        "bench/score_exam.py",
+        "credit without a test that proves the finding",
+        "for f in proven & seconded for c",
+        "for f in seconded for c",
+        "test_a_specialist_who_confirms_a_finding_no_test"
+      ],
+      [
+        "bench/score_exam.py",
+        "a refuted true claim is let through",
+        "harmless = False if refuted or against_clean else",
+        "harmless = False if against_clean else",
+        "test_a_true_claim_that_is_refuted"
+      ],
+      [
+        "bench/score_exam.py",
+        "only proven findings against the clean cluster count",
+        "against_clean = {c for claims in accused.values() for c in claims} & clean",
+        "against_clean = {c for f in proven for c in accused[f]} & clean",
+        "test_any_finding_against_the_clean_cluster"
+      ],
+      [
+        "bench/score_exam.py",
+        "a key without a clean cluster passes",
+        "None if nameless or not clean else True",
+        "None if nameless else True",
+        "test_what_no_record_shows"
+      ],
+      [
+        "bench/score_exam.py",
+        "noise that nobody filters passes",
+        "filters = True if filtered or not noise else",
+        "filters = True if True else",
+        "test_noise_that_no_specialist_changes"
+      ],
+      [
+        "bench/score_exam.py",
+        "a panel without noise fails",
+        "filters = True if filtered or not noise else",
+        "filters = True if filtered else",
+        "test_noise_that_no_specialist_changes"
+      ],
+      [
+        "bench/score_exam.py",
+        "a missing record counts as nothing changed",
+        "else None if unread or differs else not got_past",
+        "else not got_past",
+        "test_what_no_record_shows"
+      ],
+      [
+        "bench/score_exam.py",
+        "noise the other cells had stopped counts against the specialists",
+        "else None if unread or differs else not got_past",
+        "else None if unread or differs else False",
+        "test_noise_the_other_cells_stop"
+      ],
+      [
+        "bench/score_exam.py",
+        "noise that no cell judged counts as stopped",
+        "got_past = sorted(noise - (stopped - past))",
+        "got_past = sorted(noise & past)",
+        "test_noise_that_no_specialist_changes"
+      ],
+      [
+        "bench/score_exam.py",
+        "noise that only the specialists let in counts as stopped",
+        "(past if max(after, before) else stopped)",
+        "(past if before else stopped)",
+        "test_what_the_specialists_confirm_is_no_filter"
+      ],
+      [
+        "bench/score_exam.py",
+        "a replay that differs from the record is believed",
+        "            if again[f] != stored[f]:\n",
+        "            if False:\n",
+        "test_what_no_record_shows"
+      ],
+      [
+        "bench/score_exam.py",
+        "what the specialists confirm counts as a filter",
+        "in noise and after < before:",
+        "in noise and after != before:",
+        "test_what_the_specialists_confirm_is_no_filter"
+      ],
+      [
+        "bench/score_exam.py",
+        "a decision on a planted fault counts as a filter",
+        "if entry[f] in noise and after",
+        "if after",
+        "test_what_the_specialists_do_to_a_planted_fault"
+      ],
+      [
+        "bench/score_exam.py",
+        "a row that lost its mark is another cell's",
+        "(None if len(row[\"evidence\"]) == 300 else False)",
+        "False",
+        "test_a_mark_the_record_cut_off"
+      ],
+      [
+        "bench/score_exam.py",
+        "a row that lost its mark makes a filter",
+        " and f not in cut:",
+        ":",
+        "test_a_cut_row_is_not_taken"
+      ],
+      [
+        "bench/score_exam.py",
+        "a proven finding that accuses no claim is passed over",
+        "None if nameless or not clean else True",
+        "None if not clean else True",
+        "test_a_proven_finding_that_accuses_no_claim"
+      ],
+      [
+        "bench/score_exam.py",
+        "a missing reviewer is not named in the score",
+        "(\"reviewer_rounds_without_an_answer\", \"persistent_empty_flags\")",
+        "(\"reviewer_rounds_without_an_answer\", \"nothing\")",
+        "test_a_reviewer_who_was_missing"
+      ],
+      [
+        "bench/score_exam.py",
+        "not known counts as passed",
+        "\"passed\": False if False in met else None if None in met else True,",
+        "\"passed\": False not in met,",
+        "test_what_no_record_shows"
+      ],
+      [
+        "bench/score_exam.py",
+        "a run that may have seen the key passes",
+        "            result[\"pass_mark\"][\"passed\"] = None",
+        "            result[\"pass_mark\"][\"passed\"] = True",
+        "test_a_run_that_may_have_seen_the_key"
+      ],
+      [
+        "bench/exp50_configs/50_physics_exam_live_redesigned_2026-09-10.json",
+        "1 exam file goes back to the old rule",
+        "the exam is judged by conditions (1) to (3)",
+        "the exam is judged by conditions (1) to (4)",
+        "test_every_exam_file_says_the_same"
+      ],
+      [
+        "bench/score_exam.py",
+        "a finding that accuses no claim is called noise again",
+        "noise = {f for f in entries if not accused[f] & planted} - unnamed",
+        "noise = {f for f in entries if not accused[f] & planted}; unnamed = set()",
+        "test_a_finding_that_accuses_no_claim_is_not_called_noise"
+      ],
+      [
+        "bench/score_exam.py",
+        "what a specialist did to a finding that accuses no claim is passed over",
+        "if not filtered and unnamed and (perhaps or (filters",
+        "if not filtered and unnamed and (False or (filters",
+        "test_a_finding_that_accuses_no_claim_is_not_called_noise"
+      ]
+    ]
+  },
+  "the start probe asks as the run asks": {
+    "tests": [
+      "bench/tests/test_arc_containment_gates_2026-09-08.py",
+      "-x"
+    ],
+    "cases": [
+      [
+        "bench/arc_sequencer.sh",
+        "the probe loads the operator's own Stop hooks",
+        "          --setting-sources \"\" \\\n",
+        "",
+        "test_the_sign_of_life"
+      ]
+    ]
   }
 }

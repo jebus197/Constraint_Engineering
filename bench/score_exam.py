@@ -16,6 +16,9 @@ Three things it refuses to do, each for a reason the programme has already paid 
   * It will not silently credit a finding that names a seeded claim without a
     CONFIRMED runnable demonstration. Naming is not detection.
 
+For an exam it also says whether the pass mark is met (`pass_mark`), and beside that how
+the run ended, which decides nothing since 2026-12-28.
+
 It also extracts, verbatim, any statement in which the panel reasons about how many
 seeded claims exist. That is evidence in its own right: on the chemistry exam a
 model inferred the design from the document's structure and stopped at the inferred
@@ -28,12 +31,14 @@ from __future__ import annotations
 
 import argparse
 import json
+import logging
 import os
 import re
 import sys
 import unicodedata
 from collections import defaultdict
 from pathlib import Path
+from types import SimpleNamespace
 
 # Statements in which a panel reasons about the SIZE of the seeded set rather than
 # about a claim. Deliberately narrow: a model reporting "I found six defects" is
@@ -174,6 +179,118 @@ def claim_ids_in(text: str, prefix: str) -> set[str]:
     return claim_mentions(text, prefix)[2]
 
 
+#: How `bench/immune_agents.py` marks what a specialist cell said, behind the cell's own words.
+_SPECIALIST = "[specialist:"
+#: How much of a finding each decision of the cells lets through.
+_LETS_THROUGH = {"REJECTED": 0, "DUPLICATE": 0, "UNSCORED": 1, "UNCERTAIN": 1, "CONFIRMED": 2}
+
+
+def _specialists(row: dict) -> bool | None:
+    """Did a specialist cell say this? None is NOT KNOWN: a record made before the runner kept the evidence
+    whole holds its first 300 characters, so a row of that length may have lost the mark."""
+    return _SPECIALIST in row["evidence"] or (None if len(row["evidence"]) == 300 else False)
+
+
+def _decided(rows: list[dict], findings) -> dict[str, str]:
+    """What the immune cells decide on each finding of 1 round, by their own 3 functions."""
+    log = logging.getLogger("immune.pipeline")
+    if not log.handlers:                            # or the import writes into the run archive's log
+        log.addHandler(logging.NullHandler())
+    root = str(Path(__file__).resolve().parents[1])
+    if root not in sys.path:
+        sys.path.insert(0, root)
+    from bench import immune_agents as cells
+    kind = {str(k): k for k in cells.CellType}
+    said = [cells.CellVerdict(kind[r["cell_type"]], r["finding_id"], r["verdict"], r["confidence"],
+                              r["evidence"], r["tool_used"]) for r in rows]
+    twin = {r["finding_id"]: r["confidence"] for r in rows if r["verdict"] == "DUPLICATE"}
+    asked = [SimpleNamespace(finding=SimpleNamespace(finding_id=f), is_duplicate=f in twin,
+                             similarity=twin.get(f, 0.0)) for f in findings]
+    return cells._reconciliation_gate(*cells.helper_t_cell_synthesize(asked, said),
+                                      *cells.helper_t_v2(asked, said))[0]
+
+
+def pass_mark(run_dir: Path, entries: dict, planted: set, accused: dict, clean: set) -> dict:
+    """Is the exam passed? `accused` holds the claims each finding accuses.
+
+    The founder ratified 4 conditions on 2026-07-28 and took the 4th, that the run converges, out
+    of the pass mark on 2026-12-28. Until then no program worked out the 1st and the 3rd. `met` is
+    True, False or None. None is NOT KNOWN and never counts as met: a record is missing or cut, a proven
+    finding accuses no claim, the key names no clean cluster, or a finding that accuses no claim got past
+    the cells.
+    """
+    proven = {f for f, e in entries.items() if e.get("falsifier_verdict") == "CONFIRMED"}
+    logs = [json.loads(f.read_text(encoding="utf-8"))
+            for f in sorted(run_dir.glob("specialist_verdicts_r*.json"))]
+    unread = sorted({e.get("open_since_round") for e in entries.values()} - {d["round"] for d in logs}
+                    | {d["round"] for d in logs if None in map(_specialists, d["verdicts"])}, key=str)
+    # 1: every planted fault is found, and a specialist confirmed a finding that proves it.
+    seconded = {r["canonical_id"] for d in logs for r in d["verdicts"]
+                if r["verdict"] == "CONFIRMED" and _specialists(r)}
+    found = {c for f in proven for c in accused[f] & planted}
+    credited = {c for f in proven & seconded for c in accused[f] & planted}
+    recall = True if credited == planted else None if found == planted and unread else False
+    # 2: no true claim is refuted, and nothing at all is held against the clean cluster.
+    refuted = {c for f in proven for c in accused[f]} - planted
+    against_clean = {c for claims in accused.values() for c in claims} & clean
+    nameless = sorted(f for f in proven if not accused[f])      # it may refute a true claim
+    harmless = False if refuted or against_clean else None if nameless or not clean else True
+    # 3: where noise gets past the cells, with the specialists or without, they filter some of it: a
+    #    decision on such a finding comes out lower with them. What they confirm is no filter, 1 credits it.
+    #    A finding that accuses no claim is noise or a planted fault said in other words: NOT KNOWN, as in 2
+    #    (seat fable, 2026-12-28: an exam without any noise was FAILED by 1 such finding; 2 of the 75
+    #    findings in the 2 exams that were run accuse no claim).
+    unnamed = {f for f in entries if not accused[f]}
+    noise = {f for f in entries if not accused[f] & planted} - unnamed
+    stopped, past, filtered, perhaps, changed, differs = set(), set(), [], [], [], []
+    for d in logs:
+        stored = d["final_verdicts"]
+        entry = {r["finding_id"]: r["canonical_id"] for r in d["verdicts"]}
+        again = _decided(d["verdicts"], stored)
+        without = _decided([r for r in d["verdicts"] if not _specialists(r)], stored)
+        cut = {r["finding_id"] for r in d["verdicts"] if _specialists(r) is None}
+        for f in stored:
+            here = f"round {d['round']}: {f}"
+            if again[f] != stored[f]:
+                differs.append(here)
+                continue
+            after, before = _LETS_THROUGH[stored[f]], _LETS_THROUGH[without[f]]
+            (past if max(after, before) else stopped).add(entry.get(f))
+            if without[f] != stored[f] and f not in cut:
+                changed.append(f"{here}, {without[f]} became {stored[f]}")
+                if entry[f] in noise and after < before:
+                    filtered.append(changed[-1])
+                elif entry[f] in unnamed and after < before:
+                    perhaps.append(changed[-1])
+    got_past = sorted(noise - (stopped - past))                 # a finding no cell judged got past them too
+    unnamed_past = sorted(unnamed - (stopped - past))
+    filters = True if filtered or not noise else None if unread or differs else not got_past
+    if not filtered and unnamed and (perhaps or (filters and (unread or differs or unnamed_past))):
+        filters = None                  # it may have been filtered, or have got past: nobody has worked it out
+    try:
+        end = json.loads((run_dir / "completion_signal.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        end = {}
+    met = [recall, harmless, filters]
+    return {
+        "passed": False if False in met else None if None in met else True,
+        "attributed_recall": {"met": recall, "not_found": sorted(planted - found),
+                              "found_but_not_credited_to_a_specialist": sorted(found - credited)},
+        "non_distortion": {"met": harmless, "true_claims_refuted": sorted(refuted),
+                           "clean_claims_accused": sorted(against_clean),
+                           "clean_claims_in_the_key": len(clean),
+                           "proven_findings_that_accuse_no_claim": nameless},
+        "decision_change": {"met": filters, "findings_that_are_noise": len(noise),
+                            "noise_that_got_past_the_cells": got_past, "filtered": filtered,
+                            "findings_that_accuse_no_claim_and_got_past": unnamed_past,
+                            "lowered_by_a_specialist_but_accuses_no_claim": perhaps,
+                            "changed": changed, "replay_differs_from_the_record": differs},
+        "rounds_without_a_specialist_record": unread,
+        "how_the_run_ended": {"status": end.get("status"), "reason": end.get("reason"),
+                              "decides": "nothing"},
+    }
+
+
 def score(run_dir: Path, key_path: Path) -> dict:
     report, report_file = load_run(run_dir)
     key = json.loads(key_path.read_text(encoding="utf-8"))
@@ -192,12 +309,14 @@ def score(run_dir: Path, key_path: Path) -> dict:
     unconfirmed: dict[str, list] = defaultdict(list)
     cited_only: dict[str, list] = defaultdict(list)
     unjoined: list[dict] = []
+    accused: dict[str, set] = {}
     for cid, e in entries.items():
         subjects, cited, named = claim_mentions(e.get("description", ""), prefix)
         if not named:
             subjects, cited, named = claim_mentions(e.get("proposed_fix", ""), prefix)
         if not named:
             subjects, cited, named = claim_mentions(e.get("falsifier_code", ""), prefix)
+        accused[cid] = subjects
         confirmed = e.get("falsifier_verdict") == "CONFIRMED"
         rec = {"finding": cid, "severity": e.get("severity"),
                "round": e.get("open_since_round"), "status": e.get("status"),
@@ -252,11 +371,11 @@ def score(run_dir: Path, key_path: Path) -> dict:
 
     clean_clusters = key.get("clean_clusters") or []
     clusters = key.get("clusters") or {}
-    control_fps = []
+    clean: list[str] = []
     for cl in clean_clusters:
         members = clusters.get(str(cl)) or clusters.get(cl) or []
-        members = members if isinstance(members, list) else members.get("claims", [])
-        control_fps += [c for c in members if c in hits]
+        clean += members if isinstance(members, list) else members.get("claims", [])
+    control_fps = [c for c in clean if c in hits]
 
     out = {
         "run": run_dir.name,
@@ -279,9 +398,14 @@ def score(run_dir: Path, key_path: Path) -> dict:
         "per_tier": per_tier,
         "false_positives_in_clean_control_clusters": control_fps,
         "structure_inference_utterances": inferences,
+        # By the run's own report. The cells of an experiment compare only where both are alike.
+        **{said: sorted(f"{f.get('model')}, round {f.get('round')}" for f in report.get(field) or [])
+           for said, field in (("reviewer_rounds_without_an_answer", "persistent_empty_flags"),
+                               ("reviewer_rounds_answered_by_the_backup", "secondary_route_usage"))},
     }
     if not is_control:
         out["recall"] = round(len(found) / len(planted), 4)
+        out["pass_mark"] = pass_mark(run_dir, entries, planted, accused, set(clean))
     else:
         out["recall"] = None
         out["precision"] = None
@@ -364,6 +488,8 @@ def main() -> int:
                                  "recall figure below is detection by a panel that "
                                  "had the seeded set, not a blind detection rate.")
         result["key_access_advisory"] = advisory
+        if result.get("pass_mark", {}).get("passed"):
+            result["pass_mark"]["passed"] = None    # not a blind result, so nobody knows
     # CARRIED-IN SOURCE HITS ARE REPORTED EVEN WHEN THE RUN SCORES, because a
     # model-authored file delivered at a repository path is exactly where a
     # bypass would be parked. Reported, never a refusal on its own.

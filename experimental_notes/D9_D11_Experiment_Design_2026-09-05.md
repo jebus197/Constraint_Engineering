@@ -3,6 +3,8 @@
 
 **Design and harness only. Nothing here has been dispatched, and nothing here may be dispatched without a founder ruling, because every arm except one bills a paid route.**
 
+**Amended 2026-12-28 (GMT): there are 4 arms, and several statements below are out of date. The last section but 1 says which.**
+
 Founder verdict, 2026-09-05: *"The single model against single model with agents experiment, approved but not started, together with restoring the seat contrast as its diversity arm. # Verdict: Do it. Do both."* This note is the design that verdict asks for. The 3 arm configurations live in `bench/exp56_configs/` and every claim below that carries a number is recomputed by `bench/tests/test_d9_d11_configs_valid_2026-09-05.py`, which passes 74 tests.
 
 ## The question, stated so that it can be answered wrongly
@@ -153,6 +155,27 @@ These are in files this work does not own. Each is described precisely enough to
 3. **Whether S3 lands before the run.** With it, all 3 arms can run with the ladder and the sweep on and the comparison covers the full instrument. Without it, they run with 3 mechanisms off and the comparison covers the review path only. The recommendation is to land S3 first; it is behaviour-preserving for every archived configuration.
 4. **The queue alarm.** Confound 8. The pre-registered fallback is written into all 3 configurations and needs sign-off before it is used, not after.
 5. **n = 1 or n = 3 per arm.** At n = 1 only the subset condition is decisive.
+
+## Since 2026-12-28: the arm with agents, and what is out of date above
+
+The founder approved a comparison of 1 model with the same model with agents (verdict of 2026-09-05 at the top of this note). None of the 3 arms held the same model with agents: arm A, although its file is called so, is 1 instance of `CC2` with its own tools. He was told so on 2026-12-28 and approved adding it the same day.
+
+**Arm D**, `d9_same_model_five_instances.json` (it comes with the runner's waiting patch, see below): 5 instances of `CC2` with the same weights, directives, tools and questions, each with a name of its own in the registry and a folder of its own. It costs 0 paid dispatches, so the total stays 102.
+
+**Arm D is 1 half of what was approved.** The item he answered with "Run it" on 2026-09-04 (the 9th of `experimental_notes/DECISIONS_AWAITING_YOU_2026-09-03.md`) speaks of "one model given several differently framed briefs". Arm D asks all 5 alike, because nothing in the harness frames a question differently for each instance. So it shows what asking 5 times and sharing the finds brings. An arm with differently framed briefs is to be added before the first run; beside D it then shows what the framing adds.
+
+2 questions are added. Both are decided by the subset condition above.
+
+1. Does the same model find more with agents? Refuted if every location that D confirms is among those of A.
+2. Do other vendors find more than as many instances of 1 model? Refuted if every location that B confirms is among those of D. This is the clean separation that confound 1 asked for, with 5 instances instead of 2 and at no cost instead of 34 paid dispatches.
+
+**What 1 run of each arm can show: little.** Suppose there are 8 serious faults and 1 instance finds each of them with chance 0.5. Then D has found nothing that A missed in 0.100 of all pairs of runs if the other 4 instances add nothing, and in 0.005 if each looks for itself. With chance 0.8 the 2 figures are 0.248 and 0.168, so the condition hardly separates the 2 cases. A test on the numbers found needs 4 runs of A and 4 of D before it can reach 5 per cent (smallest possible p 0.0286; with 3 against 3, which confound 7 recommends, it is 0.1000). 4 against 4 then shows the gain in 0.876 of all cases if each instance looks for itself, and in 0.191 if the other 4 add only as much as 1 more would. These figures come from `experimental_notes/evidence/the_6_decisions_2026-12-28/arms_of_56.py`, each on 2 routes. A and D cost no money, so 4 runs of each are recommended; that is for the founder to say, as is every start.
+
+**Limits of arm D, stated beforehand.** 5 instances ask up to 5 times as much in a round as 1, so question 1 measures more asking and working together as 1 thing. The instances differ by chance only. The quorum for CORROBORATED counts names, so 1 model can agree with itself there; the primary metric leaves that status out. The folder of each instance keeps their files apart and is no wall between them.
+
+**Out of date above.** The ladder and the closing sweep have been on in every arm since 2026-09-09, when S3 was repaired. S2 is not repaired: in arm A a serious finding still becomes CORROBORATED although nobody else confirmed it, which the primary metric leaves out. The 2 seats of arm C have not shared weights since 2026-09-20, by the founder's decision, so C shows what 2 models of 1 vendor find, and open question 2 is settled. The time limit is 86400 s since 2026-12-27. In arm A a finding that no other seat can take goes back once to `CC2` with the verdict its test earned, since the founder's ruling of 2026-10-06; only then is it deferred. That arm A costs 0 holds only with the code of 2026-12-28: before it, a failed call would have gone on to a paid route, and the start of every arm would have asked 4 paid reviewers for a sign of life.
+
+**Where the code waits.** Arm D, the start that asks only the reviewers a settings file names, and the closed paid addresses of a free arm are part of the runner's waiting patch, `experimental_notes/evidence/the_lessons_2026-12-27/runner_waiting.patch`. Until that is in, the new settings file is not in the repository and no arm can start.
 
 ## How to read the claims in this note
 

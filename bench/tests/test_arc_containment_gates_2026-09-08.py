@@ -50,6 +50,21 @@ def _count(cmd: str, target: str) -> int:
     return int(r.stdout.strip())
 
 
+@pytest.mark.parametrize("answer, goes_on", [("42", True), ("I will wait for the run.", False)])
+def test_the_sign_of_life_is_asked_for_without_the_operators_settings(tmp_path, answer, goes_on):
+    """The probe itself, taken out of the script and run with a stand-in for the CLI on its path."""
+    stand_in = tmp_path / "claude"
+    stand_in.write_text(f'#!/bin/sh\nfor a in "$@"; do echo "[$a]" >> "{tmp_path}/said"; done\necho "{answer}"\n')
+    stand_in.chmod(0o755)
+    probe = re.search(r"^cc2_probe\(\) \{\n.*?^\}\n", SCRIPT.read_text(), re.MULTILINE | re.DOTALL).group(0)
+    r = subprocess.run(["bash", "-c", f'log() {{ echo GOES ON; }}; halt() {{ echo HALTS; exit 1; }}\n{probe}cc2_probe "{tmp_path}"'],
+                       capture_output=True, text=True, timeout=60,
+                       env={**os.environ, "PATH": f"{tmp_path}:{os.environ['PATH']}"})
+    assert r.stdout.split() == (["GOES", "ON"] if goes_on else ["HALTS"]), r.stdout + r.stderr
+    said = (tmp_path / "said").read_text().splitlines()
+    assert said[said.index("[--setting-sources]") + 1] == "[]", said
+
+
 def test_panel_cwd_gate_sees_a_document_hidden_one_level_down(tmp_path):
     """A second document in a subdirectory must be counted, and so must halt the leg."""
     pcwd = tmp_path / "current"

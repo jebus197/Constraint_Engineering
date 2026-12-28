@@ -39,7 +39,7 @@ PRODUCERS = [
     ("the_fail_open_sentinel_refuses_2026-11-25.py",
      "the Stop hook's fail-open hatch, inverted; z3 unsat above 1 movable entry"),
     ("the_park_files_actually_bind_2026-11-25.py",
-     "the 2 park files, 4 checks including a non-vacuous absent-path arm"),
+     "a park file binds in both Stop hooks, 4 checks including a non-vacuous absent-path arm"),
     ("does_the_paid_tripwire_still_refuse_2026-11-25.py",
      "every declared paid host refused, with localhost controls still resolving"),
     ("can_a_paid_call_escape_the_dry_run_2026-11-25.py",
