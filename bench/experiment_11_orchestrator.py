@@ -667,8 +667,14 @@ def set_panel_cwd(path: str | None) -> None:
 #: presence is assumed rather than recorded is how this project ends up with
 #: mechanisms nothing calls; the per-attempt log now states which control was in
 #: force, including when it was NONE.
+#:
+#: AND A PAID RUN CLOSES THE ARCHIVE TO ITS REVIEWERS, 2026-12-27. `CDSFL_SEAT_UNSEEN` names the
+#: folders whose contents a seat may not read, joined by `os.pathsep`; `bench/paid_start.py` sets it. It is
+#: read from the environment because the process that makes the call starts fresh. Unset, nothing
+#: changes: the free review panel comes through here too, and reading the record is its work.
 def _confine_seat_command(cmd, cwd):
     """(argv, mechanism). Unchanged argv wherever confinement cannot apply."""
+    unseen = tuple(filter(None, os.environ.get("CDSFL_SEAT_UNSEEN", "").split(os.pathsep)))
     try:
         from bench import panel_sandbox as _PS
     except ImportError:                                       # noqa: BLE001
@@ -677,7 +683,7 @@ def _confine_seat_command(cmd, cwd):
         except ImportError:
             return list(cmd), "none: panel_sandbox unavailable"
     try:
-        return _PS.confine(cmd, _REPO_ROOT_FOR_CONFINEMENT, cwd)
+        return _PS.confine(cmd, _REPO_ROOT_FOR_CONFINEMENT, cwd, unseen=unseen)
     except Exception as _exc:                                 # noqa: BLE001
         # A confinement failure must never silently become a dispatch failure,
         # and must never silently become a confident claim either.
@@ -1185,11 +1191,14 @@ def call_openrouter(
 
 # A short reply is a conclusion, not a holding note, if it says so explicitly.
 # The labels are the ones the runner's verdict parser whitelists, plus the shape
-# of a bracketed protocol token.
+# of a bracketed protocol token. EXTEND, MERGE and REOPEN count together with the
+# finding they name: the runner asks for such lines, and an answer that held
+# nothing else was refused for being short until 2026-12-27.
 _CONCLUSIVE_SHORT_RE = _re.compile(
     r"(?:^|\n)\s*(?:\[[A-Z_]{3,}\]"
     r"|\**(?:VERDICT|FINDING_ID|DESCRIPTION|FIND|PROPOSED_FIX|CONFIRM"
-    r"|CHALLENGE|REFUTED|NO\s+FINDINGS)\**\s*[:\]]?)",
+    r"|CHALLENGE|REFUTED|NO\s+FINDINGS)\**\s*[:\]]?"
+    r"|\**(?:EXTEND|MERGE|REOPEN)\**\s+C\d{4})",
     _re.IGNORECASE)
 
 

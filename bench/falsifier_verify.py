@@ -626,9 +626,21 @@ def _denied(path):
     # scripts/does_any_falsifier_read_the_evidence_2026-10-12.py.
     if _is_evidence(path):
         return True
+    # WHAT A PAID RUN CLOSES TO ITS REVIEWERS (`paid_start.CLOSED`) IS CLOSED HERE TOO, 2026-12-27.
+    # The kernel's fence holds the Claude program alone; the other 4 read through this observer, and
+    # so does every re-run of a finding's test. Unset, nothing changes.
+    if any(_under(path, u) for u in _CFG.get("unseen", ())):
+        return True
     if any(_under(path, a) for a in _CFG["allow"]):
         return False
     return any(_under(path, d) for d in _CFG["deny"])
+
+
+def _reads_closed_history(text):
+    # `git show` reads the history for any code that starts it, and a child is not observed. A
+    # superseded answer key stood 1 such command away in the experiment of 29 July.
+    return bool(re.search(r"(?:^|[\s;|&(/])git(?:\s|$)", text)) and any(
+        u.endswith("/.git") for u in _CFG.get("unseen", ()))
 
 
 def _looks_home_rooted(text):
@@ -722,7 +734,8 @@ def _hook(event, args):
                     _emit("W %s\t%s" % (event, text[:300]))
                     raise PermissionError(_CFG["mark"] + ": Wolfram refused")
                 path = _resolve(text)
-                if _looks_home_rooted(text) or (path is not None and _denied(path)):
+                if (_looks_home_rooted(text) or _reads_closed_history(text)
+                        or (path is not None and _denied(path))):
                     _emit("D %s\t%s" % (event, text[:300]))
                     _shout("a child process argument")
                     raise PermissionError(_CFG["mark"] + ": spawn refused")
@@ -1061,6 +1074,7 @@ def _observer_source(
         "deny": deny,
         "protected": protected,
         "evidence_segments": sorted(EVIDENCE_SEGMENTS),
+        "unseen": _realpaths(os.environ.get("CDSFL_SEAT_UNSEEN", "").split(os.pathsep)),
         "kernel_re": _wolfram.KERNEL_RE.pattern,
     }
     return _OBSERVER_SOURCE.replace("__CDSFL_CONFIG__", repr(cfg))

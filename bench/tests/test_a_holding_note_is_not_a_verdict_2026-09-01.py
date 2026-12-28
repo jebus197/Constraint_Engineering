@@ -76,6 +76,20 @@ class TestAShortConclusionIsStillAConclusion:
         assert verdict_is_substantive(
             "NO FINDINGS. I ran the suite and reproduced each claim.") is None
 
+    @pytest.mark.parametrize("line", [
+        "MERGE C0011 <- DeepSeek_F001, DeepSeek_F002",
+        "EXTEND C0007: the second reader has the same fault",
+        "REOPEN C0003 because the repair does not cure it",
+    ])
+    def test_an_answer_of_verdict_lines_is_accepted(self, line):
+        """Refused until 2026-12-27, though the runner asks for these lines by name: a review of
+        exp47 by DeepSeek, 603 characters from `MERGE C0011 <-` on, is such an answer."""
+        assert verdict_is_substantive(f"{line}\n- both name the same missing flag.") is None
+
+    def test_a_note_that_speaks_of_merging_is_still_rejected(self):
+        assert verdict_is_substantive(
+            "Merge of C0011 into C0012 follows once the tests have finished.") is not None
+
     def test_the_holding_note_is_still_rejected(self):
         """The whole point: short-and-conclusive passes, short-and-pending does not."""
         reason = verdict_is_substantive(THE_HOLDING_NOTE)

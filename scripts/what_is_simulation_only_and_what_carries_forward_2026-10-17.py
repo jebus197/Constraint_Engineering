@@ -22,8 +22,9 @@ live harness path, and every stand-in fingerprint record, each classified as:
     suffix, so a paid run turns it off by having no such seat. Nothing to do.
   * BEHAVIOUR -- it changes what the harness DOES. These are the ones that would
     need excluding by hand, and any found here is a finding.
-  * LESSON -- an unconditional repair made during the simulated runs. These
-    carry forward by construction, because nothing gates them on simulation.
+  * LESSON -- an unconditional repair made during the simulated runs. In the
+    RUNNER these carry forward by construction, because nothing gates them on
+    simulation. In the simulated START they did not (see below).
 
 MEASURED 2026-10-17, by AST so that comments and docstrings cannot be mistaken
 for code:
@@ -39,8 +40,14 @@ for code:
     inherited observations against 11 under `persist`, 6 of them stand-ins.
 
 So the exclusion his ruling asks for is STRUCTURAL rather than something to
-remember, and the lessons carry forward because they were never conditional on
-simulation in the first place.
+remember.
+
+CORRECTED 2026-12-27: THE LESSONS DID NOT ALL CARRY FORWARD. This text said they
+did, "because they were never conditional on simulation in the first place". What
+stood in the simulated start (the watch, the console log, the record of settings,
+the refusal of an empty resume) never reached a paid one, because a paid run does
+not pass through that file. `bench/paid_start.py` has these steps since that day, and
+`test_no_step_of_the_simulated_start_is_forgotten` asks the question for each new one.
 
 TWO OF MY OWN INSTRUMENTS WERE WRONG BEFORE THIS ONE, and both are recorded
 because the shape recurs. Scanning the whole repository reported 5 BEHAVIOUR

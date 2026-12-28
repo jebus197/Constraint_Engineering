@@ -90,6 +90,21 @@ class TestTheCanonicalTreeIsNotWritable:
         assert target.read_bytes() == before, (
             "README.md changed under a confined seat")
 
+    def test_a_folder_that_cannot_be_written_is_no_way_round_it(self, tmp_path):
+        """`stage_targets.sh` leaves an exam's folder read-only, and the rules were a file IN the
+        seat's folder: there the fence was not put up at all, until 2026-12-27."""
+        box = tmp_path / "staged"
+        box.mkdir()
+        (box / "exam.md").write_text("the text\n", encoding="utf-8")
+        box.chmod(0o555)
+        try:
+            r = _run_confined(f"cat exam.md; echo escaped > '{PROBE}'", box)
+            held = [p.name for p in box.iterdir()]
+        finally:
+            box.chmod(0o755)
+        assert (r.stdout, "not permitted" in r.stderr.lower()) == ("the text\n", True), r
+        assert held == ["exam.md"], "an exam's folder holds the exam and nothing else"
+
     def test_git_cannot_write_the_canonical_config(self):
         """The 2026-09-06 escape edited TRACKED FILES. git must be refused too.
 
@@ -175,6 +190,28 @@ class TestWhatASeatMustStillBeAbleToDo:
                 pathlib.Path(box))
         assert r.returncode == 0, r.stderr[:400]
         assert "4 4.0" in r.stdout, r.stdout
+
+
+class TestThePaidRunsArchiveIsClosed:
+    def test_what_the_run_names_cannot_be_read_and_the_rest_can(self, monkeypatch, tmp_path):
+        """An exam's reviewer that can read the earlier runs is not blind. Unset, nothing is
+        closed: the free review panel comes the same way, and the record is what it reads."""
+        from bench.experiment_11_orchestrator import _confine_seat_command
+        kept, box = tmp_path / "logs", tmp_path / "box"
+        for d in (kept, box):
+            d.mkdir()
+            (d / "report.json").write_text("findings", encoding="utf-8")
+
+        def read(where):
+            argv, mech = _confine_seat_command(["/bin/cat", str(where / "report.json")], box)
+            assert mech == PS.CONFINED, mech
+            r = subprocess.run(argv, cwd=box, capture_output=True, text=True, timeout=60)
+            return r.stdout or r.stderr.split(": ")[-1].strip()
+
+        monkeypatch.delenv("CDSFL_SEAT_UNSEEN", raising=False)
+        assert (read(kept), read(box)) == ("findings", "findings")
+        monkeypatch.setenv("CDSFL_SEAT_UNSEEN", os.pathsep.join([str(tmp_path / "gone"), str(kept)]))
+        assert (read(kept), read(box)) == ("Operation not permitted", "findings")
 
 
 class TestTheMechanismIsReportedAndNeverAssumed:

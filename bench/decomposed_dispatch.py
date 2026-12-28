@@ -44,7 +44,8 @@ from typing import Any, Sequence
 # Import shared logging and circuit breaker from orchestrator
 import sys
 sys.path.insert(0, str(Path(__file__).parent))
-from experiment_11_orchestrator import _log, CircuitBreakerTripped, CLAUDE_CLI, WOLFRAM_ARGS, seat_environment
+from experiment_11_orchestrator import (
+    _confine_seat_command, _log, CircuitBreakerTripped, CLAUDE_CLI, get_panel_cwd, WOLFRAM_ARGS, seat_environment)
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -951,6 +952,11 @@ def _decomposed_claude_cli(
     This gives CC2 full cross-chunk context — unlike Codex's per-chunk
     independent calls, CC2 can reference earlier chunks when analysing
     later ones. Free on Max subscription.
+
+    EVERY TURN STANDS WHERE `call_claude_cli` STANDS, since 2026-12-27: in the run's folder,
+    behind the kernel's fence and without the operator's private instructions (ruling of
+    2026-08-31). Until then all 3 were missing here, so a question handed over in parts was
+    answered from the live repository.
     """
     import uuid
 
@@ -968,9 +974,12 @@ def _decomposed_claude_cli(
     wait_responses: list[str] = []
     turns: list[dict[str, str]] = []
     t0 = time.monotonic()
+    here = get_panel_cwd()
+    start = [cli, "-p", "--setting-sources", "", "--output-format", "text"]
+    fence = _confine_seat_command(start, here)[1]
 
     _log(f"  [claude-cli] multi-turn dispatch: {len(chunks)} chunks + final, "
-         f"session={session_id[:8]}..., ~{total_chars:,} chars total")
+         f"session={session_id[:8]}..., ~{total_chars:,} chars total | {fence}")
 
     # Deliver each chunk with WAIT instruction
     for i, chunk in enumerate(chunks):
@@ -980,31 +989,27 @@ def _decomposed_claude_cli(
         if i == 0:
             # First chunk: create session with --session-id and --system-prompt
             cmd = [
-                cli, "-p",
+                *start,
                 "--model", model_id,
-                "--output-format", "text",
                 "--session-id", session_id,
                 "--disallowed-tools", "Bash", "Edit", "Write",
                 "--system-prompt", cdsfl_directives,
             ]
         else:
             # Subsequent chunks: resume existing session
-            cmd = [
-                cli, "-p",
-                "--output-format", "text",
-                "--resume", session_id,
-            ]
+            cmd = [*start, "--resume", session_id]
 
         _log(f"  [claude-cli] delivering chunk {n}/{total}"
              f" ({chunk.chars:,} chars, {chunk.label or 'unlabelled'})")
 
         try:
             result = subprocess.run(
-                cmd,
+                _confine_seat_command(cmd, here)[0],
                 input=user_msg,
                 capture_output=True,
                 text=True,
                 timeout=timeout,
+                cwd=here,
                 env=seat_environment(),
             )
 
@@ -1038,11 +1043,7 @@ def _decomposed_claude_cli(
         total, total, total_chars, "Synthesis instruction"
     ) + final_instruction + (_RUNNABLE_FALSIFIER_OVERRIDE if enable_tools else "")
 
-    cmd_final = [
-        cli, "-p",
-        "--output-format", "text",
-        "--resume", session_id,
-    ]
+    cmd_final = [*start, "--resume", session_id]
     if enable_tools:
         # GATED: grant the SYNTHESIS turn (only) Bash + Read so the model can
         # run python (via Bash) and import the real target to attach a runnable
@@ -1057,11 +1058,12 @@ def _decomposed_claude_cli(
 
     try:
         result = subprocess.run(
-            cmd_final,
+            _confine_seat_command(cmd_final, here)[0],
             input=final_msg,
             capture_output=True,
             text=True,
             timeout=timeout,
+            cwd=here,
             env=seat_environment(),
         )
         elapsed = time.monotonic() - t0

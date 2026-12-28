@@ -1105,9 +1105,8 @@ def _sandbox_exec() -> str | None:
     return shutil.which("sandbox-exec")
 
 
-def confinement_profile(repo: Path, where: Path, also: tuple = (), unseen: tuple = ()) -> Path:
-    """Write the deny-canonical-writes profile into `where`, returning its path.
-    `also` names further trees that are denied: a simulated run works in a copy of the
+def confinement_rules(repo: Path, also: tuple = (), unseen: tuple = ()) -> str:
+    """The deny-canonical-writes profile. `also` names further trees that are denied: a simulated run works in a copy of the
     repository, and its orchestrator may write neither into the copy nor into the original.
     `unseen` names folders whose CONTENTS cannot be read. Their attributes can: where those are
     refused too, pytest stops at the folder instead of passing it by.
@@ -1117,12 +1116,17 @@ def confinement_profile(repo: Path, where: Path, also: tuple = (), unseen: tuple
     silently matches nothing -- measured while building this, where an
     allow-rule on the unresolved temp path denied the sandbox its own writes.
     """
-    path = Path(where) / _CONFINE_PROFILE
     rules = ["(version 1)", "(allow default)",
              *(f'(deny file-write* (subpath "{Path(tree).resolve()}"))' for tree in (repo, *also)),
              *(f'(deny file-read-data (subpath "{Path(tree).resolve()}"))' for tree in unseen)]
     rules += _control_plane_denies()
-    path.write_text("\n".join(rules) + "\n", encoding="utf-8")
+    return "\n".join(rules) + "\n"
+
+
+def confinement_profile(repo: Path, where: Path, also: tuple = (), unseen: tuple = ()) -> Path:
+    """Write the profile into `where`, returning its path."""
+    path = Path(where) / _CONFINE_PROFILE
+    path.write_text(confinement_rules(repo, also, unseen), encoding="utf-8")
     return path
 
 
@@ -1198,10 +1202,13 @@ def confine(cmd, repo: Path, cwd: "Path | str | None", also: tuple = (),
     if not binary:
         return argv, NO_CONFINEMENT
     try:
-        profile = confinement_profile(real_repo, real_cwd, also, unseen)
-    except OSError as exc:                                    # noqa: BLE001
-        return argv, f"none: profile not written ({exc})"
-    return [binary, "-f", str(profile), *argv], CONFINED
+        profile = ["-f", str(confinement_profile(real_repo, real_cwd, also, unseen))]
+    except OSError:
+        # A FOLDER THAT CANNOT BE WRITTEN IS HOW AN EXAM IS STAGED (`stage_targets.sh`), so the
+        # one seat that needed the fence most ran without it until 2026-12-27. The kernel takes
+        # the same rules as an argument.
+        profile = ["-p", confinement_rules(real_repo, also, unseen)]
+    return [binary, *profile, *argv], CONFINED
 
 
 # ═════════════════════════════════════════════════════════════════════════════

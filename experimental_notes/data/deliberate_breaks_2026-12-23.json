@@ -7,8 +7,8 @@
       [
         "bench/runner_core.py",
         "the parent stops telling the child",
-        "              paid_tripwire_installed()),\n",
-        "              False),\n",
+        "              paid_tripwire_installed(), get_panel_cwd()),\n",
+        "              False, get_panel_cwd()),\n",
         "test_the_child_refuses_when_its_parent_does"
       ],
       [
@@ -6889,6 +6889,156 @@
         "    \"experiment_14a\": \"experiment_12\",\n",
         "",
         "test_every_archived_run_with_findings_was_read_or_is_named"
+      ]
+    ]
+  },
+  "the start of a paid run has what the simulated runs taught": {
+    "tests": [
+      "bench/tests/test_nothing_simulation_only_reaches_a_paid_run_2026-10-17.py",
+      "bench/tests/test_arc_containment_gates_2026-09-08.py",
+      "bench/tests/test_a_falsifier_cannot_read_the_evidence_2026-10-12.py",
+      "bench/tests/test_panel_isolation.py::test_a_process_killed_while_it_writes_its_answer_is_a_failed_call"
+    ],
+    "cases": [
+      [
+        "bench/paid_start.py",
+        "the archive stays open to the reviewer",
+        "os.pathsep.join(str(REPO / p) for p in CLOSED)",
+        "\"\"",
+        "test_a_paid_start_has_what_the_simulated_runs_taught"
+      ],
+      [
+        "bench/paid_start.py",
+        "the history stays open to the reviewer",
+        "\"bench/results\", \".git\")",
+        "\"bench/results\")",
+        "test_a_paid_start_has_what_the_simulated_runs_taught"
+      ],
+      [
+        "bench/paid_start.py",
+        "the reviewer's folder is thrown away",
+        "            shutil.move(own, folder / f\"reviewers_folder_{Path(own).name[-8:]}\")",
+        "            shutil.rmtree(own)",
+        "test_a_paid_start_has_what_the_simulated_runs_taught"
+      ],
+      [
+        "bench/paid_start.py",
+        "no watch",
+        "        _start_cy_watchdog(folder, console)\n",
+        "",
+        "test_a_paid_start_has_what_the_simulated_runs_taught"
+      ],
+      [
+        "bench/paid_start.py",
+        "no console log",
+        "        sys.stdout, sys.stderr = _Tee(out, console), _Tee(err, console)\n",
+        "        console.write_text('')\n",
+        "test_a_paid_start_has_what_the_simulated_runs_taught"
+      ],
+      [
+        "bench/paid_start.py",
+        "a reviewer without a fence goes on",
+        "        if fence not in (panel_sandbox.CONFINED, panel_sandbox.NO_CONFINEMENT):\n",
+        "        if False:\n",
+        "test_a_reviewer_who_cannot_be_fenced_is_refused"
+      ],
+      [
+        "bench/paid_start.py",
+        "a resume takes a longer name",
+        "if own.fullmatch(d.name) and",
+        "if own.match(d.name) or",
+        "test_a_resume_goes_on_with_its_own_run_or_is_refused"
+      ],
+      [
+        "bench/paid_start.py",
+        "a resume with nothing to go on with begins",
+        "    if not begun:\n        raise SystemExit(",
+        "    if not begun:\n        return LOGS / cfg.experiment_name\n        raise SystemExit(",
+        "test_a_resume_goes_on_with_its_own_run_or_is_refused"
+      ],
+      [
+        "bench/paid_start.py",
+        "the record leaves the settings out",
+        "            \"settings\": redacted_declared_config(cfg),\n",
+        "            \"settings\": {},\n",
+        "test_a_paid_start_has_what_the_simulated_runs_taught"
+      ],
+      [
+        "bench/paid_start.py",
+        "the closed list outlives the run",
+        "        os.environ.pop(\"CDSFL_SEAT_UNSEEN\", None)\n",
+        "",
+        "test_a_paid_start_has_what_the_simulated_runs_taught"
+      ],
+      [
+        "bench/launcher_core.py",
+        "the start is not prepared at all",
+        "    with prepared(exp_config_obj, runner_cfg):\n",
+        "    if True:\n",
+        "test_a_paid_start_has_what_the_simulated_runs_taught"
+      ],
+      [
+        "bench/launch_exp42.py",
+        "every named ending counts as converged",
+        "    if ended.get(\"status\") == \"CONVERGED\":\n",
+        "    if reason:\n",
+        "test_the_exit_code_says_converged_only_when_the_run_did"
+      ],
+      [
+        "bench/arc_sequencer.sh",
+        "the chain reads the state gate's note",
+        "grep -Eq \"^  (INTEGRATION )?CONVERGED at round\" \"$LOG\"",
+        "grep -q \"CONVERGED at round\" \"$LOG\"",
+        "test_only_the_closing_line_of_a_converged_run_counts"
+      ],
+      [
+        "bench/arc_sequencer.sh",
+        "the chain takes an argument",
+        "[ $# -eq 0 ] ||",
+        "[ $# -ge 0 ] ||",
+        "test_an_argument_is_refused_before_anything_runs"
+      ],
+      [
+        "bench/arc_sequencer.sh",
+        "a leg names the superseded file",
+        "50_physics_exam_live_redesigned_2026-09-10.json",
+        "50_physics_exam_live.json",
+        "test_no_leg_names_a_superseded_settings_file"
+      ],
+      [
+        "bench/arc_sequencer.sh",
+        "the chain goes on after a leg that did not converge",
+        "[ $RC -eq 0 ] || halt",
+        "[ $RC -ge 0 ] || halt",
+        "test_the_chain_goes_on_only_after_the_code_0[1]"
+      ],
+      [
+        "bench/falsifier_verify.py",
+        "what is closed does not reach the reviewers' own code",
+        "_realpaths(os.environ.get(\"CDSFL_SEAT_UNSEEN\", \"\").split(os.pathsep))",
+        "[]",
+        "test_what_a_paid_run_closes_is_refused_here_too"
+      ],
+      [
+        "bench/falsifier_verify.py",
+        "the closed history is read through the git program",
+        "u.endswith(\"/.git\")",
+        "u.endswith(\"/.gone\")",
+        "test_what_a_paid_run_closes_is_refused_here_too"
+      ],
+      [
+        "bench/falsifier_verify.py",
+        "a paid run refuses every child program",
+        "return bool(re.search(r\"(?:^|[\\s;|&(/])git(?:\\s|$)\", text)) and any(",
+        "return any(",
+        "test_what_a_paid_run_closes_is_refused_here_too"
+      ],
+      [
+        "bench/runner_core.py",
+        "a process killed while it writes leaves the run reading for ever",
+        "        write_end.close()\n",
+        "        pass\n",
+        "test_a_process_killed_while_it_writes_its_answer_is_a_failed_call"
       ]
     ]
   }

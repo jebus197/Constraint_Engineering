@@ -1,0 +1,831 @@
+diff --git a/bench/reference_runner_v3.py b/bench/reference_runner_v3.py
+index d039f6b0506e778629b34362bb78b7406f91189a..87eb1767500683bf817e154ef77bdd279f4a2439 100644
+--- a/bench/reference_runner_v3.py
++++ b/bench/reference_runner_v3.py
+@@ -195,7 +195,7 @@ def _hil_evidence(cfg, round_idx, gamma_critical, gamma_critical_history,
+         round_idx=round_idx,
+         max_rounds=int(getattr(cfg, "max_rounds", 0) or 0),
+         gamma_critical=float(gamma_critical),
+-        gamma_critical_threshold=float(getattr(cfg, "gamma_alt_threshold", 0.30)),
++        gamma_critical_threshold=float(getattr(cfg, "gamma_alt_threshold", RunnerConfig.gamma_alt_threshold)),
+         earliest_round=int(getattr(cfg, "gamma_alt_earliest_round", 3)),
+         gamma_critical_history=tuple(gamma_critical_history),
+         mechanical_faults=_hil_count_mechanical(registry),
+@@ -395,7 +395,7 @@ from experiment_11_orchestrator import seat_environment as _seat_environment  #
+ from experiment_11_orchestrator import (
+     load_default_config,
+     dispatch,
+-    save_output,
++    save_output, stalled_mid_stream, verdict_is_substantive,
+     _log,
+     CircuitBreakerTripped,
+     ExperimentConfig,
+@@ -756,14 +756,12 @@ def repo_relative_target(target: str, repo_root=None) -> str:
+ 
+     THE DEFECT (CC2, panel review 2026-08-30, ranked 5th). `cfg.test_article`
+     was consumed RAW at eight sites and normalised at only one, so an absolute
+-    value diverged depending on which site read it. Concretely,
+-    `_build_discrimination_overlay` raises "target must be repo-relative" on an
+-    absolute path, so passing one silently disabled the discrimination control
+-    while every other consumer carried on working -- the failure showed up as a
+-    control that never fired, not as an error.
+-
+-    Normalising here means no downstream site can diverge, whatever a caller
+-    passes.
++    value silently disabled the discrimination control while every other consumer
++    carried on working.
++
++    A TEXT STAGED OUTSIDE THE PROJECT STAYS ABSOLUTE, 2026-12-27. The exams and the
++    control experiment are staged there on purpose (`bench/stage_targets.sh`), and from
++    2026-09-01 this function refused each of them, so none of the 4 could start.
+     """
+     root = pathlib.Path(repo_root or REPO_ROOT).resolve()
+     t = str(target or "").strip()
+@@ -775,6 +773,8 @@ def repo_relative_target(target: str, repo_root=None) -> str:
+     try:
+         return str(p.resolve().relative_to(root))
+     except ValueError:
++        if _below_the_staged_root(t):
++            return t
+         raise ValueError(
+             f"target {t!r} is outside the repository root {root} — a run cannot "
+             f"be attributed to a target it does not contain"
+@@ -1739,9 +1739,9 @@ FINGERPRINT_DIR = REPO_ROOT / "bench" / "fingerprints"
+ #:     K=7 against 34 of 53 at K=3 (Fisher p = 0.019234, statsmodels z p =
+ #:     0.011499).
+ #:
+-#: 36 archived configs still pin a value and NONE is live -- every one belongs to
+-#: an experiment with a run directory, which his no-rewrite ruling protects.
+-#: Verified 2026-10-27 rather than assumed.
++#: The archived configs keep the value they ran with (his no-rewrite ruling). "NONE is live" stood
++#: here until 2026-12-27 and was wrong: the 12 files of exp50, 51, 52 and 56, which have not run, pinned
++#: 7. They follow the constants now: test_the_quiet_run_is_seven_where_it_can_be_2026-10-17.py.
+ REQUIRED_QUIET_RUN = 3
+ 
+ 
+@@ -1910,7 +1910,7 @@ class RunnerConfig:
+     open_ch_stability_window: int = 3
+     max_open_crit_high: int = 5  # Was 0 (unreachable). Exp 39-0 fix.
+     # γ-alt convergence path (Exp 40 fix, Item 1A.3 remainder from Exp 40 plan).
+-    # Fires when EITHER gamma >= gamma_alt_threshold OR
++    # Needs BOTH gamma >= gamma_alt_threshold AND
+     # gamma_alt_consecutive_zero_crit consecutive rounds with zero novel CRITICAL.
+     # Documented in Exp 39 sub-experiment configs as pass_condition.
+     # THE SECOND ARM BLOCKED NOTHING, AND AT 0.30 IT WAS STRICTLY HARMFUL.
+@@ -1948,8 +1948,8 @@ class RunnerConfig:
+     # Hardened convergence gate (F4/F6/conjunction, 2026-05-18,
+     # founder-directed; pre-reg
+     # bench/exp40_baseline/CRITICAL_DEFINITION_PREREG_2026-05-18.md).
+-    # Default OFF — existing experiments keep the legacy γ-alt OR gate
+-    # unchanged; Exp 40 slice configs opt in. When ON: γ is computed on
++    # ON by default since 2026-10-17 on his ruling of 2026-10-05; archived
++    # configs keep an explicit false. When ON: γ is computed on
+     # the SETTLED post-reconciliation registry (not the live-at-round
+     # transient that flipped 0.305→0.231); the gate is the CONJUNCTION
+     # (γ_critical ≥ threshold, sustained, leave-one-round-out robust)
+@@ -1998,7 +1998,7 @@ class RunnerConfig:
+     # which the C0001 collation finding showed tolerates regressions).
+     # The repo file is never written; the pristine original is kept.
+     # Changes Exp 40 from static-stimulus to iterative repair-and-
+-    # reconverge — an intended, recorded design change. Default OFF.
++    # reconverge — an intended, recorded design change. OFF until 2026-10-11.
+     #: ON BY DEFAULT ON HIS RULING OF 2026-10-11: "Folding fixes forward should
+     #: be on by default, providing that means folding forward at the end of an
+     #: experiment and not during it." The second half of that condition is what
+@@ -2107,7 +2107,7 @@ class RunnerConfig:
+     # ``take_up_slack_enabled`` is still accepted (launcher_core back-compat alias).
+     routing_enabled: bool = False
+     #: How many rungs of the falsification ladder may be tried per unresolved
+-    #: critical. ADDED 2026-09-24, and the DEFAULT IS DELIBERATELY UNCHANGED.
++    #: critical. ADDED 2026-09-24 with the default left at 2; 0 since 2026-10-06, below.
+     #:
+     #: `bench/routing.py:183` has always defaulted to 2 and the runner's single
+     #: `route(...)` call site passed no override, so there was NO config surface
+@@ -2413,7 +2413,7 @@ class RunnerConfig:
+     # by computing n* per run rather than shipping a constant.
+     #
+     # DELIBERATELY NOT NAMED `theta`: that name is already taken in this module
+-    # for `cfg.gamma_alt_threshold` (0.30, the convergence gate's cutoff). Two
++    # for `cfg.gamma_alt_threshold` (the convergence gate's cutoff). Two
+     # different thetas under one name is how the two different gammas got
+     # conflated in the first place.
+     round_budget_theta: float = 1.0
+@@ -6850,7 +6850,7 @@ def _discrimination_mirror_except(real_dir: Path, over_dir: Path, skip: str,
+     throwaway cwd. At the root, `_OVERLAY_NEVER_MIRROR` is omitted as well.
+     """
+     over_dir.mkdir(parents=True, exist_ok=True)
+-    for child in real_dir.iterdir():
++    for child in real_dir.iterdir() if real_dir.is_dir() else ():    # a staged text's folder is not in the project
+         if child.name == skip:
+             continue
+         if is_root and child.name in _OVERLAY_NEVER_MIRROR:
+@@ -6872,12 +6872,12 @@ def _build_discrimination_overlay(repo_root: Path, target_rel: str,
+     rel = (target_rel or "").strip()
+     if not rel:
+         raise ValueError("discrimination control: no target path")
+-    if os.path.isabs(rel):
+-        raise ValueError(f"discrimination control: target must be repo-relative, got {rel!r}")
++    real_target = repo_root / rel                  # an absolute path stays what it is
++    if os.path.isabs(rel):                         # staged outside: laid out where its stand-in stands
++        rel = os.path.join(_STAGED_MIRROR, _below_the_staged_root(rel) or "..")
+     parts = Path(rel).parts
+     if not parts or ".." in parts:
+-        raise ValueError(f"discrimination control: unusable target path {rel!r}")
+-    real_target = repo_root / rel
++        raise ValueError(f"discrimination control: target must be repo-relative, got {target_rel!r}")
+     if not real_target.is_file():
+         raise FileNotFoundError(f"discrimination control: target not found: {real_target}")
+     root = Path(tempfile.mkdtemp(prefix="cdsfl_disc_"))
+@@ -7040,12 +7040,8 @@ def _build_discrimination_overlay(repo_root: Path, target_rel: str,
+     leaf.write_text(content, encoding="utf-8")
+     if leaf.is_symlink() or leaf.read_text(encoding="utf-8") != content:  # pragma: no cover
+         raise RuntimeError("discrimination control: overlay leaf did not take")
+-    # THE COPY THE MODELS REVIEW IS OUTSIDE THE PROJECT, so it needs its own stand-in
+-    # here (ticket pf:e747a68642d8). `_apply_back_setup` has staged that copy under
+-    # STAGED_TARGET_ROOT since 2026-10-15 and every falsifier is handed that path, which
+-    # no overlay contained. Over the 4 archived runs made since then the control returned
+-    # INDETERMINATE_NOT_INTERCEPTED for 66 of the 68 falsifiers that name it, and reached
+-    # a conclusion on 0. `_retarget_falsifier` points the staged path at these files.
++    # THE COPY THE MODELS REVIEW IS OUTSIDE THE PROJECT: `_retarget_falsifier` points its path at
++    # these stand-ins. Without them 0 of 68 archived falsifiers got a verdict (pf:e747a68642d8).
+     for run_name in _staged_run_folders(parts[-1]):
+         twin = root / _STAGED_MIRROR / run_name / parts[-1]
+         twin.parent.mkdir(parents=True, exist_ok=True)
+@@ -7066,6 +7062,12 @@ def _staged_root() -> str:
+     return str(STAGED_TARGET_ROOT or "")
+ 
+ 
++def _below_the_staged_root(path: str) -> str:
++    """Where `path` lies below that folder, or "" when it lies anywhere else."""
++    p, root = os.path.normpath(path), os.path.normpath(_staged_root() or os.devnull)
++    return p[len(root) + 1:] if p.startswith(root + os.sep) else ""
++
++
+ def _staged_run_folders(name: str) -> List[str]:
+     """The runs that have staged a file called `name`. Read from disk rather than from
+     this module's own state, because `execution_based_matcher` loads a second copy of it."""
+@@ -7228,10 +7230,8 @@ def _absolute_target(target_rel: str, repo_root=None) -> str:
+     return CONFIRMED (5) and REFUTED (1), and `retarget_substitutions` moves 0 -> 1 so
+     the discrimination control can redirect them into its overlay.
+ 
+-    The internal canonical form stays RELATIVE: `_build_discrimination_overlay` requires
+-    it and rejects an absolute path outright, and `_fix_block_targets` matches a fix
+-    header by full path OR basename, so a model answering with the absolute path still
+-    resolves. This function is for MODEL-FACING PROMPTS ONLY.
++    The internal canonical form stays RELATIVE, but for a text staged outside the project. For
++    MODEL-FACING PROMPTS ONLY: `_fix_block_targets` matches a fix header by full path OR basename.
+     """
+     # ACCEPT A PATH. `run_experiment` sets `target_rel` from
+     # `target_path.relative_to(REPO_ROOT)` -- a PosixPath, not a str -- and
+@@ -7534,7 +7534,7 @@ def _refresh_stale_corrected_copies(
+ ) -> Dict[str, int]:
+     """Re-splice, or drop, a corrected copy taken against an older target.
+ 
+-    `apply_fixes_back_enabled` rewrites the reviewed target between rounds. A
++    `apply_fixes_back_enabled` rewrote the target between rounds until 2026-10-17. A
+     corrected copy spliced from the PREVIOUS revision is then a document that no
+     longer exists, and running the control against it would measure the rewrite
+     rather than the claim — while reporting a verdict about the claim. So a copy
+@@ -8178,8 +8178,8 @@ def _apply_discrimination_control(
+     # Idempotence: the gate re-runs every round. Re-running the control on an
+     # unchanged (falsifier, corrected copy, TARGET) triple costs four sandbox
+     # executions and cannot change its own answer. The target belongs in the key
+-    # because `apply_fixes_back_enabled` rewrites the reviewed target between
+-    # rounds — a cache keyed on the falsifier alone would answer a question
++    # because `apply_fixes_back_enabled` rewrote the target between rounds until
++    # 2026-10-17 — a cache keyed on the falsifier alone would answer a question
+     # about a file that no longer exists. The code belongs in it because a run that
+     # carries on after a repair to the control would otherwise keep every answer the
+     # faulty control gave (free panel, 2026-12-23).
+@@ -10722,10 +10722,10 @@ def count_side_earliest_close(novel_critical_history, k: int):
+     admits novel=1 as a met condition. 2 enabled criteria disagreed and the more
+     permissive one decided, SILENTLY.
+ 
+-    ★ THIS DOES NOT CHANGE THE DECISION, AND THAT IS DELIBERATE. Whether a run
+-    may declare convergence on the state gate while the count side is open is a
+-    change to what CONVERGENCE MEANS in CDSFL, which is the founder's 4th
+-    human-in-the-loop category and HIS ruling, not mine. The state gate NOT
++    ★ THIS DOES NOT CHANGE THE DECISION. Whether a run may declare convergence
++    on the state gate while the count side is open was HIS to rule, and he has
++    (2026-11-08): both gates have to agree, `both_gates_agree`, so such a run
++    now goes on. The state gate NOT
+     requiring a zero count is also a long-standing documented property --
+     `bench/convergence_location.py` records it in as many words and tabulates 3
+     of 6 completed runs closing that way. So the semantics are left exactly as
+@@ -10734,7 +10734,7 @@ def count_side_earliest_close(novel_critical_history, k: int):
+     WHAT IS MINE IS THE INTERPRETABILITY, which is the half that makes this a
+     B20 blocker: a reader of the B20 artefact must be able to SEE that 2 criteria
+     disagreed, rather than meeting the word CONVERGED and nothing else. The
+-    caller logs and records this; the run stops where it always would have.
++    caller logs and records this, and `both_gates_agree` holds the run open.
+     """
+     try:
+         k = int(k)
+@@ -10799,12 +10799,12 @@ def _check_gamma_alt_convergence(
+     All-severity novelty is deliberately NOT required to be low: a clean
+     critical run must not be held open by non-critical footnotes.
+ 
+-    γ IS REPORTED, NEVER A TRIGGER OR BLOCKER (panel ruling 2026-05-23).
+-    The former γ-threshold trigger (condition 1) is DELETED: a Duane
+-    depletion estimate rising is not, on its own, evidence that critical
+-    discovery has stopped, and γ is telemetry-only everywhere. γ does NOT
+-    appear in the convergence condition; it is accepted only so the reason
+-    string can report it.
++    γ IS AN ACTIVE CONDITION (founder ruling 2026-06-10): convergence needs
++    gamma_critical >= gamma_alt_threshold AND the quiet rounds of (a). That
++    replaced the panel's rule of 2026-05-23, "γ is reported, never a trigger or
++    blocker", which stood here until 2026-12-27. The one exception, a run with
++    no critical finding at all, is described at the condition itself below.
++    Since 2026-11-08 the state gate has to agree as well (`both_gates_agree`).
+ 
+     A4 VERIFIER FAIL-SAFE (correctness-critical): an UNVERIFIED
+     UNCONFIRMED candidate with no resolved falsifier (severity stopped
+@@ -10820,8 +10820,8 @@ def _check_gamma_alt_convergence(
+     machinery — they are NOT silent and are not what A4 targets.
+ 
+     ``contested`` and ``rho_churn`` come from the same registry / rho
+-    machinery the state gate uses, so the count path enforces (c) and (d)
+-    directly rather than relying on the OR with the state gate.
++    machinery the state gate uses, so this path enforces (c) by itself and
++    names (d) in its reason, whatever the state gate says.
+ 
+     Returns (converged, reason).
+     """
+@@ -12369,7 +12369,7 @@ def _location_keyed_critical_series(registry, max_round, symbols) -> List[int]:
+ 
+ 
+ def _check_hardened_convergence(
+-    round_idx: int, registry, cfg: RunnerConfig, n_live: int | None = None,
++    round_idx: int, registry, cfg: RunnerConfig, n_live: int | None = None, quiet_series: List[int] | None = None,
+ ) -> Tuple[bool, str, Dict[str, Any]]:
+     """Hardened gate (F4 + F6 + conjunction + dual-series + sparsity).
+ 
+@@ -12379,12 +12379,12 @@ def _check_hardened_convergence(
+           consecutive settled recomputes (no single-round knife-edge),
+           AND robust to leave-one-round-out within gamma_crit_loo_tol,
+       AND
+-      (C) gamma_alt_consecutive_zero_crit consecutive settled rounds
+-          have zero novel critical findings.
+-    Sparsity fallback: if the cumulative critical count is below
+-    gamma_crit_min_cumulative the slope is unreliable, so γ_critical is
+-    reported but NOT gated and closure rests on (C) alone (the
+-    count-based criterion is robust to sparsity). All-novelty γ is
++      (C) gamma_alt_consecutive_zero_crit consecutive settled rounds have zero novel critical findings,
++          counted in `quiet_series` (new places, see _location_keyed_critical_series) where one is given.
++    Below gamma_crit_min_cumulative critical findings (A) still gates wherever
++    a slope can be estimated, without (B) (his ruling of 2026-10-08). (C) alone
++    decides only where the whole run holds no critical finding and some finding
++    of another severity (the "vacuous curve"). All-novelty γ is
+     computed and returned as a DIAGNOSTIC only — never gates.
+     """
+     telem: Dict[str, Any] = {}
+@@ -12397,20 +12397,20 @@ def _check_hardened_convergence(
+     g_crit = _estimate_gamma(crit_s)
+     cum_crit = sum(crit_s)
+     theta = cfg.gamma_alt_threshold
+-    #: ★ B77: THE ROSTER-AWARE QUIET WINDOW, wired 2026-11-12 on his instruction
+-    #: to wire BOTH convergence arms. `n_live=None` means no counter was supplied
+-    #: and the window is K unchanged -- today's behaviour -- so this is additive
+-    #: for every existing caller. A SUPPLIED count below the declared roster
+-    #: raises the window by ceil(K * n_declared / n_live), which only ever makes
+-    #: the gate stricter; at full roster it is K exactly, so no existing run's
+-    #: verdict changes. The formula was proven and guarded on 2026-11-02 and no
+-    #: product code held it until now.
++    #: B77, 2026-11-12, his instruction: a count of live seats below the declared roster
++    #: raises the window to ceil(K * n_declared / n_live); without a count it is K.
+     W = required_quiet_run(
+         cfg.gamma_alt_consecutive_zero_crit, len(getattr(cfg, "models", []) or []), n_live)
+-    zero_crit_ok = (len(crit_s) >= W and all(c == 0 for c in crit_s[-W:]))
+-    telem.update(gamma_all_settled=round(g_all, 4),
+-                 gamma_crit_settled=round(g_crit, 4),
+-                 cum_critical=cum_crit, zero_crit_ok=zero_crit_ok)
++    _quiet = crit_s if quiet_series is None else list(quiet_series)
++    zero_crit_ok = (len(_quiet) >= W and all(c == 0 for c in _quiet[-W:]))
++    # No count sees a new entry at a place already named (the old fault in other words, or another one there), nor an EXTEND.
++    _held, _last = getattr(registry, "entries", None), range(round_idx - W + 1, round_idx + 1) if zero_crit_ok else ()
++    _stand = [(c, e) for c, e in (sorted(_held.items()) if isinstance(_held, dict) else ()) if e.get("status") not in _NON_NOVEL_TERMINAL_STATUSES and (e.get("severity") or 0) >= CRITICAL_SEVERITY_THRESHOLD]
++    _over = [c for c, e in _stand if quiet_series is not None and e.get("open_since_round") in _last]
++    _more = [c for c, e in _stand if any(v["verdict"] == "EXTEND" and v["round"] in _last and (v.get("evidence") or "").strip() for v in e.get("verdicts") or [])]
++    _read = (f" READ {', '.join(_over)}: critical, filed in these {W} rounds at places already named, so not counted" if _over else "") + (
++        f" READ {', '.join(_more)}: critical, EXTENDED in these {W} rounds; an EXTEND is no entry, so not counted" if _more else "")
++    telem.update(gamma_all_settled=round(g_all, 4), gamma_crit_settled=round(g_crit, 4), cum_critical=cum_crit, zero_crit_ok=zero_crit_ok, quiet_rounds_counted="by entry" if quiet_series is None else "by place", critical_not_counted=_over, critical_extended_not_counted=_more)
+ 
+     # ROUND BUDGET — ADVISORY, GATES NOTHING (item 9, 2026-10-11). It answers the
+     # FORWARD question the gate never asks: how many more rounds are worth running?
+@@ -12642,7 +12642,7 @@ def _check_hardened_convergence(
+                 f"{cum_crit} < {cfg.gamma_crit_min_cumulative}; "
+                 f"γ_crit={g_crit:.3f} >= θ={theta:.3f}; {W} consecutive settled "
+                 f"zero-novel-critical rounds met at R{round_idx} "
+-                f"[γ_all diag={g_all:.3f}]"), telem
++                f"[γ_all diag={g_all:.3f}]{_read}"), telem
+         _why = []
+         if not zero_crit_ok:
+             _why.append("zero-crit window not satisfied")
+@@ -12715,7 +12715,7 @@ def _check_hardened_convergence(
+             f"(sustained {cfg.gamma_crit_sustain_rounds}r, loo_min="
+             f"{loo_min:.3f}) AND {W} consecutive settled "
+             f"zero-novel-critical at R{round_idx} "
+-            f"[γ_all diag={g_all:.3f}, cum_crit={cum_crit}]"), telem
++            f"[γ_all diag={g_all:.3f}, cum_crit={cum_crit}]{_read}"), telem
+     return False, (
+         f"hardened not met: γ_crit={g_crit:.3f} (≥{theta}? "
+         f"{g_crit >= theta}; sustained={sustained}; loo_ok={loo_ok}) "
+@@ -13647,13 +13647,13 @@ def _multiturn_fallback(
+             chunks=chunks, final_instruction=f"{pattern_text}\n\n{prompt}",
+             max_tokens=mc.max_tokens, timeout=mc.timeout * 2,
+             cdsfl_directives=cdsfl_text, enable_tools=enable_tools,
+-            # Forward the reasoning config (e.g. Gemini reasoning.effort) so the
+-            # decomposed Phase-1 chunk analysis gets adequate visible-content
+-            # budget. Without this the runner passed None and Gemini's Phase-1
+-            # emptied -> blind synthesis (2026-06-06 fix).
++            # The reasoning config: without it Gemini's Phase 1 emptied (2026-06-06).
+             extra_body=getattr(mc, "extra_body", None),
+         )
+         save_decomposed_result(result, logs_dir, mc.label, round_idx)
++        hollow = stalled_mid_stream(result.text) or verdict_is_substantive(result.text)
++        if hollow:       # as on the direct route, his ruling of 2026-10-07 (pf:bfa92c01b1d4)
++            raise RuntimeError(f"answered without answering: {hollow}")
+         return result.text, result.elapsed_s
+     except Exception as e:
+         _log(f"  {mc.label}: multi-turn FAILED — {type(e).__name__}: {e}")
+@@ -20072,7 +20072,7 @@ def run_experiment(
+     if _alive is not None:
+         return _alive
+     _log(f"  Max rounds: {cfg.max_rounds} (extension to {cfg.extension_cap})")
+-    _log(f"  Convergence: state-based, earliest R{cfg.earliest_stop_round}")
++    _log(f"  Convergence: state gate AND gamma gate, earliest R{cfg.earliest_stop_round}")
+     # NORMALISED ONCE, HERE, before any consumer reads it. Eight sites consume
+     # cfg.test_article raw; only one normalised. See repo_relative_target.
+     cfg.test_article = repo_relative_target(cfg.test_article)
+@@ -20158,8 +20158,8 @@ def run_experiment(
+     target_path = Path(cfg.test_article)
+     if not target_path.is_absolute():
+         target_path = REPO_ROOT / target_path
+-    # plan-C: swap to a per-run working copy (seeded if configured) so
+-    # promoted fixes accumulate and the error space can exhaust. No-op
++    # plan-C: swap to a per-run working copy (seeded if configured), into
++    # which the proven repairs are folded once, after the last round. No-op
+     # (returns the same path) when apply_fixes_back_enabled is False.
+     target_path = _apply_back_setup(cfg, target_path, logs_dir)
+     target_text = target_path.read_text(encoding="utf-8")
+@@ -20740,7 +20740,7 @@ def run_experiment(
+             )
+         _merge_arb_ctx.update({
+             "enabled": True,
+-            "panel": list(exp_config.models),
++            "panel": _declared_models(exp_config, cfg),
+             "dispatch_fn": _arb_dispatch,
+             "min_defer_count": getattr(
+                 cfg, "merge_arbitration_min_defer_count", 2),
+@@ -22587,9 +22587,9 @@ def run_experiment(
+         _log(f"  gamma_all: {gamma_all:.3f} ({gate_level}, "
+              f"{'passed' if gamma_passed else 'BLOCKED'}) — "
+              f"{_interpret_gamma(gamma_all, _gamma_all_estimable)}")
+-        _log(f"  gamma_critical: {gamma_critical:.3f} (continuous decay-curve "
+-             f"diagnostic; the 3-round zero-new-critical count is its threshold-free "
+-             f"convergence endpoint — same diminishing-returns principle, ~1.0 at "
++        _log(f"  gamma_critical: {gamma_critical:.3f} (the decay curve of the "
++             f"critical findings, 1 of the 2 sides of the gamma gate; the rounds "
++             f"without a new critical finding are the other side; ~1.0 at "
+              f"clean critical convergence)")
+         _log(f"  Round {round_idx}: {len(findings)} findings, {round_elapsed:.1f}s")
+ 
+@@ -22601,10 +22601,10 @@ def run_experiment(
+         )
+         _log(f"  Convergence: {conv_reason}")
+         # ★ RECORD WHEN 2 ENABLED CRITERIA DISAGREE -- qs:e85f3d2e1c13, 2026-12-09.
+-        # The decision above is UNCHANGED: whether the state gate may stop a run
+-        # while the two-sided gate's COUNT side is open changes what convergence
+-        # MEANS, which is his ruling and not mine, and the state gate's not
+-        # requiring a zero count is a documented property of long standing.
++        # The state gate alone stops no run: BOTH gates have to agree, his ruling
++        # of 2026-11-08, applied by `both_gates_agree` after the 2nd gate below.
++        # That the state gate does not require a zero count is a documented
++        # property of long standing.
+         # What was missing is that the disagreement was SILENT, so a reader of
+         # the artefact met the word CONVERGED and nothing else. Now it is on the
+         # record either way.
+@@ -22619,10 +22619,10 @@ def run_experiment(
+             "consecutive_zero_crit_required": getattr(
+                 cfg, "gamma_alt_consecutive_zero_crit", None),
+             "criteria_disagree": _two_sided_disagrees,
+-            "ruling_owed": ("qs:e85f3d2e1c13 -- may the state gate stop a run "
+-                            "whose count side never closed? HIS ruling; the "
+-                            "decision here is unchanged pending it")
+-                           if _two_sided_disagrees else "",
++            "ruling": ("qs:e85f3d2e1c13 -- may the state gate stop a run "
++                       "whose count side never closed? No: both gates have to "
++                       "agree, his ruling of 2026-11-08, so the run goes on")
++                      if _two_sided_disagrees else "",
+         }
+         if _two_sided_disagrees:
+             _log("  ★ CRITERIA DISAGREE: the state gate converged while the "
+@@ -22630,13 +22630,13 @@ def run_experiment(
+                  f"(series {list(novel_critical_history or [])}, needs "
+                  f"{getattr(cfg, 'gamma_alt_consecutive_zero_crit', '?')} "
+                  "consecutive zero-new-critical rounds, earliest close None). "
+-                 "The more permissive criterion decided. Recorded, not changed: "
+-                 "qs:e85f3d2e1c13 is his ruling.")
++                 "Both gates have to agree (his ruling of 2026-11-08, "
++                 "qs:e85f3d2e1c13), so the run goes on.")
+ 
+         # Critical-quiescence convergence path (panel redesign
+-        # 2026-05-23). Fires SOLELY on K consecutive rounds with zero
+-        # novel CRITICAL on the settled series — the γ-threshold trigger
+-        # is deleted (γ is reported, never a trigger). A4 fail-safe: an
++        # 2026-05-23; TWO-SIDED since 2026-06-10). Needs K consecutive rounds
++        # with zero novel CRITICAL on the settled series AND a decay curve at
++        # or above gamma_alt_threshold. A4 fail-safe: an
+         # UNCONFIRMED critical-severity candidate (excluded from the
+         # settled series) must not let the streak accrue silently, so the
+         # count of such candidates is passed in and blocks/logs.
+@@ -22756,12 +22756,12 @@ def run_experiment(
+         _n_live_now = live_seat_count(round_idx, {
+             _m: _c for _m, _c in raw_counts_per_model.items() if _m in responses}) or None
+         if getattr(cfg, "hardened_gate_enabled", HARDENED_GATE_DEFAULT):
+-            # F4/F6/conjunction hardened gate: settled-registry γ,
+-            # critical/structural conjunction, all-novelty γ as
+-            # diagnostic only. Legacy γ-alt is bypassed entirely.
++            # F4/F6/conjunction hardened gate on the settled registry; all-novelty γ is a diagnostic. When a mode
++            # put its count of new places in this round, the quiet rounds are counted by it here too, not by entry.
++            _by_place = any(round_idx in mode_effects[m]["substituted"] for m in ("location_keyed_convergence", "hierarchical_novelty_convergence"))
+             gamma_alt_converged, gamma_alt_reason, _hg_telem = (
+-                _check_hardened_convergence(round_idx, registry, cfg,
+-                                            n_live=_n_live_now)
++                _check_hardened_convergence(round_idx, registry, cfg, n_live=_n_live_now,
++                                            quiet_series=novel_critical_history if _by_place else None)
+             )
+             _hg_telem["n_live"] = _n_live_now
+             _hg_telem["n_declared"] = len(getattr(cfg, "models", []) or [])
+@@ -22788,8 +22788,8 @@ def run_experiment(
+                                or _hg_telem.get("mode") == "vacuous_curve_window_unmet")
+         else:
+             # Critical-quiescence path enforces review-clean (not
+-            # contested, not churning) directly so it does not converge
+-            # via the OR while the state gate would have blocked on them.
++            # contested) directly, so that it does not say "converged"
++            # where the state gate would have blocked on it.
+             gamma_alt_converged, gamma_alt_reason = (
+                 _check_gamma_alt_convergence(
+                     round_idx, gamma, novel_critical_history, cfg,
+diff --git a/bench/tests/test_a_simulated_run_can_be_resumed_2026-11-08.py b/bench/tests/test_a_simulated_run_can_be_resumed_2026-11-08.py
+index b7b7c85d017ce487749961990204947468f41934..b7bcbc813490edc3a0d4cc1af02c676aa80cd27b 100644
+--- a/bench/tests/test_a_simulated_run_can_be_resumed_2026-11-08.py
++++ b/bench/tests/test_a_simulated_run_can_be_resumed_2026-11-08.py
+@@ -889,7 +889,7 @@ class TestTheSupervisorWaitsForTheWatchAndPassesTheCodeOn:
+ #: or the alarm has halted the run in round 1; `swept` ends it when the sweep is over and saved.
+ #: `clock` has no time left once round 0 is over. Every leg but `through`, `agree`, `cut0`,
+ #: `close`, `halt` and `clock` carries on what is there.
+-#: The 4 ways in ASKED are not steered at all: up to 6 rounds with the settings proposed for the
++#: The 5 ways in ASKED are not steered at all: up to 6 rounds with the settings proposed for the
+ #: orchestrator run, but for the 2nd gate, which asks here for 3 quiet rounds in a row and there
+ #: for 2. They go over the real route of the stand-in seats, with CLAUDE as the Claude program.
+ PLAYS = r'''
+@@ -919,7 +919,7 @@ R._build_discrimination_overlay = small_copy
+ R.FINGERPRINT_DIR = pathlib.Path(f"{RUN}_fingerprints")
+ R.wait_for_the_orchestrator = lambda folder, n: print(f"WAITS for a word on round {n}", flush=True)
+ SEATS, TARGET = ["CC2-SIM", "Codex-SIM"], "bench/dm/_types.py"
+-ASKED = HOW in ("fewer", "none", "again", "steady")
++ASKED = HOW in ("fewer", "none", "again", "steady", "there")
+ ROUNDS = 1 if HOW == "agree" else 6 if ASKED else 3
+ now, asked = {}, collections.Counter()
+ 
+@@ -1013,7 +1013,7 @@ settings = R.RunnerConfig(
+         merge_arbitration_enabled=True, stall_gamma_terminate=1.01, stall_gamma_advisory=1.01,
+         immune_memory_path=f"{RUN}_memory.json",
+         resume=HOW not in ("through", "agree", "cut0", "close", "halt", "clock", "fewer", "none",
+-                           "steady"))
++                           "steady", "there"))
+ R.run_experiment(
+     R.ExperimentConfig(models=models, logs_dir=str(RUN), budget_limit=0.0, cdsfl_system_prompt=""),
+     core.read_text(), settings)
+@@ -1023,7 +1023,9 @@ R.run_experiment(
+ #: after that, but the allowance of both (`none`), or of the 2nd only (`fewer`), is used up after
+ #: round 1: the notice then stands where an answer would, with exit code 1 or 0 (and has more than
+ #: the 50 characters below which the runner drops an answer by itself). In `steady` the 1st finds
+-#: something critical in every round, and its test shows that it is real. It keeps what it is sent.
++#: something critical in every round, and its test shows that it is real. In `there` it finds 3
++#: such faults in round 0, and 1 of the 3 again in rounds 1 and 3, in other words each time. It
++#: keeps what it is sent.
+ CLAUDE = r'''
+ import json, os, pathlib, sys
+ seat, rnd = int(sys.argv[sys.argv.index("--model") + 1]), int(os.environ["PLAYED_ROUND"])
+@@ -1036,13 +1038,20 @@ if rnd > 1 and (how == "none" or how == "fewer" and seat):
+     raise SystemExit(1 - seat)
+ for c in range(1, 2 * rnd + 1):
+     print(f"CONFIRM C{c:04d} | read again")
+-if (seat == 0) if how == "steady" else rnd < 2:
+-    severity, shows = (0.9, "FALSIFIED") if how == "steady" else (0.3, "NOT FALSIFIED")
+-    n = 2 * rnd + seat
+-    print(f"FINDING_ID: F{n}\nFLAW_CLASS: 1\nSEVERITY: {severity}\nTARGET_FILE: bench/dm/_types.py\n"
+-          f"DESCRIPTION: definition {n} promises what it does not hold, number {n * 7919 % 101}\n"
++n, found = 2 * rnd + seat, []
++if how == "there" and seat == 0:
++    found = {0: ["ModelSpec takes a budget below 0 and says nothing", "RoundResult loses the last of its models",
++                 "FailureRecord cannot be sorted by its moment"],
++             1: ["a negative allowance is let through by ModelSpec without a word"],
++             3: ["nobody who builds a ModelSpec is told that its limit must not be minus 5"]}.get(rnd, [])
++elif (seat == 0) if how == "steady" else rnd < 2:
++    found = [f"definition {n} promises what it does not hold, number {n * 7919 % 101}"]
++severity, shows = (0.9, "FALSIFIED") if how == "steady" or how == "there" and not seat else (0.3, "NOT FALSIFIED")
++for k, words in enumerate(found):
++    print(f"FINDING_ID: F{n + 100 * k}\nFLAW_CLASS: 1\nSEVERITY: {severity}\nTARGET_FILE: bench/dm/_types.py\n"
++          f"DESCRIPTION: {words}\n"
+           f"PROPOSED_FIX: say what definition {n} holds\nFALSIFIER:\n```python\nprint('{shows}')\n```")
+-else:
++if not found:
+     print("NO FINDINGS: the target was read from its first line to its last, and nothing is new.")
+ '''
+ 
+@@ -1145,7 +1154,7 @@ def played(tmp_path_factory):
+ 
+ @pytest.fixture(scope="module")
+ def asked(tmp_path_factory):
+-    """4 legs that nobody steers: see CLAUDE."""
++    """5 legs that nobody steers: see CLAUDE."""
+     tmp = tmp_path_factory.mktemp("asked")
+     (tmp / "driver.py").write_text(PLAYS)
+     (tmp / "bin").mkdir()
+@@ -1173,8 +1182,11 @@ def asked(tmp_path_factory):
+     ends(fewer, 0)
+     steady = play("steady", "steady")
+     ends(again, 0)
++    there = play("there", "there")
+     ends(steady, 42)
++    ends(there, 0)
+     return types.SimpleNamespace(
++        there=report("there"),
+         sent=[json.loads(f.read_text()) for f in sorted(tmp.glob("*_words/*"))],
+         cut_short=cut_short, again=report("none"), fewer=report("fewer"),
+         steady=json.loads((tmp / "steady" / "played_hil_r03.json").read_text()))
+@@ -1209,6 +1221,15 @@ class TestWhatARunSaysOfItsEnd:
+         assert "roster DEGRADED: 1 of 2 seats answered" in report["convergence_reason"]
+         assert report["hil_paused_at"]["rounds"] == [], report["hil_paused_at"]
+ 
++    def test_a_fault_found_again_at_its_place_does_not_keep_a_run_open(self, asked):
++        """The stricter gate counted entries, and the 5th of the critical ones, in round 3, is a fault
++        known since round 0. The run went on to round 6 then, here its last."""
++        report = asked.there
++        critical = [e for e in report["registry"]["entries"].values() if e["severity"] == 0.9]
++        assert sorted(e["open_since_round"] for e in critical) == [0, 0, 0, 1, 3], critical
++        gate = report["rounds"][-1]["hardened_gate_telemetry"]
++        assert (report["converged_at"], gate["quiet_rounds_counted"]) == (4, "by place"), gate
++
+     def test_a_run_that_keeps_finding_critical_faults_is_paused(self, asked):
+         """The other side of the 2 above, and the only pause here that nobody planted."""
+         assert asked.steady["hil_clause"] == "STALLED_AND_OUT_OF_ROOM", asked.steady["hil_clause"]
+diff --git a/bench/tests/test_declared_models_roster_2026-09-09.py b/bench/tests/test_declared_models_roster_2026-09-09.py
+index 7fe3e4fcd321a5914653a47ba72c50d4d8f6cd75..b09e1e1e4c35bd6207c002806c5d8ec82998f02f 100644
+--- a/bench/tests/test_declared_models_roster_2026-09-09.py
++++ b/bench/tests/test_declared_models_roster_2026-09-09.py
+@@ -177,6 +177,18 @@ def test_the_SWEEP_reaches_only_declared_seats(monkeypatch):
+         f"never declared. cfg.models={declared}")
+ 
+ 
++def test_a_disputed_merge_is_put_to_the_DECLARED_seats():
++    """The 3rd way past the declaration, 2026-12-27: the roster has had a 6th seat since September, and
++    the runner asked it although no waiting file names it. The runner's own expression, evaluated."""
++    import ast
++    import inspect
++    [panel] = [value for d in ast.walk(ast.parse(inspect.getsource(rr.run_experiment))) if isinstance(d, ast.Dict)
++               for key, value in zip(d.keys, d.values) if isinstance(key, ast.Constant) and key.value == "panel"]
++    asked = eval(compile(ast.Expression(panel), "run_experiment", "eval"), vars(rr),
++                 {"exp_config": REAL, "cfg": _cfg(["CC2", "Codex"])})
++    assert _labels(asked) == ["CC2", "Codex"]
++
++
+ def test_apply_routing_builds_its_ladder_from_the_DECLARED_roster(monkeypatch):
+     """The wiring, not the helper. Reverting `_apply_routing` to the full roster
+     must turn this red; a test that calls `_declared_models` directly does not."""
+diff --git a/bench/tests/test_the_hierarchical_mode_has_an_effect_path_2026-10-29.py b/bench/tests/test_the_hierarchical_mode_has_an_effect_path_2026-10-29.py
+index 649743aa85f38252595e4674d8711f8d3bcdbddb..1ca7b228a0dd2169db888d7b42f1edaf42d28a5b 100644
+--- a/bench/tests/test_the_hierarchical_mode_has_an_effect_path_2026-10-29.py
++++ b/bench/tests/test_the_hierarchical_mode_has_an_effect_path_2026-10-29.py
+@@ -197,6 +197,71 @@ class TestTheSeriesTheGateWouldNowRead:
+         assert got == [1, 1, 0], f"a 0.5-severity finding was counted: {got}"
+ 
+ 
++class TestTheStricterGateCountsPlacesToo:
++    """EXECUTED. Until 2026-12-27 a mode's count reached only the older of the 2 checks of the decay
++    side. The stricter one, on by default since 2026-10-17, counted every entry, so a fault that was
++    found again in other words kept a run open: the failure the count by place was made for in June."""
++
++    #: What an archived run of 7 June left behind, by entry and by place (exp42, `takeupslack`).
++    ENTRIES, PLACES = [15, 10, 6, 3, 1, 0, 1, 0], [11, 3, 2, 2, 0, 0, 0, 0]
++
++    @staticmethod
++    def _ask(entries, extended_in=None, **quiet):
++        import types
++        import bench.reference_runner_v3 as R
++        register = R.FindingRegistry()
++        register.entries = {
++            f"C{n:04d}": dict(_ent(f"C{n:04d}", "a fault", rnd), severity=0.9, verdicts=[])
++            for n, rnd in enumerate(r for r, count in enumerate(entries) for _ in range(count))}
++        assert R._settled_novelty_series(register, len(entries) - 1)[1] == entries
++        if extended_in is not None:
++            register.add_verdict("C0002", "Codex", "EXTEND", extended_in, evidence="the same fault 1 line below")
++        cfg = R.RunnerConfig(experiment_name="t", models=["A"], test_article="t")
++        return R._check_hardened_convergence(len(entries) - 1, register, cfg, **quiet)
++
++    def test_a_fault_found_again_does_not_keep_the_run_open(self):
++        held, why, record = self._ask(self.ENTRIES)
++        assert held is False and record["quiet_rounds_counted"] == "by entry", why
++        closed, why, record = self._ask(self.ENTRIES, quiet_series=self.PLACES)
++        assert closed is True and record["quiet_rounds_counted"] == "by place", why
++
++    def test_a_new_place_keeps_it_open(self):
++        assert self._ask([6, 3, 0, 0, 0], quiet_series=[4, 2, 0, 0, 1])[0] is False
++        assert self._ask([6, 3, 0, 0, 0], quiet_series=[4, 2, 0, 0, 0])[0] is True
++
++    def test_the_close_names_what_the_count_by_place_did_not_count(self):
++        """The state rule lets 2 new findings a round pass, so both rules can agree over such an entry.
++        The close said "zero-novel-critical" and named none."""
++        closed, why, record = self._ask(self.ENTRIES, quiet_series=self.PLACES)
++        assert closed is True and record["critical_not_counted"] == ["C0035"] and "READ C0035:" in why, why
++        few = self._ask([3, 1, 0, 1, 1, 1], quiet_series=[1, 0, 0, 0, 0, 0])
++        assert few[0] is True and few[2]["mode"] == "sparsity_gamma_gated" and "READ C0004, C0005, C0006:" in few[1], few
++        for entries, quiet in ((self.ENTRIES, {}), ([6, 3, 0, 0, 0], {"quiet_series": [4, 2, 0, 0, 0]}),
++                               ([6, 3, 0, 1, 0], {"quiet_series": [4, 2, 0, 1, 0]})):
++            _, why, record = self._ask(entries, **quiet)
++            assert record["critical_not_counted"] == [] and "READ" not in why, why
++
++    def test_the_close_names_a_critical_that_was_extended_in_its_quiet_rounds(self):
++        """A reviewer is asked to EXTEND an entry rather than file a 2nd one. That is no entry, so neither
++        count sees it. 7 of 24 archived runs that converged had one in their last 3 rounds."""
++        for quiet in ({}, {"quiet_series": [4, 2, 0, 0, 0]}):
++            closed, why, record = self._ask([6, 3, 0, 0, 0], extended_in=3, **quiet)
++            assert closed is True and record["critical_extended_not_counted"] == ["C0002"], why
++            assert "READ C0002: critical, EXTENDED in these 3 rounds" in why, why
++            for before_them_or_never in (1, None):
++                _, why, record = self._ask([6, 3, 0, 0, 0], extended_in=before_them_or_never, **quiet)
++                assert record["critical_extended_not_counted"] == [] and "READ" not in why, why
++        held, why, record = self._ask([6, 3, 0, 0, 0], extended_in=3, quiet_series=[4, 2, 0, 1, 0])
++        assert held is False and record["critical_extended_not_counted"] == [] and "READ" not in why, why
++        few = self._ask([3, 1, 0, 1, 1, 1], extended_in=4, quiet_series=[1, 0, 0, 0, 0, 0])
++        assert "READ C0004, C0005, C0006: critical, filed" in few[1] and "READ C0002: critical, EXTENDED" in few[1], few
++
++    def test_the_curve_is_still_taken_from_the_entries(self):
++        """The threshold was measured on that curve. Steady new entries are no decay, wherever they are."""
++        held, why, record = self._ask([2, 2, 2, 2, 2, 2], quiet_series=[2, 0, 0, 0, 0, 0])
++        assert held is False and record["zero_crit_ok"] is True and record["gamma_crit_settled"] < 0.41, why
++
++
+ class TestPrecedence:
+     """STRUCTURAL, AND SAID SO. The substitution is inside the runner's round
+     loop, which a unit test cannot drive; the executed proof is the simulated
+diff --git a/bench/tests/test_the_quiet_run_is_seven_where_it_can_be_2026-10-17.py b/bench/tests/test_the_quiet_run_is_seven_where_it_can_be_2026-10-17.py
+index 320fcf8ad974bd364155f140a72528b5a5cd05e9..e72a395852e0af6bfbf1b572e27387536458bfcb 100644
+--- a/bench/tests/test_the_quiet_run_is_seven_where_it_can_be_2026-10-17.py
++++ b/bench/tests/test_the_quiet_run_is_seven_where_it_can_be_2026-10-17.py
+@@ -184,6 +184,27 @@ def test_a_start_that_asked_nobody_is_not_a_run(tmp_path, monkeypatch):
+     assert _has_archived_run(cfg)
+ 
+ 
++def test_the_text_of_a_waiting_config_is_accepted_as_a_target(runner, monkeypatch):
++    """A rule of 2026-09-01 refused every text outside the project, and with it the 10 files of
++    the exams and of the control: a new refusal has to be tried on whatever still waits to run."""
++    import bench.falsifier_verify as fv
++    outside, refused = [], []
++    for path, cfg in _configs():
++        article = _find(cfg, "test_article")
++        if not article or _has_archived_run(cfg):
++            continue
++        folder, mark, _ = article.partition("/CDSFL_review_targets/")
++        if mark:            # each machine has this folder in another place
++            monkeypatch.setattr(fv, "STAGED_TARGET_ROOT", folder + mark.rstrip("/"))
++            outside.append(path.name)
++        try:
++            runner.repo_relative_target(article)
++        except ValueError as exc:
++            refused.append((path.name, str(exc)[:90]))
++    assert outside, "no waiting file names a text outside the project; this test has gone blind"
++    assert not refused, refused
++
++
+ def test_an_already_run_config_is_left_as_the_record():
+     """ANTI-OVERREACH. The archived configs must still read 3.
+ 
+diff --git a/bench/tests/test_the_runner_applies_a_substance_test_2026-10-11.py b/bench/tests/test_the_runner_applies_a_substance_test_2026-10-11.py
+index b945b15237d4ba926351fc4854ca950174ab9071..78e5cc21a15e34285701f4163206b2806c9c806f 100644
+--- a/bench/tests/test_the_runner_applies_a_substance_test_2026-10-11.py
++++ b/bench/tests/test_the_runner_applies_a_substance_test_2026-10-11.py
+@@ -209,5 +209,46 @@ class TestTheSimulationSeamCarriesItToo:
+             S.subprocess.run = real
+ 
+ 
++NOTE = "I have started my review and will report when the checks have finished."
++REVIEW = "FINDING_ID: F001\nSEVERITY: 0.8\nDESCRIPTION: " + "a real finding " * 60
++HALF = REVIEW + "\nAPI Error: Response stalled mid-stream. The response above may be incomplete."
++
++
++class TestThePaidSplitRouteIsHeldToItToo:
++    """His ruling is about every reply. The stand-in of this route has had the test since
++    2026-12-24; the paid route itself took a holding note, an error text and half an answer for
++    a review until 2026-12-27 (pf:bfa92c01b1d4)."""
++
++    @staticmethod
++    def _runner(monkeypatch, answer):
++        import decomposed_dispatch as dd
++        import reference_runner_v3 as rr
++        monkeypatch.setattr(rr, "decomposed_dispatch", lambda **k: dd.DecomposedResult(
++            text=answer, model_id="x", api="claude_cli", chunks_delivered=1,
++            total_chars_delivered=9, elapsed_s=2.0))
++        from typing import get_args
++        from bench.experiment_11_orchestrator import Role
++        seat = rr.ModelConfig(label="CC2", model_id="x", api="claude_cli", role=get_args(Role)[-1],
++                              system_prompt_path=None, max_tokens=1000, timeout=30)
++        return rr, seat
++
++    @pytest.mark.parametrize("answer,kept", [
++        (REVIEW, True), ("MERGE C0011 <- CC2_F001", True), (NOTE, False), (HALF, False), ("", False)])
++    def test_only_a_real_answer_comes_back(self, monkeypatch, tmp_path, answer, kept):
++        rr, seat = self._runner(monkeypatch, answer)
++        got = rr._multiturn_fallback(seat, "the question", "directives", "the target", 1,
++                                     "pattern", tmp_path)
++        assert got == ((answer, 2.0) if kept else None)
++        assert len(list(tmp_path.glob("round1_cc2_*.json"))) == 1, "what came back is kept"
++
++    def test_after_a_mere_note_the_next_route_is_asked(self, monkeypatch, tmp_path):
++        rr, seat = self._runner(monkeypatch, NOTE)
++        monkeypatch.setattr(rr, "should_decompose_v2", lambda *a, **k: True)
++        monkeypatch.setattr(rr, "dispatch_to_model", lambda *a, **k: (REVIEW, 1.0))
++        findings, text = rr._dispatch_single_model_inner(
++            seat, None, "the question", "directives", "the target", 1, "fff", "software", tmp_path)
++        assert text == REVIEW and [f.severity for f in findings] == [0.8]
++
++
+ class _MC:
+     label = "CC2-SIM"
+diff --git a/bench/tests/test_the_staged_target_root_is_in_scope_2026-11-08.py b/bench/tests/test_the_staged_target_root_is_in_scope_2026-11-08.py
+index cf5f6efc34ea3311eeff7246bea7e8bd94bcdf60..ea9ae68a9f3f3ff74ed9251b7fab4232b9803bee 100644
+--- a/bench/tests/test_the_staged_target_root_is_in_scope_2026-11-08.py
++++ b/bench/tests/test_the_staged_target_root_is_in_scope_2026-11-08.py
+@@ -224,6 +224,68 @@ def test_the_second_loaded_copy_of_the_runner_behaves_the_same(staged_project):
+         shutil.rmtree(overlay, ignore_errors=True)
+ 
+ 
++# ── AND A TEXT THAT STANDS ONLY OUTSIDE THE PROJECT IS A TARGET LIKE ANY OTHER (2026-12-27) ──
++#
++# The exams (exp50, exp51, exp52) and the control without planted faults (exp53) review a text
++# that `bench/stage_targets.sh` lays outside the project and that the project does not hold. A
++# rule of 2026-09-01 refused each of them before the 1st question. The last such run had ended
++# in August, so nobody saw it.
++
++
++@pytest.fixture
++def exam(staged_project):
++    project, staged = staged_project
++    (project / "docs" / "note.md").unlink()
++    return project, str(staged / RUN / "note.md")
++
++
++def _repair(text, new):
++    return {"falsifier_code": _opens(text),
++            "proposed_fix": f"<<<<<<< SEARCH\n{BAD}=======\n{new}>>>>>>> REPLACE\n"}
++
++
++def test_a_text_that_stands_only_outside_goes_through_every_check(exam):
++    import fix_efficacy
++    import reference_runner_v3 as rr
++    project, text = exam
++    assert rr.repo_relative_target(text, project) == text == rr._absolute_target(text)
++    control = rr.run_discrimination_control(
++        {"falsifier_code": _opens(text), "corrected_copy": GOOD},
++        repo_root=str(project), target_rel=text)
++    assert control["outcome"] == "DISCRIMINATES", control
++    good, bad = _repair(text, GOOD), _repair(text, BAD.replace("90 C", "90 C or so"))
++    assert [fix_efficacy.probe(r, text, repo_root=project).outcome for r in (good, bad)] == [
++        "FIX_CURES_ITS_OWN_FALSIFIER", "FIX_DOES_NOT_CURE_ITS_OWN_FALSIFIER"]
++    assert fix_efficacy.probe_pair(good, good, text, repo_root=project).outcome == "SAME"
++    assert pathlib.Path(text).read_text() == BAD, "the real text was changed"
++
++
++def test_a_machine_that_cannot_clone_lays_it_out_as_well(exam, monkeypatch):
++    import subprocess
++    import reference_runner_v3 as rr
++    project, text = exam
++    monkeypatch.setattr(rr.subprocess, "run", lambda *a, **k: subprocess.CompletedProcess(
++        a[0], 1, "", "clone unavailable"))
++    monkeypatch.setenv("CDSFL_ALLOW_UNCONTAINED_OVERLAY", "1")
++    overlay = rr._build_discrimination_overlay(project, text, GOOD)
++    assert (overlay / "CDSFL_review_targets" / RUN / "note.md").read_text() == GOOD
++    assert pathlib.Path(text).read_text() == BAD, "the real text was changed"
++
++
++@pytest.mark.parametrize("where", [
++    "elsewhere/note.md", "CDSFL_review_targets/../elsewhere/note.md",
++    "CDSFL_review_targets_old/note.md", "CDSFL_review_targets"])
++def test_every_other_path_outside_the_project_stays_refused(exam, tmp_path, where):
++    import reference_runner_v3 as rr
++    for folder in ("elsewhere", "CDSFL_review_targets_old"):
++        (tmp_path / folder).mkdir()
++        (tmp_path / folder / "note.md").write_text(BAD)
++    for asks in (lambda p: rr.repo_relative_target(p, exam[0]),
++                 lambda p: rr._build_discrimination_overlay(exam[0], p, GOOD)):
++        with pytest.raises(ValueError):
++            asks(f"{tmp_path}/{where}")
++
++
+ def test_the_archive_table_separates_the_path_from_the_outcome(tmp_path):
+     """The producer of the figures quoted above, on 3 records with 1 of them repeated."""
+     import importlib.util

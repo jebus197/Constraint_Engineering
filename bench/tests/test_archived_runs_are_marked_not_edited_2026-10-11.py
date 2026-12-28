@@ -5,11 +5,11 @@ confound, or deficit we find, when we find them, we mark them explicitly in our 
 them going forward. Verdict fix it. Do exactly that."*
 
 WHAT THIS GUARDS. `burst_mode` was pinned "off" in 43 of 47 configs against his ruling of
-2026-10-05. 33 of those describe runs that have already completed. Editing them would falsify
+2026-10-05. 31 of those describe runs that have already completed. Editing them would falsify
 the experimental record; leaving them unmarked would let a future reader quote those results
-without knowing the runner was missing a facility. So: the 33 keep their value AND are named in
-`bench/directives/universal/archived_run_confounds.json`, and the 10 that had not yet run were
-corrected.
+without knowing the runner was missing a facility. So: the 31 keep their value AND are named in
+`bench/directives/universal/archived_run_confounds.json`, and the 12 that had not yet run were
+corrected, 2 of them, the physics exam, only on 2026-12-27.
 """
 from __future__ import annotations
 
@@ -46,8 +46,10 @@ def _configs():
 
 
 def _has_archived_run(name: str) -> bool:
+    # At the start of the folder's name: `exp50` also stands in `confer_exp50_draft_review_...`, a
+    # review of its draft, so the 2 files of the physics exam counted as run and stayed "off".
     logs = {os.path.basename(p) for p in glob.glob(str(REPO / "bench/logs/*"))}
-    return any(name.split("_")[0] in L or name in L for L in logs)
+    return any(L.startswith(name.split("_")[0] + "_") for L in logs)
 
 
 class TestTheConfoundIsRecorded:
@@ -101,6 +103,17 @@ class TestTheConfoundIsRecorded:
             "correcting it would change the design -- this needs his ruling, not a patch")
         for r in rows:
             assert r.get("burst_mode") != "off", "a factorial cell is still pinned off"
+
+    def test_every_run_whose_reviewers_folder_was_not_in_force_is_named(self):
+        """The settings file names a folder for the reviewers, and until 2026-12-27 it did not reach the
+        fresh process in which a paid run asks one. Each such run of the time before is named."""
+        d = json.loads(REGISTER.read_text(encoding="utf-8"))
+        entry = next(c for c in d["confounds"] if c["id"] == "the-reviewers-folder-was-not-in-force")
+        own = {_flat(json.loads(Path(f).read_text(encoding="utf-8"))).get("experiment_name")
+               for f in _configs() if '"panel_cwd": "/' in Path(f).read_text(encoding="utf-8")}
+        ran = {p.name for p in (REPO / "bench/logs").glob("exp*_2026*")
+               if p.name[:-17] in own and p.name[-16:] < "20261227"}
+        assert ran <= set(entry["archived_runs"]) and len(entry["archived_runs"]) == 4
 
 
 def _confirmed_without_a_test(entries: dict) -> list:

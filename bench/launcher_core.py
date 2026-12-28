@@ -276,8 +276,7 @@ def build_runner_config_from_dict(exp_cfg: dict[str, Any], args) -> Any:
     # feedback_channel_enabled=false would have run with the channel ON and the
     # ablation would have measured nothing. Same silent-divergence class as the
     # routing alias (12 July) and max_contested_rounds (22 July). Gated on key
-    # presence: no config in the repository carries it, so every existing run is
-    # byte-identical.
+    # presence, so a config without the key runs as before.
     # Exp 52 2x2 factorial switches (2026-07-29). FOUR keys, one pair per
     # factor: the on/off switch and the reading of "off" it uses.
     #
@@ -290,8 +289,7 @@ def build_runner_config_from_dict(exp_cfg: dict[str, Any], args) -> Any:
     # (default — no text, no pass), "text_only", or "pass_only". See
     # RunnerConfig in bench/reference_runner_v3.py for the full semantics.
     #
-    # All four are gated on key presence, so every config in the repository
-    # — none of which carries any of them — is byte-identical. The
+    # All four are gated on key presence: only the cells of Exp 52 carry them. The
     # passthrough ships in the SAME commit as the RunnerConfig fields:
     # feedback_channel_enabled reached the runner's own --config path months
     # before it reached this one, and that gap would have run the factorial's
@@ -355,10 +353,16 @@ def dispatch_experiment(exp_config_obj, cdsfl_text: str, runner_cfg) -> dict:
     so future launchers cannot accidentally call it with the wrong
     arity (launch_exp40.py's original two-argument call was the bug
     fixed at commit 22adc0b).
+
+    The run's folder, the reviewers' fence, the closed archive, the watch and
+    the record of settings come from `paid_start.prepared`, since 2026-12-27.
+    Afterwards `exp_config_obj.logs_dir` names the folder of this run.
     """
     _refuse_on_validity()
+    from bench.paid_start import prepared
     from bench.reference_runner_v3 import run_experiment
-    return run_experiment(exp_config_obj, cdsfl_text, runner_cfg)
+    with prepared(exp_config_obj, runner_cfg):
+        return run_experiment(exp_config_obj, cdsfl_text, runner_cfg)
 
 
 def _refuse_on_validity() -> None:

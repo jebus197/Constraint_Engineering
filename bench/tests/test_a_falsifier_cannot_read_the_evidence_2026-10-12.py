@@ -41,6 +41,7 @@ as a verification renders it and run with only the audit-hook installation
 stubbed, so what is asserted is the code that actually guards a falsifier, not a
 reconstruction of it.
 """
+import os
 import pathlib
 import sys
 import types
@@ -55,9 +56,8 @@ REPO = pathlib.Path(__file__).resolve().parents[2]
 SIBLING = "/var/folders/cc/T/cdsfl_panel_abc/repo"
 
 
-@pytest.fixture(scope="module")
-def denied():
-    """The REAL `_denied` out of the rendered observer, hook install stubbed."""
+def _the_real_denied():
+    """The REAL `_denied` out of the observer as it is rendered now, hook install stubbed."""
     src = fv._observer_source(trace_path="/tmp/cdsfl_trace_probe",
                               repo_root=str(REPO))
     fake_sys = types.ModuleType("sys")
@@ -70,6 +70,31 @@ def denied():
     exec(compile(src.replace("sys.addaudithook(_hook)", "pass"),
                  "<observer>", "exec"), ns)
     return ns["_denied"]
+
+
+@pytest.fixture(scope="module")
+def denied():
+    return _the_real_denied()
+
+
+def test_what_a_paid_run_closes_is_refused_here_too(monkeypatch):
+    """4 of the 5 reviewers of a paid run read through this observer. It knew the evidence and left
+    open `bench/results` and `.git`, whose history holds old answer keys. Found 2026-12-27."""
+    closed = ("bench/results", ".git")
+    monkeypatch.setenv("CDSFL_SEAT_UNSEEN", os.pathsep.join(str(REPO / p) for p in closed))
+    paid = _the_real_denied()
+    assert all(paid(f"{REPO}/{p}/any/file") for p in closed)
+    assert not any(paid(f"{REPO}/{p}") for p in ("bench/runner_core.py", "bench/results_reader.py", ".gitignore"))
+    git = ("['git', '--version']", "'cd / && git --version', shell=True", "['/usr/bin/env', 'git', '--version']")
+    asks = [f"import subprocess as s; print(s.run({a}, capture_output=True, text=True).stdout)" for a in git]
+    assert not any("git version" in fv.execute_python(a, repo_root=str(REPO)) for a in asks)
+    # AND ANY OTHER CHILD STILL RUNS. A check that refused every child of a paid run passed this test.
+    other = "import subprocess as s; print(s.run(['echo', 'a child ran'], capture_output=True, text=True).stdout)"
+    assert "a child ran" in fv.execute_python(other, repo_root=str(REPO))
+    monkeypatch.delenv("CDSFL_SEAT_UNSEEN")
+    free = _the_real_denied()
+    assert not any(free(f"{REPO}/{p}/any/file") for p in closed), "outside a paid run nothing may change"
+    assert all("git version" in fv.execute_python(a, repo_root=str(REPO)) for a in asks)
 
 
 @pytest.mark.parametrize("rel", [

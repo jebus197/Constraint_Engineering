@@ -525,7 +525,9 @@ def _start_cy_watchdog(outcome_dir, console_log):
              "--pid", str(os.getpid()),
              "--outcome-dir", str(outcome_dir),
              "--interval", "60", "--stall-seconds", "1200",
-             "--heartbeat-minutes", "25", "--max-hours", "12",
+             # It ends with the run; the hours only end a watch whose run hangs. A paid run
+             # may last 24 since 2026-12-27, and with 12 it would have gone on unwatched.
+             "--heartbeat-minutes", "25", "--max-hours", "36",
              #: 3 eighths of the machine: 3,072 MiB on 8 GiB. No command of a seat
              #: needs that, and macOS began ending his programs at 4,503.
              "--max-process-mib", str(

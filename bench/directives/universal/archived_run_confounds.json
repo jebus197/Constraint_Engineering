@@ -32,10 +32,12 @@
     "divergence_channel_enabled and feedback_channel_enabled, and burst was held constant",
     "at \"off\" across all 4 cells, so correcting it changes the held level rather than the",
     "design. An earlier claim that the 5 factorial configs were a design decision was",
-    "WITHDRAWN on that measurement."
+    "WITHDRAWN on that measurement. The 2 files of exp50, the physics exam, were counted as run by",
+    "mistake, because exp50 also stands in the name of the folder that holds the review of their draft.",
+    "They have not run, and were set to \"auto\" on 2026-12-27; until then 33 files stood below."
    ],
-   "runner_default": "auto, and the runner gates on `!= \"off\"` (reference_runner_v3.py:15667)",
-   "archived_runs_affected": 33,
+   "runner_default": "auto, and the runner gates on `!= \"off\"` (reference_runner_v3.py:20291)",
+   "archived_runs_affected": 31,
    "archived_configs_NOT_edited": [
     {
      "config": "39_0_gate.json",
@@ -152,14 +154,6 @@
     {
      "config": "49_engineering_exam_live.json",
      "experiment": "exp49_engineering_exam_live"
-    },
-    {
-     "config": "50_physics_exam_live.json",
-     "experiment": "exp50_physics_exam_live"
-    },
-    {
-     "config": "50_physics_exam_live_redesigned_2026-09-10.json",
-     "experiment": "exp50_physics_exam_live"
     },
     {
      "config": "53_control_zero_live.json",
@@ -944,6 +938,39 @@
    "runs_that_could_not_be_read_again": {
     "sim45_memory_20260830T161215Z": "19 findings; its 24 answers stand only in its 4 round files, 4 of them cut short"
    }
+  },
+  {
+   "id": "the-reviewers-folder-was-not-in-force",
+   "found": "2026-12-27",
+   "what": [
+    "Experiment 53 was started twice, on 2026-07-29 and 2026-08-01. Its settings file names a folder outside the",
+    "project for the reviewers (panel_cwd), built on 2026-07-29 because a reviewer had read the answer key of",
+    "experiment 48. The folder was not in force. The runner kept it in its own memory, and a paid run asks each",
+    "reviewer in a fresh process, which starts without it. So the Claude reviewer, the only one whose usual route has",
+    "a shell, very probably worked in the live project folder, where the records of earlier runs and the git history",
+    "stood open, while the runner printed the other folder as the working one. The code of those 2 days is not stored.",
+    "Shown by running the oldest stored code that knows the setting (commit 043a0a87 of 2026-08-15) with a stand-in:",
+    "experimental_notes/evidence/the_lessons_2026-12-27/folder_in_august.py. RECOVERY.md named the fault on",
+    "2026-09-08; the repair of that day reached the simulated runs, whose reviewers are asked in threads of the runner.",
+    "The settings files of the experiments 48 and 49 name the folder too: both ran in the hours before it was built."
+   ],
+   "effect_on_the_affected_runs": [
+    "Experiment 53: not known. What that reviewer read is not kept. No stored finding of the 2 starts (0 of 23 and 0",
+    "of 40) names the project's folder or a key, which does not prove that nothing was read. Both broke off without",
+    "a report. Experiments 48 and 49: experimental_notes/Exam_Integrity_Failures_And_Repairs_2026-07-29.md holds what",
+    "is known. In 48 a test written by the Claude reviewer read the key, and the 6 of 6 was taken back as a blind",
+    "rate. In 49 no stored test touches a key. The tests of 8 of 37 and of 8 of 38 findings name the project's folder."
+   ],
+   "corrected_going_forward": [
+    "Since 2026-12-27 the folder reaches the process of each reviewer (bench/runner_core.py), and the start of a",
+    "paid run fences it and closes the records of earlier runs and the history (bench/paid_start.py)."
+   ],
+   "archived_runs": [
+    "exp48_chemistry_exam_live_20260729T044134Z",
+    "exp49_engineering_exam_live_20260729T062320Z",
+    "exp53_control_zero_live_20260729T222431Z",
+    "exp53_control_zero_live_20260801T005649Z"
+   ]
   }
  ]
 }

@@ -30,6 +30,7 @@ BENCH = pathlib.Path(__file__).resolve().parents[1]
 #: Every module that can spawn the CLI on a live experiment or panel path.
 LIVE_SPAWN_SITES = {
     "experiment_11_orchestrator.py": "call_claude_cli — CC2 and Fable in PAID runs",
+    "decomposed_dispatch.py": "a question handed over in parts — CC2 in PAID runs",
     "cc2_manager.py": "reached from ouroboros_cell",
     "immune_agents.py": "the immune stages' own questions, in every run",
     "tools/sim_dispatch_shim.py": "the simulation seam",

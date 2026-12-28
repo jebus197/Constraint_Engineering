@@ -8,7 +8,7 @@
   "max_rounds": 8,
   "exhausted_round_threshold": 6,
   "extension_cap": 8,
-  "wall_clock_cap_s": 21600,
+  "wall_clock_cap_s": 86400,
   "earliest_stop_round": 3,
   "models": [
     "Codex",
@@ -19,13 +19,14 @@
   "rho_threshold": 0.25,
   "rho_rolling_window": 3,
   "consecutive_rounds_required": 3,
-  "hardened_gate_enabled": false,
+  "hardened_gate_enabled": true,
   "gamma_telemetry_only_until": 20,
   "stall_gamma_terminate": 1.01,
   "stall_gamma_advisory": 1.01,
   "_stall_gamma_note": "Stall-path gamma thresholds sit above the gamma ceiling (1.0) so the stall detector can never fire via gamma; convergence rests on the two-sided gamma-alt gate. Config-level guard, identical to Exp 42/53/55.",
-  "gamma_alt_threshold": 0.3,
-  "gamma_alt_consecutive_zero_crit": 7,
+  "gamma_alt_threshold": 0.41,
+  "gamma_alt_consecutive_zero_crit": 3,
+  "_stop_rule_note": "AMENDED 2026-12-27, before any dispatch of this experiment; every cell or arm of it carries the same change. The file had typed 3 values that were older than the founder's rulings: hardened_gate_enabled false is now true (2026-10-05: \"Then this should also be on, by default in all our runners.\"); gamma_alt_threshold 0.3 is now 0.41 (2026-10-27: \"Then yes, fix it so it becomes the 2 part test, as envidaged.\"); gamma_alt_consecutive_zero_crit 7 is now 3 (his ruling of 2026-10-27), the number _convergence_criteria had named all along. 7 quiet rounds in a row have never occurred in an archived run, so the run could hardly have converged. The quiet rounds are to be counted by place, as _convergence_criteria says. The stricter gate counts them by entry, which is the stricter way, until the change kept in experimental_notes/evidence/the_lessons_2026-12-27/ is in the runner; that has to be before the first paid run. wall_clock_cap_s 21600 is now 86400 (2026-09-21: \"our stopping condition for experiments is clearly either convergence, or round count exhaustion\"): 6 hours ended experiment 43 after 14 of its 16 rounds. 24 hours only end a run that hangs. WHAT TO EXPECT: under both stop rules (ruling of 2026-11-08) 1 of 23 earlier real runs would have converged within 8 rounds, counted by place. That is a lower bound, because those runs were stopped by the rules of their day. An end without convergence counts as a failure (fail_condition in _convergence_criteria), and a mechanical cause is assumed, which this count does not show. Whether that stays is the founder's to rule. An arm that converges ends before the others, so a count compared between them is to be read at the same number of rounds as well. Held by bench/tests/test_the_quiet_run_is_seven_where_it_can_be_2026-10-17.py.",
   "gamma_alt_earliest_round": 3,
   "merge_arbitration_enabled": false,
   "_merge_arbitration_note": "OFF IN ALL THREE ARMS, AND THIS IS A DECLARED DELTA FROM EVERY CONFIG exp40-exp55, WHICH ALL SET IT TRUE. Two reasons, and the second is the binding one. (1) The merge path is dead code: when arbitration votes MERGE the runner records merge_blocked_reason, logs MERGE WITHHELD and returns KEEP_DISTINCT, closed deliberately by the no-voting ruling of 2026-08-19. So arbitration buys nothing and costs dispatches. (2) THE CONTEXT IT ARMS READS THE WRONG PANEL LIST. In run_experiment, `_merge_arb_ctx` is populated with `\"panel\": list(exp_config.models)` -- the orchestrator's full 5 ModelConfigs -- never intersected with cfg.models. Every experiment to date declared all 5, so the two lists agreed and the bug was latent. Arm A declares 1 seat, so an armed arbitration would dispatch the other 4 vendors INSIDE the single-model arm and silently convert it into a panel. Off in all three arms holds it constant and closes the leak.",
@@ -55,7 +56,7 @@
   "location_keyed_convergence": true,
   "_locationkey_note": "Location keys are AST-symbol based and the target is a Python module, so the symbols exist. The location-keyed critical series is also what makes the primary metric a count of DISTINCT defects rather than of restatements.",
   "panel_cwd": "",
-  "_panel_cwd_note": "UNSET, matching the runner's own documented convention: staged confinement is for exam runs, and a code run legitimately needs this repository so a falsifier can reach its target. Falsifiers are unaffected either way -- they execute in a throwaway temp cwd with the repo on PYTHONPATH. The cost of leaving it unset is recorded honestly in the design note as confound 6: the arm configs and the design note sit where a shell-bearing seat can read them.",
+  "_panel_cwd_note": "UNSET, matching the runner's own documented convention: staged confinement is for exam runs, and a code run legitimately needs this repository so a falsifier can reach its target. Falsifiers are unaffected either way -- they execute in a throwaway temp cwd with the repo on PYTHONPATH. The cost of leaving it unset is recorded honestly in the design note as confound 6: the arm configs and the design note sit where a shell-bearing seat can read them. (Since 2026-12-27 the paid start, bench/paid_start.py, gives that seat an empty folder of its own and closes the records of earlier runs and the history to it. The rest of the project stays readable by its full path, so confound 6 stands.)",
   "_macrophage": {
     "mode": "patrol"
   },
@@ -129,13 +130,13 @@
     ],
     "weak_form_vs_strong_form": "WEAK FORM, runnable today: two seats differing only in composed phenotype, a 1371-character directive delta, plus different capability priors. That is a real but small contrast and it is NOT the designed one. STRONG FORM, and what D11 asks for: the Codex seat restored to api=\"codex_exec\" so it carries OpenAI's own agent prompt and its own native tool loop, against ChatGPT bare on OpenRouter. Only the strong form tests operating-condition diversity as designed.",
     "restore_requires": "A change to bench/experiment_11_orchestrator.py, which this design does not own and has not made. The exact change is in the design note under SHARED-MODULE CHANGES.",
-    "known_cost_of_restoring": "The reason for the 2026-04-02 change has not gone away. `codex exec` has no --system-prompt flag, so CDSFL is delivered in the prompt body, and the route previously drove a 45-to-80-minute decomposed fallback. Restoring it restores that risk. The wall_clock_cap_s of 21600 gives room for it; a seat that stalls must be reported as a stall, not silently dropped.",
+    "known_cost_of_restoring": "The reason for the 2026-04-02 change has not gone away. `codex exec` has no --system-prompt flag, so CDSFL is delivered in the prompt body, and the route previously drove a 45-to-80-minute decomposed fallback. Restoring it restores that risk. The wall_clock_cap_s gives room for it; a seat that stalls must be reported as a stall, not silently dropped.",
     "confound_that_survives_restoration": "Pre-lapse the Codex seat was dispatched DECOMPOSED -- chunked target -- far more often than ChatGPT, so the historical route change altered dispatch mechanics and output length as well as the instruction condition. A restored arm inherits the same entanglement: `codex exec` differs from bare OpenRouter in agent prompt AND in tool loop AND in output-length behaviour, and this design cannot separate them.",
     "re_registered_2026-09-20": "The DESIGNED contrast -- same weights, 2 operating conditions -- is unbuildable: it required the Codex seat's `codex exec` route, which the founder dropped for cost and is not restoring. His ruling, verbatim, 2026-09-20: \"we just run with a normal recent version of ChatGPT and with a separate instance of Codex 5.3 from this point on, until project completion. We mark the potential confound, state our reasons for this choice, and ensure that this choice stick through all future paid panel reviews and experiments.\" The arm is therefore re-registered as a MODEL contrast: openai/gpt-5.3-codex against openai/gpt-5.5, both through OpenRouter. THE CONFOUND, MARKED AS HE ASKED: a difference between these seats can no longer be attributed to operating conditions, because the weights differ too. The reason for accepting it is that the alternative was 2 seats on 1 model, which measures nothing and reported 5 architectures where there were 4."
   },
   "_convergence_criteria": {
-    "description": "TWO-SIDED GATE (founder ruling 2026-06-10; hardened_gate_enabled=false). gamma is ACTIVE and LOAD-BEARING. Converged iff ALL of: (1) gamma_critical >= 0.30 on the location-keyed critical series; AND (2) 3 consecutive rounds with zero NEW genuine critical (settled, verifier-filtered, location-keyed); AND (3) no unverified critical candidate pending (A4 fail-safe); AND (4) not contested, where un-demonstrated sub-criticals are a logged NON-GATING residual queue per FIX 1; AND (5) not churning; AND (6) irreducible queue within bound.",
-    "pass_condition": "gamma_critical >= 0.30 AND 3 consecutive zero-NEW-genuine-critical rounds AND no unverified critical pending AND not contested (FIX-1 semantics) AND not churning AND irreducible queue within bound.",
+    "description": "TWO-SIDED GATE (founder ruling 2026-06-10; hardened_gate_enabled=true since 2026-12-27, see _stop_rule_note; the state rule must agree as well, ruling 2026-11-08). gamma is ACTIVE and LOAD-BEARING. Converged iff ALL of: (1) gamma_critical >= 0.41 on the settled critical series, sustained and robust to leaving out any 1 round; AND (2) 3 consecutive rounds with zero NEW genuine critical (settled, verifier-filtered, location-keyed); AND (3) no unverified critical candidate pending (A4 fail-safe); AND (4) not contested, where un-demonstrated sub-criticals are a logged NON-GATING residual queue per FIX 1; AND (5) not churning; AND (6) irreducible queue within bound.",
+    "pass_condition": "gamma_critical >= 0.41 AND 3 consecutive zero-NEW-genuine-critical rounds AND no unverified critical pending AND not contested (FIX-1 semantics) AND not churning AND irreducible queue within bound.",
     "fail_condition": "Any seat fails to produce parseable output in 2+ consecutive rounds; OR non-convergence, which is assumed MECHANICAL and diagnosed under cy -- do not demote gamma; OR HALTED_IRREDUCIBLE_QUEUE_ALARM, which in this design is a reportable outcome of running without a routing absorber."
   },
   "_directives_live": {

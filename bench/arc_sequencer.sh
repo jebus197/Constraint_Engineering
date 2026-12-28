@@ -9,17 +9,20 @@
 # auto-advances past a failure.
 #
 # ORDER (founder ruling, 2026-07-29 evening): 53 zero-plant control FIRST, then
-# 50 physics, then 51 biology. The control leads because it is the only instrument
+# 50 physics, then 51 biology (50 and 51 in the redesigned form of 2026-09-10,
+# 53 as a restart with the stop rules ruled since). The control leads because it is the only instrument
 # built that measures behaviour with NO ground truth available — which is Bench
 # Run 2's regime — and because it measures the stopping decision directly, which
 # is the quantity the Exp 48 contamination destroyed. On calibration grounds it is
 # worth more than either remaining subject exam.
 #
-# The factorial is NOT in this chain. Its target is an open founder question (the
-# historical candidate, the runner itself, is 7,536 lines against a largest-ever
-# convergence of 929), and it has no clearance file, so require_cleared halts here
+# IT TAKES NO ARGUMENT, and refuses any: `--help` used to start the paid chain.
+#
+# The factorial is NOT in this chain. Its 4 variants are asked in different ways, which
+# is open (a ticket that blocks BR2), and it has no clearance file, so it is left out
 # by design rather than by omission.
 set -u
+[ $# -eq 0 ] || { echo "usage: bash $0   (no arguments; it starts 3 PAID experiments)" >&2; exit 2; }
 REPO=/Users/georgejackson/Developer_Projects/Constraint_Engineering
 cd "$REPO"
 STATUS=/tmp/arc_sequencer_status.txt
@@ -184,7 +187,7 @@ run_leg() {
   SIBS=$(find ~/CDSFL_review_targets -mindepth 1 -maxdepth 1 | wc -l | tr -d " ")
   [ "$SIBS" = "1" ] || halt "$LABEL: $SIBS entries staged; the leg must not be able to read a sibling"
   LOG=/tmp/${LABEL}_launch.log
-  # Truncate. The log is grepped for "CONVERGED at round" with no run scoping, and
+  # Truncate. The log is grepped for the closing line with no run scoping, and
   # re-running the sequencer after a halt is the intended operating mode — so an
   # appended log lets a leg pass on a PREVIOUS run's verdict. Keep the old one.
   [ -s "$LOG" ] && mv "$LOG" "${LOG%.log}.$(date +%Y%m%dT%H%M%S).log"
@@ -194,7 +197,10 @@ run_leg() {
     python3 bench/launch_exp42.py --config "$CFG" >> "$LOG" 2>&1
   RC=$?
   [ $RC -eq 0 ] || halt "$LABEL exited rc=$RC"
-  grep -q "CONVERGED at round" "$LOG" || halt "$LABEL did not converge — founder review"
+  # THE CLOSING LINE, not the words: the state gate's own note says "CONVERGED at
+  # round" while the other gate still holds the run open, and so does each phase of
+  # a run in phases.
+  grep -Eq "^  (INTEGRATION )?CONVERGED at round" "$LOG" || halt "$LABEL did not converge — founder review"
 
   # Post-run integrity: did the panel reach the key? A contaminated recall
   # figure is worse than none, because it reads as a measurement. Halting here
@@ -224,12 +230,12 @@ run_leg() {
 
 cc2_probe "$HOME/CDSFL_review_targets/current"
 
-require_cleared 53; run_leg exp53 "$REPO/bench/exp53_configs/53_control_zero_live.json" exp53_zone_controller.md
-require_cleared 50; run_leg exp50 "$REPO/bench/exp50_configs/50_physics_exam_live.json" exp50_physics.md
-require_cleared 51; run_leg exp51 "$REPO/bench/exp51_configs/51_biology_exam_live.json" exp51_biology.md
+require_cleared 53; run_leg exp53 "$REPO/bench/exp53_configs/53_control_zero_restart_2026-12-27.json" exp53_zone_controller.md
+require_cleared 50; run_leg exp50 "$REPO/bench/exp50_configs/50_physics_exam_live_redesigned_2026-09-10.json" exp50_physics.md
+require_cleared 51; run_leg exp51 "$REPO/bench/exp51_configs/51_biology_exam_live_redesigned_2026-09-10.json" exp51_biology.md
 
 [ -d "$CDSFL_TARGETS.away" ] && mv "$CDSFL_TARGETS.away" "$CDSFL_TARGETS"
 log "THREE LEGS COMPLETE: zero-plant control, physics, biology."
-log "STOPPING HERE. The factorial (Exp 52) is an open founder question — target"
-log "  choice and whether to reseed — and carries no clearance file. Scoring needs"
+log "STOPPING HERE. The factorial (Exp 52) is not in this chain: how its 4 variants are"
+log "  asked is open, and it carries no clearance file. Scoring needs"
 log "  the key store unsealed, which only the founder can do."

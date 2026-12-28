@@ -234,7 +234,11 @@ def _is_shell(pid: str) -> bool:
 #: ancestor is excluded: it is the process EXERCISING me, not one I would
 #: disturb. Established by execution in blocker_triage before being copied
 #: here, where a sibling pytest was still detected and the harness was not.
-_RUNNER_PATTERNS = ("run_simulated_experiment.py", "pytest.*bench/tests")
+#:
+#: AND A PAID RUN, 2026-12-27. `launch_exp42.py` starts every one of them. Its watch
+#: writes the pulse now, as a simulated run's does; this name is the 2nd line, for a
+#: run whose watch could not start.
+_RUNNER_PATTERNS = ("run_simulated_experiment.py", "launch_exp42.py", "pytest.*bench/tests")
 
 
 def _own_process_chain() -> set:

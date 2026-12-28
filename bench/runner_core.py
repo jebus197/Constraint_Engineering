@@ -49,6 +49,8 @@ from experiment_11_orchestrator import (
     _log,
     ExperimentConfig,
     ModelConfig,
+    get_panel_cwd,
+    set_panel_cwd,
 )
 from live_dispatch_policy import install_paid_tripwire, paid_tripwire_installed
 from dynamic_management import (
@@ -2359,7 +2361,7 @@ def parse_findings(model_id: str, round_idx: int, response: str) -> List[Finding
 # ─────────────────────────────────────────────────────────────────────────────
 
 def _dispatch_worker(model_config, prompt, cdsfl_text, result_queue,
-                     enable_tools=True, refuse_paid=False):
+                     enable_tools=True, refuse_paid=False, panel_cwd=None):
     """Worker function for multiprocessing watchdog.
 
     ``enable_tools`` (GATED, default OFF) is forwarded to ``dispatch`` so the
@@ -2370,10 +2372,17 @@ def _dispatch_worker(model_config, prompt, cdsfl_text, result_queue,
     the process that makes the call, and it starts fresh, so it must install the
     same block itself. Inside the ``try`` on purpose: a block that cannot be
     installed is reported as a failed call, never as permission to make one.
+
+    ``panel_cwd`` is the PARENT's folder for the reviewers, for the same reason: it is
+    kept per thread, and this process starts with none. Until 2026-12-27 it was not
+    handed over, so the Claude seat of every paid run worked in the live repository,
+    without the write protection, while the run's report named the staged folder.
     """
     try:
         if refuse_paid:
             install_paid_tripwire()
+        if panel_cwd:
+            set_panel_cwd(panel_cwd)
         response = dispatch(model_config, prompt, cdsfl_text,
                             enable_tools=enable_tools)
         result_queue.put(("ok", response))
@@ -2451,14 +2460,34 @@ def dispatch_to_model(
     proc = mp.Process(
         target=_dispatch_worker,
         args=(model_config, prompt, cdsfl_text, result_queue, enable_tools,
-              paid_tripwire_installed()),
+              paid_tripwire_installed(), get_panel_cwd()),
         daemon=True,
     )
     proc.start()
-    proc.join(timeout=wall_clock_limit)
+    # Only that process writes. While this one kept a write end of its own, no end of file could
+    # come, and a process killed while it wrote its answer (by the watch's memory limit, or by
+    # macOS) left the loop below reading for ever. 2026-12-27. A test's stand-in has no such end.
+    write_end = getattr(result_queue, "_writer", None)
+    if write_end is not None:
+        write_end.close()
+    # THE ANSWER IS FETCHED WHILE THE PROCESS STILL LIVES, 2026-12-27. A pipe holds 65,536
+    # bytes and the process cannot end before its answer is taken, so waiting for its end
+    # first lost every longer answer, and only after the whole limit.
+    answer, ended = None, False
+    while answer is None and not ended:
+        left = wall_clock_limit - (time.monotonic() - t0)
+        ended = left <= 0 or not proc.is_alive()      # asked first: then 1 last look below
+        if not result_queue.empty():
+            try:
+                answer = result_queue.get_nowait()
+            except (EOFError, OSError):               # its end came first: half an answer, or none
+                proc.join(timeout=5)
+                ended = True
+        elif not ended:
+            proc.join(timeout=min(left, 1.0))
     elapsed = time.monotonic() - t0
 
-    if proc.is_alive():
+    if answer is None and proc.is_alive():
         _log(
             f"  {model_config.label}: WATCHDOG — process exceeded "
             f"{wall_clock_limit:.0f}s wall clock, terminating"
@@ -2473,13 +2502,14 @@ def dispatch_to_model(
             f"({wall_clock_limit:.0f}s). Process forcibly terminated."
         )
 
-    if result_queue.empty():
+    if answer is None:
         raise RuntimeError(
             f"{model_config.label} dispatch process exited without result "
             f"(exit code {proc.exitcode})"
         )
 
-    status, payload = result_queue.get_nowait()
+    proc.join(timeout=5)
+    status, payload = answer
     if status == "error":
         raise payload
     if require_substance:

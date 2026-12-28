@@ -121,6 +121,9 @@ class TestConsolidationPreamble:
         )
         assert "CONSOLIDATION MODE" in out
         assert "round 1/3" in out
+        # Repairs go in after the last round (his ruling of 2026-10-11). Until 2026-12-27 this
+        # text asked for a check of "applied fixes", beside a list that says none is applied.
+        assert "None of them is in the file you see" in out and "applied fix" not in out
 
     def test_last_round_shows_position(self):
         out = build_consolidation_preamble(

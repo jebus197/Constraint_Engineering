@@ -48,6 +48,7 @@ from __future__ import annotations
 
 import json
 import pathlib
+import re
 
 import pytest
 
@@ -85,10 +86,14 @@ def _configs():
 
 
 def _has_archived_run(cfg) -> bool:
+    """A folder <experiment_name>_<time> that holds the answer of a reviewer who is no stand-in.
+    Until 2026-12-27 any folder that began alike was enough, and the start of a paid run makes its folder
+    before anybody is asked: after a start that was refused nothing held the file to his rulings."""
     name = _find(cfg, "experiment_name") or _find(cfg, "name")
     if not name:
         return False
-    return any(d.is_dir() and d.name.startswith(str(name))
+    own = re.compile(re.escape(str(name)) + r"_\d{8}T\d{6}Z")
+    return any(own.fullmatch(d.name) and any("-sim_" not in a.name.lower() for a in d.glob("r*_*.json"))
                for d in LOGS.iterdir())
 
 
@@ -140,6 +145,56 @@ def test_no_unrun_config_converges_sooner_than_the_measurement_allows(runner):
         f"shorter than the measured {runner.REQUIRED_QUIET_RUN}, so his "
         f"2026-10-08 ruling would be inert for them:\n"
         + "\n".join(f"    {p}: {v}" for p, v in offenders))
+
+
+def test_a_waiting_config_does_not_type_another_stop_rule(runner):
+    """His rulings on the stop reached the constants and not the 12 files that wait. Until 2026-12-27
+    each of them typed the stricter gate off, a gamma of 0.3 and 7 quiet rounds, which no archived
+    run has ever had in a row: played over the archive, none of the runs would have converged.
+
+    A value may stand in a file, so that every arm of 1 experiment is run alike whatever a constant
+    becomes in between; then it has to be the ruled one, and a new ruling turns this red.
+
+    The clock is no stop rule (2026-09-21: "our stopping condition for experiments is clearly either
+    convergence, or round count exhaustion"). 6 hours ended experiment 43 after 14 of 16 rounds. So a
+    file leaves 90 minutes for every round, more than any archived run took at its middle pace.
+
+    Nor do the models vote (2026-10-16: "There should be no 'model votes' in CDSFL."). A file that a
+    redesigned one supersedes keeps what it had typed."""
+    import dataclasses
+    declared = {f.name: f.default for f in dataclasses.fields(runner.RunnerConfig)}
+    looked_at, offenders = [], []
+    superseded = {_find(cfg, "supersedes") for _, cfg in _configs()}
+    for path, cfg in _configs():
+        if _has_archived_run(cfg):
+            continue
+        for knob in ("hardened_gate_enabled", "gamma_alt_threshold", KNOB):
+            value = _find(cfg, knob)
+            if value is None or value in INSTRUMENTATION_VALUES:
+                continue
+            looked_at.append(path.name)
+            if value != declared[knob]:
+                offenders.append((path.name, knob, value, declared[knob]))
+        clock, needed = _find(cfg, "wall_clock_cap_s") or 0, 5400 * _find(cfg, "max_rounds")
+        if path.name in looked_at and clock < needed:
+            offenders.append((path.name, "wall_clock_cap_s", clock, f"{needed} or more"))
+        if path.name in looked_at and path.name not in superseded and _find(cfg, "merge_arbitration_enabled"):
+            offenders.append((path.name, "merge_arbitration_enabled", True, False))
+    assert looked_at, "no file of an experiment still to run was looked at; this test has gone blind"
+    assert not offenders, "these files wait and overrule his rulings (file, setting, typed, ruled):\n" + (
+        "\n".join(f"    {o}" for o in offenders))
+
+
+def test_a_start_that_asked_nobody_is_not_a_run(tmp_path, monkeypatch):
+    monkeypatch.setitem(globals(), "LOGS", tmp_path)
+    cfg, answer = {"experiment_name": "exp99_waits"}, "r0_cc2_20270105T090100Z.json"
+    for folder, file in (("exp99_waits_20270105T090000Z", "console.log"), ("exp99_waits_longer_20270105T090000Z", answer),
+                         ("exp99_waits_20270104T090000Z", "r0_cc2-sim_20270104T090100Z.json")):
+        (tmp_path / folder).mkdir()
+        (tmp_path / folder / file).write_text("{}", encoding="utf-8")
+    assert not _has_archived_run(cfg), "a refused start, a longer name or a rehearsal counted as a run"
+    (tmp_path / "exp99_waits_20270105T090000Z" / answer).write_text("{}", encoding="utf-8")
+    assert _has_archived_run(cfg)
 
 
 def test_an_already_run_config_is_left_as_the_record():

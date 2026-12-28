@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import ast
 import importlib.util
+import json
 import os
 import pathlib
 import re
@@ -86,6 +87,12 @@ def test_the_run_is_started_with_a_limit_that_fits_the_machine(monkeypatch, tmp_
     limit = int(argv[argv.index("--max-process-mib") + 1])
     whole = os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES") / 2**20
     assert whole / 4 < limit < whole / 2, (limit, whole)
+    # The watch outlasts the longest run a settings file allows, and the round in which its time runs out.
+    hours = float(argv[argv.index("--max-hours") + 1])
+    caps = {p.name: json.loads(p.read_text(encoding="utf-8")).get("wall_clock_cap_s") or 0
+            for p in (REPO / "bench").glob("exp5*_configs/*.json")}
+    assert max(caps.values()) >= 86400, caps
+    assert hours * 3600 >= 1.25 * max(caps.values()), (hours, max(caps, key=caps.get))
 
 
 @pytest.fixture(scope="module")

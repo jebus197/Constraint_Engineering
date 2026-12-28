@@ -51,11 +51,11 @@ def gate():
     return mod
 
 
-def _wait_for_pgrep(pid: int, timeout: float = 5.0) -> bool:
+def _wait_for_pgrep(pid: int, timeout: float = 5.0, name: str = NAME) -> bool:
     """Poll until `pgrep -f` can see this pid, so the test is not a race."""
     deadline = time.time() + timeout
     while time.time() < deadline:
-        out = subprocess.run(["pgrep", "-f", NAME], capture_output=True, text=True)
+        out = subprocess.run(["pgrep", "-f", name], capture_output=True, text=True)
         if str(pid) in (out.stdout or "").split():
             return True
         time.sleep(0.1)
@@ -117,6 +117,18 @@ class TestAShellIsNotARun:
         assert _wait_for_pgrep(python_naming_the_runner.pid)
         os.environ.pop("CDSFL_CY_NO_PGREP", None)
         assert str(python_naming_the_runner.pid) in gate.runner_processes()
+
+    def test_the_program_that_starts_a_paid_run_is_reported_too(self, gate, monkeypatch):
+        """This gate knew the name of the simulated start alone until 2026-12-27."""
+        monkeypatch.delenv("CDSFL_CY_NO_PGREP", raising=False)
+        name = "launch_exp42.py"
+        p = subprocess.Popen(["python3", "-c", f"import time; time.sleep(20)  # bench/{name}"])
+        try:
+            assert _wait_for_pgrep(p.pid, name=name), "pgrep cannot see the stand-in"
+            assert str(p.pid) in gate.runner_processes()
+        finally:
+            p.kill()
+            p.wait(timeout=5)
 
 
 class TestTheChoiceIsPinned:

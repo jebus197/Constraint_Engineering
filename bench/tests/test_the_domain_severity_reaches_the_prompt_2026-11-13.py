@@ -76,6 +76,22 @@ def test_an_encoding_that_declares_its_own_scale_is_not_overridden(comp):
     assert "Table 22" in txt or "CVSS" in txt
 
 
+def test_an_encoding_names_the_scale_its_manifest_names():
+    """The manifest went to CTCAE v6.0 on 2026-11-14. The 3 biology encodings, which is what a
+    seat reads, said v5.0 and "confirmed current" until 2026-12-27."""
+    import tomllib
+    manifest = tomllib.loads((REPO / "bench/cdsfl_registry/domain_manifest.toml").read_text(encoding="utf-8"))
+    said = {}
+    for domain in manifest.values():
+        scale = str(domain.get("severity_scale", "none")) if isinstance(domain, dict) else "none"
+        for sub in domain.get("subdomains", {}).values() if scale not in ("none", "composed") else ():
+            text = (REPO / "bench/directives" / sub["path"]).read_text(encoding="utf-8")
+            own = re.search(r"^SEVERITY SCALE: *(.*)", text, re.M)
+            if own:
+                said[sub["path"]] = own[1].startswith(scale.split(" (")[0])
+    assert len(said) >= 5 and all(said.values()), said
+
+
 def test_every_manifest_domain_composes_without_raising(comp):
     """A severity lookup must never be able to break composition itself."""
     from cdsfl_registry import domain_vocabulary as dv

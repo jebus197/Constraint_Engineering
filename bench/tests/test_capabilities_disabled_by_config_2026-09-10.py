@@ -8,10 +8,12 @@ That is the additive standard's own failure mode hiding in data rather than code
 WHAT THE SWEEP FINDS NOW, across the 3 exp56 arm configs, and the counts are
 pinned by `TestTheClassificationIsPinned` below rather than typed here, because
 the figures this docstring used to carry drifted when `sk_enabled` was turned ON
-in all 3 arms on 2026-09-10 and nothing noticed. The runner READS 4 of the 5
-distinct off-switch fields -- `hardened_gate_enabled`, `apply_fixes_back_enabled`,
-`merge_arbitration_enabled` and `immune_memory_enabled`, each false in all 3 arms.
-It does not read `_ouroboros.max_papers_per_round`, which is 0 in all 3.
+in all 3 arms on 2026-09-10 and nothing noticed. The runner READS 3 of the 4
+distinct off-switch fields -- `apply_fixes_back_enabled`, `merge_arbitration_enabled`
+and `immune_memory_enabled`, each false in all 3 arms. It does not read
+`_ouroboros.max_papers_per_round`, which is 0 in all 3. A 5th, `hardened_gate_enabled`,
+stood among them until 2026-12-27: a file only CITED it and gave no reason, and his
+ruling of 2026-10-05 was that the stricter stop gate is on in all runners.
 
 2 INSTRUMENT DEFECTS WERE CORRECTED ON 2026-09-17 (panel round 16). (1) The
 scanner resolved `cfg.field` but not `getattr(cfg, "field", ...)`, so it reported
@@ -20,10 +22,10 @@ this file PINNED that blind spot as a finding. Task A18's `readers_of()` had
 already shown both are read; the 2 instruments are now compared by execution.
 (2) The note lookup read only top-level `_<field>_note` keys, so it missed the
 `_ouroboros` block's own `_note` and the `_convergence_criteria.description` that
-records `hardened_gate_enabled=false`. Every off-switch now has a note or a cited
-record in its own file.
+recorded `hardened_gate_enabled=false`. Every off-switch now has a note in its own
+file.
 
-THE CONFIGS ARE NOT TOUCHED. They are frozen pre-registration files and changing
+THE CONFIGS ARE NOT TOUCHED FROM HERE. They are frozen pre-registration files and changing
 one is the founder's call, established when task 3.1's literal reading would have
 flipped flags that were a documented mitigation for 2 live runner defects. This
 test pins WHAT IS TRUE so the next run cannot be launched in ignorance of it; it
@@ -264,21 +266,18 @@ class TestTheClassificationIsPinned:
                     "the block's intent")
 
     def test_the_counts_the_script_prints(self, surveyed):
-        """15 off-switches, 12 read. Pinned so a config edit cannot move the
-        figure without this going red, which is what happened on 2026-09-10."""
+        """12 off-switches, 9 read. Pinned so a config edit cannot move the
+        figure without this going red, which is what happened on 2026-09-10, and on
+        2026-12-27 (15 and 12 before), when the stricter stop gate was switched on."""
         rows = self._exp56(surveyed)
-        assert len(rows) == 15, len(rows)
-        assert sum(r["read"] for r in rows) == 12
+        assert len(rows) == 12, len(rows)
+        assert sum(r["read"] for r in rows) == 9
 
     def test_no_off_switch_has_neither_a_note_nor_a_cited_record(self, surveyed):
         rows = self._exp56(surveyed)
         assert [r for r in rows if r["status"] == "UNEXPLAINED"] == []
         cited = sorted((r["file"], r["path"]) for r in rows if r["status"] == "CITED")
-        assert cited == sorted((f"bench/exp56_configs/{a}", "hardened_gate_enabled")
-                               for a in ARMS), cited
-        for r in rows:
-            if r["status"] == "CITED":
-                assert r["cited"].startswith("_convergence_criteria.description: ")
+        assert cited == [], "switched off, and its file only cites that without a reason"
 
     def test_deleting_both_notes_makes_that_row_unexplained(self, mod, surveyed):
         """CONTROL REPLACED 2026-10-12 (joint round, parked item 2), sharper
@@ -301,12 +300,18 @@ class TestTheClassificationIsPinned:
 
     def test_deleting_the_citation_makes_hardened_gate_unexplained(
             self, mod, surveyed):
-        """Control: the cited record is what keeps the row from UNEXPLAINED."""
+        """Control: the cited record is what keeps the row from UNEXPLAINED. The arms held such a
+        row until 2026-12-27, so it is put back here, with its record and then without."""
         import copy
         data = copy.deepcopy(_arm_data(ARMS[0]))
-        data["_convergence_criteria"]["description"] = "TWO-SIDED GATE."
-        rows = {r["path"]: r for r in mod.classify(data, "x", surveyed["read"])}
-        assert rows["hardened_gate_enabled"]["status"] == "UNEXPLAINED"
+        data["hardened_gate_enabled"] = False
+        for said, status in (("TWO-SIDED GATE (hardened_gate_enabled=false).", "CITED"),
+                             ("TWO-SIDED GATE.", "UNEXPLAINED")):
+            data["_convergence_criteria"]["description"] = said
+            rows = {r["path"]: r for r in mod.classify(data, "x", surveyed["read"])}
+            assert rows["hardened_gate_enabled"]["status"] == status
+            assert (rows["hardened_gate_enabled"]["cited"] or "").startswith(
+                "_convergence_criteria.description: ") == (status == "CITED")
 
     def test_the_lookups_on_constructed_configs(self, mod):
         data = {"a": [{"b": {"x_enabled": False, "_note": "why b"}}],
