@@ -126,6 +126,10 @@ is to watch the paid experiments (point 2 below) has no place in a paid run yet 
 with that batch, among them the cost meter of 2 September and Fable as the 6th reviewer, of 7 October. The whole story:
 `experimental_notes/The_Lessons_Folded_In_2026-12-27.md`.
 
+**Added on 28 December.** The founder said yes to all 6 decisions that this check had raised. They are carried out as far as
+they can be without a whole board; what touches the main runner joined the waiting patch, and the 4th is half built. The
+account: `experimental_notes/The_6_Decisions_Carried_Out_2026-12-28.md`.
+
 1. **STAGE 0** (`fr:a3882e39c6b1`, the severity measurements of the other domains), together with the remaining work on
    the B-cell stage and the repair for the 57 unread findings. It costs nothing but time.
 2. **The paid experiments**, each on George's word, with the orchestrator watching and proposing beside the assistant.

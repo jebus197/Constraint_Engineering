@@ -1,0 +1,240 @@
+# PANEL BRIEF — ARE THE 6 DECISIONS CARRIED OUT RIGHT?
+
+Round: `blind_the_6_decisions_2026-12-28`. Free seats only (`cc2`, `fable`), **MAX reasoning
+effort**. **BLIND**: answer alone. 1 joint round follows.
+
+**HIS INSTRUCTION, verbatim.** 2026-12-28, 07:07: *"y to all 6 decisions, then pause until January 4th. This
+looks like basic housekeeping, so we can do this then pause. I would like a clean run at the rest of our
+outstanding runway items, post January 2nd."*
+2026-12-23: *"Finally make sure any fixes you produce on your own are also checked with the panel."*
+
+**THE QUESTION.** The 6 questions he answered with yes stand below, each in the words he read. All 6 are carried out in
+the tree you have; nothing is committed. Does each repair do what he said yes to, no more and no less? Does 1
+of them let a run stop too early, keep a good one from starting, pass an exam that failed, or cost money nobody agreed to?
+**WE NEED CODE, NOT A TRIAGE.** Where you find a fault, deliver the repaired file. Where you find none, say what you
+ran that would have shown it.
+
+1. *"Should reviewers still be told to leave small findings out? The stop rules only see what is filed, so I recommend
+   that they file everything."*
+2. *"Should the exams 50 and 51 pass only if the run converges? I recommend judging them by the other 3 conditions and
+   reporting convergence beside it."*
+3. *"Should experiment 52 be changed first? Its 4 variants are asked in different ways, so they do not compare. I
+   recommend yes."*
+4. *"Should experiment 56 get the comparison you approved, 1 model against the same model with agents? Its files compare
+   something else. I recommend yes; it costs no money."*
+5. *"Should the gate that keeps me beside a running experiment be used again? You parked it on 25 November. The reviewers
+   have repaired its fault; I left the repair out because I don't loosen my own gate. I recommend yes."*
+6. *"May I bring your 2 rule files up to date? At least 4 statements in them no longer hold. I recommend yes."*
+
+
+## ARTEFACT STAMPS AT DISPATCH
+
+Each seat's copy is a photograph taken when its sandbox was staged. These
+are the sha256 digests and modification times of every artefact this brief
+names, AS DISPATCHED. If an artefact has changed since, a seat's reading of
+it was correct against the state below and must not be read as an error
+against a later state. Recompute with `sha256sum <path>` to compare.
+
+FROZEN AT 2026-12-28T09:22:55+00:00
+TICKET ROWS AT FREEZE 11020
+
+| artefact | sha256 (first 16) | bytes | modified (UTC) |
+|---|---|---|---|
+| `bench/dm/_round_context.py` | `a77ec0e53037fdec` | 7941 | 2026-12-28T09:22:35+00:00 |
+| `bench/directives/universal/cdsfl_core_formal.md` | `addf14eba56e1926` | 33633 | 2026-12-28T09:22:35+00:00 |
+| `bench/score_exam.py` | `9201c70096a9b95f` | 23571 | 2026-12-28T09:22:35+00:00 |
+| `bench/exp56_configs/d9_same_model_five_instances.json` | `d840e6b688441b51` | 21635 | 2026-12-28T09:22:36+00:00 |
+| `bench/paid_start.py` | `688c4771f1b57ed1` | 7965 | 2026-12-28T09:22:36+00:00 |
+| `hooks/cy_monitor_gate.py` | `1211424e64054f4d` | 32939 | 2026-12-28T09:22:35+00:00 |
+| `bench/arc_sequencer.sh` | `726cb95fdc9d4e21` | 14537 | 2026-12-28T09:22:35+00:00 |
+| `.claude/CLAUDE.md` | `7c0b8ca369082a92` | 200875 | 2026-12-28T09:15:06+00:00 |
+| `experimental_notes/THE_STANDING_GOAL.md` | `7009411cc3a36e2a` | 7260 | 2026-12-28T09:22:35+00:00 |
+| `bench/reference_runner_v3.py` | `8a4f622c65b9816f` | 1363926 | 2026-12-28T09:22:36+00:00 |
+| `bench/runner_core.py` | `1e76ce444c15dd5d` | 133721 | 2026-12-28T09:22:36+00:00 |
+| `bench/immune_agents.py` | `ddc2858d550f8f18` | 286536 | 2026-12-26T13:12:42+00:00 |
+| `experimental_notes/evidence/the_6_decisions_2026-12-28/arms_of_56.py` | `070fd170b2e2a458` | 3839 | 2026-12-28T09:22:35+00:00 |
+| `experimental_notes/D9_D11_Experiment_Design_2026-09-05.md` | `6de2fe2361d4324c` | 33938 | 2026-12-28T09:22:35+00:00 |
+| `experimental_notes/evidence/the_6_decisions_2026-12-28/the_gate_played.py` | `08d7cc6e0e36663d` | 3321 | 2026-12-28T09:22:35+00:00 |
+| `experimental_notes/CDSFL_MASTER_TASK_LIST.md` | `b6b0a8785b310094` | 2803982 | 2026-12-27T22:03:04+00:00 |
+| `experimental_notes/data/deliberate_breaks_2026-12-23.json` | `4543f1bfba2f1622` | 299441 | 2026-12-28T09:22:36+00:00 |
+| `bench/launcher_core.py` | `f394db07bf60deaa` | 18529 | 2026-12-27T19:34:12+00:00 |
+| `<batch source set>` | `84c22a5360950450` | 57 changed source path(s) | 2026-12-28T09:22:56+00:00 |
+
+## ★★★ YOUR TIME, READ THIS FIRST
+
+An attempt is cut off after 5,400 s, and an answer that is not finished by then is lost. **Begin to
+write your answer after 50 minutes at the latest**, with whatever you have. **`cc2` works from A to G,
+`fable` from G to A.** Say what you did not reach.
+
+## ★★★ THE MATERIAL-IMPACT REGIME IS IN FORCE
+
+This is housekeeping before a pause. What counts: a run that cannot start, stops too early, hangs or never
+ends; a result that is wrong, lost or that nobody can read; money spent that nobody agreed to; a session that a gate
+holds for ever, or a run that nobody watches because the gate is silent; something the person in the loop is never shown; a
+board that turns red without a fault in the code; a test made weaker. Everything else is RECORDED and LEFT.
+**Tag EVERY finding `BREAKS-A-RUN`, `WRONG-RESULT`, `COSTS-MONEY`, `GATE`, `NOT-SHOWN-TO-HIM`, `REDDENS-THE-BOARD`,
+`WEAKER-TEST` or `NEITHER-PARK-IT`.**
+
+## REQUIRED SECTION 1 — WHAT WAS FOUND AND WHAT WAS DONE
+
+**(1) Every fault is filed.** Of 21 known real faults of the orchestrator run of 25 December, reviewers filed 13 and named 6
+more only in remarks, where no rule sees them. 4 texts told them to leave small faults out: `_POC_CONTEXT_INSTRUCTION` and
+`_build_change_focus_instruction` in the runner, the instruction for the last 3 rounds in `bench/dm/_round_context.py`, and
+section 10 of the system prompt `bench/directives/universal/cdsfl_core_formal.md`. All 4 now ask for every fault, small ones
+too, each as a finding with its severity. Remarks on style or naming that name no fault stay out. The stop rules are
+unchanged: the state rule passes a round with at most 2 new findings of ANY severity, 3 rounds in a row, so runs will
+probably last longer.
+
+**(2) The exams.** The original ratified sentence stays in the 4 settings files; a dated amendment stands behind it.
+`bench/score_exam.py` has a new function, `pass_mark`, which works out conditions (1) to (3) from the answer key, the
+register and the specialists' record of each round. Until now no program worked out (1) and (3). It gives True, False or
+None; None is NOT KNOWN and no pass. How the run ended is reported beside it and decides nothing. Over the archive it
+gives back 814 of 814 recorded decisions of 36 runs from their own records.
+
+**(3) Experiment 52.** A new setting `ask_whole` keeps every reviewer in every cell from being asked in parts
+(`should_decompose_v2`, `_multiturn_fallback`); before, cell A asked all 5 in parts, cell B DeepSeek, cells C and D nobody.
+The main measure is the share of all 12 planted faults instead of the 4 hardest, because with 4 pairs no difference can
+reach 5 per cent.
+
+**(4) Experiment 56.** New arm D, `bench/exp56_configs/d9_same_model_five_instances.json`: 5 instances of `CC2` (`CC2`, `CC2b` to
+`CC2e`), as the simulated runs seat 1 model several times. His own words of 2026-09-04 on *"the proposed single model and
+single model with agents test"*: there diversity *"essentially amounts to the diversity of questions and in the way the
+model/agents are promoted, when presented with the same problem?"* (promoted stands for prompted). The harness has no such
+diversity of questions; the 5 are asked alike, and the design note says so. `declared_reviewers` in `bench/paid_start.py` cuts the
+list of reviewers to those the settings name, plus `CC2`, which checks findings in every run; an unknown or repeated name is
+refused; where nobody costs money, the 2nd attempt goes over the subscription and every paid address is closed. Before, a start
+asked all 6 for a sign of life, and a failed free call went on to a paid route.
+
+**(5) The gate.** `hooks/cy_monitor_gate.py` holds a session that wants to stop while a run is unwatched, at most 60 times per run
+and 180 times per session. It kept 1 count for all sessions, so 2 sessions that took turns reset each other: 795 refusals
+against a ceiling of 180, and he parked it. `fable`'s repair of 27 December gives each session its own count. **My change to
+it:** a session is forgotten after 36 hours without a counted stop (`MAX_PULSE_AGE_HOURS`), the session that stops now too; in
+`fable`'s form a session alone was never renewed, so 180 refusals would have switched the gate off for the rest of a session that
+lives for weeks. The gate is still parked in this tree, so it refuses nothing while you work; the marker is lifted after the
+landing. The sign-of-life question of `bench/arc_sequencer.sh` leaves the operator's settings out now, because this gate, loaded
+into it, would change its answer and halt the chain.
+
+**(6) The rule files and the standing goal.** 33 places in `.claude/CLAUDE.md` and 7 in his general file, each marked
+`CLAUDE-MD-REFRESH`; `experimental_notes/THE_STANDING_GOAL.md` has a new opening. No new rule, and his quoted words are unchanged.
+
+## WHAT LANDS NOW AND WHAT WAITS
+
+`bench/reference_runner_v3.py` needs a whole board, and that needs his word. So the runner's half of (1), the setting of
+(3), and all of (4) join the patch that has waited since 27 December, and are applied first thing in January, before the first
+paid run. **Judge the rest also in the state without them**:
+`git apply -R experimental_notes/evidence/the_6_decisions_2026-12-28/runner_waiting_new.patch` in your copy shows it. No paid run
+starts without his word, and the experiments 50 to 53 cannot start before the patch is in.
+
+## WHERE EVERYTHING IS
+
+- **Everything as 2 texts**, in `experimental_notes/evidence/the_6_decisions_2026-12-28/`: `lands_now.diff` and
+  `runner_waiting_new.patch` (this one holds the older waiting part too, which you both reviewed on 27 December).
+- RR = `bench/reference_runner_v3.py`: `_POC_CONTEXT_INSTRUCTION`, `_build_change_focus_instruction`, `should_decompose_v2`,
+  `_ASK_WHOLE`, `_multiturn_fallback`, `base_model_label`, `describe_model`, `_dispatch_single_model_inner`.
+- `bench/runner_core.py`: `CC2_COPIES`, `_spec_key`, `get_effective_context_budget`, `build_model_specs`. `bench/paid_start.py`.
+- `bench/score_exam.py`: `pass_mark`, `_decided`; `bench/immune_agents.py` holds the cells' own 3 decision functions.
+- The figures for experiment 56: `experimental_notes/evidence/the_6_decisions_2026-12-28/arms_of_56.py` with its `.txt`, and the section "Since 2026-12-28" of
+  `experimental_notes/D9_D11_Experiment_Design_2026-09-05.md`.
+- The gate played before and after: `experimental_notes/evidence/the_6_decisions_2026-12-28/the_gate_played.py`.
+
+## QUESTION A — THE GATE
+
+(a) Can a session still be held more than 180 times within 36 hours, or for ever? Attack `spend`, `session_spent` and the forgetting: the clock
+set back or forward, a sleeping machine, 2 processes that write the state file at the same moment, a state of the old layout,
+a damaged one. (b) Can the gate now be silent while a run is alive and unwatched, where it held before? (c) Once the parking is
+lifted, where would it hold a session although nothing that needs watching runs, or where waiting is impossible? (d) Is 36 hours without
+a counted stop the right moment to forget, and is my change simpler and sufficient against `fable`'s form? Show it by playing both.
+
+## QUESTION B — THE PASS MARK
+
+(a) Make records of a run and a key of your own, and play `pass_mark`: make an exam pass that must fail, fail that must pass, or
+call something met that nobody knows. (b) Is my reading of *credited to the routed specialist* the ratified one? A specialist cell must have
+confirmed a finding whose own fired test proves the fault. On the old exams a specialist did so for 4 of 7 (experiment 48) and 10 of 16
+(experiment 49) of the claims accused by such a finding, so (1) will rarely be met. (c) Does any place of the 4 files, the scorer or
+the runner still let an end without convergence decide? Known: `bench/arc_sequencer.sh` halts the chain there (a ticket).
+
+## QUESTION C — EVERY FAULT IS FILED
+
+(a) Compose the whole instruction each reviewer gets in the 1st round, in a middle one, in the last 3 and in the closing sweep, and read it.
+Does any sentence still tell it to leave a fault out, or contradict the new ones? Known and left: the closing sweep says that new findings are
+ignored; the severity line's scale belongs to later work. (b) Will the new words bring in remarks that name no fault? (c) With more
+filed, can a rule now keep a finished run open for ever, or close it on a quiet round that is none?
+
+## QUESTION D — EXPERIMENT 52
+
+(a) Find a way in which a reviewer of any cell is still asked in parts, gets the question cut, or gets a different one for a reason that is not
+one of the 2 factors. (b) `CC2` asked whole once needed 825 s of its 900. What happens in a cell when that call fails: is the cell spoiled in silence?
+(c) Is the main measure worked out by a program, and does the amendment promise more than the figures hold?
+
+## QUESTION E — EXPERIMENT 56
+
+(a) Is arm D what he said yes to? What differs between A and D besides the 4 further instances, and is it stated? (b) Find a table, a branch or a
+rule in which `CC2b` is a stranger, or in which 5 instances of 1 model count as 5 independent voices in what decides the result: routing ladder,
+quorum, merges, the check of findings, the closing sweep, resume, the report. (c) `declared_reviewers`: make a run ask or pay somebody nobody
+named, make a paid run lose a reviewer it named, or leave the addresses closed afterwards. (d) Are the figures of `arms_of_56.py` right?
+
+## QUESTION F — THE RULE FILES, THE STANDING GOAL AND THE TEXTS
+
+Take each changed line of `.claude/CLAUDE.md` and `experimental_notes/THE_STANDING_GOAL.md` in `lands_now.diff` and hold it against the tree. Is a statement untrue, is a
+rule changed that he did not agree to, is anything he said altered? The general file lies outside your copy; its 7 places say the same as these:
+the board is no longer the gate of every commit; the work list is `experimental_notes/CDSFL_MASTER_TASK_LIST.md`; his hypothesis on
+depth was measured on 1 day; the ticket gate is paused; a legacy marker `ds` or `dis` becomes `disc`.
+
+## QUESTION G — THE TESTS
+
+Break each repair on purpose, in the way a later change would, and see whether a test catches it. My own 46 deliberate breaks stand in
+`experimental_notes/data/deliberate_breaks_2026-12-23.json` (the groups that name the gate, the exams, the start, the instances and
+experiment 52), and all are caught. Is any test weaker than before, does 1 depend on this machine, on the time or on the archive, and does 1 start or
+pay for anything?
+
+## KNOWN AND LEFT AS TICKETS (do not spend time on them)
+
+An end without convergence still counts as a failure in the files of 52 and 56 (his yes named 50 and 51); the chain halts on an exam that did not converge; a note of
+July prints planted claim numbers of experiment 50 and is not closed to reviewers; nothing in the harness asks the 5 instances in different
+ways; 1 run of each arm cannot tell a gain from chance, so I shall recommend 4 of each to him; in arm A a serious finding is CORROBORATED by
+nobody; stand-ins start with default values. All tickets of 27 December.
+
+## THE STANDARDS A REPAIR IS JUDGED BY
+
+1. **Additive:** nothing removed unless a committed measurement shows the replacement is better; nothing
+   added that no caller reaches and no test executes.
+2. **Simplest sufficient:** *sufficient* means it reaches the consequence the fault has for the person
+   using it, ordered: something he is never shown, then a visible over-report, then cosmetics.
+3. **Composability is a claim that needs a measurement.** Compose 2 repairs only where a measurement shows
+   that together they do better than either alone. Otherwise prefer the single repair.
+
+## RULES FOR YOUR COPY
+
+- **Run things.** A claim you did not execute is labelled UNTESTED.
+- **DO NOT RUN THE TEST SUITE, A BOARD, OR ANY pytest.** His machine has 8 GiB and 2 of you. Import a
+  test module and call its functions yourself where a question needs it.
+- **Do not start a run, the simulated wrapper, the start script, the supervisor, the paid launcher or the chain on this project**, here or in
+  your copy, and start no Claude program that would use his allowance. A stand-in such as `/bin/echo` is fine.
+- **Play the gate only on a copy of the file with its paths turned to a scratch folder**, as `the_gate_played.py` does: its state file is
+  his live one otherwise.
+- Do not open the exam texts of the experiments 50, 51 and 52 or any answer key. Never open, print or copy `.env`
+  or any key. Do not import `bench/launcher_core.py`: importing it loads the keys (a test cuts `dispatch_experiment` out of the file).
+  Work step by step, 1 command at a time. Before a trial import of RR or of the scorer set `CDSFL_SHADOW_LOG_DIR` to a scratch folder.
+- **DELIVER EACH FIX AS A FILE** at its real path in your sandbox repository tree. Every fix is TESTED by a
+  runnable falsifier that you have EXECUTED; give its output. Put your scripts under
+  `experimental_notes/seat_evidence/blind_the_6_decisions_2026-12-28/`.
+- **Add no new test file**: put a test into the file that already covers the subject.
+- **The instruments for this round are gamma, Wilson and z3:** any proportion you report carries its Wilson
+  interval, unless it was counted over a complete list.
+- Digits only, never spelled numbers. Refer to models as "it".
+
+## TERMINATION
+
+Stop a question after 2 attacks in a row that find nothing new (diminishing returns). Do not report style.
+
+## OUTPUT SHAPE — return these fields, in this order
+
+- `## Verdict` — for each question A to G, 1 line: SOUND, REPAIRED BY ME, or BROKEN, and the 1 command
+  that shows it.
+- `## Findings` — each with: title; tag; file and line; what happens; the falsifier you ran and
+  its output; the path of the repaired file in your copy.
+- `## Statements I could not break` — what you attacked and with what, at most 10.
+- `## Disagreement` — your strongest disagreement with this brief.
+- `## What would refute me` — for your 3 most consequential claims, the observation that would overturn
+  each.
+- `## Not reached` — every question or part you did not finish.

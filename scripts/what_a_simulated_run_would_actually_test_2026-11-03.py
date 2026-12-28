@@ -308,16 +308,12 @@ def main() -> int:
     print("\n  THE DYNAMIC-REFERENCE FALSIFICATION, run rather than assumed:")
     missed = [c for c in product if c not in full_r]
     any_ref = 0
+    texts = [(p.name, p.read_text(errors="replace")) for p in full if p.is_file()]
     for c in missed:
         stem = pathlib.Path(c).stem
-        refs = []
-        for p in full:
-            try:
-                t = p.read_text(errors="replace")
-            except OSError:
-                continue
-            for m in re.finditer(rf"[^\n]*{re.escape(stem)}[^\n]*", t):
-                refs.append((p.name, " ".join(m.group(0).split())))
+        # The name first, then its lines. A pattern over every line took 190 s a run by 2026-12-28.
+        refs = [(name, " ".join(line.split())) for name, t in texts if stem in t
+                for line in t.split("\n") if stem in line]
         if refs:
             any_ref += 1
             nm, ctx = refs[0]

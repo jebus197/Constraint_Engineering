@@ -1038,4 +1038,11 @@ Lines 1 to 849 of this file are byte-frozen, so the corrections stand here. At S
 - **STAGE 0 says that a run in a domain without a critical level counts 0 critical findings.** It does not: every run counts from 0.70, whatever its domain. The open gap is another one: a biology reviewer is told that Grade 3 is critical, and that word does not reach the run's own cut.
 - **Before the first paid run** the part of the repairs that belongs into `bench/reference_runner_v3.py` has to be applied. It is built, tested and reviewed, and is kept as `experimental_notes/evidence/the_lessons_2026-12-27/runner_waiting.patch`. Without it the experiments 50 to 53 stop with an error before round 1, because their texts stand outside the project.
 
+**Added on 28 December 2026, on the founder's yes of that day:**
+
+- **Rows 3.1 and 3.2 (experiments 50 and 51)** are judged by 3 conditions. Whether the run converged is reported beside the result and no longer decides it. `bench/score_exam.py` works the 3 out.
+- **Experiment 52** has the share of all 12 planted faults as its main measure, instead of the 4 hardest, with its test named. The switch that asks all 4 cells in the same way waits in the runner's patch.
+- **Experiment 56** gets a 4th arm, 5 instances of the same model. It waits in the runner's patch. The comparison as approved on 2026-09-04 also has differently framed briefs for the agents; that half is not built (`pf:5f76900533e2`, the differently framed briefs).
+- **Every reviewer will be asked for every fault**, small ones too, from the commit that puts the runner's patch in. Runs on either side of that commit are given different instructions.
+
 Written under CDSFL note standard v2.0 (26 November 2026).

@@ -189,6 +189,9 @@ runner is a planned step of the runway, right before that benchmark.
 
 ## What only the founder can decide
 
+**Answered on 28 December 2026 at 07:07 GMT: yes to all 6.** What was done and what waits stands in
+`experimental_notes/The_6_Decisions_Carried_Out_2026-12-28.md`. The list stands as it was put to him.
+
 1. **Should reviewers go on being told to leave small findings out, and to file new ones last in the last 3 rounds?**
    The stop rules see only what is filed. Recommended: they file everything with its severity. It has to be settled
    before the first paid run, so that every arm of an experiment gets the same instruction.

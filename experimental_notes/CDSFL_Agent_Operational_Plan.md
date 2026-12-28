@@ -1,4 +1,12 @@
-## ★ RESUME POINTER — 2026-12-28T00:54:00+00:00. SUPERSEDES EVERY POINTER BELOW.
+## ★ RESUME POINTER — 2026-12-28T12:22:00+00:00. SUPERSEDES EVERY POINTER BELOW.
+
+**WHERE TO RESUME: AT THE NEWEST `## SESSION STATE` BLOCK OF `resources/RECOVERY.md`, SECTION *WHAT IS LEFT, IN ORDER*.** It is the 1 place that holds the steps.
+
+**THE WORK RESTS UNTIL MONDAY 4 JANUARY 2027, ON HIS WORD OF 2026-12-28, AND NOTHING NEW STARTS BEFORE HE SAYS SO. THE ORDER THAT IS LEFT:** the main runner's waiting part (`wr:4bf955e22f94`, the runner's part of the lessons, now with what waits of 3 of the 6 decisions), and in the same batch STAGE 0, the severity protocols of the other domains together with the remaining build-outs of the B-cell stage (`fr:a3882e39c6b1`) and everything else that has to change before a paid run (the tickets that carry BR2); then the paid experiments, the restart of the control without planted faults (experiment 53) first, each only on his express word.
+
+**COMPLETED SINCE THE POINTER BELOW, 2026-12-28:** the 6 decisions he said yes to at 07:07 GMT. In use since commit `3c2c0956`: the exams 50 and 51 judged by 3 conditions, the main measure of experiment 52, the gate that keeps the assistant beside a running experiment, the 2 rule files and the standing goal. Waiting with the runner: all 4 instructions that ask for every fault, the switch of experiment 52, the 4th arm of experiment 56, of which the version with differently framed briefs is still to be built. The free panel read it in 2 rounds. The account is `experimental_notes/The_6_Decisions_Carried_Out_2026-12-28.md`.
+
+## ★ RESUME POINTER — 2026-12-28T00:54:00+00:00. [SUPERSEDED by the pointer above].
 
 **WHERE TO RESUME: AT THE NEWEST `## SESSION STATE` BLOCK OF `resources/RECOVERY.md`, SECTION *WHAT IS LEFT, IN ORDER*.** It is the 1 place that holds the steps.
 
