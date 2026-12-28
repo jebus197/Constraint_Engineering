@@ -118,6 +118,14 @@ has a copy beside it. The place to pick up is the newest block of `resources/REC
 
 ## What comes first afterwards
 
+**Added in the night of 27 to 28 December.** George asked whether the lessons had been folded back into the runners. 3 gaps
+were found, and each concerns the paid experiments. What weighs most is repaired. The part inside the main runner waits as a patch
+and goes in first, in the same batch as STAGE 0 (`wr:4bf955e22f94`, the runner's part of the lessons). The orchestrator that
+is to watch the paid experiments (point 2 below) has no place in a paid run yet and must be built for it first
+(`pf:4ae4a642a586`, no orchestrator beside a paid run). 54 rulings are not obeyed by a paid run yet; those that weigh most go in
+with that batch, among them the cost meter of 2 September and Fable as the 6th reviewer, of 7 October. The whole story:
+`experimental_notes/The_Lessons_Folded_In_2026-12-27.md`.
+
 1. **STAGE 0** (`fr:a3882e39c6b1`, the severity measurements of the other domains), together with the remaining work on
    the B-cell stage and the repair for the 57 unread findings. It costs nothing but time.
 2. **The paid experiments**, each on George's word, with the orchestrator watching and proposing beside the assistant.

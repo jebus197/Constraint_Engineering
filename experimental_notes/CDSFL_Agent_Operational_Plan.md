@@ -1,4 +1,12 @@
-## ★ RESUME POINTER — 2026-12-27T15:57:00+00:00. SUPERSEDES EVERY POINTER BELOW.
+## ★ RESUME POINTER — 2026-12-28T00:54:00+00:00. SUPERSEDES EVERY POINTER BELOW.
+
+**WHERE TO RESUME: AT THE NEWEST `## SESSION STATE` BLOCK OF `resources/RECOVERY.md`, SECTION *WHAT IS LEFT, IN ORDER*.** It is the 1 place that holds the steps.
+
+**THE WORK RESTS UNTIL THE WEEK OF 4 JANUARY 2027, ON HIS WORD OF 2026-12-27, AND NOTHING NEW STARTS BEFORE HE SAYS SO. THE ORDER THAT IS LEFT:** the main runner's part of the lessons, kept as a patch (`wr:4bf955e22f94`, the runner's part of the lessons), and in the same batch STAGE 0, the severity protocols of the other domains together with the remaining build-outs of the B-cell stage (`fr:a3882e39c6b1`) and everything else that has to change before a paid run (the tickets that carry BR2); then the paid experiments, the restart of the control without planted faults (experiment 53) first, each only on his express word.
+
+**COMPLETED SINCE THE POINTER BELOW, 2026-12-27:** his housekeeping question of 16:57 GMT, whether the lessons learned are folded into the runners and the project as a whole. 3 things were not, and each concerns the paid experiments: their settings files, the stricter form of 1 stop rule, and the program that starts a paid run. Commit `5784e990` repairs the 1st, and the gaps of the 3rd that weigh most; the 2nd and some pieces of the 3rd are built and tested, and wait as a patch for the whole board that comes before the paid experiments; the other gaps stand on tickets. 54 rulings of his are not obeyed by a paid run yet, among them the cost meter (2026-09-02, `pf:bf8dc33d6db9`, what a paid run spends) and Fable as the 6th reviewer (2026-10-07, `pf:4e11ba215fe8`, the ruling to add Fable); `experimental_notes/evidence/the_lessons_2026-12-27/rulings_not_yet_obeyed.md` lists them. The free panel read it in 2 rounds, blind and joint; the time limit, the vote, the length of the watch and 1 entry among the confounds came after both (`experimental_notes/The_Lessons_Folded_In_2026-12-27.md`). **No run may start on these files**: the release of 15:58 GMT ended with that commit.
+
+## ★ RESUME POINTER — 2026-12-27T15:57:00+00:00. [SUPERSEDED by the pointer above].
 
 **WHERE TO RESUME: AT THE NEWEST `## SESSION STATE` BLOCK OF `resources/RECOVERY.md`, SECTION *WHAT IS LEFT, IN ORDER*.** It is the 1 place that holds the steps.
 
@@ -1050,9 +1058,9 @@ The signal needed is already at the call site — `run_is_simulated(cfg)` sits i
 
 | # | Item | Ruling |
 |---|---|---|
-| 17 | Re-run Exp 48 and 49 under the new design | "Make this our plan" — wait for the simulated run. Costs money. |
+| 17 | Re-run Exp 48 and 49 under the new design | "Make this our plan" — wait for the simulated run. Costs money. (The simulated runs have taken place, the last on 2026-12-25. This is paid, so it starts only on his express word.) |
 | 19 | Gamma unification (headline gamma on the genuine-critical series) | "Do it as you suggest" — after the run, because it touches convergence machinery. |
-| 20 | One paid sentinel dispatch | "Do it as you suggest" — only once the simulated run is clean. One dispatch, not a panel. |
+| 20 | One paid sentinel dispatch | "Do it as you suggest" — only once the simulated run is clean. One dispatch, not a panel. (Paid, so only on his express word.) |
 | 31 | Residual key exposure via the assistant's own session store | "mark it as an item to be dealt with on the runway after the simulated run". |
 
 ### Runway — IMMEDIATELY BEFORE Exp 54
@@ -1075,7 +1083,7 @@ The signal needed is already at the call site — `run_is_simulated(cfg)` sits i
 ### HELD FOR THE FOUNDER'S RETURN — do not start
 
 * ~~**The answer-key sealing.**~~ **DONE BY THE FOUNDER HIMSELF, 2026-09-07 at 22:03 — 53 files into 1 archive, 0 plaintext keys left.** He drove home from his hotel to do it, at the assistant's request. **This line stayed here claiming it was still waiting for him for 2 days**, and on 2026-09-09 at 23:00 the assistant read it during an `rs` restore and repeated it back to him. Verified independently before striking it: `find` over the home directory to depth 4 and over the repository returns **0** files matching `*answer_key*.json`. The correction already existed in `experimental_notes/CDSFL_MASTER_TASK_LIST.md`, written 2026-09-09 14:15, which says in terms that this tracker was stale on it. **The restore protocol reads this tracker FIRST and with the greater authority, and it was the older document.**
-* **The simulated run itself.** Held for his return by his own instruction.
+* **The simulated run itself.** Held for his return by his own instruction. (Overtaken: the simulated runs took place, the last on 2026-12-25, the orchestrator run (B20), 6 rounds, converged.)
 
 ---
 

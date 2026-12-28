@@ -1,0 +1,22 @@
+made at commit ffa0f57d, with what was changed beside it
+1. protections of a simulated start looked for on the paid way: 54; {'missing': 20, 'different': 16, 'equal': 15, 'not applicable': 3}
+2. settings files of the experiments 50 to 56 without the restart file of 2026-12-27: 14; the runner as it stands refuses the text of 10 and of the restart file: ['50_physics_exam_live.json', '50_physics_exam_live_redesigned_2026-09-10.json', '51_biology_exam_live.json', '51_biology_exam_live_redesigned_2026-09-10.json', '52_factorial_cell_A.json', '52_factorial_cell_B.json', '52_factorial_cell_C.json', '52_factorial_cell_D.json', '52_factorial_live.json', '53_control_zero_live.json']
+3. settings of a run that its report names: 29 of 103
+4. kept answers of the experiments to a question asked whole: 1,027; the longest has 49,046 bytes; over 65,536: 0
+5. kept answers of the experiments 40 to 59: 1,035; ending inside an open code block: 13
+6. runs with a known round limit: 55; 21 played 1 of the last 3 rounds allowed (17 by the report's own list, which begins anew when a run is carried on); 6 of them before reviewers were told there to file less; of the other 15, 15 have an entry filed in such a round
+7. severity lines in the answers of the orchestrator run: 31; read as another number: 0 
+8. verdicts kept from the runner's own 2 questions with file tools: 160; {'UNCERTAIN': 160}
+9. test files of the commit board: 370; counted as listing folders: 116; only because of `ast.walk`: 42
+10. experiment 52, cell A, characters of the instructions: {'CC2': '78,620 -> in parts from a question of 1,400', 'Codex': '76,210 -> in parts from a question of 3,800', 'Gemini': '78,210 -> in parts from a question of 1,800', 'DeepSeek': '74,210 -> in parts from a question of 5,800', 'ChatGPT': '78,210 -> in parts from a question of 1,800'}
+10. experiment 52, cell B, characters of the instructions: {'CC2': '83,391 -> whole', 'Codex': '80,981 -> whole', 'Gemini': '82,981 -> whole', 'DeepSeek': '78,981 -> in parts from a question of 1,050', 'ChatGPT': '82,981 -> whole'}
+10. experiment 52, cell C, characters of the instructions: {'CC2': '85,924 -> whole', 'Codex': '83,514 -> whole', 'Gemini': '85,514 -> whole', 'DeepSeek': '81,514 -> whole', 'ChatGPT': '85,514 -> whole'}
+10. experiment 52, cell D, characters of the instructions: {'CC2': '91,169 -> whole', 'Codex': '88,759 -> whole', 'Gemini': '90,759 -> whole', 'DeepSeek': '86,759 -> whole', 'ChatGPT': '90,759 -> whole'}
+11. experiment 52, smallest 2-sided p with 4 pairs: 0.125
+    all 12 planted faults, 2 cells against 2: found 0.25 -> 0.75: shown in 0.905 (exact), 0.907 (drawn 50,000 times)
+    all 12 planted faults, 2 cells against 2: found 0.25 -> 0.5: shown in 0.307 (exact), 0.309 (drawn 50,000 times)
+    the 9 harder ones, 2 cells against 2: found 0.25 -> 0.75: shown in 0.771 (exact), 0.773 (drawn 50,000 times)
+    the 9 harder ones, 2 cells against 2: found 0.25 -> 0.5: shown in 0.209 (exact), 0.209 (drawn 50,000 times)
+12. tickets raised after 2026-12-08: 503; still open on 2026-12-27 before this check: 263
+13. archived starts that ended by the clock: 7; ['baseline_confer_run6_20260401/run6_live.log: after 8.1 h', 'exp38_live_output.log: after 8.2 h, 24 of 56 rounds', 'exp39_0_gate_20260413T054642Z/runner.log: after 1.4 h, 4 of 8 rounds', 'exp39_live/relaunch_r2.log: after 1.2 h, 6 of 8 rounds', 'exp40_continuation_20260515T021531Z.log: after 2.1 h, 17 of 18 rounds', 'exp40_launch_20260514T020550Z.log: after 1.3 h, 3 of 8 rounds', 'exp43_rerun_stdout.log: after 6.3 h, 14 of 16 rounds']
+    16 rounds at the middle pace of each of 35 real runs of 4 rounds or more: over 6 hours in 4, over 8 in 3, over 24 in 0; the longest 21.4 h (exp53_control_zero_live_20260801T005649Z)

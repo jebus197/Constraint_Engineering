@@ -151,7 +151,7 @@ that form.
 
 Experiments 42 onward — every result the project currently leads with — run on a
 single shared launcher, `bench/launch_exp42.py`, driving `bench/reference_runner_v3.py`
-(9,097 lines). **The launcher's name is historical; it is not specific to Experiment
+(24,572 lines on 27 December 2026). **The launcher's name is historical; it is not specific to Experiment
 42.** Each experiment is selected by its committed config file.
 
 | Experiment | Config | Target | Reproducible from a fresh clone? |
@@ -246,8 +246,8 @@ python3 bench/launch_exp42.py \
 ```
 
 That prints the target, the five panel seats, the round cap and wall-clock cap,
-whether the falsifier gate survived into `RunnerConfig`, and the exact convergence
-pass condition. For the config above it reports: target `bench/dm/_shadow_stage6.py`,
+whether the falsifier gate survived into `RunnerConfig`, and the stop rules as the run will
+use them, with a mark on each value that the file leaves to the default. For the config above it reports: target `bench/dm/_shadow_stage6.py`,
 models CC2 / Codex / Gemini / DeepSeek / ChatGPT, 16 rounds, 21,600 s,
 `falsifier_gate_enabled` True in both the JSON and the `RunnerConfig`.
 
@@ -259,8 +259,14 @@ python3 bench/launch_exp42.py \
     --config bench/exp46_configs/46_stage6_locationkey_live.json
 ```
 
-`--resume` continues from `checkpoint.json` after an interruption. `.env` is loaded by
-the launcher itself, so there is no `source` step.
+`--resume` continues from `checkpoint.json` after an interruption, and is refused when there
+is nothing to continue. `.env` is loaded by the launcher itself, so there is no `source` step.
+
+Since 27 December 2026 each start writes `start_<time>.json` (settings, commit, reviewers) and
+`console.log` into the run's folder, gives the reviewer that has a shell a fenced folder of its own from
+which the records of earlier runs cannot be read, and starts the watch, which writes `cy_watchdog.log`.
+The fence needs macOS; elsewhere the start goes on without it, and `fence` in the start record says so.
+The exit code is 0 only when the run's own `completion_signal.json` says `CONVERGED`.
 
 For long runs, `bench/detached_launch.sh <config> <logfile> [--resume]` wraps the
 launcher in `nohup … & disown` and writes a pidfile beside the log, so the runner
@@ -282,6 +288,11 @@ The runner prints progress to stderr with timestamps. Key things to watch:
 - Convergence gate status (per round)
 - ITC interventions (restart_fresh, change_focus)
 - Gamma estimation (updated per round)
+
+Once per round, read 1 whole question and 1 whole answer of each reviewer (`r{R}_{model}_*.json` in the
+run's folder: the answer stands under `response`, the question under `metadata.question`; runs from before
+26 December 2026 kept only the question's length). Processes and counts can look right while a reviewer is told something untrue, or while its
+answer is not read.
 
 ### 4. Results
 
@@ -336,11 +347,17 @@ round 5, status `CONVERGED`, reason `CRITICAL_QUIESCENCE_CONVERGED (two-sided ga
 gamma_critical=0.336 >= 0.3 … AND 3 consecutive zero-new-critical rounds`, gamma
 0.3040, gamma_critical 0.3357.
 
+That run ended under the rules of July 2026. Today the state gate has to agree as well, and at round 5 it had
+passed only 2 of the 3 rounds it needs, so the same findings would stay open at round 5 and end at round 6 at
+the earliest. The settings file keeps its own gamma threshold of 0.3; at today's default of 0.41 the end would
+come at round 7 at the earliest. A repeat is therefore compared by its findings, not by the round in which it ends.
+
 `gamma_critical` — the Duane decay parameter computed over CRITICAL findings only — is
 the input to the two-sided convergence gate. `gamma` (recorded as `gamma_history`) is
 the same statistic over all findings and is telemetry; the runner's own reason string
 labels it that way. Quoting either under a bare label "Gamma" is ambiguous — always
-name the series. The gate is implemented at `bench/reference_runner_v3.py:2833-3035`.
+name the series. The gates are implemented in `bench/reference_runner_v3.py`: `both_gates_agree`,
+`_check_state_convergence`, `_check_hardened_convergence` and `_check_gamma_alt_convergence`.
 
 > **[Correction 2026-08-07.]** The snippet in this section previously read
 > `report['gamma']` and `report['completion_signal']['status']` against
@@ -350,6 +367,28 @@ name the series. The gate is implemented at `bench/reference_runner_v3.py:2833-3
 > `gamma_critical_history` and `gamma_all_history`), and the completion signal is a
 > separate file rather than a block inside the report. The snippet above was executed
 > against the committed run and its output is quoted verbatim.
+
+### 6. Judge
+
+Before a result is used:
+
+1. Say first whether the run converged and how it ended (`completion_signal.json`).
+2. Let readers who took no part check the findings against the target, and let 1 more reader try to refute
+   them. After the orchestrator run of December 2026 this changed 16 of 94 points.
+3. Count what the answers name but do not file. The stop rules see only what was filed, so a quiet end can
+   hide a fault that a reviewer mentioned in passing. No program finds this: readers go through every answer.
+   `experimental_notes/evidence/the_orchestrator_run_2026-12-26/did_it_converge.py` shows how it was done for the
+   orchestrator run, and how the end of the run is then worked out again.
+4. Play the run again on its stored answers with the present reader, compare it finding by finding, and follow
+   every difference that no repair explains. For the orchestrator run this was done by `the_run_again.py` (called
+   with a new folder outside the project; it takes some minutes) and `the_run_again_compared.py` (without arguments
+   it shows the stored comparison), both in `experimental_notes/evidence/the_10_repairs_2026-12-26/`. They are
+   written for that 1 run: for another one, change its name and its reviewers in them.
+5. Write 'no sign of it' only where the test could have shown it: compute how often it would have. Below 0.8,
+   write 'cannot tell'.
+6. A newly stored run changes what many tests read, and so does a green board or suite that is written down. Run
+   the test files again that name the folder of the runs: `grep -lE "bench/logs|["']logs["']" bench/tests/test_*.py`
+   lists them.
 
 ---
 

@@ -27,13 +27,16 @@ remembers, not a second canonical copy.
 - **Current state** — bench suite runs offline by default since 31 July 2026;
   counts live in `docs/CURRENT_STATE.md`, bound to a commit. (Was "1250 tests
   passing" — a figure from a run that included live model dispatch, and stale by
-  ~850 tests when corrected on 31 July 2026.) Experiment 40 Stage 3
-  substantially closed (Phase A + Phase B + docs sync). Residual:
-  1E.3 flip (gated) and 1E.10 runtime assertion (Experiment 54).
-  Anchored in `resources/RECOVERY.md`.
+  ~850 tests when corrected on 31 July 2026.) The orchestrator run (B20)
+  took place on 25 and 26 December 2026: 6 rounds, converged by both stop
+  rules. The paid experiments 50 to 52 and 56 have not begun; experiment 53
+  was begun twice in the summer of 2026, broke off, and is to be started
+  again. Each waits for the founder's word. The state is the newest block of
+  `resources/RECOVERY.md`. (Until 27 December 2026 this entry still spoke of
+  Experiment 40.)
 - **Experiment 40–54 plan** — canonical. 14 single-target experiments
   + Experiment 54 integration + a 2×2 factorial. Runner v2 scaffolded
-  17 April 2026. Anchored in `experimental_notes/` and
+  17 April 2026; the present runner is version 3. Anchored in `experimental_notes/` and
   `docs/REPRODUCING.md`.
 - **Post-Experiment 15 roadmap** — immune-style persistence, Policy
   Engine, bench run. Anchored in `resources/RECOVERY.md`.
@@ -102,6 +105,12 @@ remembers, not a second canonical copy.
 
 These are operational rules CC1 follows when producing CDSFL work. The
 intent is visible methodology, not internal policy.
+
+**The working lessons, 1 line each, with the file that carries it where there
+is one, stand in [WORKING_LESSONS.md](WORKING_LESSONS.md)**
+(`resources/WORKING_LESSONS.md`), checked on 27 December 2026; 17 notes are
+left out there, with the reason. The entries below are the older and
+longer ones.
 
 - **Policy Engine naming** — never refer to the PolicyEngine as "the
   registry"; the PE and the registry are distinct components.

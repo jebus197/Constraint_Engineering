@@ -1140,7 +1140,7 @@ gate above are recorded here for accuracy:
    confirms rather than triggers). A second hidden γ trigger in the stall
    detector (`_check_stall_convergence` terminating on γ ≥ stall_gamma_terminate)
    is likewise disabled by default (`stall_gamma_termination_enabled = False`); a
-   genuinely stuck run now terminates as BUDGET_EXHAUSTED, not a γ-driven
+   genuinely stuck run now ends with its rounds used up (`ROUNDS_USED_UP`), not a γ-driven
    STALL_CONVERGED.
 
 
@@ -1149,12 +1149,14 @@ gate above are recorded here for accuracy:
    condition. The founder's two-sided-gate ruling of 10 June 2026 — twelve days
    after the supersession note above was written — requires **both** sides of
    the same diminishing-returns measure to agree before a run converges:
-   `gamma_critical ≥ cfg.gamma_alt_threshold` (default **0.30**) **and** K
+   `gamma_critical ≥ cfg.gamma_alt_threshold` (default **0.41** since 27 October
+   2026, 0.30 before) **and** K
    consecutive zero-new-genuine-critical rounds. Neither alone suffices. With
-   the count side fully satisfied and `gamma_critical < 0.30` the shipped
+   the count side fully satisfied and `gamma_critical` below the threshold the shipped
    predicate returns `False` with the reason *"BOTH sides of the gate must
    agree"*, and the code says so in its own words: *"gamma is an ACTIVE
-   convergence condition, NOT merely 'reported'"*. What paragraph 2 correctly
+   convergence condition, NOT merely 'reported'"*. Since 8 November 2026 the state
+   gate has to agree as well (`both_gates_agree`). What paragraph 2 correctly
    records is narrower and remains true: the **C₄ polarity-inverted
    all-severity gate** was retired, and the **stall detector's** hidden γ
    trigger is off by default (`stall_gamma_termination_enabled = False`).

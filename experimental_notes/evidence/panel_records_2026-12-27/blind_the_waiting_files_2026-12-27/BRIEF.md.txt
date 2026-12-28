@@ -1,0 +1,233 @@
+# PANEL BRIEF — DO THE PAID EXPERIMENTS THAT WAIT FOLLOW THE LESSONS?
+
+Round: `blind_the_waiting_files_2026-12-27`. Free seats only (`cc2`, `fable`), **MAX reasoning
+effort**. **BLIND**: answer alone. 1 joint round follows.
+
+**HIS INSTRUCTION, verbatim.** 2026-12-27, 16:57: *"One thing that is a housekeeping item only. Have the
+lessons learned from B20 and any others we know about been folded back in to our runners and the project
+as a whole? If not you should do this, then pause until we resume on the week following 2nd January."*
+2026-10-12: *"We keep all the useful lessons we have learned from the simulated runs and apply them. But we
+exclude things that only apply in simulated runs."*
+2026-12-23: *"Finally make sure any fixes you produce on your own are also checked with the panel."*
+
+**THE QUESTION.** The answer to his question was no in 3 places: the settings files of the experiments that wait,
+the stricter stop check, and the way a PAID run starts. All 3 are repaired in the tree you have; nothing is
+committed. Are the repairs right, does one of them let a run stop too early or keep a good one from starting,
+and is there another lesson without which a paid result would be invalid, lost or unreadable? **WE NEED CODE,
+NOT A TRIAGE.** Where you find a fault, deliver the repaired file. Where you find none, say what you ran that
+would have shown it.
+
+
+## ARTEFACT STAMPS AT DISPATCH
+
+Each seat's copy is a photograph taken when its sandbox was staged. These
+are the sha256 digests and modification times of every artefact this brief
+names, AS DISPATCHED. If an artefact has changed since, a seat's reading of
+it was correct against the state below and must not be read as an error
+against a later state. Recompute with `sha256sum <path>` to compare.
+
+FROZEN AT 2026-12-27T20:10:15+00:00
+TICKET ROWS AT FREEZE 10884
+
+| artefact | sha256 (first 16) | bytes | modified (UTC) |
+|---|---|---|---|
+| `bench/exp53_configs/53_control_zero_restart_2026-12-27.json` | `ed38a94c04149b11` | 12610 | 2026-12-27T19:34:11+00:00 |
+| `bench/launch_exp42.py` | `82e3eaf527a42661` | 8193 | 2026-12-27T20:04:39+00:00 |
+| `bench/launcher_core.py` | `f394db07bf60deaa` | 18529 | 2026-12-27T19:34:12+00:00 |
+| `bench/decomposed_dispatch.py` | `a8bdcbea0da15c98` | 61651 | 2026-12-27T19:34:12+00:00 |
+| `bench/reference_runner_v3.py` | `957ba4585793d5cb` | 1362594 | 2026-12-27T19:34:13+00:00 |
+| `bench/paid_start.py` | `93a3841423390b11` | 5593 | 2026-12-27T20:06:23+00:00 |
+| `bench/arc_sequencer.sh` | `fd33fb870f0646bd` | 14303 | 2026-12-27T19:34:12+00:00 |
+| `bench/runner_core.py` | `ae8f71527d4d6584` | 133057 | 2026-12-27T19:34:11+00:00 |
+| `bench/panel_sandbox.py` | `e4ad94c39507931c` | 68243 | 2026-12-27T19:34:12+00:00 |
+| `bench/experiment_11_orchestrator.py` | `9cfa9f5af7e4fb74` | 142951 | 2026-12-27T19:34:12+00:00 |
+| `experimental_notes/evidence/the_lessons_2026-12-27/stop_rules_on_the_archive.py` | `a05175271528e831` | 9405 | 2026-12-27T19:34:13+00:00 |
+| `hooks/cy_monitor_gate.py` | `d7303206636a7740` | 30364 | 2026-12-23T10:23:47+00:00 |
+| `bench/tests/test_nothing_simulation_only_reaches_a_paid_run_2026-10-17.py` | `76151b1b9b7566cc` | 13553 | 2026-12-27T20:08:20+00:00 |
+| `experimental_notes/data/deliberate_breaks_2026-12-23.json` | `e8091f88d5a774ed` | 285296 | 2026-12-27T20:06:23+00:00 |
+| `<batch source set>` | `856697b6ddede18f` | 49 changed source path(s) | 2026-12-27T20:10:16+00:00 |
+
+## ★★★ YOUR TIME, READ THIS FIRST
+
+An attempt is cut off after 5,400 s, and an answer that is not finished by then is lost. **Begin to
+write your answer after 50 minutes at the latest**, with whatever you have. **`cc2` works from A to E,
+`fable` from E to A.** Say what you did not reach.
+
+## ★★★ THE MATERIAL-IMPACT REGIME IS IN FORCE
+
+This is a housekeeping item before a pause. What counts: a run that cannot start, stops too early, hangs or never
+ends; a result that is wrong, lost or that nobody can read; something the person in the loop is never shown; a
+board that turns red without a fault in the code; a test made weaker. Everything else is RECORDED and LEFT.
+**Tag EVERY finding `BREAKS-A-RUN`, `WRONG-RESULT`, `NOT-SHOWN-TO-HIM`, `REDDENS-THE-BOARD`, `WEAKER-TEST` or
+`NEITHER-PARK-IT`.**
+
+## REQUIRED SECTION 1 — WHAT WAS FOUND
+
+**(1) 12 settings files overrule his rulings.** The experiments 50, 51, 52 and 56 have not run. Each of their
+12 files typed `hardened_gate_enabled` false, `gamma_alt_threshold` 0.3 and
+`gamma_alt_consecutive_zero_crit` 7, against his rulings of 2026-10-05 (*"Then this should also be on, by
+default in all our runners."*) and 2026-10-27 (0.41 and 3). The constants in the runner had been corrected in
+October, and the commit said that no live file was affected. That was wrong for these 12. Asked over the archive, each
+run once: with the values as typed the older check would have stopped 0 of 53 runs, Wilson [0.0000, 0.0676],
+Clopper-Pearson [0.0000, 0.0672]; with the ruled values 23 of 53, Wilson [0.3095, 0.5673], Clopper-Pearson
+[0.2984, 0.5772]. The pass mark of 50 and 51 demands that the run converges. The control without planted faults (53)
+had run twice with the old values; its restart has a file of its own, `53_control_zero_restart_2026-12-27.json`.
+
+**(2) The stricter stop check does not count by place.** Since June a critical finding is new only when it names
+a PLACE in the target that no earlier one named (`_location_keyed_critical_series`), and since 2026-10-19
+there is a finer form (`hierarchical_novelty_series`). Each mode writes its series into `novel_critical_history`
+"to gate". `_check_gamma_alt_convergence` reads that; `_check_hardened_convergence`, the default since
+2026-10-17, builds its own series from the register and counts ENTRIES. So a fault that is found again in
+other words, and filed as an entry of its own, kept a run open, whatever the 2 modes said, and the log
+still wrote that the count by place "FEEDS" the stop rule.
+
+**The repair, called V1:** the 3 quiet rounds are counted by the mode's own series in every round in which it was
+put in; the curve (gamma) stays on the entries, because the threshold 0.41 was measured on that curve. Asked over the
+45 archived runs of 4 rounds or more, each once, with the ruled values, 23 of them real experiments:
+
+| variant | quiet rounds | curve | stricter check alone | real | both stop rules together | real |
+|---|---|---|---|---|---|---|
+| V0, before | entries | entries | 14 | 1 | 4 | 1 |
+| **V1, in your tree** | places | entries | 17 | 4 | 6 | 3 |
+| V2 | places | places | 18 | 5 | 6 | 3 |
+| V3 | the finer form | entries | 16 | 3 | 5 | 2 |
+
+His ruling of 2026-11-08 lets a run end only when both rules agree, so the right-hand columns decide. V1 adds exactly 2 real
+runs there, exp44 at round 13 and exp49 at round 7, and both did end at that round. The orchestrator run of 25 December
+comes out at round 6 in all 4, where it ended. The known weakness is real: in 1 run of exp42 the stricter check alone
+would close at round 7, and at least 6 later serious entries (C0055, C0060, C0062, C0064, C0065, C0067) look like
+OTHER faults at places that were already named. There the state rule never agrees, so the run stays open.
+
+**(3) The start of a paid run had almost none of what the simulated runs taught.** `bench/launch_exp42.py` and
+`bench/launcher_core.py` go straight to `run_experiment`; the lessons stood in the simulated start and in its throwaway
+copy. Played with a stand-in program for each reviewer, on the unrepaired files:
+
+- The reviewer with a shell (CC2) worked in the LIVE project folder without a fence, while the report named the private
+  folder: the timeout wrapper starts a fresh process, and the folder is a value of the thread that is not inherited.
+- An answer longer than the pipe (65,536 bytes) was lost, and the call ended as a timeout.
+- The split route (`decomposed_dispatch.py`) started that reviewer with the operator's own instructions, in the project
+  folder, without a fence, and took a holding note, an error text or half an answer for the review.
+- The records of earlier runs, the reviews and the git history, in which old answer keys stand, were open to it.
+- `--resume` with nothing to go on with began a new paid run; a longer name that begins alike was taken for the run.
+- Nobody watched the run; its settings, commit and console text were not written down.
+- The launcher's exit code was 0 for every ending that has a name, also for an alarm or a stall, and the chain goes on
+  when it is 0; the chain took the state gate's own note for the end of the run; `--help` started the chain; 2 of its 3 legs named the
+  exam files that were superseded on 10 September.
+- 10 of the 14 settings files of exp50 to exp56 (all of exp50 to exp53) could not start at all: `repo_relative_target` has refused every text outside the
+  project since 2026-09-01, and the exam texts are staged there on purpose.
+
+## WHAT LANDS NOW AND WHAT WAITS
+
+Everything outside `bench/reference_runner_v3.py` is committed after this round. The runner's part (V1, the outside text,
+the split route's test of substance, and comments that had become untrue) is kept as a patch and applied first thing
+in January, before the first paid run, because the runner needs a whole board, and that needs his word. **So judge the files of (1) also in the
+state in which the runner still counts by entry.** No paid run can start without his word.
+
+## WHERE EVERYTHING IS
+
+- RR = `bench/reference_runner_v3.py`: `_check_hardened_convergence`, `both_gates_agree`, `_location_keyed_critical_series`,
+  the caller in `run_experiment` (search `_by_place`); `repo_relative_target`, `_below_the_staged_root`,
+  `_build_discrimination_overlay`, `_discrimination_mirror_except`; `_multiturn_fallback`.
+- The start of a paid run: `bench/paid_start.py` (new), `bench/launcher_core.py` (`dispatch_experiment`), `bench/launch_exp42.py`,
+  `bench/arc_sequencer.sh`. The seats: `bench/runner_core.py` (`_dispatch_worker` and the waiting loop),
+  `bench/panel_sandbox.py` (`confinement_rules`, `confine`), `bench/experiment_11_orchestrator.py` (`_confine_seat_command`,
+  `_CONCLUSIVE_SHORT_RE`), `bench/decomposed_dispatch.py`.
+- The settings files: `bench/exp50_configs/` (2), `bench/exp51_configs/` (2), `bench/exp52_configs/` (5),
+  `bench/exp56_configs/` (3), `bench/exp53_configs/` (the restart). Each has a new key `_stop_rule_note`.
+- **Everything as 1 text:** `experimental_notes/evidence/the_lessons_2026-12-27/changed.diff`; the runner's part alone:
+  `runner_waiting.patch` in the same folder; the program behind the figures: `stop_rules_on_the_archive.py`.
+- **NOT applied, because it is live at once:** `watch_gate.patch` in the same folder, 1 more name for the gate
+  `hooks/cy_monitor_gate.py`, so that it also sees a paid run.
+
+## QUESTION A — THE SETTINGS FILES
+
+(a) Is each of the 3 values what he ruled, and does any OTHER key in these files undo a ruling or a lesson so that the
+result would be invalid, unreadable or never come? Name the key, the file and the consequence, and show it.
+(b) The values stay typed, and a test holds them to the constants. The alternative is to remove the 3 keys. My reason for
+typing: 1 experiment has several files that run on different days; if a constant changes in between, a missing key would
+let the later arm run under another rule without a word, while a typed value turns the test red. Right, or is removal the
+simpler sufficient repair? (c) exp56 has `max_rounds` 8, and both rules together need 6. Can it still answer its question?
+
+## QUESTION B — THE STRICTER STOP CHECK
+
+(a) Try to make V1, with both rules, close a run that V0 keeps open and that should NOT close. (b) A round in which the mode's own
+count failed is counted by entry. Is that so in every way it can fail, also after a resume? (c) The sparse and the vacuous
+branch read the quiet rounds too. Is V1 right there? (d) V1, V2 or V3: which is best on a measured property, and on which?
+
+## QUESTION C — THE START OF A PAID RUN
+
+(a) Play it: `prepared` in `bench/paid_start.py` with a stand-in for the experiment, and each route of a reviewer with a stand-in program.
+Where can a reviewer still reach what is closed, write into the project, or work without a fence unseen? (b) What does the
+simulated start, its throwaway copy or its shim still give that a paid run lacks and needs? `STEPS` in
+`bench/tests/test_nothing_simulation_only_reaches_a_paid_run_2026-10-17.py` lists the start's own steps with my reasons: is a
+reason wrong? (c) Can the new steps themselves stop, hang or spoil a good run: the fence, the borrowed watch, the console log, the
+move of the reviewer's folder at the end, an exception or an interrupt at any point? (d) The waiting loop now reads the queue
+while the process runs. A process that is killed WHILE it writes a long answer leaves `get_nowait` waiting for ever: I made it
+happen with 60 MB and a kill signal. The code at HEAD had the same weakness, and the time in which it can happen is that of the
+writing itself. Closing the parent's own writing end after the start cures it (then an `OSError` comes), but the end is a private
+attribute and a stand-in of the tests lacks it. Is that worth a line now, or a ticket? (e) Is the exit code right for every ending, and does the chain read the right line?
+
+## QUESTION D — THE OUTSIDE TEXT, THE SPLIT ROUTE AND THE SHORT ANSWER
+
+(a) A text below the staged folder stays an absolute path. Follow it through the whole runner: every place that joins, opens, copies,
+shows or compares the target. Does each check that opens the target see the corrected copy, and is the real text never written?
+(b) `_multiturn_fallback` holds the paid split route to both tests of the direct one. `_CONCLUSIVE_SHORT_RE` now also knows
+EXTEND, MERGE and REOPEN with a finding's number: over 3,538 archived answers, 47 are refused by the old form, and exactly 1 of
+those is freed, a real one. Does a holding note pass now, or is a real answer still refused?
+(c) `watch_gate.patch`: may it refuse where nothing runs?
+
+## QUESTION E — THE TESTS
+
+Break each repair on purpose, in the way a later change would, and see whether a test catches it. I broke 27 places and found
+1 gap, which is closed; the 15 ways for the start of a paid run stand in `experimental_notes/data/deliberate_breaks_2026-12-23.json`,
+in the last group. The 188 test files that name a changed file were green in this tree: 6,190 passed, 0 failed, 13 skipped. Is any test weaker than before, does one depend on this machine, on the time or on the archive, and does one start or
+pay for anything?
+
+## KNOWN AND LEFT AS TICKETS (do not spend time on them)
+
+What a reviewer executes is kept by no run; money is neither counted nor limited; no record names the exact model; a severity written with its
+scale's name; findings under headings; verdicts in JSON; staging removes other folders; the health check of the simulated start;
+what reviewers are told about small findings (his decision); whether a paid start is locked behind his word (his decision).
+
+## THE STANDARDS A REPAIR IS JUDGED BY
+
+1. **Additive:** nothing removed unless a committed measurement shows the replacement is better; nothing
+   added that no caller reaches and no test executes.
+2. **Simplest sufficient:** *sufficient* means it reaches the consequence the fault has for the person
+   using it, ordered: something he is never shown, then a visible over-report, then cosmetics.
+3. **Composability is a claim that needs a measurement.** Compose 2 repairs only where a measurement shows
+   that together they do better than either alone. Otherwise prefer the single repair.
+
+## RULES FOR YOUR COPY
+
+- **Run things.** A claim you did not execute is labelled UNTESTED.
+- **DO NOT RUN THE TEST SUITE, A BOARD, OR ANY pytest.** His machine has 8 GiB and 2 of you. Import a
+  test module and call its functions yourself where a question needs it.
+- **Do not start a run, the simulated wrapper, the start script, the supervisor, the paid launcher or the chain on this project**, here or in
+  your copy, and start no Claude program that would use his allowance. A stand-in such as `/bin/echo` is fine.
+- Do not open the exam texts of the experiments 50, 51 and 52 or any answer key. Never open, print or copy `.env`
+  or any key. Do not import `bench/launcher_core.py`: importing it loads the keys (the test cuts `dispatch_experiment` out of the file).
+  Work step by step, 1 command at a time. Before a trial import of RR set `CDSFL_SHADOW_LOG_DIR` to a scratch folder.
+- **DELIVER EACH FIX AS A FILE** at its real path in your sandbox repository tree. Every fix is TESTED by a
+  runnable falsifier that you have EXECUTED; give its output. Put your scripts under
+  `experimental_notes/seat_evidence/blind_the_waiting_files_2026-12-27/`.
+- **Add no new test file**: put a test into the file that already covers the subject.
+- **The instruments for this round are gamma, Wilson and z3:** any proportion you report carries its Wilson
+  interval, unless it was counted over a complete list.
+- Digits only, never spelled numbers. Refer to models as "it".
+
+## TERMINATION
+
+Stop a question after 2 attacks in a row that find nothing new (diminishing returns). Do not report style.
+
+## OUTPUT SHAPE — return these fields, in this order
+
+- `## Verdict` — for each question A to E, 1 line: SOUND, REPAIRED BY ME, or BROKEN, and the 1 command
+  that shows it.
+- `## Findings` — each with: title; tag; file and line; what happens in a run; the falsifier you ran and
+  its output; the path of the repaired file in your copy.
+- `## Statements I could not break` — what you attacked and with what, at most 10.
+- `## Disagreement` — your strongest disagreement with this brief.
+- `## What would refute me` — for your 3 most consequential claims, the observation that would overturn
+  each.
+- `## Not reached` — every question or part you did not finish.

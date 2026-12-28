@@ -2838,7 +2838,7 @@ Constraint_Engineering/
     EXTENDED_RATIONALE.md     -- General-audience companion
     MATHEMATICAL_APPENDIX.md  -- Mathematical extensions
   bench/
-    reference_runner_v3.py    -- ACTIVE runner, Exp 40-54 (9,097 lines)
+    reference_runner_v3.py    -- ACTIVE runner, Exp 40-54 (24,572 lines, 27 Dec 2026)
     reference_runner.py       -- FROZEN v1 baseline, Exp 38/39 (4,344 lines)
     launch_exp42.py           -- shared launcher for the whole Exp 40-54 arc
                                  (name is historical, not Exp-42-specific)
@@ -2926,7 +2926,9 @@ universal methodology, domain-specific directives, user personalisation.
 1. **Directive asymmetry:** CC and CX carry the founder's cognitive
    methodology directives (CLAUDE.md) into all conditions. DeepSeek, Gemini,
    and ChatGPT operate with no equivalent. This affects between-model
-   comparisons but not between-condition comparisons.
+   comparisons but not between-condition comparisons. **Closed for later runs:**
+   since 31 August 2026 no reviewer that is asked directly loads either file, and
+   since 27 December 2026 none that is asked in parts.
 
 2. **ChatGPT context overflow:** ChatGPT via pipe mode accumulates full
    conversation history. 24 warnings, 1 failure in bench test. Context cap
@@ -2991,7 +2993,9 @@ state, then quality control.
 2. Read `experimental_notes/CDSFL_Agent_Operational_Plan.md` — the canonical
    operational tracker (the repo copy is the authority; the Desktop file is a
    mirror). It names the exact resume point. Nothing in this document does.
-3. Read `experimental_notes/OUTSTANDING_QUEUE_to_BR2.md` — the live work queue.
+3. Read `experimental_notes/CDSFL_MASTER_TASK_LIST.md` — the live work list since
+   21 September 2026 (`experimental_notes/OUTSTANDING_QUEUE_to_BR2.md` came before it
+   and is kept as a record).
 4. Only then read the Current State section above, and read it as what it is: a
    dated changelog, newest first. It records what happened; it does not state what
    is next.
@@ -3051,7 +3055,9 @@ Caps: 16 rounds, 21,600 s. `.env` is read by the launcher itself
 
 Compare against the committed result,
 `bench/logs/exp46_stage6_locationkey_live_20260728T103151Z/`. It converged at round 5
-of 6 with 48 findings; `completion_signal.json` is the one-screen summary.
+of 6 with 48 findings; `completion_signal.json` is the one-screen summary. Compare the
+findings, not the round: since November 2026 the state gate has to agree as well, so the same
+findings end at round 6 at the earliest.
 
 Any other experiment runs the same way — swap the `--config` path. Configs live under
 `bench/expNN_configs/`. Experiments 42–47 target files inside this repository.
@@ -3126,8 +3132,9 @@ Two things to know before you read a result from this:
   defects are still present and the demonstrations still fire.
 
 **2. Re-run the reference experiment. Paid.** Follow "How to Reproduce Results"
-above. If Experiment 46 does not converge, or converges on a materially different
-finding set, the reproducibility claim fails on your run. Report the round number,
+above. If Experiment 46 gives a materially different finding set, the
+reproducibility claim fails on your run. A later end, or an open one, does not show that by
+itself, because the stop rules are stricter than in July 2026. Report the round number,
 the terminal `convergence_reason`, and both gamma series.
 
 **3. Attack the condition gradient. Paid.** The falsifiable performance claim is the

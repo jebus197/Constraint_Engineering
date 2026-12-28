@@ -1,0 +1,70 @@
+--- a/hooks/cy_monitor_gate.py	2026-12-27 21:24:15
++++ b/hooks/cy_monitor_gate.py	2026-12-27 21:24:35
+@@ -407,21 +407,33 @@
+     `total`, so an epoch stored by `refusal_key()` was wiped by the very
+     `spend()` call that followed it, and the epoch OSCILLATED between 0 and 1
+     instead of advancing. Only `n` is reset here; everything else survives.
++
++    ★ 1 COUNT PER SESSION, 2026-12-27 (cc2, joint round). The hook is global, so
++    2 sessions of 1 user share this file, and with 1 slot each Stop of the other
++    session reset `n` and `total`: in 2,000 alternating stops each session was
++    refused 1,000 times, against limits of 60 and 180. `key`, `sess`, `n` and
++    `total` stay at the top level as the last spender's values, as before.
+     """
+     if not key:
+         return MAX_REFUSALS + 1
+     st = _read_state()
+-    if st.get("key") != key:
+-        st["key"] = key
+-        st["n"] = 0
+-    if st.get("sess") != _session_of(key):
+-        st["sess"] = _session_of(key)
+-        st["total"] = 0
+-    st["n"] = int(st.get("n", 0)) + 1
+-    st["total"] = int(st.get("total", 0)) + 1
++    sess = _session_of(key)
++    slots = st.get("sessions") if isinstance(st.get("sessions"), dict) else {}
++    mine = slots.pop(sess, None) or (
++        {"key": st.get("key"), "n": st.get("n", 0), "total": st.get("total", 0)}
++        if st.get("sess") == sess else {})
++    if mine.get("key") != key:
++        mine["key"] = key
++        mine["n"] = 0
++    mine["n"] = int(mine.get("n") or 0) + 1
++    mine["total"] = int(mine.get("total") or 0) + 1
++    slots[sess] = mine
++    while len(slots) > 32:                   # the oldest session first
++        slots.pop(next(iter(slots)))
++    st.update(sessions=slots, key=key, sess=sess, n=mine["n"], total=mine["total"])
+     if not _write_state(st):
+         return MAX_REFUSALS + 1      # cannot count -> allow the stop
+-    return int(st["n"])
++    return int(mine["n"])
+ 
+ 
+ def session_spent() -> int:
+--- a/bench/tests/test_the_cy_refusal_budget_binds_2026-11-22.py	2026-12-27 21:24:15
++++ b/bench/tests/test_the_cy_refusal_budget_binds_2026-11-22.py	2026-12-27 21:25:18
+@@ -246,6 +246,22 @@
+             f"gives 1 both times, a clamp gives the budget both times, and "
+             f"anything else means the state carries something across periods "
+             f"that neither model explains")
++
++
++class TestTwoSessionsDoNotResetEachOther:
++    """The hook is global, so 2 sessions of 1 user share its state file. With 1 slot, each Stop of the
++    other session reset `n` and `total`, and neither bound bound: in 2,000 alternating stops each session
++    was refused 1,000 times, against limits of 60 and 180 (cc2, joint round of 2026-12-27)."""
++
++    def test_alternating_sessions_are_each_bounded(self, gate):
++        refused = {"A": 0, "B": 0}
++        for i in range(4 * gate.MAX_REFUSALS_PER_SESSION):
++            s = "AB"[i % 2]
++            refuse, _used, _total = gate.decide({"session_id": s}, [], [], ["424242"])
++            refused[s] += bool(refuse)
++        assert all(0 < n <= gate.MAX_REFUSALS_PER_SESSION for n in refused.values()), (
++            f"2 sessions alternating were refused {refused} times, against a ceiling of "
++            f"{gate.MAX_REFUSALS_PER_SESSION} each: they reset each other's count")
+ 
+ 
+ @pytest.mark.skip(reason="B209 condition 3: requires `refusal_key()` to be "

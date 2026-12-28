@@ -18,7 +18,7 @@ Two orthogonal Popperian arms sit at the centre of the design. The **severe-test
 
 The runner orchestrates a multi-round analysis session: it composes prompts, dispatches them to models, parses responses, feeds findings through the immune pipeline, updates the registry, evaluates convergence, and manages checkpoints. Common infrastructure lives in `runner_core.py` and `experiment_11_orchestrator.py`.
 
-`reference_runner_v3.py` (9,097 lines) has been the active runner for the Experiment 40–54 arc since 17 April 2026 and has driven every result from Experiment 40 onward. `reference_runner.py` (4,344 lines) is the frozen Experiment 38/39 baseline and is retained unchanged as a reference. Runs are launched through `bench/launch_exp42.py --config <config>` — a shared launcher for the whole arc whose name is historical, not Experiment-42-specific — which resolves the config, loads `.env`, and dispatches through `bench/launcher_core.py`. `bench/detached_launch.sh` wraps that in `nohup … & disown` for runs that must survive the terminal.
+`reference_runner_v3.py` (24,572 lines on 27 December 2026) has been the active runner for the Experiment 40–54 arc since 17 April 2026 and has driven every result from Experiment 40 onward. `reference_runner.py` (4,344 lines) is the frozen Experiment 38/39 baseline and is retained unchanged as a reference. Runs are launched through `bench/launch_exp42.py --config <config>` — a shared launcher for the whole arc whose name is historical, not Experiment-42-specific — which resolves the config, loads `.env`, and dispatches through `bench/launcher_core.py`. A start through that module (`bench/launch_exp41.py` uses it too) passes `bench/paid_start.py` on the way: it gives the reviewer with a shell a fenced folder, closes the records of earlier runs and the git history to all reviewers, writes the settings, the commit and the console text into the run's folder, and starts the watch. The fence needs macOS; elsewhere the start goes on without it, and the start record says so. `bench/launch_exp40.py` and the runner's own `run` command call the runner directly and pass none of this. `bench/detached_launch.sh` wraps that in `nohup … & disown` for runs that must survive the terminal.
 
 Experiments 29–37 have their own standalone `bench/run_exp*.py` scripts. Those are the pre-April-2026 harnesses, retained as records; they hand-parse `sys.argv`, silently ignore unrecognised flags, and dispatch live on launch.
 
@@ -116,26 +116,30 @@ Composition law (see `MATHEMATICAL_APPENDIX.md` and `FOUNDERS_NOTES.md` entry "C
 
 ### Convergence System
 
-Two independent mechanisms run every round:
+2 gates are asked in every round, and since 8 November 2026 a run ends as converged only when **both agree** (`both_gates_agree` in `bench/reference_runner_v3.py`):
 
-**Primary gate**: Five boolean conditions tracked in `gate_history`. Fires when all five are simultaneously true for a sustained window. Conditions include γ threshold (scale-dependent: telemetry early, soft mid, hard late), open findings stability, inter-rater agreement, and others.
+**State gate** (older documents call it the primary gate): Five boolean conditions tracked in `gate_history`. Fires when all five are simultaneously true for a sustained window. The conditions: an earliest round, open critical and high findings within bound and not rising, no more new findings than allowed, nothing contested, and γ above a threshold that depends on the round (telemetry early, soft mid, hard late).
 
-**Stall detector**: Secondary signal. Checks static open / contested counts plus γ threshold. Two tiers: advisory (γ ≥ 0.30, log only) and terminate (γ ≥ 0.45, fires STALL_CONVERGED).
+**Stall detector**: Secondary signal. Checks static open / contested counts plus γ threshold. Two tiers: advisory (γ ≥ 0.30, log only) and terminate (γ ≥ 0.45, fires STALL_CONVERGED). The second tier is switched off by default (`stall_gamma_termination_enabled`), so the detector reports and ends no run.
 
-**Two-sided critical-quiescence gate (the current terminal condition).** Since the Experiment 40 arc, the runner also evaluates a conjunctive gate over CRITICAL findings only. It fires when BOTH sides of the same diminishing-returns measure agree: `gamma_critical >= gamma_alt_threshold` (default 0.30 — the decay curve has flattened) AND a run of `gamma_alt_consecutive_zero_crit` consecutive rounds (default 3) in which no new genuine CRITICAL finding appeared, with no unverified critical pending, nothing contested, no churn, and the irreducible queue within bound. Both conditions are required; either alone is insufficient. Implemented at `bench/reference_runner_v3.py:2833-3035`. The exact pass condition for any run is printed by `python3 bench/launch_exp42.py --config <config> --dry-run`.
+**Gamma gate (two-sided, critical quiescence).** Since the Experiment 40 arc, the runner also evaluates a conjunctive gate over CRITICAL findings only. It fires when BOTH sides of the same diminishing-returns measure agree: `gamma_critical >= gamma_alt_threshold` (default 0.41 since 27 October 2026, 0.30 before — the decay curve has flattened) AND a run of `gamma_alt_consecutive_zero_crit` consecutive rounds (default 3) in which no new genuine CRITICAL finding appeared, with no unverified critical pending, nothing contested, and the irreducible queue within bound. Churn blocks nothing since 29 August 2026; it is written into the reason. Both conditions are required; either alone is insufficient. Implemented in `_check_gamma_alt_convergence` and, in the stricter form that has been the default since 17 October 2026, in `_check_hardened_convergence`: that one reads the settled register, asks that gamma holds over 2 rounds and with any 1 round left out, and uses gamma in a small pool too, wherever it can be computed. The values in force for any run are printed by `python3 bench/launch_exp42.py --config <config> --dry-run`.
 
-One narrowing applies: where the cumulative critical count over the whole run is zero, the critical decay curve does not exist and `gamma_critical` returns 0.0 — numerically identical to the worst case, a constant arrival rate. That case converges on the count side alone, guarded by a requirement that the panel produced findings of *some* severity, and it is logged distinctly as `CRITICAL_QUIESCENCE_CONVERGED (two-sided gate, VACUOUS CURVE)`. This narrows the estimator's domain; it does not weaken the gate.
+One narrowing applies: where the cumulative critical count over the whole run is zero, the critical decay curve does not exist and `gamma_critical` returns 0.0 — numerically identical to the worst case, a constant arrival rate. That case converges on the count side alone, guarded by a requirement that the panel produced findings of *some* severity, and it is logged distinctly as `HARDENED_CONVERGED (VACUOUS CURVE)`, in the older form of the gate as `CRITICAL_QUIESCENCE_CONVERGED (two-sided gate, VACUOUS CURVE)`. This narrows the estimator's domain; it does not weaken the gate.
 
-Termination states emitted by `reference_runner_v3.py`, verified 2026-08-07:
+Termination states emitted by `reference_runner_v3.py`, verified 2026-08-07, corrected 2026-12-27:
 
 | State | When |
 |---|---|
-| `STATE_CONVERGED` | primary five-condition gate held for the sustained window |
-| `CRITICAL_QUIESCENCE_CONVERGED` | two-sided gate above (incl. the vacuous-curve variant) |
-| `HARDENED_CONVERGED` | hardened gate — **opt-in only**, `hardened_gate_enabled` |
+| `STATE_CONVERGED` | state gate held for the sustained window; ends a run only together with the gamma gate |
+| `CRITICAL_QUIESCENCE_CONVERGED` | gamma gate in its older form (incl. the vacuous-curve variant) |
+| `HARDENED_CONVERGED` | gamma gate in its stricter form, the default since 17 October 2026 (`hardened_gate_enabled`) |
 | `STALL_CONVERGED` | stall detector terminate tier |
 | `EXTENSION_STALLED` | extension budget consumed without progress |
-| `BUDGET_EXHAUSTED` | round or wall-clock cap reached |
+| `HALTED_IRREDUCIBLE_QUEUE_ALARM` | too many serious findings wait for a person; the run stops without having converged |
+| `ROUNDS_USED_UP` | round cap reached (named since 24 December 2026; before that such a run ended as `UNRECORDED_STOP` or without a reason) |
+| `WALL_CLOCK_CAP` | time limit reached before the next round |
+| `BOTH GATES AGREE: ...` | the reason of a converged run since 8 November 2026; it quotes the state gate's and the gamma gate's own word |
+| `BURST_...` | the same ends, for a run that was split into phases |
 
 The label `GAMMA_ALT_CONVERGED` appears in run records from before the two-sided gate was named; it is emitted by neither runner today.
 
@@ -286,8 +290,8 @@ of 25 (Fisher exact p = 2.5×10⁻⁵).
    (eta_int_modulator applied to internal novelty; isomorphic
     alternatives rejected)
 
-8. Convergence gate evaluates all 5 conditions
-   (gate_history updated, primary + stall detector both run)
+8. State gate (5 conditions) and gamma gate are asked; the run
+   ends when both agree (gate_history updated, stall detector reports)
 
 9. ITC evaluates per-model performance
    (fingerprint update, degradation detection, strategy selection)

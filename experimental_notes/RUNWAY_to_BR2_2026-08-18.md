@@ -852,6 +852,8 @@ These sit AFTER Bench Run 2 and after the scientific record is closed. They are 
 
 ## STAGE 4C — R1, THE ZERO-PLANT CONTROL. **Its own position, recorded 2026-11-01. Next after the list clears, immediately before BR2.**
 
+**ADDED 27 DECEMBER 2026:** the settings file and the start of this run have changed; see *CORRECTIONS OF 27 DECEMBER 2026* at the end of this file.
+
 **WHY THIS SECTION EXISTS AT ALL.** R1 — restart Exp 53, the zero-plant control — had no position anywhere in this document. It was carried in the master task list alone, which is a WORK QUEUE rather than a RUN ORDER, so every report that scanned for outstanding items found it again and put it to the founder as though it were an undecided question. He has given the same ruling 5 times (2026-08-07, 2026-09-06, 2026-10-19, 2026-10-30 and 2026-11-01). **An item with no position in the run order is an item that gets re-presented as a decision.** Giving it a position here is the fix, and it was his instruction.
 
 **IT IS NOT A DECISION AWAITING HIM AND MUST NOT BE PUT TO HIM AGAIN.** The instruction that created this section, verbatim, 2026-11-01: *"I keep telling you we will run this experiment once all outstanding work here and on your master task list is complete. But you keep repeating it. It should probably be the next task on our runway however, and it should probably have it's own position there so you don't keep repeating it."* (His *"it's own position"* is *"its own position"*; the meaning is unambiguous, so it is corrected inline rather than queried.) And the ruling it follows, verbatim, 2026-10-30: *"You keep asking me about this and I keep giving you the same ruling. This will be done once all the outstanding work on your master task list and emerging from the above has been completed. Please mark it as such, so it doesn't keep coming up in every tts until this is done. ds"*
@@ -989,6 +991,8 @@ for the free panel.
 
 ## ★★★ STAGE 0 — THE DOMAIN SEVERITY PROTOCOLS, BUNDLED WITH THE REMAINING B-CELL BUILD-OUTS. **His instruction, 2026-11-26 03:37 GMT. THIS COMES BEFORE EVERY OTHER RUNWAY ITEM.**
 
+**ADDED 27 DECEMBER 2026:** 1 sentence below, on a run in a domain without a critical level, is not true; see *CORRECTIONS OF 27 DECEMBER 2026* at the end of this file.
+
 **WHY IT IS PHYSICALLY LAST IN THIS FILE AND FIRST IN THE ORDER OF WORK.** The same reason the HIS ORDERING block above gives: this file's prefix is byte-frozen and a new block at the head is refused. Its POSITION IN THE SEQUENCE is stated here in words and is not expressible by where it sits.
 
 **HIS WORDS, verbatim:** *"add a task to the start of the runway that we have other domain specific severity measurements/protocols that we need to add before continuing with any of the runway items. That and the remaining b cell builds/exams are probably something we should bundle together. This comes immediately after this work and a successful completion of the orchestrator experiment."*
@@ -1018,5 +1022,20 @@ for the free panel.
 **WHAT MUST BE TRUE BEFORE IT CLOSES.** A domain either declares a level a seat can compare against, or declares none AND names the inheritance rule that supplies one, AND something executes that rule. A declaration nothing reads is the unwired addition `additive-standard` forbids -- which is exactly how the first severity directive came to tell every seat the level would arrive in its prompt when it reached 0 prompts.
 
 **Tracked as `fr:` in the project ticket store against the runway, and in the master task list.**
+
+Written under CDSFL note standard v2.0 (26 November 2026).
+
+---
+
+## CORRECTIONS OF 27 DECEMBER 2026 TO THE STAGES ABOVE
+
+Lines 1 to 849 of this file are byte-frozen, so the corrections stand here. At STAGE 4C and at STAGE 0 a line points to them.
+
+- **Rows 3.1 and 3.2 (experiments 50 and 51)** name the original settings files of July. The files to run are `bench/exp50_configs/50_physics_exam_live_redesigned_2026-09-10.json` and `bench/exp51_configs/51_biology_exam_live_redesigned_2026-09-10.json`. The originals are not to be run any more; they carry the same new stop rules, and their state of July stands in the git history.
+- **STAGE 4C (experiment 53, the control without planted faults)** starts with `bench/exp53_configs/53_control_zero_restart_2026-12-27.json`. The file of July stays as the record of its 2 archived runs.
+- **Stop rules.** The 12 settings files of the experiments 50, 51, 52 and 56 had typed older values. Since 27 December 2026, before any dispatch, they carry the values ruled in October: the stricter form of the gamma check, its threshold of 0.41, and 3 quiet rounds. Each file says so under `_stop_rule_note`.
+- **"THE NEXT RUNWAY TASK"** in the block about experiment 53 is older than STAGE 0. STAGE 0 comes first, as its own heading says. By STAGE 4C, and by the chain `bench/arc_sequencer.sh`, experiment 53 is the first paid run after it.
+- **STAGE 0 says that a run in a domain without a critical level counts 0 critical findings.** It does not: every run counts from 0.70, whatever its domain. The open gap is another one: a biology reviewer is told that Grade 3 is critical, and that word does not reach the run's own cut.
+- **Before the first paid run** the part of the repairs that belongs into `bench/reference_runner_v3.py` has to be applied. It is built, tested and reviewed, and is kept as `experimental_notes/evidence/the_lessons_2026-12-27/runner_waiting.patch`. Without it the experiments 50 to 53 stop with an error before round 1, because their texts stand outside the project.
 
 Written under CDSFL note standard v2.0 (26 November 2026).

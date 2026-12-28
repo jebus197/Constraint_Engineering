@@ -1,6 +1,6 @@
 # NEW SESSION HANDOVER
 
-**Written 2026-11-04. Resume from here immediately; do not wait to be asked.**
+**Written 2026-11-04 and OVERTAKEN. The state is the newest SESSION STATE block of `resources/RECOVERY.md`. Since 2026-12-27 the project pauses: nothing starts before the founder says so.**
 
 ## What to do first, in this order
 

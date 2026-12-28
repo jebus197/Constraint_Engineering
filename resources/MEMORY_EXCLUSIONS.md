@@ -8,23 +8,25 @@ what was filtered and the criterion that filtered it, so the public
 record is honest about the shape of what is withheld, not only what is
 shown.
 
-## Accounting (counted 2026-12-27 15:59 GMT)
+## Accounting (counted 2026-12-28 00:59 GMT)
 
 The source index lives privately at
 `~/.claude/projects/-Users-georgejackson-Developer-Projects/memory/MEMORY.md`.
 Every figure below was counted from that directory on the date in this
 heading, not carried forward from a previous version of this file.
-The directory holds **458 files**, of which one is `MEMORY.md` itself
-(the index), leaving **457 individual memory files**. They partition as:
+The directory holds **460 files**, of which one is `MEMORY.md` itself
+(the index), leaving **459 individual memory files**. They partition as:
 
 | bucket | count |
 |---|---|
-| Mirrored (in summarised form) in `MEMORY.md` | 400 |
+| Mirrored (in summarised form) in `MEMORY.md` | 402 |
 | Named as excluded, with a reason, below | 15 |
 | Session handoffs, declared in `MEMORY.md` as retained privately and deliberately not mirrored | 3 |
 | **Unclassified — neither mirrored nor previously declared** | **39** |
-| total | 457 |
+| total | 459 |
 
+> **[Correction 2026-12-27.]** The first row is a REMAINDER: it counts every file that stands in none of the 3 rows below it. Its label says mirrored, and for most of them that was not true: `MEMORY.md` holds 39 entries. Since 27 December 2026, 269 of the 286 working lessons, the files whose names begin with `feedback_`, have 1 line each in [WORKING_LESSONS.md](WORKING_LESSONS.md), which says why 17 are left out. The dated session records, project notes and notes about the tools have none; most of what they say about the project stands in `experimental_notes/` and `resources/RECOVERY.md`.
+>
 > **[Correction 2026-10-01.]** Total 158 -> 163, mirrored 101 -> 106. 5 memory files were written on 2026-10-01 recording the day's work on the simulation branch: `cdsfl_dated_claim_dated_denominator_2026-10-01.md` (6 of the 20 suite failures were one fault, a dated measurement checked against a grown archive, and nothing was broken in any of the 6), `cdsfl_claim_channel_is_on_2026-10-01.md` (the claim-level channel the free panel designed is built, wired and informative-only), `cdsfl_seat_writes_are_prevented_now_2026-10-01.md` (a kernel sandbox now DENIES a seat writing the canonical tree, measured on 6 properties, and the gitignored-harvest stranding is repaired at source with a ratchet), `cdsfl_marker_matched_a_modifier_2026-10-01.md` (the latent classifier tagged a live defect latent on "no caller override", which means the opposite) and `cdsfl_disagreement_was_stated_not_sectioned_2026-10-01.md` (2 seat replies preserved disagreement in full and a line-anchored pattern could not see it; 4 gained of 306, 0 lost). All 5 carry a pointer line in `MEMORY.md`, so all 5 fall in the mirrored bucket rather than needing a name under Excluded or Unclassified. Recorded 2026-10-01T16:06:03+01:00.
 >
 > **CORRECTED LATER THE SAME DAY, AND THE CORRECTION IS THE POINT. The sentence first written here said the derivation "remains unbuilt". That was FALSE.** `_update_memory_exclusions_ledger` is defined at `scripts/cdsfl_sv.py:1598` and `sv` CALLS it from its own `main()` at line 2617 — verified by parsing the module rather than reading it, 1 definition and 1 call. `git log -S` dates it to commit `b312b84`, **2026-08-23**, 6 days after the 2026-08-17 remedy asked for it. So **7 of the recurring corrections post-date the remedy being built**, and absence was never the cause.

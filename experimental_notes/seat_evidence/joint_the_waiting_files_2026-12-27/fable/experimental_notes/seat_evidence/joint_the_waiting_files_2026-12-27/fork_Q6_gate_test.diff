@@ -1,0 +1,83 @@
+--- experimental_notes/seat_evidence/joint_the_waiting_files_2026-12-27/before/test_a_shell_naming_the_runner_is_not_a_run_2026-11-08.py	2026-12-27 21:14:27
++++ bench/tests/test_a_shell_naming_the_runner_is_not_a_run_2026-11-08.py	2026-12-27 21:24:22
+@@ -30,6 +30,7 @@
+ from __future__ import annotations
+ 
+ import importlib.util
++import json
+ import os
+ import pathlib
+ import subprocess
+@@ -176,6 +177,72 @@
+         assert gate.runner_processes() == []
+ 
+ 
++class TestASecondSessionDoesNotRenewTheLimits:
++    """★ WHY THIS GATE WAS PARKED ON 2026-11-25, AND IT STILL IS. Its state held the
++    count of 1 session, so the Stop of a 2nd live session reset `n` and `total`
++    alike and neither limit could bind: 795 refusals against a ceiling of 180 on
++    his machine. Played on the code as dispatched on 2026-12-27, 400 of 400 Stop
++    events were refused for each of 2 sessions taking turns. A gate that is to hold
++    a paid run can be taken out of parking only if it lets a session go again.
++
++    Each test plays MORE Stop events than the ceiling, so a gate that never lets
++    go cannot pass by running out of events first.
++    """
++
++    def _play(self, gate, sessions, observation):
++        refused = {s: 0 for s in sessions}
++        for i in range(gate.MAX_REFUSALS_PER_SESSION + 40):
++            for s in sessions:
++                refuse, _used, _total = gate.decide({"session_id": s}, [], [], observation(i))
++                refused[s] += bool(refuse)
++        return refused
++
++    @pytest.mark.parametrize("sessions", [("A", "B"), ("A", "B", "C")])
++    def test_sessions_taking_turns_are_each_let_go_at_the_limit_of_1_activity(
++            self, gate, tmp_path, monkeypatch, sessions):
++        monkeypatch.setenv("CDSFL_CY_STATE", str(tmp_path / "state.json"))
++        refused = self._play(gate, sessions, lambda i: ["4242"])
++        assert refused == {s: gate.MAX_REFUSALS for s in sessions}, refused
++
++    def test_the_ceiling_of_a_session_holds_while_another_takes_turns(
++            self, gate, tmp_path, monkeypatch):
++        """A disjoint observation every time renews the count of the activity, by
++        design. The ceiling of the session is then the only limit left."""
++        monkeypatch.setenv("CDSFL_CY_STATE", str(tmp_path / "state.json"))
++        refused = self._play(gate, ("A", "B"), lambda i: [str(50000 + i)])
++        assert refused == {s: gate.MAX_REFUSALS_PER_SESSION for s in ("A", "B")}, refused
++
++    def test_a_state_of_the_old_layout_is_carried_on_and_not_renewed(
++            self, gate, tmp_path, monkeypatch):
++        """The file on his machine is of the old layout. Its session goes on from
++        its own count, and another session starts at 1."""
++        state = tmp_path / "state.json"
++        state.write_text('{"key": "S|e3", "n": 58, "act": ["pid:4242"], "epoch": 3, '
++                         '"sess": "S", "total": 170}', encoding="utf-8")
++        monkeypatch.setenv("CDSFL_CY_STATE", str(state))
++        assert gate.decide({"session_id": "S"}, [], [], ["4242"]) == (True, 59, 171)
++        assert gate.decide({"session_id": "T"}, [], [], ["4242"]) == (True, 1, 1)
++        assert gate.decide({"session_id": "S"}, [], [], ["4242"]) == (True, 60, 172)
++        assert gate.decide({"session_id": "S"}, [], [], ["4242"]) == (False, 61, 173)
++
++    def test_a_session_silent_for_longer_than_a_pulse_may_count_is_forgotten(
++            self, gate, tmp_path, monkeypatch):
++        """So the file stays small. By TIME and not by number: no count of sessions
++        taking turns can push one out, which would hand it a new limit."""
++        state = tmp_path / "state.json"
++        now, hour = time.time(), 3600
++        state.write_text(json.dumps({"by_session": {
++            "long ago": {"key": "long ago|e0", "n": 60, "total": 60,
++                         "at": now - (gate.MAX_PULSE_AGE_HOURS + 1) * hour},
++            "an hour ago": {"key": "an hour ago|e0", "n": 60, "total": 60, "at": now - hour}}}),
++            encoding="utf-8")
++        monkeypatch.setenv("CDSFL_CY_STATE", str(state))
++        gate.decide({"session_id": "new"}, [], [], ["4242"])
++        kept = json.loads(state.read_text(encoding="utf-8"))["by_session"]
++        assert sorted(kept) == ["an hour ago", "new"], sorted(kept)
++        assert gate.decide({"session_id": "an hour ago"}, [], [], ["4242"])[0] is False
++
++
+ def test_the_committed_hook_is_the_one_that_runs():
+     """3 of the 4 earlier hooks existed in no repository at all."""
+     assert HOOK.read_bytes() == LIVE.read_bytes()

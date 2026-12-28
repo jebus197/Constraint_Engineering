@@ -289,7 +289,7 @@ Multi-model protocol. Confer: models review each other's findings iteratively, s
 
 ### Convergence Gate
 
-Primary termination mechanism. Five boolean conditions evaluated per round, tracked in gate_history. Fires when all five conditions are simultaneously true for a sustained window. Conditions include gamma threshold, open findings stability, inter-rater agreement, and others. Defined in topology spec T4.
+The state gate, 1 of the 2 stop rules that have to agree before a run ends as converged (ruling of 8 November 2026; the other is the `Two-sided gate`). Five boolean conditions evaluated per round, tracked in gate_history. Fires when all five conditions are simultaneously true for a sustained window. The conditions: an earliest round, open critical and high findings within bound and not rising, no more new findings than allowed, nothing contested, and gamma above a threshold that depends on the round. Defined in topology spec T4.
 
 ### Computed Evidence
 
@@ -529,7 +529,7 @@ Hierarchical constraint enforcement system (`bench/cdsfl_registry/`). Five-layer
 
 ### Quiet arm
 
-The threshold-free side of the two-sided convergence gate: the run must see K consecutive rounds with no new critical finding (default 3) before convergence is permitted. It is the insurance endpoint of the same diminishing-returns curve that gamma measures, and it must agree with the gamma side for the gate to fire — neither alone. Named at `bench/reference_runner_v3.py:1562`. It fires at most once per run, so a per-window rate cannot price it; what can be priced is the false-quiet chance, measured by `bench/the_false_quiet_rate_is_not_the_gates_rate_2026-10-08.py`.
+The threshold-free side of the two-sided convergence gate: the run must see K consecutive rounds with no new critical finding (default 3) before convergence is permitted. It is the insurance endpoint of the same diminishing-returns curve that gamma measures, and it must agree with the gamma side for the gate to fire — neither alone. Named `REQUIRED_QUIET_RUN` in `bench/reference_runner_v3.py`. It fires at most once per run, so a per-window rate cannot price it; what can be priced is the false-quiet chance, measured by `bench/the_false_quiet_rate_is_not_the_gates_rate_2026-10-08.py`.
 
 ### Relay Mode
 
@@ -623,7 +623,7 @@ bypassed and reported NOT_APPLICABLE rather than run and believed.
 
 ### Stall Detector
 
-Secondary convergence mechanism, independent from the primary gate. Checks whether open findings and contested counts have been static for a sustained window combined with gamma threshold. Two tiers: advisory (gamma at least 0.30, log only) and terminate (gamma at least 0.45, fires STALL_CONVERGED).
+Secondary convergence mechanism, independent from the primary gate. Checks whether open findings and contested counts have been static for a sustained window combined with gamma threshold. Two tiers: advisory (gamma at least 0.30, log only) and terminate (gamma at least 0.45, fires STALL_CONVERGED). The second tier is switched off by default, so the detector reports and ends no run.
 
 ### Star Topology
 
@@ -639,9 +639,9 @@ The architecture amplifies existing competence but cannot create competence from
 
 ### Two-sided gate (critical quiescence)
 
-The runner's terminal convergence condition since the Experiment 40 arc. It fires only when both sides of the same diminishing-returns measure agree: `gamma_critical` at or above threshold (default 0.30) **AND** a run of consecutive rounds (default 3) producing no new genuine CRITICAL finding — with no unverified critical pending, nothing contested, no churn, and the irreducible queue within bound. Either side alone is insufficient. Reported in a run's `convergence_reason` as `CRITICAL_QUIESCENCE_CONVERGED (two-sided gate)`. Implemented at `bench/reference_runner_v3.py:2833-3035`; the pass condition for any given config is printed by `python3 bench/launch_exp42.py --config <config> --dry-run`.
+The gamma side of the runner's stop decision since the Experiment 40 arc; since 8 November 2026 the state gate has to agree as well. It fires only when both sides of the same diminishing-returns measure agree: `gamma_critical` at or above threshold (default 0.41 since 27 October 2026, 0.30 before) **AND** a run of consecutive rounds (default 3) producing no new genuine CRITICAL finding — with no unverified critical pending, nothing contested, and the irreducible queue within bound. Either side alone is insufficient. Reported in a run's `convergence_reason` inside `BOTH GATES AGREE: ...` as `HARDENED_CONVERGED`, in the older form of the gate as `CRITICAL_QUIESCENCE_CONVERGED (two-sided gate)`. Implemented in `_check_gamma_alt_convergence` and, in the stricter form that is the default, `_check_hardened_convergence` (`bench/reference_runner_v3.py`); the values in force for any given config are printed by `python3 bench/launch_exp42.py --config <config> --dry-run`.
 
-Where the cumulative critical count over the whole run is zero, the decay curve does not exist and `gamma_critical` returns 0.0 — indistinguishable, numerically, from the worst case. That run converges on the count side alone, guarded by a requirement that the panel produced findings of some severity, and is labelled `(two-sided gate, VACUOUS CURVE)` so a reader can judge it.
+Where the cumulative critical count over the whole run is zero, the decay curve does not exist and `gamma_critical` returns 0.0 — indistinguishable, numerically, from the worst case. That run converges on the count side alone, guarded by a requirement that the panel produced findings of some severity, and is labelled `VACUOUS CURVE` so a reader can judge it.
 
 ### V-hat (V-hat)
 
@@ -674,8 +674,8 @@ itself. Haiku performs it today for routing. His point in naming it is that a
 decision of this shape is **not** model voting: the classifier selects which
 instrument adjudicates, and the instrument's output then decides. His words: *"not
 'model voting'... more akin to the simple classifier work already done by Haiku"*.
-The same role is proposed for comparing candidate fixes once fold-fixes-back moves
-to the close of a run, deciding which fixes compose and which meet the
+The same role is proposed for comparing candidate fixes, now that fold-fixes-back stands
+at the close of a run (since 17 October 2026), deciding which fixes compose and which meet the
 simplest-sufficient and additive standards. See `worker role`, `orchestrator role`.
 
 ### Worker role
@@ -714,7 +714,9 @@ both down AND up, so a seat whose measured capability improves can climb it
 rather than being fixed at the rank it first earned. His words: *"A ladder is
 bidirectional. It goes both up and down."* His stated reason is that model
 capability changes over time, so a one-way ladder locks a seat into a stale
-ranking. Tracked as task C9; the ladder currently demotes only.
+ranking. Since October 2026 each run tries to measure the order at its first routing and then keeps it
+(`season_strength_order` in `bench/routing.py`), so a seat can rise as well as fall. Where the results do
+not separate the seats the run keeps a fixed list of names; so it was in the 3 runs since then whose logs name the order.
 
 ### Classifier arm
 
@@ -855,8 +857,9 @@ the capability is lost with no error.
 
 Also called the coherence budget: a per-model ceiling on how densely packed with
 constraints a composed prompt may be, expressed as directives per thousand
-characters. When a model exceeds its ceiling the composer prunes optional
-content until it is under.
+characters. When a model exceeds its ceiling the composer was meant to prune optional
+content until it is under. That raises the density instead of lowering it, so since
+October 2026 the pruning is off by default (`composer_coherence_pruning`).
 
 The founder's position, 2026-10-16: *"The 'density' of a prompt shouldn't matter
 to a model, so long as the core system/directives prompt survives untouched, and
@@ -868,10 +871,11 @@ budget`.
 ### Calibrated budget
 
 A `density budget` recomputed from past experiments rather than taken from a
-hard-coded default. The recalibration routine is inert on 3 independent layers:
-nothing calls it, it changes a value held only in memory, and handed real logs it
-returns its existing defaults because the runner never records the 2 fields it
-reads. Tracked as task B8.
+hard-coded default. The recalibration routine was retired on 17 October 2026, and its
+task, B8, with it: it raises an error that names the ruling (see `Coherence Budget
+Recalibration`). Before that it was inert on 3 independent layers: nothing called it,
+it changed a value held only in memory, and handed real logs it returned its existing
+defaults, because the runner did not record the 2 fields it read.
 
 ### Structural filter
 
@@ -1031,7 +1035,8 @@ The convergence gate enabled by `hardened_gate_enabled`, on by default since
 CONJUNCTION of a sustained, leave-one-round-out-robust critical gamma and N
 consecutive settled rounds carrying no novel critical finding, computed on the
 settled post-reconciliation registry rather than the live-at-round transient.
-All-novelty gamma is kept as a diagnostic and reaches no decision. The 3
+All-novelty gamma is kept as a diagnostic and reaches no decision. Since
+2026-11-08 the state gate has to agree as well before a run ends. The 3
 shakedown legs ran under it and converged at rounds 3, 4 and 4.
 
 ### Count arm
@@ -1042,7 +1047,8 @@ is the gamma arm, which requires the critical decay curve to have flattened.
 Both must be satisfied: measured 2026-10-08, the gamma arm blocked 0 of 23
 archived premature windows, so the count arm alone determined the false-quiet
 rate, and raising its required run from 3 to 7 on the founder's ruling is what
-reduced that rate.
+reduced that rate. Since 2026-10-27, also on the founder's ruling, it is 3 again and the gamma
+threshold is 0.41.
 
 ### Critical threshold
 
